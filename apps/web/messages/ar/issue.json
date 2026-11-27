@@ -572,6 +572,7 @@
     "toolTime": "الأدوات {duration}",
     "stepErrors": "{count, plural, zero {# خطأ} one {خطأ واحد} two {خطآن} few {# أخطاء} many {# خطأً} other {# خطأ}}",
     "modelCall": "استدعاء النموذج",
+    "thinking": "التفكير",
     "runsCount": "{count, plural, zero {# تشغيل} one {تشغيل واحد} two {تشغيلان} few {# تشغيلات} many {# تشغيلًا} other {# تشغيل}}",
     "noResultYet": "تظهر النتيجة عندما يجيب الوكيل.",
     "noResult": "انتهى التشغيل دون إجابة.",

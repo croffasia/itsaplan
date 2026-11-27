@@ -572,6 +572,7 @@
     "toolTime": "ferramentas {duration}",
     "stepErrors": "{count, plural, one {# erro} other {# erros}}",
     "modelCall": "Chamada de modelo",
+    "thinking": "Raciocínio",
     "runsCount": "{count, plural, one {# execução} other {# execuções}}",
     "noResultYet": "O resultado aparece quando o agente responder.",
     "noResult": "A execução terminou sem resposta.",

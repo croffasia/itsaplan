@@ -572,6 +572,7 @@
     "toolTime": "alat {duration}",
     "stepErrors": "{count, plural, other {# kesalahan}}",
     "modelCall": "Panggilan model",
+    "thinking": "Proses berpikir",
     "runsCount": "{count, plural, other {# eksekusi}}",
     "noResultYet": "Hasil muncul saat agen menjawab.",
     "noResult": "Eksekusi berakhir tanpa jawaban.",

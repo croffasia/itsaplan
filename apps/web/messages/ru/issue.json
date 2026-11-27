@@ -572,6 +572,7 @@
     "toolTime": "инструменты {duration}",
     "stepErrors": "{count, plural, one {# ошибка} few {# ошибки} many {# ошибок} other {# ошибки}}",
     "modelCall": "Вызов модели",
+    "thinking": "Размышления",
     "runsCount": "{count, plural, one {# запуск} few {# запуска} many {# запусков} other {# запуска}}",
     "noResultYet": "Результат появится, когда агент ответит.",
     "noResult": "Запуск завершился без ответа.",

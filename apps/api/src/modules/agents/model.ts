@@ -187,6 +187,22 @@ const TextMessageEndEvent = t.Object({
   messageId: t.String({ maxLength: 200 }),
 });
 
+const ThinkingTextMessageStartEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_START'),
+  messageId: t.String({ maxLength: 200 }),
+});
+
+const ThinkingTextMessageContentEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_CONTENT'),
+  messageId: t.String({ maxLength: 200 }),
+  delta: t.String({ maxLength: DELTA_LIMIT }),
+});
+
+const ThinkingTextMessageEndEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_END'),
+  messageId: t.String({ maxLength: 200 }),
+});
+
 const ToolCallStartEvent = t.Object({
   type: t.Literal('TOOL_CALL_START'),
   toolCallId: t.String({ maxLength: 200 }),
@@ -220,6 +236,9 @@ export const AgUiEvent = t.Union([
   TextMessageStartEvent,
   TextMessageContentEvent,
   TextMessageEndEvent,
+  ThinkingTextMessageStartEvent,
+  ThinkingTextMessageContentEvent,
+  ThinkingTextMessageEndEvent,
   ToolCallStartEvent,
   ToolCallArgsEvent,
   ToolCallEndEvent,

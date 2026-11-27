@@ -572,6 +572,7 @@
     "toolTime": "도구 {duration}",
     "stepErrors": "{count, plural, other {오류 #개}}",
     "modelCall": "모델 호출",
+    "thinking": "사고 과정",
     "runsCount": "{count, plural, other {#회 실행}}",
     "noResultYet": "에이전트가 응답하면 결과가 표시됩니다.",
     "noResult": "응답 없이 실행이 종료되었습니다.",

@@ -572,6 +572,7 @@
     "toolTime": "ابزارها {duration}",
     "stepErrors": "{count, plural, one {# خطا} other {# خطا}}",
     "modelCall": "فراخوانی مدل",
+    "thinking": "تفکر",
     "runsCount": "{count, plural, one {# اجرا} other {# اجرا}}",
     "noResultYet": "نتیجه وقتی ایجنت پاسخ دهد نمایش داده می‌شود.",
     "noResult": "اجرا بدون پاسخ پایان یافت.",

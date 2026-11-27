@@ -572,6 +572,7 @@
     "toolTime": "araçlar {duration}",
     "stepErrors": "{count, plural, other {# hata}}",
     "modelCall": "Model çağrısı",
+    "thinking": "Düşünme",
     "runsCount": "{count, plural, other {# çalıştırma}}",
     "noResultYet": "Sonuç, ajan yanıt verdiğinde görünür.",
     "noResult": "Çalıştırma yanıt olmadan sona erdi.",

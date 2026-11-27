@@ -343,11 +343,13 @@ answer limit.
 
 ### Run transcripts
 
-While a queued run works, the runner sends the agent's messages and tool calls to the
-instance. The issue shows them as the run's transcript.
+While a queued run works, the runner sends the agent's reasoning, its messages and its
+tool calls to the instance. The issue shows them as the run's transcript.
 
-- The tool calls need an event stream format. With `text`, the transcript holds only the
-  output.
+- The reasoning and the tool calls need an event stream format that carries them; `pi-json`
+  and `claude-stream-json` do. With `text`, the transcript holds only the output.
+- Reasoning is reported as a step of its own, folded away until a reader opens it. It is
+  never the run's result: that is the text the agent wrote after its last tool call.
 - With `codex-jsonl`, the run shows an **Open in Codex** link. The link opens the session
   only where that session is: in the Codex app of the viewer, or on a connected host. The
   link does not copy the session.

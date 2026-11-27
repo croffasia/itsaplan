@@ -572,6 +572,7 @@
     "toolTime": "tools {duration}",
     "stepErrors": "{count, plural, one {# error} other {# errors}}",
     "modelCall": "Model call",
+    "thinking": "Thinking",
     "runsCount": "{count, plural, one {# run} other {# runs}}",
     "noResultYet": "The result appears when the agent answers.",
     "noResult": "The run ended without an answer.",

@@ -137,8 +137,10 @@ Call the API at `apiUrl`. Put the agent's API key in the `x-api-key` header:
 
 A chat answer is a sequence of AG-UI events. Send a `TEXT_MESSAGE_CONTENT` event with a
 `delta` for each part of the text. Send the tool call events for each tool that the agent
-uses. When the person stops the answer, the events, heartbeat and result routes of that
-answer return `{ "canceled": true }`. Then stop the work on that answer.
+uses. A `THINKING_TEXT_MESSAGE_CONTENT` event with a `delta` reports what the model
+reasoned; it is shown as a step of its own and is never the answer. When the person stops
+the answer, the events, heartbeat and result routes of that answer return
+`{ "canceled": true }`. Then stop the work on that answer.
 
 The agent reads and changes issues with the same key, through the REST API or the MCP
 server at `<apiUrl>/mcp`. On its MCP calls in a run, send `run.id` in the `X-Itsaplan-Run-Id`

@@ -572,6 +572,7 @@
     "toolTime": "工具 {duration}",
     "stepErrors": "{count, plural, other {# 个错误}}",
     "modelCall": "模型调用",
+    "thinking": "思考",
     "runsCount": "{count, plural, other {# 次运行}}",
     "noResultYet": "代理回答后会显示结果。",
     "noResult": "运行已结束，但没有回答。",

@@ -572,6 +572,7 @@
     "toolTime": "strumenti {duration}",
     "stepErrors": "{count, plural, one {# errore} other {# errori}}",
     "modelCall": "Chiamata modello",
+    "thinking": "Ragionamento",
     "runsCount": "{count, plural, one {# esecuzione} other {# esecuzioni}}",
     "noResultYet": "Il risultato appare quando l'agente risponde.",
     "noResult": "L'esecuzione è terminata senza risposta.",

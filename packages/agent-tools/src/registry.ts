@@ -14,6 +14,7 @@ import { firecrawl } from './tools/firecrawl';
 import { telegram } from './tools/telegram';
 import { slack } from './tools/slack';
 import { threads } from './tools/threads';
+import { x } from './tools/x';
 import { instagram } from './tools/instagram';
 import { notion } from './tools/notion';
 import { baserow } from './tools/baserow';
@@ -33,6 +34,7 @@ export const INTEGRATIONS: Integration[] = [
   telegram,
   slack,
   threads,
+  x,
   instagram,
   notion,
   baserow,

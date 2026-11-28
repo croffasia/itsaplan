@@ -3,40 +3,12 @@ import { aiAgent, db, user, webhook, webhookDelivery } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ActivityActor } from '#modules/issues/activity';
 import {
-  extensionWebhookEvent,
-  type WebhookEventDefinition,
-  type WebhookEventType,
-} from './service';
-
-// Maps our granular event type to the Linear-style envelope's action + resource
-// type. action is create | update | remove. type is the PascalCase resource.
-// Linear's action/type pair cannot distinguish our assigned, state_changed, and
-// label_changed variants, because all of them are an issue update. The payload keeps
-// the granular event in its own `event` field.
-type EventShape = Pick<WebhookEventDefinition, 'action' | 'type'>;
-
-const EVENT_SHAPE: Record<WebhookEventType, EventShape> = {
-  'issue.created': { action: 'create', type: 'Issue' },
-  'issue.updated': { action: 'update', type: 'Issue' },
-  'issue.deleted': { action: 'remove', type: 'Issue' },
-  'issue.assigned': { action: 'update', type: 'Issue' },
-  'issue.state_changed': { action: 'update', type: 'Issue' },
-  'issue.label_changed': { action: 'update', type: 'Issue' },
-  'issue.link_changed': { action: 'update', type: 'Issue' },
-  'comment.created': { action: 'create', type: 'Comment' },
-  'comment.updated': { action: 'update', type: 'Comment' },
-  'comment.deleted': { action: 'remove', type: 'Comment' },
-  'agent_run.finished': { action: 'update', type: 'AgentRun' },
-};
-
-// Who caused the event. An agent acts through its own bot user, so a user id is an
-// agent when an ai_agent row points at it. A system write has no user: it carries
-// the system's name ('GitHub', 'Auto-archive'), or null for an unnamed one.
-interface WebhookActor {
-  type: 'human' | 'agent' | 'system';
-  id: string | null;
-  name: string | null;
-}
+  CORE_WEBHOOK_EVENTS,
+  webhookBody,
+  type WebhookActor,
+  type WebhookEventShape,
+} from './events';
+import { extensionWebhookEvent, type WebhookEventType } from './service';
 
 async function resolveActor(actor: ActivityActor): Promise<WebhookActor> {
   if (!actor) return { type: 'system', id: null, name: null };
@@ -104,13 +76,8 @@ function subscribedWebhooks(projectId: number, eventType: string) {
 // receiver can deduplicate; the deliveries go in as one insert. Call it right after a
 // domain mutation, next to the activity log. The payloads are built at most once, when a
 // listener of onProjectEvent or a subscribed webhook needs them, so a project with no
-// webhooks and no listener pays one indexed SELECT.
-//
-// The body follows Linear's webhook envelope: top-level action, type, actor, data,
-// plus createdAt and webhookTimestamp (epoch ms). `event` is our extension, and it
-// carries the granular event type. We omit organizationId, because there is no
-// organization concept. The shared dedup id goes in the X-Itsaplan-Event-Id header,
-// not in the body.
+// webhooks and no listener pays one indexed SELECT. The body is webhookBody's; the shared
+// dedup id goes in the X-Itsaplan-Event-Id header, not in the body.
 export async function emitWebhookEvents(
   projectId: number,
   eventType: WebhookEventType,
@@ -127,7 +94,7 @@ export async function emitWebhookEvents(
     }
   }
 
-  await deliver(projectId, eventType, EVENT_SHAPE[eventType], loadOnce, actor);
+  await deliver(projectId, eventType, CORE_WEBHOOK_EVENTS[eventType], loadOnce, actor);
 }
 
 // Sends an event an extension adds (setWebhookEvents) to the webhooks of the project that
@@ -146,7 +113,7 @@ export async function emitExtensionWebhookEvent(
 async function deliver(
   projectId: number,
   eventType: string,
-  { action, type }: EventShape,
+  shape: WebhookEventShape,
   load: () => Promise<unknown[]>,
   actor: ActivityActor,
 ): Promise<void> {
@@ -158,8 +125,6 @@ async function deliver(
 
   const resolvedActor = await resolveActor(actor);
   const now = new Date();
-  const createdAt = now.toISOString();
-  const webhookTimestamp = now.getTime();
 
   await db.insert(webhookDelivery).values(
     payloads.flatMap((data) => {
@@ -168,16 +133,7 @@ async function deliver(
         webhookId: h.id,
         eventId,
         eventType,
-        payload: {
-          action,
-          type,
-          event: eventType,
-          actor: resolvedActor,
-          createdAt,
-          data,
-          webhookTimestamp,
-          webhookId: h.id,
-        },
+        payload: webhookBody(shape, eventType, resolvedActor, data, now, h.id),
       }));
     }),
   );

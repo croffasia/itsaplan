@@ -376,13 +376,13 @@
   "webhooks": {
     "new": "새 웹훅",
     "emptyTitle": "아직 웹훅이 없습니다",
-    "emptyHint": "페이로드 URL과 전송할 이벤트를 선택하세요.",
+    "emptyHint": "URL을 입력하고 전송할 이벤트를 선택하세요.",
     "columns": {
-      "endpoint": "엔드포인트",
+      "endpoint": "URL",
       "events": "이벤트"
     },
     "active": "활성",
-    "disabled": "비활성화됨",
+    "disabled": "비활성",
     "hideSecret": "시크릿 숨기기",
     "revealSecret": "시크릿 표시",
     "copySecret": "시크릿 복사",
@@ -398,8 +398,8 @@
     "deleteMessage": "<v>{url}</v>(으)로의 전송이 중지됩니다. 이 작업은 되돌릴 수 없습니다.",
     "dialogNew": "새 웹훅",
     "dialogEdit": "웹훅 편집",
-    "dialogHint": "페이로드 URL과 전송할 프로젝트 이벤트를 선택하세요.",
-    "payloadUrl": "페이로드 URL",
+    "dialogHint": "선택한 각 이벤트가 서명된 POST 요청으로 URL에 전송됩니다.",
+    "payloadUrl": "URL",
     "events": "이벤트",
     "create": "웹훅 생성",
     "creating": "생성 중…",
@@ -409,14 +409,74 @@
     "endOfHistory": "기록의 끝",
     "queued": "대기 중",
     "attempts": "·{count}회 시도",
-    "sent": "전송됨",
+    "sent": "요청",
     "response": "응답",
     "responseWithStatus": "응답 · HTTP {status}",
-    "noResponse": "(응답 없음)",
+    "noResponse": "비어 있음",
     "statuses": {
       "success": "성공",
       "failed": "실패",
       "pending": "대기 중"
+    },
+    "signingSecret": "서명 비밀",
+    "showExample": "{event} 예시",
+    "exampleSignature": "각 요청에는 <c>X-Itsaplan-Signature: t=…,v1=…</c>가 담깁니다. <c>t</c>는 초 단위 Unix 시간입니다. <c>v1</c>은 서명 비밀을 키로 <c>t</c>, 점, 원본 본문을 이어 계산한 hex HMAC-SHA256입니다.",
+    "eventGroups": {
+      "issue": "작업",
+      "comment": "댓글",
+      "agent_run": "에이전트 실행"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "생성됨",
+          "hint": "작업이 생성됩니다."
+        },
+        "updated": {
+          "label": "업데이트됨",
+          "hint": "작업의 필드가 바뀝니다. 보관과 복원도 포함됩니다."
+        },
+        "deleted": {
+          "label": "삭제됨",
+          "hint": "작업이 삭제됩니다. 본문에는 마지막 상태의 작업이 담깁니다."
+        },
+        "assigned": {
+          "label": "담당자 지정",
+          "hint": "담당자가 바뀝니다. issue.updated도 전송됩니다."
+        },
+        "state_changed": {
+          "label": "상태 변경",
+          "hint": "작업이 다른 열로 이동합니다. issue.updated도 전송됩니다."
+        },
+        "label_changed": {
+          "label": "레이블 변경",
+          "hint": "레이블이 추가되거나 제거됩니다. labelChange에 목록이 담깁니다."
+        },
+        "link_changed": {
+          "label": "링크 변경",
+          "hint": "두 작업 사이의 연결이 추가되거나 제거됩니다. 작업마다 한 번씩 전송됩니다. issue.updated는 전송되지 않습니다."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "생성됨",
+          "hint": "댓글이 작성됩니다."
+        },
+        "updated": {
+          "label": "업데이트됨",
+          "hint": "댓글의 내용이 바뀝니다."
+        },
+        "deleted": {
+          "label": "삭제됨",
+          "hint": "댓글이 삭제됩니다."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "완료됨",
+          "hint": "에이전트 실행이 끝납니다: success, failed 또는 canceled. 에이전트가 반환한 내용은 빠집니다."
+        }
+      }
     }
   },
   "git": {

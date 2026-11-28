@@ -376,9 +376,9 @@
   "webhooks": {
     "new": "وب‌هوک جدید",
     "emptyTitle": "هنوز وب‌هوکی نیست",
-    "emptyHint": "یک نشانی payload تنظیم کنید و انتخاب کنید کدام رویدادها ارسال شوند.",
+    "emptyHint": "یک URL تنظیم کنید و انتخاب کنید کدام رویدادها ارسال شوند.",
     "columns": {
-      "endpoint": "نقطه پایانی",
+      "endpoint": "URL",
       "events": "رویدادها"
     },
     "active": "فعال",
@@ -398,8 +398,8 @@
     "deleteMessage": "ارسال‌ها به <v>{url}</v> متوقف می‌شود. این کار قابل بازگشت نیست.",
     "dialogNew": "وب‌هوک جدید",
     "dialogEdit": "ویرایش وب‌هوک",
-    "dialogHint": "نشانی payload را تنظیم کنید و انتخاب کنید کدام رویدادهای پروژه ارسال شوند.",
-    "payloadUrl": "نشانی payload",
+    "dialogHint": "هر رویداد انتخاب‌شده به‌صورت یک درخواست POST امضاشده به URL فرستاده می‌شود.",
+    "payloadUrl": "URL",
     "events": "رویدادها",
     "create": "ساخت وب‌هوک",
     "creating": "در حال ساخت…",
@@ -409,14 +409,74 @@
     "endOfHistory": "پایان تاریخچه",
     "queued": "در صف",
     "attempts": "·{count} تلاش",
-    "sent": "ارسال شد",
+    "sent": "درخواست",
     "response": "پاسخ",
     "responseWithStatus": "پاسخ · HTTP {status}",
-    "noResponse": "(بدون پاسخ)",
+    "noResponse": "خالی",
     "statuses": {
       "success": "موفق",
       "failed": "ناموفق",
       "pending": "در انتظار"
+    },
+    "signingSecret": "رمز امضا",
+    "showExample": "نمونهٔ {event}",
+    "exampleSignature": "هر درخواست <c>X-Itsaplan-Signature: t=…,v1=…</c> دارد. <c>t</c> زمان Unix به ثانیه است. <c>v1</c> مقدار HMAC-SHA256 به‌صورت hex از <c>t</c>، یک نقطه و بدنهٔ خام است، با رمز امضا به‌عنوان کلید.",
+    "eventGroups": {
+      "issue": "تسک‌ها",
+      "comment": "دیدگاه‌ها",
+      "agent_run": "اجراهای ایجنت"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "ایجاد",
+          "hint": "یک تسک ایجاد می‌شود."
+        },
+        "updated": {
+          "label": "به‌روزرسانی",
+          "hint": "هر فیلدی از تسک تغییر می‌کند. بایگانی و بازگردانی هم حساب می‌شوند."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "یک تسک حذف می‌شود. بدنه، تسک را همان‌طور که آخرین بار بود دارد."
+        },
+        "assigned": {
+          "label": "واگذاری",
+          "hint": "مسئول تغییر می‌کند. issue.updated هم فرستاده می‌شود."
+        },
+        "state_changed": {
+          "label": "تغییر وضعیت",
+          "hint": "تسک به ستون دیگری می‌رود. issue.updated هم فرستاده می‌شود."
+        },
+        "label_changed": {
+          "label": "تغییر برچسب‌ها",
+          "hint": "برچسب‌هایی افزوده یا برداشته می‌شوند. labelChange آن‌ها را فهرست می‌کند."
+        },
+        "link_changed": {
+          "label": "تغییر پیوندها",
+          "hint": "پیوندی بین دو تسک افزوده یا برداشته می‌شود. برای هر تسک یک بار فرستاده می‌شود. issue.updated فرستاده نمی‌شود."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "ایجاد",
+          "hint": "دیدگاهی فرستاده می‌شود."
+        },
+        "updated": {
+          "label": "به‌روزرسانی",
+          "hint": "متن یک دیدگاه تغییر می‌کند."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "دیدگاهی حذف می‌شود."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "پایان",
+          "hint": "اجرای یک ایجنت پایان می‌یابد: success، failed یا canceled. آنچه ایجنت برگرداند در آن نیست."
+        }
+      }
     }
   },
   "git": {

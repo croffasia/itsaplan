@@ -5,6 +5,7 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
+import { exampleDrift } from '#tests/helpers/webhooks';
 import type { WebhookEventType } from '../../service';
 import { onProjectEvent, type ProjectEvent } from '../../emit';
 import { createComment } from '#modules/issues/activity';
@@ -550,6 +551,53 @@ describe('webhooks', () => {
         title: 'Task',
         url: issueLink,
       });
+    });
+  });
+
+  describe('examples', () => {
+    it('lists every core event in its group', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const types = (await asOwner.projects({ projectKey: 'MKT' }).webhooks['event-types'].get())
+        .data!;
+      expect(types.map((one) => [one.event, one.group])).toEqual([
+        ['issue.created', 'issue'],
+        ['issue.updated', 'issue'],
+        ['issue.deleted', 'issue'],
+        ['issue.assigned', 'issue'],
+        ['issue.state_changed', 'issue'],
+        ['issue.label_changed', 'issue'],
+        ['issue.link_changed', 'issue'],
+        ['comment.created', 'comment'],
+        ['comment.updated', 'comment'],
+        ['comment.deleted', 'comment'],
+        ['agent_run.finished', 'agent_run'],
+      ]);
+    });
+
+    // An example drifts from the payload when a payload builder gains or loses a field.
+    it('has the keys of the body an issue, a label and a comment event send', async () => {
+      const { asOwner, columnId } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, [
+        'issue.created',
+        'issue.label_changed',
+        'comment.created',
+      ]);
+      const label = (await asOwner.projects({ projectKey: 'MKT' }).labels.post({ name: 'bug' }))
+        .data!;
+      const issue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!;
+      await asOwner.issues({ issueId: issue.id }).patch({ labelIds: [label.id] });
+      await asOwner.issues({ issueId: issue.id }).comments.post({ body: 'looks good' });
+
+      const types = (await asOwner.projects({ projectKey: 'MKT' }).webhooks['event-types'].get())
+        .data!;
+      const sentBy = (await asOwner.webhooks({ webhookId: id }).deliveries.get()).data!.items;
+      for (const event of ['issue.created', 'issue.label_changed', 'comment.created']) {
+        const example = types.find((one) => one.event === event)!.example;
+        const payload = sentBy.find((one) => one.eventType === event)!.payload;
+        expect(exampleDrift(example, payload)).toEqual([]);
+      }
     });
   });
 

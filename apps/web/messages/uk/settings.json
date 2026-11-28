@@ -378,11 +378,11 @@
     "emptyTitle": "Вебхуків ще немає",
     "emptyHint": "Вкажіть URL і виберіть, які події надсилати.",
     "columns": {
-      "endpoint": "Ендпоїнт",
+      "endpoint": "URL",
       "events": "Події"
     },
     "active": "Активний",
-    "disabled": "Вимкнений",
+    "disabled": "Неактивний",
     "hideSecret": "Сховати секрет",
     "revealSecret": "Показати секрет",
     "copySecret": "Скопіювати секрет",
@@ -398,8 +398,8 @@
     "deleteMessage": "Доставки на <v>{url}</v> припиняться. Це не можна скасувати.",
     "dialogNew": "Новий вебхук",
     "dialogEdit": "Редагувати вебхук",
-    "dialogHint": "Вкажіть URL і виберіть, які події проєкту надсилати.",
-    "payloadUrl": "URL для запитів",
+    "dialogHint": "Кожна вибрана подія надсилається на URL підписаним POST-запитом.",
+    "payloadUrl": "URL",
     "events": "Події",
     "create": "Створити вебхук",
     "creating": "Створення…",
@@ -409,14 +409,74 @@
     "endOfHistory": "Кінець історії",
     "queued": "У черзі",
     "attempts": "·{count} спроб",
-    "sent": "Надіслано",
+    "sent": "Запит",
     "response": "Відповідь",
     "responseWithStatus": "Відповідь · HTTP {status}",
-    "noResponse": "(без відповіді)",
+    "noResponse": "Порожньо",
     "statuses": {
       "success": "Успіх",
       "failed": "Помилка",
       "pending": "Очікує"
+    },
+    "signingSecret": "Секрет підпису",
+    "showExample": "Приклад {event}",
+    "exampleSignature": "Кожен запит містить <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> — час Unix у секундах. <c>v1</c> — HMAC-SHA256 у hex від <c>t</c>, крапки й вихідного тіла, ключ — секрет підпису.",
+    "eventGroups": {
+      "issue": "Задачі",
+      "comment": "Коментарі",
+      "agent_run": "Запуски агентів"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Створено",
+          "hint": "Створено задачу."
+        },
+        "updated": {
+          "label": "Змінено",
+          "hint": "Змінилося будь-яке поле задачі. Архівування й відновлення теж рахуються."
+        },
+        "deleted": {
+          "label": "Видалено",
+          "hint": "Задачу видалено. У тілі — задача в останньому вигляді."
+        },
+        "assigned": {
+          "label": "Призначено",
+          "hint": "Змінився виконавець. issue.updated теж надсилається."
+        },
+        "state_changed": {
+          "label": "Змінився статус",
+          "hint": "Задача перейшла в іншу колонку. issue.updated теж надсилається."
+        },
+        "label_changed": {
+          "label": "Змінилися мітки",
+          "hint": "Мітки додано або знято. Їхній список — у labelChange."
+        },
+        "link_changed": {
+          "label": "Змінилися зв’язки",
+          "hint": "Зв’язок між двома задачами додано або видалено. Надсилається по одному разу для кожної задачі. issue.updated не надсилається."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Створено",
+          "hint": "Опубліковано коментар."
+        },
+        "updated": {
+          "label": "Змінено",
+          "hint": "Змінився текст коментаря."
+        },
+        "deleted": {
+          "label": "Видалено",
+          "hint": "Коментар видалено."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Завершено",
+          "hint": "Запуск агента завершився: success, failed або canceled. Відповідь агента до тіла не входить."
+        }
+      }
     }
   },
   "git": {

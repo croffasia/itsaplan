@@ -376,15 +376,15 @@
   "webhooks": {
     "new": "New webhook",
     "emptyTitle": "No webhooks yet",
-    "emptyHint": "Set a payload URL and choose which events to send.",
+    "emptyHint": "Set a URL and choose which events to send.",
     "columns": {
-      "endpoint": "Endpoint",
+      "endpoint": "URL",
       "events": "Events"
     },
     "active": "Active",
-    "disabled": "Disabled",
+    "disabled": "Inactive",
     "hideSecret": "Hide secret",
-    "revealSecret": "Reveal secret",
+    "revealSecret": "Show secret",
     "copySecret": "Copy secret",
     "rotateSecret": "Regenerate secret",
     "rotateSecretTitle": "Regenerate the signing secret?",
@@ -398,8 +398,8 @@
     "deleteMessage": "Deliveries to <v>{url}</v> will stop. This cannot be undone.",
     "dialogNew": "New webhook",
     "dialogEdit": "Edit webhook",
-    "dialogHint": "Set the payload URL and choose which project events to send.",
-    "payloadUrl": "Payload URL",
+    "dialogHint": "Each chosen event is sent to the URL as a signed POST request.",
+    "payloadUrl": "URL",
     "events": "Events",
     "create": "Create webhook",
     "creating": "Creating…",
@@ -409,14 +409,74 @@
     "endOfHistory": "End of history",
     "queued": "Queued",
     "attempts": "·{count} attempts",
-    "sent": "Sent",
+    "sent": "Request",
     "response": "Response",
     "responseWithStatus": "Response · HTTP {status}",
-    "noResponse": "(no response)",
+    "noResponse": "Empty",
     "statuses": {
       "success": "Success",
       "failed": "Failed",
       "pending": "Pending"
+    },
+    "signingSecret": "Signing secret",
+    "showExample": "Example of {event}",
+    "exampleSignature": "Each request carries <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> is the Unix time in seconds. <c>v1</c> is the hex HMAC-SHA256 of <c>t</c>, a dot and the raw body, keyed with the signing secret.",
+    "eventGroups": {
+      "issue": "Issues",
+      "comment": "Comments",
+      "agent_run": "Agent runs"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Created",
+          "hint": "An issue is created."
+        },
+        "updated": {
+          "label": "Updated",
+          "hint": "Any field of an issue changes. Archiving and restoring count too."
+        },
+        "deleted": {
+          "label": "Deleted",
+          "hint": "An issue is deleted. The body holds the issue as it was before."
+        },
+        "assigned": {
+          "label": "Assigned",
+          "hint": "The assignee changes. issue.updated is sent too."
+        },
+        "state_changed": {
+          "label": "State changed",
+          "hint": "An issue moves to another column. issue.updated is sent too."
+        },
+        "label_changed": {
+          "label": "Labels changed",
+          "hint": "Labels are added or removed. labelChange in the body lists them."
+        },
+        "link_changed": {
+          "label": "Links changed",
+          "hint": "A link between two issues is added or removed. Sent once for each issue. issue.updated is not sent."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Created",
+          "hint": "A comment is posted."
+        },
+        "updated": {
+          "label": "Updated",
+          "hint": "A comment is edited."
+        },
+        "deleted": {
+          "label": "Deleted",
+          "hint": "A comment is deleted."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Finished",
+          "hint": "An agent run ends: success, failed or canceled. The agent's output is left out."
+        }
+      }
     }
   },
   "git": {

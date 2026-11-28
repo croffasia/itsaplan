@@ -376,13 +376,13 @@
   "webhooks": {
     "new": "新建 Webhook",
     "emptyTitle": "暫無 Webhook",
-    "emptyHint": "設定請求地址並選擇要傳送的事件。",
+    "emptyHint": "設定 URL 並選擇要傳送的事件。",
     "columns": {
-      "endpoint": "端點",
+      "endpoint": "URL",
       "events": "事件"
     },
     "active": "已啟用",
-    "disabled": "已停用",
+    "disabled": "未啟用",
     "hideSecret": "隱藏金鑰",
     "revealSecret": "顯示金鑰",
     "copySecret": "複製金鑰",
@@ -398,8 +398,8 @@
     "deleteMessage": "向 <v>{url}</v> 的投遞將停止。此操作無法復原。",
     "dialogNew": "新建 Webhook",
     "dialogEdit": "編輯 Webhook",
-    "dialogHint": "設定請求地址並選擇要傳送的專案事件。",
-    "payloadUrl": "請求地址",
+    "dialogHint": "每個選取的事件都會以簽署的 POST 請求傳送到該 URL。",
+    "payloadUrl": "URL",
     "events": "事件",
     "create": "新建 Webhook",
     "creating": "正在建立…",
@@ -409,14 +409,74 @@
     "endOfHistory": "已顯示全部記錄",
     "queued": "已排隊",
     "attempts": "· {count} 次嘗試",
-    "sent": "已傳送",
+    "sent": "請求",
     "response": "回應",
     "responseWithStatus": "回應 · HTTP {status}",
-    "noResponse": "（無回應）",
+    "noResponse": "空",
     "statuses": {
       "success": "成功",
       "failed": "失敗",
       "pending": "待處理"
+    },
+    "signingSecret": "簽署密鑰",
+    "showExample": "{event} 範例",
+    "exampleSignature": "每個請求都帶有 <c>X-Itsaplan-Signature: t=…,v1=…</c>。<c>t</c> 是以秒為單位的 Unix 時間。<c>v1</c> 是以簽署密鑰為金鑰，對 <c>t</c>、一個點和原始請求本文計算的十六進位 HMAC-SHA256。",
+    "eventGroups": {
+      "issue": "工作項目",
+      "comment": "留言",
+      "agent_run": "代理執行"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "已建立",
+          "hint": "建立了工作項目。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "工作項目的任一欄位有變動，封存與還原也算在內。"
+        },
+        "deleted": {
+          "label": "已刪除",
+          "hint": "刪除了工作項目。請求本文是該項目最後的樣子。"
+        },
+        "assigned": {
+          "label": "已指派",
+          "hint": "負責人變更。同時也會傳送 issue.updated。"
+        },
+        "state_changed": {
+          "label": "狀態變更",
+          "hint": "工作項目移到另一欄。同時也會傳送 issue.updated。"
+        },
+        "label_changed": {
+          "label": "標籤變更",
+          "hint": "新增或移除了標籤，labelChange 會列出它們。"
+        },
+        "link_changed": {
+          "label": "關聯變更",
+          "hint": "兩個工作項目之間的關聯被新增或移除。每個工作項目各傳送一次。不傳送 issue.updated。"
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "已建立",
+          "hint": "發佈了留言。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "留言內容有變動。"
+        },
+        "deleted": {
+          "label": "已刪除",
+          "hint": "刪除了留言。"
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "已結束",
+          "hint": "代理執行結束：success、failed 或 canceled。不包含代理傳回的內容。"
+        }
+      }
     }
   },
   "git": {

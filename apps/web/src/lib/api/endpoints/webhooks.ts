@@ -1,7 +1,7 @@
 import { request } from '@/lib/api/core/client';
 
 // Outgoing webhook subscription (mirrors apps/api modules/webhooks/service.ts). Its events are
-// names from listWebhookEventTypes: the core's, then those the instance adds.
+// names from listWebhookEventTypes.
 export interface Webhook {
   id: number;
   projectId: number;
@@ -47,8 +47,15 @@ export interface WebhookDeliveryPage {
   nextCursor: number | null;
 }
 
+// The core's events come first, then those the instance adds.
+export interface WebhookEvent {
+  event: string;
+  group: string;
+  example: unknown;
+}
+
 export const listWebhookEventTypes = (projectKey: string) =>
-  request<string[]>(`/projects/${projectKey}/webhooks/event-types`);
+  request<WebhookEvent[]>(`/projects/${projectKey}/webhooks/event-types`);
 
 export const listWebhooks = (projectKey: string) =>
   request<Webhook[]>(`/projects/${projectKey}/webhooks`);

@@ -50,3 +50,9 @@ export const WebhookDeliveryPageResponse = t.Object({
   items: t.Array(WebhookDeliveryResponse),
   nextCursor: t.Nullable(t.Number()),
 });
+
+export const WebhookEventResponse = t.Object({
+  event: t.String(),
+  group: t.String({ description: 'The group the webhook dialog lists the event in.' }),
+  example: t.Any({ description: 'An example of the body a webhook is sent for the event.' }),
+});

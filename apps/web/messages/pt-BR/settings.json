@@ -376,15 +376,15 @@
   "webhooks": {
     "new": "Novo webhook",
     "emptyTitle": "Nenhum webhook ainda",
-    "emptyHint": "Defina uma URL de payload e escolha quais eventos enviar.",
+    "emptyHint": "Defina uma URL e escolha quais eventos enviar.",
     "columns": {
-      "endpoint": "Endpoint",
+      "endpoint": "URL",
       "events": "Eventos"
     },
     "active": "Ativo",
-    "disabled": "Desativado",
+    "disabled": "Inativo",
     "hideSecret": "Ocultar segredo",
-    "revealSecret": "Revelar segredo",
+    "revealSecret": "Mostrar segredo",
     "copySecret": "Copiar segredo",
     "rotateSecret": "Regenerar segredo",
     "rotateSecretTitle": "Regenerar o segredo de assinatura?",
@@ -398,8 +398,8 @@
     "deleteMessage": "As entregas para <v>{url}</v> vão parar. Isso não pode ser desfeito.",
     "dialogNew": "Novo webhook",
     "dialogEdit": "Editar webhook",
-    "dialogHint": "Defina a URL de payload e escolha quais eventos do projeto enviar.",
-    "payloadUrl": "URL de payload",
+    "dialogHint": "Cada evento escolhido é enviado à URL como uma requisição POST assinada.",
+    "payloadUrl": "URL",
     "events": "Eventos",
     "create": "Criar webhook",
     "creating": "Criando…",
@@ -409,14 +409,74 @@
     "endOfHistory": "Fim do histórico",
     "queued": "Na fila",
     "attempts": "·{count} tentativas",
-    "sent": "Enviado",
+    "sent": "Requisição",
     "response": "Resposta",
     "responseWithStatus": "Resposta · HTTP {status}",
-    "noResponse": "(sem resposta)",
+    "noResponse": "Vazia",
     "statuses": {
       "success": "Sucesso",
       "failed": "Com falha",
       "pending": "Pendente"
+    },
+    "signingSecret": "Segredo de assinatura",
+    "showExample": "Exemplo de {event}",
+    "exampleSignature": "Cada requisição traz <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> é o horário Unix em segundos. <c>v1</c> é o HMAC-SHA256 em hex de <c>t</c>, um ponto e o corpo bruto, com o segredo de assinatura como chave.",
+    "eventGroups": {
+      "issue": "Itens de trabalho",
+      "comment": "Comentários",
+      "agent_run": "Execuções de agentes"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Criado",
+          "hint": "Um item de trabalho é criado."
+        },
+        "updated": {
+          "label": "Atualizado",
+          "hint": "Algum campo do item muda. Arquivar e restaurar também contam."
+        },
+        "deleted": {
+          "label": "Excluído",
+          "hint": "Um item é excluído. O corpo traz o item como estava pela última vez."
+        },
+        "assigned": {
+          "label": "Atribuído",
+          "hint": "O responsável muda. issue.updated também é enviado."
+        },
+        "state_changed": {
+          "label": "Status alterado",
+          "hint": "O item passa para outra coluna. issue.updated também é enviado."
+        },
+        "label_changed": {
+          "label": "Etiquetas alteradas",
+          "hint": "Etiquetas são adicionadas ou removidas. labelChange as lista."
+        },
+        "link_changed": {
+          "label": "Vínculos alterados",
+          "hint": "Um vínculo entre dois itens é adicionado ou removido. Enviado uma vez para cada item. issue.updated não é enviado."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Criado",
+          "hint": "Um comentário é publicado."
+        },
+        "updated": {
+          "label": "Atualizado",
+          "hint": "O texto de um comentário muda."
+        },
+        "deleted": {
+          "label": "Excluído",
+          "hint": "Um comentário é excluído."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Concluída",
+          "hint": "Uma execução de agente termina: success, failed ou canceled. O que o agente retornou não vem junto."
+        }
+      }
     }
   },
   "git": {

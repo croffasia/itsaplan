@@ -376,13 +376,13 @@
   "webhooks": {
     "new": "خطاف ويب جديد",
     "emptyTitle": "لا توجد خطافات ويب بعد",
-    "emptyHint": "حدد رابط الحمولة واختار الأحداث اللي عايز تبعتها.",
+    "emptyHint": "حدد عنوان URL واختر الأحداث التي تريد إرسالها.",
     "columns": {
-      "endpoint": "نقطة النهاية",
+      "endpoint": "URL",
       "events": "الأحداث"
     },
     "active": "نشط",
-    "disabled": "معطّل",
+    "disabled": "غير نشط",
     "hideSecret": "إخفاء السر",
     "revealSecret": "إظهار السر",
     "copySecret": "نسخ السر",
@@ -398,8 +398,8 @@
     "deleteMessage": "التسليم لـ <v>{url}</v> هيقف. مش هينفع ترجع في ده.",
     "dialogNew": "خطاف ويب جديد",
     "dialogEdit": "تعديل خطاف الويب",
-    "dialogHint": "حدد رابط الحمولة واختار أحداث المشروع اللي عايز تبعتها.",
-    "payloadUrl": "رابط الحمولة",
+    "dialogHint": "يُرسَل كل حدث مختار إلى عنوان URL كطلب POST موقّع.",
+    "payloadUrl": "URL",
     "events": "الأحداث",
     "create": "إنشاء خطاف ويب",
     "creating": "جارٍ الإنشاء…",
@@ -409,14 +409,74 @@
     "endOfHistory": "نهاية السجل",
     "queued": "في الطابور",
     "attempts": "·{count} محاولة",
-    "sent": "أُرسل",
+    "sent": "الطلب",
     "response": "الاستجابة",
     "responseWithStatus": "الاستجابة · HTTP {status}",
-    "noResponse": "(لا استجابة)",
+    "noResponse": "فارغ",
     "statuses": {
       "success": "نجح",
       "failed": "فشل",
       "pending": "قيد الانتظار"
+    },
+    "signingSecret": "سر التوقيع",
+    "showExample": "مثال على {event}",
+    "exampleSignature": "يحمل كل طلب <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> هو وقت Unix بالثواني. <c>v1</c> هو HMAC-SHA256 بصيغة hex لـ <c>t</c> ونقطة والجسم الخام، ومفتاحه سر التوقيع.",
+    "eventGroups": {
+      "issue": "عناصر العمل",
+      "comment": "التعليقات",
+      "agent_run": "تشغيلات الوكلاء"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "إنشاء",
+          "hint": "أُنشئ عنصر عمل."
+        },
+        "updated": {
+          "label": "تحديث",
+          "hint": "تغيّر أي حقل في عنصر العمل، ويشمل ذلك الأرشفة والاستعادة."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "حُذف عنصر عمل. يحمل الطلب العنصر كما كان آخر مرة."
+        },
+        "assigned": {
+          "label": "إسناد",
+          "hint": "تغيّر المسؤول. يُرسَل issue.updated أيضًا."
+        },
+        "state_changed": {
+          "label": "تغيير الحالة",
+          "hint": "انتقل العنصر إلى عمود آخر. يُرسَل issue.updated أيضًا."
+        },
+        "label_changed": {
+          "label": "تغيير التسميات",
+          "hint": "أُضيفت تسميات أو أُزيلت. يسردها labelChange."
+        },
+        "link_changed": {
+          "label": "تغيير الروابط",
+          "hint": "أُضيف ربط بين عنصرين أو أُزيل. يُرسَل مرة لكل عنصر. لا يُرسَل issue.updated."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "إنشاء",
+          "hint": "نُشر تعليق."
+        },
+        "updated": {
+          "label": "تحديث",
+          "hint": "تغيّر نص تعليق."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "حُذف تعليق."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "انتهاء",
+          "hint": "انتهى تشغيل وكيل: success أو failed أو canceled. لا يتضمن ما أعاده الوكيل."
+        }
+      }
     }
   },
   "git": {

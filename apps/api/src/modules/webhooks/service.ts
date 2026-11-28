@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { db, webhook, webhookDelivery } from '@repo/db';
 import { and, desc, eq, lt } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { CORE_WEBHOOK_EVENTS, EXAMPLE_ACTOR, EXAMPLE_AT, webhookBody } from './events';
 
 // Outgoing webhook subscriptions on a project. A subscription targets a `url` and
 // lists the event types it wants. It carries its own `secret`, which signs the
@@ -38,12 +39,15 @@ export const WEBHOOK_EVENT_TYPES = [
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
-// An event an extension of the api adds: the name a webhook subscribes to, and the action and
-// the resource type of its envelope. The extension sends it with emitExtensionWebhookEvent.
+// `group` is the card of the webhook dialog the event is listed in: a core event's group or a
+// new one, named in the web texts. `example` is the envelope's `data`. An extension of the api
+// adds its own events with setWebhookEvents and sends them with emitExtensionWebhookEvent.
 export interface WebhookEventDefinition {
   event: string;
+  group: string;
   action: 'create' | 'update' | 'remove';
   type: string;
+  example: Record<string, unknown>;
 }
 
 let extensionEvents: WebhookEventDefinition[] = [];
@@ -64,14 +68,26 @@ export function extensionWebhookEvent(event: string): WebhookEventDefinition | u
 }
 
 // Every event a webhook may subscribe to: the core's, then the ones an extension adds.
-export function webhookEventTypes(): string[] {
-  return [...WEBHOOK_EVENT_TYPES, ...extensionEvents.map((one) => one.event)];
+function webhookEventDefinitions(): WebhookEventDefinition[] {
+  return [
+    ...WEBHOOK_EVENT_TYPES.map((event) => ({ event, ...CORE_WEBHOOK_EVENTS[event] })),
+    ...extensionEvents,
+  ];
+}
+
+// The events with their group and an example of the body a webhook is sent.
+export function listWebhookEvents() {
+  return webhookEventDefinitions().map((one) => ({
+    event: one.event,
+    group: one.group,
+    example: webhookBody(one, one.event, EXAMPLE_ACTOR, one.example, EXAMPLE_AT, 1),
+  }));
 }
 
 // An event no one offers is refused, unless the webhook has it already: one an extension took
 // away stays on the webhooks that subscribe to it.
 function checkEvents(events: string[], kept: string[] = []): void {
-  const known = new Set([...webhookEventTypes(), ...kept]);
+  const known = new Set([...webhookEventDefinitions().map((one) => one.event), ...kept]);
   const unknown = events.find((event) => !known.has(event));
   if (unknown) throw new HttpError(400, `Unknown webhook event: ${unknown}`);
 }

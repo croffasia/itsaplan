@@ -5,6 +5,7 @@ import { apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
+import { exampleDrift } from '#tests/helpers/webhooks';
 import { onProjectEvent, type ProjectEvent } from '#modules/webhooks/emit';
 import { enqueueAgentRun, markRunFailed, markRunSuccess } from '../../run-queue';
 
@@ -95,6 +96,12 @@ describe('agent_run.finished', () => {
       }),
     ]);
     expect((deliveries[0]!.payload as { data: object }).data).not.toHaveProperty('output');
+
+    // The example the webhook dialog shows drifts when runPayload gains or loses a field.
+    const types = (await asOwner.projects({ projectKey: 'MKT' }).webhooks['event-types'].get())
+      .data!;
+    const example = types.find((one) => one.event === 'agent_run.finished')!.example;
+    expect(exampleDrift(example, deliveries[0]!.payload)).toEqual([]);
   });
 
   it("sends how an external agent's run ended", async () => {

@@ -376,13 +376,13 @@
   "webhooks": {
     "new": "Yeni webhook",
     "emptyTitle": "Henüz webhook yok",
-    "emptyHint": "Bir istek URL'si (payload URL) belirleyin ve hangi olayların gönderileceğini seçin.",
+    "emptyHint": "Bir URL belirleyin ve hangi olayların gönderileceğini seçin.",
     "columns": {
-      "endpoint": "Uç Nokta",
+      "endpoint": "URL",
       "events": "Olaylar"
     },
     "active": "Aktif",
-    "disabled": "Devre dışı",
+    "disabled": "Pasif",
     "hideSecret": "Anahtarı gizle",
     "revealSecret": "Anahtarı göster",
     "copySecret": "Anahtarı kopyala",
@@ -398,8 +398,8 @@
     "deleteMessage": "<v>{url}</v> adresine gönderimler durdurulacaktır. Bu işlem geri alınamaz.",
     "dialogNew": "Yeni webhook",
     "dialogEdit": "Webhook'u düzenle",
-    "dialogHint": "İstek URL'sini belirleyin ve hangi proje olaylarının gönderileceğini seçin.",
-    "payloadUrl": "İstek URL'si (Payload URL)",
+    "dialogHint": "Seçilen her olay, imzalı bir POST isteği olarak URL’ye gönderilir.",
+    "payloadUrl": "URL",
     "events": "Olaylar",
     "create": "Webhook oluştur",
     "creating": "Oluşturuluyor…",
@@ -409,14 +409,74 @@
     "endOfHistory": "Geçmişin sonu",
     "queued": "Kuyrukta",
     "attempts": "· {count} deneme",
-    "sent": "Gönderildi",
+    "sent": "İstek",
     "response": "Yanıt",
     "responseWithStatus": "Yanıt · HTTP {status}",
-    "noResponse": "(yanıt yok)",
+    "noResponse": "Boş",
     "statuses": {
       "success": "Başarılı",
       "failed": "Başarısız",
       "pending": "Bekliyor"
+    },
+    "signingSecret": "İmza anahtarı",
+    "showExample": "{event} örneği",
+    "exampleSignature": "Her istek <c>X-Itsaplan-Signature: t=…,v1=…</c> taşır. <c>t</c>, saniye cinsinden Unix zamanıdır. <c>v1</c>, imza anahtarıyla <c>t</c>, bir nokta ve ham gövde için hesaplanan hex HMAC-SHA256’dır.",
+    "eventGroups": {
+      "issue": "İş Maddeleri",
+      "comment": "Yorumlar",
+      "agent_run": "Ajan çalıştırmaları"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Oluşturuldu",
+          "hint": "Bir iş maddesi oluşturulur."
+        },
+        "updated": {
+          "label": "Güncellendi",
+          "hint": "İş maddesinin herhangi bir alanı değişir. Arşivleme ve geri yükleme de sayılır."
+        },
+        "deleted": {
+          "label": "Silindi",
+          "hint": "Bir iş maddesi silinir. Gövde, maddenin son hâlini taşır."
+        },
+        "assigned": {
+          "label": "Atandı",
+          "hint": "Atanan kişi değişir. issue.updated da gönderilir."
+        },
+        "state_changed": {
+          "label": "Durum değişti",
+          "hint": "Madde başka bir sütuna geçer. issue.updated da gönderilir."
+        },
+        "label_changed": {
+          "label": "Etiketler değişti",
+          "hint": "Etiket eklenir veya kaldırılır. labelChange bunları listeler."
+        },
+        "link_changed": {
+          "label": "Bağlantılar değişti",
+          "hint": "İki madde arasındaki bağlantı eklenir veya kaldırılır. Her madde için bir kez gönderilir. issue.updated gönderilmez."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Oluşturuldu",
+          "hint": "Bir yorum yazılır."
+        },
+        "updated": {
+          "label": "Güncellendi",
+          "hint": "Bir yorumun metni değişir."
+        },
+        "deleted": {
+          "label": "Silindi",
+          "hint": "Bir yorum silinir."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Bitti",
+          "hint": "Bir ajan çalıştırması biter: success, failed veya canceled. Ajanın döndürdüğü şey dahil edilmez."
+        }
+      }
     }
   },
   "git": {

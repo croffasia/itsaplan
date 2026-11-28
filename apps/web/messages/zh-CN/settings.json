@@ -376,13 +376,13 @@
   "webhooks": {
     "new": "新建 Webhook",
     "emptyTitle": "暂无 Webhook",
-    "emptyHint": "设置请求地址并选择要发送的事件。",
+    "emptyHint": "设置 URL 并选择要发送的事件。",
     "columns": {
-      "endpoint": "端点",
+      "endpoint": "URL",
       "events": "事件"
     },
     "active": "已启用",
-    "disabled": "已禁用",
+    "disabled": "未启用",
     "hideSecret": "隐藏密钥",
     "revealSecret": "显示密钥",
     "copySecret": "复制密钥",
@@ -398,8 +398,8 @@
     "deleteMessage": "向 <v>{url}</v> 的投递将停止。此操作无法撤销。",
     "dialogNew": "新建 Webhook",
     "dialogEdit": "编辑 Webhook",
-    "dialogHint": "设置请求地址并选择要发送的项目事件。",
-    "payloadUrl": "请求地址",
+    "dialogHint": "每个选中的事件都会以签名的 POST 请求发送到该 URL。",
+    "payloadUrl": "URL",
     "events": "事件",
     "create": "新建 Webhook",
     "creating": "正在创建…",
@@ -409,14 +409,74 @@
     "endOfHistory": "已显示全部记录",
     "queued": "已排队",
     "attempts": "· {count} 次尝试",
-    "sent": "已发送",
+    "sent": "请求",
     "response": "响应",
     "responseWithStatus": "响应 · HTTP {status}",
-    "noResponse": "（无响应）",
+    "noResponse": "空",
     "statuses": {
       "success": "成功",
       "failed": "失败",
       "pending": "待处理"
+    },
+    "signingSecret": "签名密钥",
+    "showExample": "{event} 示例",
+    "exampleSignature": "每个请求都带有 <c>X-Itsaplan-Signature: t=…,v1=…</c>。<c>t</c> 是以秒为单位的 Unix 时间。<c>v1</c> 是以签名密钥为键，对 <c>t</c>、一个点和原始请求体计算的十六进制 HMAC-SHA256。",
+    "eventGroups": {
+      "issue": "工作项",
+      "comment": "评论",
+      "agent_run": "代理运行"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "已创建",
+          "hint": "创建了工作项。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "工作项的任一字段发生变化，归档和恢复也算在内。"
+        },
+        "deleted": {
+          "label": "已删除",
+          "hint": "删除了工作项。请求体是该工作项最后的样子。"
+        },
+        "assigned": {
+          "label": "已指派",
+          "hint": "负责人变更。同时也会发送 issue.updated。"
+        },
+        "state_changed": {
+          "label": "状态变更",
+          "hint": "工作项移到了另一列。同时也会发送 issue.updated。"
+        },
+        "label_changed": {
+          "label": "标签变更",
+          "hint": "添加或移除了标签，labelChange 中列出它们。"
+        },
+        "link_changed": {
+          "label": "关联变更",
+          "hint": "两个工作项之间的关联被添加或移除。每个工作项各发送一次。不发送 issue.updated。"
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "已创建",
+          "hint": "发布了评论。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "评论内容发生变化。"
+        },
+        "deleted": {
+          "label": "已删除",
+          "hint": "删除了评论。"
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "已结束",
+          "hint": "代理运行结束：success、failed 或 canceled。不包含代理返回的内容。"
+        }
+      }
     }
   },
   "git": {

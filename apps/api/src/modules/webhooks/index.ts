@@ -9,6 +9,7 @@ import { mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors } from '#shared/responses';
 import {
   WebhookDeliveryPageResponse,
+  WebhookEventResponse,
   WebhookResponse,
   createWebhookBody,
   listDeliveriesQuery,
@@ -23,7 +24,7 @@ import {
   rotateWebhookSecret,
   deleteWebhook,
   listWebhookDeliveries,
-  webhookEventTypes,
+  listWebhookEvents,
 } from './service';
 
 export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['Webhooks'] } })
@@ -60,14 +61,14 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
     },
   )
 
-  .get('/projects/:projectKey/webhooks/event-types', () => webhookEventTypes(), {
+  .get('/projects/:projectKey/webhooks/event-types', () => listWebhookEvents(), {
     permission: ['webhooks', 'read'],
-    response: { 200: t.Array(t.String()), ...accessErrors },
+    response: { 200: t.Array(WebhookEventResponse), ...accessErrors },
     detail: {
       summary: 'List webhook events',
       description:
-        'List the events a project webhook can subscribe ' +
-        'to: core events, then events the instance adds.',
+        'List the events a project webhook can subscribe to, each with its group and an ' +
+        'example of the body it is sent: core events, then events the instance adds.',
       ...mcpTool('list_webhook_event_types'),
     },
   })

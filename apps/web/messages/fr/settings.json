@@ -376,13 +376,13 @@
   "webhooks": {
     "new": "Nouveau webhook",
     "emptyTitle": "Aucun webhook pour l'instant",
-    "emptyHint": "Définissez une URL de destination et choisissez les événements à envoyer.",
+    "emptyHint": "Définissez une URL et choisissez les événements à envoyer.",
     "columns": {
-      "endpoint": "Point d'accès",
+      "endpoint": "URL",
       "events": "Événements"
     },
     "active": "Actif",
-    "disabled": "Désactivé",
+    "disabled": "Inactif",
     "hideSecret": "Masquer le secret",
     "revealSecret": "Afficher le secret",
     "copySecret": "Copier le secret",
@@ -398,8 +398,8 @@
     "deleteMessage": "Les livraisons vers <v>{url}</v> s'arrêteront. Cette action est irréversible.",
     "dialogNew": "Nouveau webhook",
     "dialogEdit": "Modifier le webhook",
-    "dialogHint": "Définissez l'URL de destination et choisissez les événements du projet à envoyer.",
-    "payloadUrl": "URL de destination",
+    "dialogHint": "Chaque événement choisi est envoyé à l’URL sous forme de requête POST signée.",
+    "payloadUrl": "URL",
     "events": "Événements",
     "create": "Créer le webhook",
     "creating": "Création…",
@@ -409,14 +409,74 @@
     "endOfHistory": "Fin de l'historique",
     "queued": "En file d'attente",
     "attempts": "·{count} tentatives",
-    "sent": "Envoyé",
+    "sent": "Requête",
     "response": "Réponse",
     "responseWithStatus": "Réponse · HTTP {status}",
-    "noResponse": "(aucune réponse)",
+    "noResponse": "Vide",
     "statuses": {
       "success": "Réussi",
       "failed": "En échec",
       "pending": "En attente"
+    },
+    "signingSecret": "Secret de signature",
+    "showExample": "Exemple de {event}",
+    "exampleSignature": "Chaque requête porte <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> est l’heure Unix en secondes. <c>v1</c> est le HMAC-SHA256 en hex de <c>t</c>, d’un point et du corps brut, avec le secret de signature comme clé.",
+    "eventGroups": {
+      "issue": "Tickets",
+      "comment": "Commentaires",
+      "agent_run": "Exécutions d'agents"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Créé",
+          "hint": "Un ticket est créé."
+        },
+        "updated": {
+          "label": "Modifié",
+          "hint": "Un champ du ticket change. L'archivage et la restauration comptent aussi."
+        },
+        "deleted": {
+          "label": "Supprimé",
+          "hint": "Un ticket est supprimé. Le corps contient le ticket tel qu’il était en dernier."
+        },
+        "assigned": {
+          "label": "Assigné",
+          "hint": "L'assigné change. issue.updated est aussi envoyé."
+        },
+        "state_changed": {
+          "label": "Statut modifié",
+          "hint": "Le ticket passe dans une autre colonne. issue.updated est aussi envoyé."
+        },
+        "label_changed": {
+          "label": "Étiquettes modifiées",
+          "hint": "Des étiquettes sont ajoutées ou retirées. labelChange les liste."
+        },
+        "link_changed": {
+          "label": "Liens modifiés",
+          "hint": "Un lien entre deux tickets est ajouté ou retiré. Envoyé une fois pour chaque ticket. issue.updated n’est pas envoyé."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Créé",
+          "hint": "Un commentaire est publié."
+        },
+        "updated": {
+          "label": "Modifié",
+          "hint": "Le texte d'un commentaire change."
+        },
+        "deleted": {
+          "label": "Supprimé",
+          "hint": "Un commentaire est supprimé."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Terminée",
+          "hint": "Une exécution d'agent se termine : success, failed ou canceled. Ce que l'agent a renvoyé n'est pas inclus."
+        }
+      }
     }
   },
   "git": {

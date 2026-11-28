@@ -376,13 +376,13 @@
   "webhooks": {
     "new": "Webhook baru",
     "emptyTitle": "Belum ada webhook",
-    "emptyHint": "Tetapkan URL payload dan pilih peristiwa yang akan dikirim.",
+    "emptyHint": "Tetapkan URL dan pilih peristiwa yang akan dikirim.",
     "columns": {
-      "endpoint": "Endpoint",
+      "endpoint": "URL",
       "events": "Peristiwa"
     },
     "active": "Aktif",
-    "disabled": "Dinonaktifkan",
+    "disabled": "Tidak aktif",
     "hideSecret": "Sembunyikan rahasia",
     "revealSecret": "Tampilkan rahasia",
     "copySecret": "Salin rahasia",
@@ -398,8 +398,8 @@
     "deleteMessage": "Pengiriman ke <v>{url}</v> akan dihentikan. Tindakan ini tidak dapat dibatalkan.",
     "dialogNew": "Webhook baru",
     "dialogEdit": "Ubah webhook",
-    "dialogHint": "Tetapkan URL payload dan pilih peristiwa proyek mana yang akan dikirim.",
-    "payloadUrl": "URL payload",
+    "dialogHint": "Setiap peristiwa yang dipilih dikirim ke URL sebagai permintaan POST yang ditandatangani.",
+    "payloadUrl": "URL",
     "events": "Peristiwa",
     "create": "Buat webhook",
     "creating": "Membuat…",
@@ -409,14 +409,74 @@
     "endOfHistory": "Akhir riwayat",
     "queued": "Dalam antrean",
     "attempts": "·{count} percobaan",
-    "sent": "Terkirim",
+    "sent": "Permintaan",
     "response": "Respons",
     "responseWithStatus": "Respons · HTTP {status}",
-    "noResponse": "(tidak ada respons)",
+    "noResponse": "Kosong",
     "statuses": {
       "success": "Berhasil",
       "failed": "Gagal",
       "pending": "Tertunda"
+    },
+    "signingSecret": "Rahasia tanda tangan",
+    "showExample": "Contoh {event}",
+    "exampleSignature": "Setiap permintaan membawa <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> adalah waktu Unix dalam detik. <c>v1</c> adalah HMAC-SHA256 dalam hex dari <c>t</c>, titik, dan isi mentah, dengan rahasia tanda tangan sebagai kunci.",
+    "eventGroups": {
+      "issue": "Item pekerjaan",
+      "comment": "Komentar",
+      "agent_run": "Eksekusi agen"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Dibuat",
+          "hint": "Sebuah item pekerjaan dibuat."
+        },
+        "updated": {
+          "label": "Diperbarui",
+          "hint": "Bidang apa pun pada item berubah. Mengarsipkan dan memulihkan juga terhitung."
+        },
+        "deleted": {
+          "label": "Dihapus",
+          "hint": "Sebuah item dihapus. Isi permintaan memuat item seperti terakhir kali."
+        },
+        "assigned": {
+          "label": "Ditugaskan",
+          "hint": "Penanggung jawab berubah. issue.updated juga dikirim."
+        },
+        "state_changed": {
+          "label": "Status berubah",
+          "hint": "Item pindah ke kolom lain. issue.updated juga dikirim."
+        },
+        "label_changed": {
+          "label": "Label berubah",
+          "hint": "Label ditambahkan atau dihapus. labelChange mencantumkannya."
+        },
+        "link_changed": {
+          "label": "Tautan berubah",
+          "hint": "Tautan antara dua item ditambahkan atau dihapus. Dikirim sekali untuk setiap item. issue.updated tidak dikirim."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Dibuat",
+          "hint": "Sebuah komentar dikirim."
+        },
+        "updated": {
+          "label": "Diperbarui",
+          "hint": "Teks sebuah komentar berubah."
+        },
+        "deleted": {
+          "label": "Dihapus",
+          "hint": "Sebuah komentar dihapus."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Selesai",
+          "hint": "Eksekusi agen berakhir: success, failed, atau canceled. Hasil dari agen tidak disertakan."
+        }
+      }
     }
   },
   "git": {

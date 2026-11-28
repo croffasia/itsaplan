@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Webhook } from '@/lib/api/endpoints/webhooks';
-import { useWebhookEventTypesQuery } from '@/services/webhooks.service';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
+import { SettingsWebhookEvents } from './SettingsWebhookEvents';
+import { SettingsWebhookSecret } from './SettingsWebhookSecret';
 
 export interface WebhookFormValue {
   url: string;
@@ -14,41 +16,32 @@ export interface WebhookFormValue {
   isActive: boolean;
 }
 
-// Add/edit dialog for a webhook: the payload URL, the set of subscribed event
-// types, and whether it is active. The secret is generated server-side and shown
-// on the row, not here. An event the instance no longer offers stays listed while the
-// webhook has it.
+// Add/edit dialog for a webhook: the payload URL, the subscribed events and, on an existing
+// one, its signing secret and whether it is active. A new webhook starts active, with a
+// secret the server generates.
 export function SettingsWebhookDialog({
   projectKey,
   initial,
   saving,
   onSave,
+  onRotateSecret,
   onClose,
 }: {
   projectKey: string;
   initial?: Webhook;
   saving: boolean;
   onSave: (value: WebhookFormValue) => Promise<void>;
+  onRotateSecret: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations('settings.webhooks');
   const tCommon = useTranslations('common');
   const [url, setUrl] = useState(initial?.url ?? '');
   const [events, setEvents] = useState<Set<string>>(new Set(initial?.events ?? []));
-  const offered = useWebhookEventTypesQuery(projectKey).data ?? [];
-  const listed = [...offered, ...(initial?.events ?? []).filter((e) => !offered.includes(e))];
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
+  const secret = initial?.secret;
 
   const valid = url.trim().length > 0 && events.size > 0;
-
-  function toggleEvent(event: string, on: boolean) {
-    setEvents((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(event);
-      else next.delete(event);
-      return next;
-    });
-  }
 
   async function submit() {
     if (!valid) return;
@@ -64,50 +57,62 @@ export function SettingsWebhookDialog({
       description={t('dialogHint')}
       scope={projectKey}
       onClose={onClose}
-      wide
+      wide="xl"
     >
       <form
-        className="space-y-5"
+        className="space-y-6"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
+        <div className={cn('grid gap-4', secret && 'sm:grid-cols-2')}>
+          <div className="space-y-1.5">
+            <Label htmlFor="webhook-url">{t('payloadUrl')}</Label>
+            <Input
+              id="webhook-url"
+              dir="ltr"
+              autoFocus
+              required
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://example.com/webhook"
+            />
+          </div>
+          {secret && (
+            <div className="space-y-1.5">
+              <span className="text-sm font-medium">{t('signingSecret')}</span>
+              <div className="flex h-9 items-center gap-1 rounded-md border border-input ps-3 pe-1 dark:bg-input/30">
+                <SettingsWebhookSecret secret={secret} className="flex-1 text-sm" />
+                <Button type="button" variant="ghost" size="sm" onClick={onRotateSecret}>
+                  {t('rotateSecret')}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="space-y-1.5">
-          <Label htmlFor="webhook-url">{t('payloadUrl')}</Label>
-          <Input
-            id="webhook-url"
-            autoFocus
-            required
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://example.com/webhook"
+          <span id="webhook-events" className="text-sm font-medium">
+            {t('events')}
+          </span>
+          <SettingsWebhookEvents
+            projectKey={projectKey}
+            kept={initial?.events ?? []}
+            selected={events}
+            onChange={setEvents}
+            labelledBy="webhook-events"
           />
         </div>
 
-        <div className="space-y-1.5">
-          <span className="text-sm font-medium">{t('events')}</span>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {listed.map((event) => (
-              <label key={event} className="flex cursor-pointer items-center gap-2">
-                <Checkbox
-                  checked={events.has(event)}
-                  onCheckedChange={(v) => toggleEvent(event, v === true)}
-                />
-                <span className="font-mono text-xs">{event}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="border-t border-border/50 pt-4">
-          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-            <Checkbox checked={isActive} onCheckedChange={(v) => setIsActive(v === true)} />
-            <span>{t('active')}</span>
-          </label>
-        </div>
-
-        <div className="flex justify-end gap-2 border-t border-border/50 pt-4">
+        <div className="flex items-center gap-2 border-t border-border/50 pt-4">
+          {initial && (
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <Switch checked={isActive} onCheckedChange={setIsActive} />
+              {t('active')}
+            </label>
+          )}
+          <span className="flex-1" />
           <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
             {tCommon('cancel')}
           </Button>

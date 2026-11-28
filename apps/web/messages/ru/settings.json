@@ -378,11 +378,11 @@
     "emptyTitle": "Вебхуков пока нет",
     "emptyHint": "Укажите URL и выберите, какие события отправлять.",
     "columns": {
-      "endpoint": "Эндпоинт",
+      "endpoint": "URL",
       "events": "События"
     },
     "active": "Активный",
-    "disabled": "Выключен",
+    "disabled": "Неактивный",
     "hideSecret": "Скрыть секрет",
     "revealSecret": "Показать секрет",
     "copySecret": "Скопировать секрет",
@@ -398,8 +398,8 @@
     "deleteMessage": "Доставки на <v>{url}</v> прекратятся. Это нельзя отменить.",
     "dialogNew": "Новый вебхук",
     "dialogEdit": "Редактировать вебхук",
-    "dialogHint": "Укажите URL и выберите, какие события проекта отправлять.",
-    "payloadUrl": "URL для запросов",
+    "dialogHint": "Каждое выбранное событие отправляется на URL подписанным POST-запросом.",
+    "payloadUrl": "URL",
     "events": "События",
     "create": "Создать вебхук",
     "creating": "Создание…",
@@ -409,14 +409,74 @@
     "endOfHistory": "Конец истории",
     "queued": "В очереди",
     "attempts": "·{count} попыток",
-    "sent": "Отправлено",
+    "sent": "Запрос",
     "response": "Ответ",
     "responseWithStatus": "Ответ · HTTP {status}",
-    "noResponse": "(без ответа)",
+    "noResponse": "Пусто",
     "statuses": {
       "success": "Успех",
       "failed": "Ошибка",
       "pending": "Ожидает"
+    },
+    "signingSecret": "Секрет подписи",
+    "showExample": "Пример {event}",
+    "exampleSignature": "В каждом запросе есть <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> — время Unix в секундах. <c>v1</c> — HMAC-SHA256 в hex от <c>t</c>, точки и исходного тела, ключ — секрет подписи.",
+    "eventGroups": {
+      "issue": "Задачи",
+      "comment": "Комментарии",
+      "agent_run": "Запуски агентов"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Создана",
+          "hint": "Создана задача."
+        },
+        "updated": {
+          "label": "Изменена",
+          "hint": "Изменилось любое поле задачи. Архивация и восстановление тоже считаются."
+        },
+        "deleted": {
+          "label": "Удалена",
+          "hint": "Задача удалена. В теле — задача в последнем виде."
+        },
+        "assigned": {
+          "label": "Назначена",
+          "hint": "Сменился исполнитель. issue.updated тоже отправляется."
+        },
+        "state_changed": {
+          "label": "Сменился статус",
+          "hint": "Задача перешла в другую колонку. issue.updated тоже отправляется."
+        },
+        "label_changed": {
+          "label": "Изменились метки",
+          "hint": "Метки добавлены или сняты. Их список — в labelChange."
+        },
+        "link_changed": {
+          "label": "Изменились связи",
+          "hint": "Связь между двумя задачами добавлена или удалена. Отправляется по одному разу для каждой задачи. issue.updated не отправляется."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Создан",
+          "hint": "Опубликован комментарий."
+        },
+        "updated": {
+          "label": "Изменён",
+          "hint": "Изменился текст комментария."
+        },
+        "deleted": {
+          "label": "Удалён",
+          "hint": "Комментарий удалён."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Завершён",
+          "hint": "Запуск агента завершился: success, failed или canceled. Ответ агента в тело не входит."
+        }
+      }
     }
   },
   "git": {

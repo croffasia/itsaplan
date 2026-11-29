@@ -42,7 +42,7 @@
     "presetEveryHour": "Jede Stunde",
     "presetEveryWeekdayAt9": "Jeden Wochentag um 9:00 Uhr",
     "presetEveryDayAt9": "Jeden Tag um 9:00 Uhr",
-    "inputPlaceholder": "Jeden Wochentag um 9:00 Uhr oder 0 9 * * 1-5",
+    "inputPlaceholder": "0 9 * * 1-5",
     "runs": "Ausführungen: {description} UTC",
     "cronLabel": "Cron:",
     "runsSuffix": "{description} UTC",

@@ -176,6 +176,7 @@
     "deleteFile": "Delete {name}",
     "deleteTitle": "Delete attachment",
     "deleteConfirmation": "Delete {name}? It is also removed from the description wherever it is embedded. This cannot be undone.",
+    "inComments": "{count, plural, one {In a comment. Remove it from the comment to delete the file.} other {In # comments. Remove it from them to delete the file.}}",
     "preview": "Preview {name}",
     "remove": "Remove {name}",
     "removeShort": "Remove",

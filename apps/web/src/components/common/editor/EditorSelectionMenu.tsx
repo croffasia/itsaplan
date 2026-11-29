@@ -17,7 +17,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Transaction } from '@tiptap/pm/state';
+import { isTextSelection } from '@tiptap/core';
+import { NodeSelection, type Transaction } from '@tiptap/pm/state';
 import type { Messages } from '@/i18n/messages';
 import EditorLinkForm from './EditorLinkForm';
 import EditorToolbarButton from './EditorToolbarButton';
@@ -98,14 +99,38 @@ const ITEMS: {
 
 const menuHasFocus = () => !!document.activeElement?.closest('[data-selection-menu]');
 
+// The plugin's own test, less a selected node such as an image or a video.
+function overText({
+  editor,
+  view,
+  state,
+  from,
+  to,
+}: {
+  editor: Editor;
+  view: Editor['view'];
+  state: Editor['state'];
+  from: number;
+  to: number;
+}) {
+  const { selection } = state;
+  if (selection.empty || selection instanceof NodeSelection || !editor.isEditable) return false;
+  if (!view.hasFocus() && !menuHasFocus()) return false;
+  return !isTextSelection(selection) || state.doc.textBetween(from, to).length > 0;
+}
+
 export default function EditorSelectionMenu({
   editor,
   placement = 'top',
   taskList = false,
+  textOnly = false,
   children,
 }: {
   editor: Editor;
   children?: ReactNode;
+  // Hidden over a selected image or video, where nothing here applies and the menu would
+  // only cover the text around it.
+  textOnly?: boolean;
   // Above the selection by default. A field with a label right over it passes
   // "bottom" so the menu does not cover the label.
   placement?: 'top' | 'bottom';
@@ -141,6 +166,7 @@ export default function EditorSelectionMenu({
     <BubbleMenu
       editor={editor}
       options={options}
+      shouldShow={textOnly ? overText : undefined}
       data-selection-menu=""
       className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-0.5 rounded-lg border border-border/55 bg-popover p-1 shadow-[var(--overlay-shadow)]"
     >

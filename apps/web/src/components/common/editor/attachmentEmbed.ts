@@ -1,3 +1,4 @@
+import { TextSelection } from '@tiptap/pm/state';
 import { type Editor } from '@tiptap/react';
 
 // Embedding an attachment into a description. Both a stored Attachment and a
@@ -23,6 +24,33 @@ export function attachmentHtml(a: Embeddable): string {
   if (isImage(a)) return `<img src="${a.url}" alt="${a.filename}">`;
   if (isVideo(a)) return `<video src="${a.url}" controls></video>`;
   return `<a href="${a.url}">${a.filename}</a>`;
+}
+
+// Inserts `a` at `pos` and returns the position just after it. tiptap leaves an
+// inserted image or video selected, so the next key typed would replace it: the caret
+// goes to the text after it instead, on a new line when nothing follows.
+export function insertEmbed(editor: Editor, pos: number, a: Embeddable): number {
+  editor.chain().insertContentAt(pos, attachmentHtml(a)).focus().run();
+  const end = editor.state.selection.to;
+  const after = TextSelection.findFrom(editor.state.doc.resolve(end), 1, true);
+  if (after) editor.view.dispatch(editor.state.tr.setSelection(after));
+  else editor.commands.insertContentAt(end, { type: 'paragraph' });
+  return end;
+}
+
+// Uploads each file and inserts it starting at `pos`, advancing past each insertion.
+// A file that fails is skipped: its upload reports the failure.
+export async function insertUploads(
+  editor: Editor,
+  files: FileList,
+  pos: number,
+  upload: (file: File) => Promise<Embeddable>,
+) {
+  for (const file of Array.from(files)) {
+    const a = await upload(file).catch(() => null);
+    if (!a || editor.isDestroyed) continue;
+    pos = insertEmbed(editor, pos, a);
+  }
 }
 
 // A card dragged into an editor carries the embed, which tiptap inserts as is.

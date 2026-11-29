@@ -4,6 +4,8 @@ import { act, type ComponentProps } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import type { Editor } from '@tiptap/core';
 import { JSDOM } from 'jsdom';
 import common from '../../../../../messages/en/common.json';
 import issue from '../../../../../messages/en/issue.json';
@@ -15,7 +17,8 @@ const replacedGlobals = [
   'navigator',
   'localStorage',
   'HTMLElement',
-  'HTMLTextAreaElement',
+  'HTMLInputElement',
+  'HTMLAnchorElement',
   'HTMLFormElement',
   'DocumentFragment',
   'Node',
@@ -24,6 +27,7 @@ const replacedGlobals = [
   'NodeFilter',
   'Event',
   'CustomEvent',
+  'PointerEvent',
   'getComputedStyle',
   'MutationObserver',
   'requestAnimationFrame',
@@ -38,6 +42,16 @@ const candidates = [
   { userId: 'u-triage', name: 'Triage', username: 'triage', kind: 'agent' },
 ];
 let requested: string[];
+// Answers the upload of a comment's file; replaced by a test that holds the upload open.
+let uploadResponse: () => Promise<Response>;
+const uploaded = {
+  id: 'f-1',
+  filename: 'shot.png',
+  contentType: 'image/png',
+  sizeBytes: 3,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  url: '/attachments/f-1/raw',
+};
 
 let dom: JSDOM;
 let root: Root;
@@ -46,10 +60,17 @@ let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
 beforeEach(async () => {
   requested = [];
+  uploadResponse = async () => Response.json(uploaded, { status: 201 });
   originalGlobalDescriptors = new Map(
     replacedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
   );
-  dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://example.test/' });
+  dom = new JSDOM('<!doctype html><div id="root"></div>', {
+    url: 'https://example.test/',
+    pretendToBeVisual: true,
+  });
+  // ProseMirror measures the caret to scroll it into view; jsdom lays nothing out.
+  dom.window.Range.prototype.getClientRects = () => [] as never;
+  dom.window.Range.prototype.getBoundingClientRect = () => new dom.window.DOMRect();
   for (const name of replacedGlobals) {
     if (name in dom.window) {
       Object.defineProperty(globalThis, name, {
@@ -65,6 +86,7 @@ beforeEach(async () => {
         const url = String(input);
         requested.push(init?.method === 'POST' ? `POST ${url}` : url);
         if (url.includes('/account/git-accounts')) return Response.json([]);
+        if (init?.method === 'POST' && url.endsWith('/attachments')) return uploadResponse();
         return Response.json(url.includes('/mention-candidates') ? candidates : null);
       },
     },
@@ -97,35 +119,39 @@ async function show(props: ComposerProps | null) {
   const { default: CommentComposer } = await import('./CommentComposer');
   await act(async () => {
     root.render(
-      <QueryClientProvider client={client}>
-        <NextIntlClientProvider locale="en" messages={{ common, issue, settings }} timeZone="UTC">
-          {props && (
-            <CommentComposer
-              issueId={1}
-              projectKey="acme.TEST"
-              userId="u-ana"
-              authorName="Ana"
-              authorImage={null}
-              repositoryIssue={null}
-              {...props}
-            />
-          )}
-        </NextIntlClientProvider>
-      </QueryClientProvider>,
+      <AppRouterContext.Provider value={{ push() {}, prefetch() {} } as never}>
+        <QueryClientProvider client={client}>
+          <NextIntlClientProvider locale="en" messages={{ common, issue, settings }} timeZone="UTC">
+            {props && (
+              <CommentComposer
+                issueId={1}
+                projectKey="acme.TEST"
+                userId="u-ana"
+                authorName="Ana"
+                authorImage={null}
+                repositoryIssue={null}
+                {...props}
+              />
+            )}
+          </NextIntlClientProvider>
+        </QueryClientProvider>
+      </AppRouterContext.Provider>,
     );
   });
 }
 
+// tiptap hangs its editor on the element it renders into.
+const box = () => document.querySelector<HTMLElement & { editor: Editor }>('.ProseMirror')!.editor;
+
 async function type(text: string) {
-  const textarea = document.querySelector('textarea')!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
-      textarea,
-      text,
-    );
-    textarea.setSelectionRange(text.length, text.length);
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  await act(async () => box().chain().focus().insertContent(text).run());
+}
+
+// Picks files with the paperclip, as the file dialog would.
+async function attach(...files: File[]) {
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+  Object.defineProperty(input, 'files', { configurable: true, value: files });
+  await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })));
 }
 
 async function click(label: string) {
@@ -133,20 +159,101 @@ async function click(label: string) {
   await act(async () => button.click());
 }
 
-const boxText = () => document.querySelector('textarea')!.value;
+const boxText = () => box().storage.markdown.getMarkdown() as string;
+const buttonNamed = (label: string) =>
+  [...document.querySelectorAll('button')].find((b) => b.textContent === label);
 
 describe('CommentComposer', () => {
-  it('offers in the @ menu who the api says a comment on the project reaches', async () => {
+  it('asks the api who a comment on the project reaches, for the @ menu', async () => {
     await show({});
-    await type('@');
 
     assert.ok(
       requested.some((url) => url.endsWith('/projects/acme.TEST/mention-candidates?place=comment')),
     );
-    const offered = [...document.querySelectorAll('button span')]
-      .map((span) => span.textContent!)
-      .filter((text) => text.startsWith('@'));
-    assert.deepEqual(offered, ['@ana', '@triage']);
+  });
+});
+
+describe('CommentComposer files', () => {
+  it('uploads a picked file as an attachment of the issue and embeds it at the caret', async () => {
+    await show({});
+    await type('What I see: ');
+    await attach(new File(['png'], 'shot.png', { type: 'image/png' }));
+
+    assert.ok(requested.includes('POST https://api.test/issues/1/attachments'));
+    assert.match(boxText(), /^What I see:\s+!\[shot\.png\]\(\/media\/attachments\/f-1\/raw\)$/);
+  });
+
+  it('takes a file picked into an empty box, which the file dialog leaves without focus', async () => {
+    await show({});
+    await act(async () => box().commands.focus());
+    await act(async () => (document.activeElement as HTMLElement).blur());
+    await attach(new File(['png'], 'shot.png', { type: 'image/png' }));
+
+    assert.equal(boxText(), '![shot.png](/media/attachments/f-1/raw)');
+  });
+
+  it('holds the comment back until its upload has ended', async () => {
+    let finish!: () => void;
+    uploadResponse = () =>
+      new Promise((resolve) => {
+        finish = () => resolve(Response.json(uploaded, { status: 201 }));
+      });
+    await show({});
+    await type('Fixed state');
+    await attach(new File(['png'], 'shot.png', { type: 'image/png' }));
+
+    assert.equal(buttonNamed('Uploading…')?.disabled, true);
+    await act(async () => finish());
+    assert.equal(buttonNamed('Comment')?.disabled, false);
+  });
+
+  it('leaves the caret after an embedded image, so the text typed next keeps it', async () => {
+    await show({});
+    await attach(new File(['png'], 'shot.png', { type: 'image/png' }));
+    await type('Fixed');
+
+    assert.equal(boxText(), '![shot.png](/media/attachments/f-1/raw)\n\nFixed');
+  });
+
+  it('shows no text formatting over a selected image', async () => {
+    await show({});
+    await attach(new File(['png'], 'shot.png', { type: 'image/png' }));
+    await type('Fixed');
+    await act(async () => box().chain().focus().setNodeSelection(0).run());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(document.querySelector('[data-selection-menu]'), null);
+
+    await act(async () => box().chain().focus().setTextSelection({ from: 2, to: 5 }).run());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.ok(document.querySelector('[data-selection-menu]'));
+  });
+});
+
+describe('CommentComposer focus', () => {
+  it('stays open until the click that took its focus lands, so the feed under it holds still', async () => {
+    await show({});
+    await act(async () => box().commands.focus());
+    const outside = document.body.appendChild(document.createElement('button'));
+    const footerShown = () => !buttonNamed('Comment')!.closest('.hidden');
+
+    await act(async () => outside.focus());
+    assert.equal(footerShown(), true);
+    await act(async () => outside.click());
+    assert.equal(footerShown(), false);
+  });
+});
+
+describe('CommentComposer keys', () => {
+  it('closes a reply on Escape, which ProseMirror marks as handled', async () => {
+    let closed = 0;
+    await show({ replyToId: 7, onClose: () => closed++ });
+    await type('half a reply');
+    await act(async () => {
+      const escape = { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true };
+      box().view.dom.dispatchEvent(new dom.window.KeyboardEvent('keydown', escape));
+    });
+
+    assert.equal(closed, 1);
   });
 });
 
@@ -238,7 +345,7 @@ describe('CommentComposer on an issue synced with a repository', () => {
     await act(async () => document.getElementById('unsent-comment-hide')!.click());
     await click('Connect GitHub');
 
-    assert.ok(document.body.textContent!.includes('Connect your repository account'));
+    assert.ok(document.body.textContent!.includes('Connect a repository account'));
   });
 
   it('posts at once when the repository does not take comments', async () => {

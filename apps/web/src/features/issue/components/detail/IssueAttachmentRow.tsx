@@ -1,5 +1,5 @@
 import { type DragEvent } from 'react';
-import { Download, PenLine, Plus, Trash2 } from 'lucide-react';
+import { Download, MessageSquare, PenLine, Plus, Trash2 } from 'lucide-react';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
 import { isImage, setEmbedDragData } from '@/components/common/editor/attachmentEmbed';
 import { attachmentPreviewKind } from '@/components/common/attachments/attachmentPreviewKind';
@@ -110,7 +110,17 @@ export default function IssueAttachmentRow({
             <Download className="size-4" />
           </a>
         </Button>
-        {!readOnly && (
+        {!readOnly && !!attachment.commentCount && (
+          <span
+            className="flex h-7 items-center gap-1 px-1.5 text-xs text-muted-foreground/70 tabular-nums"
+            title={t('inComments', { count: attachment.commentCount })}
+            aria-label={t('inComments', { count: attachment.commentCount })}
+          >
+            <MessageSquare className="size-4" />
+            {attachment.commentCount}
+          </span>
+        )}
+        {!readOnly && !attachment.commentCount && (
           <Button
             variant="ghost"
             size="icon"

@@ -1,4 +1,5 @@
 import Image, { type ImageOptions } from '@tiptap/extension-image';
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { allowedImageStyle, imageWidth } from './rules';
 import type { MarkdownState } from './markdown-state';
 
@@ -60,26 +61,31 @@ export const MarkdownImage = Image.extend<MarkdownImageOptions>({
   addStorage() {
     return {
       markdown: {
-        serialize(
-          state: MarkdownState,
-          node: {
-            attrs: { src?: string; alt?: string; title?: string; width?: number; style?: string };
-          },
-        ) {
-          const src = node.attrs.src ?? '';
-          const alt = node.attrs.alt ?? '';
-          const title = node.attrs.title ?? null;
-          const { width, style } = node.attrs;
+        // The image is a block: closing it puts a blank line before the next block, which
+        // would otherwise continue the image's line, and a table there is no longer read.
+        serialize(state: MarkdownState, node: ProseMirrorNode) {
+          const attrs = node.attrs as {
+            src?: string;
+            alt?: string;
+            title?: string;
+            width?: number;
+            style?: string;
+          };
+          const src = attrs.src ?? '';
+          const alt = attrs.alt ?? '';
+          const title = attrs.title ?? null;
+          const { width, style } = attrs;
           if (!width && !style) {
             state.write(markdownImage(src, alt, title));
-            return;
+          } else {
+            const titleAttribute = title ? ` title="${escapeAttribute(title)}"` : '';
+            const widthAttribute = width ? ` width="${width}"` : '';
+            const styleAttribute = style ? ` style="${escapeAttribute(style)}"` : '';
+            state.write(
+              `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}"${titleAttribute}${widthAttribute}${styleAttribute}>`,
+            );
           }
-          const titleAttribute = title ? ` title="${escapeAttribute(title)}"` : '';
-          const widthAttribute = width ? ` width="${width}"` : '';
-          const styleAttribute = style ? ` style="${escapeAttribute(style)}"` : '';
-          state.write(
-            `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}"${titleAttribute}${widthAttribute}${styleAttribute}>`,
-          );
+          state.closeBlock(node);
         },
         parse: {},
       },

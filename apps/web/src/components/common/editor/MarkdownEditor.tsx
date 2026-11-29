@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useEditor, EditorContent, type Editor } from '@tiptap/react';
+import { useEditor, EditorContent, Extension, type Editor } from '@tiptap/react';
 import { MarkdownTable } from '@repo/editor';
 import StarterKit from '@tiptap/starter-kit';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
@@ -20,7 +20,8 @@ import { refreshDecorations } from './refreshDecorations';
 import { SlashCommand } from '@/lib/tiptap-slash-command';
 import { TightTaskList } from './tiptap-task-list';
 import { Video } from './tiptap-video';
-import { attachmentHtml, type Embeddable } from './attachmentEmbed';
+import { insertEmbed, insertUploads, type Embeddable } from './attachmentEmbed';
+import { ImageActionsContext, type ImageActions } from './imageActionsContext';
 import { openLinkOnModifierClick } from './modifierClickLink';
 import { createLinkKeyboardHandlers } from './linkKeyboardHandlers';
 import EditorImagePicker from './EditorImagePicker';
@@ -56,6 +57,9 @@ export default function MarkdownEditor({
   imageAttachments,
   readingLinks = true,
   mentions,
+  onSubmit,
+  onEscape,
+  imageActions,
 }: {
   defaultValue: string;
   onChange?: (markdown: string) => void;
@@ -78,6 +82,13 @@ export default function MarkdownEditor({
   // Where the text is written, which decides who the "@" menu offers. Without it the
   // menu offers nobody: a mention in the text would reach no one.
   mentions?: MentionSource;
+  // Called on Cmd/Ctrl+Enter, which otherwise inserts a line break.
+  onSubmit?: () => void;
+  // Called on Escape, once the "@" and "/" menus have none open to close.
+  onEscape?: () => void;
+  // Opens an image on a click while the editor has no focus, and offers editing it from
+  // a button shown over it.
+  imageActions?: ImageActions;
 }) {
   const t = useTranslations('common.editor');
   const editorRef = useRef<Editor | null>(null);
@@ -104,6 +115,10 @@ export default function MarkdownEditor({
   selfHandleRef.current = selfHandle;
   const editableRef = useRef(editable);
   editableRef.current = editable;
+  const onSubmitRef = useRef(onSubmit);
+  onSubmitRef.current = onSubmit;
+  const onEscapeRef = useRef(onEscape);
+  onEscapeRef.current = onEscape;
   // False while the field can be typed into but has no focus: the chip shows, and
   // swaps for the plain identifier only once editing actually starts.
   const focusedRef = useRef(false);
@@ -118,18 +133,10 @@ export default function MarkdownEditor({
   const changedRef = useRef(false);
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
 
-  // Upload each file and insert it (image/video inline, other files as a link)
-  // starting at `pos`, advancing past each insertion. Shared by drop and paste.
+  // Shared by drop and paste.
   const insertFiles = (files: FileList, pos: number) => {
-    void (async () => {
-      for (const file of Array.from(files)) {
-        const a = await uploadFile?.(file).catch(() => null);
-        const ed = editorRef.current;
-        if (!a || !ed) continue;
-        ed.chain().insertContentAt(pos, attachmentHtml(a)).focus().run();
-        pos = ed.state.selection.to;
-      }
-    })();
+    const editor = editorRef.current;
+    if (editor && uploadFile) void insertUploads(editor, files, pos, uploadFile);
   };
 
   const editor = useEditor({
@@ -140,6 +147,30 @@ export default function MarkdownEditor({
       StarterKit.configure(editorStarterKitOptions),
       CodeBlockLowlight.configure({ lowlight }),
       Placeholder.configure({ placeholder }),
+      // Ahead of HardBreak, which takes Mod-Enter for a line break.
+      Extension.create({
+        name: 'submitShortcut',
+        priority: 1000,
+        addKeyboardShortcuts: () => ({
+          'Mod-Enter': () => {
+            const submit = onSubmitRef.current;
+            submit?.();
+            return submit != null;
+          },
+        }),
+      }),
+      // Below the "@" and "/" menus (priority 100), which close on Escape first.
+      Extension.create({
+        name: 'escapeShortcut',
+        priority: 50,
+        addKeyboardShortcuts: () => ({
+          Escape: () => {
+            const escape = onEscapeRef.current;
+            escape?.();
+            return escape != null;
+          },
+        }),
+      }),
       Link.configure({
         openOnClick: false,
         autolink: true,
@@ -194,7 +225,17 @@ export default function MarkdownEditor({
       handleClick(view, _pos, event) {
         return openLinkOnModifierClick(event, view);
       },
-      handleDOMEvents: linkKeyboardHandlers,
+      handleDOMEvents: {
+        ...linkKeyboardHandlers,
+        // While the editor has no focus, a press on an image it can open is left to the
+        // image, whose click opens it: the press neither takes the focus nor selects it.
+        mousedown(view, event) {
+          if (view.hasFocus() || !(event.target instanceof Element)) return false;
+          if (!event.target.closest('img[data-viewable]')) return false;
+          event.preventDefault();
+          return true;
+        },
+      },
       // Files dropped from the OS are uploaded, then inserted at the drop
       // position. Internal moves and attachment-card drags (which carry
       // text/html, not files) fall through to tiptap's default handling.
@@ -253,11 +294,13 @@ export default function MarkdownEditor({
 
   return (
     <div className={className}>
-      {editable && <EditorSelectionMenu editor={editor} taskList />}
+      {editable && <EditorSelectionMenu editor={editor} taskList textOnly />}
       {editable && <EditorTableMenu editor={editor} />}
       {/* Grows with the text rather than being pinned to the container's height,
           so a container that scrolls measures the overflow and shows a bar. */}
-      <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      <ImageActionsContext.Provider value={imageActions ?? null}>
+        <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      </ImageActionsContext.Provider>
       <EditorLinkPreview
         editor={editor}
         source={defaultValue}
@@ -271,7 +314,7 @@ export default function MarkdownEditor({
           onClose={() => setImagePickerOpen(false)}
           onPick={(a) => {
             setImagePickerOpen(false);
-            editor.chain().focus().insertContent(attachmentHtml(a)).run();
+            insertEmbed(editor, editor.state.selection.to, a);
           }}
         />
       )}

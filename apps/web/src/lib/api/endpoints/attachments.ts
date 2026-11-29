@@ -18,6 +18,9 @@ export interface Attachment {
   createdAt: string;
   // Absolute, no-auth URL — usable directly in <img>/<video> and in markdown.
   url: string;
+  // Sent by the issue's list: the comments that embed the file. It cannot be deleted
+  // while it is above 0.
+  commentCount?: number;
 }
 
 export const listAttachments = (issueId: number) =>

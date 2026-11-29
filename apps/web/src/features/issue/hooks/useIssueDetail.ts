@@ -55,13 +55,15 @@ export function useIssueDetail(
   const uploadAttachment = useUploadAttachment();
   const [descEditor, setDescEditor] = useState<Editor | null>(null);
 
-  // Live detail: refetch the issue and its feed on any change, so edits and new
-  // comments (including an agent's reply to a mention) show without a manual reload.
+  // Live detail: refetch the issue, its feed and its files on any change, so edits and
+  // new comments (including an agent's reply to a mention) show without a manual reload.
+  // A comment decides whether a file can be deleted, so the files follow the feed.
   useLiveRefresh({
     scope: revScope.issue(issueId),
     targets: [
       qk.issue(issueId),
       qk.feed(issueId),
+      qk.attachments(issueId),
       qk.issueDocumentLinks(project.project.ref, issueId),
     ],
   });

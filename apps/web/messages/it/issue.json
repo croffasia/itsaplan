@@ -176,6 +176,7 @@
     "deleteFile": "Elimina {name}",
     "deleteTitle": "Elimina allegato",
     "deleteConfirmation": "Elimino {name}? Viene rimosso anche dalla descrizione ovunque sia incorporato. Non è possibile annullare.",
+    "inComments": "{count, plural, one {È in un commento. Rimuovilo dal commento per eliminare il file.} other {È in # commenti. Rimuovilo dai commenti per eliminare il file.}}",
     "preview": "Anteprima di {name}",
     "remove": "Rimuovi {name}",
     "removeShort": "Rimuovi",

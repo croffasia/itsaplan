@@ -176,6 +176,7 @@
     "deleteFile": "Eliminar {name}",
     "deleteTitle": "Eliminar el archivo adjunto",
     "deleteConfirmation": "¿Eliminar {name}? También se quitará de la descripción allí donde esté incrustado. No se puede deshacer.",
+    "inComments": "{count, plural, one {Está en un comentario. Quítalo del comentario para eliminar el archivo.} other {Está en # comentarios. Quítalo de ellos para eliminar el archivo.}}",
     "preview": "Previsualizar {name}",
     "remove": "Quitar {name}",
     "removeShort": "Quitar",

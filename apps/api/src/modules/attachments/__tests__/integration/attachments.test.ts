@@ -283,6 +283,31 @@ describe('attachments', () => {
       const res = await outsider.attachments({ publicId: up.data!.id }).delete();
       expect(res.status).toBe(403);
     });
+
+    it('refuses to delete a file while a comment embeds it, and allows it once none does', async () => {
+      const { asOwner, issueId } = await setupIssue();
+      const shot = await uploadFile(asOwner, issueId, 'shot.png', 'image/png');
+      const other = await uploadFile(asOwner, issueId, 'other.png', 'image/png');
+      const embed = `![shot.png](/media${shot.data!.url})`;
+      const comment = await asOwner
+        .issues({ issueId })
+        .comments.post({ body: `What I see:\n\n${embed}` });
+      const second = await asOwner.issues({ issueId }).comments.post({ body: embed });
+
+      const list = await asOwner.issues({ issueId }).attachments.get();
+      expect(list.data!.map((a) => [a.filename, a.commentCount])).toEqual([
+        ['shot.png', 2],
+        ['other.png', 0],
+      ]);
+      const refused = await asOwner.attachments({ publicId: shot.data!.id }).delete();
+      expect(refused.status).toBe(409);
+      expect((await asOwner.attachments({ publicId: other.data!.id }).delete()).status).toBe(204);
+
+      await asOwner.comments({ commentId: comment.data!.id }).patch({ body: 'What I see' });
+      expect((await asOwner.attachments({ publicId: shot.data!.id }).delete()).status).toBe(409);
+      await asOwner.comments({ commentId: second.data!.id }).delete();
+      expect((await asOwner.attachments({ publicId: shot.data!.id }).delete()).status).toBe(204);
+    });
   });
 
   // The raw route is public and same-origin as the UI, and serves

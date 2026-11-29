@@ -62,6 +62,11 @@ const ConfigFieldResponse = t.Object({
   group: t.Optional(t.String()),
 });
 
+const IconResponse = t.Object(
+  { path: t.String(), color: t.Optional(t.String()) },
+  { description: 'A brand mark: one SVG path in a 24×24 box and its fill color.' },
+);
+
 const IntegrationResponse = t.Object({
   key: t.String(),
   label: t.String(),
@@ -69,12 +74,7 @@ const IntegrationResponse = t.Object({
   description: t.Optional(
     t.String({ description: 'What the service is and what agents do with it, in one sentence.' }),
   ),
-  icon: t.Optional(
-    t.Object(
-      { path: t.String(), color: t.Optional(t.String()) },
-      { description: 'A brand mark: one SVG path in a 24×24 box and its fill color.' },
-    ),
-  ),
+  icon: t.Optional(IconResponse),
   website: t.Optional(
     t.String({ description: "The service's homepage; an AI provider's models page." }),
   ),
@@ -90,6 +90,22 @@ const IntegrationResponse = t.Object({
       scopes: t.Optional(t.Array(t.String())),
       group: t.Optional(t.String()),
     }),
+  ),
+  groups: t.Optional(
+    t.Array(
+      t.Object({
+        name: t.String(),
+        description: t.Optional(t.String()),
+        icon: t.Optional(IconResponse),
+      }),
+      {
+        description:
+          "Groups of its tools listed apart when adding tools, each on the integration's credential.",
+      },
+    ),
+  ),
+  recommended: t.Optional(
+    t.Boolean({ description: 'Listed first when adding tools, before the rest by name.' }),
   ),
   locked: t.Optional(
     t.Boolean({

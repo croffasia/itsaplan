@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { IntegrationMeta } from '@/lib/api/endpoints/integrations';
-import { matchingTools, toolIntegrations, toolSections } from './toolCatalog';
+import {
+  credentialKeyOf,
+  integrationLabelOf,
+  matchingTools,
+  toolEntries,
+  toolIntegrations,
+  toolRail,
+  toolSections,
+} from './toolCatalog';
 
 const tool = (key: string, label: string, group?: string) => ({
   key,
@@ -72,6 +80,112 @@ describe('toolSections', () => {
         ['Issues', ['gh_list', 'gh_new']],
         ['Discussions', ['gh_talk']],
       ],
+    );
+  });
+});
+
+describe('toolEntries', () => {
+  const social: IntegrationMeta = {
+    key: 'social',
+    label: 'Social',
+    kind: 'tool',
+    credentialSchema: [{ key: 'apiKey', label: 'API key', type: 'secret', required: true }],
+    tools: [
+      tool('s_tt_profile', 'TikTok Profile', 'TikTok'),
+      tool('s_ig_post', 'Instagram Post', 'Instagram'),
+      tool('s_tt_video', 'TikTok Video', 'TikTok'),
+      tool('s_balance', 'Credit Balance'),
+      tool('s_old', 'Old Thing', 'Unlisted'),
+    ],
+    groups: [
+      { name: 'TikTok', description: 'TikTok things.', icon: { path: 'M0 0' } },
+      { name: 'Instagram' },
+      { name: 'Empty' },
+    ],
+  };
+
+  it('gives an entry per group listed apart by name, all on the integration credential', () => {
+    const entries = toolEntries([social]);
+    assert.deepEqual(
+      entries.map((e) => [e.key, e.label, e.tools.map((o) => o.toolKey)]),
+      [
+        ['social', 'Social', ['s_balance', 's_old']],
+        ['social/Instagram', 'Instagram', ['s_ig_post']],
+        ['social/TikTok', 'TikTok', ['s_tt_profile', 's_tt_video']],
+      ],
+    );
+    for (const entry of entries) {
+      assert.equal(credentialKeyOf(entry), 'social');
+      assert.equal(integrationLabelOf(entry), 'Social');
+    }
+    const [, , tiktok] = entries;
+    assert.equal(tiktok.description, 'TikTok things.');
+    assert.deepEqual(tiktok.icon, { path: 'M0 0' });
+    assert.deepEqual(
+      tiktok.tools.map((o) => [o.name, o.group]),
+      [
+        ['Profile', null],
+        ['Video', null],
+      ],
+    );
+  });
+
+  it('keeps one with no groups whole, and splits a locked one as the rest', () => {
+    const entries = toolEntries([{ ...social, locked: true }, catalog[2]]);
+    assert.deepEqual(
+      entries.map((e) => [e.key, e.of?.key, e.locked, e.tools.length]),
+      [
+        ['github', undefined, false, 4],
+        ['social', 'social', true, 2],
+        ['social/Instagram', 'social', true, 1],
+        ['social/TikTok', 'social', true, 2],
+      ],
+    );
+    assert.equal(credentialKeyOf(entries[0]), 'github');
+  });
+
+  it('lists the recommended integrations first, then the rest, each by name', () => {
+    const entries = toolEntries([
+      { ...catalog[2], key: 'zed', label: 'Zed', recommended: true },
+      catalog[2],
+      { ...social, recommended: true },
+      { ...catalog[2], key: 'acme', label: 'Acme' },
+    ]);
+    assert.deepEqual(
+      entries.map((e) => [e.key, e.recommended]),
+      [
+        ['social', true],
+        ['social/Instagram', true],
+        ['social/TikTok', true],
+        ['zed', true],
+        ['acme', false],
+        ['github', false],
+      ],
+    );
+  });
+
+  it('folds the entries of an integration listed apart into one row', () => {
+    const rows = toolRail(
+      toolEntries([catalog[2], { ...social, recommended: true }]).map((integration) => ({
+        integration,
+      })),
+    );
+    assert.deepEqual(
+      rows.map((r) => [r.key, r.label, r.folds, r.recommended, r.entries.length]),
+      [
+        ['social', 'Social', true, true, 3],
+        ['github', 'GitHub', false, false, 1],
+      ],
+    );
+    assert.equal(rows[0].icon, undefined);
+  });
+
+  it('keeps every tool of a group when the search names the integration', () => {
+    const [, , tiktok] = toolEntries([social]);
+    assert.equal(matchingTools(tiktok, 'soc').length, 2);
+    assert.deepEqual(
+      matchingTools(tiktok, 'video').map((o) => o.toolKey),
+      ['s_tt_video'],
     );
   });
 });

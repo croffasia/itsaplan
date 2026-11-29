@@ -40,6 +40,11 @@ export interface IntegrationMeta {
     // The section the tool is listed under in its integration.
     group?: string;
   }[];
+  // Groups of its tools the add-tool dialog lists as entries of their own, each on the
+  // integration's credential.
+  groups?: { name: string; description?: string; icon?: IntegrationMeta['icon'] }[];
+  // Listed first in the add-tool dialog, with a star.
+  recommended?: boolean;
   // Another edition runs it: nothing of it can be added here.
   locked?: boolean;
 }

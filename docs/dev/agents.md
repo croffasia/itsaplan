@@ -24,11 +24,18 @@ A configured tool is bound to one credential of its integration, or to none when
 has no credential fields (PDF). An integration marked `credentialOptional` (Keenable) takes both: a
 team can add its tools with no key, on the service's keyless tier, and again on a key.
 
-An integration another edition of the app runs (Exa) is listed locked (`LOCKED_INTEGRATIONS` in
-`@repo/agent-tools`): the catalog shows what it is and its tools, marked as coming with Cloud and
-Pro, and the API refuses a credential or a configured tool of it. Once that edition adds an
-integration with its key through `setExtraIntegrations`, the catalog lists that integration
-instead. A tool added while it ran stays, named by the listing, and goes to no agent.
+The add-tool dialog lists the integrations by whether the team can add their tools, each section
+with the `recommended` integrations first, marked with a star, then the rest, each by name. An
+integration that names `groups` (ScrapeCreators, a group per platform) is one row there that folds
+an entry per group under it, by name, with the group's description and icon. Their tools are added
+on the integration's one credential, which picking it in one group picks for all; a tool of no group
+named there stays in an entry under the integration's name.
+
+An integration another edition of the app runs (Exa, ScrapeCreators) is listed locked
+(`LOCKED_INTEGRATIONS` in `@repo/agent-tools`): the catalog shows what it is and its tools, marked
+as coming with Cloud and Pro, and the API refuses a credential or a configured tool of it. Once that
+edition adds an integration with its key through `setExtraIntegrations`, the catalog lists that
+integration instead. A tool added while it ran stays, named by the listing, and goes to no agent.
 
 What acts in one project stays under `:projectKey`: an agent's chat, its schedules and starting
 a run. A run is read from the agent's history and traces under `:teamId`, the queue at each

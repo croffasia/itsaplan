@@ -90,6 +90,19 @@ export interface IntegrationIcon {
   color?: string;
 }
 
+// A group of an integration's tools that the add-tool dialog lists as an entry of its own,
+// its tools added on the integration's credential like the rest. One integration holds one
+// service, and its groups are the parts people pick apart: the platforms of a scraping
+// service, the apps of one account.
+export interface IntegrationGroup {
+  // The `group` its tools carry.
+  name: string;
+  // What its tools do, in one sentence.
+  description?: string;
+  // Left out, the entry shows the group's first letters.
+  icon?: IntegrationIcon;
+}
+
 // 'tool' by default. A 'service' integration has no tools of its own: its credential is
 // an address and a key a team's own tools send requests to.
 export type IntegrationKind = 'tool' | 'service';
@@ -108,6 +121,11 @@ export interface Integration {
   // Its tools also run with no credential, on the service's keyless tier.
   credentialOptional?: boolean;
   tools: CustomToolEntry[];
+  // The groups listed apart in the add-tool dialog. A tool of no group named here stays in
+  // the integration's own entry.
+  groups?: IntegrationGroup[];
+  // Listed first in the add-tool dialog, with a star, before the rest by name.
+  recommended?: boolean;
   // Asks the service whether it accepts the credential, with one request that spends
   // nothing. Left out when the service offers no such request.
   verify?: (credential: ToolConfig, signal: AbortSignal) => Promise<CredentialCheck>;
@@ -135,6 +153,8 @@ export interface IntegrationDescriptor {
   credentialSchema: ConfigField[];
   credentialOptional?: boolean;
   tools: ToolDescriptor[];
+  groups?: IntegrationGroup[];
+  recommended?: boolean;
   // Another edition runs it: nothing of it can be added here.
   locked?: boolean;
 }

@@ -87,6 +87,14 @@ describe('locked integrations', () => {
     expect(descriptor()?.locked).toBe(true);
   });
 
+  it('gives the catalog the groups an integration lists apart, and whether it is recommended', () => {
+    const groups = [{ name: 'Search', description: 'Searches.' }];
+    setExtraIntegrations([{ ...running, groups, recommended: true }]);
+    const exa = integrationDescriptors().find((d) => d.key === 'exa');
+    expect(exa?.groups).toEqual(groups);
+    expect(exa?.recommended).toBe(true);
+  });
+
   it('refuses a key it does not list', () => {
     expect(() => lockedListing('nope')).toThrow('No locked integration "nope".');
   });

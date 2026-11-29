@@ -464,6 +464,7 @@
     "locked": "Нужен Cloud или Pro",
     "lockedHint": "Создан в Cloud или Pro. Сохранён как есть, но здесь агенты его не получают.",
     "lockedSection": "В Cloud и Pro",
+    "recommended": "Рекомендуется",
     "lockedIntegration": "{integration} есть в Cloud и Pro",
     "lockedIntegrationHint": "Агенты получают её инструменты в Cloud и в Pro-версии для своего сервера. Здесь видно, что они делают.",
     "ownTool": "Создать HTTP-инструмент",

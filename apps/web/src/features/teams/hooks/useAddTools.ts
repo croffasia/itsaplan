@@ -7,8 +7,9 @@ import {
 } from '@/services/customTools.service';
 import { useIntegrationOptionsQuery } from '@/services/integrations.service';
 import {
+  credentialKeyOf,
   matchingTools,
-  toolIntegrations,
+  toolEntries,
   type ToolIntegration,
   type ToolOption,
 } from '../utils/toolCatalog';
@@ -29,17 +30,15 @@ export interface ToolIntegrationEntry {
   pending: ToolOption[];
 }
 
-// The state of the add-tool dialog: the catalog split by integration, a selection that
-// spans integrations, and one credential per integration to add its tools on.
+// The state of the add-tool dialog: the catalog split by integration, and by group where an
+// integration lists its groups apart, in the order the dialog lists them, a selection that
+// spans them, and one credential per integration to add its tools on, which its groups share.
 export function useAddTools(
   teamId: number,
   catalog: IntegrationMeta[],
   onDone: (added: ConfiguredTool[]) => void,
 ) {
-  const integrations = useMemo(
-    () => toolIntegrations(catalog).sort((a, b) => a.label.localeCompare(b.label)),
-    [catalog],
-  );
+  const integrations = useMemo(() => toolEntries(catalog), [catalog]);
   const credentials = useIntegrationOptionsQuery(teamId, 'tool').data;
   const configured = useConfiguredToolOptionsQuery(teamId).data;
   const create = useCreateConfiguredTool(teamId);
@@ -54,10 +53,11 @@ export function useAddTools(
   const all = useMemo<ToolIntegrationEntry[]>(
     () =>
       integrations.map((integration) => {
-        const own = (credentials ?? []).filter((c) => c.integrationKey === integration.key);
+        const key = credentialKeyOf(integration);
+        const own = (credentials ?? []).filter((c) => c.integrationKey === key);
         let credentialId: number | null = null;
         if (integration.takesCredential) {
-          credentialId = integration.key in chosen ? chosen[integration.key] : (own[0]?.id ?? null);
+          credentialId = key in chosen ? chosen[key] : (own[0]?.id ?? null);
         }
         const ready = !integration.locked && (!integration.needsCredential || own.length > 0);
         const added = (configured ?? [])
@@ -83,7 +83,9 @@ export function useAddTools(
   const entries = all.filter((e) => e.tools.length > 0);
   const active =
     entries.find((e) => e.integration.key === activeKey) ??
-    entries.find((e) => e.ready) ??
+    // A group listed apart opens when picked, so the row it is folded under stays folded.
+    entries.find((e) => e.ready && !e.integration.of) ??
+    entries.find((e) => !e.integration.of) ??
     entries[0] ??
     null;
   const pending = all.filter((e) => e.pending.length > 0);

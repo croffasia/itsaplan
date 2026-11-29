@@ -464,6 +464,7 @@
     "locked": "Cloud veya Pro gerekir",
     "lockedHint": "Cloud veya Pro ile oluşturuldu. Olduğu gibi korunur ama burada hiçbir ajan onu almaz.",
     "lockedSection": "Cloud ve Pro'da",
+    "recommended": "Önerilen",
     "lockedIntegration": "{integration}, Cloud ve Pro'da kullanılabilir",
     "lockedIntegrationHint": "Ajanlar araçlarını Cloud'da ve kendi sunucunuzda çalışan Pro sürümünde alır. Burada ne yaptıklarını görebilirsiniz.",
     "ownTool": "HTTP aracı oluştur",

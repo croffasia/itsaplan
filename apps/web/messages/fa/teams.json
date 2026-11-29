@@ -464,6 +464,7 @@
     "locked": "نیاز به Cloud یا Pro",
     "lockedHint": "با Cloud یا Pro ساخته شده است. همان‌طور که هست می‌ماند، اما اینجا هیچ ایجنتی آن را نمی‌گیرد.",
     "lockedSection": "در Cloud و Pro",
+    "recommended": "پیشنهادی",
     "lockedIntegration": "{integration} در Cloud و Pro در دسترس است",
     "lockedIntegrationHint": "ایجنت‌ها ابزارهای آن را در Cloud و نسخه Pro خودمیزبان می‌گیرند. اینجا می‌توانید ببینید چه کاری انجام می‌دهند.",
     "ownTool": "ساخت ابزار HTTP",

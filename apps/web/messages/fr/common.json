@@ -344,5 +344,16 @@
     "workspace": "Espace de travail Slack",
     "workspaceHint": "L'espace de travail Slack où l'app est installée. Seuls ses comptes peuvent se connecter."
   },
+  "discordApp": {
+    "setup": "Créez une application sur discord.com/developers/applications. Copiez le token du bot depuis Bot et le secret client depuis OAuth2, où vous ajoutez aussi la Redirect URL. Ajoutez ensuite le bot à votre serveur Discord : il ne peut écrire qu'aux personnes qui partagent un serveur avec lui.",
+    "botToken": "Token du bot",
+    "botTokenHint": "Sur la page Bot de l'application. Discord le vérifie à l'enregistrement.",
+    "clientSecret": "Secret client",
+    "clientSecretHint": "Dans OAuth2. Les membres connectent leur compte Discord avec lui.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Ajoutez-la dans Discord, sous OAuth2 → Redirects.",
+    "application": "Application Discord",
+    "applicationHint": "L'application à laquelle appartient le token du bot. Les membres voient son nom lors de la connexion."
+  },
   "fromHost": "Depuis {host}"
 }

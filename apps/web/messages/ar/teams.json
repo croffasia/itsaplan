@@ -965,6 +965,18 @@
       "instanceAppHint": "أعدّه مسؤول المثيل. يحتاج الأعضاء إلى حساب في مساحة عمل Slack ‏{workspace}.",
       "instanceMissing": "لم يُعدّ مسؤول المثيل تطبيق Slack. اختر «تطبيق خاص» لإعداده هنا."
     },
+    "discord": {
+      "title": "Discord",
+      "description": "تطبيق Discord الذي ترسل به مشاريع مساحة العمل هذه الإشعارات.",
+      "saved": "حُفظت إعدادات Discord",
+      "notifications": "إشعارات Discord",
+      "notificationsHint": "عند التفعيل، يتلقى الأعضاء الذين ربطوا حساب Discord رسائل مباشرة عن الأحداث التي يختارونها.",
+      "app": "تطبيق Discord",
+      "instanceApp": "تطبيق المثيل",
+      "ownApp": "تطبيق خاص",
+      "instanceAppHint": "أعدّه مسؤول المثيل. يتلقى الأعضاء رسائل من الروبوت {application} عندما يشاركونه خادم Discord.",
+      "instanceMissing": "لم يُعدّ مسؤول المثيل تطبيق Discord. اختر «تطبيق خاص» لإعداده هنا."
+    },
     "queue": {
       "title": "تشغيلات الوكلاء"
     }

@@ -14,6 +14,7 @@ interface SlackChannel {
 export const slackListChannels: CustomToolEntry = {
   key: 'slack_list_channels',
   label: 'Slack List Channels',
+  group: 'Workspace',
   description:
     'List the channels of the Slack workspace with their ids. The other Slack tools take a channel id. isMember tells whether the bot is in the channel: it reads and posts only where it is.',
   scopes: ['channels:read', 'groups:read'],

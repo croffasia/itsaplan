@@ -8,6 +8,7 @@ import {
   KeyRound,
   Mail,
   Mails,
+  MessagesSquare,
   Send,
   ShieldCheck,
   SlidersHorizontal,
@@ -100,6 +101,12 @@ export const GOD_SECTIONS: GodSection[] = godSections([
     slug: 'slack',
     group: 'instance',
     icon: Hash,
+    integration: true,
+  },
+  {
+    slug: 'discord',
+    group: 'instance',
+    icon: MessagesSquare,
     integration: true,
   },
   {

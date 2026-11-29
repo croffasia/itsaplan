@@ -416,6 +416,12 @@
     "appConfigured": "Si está activada, los miembros pueden conectar su cuenta de Slack en sus ajustes de notificaciones.",
     "appMissing": "Añade el token del bot, el Client ID y el secreto de cliente para activar la app."
   },
+  "discord": {
+    "saved": "La configuración de Discord se ha guardado",
+    "app": "Aplicación de Discord",
+    "appConfigured": "Si está activada, los miembros pueden conectar su cuenta de Discord en sus ajustes de notificaciones.",
+    "appMissing": "Añade el token del bot y el secreto de cliente para activar la aplicación."
+  },
   "email": {
     "saved": "El proveedor de correo se ha guardado",
     "provider": "Proveedor de correo",

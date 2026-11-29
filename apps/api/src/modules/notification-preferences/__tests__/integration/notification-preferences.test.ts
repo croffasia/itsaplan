@@ -14,7 +14,13 @@ const none = {
   state_changed: false,
   reacted: false,
 };
-const off = { emailEvents: none, telegramEvents: none, slackEvents: none, pushEvents: none };
+const off = {
+  emailEvents: none,
+  telegramEvents: none,
+  slackEvents: none,
+  discordEvents: none,
+  pushEvents: none,
+};
 const email = (...events: (keyof typeof none)[]) => ({
   ...off,
   emailEvents: { ...none, ...Object.fromEntries(events.map((event) => [event, true])) },
@@ -63,6 +69,7 @@ describe('account notification preferences', () => {
     expect(res.data!.projects[0]).toMatchObject({
       id: marketingId,
       slackTeamId: null,
+      discord: false,
       preferences: null,
     });
     expect((await ofProject(api, 'MKT').get()).data).toEqual(off);

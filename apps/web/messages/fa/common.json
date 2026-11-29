@@ -344,5 +344,16 @@
     "workspace": "فضای کاری Slack",
     "workspaceHint": "فضای کاری Slack که برنامه در آن نصب شده است. فقط حساب‌های همین فضا می‌توانند وصل شوند."
   },
+  "discordApp": {
+    "setup": "در discord.com/developers/applications یک برنامه بسازید. توکن ربات را از Bot و Client secret را از OAuth2 کپی کنید و Redirect URL را هم در OAuth2 اضافه کنید. سپس ربات را به سرور Discord خود اضافه کنید: ربات فقط به کسانی پیام می‌دهد که با آن در یک سرور هستند.",
+    "botToken": "توکن ربات",
+    "botTokenHint": "در صفحه Bot برنامه. Discord هنگام ذخیره آن را بررسی می‌کند.",
+    "clientSecret": "Client secret",
+    "clientSecretHint": "در بخش OAuth2. اعضا حساب Discord خود را با آن وصل می‌کنند.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "آن را در Discord، در OAuth2 → Redirects اضافه کنید.",
+    "application": "برنامه Discord",
+    "applicationHint": "برنامه‌ای که توکن ربات به آن تعلق دارد. اعضا هنگام اتصال نام آن را می‌بینند."
+  },
   "fromHost": "از {host}"
 }

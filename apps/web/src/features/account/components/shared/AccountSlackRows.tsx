@@ -7,7 +7,7 @@ import {
   useSlackAccountsQuery,
   useStartSlackLink,
 } from '../../services/slack.service';
-import { rememberSlackReturn } from '../../utils/slackReturn';
+import { rememberConnectReturn } from '../../utils/connectReturn';
 import AccountConnectButton from './AccountConnectButton';
 import AccountServiceRow from './AccountServiceRow';
 
@@ -23,7 +23,7 @@ export default function AccountSlackRows({ icon }: { icon: ReactNode }) {
   function connect(slackTeamId: string) {
     start.mutate(slackTeamId, {
       onSuccess: ({ url }) => {
-        rememberSlackReturn();
+        rememberConnectReturn();
         window.location.assign(url);
       },
     });

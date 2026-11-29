@@ -5,8 +5,9 @@ import { slackCall } from './client';
 export const slackSendMessage: CustomToolEntry = {
   key: 'slack_send_message',
   label: 'Slack Send Message',
+  group: 'Messages',
   description:
-    'Post a message to a Slack channel, or to a person as a direct message from the bot. The text uses Slack mrkdwn: *bold*, _italic_, `code`, <https://example.com|link text>, <@U123> to mention a user. Pass threadTs to reply in a thread.',
+    'Post a message to a Slack channel, or to a person as a direct message from the bot. Pass threadTs to reply in a thread. Returns the channel and the ts of the message.',
   scopes: ['chat:write'],
   inputSchema: z.object({
     channel: z
@@ -15,7 +16,12 @@ export const slackSendMessage: CustomToolEntry = {
       .describe(
         'Channel id (C…), or a user id (U…) for a direct message. Omit to use the configured default channel.',
       ),
-    text: z.string().min(1).describe('The message text, in Slack mrkdwn.'),
+    text: z
+      .string()
+      .min(1)
+      .describe(
+        'Slack mrkdwn: *bold*, _italic_, `code`, <https://example.com|link text>. <@U123> mentions a user.',
+      ),
     threadTs: z
       .string()
       .optional()

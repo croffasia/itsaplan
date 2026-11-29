@@ -344,5 +344,16 @@
     "workspace": "مساحة عمل Slack",
     "workspaceHint": "مساحة عمل Slack المثبّت فيها التطبيق. يمكن ربط حسابات هذه المساحة فقط."
   },
+  "discordApp": {
+    "setup": "أنشئ تطبيقًا في discord.com/developers/applications. انسخ رمز الروبوت من Bot، وسرّ العميل من OAuth2، وأضف هناك أيضًا Redirect URL. ثم أضف الروبوت إلى خادم Discord الخاص بك: لا يراسل الروبوت إلا من يشاركونه خادمًا.",
+    "botToken": "رمز الروبوت",
+    "botTokenHint": "في صفحة Bot للتطبيق. يتحقق Discord منه عند الحفظ.",
+    "clientSecret": "سرّ العميل",
+    "clientSecretHint": "ضمن OAuth2. يربط الأعضاء حساب Discord به.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "أضفه في Discord ضمن OAuth2 → Redirects.",
+    "application": "تطبيق Discord",
+    "applicationHint": "التطبيق الذي يتبع له رمز الروبوت. يرى الأعضاء اسمه عند الربط."
+  },
   "fromHost": "من {host}"
 }

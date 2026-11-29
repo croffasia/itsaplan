@@ -416,6 +416,12 @@
     "appConfigured": "Activée, elle permet aux membres de connecter leur compte Slack dans leurs paramètres de notification.",
     "appMissing": "Ajoutez le token du bot, le Client ID et le secret client pour activer l'app."
   },
+  "discord": {
+    "saved": "Paramètres Discord enregistrés",
+    "app": "Application Discord",
+    "appConfigured": "Activée, elle permet aux membres de connecter leur compte Discord dans leurs paramètres de notification.",
+    "appMissing": "Ajoutez le token du bot et le secret client pour activer l'application."
+  },
   "email": {
     "saved": "Fournisseur d'e-mail enregistré",
     "provider": "Fournisseur d'e-mail",

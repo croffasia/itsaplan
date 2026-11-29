@@ -965,6 +965,18 @@
       "instanceAppHint": "由实例管理员设置。成员需要有 Slack 工作区 {workspace} 的账号。",
       "instanceMissing": "实例管理员尚未设置 Slack 应用。选择“自有应用”即可在此设置。"
     },
+    "discord": {
+      "title": "Discord",
+      "description": "本工作区的项目用来发送通知的 Discord 应用。",
+      "saved": "Discord 设置已保存",
+      "notifications": "Discord 通知",
+      "notificationsHint": "开启后，连接了 Discord 账号的成员会以私信收到所选事件的通知。",
+      "app": "Discord 应用",
+      "instanceApp": "实例应用",
+      "ownApp": "自有应用",
+      "instanceAppHint": "由实例管理员设置。成员与 {application} 机器人在同一 Discord 服务器中时，会收到它的消息。",
+      "instanceMissing": "实例管理员尚未设置 Discord 应用。选择“自有应用”即可在此设置。"
+    },
     "queue": {
       "title": "代理运行"
     }

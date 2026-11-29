@@ -13,6 +13,7 @@ interface SlackUser {
 export const slackFindUser: CustomToolEntry = {
   key: 'slack_find_user',
   label: 'Slack Find User by Email',
+  group: 'Workspace',
   description:
     'Find a member of the Slack workspace by email. Their id is what slack_send_message takes as the channel for a direct message, and what <@id> mentions.',
   scopes: ['users:read', 'users:read.email'],

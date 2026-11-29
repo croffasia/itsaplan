@@ -416,6 +416,12 @@
     "appConfigured": "开启后，成员可以在通知设置中连接自己的 Slack 账号。",
     "appMissing": "添加机器人令牌、Client ID 和客户端密钥后即可开启应用。"
   },
+  "discord": {
+    "saved": "Discord 设置已保存",
+    "app": "Discord 应用",
+    "appConfigured": "开启后，成员可以在通知设置中连接自己的 Discord 账号。",
+    "appMissing": "添加机器人令牌和客户端密钥后即可开启应用。"
+  },
   "email": {
     "saved": "邮件服务商已保存",
     "provider": "邮件服务商",

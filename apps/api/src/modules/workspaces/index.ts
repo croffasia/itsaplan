@@ -10,6 +10,11 @@ import { SCIM_BASE_URL } from '#modules/scim/resource';
 import { WorkspaceSlackSettingsBody, WorkspaceSlackSettingsResponse } from '#modules/slack/model';
 import { getWorkspaceSlackSettings, setWorkspaceSlackSettings } from '#modules/slack/service';
 import {
+  WorkspaceDiscordSettingsBody,
+  WorkspaceDiscordSettingsResponse,
+} from '#modules/discord/model';
+import { getWorkspaceDiscordSettings, setWorkspaceDiscordSettings } from '#modules/discord/service';
+import {
   MappableProjectListResponse,
   ScimGroupMappingsBody,
   ProvisionedGroupResponse,
@@ -144,6 +149,38 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
         summary: 'Update Slack settings',
         description:
           'Turn Slack notifications on or off for the workspace, and send them through the instance app or one of its own. A new bot token is verified with Slack before it is stored.',
+      },
+    },
+  )
+
+  // The Discord application carries secrets too, so only the owner reads or changes it.
+  .get(
+    '/workspaces/:workspaceId/discord-settings',
+    ({ standing }) => getWorkspaceDiscordSettings(standing.workspaceId),
+    {
+      workspaceOwner: true,
+      params: workspaceParams,
+      response: { 200: WorkspaceDiscordSettingsResponse, ...errors(401, 403, 404) },
+      detail: {
+        summary: 'Get Discord settings',
+        description:
+          "Whether the workspace's projects send Discord notifications, and through which application (secrets redacted).",
+      },
+    },
+  )
+
+  .put(
+    '/workspaces/:workspaceId/discord-settings',
+    ({ standing, body }) => setWorkspaceDiscordSettings(standing.workspaceId, body),
+    {
+      workspaceOwner: true,
+      params: workspaceParams,
+      body: WorkspaceDiscordSettingsBody,
+      response: { 200: WorkspaceDiscordSettingsResponse, ...errors(400, 401, 403, 404) },
+      detail: {
+        summary: 'Update Discord settings',
+        description:
+          'Turn Discord notifications on or off for the workspace, and send them through the instance application or one of its own. A new bot token is verified with Discord before it is stored.',
       },
     },
   )

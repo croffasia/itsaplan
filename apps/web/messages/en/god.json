@@ -416,6 +416,12 @@
     "appConfigured": "When on, members can connect their Slack account in their notification settings.",
     "appMissing": "Add the bot token, client ID and client secret to turn the app on."
   },
+  "discord": {
+    "saved": "Discord settings saved",
+    "app": "Discord application",
+    "appConfigured": "When on, members can connect their Discord account in their notification settings.",
+    "appMissing": "Add the bot token and client secret to turn the application on."
+  },
   "email": {
     "saved": "Email provider saved",
     "provider": "Email provider",

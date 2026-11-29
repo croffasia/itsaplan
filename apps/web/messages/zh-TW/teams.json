@@ -965,6 +965,18 @@
       "instanceAppHint": "由執行個體管理員設定。成員需要有 Slack 工作區 {workspace} 的帳號。",
       "instanceMissing": "執行個體管理員尚未設定 Slack 應用程式。選擇「自有應用程式」即可在此設定。"
     },
+    "discord": {
+      "title": "Discord",
+      "description": "本工作區的專案用來傳送通知的 Discord 應用程式。",
+      "saved": "Discord 設定已儲存",
+      "notifications": "Discord 通知",
+      "notificationsHint": "開啟後，已連結 Discord 帳號的成員會以私訊收到所選事件的通知。",
+      "app": "Discord 應用程式",
+      "instanceApp": "執行個體應用程式",
+      "ownApp": "自有應用程式",
+      "instanceAppHint": "由執行個體管理員設定。成員與 {application} 機器人在同一 Discord 伺服器中時，會收到它的訊息。",
+      "instanceMissing": "執行個體管理員尚未設定 Discord 應用程式。選擇「自有應用程式」即可在此設定。"
+    },
     "queue": {
       "title": "代理執行"
     }

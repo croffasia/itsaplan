@@ -1237,13 +1237,14 @@ export const teamNotificationSetting = pgTable('team_notification_setting', {
 });
 
 // A member's own notification preferences for one project: for each issue event
-// type, whether they want it by email, Telegram, Slack and/or Web Push. One row per
-// (user, project); absent means the member follows their user_notification_default.
-// email_events/telegram_events/slack_events/push_events are EventToggles jsonb keyed by
-// the inbox notification types. Email is sent to the member's account address; Telegram
-// to the chat of the account they linked in user_telegram_account; Slack to the account
-// they connected in user_slack_account; push to every browser in push_subscription. The
-// Telegram link and the browsers are instance-wide rather than per project.
+// type, whether they want it by email, Telegram, Slack, Discord and/or Web Push. One row
+// per (user, project); absent means the member follows their user_notification_default.
+// email_events/telegram_events/slack_events/discord_events/push_events are EventToggles
+// jsonb keyed by the inbox notification types. Email is sent to the member's account
+// address; Telegram to the chat of the account they linked in user_telegram_account;
+// Slack to the account they connected in user_slack_account; Discord to the account in
+// user_discord_account; push to every browser in push_subscription. The Telegram and
+// Discord links and the browsers are instance-wide rather than per project.
 export const userNotificationPreference = pgTable(
   'user_notification_preference',
   {
@@ -1257,6 +1258,7 @@ export const userNotificationPreference = pgTable(
     emailEvents: jsonb('email_events').notNull().default({}),
     telegramEvents: jsonb('telegram_events').notNull().default({}),
     slackEvents: jsonb('slack_events').notNull().default({}),
+    discordEvents: jsonb('discord_events').notNull().default({}),
     pushEvents: jsonb('push_events').notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1273,6 +1275,7 @@ export const userNotificationDefault = pgTable('user_notification_default', {
   emailEvents: jsonb('email_events').notNull().default({}),
   telegramEvents: jsonb('telegram_events').notNull().default({}),
   slackEvents: jsonb('slack_events').notNull().default({}),
+  discordEvents: jsonb('discord_events').notNull().default({}),
   pushEvents: jsonb('push_events').notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1363,6 +1366,51 @@ export const slackLinkRequest = pgTable('slack_link_request', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
 
+// A workspace's own Discord application for notifications, used in place of the instance
+// application in app_secret key 'discord.app'. Stored encrypted like
+// workspace_slack_setting. No row means the workspace sends through the instance
+// application.
+export const workspaceDiscordSetting = pgTable('workspace_discord_setting', {
+  workspaceId: integer('workspace_id')
+    .primaryKey()
+    .references(() => workspace.id, { onDelete: 'cascade' }),
+  ciphertext: text('ciphertext').notNull(),
+  iv: text('iv').notNull(),
+  authTag: text('auth_tag').notNull(),
+  redacted: jsonb('redacted').notNull().default({}),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The Discord account a user connected, instance-wide: a Discord user id is the same in
+// every server, so whichever application sends reaches it while the person shares a
+// server with its bot. Connected with Discord OAuth through an application that serves
+// one of the user's projects. One Discord account serves one product account.
+export const userDiscordAccount = pgTable('user_discord_account', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  discordUserId: text('discord_user_id').notNull().unique(),
+  // Display only, refreshed on every connection: so the user can tell which account it is.
+  username: text('username').notNull(),
+  name: text('name'),
+  linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// A Discord connection a user started and Discord has not answered yet. `code` is the
+// OAuth state. The project names the application that serves it. A user keeps one:
+// starting another replaces it.
+export const discordLinkRequest = pgTable('discord_link_request', {
+  code: text('code').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  projectId: integer('project_id')
+    .notNull()
+    .references(() => project.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
 // A browser a user turned push notifications on in, instance-wide like the Telegram
 // link. The endpoint is the URL the browser's push service issued for it; p256dh and
 // auth are the browser's keys the payload is encrypted to (RFC 8291). vapid_public_key
@@ -1390,22 +1438,23 @@ export const pushSubscription = pgTable(
 );
 
 // Outbox for outbound notification delivery. One row per (recipient, channel,
-// message) to send for an issue event: an email, a Telegram or Slack message or a push
-// message to one member. Rows are enqueued when inbox notifications are created (see
+// message) to send for an issue event: an email, a Telegram, Slack or Discord message or
+// a push message to one member. Rows are enqueued when inbox notifications are created (see
 // apps/api/src/modules/notifications/outbound.ts) and drained by the worker
 // following the same claim/retry pattern as webhook_delivery. The message text is
 // composed at enqueue time and stored in `payload`; the channel credentials are read
 // from team_notification_setting at send time, and the push keys from the instance
-// environment. channel is 'email' | 'telegram' | 'slack' | 'push' ('email' picks SMTP or
-// Resend from the team config). recipient is the member's email address for email rows,
-// their Telegram chat id for telegram rows, their Slack user id for slack rows, or a
-// push_subscription id for push rows. The Slack app is the one that serves the project's
-// workspace (domains/slack.ts).
+// environment. channel is 'email' | 'telegram' | 'slack' | 'discord' | 'push' ('email'
+// picks SMTP or Resend from the team config). recipient is the member's email address for
+// email rows, their Telegram chat id for telegram rows, their Slack user id for slack
+// rows, their Discord user id for discord rows, or a push_subscription id for push rows.
+// The Slack app and the Discord application are the ones that serve the project's
+// workspace (domains/slack.ts, domains/discord.ts).
 // The stored message on a notification_delivery row, composed at enqueue time by the
 // api and read by the worker that sends it. Email uses `subject` and sends `html` as composed;
 // for a row without `html` the sender appends `url` to `text` and wraps it. Telegram sends
-// `html` (parse_mode HTML) and falls back to `text`. Slack sends `mrkdwn` and falls back to
-// `text`. Push sends `{ title, body: text, url, tag }` to the service worker. `dedupeKey`
+// `html` (parse_mode HTML) and falls back to `text`. Slack sends `mrkdwn` and Discord sends
+// `markdown`, each falling back to `text`. Push sends `{ title, body: text, url, tag }` to the service worker. `dedupeKey`
 // is what the enqueue side matches to avoid queuing the same message twice;
 // `projectInviteId` ties an invite email to its invite, so a delivery whose invite is no
 // longer pending is dropped instead of sent.
@@ -1414,6 +1463,7 @@ export interface DeliveryPayload {
   text: string;
   html?: string;
   mrkdwn?: string;
+  markdown?: string;
   url?: string;
   title?: string;
   tag?: string;
@@ -1442,7 +1492,7 @@ export const notificationDelivery = pgTable(
   (t) => [
     check(
       'notification_delivery_channel_check',
-      sql`${t.channel} IN ('email', 'telegram', 'slack', 'push')`,
+      sql`${t.channel} IN ('email', 'telegram', 'slack', 'discord', 'push')`,
     ),
     // Backs the worker's claim query: due pending rows ordered by next_attempt_at.
     index('notification_delivery_due_idx')

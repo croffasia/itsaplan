@@ -416,6 +416,12 @@
     "appConfigured": "開啟後，成員可以在通知設定中連結自己的 Slack 帳號。",
     "appMissing": "新增機器人權杖、Client ID 和用戶端金鑰後即可開啟應用程式。"
   },
+  "discord": {
+    "saved": "Discord 設定已儲存",
+    "app": "Discord 應用程式",
+    "appConfigured": "開啟後，成員可以在通知設定中連結自己的 Discord 帳號。",
+    "appMissing": "新增機器人權杖和用戶端金鑰後即可開啟應用程式。"
+  },
   "email": {
     "saved": "郵件服務供應商已儲存",
     "provider": "郵件服務供應商",

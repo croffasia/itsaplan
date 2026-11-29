@@ -965,6 +965,18 @@
       "instanceAppHint": "Configurée par l'administrateur de l'instance. Les membres ont besoin d'un compte dans l'espace de travail Slack {workspace}.",
       "instanceMissing": "L'administrateur de l'instance n'a pas configuré d'app Slack. Choisissez « App propre » pour en configurer une ici."
     },
+    "discord": {
+      "title": "Discord",
+      "description": "L'application Discord par laquelle les projets de cet espace de travail envoient leurs notifications.",
+      "saved": "Paramètres Discord enregistrés",
+      "notifications": "Notifications Discord",
+      "notificationsHint": "Activé, les membres qui connectent leur compte Discord reçoivent des messages directs pour les événements choisis.",
+      "app": "Application Discord",
+      "instanceApp": "Application de l'instance",
+      "ownApp": "Application propre",
+      "instanceAppHint": "Configurée par l'administrateur de l'instance. Les membres reçoivent les messages du bot {application} s'ils partagent un serveur Discord avec lui.",
+      "instanceMissing": "L'administrateur de l'instance n'a pas configuré d'application Discord. Choisissez « Application propre » pour en configurer une ici."
+    },
     "queue": {
       "title": "Exécutions d'agents"
     }

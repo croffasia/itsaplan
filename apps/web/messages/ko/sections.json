@@ -62,6 +62,10 @@
       "label": "Slack",
       "description": "알림을 Slack 다이렉트 메시지로 보냅니다."
     },
+    "discord": {
+      "label": "Discord",
+      "description": "알림을 Discord 다이렉트 메시지로 보냅니다."
+    },
     "email": {
       "label": "이메일 서비스 공급자",
       "description": "비밀번호 재설정, 이메일 인증 및 로그인 링크 전송에 사용할 이메일 공급자를 설정합니다."

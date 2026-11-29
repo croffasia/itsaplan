@@ -416,6 +416,12 @@
     "appConfigured": "Jika aktif, anggota dapat menghubungkan akun Slack mereka di pengaturan notifikasi.",
     "appMissing": "Tambahkan token bot, Client ID, dan rahasia klien untuk mengaktifkan aplikasi."
   },
+  "discord": {
+    "saved": "Pengaturan Discord disimpan",
+    "app": "Aplikasi Discord",
+    "appConfigured": "Jika aktif, anggota dapat menghubungkan akun Discord mereka di pengaturan notifikasi.",
+    "appMissing": "Tambahkan token bot dan rahasia klien untuk mengaktifkan aplikasi."
+  },
   "email": {
     "saved": "Penyedia email disimpan",
     "provider": "Penyedia email",

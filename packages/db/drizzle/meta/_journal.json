@@ -1457,6 +1457,13 @@
       "when": 1795940874963,
       "tag": "0207_document_collaboration_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1795945190096,
+      "tag": "0208_discord_notifications",
+      "breakpoints": true
     }
   ]
 }

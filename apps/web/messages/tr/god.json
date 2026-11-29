@@ -295,7 +295,7 @@
     "fileSize": "Dosya boyutu",
     "fileSizeHint": "Bir yüklemenin taşıyabileceği tek dosya boyutu üst sınırı. Daha büyük dosyalar depolanmadan önce reddedilir.",
     "attachmentMb": "Ek boyutu (MB)",
-    "attachmentHint": "İş ekleri, açıklamaya yapıştırılan dosyalar ve ajanların eklediği dosyalar için geçerlidir.",
+    "attachmentHint": "İş ekleri, açıklamaya yapıştırılan dosyalar ve ajanların eklediği ya da açtığı dosyalar için geçerlidir. Bir .xlsx veya .docx dosyası açıldığında da bu boyutu aşamaz.",
     "avatarMb": "Profil resmi boyutu (MB)",
     "avatarHint": "Kişilerin hesapları için yüklediği profil resmi.",
     "mimeTypes": "Kabul edilen ek türleri",

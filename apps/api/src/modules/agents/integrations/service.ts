@@ -217,9 +217,9 @@ export interface CredentialPatch {
   credential?: Record<string, unknown>;
 }
 
-// The tools send a credential's secrets to the address in its url fields. A new address
-// has to come with the secrets, or someone who may edit them but never read them could
-// send them to a host of their own.
+// The tools use a credential's secrets where its url fields say: the address they are
+// sent to, or the mailbox they sign in to. A new value has to come with the secrets, or
+// someone who may edit them but never read them could send them to a host of their own.
 function assertSecretsResent(
   fields: ConfigField[],
   current: ToolConfig,

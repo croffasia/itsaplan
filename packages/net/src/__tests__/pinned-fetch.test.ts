@@ -1,6 +1,13 @@
 import { describe, it, expect, afterEach } from 'bun:test';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
-import { assertPublicHttpUrl, pinnedFetch, UrlNotAllowedError } from '../index';
+import { isIP } from 'node:net';
+import {
+  assertPublicHttpUrl,
+  pinnedFetch,
+  PrivateAddressError,
+  resolvePublicHost,
+  UrlNotAllowedError,
+} from '../index';
 
 // The guard is strict under NODE_ENV=test, so these exercise the production rules.
 describe('pinnedFetch', () => {
@@ -23,6 +30,26 @@ describe('pinnedFetch', () => {
     const res = await pinnedFetch('https://example.com/', { timeoutMs: 15_000 });
     expect(res.status).toBe(200);
     expect((await res.text()).length).toBeGreaterThan(0);
+  });
+});
+
+describe('resolvePublicHost', () => {
+  it('rejects a private address and a name that resolves to one', async () => {
+    for (const host of ['127.0.0.1', '[::1]', 'localhost', 'localtest.me']) {
+      await expect(resolvePublicHost(host)).rejects.toBeInstanceOf(PrivateAddressError);
+    }
+  });
+
+  it('rejects a value that is more than a hostname, as not a private address', async () => {
+    for (const host of ['example.com:993', 'user@example.com', 'example.com/inbox', '']) {
+      const refusal = await resolvePublicHost(host).catch((err: unknown) => err);
+      expect(refusal).toBeInstanceOf(UrlNotAllowedError);
+      expect(refusal).not.toBeInstanceOf(PrivateAddressError);
+    }
+  });
+
+  it('returns the address a public hostname resolves to', async () => {
+    expect(isIP(await resolvePublicHost(' Example.com '))).not.toBe(0);
   });
 });
 
@@ -68,6 +95,11 @@ describe('SSRF_ALLOWED_HOSTS', () => {
     await expect(assertPublicHttpUrl('http://localtest.me/')).rejects.toBeInstanceOf(
       UrlNotAllowedError,
     );
+  });
+
+  it('admits a named host for a connection that is not HTTP', async () => {
+    process.env.SSRF_ALLOWED_HOSTS = 'localtest.me';
+    expect(await resolvePublicHost('localtest.me')).toBe('127.0.0.1');
   });
 
   it('exempts nothing when unset', async () => {

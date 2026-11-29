@@ -295,7 +295,7 @@
     "fileSize": "文件大小",
     "fileSizeHint": "设置允许上传的最大文件大小。超过限制的文件不会保存。",
     "attachmentMb": "附件大小（MB）",
-    "attachmentHint": "适用于工作项附件、粘贴到描述中的文件以及代理添加的附件。",
+    "attachmentHint": "适用于工作项附件、粘贴到描述中的文件，以及代理添加或打开的文件。.xlsx 或 .docx 文件解压后也不能超过此大小。",
     "avatarMb": "头像大小（MB）",
     "avatarHint": "适用于用户上传的账户头像。",
     "mimeTypes": "允许的附件类型",

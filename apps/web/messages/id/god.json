@@ -295,7 +295,7 @@
     "fileSize": "Ukuran file",
     "fileSizeHint": "Ukuran file tunggal terbesar yang dapat diunggah. File yang lebih besar akan ditolak sebelum disimpan.",
     "attachmentMb": "Ukuran lampiran (MB)",
-    "attachmentHint": "Berlaku untuk lampiran issue, file yang ditempelkan ke deskripsi, dan lampiran yang ditambahkan oleh agen.",
+    "attachmentHint": "Berlaku untuk lampiran issue, file yang ditempelkan ke deskripsi, dan file yang ditambahkan atau dibuka oleh agen. File .xlsx atau .docx juga tidak boleh melebihi ukuran ini setelah diekstrak.",
     "avatarMb": "Ukuran avatar (MB)",
     "avatarHint": "Foto profil yang diunggah pengguna untuk akun mereka.",
     "mimeTypes": "Tipe lampiran yang diterima",

@@ -1,9 +1,16 @@
 import { db, agentTool, agentToolLink, integrationCredential } from '@repo/db';
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
-import { getLockedTool, getTool, integrationDescriptors, type ToolConfig } from '@repo/agent-tools';
+import {
+  getLockedTool,
+  getTool,
+  integrationDescriptors,
+  type ToolConfig,
+  type ToolFile,
+} from '@repo/agent-tools';
 import { iso, HttpError, rethrowDuplicate } from '#shared/lib';
 import { decryptSecret } from '@repo/crypto';
+import { viewFileBytes } from '#modules/chat-attachments/service';
 import { getCredentialById } from '../integrations/service';
 import { sourceKeyOf, toolSource, type SourceTool, type ToolCall } from './extension';
 
@@ -239,11 +246,13 @@ export async function listAgentToolsForRun(
   }));
 }
 
-// A configured tool an agent can call, with its credential bound.
+// A configured tool an agent can call, with its credential bound. One with `images`
+// answers as view_attachment does, with the images the model is shown as images.
 export interface RunnableTool {
   name: string;
   description: string;
   inputSchema: z.ZodType;
+  images?: boolean;
   run: (input: Record<string, unknown>) => Promise<unknown>;
 }
 
@@ -263,11 +272,16 @@ export async function agentToolSet(
     const catalog = getTool(row.toolKey);
     const sourced = defined.get(row.id);
     if (catalog) {
+      const { tool } = catalog;
       add(row.id, {
-        name: catalog.tool.key,
-        description: catalog.tool.description,
-        inputSchema: catalog.tool.inputSchema,
-        run: (input) => catalog.tool.execute(row.credential, input),
+        name: tool.key,
+        description: tool.description,
+        inputSchema: tool.inputSchema,
+        images: tool.returnsFile,
+        run: async (input) => {
+          const result = await tool.execute(row.credential, input);
+          return tool.returnsFile ? viewFileBytes(result as ToolFile) : result;
+        },
       });
     } else if (sourced?.supported) {
       add(row.id, {

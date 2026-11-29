@@ -4,11 +4,11 @@ import { agentTeam } from '#modules/agents/core/service';
 import { actFor, namedRunWork, type AgentWork } from '#modules/agents/core/run-initiator';
 import { listTeams } from '#modules/teams/service';
 import type { McpApp } from './types';
-import { routeTools, withoutFields, type McpRouteTool, type ViewedAttachments } from './generate';
+import { routeTools, withoutFields, type McpRouteTool } from './generate';
 import { dispatchTool } from './dispatch';
 import { CATALOG_INSTRUCTIONS, SERVER_INSTRUCTIONS } from './instructions';
 import type { McpCredential } from './credential';
-import { toolFailure } from './result';
+import { imageContent, toolFailure } from './result';
 import { agentMcpTools, callConfiguredTool, mcpInputSchema } from './configured-tools';
 import { PRIMARY_TOOLS, callCatalogTool, catalogTools, executeToolFor } from './catalog';
 
@@ -113,7 +113,7 @@ export async function buildMcpServer(
     const { text, isError, structuredContent } = await actFor(await workOf(), () =>
       dispatchTool(app, tool, args, credential, { viaMcpEndpoint: true, clientRequest }),
     );
-    if (tool.images && !isError) return { content: imageContent(text) };
+    if (tool.images && !isError) return { content: imageContent(JSON.parse(text)) };
     return { content: [{ type: 'text' as const, text }], isError, structuredContent };
   };
 
@@ -141,21 +141,4 @@ export async function buildMcpServer(
   });
 
   return server;
-}
-
-// The images of an image tool follow a text block that names them in the same order and
-// lists the attachments left out. There is no structuredContent (nor an outputSchema to
-// require one): Claude Code gives the model structuredContent in place of the text
-// block when it is present, and earlier versions dropped the images as well.
-function imageContent(text: string) {
-  const { images, others } = JSON.parse(text) as ViewedAttachments;
-  const named = images.map(({ id, filename, contentType }) => ({ id, filename, contentType }));
-  return [
-    { type: 'text' as const, text: JSON.stringify({ images: named, others }) },
-    ...images.map((image) => ({
-      type: 'image' as const,
-      data: image.data,
-      mimeType: image.contentType,
-    })),
-  ];
 }

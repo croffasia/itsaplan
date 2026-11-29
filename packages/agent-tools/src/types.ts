@@ -16,7 +16,10 @@ import type { z } from 'zod';
 // configured tools are bound to no credential.
 
 // A field of an integration's credential form. `type` "secret" marks a value stored
-// encrypted and masked in the redacted view; other types are stored in plaintext.
+// encrypted and masked in the redacted view; other types are stored in plaintext. A
+// "url" field decides where the secrets are used: an instance URL, a server address,
+// or the mailbox or tenant they sign in to. The api takes a new value only together
+// with the secrets, and the form shows it as plain text.
 export type ConfigFieldType = 'string' | 'secret' | 'url' | 'number' | 'boolean';
 
 export interface ConfigField {
@@ -27,6 +30,8 @@ export interface ConfigField {
   placeholder?: string;
   // Markdown, shown behind a "?" by the field's label.
   help?: string;
+  // The section of the form the field is listed under.
+  group?: string;
 }
 
 // A resolved credential: the decrypted field values keyed by field key.
@@ -59,6 +64,16 @@ export interface CustomToolEntry {
   inputSchema: z.ZodTypeAny;
   // Runs the tool with the integration's decrypted credential and the model input.
   execute: (credential: ToolConfig, input: Record<string, unknown>) => Promise<unknown>;
+  // execute answers with a ToolFile.
+  returnsFile?: boolean;
+}
+
+// A file a tool hands back. The api opens it the way it opens an attachment: an image
+// reaches the model as the image, a PDF, text or table file as its content.
+export interface ToolFile {
+  filename: string;
+  contentType: string;
+  data: Buffer;
 }
 
 // What the service said about a credential. "rejected" is a clear refusal of the secret.

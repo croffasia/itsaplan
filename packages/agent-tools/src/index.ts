@@ -5,6 +5,7 @@ export type {
   CredentialCheck,
   IntegrationIcon,
   CustomToolEntry,
+  ToolFile,
   Integration,
   IntegrationKind,
   ToolDescriptor,

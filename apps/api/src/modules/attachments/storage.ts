@@ -176,6 +176,10 @@ const MAX_VIEW_MB = 10;
 
 export const VIEWABLE_IMAGES = `PNG, JPEG, GIF and WebP images of up to ${MAX_IMAGE_MB} MB, at most ${MAX_IMAGES} images and ${MAX_VIEW_MB} MB per call`;
 
+export function isViewableImage(contentType: string, sizeBytes: number): boolean {
+  return VIEWABLE_IMAGE.test(contentType) && sizeBytes <= MAX_IMAGE_MB * MB;
+}
+
 // The images go into the assistant's context whole, so a call is bounded; an attachment
 // left out comes back as its DTO, whose url fetches it.
 export async function viewAttachments<
@@ -193,8 +197,7 @@ export async function viewAttachments<
   let bytes = 0;
   for (const row of rows) {
     const fits =
-      VIEWABLE_IMAGE.test(row.contentType) &&
-      row.sizeBytes <= MAX_IMAGE_MB * MB &&
+      isViewableImage(row.contentType, row.sizeBytes) &&
       images.length < MAX_IMAGES &&
       bytes + row.sizeBytes <= MAX_VIEW_MB * MB;
     if (!fits) {

@@ -295,7 +295,7 @@
     "fileSize": "Tamanho de arquivo",
     "fileSizeHint": "O maior arquivo único que um envio pode ter. Um arquivo maior é recusado antes de ser armazenado.",
     "attachmentMb": "Tamanho do anexo (MB)",
-    "attachmentHint": "Aplica-se a anexos de issue, arquivos colados em uma descrição e anexos adicionados por agentes.",
+    "attachmentHint": "Aplica-se a anexos de issue, arquivos colados em uma descrição e arquivos que os agentes adicionam ou abrem. Um arquivo .xlsx ou .docx também não pode passar desse tamanho depois de descompactado.",
     "avatarMb": "Tamanho do avatar (MB)",
     "avatarHint": "A foto de perfil que as pessoas enviam para sua conta.",
     "mimeTypes": "Tipos de anexo aceitos",

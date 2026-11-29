@@ -13,12 +13,16 @@
   },
   "dependencies": {
     "@firecrawl/pdf-inspector": "^1.25.2",
+    "@repo/mailer": "workspace:*",
     "@repo/net": "workspace:*",
+    "imapflow": "^2.12.2",
+    "nodemailer": "^10.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@repo/eslint-config": "workspace:*",
     "@types/bun": "latest",
+    "@types/nodemailer": "^8.0.2",
     "eslint": "^9.39.0",
     "typescript": "^6.0.3"
   }

@@ -3,7 +3,7 @@ import type { TeamProjectOption } from '@/lib/api/endpoints/teams';
 import type { AgentFormValue } from '../../utils/agentForm';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AgentEmptyNotice } from './AgentEmptyNotice';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import { AgentPickList } from './AgentPickList';
 import { useTranslations } from 'next-intl';
 
@@ -39,7 +39,7 @@ export default function AgentProjectsSection({
   }
 
   return (
-    <AgentFormSection
+    <TeamFormSection
       open={open}
       onOpenChange={onOpenChange}
       icon={FolderKanban}
@@ -79,6 +79,6 @@ export default function AgentProjectsSection({
           removeLabel={(name) => t('removeFromProject', { project: name })}
         />
       )}
-    </AgentFormSection>
+    </TeamFormSection>
   );
 }

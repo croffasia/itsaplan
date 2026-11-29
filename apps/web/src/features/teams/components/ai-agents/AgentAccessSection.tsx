@@ -9,7 +9,7 @@ import {
 import type { AiAgent } from '@/lib/api/endpoints/agents';
 import { useSession } from '@/lib/auth-client';
 import type { AgentFormValue } from '../../utils/agentForm';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import { useTranslations } from 'next-intl';
 
 // Who may give an external agent work: its owner alone, or any member of the team. What
@@ -42,7 +42,7 @@ export default function AgentAccessSection({
   }
 
   return (
-    <AgentFormSection
+    <TeamFormSection
       open={open}
       onOpenChange={onOpenChange}
       icon={Shield}
@@ -69,6 +69,6 @@ export default function AgentAccessSection({
           </SelectContent>
         </Select>
       </div>
-    </AgentFormSection>
+    </TeamFormSection>
   );
 }

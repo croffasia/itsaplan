@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { AGENT_KIND_ICON } from '../../utils/agentKindIcon';
 import { type AgentFormValue } from '../../utils/agentForm';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import AgentAccessSection from './AgentAccessSection';
 import AgentProjectsSection from './AgentProjectsSection';
 import AgentTokenSection from './AgentTokenSection';
@@ -244,7 +244,7 @@ export default function TeamAiAgentFields({
 
   const skillsSection =
     skillsContent != null ? (
-      <AgentFormSection
+      <TeamFormSection
         key="skills"
         {...sectionProps('skills')}
         icon={Sparkles}
@@ -253,12 +253,12 @@ export default function TeamAiAgentFields({
         headerRight={skillsBadge}
       >
         {skillsContent}
-      </AgentFormSection>
+      </TeamFormSection>
     ) : null;
 
   const toolsSection =
     toolsContent != null ? (
-      <AgentFormSection
+      <TeamFormSection
         key="tools"
         {...sectionProps('tools')}
         icon={Wrench}
@@ -267,11 +267,11 @@ export default function TeamAiAgentFields({
         headerRight={toolsBadge}
       >
         {toolsContent}
-      </AgentFormSection>
+      </TeamFormSection>
     ) : null;
 
   const advancedSection = (
-    <AgentFormSection
+    <TeamFormSection
       key="advanced"
       {...sectionProps('advanced')}
       icon={SlidersHorizontal}
@@ -376,7 +376,7 @@ export default function TeamAiAgentFields({
           </div>
         )}
       </div>
-    </AgentFormSection>
+    </TeamFormSection>
   );
 
   const stack =

@@ -295,7 +295,7 @@
     "fileSize": "Taille des fichiers",
     "fileSizeHint": "La taille maximale d'un fichier envoyé. Un fichier plus gros est refusé avant d'être stocké.",
     "attachmentMb": "Taille des pièces jointes (Mo)",
-    "attachmentHint": "S'applique aux pièces jointes des tickets, aux fichiers collés dans une description et aux pièces jointes ajoutées par les agents.",
+    "attachmentHint": "S'applique aux pièces jointes des tickets, aux fichiers collés dans une description et aux fichiers que les agents ajoutent ou ouvrent. Un fichier .xlsx ou .docx ne peut pas non plus dépasser cette taille une fois décompressé.",
     "avatarMb": "Taille des avatars (Mo)",
     "avatarHint": "La photo de profil que les utilisateurs envoient pour leur compte.",
     "mimeTypes": "Types de pièces jointes acceptés",

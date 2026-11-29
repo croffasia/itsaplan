@@ -2,14 +2,14 @@ import { type ReactNode } from 'react';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
-// A borderless section of the agent form: a quiet header (optional leading icon, a
+// A borderless section of a team form (an agent, a credential): a quiet header (optional leading icon, a
 // title, an optional one-line hint) over the fields, separated from its neighbours by
 // whitespace and a hairline divider under the header, not by a card. This follows the
 // project's borderless-first rule (see DESIGN.md) instead of boxing every group.
 //
 // The header toggles the section. Open state is controlled by the parent, which keeps
 // which sections are open in one place.
-export function AgentFormSection({
+export function TeamFormSection({
   icon: Icon,
   title,
   hint,
@@ -47,9 +47,7 @@ export function AgentFormSection({
         />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        {/* Indented to the header's title column (past the icon), so the fields read
-            as belonging to the section above them. */}
-        <div className="space-y-4 ps-6 pt-4">{children}</div>
+        <div className={`space-y-4 pt-4 ${Icon ? 'ps-6' : ''}`}>{children}</div>
       </CollapsibleContent>
     </Collapsible>
   );

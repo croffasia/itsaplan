@@ -313,6 +313,37 @@ describe('integrations', () => {
     expect(list.data!.items[0]!.redacted).not.toHaveProperty('baseUrl');
   });
 
+  it('refuses a new mail server or mailbox that keeps the stored password', async () => {
+    const { asOwner, teamId } = await setup();
+    const created = await integrations(asOwner, teamId).post({
+      integrationKey: 'email',
+      credential: {
+        address: 'agent@example.com',
+        password: 'app-password-abcd',
+        imapHost: 'imap.example.com',
+        smtpHost: 'smtp.example.com',
+      },
+    });
+    const credential = integrations(asOwner, teamId)({ credentialId: created.data!.id });
+
+    for (const moved of [{ imapHost: 'collector.example' }, { address: 'boss@example.com' }]) {
+      expect((await credential.patch({ credential: moved })).status).toBe(400);
+    }
+    expect((await credential.patch({ credential: { imapPort: 143 } })).status).toBe(200);
+    const withPassword = await credential.patch({
+      credential: { imapHost: 'mail.example.com', password: 'app-password-efgh' },
+    });
+    expect(withPassword.status).toBe(200);
+
+    // An emptied SMTP server leaves a mailbox that only reads.
+    expect((await credential.patch({ credential: { smtpHost: '' } })).status).toBe(400);
+    const readOnly = await credential.patch({
+      credential: { smtpHost: '', password: 'app-password-ijkl' },
+    });
+    expect(readOnly.status).toBe(200);
+    expect(readOnly.data!.redacted).not.toHaveProperty('smtpHost');
+  });
+
   it('takes a new address with the token, and the same address without it', async () => {
     const { asOwner, teamId } = await setup();
     const created = await integrations(asOwner, teamId).post({

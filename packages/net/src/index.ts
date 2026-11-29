@@ -14,6 +14,9 @@ import { request as httpsRequest } from 'node:https';
 
 export class UrlNotAllowedError extends Error {}
 
+// A refusal of a private or local address, the one SSRF_ALLOWED_HOSTS can lift.
+export class PrivateAddressError extends UrlNotAllowedError {}
+
 // A response body larger than the caller's maxBytes.
 export class ResponseTooLargeError extends Error {}
 
@@ -118,8 +121,15 @@ function isNonPublicIp(ip: string): boolean {
   );
 }
 
+function isDevRelaxed(policy: UrlPolicy): boolean {
+  return (
+    !policy.publicOnly && process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test'
+  );
+}
+
 // Validates the URL and resolves its hostname once. `pin` is the address the caller
-// must connect to; it is absent only when the host is already an IP literal.
+// must connect to; it is absent for a local name or a private IP literal the policy
+// lets through.
 async function vet(raw: string, policy: UrlPolicy = {}): Promise<{ url: URL; pin?: Pin }> {
   policy.signal?.throwIfAborted();
   let url: URL;
@@ -129,8 +139,7 @@ async function vet(raw: string, policy: UrlPolicy = {}): Promise<{ url: URL; pin
     throw new UrlNotAllowedError('url must be a valid URL');
   }
 
-  const devRelaxed =
-    !policy.publicOnly && process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test';
+  const devRelaxed = isDevRelaxed(policy);
   if (
     url.protocol !== 'https:' &&
     !((devRelaxed || policy.publicOnly) && url.protocol === 'http:')
@@ -141,14 +150,20 @@ async function vet(raw: string, policy: UrlPolicy = {}): Promise<{ url: URL; pin
     throw new UrlNotAllowedError('url must not include credentials');
   }
 
-  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  return { url, pin: await vetHost(url.hostname, policy) };
+}
+
+// Checks a hostname from a URL against the policy and resolves it once.
+async function vetHost(hostname: string, policy: UrlPolicy): Promise<Pin | undefined> {
+  const devRelaxed = isDevRelaxed(policy);
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   const allowed = !policy.publicOnly && isAllowedHost(host);
   const blockedIp = policy.publicOnly ? isNonPublicIp : isPrivateIp;
   if (isLocalHostname(host) || (isIP(host) && blockedIp(host))) {
     if (!devRelaxed && !allowed) {
-      throw new UrlNotAllowedError('url must not point to a private or local address');
+      throw new PrivateAddressError('url must not point to a private or local address');
     }
-    return { url };
+    return undefined;
   }
 
   let addrs: Pin[];
@@ -175,9 +190,9 @@ async function vet(raw: string, policy: UrlPolicy = {}): Promise<{ url: URL; pin
     if (abort) policy.signal?.removeEventListener('abort', abort);
   }
   if ((!addrs.length || addrs.some((a) => blockedIp(a.address))) && !devRelaxed && !allowed) {
-    throw new UrlNotAllowedError('url must not point to a private or local address');
+    throw new PrivateAddressError('url must not point to a private or local address');
   }
-  return { url, pin: addrs[0] };
+  return addrs[0];
 }
 
 // Validates a user/agent-supplied URL for a server-side fetch: http(s) only, and it
@@ -186,6 +201,24 @@ async function vet(raw: string, policy: UrlPolicy = {}): Promise<{ url: URL; pin
 // UrlNotAllowedError when the URL or its resolved addresses are refused.
 export async function assertPublicHttpUrl(raw: string, policy?: UrlPolicy): Promise<URL> {
   return (await vet(raw, policy)).url;
+}
+
+// The same check for a connection that is not HTTP, such as IMAP or SMTP to a server a
+// person entered. Returns the address to connect to, under the same rules and for the
+// same DNS-rebinding reason as pinnedFetch. The caller keeps the hostname to verify the
+// TLS certificate against. A value with a port, a path or credentials is refused.
+export async function resolvePublicHost(host: string): Promise<string> {
+  let url: URL;
+  try {
+    url = new URL(`https://${host.trim()}`);
+  } catch {
+    throw new UrlNotAllowedError('host must be a valid hostname');
+  }
+  if (url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new UrlNotAllowedError('host must be a hostname only');
+  }
+  const pin = await vetHost(url.hostname, {});
+  return pin?.address ?? url.hostname.replace(/^\[|\]$/g, '');
 }
 
 // node's http client sends no User-Agent of its own, and GitHub answers 403 with an

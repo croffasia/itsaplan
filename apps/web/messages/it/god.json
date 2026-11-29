@@ -295,7 +295,7 @@
     "fileSize": "Dimensione file",
     "fileSizeHint": "Il singolo file più grande che un caricamento può contenere. Un file più grande viene rifiutato prima di essere salvato.",
     "attachmentMb": "Dimensione allegati (MB)",
-    "attachmentHint": "Si applica agli allegati delle issue, ai file incollati in una descrizione e agli allegati aggiunti dagli agenti.",
+    "attachmentHint": "Si applica agli allegati delle issue, ai file incollati in una descrizione e ai file che gli agenti aggiungono o aprono. Anche un file .xlsx o .docx non può superare questa dimensione una volta decompresso.",
     "avatarMb": "Dimensione avatar (MB)",
     "avatarHint": "L'immagine del profilo che le persone caricano per il loro account.",
     "mimeTypes": "Tipi di allegato accettati",

@@ -93,7 +93,10 @@ or a tool an extension of the api defines: its key is `<source>:...`, and the so
 `setToolSource` (`agents/tools/extension.ts`) names it and runs it. A tool the instance does not
 have, its integration or its source gone, stays listed with `supported: false` and no agent gets
 it. An internal agent gets its enabled tools in its runs and chat answers, an external one over
-MCP; a tool named as a core tool of the agent is left out.
+MCP; a tool named as a core tool of the agent is left out. A catalog tool with `returnsFile`
+answers with a `ToolFile`, and the api opens it as `view_attachment` opens a file
+(`viewFileBytes`): an image reaches the model as the image, a PDF, text or table file as its
+content.
 
 `ai_agent_team_username_uq` makes the mention handle unique per team, ignoring case.
 `assertUsernameFree` also refuses a handle a person holds.

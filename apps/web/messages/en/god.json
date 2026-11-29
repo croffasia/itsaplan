@@ -295,7 +295,7 @@
     "fileSize": "File size",
     "fileSizeHint": "The largest single file an upload may carry. A bigger file is refused before it is stored.",
     "attachmentMb": "Attachment size (MB)",
-    "attachmentHint": "Applies to issue attachments, files pasted into a description, and attachments added by agents.",
+    "attachmentHint": "Applies to issue attachments, files pasted into a description, and files agents add or open. A .xlsx or .docx file may not unpack to more than this either.",
     "avatarMb": "Avatar size (MB)",
     "avatarHint": "The profile picture people upload for their account.",
     "mimeTypes": "Accepted attachment types",

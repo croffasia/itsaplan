@@ -61,9 +61,9 @@ function parseBody(text: string): unknown {
 }
 
 // The images of an image tool reach the model as image parts, not as base64 text, the
-// way the MCP endpoint hands them to a client (imageContent in mcp/server.ts). A failed
+// way the MCP endpoint hands them to a client (imageContent in mcp/result.ts). A failed
 // call carries no images and goes to the model unchanged.
-function imageModelOutput(output: unknown) {
+export function imageModelOutput(output: unknown) {
   const { images, others } = output as Partial<ViewedAttachments>;
   if (!Array.isArray(images)) return undefined;
   const named = images.map(({ id, filename, contentType }) => ({ id, filename, contentType }));

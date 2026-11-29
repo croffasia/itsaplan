@@ -295,7 +295,7 @@
     "fileSize": "Tamaño del fichero",
     "fileSizeHint": "El fichero más grande que puede llevar una subida. Un fichero más grande se rechaza antes de que se guarde.",
     "attachmentMb": "Tamaño del adjunto (MB)",
-    "attachmentHint": "Se aplica a los adjuntos de tickets, los ficheros pegados en una descripción y los adjuntos añadidos por los agentes.",
+    "attachmentHint": "Se aplica a los adjuntos de tickets, los ficheros pegados en una descripción y los ficheros que los agentes añaden o abren. Un fichero .xlsx o .docx tampoco puede descomprimirse a más de este tamaño.",
     "avatarMb": "Tamaño del avatar (MB)",
     "avatarHint": "La foto de perfil que las personas suben para su cuenta.",
     "mimeTypes": "Tipos de adjunto aceptados",

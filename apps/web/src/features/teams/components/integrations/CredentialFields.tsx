@@ -58,7 +58,10 @@ export function CredentialFields({
       )}
 
       <div className="space-y-6">
-        {!meta.locked && <CredentialInputs meta={meta} existing={existing} form={form} />}
+        {/* Keyed so the sections open afresh for each integration picked. */}
+        {!meta.locked && (
+          <CredentialInputs key={meta.key} meta={meta} existing={existing} form={form} />
+        )}
 
         {tools.length > 0 && (
           <div className="space-y-2.5 border-t pt-5">

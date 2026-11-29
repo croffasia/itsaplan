@@ -965,6 +965,18 @@
       "instanceAppHint": "Disiapkan oleh administrator instance. Anggota memerlukan akun di workspace Slack {workspace}.",
       "instanceMissing": "Administrator instance belum menyiapkan aplikasi Slack. Pilih \"Aplikasi sendiri\" untuk menyiapkannya di sini."
     },
+    "discord": {
+      "title": "Discord",
+      "description": "Aplikasi Discord yang dipakai proyek workspace ini untuk mengirim notifikasi.",
+      "saved": "Pengaturan Discord disimpan",
+      "notifications": "Notifikasi Discord",
+      "notificationsHint": "Jika aktif, anggota yang menghubungkan akun Discord mendapat pesan langsung untuk peristiwa yang mereka pilih.",
+      "app": "Aplikasi Discord",
+      "instanceApp": "Aplikasi instance",
+      "ownApp": "Aplikasi sendiri",
+      "instanceAppHint": "Disiapkan oleh administrator instance. Anggota mendapat pesan dari bot {application} jika berada di server Discord yang sama dengannya.",
+      "instanceMissing": "Administrator instance belum menyiapkan aplikasi Discord. Pilih \"Aplikasi sendiri\" untuk menyiapkannya di sini."
+    },
     "queue": {
       "title": "Eksekusi agen"
     }

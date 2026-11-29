@@ -5,6 +5,7 @@ import { messagesOf, slackCall } from './client';
 export const slackGetMessages: CustomToolEntry = {
   key: 'slack_get_messages',
   label: 'Slack Get Messages',
+  group: 'Messages',
   description:
     'Read the latest messages of a Slack channel the bot is in, newest first. A message with replyCount above 0 starts a thread: read it with slack_get_thread.',
   scopes: ['channels:history', 'groups:history'],

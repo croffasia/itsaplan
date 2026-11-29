@@ -100,6 +100,11 @@ import {
 import { getInstanceBotSettings, setInstanceBotSettings } from '#modules/telegram/service';
 import { getInstanceSlackSettings, setInstanceSlackSettings } from '#modules/slack/service';
 import { InstanceSlackSettingsBody, InstanceSlackSettingsResponse } from '#modules/slack/model';
+import { getInstanceDiscordSettings, setInstanceDiscordSettings } from '#modules/discord/service';
+import {
+  InstanceDiscordSettingsBody,
+  InstanceDiscordSettingsResponse,
+} from '#modules/discord/model';
 import {
   setStorageSettings,
   getHotkeySettings,
@@ -727,6 +732,25 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       summary: 'Update Slack app settings',
       description:
         'Update the instance Slack app and whether it is in use. A new bot token is verified with Slack before it is stored.',
+    },
+  })
+
+  .get('/god/discord-settings', () => getInstanceDiscordSettings(), {
+    response: { 200: InstanceDiscordSettingsResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'Get Discord application settings',
+      description:
+        'Get the instance Discord application notifications go through (secrets redacted).',
+    },
+  })
+
+  .put('/god/discord-settings', ({ body }) => setInstanceDiscordSettings(body), {
+    body: InstanceDiscordSettingsBody,
+    response: { 200: InstanceDiscordSettingsResponse, ...errors(400, 401, 403) },
+    detail: {
+      summary: 'Update Discord application settings',
+      description:
+        'Update the instance Discord application and whether it is in use. A new bot token is verified with Discord before it is stored.',
     },
   })
 

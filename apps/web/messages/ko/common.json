@@ -344,5 +344,16 @@
     "workspace": "Slack 워크스페이스",
     "workspaceHint": "앱이 설치된 Slack 워크스페이스입니다. 이 워크스페이스의 계정만 연결할 수 있습니다."
   },
+  "discordApp": {
+    "setup": "discord.com/developers/applications에서 애플리케이션을 만드세요. Bot에서 봇 토큰을, OAuth2에서 클라이언트 시크릿을 복사하고 OAuth2에 Redirect URL도 추가하세요. 그런 다음 봇을 Discord 서버에 추가하세요. 봇은 같은 서버에 있는 사람에게만 메시지를 보낼 수 있습니다.",
+    "botToken": "봇 토큰",
+    "botTokenHint": "애플리케이션의 Bot 페이지에 있습니다. 저장하면 Discord가 확인합니다.",
+    "clientSecret": "클라이언트 시크릿",
+    "clientSecretHint": "OAuth2에 있습니다. 멤버는 이것으로 Discord 계정을 연결합니다.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Discord의 OAuth2 → Redirects에 추가하세요.",
+    "application": "Discord 애플리케이션",
+    "applicationHint": "봇 토큰이 속한 애플리케이션입니다. 멤버는 연결할 때 이 이름을 봅니다."
+  },
   "fromHost": "{host}에서"
 }

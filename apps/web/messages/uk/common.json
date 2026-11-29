@@ -344,5 +344,16 @@
     "workspace": "Робочий простір Slack",
     "workspaceHint": "Робочий простір Slack, у який встановлено застосунок. Підключити можна лише акаунти з нього."
   },
+  "discordApp": {
+    "setup": "Створіть застосунок на discord.com/developers/applications. Скопіюйте токен бота в розділі Bot і секрет застосунку в розділі OAuth2. Там само додайте Redirect URL. Потім додайте бота на свій сервер Discord: бот може писати лише тим, хто є з ним на одному сервері.",
+    "botToken": "Токен бота",
+    "botTokenHint": "На сторінці Bot застосунку. Discord перевірить токен під час збереження.",
+    "clientSecret": "Секрет застосунку",
+    "clientSecretHint": "У розділі OAuth2. З ним учасники підключають свій акаунт Discord.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Додайте його в Discord: OAuth2 → Redirects.",
+    "application": "Застосунок Discord",
+    "applicationHint": "Застосунок, якому належить токен бота. Учасники бачать його назву під час підключення."
+  },
   "fromHost": "З {host}"
 }

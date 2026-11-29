@@ -46,6 +46,17 @@ export {
   type WorkspaceSlackConfig,
 } from './domains/slack';
 export {
+  DISCORD_APP_SECRET_KEY,
+  discordAppForProject,
+  discordAppForWorkspace,
+  getInstanceDiscordConfig,
+  isDiscordAppUsable,
+  readWorkspaceDiscordConfig,
+  type DiscordApp,
+  type InstanceDiscordConfig,
+  type WorkspaceDiscordConfig,
+} from './domains/discord';
+export {
   JOB_SETTINGS_KEY,
   JOB_SETTING_BOUNDS,
   defaultJobSettings,

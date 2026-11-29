@@ -416,6 +416,12 @@
     "appConfigured": "켜면 멤버가 알림 설정에서 Slack 계정을 연결할 수 있습니다.",
     "appMissing": "앱을 켜려면 봇 토큰, Client ID, 클라이언트 시크릿을 추가하세요."
   },
+  "discord": {
+    "saved": "Discord 설정이 저장되었습니다",
+    "app": "Discord 애플리케이션",
+    "appConfigured": "켜면 멤버가 알림 설정에서 Discord 계정을 연결할 수 있습니다.",
+    "appMissing": "애플리케이션을 켜려면 봇 토큰과 클라이언트 시크릿을 추가하세요."
+  },
   "email": {
     "saved": "이메일 서비스 공급자 설정이 저장되었습니다",
     "provider": "이메일 서비스 공급자",

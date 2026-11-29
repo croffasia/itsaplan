@@ -344,5 +344,16 @@
     "workspace": "Slack çalışma alanı",
     "workspaceHint": "Uygulamanın yüklü olduğu Slack çalışma alanı. Yalnızca bu çalışma alanındaki hesaplar bağlanabilir."
   },
+  "discordApp": {
+    "setup": "discord.com/developers/applications adresinde bir uygulama oluşturun. Bot jetonunu Bot sayfasından, istemci parolasını OAuth2'den kopyalayın ve Redirect URL'yi de OAuth2'ye ekleyin. Ardından botu Discord sunucunuza ekleyin: bot yalnızca kendisiyle aynı sunucuda olan kişilere mesaj gönderebilir.",
+    "botToken": "Bot jetonu (token)",
+    "botTokenHint": "Uygulamanın Bot sayfasında. Discord, kaydettiğinizde jetonu doğrular.",
+    "clientSecret": "İstemci Parolası (Client Secret)",
+    "clientSecretHint": "OAuth2 altında. Üyeler Discord hesaplarını bununla bağlar.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Discord'da OAuth2 → Redirects altına ekleyin.",
+    "application": "Discord uygulaması",
+    "applicationHint": "Bot jetonunun ait olduğu uygulama. Üyeler bağlanırken uygulamanın adını görür."
+  },
   "fromHost": "{host} kaynaklı"
 }

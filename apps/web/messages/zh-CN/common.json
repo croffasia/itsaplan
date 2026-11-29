@@ -344,5 +344,16 @@
     "workspace": "Slack 工作区",
     "workspaceHint": "应用所安装的 Slack 工作区。只有该工作区的账号可以连接。"
   },
+  "discordApp": {
+    "setup": "在 discord.com/developers/applications 创建应用。从 Bot 复制机器人令牌，从 OAuth2 复制客户端密钥，并在 OAuth2 中添加 Redirect URL。然后将机器人添加到你的 Discord 服务器：它只能给与它在同一服务器中的人发消息。",
+    "botToken": "机器人令牌",
+    "botTokenHint": "位于应用的 Bot 页面。保存时 Discord 会校验它。",
+    "clientSecret": "客户端密钥",
+    "clientSecretHint": "位于 OAuth2。成员用它连接自己的 Discord 账号。",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "在 Discord 的 OAuth2 → Redirects 中添加它。",
+    "application": "Discord 应用",
+    "applicationHint": "机器人令牌所属的应用。成员连接时会看到它的名称。"
+  },
   "fromHost": "来自 {host}"
 }

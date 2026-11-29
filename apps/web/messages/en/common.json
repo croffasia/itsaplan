@@ -344,5 +344,16 @@
     "workspace": "Slack workspace",
     "workspaceHint": "The Slack workspace the app is installed in. Only accounts in it can connect."
   },
+  "discordApp": {
+    "setup": "Create an application at discord.com/developers/applications. Copy the bot token from Bot, and the client secret from OAuth2, where you also add the redirect URL. Then add the bot to your Discord server: it can message only people who share a server with it.",
+    "botToken": "Bot token",
+    "botTokenHint": "On the Bot page of the application. Discord checks it when you save.",
+    "clientSecret": "Client secret",
+    "clientSecretHint": "Under OAuth2. Members connect their Discord account with it.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Add it in Discord under OAuth2 → Redirects.",
+    "application": "Discord application",
+    "applicationHint": "The application the bot token belongs to. Members see its name when they connect."
+  },
   "fromHost": "From {host}"
 }

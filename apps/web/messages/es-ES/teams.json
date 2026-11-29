@@ -965,6 +965,18 @@
       "instanceAppHint": "La configuró el administrador de la instancia. Los miembros necesitan una cuenta en el espacio de trabajo de Slack {workspace}.",
       "instanceMissing": "El administrador de la instancia no ha configurado una app de Slack. Elige «App propia» para configurarla aquí."
     },
+    "discord": {
+      "title": "Discord",
+      "description": "La aplicación de Discord con la que los proyectos de este espacio de trabajo envían notificaciones.",
+      "saved": "La configuración de Discord se ha guardado",
+      "notifications": "Notificaciones de Discord",
+      "notificationsHint": "Si está activado, los miembros que conecten su cuenta de Discord reciben mensajes directos de los eventos que elijan.",
+      "app": "Aplicación de Discord",
+      "instanceApp": "Aplicación de la instancia",
+      "ownApp": "Aplicación propia",
+      "instanceAppHint": "La configuró el administrador de la instancia. Los miembros reciben mensajes del bot {application} si comparten un servidor de Discord con él.",
+      "instanceMissing": "El administrador de la instancia no ha configurado una aplicación de Discord. Elige «Aplicación propia» para configurarla aquí."
+    },
     "queue": {
       "title": "Ejecuciones de agentes"
     }

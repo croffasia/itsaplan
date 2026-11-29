@@ -344,5 +344,16 @@
     "workspace": "Workspace Slack",
     "workspaceHint": "Workspace Slack tempat aplikasi dipasang. Hanya akun di workspace ini yang dapat terhubung."
   },
+  "discordApp": {
+    "setup": "Buat aplikasi di discord.com/developers/applications. Salin token bot dari Bot dan rahasia klien dari OAuth2, tempat Anda juga menambahkan Redirect URL. Lalu tambahkan bot ke server Discord Anda: bot hanya dapat mengirim pesan ke orang yang berada di server yang sama dengannya.",
+    "botToken": "Token bot",
+    "botTokenHint": "Di halaman Bot pada aplikasi. Discord memeriksanya saat Anda menyimpan.",
+    "clientSecret": "Rahasia klien",
+    "clientSecretHint": "Di OAuth2. Anggota menghubungkan akun Discord mereka dengan rahasia ini.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Tambahkan di Discord, pada OAuth2 → Redirects.",
+    "application": "Aplikasi Discord",
+    "applicationHint": "Aplikasi pemilik token bot. Anggota melihat namanya saat terhubung."
+  },
   "fromHost": "Dari {host}"
 }

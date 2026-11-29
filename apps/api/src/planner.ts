@@ -51,6 +51,7 @@ import { userPreferenceRoutes } from './modules/user-preferences';
 import { connectedAppRoutes } from './modules/connected-apps';
 import { telegramRoutes } from './modules/telegram';
 import { slackRoutes } from './modules/slack';
+import { discordRoutes } from './modules/discord';
 import { pushRoutes } from './modules/push';
 import { syncRoutes } from './modules/sync';
 import { linkPreviewRoutes } from './modules/link-previews';
@@ -124,6 +125,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(connectedAppRoutes)
   .use(telegramRoutes)
   .use(slackRoutes)
+  .use(discordRoutes)
   .use(pushRoutes)
   .use(syncRoutes)
   .use(linkPreviewRoutes)

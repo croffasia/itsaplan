@@ -965,6 +965,18 @@
       "instanceAppHint": "Configurata dall'amministratore dell'istanza. I membri devono avere un account nel workspace Slack {workspace}.",
       "instanceMissing": "L'amministratore dell'istanza non ha configurato un'app Slack. Scegli App propria per configurarne una qui."
     },
+    "discord": {
+      "title": "Discord",
+      "description": "L'applicazione Discord tramite cui i progetti di questo workspace inviano le notifiche.",
+      "saved": "Impostazioni Discord salvate",
+      "notifications": "Notifiche Discord",
+      "notificationsHint": "Se attive, i membri che connettono il proprio account Discord ricevono messaggi diretti per gli eventi che scelgono.",
+      "app": "Applicazione Discord",
+      "instanceApp": "Applicazione dell'istanza",
+      "ownApp": "Applicazione propria",
+      "instanceAppHint": "Configurata dall'amministratore dell'istanza. I membri ricevono messaggi dal bot {application} se condividono con lui un server Discord.",
+      "instanceMissing": "L'amministratore dell'istanza non ha configurato un'applicazione Discord. Scegli Applicazione propria per configurarne una qui."
+    },
     "queue": {
       "title": "Esecuzioni degli agenti"
     }

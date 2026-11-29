@@ -38,6 +38,9 @@ import {
   getInstanceSlackSettings,
   updateInstanceSlackSettings,
   type InstanceSlackSettingsPatch,
+  getInstanceDiscordSettings,
+  updateInstanceDiscordSettings,
+  type InstanceDiscordSettingsPatch,
   updateInstanceTelegramSettings,
   getInstanceProjectDefaults,
   updateInstanceProjectDefaults,
@@ -186,6 +189,26 @@ export function useUpdateInstanceSlackSettings() {
     onSuccess: (data) => {
       qc.setQueryData(qk.instanceSlackSettings, data);
       void qc.invalidateQueries({ queryKey: qk.slackAccounts });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+    },
+  });
+}
+
+// The instance Discord application, the same way as the Slack app.
+export function useInstanceDiscordSettingsQuery() {
+  return useQuery({
+    queryKey: qk.instanceDiscordSettings,
+    queryFn: () => getInstanceDiscordSettings(),
+  });
+}
+
+export function useUpdateInstanceDiscordSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: InstanceDiscordSettingsPatch) => updateInstanceDiscordSettings(patch),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.instanceDiscordSettings, data);
+      void qc.invalidateQueries({ queryKey: qk.discordAccount });
       void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
     },
   });

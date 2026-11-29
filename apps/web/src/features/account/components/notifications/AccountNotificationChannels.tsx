@@ -1,9 +1,10 @@
-import { Hash, Mail, Send } from 'lucide-react';
+import { Hash, Mail, MessagesSquare, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSession } from '@/lib/auth-client';
 import AccountNotificationDesktop from './AccountNotificationDesktop';
 import AccountNotificationPush from './AccountNotificationPush';
 import AccountListSection from '../shared/AccountListSection';
+import AccountDiscordRow from '../shared/AccountDiscordRow';
 import AccountServiceRow from '../shared/AccountServiceRow';
 import AccountSlackRows from '../shared/AccountSlackRows';
 import AccountTelegramRow from '../shared/AccountTelegramRow';
@@ -17,6 +18,7 @@ export default function AccountNotificationChannels() {
       <AccountServiceRow icon={<Mail />} name={t('email')} info={session?.user.email} />
       <AccountTelegramRow icon={<Send />} />
       <AccountSlackRows icon={<Hash />} />
+      <AccountDiscordRow icon={<MessagesSquare />} />
       <AccountNotificationPush />
       <AccountNotificationDesktop />
     </AccountListSection>

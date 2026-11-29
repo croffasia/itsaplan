@@ -965,6 +965,18 @@
       "instanceAppHint": "Örnek yöneticisi tarafından kuruldu. Üyelerin {workspace} Slack çalışma alanında hesabı olmalıdır.",
       "instanceMissing": "Örnek yöneticisi bir Slack uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
     },
+    "discord": {
+      "title": "Discord",
+      "description": "Bu çalışma alanındaki projelerin bildirim gönderdiği Discord uygulaması.",
+      "saved": "Discord ayarları kaydedildi",
+      "notifications": "Discord bildirimleri",
+      "notificationsHint": "Açıkken Discord hesabını bağlayan üyeler, seçtikleri olaylar için doğrudan mesaj alır.",
+      "app": "Discord uygulaması",
+      "instanceApp": "Örnek uygulaması",
+      "ownApp": "Kendi uygulaması",
+      "instanceAppHint": "Örnek yöneticisi tarafından kuruldu. Üyeler, {application} botuyla aynı Discord sunucusundaysa bottan mesaj alır.",
+      "instanceMissing": "Örnek yöneticisi bir Discord uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
+    },
     "queue": {
       "title": "Ajan çalıştırmaları"
     }

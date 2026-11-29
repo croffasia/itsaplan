@@ -12,6 +12,7 @@ import {
   getProjectEmailConfig,
   getWebPushConfig,
   slackAppForWorkspace,
+  discordAppForWorkspace,
   type DeliveryPayload,
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
@@ -21,6 +22,7 @@ import { readRedactedSettings } from '#modules/notification-settings/service';
 import { getPreferencesForUsers } from '#modules/notification-preferences/service';
 import { getTelegramChatIds, hasUsableInstanceBot } from '#modules/telegram/service';
 import { getSlackUserIds } from '#modules/slack/service';
+import { getDiscordUserIds } from '#modules/discord/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
 import { commentUrl, documentUrl, issueUrl, teamRef } from '#modules/teams/ref';
@@ -32,11 +34,12 @@ import type { NotificationType, NewNotificationRow } from './service';
 // recipient), the member's notification-preferences decide whether it goes by email
 // (to their account address), Telegram (to the chat of the Telegram account they
 // linked), Slack (to the account they connected in the Slack workspace of the app that
-// serves the project) and/or Web Push (one row for each browser they subscribed). The
-// team that owns the project supplies the provider credentials (SMTP/Resend, and
-// optionally its own bot token — Telegram otherwise goes through the instance bot); the
-// Slack app is the workspace's own or the instance's; push is on for the whole instance
-// while its VAPID keys are set. The message text is composed here at enqueue time and
+// serves the project), Discord (to the Discord account they connected) and/or Web Push
+// (one row for each browser they subscribed). The team that owns the project supplies the
+// provider credentials (SMTP/Resend, and optionally its own bot token — Telegram otherwise
+// goes through the instance bot); the Slack app and the Discord application are the
+// workspace's own or the instance's; push is on for the whole instance while its VAPID
+// keys are set. The message text is composed here at enqueue time and
 // stored on the row; the worker drains the outbox and the sender reads the credentials at
 // send time.
 //
@@ -45,7 +48,7 @@ import type { NotificationType, NewNotificationRow } from './service';
 
 interface OutboxRow {
   projectId: number;
-  channel: 'email' | 'telegram' | 'slack' | 'push';
+  channel: 'email' | 'telegram' | 'slack' | 'discord' | 'push';
   recipient: string;
   payload: DeliveryPayload;
 }
@@ -82,7 +85,8 @@ const EMAIL_TEMPLATE: Record<NotificationType, CoreEmailKey> = {
   reacted: 'reacted',
 };
 
-// What happened, as the Telegram and Slack messages and the push notification say it.
+// What happened, as the Telegram, Slack and Discord messages and the push notification say
+// it.
 // Issue-centric third person, matching the email copy without repeating the
 // second-person address.
 function eventAction(
@@ -159,8 +163,15 @@ function escapeMrkdwn(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// A comment quoted in a Slack message is cut here; the link opens the rest.
-const SLACK_QUOTE_MAX = 300;
+// A comment quoted in a Slack or Discord message is cut here; the link opens the rest.
+const QUOTE_MAX = 300;
+
+function excerptOf(comment: string | null): string {
+  const chars = [...(comment ?? '').trim()];
+  return chars.length > QUOTE_MAX
+    ? `${chars.slice(0, QUOTE_MAX).join('').trimEnd()}…`
+    : chars.join('');
+}
 
 // Slack copy: the Telegram words, with the issue reference or the document title as the
 // link. The action is not set in italics: an underscore in a name would end them early.
@@ -178,11 +189,7 @@ function slackPayload(
   const head = url ? `<${url}|${bold}>` : bold;
   const plainHead = title ? `${label} ${title}` : label;
   const markedHead = title ? `${head} ${escapeMrkdwn(title)}` : head;
-  const chars = [...(comment ?? '').trim()];
-  const excerpt =
-    chars.length > SLACK_QUOTE_MAX
-      ? `${chars.slice(0, SLACK_QUOTE_MAX).join('').trimEnd()}…`
-      : chars.join('');
+  const excerpt = excerptOf(comment);
   const quote = excerpt
     .split('\n')
     .map((line) => `>${escapeMrkdwn(line)}`)
@@ -190,6 +197,41 @@ function slackPayload(
   return {
     text: `${emoji} ${plainHead}\n\n${action}${excerpt ? `\n\n${excerpt}` : ''}`,
     mrkdwn: `${emoji} ${markedHead}\n\n${escapeMrkdwn(action)}${excerpt ? `\n${quote}` : ''}`,
+    url,
+  };
+}
+
+// Discord shows these as markup, and <@id> as a mention; a backslash shows them as typed.
+function escapeMarkdown(value: string): string {
+  return value.replace(/[\\*_~`|>#\-[\]()<]/g, '\\$&');
+}
+
+// The most Discord takes in one message.
+const DISCORD_MAX = 2000;
+
+// Discord copy: the Slack message in Discord markdown. A quote that would take the message
+// past what Discord takes is left out; the link opens the comment.
+function discordPayload(
+  emoji: string,
+  label: string,
+  title: string,
+  action: string,
+  url: string | undefined,
+  comment: string | null,
+): DeliveryPayload {
+  const bold = `**${escapeMarkdown(label)}**`;
+  const head = url ? `[${bold}](${url})` : bold;
+  const plainHead = title ? `${label} ${title}` : label;
+  const message = `${emoji} ${title ? `${head} ${escapeMarkdown(title)}` : head}\n\n${escapeMarkdown(action)}`;
+  const excerpt = excerptOf(comment);
+  const quote = excerpt
+    .split('\n')
+    .map((line) => `> ${escapeMarkdown(line)}`)
+    .join('\n');
+  const quoted = excerpt ? `${message}\n${quote}` : message;
+  return {
+    text: `${emoji} ${plainHead}\n\n${action}${excerpt ? `\n\n${excerpt}` : ''}`,
+    markdown: quoted.length <= DISCORD_MAX ? quoted : message,
     url,
   };
 }
@@ -210,6 +252,7 @@ interface Messages {
   email: (type: NotificationType, locale: Locale) => Promise<DeliveryPayload>;
   telegram: (type: NotificationType) => DeliveryPayload;
   slack: (type: NotificationType) => DeliveryPayload;
+  discord: (type: NotificationType) => DeliveryPayload;
   push: (type: NotificationType, notificationId: number) => DeliveryPayload;
 }
 
@@ -252,6 +295,8 @@ async function composeMessages(
       telegram: () => documentTelegramPayload(title || 'Untitled', action, url),
       slack: () =>
         slackPayload('💬', title || 'Untitled', '', action, url, commentRow?.body ?? null),
+      discord: () =>
+        discordPayload('💬', title || 'Untitled', '', action, url, commentRow?.body ?? null),
       push: (_type, notificationId) =>
         pushPayload(title || 'Untitled', action, url, notificationId),
     };
@@ -303,6 +348,15 @@ async function composeMessages(
       ),
     slack: (type) =>
       slackPayload(
+        EVENT_EMOJI[type],
+        issueKey,
+        issueRow.title,
+        eventAction(type, actor, stateChange, emoji),
+        url,
+        commentRow?.body ?? null,
+      ),
+    discord: (type) =>
+      discordPayload(
         EVENT_EMOJI[type],
         issueKey,
         issueRow.title,
@@ -364,30 +418,40 @@ export async function enqueueOutbound(
     settings.telegram.enabled && (settings.telegram.hasBotToken || (await hasUsableInstanceBot()));
   // The app of the workspace, or the instance's; null while Slack is off for the workspace.
   const slackApp = await slackAppForWorkspace(projectRow.workspaceId);
+  // The same for Discord: the workspace's application, or the instance's.
+  const discordOn = (await discordAppForWorkspace(projectRow.workspaceId)) !== null;
   // The instance's VAPID keys; null while push is off.
   const vapid = getWebPushConfig();
-  if (!emailEnabled && !telegramEnabled && !slackApp && !vapid) return;
+  if (!emailEnabled && !telegramEnabled && !slackApp && !discordOn && !vapid) return;
 
   const messages = await composeMessages(notifications, projectRow, actorName, commentId);
   if (!messages) return;
 
   const userIds = [...new Set(notifications.map((n) => n.userId))];
-  const [users, prefsByUser, chatIdByUser, slackIdByUser, localeByUser, pushByUser] =
-    await Promise.all([
-      db
-        .select({ id: user.id, email: user.email, active: user.active })
-        .from(user)
-        .where(inArray(user.id, userIds)),
-      getPreferencesForUsers(projectId, userIds),
-      telegramEnabled ? getTelegramChatIds(userIds) : Promise.resolve(new Map<string, string>()),
-      slackApp
-        ? getSlackUserIds(userIds, slackApp.slackTeamId)
-        : Promise.resolve(new Map<string, string>()),
-      savedLocales(userIds),
-      vapid
-        ? getPushSubscriptionIds(userIds, vapid.publicKey)
-        : Promise.resolve(new Map<string, number[]>()),
-    ]);
+  const [
+    users,
+    prefsByUser,
+    chatIdByUser,
+    slackIdByUser,
+    discordIdByUser,
+    localeByUser,
+    pushByUser,
+  ] = await Promise.all([
+    db
+      .select({ id: user.id, email: user.email, active: user.active })
+      .from(user)
+      .where(inArray(user.id, userIds)),
+    getPreferencesForUsers(projectId, userIds),
+    telegramEnabled ? getTelegramChatIds(userIds) : Promise.resolve(new Map<string, string>()),
+    slackApp
+      ? getSlackUserIds(userIds, slackApp.slackTeamId)
+      : Promise.resolve(new Map<string, string>()),
+    discordOn ? getDiscordUserIds(userIds) : Promise.resolve(new Map<string, string>()),
+    savedLocales(userIds),
+    vapid
+      ? getPushSubscriptionIds(userIds, vapid.publicKey)
+      : Promise.resolve(new Map<string, number[]>()),
+  ]);
   // A deactivated account keeps its projects, but nothing from them reaches it.
   const emailById = new Map(
     users.filter((u) => !isAccountDeactivated(u)).map((u) => [u.id, u.email]),
@@ -439,6 +503,18 @@ export async function enqueueOutbound(
           channel: 'slack',
           recipient: slackUserId,
           payload: messages.slack(n.type),
+        });
+      }
+    }
+    if (discordOn && prefs.discordEvents[n.type]) {
+      // No connected Discord account means nowhere to send.
+      const discordUserId = discordIdByUser.get(n.userId);
+      if (discordUserId) {
+        out.push({
+          projectId,
+          channel: 'discord',
+          recipient: discordUserId,
+          payload: messages.discord(n.type),
         });
       }
     }

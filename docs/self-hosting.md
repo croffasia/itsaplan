@@ -165,10 +165,10 @@ refused token is reported as rejected credentials and is not retried.
 
 ## Push notifications
 
-Members can get their notifications as Web Push, next to email, Telegram and Slack, in each browser
-they turn it on in: Chrome, Edge and Firefox, Safari on macOS, and Safari on iOS and iPadOS
-16.4 or later once the app is added to the Home Screen. Push needs three variables, set on the
-api and on the worker:
+Members can get their notifications as Web Push, next to email, Telegram, Slack and Discord, in
+each browser they turn it on in: Chrome, Edge and Firefox, Safari on macOS, and Safari on iOS and
+iPadOS 16.4 or later once the app is added to the Home Screen. Push needs three variables, set on
+the api and on the worker:
 
 | Variable                     | Value                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
@@ -228,6 +228,36 @@ workspace.
 
 The Slack tools of an agent use a separate credential in **Integrations**. Each tool lists the
 bot scopes that it needs.
+
+## Discord notifications
+
+A Discord bot sends notifications to members as direct messages. Each member connects their
+Discord account in their notification settings. Discord delivers a direct message from a bot
+only to a person who shares a server with it, so the bot must be on your team's Discord server.
+
+Configure the application for the instance:
+
+1. At [discord.com/developers/applications](https://discord.com/developers/applications),
+   select **New Application**.
+2. On **Bot**, select **Reset Token** and copy the token.
+3. On **OAuth2**, copy the **Client Secret**. Under **Redirects**, add
+   `https://plan.example.com/discord/connect`. Replace `https://plan.example.com` with your
+   `APP_URL`.
+4. Add the bot to your Discord server: on **OAuth2** → **URL Generator**, select the `bot`
+   scope, open the generated address and choose the server. Direct messages need no
+   permissions.
+5. In god mode, open **Discord**. Paste the bot token and the client secret, set **Enabled**
+   and save. Discord checks both when you save.
+
+A member who shares no server with the bot, or who turned off direct messages from server
+members, gets no Discord notifications. Such a delivery fails and is not retried.
+
+A workspace owner can send through an application of their own: create it with the same steps
+and paste its values in the workspace settings → **Discord**.
+
+The Discord tools of an agent use a separate credential in **Integrations**: a bot token. Each
+tool lists the permissions the bot needs in the channel. To let the bot read what people
+write, turn on **Message Content Intent** on the **Bot** page.
 
 ## Single sign-on
 

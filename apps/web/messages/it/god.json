@@ -416,6 +416,12 @@
     "appConfigured": "Se attiva, i membri possono connettere il proprio account Slack nelle loro impostazioni di notifica.",
     "appMissing": "Aggiungi bot token, client ID e client secret per attivare l'app."
   },
+  "discord": {
+    "saved": "Impostazioni Discord salvate",
+    "app": "Applicazione Discord",
+    "appConfigured": "Se attiva, i membri possono connettere il proprio account Discord nelle loro impostazioni di notifica.",
+    "appMissing": "Aggiungi bot token e client secret per attivare l'applicazione."
+  },
   "email": {
     "saved": "Provider email salvato",
     "provider": "Provider email",

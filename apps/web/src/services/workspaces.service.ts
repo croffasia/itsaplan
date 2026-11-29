@@ -18,6 +18,9 @@ import {
   getWorkspaceSlackSettings,
   updateWorkspaceSlackSettings,
   type WorkspaceSlackSettingsPatch,
+  getWorkspaceDiscordSettings,
+  updateWorkspaceDiscordSettings,
+  type WorkspaceDiscordSettingsPatch,
 } from '@/lib/api/endpoints/workspaces';
 import { qk } from '@/services/queryKeys';
 
@@ -158,6 +161,27 @@ export function useUpdateWorkspaceSlackSettings(workspaceId: number) {
     onSuccess: (data) => {
       qc.setQueryData(qk.workspaceSlack(workspaceId), data);
       void qc.invalidateQueries({ queryKey: qk.slackAccounts });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+    },
+  });
+}
+
+// The Discord application the workspace's notifications go through, the same way.
+export function useWorkspaceDiscordSettingsQuery(workspaceId: number) {
+  return useQuery({
+    queryKey: qk.workspaceDiscord(workspaceId),
+    queryFn: () => getWorkspaceDiscordSettings(workspaceId),
+  });
+}
+
+export function useUpdateWorkspaceDiscordSettings(workspaceId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: WorkspaceDiscordSettingsPatch) =>
+      updateWorkspaceDiscordSettings(workspaceId, patch),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.workspaceDiscord(workspaceId), data);
+      void qc.invalidateQueries({ queryKey: qk.discordAccount });
       void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
     },
   });

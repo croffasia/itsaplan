@@ -13,6 +13,7 @@ import { jina } from './tools/jina';
 import { firecrawl } from './tools/firecrawl';
 import { telegram } from './tools/telegram';
 import { slack } from './tools/slack';
+import { discord } from './tools/discord';
 import { email, microsoftMail } from './tools/email';
 import { threads } from './tools/threads';
 import { x } from './tools/x';
@@ -34,6 +35,7 @@ export const INTEGRATIONS: Integration[] = [
   firecrawl,
   telegram,
   slack,
+  discord,
   email,
   microsoftMail,
   threads,

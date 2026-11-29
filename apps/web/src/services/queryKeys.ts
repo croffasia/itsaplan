@@ -30,6 +30,7 @@ export const qk = {
   workspace: (workspaceId: number) => ['workspace', workspaceId] as const,
   workspaceManagers: (workspaceId: number) => ['workspace', workspaceId, 'managers'] as const,
   workspaceSlack: (workspaceId: number) => ['workspace', workspaceId, 'slack'] as const,
+  workspaceDiscord: (workspaceId: number) => ['workspace', workspaceId, 'discord'] as const,
   workspaceManagerCandidates: (workspaceId: number, search: string) =>
     ['workspace', workspaceId, 'managers', 'candidates', search] as const,
   scim: scimKey,
@@ -351,10 +352,11 @@ export const qk = {
   linkedAccountInfo: (id: string) => ['linkedAccounts', id] as const,
   gitAccounts: ['gitAccounts'] as const,
   // The signed-in user's notification preferences in every project, and the accounts the
-  // notifications go to: Telegram, and one per Slack workspace (notifications page).
+  // notifications go to: Telegram, one per Slack workspace, and Discord (notifications page).
   notificationPreferences: ['notificationPreferences'] as const,
   telegramAccount: ['telegramAccount'] as const,
   slackAccounts: ['slackAccounts'] as const,
+  discordAccount: ['discordAccount'] as const,
   // Whether the instance sends Web Push, the browsers the signed-in user turned it on in,
   // and this browser's own subscription and permission.
   pushConfig: ['pushConfig'] as const,
@@ -377,6 +379,7 @@ export const qk = {
   instanceOidcSettings: ['instanceOidcSettings'] as const,
   instanceTelegramSettings: ['instanceTelegramSettings'] as const,
   instanceSlackSettings: ['instanceSlackSettings'] as const,
+  instanceDiscordSettings: ['instanceDiscordSettings'] as const,
   instanceProjectDefaults: ['instanceProjectDefaults'] as const,
   instanceAgentSettings: ['instanceAgentSettings'] as const,
   instanceSharingSettings: ['instanceSharingSettings'] as const,

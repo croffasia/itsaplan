@@ -416,6 +416,12 @@
     "appConfigured": "Açıkken üyeler, Slack hesaplarını bildirim ayarlarından bağlayabilir.",
     "appMissing": "Uygulamayı açmak için bot jetonunu, Client ID'yi ve istemci parolasını ekleyin."
   },
+  "discord": {
+    "saved": "Discord ayarları kaydedildi",
+    "app": "Discord uygulaması",
+    "appConfigured": "Açıkken üyeler, Discord hesaplarını bildirim ayarlarından bağlayabilir.",
+    "appMissing": "Uygulamayı açmak için bot jetonunu ve istemci parolasını ekleyin."
+  },
   "email": {
     "saved": "E-posta sağlayıcısı kaydedildi",
     "provider": "E-posta sağlayıcısı",

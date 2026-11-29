@@ -62,6 +62,10 @@
       "label": "Slack",
       "description": "Envia as notificações como mensagens diretas no Slack."
     },
+    "discord": {
+      "label": "Discord",
+      "description": "Envia as notificações como mensagens diretas no Discord."
+    },
     "email": {
       "label": "Provedor de e-mail",
       "description": "O provedor de e-mail que a instância usa: redefinições de senha, confirmação de endereço e links de login."

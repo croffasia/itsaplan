@@ -1,5 +1,6 @@
 import { request } from '@/lib/api/core/client';
 import type { SlackApp, SlackAppPatch } from '@/lib/api/endpoints/slack';
+import type { DiscordApp, DiscordAppPatch } from '@/lib/api/endpoints/discord';
 import type { MemberRole } from '@/lib/api/endpoints/members';
 import type { TeamRole } from '@/lib/api/endpoints/teams';
 import type { NotificationEncryption } from '@/lib/api/endpoints/notificationSettings';
@@ -162,6 +163,16 @@ export interface InstanceSlackSettings extends SlackApp {
 }
 
 export interface InstanceSlackSettingsPatch extends SlackAppPatch {
+  enabled?: boolean;
+}
+
+// The instance Discord application: what every workspace's projects send Discord
+// notifications through unless a workspace set an application of its own.
+export interface InstanceDiscordSettings extends DiscordApp {
+  enabled: boolean;
+}
+
+export interface InstanceDiscordSettingsPatch extends DiscordAppPatch {
   enabled?: boolean;
 }
 
@@ -349,6 +360,15 @@ export const getInstanceSlackSettings = () => request<InstanceSlackSettings>('/g
 
 export const updateInstanceSlackSettings = (patch: InstanceSlackSettingsPatch) =>
   request<InstanceSlackSettings>('/god/slack-settings', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+
+export const getInstanceDiscordSettings = () =>
+  request<InstanceDiscordSettings>('/god/discord-settings');
+
+export const updateInstanceDiscordSettings = (patch: InstanceDiscordSettingsPatch) =>
+  request<InstanceDiscordSettings>('/god/discord-settings', {
     method: 'PUT',
     body: JSON.stringify(patch),
   });

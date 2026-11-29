@@ -344,5 +344,16 @@
     "workspace": "Slack 工作區",
     "workspaceHint": "應用程式所安裝的 Slack 工作區。只有該工作區的帳號可以連結。"
   },
+  "discordApp": {
+    "setup": "在 discord.com/developers/applications 建立應用程式。從 Bot 複製機器人權杖，從 OAuth2 複製用戶端金鑰，並在 OAuth2 中加入 Redirect URL。然後將機器人加入你的 Discord 伺服器：它只能傳訊息給與它在同一伺服器中的人。",
+    "botToken": "機器人權杖",
+    "botTokenHint": "位於應用程式的 Bot 頁面。儲存時 Discord 會驗證它。",
+    "clientSecret": "用戶端金鑰",
+    "clientSecretHint": "位於 OAuth2。成員用它連結自己的 Discord 帳號。",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "在 Discord 的 OAuth2 → Redirects 中加入它。",
+    "application": "Discord 應用程式",
+    "applicationHint": "機器人權杖所屬的應用程式。成員連結時會看到它的名稱。"
+  },
   "fromHost": "來自 {host}"
 }

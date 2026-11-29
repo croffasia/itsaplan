@@ -16,15 +16,17 @@ export const NotificationPreferences = t.Object({
   emailEvents: EventToggles,
   telegramEvents: EventToggles,
   slackEvents: EventToggles,
+  discordEvents: EventToggles,
   pushEvents: EventToggles,
 });
 
-// A PUT without slackEvents or pushEvents keeps what the project sends there now, so a
-// client that predates a channel does not turn it off.
+// A PUT without slackEvents, discordEvents or pushEvents keeps what the project sends there
+// now, so a client that predates a channel does not turn it off.
 export const ProjectNotificationPreferenceBody = t.Object({
   emailEvents: EventTogglesBody,
   telegramEvents: EventTogglesBody,
   slackEvents: t.Optional(EventTogglesBody),
+  discordEvents: t.Optional(EventTogglesBody),
   pushEvents: t.Optional(EventTogglesBody),
 });
 
@@ -40,6 +42,7 @@ export const AccountNotificationPreferencesResponse = t.Object({
           description: 'The Slack workspace its messages go to, null while Slack is off.',
         }),
       ),
+      discord: t.Boolean({ description: 'Whether it sends to Discord.' }),
       preferences: t.Nullable(NotificationPreferences, {
         description: 'Null while the project follows the defaults.',
       }),

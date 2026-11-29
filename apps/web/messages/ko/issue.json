@@ -176,6 +176,7 @@
     "deleteFile": "{name} 삭제",
     "deleteTitle": "첨부 파일 삭제",
     "deleteConfirmation": "{name}을(를) 삭제하시겠습니까? 설명에 삽입된 해당 파일도 모두 제거됩니다. 이 작업은 되돌릴 수 없습니다.",
+    "inComments": "{count, plural, one {댓글에 삽입된 파일입니다. 파일을 삭제하려면 댓글에서 먼저 제거하세요.} other {댓글 #개에 삽입된 파일입니다. 파일을 삭제하려면 댓글에서 먼저 제거하세요.}}",
     "preview": "{name} 미리보기",
     "remove": "{name} 제거",
     "removeShort": "제거",

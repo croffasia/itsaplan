@@ -6,13 +6,11 @@ import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import {
   useAttachmentsQuery,
   useDeleteAttachment,
-  useReplaceAttachment,
   useUploadAttachment,
 } from '../../services/attachments.service';
-import { baseName } from '../../utils/filename';
-import IssueImageAnnotator from '../IssueImageAnnotator';
 import IssueAttachmentRow from './IssueAttachmentRow';
-import AttachmentViewer from '@/components/common/attachments/AttachmentViewer';
+import IssueAttachmentViewer from './IssueAttachmentViewer';
+import { useMediaVersions } from '@/context/mediaVersions';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import IssueSection from './IssueSection';
 import IssueSectionAddButton from './IssueSectionAddButton';
@@ -30,14 +28,12 @@ export default function IssueAttachmentsPanel({
   issueId,
   fileInput,
   onInsert,
-  onReplaced,
   readOnly,
 }: {
   issueId: number;
   // The section's file picker, which the issue's add bar opens as well.
   fileInput: RefObject<HTMLInputElement | null>;
   onInsert: (attachment: Attachment) => void;
-  onReplaced: () => void;
   // When true the files can only be viewed and downloaded.
   readOnly?: boolean;
 }) {
@@ -46,24 +42,15 @@ export default function IssueAttachmentsPanel({
   const attachmentsQuery = useAttachmentsQuery(issueId);
   const items = attachmentsQuery.data ?? [];
   const uploadAttachment = useUploadAttachment();
-  const replaceAttachment = useReplaceAttachment(issueId);
   const deleteAttachment = useDeleteAttachment(issueId);
   const limits = useStorageSettingsQuery().data;
   const [error, setError] = useState<string | null>(null);
-  const [annotating, setAnnotating] = useState<Attachment | null>(null);
-  const [viewing, setViewing] = useState<Attachment | null>(null);
+  const [opened, setOpened] = useState<{ attachment: Attachment; editing: boolean } | null>(null);
   const [deleting, setDeleting] = useState<Attachment | null>(null);
-  // A replaced attachment keeps its URL, which the image optimizer caches its
-  // thumbnail under. Stamping the ones replaced here tells the two versions apart.
-  const [replacedAt, setReplacedAt] = useState<Record<string, number>>({});
+  const { versioned } = useMediaVersions();
   const { open, toggle } = usePersistedOpen('issue-attachments-open');
 
   const uploading = uploadAttachment.isPending;
-
-  function thumbnailUrl(a: Attachment): string {
-    const stamp = replacedAt[a.id];
-    return stamp ? `${a.url}?v=${stamp}` : a.url;
-  }
 
   async function upload(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -132,10 +119,10 @@ export default function IssueAttachmentsPanel({
             <IssueAttachmentRow
               key={a.id}
               attachment={a}
-              thumbnailUrl={thumbnailUrl(a)}
-              onOpen={() => setViewing(a)}
+              thumbnailUrl={versioned(a.url)}
+              onOpen={() => setOpened({ attachment: a, editing: false })}
               onInsert={() => onInsert(a)}
-              onAnnotate={() => setAnnotating(a)}
+              onAnnotate={() => setOpened({ attachment: a, editing: true })}
               onDelete={() => setDeleting(a)}
               readOnly={readOnly}
             />
@@ -143,7 +130,15 @@ export default function IssueAttachmentsPanel({
         </div>
       )}
 
-      {viewing && <AttachmentViewer attachment={viewing} onClose={() => setViewing(null)} />}
+      {opened && (
+        <IssueAttachmentViewer
+          issueId={issueId}
+          attachment={opened.attachment}
+          editable={!readOnly}
+          editing={opened.editing}
+          onClose={() => setOpened(null)}
+        />
+      )}
 
       {deleting && (
         <ConfirmDialog
@@ -159,31 +154,6 @@ export default function IssueAttachmentsPanel({
             {t('deleteConfirmation', { name: deleting.filename })}
           </p>
         </ConfirmDialog>
-      )}
-
-      {annotating && (
-        <IssueImageAnnotator
-          src={annotating.url}
-          savedName={baseName(annotating.filename)}
-          // The marks become the attachment itself, so wherever it is already
-          // embedded now shows them; its id and URL do not change.
-          onSave={(file) => {
-            const publicId = annotating.id;
-            setError(null);
-            replaceAttachment.mutate(
-              { publicId, file },
-              {
-                onSuccess: () => {
-                  setReplacedAt((prev) => ({ ...prev, [publicId]: Date.now() }));
-                  onReplaced();
-                },
-                onError: (err) => setError(err.message),
-              },
-            );
-            setAnnotating(null);
-          }}
-          onClose={() => setAnnotating(null)}
-        />
       )}
 
       {draggedFiles !== null && (

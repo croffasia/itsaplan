@@ -12,6 +12,11 @@ export const AttachmentResponse = t.Object({
 
 export const AttachmentListResponse = t.Array(AttachmentResponse);
 
+// `commentCount`: the comments that embed the file. It cannot be deleted while it is above 0.
+export const IssueAttachmentListResponse = t.Array(
+  t.Composite([AttachmentResponse, t.Object({ commentCount: t.Number() })]),
+);
+
 // What a readable file holds: a parsed table for a spreadsheet or document, the full
 // text for a text file or a PDF.
 export const AttachmentContent = t.Object({

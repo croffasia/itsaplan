@@ -6,12 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useTranslations } from 'next-intl';
 
-// Attaches files to an issue being created; the picked files are listed by
-// NewIssueAttachmentStrip and uploaded once the issue exists.
-export default function NewIssueAttachButton({
+// Opens the file picker for an issue's files: the files of an issue being created,
+// or the files a comment embeds.
+export default function IssueAttachButton({
   onPick,
+  size = 'icon',
 }: {
   onPick: (files: FileList | null) => void;
+  size?: 'icon' | 'icon-sm';
 }) {
   const t = useTranslations('issue.attachments');
   const limits = useStorageSettingsQuery().data;
@@ -23,7 +25,7 @@ export default function NewIssueAttachButton({
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
-            size="icon"
+            size={size}
             className="text-muted-foreground hover:text-foreground"
             aria-label={t('attachFiles')}
             onClick={() => fileInput.current?.click()}
@@ -32,7 +34,8 @@ export default function NewIssueAttachButton({
           </Button>
         </TooltipTrigger>
         <TooltipContent className="max-w-xs">
-          Attach files{limits && `. ${attachmentLimitHint(limits)}`}
+          {t('attachFiles')}
+          {limits && `. ${attachmentLimitHint(limits)}`}
         </TooltipContent>
       </Tooltip>
       <input

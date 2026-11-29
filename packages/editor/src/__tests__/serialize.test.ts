@@ -100,4 +100,26 @@ describe('document Markdown', () => {
         '<h2 style="text-align: right;">Right</h2>\n\n**Plain**',
     );
   });
+
+  it('ends an image block, so a table after it is still a table', () => {
+    const image = { type: 'image', attrs: { src: '/media/attachments/f-1/raw', alt: 'shot.png' } };
+    const row = (type: string) => ({
+      type: 'tableRow',
+      content: [cell(type, null, [{ type: 'text', text: 'a' }])],
+    });
+    expect(
+      markdown({
+        type: 'doc',
+        content: [
+          image,
+          { type: 'table', content: [row('tableHeader'), row('tableCell')] },
+          { ...image, attrs: { ...image.attrs, width: 200 } },
+          paragraph([{ type: 'text', text: 'after' }]),
+        ],
+      }),
+    ).toBe(
+      '![shot.png](/media/attachments/f-1/raw)\n\n| a |\n| --- |\n| a |\n\n' +
+        '<img src="/media/attachments/f-1/raw" alt="shot.png" width="200">\n\nafter',
+    );
+  });
 });

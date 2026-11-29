@@ -176,6 +176,7 @@
     "deleteFile": "删除 {name}",
     "deleteTitle": "删除附件",
     "deleteConfirmation": "删除 {name}？它也会从描述中所有嵌入的位置移除。此操作无法撤销。",
+    "inComments": "{count, plural, other {已插入 # 条评论。要删除此文件，请先从评论中移除。}}",
     "preview": "预览 {name}",
     "remove": "移除 {name}",
     "removeShort": "移除",

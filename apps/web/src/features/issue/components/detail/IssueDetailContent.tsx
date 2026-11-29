@@ -12,10 +12,12 @@ import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOp
 import { useFilePaste } from '../../hooks/useFilePaste';
 import { fieldSaveKey } from '../../utils/fieldValues';
 import { useEditorKey } from '../../hooks/useEditorKey';
+import { useIssueImages } from '../../hooks/useIssueImages';
 import IssueAddBar, { type IssueAddTarget } from './IssueAddBar';
 import IssueDetailSections from './IssueDetailSections';
 import IssueRepositoryIssueLink from './IssueRepositoryIssueLink';
 import IssueActivityFeed from './IssueActivityFeed';
+import IssueAttachmentViewer from './IssueAttachmentViewer';
 import LastCommentBubble from './LastCommentBubble';
 import IssueDetailSkeleton from './IssueDetailSkeleton';
 import IssueStatusTimeline from './IssueStatusTimeline';
@@ -87,6 +89,7 @@ export default function IssueDetailContent({
       ? { ...activityView, tab: 'all' as const }
       : activityView;
   const canEdit = permissions.can('work_items', 'edit');
+  const images = useIssueImages(issueId, canEdit);
   const features = useProjectFeatures();
   useFilePaste(canEdit && issue ? (files) => void attachFiles(files) : null);
   const properties = usePersistedOpen('issue-properties-open');
@@ -97,10 +100,6 @@ export default function IssueDetailContent({
     PROPERTIES_MIN_W,
     PROPERTIES_MAX_W,
   );
-  // A replaced attachment keeps its URL, so an <img> already in an editor is
-  // never requested again. Counting the replacements remounts the editors, which
-  // builds the element anew and lets the raw route revalidate it.
-  const [replacements, setReplacements] = useState(0);
   const descKey = useEditorKey(issue?.description);
   const textMentions: MentionSource = {
     projectKey: project.project.ref,
@@ -162,20 +161,30 @@ export default function IssueDetailContent({
 
       {(canEdit || issue.description.trim() !== '') && (
         <MarkdownEditor
-          className="mt-4"
+          className="issue-description mt-4"
           placeholder={tEditor('descriptionPlaceholder')}
           defaultValue={issue.description}
-          key={`desc-${issue.id}-${replacements}-${descKey.key}`}
+          key={`desc-${issue.id}-${descKey.key}`}
           editable={canEdit}
           onReady={setDescEditor}
           uploadFile={uploadFile}
           imageAttachments={imageAttachments}
           mentions={textMentions}
+          imageActions={images.actions}
           onBlur={(md) => {
             if (md === issue.description) return;
             descKey.saved(md);
             patch({ description: md });
           }}
+        />
+      )}
+      {images.opened && (
+        <IssueAttachmentViewer
+          issueId={issueId}
+          attachment={images.opened.attachment}
+          editable={canEdit}
+          editing={images.opened.editing}
+          onClose={images.close}
         />
       )}
 
@@ -189,7 +198,7 @@ export default function IssueDetailContent({
               def={def}
               current={current}
               assignees={project.assignees}
-              saveKey={`${fieldSaveKey(def.id, current)}-${replacements}`}
+              saveKey={fieldSaveKey(def.id, current)}
               uploadFile={uploadFile}
               imageAttachments={imageAttachments}
               onSetField={setField}
@@ -209,7 +218,6 @@ export default function IssueDetailContent({
       onAddingChange={setAdding}
       fileInput={fileInput}
       onInsertAttachment={insertAttachment}
-      onReplaceAttachment={() => setReplacements((n) => n + 1)}
     />
   );
   const renderAddBar = (className: string) => (

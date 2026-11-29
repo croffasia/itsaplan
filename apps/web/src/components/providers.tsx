@@ -11,6 +11,7 @@ import { HotkeysProvider } from '@/context/useHotkeys';
 import { OnboardingTourProvider } from '@/context/onboardingTour';
 import { SyncProvider } from '@/context/syncContext';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
+import { MediaVersionsProvider } from '@/context/mediaVersions';
 import { Toaster } from '@/components/ui/sonner';
 import PreferencesSync from '@/components/preferences-sync';
 import SessionScope from '@/components/session-scope';
@@ -70,7 +71,9 @@ export function Providers({ children }: { children: ReactNode }) {
           <RelativeTimeProvider>
             <HotkeysProvider>
               <OnboardingTourProvider>
-                <SigningOutGate>{children}</SigningOutGate>
+                <MediaVersionsProvider>
+                  <SigningOutGate>{children}</SigningOutGate>
+                </MediaVersionsProvider>
               </OnboardingTourProvider>
             </HotkeysProvider>
           </RelativeTimeProvider>

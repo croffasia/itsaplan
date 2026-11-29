@@ -24,7 +24,6 @@ export default function IssueDetailSections({
   onAddingChange,
   fileInput,
   onInsertAttachment,
-  onReplaceAttachment,
 }: {
   project: ProjectDetail;
   issue: IssueWithWatchers;
@@ -32,7 +31,6 @@ export default function IssueDetailSections({
   onAddingChange: (adding: IssueAddTarget | null) => void;
   fileInput: RefObject<HTMLInputElement | null>;
   onInsertAttachment: (attachment: Attachment) => void;
-  onReplaceAttachment: () => void;
 }) {
   const permissions = usePermissions(project);
   const features = useProjectFeatures();
@@ -44,7 +42,6 @@ export default function IssueDetailSections({
         issueId={issue.id}
         fileInput={fileInput}
         onInsert={onInsertAttachment}
-        onReplaced={onReplaceAttachment}
         readOnly={!canEdit}
       />
 

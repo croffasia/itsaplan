@@ -103,7 +103,11 @@ export function useCreateComment() {
       issueId: number;
       input: { body: string; replyToId?: number };
     }) => createComment(issueId, input),
-    onSuccess: (_data, { issueId }) => void qc.invalidateQueries({ queryKey: qk.feed(issueId) }),
+    // A comment that embeds a file keeps it from being deleted in the Attachments list.
+    onSuccess: (_data, { issueId }) => {
+      void qc.invalidateQueries({ queryKey: qk.feed(issueId) });
+      void qc.invalidateQueries({ queryKey: qk.attachments(issueId) });
+    },
   });
 }
 
@@ -113,7 +117,10 @@ export function useUpdateComment() {
     mutationFn: ({ commentId, body }: { issueId: number; commentId: number; body: string }) =>
       updateComment(commentId, { body }),
     // Returned, so the edit box closes once the feed holds the new text.
-    onSuccess: (_data, { issueId }) => qc.invalidateQueries({ queryKey: qk.feed(issueId) }),
+    onSuccess: (_data, { issueId }) => {
+      void qc.invalidateQueries({ queryKey: qk.attachments(issueId) });
+      return qc.invalidateQueries({ queryKey: qk.feed(issueId) });
+    },
   });
 }
 
@@ -121,7 +128,10 @@ export function useDeleteComment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ commentId }: { issueId: number; commentId: number }) => deleteComment(commentId),
-    onSuccess: (_data, { issueId }) => void qc.invalidateQueries({ queryKey: qk.feed(issueId) }),
+    onSuccess: (_data, { issueId }) => {
+      void qc.invalidateQueries({ queryKey: qk.feed(issueId) });
+      void qc.invalidateQueries({ queryKey: qk.attachments(issueId) });
+    },
   });
 }
 

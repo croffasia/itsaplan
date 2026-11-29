@@ -14,7 +14,8 @@ import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { useFilePaste } from '../../hooks/useFilePaste';
 import { useNewIssueAttachments } from '../../hooks/useNewIssueAttachments';
 import {
-  attachmentHtml,
+  insertEmbed,
+  insertUploads,
   removeEmbed,
   replaceEmbed,
   stripEmbed,
@@ -24,7 +25,7 @@ import { DESCRIPTION_SECTION, OTHER_SECTION, fieldSectionId } from '../../utils/
 import { hasFieldValue } from '../../utils/fieldValues';
 import EstimatePill from '../fields/EstimatePill';
 import IssueCustomFieldPill from '../fields/IssueCustomFieldPill';
-import NewIssueAttachButton from './NewIssueAttachButton';
+import IssueAttachButton from '../shared/IssueAttachButton';
 import NewIssueAttachmentStrip from './NewIssueAttachmentStrip';
 import NewIssueDropOverlay from './NewIssueDropOverlay';
 import NewIssueTemplatePill from './NewIssueTemplatePill';
@@ -141,7 +142,8 @@ export default function NewIssueModal({
   }
 
   function insertIntoBody(a: Embeddable) {
-    activeBodyEditor()?.chain().focus().insertContent(attachmentHtml(a)).run();
+    const editor = activeBodyEditor();
+    if (editor) insertEmbed(editor, editor.state.selection.to, a);
   }
 
   function removeAttachment(id: number) {
@@ -168,15 +170,7 @@ export default function NewIssueModal({
       attachments.attach(files);
       return;
     }
-    let pos = editor.state.selection.to;
-    void (async () => {
-      for (const file of Array.from(files)) {
-        const a = await attachments.uploadFile(file).catch(() => null);
-        if (!a) continue;
-        editor.chain().insertContentAt(pos, attachmentHtml(a)).focus().run();
-        pos = editor.state.selection.to;
-      }
-    })();
+    void insertUploads(editor, files, editor.state.selection.to, attachments.uploadFile);
   }
 
   const { draggedFiles, dragHandlers } = useFileDragZone(insertFilesIntoBody);
@@ -500,7 +494,7 @@ export default function NewIssueModal({
         {errorMessage && <p className="mt-3 text-xs text-destructive">{errorMessage}</p>}
 
         <div className="mt-4 flex items-center gap-2 border-t pt-3">
-          <NewIssueAttachButton onPick={attachments.attach} />
+          <IssueAttachButton onPick={attachments.attach} />
           <NewIssueAttachmentStrip
             items={attachments.pending}
             onInsert={bodySection === OTHER_SECTION ? undefined : insertIntoBody}

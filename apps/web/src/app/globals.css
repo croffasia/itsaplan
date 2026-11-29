@@ -1389,6 +1389,35 @@ span.issue-ref {
   height: auto;
   border-radius: var(--radius-md);
 }
+/* A comment shows an image at most 300×500 and an issue description at most 500×500,
+   scaled by the side that overflows most. The width cap is on the wrapper that also holds
+   the resize handle: a percentage cap on the image itself leaves that wrapper as wide as
+   the full-size image. object-fit keeps a resized image in proportion. */
+.comment-body .md-content .node-image > [data-node-view-wrapper] {
+  max-width: 300px;
+}
+.issue-description .md-content .node-image > [data-node-view-wrapper] {
+  max-width: 500px;
+}
+:is(.comment-body, .issue-description) .md-content img {
+  max-height: 500px;
+  object-fit: contain;
+}
+/* A video, usually a vertical reel, shows at about half the width of the text. A comment's
+   bubble is only as wide as what it holds, where half would halve the video itself, so a
+   comment caps a video as it caps an image. */
+.editor-video {
+  max-width: 50%;
+  border-radius: 6px;
+}
+.comment-body .editor-video {
+  max-width: 300px;
+  max-height: 500px;
+}
+/* An image a click opens, while its editor is not being typed in. */
+.md-content:not(.ProseMirror-focused) img[data-viewable] {
+  cursor: zoom-in;
+}
 
 /* react-grid-layout: base positioning plus theming to match the app (no card
    box; a subtle placeholder and a quiet corner resize handle). */

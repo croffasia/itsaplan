@@ -176,6 +176,7 @@
     "deleteFile": "Hapus {name}",
     "deleteTitle": "Hapus lampiran",
     "deleteConfirmation": "Hapus {name}? Berkas ini juga akan dihapus dari deskripsi di mana pun disematkan. Tindakan ini tidak dapat dibatalkan.",
+    "inComments": "{count, plural, one {Ada di komentar. Hapus dari komentar untuk menghapus berkas ini.} other {Ada di # komentar. Hapus dari komentar tersebut untuk menghapus berkas ini.}}",
     "preview": "Pratinjau {name}",
     "remove": "Hapus {name}",
     "removeShort": "Hapus",

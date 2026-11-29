@@ -1,5 +1,5 @@
-import { db, issue, issueAttachment, issueFieldValue } from '@repo/db';
-import { and, eq, sql } from 'drizzle-orm';
+import { db, issue, issueActivity, issueAttachment, issueFieldValue } from '@repo/db';
+import { and, eq, like, sql } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
 import {
   assertAttachmentStorageCapacity,
@@ -123,6 +123,31 @@ export async function replaceAttachmentContent(
       replacedS3Key: current.attachment.s3Key,
     };
   });
+}
+
+// How many comments of the issue embed each of `publicIds`; one no comment embeds is left
+// out. A publicId is a uuid, so finding it in a comment's text is specific to that file.
+export async function commentEmbedCounts(
+  issueId: number,
+  publicIds: string[],
+): Promise<Map<string, number>> {
+  if (publicIds.length === 0) return new Map();
+  const comments = await db
+    .select({ body: issueActivity.body })
+    .from(issueActivity)
+    .where(
+      and(
+        eq(issueActivity.issueId, issueId),
+        eq(issueActivity.kind, 'comment'),
+        like(issueActivity.body, '%/attachments/%'),
+      ),
+    );
+  const counts = new Map<string, number>();
+  for (const id of publicIds) {
+    const count = comments.filter((c) => c.body?.includes(id)).length;
+    if (count > 0) counts.set(id, count);
+  }
+  return counts;
 }
 
 // Deletes the row and returns it (with its s3Key) so the caller can remove the

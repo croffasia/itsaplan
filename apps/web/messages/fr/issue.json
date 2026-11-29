@@ -176,6 +176,7 @@
     "deleteFile": "Supprimer {name}",
     "deleteTitle": "Supprimer la pièce jointe",
     "deleteConfirmation": "Supprimer {name} ? Le fichier est aussi retiré de la description partout où il est intégré. Cette action est irréversible.",
+    "inComments": "{count, plural, one {Dans un commentaire. Retirez-le du commentaire pour supprimer le fichier.} other {Dans # commentaires. Retirez-le de ces commentaires pour supprimer le fichier.}}",
     "preview": "Aperçu de {name}",
     "remove": "Retirer {name}",
     "removeShort": "Retirer",

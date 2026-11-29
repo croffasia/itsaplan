@@ -176,6 +176,7 @@
     "deleteFile": "{name} sil",
     "deleteTitle": "Eki sil",
     "deleteConfirmation": "{name} silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz.",
+    "inComments": "{count, plural, one {Bir yorumda kullanılıyor. Dosyayı silmek için önce yorumdan kaldırın.} other {# yorumda kullanılıyor. Dosyayı silmek için önce yorumlardan kaldırın.}}",
     "preview": "{name} önizle",
     "remove": "{name} kaldır",
     "removeShort": "Kaldır",

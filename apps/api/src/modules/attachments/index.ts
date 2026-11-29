@@ -14,8 +14,8 @@ import {
 } from '#modules/initiatives/attachments';
 import {
   AttachmentResponse,
-  AttachmentListResponse,
   importAttachmentBody,
+  IssueAttachmentListResponse,
   issueParams,
   publicIdParams,
   rawAttachmentQuery,
@@ -29,6 +29,7 @@ import {
   getAttachmentByPublicId,
   replaceAttachmentContent,
   deleteAttachmentByPublicId,
+  commentEmbedCounts,
   removeAttachmentEmbeds,
   type AttachmentRow,
 } from './service';
@@ -105,15 +106,24 @@ export const attachmentRoutes = new Elysia({
     '/issues/:issueId/attachments',
     async ({ params }) => {
       const rows = await listAttachments(params.issueId);
-      return rows.map(attachmentDto);
+      const counts = await commentEmbedCounts(
+        params.issueId,
+        rows.map((row) => row.publicId),
+      );
+      return rows.map((row) => ({
+        ...attachmentDto(row),
+        commentCount: counts.get(row.publicId) ?? 0,
+      }));
     },
     {
       params: issueParams,
       issueAttachment: 'read',
-      response: { 200: AttachmentListResponse, ...commonErrors },
+      response: { 200: IssueAttachmentListResponse, ...commonErrors },
       detail: {
         summary: 'List attachments',
-        description: "List an issue's attachments.",
+        description:
+          "List an issue's attachments. `commentCount` is the number of comments that embed " +
+          'the file; it cannot be deleted while it is above 0.',
         ...mcpTool('list_attachments'),
       },
     },
@@ -254,6 +264,15 @@ export const attachmentRoutes = new Elysia({
   .delete(
     '/attachments/:publicId',
     async ({ params }) => {
+      // A comment is its author's text: deleting the file would leave a broken image in it,
+      // and in its copy on a synced repository issue. Editing the comment removes the file
+      // there and on the host.
+      const existing = await getAttachmentByPublicId(params.publicId);
+      if (existing && (await commentEmbedCounts(existing.issueId, [existing.publicId])).size > 0)
+        throw new HttpError(
+          409,
+          'The file is in a comment. Remove it from the comment before deleting it.',
+        );
       const row = await deleteAttachmentByPublicId(params.publicId);
       if (!row) throw new HttpError(404, 'Attachment not found');
       // Strip any embed of this attachment from the issue description and its
@@ -266,10 +285,12 @@ export const attachmentRoutes = new Elysia({
     },
     {
       attachment: 'delete',
-      response: { 204: t.Void(), ...accessErrors },
+      response: { 204: t.Void(), ...accessErrors, ...errors(409) },
       detail: {
         summary: 'Delete an attachment',
-        description: 'Permanently delete an attachment.',
+        description:
+          'Permanently delete an attachment. Returns 409 while a comment embeds the file: ' +
+          'remove it from the comment first.',
         ...mcpTool('delete_attachment'),
       },
     },

@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react';
+import { type Editor } from '@tiptap/react';
 import Avatar from '@/components/common/Avatar';
-import MentionMenu from '@/components/common/inputs/MentionMenu';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
+import { insertUploads } from '@/components/common/editor/attachmentEmbed';
 import { cn } from '@/lib/utils';
-import { useMentionCandidates } from '@/hooks/useMentionCandidates';
-import { useMentionMenu } from '@/hooks/useMentionMenu';
 import type { CommentDraftBox } from '@/utils/commentDrafts';
 import type { LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 import { useCreateComment, useUpdateComment } from '../../services/comments.service';
 import { useCommentDraft } from '../../hooks/useCommentDraft';
+import { useIssueImages } from '../../hooks/useIssueImages';
+import { useCommentUploads } from '../../hooks/useCommentUploads';
 import { useUnsentCommentNotice } from '../../hooks/useUnsentCommentNotice';
+import CommentComposerFooter from './CommentComposerFooter';
+import IssueAttachmentViewer from './IssueAttachmentViewer';
 import CommentUnsentNotice from './CommentUnsentNotice';
 import { useTranslations } from 'next-intl';
 
-// The comment box, for a new comment or for editing one: a plain markdown textarea
-// with an @-mention menu (useMentionMenu). The feed renders a handle in the body as a
-// chip. Posts or saves as the current session user on the button or Cmd/Ctrl+Enter.
+// The comment box, for a new comment or for editing one: the markdown editor of the
+// description, with its @-mention menu. A file dropped, pasted or picked is uploaded
+// as an attachment of the issue and embedded at the caret, and an image of the issue
+// opens in the viewer or the image editor from its buttons. Posts or saves as the
+// current session user on the button or Cmd/Ctrl+Enter, once every upload has ended.
 // Unsent text is kept as a draft (useCommentDraft) until it is posted or cancelled.
 
 // What every composer needs to post, gathered once by the activity feed: the issue,
@@ -61,15 +65,22 @@ export default function CommentComposer({
 }) {
   const t = useTranslations('issue.comments');
   const tCommon = useTranslations('common');
+  const tAttachments = useTranslations('issue.attachments');
   const createComment = useCreateComment();
   const updateComment = useUpdateComment();
   let draftBox: CommentDraftBox = 'new';
   if (commentId != null) draftBox = `edit:${commentId}`;
   else if (replyToId != null) draftBox = `reply:${replyToId}`;
-  const { body, setBody, discard } = useCommentDraft(userId, issueId, draftBox, initialBody);
+  const { body, setBody, discard, loaded } = useCommentDraft(
+    userId,
+    issueId,
+    draftBox,
+    initialBody,
+  );
+  const uploads = useCommentUploads(issueId);
+  const images = useIssueImages(issueId, true);
+  const [editor, setEditor] = useState<Editor | null>(null);
   const [focused, setFocused] = useState(false);
-  const candidates = useMentionCandidates({ projectKey, on: 'issue', place: 'comment' });
-  const mention = useMentionMenu(body, setBody, candidates);
   const notice = useUnsentCommentNotice(repositoryIssue);
   // Held while the notice is open: "Don't show again" or a new account clears `notice.host`,
   // and the connect dialog inside the notice must stay open through both.
@@ -78,16 +89,12 @@ export default function CommentComposer({
   const isReply = replyToId != null;
   const isEdit = commentId != null;
   const posting = (isEdit ? updateComment : createComment).isPending;
-  const cmdKey = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl';
 
   // A reply box or an edit box is opened by a deliberate click, so it takes the
   // caret — at the end of the text being edited.
   useEffect(() => {
-    const ta = mention.ref.current;
-    if (!ta || (!isReply && !isEdit) || restored) return;
-    ta.focus();
-    if (isEdit) ta.setSelectionRange(ta.value.length, ta.value.length);
-  }, [isReply, isEdit, restored, mention.ref]);
+    if (editor && (isReply || isEdit) && !restored) editor.commands.focus('end');
+  }, [editor, isReply, isEdit, restored]);
 
   function cancel() {
     discard();
@@ -97,7 +104,7 @@ export default function CommentComposer({
   // `noticed` is set once the author saw that the comment stays here.
   async function post(noticed = false) {
     const next = body.trim();
-    if (!next) return;
+    if (!next || uploads.uploading) return;
     if (!isEdit && !noticed && notice.host) {
       setNoticeHost(notice.host);
       return;
@@ -107,22 +114,31 @@ export default function CommentComposer({
       await updateComment.mutateAsync({ issueId, commentId: commentId!, body: next });
     } else {
       await createComment.mutateAsync({ issueId, input: { body: next, replyToId } });
+      editor?.commands.clearContent();
       setBody('');
     }
     discard();
-    mention.close();
     onClose?.();
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (mention.onKeyDown(e)) return;
-    if (e.key === 'Escape' && onClose) {
-      e.preventDefault();
-      onClose();
-      return;
-    }
-    // Cmd/Ctrl+Enter submits, matching the rest of the planner.
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void post();
+  // Collapsing moves the feed under the box. A press elsewhere takes the focus before its
+  // click lands, so the box collapses after that click, or after the key that moved the
+  // focus: the click then reaches what was pressed.
+  function onBlur(e: React.FocusEvent<HTMLDivElement>) {
+    const box = e.currentTarget;
+    if (box.contains(e.relatedTarget)) return;
+    const collapse = () => {
+      document.removeEventListener('click', collapse);
+      document.removeEventListener('keyup', collapse);
+      if (!box.contains(document.activeElement)) setFocused(false);
+    };
+    document.addEventListener('click', collapse);
+    document.addEventListener('keyup', collapse);
+  }
+
+  function attach(files: FileList | null) {
+    if (files && editor)
+      void insertUploads(editor, files, editor.state.selection.to, uploads.uploadFile);
   }
 
   let placeholder = t('placeholder');
@@ -131,14 +147,15 @@ export default function CommentComposer({
 
   let submitLabel = isReply ? t('reply') : t('comment');
   if (isEdit) submitLabel = tCommon('save');
-  if (posting) submitLabel = isEdit ? tCommon('saving') : t('posting');
+  if (uploads.uploading) submitLabel = tAttachments('uploading');
+  else if (posting) submitLabel = isEdit ? tCommon('saving') : t('posting');
 
   // The reply and edit boxes open inside a thread, so they render compact and
   // without the bottom gap the standalone composer keeps.
   const compact = isReply || isEdit;
   // The standalone box stays one line until it is used, so it weighs no more than
-  // the feed under it; it grows its footer once focused or holding a draft.
-  const expanded = compact || focused || body.length > 0;
+  // the feed under it; it grows its footer once focused, holding a draft or uploading.
+  const expanded = compact || focused || body.length > 0 || uploads.uploading;
 
   return (
     <div className={cn(!compact && 'mb-5')}>
@@ -150,53 +167,54 @@ export default function CommentComposer({
           title={t('commentAs', { name: authorName })}
         />
         <div className="relative min-w-0 flex-1">
-          <div className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
-            <Textarea
-              ref={mention.ref}
-              // `auto` once there is something to read, so a comment keeps the
-              // script it was typed in. An empty box has nothing to read from, and
-              // would fall back to left-to-right and strand the placeholder.
-              dir={body ? 'auto' : undefined}
-              value={body}
-              onChange={mention.onChange}
-              onFocus={() => setFocused(true)}
-              onBlur={() => {
-                mention.close();
-                setFocused(false);
-              }}
-              placeholder={placeholder}
-              className={cn(
-                'resize-none rounded-none border-0 bg-transparent px-3 py-2.5 shadow-none focus-visible:ring-0',
-                !expanded ? 'min-h-10' : compact ? 'min-h-[52px]' : 'min-h-[64px]',
-              )}
-              onKeyDown={onKeyDown}
-            />
-            {expanded && (
-              <div className="flex items-center justify-between gap-2 border-t px-2.5 py-2">
-                {isEdit ? (
-                  <span />
-                ) : (
-                  <span className="text-[11px] text-muted-foreground/70">
-                    <kbd className="rounded bg-muted px-1.5 py-0.5 font-sans text-[10px] font-medium">
-                      {cmdKey} ↵
-                    </kbd>
-                    <span className="ml-1.5">{t('toSend')}</span>
-                  </span>
+          <div
+            className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
+            onFocus={() => setFocused(true)}
+            onBlur={onBlur}
+          >
+            {loaded > 0 && (
+              <MarkdownEditor
+                // The editor reads its content once: a draft read later remounts it.
+                key={loaded}
+                defaultValue={body}
+                onChange={setBody}
+                onReady={setEditor}
+                onSubmit={() => void post()}
+                onEscape={onClose}
+                placeholder={placeholder}
+                uploadFile={uploads.uploadFile}
+                imageAttachments={uploads.images}
+                imageActions={images.actions}
+                mentions={{ projectKey, on: 'issue', place: 'comment' }}
+                readingLinks={false}
+                className={cn(
+                  'comment-body px-3 py-2.5 text-sm',
+                  !expanded ? 'min-h-10' : compact ? 'min-h-[52px]' : 'min-h-[64px]',
                 )}
-                <div className="flex items-center gap-1.5">
-                  {onClose && (
-                    <Button size="sm" variant="ghost" onClick={cancel}>
-                      {t('cancel')}
-                    </Button>
-                  )}
-                  <Button size="sm" disabled={!body.trim() || posting} onClick={() => void post()}>
-                    {submitLabel}
-                  </Button>
-                </div>
-              </div>
+              />
             )}
+            {/* Hidden rather than unmounted: it holds the file picker, and the file dialog
+                takes the focus from the box before the picked file arrives. */}
+            <CommentComposerFooter
+              hidden={!expanded}
+              showHint={!isEdit}
+              onAttach={attach}
+              onCancel={onClose && cancel}
+              submitLabel={submitLabel}
+              canSubmit={!!body.trim() && !posting && !uploads.uploading}
+              onSubmit={() => void post()}
+            />
           </div>
 
+          {images.opened && (
+            <IssueAttachmentViewer
+              issueId={issueId}
+              attachment={images.opened.attachment}
+              editable
+              editing={images.opened.editing}
+              onClose={images.close}
+            />
+          )}
           {noticeHost && (
             <CommentUnsentNotice
               host={noticeHost}
@@ -205,12 +223,6 @@ export default function CommentComposer({
               onClose={() => setNoticeHost(null)}
             />
           )}
-          <MentionMenu
-            ref={mention.menuRef}
-            items={mention.matches}
-            onPick={mention.pick}
-            className="absolute inset-x-0 top-full z-20 mt-1 w-auto"
-          />
         </div>
       </div>
     </div>

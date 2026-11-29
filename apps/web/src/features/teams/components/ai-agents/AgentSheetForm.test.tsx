@@ -201,6 +201,97 @@ describe('AgentSheetForm', () => {
     assert.ok(!text.includes('GitHub Create Issue'));
   });
 
+  it('turns off every tool of an account once it is confirmed', async () => {
+    const tools = [
+      configuredTool(1, 'GitHub Comment Issue'),
+      configuredTool(2, 'GitHub Create Issue'),
+    ];
+    serve({ '/agent-tools/options': tools, '/tool-configs': tools });
+
+    await render(agent(true));
+    await openSection(teams.agents.toolsHint);
+    await waitForText('GitHub Create Issue');
+    await act(async () => byLabel('Turn off all in github · Itsaplan')?.click());
+    assert.ok(byLabel('Turn off GitHub Create Issue'));
+
+    await waitForText(teams.agents.turnOffConfirmHint);
+    const confirm = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === teams.agents.turnOffAction,
+    );
+    await act(async () => confirm?.click());
+
+    const text = document.body.textContent ?? '';
+    assert.ok(!text.includes('GitHub Comment Issue'));
+    assert.ok(!text.includes('GitHub Create Issue'));
+  });
+
+  it("offers the rest of an account's tools from its last chip", async () => {
+    const issue = configuredTool(1, 'GitHub Comment Issue');
+    serve({
+      '/agent-tools/options': [issue, configuredTool(2, 'GitHub Create Issue')],
+      '/tool-configs': [issue],
+    });
+
+    await render(agent(true));
+    await openSection(teams.agents.toolsHint);
+    await waitForText('GitHub Comment Issue');
+    const more = byLabel('1 more in github · Itsaplan');
+    assert.equal(more?.textContent, '1');
+
+    await act(async () => more?.click());
+    await waitForText('GitHub Create Issue');
+    assert.ok(document.body.textContent?.includes('GitHub Create Issue'));
+  });
+
+  it('keeps apart two accounts that share a label', async () => {
+    const tools = [
+      configuredTool(1, 'GitHub Comment Issue'),
+      { ...configuredTool(2, 'GitHub Comment Issue'), credentialId: 4 },
+    ];
+    serve({ '/agent-tools/options': tools, '/tool-configs': tools });
+
+    await render(agent(true));
+    await openSection(teams.agents.toolsHint);
+    await waitForText('GitHub Comment Issue');
+
+    const groups = document.querySelectorAll(
+      'button[aria-label="Turn off all in github · Itsaplan"]',
+    );
+    assert.equal(groups.length, 2);
+  });
+
+  it('says once, under the account, why its tools do not work', async () => {
+    const tools = [
+      { ...configuredTool(1, 'GitHub Comment Issue'), supported: false },
+      { ...configuredTool(2, 'GitHub Create Issue'), supported: false },
+    ];
+    serve({ '/agent-tools/options': tools, '/tool-configs': tools });
+
+    await render(agent(true));
+    await openSection(teams.agents.toolsHint);
+    await waitForText('GitHub Create Issue');
+
+    const text = document.body.textContent ?? '';
+    assert.equal(text.split(teams.tools.unavailable).length - 1, 1);
+  });
+
+  it("turns on every tool of an account from the picker's group", async () => {
+    const issue = configuredTool(1, 'GitHub Comment Issue');
+    serve({
+      '/agent-tools/options': [issue, configuredTool(2, 'GitHub Create Issue')],
+      '/tool-configs': [issue],
+    });
+
+    await render(agent(true));
+    await openSection(teams.agents.toolsHint);
+    await openSection(teams.agents.chooseTools);
+    await waitForText(teams.agents.selectAll);
+    await act(async () => byLabel('Select all in github · Itsaplan')?.click());
+
+    assert.ok(byLabel('Turn off GitHub Create Issue'));
+    assert.ok(byLabel('Clear all in github · Itsaplan'));
+  });
+
   it('offers adding a tool when the team has none', async () => {
     serve({ '/agent-tools/options': [], '/tool-configs': [] });
 
@@ -347,6 +438,9 @@ async function openSection(text: string) {
   );
   await act(async () => header?.click());
 }
+
+const byLabel = (label: string) =>
+  document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
 
 async function waitForText(text: string) {
   for (let i = 0; i < 20 && !document.body.textContent?.includes(text); i++) {

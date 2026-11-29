@@ -27,10 +27,20 @@ export function CredentialFormDialog({
   const connected = options?.some((o) => o.integrationKey === meta.key) ?? false;
 
   return (
-    <Modal title={existing ? t('edit') : t('add')} scope={teamName} onClose={() => onClose()} wide>
-      <div className="space-y-6">
-        <CredentialFields meta={meta} existing={existing} form={form} connected={connected} />
-        <CredentialFormFooter form={form} onCancel={() => onClose()} />
+    <Modal
+      title={existing ? t('edit') : t('add')}
+      scope={teamName}
+      onClose={() => onClose()}
+      wide
+      flush
+    >
+      <div className="flex min-h-0 flex-col">
+        <div className="min-h-0 overflow-y-auto px-6 pb-6">
+          <CredentialFields meta={meta} existing={existing} form={form} connected={connected} />
+        </div>
+        <div className="border-t px-6 py-3.5">
+          <CredentialFormFooter form={form} onCancel={() => onClose()} />
+        </div>
       </div>
     </Modal>
   );

@@ -14,10 +14,10 @@ import {
 import {
   collaborationQuery,
   collaborationSaveBody,
+  collaborationSaveResponse,
   collaborationSessionResponse,
   collaborationStepsResponse,
   documentParams,
-  DocumentResponse,
   documentCommentParams,
   documentCommentBody,
   documentCommentUpdateBody,
@@ -86,7 +86,7 @@ export const documentCollaborationRoutes = new Elysia({
       feature: 'documents',
       params: documentParams,
       body: collaborationSaveBody,
-      response: { 200: t.Nullable(DocumentResponse), ...commonErrors, ...errors(409) },
+      response: { 200: collaborationSaveResponse, ...commonErrors, ...errors(409) },
       detail: { summary: 'Save and rebase collaborative document changes' },
     },
   )

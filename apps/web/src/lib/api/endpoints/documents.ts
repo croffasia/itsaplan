@@ -372,6 +372,12 @@ export const getDocumentChanges = (
   request<DocumentChanges>(
     `/projects/${projectKey}/documents/${documentId}/steps?epoch=${encodeURIComponent(epoch)}&version=${version}`,
   );
+export interface DocumentSaveResult {
+  version: number;
+  title: string;
+  updatedAt: string;
+  updatedByUserId: string | null;
+}
 export const saveDocumentChanges = (
   projectKey: string,
   documentId: number,
@@ -383,7 +389,7 @@ export const saveDocumentChanges = (
     content: string;
   },
 ) =>
-  request<ProjectDocument>(`/projects/${projectKey}/documents/${documentId}/steps`, {
+  request<DocumentSaveResult>(`/projects/${projectKey}/documents/${documentId}/steps`, {
     method: 'POST',
     body: JSON.stringify(input),
   });

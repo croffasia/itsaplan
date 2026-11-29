@@ -31,6 +31,7 @@ and never do arithmetic on it, so gaps in the numbers are harmless.
 | Scope                        | Watched by                    | Moves when                                                        |
 | ---------------------------- | ----------------------------- | ----------------------------------------------------------------- |
 | `board:<projectId>`          | the work items board          | any issue, label, relation, initiative or cycle in the project changes |
+| `documents:<projectId>`      | the Docs pages                | a page of the project, its comments, files or preferences change  |
 | `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, attachments or field values change |
 | `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |
 | `agentRuns:<projectId>`      | the header's count of running runs | any agent run of the project is written, or its transcript grows |
@@ -146,7 +147,9 @@ issue and can no longer resolve a project; the issue's own delete already moved 
 and dropped `issue:<id>`.
 
 **Bulk writes bump a counter many times, and that is fine.** Nobody reads the value, only the
-change.
+change. `document_comment` updates are the one exception: every save of a page moves the anchors
+of its comments in one statement, many times a minute while someone types, so that trigger runs
+once per statement.
 
 ## Why it works this way
 

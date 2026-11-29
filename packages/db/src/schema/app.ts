@@ -2973,7 +2973,6 @@ export const documentCollaboration = pgTable('document_collaboration', {
     .references(() => projectDocument.id, { onDelete: 'cascade' }),
   epoch: uuid('epoch').notNull().defaultRandom(),
   version: integer('version').notNull().default(0),
-  contentJson: jsonb('content_json').$type<Record<string, unknown>>().notNull(),
 });
 
 export const documentStep = pgTable(

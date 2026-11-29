@@ -1,17 +1,11 @@
-import {
-  db,
-  documentCollaboration,
-  documentComment,
-  documentStep,
-  projectDocument,
-} from '@repo/db';
-import { and, asc, eq, gt, lte } from 'drizzle-orm';
+import { db, documentCollaboration, documentStep, projectDocument } from '@repo/db';
+import { and, eq, sql } from 'drizzle-orm';
 import { Step, Mapping } from '@tiptap/pm/transform';
 import { DOCUMENT_BLOCK_TYPES } from '@repo/editor';
 import { markdownToDocumentJson } from '@repo/editor/markdown';
 import { JSDOM } from 'jsdom';
 import { HttpError } from '#shared/lib';
-import { assertValidDocumentContentJson, getDocument } from './service';
+import { assertValidDocumentContentJson } from './service';
 import { collaborationSchema } from './collaboration-schema';
 import { documentVisibleTo } from './access';
 import { documentMentionHandles, fanOutTextMentions } from './mentions';
@@ -30,13 +24,7 @@ export async function lockVisibleDocument(
   const [document] = await tx
     .select()
     .from(projectDocument)
-    .where(
-      and(
-        eq(projectDocument.id, documentId),
-        eq(projectDocument.projectId, projectId),
-        documentVisibleTo(userId),
-      ),
-    )
+    .where(visibleDocument(projectId, documentId, userId))
     .for('update');
   if (!document) throw new HttpError(404, 'Document not found');
   if (editing && (document.isLocked || document.archivedAt))
@@ -51,8 +39,7 @@ export async function openDocumentSession(projectId: number, documentId: number,
       .select()
       .from(documentCollaboration)
       .where(eq(documentCollaboration.documentId, documentId));
-    if (existing && JSON.stringify(existing.contentJson) === JSON.stringify(document.contentJson))
-      return existing;
+    if (existing && document.contentJson) return { ...existing, contentJson: document.contentJson };
     // A page written as Markdown has no editor JSON until its first session.
     const json = document.contentJson ?? markdownToDocumentJson(document.content, window);
     assertValidDocumentContentJson(json);
@@ -75,15 +62,6 @@ export async function openDocumentSession(projectId: number, documentId: number,
     } catch {
       throw new HttpError(400, 'Invalid document structure');
     }
-    await tx.delete(documentStep).where(eq(documentStep.documentId, documentId));
-    const [session] = await tx
-      .insert(documentCollaboration)
-      .values({ documentId, contentJson: normalized })
-      .onConflictDoUpdate({
-        target: documentCollaboration.documentId,
-        set: { epoch: crypto.randomUUID(), version: 0, contentJson: normalized },
-      })
-      .returning();
     // The JSON and block ids are built from what the page holds, so the page keeps its
     // version and its last editor: opening it is not an edit.
     if (JSON.stringify(document.contentJson) !== JSON.stringify(normalized))
@@ -91,7 +69,10 @@ export async function openDocumentSession(projectId: number, documentId: number,
         .update(projectDocument)
         .set({ contentJson: normalized })
         .where(eq(projectDocument.id, documentId));
-    return session!;
+    // The session is made after the page write: that write ends any session of the page.
+    await tx.delete(documentStep).where(eq(documentStep.documentId, documentId));
+    const [session] = await tx.insert(documentCollaboration).values({ documentId }).returning();
+    return { ...session!, contentJson: normalized };
   });
 }
 
@@ -102,41 +83,52 @@ export async function getDocumentSteps(
   epoch: string,
   version: number,
 ) {
-  return db.transaction(async (tx) => {
-    const document = await lockVisibleDocument(tx, projectId, documentId, userId);
-    const [session] = await tx
-      .select()
-      .from(documentCollaboration)
-      .where(eq(documentCollaboration.documentId, documentId));
-    if (
-      !session ||
-      session.epoch !== epoch ||
-      JSON.stringify(session.contentJson) !== JSON.stringify(document.contentJson)
-    )
-      throw new HttpError(409, 'The document was restored or replaced. Rejoin to continue.');
-    if (version > session.version) throw new HttpError(409, 'Invalid collaboration version');
-    const steps = await tx
-      .select({
-        version: documentStep.version,
-        step: documentStep.step,
-        clientId: documentStep.clientId,
-      })
-      .from(documentStep)
-      .where(and(eq(documentStep.documentId, documentId), gt(documentStep.version, version)))
-      .orderBy(asc(documentStep.version))
-      .limit(1000);
-    if (version < session.version && steps[0]?.version !== version + 1)
-      throw new HttpError(409, 'The collaboration history expired. Rejoin to continue.');
-    return {
-      epoch,
-      version: version + steps.length,
-      steps: steps.map(({ step, clientId }) => ({ step, clientId })),
-      hasMore: version + steps.length < session.version,
-      documentVersion: document.version,
-    };
-  });
+  // One statement sees one snapshot: the session and its steps agree without a lock.
+  const [session] = await db.execute<{
+    documentVersion: number;
+    epoch: string | null;
+    version: number | null;
+    steps: { version: number; step: Record<string, unknown>; clientId: string }[];
+  }>(sql`
+    select
+      project_document.version as "documentVersion",
+      s.epoch,
+      s.version,
+      coalesce((
+        select json_agg(
+          json_build_object('version', t.version, 'step', t.step, 'clientId', t.client_id)
+          order by t.version
+        )
+        from (
+          select version, step, client_id
+          from document_step
+          where document_id = project_document.id and version > ${version}
+          order by version
+          limit 1000
+        ) t
+      ), '[]') as steps
+    from project_document
+    left join document_collaboration s on s.document_id = project_document.id
+    where ${visibleDocument(projectId, documentId, userId)}
+  `);
+  if (!session) throw new HttpError(404, 'Document not found');
+  if (session.version === null || session.epoch !== epoch)
+    throw new HttpError(409, 'The document was restored or replaced. Rejoin to continue.');
+  if (version > session.version) throw new HttpError(409, 'Invalid collaboration version');
+  const { steps } = session;
+  if (version < session.version && steps[0]?.version !== version + 1)
+    throw new HttpError(409, 'The collaboration history expired. Rejoin to continue.');
+  return {
+    epoch,
+    version: version + steps.length,
+    steps: steps.map(({ step, clientId }) => ({ step, clientId })),
+    hasMore: version + steps.length < session.version,
+    documentVersion: session.documentVersion,
+  };
 }
 
+// A save runs every few seconds while the user types, so the session's steps, history, comment
+// anchors and the page are written in one statement.
 export async function saveDocumentSteps(
   projectId: number,
   documentId: number,
@@ -149,21 +141,36 @@ export async function saveDocumentSteps(
     content: string;
   },
 ) {
-  const { document, contentJson } = await db.transaction(async (tx) => {
+  const updatedAt = new Date().toISOString();
+  const { saved, previous, contentJson } = await db.transaction(async (tx) => {
     const document = await lockVisibleDocument(tx, projectId, documentId, userId, true);
-    const [session] = await tx
-      .select()
-      .from(documentCollaboration)
-      .where(eq(documentCollaboration.documentId, documentId));
-    if (
-      !session ||
-      session.epoch !== input.epoch ||
-      JSON.stringify(session.contentJson) !== JSON.stringify(document.contentJson)
-    )
+    // Read after the lock: a save that waited for it sees the session the previous save left.
+    // set_config marks this transaction as the session's own write, so the page keeps the session.
+    const [session] = await tx.execute<{
+      epoch: string;
+      version: number;
+      anchors: { id: string; from: number; to: number }[];
+    }>(sql`
+      select
+        set_config('app.document_collaboration', 'true', true),
+        s.epoch,
+        s.version,
+        coalesce((
+          select json_agg(json_build_object('id', c.id, 'from', c.selection_from, 'to', c.selection_to))
+          from document_comment c
+          where c.document_id = s.document_id
+            and not c.orphaned
+            and c.selection_from is not null
+            and c.selection_to is not null
+        ), '[]') as anchors
+      from document_collaboration s
+      where s.document_id = ${documentId}
+    `);
+    if (!session || !document.contentJson || session.epoch !== input.epoch)
       throw new HttpError(409, 'The document was restored or replaced');
     if (session.version !== input.version)
       throw new HttpError(409, 'Receive the latest changes before saving');
-    let node = collaborationSchema.nodeFromJSON(session.contentJson);
+    let node = collaborationSchema.nodeFromJSON(document.contentJson);
     const mapping = new Mapping();
     const accepted: Record<string, unknown>[] = [];
     try {
@@ -181,57 +188,67 @@ export async function saveDocumentSteps(
     }
     const contentJson: Record<string, unknown> = node.toJSON();
     assertValidDocumentContentJson(contentJson);
-    await tx.insert(documentStep).values(
-      accepted.map((step, index) => ({
-        documentId,
-        version: input.version + index + 1,
-        clientId: input.clientId,
-        step,
-      })),
-    );
-    await tx
-      .update(documentCollaboration)
-      .set({ version: input.version + input.steps.length, contentJson })
-      .where(eq(documentCollaboration.documentId, documentId));
-    await tx
-      .update(projectDocument)
-      .set({
-        contentJson,
-        content: input.content,
-        version: document.version + 1,
-        updatedAt: new Date(),
-        updatedByUserId: userId,
-      })
-      .where(eq(projectDocument.id, documentId));
-    const retainedFrom = input.version + input.steps.length - 10_000;
-    if (retainedFrom > 0)
-      await tx
-        .delete(documentStep)
-        .where(
-          and(eq(documentStep.documentId, documentId), lte(documentStep.version, retainedFrom)),
-        );
-    const comments = await tx
-      .select()
-      .from(documentComment)
-      .where(eq(documentComment.documentId, documentId));
-    for (const comment of comments) {
-      if (comment.from === null || comment.to === null || comment.orphaned) continue;
-      const from = mapping.map(comment.from, 1);
-      const to = mapping.map(comment.to, -1);
-      if (from === comment.from && to === comment.to) continue;
-      await tx
-        .update(documentComment)
-        .set({ from: Math.min(from, to), to: Math.max(from, to), orphaned: from >= to })
-        .where(eq(documentComment.id, comment.id));
-    }
-    return { document, contentJson };
+    const version = input.version + accepted.length;
+    const moved = session.anchors.flatMap((anchor) => {
+      const from = mapping.map(anchor.from, 1);
+      const to = mapping.map(anchor.to, -1);
+      if (from === anchor.from && to === anchor.to) return [];
+      return [
+        sql`(${anchor.id}::uuid, ${Math.min(from, to)}::integer, ${Math.max(from, to)}::integer, ${from >= to}::boolean)`,
+      ];
+    });
+    const [saved] = await tx.execute<{
+      version: number;
+      title: string;
+      updatedByUserId: string | null;
+    }>(sql`
+      with added as (
+        insert into document_step (document_id, version, client_id, step)
+        select ${documentId}::integer, ${input.version}::integer + t.n::integer, ${input.clientId}::text, t.step
+        from jsonb_array_elements(${sql.param(accepted, documentStep.step)}::jsonb) with ordinality as t(step, n)
+      ), advanced as (
+        update document_collaboration set version = ${version} where document_id = ${documentId}
+      )${
+        version > 10_000
+          ? sql`, trimmed as (
+        delete from document_step where document_id = ${documentId} and version <= ${version - 10_000}
+      )`
+          : sql``
+      }${
+        moved.length
+          ? sql`, moved as (
+        update document_comment
+        set selection_from = m.selection_from, selection_to = m.selection_to, orphaned = m.orphaned
+        from (values ${sql.join(moved, sql`, `)}) as m(id, selection_from, selection_to, orphaned)
+        where document_comment.id = m.id
+      )`
+          : sql``
+      }
+      update project_document
+      set content_json = ${sql.param(contentJson, projectDocument.contentJson)}::jsonb,
+        content = ${input.content},
+        version = version + 1,
+        updated_at = ${updatedAt}::timestamptz,
+        updated_by_user_id = ${userId}
+      where id = ${documentId}
+      returning version, title, updated_by_user_id as "updatedByUserId"
+    `);
+    return { saved: saved!, previous: document.contentJson, contentJson };
   });
   await fanOutTextMentions({
     projectId,
     documentId,
-    before: documentMentionHandles(document),
+    before: documentMentionHandles({ content: '', contentJson: previous }),
     after: documentMentionHandles({ content: input.content, contentJson }),
     actorUserId: userId,
   });
-  return getDocument(projectId, documentId, userId);
+  return { ...saved, updatedAt };
+}
+
+function visibleDocument(projectId: number, documentId: number, userId: string) {
+  return and(
+    eq(projectDocument.id, documentId),
+    eq(projectDocument.projectId, projectId),
+    documentVisibleTo(userId),
+  );
 }

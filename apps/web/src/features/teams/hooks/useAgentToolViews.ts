@@ -10,8 +10,12 @@ export interface AgentToolView {
   tool: ConfiguredTool;
   // The label without the integration's name, which `group` carries.
   name: string;
-  // The integration and its credential, or the team's own tools for a tool of a source.
+  // The integration, or the team's own tools for a tool of a source.
   group: string;
+  // The credential's label, which tells two accounts of one integration apart.
+  account?: string;
+  // The integration and the credential, for two accounts whose labels are the same.
+  groupKey: string;
   integration: Pick<IntegrationMeta, 'label' | 'kind' | 'icon'>;
   // The full label, the integration and the credential, which a search also matches; the
   // group of a tool of a source names neither.
@@ -37,9 +41,9 @@ export function useAgentToolViews(
     return {
       tool,
       name: tool.source ? tool.label : nameInIntegration(tool.label, integration.label),
-      group: tool.source
-        ? t('ownTools')
-        : [integration.label, credential].filter(Boolean).join(' · '),
+      group: tool.source ? t('ownTools') : integration.label,
+      account: tool.source ? undefined : (credential ?? undefined),
+      groupKey: tool.source ? 'own' : `${tool.integrationKey}:${tool.credentialId ?? ''}`,
       integration,
       search: [tool.label, integration.label, credential].filter(Boolean).join(' '),
       warning: tool.supported ? undefined : t(locked ? 'locked' : 'unavailable'),

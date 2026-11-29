@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
 import type { ProjectDocument } from '@/lib/api/endpoints/documents';
 import { sendableSteps } from 'prosemirror-collab';
+import { qk } from '@/services/queryKeys';
 import { documentEditorExtensions } from '../components/DocumentMarkdownEditor';
 
 type UseDocumentCollaboration =
@@ -207,7 +208,12 @@ function stepServer(existing: SavedStep[] = [], gate = Promise.resolve(), conten
         writes.push(body);
         await gate;
         accepted.push(...body.steps.map((step) => ({ step, clientId: body.clientId })));
-        return Response.json(projectDocument(3, content));
+        return Response.json({
+          version: 3,
+          title: 'Runbook',
+          updatedAt: '2026-09-02T00:00:00.000Z',
+          updatedByUserId: 'user-1',
+        });
       }
       const version = Number(url.searchParams.get('version') ?? 0);
       return Response.json({
@@ -362,6 +368,137 @@ describe('useDocumentCollaboration', () => {
       editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'B');
     });
     assert.notEqual(sendableSteps(editor.state)?.clientID, 'restored-client');
+  });
+
+  it('keeps saving while the user types during every save, without reading each batch back', async () => {
+    const writes = stepServer();
+    const server = globalThis.fetch;
+    const requests: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/steps')) {
+        requests.push(init?.method ?? 'GET');
+        if (init?.method === 'POST' && writes.length < 6)
+          editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'x');
+      }
+      return server(input, init);
+    }) as typeof fetch;
+    await mountDocument();
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, '!');
+    });
+    requests.length = 0;
+    await act(async () => {
+      await collaboration.flush();
+    });
+    assert.equal(collaboration.status, 'saved');
+    assert.equal(sendableSteps(editor.state), null);
+    assert.equal(writes.length, 7);
+    assert.deepEqual(requests, ['GET', ...Array(7).fill('POST')]);
+  });
+
+  it('retries a save the server failed instead of showing an error at once', async () => {
+    const writes = stepServer();
+    const server = globalThis.fetch;
+    let failures = 1;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST' && String(input).endsWith('/steps') && failures-- > 0)
+        return Response.json({ error: 'Unavailable' }, { status: 503 });
+      return server(input, init);
+    }) as typeof fetch;
+    await mountDocument();
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, '!');
+    });
+    await act(async () => {
+      await collaboration.flush();
+    });
+    assert.equal(collaboration.status, 'saving');
+    assert.equal(writes.length, 0);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    });
+    assert.equal(collaboration.status, 'saved');
+    assert.equal(sendableSteps(editor.state), null);
+    assert.equal(writes.length, 1);
+    assert.deepEqual(
+      (({ version, content, updatedAt }) => ({ version, content, updatedAt }))(
+        queryClient.getQueryData<ProjectDocument>(qk.document('SEKTA', 42))!,
+      ),
+      { version: 3, content: 'Saved!', updatedAt: '2026-09-02T00:00:00.000Z' },
+    );
+  });
+
+  it('keeps the error shown while the user types until a save goes through', async () => {
+    const writes = stepServer();
+    const server = globalThis.fetch;
+    let failures = 1;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST' && String(input).endsWith('/steps') && failures-- > 0)
+        return Response.json({ error: 'Invalid step' }, { status: 400 });
+      return server(input, init);
+    }) as typeof fetch;
+    await mountDocument();
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, '!');
+    });
+    await act(async () => {
+      await collaboration.flush();
+    });
+    assert.equal(collaboration.status, 'error');
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, '?');
+    });
+    assert.equal(collaboration.status, 'error');
+    await act(async () => {
+      await collaboration.flush();
+    });
+    assert.equal(collaboration.status, 'saved');
+    assert.equal(writes.length, 1);
+  });
+
+  it('clears the error once a save goes through, while the user keeps typing', async () => {
+    const writes = stepServer();
+    const server = globalThis.fetch;
+    let posts = 0;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let reached!: () => void;
+    const holding = new Promise<void>((resolve) => (reached = resolve));
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST' && String(input).endsWith('/steps')) {
+        posts++;
+        if (posts === 1) return Response.json({ error: 'Invalid step' }, { status: 400 });
+        if (posts === 2) editor.commands.insertContentAt(editor.state.doc.content.size - 1, '#');
+        if (posts === 3) {
+          reached();
+          await held;
+        }
+      }
+      return server(input, init);
+    }) as typeof fetch;
+    await mountDocument();
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, '!');
+    });
+    await act(async () => {
+      await collaboration.flush();
+    });
+    assert.equal(collaboration.status, 'error');
+    act(() => {
+      editor.commands.insertContentAt(editor.state.doc.content.size - 1, '?');
+    });
+    let flushed!: Promise<unknown>;
+    await act(async () => {
+      flushed = collaboration.flush();
+      await holding;
+    });
+    assert.equal(collaboration.status, 'saving');
+    release();
+    await act(async () => {
+      await flushed;
+    });
+    assert.equal(collaboration.status, 'saved');
+    assert.equal(writes.length, 2);
   });
 
   it('keeps divergent legacy recovery for export instead of acknowledging another tabs text', async () => {

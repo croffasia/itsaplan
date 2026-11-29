@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { db, projectDocument } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -16,7 +18,7 @@ async function setup() {
   const doc = routes({ documentId: created.data!.id });
   const opened = await doc.session.post();
   expect(opened.status).toBe(200);
-  return { client, doc, id: created.data!.id, session: opened.data! };
+  return { client, doc, id: created.data!.id, session: opened.data!, userId: owner.userId };
 }
 const insert = (from: number, text: string) => ({
   stepType: 'replace',
@@ -27,8 +29,44 @@ const insert = (from: number, text: string) => ({
 
 describe('collaborative documents', () => {
   beforeEach(resetDb);
+  it('refuses the second of two saves that waited for the page at the same time', async () => {
+    const { doc, id, session } = await setup();
+    const save = (clientId: string, text: string) =>
+      doc.steps.post({
+        epoch: session.epoch,
+        version: 0,
+        clientId,
+        steps: [insert(1, text)],
+        content: `${text}Hello world`,
+      });
+    let locked!: () => void;
+    const acquired = new Promise<void>((resolve) => (locked = resolve));
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    // The test holds the page's lock so both saves start before either one commits.
+    const lock = db.transaction(async (tx) => {
+      await tx
+        .select({ id: projectDocument.id })
+        .from(projectDocument)
+        .where(eq(projectDocument.id, id))
+        .for('update');
+      locked();
+      await held;
+    });
+    await acquired;
+    const saves = [save('alice', 'A'), save('bob', 'B')];
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    release();
+    await lock;
+    const results = await Promise.all(saves);
+    expect(results.map(({ status }) => status).sort()).toEqual([200, 409]);
+    expect(results.find(({ status }) => status === 409)!.error!.value).toEqual({
+      error: 'Receive the latest changes before saving',
+    });
+  });
   it('accepts ordered changes, rejects stale writers, and exposes steps for rebasing', async () => {
-    const { doc, session } = await setup();
+    const { doc, session, userId } = await setup();
+    const before = (await doc.get()).data!.version;
     const first = await doc.steps.post({
       epoch: session.epoch,
       version: 0,
@@ -37,6 +75,12 @@ describe('collaborative documents', () => {
       content: 'AHello world',
     });
     expect(first.status).toBe(200);
+    expect(first.data).toEqual({
+      version: before + 1,
+      title: 'Shared',
+      updatedAt: expect.any(Date),
+      updatedByUserId: userId,
+    });
     expect(
       (
         await doc.steps.post({
@@ -391,6 +435,76 @@ describe('collaborative documents', () => {
     ).toBe(200);
     expect((await doc.comments.get()).data![0].resolvedAt).not.toBeNull();
   });
+  it('ends the session when the text is written outside the editor', async () => {
+    const { doc, id, session } = await setup();
+    await db
+      .update(projectDocument)
+      .set({ contentJson: { type: 'doc', content: [{ type: 'paragraph' }] } })
+      .where(eq(projectDocument.id, id));
+
+    expect((await doc.steps.get({ query: { epoch: session.epoch, version: 0 } })).status).toBe(409);
+    const reopened = await doc.session.post();
+    expect(reopened.data!.epoch).not.toBe(session.epoch);
+    expect(reopened.data!.contentJson).toMatchObject({ content: [{ type: 'paragraph' }] });
+  });
+
+  it('keeps the last 10 000 steps and sends an editor further behind to rejoin', async () => {
+    const { doc, session } = await setup();
+    for (let version = 0; version <= 10_000; version += 1000) {
+      const saved = await doc.steps.post({
+        epoch: session.epoch,
+        version,
+        clientId: 'alice',
+        steps: Array.from({ length: 1000 }, () => insert(1, 'a')),
+        content: 'Hello world',
+      });
+      expect(saved.status).toBe(200);
+    }
+
+    const behind = await doc.steps.get({ query: { epoch: session.epoch, version: 0 } });
+    expect(behind.status).toBe(409);
+    const recent = await doc.steps.get({ query: { epoch: session.epoch, version: 1000 } });
+    expect(recent.data).toMatchObject({ version: 2000, hasMore: true });
+  });
+
+  it('moves only the threads an edit shifts, several in one save', async () => {
+    const { doc, session } = await setup();
+    const version = (await doc.get()).data!.version;
+    const hello = await doc.comments.post({ body: 'A', quote: 'Hello', from: 1, to: 6, version });
+    const world = await doc.comments.post({ body: 'B', quote: 'world', from: 7, to: 12, version });
+    const anchors = async () => {
+      const threads = (await doc.comments.get()).data!;
+      return [hello, world].map((thread) => {
+        const { from, to } = threads.find((item) => item.id === thread.data!.id)!;
+        return [from, to];
+      });
+    };
+
+    await doc.steps.post({
+      epoch: session.epoch,
+      version: 0,
+      clientId: 'alice',
+      steps: [insert(6, ',')],
+      content: 'Hello, world',
+    });
+    expect(await anchors()).toEqual([
+      [1, 6],
+      [8, 13],
+    ]);
+
+    await doc.steps.post({
+      epoch: session.epoch,
+      version: 1,
+      clientId: 'alice',
+      steps: [insert(1, '> ')],
+      content: '> Hello, world',
+    });
+    expect(await anchors()).toEqual([
+      [3, 8],
+      [10, 15],
+    ]);
+  });
+
   it('records who resolved a thread and forgets it on reopen', async () => {
     const { doc } = await setup();
     const version = (await doc.get()).data!.version;

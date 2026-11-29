@@ -325,6 +325,39 @@ describe('sync', () => {
       await documents({ documentId: page.id }).assets({ publicId: asset.data!.id }).delete();
       expect(await rev(asOwner, scope)).not.toBe(uploaded);
     });
+
+    it('moves for a comment and for a change to it', async () => {
+      const { asOwner, projectId } = await setup();
+      const scope = `documents:${projectId}`;
+      const documents = asOwner.projects({ projectKey: 'MKT' }).documents;
+      const page = (
+        await documents.post({
+          title: 'Handbook',
+          content: 'Hello world',
+          contentJson: {
+            type: 'doc',
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello world' }] }],
+          },
+        })
+      ).data!;
+      const before = await rev(asOwner, scope);
+
+      const thread = await documents({ documentId: page.id }).comments.post({
+        body: 'Check',
+        quote: 'Hello',
+        from: 1,
+        to: 6,
+        version: page.version,
+      });
+      expect(thread.status).toBe(201);
+      const commented = await rev(asOwner, scope);
+      expect(commented).not.toBe(before);
+
+      await documents({ documentId: page.id })
+        .comments({ commentId: thread.data!.id })
+        .patch({ resolved: true });
+      expect(await rev(asOwner, scope)).not.toBe(commented);
+    });
   });
 
   describe('inbox scope', () => {

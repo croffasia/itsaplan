@@ -304,6 +304,13 @@ export const collaborationStepsResponse = t.Object({
   hasMore: t.Boolean(),
   steps: t.Array(t.Object({ clientId: t.String(), step: t.Record(t.String(), t.Any()) })),
 });
+// What a save changed on the page. The editor holds the text it sent.
+export const collaborationSaveResponse = t.Object({
+  version: t.Number(),
+  title: t.String(),
+  updatedAt: t.String(),
+  updatedByUserId: t.Nullable(t.String()),
+});
 export const documentCommentParams = t.Object({
   projectKey: t.String(),
   documentId: t.Numeric(),

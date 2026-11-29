@@ -1,7 +1,6 @@
 import {
   db,
   documentAsset,
-  documentCollaboration,
   documentComment,
   project,
   projectDocument,
@@ -1173,9 +1172,6 @@ export async function updateDocument(
     }
     if (input.content !== undefined || input.contentJson !== undefined) {
       await tx
-        .delete(documentCollaboration)
-        .where(eq(documentCollaboration.documentId, documentId));
-      await tx
         .update(documentComment)
         .set({ orphaned: true })
         .where(eq(documentComment.documentId, documentId));
@@ -1920,7 +1916,6 @@ export async function restoreDocumentRevision(
     if (!row) {
       throw new HttpError(409, 'This document changed elsewhere. Reload it before continuing.');
     }
-    await tx.delete(documentCollaboration).where(eq(documentCollaboration.documentId, documentId));
     await tx
       .update(documentComment)
       .set({ orphaned: true })

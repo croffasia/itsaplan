@@ -194,7 +194,11 @@ function importedSnapshot(template: SharedProjectTemplate): ProjectSnapshot {
     if (known[kind].has(id)) return id;
     throw new HttpError(400, `The template has no ${KIND_NAMES[kind]} ${id}`);
   });
-  return { ...relinked, sections: {} };
+  const flags = {
+    ...relinked.flags,
+    requireClosedChecklists: relinked.flags.requireClosedChecklists ?? false,
+  };
+  return { ...relinked, flags, sections: {} };
 }
 
 export function previewImportedTemplate(template: SharedProjectTemplate): ProjectTemplateContents {

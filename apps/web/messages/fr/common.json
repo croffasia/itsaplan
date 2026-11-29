@@ -204,6 +204,17 @@
   "toggleSidebar": "Afficher ou masquer la barre latérale",
   "system": "Système",
   "genericError": "Une erreur est survenue",
+  "checklistGate": {
+    "title": "Déplacer vers {column}",
+    "rule": "Dans ce projet, un ticket ne se ferme que lorsque ses checklists sont terminées. Cochez ce qui est fait.",
+    "ruleMany": "Certains tickets ont des éléments ouverts. Cochez ce qui est fait ou déplacez dès maintenant ceux qui sont prêts.",
+    "left": "{count, plural, one {# élément restant} other {# éléments restants}}",
+    "allTicked": "Tout est coché",
+    "issueLeft": "{count} restants",
+    "ready": "Prêt",
+    "moveReady": "Déplacer les prêts ({count})",
+    "moveAll": "Tout déplacer ({count})"
+  },
   "commandPalette": "Palette de commandes",
   "commandPaletteHint": "Rechercher une commande à lancer…",
   "scrollToEnd": "Aller à la fin",

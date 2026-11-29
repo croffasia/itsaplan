@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { issuePath, projectPath } from '@/utils/paths';
 import type { useOverlays } from '@/hooks/useOverlays';
+import ChecklistGateDialog from '@/components/common/checklist-gate/ChecklistGateDialog';
 
 // Every project page mounts the Shell, so these load on first open: a page that opens
 // none of them does not download the editor and the pickers they carry.
@@ -30,6 +31,10 @@ export default function ShellOverlays({
 
   return (
     <>
+      {/* Always mounted on a project page: it decides whether a refused move into a
+          completed column shows as this dialog or as a toast. */}
+      {project && <ChecklistGateDialog project={project} />}
+
       {newProjectTeamId != null && overlays.showNewProject && (
         <NewProjectModal
           teamId={newProjectTeamId}

@@ -211,6 +211,8 @@ const sharedSnapshot = strict({
     pointsEstimateEnabled: t.Boolean(),
     timeEstimateEnabled: t.Boolean(),
     timeLoggingEnabled: t.Boolean(),
+    // Optional: templates exported before the setting existed do not carry it.
+    requireClosedChecklists: t.Optional(t.Boolean()),
   }),
   columns: t.Array(
     strict({

@@ -204,6 +204,17 @@
   "toggleSidebar": "Kenar çubuğunu aç/kapat",
   "system": "Sistem",
   "genericError": "Bir sorun oluştu",
+  "checklistGate": {
+    "title": "{column} durumuna taşı",
+    "rule": "Bu projede bir iş, kontrol listeleri bitmeden kapanmaz. Biten maddeleri işaretleyin.",
+    "ruleMany": "Bazı işlerde açık maddeler var. Bitenleri işaretleyin veya hazır olanları şimdi taşıyın.",
+    "left": "{count} madde kaldı",
+    "allTicked": "Tüm maddeler işaretli",
+    "issueLeft": "{count} kaldı",
+    "ready": "Hazır",
+    "moveReady": "Hazırları taşı ({count})",
+    "moveAll": "Tümünü taşı ({count})"
+  },
   "commandPalette": "Komut paleti",
   "commandPaletteHint": "Çalıştırmak için bir komut arayın…",
   "scrollToEnd": "Sona kaydır",

@@ -331,6 +331,9 @@ export const BoardIssueResponse = t.Composite([
     // How many subtasks the issue has, archived ones included — the board lists
     // only active issues, so it cannot count them from the payload itself.
     subtaskCount: t.Number(),
+    // So the board knows before a move into a completed column whether the project's
+    // rule on closed checklists refuses it. Empty on a public board.
+    checklists: t.Array(ChecklistResponse),
   }),
 ]);
 
@@ -548,6 +551,12 @@ export const bulkUpdateIssuesBody = t.Object({
 export const bulkAddLabelsBody = t.Object({
   ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to label.' }),
   add: t.Array(t.Integer(), { minItems: 1, description: 'Label ids to add.' }),
+});
+
+export const completeIssuesBody = t.Object({
+  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to move.' }),
+  columnId: t.Integer({ description: 'Column id from get_project.columns.' }),
+  itemIds: t.Array(t.Integer(), { description: 'Checklist item ids to tick.' }),
 });
 
 export const bulkArchiveIssuesBody = t.Object({

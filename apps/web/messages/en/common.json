@@ -204,6 +204,17 @@
   "toggleSidebar": "Toggle sidebar",
   "system": "System",
   "genericError": "Something went wrong",
+  "checklistGate": {
+    "title": "Move to {column}",
+    "rule": "This project closes an issue only when its checklists are done. Tick what is finished.",
+    "ruleMany": "Some issues have open checklist items. Tick what is finished, or move the ready ones now.",
+    "left": "{count, plural, one {# item left} other {# items left}}",
+    "allTicked": "All items ticked",
+    "issueLeft": "{count} left",
+    "ready": "Ready",
+    "moveReady": "Move ready ({count})",
+    "moveAll": "Move all ({count})"
+  },
   "commandPalette": "Command palette",
   "commandPaletteHint": "Search for a command to run…",
   "scrollToEnd": "Scroll to end",

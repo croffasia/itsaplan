@@ -18,6 +18,10 @@ export interface EstimateSettings {
   logging: boolean;
 }
 
+export interface ChecklistSettings {
+  requireClosedChecklists: boolean;
+}
+
 // Per-project subtask automations, both off by default. completeParent closes a
 // parent once all its subtasks are closed; closeSubtasks closes the remaining
 // subtasks of a closed parent. Only closing is synchronized — an issue moving
@@ -119,6 +123,12 @@ export const updateSubtaskAutomation = (projectKey: string, input: SubtaskAutoma
 
 export const updateEstimates = (projectKey: string, input: EstimateSettings) =>
   request<EstimateSettings>(`/projects/${projectKey}/settings/estimates`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+
+export const updateChecklistSettings = (projectKey: string, input: ChecklistSettings) =>
+  request<ChecklistSettings>(`/projects/${projectKey}/settings/checklists`, {
     method: 'PATCH',
     body: JSON.stringify(input),
   });

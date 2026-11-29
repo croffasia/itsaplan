@@ -204,6 +204,17 @@
   "toggleSidebar": "Cambiar la barra lateral",
   "system": "Sistema",
   "genericError": "Algo ha salido mal",
+  "checklistGate": {
+    "title": "Mover a {column}",
+    "rule": "En este proyecto un ticket solo se cierra cuando sus listas de comprobación están hechas. Marca lo terminado.",
+    "ruleMany": "Algunos tickets tienen elementos pendientes. Marca lo terminado o mueve ahora los que están listos.",
+    "left": "{count, plural, one {Queda # elemento} other {Quedan # elementos}}",
+    "allTicked": "Todo marcado",
+    "issueLeft": "quedan {count}",
+    "ready": "Listo",
+    "moveReady": "Mover listos ({count})",
+    "moveAll": "Mover todos ({count})"
+  },
   "commandPalette": "Paleta de comandos",
   "commandPaletteHint": "Busca un comando para ejecutar…",
   "scrollToEnd": "Desplazar al final",

@@ -204,6 +204,17 @@
   "toggleSidebar": "사이드바 전환",
   "system": "시스템",
   "genericError": "문제가 발생했습니다.",
+  "checklistGate": {
+    "title": "{column}(으)로 이동",
+    "rule": "이 프로젝트에서는 체크리스트가 모두 끝나야 이슈를 완료할 수 있습니다. 끝난 항목을 체크하세요.",
+    "ruleMany": "일부 이슈에 남은 항목이 있습니다. 끝난 항목을 체크하거나 준비된 이슈를 지금 옮기세요.",
+    "left": "{count}개 남음",
+    "allTicked": "모든 항목 체크됨",
+    "issueLeft": "{count}개 남음",
+    "ready": "준비됨",
+    "moveReady": "준비된 이슈 이동 ({count})",
+    "moveAll": "모두 이동 ({count})"
+  },
   "commandPalette": "명령 팔레트",
   "commandPaletteHint": "실행할 명령 검색…",
   "scrollToEnd": "맨 아래로 스크롤",

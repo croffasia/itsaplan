@@ -82,6 +82,7 @@ export const qk = {
   // Split from the scaffold so issue writes and live-refresh touch only the
   // issues, not the scaffold.
   boardIssues: (projectKey: string) => ['boardIssues', projectKey] as const,
+  anyBoardIssues: ['boardIssues'] as const,
   // A project's archived issues.
   archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
   // Command-palette issue search, scoped to a project and the search term.

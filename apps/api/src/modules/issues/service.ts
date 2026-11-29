@@ -69,6 +69,7 @@ import {
 } from './activity';
 import { autoWatchIssue } from './watchers';
 import { attachLoggedMinutes } from './worklogs';
+import { checklistGateBreach, tickChecklistItems } from './checklists';
 import { recordCycleChange } from './cycle-history';
 import { recordStatusChange } from './status-history';
 import { mapAttachment, type AttachmentRow } from '#modules/attachments/service';
@@ -1376,15 +1377,16 @@ export interface IssuePatch {
 // earlier cannot overwrite a concurrent move. A failed guard writes nothing and
 // returns the current row.
 //
-// opts.skipIfColumnFull does the same for a hard WIP limit: the move is dropped
-// instead of throwing. Automations set it, because they run after the write that
-// triggered them — a throw there would report a move that already succeeded as
-// failed, and abort the rest of the batch the automation is working through.
+// opts.skipIfMoveRefused does the same for a move the column refuses (a hard WIP
+// limit, checklists that must be closed first): the move is dropped instead of
+// throwing. Automations set it, because they run after the write that triggered
+// them — a throw there would report a move that already succeeded as failed, and
+// abort the rest of the batch the automation is working through.
 export async function updateIssue(
   id: number,
   patch: IssuePatch,
   actor?: ActivityActor,
-  opts?: { onlyIfColumnId?: number; skipIfColumnFull?: boolean; skipAutoAssignee?: boolean },
+  opts?: { onlyIfColumnId?: number; skipIfMoveRefused?: boolean; skipAutoAssignee?: boolean },
 ): Promise<IssueRow | null> {
   const before = await loadSnapshot(id);
   if (!before) return null;
@@ -1409,8 +1411,10 @@ export async function updateIssue(
   // Only a move into a different column consumes capacity, so re-saving an issue
   // that already sits in a full column is never refused.
   if (movedToColumnId !== null) {
-    const breach = await wipLimitBreach(movedToColumnId);
-    if (breach && !opts?.skipIfColumnFull) throw breach;
+    const breach =
+      (await wipLimitBreach(movedToColumnId)) ??
+      (await checklistGateBreach(before.projectId, [id], movedToColumnId));
+    if (breach && !opts?.skipIfMoveRefused) throw breach;
     if (breach) return getIssue(id);
   }
   await assertIssueType(before.projectId, patch.typeId);
@@ -1642,14 +1646,16 @@ export async function bulkUpdateIssues(
   actorUserId?: string | null,
 ): Promise<number> {
   const valid = await issuesInProject(projectId, ids);
-  // The whole batch is checked against the limit before any of it is written:
-  // per-issue checks inside the loop would move issues until the column filled up
-  // and then fail, leaving the move half-applied. The column is checked first so
+  // The whole batch is checked against the limit and the checklists before any of it
+  // is written: per-issue checks inside the loop would move issues until one was
+  // refused, leaving the move half-applied. The column is checked first so
   // the WIP message never names a column outside this project.
   if (patch.columnId !== undefined) {
     await assertColumn(projectId, patch.columnId);
     const incoming = await countEnteringColumn(valid, patch.columnId);
     if (incoming > 0) await assertWipLimit(patch.columnId, incoming);
+    const gate = await checklistGateBreach(projectId, valid, patch.columnId);
+    if (gate) throw gate;
   }
   // Same reason as the WIP check: an inactive assignee that only some of the issues
   // already hold would refuse the rest after the first ones were written.
@@ -1673,6 +1679,23 @@ export async function bulkUpdateIssues(
   }
   for (const id of valid) await updateIssue(id, patch, actorUserId);
   return valid.length;
+}
+
+// Ticks the given checklist items, then moves the issues to the column: the confirm
+// step of the dialog the web opens when a move into a completed column is refused for
+// open items. The move runs the usual checks, so an item added meanwhile still refuses
+// it, and the ticks stay. Returns how many issues were updated.
+export async function completeIssues(
+  projectId: number,
+  ids: number[],
+  columnId: number,
+  itemIds: number[],
+  actorUserId?: string | null,
+): Promise<number> {
+  await assertColumn(projectId, columnId);
+  const valid = await issuesInProject(projectId, ids);
+  await tickChecklistItems(valid, itemIds);
+  return bulkUpdateIssues(projectId, valid, { columnId }, actorUserId);
 }
 
 // How many of the listed issues are not already in the target column — the ones a

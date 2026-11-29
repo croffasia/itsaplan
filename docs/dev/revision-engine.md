@@ -30,7 +30,7 @@ and never do arithmetic on it, so gaps in the numbers are harmless.
 
 | Scope                        | Watched by                    | Moves when                                                        |
 | ---------------------------- | ----------------------------- | ----------------------------------------------------------------- |
-| `board:<projectId>`          | the work items board          | any issue, label, relation, initiative or cycle in the project changes |
+| `board:<projectId>`          | the work items board          | any issue, label, relation, checklist, initiative or cycle in the project changes |
 | `documents:<projectId>`      | the Docs pages                | a page of the project, its comments, files or preferences change  |
 | `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, attachments or field values change |
 | `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |

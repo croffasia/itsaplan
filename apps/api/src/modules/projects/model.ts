@@ -159,6 +159,7 @@ export const ProjectResponse = t.Object({
   pointsEstimateEnabled: t.Boolean(),
   timeEstimateEnabled: t.Boolean(),
   timeLoggingEnabled: t.Boolean(),
+  requireClosedChecklists: t.Boolean(),
   availableFeatures: t.Array(t.UnionEnum([...PROJECT_FEATURES])),
   archivedAt: t.Nullable(
     t.String({ description: 'When the project was archived, or null while it is active.' }),
@@ -300,6 +301,10 @@ export const EstimatesResponse = t.Object({
 });
 
 export const updateEstimatesBody = EstimatesResponse;
+
+export const ChecklistSettingsResponse = t.Object({ requireClosedChecklists: t.Boolean() });
+
+export const updateChecklistSettingsBody = ChecklistSettingsResponse;
 
 // The subtask automations (SubtaskAutomationSettings from the service).
 export const SubtaskAutomationResponse = t.Object({

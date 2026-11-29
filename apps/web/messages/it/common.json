@@ -204,6 +204,17 @@
   "toggleSidebar": "Mostra o nasconde la barra laterale",
   "system": "Sistema",
   "genericError": "Qualcosa è andato storto",
+  "checklistGate": {
+    "title": "Sposta in {column}",
+    "rule": "In questo progetto un'issue si chiude solo quando le sue checklist sono completate. Spunta ciò che è fatto.",
+    "ruleMany": "Alcune issue hanno voci aperte. Spunta ciò che è fatto o sposta subito quelle pronte.",
+    "left": "{count, plural, one {Manca # voce} other {Mancano # voci}}",
+    "allTicked": "Tutto spuntato",
+    "issueLeft": "ne mancano {count}",
+    "ready": "Pronta",
+    "moveReady": "Sposta pronte ({count})",
+    "moveAll": "Sposta tutte ({count})"
+  },
   "commandPalette": "Palette comandi",
   "commandPaletteHint": "Cerca un comando da eseguire…",
   "scrollToEnd": "Vai alla fine",

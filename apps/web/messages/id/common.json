@@ -204,6 +204,17 @@
   "toggleSidebar": "Tampilkan atau sembunyikan bilah sisi",
   "system": "Sistem",
   "genericError": "Terjadi kesalahan",
+  "checklistGate": {
+    "title": "Pindahkan ke {column}",
+    "rule": "Di proyek ini, issue hanya selesai jika checklist-nya tuntas. Centang yang sudah selesai.",
+    "ruleMany": "Beberapa issue masih punya item terbuka. Centang yang sudah selesai, atau pindahkan yang siap sekarang.",
+    "left": "{count} item tersisa",
+    "allTicked": "Semua item dicentang",
+    "issueLeft": "sisa {count}",
+    "ready": "Siap",
+    "moveReady": "Pindahkan yang siap ({count})",
+    "moveAll": "Pindahkan semua ({count})"
+  },
   "commandPalette": "Palet perintah",
   "commandPaletteHint": "Cari perintah untuk dijalankan…",
   "scrollToEnd": "Gulir ke akhir",

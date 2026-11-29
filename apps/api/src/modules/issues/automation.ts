@@ -49,7 +49,7 @@ async function completeParent(
   if (closed.has(parentColumnId)) return;
   if (siblingColumnIds.some((id) => !closed.has(id))) return;
   await updateIssue(parentId, { columnId: subtask.columnId }, actorUserId, {
-    skipIfColumnFull: true,
+    skipIfMoveRefused: true,
   });
 }
 
@@ -60,7 +60,7 @@ async function closeSubtasks(parent: IssueRow, actorUserId?: ActivityActor): Pro
   for (const subtask of subtasks)
     if (!closed.has(subtask.columnId))
       await updateIssue(subtask.id, { columnId: parent.columnId }, actorUserId, {
-        skipIfColumnFull: true,
+        skipIfMoveRefused: true,
       });
 }
 

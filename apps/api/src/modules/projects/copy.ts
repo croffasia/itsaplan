@@ -183,9 +183,9 @@ export function remapViewFilters(filters: unknown, maps: CopyIdMaps): unknown {
 }
 
 // The project flags a copy carries: the optional sections the project shows, the
-// estimate kinds its issues carry and whether time is logged. mcpEnabled is not among
-// them: a new project enters its team's MCP reach on the instance default, the same way a
-// created one does.
+// estimate kinds its issues carry, whether time is logged and whether checklists must be
+// closed before completion. mcpEnabled is not among them: a new project enters its
+// team's MCP reach on the instance default, the same way a created one does.
 const PROJECT_FLAGS = {
   initiativesEnabled: project.initiativesEnabled,
   dashboardsEnabled: project.dashboardsEnabled,
@@ -198,6 +198,7 @@ const PROJECT_FLAGS = {
   pointsEstimateEnabled: project.pointsEstimateEnabled,
   timeEstimateEnabled: project.timeEstimateEnabled,
   timeLoggingEnabled: project.timeLoggingEnabled,
+  requireClosedChecklists: project.requireClosedChecklists,
 };
 
 type Row<T extends { $inferSelect: object }, K extends keyof T['$inferSelect']> = Pick<

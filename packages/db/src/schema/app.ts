@@ -198,6 +198,10 @@ export const project = pgTable(
     // the same place. Independent of the time estimate: a team can log time without
     // estimating first. Turning it off hides the entries and keeps them.
     timeLoggingEnabled: boolean('time_logging_enabled').notNull().default(false),
+    // Whether an issue enters a completed column only once every item of its
+    // checklists is ticked, set in Settings -> Configuration. Off by default, and
+    // not enforced while checklists are turned off.
+    requireClosedChecklists: boolean('require_closed_checklists').notNull().default(false),
     // When set, the project is archived: read-only, left out of the members' project
     // lists, and its agent schedules do not run. Its rows are kept and it can be restored.
     archivedAt: timestamp('archived_at', { withTimezone: true }),

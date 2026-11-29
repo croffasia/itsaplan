@@ -120,11 +120,22 @@ describe('user preferences', () => {
     expect(res.status).toBe(400);
   });
 
+  it('saves German as a supported locale', async () => {
+    const u = await signUpTestUser();
+    const client = authedApi(u.cookie);
+
+    const res = await client.account.preferences.patch({ locale: 'de' });
+
+    expect(res.status).toBe(200);
+    const stored = await client.account.preferences.get();
+    expect(stored.data?.locale).toBe('de');
+  });
+
   it('rejects an unsupported locale', async () => {
     const u = await signUpTestUser();
 
     const res = await authedApi(u.cookie).account.preferences.patch({
-      locale: 'de' as 'uk',
+      locale: 'ja' as 'uk',
     });
 
     expect(res.status).toBe(400);

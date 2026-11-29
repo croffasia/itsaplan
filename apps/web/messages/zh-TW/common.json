@@ -60,7 +60,8 @@
         "toggle": "顯示或隱藏側邊欄"
       },
       "chat": {
-        "toggle": "顯示或隱藏 AI 聊天"
+        "toggle": "顯示或隱藏 AI 聊天",
+        "stop": "停止代理的回覆"
       },
       "runs": {
         "toggle": "顯示或隱藏代理執行"
@@ -93,6 +94,7 @@
     "send": "傳送",
     "sendHint": "Enter 傳送，⌘/Ctrl+Enter 換行",
     "stop": "停止",
+    "stopHint": "Esc 停止",
     "stopped": "已停止",
     "loadingEarlier": "正在載入更早的訊息…",
     "messages": "對話訊息",

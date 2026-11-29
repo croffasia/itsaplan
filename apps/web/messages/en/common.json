@@ -60,7 +60,8 @@
         "toggle": "Show or hide sidebar"
       },
       "chat": {
-        "toggle": "Show or hide AI chat"
+        "toggle": "Show or hide AI chat",
+        "stop": "Stop the agent's reply"
       },
       "runs": {
         "toggle": "Show or hide agent runs"
@@ -93,6 +94,7 @@
     "send": "Send",
     "sendHint": "Enter to send, ⌘/Ctrl+Enter for a new line",
     "stop": "Stop",
+    "stopHint": "Esc to stop",
     "stopped": "Stopped",
     "loadingEarlier": "Loading earlier messages…",
     "messages": "Conversation messages",

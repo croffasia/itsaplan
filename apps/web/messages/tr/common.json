@@ -60,7 +60,8 @@
         "toggle": "Kenar çubuğunu göster veya gizle"
       },
       "chat": {
-        "toggle": "Yapay zekâ sohbetini göster veya gizle"
+        "toggle": "Yapay zekâ sohbetini göster veya gizle",
+        "stop": "Ajanın yanıtını durdur"
       },
       "runs": {
         "toggle": "Ajan çalıştırmalarını göster veya gizle"
@@ -93,6 +94,7 @@
     "send": "Gönder",
     "sendHint": "Göndermek için Enter, yeni satır için ⌘/Ctrl+Enter",
     "stop": "Durdur",
+    "stopHint": "Durdurmak için Esc",
     "stopped": "Durduruldu",
     "loadingEarlier": "Önceki mesajlar yükleniyor…",
     "messages": "Sohbet mesajları",

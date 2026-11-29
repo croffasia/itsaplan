@@ -60,7 +60,8 @@
         "toggle": "Tampilkan atau sembunyikan bilah sisi"
       },
       "chat": {
-        "toggle": "Tampilkan atau sembunyikan obrolan AI"
+        "toggle": "Tampilkan atau sembunyikan obrolan AI",
+        "stop": "Hentikan balasan agen"
       },
       "runs": {
         "toggle": "Tampilkan atau sembunyikan eksekusi agen"
@@ -93,6 +94,7 @@
     "send": "Kirim",
     "sendHint": "Enter untuk mengirim, ⌘/Ctrl+Enter untuk baris baru",
     "stop": "Hentikan",
+    "stopHint": "Esc untuk menghentikan",
     "stopped": "Dihentikan",
     "loadingEarlier": "Memuat pesan sebelumnya…",
     "messages": "Pesan percakapan",

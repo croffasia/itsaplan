@@ -60,7 +60,8 @@
         "toggle": "사이드바 표시 또는 숨기기"
       },
       "chat": {
-        "toggle": "AI 채팅 표시 또는 숨기기"
+        "toggle": "AI 채팅 표시 또는 숨기기",
+        "stop": "에이전트 답변 중지"
       },
       "runs": {
         "toggle": "에이전트 실행 표시 또는 숨기기"
@@ -93,6 +94,7 @@
     "send": "전송",
     "sendHint": "Enter로 전송, ⌘/Ctrl+Enter로 줄바꿈",
     "stop": "중지",
+    "stopHint": "Esc로 중지",
     "stopped": "중지됨",
     "loadingEarlier": "이전 메시지를 불러오는 중…",
     "messages": "대화 메시지",

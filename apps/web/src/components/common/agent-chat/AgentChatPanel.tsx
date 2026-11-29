@@ -16,6 +16,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { MessageScrollerProvider } from '@/components/ui/message-scroller';
+import { useHotkeyMatch } from '@/context/useHotkeys';
 import {
   InputGroup,
   InputGroupAddon,
@@ -30,8 +31,10 @@ const MAX_ATTACHMENTS = 10;
 // conversation state lives above this panel (in the agent chat host), so it is
 // presentational: it renders what it is given and reports sends.
 //
-// The stop control appears next to the send button while a reply is running rather than
-// in its place: a message typed meanwhile is still queued for the next turn.
+// While a reply is running, the stop control takes the send button's place. A message
+// typed meanwhile brings the send button back before it, to queue the message for the
+// next turn. Stop keeps the last place, so it never moves under a click on send. The
+// stop shortcut (Escape) in the composer stops the reply too.
 export function AgentChatPanel({
   agent,
   messages,
@@ -74,6 +77,7 @@ export function AgentChatPanel({
   projectKey?: string;
 }) {
   const t = useTranslations('common.agentChat');
+  const matchesHotkey = useHotkeyMatch();
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -87,6 +91,7 @@ export function AgentChatPanel({
   // Mirrors the api refusing new messages to an agent out of chat; old threads stay readable.
   const chatDisabled = !agent.chatEnabled;
   const canSend = input.trim().length > 0 && !runnerOffline && !chatDisabled;
+  const running = status !== 'ready';
   let placeholder = t('messagePlaceholder', { agent: agent.name });
   if (chatDisabled) placeholder = t('chatDisabled');
   else if (runnerOffline) placeholder = t('runnerOffline');
@@ -183,8 +188,26 @@ export function AgentChatPanel({
           )}
           <form
             className="mx-auto w-full max-w-3xl"
+            // Read by a sheet the chat sits in, which then leaves Escape to the chat.
+            data-chat-replying={running || undefined}
+            onKeyDown={(e) => {
+              // A menu opened from the composer renders in a portal, and its Escape
+              // arrives here through the React tree: it closes that menu only.
+              if (
+                !running ||
+                !matchesHotkey(e.nativeEvent, 'chat.stop') ||
+                !e.currentTarget.contains(e.target as Node)
+              )
+                return;
+              // Taken, so a panel the chat is over stays open.
+              e.preventDefault();
+              onStop();
+            }}
             onSubmit={(e) => {
               e.preventDefault();
+              // A send button clicked during a reply leaves once the message is queued:
+              // the focus goes back to the box instead of to the page.
+              e.currentTarget.querySelector('textarea')?.focus();
               submit();
             }}
           >
@@ -286,7 +309,7 @@ export function AgentChatPanel({
                     size="icon-xs"
                     className="rounded-md text-muted-foreground hover:text-foreground"
                     title={t('reset')}
-                    disabled={status !== 'ready' || messages.length === 0}
+                    disabled={running || messages.length === 0}
                     onClick={onReset}
                   >
                     <RotateCw />
@@ -295,32 +318,35 @@ export function AgentChatPanel({
                 )}
                 <div className="ms-auto flex items-center gap-1">
                   {composerEnd}
-                  {status !== 'ready' && (
+                  {(!running || canSend) && (
                     <InputGroupButton
-                      type="button"
-                      variant="outline"
+                      type="submit"
+                      // Solid only once the message can go, so the button reads as the
+                      // state of the composer and not as an always-armed action.
+                      variant={canSend ? 'default' : 'secondary'}
                       size="icon-sm"
                       className="rounded-full"
-                      title={t('stop')}
+                      title={t('sendHint')}
+                      disabled={!canSend}
+                    >
+                      <ArrowUp />
+                      <span className="sr-only">{t('send')}</span>
+                    </InputGroupButton>
+                  )}
+                  {running && (
+                    <InputGroupButton
+                      type="button"
+                      // Grey while send is solid beside it: one solid button at a time.
+                      variant={canSend ? 'secondary' : 'default'}
+                      size="icon-sm"
+                      className="rounded-full"
+                      title={t('stopHint')}
                       onClick={onStop}
                     >
                       <Square className="fill-current" />
                       <span className="sr-only">{t('stop')}</span>
                     </InputGroupButton>
                   )}
-                  <InputGroupButton
-                    type="submit"
-                    // Solid only once the message can go, so the button reads as the
-                    // state of the composer and not as an always-armed action.
-                    variant={canSend ? 'default' : 'secondary'}
-                    size="icon-sm"
-                    className="rounded-full"
-                    title={t('sendHint')}
-                    disabled={!canSend}
-                  >
-                    <ArrowUp />
-                    <span className="sr-only">{t('send')}</span>
-                  </InputGroupButton>
                 </div>
               </InputGroupAddon>
             </InputGroup>

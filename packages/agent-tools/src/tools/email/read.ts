@@ -74,18 +74,53 @@ function decodeEntities(text: string): string {
   });
 }
 
+const BLOCKS = 'p, div, tr, li, h1, h2, h3, h4, h5, h6, table, blockquote';
+
 // What a model needs from an HTML-only message: its text, line breaks and link targets.
-export function htmlToText(html: string): string {
-  const text = html
-    .replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, '')
-    .replace(/<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href, inner) => {
-      const label = String(inner)
-        .replace(/<[^>]+>/g, '')
-        .trim();
-      return label && label !== href ? `${label} (${href})` : href;
+// The built-in HTMLRewriter parses it, so no markup is stripped by hand. Its text chunks
+// arrive as written, entities included, and are decoded once at the end.
+export async function htmlToText(html: string): Promise<string> {
+  let text = '';
+  let hidden = 0;
+  await new HTMLRewriter()
+    .on('script, style, title', {
+      element(element) {
+        hidden++;
+        element.onEndTag(() => {
+          hidden--;
+        });
+      },
     })
-    .replace(/<br\s*\/?>|<\/(p|div|tr|li|h[1-6]|table|blockquote)>/gi, '\n')
-    .replace(/<[^>]+>/g, '');
+    .on('br', {
+      element() {
+        text += '\n';
+      },
+    })
+    .on(BLOCKS, {
+      element(element) {
+        element.onEndTag(() => {
+          text += '\n';
+        });
+      },
+    })
+    .on('a[href]', {
+      element(element) {
+        const href = element.getAttribute('href') ?? '';
+        const start = text.length;
+        element.onEndTag(() => {
+          const label = text.slice(start).trim();
+          if (!label) text += href;
+          else if (label !== href) text += ` (${href})`;
+        });
+      },
+    })
+    .onDocument({
+      text(chunk) {
+        if (!hidden) text += chunk.text;
+      },
+    })
+    .transform(new Response(html))
+    .arrayBuffer();
   return decodeEntities(text)
     .split('\n')
     .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())
@@ -136,7 +171,7 @@ export const readTool = (names: MailNames): CustomToolEntry => ({
       const body = parts.text ?? parts.html;
       if (body) {
         const raw = (await downloadPart(client, uid, body))?.toString('utf8') ?? '';
-        text = parts.text ? raw : htmlToText(raw);
+        text = parts.text ? raw : await htmlToText(raw);
       }
       return {
         ...messageSummary(message),

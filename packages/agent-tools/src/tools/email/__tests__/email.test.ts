@@ -268,10 +268,17 @@ describe('email', () => {
     ).rejects.toThrow('invoice.pdf is larger than 50 MB');
   });
 
-  it('turns an HTML-only body into text with link targets', () => {
+  it('turns an HTML-only body into text with link targets', async () => {
     const html =
       '<html><head><style>p{}</style></head><body><p>Hi&nbsp;Ann,</p><p>Pay <a href="https://pay.example.com/1">here</a> &amp; reply.<br>Thanks</p></body></html>';
-    expect(htmlToText(html)).toBe('Hi Ann,\nPay here (https://pay.example.com/1) & reply.\nThanks');
+    expect(await htmlToText(html)).toBe(
+      'Hi Ann,\nPay here (https://pay.example.com/1) & reply.\nThanks',
+    );
+    expect(
+      await htmlToText(
+        '<a href="https://x.example/?a=1&amp;b=2">https://x.example/?a=1&amp;b=2</a><!-- note --><script>run()</script>',
+      ),
+    ).toBe('https://x.example/?a=1&b=2');
   });
 
   it('marks messages read and removes a flag', async () => {

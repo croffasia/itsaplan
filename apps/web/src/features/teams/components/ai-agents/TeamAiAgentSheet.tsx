@@ -43,6 +43,11 @@ export function TeamAiAgentSheet({
       <SheetContent
         side="right"
         className="w-full gap-0 p-0 duration-0 data-[state=closed]:duration-0 data-[state=open]:duration-0 sm:max-w-none [&>button]:hidden"
+        // Escape in the test chat while it replies stops the reply, not the sheet.
+        onEscapeKeyDown={(event) => {
+          if ((event.target as HTMLElement | null)?.closest('[data-chat-replying]'))
+            event.preventDefault();
+        }}
       >
         {/* Key by agent (or 'new' for create) so switching gives a fresh form and chat
             session; create keeps the 'new' key while it becomes edit, so no remount. */}

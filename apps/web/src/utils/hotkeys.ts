@@ -19,6 +19,7 @@ export type HotkeyId =
   | 'project.new'
   | 'project.settings'
   | 'chat.toggle'
+  | 'chat.stop'
   | 'runs.toggle'
   | 'board.select-all'
   | 'filter.open';
@@ -72,6 +73,15 @@ export const HOTKEYS: HotkeyDef[] = [
     scope: 'app',
   },
   { id: 'chat.toggle', group: 'general', combo: 'c', scope: 'app' },
+  // Bound by the chat composer, where it is pressed while typing. Fixed: the editor
+  // cannot record Escape, and a plain letter would land in the message being typed.
+  {
+    id: 'chat.stop',
+    group: 'general',
+    combo: 'escape',
+    scope: 'global',
+    fixed: true,
+  },
   { id: 'runs.toggle', group: 'general', combo: 'r', scope: 'app' },
   { id: 'view.kanban', group: 'workItems', combo: '1', scope: 'app' },
   { id: 'view.table', group: 'workItems', combo: '2', scope: 'app' },
@@ -168,6 +178,6 @@ export function formatCombo(combo: string, isMac: boolean): string {
   if (c.mod) out.push(isMac ? '⌘' : 'Ctrl');
   if (c.shift) out.push(isMac ? '⇧' : 'Shift');
   if (c.alt) out.push(isMac ? '⌥' : 'Alt');
-  out.push(c.key.toUpperCase());
+  out.push(c.key === 'escape' ? 'Esc' : c.key.toUpperCase());
   return isMac ? out.join('') : out.join('+');
 }

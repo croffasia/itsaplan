@@ -60,7 +60,8 @@
         "toggle": "Mostra o nasconde la barra laterale"
       },
       "chat": {
-        "toggle": "Mostra o nasconde la chat AI"
+        "toggle": "Mostra o nasconde la chat AI",
+        "stop": "Ferma la risposta dell'agente"
       },
       "runs": {
         "toggle": "Mostra o nasconde le esecuzioni degli agenti"
@@ -93,6 +94,7 @@
     "send": "Invia",
     "sendHint": "Invio per inviare, ⌘/Ctrl+Invio per un nuovo rigo",
     "stop": "Ferma",
+    "stopHint": "Esc per fermare",
     "stopped": "Fermato",
     "loadingEarlier": "Caricamento messaggi precedenti…",
     "messages": "Messaggi della conversazione",

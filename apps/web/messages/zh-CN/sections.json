@@ -215,21 +215,21 @@
       }
     },
     "forms": {
-      "new": "新建渠道",
-      "columns": {
-        "form": "渠道",
-        "link": "链接"
+      "channels": "渠道",
+      "channelsHint": "链接或你网站上的表单，或 API。",
+      "queueHint": "项目页面，用于回复请求并将其转为问题。",
+      "queueTabs": {
+        "queued": "待处理",
+        "snoozed": "已延后",
+        "decided": "已处理"
       },
-      "enabled": "接收请求",
-      "tabs": {
-        "form": "表单",
-        "questions": "题目",
-        "issue": "问题",
-        "design": "外观",
-        "api": "API"
+      "dock": {
+        "reply": "回复",
+        "accept": "接受",
+        "merge": "合并",
+        "decline": "拒绝",
+        "snooze": "稍后提醒"
       },
-      "questionsHint": "始终会询问姓名和邮箱。",
-      "preview": "预览",
       "name": "你的姓名",
       "email": "邮箱"
     },

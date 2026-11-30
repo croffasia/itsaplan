@@ -215,21 +215,21 @@
       }
     },
     "forms": {
-      "new": "新增管道",
-      "columns": {
-        "form": "管道",
-        "link": "連結"
+      "channels": "管道",
+      "channelsHint": "連結或你網站上的表單，或 API。",
+      "queueHint": "專案頁面，用於回覆請求並將其轉為工作項目。",
+      "queueTabs": {
+        "queued": "待處理",
+        "snoozed": "已延後",
+        "decided": "已處理"
       },
-      "enabled": "接收請求",
-      "tabs": {
-        "form": "表單",
-        "questions": "問題",
-        "issue": "工作項目",
-        "design": "外觀",
-        "api": "API"
+      "dock": {
+        "reply": "回覆",
+        "accept": "接受",
+        "merge": "合併",
+        "decline": "拒絕",
+        "snooze": "稍後提醒"
       },
-      "questionsHint": "一律會詢問姓名和電子郵件。",
-      "preview": "預覽",
       "name": "你的姓名",
       "email": "電子郵件"
     },

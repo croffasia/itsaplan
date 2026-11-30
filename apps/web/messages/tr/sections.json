@@ -215,21 +215,21 @@
       }
     },
     "forms": {
-      "new": "Yeni kanal",
-      "columns": {
-        "form": "Kanal",
-        "link": "Bağlantı"
+      "channels": "Kanallar",
+      "channelsHint": "Bir bağlantıda veya sitenizde bir form ya da API.",
+      "queueHint": "Talepleri yanıtlayıp işe dönüştürmek için bir proje sayfası.",
+      "queueTabs": {
+        "queued": "Bekleyen",
+        "snoozed": "Ertelenen",
+        "decided": "Karara bağlanan"
       },
-      "enabled": "Talep alıyor",
-      "tabs": {
-        "form": "Form",
-        "questions": "Sorular",
-        "issue": "İş",
-        "design": "Görünüm",
-        "api": "API"
+      "dock": {
+        "reply": "Yanıtla",
+        "accept": "Kabul et",
+        "merge": "Birleştir",
+        "decline": "Reddet",
+        "snooze": "Ertele"
       },
-      "questionsHint": "Ad ve e-posta her zaman sorulur.",
-      "preview": "Önizleme",
       "name": "Adınız",
       "email": "E-posta"
     },

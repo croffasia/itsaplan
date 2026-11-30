@@ -215,21 +215,21 @@
       }
     },
     "forms": {
-      "new": "Kanal baru",
-      "columns": {
-        "form": "Kanal",
-        "link": "Tautan"
+      "channels": "Kanal",
+      "channelsHint": "Formulir di tautan atau di situs Anda, atau API.",
+      "queueHint": "Halaman proyek untuk membalas permintaan dan menjadikannya issue.",
+      "queueTabs": {
+        "queued": "Menunggu",
+        "snoozed": "Ditunda",
+        "decided": "Diputuskan"
       },
-      "enabled": "Menerima permintaan",
-      "tabs": {
-        "form": "Formulir",
-        "questions": "Pertanyaan",
-        "issue": "Issue",
-        "design": "Tampilan",
-        "api": "API"
+      "dock": {
+        "reply": "Balas",
+        "accept": "Terima",
+        "merge": "Gabungkan",
+        "decline": "Tolak",
+        "snooze": "Tunda"
       },
-      "questionsHint": "Nama dan email selalu ditanyakan.",
-      "preview": "Pratinjau",
       "name": "Nama Anda",
       "email": "Email"
     },

@@ -215,21 +215,21 @@
       }
     },
     "forms": {
-      "new": "새 채널",
-      "columns": {
-        "form": "채널",
-        "link": "링크"
+      "channels": "채널",
+      "channelsHint": "링크나 사이트에 넣는 양식, 또는 API.",
+      "queueHint": "요청에 답하고 이슈로 만드는 프로젝트 페이지.",
+      "queueTabs": {
+        "queued": "대기 중",
+        "snoozed": "나중에",
+        "decided": "처리됨"
       },
-      "enabled": "요청 받기",
-      "tabs": {
-        "form": "양식",
-        "questions": "질문",
-        "issue": "이슈",
-        "design": "디자인",
-        "api": "API"
+      "dock": {
+        "reply": "답장",
+        "accept": "수락",
+        "merge": "병합",
+        "decline": "거절",
+        "snooze": "나중에 알림"
       },
-      "questionsHint": "이름과 이메일은 항상 묻습니다.",
-      "preview": "미리 보기",
       "name": "이름",
       "email": "이메일"
     },

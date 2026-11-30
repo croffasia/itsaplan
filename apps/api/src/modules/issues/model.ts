@@ -106,6 +106,8 @@ export const IssueResponse = t.Object({
   cycle: t.Nullable(t.Object({ id: t.Number(), name: t.String(), status: t.String() })),
   assigneeUserId: t.Nullable(t.String()),
   delegateUserId: t.Nullable(t.String()),
+  // Who created the issue, or null when the author has no account here. Read-only.
+  createdByUserId: t.Nullable(t.String()),
   columnId: t.Number(),
   // The issue this one is a subtask of, or null. Create and update set it.
   parentId: t.Nullable(t.Number()),

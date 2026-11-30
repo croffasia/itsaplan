@@ -18,6 +18,7 @@ export type BuiltinFilterField =
   | 'statusType' // the column's state type (backlog/unstarted/…)
   | 'assignee' // assignee id, or null for "no assignee"
   | 'delegate' // delegate agent id, or null for "no delegate"
+  | 'creator' // creator user id, or null for "no creator"
   | 'priority' // priority string, or null for "no priority"
   | 'type' // issue type id, or null for "no type"
   | 'initiative' // initiative id or `status:<status>`, or null for "no initiative"
@@ -154,6 +155,8 @@ function builtinSetValues(
       return [issue.assigneeUserId];
     case 'delegate':
       return [issue.delegateUserId];
+    case 'creator':
+      return [issue.createdByUserId];
     case 'priority':
       return [issue.priority];
     case 'type':

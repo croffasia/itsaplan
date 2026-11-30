@@ -36,6 +36,7 @@
     "statusType": "Тип статусу",
     "assignee": "Виконавець",
     "delegate": "Делегат",
+    "creator": "Автор",
     "priority": "Пріоритет",
     "type": "Тип",
     "initiative": "Ініціатива",
@@ -49,6 +50,7 @@
   "unset": {
     "assignee": "Без виконавця",
     "delegate": "Без делегата",
+    "creator": "Без автора",
     "type": "Без типу",
     "initiative": "Без ініціативи",
     "cycle": "Без циклу",

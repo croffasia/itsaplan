@@ -17,6 +17,7 @@
     "priority": "Öncelik",
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
+    "createdBy": "Oluşturan",
     "watching": "Takip ediliyor",
     "type": "Tür",
     "labels": "Etiketler",

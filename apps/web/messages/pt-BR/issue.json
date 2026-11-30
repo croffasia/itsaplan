@@ -17,6 +17,7 @@
     "priority": "Prioridade",
     "assignee": "Responsável",
     "delegate": "Delegado",
+    "createdBy": "Criado por",
     "watching": "Acompanhando",
     "type": "Tipo",
     "labels": "Etiquetas",

@@ -36,6 +36,7 @@
     "statusType": "Durum türü",
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
+    "creator": "Oluşturan",
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",
@@ -49,6 +50,7 @@
   "unset": {
     "assignee": "Sorumlu atanmamış",
     "delegate": "Temsilci atanmamış",
+    "creator": "Oluşturan yok",
     "type": "Tür yok",
     "initiative": "Girişim yok",
     "cycle": "Döngü yok",

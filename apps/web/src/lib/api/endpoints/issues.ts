@@ -43,6 +43,8 @@ export interface Issue {
   cycle: CycleRef | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
+  // Who created the issue, or null when the author has no account here.
+  createdByUserId: string | null;
   columnId: number;
   // The issue this one is a subtask of, or null when it stands on its own. The
   // views render a subtask under its parent instead of on its own, so an issue

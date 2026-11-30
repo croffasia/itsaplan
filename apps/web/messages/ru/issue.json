@@ -17,6 +17,7 @@
     "priority": "Приоритет",
     "assignee": "Исполнитель",
     "delegate": "Делегат",
+    "createdBy": "Автор",
     "watching": "Слежение",
     "type": "Тип",
     "labels": "Метки",

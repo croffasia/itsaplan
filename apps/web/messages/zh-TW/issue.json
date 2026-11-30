@@ -17,6 +17,7 @@
     "priority": "優先順序",
     "assignee": "負責人",
     "delegate": "執行代理",
+    "createdBy": "建立者",
     "watching": "正在關注",
     "type": "類型",
     "labels": "標籤",

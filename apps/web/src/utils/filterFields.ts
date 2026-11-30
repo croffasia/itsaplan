@@ -47,6 +47,7 @@ export const BUILTIN_FILTER_FIELDS = [
   'statusType',
   'assignee',
   'delegate',
+  'creator',
   'priority',
   'type',
   'initiative',

@@ -36,6 +36,7 @@
     "statusType": "نوع وضعیت",
     "assignee": "مسئول",
     "delegate": "واگذارشده",
+    "creator": "ایجادکننده",
     "priority": "اولویت",
     "type": "نوع",
     "initiative": "ابتکار",
@@ -49,6 +50,7 @@
   "unset": {
     "assignee": "بدون مسئول",
     "delegate": "بدون واگذارشده",
+    "creator": "بدون ایجادکننده",
     "type": "بدون نوع",
     "initiative": "بدون ابتکار",
     "cycle": "بدون سیکل",

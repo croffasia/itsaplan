@@ -36,6 +36,7 @@
     "statusType": "نوع الحالة",
     "assignee": "المسؤول",
     "delegate": "المفوَّض",
+    "creator": "المنشئ",
     "priority": "الأولوية",
     "type": "النوع",
     "initiative": "المبادرة",
@@ -49,6 +50,7 @@
   "unset": {
     "assignee": "بلا مسؤول",
     "delegate": "بلا مفوَّض",
+    "creator": "بلا منشئ",
     "type": "بلا نوع",
     "initiative": "بلا مبادرة",
     "cycle": "بلا دورة",

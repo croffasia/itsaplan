@@ -68,6 +68,7 @@ function issue(id: number, assigneeUserId: string | null, columnId: number) {
     columnId,
     assigneeUserId,
     delegateUserId: null,
+    createdByUserId: null,
     priority: null,
     typeId: null,
     initiative: null,
@@ -229,8 +230,8 @@ describe('FilterCommandMenu', () => {
     const headings = [
       ...document.querySelectorAll('[cmdk-group]:not([hidden]) [cmdk-group-heading]'),
     ].map((heading) => heading.textContent);
-    assert.deepEqual(headings, [filters.fields.assignee]);
-    assert.deepEqual(texts(), ['BABianca Active2']);
+    assert.deepEqual(headings, [filters.fields.assignee, filters.fields.creator]);
+    assert.deepEqual(texts(), ['BABianca Active2', 'BABianca Active0']);
 
     await act(async () => row('Bianca Active').click());
     assert.deepEqual(lastConditions(), [{ field: 'assignee', op: 'is', values: ['peer'] }]);

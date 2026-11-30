@@ -14,6 +14,7 @@ import {
   SignalHigh,
   Tag,
   Target,
+  UserPen,
   UserRound,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -228,6 +229,13 @@ export function useFilterFields(projectKey?: string) {
           t('unset.delegate'),
           false,
         ),
+      },
+      {
+        field: 'creator',
+        label: t('fields.creator'),
+        icon: <UserPen />,
+        kind: 'set',
+        options: people(project.assignees, t('unset.creator'), true),
       },
       {
         field: 'priority',

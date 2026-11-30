@@ -130,6 +130,7 @@ function redactIssue<T extends IssueRow>(row: T): T {
     cycle: null,
     assigneeUserId: null,
     delegateUserId: null,
+    createdByUserId: null,
     labelIds: [],
     fieldValues: [],
   };

@@ -36,6 +36,7 @@
     "statusType": "Tipe status",
     "assignee": "Penerima tugas",
     "delegate": "Delegasi",
+    "creator": "Pembuat",
     "priority": "Prioritas",
     "type": "Tipe",
     "initiative": "Inisiatif",
@@ -49,6 +50,7 @@
   "unset": {
     "assignee": "Tanpa penerima tugas",
     "delegate": "Tanpa delegasi",
+    "creator": "Tanpa pembuat",
     "type": "Tanpa tipe",
     "initiative": "Tanpa inisiatif",
     "cycle": "Tanpa cycle",

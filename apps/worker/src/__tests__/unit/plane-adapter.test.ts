@@ -112,6 +112,12 @@ describe('htmlToMarkdown', () => {
     );
   });
 
+  it('keeps the angle brackets of text encoded and decodes them in inline code', () => {
+    expect(
+      htmlToMarkdown('<p>Array&lt;string&gt; and <code>a &lt; b &amp;&amp; c</code></p>'),
+    ).toBe('Array&lt;string&gt; and `a < b && c`');
+  });
+
   it('converts a link', () => {
     expect(htmlToMarkdown('<p><a href="https://example.com">example</a></p>')).toBe(
       '[example](https://example.com)',

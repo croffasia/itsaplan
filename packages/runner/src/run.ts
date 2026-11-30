@@ -57,8 +57,8 @@ export async function runTask(
     clearInterval(timer);
     usage.end();
     try {
-      if (outcome.status === 'success') await stream.finish(outcome.output);
-      else await stream.fail(outcome.error ?? 'The command failed', outcome.output);
+      if (outcome.status === 'success') await stream.finish();
+      else await stream.fail(outcome.error ?? 'The command failed');
     } catch (error) {
       if (!isTransientEventError(error)) throw error;
       try {
@@ -71,12 +71,10 @@ export async function runTask(
       }
     }
     if (stop.signal.aborted) return outcome;
-    // A stream format's stdout is its raw event lines; the run reports the answer read out
-    // of them. Plain text is the answer as printed.
-    const output = config.outputFormat === 'text' ? outcome.output : stream.answer();
+    // Sent whole: the instance's answer limit decides how much of it is saved.
     await client.report(run.id, {
       ...outcome,
-      output,
+      output: stream.answer(),
       ...(run.traceEvents && { attempt: run.attempts }),
       usage: usage.value(),
     });

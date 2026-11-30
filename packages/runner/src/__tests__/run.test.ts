@@ -43,7 +43,7 @@ it('captures Codex command starts, MCP calls and file changes without duplicate 
     },
   ])
     stream.write(JSON.stringify(event) + '\n');
-  await stream.finish('');
+  await stream.finish();
   expect(stream.startedSession()).toBe(sessionId);
   expect(events.filter((e) => e.type === 'TOOL_CALL_START')).toHaveLength(3);
   expect(events).toContainEqual(
@@ -225,6 +225,27 @@ it('retries a transient final event failure before reporting the successful comm
     expect(reports).toEqual([
       expect.objectContaining({ status: 'success', output: 'Done', attempt: 2 }),
     ]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+it('reports a long plain text answer whole, leaving the cut to the instance', async () => {
+  const original = globalThis.fetch;
+  const reports: Record<string, unknown>[] = [];
+  globalThis.fetch = (async (input, init) => {
+    if (String(input).endsWith('/result')) reports.push(JSON.parse(String(init?.body)));
+    return Response.json({ nextOffset: 0, truncated: false });
+  }) as typeof fetch;
+  const config = {
+    ...shortTaskConfig,
+    command: "printf 'START'; head -c 20000 /dev/zero | tr '\\000' x; printf 'END'",
+  };
+  try {
+    await handleRun(config, new Client(config), () => {}, shortRun);
+    expect(reports).toEqual([expect.objectContaining({ status: 'success' })]);
+    const output = reports[0].output as string;
+    expect(output).toBe(`START${'x'.repeat(20_000)}END`);
   } finally {
     globalThis.fetch = original;
   }

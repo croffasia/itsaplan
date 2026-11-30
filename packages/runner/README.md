@@ -337,7 +337,9 @@ A preset sets `outputFormat` for you. Set it yourself only with your own `comman
 output does not agree with the format, the runner uses the output as plain text.
 
 A queued run reports one answer as its output. With an event stream format, the answer is
-the text that the agent wrote after its last tool call.
+the text that the agent wrote after its last tool call. With `text`, the answer is all that
+the command printed. The runner sends the whole answer, and the instance saves it up to its
+answer limit.
 
 ### Run transcripts
 
@@ -351,6 +353,8 @@ instance. The issue shows them as the run's transcript.
   link does not copy the session.
 - The instance keeps up to 2,000 events or 1 MB for each attempt, and marks a transcript
   that it cut. The cut does not change the result of the run.
+- The arguments and the result of a tool call are each kept up to 32,000 characters. A
+  longer one keeps its start and its end.
 - If the last upload fails with a network or server error, the runner tries it one more
   time. Then it reports the result of the command, even with an incomplete transcript.
   Any other refusal fails the run.

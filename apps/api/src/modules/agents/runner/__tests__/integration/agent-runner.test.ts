@@ -247,6 +247,21 @@ describe('agent runner queue', () => {
     });
   });
 
+  it('keeps the end of an error up to 2,000 characters, as the runner cuts stderr', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    await queueRun(asOwner, columnId, agent.username);
+    const run = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    const error = `start${'x'.repeat(3000)}end`;
+
+    await asRunner['agent-runs']({ runId: run.id }).result.post({ status: 'failed', error });
+
+    const history = await asOwner
+      .teams({ teamId: await teamOf(asOwner, 'MKT') })
+      ['ai-agents']({ agentId: agent.id })
+      .runs.get({ query: {} });
+    expect(history.data!.items[0].lastError).toBe(`…${error.slice(-1999)}`);
+  });
+
   it('rejects a result for a run that is already finished', async () => {
     const { asOwner, asRunner, agent, columnId } = await setup();
     await queueRun(asOwner, columnId, agent.username);

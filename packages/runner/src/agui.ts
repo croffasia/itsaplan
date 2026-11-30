@@ -1,4 +1,5 @@
 import type { OutputFormat } from './config';
+import { headAndTail, splitsSurrogatePair } from './cut';
 
 // Turns what the command prints into AG-UI events (https://docs.ag-ui.com), which is what
 // the server stores and the chat reads. A CLI that reports its own stream also carries the
@@ -30,9 +31,9 @@ export interface ContextUsage {
 const FLUSH_CHARS = 1500;
 // The server's own cap on one text event. Longer output is split across events.
 const DELTA_LIMIT = 12_000;
-// A tool's arguments and result are reported whole: cutting one breaks the JSON the chat
-// indents and highlights. An outsized one is cut from the front, where a long output says
-// least.
+// The server's cap on a tool's arguments and on its result. Cutting one breaks the JSON the
+// chat indents and highlights, so only an outsized one is cut: it keeps its start and its
+// end, as the server does with an internal agent's.
 const TOOL_TEXT_LIMIT = 32_000;
 // Node's stripVTControlCharacters leaves the `u` of ESC [<u behind.
 // eslint-disable-next-line no-control-regex
@@ -132,27 +133,23 @@ export class AnswerStream {
     }
   }
 
-  // `fallback` is the command's plain output, used when it printed nothing the adapter
-  // recognised as text — a stream-json that says only that it ran still has something to
-  // show.
-  async finish(fallback: string): Promise<void> {
-    this.closeText(fallback);
+  async finish(): Promise<void> {
+    this.closeText();
     this.queued.push({ type: 'RUN_FINISHED', threadId: this.threadId, runId: this.runId });
     await this.flush();
   }
 
-  async fail(message: string, fallback = ''): Promise<void> {
-    this.closeText(fallback);
+  async fail(message: string): Promise<void> {
+    this.closeText();
     this.queued.push({ type: 'RUN_ERROR', message });
     await this.flush();
   }
 
-  private closeText(fallback: string): void {
+  private closeText(): void {
     if (this.line) {
       this.readLine(this.line);
       this.line = '';
     }
-    if (!this.sawAnyText && fallback) this.appendText(fallback);
     this.drainText();
     if (this.started) this.queued.push({ type: 'TEXT_MESSAGE_END', messageId: this.messageId });
     this.started = false;
@@ -177,8 +174,9 @@ export class AnswerStream {
       });
     }
     while (this.text.length > 0) {
-      const delta = this.text.slice(0, DELTA_LIMIT);
-      this.text = this.text.slice(DELTA_LIMIT);
+      const end = splitsSurrogatePair(this.text, DELTA_LIMIT) ? DELTA_LIMIT - 1 : DELTA_LIMIT;
+      const delta = this.text.slice(0, end);
+      this.text = this.text.slice(end);
       this.queued.push({ type: 'TEXT_MESSAGE_CONTENT', messageId: this.messageId, delta });
     }
   }
@@ -508,7 +506,7 @@ export class AnswerStream {
     this.closeSegment();
     this.queued.push(
       { type: 'TOOL_CALL_START', toolCallId, toolCallName, parentMessageId: this.messageId },
-      { type: 'TOOL_CALL_ARGS', toolCallId, delta: tail(args, TOOL_TEXT_LIMIT) },
+      { type: 'TOOL_CALL_ARGS', toolCallId, delta: headAndTail(args, TOOL_TEXT_LIMIT) },
       { type: 'TOOL_CALL_END', toolCallId },
     );
   }
@@ -525,7 +523,7 @@ export class AnswerStream {
       type: 'TOOL_CALL_RESULT',
       messageId: this.messageId,
       toolCallId,
-      content: tail(content, TOOL_TEXT_LIMIT),
+      content: headAndTail(content, TOOL_TEXT_LIMIT),
     });
   }
 }
@@ -679,12 +677,6 @@ export class UsageReader {
       outputTokens: usage.output ?? usage.output_tokens ?? 0,
     };
   }
-}
-
-function tail(text: string, limit: number): string {
-  if (text.length <= limit) return text;
-  const mark = '…';
-  return mark + text.slice(-(limit - mark.length));
 }
 
 function textOfResult(content: unknown): string {

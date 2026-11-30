@@ -28,7 +28,7 @@ import {
 import { getAgentSettings } from '#modules/settings/service';
 import { iso } from '#shared/lib';
 import type { AgentRunTrigger } from '../model';
-import { limitAnswer } from './answer-limit';
+import { limitAnswer, limitError } from './answer-limit';
 import { documentVisibleTo } from '#modules/documents/access';
 import { equalJitterBackoffMs } from './helpers/backoff';
 import { emitRunsFinished } from './run-finished';
@@ -497,7 +497,7 @@ export async function scheduleRunRetry(id: number, delayMs: number, error: strin
       executionStartedAt: null,
       claimedAt: null,
       nextAttemptAt: sql`now() + make_interval(secs => ${delaySeconds})`,
-      lastError: error.slice(0, 500),
+      lastError: limitError(error),
     })
     .where(and(eq(agentRun.id, id), eq(agentRun.status, 'pending')));
 }
@@ -508,7 +508,7 @@ export async function markRunFailed(id: number, error: string, output?: string):
     .set({
       status: 'failed',
       executionStartedAt: null,
-      lastError: error.slice(0, 500),
+      lastError: limitError(error),
       ...(output ? { output: await limitAnswer(output) } : {}),
       finishedAt: new Date(),
     })

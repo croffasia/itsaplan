@@ -223,16 +223,26 @@ export const issueUpdateMutationKey = ['issue-update'] as const;
 // Updating an issue (drag/drop move, or an inline field edit). When `projectKey` is
 // given the project detail is patched optimistically so the change shows before the
 // request resolves, then reconciled on settle. Issue detail, comments and
-// activity are invalidated too, since an edit produces new activity events.
+// activity are invalidated too, since an edit produces new activity events. A call
+// passes its own `projectKey` where the issues come from several projects (the All
+// projects board).
 export function useUpdateIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationKey: issueUpdateMutationKey,
-    mutationFn: ({ id, patch, actionId }: { id: number; patch: IssuePatch; actionId?: number }) =>
-      actionId === undefined ? updateIssue(id, patch) : applyIssueAction(id, actionId, patch),
-    onMutate: async ({ id, patch }) => {
-      if (!projectKey) return {};
-      const key = qk.boardIssues(projectKey);
+    mutationFn: ({
+      id,
+      patch,
+      actionId,
+    }: {
+      id: number;
+      patch: IssuePatch;
+      actionId?: number;
+      projectKey?: string;
+    }) => (actionId === undefined ? updateIssue(id, patch) : applyIssueAction(id, actionId, patch)),
+    onMutate: async ({ id, patch, projectKey: own = projectKey }) => {
+      if (!own) return {};
+      const key = qk.boardIssues(own);
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<BoardIssues>(key);
       if (prev) {
@@ -246,8 +256,8 @@ export function useUpdateIssue(projectKey: string | null) {
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev && ctx.key) qc.setQueryData(ctx.key, ctx.prev);
     },
-    onSettled: (_data, _err, { id }) => {
-      if (projectKey) void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
+    onSettled: (_data, _err, { id, projectKey: own = projectKey }) => {
+      if (own) void qc.invalidateQueries({ queryKey: qk.boardIssues(own) });
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
       invalidateGroupings(qc);

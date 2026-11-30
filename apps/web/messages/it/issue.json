@@ -139,6 +139,8 @@
   "create": {
     "title": "Nuova issue",
     "titlePlaceholder": "Titolo issue",
+    "pickProject": "Scegli un progetto…",
+    "noProject": "Nessun progetto.",
     "addFieldPlaceholder": "Aggiungi campo…",
     "noFields": "Nessun campo.",
     "description": "Descrizione",

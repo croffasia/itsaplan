@@ -5,6 +5,7 @@
 // back to per-view defaults, so the store grows new options without a migration.
 
 import type { CustomField } from '@/lib/api/endpoints/customFields';
+import { isBoardFieldKey, type BoardFieldKey } from '@/utils/boardFields';
 import { localeWeekStart } from '@/utils/dates';
 import type { ProjectFeatureSet } from '@/utils/projectFeatures';
 import type { Sort, WorkItemsView } from '@/utils/viewTypes';
@@ -14,9 +15,20 @@ import type { Sort, WorkItemsView } from '@/utils/viewTypes';
 // second level: Project swimlanes / Table sub-sections, and may be 'none'.
 // A `cf:<id>` key groups by a member custom field, which holds one person or agent
 // the way assignee and delegate do.
+// 'statusType' and 'project' group the All projects board, whose items come from several
+// projects, and so does an `x:<name>` key, a field its scope adds (see BoardField).
 export type BuiltinGroupField =
-  'none' | 'status' | 'assignee' | 'delegate' | 'priority' | 'type' | 'initiative' | 'cycle';
-export type GroupField = BuiltinGroupField | CustomFieldKey;
+  | 'none'
+  | 'status'
+  | 'statusType'
+  | 'assignee'
+  | 'delegate'
+  | 'priority'
+  | 'type'
+  | 'initiative'
+  | 'cycle'
+  | 'project';
+export type GroupField = BuiltinGroupField | CustomFieldKey | BoardFieldKey;
 
 // Issue properties that can be shown on a Project card or as a Table or Timeline
 // column.
@@ -25,6 +37,7 @@ export type GroupField = BuiltinGroupField | CustomFieldKey;
 export type DisplayProperty =
   | 'source'
   | 'id'
+  | 'project'
   | 'status'
   | 'priority'
   | 'type'
@@ -59,6 +72,7 @@ export const customFieldId = (key: CustomFieldKey): number => Number(key.slice(3
 export const DISPLAY_PROPERTIES: DisplayProperty[] = [
   'source',
   'id',
+  'project',
   'status',
   'priority',
   'type',
@@ -81,21 +95,27 @@ export const DISPLAY_PROPERTIES: DisplayProperty[] = [
 // render columns for something the project does not show, and its property would
 // print a value from there; an estimate property would offer a field the project
 // does not use.
-const SECTION_FIELDS: Partial<
-  Record<BuiltinGroupField | DisplayProperty, keyof ProjectFeatureSet>
-> = {
+type FeatureFlag = {
+  [K in keyof ProjectFeatureSet]: ProjectFeatureSet[K] extends boolean ? K : never;
+}[keyof ProjectFeatureSet];
+
+const SECTION_FIELDS: Partial<Record<BuiltinGroupField | DisplayProperty, FeatureFlag>> = {
   initiative: 'initiatives',
   cycle: 'cycles',
   estimatePoints: 'pointsEstimate',
   estimateTime: 'timeEstimate',
+  statusType: 'projects',
+  project: 'projects',
 };
 
 // Whether a grouping field or display property applies to a project: the ones behind
-// an optional section only while it is on. A custom field key is never section-bound.
+// an optional section only while it is on, a field of an All projects scope on its board.
+// A custom field key is never section-bound.
 export function isFieldEnabled(
   field: GroupField | PropertyKey,
   features: ProjectFeatureSet,
 ): boolean {
+  if (isBoardFieldKey(field)) return features.boardFields.includes(field);
   const section = SECTION_FIELDS[field as BuiltinGroupField];
   return section === undefined || features[section];
 }
@@ -211,10 +231,13 @@ const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 
 
 // The properties shown by default per view; the Timeline and Calendar lay issues
 // out by date and show none.
+// 'project' shows only on the All projects board: a single project hides it like a
+// property of a section that is off.
 const DEFAULT_PROPERTIES: Record<WorkItemsView, DisplayProperty[]> = {
   kanban: [
     'source',
     'id',
+    'project',
     'statusAge',
     'priority',
     'type',
@@ -224,39 +247,48 @@ const DEFAULT_PROPERTIES: Record<WorkItemsView, DisplayProperty[]> = {
     'created',
     'updated',
   ],
-  table: ['priority', 'labels', 'startDate', 'dueDate', 'assignee'],
+  table: ['project', 'priority', 'labels', 'startDate', 'dueDate', 'assignee'],
   timeline: [],
   calendar: [],
 };
 
-export function defaultViewSettings(view: WorkItemsView): ViewSettings {
-  const group: GroupField = view === 'calendar' ? 'none' : 'status';
+// The merged board of All projects groups by state type, as Linear does: the
+// projects name their statuses each their own way. Its cards then show their own column.
+export function defaultViewSettings(view: WorkItemsView, merged = false): ViewSettings {
+  let group: GroupField = merged ? 'statusType' : 'status';
+  if (view === 'calendar') group = 'none';
+  const properties: DisplayProperty[] = [...DEFAULT_PROPERTIES[view]];
+  if (merged && view === 'kanban') properties.unshift('status');
   return {
     ...COMMON,
     weekStart: localeWeekStart(),
     sort: { ...DEFAULT_SORT },
     group,
     subgroup: 'none',
-    properties: [...DEFAULT_PROPERTIES[view]],
+    properties,
   };
 }
 
 const GROUP_FIELDS: BuiltinGroupField[] = [
   'none',
   'status',
+  'statusType',
   'assignee',
   'delegate',
   'priority',
   'type',
   'initiative',
   'cycle',
+  'project',
 ];
 const DISPLAY_VALUES: string[] = DISPLAY_PROPERTIES;
 const TIMELINE_SCALES: TimelineScale[] = ['week', 'month', 'quarter'];
 
 const isGroupField = (value: unknown): value is GroupField =>
   typeof value === 'string' &&
-  (GROUP_FIELDS.includes(value as BuiltinGroupField) || isCustomFieldKey(value));
+  (GROUP_FIELDS.includes(value as BuiltinGroupField) ||
+    isCustomFieldKey(value) ||
+    isBoardFieldKey(value));
 
 const isCount = (value: unknown, max: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
@@ -303,8 +335,9 @@ function writeStore(store: Store) {
 export function normalizeViewSettings(
   s: Partial<ViewSettings> | null | undefined,
   view: WorkItemsView,
+  merged = false,
 ): ViewSettings {
-  const d = defaultViewSettings(view);
+  const d = defaultViewSettings(view, merged);
   if (!s) return d;
   const storedGroup = isGroupField(s.group) ? s.group : d.group;
   // Timeline was previously hard-coded to State while its persisted group was
@@ -415,8 +448,12 @@ export function restoreHiddenSections(
 
 // Settings for one project+view, each field validated against the stored partial
 // and falling back to the per-view default.
-export function getViewSettings(projectKey: string, view: WorkItemsView): ViewSettings {
-  return normalizeViewSettings(readStore()[projectKey]?.[view], view);
+export function getViewSettings(
+  projectKey: string,
+  view: WorkItemsView,
+  merged = false,
+): ViewSettings {
+  return normalizeViewSettings(readStore()[projectKey]?.[view], view, merged);
 }
 
 // A saved view's display snapshot: which layout is active plus that layout's

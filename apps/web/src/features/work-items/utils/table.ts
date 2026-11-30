@@ -20,6 +20,7 @@ import {
 // here — the source's mark and the identifier render inside the title cell.
 export type TableColumn = Exclude<DisplayProperty, 'source' | 'id'>;
 export const COLUMN_META: Record<TableColumn, { width: string }> = {
+  project: { width: 'minmax(120px,180px)' },
   status: { width: '130px' },
   statusAge: { width: '88px' },
   priority: { width: '88px' },
@@ -57,8 +58,8 @@ export function columnWidthsKey(projectKey: string, scope: string): string {
 // persisted so it survives reloads (same pattern as the project's hidden groups).
 // The sub-grouping field is part of the key so a different sub-grouping keeps its
 // own collapse set.
-export function collapsedKey(projectId: number, group: string, subgroup: string): string {
-  return `kanban-table-collapsed:${projectId}:${group}:${subgroup}`;
+export function collapsedKey(boardId: number | string, group: string, subgroup: string): string {
+  return `kanban-table-collapsed:${boardId}:${group}:${subgroup}`;
 }
 
 // The list is flattened to one array of section headers and issue rows, then

@@ -3,6 +3,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue, IssuePatch } from '@/lib/api/endpoints/issues';
 import { addDays, toDateStr } from '@/utils/dates';
 import { inlineSign } from '@/utils/inlineSign';
+import { projectOfIssue } from '@/utils/mergedProjects';
 import { useUpdateIssue } from '@/services/issues.service';
 import { effSpan } from '../utils/timeline';
 
@@ -88,7 +89,11 @@ export function useTimelineDrag({
       } else {
         patch.dueDate = toDateStr(session.curEnd);
       }
-      updateIssue.mutate({ id: issue.id, patch });
+      updateIssue.mutate({
+        id: issue.id,
+        patch,
+        projectKey: projectOfIssue(project, issue.projectId).project.ref,
+      });
     };
 
     window.addEventListener('pointermove', onMove);

@@ -3,6 +3,8 @@ import { useDraggable, useDroppable } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { BoardIssue, IssuePatch } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
+import { canOnIssue, projectOfIssue } from '@/utils/mergedProjects';
+import IssueProjectProvider from '@/context/IssueProjectProvider';
 import { useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -66,17 +68,21 @@ export function TableRow({
   // Drag is disabled on phones, and without work_items edit (reordering is an
   // issue edit).
   const { can } = usePermissions();
+  const canEdit = can('work_items', 'edit') && canOnIssue(project, issue, 'edit');
+  const cellsReadOnly = readOnly || !canEdit;
   const subtasks = useSubtaskFold();
   const blocked = useIsBlocked(issue);
-  const updateIssue = useUpdateIssue(project.project.ref);
-  const setFieldValue = useSetFieldValue(project.project.ref);
+  // On the All projects board the cells edit the issue in its own project.
+  const own = projectOfIssue(project, issue.projectId);
+  const updateIssue = useUpdateIssue(own.project.ref);
+  const setFieldValue = useSetFieldValue(own.project.ref);
   const patch = (fields: IssuePatch) => updateIssue.mutate({ id: issue.id, patch: fields });
   const {
     setNodeRef: dragRef,
     attributes,
     listeners,
     isDragging,
-  } = useDraggable({ id: issue.id, disabled: useIsPhone() || !can('work_items', 'edit') });
+  } = useDraggable({ id: issue.id, disabled: useIsPhone() || !canEdit });
   const {
     setNodeRef: dropRef,
     isOver,
@@ -137,32 +143,34 @@ export function TableRow({
           />
         </div>
 
-        {orderedColumns.map((c) =>
-          c.kind === 'builtin' ? (
-            <EditableBuiltinCell
-              key={columnKey(c)}
-              column={c.col}
-              issue={issue}
-              project={project}
-              readOnly={readOnly}
-              onPatch={patch}
-            >
-              <TableBuiltinCell column={c.col} issue={issue} maps={maps} />
-            </EditableBuiltinCell>
-          ) : (
-            <EditableCustomCell
-              key={columnKey(c)}
-              field={c.field}
-              issue={issue}
-              project={project}
-              maps={maps}
-              readOnly={readOnly}
-              onChange={(value) =>
-                setFieldValue.mutate({ issueId: issue.id, fieldId: c.field.id, value })
-              }
-            />
-          ),
-        )}
+        <IssueProjectProvider project={own}>
+          {orderedColumns.map((c) =>
+            c.kind === 'builtin' ? (
+              <EditableBuiltinCell
+                key={columnKey(c)}
+                column={c.col}
+                issue={issue}
+                project={own}
+                readOnly={cellsReadOnly}
+                onPatch={patch}
+              >
+                <TableBuiltinCell column={c.col} issue={issue} maps={maps} />
+              </EditableBuiltinCell>
+            ) : (
+              <EditableCustomCell
+                key={columnKey(c)}
+                field={c.field}
+                issue={issue}
+                project={own}
+                maps={maps}
+                readOnly={cellsReadOnly}
+                onChange={(value) =>
+                  setFieldValue.mutate({ issueId: issue.id, fieldId: c.field.id, value })
+                }
+              />
+            ),
+          )}
+        </IssueProjectProvider>
 
         {subtasks.open && (
           <TableRowSubtasks

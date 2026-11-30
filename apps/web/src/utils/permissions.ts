@@ -5,6 +5,17 @@ import type {
   PermissionResource,
   Permissions,
 } from '@/lib/api/endpoints/roles';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
+
+// Whether the viewer of a loaded project may take an action in it. An owner holds every
+// action.
+export function viewerCan(
+  project: Pick<ProjectScaffold, 'viewer' | 'permissions'>,
+  resource: PermissionResource,
+  action: PermissionAction,
+): boolean {
+  return project.viewer.role === 'owner' || project.permissions[resource]?.[action] === true;
+}
 
 // Reads the catalog's per-resource action subsets: a cell outside its resource's
 // subset carries no permission and is not rendered.

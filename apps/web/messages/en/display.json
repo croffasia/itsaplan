@@ -22,16 +22,19 @@
   "groupFields": {
     "none": "No grouping",
     "status": "State",
+    "statusType": "State type",
     "assignee": "Assignee",
     "delegate": "Delegate",
     "priority": "Priority",
     "type": "Type",
     "initiative": "Initiative",
-    "cycle": "Cycle"
+    "cycle": "Cycle",
+    "project": "Project"
   },
   "properties": {
     "source": "Source",
     "id": "ID",
+    "project": "Project",
     "status": "State",
     "priority": "Priority",
     "type": "Type",

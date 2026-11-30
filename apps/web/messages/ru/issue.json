@@ -139,6 +139,8 @@
   "create": {
     "title": "Новая задача",
     "titlePlaceholder": "Название задачи",
+    "pickProject": "Выберите проект…",
+    "noProject": "Нет проектов.",
     "addFieldPlaceholder": "Добавить поле…",
     "noFields": "Полей нет.",
     "description": "Описание",

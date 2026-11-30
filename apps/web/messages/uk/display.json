@@ -22,16 +22,19 @@
   "groupFields": {
     "none": "Без групування",
     "status": "Статус",
+    "statusType": "Тип статусу",
     "assignee": "Виконавець",
     "delegate": "Делегат",
     "priority": "Пріоритет",
     "type": "Тип",
     "initiative": "Ініціатива",
-    "cycle": "Цикл"
+    "cycle": "Цикл",
+    "project": "Проєкт"
   },
   "properties": {
     "source": "Джерело",
     "id": "ID",
+    "project": "Проєкт",
     "status": "Статус",
     "priority": "Пріоритет",
     "type": "Тип",

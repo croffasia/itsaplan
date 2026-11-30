@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { notFound, useRouter } from 'next/navigation';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useIssueBySeqQuery } from '@/services/issues.service';
 import { useTeamsQuery } from '@/services/teams.service';
+import { useProjectsQuery } from '@/services/projects.service';
 import { useAccountPreferences } from '@/services/preferences.service';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
@@ -21,8 +22,11 @@ import { useAppBadge } from '@/hooks/useAppBadge';
 import { useDesktopNotifications } from '@/hooks/useDesktopNotifications';
 import { useProjectRouteSync } from '@/hooks/useProjectRouteSync';
 import { allProjectsInboxPath, projectPath, issuePath } from '@/utils/paths';
+import { byKey } from '@/utils/messageKey';
+import { projectOfIssue } from '@/utils/mergedProjects';
 import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
 import { IssueRefsProvider } from '@/context/issueRefs';
+import IssueProjectProvider from '@/context/IssueProjectProvider';
 import { IssueOpenerCtx, ShellCtx, type ShellContext } from '@/context/shellContext';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import AgentsPanel from '@/components/layout/AgentsPanel';
@@ -41,23 +45,42 @@ import { ShellNotice } from '@/cloud';
 // settings pages). It owns the project data, the view editor and the
 // project-level overlays, renders the sidebar + header chrome, and passes the
 // project state to the active child through React context (see lib/shellContext).
-// It is also the layout of All projects (/:team/all, /workspaces/:id/all): there it
-// works in the project of the item the page opened, and the chrome that belongs to one
-// project (the agents panel, new issue, settings) stays off.
+// It is also the layout of All projects (/:team/all, and the paths of the scopes an
+// edition adds): there it works in the project of the item the page opened, and the
+// chrome that belongs to one project (the agents panel, new issue, settings) stays off.
+// A `scoped` layout serves only All projects, so a route no scope kind claims is 404.
 export default function Shell({
   children,
   defaultSidebarOpen = true,
+  scoped = false,
 }: {
   children: ReactNode;
   defaultSidebarOpen?: boolean;
+  scoped?: boolean;
 }) {
   const t = useTranslations('nav');
   const router = useRouter();
   const route = useShellRoute();
   const { scope, routeIssueSeq } = route;
+  if (scoped && !scope) notFound();
   const routeProjectKey = route.projectKey;
   const [focusedProjectKey, setFocusedProjectKey] = useState<string | null>(null);
   const projectKey = scope ? focusedProjectKey : routeProjectKey;
+  const listed = useProjectsQuery();
+  const scopeCover = useAllProjectsScope(scope, listed.data ?? [], listed.data != null);
+  const scopeTitle = scopeCover.kind
+    ? scopeCover.kind.title(scopeCover.name, byKey(t))
+    : t('allProjects');
+  // The work items of All projects: every project of the scope on one board.
+  const board =
+    scope && route.onBoard && scopeCover.loaded
+      ? {
+          key: scope.path,
+          name: scopeTitle,
+          fields: scopeCover.kind?.boardFields ?? [],
+          projects: scopeCover.projects,
+        }
+      : null;
 
   const {
     projects,
@@ -71,14 +94,11 @@ export default function Shell({
     canCreateIssue,
     errorMsg,
     forbidden,
-  } = useShellProject(projectKey, route.activeViewId);
+    boardEmpty,
+  } = useShellProject(projectKey, route.activeViewId, board);
   useAppBadge();
   useDesktopNotifications();
-  const scopeCover = useAllProjectsScope(scope, projects, projectsLoaded);
-  const scopeTitle =
-    scope?.kind === 'team' && scopeCover.name
-      ? t('allTeamProjects', { team: scopeCover.name })
-      : t('allProjects');
+  const scopeProjectCount = boardEmpty ? 0 : scopeCover.projects.length;
   const projectName = scope ? scopeTitle : (project?.project.name ?? t('project'));
   // A failed read keeps the last data, so a project that became unreadable is named
   // generically.
@@ -158,6 +178,10 @@ export default function Shell({
   // The issue the palette builds its issue commands for: the open detail panel
   // takes precedence over the issue page behind it.
   const currentIssueId = overlays.openIssueId ?? issueQuery.data?.id ?? null;
+  // The command menu acts on the open issue in that issue's own project.
+  const currentIssue = project?.issues.find((i) => i.id === currentIssueId);
+  const commandProject =
+    project && currentIssue ? projectOfIssue(project, currentIssue.projectId) : project;
   // After deleting or archiving from the palette: close the panel, or leave the
   // issue page it was run from.
   const onIssueDeleted = () => {
@@ -165,14 +189,17 @@ export default function Shell({
     else if (projectKey && routeIssueSeq != null) router.push(projectPath(projectKey));
   };
 
+  // The work items of All projects act like a project's: a new issue asks for its
+  // project there.
+  const onWorkItems = !!project && (!scope || !!project.merged);
   useKeyboardShortcuts({
-    hasProject: !scope && !!project,
+    hasProject: onWorkItems,
     onBoard: route.onBoard,
     hasAgents,
     overlayOpen: overlays.anyOpen,
     onToggleCommand: () => overlays.setShowCommand((v) => !v),
     onChangeView: editor.changeView,
-    onNewIssue: () => !scope && canCreateIssue && openNewIssue(),
+    onNewIssue: () => onWorkItems && canCreateIssue && openNewIssue(),
     onNewInitiative: () => canCreateInitiative && overlays.setShowNewInitiative(true),
     onNewProject: () => openNewProject?.(),
     onSettings: () => firstSettingsHref && router.push(firstSettingsHref),
@@ -193,18 +220,18 @@ export default function Shell({
   const { setOpenIssueId } = overlays;
   const openIssue = useCallback(
     (id: number, mode: IssueOpenMode = issueOpenMode) => {
-      if (mode === 'page' && projectKey) {
-        const seq = project?.issues.find((i) => i.id === id)?.sequenceNumber;
-        if (seq != null) {
-          router.push(issuePath(projectKey, seq));
-          return;
-        }
+      const issue = project?.issues.find((i) => i.id === id);
+      if (mode === 'page' && project && issue) {
+        router.push(
+          issuePath(projectOfIssue(project, issue.projectId).project.ref, issue.sequenceNumber),
+        );
+        return;
       }
       // The issue the panel already shows closes it, so the card that opened the
       // panel is the one that puts it away.
       setOpenIssueId((current) => (current === id ? null : id));
     },
-    [issueOpenMode, projectKey, project, router, setOpenIssueId],
+    [issueOpenMode, project, router, setOpenIssueId],
   );
 
   const context: ShellContext = {
@@ -252,7 +279,8 @@ export default function Shell({
                   issueAncestors={issueQuery.data?.ancestors ?? []}
                 />
               }
-              hasProject={!scope && !!project}
+              hasProject={onWorkItems}
+              hasAgents={hasAgents}
               onOpenCommand={() => overlays.setShowCommand(true)}
               onNewIssue={openNewIssue}
               panelOpen={panelOpen}
@@ -272,11 +300,13 @@ export default function Shell({
                 <ShellBody
                   forbidden={!scope && forbidden}
                   hasProject={
-                    scope ? scopeCover.loaded && scopeCover.projects.length > 0 : !!project
+                    scope && !board
+                      ? scopeCover.loaded && scopeCover.projects.length > 0
+                      : !!project
                   }
                   hasError={!scope && !!errorMsg}
                   projectsLoaded={scope ? scopeCover.loaded : projectsLoaded}
-                  projectCount={scope ? scopeCover.projects.length : projects.length}
+                  projectCount={scope ? scopeProjectCount : projects.length}
                 >
                   <IssueRefsProvider refs={issueRefs}>{children}</IssueRefsProvider>
                 </ShellBody>
@@ -297,27 +327,29 @@ export default function Shell({
             </div>
           </SidebarInset>
 
-          <CommandLayer
-            open={overlays.showCommand}
-            onOpenChange={overlays.setShowCommand}
-            projects={projects}
-            currentProjectKey={routeProjectKey}
-            onBoard={route.onBoard}
-            view={editor.view}
-            currentIssueId={currentIssueId}
-            onViewChange={editor.changeView}
-            onNewIssue={openNewIssue}
-            // Handled by the kanban board's selection provider (mounted only on the
-            // board); the constant matches BOARD_SELECT_ALL_EVENT in useSelection.
-            onSelectAll={() => window.dispatchEvent(new Event('board:select-all'))}
-            onNewInitiative={() => overlays.setShowNewInitiative(true)}
-            onNewProject={openNewProject}
-            onSelectProject={(key) => router.push(projectPath(key))}
-            onOpenIssue={(seq) => routeProjectKey && router.push(issuePath(routeProjectKey, seq))}
-            onIssueDeleted={onIssueDeleted}
-            onToggleChat={() => togglePanel('chat')}
-            onToggleRuns={() => togglePanel('runs')}
-          />
+          <IssueProjectProvider project={commandProject}>
+            <CommandLayer
+              open={overlays.showCommand}
+              onOpenChange={overlays.setShowCommand}
+              projects={projects}
+              currentProjectKey={routeProjectKey}
+              onBoard={route.onBoard}
+              view={editor.view}
+              currentIssueId={currentIssueId}
+              onViewChange={editor.changeView}
+              onNewIssue={openNewIssue}
+              // Handled by the kanban board's selection provider (mounted only on the
+              // board); the constant matches BOARD_SELECT_ALL_EVENT in useSelection.
+              onSelectAll={() => window.dispatchEvent(new Event('board:select-all'))}
+              onNewInitiative={() => overlays.setShowNewInitiative(true)}
+              onNewProject={openNewProject}
+              onSelectProject={(key) => router.push(projectPath(key))}
+              onOpenIssue={(seq) => routeProjectKey && router.push(issuePath(routeProjectKey, seq))}
+              onIssueDeleted={onIssueDeleted}
+              onToggleChat={() => togglePanel('chat')}
+              onToggleRuns={() => togglePanel('runs')}
+            />
+          </IssueProjectProvider>
 
           <IssueRefsProvider refs={issueRefs}>
             <ShellOverlays

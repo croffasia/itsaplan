@@ -10,9 +10,12 @@ import { dayKey } from '@/utils/dates';
 import { BUILTIN_FILTER_FIELDS, OPERATORS_BY_KIND } from '@/utils/filterFields';
 import { uuid } from '@/utils/uuid';
 import { isCustomFieldKey } from '@/utils/viewSettings';
+import { sameName, type SameName } from '@/utils/mergedProjects';
+import { boardFieldOf, isBoardFieldKey } from '@/utils/boardFields';
 
 // The built-in fields a condition can target. Custom fields are targeted with
-// the string `cf:<fieldId>` (see customFieldKey / parseCustomFieldKey).
+// the string `cf:<fieldId>` (see customFieldKey / parseCustomFieldKey), a field an All
+// projects scope adds with `x:<name>` (see BoardField).
 export type BuiltinFilterField =
   | 'status' // the issue's column id
   | 'statusType' // the column's state type (backlog/unstarted/…)
@@ -24,6 +27,7 @@ export type BuiltinFilterField =
   | 'initiative' // initiative id or `status:<status>`, or null for "no initiative"
   | 'cycle' // cycle id or `status:<status>`, or null for "no cycle"
   | 'labels' // label ids (a issue has any/none of the chosen ones)
+  | 'project' // project id, on the All projects board
   | 'dueDate'
   | 'startDate'
   | 'created'
@@ -42,7 +46,7 @@ export type FilterValue = string | number | boolean | null;
 export interface FilterCondition {
   // Client-only stable key for React lists; not persisted meaningfully.
   id: string;
-  // A BuiltinFilterField or `cf:<fieldId>`.
+  // A BuiltinFilterField, `cf:<fieldId>` or `x:<name>`.
   field: string;
   op: FilterOperator;
   // The chosen values (OR-ed within the condition). Empty for is_set/is_not_set.
@@ -99,7 +103,7 @@ function isFilterCondition(value: unknown): value is FilterCondition {
   return (
     typeof c?.id === 'string' &&
     typeof c.field === 'string' &&
-    (BUILTIN_FIELDS.has(c.field) || isCustomFieldKey(c.field)) &&
+    (BUILTIN_FIELDS.has(c.field) || isCustomFieldKey(c.field) || isBoardFieldKey(c.field)) &&
     OPERATORS.has(c.op) &&
     Array.isArray(c.values) &&
     c.values.every(isFilterValue)
@@ -137,20 +141,47 @@ function toDay(value: string | null): string | null {
   return value.length <= 10 ? value : dayKey(value);
 }
 
+// What matching reads from the project: the state type of each column and, on a
+// merged board, the column, type or label that stands for each one of its name, and
+// the board itself for the fields its scope adds.
+interface Lookup {
+  stateType: Map<number, StateType>;
+  same: SameName | null;
+  project: ProjectDetail;
+}
+
+function lookupOf(project: ProjectDetail): Lookup {
+  return {
+    stateType: new Map(project.columns.map((c) => [c.id, c.stateType])),
+    same: sameName(project),
+    project,
+  };
+}
+
+const firstOf = (same: Map<number, number> | undefined, id: number) => same?.get(id) ?? id;
+
+// The values a condition picks, read like the issue's: a stored column, type or label stands
+// for every one of its name, so a filter keeps matching when another project's entry of
+// that name becomes the first one.
+function wantedValues(cond: FilterCondition, lookup: Lookup): FilterValue[] {
+  let same: Map<number, number> | undefined;
+  if (cond.field === 'status') same = lookup.same?.columns;
+  else if (cond.field === 'type') same = lookup.same?.types;
+  else if (cond.field === 'labels') same = lookup.same?.labels;
+  if (!same) return cond.values;
+  return cond.values.map((value) => (typeof value === 'number' ? firstOf(same, value) : value));
+}
+
 // The issue's value(s) for a built-in set-membership field, as an array so
 // multi-valued fields (labels) and single-valued ones share one code path. A
 // missing value is represented as [null] so an "is No assignee" condition can
 // match it.
-function builtinSetValues(
-  issue: Issue,
-  field: BuiltinFilterField,
-  columnStateType: Map<number, StateType>,
-): FilterValue[] {
+function builtinSetValues(issue: Issue, field: BuiltinFilterField, lookup: Lookup): FilterValue[] {
   switch (field) {
     case 'status':
-      return [issue.columnId];
+      return [firstOf(lookup.same?.columns, issue.columnId)];
     case 'statusType':
-      return [columnStateType.get(issue.columnId) ?? null];
+      return [lookup.stateType.get(issue.columnId) ?? null];
     case 'assignee':
       return [issue.assigneeUserId];
     case 'delegate':
@@ -160,7 +191,7 @@ function builtinSetValues(
     case 'priority':
       return [issue.priority];
     case 'type':
-      return [issue.typeId];
+      return [issue.typeId == null ? null : firstOf(lookup.same?.types, issue.typeId)];
     case 'initiative':
       return issue.initiative
         ? [issue.initiative.id, statusValue(issue.initiative.status)]
@@ -168,10 +199,22 @@ function builtinSetValues(
     case 'cycle':
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
     case 'labels':
-      return issue.labelIds.length ? issue.labelIds : [null];
+      return issue.labelIds.length
+        ? issue.labelIds.map((id) => firstOf(lookup.same?.labels, id))
+        : [null];
+    case 'project':
+      return [issue.projectId];
     default:
       return [];
   }
+}
+
+// The issue's value(s) for a set-membership field that is not a custom field: a
+// built-in one, or one the board's scope adds.
+function setValues(issue: Issue, field: string, lookup: Lookup): FilterValue[] {
+  const added = boardFieldOf(lookup.project, field);
+  if (added) return [added.valueOf(issue, lookup.project)];
+  return builtinSetValues(issue, field as BuiltinFilterField, lookup);
 }
 
 // The issue's raw date string for a built-in date field (or null if unset).
@@ -214,11 +257,7 @@ export function hasValue(values: FilterValue[]): boolean {
 }
 
 // Whether one issue satisfies one condition.
-function matchCondition(
-  issue: Issue,
-  cond: FilterCondition,
-  columnStateType: Map<number, StateType>,
-): boolean {
+function matchCondition(issue: Issue, cond: FilterCondition, lookup: Lookup): boolean {
   const cfId = parseCustomFieldKey(cond.field);
   const isDate = cfId == null && DATE_FIELDS.includes(cond.field as BuiltinFilterField);
 
@@ -239,10 +278,7 @@ function matchCondition(
     let present: boolean;
     if (cfId != null) present = hasValue(customFieldValues(issue, cfId));
     else if (isDate) present = builtinDate(issue, cond.field as BuiltinFilterField) != null;
-    else
-      present = hasValue(
-        builtinSetValues(issue, cond.field as BuiltinFilterField, columnStateType),
-      );
+    else present = hasValue(setValues(issue, cond.field, lookup));
     return cond.op === 'is_set' ? present : !present;
   }
 
@@ -257,10 +293,8 @@ function matchCondition(
 
   // is / is_not — set membership.
   const issueValues =
-    cfId != null
-      ? customFieldValues(issue, cfId)
-      : builtinSetValues(issue, cond.field as BuiltinFilterField, columnStateType);
-  const overlaps = cond.values.some((cv) => issueValues.includes(cv));
+    cfId != null ? customFieldValues(issue, cfId) : setValues(issue, cond.field, lookup);
+  const overlaps = wantedValues(cond, lookup).some((cv) => issueValues.includes(cv));
   return cond.op === 'is' ? overlaps : !overlaps;
 }
 
@@ -273,9 +307,9 @@ export function applyFilters<T extends Issue>(
   project: ProjectDetail,
 ): T[] {
   if (!isActiveFilterSet(filters)) return issues;
-  const columnStateType = new Map(project.columns.map((c) => [c.id, c.stateType]));
+  const lookup = lookupOf(project);
   const active = filters!.conditions.filter(isEffectiveCondition);
-  return issues.filter((t) => active.every((cond) => matchCondition(t, cond, columnStateType)));
+  return issues.filter((t) => active.every((cond) => matchCondition(t, cond, lookup)));
 }
 
 // How many of the issues hold each value of a set or boolean field, counted the way
@@ -286,14 +320,11 @@ export function countIssuesByValue(
   field: string,
   project: ProjectDetail,
 ): Map<FilterValue, number> {
-  const columnStateType = new Map(project.columns.map((c) => [c.id, c.stateType]));
+  const lookup = lookupOf(project);
   const cfId = parseCustomFieldKey(field);
   const counts = new Map<FilterValue, number>();
   for (const issue of issues) {
-    const values =
-      cfId != null
-        ? customFieldValues(issue, cfId)
-        : builtinSetValues(issue, field as BuiltinFilterField, columnStateType);
+    const values = cfId != null ? customFieldValues(issue, cfId) : setValues(issue, field, lookup);
     for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
   }
   return counts;
@@ -356,8 +387,8 @@ export function matchesFilterSet(
   project: ProjectDetail,
 ): boolean {
   if (!isActiveFilterSet(filters)) return true;
-  const columnStateType = new Map(project.columns.map((c) => [c.id, c.stateType]));
+  const lookup = lookupOf(project);
   return filters!.conditions
     .filter(isEffectiveCondition)
-    .every((cond) => matchCondition(issue, cond, columnStateType));
+    .every((cond) => matchCondition(issue, cond, lookup));
 }

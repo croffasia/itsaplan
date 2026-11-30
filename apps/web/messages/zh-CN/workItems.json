@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "标题",
+    "project": "项目",
     "status": "状态",
     "statusAge": "处于当前状态",
     "priority": "优先级",
@@ -127,5 +128,15 @@
     "noInitiative": "无计划",
     "noCycle": "无周期",
     "noMember": "无值"
+  },
+  "mergedDrop": {
+    "otherTeam": "事项只能移到所属团队的项目中。",
+    "noColumn": "{project} 没有 {name} 列。",
+    "noType": "{project} 没有 {name} 类型。",
+    "noCycle": "{name} 是另一个项目的周期。",
+    "noInitiative": "{name} 是另一个项目的计划。",
+    "noMember": "{name} 不在 {project} 中。",
+    "noMove": "你不能将事项移出 {project}。",
+    "noCreate": "你不能在 {name} 中创建事项。"
   }
 }

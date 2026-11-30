@@ -10,6 +10,8 @@ import { projectFeatures, type ProjectFeatureSet } from '@/utils/projectFeatures
 // again once it is turned back on. Without a project every section reads as off,
 // the same way usePermissions grants nothing until the project is there.
 export function useProjectFeatures(): ProjectFeatureSet {
-  const project = useContext(ShellCtx)?.project?.project ?? null;
-  return useMemo(() => projectFeatures(project), [project]);
+  const detail = useContext(ShellCtx)?.project;
+  const project = detail?.project ?? null;
+  const merged = detail?.merged;
+  return useMemo(() => projectFeatures(project, merged), [project, merged]);
 }

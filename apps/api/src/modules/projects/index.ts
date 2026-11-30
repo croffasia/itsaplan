@@ -5,22 +5,19 @@ import { paginate } from '#shared/pagination';
 import { HttpError } from '#shared/lib';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
-import { getProjectAccess, getTeamAccess, requireUser } from '#shared/access';
+import { readableProjectIds, requireUser } from '#shared/access';
 import { isMcpRequest } from '#shared/mcp-request';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { listAssigneeCandidates } from '#modules/members/service';
-import { listColumns } from '#modules/columns/service';
-import { listIssueTypes } from '#modules/issue-types/service';
-import { listLabels, listLabelGroups } from '#modules/labels/service';
-import { listCustomFields } from '#modules/custom-fields/service';
-import { listIssueTemplates } from '#modules/issue-templates/service';
-import { projectSharingEnabled } from '#modules/workspaces/service';
+import { boardIssues } from '#modules/issues/board';
+import { listPlannedCycles } from '#modules/cycles/service';
 import {
   AutoArchiveResponse,
   ChecklistSettingsResponse,
   EstimatesResponse,
   ProjectBoardResponse,
+  ProjectBoardsResponse,
   ProjectListResponse,
+  boardsQuery,
   ProjectResponse,
   ProjectSearchPageResponse,
   ProjectSettingsResponse,
@@ -37,6 +34,7 @@ import {
 } from './model';
 import {
   listProjects,
+  getProjectById,
   searchProjects,
   updateProject,
   deleteProject,
@@ -50,6 +48,7 @@ import {
   setChecklistSettings,
 } from './service';
 import { copyProject } from './copy';
+import { projectScaffold } from './scaffold';
 import { projectPreferences } from './preferences';
 
 export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Projects'] } })
@@ -133,6 +132,40 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
     },
   )
 
+  // The boards of several projects in one call, for All projects: each project's setup,
+  // its board issues and the cycles it plans into. A project the caller may not read work
+  // items in, or an archived one, is left out. Web-only.
+  .get(
+    '/projects/boards',
+    async ({ user, query }) => {
+      const userId = requireUser(user).id;
+      const wanted = new Set(query.ids.split(',').map(Number).filter(Number.isInteger));
+      const ids = (await readableProjectIds(userId, [['work_items', 'read']])).filter((id) =>
+        wanted.has(id),
+      );
+      const boards = await Promise.all(
+        ids.map(async (id) => {
+          const project = await getProjectById(id);
+          if (!project) return null;
+          const [scaffold, board, cycles] = await Promise.all([
+            projectScaffold(project, userId),
+            boardIssues(project),
+            project.cyclesEnabled ? listPlannedCycles(project.id) : [],
+          ]);
+          if (!scaffold) return null;
+          const plannedCycles = cycles.map((c) => ({ id: c.id, name: c.name, status: c.status }));
+          return { ...scaffold, issues: board.issues, plannedCycles };
+        }),
+      );
+      return boards.filter((board) => board !== null);
+    },
+    {
+      query: boardsQuery,
+      response: { 200: ProjectBoardsResponse, ...errors(401) },
+      detail: { summary: 'Get the boards of several projects' },
+    },
+  )
+
   // Full project view: columns, issue types, labels, issues, and the caller's own
   // effective access (role + resolved permission matrix) — everything the work
   // items UI needs in one call. Assignee options come from the project's members
@@ -145,46 +178,11 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
   .get(
     '/projects/:projectKey',
     async ({ project, user }) => {
-      const userId = requireUser(user).id;
-      const [
-        columns,
-        issueTypes,
-        labels,
-        labelGroups,
-        assignees,
-        customFields,
-        issueTemplates,
-        viewer,
-        teamAccess,
-        sharingEnabled,
-      ] = await Promise.all([
-        listColumns(project.id),
-        listIssueTypes(project.id),
-        listLabels(project.id),
-        listLabelGroups(project.id),
-        listAssigneeCandidates(project.id),
-        listCustomFields(project.id, { allTypes: true }),
-        listIssueTemplates(project.id),
-        getProjectAccess(project.id, userId),
-        getTeamAccess(project.teamId, userId),
-        projectSharingEnabled(project.id),
-      ]);
+      const scaffold = await projectScaffold(project, requireUser(user).id);
       // The permission guard already asserted access, so it always exists here; guard
       // against a race (access revoked mid-request).
-      if (!viewer) throw new HttpError(403, 'You do not have access to this project');
-      return {
-        project,
-        columns,
-        issueTypes,
-        labels,
-        labelGroups,
-        assignees,
-        customFields,
-        issueTemplates,
-        viewer: { role: viewer.role, teamRole: teamAccess?.role ?? null, via: viewer.via },
-        permissions: viewer.permissions,
-        sharingEnabled,
-      };
+      if (!scaffold) throw new HttpError(403, 'You do not have access to this project');
+      return scaffold;
     },
     {
       projectMember: true,

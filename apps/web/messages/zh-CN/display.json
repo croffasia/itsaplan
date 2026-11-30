@@ -22,16 +22,19 @@
   "groupFields": {
     "none": "不分组",
     "status": "状态",
+    "statusType": "状态类型",
     "assignee": "负责人",
     "delegate": "执行代理",
     "priority": "优先级",
     "type": "类型",
     "initiative": "计划",
-    "cycle": "周期"
+    "cycle": "周期",
+    "project": "项目"
   },
   "properties": {
     "source": "来源",
     "id": "ID",
+    "project": "项目",
     "status": "状态",
     "priority": "优先级",
     "type": "类型",

@@ -3,11 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { projectsWithInbox } from '@/utils/inboxNotification';
-import { allProjectsPath } from '@/utils/paths';
 import InboxView from './components/InboxView';
 
-// The inbox of a project (/:team/:projectKey/inbox) or of All projects (/:team/all/inbox,
-// /workspaces/:id/all/inbox): a list of the session user's notifications on the left,
+// The inbox of a project (/:team/:projectKey/inbox) or of All projects (/:team/all/inbox
+// and the like): a list of the session user's notifications on the left,
 // the selected issue on the right. On a narrow screen only one of the two is on screen
 // at a time.
 export default function InboxPage() {
@@ -23,7 +22,7 @@ export default function InboxPage() {
         </div>
       );
     }
-    const inboxKey = allProjectsPath(scope);
+    const inboxKey = scope.path;
     return <InboxView key={inboxKey} inboxKey={inboxKey} projects={projects} />;
   }
   if (!project) return null;

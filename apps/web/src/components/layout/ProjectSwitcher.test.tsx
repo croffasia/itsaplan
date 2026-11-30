@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
-import type { AllProjectsScope } from '@/utils/paths';
+import { teamAllProjects, type AllProjectsScope } from '@/utils/paths';
 import { qk } from '@/services/queryKeys';
 import nav from '../../../messages/en/nav.json';
 import common from '../../../messages/en/common.json';
@@ -381,13 +381,15 @@ describe('ProjectSwitcher', () => {
     assert.equal(document.querySelector('[data-value="project-1"]'), null);
   });
 
-  it('opens All projects of the open workspace', async () => {
+  it('offers no All projects of a workspace without a kind of scope for it', async () => {
     client.setQueryData(qk.teams, [team(1, 1)]);
     client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
     await render(false);
-    await clickButton('All projects');
-    assert.deepEqual(opened, [{ kind: 'workspace', workspaceId: 1 }]);
-    assert.equal(document.querySelector('[data-slot="popover-content"]'), null);
+    const rows = [...document.querySelectorAll<HTMLElement>('nav button')];
+    assert.equal(
+      rows.some((row) => row.textContent?.includes('All projects')),
+      false,
+    );
   });
 
   it('opens All projects of a team from the first row of its projects', async () => {
@@ -399,14 +401,14 @@ describe('ProjectSwitcher', () => {
     await clickButton('Team 2');
     assert.equal(element('[data-value="all-projects"]').textContent, 'All Team 2 projects');
     await click('[data-value="all-projects"]');
-    assert.deepEqual(opened, [{ kind: 'team', teamRef: '2' }]);
+    assert.deepEqual(opened, [teamAllProjects('2')]);
     assert.deepEqual(selections, []);
   });
 
   it("names a team's All projects in the trigger and opens on that team", async () => {
     client.setQueryData(qk.teams, [team(1, 1), team(2, 1)]);
     client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
-    await render(false, projects, { kind: 'team', teamRef: '1' });
+    await render(false, projects, teamAllProjects('1'));
     assert.match(
       element('[data-slot="popover-trigger"]').textContent ?? '',
       /All projects.*Team 1/,

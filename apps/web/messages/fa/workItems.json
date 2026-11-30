@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "عنوان",
+    "project": "پروژه",
     "status": "وضعیت",
     "statusAge": "در وضعیت",
     "priority": "اولویت",
@@ -127,5 +128,15 @@
     "noInitiative": "بدون ابتکار",
     "noCycle": "بدون سیکل",
     "noMember": "بدون مقدار"
+  },
+  "mergedDrop": {
+    "otherTeam": "مورد فقط به پروژه‌ای از تیم خودش منتقل می‌شود.",
+    "noColumn": "{project} ستون {name} ندارد.",
+    "noType": "{project} نوع {name} ندارد.",
+    "noCycle": "{name} چرخهٔ پروژهٔ دیگری است.",
+    "noInitiative": "{name} ابتکار پروژهٔ دیگری است.",
+    "noMember": "{name} در {project} نیست.",
+    "noMove": "نمی‌توانید موردی را از {project} منتقل کنید.",
+    "noCreate": "نمی‌توانید در {name} مورد بسازید."
   }
 }

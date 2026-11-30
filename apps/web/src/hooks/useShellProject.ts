@@ -11,8 +11,19 @@ import { ApiError } from '@/lib/api/core/client';
 import { applyFilters } from '@/utils/filters';
 import { withoutShownSubtasks } from '@/utils/subtasks';
 import { viewPath } from '@/utils/paths';
+import { useMergedProject } from '@/hooks/useMergedProject';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useViewEditor } from '@/hooks/useViewEditor';
+import type { Project, ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { BoardField } from '@/utils/boardFields';
+import type { MergedScope } from '@/utils/mergedProjects';
+
+// The work items of All projects: every project of the scope on one board.
+interface BoardScope extends MergedScope {
+  projects: Project[];
+}
+
+const NO_FIELDS: BoardField[] = [];
 
 function errorMessage(error: unknown): string | null {
   if (!error) return null;
@@ -22,7 +33,13 @@ function errorMessage(error: unknown): string | null {
 // The project state behind the Shell: the project list, the composed project, the
 // saved views and the view editor, plus the load/error flags the Shell renders
 // from. Kept out of the Shell so it stays a composition of chrome and overlays.
-export function useShellProject(projectKey: string | null, activeViewId: number | null) {
+// With `board` it composes the merged board of All projects instead, which has no
+// saved views.
+export function useShellProject(
+  projectKey: string | null,
+  activeViewId: number | null,
+  board: BoardScope | null,
+) {
   const router = useRouter();
 
   const projectsQuery = useProjectsQuery();
@@ -39,7 +56,7 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
   // whole list is not loaded: it grows with every finished cycle, and a finished
   // one only needs a lane while its issues name it.
   const cyclesQuery = useCycleOptionsQuery(scaffold?.project.cyclesEnabled ? projectKey : null);
-  const project = useMemo(
+  const single = useMemo(
     () =>
       scaffold
         ? {
@@ -50,6 +67,12 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
         : null,
     [scaffold, boardIssuesQuery.data, cyclesQuery.data],
   );
+  const merged = useMergedProject(board?.projects ?? null, {
+    key: board?.key ?? '',
+    name: board?.name ?? '',
+    fields: board?.fields ?? NO_FIELDS,
+  });
+  const project: ProjectDetail | null = board ? merged.project : single;
 
   const viewsQuery = useViewsQuery(projectKey);
   const views = useMemo(() => viewsQuery.data ?? [], [viewsQuery.data]);
@@ -58,12 +81,13 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
   // active view is the route param; selecting a view navigates.
   const { can, isMember } = usePermissions(project);
   const editor = useViewEditor(
-    projectKey,
-    views,
-    activeViewId,
+    board ? board.key : projectKey,
+    board ? [] : views,
+    board ? null : activeViewId,
     (id) => projectKey && router.push(viewPath(projectKey, id)),
-    isMember && can('views', 'read'),
-    scaffold?.customFields ?? null,
+    !board && isMember && can('views', 'read'),
+    project?.customFields ?? null,
+    board != null,
   );
 
   // An address naming a view the caller cannot see (deleted, or someone else's
@@ -116,6 +140,7 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
   const roleDenied = (e: unknown) => (e instanceof ApiError && e.status === 403 ? null : e);
   const error =
     projectsQuery.error ??
+    merged.error ??
     projectQuery.error ??
     roleDenied(boardIssuesQuery.error) ??
     roleDenied(viewsQuery.error);
@@ -123,6 +148,8 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
   return {
     projects,
     projectsLoaded: projectsQuery.data != null,
+    // The merged board has loaded and holds no project whose issues the person reads.
+    boardEmpty: board != null && merged.loaded && !merged.project,
     project,
     filteredProject,
     views,

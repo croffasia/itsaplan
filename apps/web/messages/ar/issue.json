@@ -139,6 +139,8 @@
   "create": {
     "title": "مهمة جديدة",
     "titlePlaceholder": "عنوان المهمة",
+    "pickProject": "اختر مشروعًا…",
+    "noProject": "لا توجد مشاريع.",
     "addFieldPlaceholder": "إضافة حقل…",
     "noFields": "لا توجد حقول.",
     "description": "الوصف",

@@ -64,9 +64,13 @@ export default function ViewTabs({
 }) {
   const t = useTranslations('views');
   const { can, isMember } = usePermissions();
-  const sharingEnabled = useShell().project?.sharingEnabled ?? false;
+  const shellProject = useShell().project;
+  const sharingEnabled = shellProject?.sharingEnabled ?? false;
+  // The All projects board keeps no saved views of its own yet.
+  const keepsViews = !shellProject?.merged;
   // A member who reads the project's views may save a private one.
-  const canCreateView = can('views', 'create') || (isMember && can('views', 'read'));
+  const canCreateView =
+    keepsViews && (can('views', 'create') || (isMember && can('views', 'read')));
   const canEditView = can('views', 'edit');
   const canDeleteView = can('views', 'delete');
   const canPublishView = can('views', 'create');
@@ -79,7 +83,7 @@ export default function ViewTabs({
   const row = shown.filter((v) => !v.hidden);
   const hidden = views.filter((v) => v.hidden);
   // The tab row is kept by anyone who reads the views, members or not.
-  const tabRowMenu = can('views', 'read') && (
+  const tabRowMenu = keepsViews && can('views', 'read') && (
     <TabRowMenu
       canPinProjectOrder={canEditView && views.some((v) => !v.isPrivate)}
       onReset={onResetRow}

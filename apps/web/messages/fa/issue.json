@@ -139,6 +139,8 @@
   "create": {
     "title": "تسک جدید",
     "titlePlaceholder": "عنوان تسک",
+    "pickProject": "یک پروژه انتخاب کنید…",
+    "noProject": "پروژه‌ای نیست.",
     "addFieldPlaceholder": "افزودن فیلد…",
     "noFields": "فیلدی نیست.",
     "description": "توضیحات",

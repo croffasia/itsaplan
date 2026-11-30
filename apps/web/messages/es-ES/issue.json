@@ -139,6 +139,8 @@
   "create": {
     "title": "Nuevo ticket",
     "titlePlaceholder": "Título del ticket",
+    "pickProject": "Elige un proyecto…",
+    "noProject": "No hay proyectos.",
     "addFieldPlaceholder": "Añadir campo…",
     "noFields": "Sin campos.",
     "description": "Descripción",

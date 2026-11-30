@@ -6,6 +6,8 @@ import { CustomFieldResponse } from '#modules/custom-fields/model';
 import { IssueTemplateResponse } from '#modules/issue-templates/model';
 import { IssueTypeResponse } from '#modules/issue-types/model';
 import { LabelGroupResponse, LabelResponse } from '#modules/labels/model';
+import { BoardResponse } from '#modules/issues/model';
+import { CycleOptionListResponse } from '#modules/cycles/model';
 import { PermissionMatrixSchema } from '#shared/permissions';
 import { AccessViaSchema } from '#shared/workspace-roles';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
@@ -248,6 +250,18 @@ export const ProjectBoardResponse = t.Object({
       'is refused.',
   }),
 });
+
+export const boardsQuery = t.Object({
+  ids: t.String({ description: 'CSV of project ids.' }),
+});
+
+export const ProjectBoardsResponse = t.Array(
+  t.Object({
+    ...ProjectBoardResponse.properties,
+    issues: BoardResponse.properties.issues,
+    plannedCycles: CycleOptionListResponse,
+  }),
+);
 
 // Which optional sections the project shows (ProjectFeatures from the service).
 export const FeaturesResponse = t.Object({

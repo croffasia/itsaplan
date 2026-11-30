@@ -31,7 +31,6 @@ import {
   listIssuesInProjects,
   ISSUE_STATE_TYPES,
   type IssueStateType,
-  listIssues,
   listArchivedIssues,
   getIssue,
   getIssueBySequence,
@@ -64,9 +63,9 @@ import {
 } from './activity';
 import { addReaction, removeReaction } from './reactions';
 import { listStatusTimeline } from './status-history';
-import { addIssueLink, attachBoardLinks, listIssueLinks, removeIssueLink } from './links';
+import { addIssueLink, listIssueLinks, removeIssueLink } from './links';
+import { boardIssues } from './board';
 import {
-  attachSubtaskCounts,
   disposeSubtasksOf,
   getParentRef,
   listAncestors,
@@ -98,7 +97,6 @@ import { listDevelopmentRepositories, listManagedBranches } from '#modules/git/c
 import { getLinkedRepositoryIssue } from '#modules/git/issue-sync';
 import { DevelopmentLinkResponse, DevelopmentRepositoryResponse } from '#modules/git/model';
 import {
-  attachChecklists,
   createChecklist,
   createChecklistItem,
   createChecklistItems,
@@ -561,23 +559,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // (GET /projects/:projectKey) and refetches it when the board scope of
   // GET /sync/rev moves. Web-only (not an MCP tool): agents use list_issues /
   // search_issues, and read an issue's relations with the issue itself.
-  .get(
-    '/projects/:projectKey/issues/board',
-    async ({ project }) => ({
-      issues: await attachChecklists(
-        await attachSubtaskCounts(
-          await attachBoardLinks(await listIssues(project), project.id),
-          project.id,
-        ),
-      ),
-    }),
-    {
-      params: projectKeyParams,
-      permission: ['work_items', 'read'],
-      response: { 200: BoardResponse, ...accessErrors },
-      detail: { summary: 'Get board issues' },
-    },
-  )
+  .get('/projects/:projectKey/issues/board', ({ project }) => boardIssues(project), {
+    params: projectKeyParams,
+    permission: ['work_items', 'read'],
+    response: { 200: BoardResponse, ...accessErrors },
+    detail: { summary: 'Get board issues' },
+  })
 
   // Every issue under the listed ones, archived ones included, so the delete, archive
   // and move confirmations can show what the action takes along. Web-only.

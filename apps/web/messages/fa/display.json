@@ -22,16 +22,19 @@
   "groupFields": {
     "none": "بدون گروه‌بندی",
     "status": "وضعیت",
+    "statusType": "نوع وضعیت",
     "assignee": "مسئول",
     "delegate": "نماینده",
     "priority": "اولویت",
     "type": "نوع",
     "initiative": "ابتکار",
-    "cycle": "سیکل"
+    "cycle": "سیکل",
+    "project": "پروژه"
   },
   "properties": {
     "source": "منبع",
     "id": "شناسه",
+    "project": "پروژه",
     "status": "وضعیت",
     "priority": "اولویت",
     "type": "نوع",

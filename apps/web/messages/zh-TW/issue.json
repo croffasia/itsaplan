@@ -139,6 +139,8 @@
   "create": {
     "title": "新建工作項目",
     "titlePlaceholder": "工作項目標題",
+    "pickProject": "選擇專案…",
+    "noProject": "沒有專案。",
     "addFieldPlaceholder": "新增欄位…",
     "noFields": "暫無欄位。",
     "description": "描述",

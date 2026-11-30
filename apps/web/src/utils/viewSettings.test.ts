@@ -33,6 +33,15 @@ describe('normalizeSavedDisplay', () => {
 });
 
 describe('defaultViewSettings', () => {
+  it('groups the All projects board by state type, a project by state', () => {
+    assert.equal(defaultViewSettings('kanban').group, 'status');
+    assert.equal(defaultViewSettings('kanban', true).group, 'statusType');
+    assert.equal(defaultViewSettings('table', true).group, 'statusType');
+    assert.equal(defaultViewSettings('calendar', true).group, 'none');
+    assert.ok(defaultViewSettings('kanban', true).properties.includes('status'));
+    assert.ok(!defaultViewSettings('kanban').properties.includes('status'));
+  });
+
   it('starts the week on Monday, and on Saturday in Persian', () => {
     assert.equal(defaultViewSettings('calendar').weekStart, 1);
     setDisplayLocale('fa');

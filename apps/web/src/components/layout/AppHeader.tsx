@@ -16,6 +16,7 @@ import UserMenu from '@/components/layout/UserMenu';
 export default function AppHeader({
   title,
   hasProject,
+  hasAgents,
   onOpenCommand,
   onNewIssue,
   panelOpen,
@@ -23,6 +24,7 @@ export default function AppHeader({
 }: {
   title: ReactNode;
   hasProject: boolean;
+  hasAgents: boolean;
   onOpenCommand: () => void;
   onNewIssue: () => void;
   panelOpen: boolean;
@@ -77,7 +79,7 @@ export default function AppHeader({
         </Tooltip>
       )}
 
-      {hasProject && <AgentsButton open={panelOpen} onToggle={onTogglePanel} />}
+      {hasAgents && <AgentsButton open={panelOpen} onToggle={onTogglePanel} />}
 
       <InterfaceMenu />
       <UserMenu />

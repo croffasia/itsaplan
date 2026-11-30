@@ -6,9 +6,6 @@ import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
-import { useLiveRefresh } from '@/hooks/useLiveRefresh';
-import { revScope } from '@/utils/revScopes';
-import { qk } from '@/services/queryKeys';
 import { buildGroups, groupIssues } from '@/utils/project';
 import { countIssuesByColumn } from './utils/wipLimit';
 import {
@@ -32,6 +29,7 @@ import TableView from './components/table/TableView';
 import TimelineView from './components/timeline/TimelineView';
 import CalendarView from './components/calendar/CalendarView';
 import { WorkItemsEmpty } from './components/shared/WorkItemsEmpty';
+import WorkItemsLiveRefresh from './components/shared/WorkItemsLiveRefresh';
 
 interface TimelineCollapseState {
   scope: string;
@@ -63,13 +61,7 @@ export default function WorkItemsPage() {
     groups: new Set(),
   });
 
-  // Live board: refetch the issues when anything on the board changes, so another
-  // user's create/move/edit shows without a manual reload.
   const projectKey = project?.project.ref ?? '';
-  useLiveRefresh({
-    scope: project ? revScope.board(project.project.id) : null,
-    targets: [qk.boardIssues(projectKey)],
-  });
 
   // With an optional section off, its property and grouping are left out of what
   // the layouts and the Display panel work with, and put back on the way out so the
@@ -187,6 +179,9 @@ export default function WorkItemsPage() {
 
   return (
     <>
+      {(project.merged?.projects ?? [project]).map((one) => (
+        <WorkItemsLiveRefresh key={one.project.id} project={one} />
+      ))}
       <ViewTabs
         views={views}
         projectKey={project.project.ref}

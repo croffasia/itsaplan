@@ -1,5 +1,6 @@
 import type { CycleOption } from '@/lib/api/endpoints/cycles';
 import type { BoardIssues } from '@/lib/api/endpoints/issues';
+import type { BoardField } from '@/utils/boardFields';
 import { request } from '@/lib/api/core/client';
 import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 import type { Column } from '@/lib/api/endpoints/columns';
@@ -130,7 +131,15 @@ export interface ProjectScaffold {
 // the Shell assembles it and passes it down. Downstream reads project.issues off
 // this composite. `plannedCycles` is empty while the Cycles section is off and on a
 // public share (whose bundle carries no cycle list).
-export type ProjectDetail = ProjectScaffold & BoardIssues & { plannedCycles: CycleOption[] };
+export type ProjectDetail = ProjectScaffold &
+  BoardIssues & { plannedCycles: CycleOption[]; merged?: MergedProjects };
+
+// All projects shows the work items of several projects as one board (see
+// utils/mergedProjects): the projects it merged, and the fields its scope adds.
+export interface MergedProjects {
+  projects: ProjectDetail[];
+  fields: BoardField[];
+}
 
 // The instance upload limits. Readable by any signed-in user, because the upload UI
 // states them before a file is picked; only god mode can change them.
@@ -184,3 +193,8 @@ export const getProject = (projectKey: string, signal?: AbortSignal) =>
 // The board's issues and their relations.
 export const getBoardIssues = (projectKey: string) =>
   request<BoardIssues>(`/projects/${projectKey}/issues/board`);
+
+// The scaffolds, board issues and planned cycles of several projects in one call, for
+// All projects. A project the caller may not read work items in is left out.
+export const getProjectBoards = (ids: number[]) =>
+  request<ProjectDetail[]>(`/projects/boards?ids=${ids.join(',')}`);

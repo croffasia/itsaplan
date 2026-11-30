@@ -6,6 +6,7 @@ import { WorkspaceRailActions } from '@/cloud';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import { manageTeamsPath, teamPath, workspacePath, type AllProjectsScope } from '@/utils/paths';
+import { useScopeKinds } from '@/hooks/useScopeKinds';
 import { Button } from '@/components/ui/button';
 import type { ProjectSwitcherScope } from './ProjectSwitcher';
 import ProjectSwitcherNavScopes from './ProjectSwitcherNavScopes';
@@ -35,20 +36,16 @@ export default function ProjectSwitcherNav({
   onClose: () => void;
 }) {
   const t = useTranslations('nav');
-  const workspaceId = workspace?.id;
+  // The All projects of the open workspace, where a kind of scope has one per workspace.
+  const forWorkspace = useScopeKinds().find((kind) => kind.forWorkspace)?.forWorkspace;
+  const workspaceAll = workspace && forWorkspace ? forWorkspace(workspace.id) : null;
   const scopes = (
     <ProjectSwitcherNavScopes
       teams={teams}
       scope={scope}
       onScopeChange={onScopeChange}
-      allProjectsCurrent={
-        allProjects?.kind === 'workspace' && allProjects.workspaceId === workspaceId
-      }
-      onOpenAllProjects={
-        workspaceId != null
-          ? () => onOpenAllProjects({ kind: 'workspace', workspaceId })
-          : undefined
-      }
+      allProjectsCurrent={!!workspaceAll && allProjects?.path === workspaceAll.path}
+      onOpenAllProjects={workspaceAll ? () => onOpenAllProjects(workspaceAll) : undefined}
     />
   );
 

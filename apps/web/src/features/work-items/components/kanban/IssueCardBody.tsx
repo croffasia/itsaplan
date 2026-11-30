@@ -4,6 +4,7 @@ import {
   Clock,
   Hash,
   RefreshCw,
+  SquareKanban,
   Target,
   Timer,
 } from 'lucide-react';
@@ -53,9 +54,11 @@ export function IssueCardBody({
   const initiative = issue.initiative ?? undefined;
   const cycle = issue.cycle ?? undefined;
   const column = maps.columnById.get(issue.columnId);
+  const project = has('project') ? maps.projectById.get(issue.projectId) : undefined;
   const source = has('source') ? issue.source : null;
   const leadShown = source !== null || has('id');
   const metaShown =
+    project ||
     has('statusAge') ||
     (has('dueDate') && issue.dueDate) ||
     (has('startDate') && issue.startDate) ||
@@ -111,6 +114,12 @@ export function IssueCardBody({
 
       {metaShown && (
         <div className="flex min-h-[22px] flex-wrap items-center gap-1">
+          {project && (
+            <Badge variant="outline" className={PILL}>
+              <SquareKanban className="size-2.5" />
+              {project.name}
+            </Badge>
+          )}
           {has('statusAge') && (
             <Tooltip>
               <TooltipTrigger asChild>

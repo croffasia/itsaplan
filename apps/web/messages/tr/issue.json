@@ -139,6 +139,8 @@
   "create": {
     "title": "Yeni iş",
     "titlePlaceholder": "İş başlığı",
+    "pickProject": "Proje seçin…",
+    "noProject": "Proje yok.",
     "addFieldPlaceholder": "Alan ekle…",
     "noFields": "Alan yok.",
     "description": "Açıklama",

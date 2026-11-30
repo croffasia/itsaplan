@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "Başlık",
+    "project": "Proje",
     "status": "Durum",
     "statusAge": "Durum süresi",
     "priority": "Öncelik",
@@ -127,5 +128,15 @@
     "noInitiative": "Girişim yok",
     "noCycle": "Döngü yok",
     "noMember": "Değer yok"
+  },
+  "mergedDrop": {
+    "otherTeam": "Bir iş yalnızca kendi takımının bir projesine taşınır.",
+    "noColumn": "{project} projesinde {name} sütunu yok.",
+    "noType": "{project} projesinde {name} türü yok.",
+    "noCycle": "{name} başka bir projenin döngüsü.",
+    "noInitiative": "{name} başka bir projenin girişimi.",
+    "noMember": "{name}, {project} projesinde değil.",
+    "noMove": "{project} projesinden iş taşıyamazsınız.",
+    "noCreate": "{name} projesinde iş oluşturamazsınız."
   }
 }

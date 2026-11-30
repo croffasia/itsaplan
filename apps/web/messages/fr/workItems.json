@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "Titre",
+    "project": "Projet",
     "status": "État",
     "statusAge": "Dans l'état",
     "priority": "Priorité",
@@ -127,5 +128,15 @@
     "noInitiative": "Aucune initiative",
     "noCycle": "Aucun cycle",
     "noMember": "Aucune valeur"
+  },
+  "mergedDrop": {
+    "otherTeam": "Un ticket ne passe que dans un projet de son équipe.",
+    "noColumn": "{project} n'a pas de colonne {name}.",
+    "noType": "{project} n'a pas de type {name}.",
+    "noCycle": "{name} est un cycle d'un autre projet.",
+    "noInitiative": "{name} est une initiative d'un autre projet.",
+    "noMember": "{name} ne fait pas partie de {project}.",
+    "noMove": "Vous ne pouvez pas sortir de tickets de {project}.",
+    "noCreate": "Vous ne pouvez pas créer de tickets dans {name}."
   }
 }

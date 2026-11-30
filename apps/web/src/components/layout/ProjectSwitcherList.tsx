@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectSort } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
-import { isTeamRef, type AllProjectsScope } from '@/utils/paths';
+import { isTeamRef, teamAllProjects, type AllProjectsScope } from '@/utils/paths';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Command, CommandInput, CommandList } from '@/components/ui/command';
 import type { ProjectSwitcherScope } from './ProjectSwitcher';
@@ -85,8 +85,8 @@ export default function ProjectSwitcherList({
           team && (
             <ProjectSwitcherAllRow
               label={t('allTeamProjects', { team: team.name })}
-              current={allProjects?.kind === 'team' && isTeamRef(team, allProjects.teamRef)}
-              onSelect={() => onOpenAllProjects({ kind: 'team', teamRef: team.ref })}
+              current={allProjects?.kind === 'team' && isTeamRef(team, allProjects.id)}
+              onSelect={() => onOpenAllProjects(teamAllProjects(team.ref))}
             />
           )
         }

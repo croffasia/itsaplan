@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "Title",
+    "project": "Project",
     "status": "State",
     "statusAge": "In status",
     "priority": "Priority",
@@ -127,5 +128,15 @@
     "noInitiative": "No initiative",
     "noCycle": "No cycle",
     "noMember": "No value"
+  },
+  "mergedDrop": {
+    "otherTeam": "An issue moves only to a project of its own team.",
+    "noColumn": "{project} has no {name} column.",
+    "noType": "{project} has no {name} type.",
+    "noCycle": "{name} is a cycle of another project.",
+    "noInitiative": "{name} is an initiative of another project.",
+    "noMember": "{name} is not in {project}.",
+    "noMove": "You cannot move issues out of {project}.",
+    "noCreate": "You cannot create issues in {name}."
   }
 }

@@ -35,6 +35,7 @@ const labels: GroupLabels = {
   noCycle: 'No cycle',
   noMember: 'Not set',
   priority: (v) => v,
+  stateType: (v) => v,
 };
 
 describe('assignableMembers', () => {

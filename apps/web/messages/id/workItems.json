@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "Judul",
+    "project": "Proyek",
     "status": "Status",
     "statusAge": "Dalam status",
     "priority": "Prioritas",
@@ -127,5 +128,15 @@
     "noInitiative": "Tanpa inisiatif",
     "noCycle": "Tanpa cycle",
     "noMember": "Tanpa nilai"
+  },
+  "mergedDrop": {
+    "otherTeam": "Item hanya pindah ke proyek dalam timnya sendiri.",
+    "noColumn": "{project} tidak punya kolom {name}.",
+    "noType": "{project} tidak punya tipe {name}.",
+    "noCycle": "{name} adalah siklus proyek lain.",
+    "noInitiative": "{name} adalah inisiatif proyek lain.",
+    "noMember": "{name} tidak ada di {project}.",
+    "noMove": "Anda tidak dapat memindahkan item keluar dari {project}.",
+    "noCreate": "Anda tidak dapat membuat item di {name}."
   }
 }

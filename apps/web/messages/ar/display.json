@@ -22,16 +22,19 @@
   "groupFields": {
     "none": "بلا تجميع",
     "status": "الحالة",
+    "statusType": "نوع الحالة",
     "assignee": "المسؤول",
     "delegate": "المفوَّض",
     "priority": "الأولوية",
     "type": "النوع",
     "initiative": "المبادرة",
-    "cycle": "الدورة"
+    "cycle": "الدورة",
+    "project": "المشروع"
   },
   "properties": {
     "source": "المصدر",
     "id": "المعرّف",
+    "project": "المشروع",
     "status": "الحالة",
     "priority": "الأولوية",
     "type": "النوع",

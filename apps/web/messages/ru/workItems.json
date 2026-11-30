@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "Название",
+    "project": "Проект",
     "status": "Статус",
     "statusAge": "В статусе",
     "priority": "Приоритет",
@@ -127,5 +128,15 @@
     "noInitiative": "Без инициативы",
     "noCycle": "Без цикла",
     "noMember": "Не задано"
+  },
+  "mergedDrop": {
+    "otherTeam": "Задачу можно перенести только в проект её команды.",
+    "noColumn": "В проекте {project} нет колонки {name}.",
+    "noType": "В проекте {project} нет типа {name}.",
+    "noCycle": "{name} — цикл другого проекта.",
+    "noInitiative": "{name} — инициатива другого проекта.",
+    "noMember": "{name} не участвует в проекте {project}.",
+    "noMove": "Вы не можете переносить задачи из проекта {project}.",
+    "noCreate": "Вы не можете создавать задачи в проекте {name}."
   }
 }

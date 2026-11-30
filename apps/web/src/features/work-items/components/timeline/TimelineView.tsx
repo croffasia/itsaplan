@@ -12,6 +12,7 @@ import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useElementWidth } from '@/hooks/useElementWidth';
 import { usePersistedWidth } from '@/hooks/usePersistedWidth';
 import { LABEL_MAX_W, LABEL_MIN_W, LABEL_NARROW_W, LABEL_W } from '@/utils/timelineTrack';
+import { canOnIssue } from '@/utils/mergedProjects';
 import { TimelineHeader } from '@/components/common/timeline/TimelineHeader';
 import { TimelineLabelResizer } from '@/components/common/timeline/TimelineLabelResizer';
 import { useTimelineDrag } from '../../hooks/useTimelineDrag';
@@ -169,12 +170,13 @@ export default function TimelineView({
     }
 
     const { issue, span } = row;
+    const rowReadOnly = barsReadOnly || !canOnIssue(project, issue, 'edit');
     const active = preview?.issueId === issue.id;
     const rect = spanToRect(active ? preview!.start : span.start, active ? preview!.end : span.end);
     return (
       <TimelineIssueBlock
         issueId={issue.id}
-        disabled={!reorder.manualOrder}
+        disabled={!reorder.manualOrder || rowReadOnly}
         onDrop={(draggedId) => reorder.moveIssue(draggedId, row.assign, row.bucket, row.index)}
       >
         <TimelineIssueRow
@@ -192,7 +194,7 @@ export default function TimelineView({
           dayLines={dayLines}
           todayInRange={todayInRange}
           todayLeft={todayLeft}
-          readOnly={barsReadOnly}
+          readOnly={rowReadOnly}
           onBeginDrag={beginDrag}
           onOpen={onOpenIssue}
         />
@@ -203,7 +205,7 @@ export default function TimelineView({
           maps={maps}
           labelW={labelW}
           columns={columns}
-          readOnly={barsReadOnly}
+          readOnly={rowReadOnly}
           trackWidth={trackWidth}
           dayLines={dayLines}
           todayInRange={todayInRange}
@@ -218,7 +220,7 @@ export default function TimelineView({
           maps={maps}
           labelW={labelW}
           columns={columns}
-          readOnly={barsReadOnly}
+          readOnly={rowReadOnly}
           trackWidth={trackWidth}
           dayLines={dayLines}
           todayInRange={todayInRange}

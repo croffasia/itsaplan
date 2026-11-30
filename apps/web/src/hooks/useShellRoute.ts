@@ -1,11 +1,13 @@
 import { useParams, usePathname } from 'next/navigation';
 import { parseIssueIdentifier, projectRefOf, type AllProjectsScope } from '@/utils/paths';
+import { scopeOfRoute } from '@/components/layout/utils/allProjectsScopes';
+import { useScopeKinds } from '@/hooks/useScopeKinds';
 
 export type ShellRoute = {
   // The routed project's ref, "<teamRef>.<key>" — what the API takes as {projectKey}.
   // Null in All projects.
   projectKey: string | null;
-  // Set on an All projects route: the team or the workspace whose projects it covers.
+  // Set on an All projects route: the scope whose projects it covers.
   scope: AllProjectsScope | null;
   // The segment after the project key: 'view', 'settings', 'issue', 'members', …
   // null on the project root.
@@ -30,13 +32,9 @@ const numericSegment = (value: string | undefined) =>
 // from the pathname rather than useParams. An issue is routed under its team
 // (/acme/issue/MKT-42), so its project comes from the identifier.
 export function useShellRoute(): ShellRoute {
-  const params = useParams<{
-    teamRef?: string;
-    projectKey?: string;
-    identifier?: string;
-    workspaceId?: string;
-  }>();
+  const params = useParams<Record<string, string | undefined>>();
   const pathname = usePathname();
+  const kinds = useScopeKinds();
   const teamRef = params.teamRef ? decodeURIComponent(params.teamRef) : null;
 
   const issue = params.identifier
@@ -45,15 +43,13 @@ export function useShellRoute(): ShellRoute {
   const key = issue?.key ?? (params.projectKey ? decodeURIComponent(params.projectKey) : null);
   const projectKey = teamRef && key ? projectRefOf(teamRef, key) : null;
 
-  // [team, key, sub?, id?, tab?]; All projects reads as [team, 'all', sub?] or
-  // ['workspaces', id, 'all', sub?].
+  // [team, key, sub?, id?, tab?]; All projects reads as [owner, 'all', sub?].
   let segs = pathname.split('/').filter(Boolean);
   let scope: AllProjectsScope | null = null;
-  if (params.workspaceId) {
-    scope = { kind: 'workspace', workspaceId: Number(params.workspaceId) };
-    segs = segs.slice(1);
-  } else if (teamRef && !key && segs[1] === 'all') {
-    scope = { kind: 'team', teamRef };
+  const claimed = key ? null : scopeOfRoute(kinds, { params, segments: segs });
+  if (claimed) {
+    scope = claimed.scope;
+    segs = claimed.segments;
   }
   const sub = issue ? 'issue' : (segs[2] ?? null);
 

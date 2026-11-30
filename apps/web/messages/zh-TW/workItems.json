@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "標題",
+    "project": "專案",
     "status": "狀態",
     "statusAge": "處於目前狀態",
     "priority": "優先順序",
@@ -127,5 +128,15 @@
     "noInitiative": "無計畫",
     "noCycle": "無週期",
     "noMember": "無值"
+  },
+  "mergedDrop": {
+    "otherTeam": "事項只能移到所屬團隊的專案。",
+    "noColumn": "{project} 沒有 {name} 欄。",
+    "noType": "{project} 沒有 {name} 類型。",
+    "noCycle": "{name} 是另一個專案的週期。",
+    "noInitiative": "{name} 是另一個專案的計畫。",
+    "noMember": "{name} 不在 {project} 中。",
+    "noMove": "你不能將事項移出 {project}。",
+    "noCreate": "你不能在 {name} 中建立事項。"
   }
 }

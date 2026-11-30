@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "제목",
+    "project": "프로젝트",
     "status": "상태",
     "statusAge": "현재 상태 유지 시간",
     "priority": "우선순위",
@@ -127,5 +128,15 @@
     "noInitiative": "이니셔티브 없음",
     "noCycle": "사이클 없음",
     "noMember": "값 없음"
+  },
+  "mergedDrop": {
+    "otherTeam": "항목은 같은 팀의 프로젝트로만 옮길 수 있습니다.",
+    "noColumn": "{project}에 {name} 열이 없습니다.",
+    "noType": "{project}에 {name} 유형이 없습니다.",
+    "noCycle": "{name}은(는) 다른 프로젝트의 사이클입니다.",
+    "noInitiative": "{name}은(는) 다른 프로젝트의 이니셔티브입니다.",
+    "noMember": "{name}은(는) {project}에 없습니다.",
+    "noMove": "{project}에서 항목을 옮길 수 없습니다.",
+    "noCreate": "{name}에 항목을 만들 수 없습니다."
   }
 }

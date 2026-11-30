@@ -33,9 +33,9 @@ import { emitRunsCanceled } from '#modules/agents/core/run-finished';
 
 // Moves an issue, with its subtasks at every level, to another project of the same
 // team. Column, type, labels and custom fields belong to one project, so they are
-// matched by name in the target and dropped when there is no match. Links and
-// documents must stay inside one project, so those that reach an issue left behind
-// are removed.
+// matched by name in the target, case and surrounding spaces ignored, and dropped when
+// there is no match. Links and documents must stay inside one project, so those that
+// reach an issue left behind are removed.
 export async function moveIssue(
   issueId: number,
   target: ProjectRow,
@@ -85,18 +85,15 @@ export async function moveIssue(
   if (columnId !== undefined && !columns.some((c) => c.id === columnId))
     throw new HttpError(400, 'Column must belong to the target project');
   const mapColumn = (name: string, stateType: string) =>
-    (
-      columns.find((c) => c.name === name) ??
-      columns.find((c) => c.stateType === stateType) ??
-      columns[0]
-    ).id;
+    (byName(columns, name) ?? columns.find((c) => c.stateType === stateType) ?? columns[0]).id;
 
   const types = await db
     .select({ id: issueType.id, name: issueType.name, isDefault: issueType.isDefault })
     .from(issueType)
     .where(eq(issueType.projectId, target.id));
   const defaultTypeId = types.find((t) => t.isDefault)?.id ?? null;
-  const mapType = (name: string | null) => types.find((t) => t.name === name)?.id ?? defaultTypeId;
+  const mapType = (name: string | null) =>
+    name === null ? defaultTypeId : (byName(types, name)?.id ?? defaultTypeId);
 
   const members = new Set(
     (
@@ -258,17 +255,25 @@ async function mapLabels(
   issueIds: number[],
   targetProjectId: number,
 ): Promise<{ issueId: number; labelId: number }[]> {
-  const targetLabel = db
+  const targets = await db
     .select({ id: label.id, name: label.name })
     .from(label)
-    .where(eq(label.projectId, targetProjectId))
-    .as('target_label');
-  return db
-    .select({ issueId: issueLabel.issueId, labelId: targetLabel.id })
+    .where(eq(label.projectId, targetProjectId));
+  const rows = await db
+    .select({ issueId: issueLabel.issueId, name: label.name })
     .from(issueLabel)
     .innerJoin(label, eq(label.id, issueLabel.labelId))
-    .innerJoin(targetLabel, eq(targetLabel.name, label.name))
     .where(inArray(issueLabel.issueId, issueIds));
+  // "Bug" and "bug" on one issue land on the same target label once.
+  const seen = new Set<string>();
+  return rows.flatMap(({ issueId, name }) => {
+    const target = byName(targets, name);
+    if (!target) return [];
+    const key = `${issueId}:${target.id}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ issueId, labelId: target.id }];
+  });
 }
 
 // Each custom field value of the moved issues paired with the target field of the
@@ -281,7 +286,10 @@ async function mapFields(issueIds: number[], targetProjectId: number) {
     .from(customField)
     .where(eq(customField.projectId, targetProjectId));
   const findField = (name: string, fieldType: string) =>
-    targetFields.find((f) => f.name === name && f.fieldType === fieldType)?.id ?? null;
+    byName(
+      targetFields.filter((f) => f.fieldType === fieldType),
+      name,
+    )?.id ?? null;
 
   const valueRows = await db
     .select({
@@ -320,7 +328,7 @@ async function mapFields(issueIds: number[], targetProjectId: number) {
         .select({
           id: customFieldOption.id,
           fieldId: customFieldOption.fieldId,
-          value: customFieldOption.value,
+          name: customFieldOption.value,
         })
         .from(customFieldOption)
         .where(inArray(customFieldOption.fieldId, targetFieldIds))
@@ -328,7 +336,10 @@ async function mapFields(issueIds: number[], targetProjectId: number) {
   const seen = new Set<string>();
   const options = optionRows.flatMap((o) => {
     const fieldId = findField(o.name, o.fieldType);
-    const option = targetOptions.find((t) => t.fieldId === fieldId && t.value === o.value);
+    const option = byName(
+      targetOptions.filter((t) => t.fieldId === fieldId),
+      o.value,
+    );
     if (fieldId === null || !option) return [];
     const key = `${o.issueId}:${option.id}`;
     if (seen.has(key)) return [];
@@ -336,4 +347,15 @@ async function mapFields(issueIds: number[], targetProjectId: number) {
     return [{ issueId: o.issueId, fieldId, optionId: option.id }];
   });
   return { values, options };
+}
+
+const nameKey = (name: string) => name.trim().toLowerCase();
+
+// The entry of the target named `name`, case and surrounding spaces ignored. The exact
+// spelling wins when the target has both "Bug" and "bug".
+function byName<T extends { name: string }>(items: T[], name: string): T | undefined {
+  return (
+    items.find((item) => item.name === name) ??
+    items.find((item) => nameKey(item.name) === nameKey(name))
+  );
 }

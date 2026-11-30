@@ -51,12 +51,15 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Pill } from '@/components/common/fields/Pill';
 import InitiativeSelect from '../fields/InitiativeSelect';
 import CycleSelect from '../fields/CycleSelect';
+import NewIssueProjectPick from './NewIssueProjectPick';
 import { useTranslations } from 'next-intl';
 
 export default function NewIssueModal({
   project,
   defaults,
   crumb,
+  projectChoices,
+  onProjectChange,
   onClose,
   onCreated,
 }: {
@@ -65,6 +68,10 @@ export default function NewIssueModal({
   // What the issue is being created for, named in the header after the title
   // ("Subtask of ISS-12", "Blocked by ISS-12").
   crumb?: string;
+  // On the All projects board: the projects the issue can be created in. Picking
+  // another one opens the dialog again for that project.
+  projectChoices?: ProjectDetail[];
+  onProjectChange?: (projectId: number) => void;
   onClose: () => void;
   onCreated: (created: Issue) => void;
 }) {
@@ -320,7 +327,17 @@ export default function NewIssueModal({
           />
         )
       }
-      scope={project.project.ref}
+      scope={
+        projectChoices && onProjectChange && projectChoices.length > 1 ? (
+          <NewIssueProjectPick
+            project={project}
+            choices={projectChoices}
+            onChange={onProjectChange}
+          />
+        ) : (
+          project.project.ref
+        )
+      }
       onClose={onClose}
       // The template pill comes before the title in the DOM, so the title has to
       // claim the focus itself.

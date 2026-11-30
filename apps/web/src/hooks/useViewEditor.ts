@@ -110,6 +110,7 @@ function toDisplay(view: WorkItemsView, settings: ViewSettings): SavedViewDispla
 // changed, and Save writes that set back to the view.
 //
 // `customFields` are the project's custom fields, or null until they are known.
+// `merged` is the board of All projects, whose display starts from its own defaults.
 export function useViewEditor(
   projectKey: string | null,
   views: View[],
@@ -117,9 +118,12 @@ export function useViewEditor(
   onSelectView: (id: number | null) => void,
   keepsPrivateViews: boolean,
   customFields: readonly { id: number }[] | null = null,
+  merged = false,
 ) {
   const [view, setView] = useState<WorkItemsView>(loadView);
-  const [settings, setSettings] = useState<ViewSettings>(() => defaultViewSettings(loadView()));
+  const [settings, setSettings] = useState<ViewSettings>(() =>
+    defaultViewSettings(loadView(), merged),
+  );
   const [filters, setFilters] = useState<FilterSet>(EMPTY_FILTER_SET);
   // editing is true while the name/Cancel/Save bar is shown. draftName/draftIcon
   // back the name input and icon picker in the bar.
@@ -158,7 +162,7 @@ export function useViewEditor(
       setFilters(loadFilters(projectKey, null));
       const allView = loadView();
       setView(allView);
-      if (projectKey) setSettings(getViewSettings(projectKey, allView));
+      if (projectKey) setSettings(getViewSettings(projectKey, allView, merged));
       return;
     }
     const v = views.find((x) => x.id === id);
@@ -228,11 +232,11 @@ export function useViewEditor(
       // On the All tab (not editing), layout + its settings are the ad-hoc
       // localStorage default.
       localStorage.setItem(VIEW_KEY, next);
-      if (projectKey) setSettings(getViewSettings(projectKey, next));
+      if (projectKey) setSettings(getViewSettings(projectKey, next, merged));
     } else {
       // A saved view or a draft: the layout change is live only; start the new
       // layout from its defaults.
-      setSettings(defaultViewSettings(next));
+      setSettings(defaultViewSettings(next, merged));
     }
   }
 

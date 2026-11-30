@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@/lib/api/endpoints/projects';
-import { isTeamRef, type AllProjectsScope } from '@/utils/paths';
+import type { AllProjectsScope } from '@/utils/paths';
+import { scopeKindOf } from '@/components/layout/utils/allProjectsScopes';
+import { useScopeKinds } from '@/hooks/useScopeKinds';
 import { useSession } from '@/lib/auth-client';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
@@ -27,7 +29,7 @@ export default function ProjectSwitcher({
 }: {
   projects: Project[];
   currentProjectKey: string | null;
-  // The All projects scope the route is in, and the name of its team or workspace.
+  // The All projects scope the route is in, and its name.
   allProjects?: AllProjectsScope | null;
   allProjectsName?: string | null;
   onSelectProject: (key: string) => void;
@@ -52,17 +54,14 @@ export default function ProjectSwitcher({
     if (currentId !== undefined) record(currentId);
   }, [currentId, record]);
 
-  const allProjectsTeam =
-    allProjects?.kind === 'team'
-      ? teams.find((team) => isTeamRef(team, allProjects.teamRef))
-      : undefined;
-  const currentTeamId = allProjectsTeam?.id ?? current?.teamId;
+  const kinds = useScopeKinds();
+  const allProjectsOwner =
+    (allProjects && scopeKindOf(kinds, allProjects.kind)?.owner(allProjects.id, teams)) || {};
+  const currentTeamId = allProjectsOwner.teamId ?? current?.teamId;
   // A project reaches its workspace through its team, so nothing is narrowed until the
   // teams have loaded.
   const currentWorkspaceId =
-    allProjects?.kind === 'workspace'
-      ? allProjects.workspaceId
-      : teams.find((team) => team.id === currentTeamId)?.workspaceId;
+    allProjectsOwner.workspaceId ?? teams.find((team) => team.id === currentTeamId)?.workspaceId;
   const workspace = teamsQuery.data
     ? (workspaces.find((entry) => entry.id === (pickedWorkspaceId ?? currentWorkspaceId)) ??
       workspaces[0])
@@ -82,7 +81,7 @@ export default function ProjectSwitcher({
             setOpen(value);
             if (!value) return;
             setPickedWorkspaceId(null);
-            setScope(allProjectsTeam?.id ?? 'recent');
+            setScope(allProjectsOwner.teamId ?? 'recent');
             void queryClient.invalidateQueries({ queryKey: qk.projects });
           }}
         >

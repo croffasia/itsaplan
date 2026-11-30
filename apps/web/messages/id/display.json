@@ -22,16 +22,19 @@
   "groupFields": {
     "none": "Tanpa pengelompokan",
     "status": "Status",
+    "statusType": "Tipe status",
     "assignee": "Penerima tugas",
     "delegate": "Delegasi",
     "priority": "Prioritas",
     "type": "Tipe",
     "initiative": "Inisiatif",
-    "cycle": "Cycle"
+    "cycle": "Cycle",
+    "project": "Proyek"
   },
   "properties": {
     "source": "Sumber",
     "id": "ID",
+    "project": "Proyek",
     "status": "Status",
     "priority": "Prioritas",
     "type": "Tipe",

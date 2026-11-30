@@ -139,6 +139,8 @@
   "create": {
     "title": "新建工作项",
     "titlePlaceholder": "工作项标题",
+    "pickProject": "选择项目…",
+    "noProject": "没有项目。",
     "addFieldPlaceholder": "添加字段…",
     "noFields": "暂无字段。",
     "description": "描述",

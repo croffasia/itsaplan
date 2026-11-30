@@ -22,16 +22,19 @@
   "groupFields": {
     "none": "Gruplama yok",
     "status": "Durum",
+    "statusType": "Durum türü",
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",
-    "cycle": "Döngü"
+    "cycle": "Döngü",
+    "project": "Proje"
   },
   "properties": {
     "source": "Kaynak",
     "id": "Kimlik",
+    "project": "Proje",
     "status": "Durum",
     "priority": "Öncelik",
     "type": "Tür",

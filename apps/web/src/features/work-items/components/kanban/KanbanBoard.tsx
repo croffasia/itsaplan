@@ -24,7 +24,8 @@ export default function KanbanBoard(props: WorkItemsViewProps) {
   return (
     <SelectionProvider validIds={validIds}>
       {props.settings.subgroup === 'none' ? <FlatBoard {...props} /> : <SwimlaneBoard {...props} />}
-      {!props.readOnly && <BulkActionBar project={props.project} />}
+      {/* Bulk actions run per project, so the All projects board leaves them out. */}
+      {!props.readOnly && !props.project.merged && <BulkActionBar project={props.project} />}
     </SelectionProvider>
   );
 }

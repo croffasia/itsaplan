@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import type { StateType } from '@/lib/api/endpoints/columns';
 import type { GroupLabels } from '@/utils/project';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 
@@ -9,6 +10,7 @@ import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 // of each nullable grouping field, and the priority values.
 export function useGroupLabels(): GroupLabels {
   const t = useTranslations('workItems.groups');
+  const tState = useTranslations('display.stateTypes');
   const priority = usePriorityLabel();
   return useMemo(
     () => ({
@@ -20,7 +22,8 @@ export function useGroupLabels(): GroupLabels {
       noCycle: t('noCycle'),
       noMember: t('noMember'),
       priority,
+      stateType: (value: StateType) => tState(value),
     }),
-    [t, priority],
+    [t, tState, priority],
   );
 }

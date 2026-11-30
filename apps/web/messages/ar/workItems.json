@@ -21,6 +21,7 @@
   "subtasksDone": "{done} من {total} مهام فرعية مكتملة",
   "columns": {
     "title": "العنوان",
+    "project": "المشروع",
     "status": "الحالة",
     "statusAge": "في الحالة",
     "priority": "الأولوية",
@@ -127,5 +128,15 @@
     "count": "{count} / {max}",
     "filteredCount": "{shown} من {total} / {max}",
     "filteredTooltip": "{shown} ظاهرة بالفلاتر الحالية. الحدّ {max} بيتحسب على كل المهام اللي في العمود وعددها {total}، مش الظاهر بس."
+  },
+  "mergedDrop": {
+    "otherTeam": "يُنقل العنصر إلى مشروع من فريقه فقط.",
+    "noColumn": "لا يحتوي {project} على العمود {name}.",
+    "noType": "لا يحتوي {project} على النوع {name}.",
+    "noCycle": "{name} دورة في مشروع آخر.",
+    "noInitiative": "{name} مبادرة في مشروع آخر.",
+    "noMember": "{name} ليس ضمن {project}.",
+    "noMove": "لا يمكنك نقل العناصر من {project}.",
+    "noCreate": "لا يمكنك إنشاء عناصر في {name}."
   }
 }

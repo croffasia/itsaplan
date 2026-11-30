@@ -14,6 +14,7 @@ import {
   type IssueGroup,
 } from '@/utils/project';
 import { isActiveFilterSet } from '@/utils/filters';
+import { boardStateId } from '@/utils/mergedProjects';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
 import { useSortedOrderMessage } from '../../hooks/useSortedOrderMessage';
@@ -64,7 +65,9 @@ export default function SwimlaneBoard({
   const filtered = isActiveFilterSet(filters);
   const dnd = useBoardDnd(project, readOnly);
   const selection = useSelection();
-  const collapsed = usePersistedSet(collapsedSwimlanesKey(project.project.id, settings.subgroup));
+  const collapsed = usePersistedSet(
+    collapsedSwimlanesKey(boardStateId(project), settings.subgroup),
+  );
 
   // Memoized: every card takes the maps, and a new object renders every card again.
   const maps = useMemo(() => buildMaps(project), [project]);

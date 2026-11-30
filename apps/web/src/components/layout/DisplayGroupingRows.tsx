@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import { useTranslations } from 'next-intl';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { WorkItemsView } from '@/utils/viewTypes';
@@ -9,6 +10,8 @@ import {
   type ViewSettings,
 } from '@/utils/viewSettings';
 import { isMemberField } from '@/utils/memberFields';
+import { boardFieldName } from '@/utils/boardFields';
+import { ShellCtx } from '@/context/shellContext';
 import { byKey } from '@/utils/messageKey';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import DisplayOrderingRow from '@/components/layout/DisplayOrderingRow';
@@ -17,17 +20,20 @@ import DisplaySettingsRow from '@/components/layout/DisplaySettingsRow';
 import DisplaySettingsSelect from '@/components/layout/DisplaySettingsSelect';
 import DisplayToggleRow from '@/components/layout/DisplayToggleRow';
 
-// Grouping fields, in menu order, before the project's own member custom fields.
-// Kanban and Timeline always group by something, so they drop 'none'.
+// Grouping fields, in menu order, before the fields an All projects scope adds and the
+// project's own member custom fields. Kanban and Timeline always group by something, so
+// they drop 'none'. State type and project only group the All projects board.
 const GROUP_FIELDS: BuiltinGroupField[] = [
   'none',
   'status',
+  'statusType',
   'assignee',
   'delegate',
   'priority',
   'type',
   'initiative',
   'cycle',
+  'project',
 ];
 
 // The Timeline lays its issues out by date, so instead of an ordering it offers the
@@ -54,11 +60,16 @@ export default function DisplayGroupingRows({
   // member custom field groups by whoever it holds, and is named by itself.
   const features = useProjectFeatures();
   const fields = GROUP_FIELDS.filter((f) => isFieldEnabled(f, features));
+  const boardOptions = (useContext(ShellCtx)?.project?.merged?.fields ?? []).map((f) => ({
+    value: f.key,
+    label: groupLabel(boardFieldName(f.key)),
+  }));
   const memberOptions = customFields
     .filter(isMemberField)
     .map((f) => ({ value: customFieldKey(f.id), label: f.name }));
   const toOptions = (values: BuiltinGroupField[]): { value: GroupField; label: string }[] => [
     ...values.map((value) => ({ value, label: groupLabel(value) })),
+    ...boardOptions,
     ...memberOptions,
   ];
 

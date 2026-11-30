@@ -28,6 +28,7 @@
   },
   "columns": {
     "title": "Título",
+    "project": "Projeto",
     "status": "Estado",
     "statusAge": "No estado",
     "priority": "Prioridade",
@@ -127,5 +128,15 @@
     "noInitiative": "Sem iniciativa",
     "noCycle": "Sem ciclo",
     "noMember": "Sem valor"
+  },
+  "mergedDrop": {
+    "otherTeam": "Um item só vai para um projeto da própria equipe.",
+    "noColumn": "{project} não tem a coluna {name}.",
+    "noType": "{project} não tem o tipo {name}.",
+    "noCycle": "{name} é um ciclo de outro projeto.",
+    "noInitiative": "{name} é uma iniciativa de outro projeto.",
+    "noMember": "{name} não está em {project}.",
+    "noMove": "Você não pode mover itens para fora de {project}.",
+    "noCreate": "Você não pode criar itens em {name}."
   }
 }

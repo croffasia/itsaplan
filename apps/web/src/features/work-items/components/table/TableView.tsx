@@ -11,6 +11,7 @@ import {
 } from '@/utils/project';
 import { usePermissions } from '@/hooks/usePermissions';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
+import { boardStateId } from '@/utils/mergedProjects';
 import { useTableColumnWidths } from '../../hooks/useTableColumnWidths';
 import { useIssueReorder } from '../../hooks/useIssueReorder';
 import { useQuickCreate } from '../../hooks/useQuickCreate';
@@ -58,7 +59,7 @@ export default function TableView({
   const canAddTo = (assign: GroupAssign | null) =>
     canCreate && wipAllows(wipStateFor(assign, project.columns, columnCounts), 1);
   const collapsed = usePersistedSet(
-    collapsedKey(project.project.id, settings.group, settings.subgroup),
+    collapsedKey(boardStateId(project), settings.group, settings.subgroup),
   );
   const { widths, setWidth, persistWidths } = useTableColumnWidths(
     columnWidthsKey(project.project.key, widthScope),

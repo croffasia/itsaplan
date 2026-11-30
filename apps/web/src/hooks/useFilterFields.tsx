@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Shapes,
   SignalHigh,
+  SquareKanban,
   Tag,
   Target,
   UserPen,
@@ -34,6 +35,7 @@ import {
 } from '@/utils/fieldOptions';
 import { compareByGroupOrder } from '@/utils/initiativeMeta';
 import { projectFeatures } from '@/utils/projectFeatures';
+import { firstsOfName, sameName } from '@/utils/mergedProjects';
 import { uuid } from '@/utils/uuid';
 import {
   statusValue,
@@ -51,6 +53,7 @@ import { customFieldKey, isFieldEnabled, type GroupField } from '@/utils/viewSet
 import { memberCandidates } from '@/utils/memberFields';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { byKey } from '@/utils/messageKey';
+import { boardFieldName } from '@/utils/boardFields';
 import Avatar from '@/components/common/Avatar';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { FIELD_TYPE_ICONS } from '@/components/common/fields/fieldTypeIcons';
@@ -146,7 +149,8 @@ export function newCondition(spec: FieldSpec): FilterCondition {
 export function useFilterFields(projectKey?: string) {
   const t = useTranslations('filters');
   const self = useSession().data?.user;
-  const initiatives = useInitiativeOptionsQuery(projectKey ?? null).data ?? [];
+  // A merged board names no project of its own.
+  const initiatives = useInitiativeOptionsQuery(projectKey || null).data ?? [];
   const operator = byKey(useTranslations('filters.operators'));
   const stateType = byKey(useTranslations('display.stateTypes'));
   const cycleStatus = byKey(useTranslations('filters.cycleStatus'));
@@ -189,13 +193,20 @@ export function useFilterFields(projectKey?: string) {
     kept?: FilterSet | null,
   ): FieldSpec[] => {
     const labelGroups = new Map(project.labelGroups.map((g) => [g.id, g.name]));
+    // On a merged board one value stands for every column, type or label of its name.
+    const same = sameName(project);
+    const columns = same ? firstsOfName(project.columns, same.columns) : project.columns;
+    const issueTypes = same ? firstsOfName(project.issueTypes, same.types) : project.issueTypes;
+    const labels = same ? firstsOfName(project.labels, same.labels) : project.labels;
+    const merged = project.merged?.projects.map((p) => p.project) ?? [];
+    const fieldLabel = byKey(t);
     const specs: FieldSpec[] = [
       {
         field: 'status',
         label: t('fields.status'),
         icon: <CircleDot />,
         kind: 'set',
-        options: project.columns.map((c) => ({
+        options: columns.map((c) => ({
           value: c.id,
           label: c.name,
           icon: colorDot(c.color),
@@ -254,7 +265,7 @@ export function useFilterFields(projectKey?: string) {
         icon: <Shapes />,
         kind: 'set',
         options: [
-          ...project.issueTypes.map((ty) => ({
+          ...issueTypes.map((ty) => ({
             value: ty.id,
             label: ty.name,
             icon: colorDot(ty.color),
@@ -297,7 +308,7 @@ export function useFilterFields(projectKey?: string) {
         icon: <Tag />,
         kind: 'set',
         // A label is also found by the name of its group.
-        options: project.labels.map((l) => {
+        options: labels.map((l) => {
           const group = l.groupId != null ? labelGroups.get(l.groupId) : undefined;
           return {
             value: l.id,
@@ -307,6 +318,21 @@ export function useFilterFields(projectKey?: string) {
           };
         }),
       },
+      {
+        field: 'project',
+        label: t('fields.project'),
+        icon: <SquareKanban />,
+        kind: 'set',
+        options: merged.map((p) => ({ value: p.id, label: p.name, keywords: [p.key] })),
+      },
+      // The fields the board's scope adds, named among the built-in ones.
+      ...(project.merged?.fields ?? []).map((field): FieldSpec => ({
+        field: field.key,
+        label: fieldLabel(`fields.${boardFieldName(field.key)}`),
+        icon: <field.Icon />,
+        kind: 'set',
+        options: field.values(project).map((v) => ({ value: v.value, label: v.name })),
+      })),
       { field: 'dueDate', label: t('fields.dueDate'), icon: <CalendarClock />, kind: 'date' },
       { field: 'startDate', label: t('fields.startDate'), icon: <Calendar />, kind: 'date' },
       { field: 'created', label: t('fields.created'), icon: <CalendarPlus />, kind: 'date' },
@@ -332,7 +358,7 @@ export function useFilterFields(projectKey?: string) {
     }
     // The fields of an optional section are offered only while it is on, as the
     // grouping fields and display properties are.
-    const features = projectFeatures(project.project);
+    const features = projectFeatures(project.project, project.merged);
     const used = new Set((kept?.conditions ?? []).map((c) => c.field));
     return specs.filter(
       (s) => isFieldEnabled(s.field as GroupField, features) || used.has(s.field),

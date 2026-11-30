@@ -102,6 +102,48 @@ describe('move issue', () => {
     expect(after.fields.some((f) => f.fieldId === gone.id)).toBe(false);
   });
 
+  it('matches the column, type, labels, fields and options by name with case ignored', async () => {
+    const { asOwner, ops } = await setup();
+    const mkt = asOwner.projects({ projectKey: 'MKT' });
+    const opsApi = asOwner.projects({ projectKey: 'OPS' });
+    const review = (await mkt.columns.post({ name: 'Review', stateType: 'started' })).data!;
+    const opsReview = (await opsApi.columns.post({ name: 'review', stateType: 'started' })).data!;
+    const type = (await mkt['issue-types'].post({ name: 'Bug' })).data!;
+    const opsType = (await opsApi['issue-types'].post({ name: 'bug' })).data!;
+    const tag = (await mkt.labels.post({ name: 'Urgent' })).data!;
+    const opsTag = (await opsApi.labels.post({ name: 'urgent' })).data!;
+    const field = (
+      await mkt['custom-fields'].post({ name: 'Level', fieldType: 'select', options: ['High'] })
+    ).data!;
+    const opsField = (
+      await opsApi['custom-fields'].post({ name: 'level', fieldType: 'select', options: ['high'] })
+    ).data!;
+    const issue = (
+      await mkt.issues.post({
+        columnId: review.id,
+        title: 'Task',
+        typeId: type.id,
+        labelIds: [tag.id],
+      })
+    ).data!;
+    await asOwner
+      .issues({ issueId: issue.id })
+      .fields({ fieldId: field.id })
+      .put({ optionIds: [field.options[0].id] });
+
+    await asOwner.issues({ issueId: issue.id }).move.post({ projectId: ops.id });
+
+    const after = await read(asOwner, issue.id);
+    expect(after).toMatchObject({
+      columnId: opsReview.id,
+      typeId: opsType.id,
+      labelIds: [opsTag.id],
+    });
+    expect(after.fields.find((f) => f.fieldId === opsField.id)?.optionIds).toEqual([
+      opsField.options[0].id,
+    ]);
+  });
+
   it('moves the subtasks with their parent and detaches a subtask moved alone', async () => {
     const { asOwner, ops, mktColumns } = await setup();
     const parent = (await createIssue(asOwner, mktColumns[0].id, 'Parent')).data!;

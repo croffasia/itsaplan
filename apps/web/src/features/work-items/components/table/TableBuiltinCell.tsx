@@ -27,6 +27,12 @@ export function TableBuiltinCell({
 }) {
   const priorityLabel = usePriorityLabel();
   switch (column) {
+    case 'project':
+      return (
+        <div className="truncate text-xs text-muted-foreground">
+          {maps.projectById.get(issue.projectId)?.name ?? DASH}
+        </div>
+      );
     case 'status': {
       const col = maps.columnById.get(issue.columnId);
       return (

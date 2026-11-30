@@ -188,23 +188,28 @@ export const workspacePath = (workspaceId: number, section?: string) =>
 // /invite/:token page, which reads the token and shows the accept screen.
 export const inviteLink = (origin: string, token: string) => `${origin}/invite/${token}`;
 
-// All projects: one place for every project of a team, or of a workspace, that the user
-// reaches. A team's lives under the team (/acme/all), a workspace's under the workspace
-// (/workspaces/1/all). A project key is upper case, so "all" never names a project.
-export type AllProjectsScope =
-  { kind: 'team'; teamRef: string } | { kind: 'workspace'; workspaceId: number };
+// All projects: one place for every project of a scope that the user reaches, such as a
+// team (/acme/all). A project key is upper case, so "all" never names a project. The
+// kinds of scope and how a route names one are in components/layout/utils/allProjectsScopes.
+export interface AllProjectsScope {
+  kind: string;
+  id: string;
+  // The root of its pages: the work items, with the inbox and the other sections under it.
+  path: string;
+}
 
 // A path names a team by its ref, or by its id when it was copied before the team got a
 // slug.
 export const isTeamRef = (team: { id: number; ref: string }, ref: string) =>
   team.ref === ref || String(team.id) === ref;
 
-export const allProjectsPath = (scope: AllProjectsScope) =>
-  scope.kind === 'team'
-    ? `/${encodeURIComponent(scope.teamRef)}/all`
-    : `/workspaces/${scope.workspaceId}/all`;
+export const teamAllProjects = (teamRef: string): AllProjectsScope => ({
+  kind: 'team',
+  id: teamRef,
+  path: `/${encodeURIComponent(teamRef)}/all`,
+});
 
-export const allProjectsInboxPath = (scope: AllProjectsScope) => `${allProjectsPath(scope)}/inbox`;
+export const allProjectsInboxPath = (scope: AllProjectsScope) => `${scope.path}/inbox`;
 
 // God mode: instance administration, outside the project shell (see GOD_SECTIONS).
 export const godPath = (section: string) => `/god/${section}`;

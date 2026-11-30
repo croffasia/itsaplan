@@ -410,6 +410,7 @@
   "shareLinkUnavailable": "連結無法使用",
   "sharedPageEmpty": "此頁面還沒有內容。",
   "railLabel": "文件頁面",
+  "resizeRail": "拖曳以調整頁面清單寬度，按兩下重設",
   "sortAndFilter": "排序和篩選頁面",
   "sortAndFilterActive": "排序和篩選頁面，已啟用 {count, plural, other {# 個篩選}}",
   "searchLabel": "搜尋文件",

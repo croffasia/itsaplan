@@ -410,6 +410,7 @@
   "shareLinkUnavailable": "پیوند در دسترس نیست",
   "sharedPageEmpty": "این صفحه هنوز متنی ندارد.",
   "railLabel": "صفحه‌های مستندات",
+  "resizeRail": "برای تغییر اندازهٔ فهرست صفحه‌ها بکشید، برای بازنشانی دوبار کلیک کنید",
   "sortAndFilter": "مرتب‌سازی و فیلتر صفحه‌ها",
   "sortAndFilterActive": "مرتب‌سازی و فیلتر صفحه‌ها، {count, plural, one {# فیلتر فعال} other {# فیلتر فعال}}",
   "searchLabel": "جست‌وجوی مستندات",

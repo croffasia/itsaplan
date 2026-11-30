@@ -410,6 +410,7 @@
   "shareLinkUnavailable": "链接不可用",
   "sharedPageEmpty": "此页面还没有内容。",
   "railLabel": "文档页面",
+  "resizeRail": "拖动以调整页面列表宽度，双击重置",
   "sortAndFilter": "排序和筛选页面",
   "sortAndFilterActive": "排序和筛选页面，已启用 {count, plural, other {# 个筛选}}",
   "searchLabel": "搜索文档",

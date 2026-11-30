@@ -410,6 +410,7 @@
   "shareLinkUnavailable": "Link non disponibile",
   "sharedPageEmpty": "Questa pagina non contiene ancora testo.",
   "railLabel": "Pagine dei Documenti",
+  "resizeRail": "Trascina per ridimensionare l'elenco delle pagine, doppio clic per ripristinare",
   "sortAndFilter": "Ordina e filtra le pagine",
   "sortAndFilterActive": "Ordina e filtra le pagine, {count, plural, one {# filtro attivo} other {# filtri attivi}}",
   "searchLabel": "Cerca nei documenti",

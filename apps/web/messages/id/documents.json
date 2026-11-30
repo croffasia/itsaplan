@@ -410,6 +410,7 @@
   "shareLinkUnavailable": "Tautan tidak tersedia",
   "sharedPageEmpty": "Halaman ini belum berisi teks.",
   "railLabel": "Halaman Dokumen",
+  "resizeRail": "Seret untuk mengubah ukuran daftar halaman, klik dua kali untuk mengatur ulang",
   "sortAndFilter": "Urutkan dan filter halaman",
   "sortAndFilterActive": "Urutkan dan filter halaman, {count, plural, other {# filter aktif}}",
   "searchLabel": "Cari Dokumen",

@@ -410,6 +410,7 @@
   "shareLinkUnavailable": "링크를 사용할 수 없음",
   "sharedPageEmpty": "이 페이지에는 아직 내용이 없습니다.",
   "railLabel": "문서 페이지",
+  "resizeRail": "드래그하여 페이지 목록 크기 조정, 두 번 클릭하여 초기화",
   "sortAndFilter": "페이지 정렬 및 필터",
   "sortAndFilterActive": "페이지 정렬 및 필터, 필터 {count, plural, other {#개}} 적용됨",
   "searchLabel": "문서 검색",

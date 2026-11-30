@@ -173,13 +173,11 @@ describe('notifications', () => {
       .projects({ projectKey: 'OPS' })
       .members.post({ userId: member.userId, role: 'member' });
     const mkt = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
-    await owner.api
-      .projects({ projectKey: 'OPS' })
-      .issues.post({
-        columnId: opsColumns[0].id,
-        title: 'Ops task',
-        assigneeUserId: member.userId,
-      });
+    await owner.api.projects({ projectKey: 'OPS' }).issues.post({
+      columnId: opsColumns[0].id,
+      title: 'Ops task',
+      assigneeUserId: member.userId,
+    });
     const all = (await member.api.notifications.get({ query: {} })).data!.items;
     expect(all).toHaveLength(2);
     const mktProjectId = all.find((item) => item.issueId === mkt.id)!.projectId;
@@ -204,9 +202,8 @@ describe('notifications', () => {
 
   it('rejects a malformed project id list', async () => {
     const { owner } = await setup();
-    expect((await owner.api.notifications.get({ query: { projectIds: '123456789' } })).status).toBe(
-      200,
-    );
+    const longest = await owner.api.notifications.get({ query: { projectIds: '123456789' } });
+    expect(longest.status).toBe(200);
     for (const projectIds of ['', '0', '1,,2', 'a', '1234567890']) {
       const res = await owner.api.notifications.get({ query: { projectIds } });
       expect(res.status).toBe(400);

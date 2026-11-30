@@ -236,6 +236,39 @@ describe('useDocumentDraft', () => {
     assert.equal(controller!.saveState, 'saved');
   });
 
+  it('recovers a reverted title after leaving during a save', async () => {
+    const original = projectDocument(1, 'Body');
+    render(original, true, true);
+    let resolveUpdate!: (document: ProjectDocument) => void;
+    stubSave(
+      new Promise((resolve) => {
+        resolveUpdate = resolve;
+      }),
+    );
+
+    act(() => controller!.setTitle('Edited title'));
+    let savePromise!: Promise<ProjectDocument | null>;
+    act(() => {
+      savePromise = controller!.save();
+    });
+    act(() => controller!.setTitle(original.title));
+    act(() => root.unmount());
+
+    const updated = { ...original, title: 'Edited title', version: 2 };
+    resolveUpdate(updated);
+    await savePromise;
+
+    const { createRoot } = await import('react-dom/client');
+    const rootElement = document.querySelector('#root');
+    assert.ok(rootElement);
+    root = createRoot(rootElement);
+    render(updated, true, true);
+
+    assert.equal(controller!.title, original.title);
+    assert.equal(controller!.dirty, true);
+    assert.equal(controller!.saveState, 'saved');
+  });
+
   it("does not rebase another tab's recovery draft", async () => {
     render(projectDocument(1, 'Server copy'));
 

@@ -334,11 +334,13 @@ export const qk = {
   // The time entries of one issue. Their sum comes with the issue, so a write
   // refreshes that read too.
   worklogs: (id: number) => ['worklogs', id] as const,
-  // A project's inbox notifications (the list, scoped by the active filters) and the
-  // project's unread count (the sidebar badge + live-refresh target).
-  notifications: (projectKey: string, filters?: unknown) =>
-    ['notifications', projectKey, filters ?? {}] as const,
-  notificationsUnread: (projectKey: string) => ['notificationsUnread', projectKey] as const,
+  // An inbox's notifications (the list, scoped by the active filters) and its unread
+  // count (the sidebar badge + live-refresh target). An inbox is one project's, named by
+  // its ref, or All projects', named by its path.
+  notifications: (inboxKey: string, filters?: unknown) =>
+    ['notifications', inboxKey, filters ?? {}] as const,
+  notificationsUnread: (inboxKey: string, projectIds: number[]) =>
+    ['notificationsUnread', inboxKey, projectIds] as const,
   // The unread count across every project (the app icon badge).
   notificationsUnreadTotal: ['notificationsUnreadTotal'] as const,
   // The newest notifications across every project, read or not (desktop notifications).

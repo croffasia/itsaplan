@@ -1,8 +1,14 @@
 import type { useTranslations } from 'next-intl';
 import type { Notification } from '@/lib/api/endpoints/notifications';
+import type { Project } from '@/lib/api/endpoints/projects';
 import { commentPath, documentPath, issuePath } from '@/utils/paths';
 
 type EventMessages = ReturnType<typeof useTranslations<'inbox.event'>>;
+
+// The projects that can send the user notifications: only a member gets them, not
+// someone who reaches a project through a team rank or a workspace role.
+export const projectsWithInbox = (projects: Project[]) =>
+  projects.filter((project) => project.via === 'member');
 
 // What a notification is about: the document, or the issue by its identifier and title.
 export function notificationSubject(n: Notification, untitled: string): string {

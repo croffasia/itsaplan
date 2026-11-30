@@ -6,6 +6,7 @@
   "filter": "篩選",
   "display": "顯示",
   "notificationType": "通知類型",
+  "project": "專案",
   "showRead": "顯示已讀通知",
   "showSnoozed": "顯示已稍後提醒的通知",
   "markAllRead": "全部標為已讀",

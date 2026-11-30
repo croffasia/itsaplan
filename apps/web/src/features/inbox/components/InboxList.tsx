@@ -13,6 +13,7 @@ export default function InboxList({
   items,
   isLoading,
   selectedId,
+  showProject,
   onSelect,
   onToggleRead,
   onSnooze,
@@ -24,6 +25,7 @@ export default function InboxList({
   items: Notification[];
   isLoading: boolean;
   selectedId: number | null;
+  showProject: boolean;
   onSelect: (n: Notification) => void;
   onToggleRead: (n: Notification, read: boolean) => void;
   onSnooze: (n: Notification, until: string | null) => void;
@@ -64,6 +66,7 @@ export default function InboxList({
           key={n.id}
           notification={n}
           selected={n.id === selectedId}
+          showProject={showProject}
           onSelect={() => onSelect(n)}
           onToggleRead={(read) => onToggleRead(n, read)}
           onSnooze={(until) => onSnooze(n, until)}

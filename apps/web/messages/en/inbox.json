@@ -6,6 +6,7 @@
   "filter": "Filter",
   "display": "Display",
   "notificationType": "Notification type",
+  "project": "Project",
   "showRead": "Show read",
   "showSnoozed": "Show snoozed",
   "markAllRead": "Mark all as read",

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { WorkspaceRailActions } from '@/cloud';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
-import { manageTeamsPath, teamPath, workspacePath } from '@/utils/paths';
+import { manageTeamsPath, teamPath, workspacePath, type AllProjectsScope } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import type { ProjectSwitcherScope } from './ProjectSwitcher';
 import ProjectSwitcherNavScopes from './ProjectSwitcherNavScopes';
@@ -19,6 +19,8 @@ export default function ProjectSwitcherNav({
   scope,
   onScopeChange,
   onPickWorkspace,
+  allProjects,
+  onOpenAllProjects,
   onClose,
 }: {
   workspaces: WorkspaceSummary[];
@@ -28,17 +30,32 @@ export default function ProjectSwitcherNav({
   scope: ProjectSwitcherScope;
   onScopeChange: (scope: ProjectSwitcherScope) => void;
   onPickWorkspace: (workspaceId: number) => void;
+  allProjects: AllProjectsScope | null;
+  onOpenAllProjects: (scope: AllProjectsScope) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('nav');
+  const workspaceId = workspace?.id;
   const scopes = (
-    <ProjectSwitcherNavScopes teams={teams} scope={scope} onScopeChange={onScopeChange} />
+    <ProjectSwitcherNavScopes
+      teams={teams}
+      scope={scope}
+      onScopeChange={onScopeChange}
+      allProjectsCurrent={
+        allProjects?.kind === 'workspace' && allProjects.workspaceId === workspaceId
+      }
+      onOpenAllProjects={
+        workspaceId != null
+          ? () => onOpenAllProjects({ kind: 'workspace', workspaceId })
+          : undefined
+      }
+    />
   );
 
   return (
     <nav
       aria-label={t('projectPicker.workspaces')}
-      className="flex max-h-52 shrink-0 flex-col gap-0.5 overflow-y-auto border-b bg-sidebar/60 p-2 md:max-h-none md:w-60 md:border-e md:border-b-0"
+      className="flex max-h-52 shrink-0 flex-col gap-0.5 overflow-y-auto border-b bg-sidebar/60 p-2 md:max-h-none md:w-70 md:border-e md:border-b-0"
     >
       {workspace ? (
         <>

@@ -48,6 +48,9 @@ export interface NotificationPage {
 
 export interface NotificationFilters {
   types?: NotificationType[];
+  // The projects picked in the Projects filter of All projects. The requests below take
+  // the projects to cover as an argument of their own.
+  projectIds?: number[];
   from?: string;
   includeRead?: boolean;
   includeSnoozed?: boolean;
@@ -55,11 +58,12 @@ export interface NotificationFilters {
 
 export type NotificationDeleteScope = 'all' | 'read' | 'read-completed' | 'completed';
 
-// Inbox notifications. The list is the session user's own; projectId scopes it to
-// one project (the per-project inbox), and without it the list covers every project
-// (desktop notifications). cursor is the JSON-encoded keyset from the previous page.
+// Inbox notifications. The list is the session user's own; projectIds scopes it to one
+// project (its inbox) or several (All projects), and without them the list covers every
+// project (desktop notifications). cursor is the JSON-encoded keyset from the previous
+// page.
 export const listNotifications = (
-  projectId?: number,
+  projectIds?: number[],
   params: {
     cursor?: NotificationCursor | null;
     limit?: number;
@@ -67,7 +71,7 @@ export const listNotifications = (
   } = {},
 ) => {
   const q = new URLSearchParams();
-  if (projectId != null) q.set('projectId', String(projectId));
+  if (projectIds) q.set('projectIds', projectIds.join(','));
   if (params.limit) q.set('limit', String(params.limit));
   if (params.cursor) q.set('cursor', JSON.stringify(params.cursor));
   const f = params.filters ?? {};
@@ -78,11 +82,13 @@ export const listNotifications = (
   return request<NotificationPage>(`/notifications?${q.toString()}`);
 };
 
-// Unread count for the sidebar badge, refetched when the inbox scope moves. Without a
-// project it counts every project's, for the app icon badge.
-export const getUnreadCount = (projectId?: number) =>
+// Unread count for the sidebar badge, refetched when the inbox scope moves. Without
+// projects it counts every project's, for the app icon badge.
+export const getUnreadCount = (projectIds?: number[]) =>
   request<{ unread: number }>(
-    projectId == null ? '/notifications/unread' : `/notifications/unread?projectId=${projectId}`,
+    projectIds
+      ? `/notifications/unread?projectIds=${projectIds.join(',')}`
+      : '/notifications/unread',
   );
 
 export const setNotificationRead = (id: number, read: boolean) =>
@@ -94,12 +100,12 @@ export const snoozeNotification = (id: number, until: string | null) =>
     body: JSON.stringify({ until }),
   });
 
-export const markAllNotificationsRead = (projectId: number, filters: NotificationFilters) =>
+export const markAllNotificationsRead = (projectIds: number[], filters: NotificationFilters) =>
   request<{ count: number }>(`/notifications/read-all`, {
     method: 'POST',
     body: JSON.stringify({
-      projectId,
       ...filters,
+      projectIds,
       includeSnoozed: filters.includeSnoozed ?? false,
     }),
   });
@@ -109,10 +115,10 @@ export const deleteNotification = (id: number) =>
 
 export const deleteNotifications = (
   scope: NotificationDeleteScope,
-  projectId: number,
+  projectIds: number[],
   filters: NotificationFilters,
 ) => {
-  const q = new URLSearchParams({ scope, projectId: String(projectId) });
+  const q = new URLSearchParams({ scope, projectIds: projectIds.join(',') });
   if (filters.types?.length) q.set('types', filters.types.join(','));
   if (filters.from) q.set('from', filters.from);
   if (filters.includeRead === false) q.set('includeRead', 'false');

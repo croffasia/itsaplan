@@ -164,6 +164,61 @@ describe('notifications', () => {
     expect(remaining.some((item) => item.id === snoozed.id)).toBe(true);
   });
 
+  it('scopes the list, the count and the bulk actions to a set of projects', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    const ops = (await createProject(owner.api, { key: 'OPS', name: 'Operations' })).data!;
+    const opsColumns = (await owner.api.projects({ projectKey: 'OPS' }).get()).data!.columns;
+    await owner.api
+      .projects({ projectKey: 'OPS' })
+      .members.post({ userId: member.userId, role: 'member' });
+    const mkt = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
+    await owner.api
+      .projects({ projectKey: 'OPS' })
+      .issues.post({
+        columnId: opsColumns[0].id,
+        title: 'Ops task',
+        assigneeUserId: member.userId,
+      });
+    const all = (await member.api.notifications.get({ query: {} })).data!.items;
+    expect(all).toHaveLength(2);
+    const mktProjectId = all.find((item) => item.issueId === mkt.id)!.projectId;
+
+    const onlyMkt = { projectIds: String(mktProjectId) };
+    const listed = (await member.api.notifications.get({ query: onlyMkt })).data!.items;
+    expect(listed.map((item) => item.issueId)).toEqual([mkt.id]);
+    const both = { projectIds: `${mktProjectId},${ops.id}` };
+    expect((await member.api.notifications.get({ query: both })).data!.items).toHaveLength(2);
+    expect((await member.api.notifications.unread.get({ query: onlyMkt })).data!.unread).toBe(1);
+
+    const read = await member.api.notifications['read-all'].post({ projectIds: [ops.id] });
+    expect(read.data!.count).toBe(1);
+    expect((await member.api.notifications.unread.get({ query: {} })).data!.unread).toBe(1);
+    const deleted = await member.api.notifications.delete(undefined, {
+      query: { scope: 'all', ...onlyMkt },
+    });
+    expect(deleted.data!.count).toBe(1);
+    const remaining = (await member.api.notifications.get({ query: {} })).data!.items;
+    expect(remaining.map((item) => item.projectId)).toEqual([ops.id]);
+  });
+
+  it('rejects a malformed project id list', async () => {
+    const { owner } = await setup();
+    expect((await owner.api.notifications.get({ query: { projectIds: '123456789' } })).status).toBe(
+      200,
+    );
+    for (const projectIds of ['', '0', '1,,2', 'a', '1234567890']) {
+      const res = await owner.api.notifications.get({ query: { projectIds } });
+      expect(res.status).toBe(400);
+      const count = await owner.api.notifications.unread.get({ query: { projectIds } });
+      expect(count.status).toBe(400);
+    }
+    for (const projectIds of [[], [0], [1.5]]) {
+      const res = await owner.api.notifications['read-all'].post({ projectIds });
+      expect(res.status).toBe(400);
+    }
+  });
+
   it('rejects an unknown bulk delete type without deleting notifications', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);

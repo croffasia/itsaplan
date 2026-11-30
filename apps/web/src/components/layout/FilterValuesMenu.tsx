@@ -6,15 +6,16 @@ import {
   Command,
   CommandEmpty,
   CommandGroup,
-  CommandInput,
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command';
 import FilterMenuRow from '@/components/layout/FilterMenuRow';
+import FilterMenuSearch from '@/components/layout/FilterMenuSearch';
 
 // The values of one field, each ticked on or off, with a search over them. Ticked
 // values combine: an issue that holds any of them matches. `onBack` is set where the
-// menu started at the fields; Backspace in the empty search goes back to them.
+// menu started at the fields; the back button or Backspace in the empty search goes
+// back to them.
 export default function FilterValuesMenu({
   spec,
   selected,
@@ -40,13 +41,14 @@ export default function FilterValuesMenu({
   };
   return (
     <Command filter={matchWords}>
-      <CommandInput
+      <FilterMenuSearch
         autoFocus
         value={search}
         onValueChange={setSearch}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         aria-label={placeholder}
+        onBack={onBack}
       />
       <CommandList>
         <CommandEmpty>

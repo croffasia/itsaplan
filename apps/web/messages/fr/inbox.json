@@ -6,6 +6,7 @@
   "filter": "Filtrer",
   "display": "Affichage",
   "notificationType": "Type de notification",
+  "project": "Projet",
   "showRead": "Afficher les notifications lues",
   "showSnoozed": "Afficher les notifications reportées",
   "markAllRead": "Tout marquer comme lu",

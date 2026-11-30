@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
+import type { AllProjectsScope } from '@/utils/paths';
 import { qk } from '@/services/queryKeys';
 import nav from '../../../messages/en/nav.json';
 import common from '../../../messages/en/common.json';
@@ -95,6 +96,7 @@ let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
 let selections: string[];
+let opened: AllProjectsScope[];
 let listed: Project[];
 let searches: URLSearchParams[];
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
@@ -150,7 +152,11 @@ async function key(target: HTMLElement, value: string) {
   });
 }
 
-async function render(mobile = true, items = projects) {
+async function render(
+  mobile = true,
+  items = projects,
+  allProjects: AllProjectsScope | null = null,
+) {
   listed = items;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: mobile ? 390 : 1280 });
   const { Sidebar, SidebarProvider, SidebarTrigger } = await import('@/components/ui/sidebar');
@@ -166,8 +172,11 @@ async function render(mobile = true, items = projects) {
               <Sidebar>
                 <ProjectSwitcher
                   projects={items}
-                  currentProjectKey="eng.P01"
+                  currentProjectKey={allProjects ? null : 'eng.P01'}
+                  allProjects={allProjects}
+                  allProjectsName={allProjects ? 'Team 1' : null}
                   onSelectProject={(key) => selections.push(key)}
+                  onOpenAllProjects={(scope) => opened.push(scope)}
                 />
               </Sidebar>
             </SidebarProvider>
@@ -261,6 +270,7 @@ beforeEach(async () => {
   });
   window.HTMLElement.prototype.scrollIntoView = () => {};
   selections = [];
+  opened = [];
   searches = [];
   client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(qk.teams, []);
@@ -362,11 +372,53 @@ describe('ProjectSwitcher', () => {
     client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
     const other = { ...projects[0]!, id: 21, teamId: 2, key: 'B01', ref: '1.B01' };
     await render(false, [...projects, other]);
+    assert.equal(document.querySelector('nav [aria-pressed]')?.textContent, 'Recent');
+    await clickButton('Teams');
     await clickButton('Team 2');
     assert.equal(searches.at(-1)?.get('teamId'), '2');
     assert.equal(searches.at(-1)?.get('hidden'), 'false');
     assert.ok(document.querySelector('[data-value="project-21"]'));
     assert.equal(document.querySelector('[data-value="project-1"]'), null);
+  });
+
+  it('opens All projects of the open workspace', async () => {
+    client.setQueryData(qk.teams, [team(1, 1)]);
+    client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
+    await render(false);
+    await clickButton('All projects');
+    assert.deepEqual(opened, [{ kind: 'workspace', workspaceId: 1 }]);
+    assert.equal(document.querySelector('[data-slot="popover-content"]'), null);
+  });
+
+  it('opens All projects of a team from the first row of its projects', async () => {
+    client.setQueryData(qk.teams, [team(1, 1), team(2, 1)]);
+    client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
+    const other = { ...projects[0]!, id: 21, teamId: 2, key: 'B01', ref: '2.B01' };
+    await render(false, [...projects, other]);
+    await clickButton('Teams');
+    await clickButton('Team 2');
+    assert.equal(element('[data-value="all-projects"]').textContent, 'All Team 2 projects');
+    await click('[data-value="all-projects"]');
+    assert.deepEqual(opened, [{ kind: 'team', teamRef: '2' }]);
+    assert.deepEqual(selections, []);
+  });
+
+  it("names a team's All projects in the trigger and opens on that team", async () => {
+    client.setQueryData(qk.teams, [team(1, 1), team(2, 1)]);
+    client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
+    await render(false, projects, { kind: 'team', teamRef: '1' });
+    assert.match(
+      element('[data-slot="popover-trigger"]').textContent ?? '',
+      /All projects.*Team 1/,
+    );
+    assert.equal(searches.at(-1)?.get('teamId'), '1');
+    const teamsRow = [...document.querySelectorAll('nav button')].find((button) =>
+      button.textContent?.startsWith('Teams'),
+    );
+    assert.equal(teamsRow?.textContent, 'TeamsTeam 1');
+    const all = element('[data-value="all-projects"]');
+    assert.equal(all.getAttribute('aria-current'), 'true');
+    assert.equal(all.textContent, 'All Team 1 projectsCurrent');
   });
 
   it('remembers the open project and asks for it among the recent ones', async () => {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ProjectSearchFilters } from '@/lib/api/endpoints/projects';
 import type { WorkspaceRole } from '@/lib/api/endpoints/workspaces';
@@ -8,6 +9,7 @@ import ProjectSwitcherProjectRow from './ProjectSwitcherProjectRow';
 export default function ProjectSwitcherResults({
   filters,
   heading,
+  leading,
   empty,
   showTeam,
   currentProjectKey,
@@ -16,6 +18,8 @@ export default function ProjectSwitcherResults({
 }: {
   filters: ProjectSearchFilters;
   heading?: string;
+  // A row above the projects.
+  leading?: ReactNode;
   empty: string;
   showTeam?: boolean;
   currentProjectKey: string | null;
@@ -28,14 +32,18 @@ export default function ProjectSwitcherResults({
 
   if (search.isSuccess && projects.length === 0) {
     return (
-      <p role="status" className="px-3 py-6 text-center text-sm text-muted-foreground">
-        {empty}
-      </p>
+      <>
+        {leading && <CommandGroup heading={heading}>{leading}</CommandGroup>}
+        <p role="status" className="px-3 py-6 text-center text-sm text-muted-foreground">
+          {empty}
+        </p>
+      </>
     );
   }
 
   return (
     <CommandGroup heading={heading}>
+      {leading}
       {projects.map((project) => (
         <ProjectSwitcherProjectRow
           key={project.id}

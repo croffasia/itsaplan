@@ -3,16 +3,12 @@ import { useTranslations } from 'next-intl';
 import type { FilterValue } from '@/utils/filters';
 import { OPERATORS_BY_KIND, type FieldSpec } from '@/utils/filterFields';
 import { useFilterFields } from '@/hooks/useFilterFields';
-import {
-  Command,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
+import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
+import FilterMenuSearch from '@/components/layout/FilterMenuSearch';
 
 // The step of a text or number field: what the user types is the value, and Enter
-// adds the condition with it. Backspace in the empty field goes back to the fields.
+// adds the condition with it. The back button or Backspace in the empty field goes back
+// to the fields.
 export default function FilterMenuTyped({
   spec,
   onAdd,
@@ -37,13 +33,14 @@ export default function FilterMenuTyped({
   };
   return (
     <Command shouldFilter={false}>
-      <CommandInput
+      <FilterMenuSearch
         autoFocus
         value={typed}
         onValueChange={setTyped}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         aria-label={placeholder}
+        onBack={onBack}
       />
       <CommandList>
         <CommandGroup>

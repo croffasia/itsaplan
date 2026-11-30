@@ -16,10 +16,11 @@ import { useShellProject } from '@/hooks/useShellProject';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useShellTitle } from '@/hooks/useShellTitle';
 import { useSidePanel, type SidePanelTab } from '@/hooks/useSidePanel';
+import { useAllProjectsScope } from '@/hooks/useAllProjectsScope';
 import { useAppBadge } from '@/hooks/useAppBadge';
 import { useDesktopNotifications } from '@/hooks/useDesktopNotifications';
 import { useProjectRouteSync } from '@/hooks/useProjectRouteSync';
-import { projectPath, issuePath } from '@/utils/paths';
+import { allProjectsInboxPath, projectPath, issuePath } from '@/utils/paths';
 import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
 import { IssueRefsProvider } from '@/context/issueRefs';
 import { IssueOpenerCtx, ShellCtx, type ShellContext } from '@/context/shellContext';
@@ -40,6 +41,9 @@ import { ShellNotice } from '@/cloud';
 // settings pages). It owns the project data, the view editor and the
 // project-level overlays, renders the sidebar + header chrome, and passes the
 // project state to the active child through React context (see lib/shellContext).
+// It is also the layout of All projects (/:team/all, /workspaces/:id/all): there it
+// works in the project of the item the page opened, and the chrome that belongs to one
+// project (the agents panel, new issue, settings) stays off.
 export default function Shell({
   children,
   defaultSidebarOpen = true,
@@ -50,7 +54,10 @@ export default function Shell({
   const t = useTranslations('nav');
   const router = useRouter();
   const route = useShellRoute();
-  const { projectKey, routeIssueSeq } = route;
+  const { scope, routeIssueSeq } = route;
+  const routeProjectKey = route.projectKey;
+  const [focusedProjectKey, setFocusedProjectKey] = useState<string | null>(null);
+  const projectKey = scope ? focusedProjectKey : routeProjectKey;
 
   const {
     projects,
@@ -67,15 +74,20 @@ export default function Shell({
   } = useShellProject(projectKey, route.activeViewId);
   useAppBadge();
   useDesktopNotifications();
-  const projectName = project?.project.name ?? t('project');
+  const scopeCover = useAllProjectsScope(scope, projects, projectsLoaded);
+  const scopeTitle =
+    scope?.kind === 'team' && scopeCover.name
+      ? t('allTeamProjects', { team: scopeCover.name })
+      : t('allProjects');
+  const projectName = scope ? scopeTitle : (project?.project.name ?? t('project'));
   // A failed read keeps the last data, so a project that became unreadable is named
   // generically.
-  const unreadable = forbidden || !!errorMsg;
+  const unreadable = !scope && (forbidden || !!errorMsg);
   useShellTitle(
     route,
     unreadable ? t('project') : projectName,
-    unreadable || viewsFailed ? [] : views,
-    project,
+    scope || unreadable || viewsFailed ? [] : views,
+    scope ? null : project,
   );
   const teamId = project?.project.teamId;
   const issueRefs = useMemo(
@@ -83,22 +95,22 @@ export default function Shell({
     [projects, teamId],
   );
 
-  const initiativeOptions = useInitiativeOptionsQuery(projectKey).data ?? [];
+  const initiativeOptions = useInitiativeOptionsQuery(routeProjectKey).data ?? [];
   const { issueOpenMode, showChatByDefault } = useAccountPreferences();
   const overlays = useOverlays();
-  const sidePanel = useSidePanel(projectKey, showChatByDefault);
+  const sidePanel = useSidePanel(routeProjectKey, showChatByDefault);
   // The agent a page asked to chat with, held until the panel has started that chat.
   const [chatAgentId, setChatAgentId] = useState<number | null>(null);
   // The Shell renders the context provider, so its own permission check reads the
   // project it loaded rather than the context.
   const { can } = usePermissions(project);
-  const hasAgents = !!projectKey && can('ai_agents', 'read');
+  const hasAgents = !!routeProjectKey && can('ai_agents', 'read');
   const panelOpen = hasAgents && sidePanel.open;
   // The run the panel shows, of the project it was opened in.
   const [openRun, setOpenRun] = useState<{ projectKey: string; runId: number } | null>(null);
-  const openRunId = openRun?.projectKey === projectKey ? openRun.runId : null;
+  const openRunId = openRun?.projectKey === routeProjectKey ? openRun.runId : null;
   const setOpenRunId = (runId: number | null) =>
-    setOpenRun(projectKey && runId != null ? { projectKey, runId } : null);
+    setOpenRun(routeProjectKey && runId != null ? { projectKey: routeProjectKey, runId } : null);
 
   // A panel that is put away comes back on the list of its runs.
   const closePanel = () => {
@@ -107,19 +119,28 @@ export default function Shell({
   };
   const togglePanel = (tab: SidePanelTab) =>
     panelOpen && sidePanel.tab === tab ? closePanel() : sidePanel.show(tab);
-  const canCreateInitiative = !!project?.project.initiativesEnabled && can('initiatives', 'create');
-  const issueQuery = useIssueBySeqQuery(projectKey, routeIssueSeq);
+  const canCreateInitiative =
+    !scope && !!project?.project.initiativesEnabled && can('initiatives', 'create');
+  const issueQuery = useIssueBySeqQuery(routeProjectKey, routeIssueSeq);
   // A project is created in a team by its owner or manager: the current project's team
   // when the user ranks so there, otherwise the first team they do.
   const managedTeams = (useTeamsQuery().data ?? []).filter((one) => one.role !== 'member');
   const newProjectTeamId = (managedTeams.find((one) => one.id === teamId) ?? managedTeams[0])?.id;
   const openNewProject = newProjectTeamId != null ? () => overlays.setShowNewProject(true) : null;
 
-  useProjectRouteSync({ projects, projectsLoaded, projectKey });
+  useProjectRouteSync({
+    projects,
+    projectsLoaded,
+    projectKey: routeProjectKey,
+    inAllProjects: !!scope,
+  });
 
   // The settings sections the member may open; the hotkey lands on the first of
   // them, the same entry the sidebar links to.
-  const { firstHref: firstSettingsHref } = useSettingsNavGroups(projectKey, project);
+  const { firstHref: firstSettingsHref } = useSettingsNavGroups(
+    routeProjectKey,
+    scope ? null : project,
+  );
 
   // Only the work items routes: a cycle or an initiative board carries its own
   // filters and merges them itself.
@@ -145,13 +166,13 @@ export default function Shell({
   };
 
   useKeyboardShortcuts({
-    hasProject: !!project,
+    hasProject: !scope && !!project,
     onBoard: route.onBoard,
     hasAgents,
     overlayOpen: overlays.anyOpen,
     onToggleCommand: () => overlays.setShowCommand((v) => !v),
     onChangeView: editor.changeView,
-    onNewIssue: () => canCreateIssue && openNewIssue(),
+    onNewIssue: () => !scope && canCreateIssue && openNewIssue(),
     onNewInitiative: () => canCreateInitiative && overlays.setShowNewInitiative(true),
     onNewProject: () => openNewProject?.(),
     onSettings: () => firstSettingsHref && router.push(firstSettingsHref),
@@ -188,6 +209,9 @@ export default function Shell({
 
   const context: ShellContext = {
     project,
+    scope,
+    scopeProjects: scopeCover.projects,
+    focusProject: setFocusedProjectKey,
     filteredProject,
     views,
     editor,
@@ -211,8 +235,11 @@ export default function Shell({
         <SidebarProvider defaultOpen={defaultSidebarOpen} className="h-svh overflow-hidden">
           <AppSidebar
             projects={projects}
-            currentProjectKey={projectKey}
+            currentProjectKey={routeProjectKey}
+            allProjects={scope}
+            allProjectsName={scopeCover.name}
             onSelectProject={(key) => router.push(projectPath(key))}
+            onOpenAllProjects={(next) => router.push(allProjectsInboxPath(next))}
           />
           <SidebarInset className="min-w-0">
             <AppHeader
@@ -225,7 +252,7 @@ export default function Shell({
                   issueAncestors={issueQuery.data?.ancestors ?? []}
                 />
               }
-              hasProject={!!project}
+              hasProject={!scope && !!project}
               onOpenCommand={() => overlays.setShowCommand(true)}
               onNewIssue={openNewIssue}
               panelOpen={panelOpen}
@@ -234,7 +261,7 @@ export default function Shell({
             <ShellNotice />
             <DesktopNotificationsPrompt />
 
-            {errorMsg && !forbidden && (
+            {errorMsg && (scope || !forbidden) && (
               <div className="border-b border-destructive/50 bg-destructive/10 px-4 py-2 text-sm text-destructive">
                 {errorMsg}
               </div>
@@ -243,20 +270,22 @@ export default function Shell({
             <div className="relative flex min-h-0 flex-1 overflow-hidden">
               <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <ShellBody
-                  forbidden={forbidden}
-                  hasProject={!!project}
-                  hasError={!!errorMsg}
-                  projectsLoaded={projectsLoaded}
-                  projectCount={projects.length}
+                  forbidden={!scope && forbidden}
+                  hasProject={
+                    scope ? scopeCover.loaded && scopeCover.projects.length > 0 : !!project
+                  }
+                  hasError={!scope && !!errorMsg}
+                  projectsLoaded={scope ? scopeCover.loaded : projectsLoaded}
+                  projectCount={scope ? scopeCover.projects.length : projects.length}
                 >
                   <IssueRefsProvider refs={issueRefs}>{children}</IssueRefsProvider>
                 </ShellBody>
               </div>
 
-              {hasAgents && projectKey && project && (
+              {hasAgents && routeProjectKey && project && (
                 <AgentsPanel
                   project={project}
-                  projectKey={projectKey}
+                  projectKey={routeProjectKey}
                   panel={sidePanel}
                   onClose={closePanel}
                   newChatAgentId={chatAgentId}
@@ -272,7 +301,7 @@ export default function Shell({
             open={overlays.showCommand}
             onOpenChange={overlays.setShowCommand}
             projects={projects}
-            currentProjectKey={projectKey}
+            currentProjectKey={routeProjectKey}
             onBoard={route.onBoard}
             view={editor.view}
             currentIssueId={currentIssueId}
@@ -284,7 +313,7 @@ export default function Shell({
             onNewInitiative={() => overlays.setShowNewInitiative(true)}
             onNewProject={openNewProject}
             onSelectProject={(key) => router.push(projectPath(key))}
-            onOpenIssue={(seq) => projectKey && router.push(issuePath(projectKey, seq))}
+            onOpenIssue={(seq) => routeProjectKey && router.push(issuePath(routeProjectKey, seq))}
             onIssueDeleted={onIssueDeleted}
             onToggleChat={() => togglePanel('chat')}
             onToggleRuns={() => togglePanel('runs')}

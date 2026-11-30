@@ -14,15 +14,19 @@ import FilterMenuRow from '@/components/layout/FilterMenuRow';
 
 // The first step of the filter menu: the fields, and while the user types, the
 // values of every field that match, under the field's name, so one pick adds a
-// whole condition.
+// whole condition. A menu that ticks values on and off (FilterPickerMenu) passes
+// `checkedOf`: each field then shows how many of its values are ticked, and each value
+// whether it is.
 export default function FilterMenuFields({
   specs,
   countOf,
+  checkedOf,
   onField,
   onValue,
 }: {
   specs: FieldSpec[];
   countOf: (field: string, value: FilterValue) => number | undefined;
+  checkedOf?: (field: string) => FilterValue[];
   onField: (spec: FieldSpec) => void;
   onValue: (spec: FieldSpec, value: FilterValue) => void;
 }) {
@@ -41,17 +45,23 @@ export default function FilterMenuFields({
       <CommandList>
         <CommandEmpty>{tCommon('nothingFound')}</CommandEmpty>
         <CommandGroup>
-          {specs.map((spec) => (
-            <CommandItem
-              key={spec.field}
-              value={`field:${spec.field}`}
-              keywords={[spec.label]}
-              onSelect={() => onField(spec)}
-            >
-              {spec.icon}
-              <span className="flex-1 truncate">{spec.label}</span>
-            </CommandItem>
-          ))}
+          {specs.map((spec) => {
+            const checkedCount = checkedOf?.(spec.field).length ?? 0;
+            return (
+              <CommandItem
+                key={spec.field}
+                value={`field:${spec.field}`}
+                keywords={[spec.label]}
+                onSelect={() => onField(spec)}
+              >
+                {spec.icon}
+                <span className="flex-1 truncate">{spec.label}</span>
+                {checkedCount > 0 && (
+                  <span className="text-xs text-muted-foreground tabular-nums">{checkedCount}</span>
+                )}
+              </CommandItem>
+            );
+          })}
         </CommandGroup>
         {search.trim() !== '' &&
           specs.map(
@@ -64,6 +74,7 @@ export default function FilterMenuFields({
                       id={`${spec.field}:${String(option.value)}`}
                       option={option}
                       count={countOf(spec.field, option.value)}
+                      checked={checkedOf?.(spec.field).includes(option.value)}
                       onSelect={() => onValue(spec, option.value)}
                     />
                   ))}

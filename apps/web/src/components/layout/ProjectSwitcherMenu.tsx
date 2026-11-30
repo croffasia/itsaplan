@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
+import type { AllProjectsScope } from '@/utils/paths';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
 import ResizeGrip from '@/components/common/ResizeGrip';
 import { PopoverContent } from '@/components/ui/popover';
@@ -23,6 +24,8 @@ export default function ProjectSwitcherMenu({
   onScopeChange,
   onPickWorkspace,
   currentProjectKey,
+  allProjects,
+  onOpenAllProjects,
   recentIds,
   preferences,
   onSelectProject,
@@ -36,6 +39,8 @@ export default function ProjectSwitcherMenu({
   onScopeChange: (scope: ProjectSwitcherScope) => void;
   onPickWorkspace: (workspaceId: number) => void;
   currentProjectKey: string | null;
+  allProjects: AllProjectsScope | null;
+  onOpenAllProjects: (scope: AllProjectsScope) => void;
   recentIds: number[];
   preferences: ReturnType<typeof useProjectSwitcherPreferences>;
   onSelectProject: (key: string) => void;
@@ -79,6 +84,8 @@ export default function ProjectSwitcherMenu({
         scope={scope}
         onScopeChange={onScopeChange}
         onPickWorkspace={onPickWorkspace}
+        allProjects={allProjects}
+        onOpenAllProjects={onOpenAllProjects}
         onClose={onClose}
       />
       <ProjectSwitcherList
@@ -86,6 +93,8 @@ export default function ProjectSwitcherMenu({
         teams={teams}
         scope={scope}
         currentProjectKey={currentProjectKey}
+        allProjects={allProjects}
+        onOpenAllProjects={onOpenAllProjects}
         recentIds={recentIds}
         sort={preferences.sort}
         onSortChange={preferences.setSort}

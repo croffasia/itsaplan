@@ -108,11 +108,11 @@ export function htmlToMarkdown(html: string): string {
   if (!html) return '';
   let out = html;
 
-  // Fenced code blocks first, so their content is not touched by the inline
-  // and entity passes below.
+  // Fenced code blocks first. Their entities stay encoded until the last pass, so
+  // a "<" in the code is not read as a tag by the passes below.
   out = out.replace(
     /<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/gi,
-    (_m, body: string) => `\n\`\`\`\n${decodeEntities(stripTags(body))}\n\`\`\`\n`,
+    (_m, body: string) => `\n\`\`\`\n${stripTags(body)}\n\`\`\`\n`,
   );
   out = out.replace(
     /<code[^>]*>([\s\S]*?)<\/code>/gi,

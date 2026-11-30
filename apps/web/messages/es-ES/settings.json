@@ -354,6 +354,7 @@
       "thenSet": "Después define"
     },
     "when": "Cuando",
+    "whenAny": "Cuando se cumple alguna de",
     "alwaysAvailable": "Siempre disponible",
     "noChanges": "Sin cambios",
     "edit": "Editar la acción",

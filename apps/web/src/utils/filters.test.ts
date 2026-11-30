@@ -54,17 +54,28 @@ describe('filter sets', () => {
   }
 
   it('keeps match any through storage and edits, and reads anything else as all', () => {
-    const any = toFilterSet({ match: 'any', conditions: [inTodo] });
+    const any = toFilterSet({ match: 'any', conditions: [inTodo, toAda] });
     assert.equal(any.match, 'any');
     assert.equal(toFilterSet({ match: 'some', conditions: [inTodo] }).match, undefined);
     assert.equal(withFieldValue(any, 'assignee', 'ada').filters.match, 'any');
     assert.equal(toggleConditionValue(any, inTodo.id, 2).match, 'any');
   });
 
+  it('reads a set left with one condition as matching all, and clears its any', () => {
+    const lone: FilterSet = { match: 'any', conditions: [inTodo] };
+    assert.deepEqual(
+      applyFilters(issues, lone, project).map((i) => i.id),
+      [1, 2],
+    );
+    assert.deepEqual(requiredConditions(lone), [inTodo]);
+    const pair: FilterSet = { match: 'any', conditions: [inTodo, toAda] };
+    assert.equal(toggleConditionValue(pair, toAda.id, 'ada').match, undefined);
+  });
+
   it('requires only the conditions of the sets that match all', () => {
     const set: FilterSet = {
       match: 'any',
-      conditions: [toAda],
+      conditions: [toAda, { ...inTodo, id: 'c3', values: [2] }],
       and: { conditions: [inTodo] },
     };
     assert.deepEqual(requiredConditions(set), [inTodo]);

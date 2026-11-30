@@ -11,7 +11,14 @@ import {
   useReorderViews,
   useUpdateView,
 } from '@/services/views.service';
-import { EMPTY_FILTER_SET, toFilterSet, withExistingFields, type FilterSet } from '@/utils/filters';
+import {
+  EMPTY_FILTER_SET,
+  isAnyMatch,
+  isEffectiveCondition,
+  toFilterSet,
+  withExistingFields,
+  type FilterSet,
+} from '@/utils/filters';
 import {
   defaultViewSettings,
   getViewSettings,
@@ -73,11 +80,11 @@ function storeFilters(projectKey: string, viewId: number | null, filters: Filter
 }
 
 // The conditions of a saved view followed by the ad-hoc ones, re-keyed so the two
-// sources cannot collide on a condition id. The merged set keeps the view's match,
-// or the ad-hoc set's when there is no view.
+// sources cannot collide on a condition id. Only called where the two fold exactly
+// (foldsExactly), so at most one of them matches any, and the merged set does too.
 function mergeFilters(base: FilterSet | null | undefined, extra: FilterSet): FilterSet {
   return {
-    ...((base ?? extra).match === 'any' && { match: 'any' }),
+    ...((isAnyMatch(base) || isAnyMatch(extra)) && { match: 'any' }),
     conditions: [...(base?.conditions ?? []), ...extra.conditions].map((c, i) => ({
       ...c,
       id: `c${i}`,
@@ -85,13 +92,19 @@ function mergeFilters(base: FilterSet | null | undefined, extra: FilterSet): Fil
   };
 }
 
+// Whether a view's conditions and the ad-hoc ones fold into one list that means what
+// the two do together: (A or B) and C is no single list, so not when one of them
+// matches any and the other holds conditions of its own.
+function foldsExactly(base: FilterSet | null | undefined, extra: FilterSet): boolean {
+  const holds = (set: FilterSet | null | undefined) =>
+    !!set && set.conditions.some(isEffectiveCondition);
+  return !(isAnyMatch(base) || isAnyMatch(extra)) || !holds(base) || !holds(extra);
+}
+
 // What filters the screen outside edit view: the saved view's conditions and the
-// ad-hoc ones. When either set matches any, one flat list would change what each
-// means, so the ad-hoc set is AND-ed with the view's instead.
+// ad-hoc ones, AND-ed through `and` when one flat list would change what each means.
 function screenFilters(base: FilterSet | null | undefined, extra: FilterSet): FilterSet {
-  return base && (base.match === 'any' || extra.match === 'any')
-    ? { ...extra, and: base }
-    : mergeFilters(base, extra);
+  return foldsExactly(base, extra) ? mergeFilters(base, extra) : { ...extra, and: base! };
 }
 
 // A saved view's display snapshot is the current layout plus that layout's
@@ -160,6 +173,16 @@ export function useViewEditor(
     [editing, filters, activeView],
   );
 
+  // Whether the edit row holds the ad-hoc filters as well as the view's own: they fold
+  // into it when that keeps what is on screen (foldsExactly). Otherwise the row holds
+  // the view's own conditions, which is what Save stores, and the ad-hoc ones stay with
+  // the tab, out of the edit, to come back after it.
+  const adHocFolded = useRef(true);
+  function editRow(base: FilterSet | null | undefined, extra: FilterSet): FilterSet {
+    adHocFolded.current = foldsExactly(base, extra);
+    return mergeFilters(base, adHocFolded.current ? extra : EMPTY_FILTER_SET);
+  }
+
   // Load the live layout/settings and the stored ad-hoc filters of a selection: the
   // All tab restores the persisted global layout and its stored settings; a saved
   // view uses its own stored display. forEdit loads the view's own conditions into
@@ -175,7 +198,7 @@ export function useViewEditor(
     const v = views.find((x) => x.id === id);
     if (!v) return;
     const stored = loadFilters(projectKey, id);
-    setFilters(forEdit ? mergeFilters(v.filters, stored) : stored);
+    setFilters(forEdit ? editRow(v.filters, stored) : stored);
     setView(v.display.layout);
     const { layout: _layout, ...s } = v.display;
     setSettings(s);
@@ -224,7 +247,7 @@ export function useViewEditor(
   // active view (navigating to the All tab) keeps that state, so saveEdits creates
   // (not updates).
   function beginNewView() {
-    setFilters(mergeFilters(activeView?.filters, filters));
+    setFilters(editRow(activeView?.filters, filters));
     if (activeViewId != null) {
       openEditNext.current = true;
       keepLiveNext.current = true;
@@ -271,7 +294,7 @@ export function useViewEditor(
   // view from the draft when there is no active view and select it. The edited
   // conditions become the view's own, so the filter row is emptied: they now apply
   // through the view. An update also clears the view's stored ad-hoc filters, which
-  // the edit row held and the view now carries.
+  // the edit row held and the view now carries; ones kept out of the edit come back.
   async function saveEdits() {
     if (!projectKey) return;
     const name = draftName.trim();
@@ -281,8 +304,8 @@ export function useViewEditor(
         id: activeView.id,
         input: { name: name || activeView.name, icon: draftIcon, filters, display },
       });
-      storeFilters(projectKey, activeView.id, EMPTY_FILTER_SET);
-      setFilters(EMPTY_FILTER_SET);
+      if (adHocFolded.current) storeFilters(projectKey, activeView.id, EMPTY_FILTER_SET);
+      setFilters(adHocFolded.current ? EMPTY_FILTER_SET : loadFilters(projectKey, activeView.id));
       setEditing(false);
     } else {
       if (!name) return; // Save is disabled without a name for a new view.
@@ -305,7 +328,7 @@ export function useViewEditor(
       openEditNext.current = true;
       onSelectView(target.id); // the load effect fills the filter row for the edit
     } else {
-      setFilters(mergeFilters(target.filters, filters));
+      setFilters(editRow(target.filters, filters));
     }
     beginEdit(target);
   }
@@ -313,7 +336,7 @@ export function useViewEditor(
   // A new-view draft seeded with the target as it is stored (its own conditions and
   // display, not what is on screen beyond them), saved from the edit bar like any new view.
   function beginDuplicate(target: View, name: string) {
-    setFilters(mergeFilters(target.filters, EMPTY_FILTER_SET));
+    setFilters(editRow(target.filters, EMPTY_FILTER_SET));
     setView(target.display.layout);
     const { layout: _layout, ...s } = target.display;
     setSettings(s);

@@ -9,6 +9,7 @@ import { normalizeSavedDisplay } from '@/utils/viewSettings';
 import { internalLinkTarget } from './internalLinkTarget';
 import { previewExcerpt } from './previewExcerpt';
 import { viewPreviewFilters, type PreviewFilter } from './viewPreviewFilters';
+import { isAnyMatch } from '@/utils/filters';
 
 type ProjectLoader = (projectKey: string, signal: AbortSignal) => ReturnType<typeof getProject>;
 
@@ -21,6 +22,8 @@ export type ResolvedLinkPreview = LinkPreview & {
   noteCount?: number;
   layout?: string;
   filters?: PreviewFilter[];
+  // The view shows the issues that meet any of its filters rather than all of them.
+  filtersMatchAny?: boolean;
 };
 
 async function resolveInternalLinkPreview(
@@ -107,6 +110,7 @@ async function resolveInternalLinkPreview(
         description: null,
         layout: normalizeSavedDisplay(view.display).layout,
         filters: viewPreviewFilters(view, project),
+        filtersMatchAny: isAnyMatch(view.filters),
       };
     }
   }

@@ -354,6 +354,7 @@
       "thenSet": "Then set"
     },
     "when": "When",
+    "whenAny": "When any of",
     "alwaysAvailable": "Always available",
     "noChanges": "No changes",
     "edit": "Edit action",

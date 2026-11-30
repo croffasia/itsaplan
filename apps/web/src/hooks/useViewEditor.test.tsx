@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { View } from '@/lib/api/endpoints/views';
-import { EMPTY_FILTER_SET, type FilterCondition } from '@/utils/filters';
+import { EMPTY_FILTER_SET, type FilterCondition, type FilterSet } from '@/utils/filters';
 import { normalizeSavedDisplay } from '@/utils/viewSettings';
 import { useViewEditor } from './useViewEditor';
 
@@ -33,7 +33,9 @@ const view: View = {
   hidden: false,
   createdAt: '2026-01-01T00:00:00Z',
 };
-const views = [view];
+// A view that matches any of its two conditions, which no ad-hoc condition folds into.
+const anyView: View = { ...view, id: 8, filters: { match: 'any', conditions: [bugs, mine] } };
+const views = [view, anyView];
 
 let dom: JSDOM;
 let root: Root;
@@ -194,6 +196,34 @@ describe('useViewEditor filters', () => {
     );
     assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
     assert.deepEqual(stored(), { P: {} });
+  });
+
+  it('keeps ad-hoc filters out of an edit they do not fold into, and back after Save', async () => {
+    const patches: unknown[] = [];
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const patch = JSON.parse(String(init?.body));
+      patches.push(patch);
+      return Response.json({ ...anyView, ...patch });
+    }) as typeof fetch;
+
+    render({ projectKey: 'P', activeViewId: 8 });
+    act(() => editor.changeFilters({ conditions: [urgent] }));
+    act(() => editor.beginEditView(anyView));
+    // (bugs or mine) and urgent is no single list: the edit holds the view's own set.
+    assert.equal(editor.filters.match, 'any');
+    assert.deepEqual(
+      editor.filters.conditions.map((c) => c.field),
+      ['type', 'assignee'],
+    );
+    await act(() => editor.saveEdits());
+
+    const saved = (patches[0] as { filters: FilterSet }).filters;
+    assert.equal(saved.match, 'any');
+    assert.deepEqual(
+      saved.conditions.map((c) => c.field),
+      ['type', 'assignee'],
+    );
+    assert.deepEqual(editor.filters, { conditions: [urgent] });
   });
 
   it('ignores stored data it cannot read', () => {

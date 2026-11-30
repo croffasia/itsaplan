@@ -77,6 +77,20 @@ export function parseCustomFieldKey(field: string): number | null {
   return field.startsWith('cf:') ? Number(field.slice(3)) : null;
 }
 
+// Whether a set ORs its conditions. One left with a single effective condition matches
+// the same issues as one that matches all, and is read as all everywhere.
+export function isAnyMatch(filters: FilterSet | null | undefined): boolean {
+  return filters?.match === 'any' && filters.conditions.filter(isEffectiveCondition).length > 1;
+}
+
+// The set without its "any" once fewer than two conditions are left: the match select
+// is gone then, and the next condition added should narrow the result, not widen it.
+export function withLoneMatchCleared(set: FilterSet): FilterSet {
+  if (set.match !== 'any' || set.conditions.length > 1) return set;
+  const { match: _match, ...all } = set;
+  return all;
+}
+
 // A FilterSet is only "active" (narrows the project) when it has at least one
 // condition. A condition with an empty value set for a value-based operator is
 // ignored, so a half-built condition in the UI does not hide everything.
@@ -89,7 +103,7 @@ export function isActiveFilterSet(filters: FilterSet | null | undefined): boolea
 // The conditions every issue the set lets through meets: all of a set that matches
 // all, none of one that matches any, plus those of the set it is AND-ed with.
 export function requiredConditions(filters: FilterSet): FilterCondition[] {
-  const own = filters.match === 'any' ? [] : filters.conditions;
+  const own = isAnyMatch(filters) ? [] : filters.conditions;
   return filters.and ? [...own, ...requiredConditions(filters.and)] : own;
 }
 
@@ -140,7 +154,9 @@ export function withExistingFields(set: FilterSet, fields: readonly { id: number
     const id = parseCustomFieldKey(c.field);
     return id == null || ids.has(id);
   });
-  return kept.length === set.conditions.length ? set : { ...set, conditions: kept };
+  return kept.length === set.conditions.length
+    ? set
+    : withLoneMatchCleared({ ...set, conditions: kept });
 }
 
 // Normalizes any date the store returns to a "YYYY-MM-DD" day for comparison:
@@ -289,7 +305,7 @@ function matchesSet(
   const active = set.conditions.filter(isEffectiveCondition);
   const matches = (cond: FilterCondition) => matchCondition(issue, cond, columnStateType);
   const own =
-    active.length === 0 || (set.match === 'any' ? active.some(matches) : active.every(matches));
+    active.length === 0 || (isAnyMatch(set) ? active.some(matches) : active.every(matches));
   return own && (!set.and || matchesSet(issue, set.and, columnStateType));
 }
 
@@ -372,7 +388,7 @@ export function toggleConditionValue(
       : [...c.values, value];
     if (values.length > 0) conditions.push({ ...c, values });
   }
-  return { ...filters, conditions };
+  return withLoneMatchCleared({ ...filters, conditions });
 }
 
 // Whether one issue satisfies the set (see matchesSet). An empty or all-empty set

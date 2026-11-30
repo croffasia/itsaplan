@@ -354,6 +354,7 @@
       "thenSet": "设置为"
     },
     "when": "适用条件",
+    "whenAny": "满足任一条件时",
     "alwaysAvailable": "始终可用",
     "noChanges": "无更改",
     "edit": "编辑操作",

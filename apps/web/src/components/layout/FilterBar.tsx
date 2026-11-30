@@ -3,7 +3,12 @@ import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import { EMPTY_FILTER_SET, type FilterCondition, type FilterSet } from '@/utils/filters';
+import {
+  EMPTY_FILTER_SET,
+  withLoneMatchCleared,
+  type FilterCondition,
+  type FilterSet,
+} from '@/utils/filters';
 import { useFilterFields } from '@/hooks/useFilterFields';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -48,7 +53,12 @@ export default function FilterBar({
     });
 
   const remove = (id: string) =>
-    onChange({ ...filters, conditions: filters.conditions.filter((c) => c.id !== id) });
+    onChange(
+      withLoneMatchCleared({
+        ...filters,
+        conditions: filters.conditions.filter((c) => c.id !== id),
+      }),
+    );
 
   const setMatch = (match: string) => {
     const { match: _match, ...all } = filters;

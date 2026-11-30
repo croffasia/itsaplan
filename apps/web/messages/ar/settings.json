@@ -354,6 +354,7 @@
       "thenSet": "ثم يضبط"
     },
     "when": "متى",
+    "whenAny": "عند تحقق أي من",
     "alwaysAvailable": "متاح دائمًا",
     "noChanges": "لا تغييرات",
     "edit": "تعديل الإجراء",

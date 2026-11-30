@@ -51,6 +51,7 @@ function valueKind(field: unknown, refs: References): ReferenceKind | null {
       return 'label';
     case 'assignee':
     case 'delegate':
+    case 'creator':
       return 'person';
     case 'initiative':
       return 'initiative';

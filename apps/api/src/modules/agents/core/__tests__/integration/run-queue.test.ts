@@ -170,11 +170,12 @@ describe('agent_run queue store', () => {
     expect(row.nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
   });
 
-  it('truncates a long error to the column limit', async () => {
+  it('keeps the end of a long error up to 2,000 characters', async () => {
     const { asOwner, columnId } = await setup();
     const { runId } = await enqueueRun(asOwner, columnId);
-    await markRunFailed(runId, 'x'.repeat(600));
-    expect((await readRun(runId)).lastError).toHaveLength(500);
+    const error = `${'x'.repeat(2500)}end`;
+    await markRunFailed(runId, error);
+    expect((await readRun(runId)).lastError).toBe(`…${error.slice(-1999)}`);
   });
 
   it('saves the start of an output up to the instance answer limit', async () => {

@@ -12,7 +12,7 @@ import { iso } from '#shared/lib';
 import { deleteContextUsage, recordContextUsage, type ContextUsage } from '../chat-usage';
 import { deleteFavorite } from '../chat-favorites';
 import { appendTextPart } from '../chat-parts';
-import { limitAnswer } from '../core/answer-limit';
+import { limitAnswer, limitError } from '../core/answer-limit';
 import { attachmentPreamble, chartPreamble, projectsPreamble } from '../core/prompt/framing';
 import { peoplePreamble, type Person } from '../core/prompt/run-context';
 import type { ChatMessagePage, ChatPart } from '../model';
@@ -589,8 +589,7 @@ export async function finishMessage(
     .update(agentChatMessage)
     .set({
       status: result.status,
-      lastError:
-        result.status === 'failed' ? (result.error?.slice(0, 500) ?? 'Answer failed') : null,
+      lastError: result.status === 'failed' ? limitError(result.error ?? 'Answer failed') : null,
       finishedAt: new Date(),
     })
     .where(liveAnswer(agentId, messageId))

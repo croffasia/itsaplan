@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { authedApi, type Api, createProject } from '#tests/helpers/app';
+import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
@@ -81,6 +81,26 @@ describe('issues', () => {
       const list = await issuesOf(asOwner);
       expect(list.map((i) => i.id)).toContain(created.data!.id);
     });
+
+    it.each(['member', 'agent'] as const)(
+      'records the %s who created the issue as its creator',
+      async (author) => {
+        const { asOwner, ownerUserId, columnId } = await setupProject();
+        const bot = await createAgent(asOwner, 'MKT', {
+          name: 'Bot',
+          username: 'bot',
+          kind: 'external',
+        });
+        const { client, userId } =
+          author === 'agent'
+            ? { client: apiKeyApi(bot.data!.apiKey!), userId: bot.data!.agent.userId }
+            : { client: asOwner, userId: ownerUserId };
+
+        const created = await createIssue(client, columnId);
+        expect(created.status).toBe(201);
+        expect(created.data?.createdByUserId).toBe(userId);
+      },
+    );
 
     it('returns the linked initiative expanded to id, title and status', async () => {
       const { asOwner, columnId } = await setupProject();

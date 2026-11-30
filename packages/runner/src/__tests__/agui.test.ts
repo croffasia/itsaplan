@@ -28,7 +28,7 @@ describe('answer stream', () => {
 
     stream.write('Two things ');
     stream.write('are left.');
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -38,6 +38,26 @@ describe('answer stream', () => {
       'RUN_FINISHED',
     ]);
     expect(text(sink.events)).toBe('Two things are left.');
+  });
+
+  it('splits long text into events without splitting a surrogate pair', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('text', 'chat:1:u:x', '7', sink.send);
+    const output = `${'a'.repeat(11_999)}😀${'b'.repeat(100)}`;
+
+    stream.write(output);
+    await stream.finish();
+
+    const deltas = sink.events
+      .filter((e) => e.type === 'TEXT_MESSAGE_CONTENT')
+      .map((e) => (e as { delta: string }).delta);
+    expect(deltas).toHaveLength(2);
+    for (const delta of deltas) {
+      expect(delta.length).toBeLessThanOrEqual(12_000);
+      // encodeURIComponent throws on half of a surrogate pair.
+      expect(() => encodeURIComponent(delta)).not.toThrow();
+    }
+    expect(deltas.join('')).toBe(output);
   });
 
   it('ends a failed answer with what went wrong, keeping what was said', async () => {
@@ -81,7 +101,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('Checking done.');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -123,7 +143,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('raw stdout');
+    await stream.finish();
     expect(stream.answer()).toBe('Replied in the thread.');
   });
 
@@ -134,7 +154,7 @@ describe('answer stream', () => {
     stream.write(
       `${JSON.stringify({ type: 'result', subtype: 'success', result: 'All done.' })}\n`,
     );
-    await stream.finish('All done.');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('All done.');
   });
@@ -144,7 +164,7 @@ describe('answer stream', () => {
     const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send);
 
     stream.write('not json at all\n');
-    await stream.finish('');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('not json at all\n');
   });
@@ -173,7 +193,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('Checked.');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -208,7 +228,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('Looking at it.');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('Looking at it.');
   });
@@ -240,7 +260,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -268,7 +288,7 @@ describe('answer stream', () => {
       },
     });
     stream.write([failed, failed, ''].join('\n'));
-    await stream.finish('');
+    await stream.finish();
 
     const results = sink.events.filter((e) => e.type === 'TOOL_CALL_RESULT');
     expect(results).toHaveLength(1);
@@ -335,7 +355,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -363,7 +383,7 @@ describe('answer stream', () => {
         result: { conversation_id: 'c3b6', status: 'SUCCESS', response: 'Done.' },
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('Done.');
     expect(stream.startedSession()).toBe('c3b6');
@@ -403,7 +423,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -459,7 +479,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -501,7 +521,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('pong');
   });
@@ -516,7 +536,7 @@ describe('answer stream', () => {
         message: { role: 'assistant', content: [{ type: 'text', text: 'All done.' }] },
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('All done.');
   });
@@ -535,13 +555,14 @@ describe('answer stream', () => {
         isError: false,
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     const result = sink.events.find((event) => event.type === 'TOOL_CALL_RESULT') as {
       content: string;
     };
     expect(result.content.length).toBeLessThanOrEqual(32_000);
-    expect(result.content.startsWith('…')).toBe(true);
+    expect(result.content.startsWith('HEAD')).toBe(true);
+    expect(result.content).toContain('characters cut]');
     expect(result.content.endsWith('TAIL')).toBe(true);
   });
 
@@ -595,7 +616,7 @@ describe('answer stream', () => {
         '\x1b[?2004l\x1b[<u\x1b[>4;0m\x1b[?25h',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -623,7 +644,7 @@ describe('answer stream', () => {
     answeredStream.write(
       `${JSON.stringify({ type: 'result', status: 'completed', text: 'Done.' })}\n`,
     );
-    await answeredStream.finish('');
+    await answeredStream.finish();
     expect(text(answered.events)).toBe('Done.');
 
     const failed = collect();
@@ -636,7 +657,7 @@ describe('answer stream', () => {
         error: { name: 'ProviderAuthRequiredError', message: 'Anthropic sign-in expired.' },
       })}\n`,
     );
-    await failedStream.fail('Command exited with 1', 'raw output');
+    await failedStream.fail('Command exited with 1');
     expect(text(failed.events)).toBe('Anthropic sign-in expired.');
   });
 
@@ -650,7 +671,7 @@ describe('answer stream', () => {
         data: { toolCallId: 'call_1', success: false, result: null, error: { message: 'denied' } },
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     const result = sink.events.find((e) => e.type === 'TOOL_CALL_RESULT');
     expect((result as { content: string }).content).toBe('denied');
@@ -670,7 +691,7 @@ describe('answer stream', () => {
       const stream = new AnswerStream(format, 'chat:1:u:x', '7', sink.send);
 
       stream.write('null\n42\n');
-      await stream.finish('');
+      await stream.finish();
 
       expect(types(sink.events)).toEqual(['RUN_STARTED', 'RUN_FINISHED']);
     }
@@ -762,7 +783,7 @@ describe('context size', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toEqual({ inputTokens: 44_945, outputTokens: 300 });
   });
@@ -777,7 +798,7 @@ describe('context size', () => {
         usage: { input_tokens: 46_356, cached_input_tokens: 20_000, output_tokens: 800 },
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toEqual({ inputTokens: 46_356, outputTokens: 800 });
   });
@@ -808,7 +829,7 @@ describe('context size', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toEqual({ inputTokens: 32_000, outputTokens: 130 });
   });
@@ -842,7 +863,7 @@ describe('context size', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toEqual({ inputTokens: 20_000, outputTokens: 310 });
   });
@@ -852,7 +873,7 @@ describe('context size', () => {
     const stream = new AnswerStream('copilot-json', 'chat:1:u:x', '7', sink.send);
 
     stream.write(`${JSON.stringify({ type: 'result', sessionId: 'abc' })}\n`);
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toBeNull();
   });
@@ -862,7 +883,7 @@ describe('context size', () => {
     const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send);
 
     stream.write(`${JSON.stringify({ type: 'result', result: 'Done.' })}\n`);
-    await stream.finish('Done.');
+    await stream.finish();
 
     expect(stream.contextUsage()).toBeUndefined();
   });

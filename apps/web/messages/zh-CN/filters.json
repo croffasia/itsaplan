@@ -36,6 +36,7 @@
     "statusType": "状态类型",
     "assignee": "负责人",
     "delegate": "执行代理",
+    "creator": "创建人",
     "priority": "优先级",
     "type": "类型",
     "initiative": "计划",
@@ -49,6 +50,7 @@
   "unset": {
     "assignee": "无负责人",
     "delegate": "无执行代理",
+    "creator": "无创建人",
     "type": "无类型",
     "initiative": "无计划",
     "cycle": "无周期",

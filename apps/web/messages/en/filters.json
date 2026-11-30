@@ -36,6 +36,7 @@
     "statusType": "State type",
     "assignee": "Assignee",
     "delegate": "Delegate",
+    "creator": "Creator",
     "priority": "Priority",
     "type": "Type",
     "initiative": "Initiative",
@@ -49,6 +50,7 @@
   "unset": {
     "assignee": "No assignee",
     "delegate": "No delegate",
+    "creator": "No creator",
     "type": "No type",
     "initiative": "No initiative",
     "cycle": "No cycle",

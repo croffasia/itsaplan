@@ -202,6 +202,7 @@ describe('share', () => {
       expect(plain.data.issue).toMatchObject({
         title: 'Shared thing',
         assigneeUserId: null,
+        createdByUserId: null,
         labelIds: [],
         cycle: null,
       });
@@ -212,6 +213,7 @@ describe('share', () => {
       expect(same).toBe(token);
       const full = await api.share.issue({ token }).get();
       expect(full.data.issue.assigneeUserId).not.toBeNull();
+      expect(full.data.issue.createdByUserId).toBe(ownerId);
       expect(full.data.issue.labelIds).toHaveLength(1);
       expect(full.data.issue.cycle).toMatchObject({ name: 'Sprint 1' });
       expect(full.data.feed.length).toBeGreaterThan(0);
@@ -401,6 +403,23 @@ describe('share', () => {
         expect(ids).toContain(issueId);
         expect(ids).not.toContain(outside.data!.id);
       }
+    });
+
+    it.each([
+      { creator: 'owner', shown: true },
+      { creator: 'nobody', shown: false },
+    ] as const)('filters a shared view by creator ($creator)', async ({ creator, shown }) => {
+      const { asOwner, ownerId, issueId } = await setup();
+      const values = [creator === 'owner' ? ownerId : null];
+      const view = await asOwner.projects({ projectKey: 'MKT' }).views.post({
+        name: 'Filtered',
+        filters: { conditions: [{ id: 'c1', field: 'creator', op: 'is', values }] },
+      });
+      const token = (await asOwner.views({ viewId: view.data!.id }).share.post()).data!.token;
+
+      const shared = await api.share.view({ token }).get();
+      const ids = shared.data.issues.map((i: { id: number }) => i.id);
+      expect(ids.includes(issueId)).toBe(shown);
     });
 
     it('leaves relations to issues the view filter hides out of the board and the opened issue', async () => {

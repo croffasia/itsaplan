@@ -36,6 +36,7 @@
     "statusType": "Tipo de estado",
     "assignee": "Responsável",
     "delegate": "Delegado",
+    "creator": "Criador",
     "priority": "Prioridade",
     "type": "Tipo",
     "initiative": "Iniciativa",
@@ -49,6 +50,7 @@
   "unset": {
     "assignee": "Sem responsável",
     "delegate": "Sem delegado",
+    "creator": "Sem criador",
     "type": "Sem tipo",
     "initiative": "Sem iniciativa",
     "cycle": "Sem ciclo",

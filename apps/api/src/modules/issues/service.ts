@@ -128,6 +128,7 @@ export interface IssueRow {
   cycle: { id: number; name: string; status: CycleStatus } | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
+  createdByUserId: string | null;
   columnId: number;
   // The issue this one is a subtask of, or null when it stands on its own.
   parentId: number | null;
@@ -186,6 +187,7 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     cycle: null,
     assigneeUserId: row.assigneeUserId,
     delegateUserId: row.delegateUserId,
+    createdByUserId: row.createdByUserId,
     columnId: row.columnId,
     parentId: row.parentId,
     title: row.title,
@@ -1235,6 +1237,7 @@ export async function createIssue(
         cycleId: input.cycleId ?? null,
         assigneeUserId,
         delegateUserId: input.delegateUserId ?? null,
+        createdByUserId: actorUserId ?? null,
         columnId: input.columnId,
         parentId: input.parentId ?? null,
         title: input.title,

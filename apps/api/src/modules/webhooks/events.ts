@@ -53,6 +53,7 @@ const issue = {
   cycle: null,
   assigneeUserId: 'Jf8mQ2vX0bN7sLk1',
   delegateUserId: null,
+  createdByUserId: 'Jf8mQ2vX0bN7sLk1',
   columnId: 28,
   parentId: null,
   title: 'Checkout fails on Safari 17',

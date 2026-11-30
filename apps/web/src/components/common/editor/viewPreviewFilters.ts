@@ -35,7 +35,7 @@ export function viewPreviewFilters(view: View, project: ProjectScaffold): Previe
           if (field === 'status') return project.columns.find((item) => item.id === value)?.name;
           if (field === 'type') return project.issueTypes.find((item) => item.id === value)?.name;
           if (field === 'labels') return project.labels.find((item) => item.id === value)?.name;
-          if (field === 'assignee' || field === 'delegate')
+          if (field === 'assignee' || field === 'delegate' || field === 'creator')
             return project.assignees.find((item) => item.userId === value)?.name;
           if (custom?.fieldType === 'select' || custom?.fieldType === 'multi_select')
             return custom.options.find((option) => option.id === value)?.value;

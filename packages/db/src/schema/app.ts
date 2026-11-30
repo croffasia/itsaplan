@@ -1877,6 +1877,11 @@ export const issue = pgTable(
     delegateUserId: text('delegate_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
+    // Who created the issue: a member, an API key's owner or an agent's bot user.
+    // NULL when the author has no account here (a repository sync, an import).
+    createdByUserId: text('created_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
     priority: text('priority'),

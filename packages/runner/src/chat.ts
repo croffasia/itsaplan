@@ -64,11 +64,11 @@ export async function answer(
   // the output is parsed. An answer that failed reports it too: what the command read
   // before it broke is still the size of its session's context.
   if (outcome.status === 'success') {
-    await stream.finish(outcome.output);
+    await stream.finish();
     await client.chatResult(message.id, { status: 'success', usage: stream.contextUsage() });
     return;
   }
   const error = outcome.error ?? 'The command failed';
-  await stream.fail(error, outcome.output);
+  await stream.fail(error);
   await client.chatResult(message.id, { status: 'failed', error, usage: stream.contextUsage() });
 }

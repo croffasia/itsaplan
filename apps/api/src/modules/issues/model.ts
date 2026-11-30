@@ -105,6 +105,8 @@ export const IssueResponse = t.Object({
   // through cycleId.
   cycle: t.Nullable(t.Object({ id: t.Number(), name: t.String(), status: t.String() })),
   assigneeUserId: t.Nullable(t.String()),
+  // The people assigned besides the assignee, who stays the one owner.
+  coAssigneeUserIds: t.Array(t.String()),
   delegateUserId: t.Nullable(t.String()),
   columnId: t.Number(),
   // The issue this one is a subtask of, or null. Create and update set it.
@@ -529,6 +531,12 @@ export const createIssueBody = t.Object({
   startDate: t.Optional(t.Nullable(isoDate())),
   dueDate: t.Optional(t.Nullable(isoDate())),
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Label ids from get_project.labels.' })),
+  coAssigneeUserIds: t.Optional(
+    t.Array(t.String(), {
+      description:
+        'Project member user ids assigned besides the assignee, who stays the owner. Ignored without an assignee.',
+    }),
+  ),
 });
 
 export const bulkUpdateIssuesBody = t.Object({
@@ -733,6 +741,12 @@ export const updateIssueBody = t.Object({
   startDate: t.Optional(t.Nullable(isoDate())),
   dueDate: t.Optional(t.Nullable(isoDate())),
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Replaces all labels.' })),
+  coAssigneeUserIds: t.Optional(
+    t.Array(t.String(), {
+      description:
+        'Project member user ids assigned besides the assignee, who stays the owner. Replaces all; ignored while the issue has no assignee.',
+    }),
+  ),
 });
 
 export const subtaskDispositionQuery = t.Object({

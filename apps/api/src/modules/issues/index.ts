@@ -45,6 +45,7 @@ import {
   bulkAddLabels,
   bulkArchiveIssues,
   bulkDeleteIssues,
+  setIssueCoAssignees,
   setIssueLabels,
   setIssueFieldValue,
   getIssueFieldValues,
@@ -822,12 +823,20 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     async ({ params, body, user, projectId }) => {
       const actorUserId = requireUser(user).id;
       const issueId = params.issueId;
-      const { labelIds, ...patch } = body;
+      const { labelIds, coAssigneeUserIds, ...patch } = body;
       const issue = await updateIssue(issueId, patch, actorUserId);
       if (!issue) throw new HttpError(404, 'Issue not found');
       if (labelIds) {
         await setIssueLabels(projectId, issueId, labelIds, actorUserId);
         issue.labelIds = labelIds;
+      }
+      if (coAssigneeUserIds) {
+        issue.coAssigneeUserIds = await setIssueCoAssignees(
+          projectId,
+          issueId,
+          coAssigneeUserIds,
+          actorUserId,
+        );
       }
       return issue;
     },

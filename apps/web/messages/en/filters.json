@@ -18,6 +18,11 @@
     "contains": "contains",
     "not_contains": "does not contain"
   },
+  "match": {
+    "label": "Match",
+    "all": "Match all",
+    "any": "Match any"
+  },
   "boolean": {
     "true": "True",
     "false": "False"

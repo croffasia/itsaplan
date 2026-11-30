@@ -18,6 +18,11 @@
     "contains": "包含",
     "not_contains": "不包含"
   },
+  "match": {
+    "label": "匹配",
+    "all": "全部匹配",
+    "any": "任一匹配"
+  },
   "boolean": {
     "true": "是",
     "false": "否"

@@ -52,6 +52,7 @@ const issue = {
   initiative: null,
   cycle: null,
   assigneeUserId: 'Jf8mQ2vX0bN7sLk1',
+  coAssigneeUserIds: [],
   delegateUserId: null,
   columnId: 28,
   parentId: null,

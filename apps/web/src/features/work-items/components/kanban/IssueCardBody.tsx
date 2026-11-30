@@ -48,6 +48,7 @@ export function IssueCardBody({
   const type = issue.typeId != null ? maps.typeById.get(issue.typeId) : undefined;
   const assignee =
     issue.assigneeUserId != null ? maps.assigneeById.get(issue.assigneeUserId) : undefined;
+  const coAssignees = issue.coAssigneeUserIds.flatMap((id) => maps.assigneeById.get(id) ?? []);
   const delegate =
     issue.delegateUserId != null ? maps.assigneeById.get(issue.delegateUserId) : undefined;
   const initiative = issue.initiative ?? undefined;
@@ -204,6 +205,23 @@ export function IssueCardBody({
                 image={assignee.image}
                 className="ring-2 ring-[var(--kanban-card)]"
               />
+            )}
+            {has('assignee') &&
+              assignee &&
+              coAssignees
+                .slice(0, 2)
+                .map((a) => (
+                  <AssigneeAvatar
+                    key={a.userId}
+                    name={a.name}
+                    image={a.image}
+                    className="ring-2 ring-[var(--kanban-card)]"
+                  />
+                ))}
+            {has('assignee') && assignee && coAssignees.length > 2 && (
+              <span className="relative flex size-5 items-center justify-center rounded-full bg-muted text-[9px] ring-2 ring-[var(--kanban-card)]">
+                +{coAssignees.length - 2}
+              </span>
             )}
           </div>
         </div>

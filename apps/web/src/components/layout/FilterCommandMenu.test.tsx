@@ -67,6 +67,7 @@ function issue(id: number, assigneeUserId: string | null, columnId: number) {
     id,
     columnId,
     assigneeUserId,
+    coAssigneeUserIds: [],
     delegateUserId: null,
     priority: null,
     typeId: null,

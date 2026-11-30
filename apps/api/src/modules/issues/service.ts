@@ -3,6 +3,7 @@ import {
   project as projectTable,
   issue,
   issueStatus,
+  issueCoAssignee,
   issueLabel,
   label,
   projectColumn,
@@ -63,6 +64,7 @@ import {
   isOutsideAuthor,
   type ActivityActor,
   userName,
+  userSide,
   rowSide,
   type ActivityInput,
   type IssueSnapshot,
@@ -84,6 +86,7 @@ import { getInitiativeProjectId } from '#modules/initiatives/service';
 import { cycleStatus, getCycleRef, type CycleStatus } from '#modules/cycles/service';
 import {
   assertAssignmentEligibility,
+  assertAssignableMember,
   getAssignmentEligibility,
   getMembership,
 } from '#modules/members/service';
@@ -127,6 +130,9 @@ export interface IssueRow {
   // attachGroupings; mapIssue alone leaves it null.
   cycle: { id: number; name: string; status: CycleStatus } | null;
   assigneeUserId: string | null;
+  // The people assigned besides the assignee, who stays the one owner. Filled by
+  // attachDetails; mapIssue alone leaves it empty.
+  coAssigneeUserIds: string[];
   delegateUserId: string | null;
   columnId: number;
   // The issue this one is a subtask of, or null when it stands on its own.
@@ -185,6 +191,7 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     initiative: null,
     cycle: null,
     assigneeUserId: row.assigneeUserId,
+    coAssigneeUserIds: [],
     delegateUserId: row.delegateUserId,
     columnId: row.columnId,
     parentId: row.parentId,
@@ -850,6 +857,7 @@ async function attachDetails(
   const ids = opts.ids ?? issues.map((i) => i.id);
   await Promise.all([
     attachLabels(issues, ids),
+    attachCoAssignees(issues, ids),
     opts.fieldValues ? attachFieldValues(issues, ids) : undefined,
     attachStatusSince(issues, ids),
     attachGroupings(issues, ids),
@@ -876,6 +884,22 @@ async function attachLabels<T extends { id: number; labelIds: number[] }>(
     list.push(r.labelId);
   }
   for (const i of issues) i.labelIds = byIssue.get(i.id) ?? [];
+}
+
+// Loads every issue's co-assignees and merges them onto the issues in place.
+async function attachCoAssignees(issues: IssueRow[], ids: number[] | SQLWrapper): Promise<void> {
+  if (issues.length === 0) return;
+  const rows = await db
+    .select({ issueId: issueCoAssignee.issueId, userId: issueCoAssignee.userId })
+    .from(issueCoAssignee)
+    .where(inArray(issueCoAssignee.issueId, ids));
+  const byIssue = new Map<number, string[]>();
+  for (const r of rows) {
+    let list = byIssue.get(r.issueId);
+    if (!list) byIssue.set(r.issueId, (list = []));
+    list.push(r.userId);
+  }
+  for (const i of issues) i.coAssigneeUserIds = byIssue.get(i.id) ?? [];
 }
 
 // Loads every issue's custom field values in two queries (scalar values and
@@ -1047,6 +1071,7 @@ export interface NewIssueInput {
   startDate?: string | null;
   dueDate?: string | null;
   labelIds?: number[];
+  coAssigneeUserIds?: string[];
 }
 
 // Explicit edits can keep an existing assignee. Imports omit unavailable assignments.
@@ -1205,6 +1230,9 @@ export async function createIssue(
   assertDateOrder(input.startDate, input.dueDate);
   // Also checked by setIssueLabels below, but here it fails before the issue exists.
   await assertIssueLabels(project.id, input.labelIds);
+  // The same for setIssueCoAssignees.
+  for (const userId of input.coAssigneeUserIds ?? [])
+    await assertAssignableMember(project.id, userId);
   // A named but unresolved import assignee stays unassigned. Blank cells use the column default.
   const hasImportAssignee = opts?.skipUnavailableAssignee && input.assigneeUserId !== undefined;
   const assigneeUserId =
@@ -1275,6 +1303,8 @@ export async function createIssue(
   // the issue.created payload, so a separate change event would be redundant.
   if (input.labelIds?.length)
     await setIssueLabels(project.id, issueId, input.labelIds, actor, false);
+  if (input.coAssigneeUserIds?.length)
+    await setIssueCoAssignees(project.id, issueId, input.coAssigneeUserIds, actor);
   const created = (await getIssue(issueId))!;
   // The author follows what they filed; the assignee is subscribed by the
   // assignment notification below, the same as a later assignment does.
@@ -1460,6 +1490,18 @@ export async function updateIssue(
       return tx.update(issue).set(set).where(guard).returning({ id: issue.id });
     });
     if (updated.length === 0) return getIssue(id);
+    // A co-assignee who becomes the assignee is one no more, and an issue with no
+    // assignee keeps no co-assignees.
+    if (set.assigneeUserId !== undefined) {
+      await db
+        .delete(issueCoAssignee)
+        .where(
+          and(
+            eq(issueCoAssignee.issueId, id),
+            set.assigneeUserId ? eq(issueCoAssignee.userId, set.assigneeUserId) : undefined,
+          ),
+        );
+    }
   }
   const after = await getIssue(id);
   if (after) {
@@ -1589,6 +1631,67 @@ export async function setIssueLabels(
       });
     }
   }
+}
+
+// Replaces the people an issue is assigned to besides its assignee, and returns them.
+// The assignee stays the one owner, so it is never also a co-assignee, and an issue
+// with no assignee takes none. Each person added must be assignable, as an assignee
+// must; each is told and starts watching the issue, and the history records them as
+// assigned or removed.
+export async function setIssueCoAssignees(
+  projectId: number,
+  issueId: number,
+  userIds: string[],
+  actor?: ActivityActor,
+): Promise<string[]> {
+  const [owner] = await db
+    .select({ userId: issue.assigneeUserId })
+    .from(issue)
+    .where(eq(issue.id, issueId));
+  const beforeRows = await db
+    .select({ userId: issueCoAssignee.userId })
+    .from(issueCoAssignee)
+    .where(eq(issueCoAssignee.issueId, issueId));
+  const before = beforeRows.map((r) => r.userId);
+  const next = owner?.userId ? [...new Set(userIds)].filter((u) => u !== owner.userId) : [];
+  const added = next.filter((u) => !before.includes(u));
+  const removed = before.filter((u) => !next.includes(u));
+  for (const userId of added) await assertAssignableMember(projectId, userId);
+  if (added.length === 0 && removed.length === 0) return next;
+
+  if (removed.length > 0) {
+    await db
+      .delete(issueCoAssignee)
+      .where(and(eq(issueCoAssignee.issueId, issueId), inArray(issueCoAssignee.userId, removed)));
+  }
+  if (added.length > 0) {
+    await db
+      .insert(issueCoAssignee)
+      .values(added.map((userId) => ({ issueId, userId })))
+      .onConflictDoNothing();
+  }
+  await db
+    .update(issue)
+    .set({ updatedAt: sql`now()` })
+    .where(eq(issue.id, issueId));
+
+  const events: ActivityInput[] = [
+    ...(await Promise.all(added.map(async (u) => ({ action: 'assignee', to: await userSide(u) })))),
+    ...(await Promise.all(
+      removed.map(async (u) => ({ action: 'assignee', from: await userSide(u) })),
+    )),
+  ];
+  const inserted = await recordActivity(issueId, events, actor);
+  for (const [index, userId] of added.entries()) {
+    await notifyIssueChange({
+      projectId,
+      issueId,
+      actorUserId: actorId(actor),
+      assignedUserId: userId,
+      assignedActivityId: inserted[index]?.id ?? null,
+    });
+  }
+  return next;
 }
 
 // --- Bulk actions ----------------------------------------------------------------

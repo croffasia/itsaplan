@@ -42,6 +42,9 @@ export interface Issue {
   // null. Set through updateIssue by cycleId.
   cycle: CycleRef | null;
   assigneeUserId: string | null;
+  // The people assigned besides the assignee, who stays the one owner. Set through
+  // updateIssue by coAssigneeUserIds.
+  coAssigneeUserIds: string[];
   delegateUserId: string | null;
   columnId: number;
   // The issue this one is a subtask of, or null when it stands on its own. The
@@ -284,6 +287,8 @@ export interface NewIssueInput {
   startDate?: string | null;
   dueDate?: string | null;
   labelIds?: number[];
+  // The people assigned besides the assignee; ignored without one.
+  coAssigneeUserIds?: string[];
 }
 
 // The fields a bulk update can set on many issues at once (the board-relevant
@@ -319,6 +324,8 @@ export interface IssuePatch {
   startDate?: string | null;
   dueDate?: string | null;
   labelIds?: number[];
+  // Replaces the co-assignees; ignored while the issue has no assignee.
+  coAssigneeUserIds?: string[];
 }
 
 export const createIssue = (projectKey: string, input: NewIssueInput) =>

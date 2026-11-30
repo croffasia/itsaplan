@@ -18,6 +18,11 @@
     "contains": "contiene",
     "not_contains": "non contiene"
   },
+  "match": {
+    "label": "Corrispondenza",
+    "all": "Tutte le condizioni",
+    "any": "Almeno una condizione"
+  },
   "boolean": {
     "true": "Vero",
     "false": "Falso"

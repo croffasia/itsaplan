@@ -165,6 +165,17 @@ export function useIssuePropertyRows({
               assignees={project.assignees}
               value={issue.assigneeUserId}
               onChange={(userId) => onPatch({ assigneeUserId: userId })}
+              values={
+                issue.assigneeUserId ? [issue.assigneeUserId, ...issue.coAssigneeUserIds] : []
+              }
+              // The first one ticked is the assignee; unticking it hands that to the next.
+              onValuesChange={([owner = null, ...co]) =>
+                onPatch(
+                  owner === issue.assigneeUserId
+                    ? { coAssigneeUserIds: co }
+                    : { assigneeUserId: owner, coAssigneeUserIds: co },
+                )
+              }
               readOnly={readOnly}
             />
           ),

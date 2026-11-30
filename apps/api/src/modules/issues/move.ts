@@ -4,6 +4,7 @@ import {
   customField,
   customFieldOption,
   issue,
+  issueCoAssignee,
   issueFieldOption,
   issueFieldValue,
   issueKeyAlias,
@@ -218,6 +219,19 @@ export async function moveIssue(
       .delete(issueWatcher)
       .where(
         and(inArray(issueWatcher.issueId, movedIds), notInArray(issueWatcher.userId, [...members])),
+      );
+    // Co-assignees stay only beside an assignee, and only as members of the target.
+    const ownerless = plans.filter((p) => !member(p.assigneeUserId)).map((p) => p.id);
+    await tx
+      .delete(issueCoAssignee)
+      .where(
+        and(
+          inArray(issueCoAssignee.issueId, movedIds),
+          or(
+            notInArray(issueCoAssignee.userId, [...members]),
+            inArray(issueCoAssignee.issueId, ownerless),
+          ),
+        ),
       );
     return tx
       .update(agentRun)

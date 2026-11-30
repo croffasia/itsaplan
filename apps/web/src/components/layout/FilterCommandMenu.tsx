@@ -48,7 +48,10 @@ export default function FilterCommandMenu({
     onClose();
   };
   const addValue = (field: FieldSpec, value: FilterValue) =>
-    add({ conditions: [...filters.conditions, { ...newCondition(field), values: [value] }] });
+    add({
+      ...filters,
+      conditions: [...filters.conditions, { ...newCondition(field), values: [value] }],
+    });
 
   const toggle = (field: FieldSpec, value: FilterValue) => {
     if (target) {

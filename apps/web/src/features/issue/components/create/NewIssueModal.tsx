@@ -83,6 +83,7 @@ export default function NewIssueModal({
   const [assigneeUserId, setAssigneeUserId] = useState<string | null>(
     initial.assigneeUserId ?? null,
   );
+  const [coAssigneeUserIds, setCoAssigneeUserIds] = useState<string[]>([]);
   const [delegateUserId, setDelegateUserId] = useState<string | null>(
     initial.delegateUserId ?? null,
   );
@@ -247,6 +248,7 @@ export default function NewIssueModal({
           startDate: startDate || null,
           dueDate: dueDate || null,
           labelIds,
+          coAssigneeUserIds,
         },
       });
       // Upload the pending files, then point every embed at its stored URL
@@ -383,6 +385,12 @@ export default function NewIssueModal({
               assignees={project.assignees}
               value={assigneeUserId}
               onChange={setAssigneeUserId}
+              values={assigneeUserId ? [assigneeUserId, ...coAssigneeUserIds] : []}
+              // The first one ticked is the assignee; unticking it hands that to the next.
+              onValuesChange={([owner = null, ...co]) => {
+                setAssigneeUserId(owner);
+                setCoAssigneeUserIds(co);
+              }}
               placeholder={tFields('assignee')}
             />
           )}

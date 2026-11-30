@@ -2035,6 +2035,21 @@ export const issueLabel = pgTable(
   (t) => [primaryKey({ columns: [t.issueId, t.labelId] })],
 );
 
+// The people an issue is assigned to besides its assignee, who stays its one owner:
+// grouping, notifications on later changes and workload follow the assignee alone.
+export const issueCoAssignee = pgTable(
+  'issue_co_assignee',
+  {
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.issueId, t.userId] })],
+);
+
 // A relation between two issues of the same project. One row per relation: the
 // inverse side ("blocked by" for 'blocks', "duplicated by" for 'duplicates') is
 // read from the same row by matching target_issue_id.

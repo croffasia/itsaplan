@@ -464,6 +464,7 @@
     "locked": "Perlu Cloud atau Pro",
     "lockedHint": "Dibuat dengan Cloud atau Pro. Disimpan apa adanya, tetapi di sini tidak ada agen yang mendapatkannya.",
     "lockedSection": "Di Cloud dan Pro",
+    "recommended": "Direkomendasikan",
     "lockedIntegration": "{integration} tersedia di Cloud dan Pro",
     "lockedIntegrationHint": "Agen mendapatkan alatnya di Cloud dan Pro self-hosted. Di sini Anda bisa melihat apa yang dilakukannya.",
     "ownTool": "Buat alat HTTP",

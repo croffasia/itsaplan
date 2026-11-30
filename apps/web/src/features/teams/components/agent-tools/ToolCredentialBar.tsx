@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { ToolIntegrationEntry } from '../../hooks/useAddTools';
+import { integrationLabelOf } from '../../utils/toolCatalog';
 
 const NONE = 'none';
 
@@ -39,7 +40,7 @@ export function ToolCredentialBar({
     <div className="space-y-1.5 px-4 py-3 sm:px-6">
       {!integration.takesCredential ? (
         <p className="text-xs text-muted-foreground">
-          {t('tools.noCredentialNeeded', { integration: integration.label })}
+          {t('tools.noCredentialNeeded', { integration: integrationLabelOf(integration) })}
         </p>
       ) : (
         <div className="flex flex-wrap items-center gap-3">

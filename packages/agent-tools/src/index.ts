@@ -4,6 +4,7 @@ export type {
   ToolConfig,
   CredentialCheck,
   IntegrationIcon,
+  IntegrationGroup,
   CustomToolEntry,
   ToolFile,
   Integration,

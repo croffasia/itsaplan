@@ -464,6 +464,7 @@
     "locked": "需要 Cloud 或 Pro",
     "lockedHint": "使用 Cloud 或 Pro 建立。按原樣保留，但在這裡不會提供給任何代理。",
     "lockedSection": "Cloud 和 Pro 版提供",
+    "recommended": "推薦",
     "lockedIntegration": "{integration} 可在 Cloud 和 Pro 版中使用",
     "lockedIntegrationHint": "在 Cloud 和自託管 Pro 版中，AI 代理可以使用它的工具。你可以在這裡查看每個工具的作用。",
     "ownTool": "建立 HTTP 工具",

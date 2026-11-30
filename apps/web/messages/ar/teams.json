@@ -464,6 +464,7 @@
     "locked": "تتطلب Cloud أو Pro",
     "lockedHint": "أُنشئت في Cloud أو Pro. تبقى كما هي، لكن لا يحصل عليها أي وكيل هنا.",
     "lockedSection": "في Cloud وPro",
+    "recommended": "موصى به",
     "lockedIntegration": "{integration} متاح في Cloud وPro",
     "lockedIntegrationHint": "يحصل الوكلاء على أدواته في Cloud وفي نسخة Pro للاستضافة الذاتية. هنا يمكنك معرفة ما تفعله.",
     "ownTool": "إنشاء أداة HTTP",

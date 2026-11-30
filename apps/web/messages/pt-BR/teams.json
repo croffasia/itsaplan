@@ -464,6 +464,7 @@
     "locked": "Requer Cloud ou Pro",
     "lockedHint": "Criada no Cloud ou no Pro. Fica como está, mas aqui nenhum agente a recebe.",
     "lockedSection": "No Cloud e no Pro",
+    "recommended": "Recomendado",
     "lockedIntegration": "{integration} está disponível no Cloud e no Pro",
     "lockedIntegrationHint": "Seus agentes recebem as ferramentas dela no Cloud e no Pro auto-hospedado. Aqui você vê o que elas fazem.",
     "ownTool": "Criar ferramenta HTTP",

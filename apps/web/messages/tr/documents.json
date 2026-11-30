@@ -410,6 +410,7 @@
   "shareLinkUnavailable": "Bağlantı kullanılamıyor",
   "sharedPageEmpty": "Bu sayfada henüz metin yok.",
   "railLabel": "Belge sayfaları",
+  "resizeRail": "Sayfa listesini yeniden boyutlandırmak için sürükleyin, sıfırlamak için çift tıklayın",
   "sortAndFilter": "Sayfaları sırala ve filtrele",
   "sortAndFilterActive": "Sayfaları sırala ve filtrele, {count, plural, one {# filtre açık} other {# filtre açık}}",
   "searchLabel": "Belgelerde ara",

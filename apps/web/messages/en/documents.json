@@ -410,6 +410,7 @@
   "shareLinkUnavailable": "Link not available",
   "sharedPageEmpty": "This page has no text yet.",
   "railLabel": "Docs pages",
+  "resizeRail": "Drag to resize the pages list, double-click to reset",
   "sortAndFilter": "Sort and filter pages",
   "sortAndFilterActive": "Sort and filter pages, {count, plural, one {# filter} other {# filters}} on",
   "searchLabel": "Search Docs",

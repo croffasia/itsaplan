@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
+import { Direction } from 'radix-ui';
+import ResizeGrip from '@/components/common/ResizeGrip';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useExitOnEscape } from '@/hooks/useExitOnEscape';
 import { usePermissions } from '@/hooks/usePermissions';
+import { usePersistedWidth } from '@/hooks/usePersistedWidth';
 import { cn } from '@/lib/utils';
 import { useDocumentCreate } from '../../hooks/useDocumentCreate';
 import { useDocumentsSearch } from '../../hooks/useDocumentsSearch';
@@ -13,6 +16,9 @@ import DocumentsRailArchiveLink from './DocumentsRailArchiveLink';
 import DocumentsRailBody from './DocumentsRailBody';
 import DocumentsRailHeader from './DocumentsRailHeader';
 import DocumentsRailSearch from './DocumentsRailSearch';
+
+const MIN_W = 272;
+const MAX_W = 640;
 
 // The page tree beside every Docs screen. Below `md` it is a drawer over the page.
 export default function DocumentsRail({
@@ -42,6 +48,8 @@ export default function DocumentsRail({
   const results = useDocumentsQuery(projectKey, term, false, canRead && term.length > 0);
   const { create, upload, creating } = useDocumentCreate(projectKey);
   const aside = useRef<HTMLElement>(null);
+  const direction = Direction.useDirection();
+  const { width, setWidth } = usePersistedWidth('docs-rail:width', MIN_W, MIN_W, MAX_W);
   const documents = live.data ?? [];
   const archivedCount = archived.data?.length ?? null;
   useExitOnEscape(() => onOpenChange(false), open);
@@ -56,12 +64,19 @@ export default function DocumentsRail({
         tabIndex={-1}
         aria-label={t('railLabel')}
         className={cn(
-          'flex w-68 shrink-0 flex-col overflow-hidden bg-rail outline-none',
+          'relative flex w-(--rail-w) shrink-0 flex-col overflow-hidden bg-rail outline-none',
           'motion-reduce:transition-none max-md:fixed max-md:inset-y-0 max-md:start-0 max-md:z-40 max-md:w-[min(86vw,20rem)] max-md:pt-[env(safe-area-inset-top)] max-md:shadow-[var(--side-panel-shadow)] max-md:transition-[translate,visibility] max-md:duration-250 max-md:ease-out',
           !open && 'max-md:invisible max-md:-translate-x-full max-md:rtl:translate-x-full',
           !shown && 'md:hidden',
         )}
+        style={{ '--rail-w': `${width}px` } as CSSProperties}
       >
+        <ResizeGrip
+          label={t('resizeRail')}
+          className="absolute inset-y-0 end-0 z-10 hidden md:block"
+          onDrag={(deltaX) => setWidth(width + (direction === 'rtl' ? -deltaX : deltaX))}
+          onReset={() => setWidth(MIN_W)}
+        />
         <DocumentsRailHeader
           projectKey={projectKey}
           count={canRead && live.isSuccess ? documents.length : null}

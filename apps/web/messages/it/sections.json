@@ -215,21 +215,21 @@
       }
     },
     "forms": {
-      "new": "Nuovo canale",
-      "columns": {
-        "form": "Canale",
-        "link": "Link"
+      "channels": "Canali",
+      "channelsHint": "Un modulo su un link o sul tuo sito, oppure l'API.",
+      "queueHint": "Una pagina del progetto per rispondere alle richieste e trasformarle in issue.",
+      "queueTabs": {
+        "queued": "In attesa",
+        "snoozed": "In pausa",
+        "decided": "Decise"
       },
-      "enabled": "Accetta richieste",
-      "tabs": {
-        "form": "Modulo",
-        "questions": "Domande",
-        "issue": "Issue",
-        "design": "Design",
-        "api": "API"
+      "dock": {
+        "reply": "Rispondi",
+        "accept": "Accetta",
+        "merge": "Unisci",
+        "decline": "Rifiuta",
+        "snooze": "Metti in pausa"
       },
-      "questionsHint": "Nome ed email vengono sempre richiesti.",
-      "preview": "Anteprima",
       "name": "Il tuo nome",
       "email": "Email"
     },

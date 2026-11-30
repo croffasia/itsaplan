@@ -17,7 +17,6 @@
     "priority": "우선순위",
     "assignee": "담당자",
     "delegate": "위임 대상",
-    "createdBy": "작성자",
     "watching": "구독 중",
     "type": "유형",
     "labels": "라벨",

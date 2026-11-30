@@ -8,7 +8,6 @@ import type {
   IssuePatch,
   IssueWatcher,
 } from '@/lib/api/endpoints/issues';
-import Avatar from '@/components/common/Avatar';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
 import DatePill from '@/components/common/fields/DatePill';
 import { FIELD_TYPE_ICONS } from '@/components/common/fields/fieldTypeIcons';
@@ -103,7 +102,6 @@ export function useIssuePropertyRows({
   const hasMembers =
     assignableMembers(project.assignees).length > 0 || issue.assigneeUserId != null;
   const hasAgents = project.assignees.some((a) => a.kind === 'agent');
-  const creator = project.assignees.find((a) => a.userId === issue.createdByUserId);
   // The calendars grey out days that would put one date on the wrong side of the
   // other: the start no later than the due date, the due date no earlier than the
   // start. Equal dates are allowed.
@@ -182,19 +180,6 @@ export function useIssuePropertyRows({
               onChange={(userId) => onPatch({ delegateUserId: userId })}
               readOnly={readOnly}
             />
-          ),
-        },
-        creator != null && {
-          key: 'createdBy',
-          label: t('createdBy'),
-          kind: 'named',
-          node: (
-            <ReadOnlyPill>
-              <Pill active>
-                <Avatar name={creator.name} image={creator.image} className="size-4 text-[8px]" />
-                <span className="truncate">{creator.name}</span>
-              </Pill>
-            </ReadOnlyPill>
           ),
         },
         watchers != null && {

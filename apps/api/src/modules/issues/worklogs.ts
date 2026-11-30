@@ -55,11 +55,17 @@ function assertNotFuture(spentOn: string): void {
 // day. The author's name and picture come along, so the section names them without
 // a lookup of its own.
 export async function listWorklogs(issueId: number): Promise<WorklogRow[]> {
+  return listWorklogsOfIssues([issueId]);
+}
+
+// The entries of several issues in one query, in the same order as listWorklogs.
+export async function listWorklogsOfIssues(issueIds: number[]): Promise<WorklogRow[]> {
+  if (issueIds.length === 0) return [];
   const rows = await db
     .select(worklogColumns)
     .from(issueWorklog)
     .innerJoin(user, eq(user.id, issueWorklog.userId))
-    .where(eq(issueWorklog.issueId, issueId))
+    .where(inArray(issueWorklog.issueId, issueIds))
     .orderBy(desc(issueWorklog.spentOn), desc(issueWorklog.id));
   return rows.map(mapWorklog);
 }

@@ -650,6 +650,52 @@ describe('import jobs', () => {
       expect(exportedIssue?.comments).toMatchObject([{ body: 'looking into it' }]);
     });
 
+    it("exports each issue's logged time with its entries", async () => {
+      const owner = await signUpTestUser({ name: 'Ada' });
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const view = await api.projects({ projectKey: 'MKT' }).get();
+      const columnId = view.data!.columns[0]!.id;
+      const createIssue = async (title: string) =>
+        (await api.projects({ projectKey: 'MKT' }).issues.post({ columnId, title })).data!;
+      const logged = await createIssue('Logged');
+      const untouched = await createIssue('Untouched');
+
+      const today = new Date().toISOString().slice(0, 10);
+      const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+      await api
+        .issues({ issueId: logged.id })
+        .worklogs.post({ minutes: 90, spentOn: yesterday, note: 'Pairing' });
+      await api.issues({ issueId: logged.id }).worklogs.post({ minutes: 30, spentOn: today });
+
+      const res = await jobs(api).export.get();
+      expect(res.status).toBe(200);
+      const byIdentifier = new Map(res.data!.issues.map((i) => [i.identifier, i]));
+
+      const exported = byIdentifier.get(`MKT-${logged.sequenceNumber}`)!;
+      expect(exported.loggedMinutes).toBe(120);
+      expect(
+        exported.worklogs.map((w) => ({
+          ...w,
+          spentOn: new Date(w.spentOn).toISOString().slice(0, 10),
+        })),
+      ).toEqual([
+        { authorName: 'Ada', authorEmail: owner.email, minutes: 30, spentOn: today, note: null },
+        {
+          authorName: 'Ada',
+          authorEmail: owner.email,
+          minutes: 90,
+          spentOn: yesterday,
+          note: 'Pairing',
+        },
+      ]);
+
+      expect(byIdentifier.get(`MKT-${untouched.sequenceNumber}`)).toMatchObject({
+        loggedMinutes: 0,
+        worklogs: [],
+      });
+    });
+
     it('denies a member whose role lacks the import_export permission', async () => {
       const { api } = await setupOwnerProject();
       const member = await addMember(api);

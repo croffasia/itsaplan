@@ -118,7 +118,7 @@ by that same import.
 ## Exporting your project's data
 
 The **Export** section at the bottom of the page downloads a JSON file with the project's
-states, labels, cycles, and issues (with their comments and relations) — a self-contained
+states, labels, cycles, and issues (with their comments, relations and logged time) — a self-contained
 snapshot, readable on its own, using this project's own identifiers rather than database
 ids. This is a download, not a live sync: it does not write anywhere, including back into
 Plane, and nothing is scheduled or kept running.

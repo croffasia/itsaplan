@@ -183,6 +183,14 @@ const ExportedComment = t.Object({
 
 const ExportedRelation = t.Object({ kind: t.String(), targetIdentifier: t.String() });
 
+const ExportedWorklog = t.Object({
+  authorName: t.Nullable(t.String()),
+  authorEmail: t.Nullable(t.String()),
+  minutes: t.Number(),
+  spentOn: t.String({ description: "The day the work was done on, 'YYYY-MM-DD'." }),
+  note: t.Nullable(t.String()),
+});
+
 const ExportedIssue = t.Object({
   identifier: t.String(),
   title: t.String(),
@@ -197,6 +205,10 @@ const ExportedIssue = t.Object({
   assigneeEmail: t.Nullable(t.String()),
   comments: t.Array(ExportedComment),
   relations: t.Array(ExportedRelation),
+  loggedMinutes: t.Number({ description: 'The sum of the minutes of `worklogs`.' }),
+  worklogs: t.Array(ExportedWorklog, {
+    description: 'Time logged on the issue, the newest day first.',
+  }),
 });
 
 export const ProjectExportResponse = t.Object({

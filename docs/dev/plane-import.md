@@ -31,7 +31,7 @@ returns.
 
 `apps/api/src/modules/import-export/export.ts` (`GET /projects/:projectKey/import-jobs/export`,
 gated the same as starting an import) reads a project's states, labels, cycles, and issues
-(with their comments and relations) directly via `@repo/db` and shapes them into a
+(with their comments, relations and logged time) directly via `@repo/db` and shapes them into a
 self-contained, human-readable JSON document — issues, parents, and relation targets are
 referenced by their own identifier (`"MKT-42"`), not a database id, so the file reads
 sensibly opened on its own. `SettingsImportExportDownloadButton.tsx` fetches it and saves it

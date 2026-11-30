@@ -13,6 +13,7 @@ import {
 import { eq, and, inArray } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { actorText } from '#modules/git/providers';
+import { listWorklogsOfIssues } from '#modules/issues/worklogs';
 
 // A project's own data, read directly (no import_job involved) and shaped into a
 // self-contained, human-readable snapshot: states/cycles/parents/relations are named,
@@ -33,6 +34,14 @@ export interface ExportedRelation {
   targetIdentifier: string;
 }
 
+export interface ExportedWorklog {
+  authorName: string | null;
+  authorEmail: string | null;
+  minutes: number;
+  spentOn: string;
+  note: string | null;
+}
+
 export interface ExportedIssue {
   identifier: string;
   title: string;
@@ -47,6 +56,8 @@ export interface ExportedIssue {
   assigneeEmail: string | null;
   comments: ExportedComment[];
   relations: ExportedRelation[];
+  loggedMinutes: number;
+  worklogs: ExportedWorklog[];
 }
 
 export interface ProjectExport {
@@ -160,11 +171,21 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
     else relationsBySourceId.set(relation.sourceIssueId, [relation]);
   }
 
+  const worklogs = await listWorklogsOfIssues(issueIds);
+  const worklogsByIssueId = new Map<number, typeof worklogs>();
+  for (const worklog of worklogs) {
+    const forIssue = worklogsByIssueId.get(worklog.issueId);
+    if (forIssue) forIssue.push(worklog);
+    else worklogsByIssueId.set(worklog.issueId, [worklog]);
+  }
+
   const userIds = [
     ...new Set(
-      [...issueRows.map((i) => i.assigneeUserId), ...comments.map((c) => c.actorUserId)].filter(
-        (id): id is string => id != null,
-      ),
+      [
+        ...issueRows.map((i) => i.assigneeUserId),
+        ...comments.map((c) => c.actorUserId),
+        ...worklogs.map((w) => w.userId),
+      ].filter((id): id is string => id != null),
     ),
   ];
   const emailByUserId = userIds.length
@@ -191,6 +212,7 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
   const issues: ExportedIssue[] = issueRows.map((row) => {
     const issueComments = commentsByIssueId.get(row.id) ?? [];
     const commentIndexById = new Map(issueComments.map((c, index) => [c.id, index]));
+    const issueWorklogs = worklogsByIssueId.get(row.id) ?? [];
     return {
       identifier: identifierByIssueId.get(row.id)!,
       title: row.title,
@@ -215,6 +237,14 @@ export async function exportProject(projectId: number): Promise<ProjectExport> {
       relations: (relationsBySourceId.get(row.id) ?? [])
         .map((r) => ({ kind: r.kind, targetIdentifier: identifierByIssueId.get(r.targetIssueId) }))
         .filter((r): r is ExportedRelation => r.targetIdentifier != null),
+      loggedMinutes: issueWorklogs.reduce((sum, w) => sum + w.minutes, 0),
+      worklogs: issueWorklogs.map((w) => ({
+        authorName: w.userName,
+        authorEmail: emailByUserId.get(w.userId) ?? null,
+        minutes: w.minutes,
+        spentOn: w.spentOn,
+        note: w.note,
+      })),
     };
   });
 

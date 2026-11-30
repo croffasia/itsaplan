@@ -73,14 +73,25 @@ function storeFilters(projectKey: string, viewId: number | null, filters: Filter
 }
 
 // The conditions of a saved view followed by the ad-hoc ones, re-keyed so the two
-// sources cannot collide on a condition id.
+// sources cannot collide on a condition id. The merged set keeps the view's match,
+// or the ad-hoc set's when there is no view.
 function mergeFilters(base: FilterSet | null | undefined, extra: FilterSet): FilterSet {
   return {
+    ...((base ?? extra).match === 'any' && { match: 'any' }),
     conditions: [...(base?.conditions ?? []), ...extra.conditions].map((c, i) => ({
       ...c,
       id: `c${i}`,
     })),
   };
+}
+
+// What filters the screen outside edit view: the saved view's conditions and the
+// ad-hoc ones. When either set matches any, one flat list would change what each
+// means, so the ad-hoc set is AND-ed with the view's instead.
+function screenFilters(base: FilterSet | null | undefined, extra: FilterSet): FilterSet {
+  return base && (base.match === 'any' || extra.match === 'any')
+    ? { ...extra, and: base }
+    : mergeFilters(base, extra);
 }
 
 // A saved view's display snapshot is the current layout plus that layout's
@@ -145,7 +156,7 @@ export function useViewEditor(
   // What actually filters the screen: the active view's own conditions plus the
   // ad-hoc ones. While editing, the row already holds the view's conditions.
   const effectiveFilters = useMemo(
-    () => (editing ? filters : mergeFilters(activeView?.filters, filters)),
+    () => (editing ? filters : screenFilters(activeView?.filters, filters)),
     [editing, filters, activeView],
   );
 

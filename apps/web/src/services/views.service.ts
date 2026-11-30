@@ -23,10 +23,12 @@ import { qk } from '@/services/queryKeys';
 // filling defaults for a missing/partial display or filter set. Applied by the
 // views query and after a create/update so consumers always get client shapes.
 export function normalizeView(v: View): View {
-  const conditions = (v.filters as FilterSet | undefined)?.conditions;
+  const { conditions, match } = (v.filters as FilterSet | undefined) ?? {};
   return {
     ...v,
-    filters: Array.isArray(conditions) ? { conditions } : EMPTY_FILTER_SET,
+    filters: Array.isArray(conditions)
+      ? { conditions, ...(match === 'any' && { match }) }
+      : EMPTY_FILTER_SET,
     display: normalizeSavedDisplay(v.display),
   };
 }

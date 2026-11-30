@@ -16,6 +16,7 @@ import {
   hasValue,
   isEffectiveCondition,
   parseStatusValue,
+  requiredConditions,
   statusValue,
   type FilterCondition,
   type FilterSet,
@@ -108,11 +109,11 @@ export function newIssueInput(
   };
 }
 
-// The value a condition pins its field to. A field named by several conditions,
+// The value a condition every issue meets pins its field to. A field named by several conditions,
 // or by one that allows several values, is not pinned to any.
 function pinnedFilterValues(filters: FilterSet): Map<string, FilterValue | undefined> {
   const pinned = new Map<string, FilterValue | undefined>();
-  for (const cond of filters.conditions) {
+  for (const cond of requiredConditions(filters)) {
     if (cond.op !== 'is') continue;
     const pins = cond.values.length === 1 && !pinned.has(cond.field);
     pinned.set(cond.field, pins ? cond.values[0] : undefined);
@@ -551,11 +552,13 @@ function memberGroups(
 }
 
 // The groups an active filter still lets an issue reach. Only the conditions on
-// the grouping field itself narrow it: the rest decide which issues show, not
+// the grouping field itself that every issue meets narrow it: the rest decide which issues show, not
 // which groups exist. Operators that read a date or a text never apply to a
 // grouping field, so they leave the groups alone.
 function allowedGroups(groups: IssueGroup[], group: GroupField, filters: FilterSet): IssueGroup[] {
-  const conditions = filters.conditions.filter((c) => c.field === group && isEffectiveCondition(c));
+  const conditions = requiredConditions(filters).filter(
+    (c) => c.field === group && isEffectiveCondition(c),
+  );
   if (conditions.length === 0) return groups;
   return groups.filter((g) => conditions.every((c) => groupMatches(g, c)));
 }

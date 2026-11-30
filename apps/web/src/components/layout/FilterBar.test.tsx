@@ -139,4 +139,44 @@ describe('FilterBar', () => {
     act(() => clear.click());
     assert.deepEqual(changes, [{ conditions: [] }]);
   });
+
+  const byAssignee = (id: string): FilterSet['conditions'][number] => ({
+    id,
+    field: 'assignee',
+    op: 'is',
+    values: [id],
+  });
+
+  for (const { name, set, shown } of [
+    {
+      name: 'no match choice for one condition',
+      set: { conditions: [byAssignee('a')] },
+      shown: null,
+    },
+    {
+      name: 'match all for two conditions',
+      set: { conditions: [byAssignee('a'), byAssignee('b')] },
+      shown: filters.match.all,
+    },
+    {
+      name: 'match any when the set says so',
+      set: { match: 'any', conditions: [byAssignee('a'), byAssignee('b')] },
+      shown: filters.match.any,
+    },
+  ] satisfies { name: string; set: FilterSet; shown: string | null }[]) {
+    it(`offers ${name}`, async () => {
+      await render(set);
+      const match = document.querySelector(`[aria-label="${filters.match.label}"]`);
+      assert.equal(match?.textContent ?? null, shown);
+    });
+  }
+
+  it('keeps match any when a condition is removed', async () => {
+    await render({ match: 'any', conditions: [byAssignee('a'), byAssignee('b'), byAssignee('c')] });
+    const remove = document.querySelector<HTMLButtonElement>(`button[title="${filters.remove}"]`);
+    assert.ok(remove);
+    act(() => remove.click());
+    assert.equal(changes[0].match, 'any');
+    assert.equal(changes[0].conditions.length, 2);
+  });
 });

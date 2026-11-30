@@ -18,6 +18,11 @@
     "contains": "içerir",
     "not_contains": "içermez"
   },
+  "match": {
+    "label": "Eşleşme",
+    "all": "Tümü eşleşsin",
+    "any": "Herhangi biri eşleşsin"
+  },
   "boolean": {
     "true": "Doğru",
     "false": "Yanlış"

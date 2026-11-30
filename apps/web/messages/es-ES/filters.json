@@ -18,6 +18,11 @@
     "contains": "contiene",
     "not_contains": "no contiene"
   },
+  "match": {
+    "label": "Coincidencia",
+    "all": "Cumplir todas",
+    "any": "Cumplir alguna"
+  },
   "boolean": {
     "true": "Verdadero",
     "false": "Falso"

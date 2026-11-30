@@ -7,11 +7,19 @@ import { EMPTY_FILTER_SET, type FilterCondition, type FilterSet } from '@/utils/
 import { useFilterFields } from '@/hooks/useFilterFields';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import FilterCommandMenu from '@/components/layout/FilterCommandMenu';
 import FilterConditionPill from '@/components/layout/FilterConditionPill';
 
 // The row of filter condition pills, an add-condition button and a button that
-// clears every condition. Filters apply to whichever layout is active;
+// clears every condition. With two or more conditions it leads with whether an issue
+// must match all of them or any one. Filters apply to whichever layout is active;
 // empty/half-built conditions are ignored.
 export default function FilterBar({
   filters,
@@ -34,13 +42,36 @@ export default function FilterBar({
   const specByField = new Map(fieldSpecs(project, customFields, filters).map((s) => [s.field, s]));
 
   const update = (id: string, patch: Partial<FilterCondition>) =>
-    onChange({ conditions: filters.conditions.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
+    onChange({
+      ...filters,
+      conditions: filters.conditions.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    });
 
   const remove = (id: string) =>
-    onChange({ conditions: filters.conditions.filter((c) => c.id !== id) });
+    onChange({ ...filters, conditions: filters.conditions.filter((c) => c.id !== id) });
+
+  const setMatch = (match: string) => {
+    const { match: _match, ...all } = filters;
+    onChange(match === 'any' ? { ...filters, match: 'any' } : all);
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
+      {filters.conditions.length > 1 && (
+        <Select value={filters.match ?? 'all'} onValueChange={setMatch}>
+          <SelectTrigger
+            size="sm"
+            aria-label={t('match.label')}
+            className="gap-1 border-0 bg-muted px-2 text-sm shadow-none data-[size=sm]:h-7 dark:bg-muted"
+          >
+            <SelectValue>{t(filters.match === 'any' ? 'match.any' : 'match.all')}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('match.all')}</SelectItem>
+            <SelectItem value="any">{t('match.any')}</SelectItem>
+          </SelectContent>
+        </Select>
+      )}
       {filters.conditions.map((cond) => {
         const spec = specByField.get(cond.field);
         if (!spec) return null; // a field that no longer exists (deleted custom field / column)

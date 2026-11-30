@@ -66,6 +66,11 @@ function remount(tab: Tab) {
   render(tab, String(Math.random()));
 }
 
+// A condition without its id, which the merge re-keys.
+function strip({ id: _id, ...condition }: FilterCondition) {
+  return condition;
+}
+
 function stored() {
   return JSON.parse(localStorage.getItem(FILTERS_KEY) ?? 'null');
 }
@@ -130,6 +135,23 @@ describe('useViewEditor filters', () => {
     render({ projectKey: 'Q', activeViewId: null });
     assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
   });
+
+  for (const { tab, effective } of [
+    { tab: null, effective: { match: 'any', conditions: [mine, urgent] } },
+    {
+      tab: 7,
+      effective: { match: 'any', conditions: [mine, urgent], and: { conditions: [bugs] } },
+    },
+  ] as const) {
+    it(`filters the ${tab == null ? 'All' : 'view'} tab by any ad-hoc condition`, () => {
+      render({ projectKey: 'P', activeViewId: tab });
+      act(() => editor.changeFilters({ match: 'any', conditions: [mine, urgent] }));
+      assert.deepEqual(
+        { ...editor.effectiveFilters, conditions: editor.effectiveFilters.conditions.map(strip) },
+        { ...effective, conditions: effective.conditions.map(strip) },
+      );
+    });
+  }
 
   it('removes the stored set once the filters are cleared', () => {
     render({ projectKey: 'P', activeViewId: null });

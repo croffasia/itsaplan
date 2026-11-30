@@ -18,6 +18,11 @@
     "contains": "포함",
     "not_contains": "포함하지 않음"
   },
+  "match": {
+    "label": "일치 방식",
+    "all": "모두 일치",
+    "any": "하나라도 일치"
+  },
   "boolean": {
     "true": "예",
     "false": "아니요"

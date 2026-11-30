@@ -102,6 +102,22 @@ describe('htmlToMarkdown', () => {
     expect(htmlToMarkdown(html)).toBe('```\nconst x = 1;\nconst y = 2;\n```');
   });
 
+  it('keeps the angle brackets and entities of a code block, and the text between two blocks', () => {
+    const html =
+      '<pre><code>for (i = 0; i &lt; n; i++) log("&amp;amp;");</code></pre>' +
+      '<p>Deploy on Friday.</p>' +
+      '<pre><code class="language-sh">ls &gt; files.txt</code></pre>';
+    expect(htmlToMarkdown(html)).toBe(
+      '```\nfor (i = 0; i < n; i++) log("&amp;");\n```\n\nDeploy on Friday.\n\n```\nls > files.txt\n```',
+    );
+  });
+
+  it('keeps the angle brackets of text encoded and decodes them in inline code', () => {
+    expect(
+      htmlToMarkdown('<p>Array&lt;string&gt; and <code>a &lt; b &amp;&amp; c</code></p>'),
+    ).toBe('Array&lt;string&gt; and `a < b && c`');
+  });
+
   it('converts a link', () => {
     expect(htmlToMarkdown('<p><a href="https://example.com">example</a></p>')).toBe(
       '[example](https://example.com)',

@@ -325,7 +325,19 @@ export function useDocumentCollaboration({
 
   useEffect(() => {
     if (!editor || !ready) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let maxTimer: ReturnType<typeof setTimeout> | undefined;
+    const clearSaveTimers = () => {
+      clearTimeout(idleTimer);
+      clearTimeout(maxTimer);
+      maxTimer = undefined;
+    };
+    const savePending = () => {
+      clearSaveTimers();
+      if (!state.current || editor.isDestroyed || !sendableSteps(editor.state)) return;
+      persist();
+      void flush();
+    };
     // A menu or selection update must not retry a refused save.
     const changed = () => {
       if (!state.current || editor.isDestroyed || editor.state.doc === state.current.snapshot.doc)
@@ -333,11 +345,10 @@ export function useDocumentCollaboration({
       state.current.snapshot = editor.state;
       if (!sendableSteps(editor.state)) return;
       setStatus(savingUnlessFailed);
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        persist();
-        void flush();
-      }, 350);
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(savePending, 350);
+      // An uninterrupted edit still needs to reach the server periodically.
+      maxTimer ??= setTimeout(savePending, 1500);
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       persist();
@@ -355,7 +366,7 @@ export function useDocumentCollaboration({
     window.addEventListener('beforeunload', beforeUnload);
     void flush();
     return () => {
-      clearTimeout(timer);
+      clearSaveTimers();
       persist();
       editor.off('transaction', changed);
       window.removeEventListener('online', online);

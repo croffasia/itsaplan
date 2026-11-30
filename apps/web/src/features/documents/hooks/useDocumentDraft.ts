@@ -107,7 +107,9 @@ export function useDocumentDraft({
   const [saveState, setSaveState] = useState<DocumentSaveState>('saved');
   const [editorRevision, setEditorRevision] = useState(0);
   const [restoredStorageKey, setRestoredStorageKey] = useState<string | null>(null);
+  // The pending save can change the server copy even if the user has undone the edit.
   const dirty =
+    saveState === 'saving' ||
     title !== saved.title ||
     (!collaborative &&
       (content !== saved.content || JSON.stringify(contentJson) !== saved.contentJson));

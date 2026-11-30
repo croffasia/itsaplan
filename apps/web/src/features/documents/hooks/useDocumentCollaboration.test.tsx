@@ -370,6 +370,25 @@ describe('useDocumentCollaboration', () => {
     assert.notEqual(sendableSteps(editor.state)?.clientID, 'restored-client');
   });
 
+  it('starts autosave before continuous typing pauses', async () => {
+    const writes = stepServer();
+    await mountDocument();
+
+    for (let edit = 0; edit < 20; edit++) {
+      await act(async () => {
+        editor.commands.insertContentAt(editor.state.doc.content.size - 1, 'x');
+        await new Promise((resolve) => setTimeout(resolve, 90));
+      });
+    }
+
+    assert.ok(writes.length > 0, 'a save starts without waiting for a pause');
+    assert.ok(writes[0].steps.length < 20, 'typing continues after the first batch');
+    await act(async () => {
+      await collaboration.flush();
+    });
+    assert.equal(sendableSteps(editor.state), null);
+  });
+
   it('keeps saving while the user types during every save, without reading each batch back', async () => {
     const writes = stepServer();
     const server = globalThis.fetch;

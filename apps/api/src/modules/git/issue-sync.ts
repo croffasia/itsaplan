@@ -363,7 +363,7 @@ async function applyIssueChange(
   // A removed label never clears the type: only a newly mapped one replaces it.
   if (mapped?.typeId != null && mapped.typeId !== current.typeId) patch.typeId = mapped.typeId;
   if (Object.keys(patch).length > 0)
-    await updateIssue(current.id, patch, actor, { skipIfColumnFull: true });
+    await updateIssue(current.id, patch, actor, { skipIfMoveRefused: true });
   if (mapped) await applyLabels(repository, current, mapped, actor);
   return true;
 }

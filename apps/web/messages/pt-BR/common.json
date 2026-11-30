@@ -204,6 +204,17 @@
   "toggleSidebar": "Alternar barra lateral",
   "system": "Sistema",
   "genericError": "Algo deu errado",
+  "checklistGate": {
+    "title": "Mover para {column}",
+    "rule": "Neste projeto, uma issue só é concluída quando seus checklists estão feitos. Marque o que está pronto.",
+    "ruleMany": "Algumas issues têm itens abertos. Marque o que está pronto ou mova agora as que estão prontas.",
+    "left": "{count, plural, one {Falta # item} other {Faltam # itens}}",
+    "allTicked": "Tudo marcado",
+    "issueLeft": "faltam {count}",
+    "ready": "Pronta",
+    "moveReady": "Mover prontas ({count})",
+    "moveAll": "Mover todas ({count})"
+  },
   "commandPalette": "Paleta de comandos",
   "commandPaletteHint": "Busque um comando para executar…",
   "scrollToEnd": "Rolar até o fim",

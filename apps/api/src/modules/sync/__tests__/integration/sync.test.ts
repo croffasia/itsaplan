@@ -166,6 +166,29 @@ describe('sync', () => {
       expect(await rev(asOwner, `board:${projectId}`)).not.toBe(before);
     });
 
+    // The board carries the checklists, to check a move into a completed column.
+    it('moves when a checklist or one of its items changes', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      const board = `board:${projectId}`;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const before = await rev(asOwner, board);
+
+      const checklist = (
+        await asOwner.issues({ issueId: issue.id }).checklists.post({ title: 'Acceptance' })
+      ).data!;
+      const created = await rev(asOwner, board);
+      expect(created).not.toBe(before);
+
+      const item = (
+        await asOwner.checklists({ checklistId: checklist.id }).items.post({ content: 'Docs' })
+      ).data!;
+      const added = await rev(asOwner, board);
+      expect(added).not.toBe(created);
+
+      await asOwner.checklists.items({ itemId: item.id }).patch({ done: true });
+      expect(await rev(asOwner, board)).not.toBe(added);
+    });
+
     it('moves when a relation between two issues is added and removed', async () => {
       const { asOwner, projectId, columnId } = await setup();
       const a = (await createIssue(asOwner, columnId, { title: 'A' })).data!;

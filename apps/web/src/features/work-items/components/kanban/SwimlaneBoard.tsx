@@ -18,6 +18,8 @@ import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
 import { useSortedOrderMessage } from '../../hooks/useSortedOrderMessage';
 import { useWipLimitMessage } from '../../hooks/useWipLimitMessage';
+import { boardChecklistGate } from '../../utils/checklistGate';
+import { openChecklistGate } from '@/hooks/useChecklistGate';
 import { countEntering, wipAllows, wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useSelection } from '../../context/useSelection';
@@ -157,6 +159,14 @@ export default function SwimlaneBoard({
       return;
     }
     const positions = positionsAt(cellIssues, index, ids.length);
+    // Finished after the dialog too, so the issues also take the swimlane's value.
+    const gate = boardChecklistGate(project, ids, assign.patch.columnId);
+    if (gate) {
+      openChecklistGate(gate, (moved) =>
+        moved.forEach((id) => dnd.move(id, assign, positions[ids.indexOf(id)])),
+      );
+      return;
+    }
     ids.forEach((id, n) => dnd.move(id, assign, positions[n]));
   }
 

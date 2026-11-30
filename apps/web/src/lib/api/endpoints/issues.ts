@@ -167,6 +167,9 @@ export interface BoardIssue extends Issue {
   // only active issues, so an archived subtask shows up nowhere else — and a
   // delete or an archive still has to ask about it.
   subtaskCount: number;
+  // So a move into a completed column can be checked against the project's rule on
+  // closed checklists before it is sent. Empty on a public board.
+  checklists: Checklist[];
 }
 
 export interface BoardIssues {
@@ -363,6 +366,20 @@ export const bulkUpdateIssues = (projectKey: string, ids: number[], patch: BulkI
   request<{ updated: number }>(`/projects/${projectKey}/issues/bulk`, {
     method: 'PATCH',
     body: JSON.stringify({ ids, patch }),
+  });
+
+export interface CompleteIssuesInput {
+  ids: number[];
+  columnId: number;
+  // Checklist items of those issues to tick before the move.
+  itemIds: number[];
+}
+
+// Ticks the given checklist items of the issues, then moves the issues to the column.
+export const completeIssues = (projectKey: string, input: CompleteIssuesInput) =>
+  request<{ updated: number }>(`/projects/${projectKey}/issues/bulk/complete`, {
+    method: 'POST',
+    body: JSON.stringify(input),
   });
 
 export const bulkAddLabels = (projectKey: string, ids: number[], add: number[]) =>

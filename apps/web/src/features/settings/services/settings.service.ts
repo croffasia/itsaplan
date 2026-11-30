@@ -8,6 +8,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type AutoArchiveSettings,
+  type ChecklistSettings,
   type EstimateSettings,
   type ProjectFeatures,
   type SubtaskAutomationSettings,
@@ -16,6 +17,7 @@ import {
   getSubtaskAutomation,
   updateSubtaskAutomation,
   updateEstimates,
+  updateChecklistSettings,
   updateProjectSettings,
 } from '@/lib/api/endpoints/settings';
 import {
@@ -206,6 +208,13 @@ export function useUpdateSubtaskAutomation(projectKey: string) {
 export function useUpdateEstimates(projectKey: string) {
   return useProjectMutation(projectKey, (input: EstimateSettings) =>
     updateEstimates(projectKey, input),
+  );
+}
+
+// Held on the project row too, so it is written the same way as the estimates.
+export function useUpdateChecklistSettings(projectKey: string) {
+  return useProjectMutation(projectKey, (input: ChecklistSettings) =>
+    updateChecklistSettings(projectKey, input),
   );
 }
 

@@ -204,6 +204,17 @@
   "toggleSidebar": "切换侧边栏",
   "system": "系统",
   "genericError": "出现错误",
+  "checklistGate": {
+    "title": "移到{column}",
+    "rule": "在此项目中，检查清单全部完成后工作项才能完成。请勾选已完成的项。",
+    "ruleMany": "部分工作项还有未完成的项。请勾选已完成的项，或现在移动已就绪的工作项。",
+    "left": "还剩 {count} 项",
+    "allTicked": "已全部勾选",
+    "issueLeft": "剩 {count} 项",
+    "ready": "就绪",
+    "moveReady": "移动已就绪 ({count})",
+    "moveAll": "全部移动 ({count})"
+  },
   "commandPalette": "命令面板",
   "commandPaletteHint": "搜索要运行的命令…",
   "scrollToEnd": "滚动到底部",

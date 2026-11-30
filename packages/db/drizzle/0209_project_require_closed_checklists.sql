@@ -1,0 +1,1 @@
+ALTER TABLE "project" ADD COLUMN "require_closed_checklists" boolean DEFAULT false NOT NULL;

@@ -20,6 +20,8 @@ import { isActiveFilterSet } from '@/utils/filters';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
 import { useSortedOrderMessage } from '../../hooks/useSortedOrderMessage';
 import { useWipLimitMessage } from '../../hooks/useWipLimitMessage';
+import { boardChecklistGate } from '../../utils/checklistGate';
+import { openChecklistGate } from '@/hooks/useChecklistGate';
 import { countEntering, wipAllows, wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useStableCallback } from '@/hooks/useStableCallback';
@@ -150,6 +152,16 @@ export default function FlatBoard({
       return;
     }
     const positions = positionsAt(target, index, ids.length);
+    // Open checklist items refuse a move into a completed column: the dialog that lists
+    // them opens instead, for the same reason. Once it has moved the issues, the drop
+    // is finished, so they keep the place they were dropped at.
+    const gate = boardChecklistGate(project, ids, assign.patch.columnId);
+    if (gate) {
+      openChecklistGate(gate, (moved) =>
+        moved.forEach((id) => dnd.move(id, assign, positions[ids.indexOf(id)])),
+      );
+      return;
+    }
     ids.forEach((id, n) => dnd.move(id, assign, positions[n]));
   });
 

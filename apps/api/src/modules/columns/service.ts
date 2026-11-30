@@ -282,6 +282,8 @@ export async function deleteColumn(
 
     let rows: { id: number }[];
     if (opts.mode === 'move') {
+      // Neither the WIP limit nor the closed-checklist rule is checked: a column with
+      // many issues could then never be deleted.
       rows = await tx
         .update(issue)
         .set({ columnId: opts.targetColumnId, updatedAt: sql`now()` })

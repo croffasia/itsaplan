@@ -191,7 +191,7 @@ export async function handlePullRequestEvent(
       if (stateType && CLOSED_STATE_TYPES.includes(stateType)) continue;
       await recordActivity(issue.id, [prEntry('merged')], actor);
       await updateIssue(issue.id, { columnId: targetId }, actor, {
-        skipIfColumnFull: true,
+        skipIfMoveRefused: true,
       });
     }
     return 'merged';
@@ -213,7 +213,7 @@ export async function handlePullRequestEvent(
     if (stateType === 'backlog' || stateType === 'unstarted')
       await updateIssue(issue.id, { columnId: targetId }, actor, {
         onlyIfColumnId: issue.columnId,
-        skipIfColumnFull: true,
+        skipIfMoveRefused: true,
       });
   }
   return 'opened';

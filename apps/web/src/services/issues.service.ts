@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/endpoints/git';
 import {
   type BulkIssuePatch,
+  type CompleteIssuesInput,
   type IssueFieldValueEntry,
   type IssueFieldValueInput,
   type IssuePatch,
@@ -38,6 +39,7 @@ import {
   restoreIssue,
   setFieldValue,
   bulkUpdateIssues,
+  completeIssues,
   bulkAddLabels,
   bulkArchiveIssues,
   bulkDeleteIssues,
@@ -445,6 +447,23 @@ export function useBulkUpdateIssues(projectKey: string) {
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
+      invalidateGroupings(qc);
+    },
+  });
+}
+
+// The confirm step of the checklist dialog. A refusal reopens the dialog through the
+// global error handler, with the fresh state.
+export function useCompleteIssues(projectKey: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CompleteIssuesInput) => completeIssues(projectKey, input),
+    onSettled: (_data, _err, { ids }) => {
+      void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
+      for (const id of ids) {
+        void qc.invalidateQueries({ queryKey: qk.issue(id) });
+        void qc.invalidateQueries({ queryKey: qk.feed(id) });
+      }
       invalidateGroupings(qc);
     },
   });

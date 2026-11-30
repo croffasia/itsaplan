@@ -51,6 +51,9 @@ export interface Project {
   // Whether members log the time they spend on the issues, set in the same place.
   // Independent of the time estimate.
   timeLoggingEnabled: boolean;
+  // Set in the same place. The API refuses a move into a completed column while a
+  // checklist item is open, with code checklist_open.
+  requireClosedChecklists: boolean;
   archivedAt: string | null;
   createdAt: string;
   // Latest work-item activity or comment, present on the project list response.

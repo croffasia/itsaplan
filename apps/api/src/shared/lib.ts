@@ -7,13 +7,15 @@
 //
 // `code` names the failure for a caller that has to branch on it rather than show
 // the message — an agent moving issues without a human watching. Most failures
-// leave it unset: the status and the message are enough to render.
+// leave it unset: the status and the message are enough to render. `details` adds
+// fields to the body for a client that shows more than the message.
 export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
     public code?: string,
     public headers?: Record<string, string>,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -107,10 +109,10 @@ export function rethrowDuplicate(err: unknown, what: string): never {
 export function errorAnswer(
   code: unknown,
   error: unknown,
-): { status: number; body: { error: string; code?: string } } {
+): { status: number; body: { error: string; code?: string } & Record<string, unknown> } {
   if (error instanceof HttpError) {
     const body = error.code ? { error: error.message, code: error.code } : { error: error.message };
-    return { status: error.status, body };
+    return { status: error.status, body: { ...error.details, ...body } };
   }
   if (code === 'VALIDATION') {
     // The validator's first message is enough for the UI; the full report is

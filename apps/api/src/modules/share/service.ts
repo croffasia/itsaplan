@@ -85,7 +85,7 @@ export interface SharedViewBundle {
     // redactIssue).
     extended: boolean;
   };
-  issues: (IssueRow & { links: BoardIssueLink[]; subtaskCount: number })[];
+  issues: (IssueRow & { links: BoardIssueLink[]; subtaskCount: number; checklists: never[] })[];
 }
 
 // The scaffold for a bundle. Without `extended` it carries only what the reduced
@@ -401,6 +401,8 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
       source: null,
       links: i.links.filter((link) => shown.has(link.issueId)),
       subtaskCount: subtaskCounts.get(i.id) ?? 0,
+      // Checklists stay private on a public board.
+      checklists: [],
     })),
   };
 }

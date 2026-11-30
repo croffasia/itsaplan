@@ -204,6 +204,17 @@
   "toggleSidebar": "切換側邊欄",
   "system": "系統",
   "genericError": "出現錯誤",
+  "checklistGate": {
+    "title": "移到{column}",
+    "rule": "在此專案中，檢查清單全部完成後工作項目才能完成。請勾選已完成的項目。",
+    "ruleMany": "部分工作項目還有未完成的項目。請勾選已完成的項目，或現在移動已就緒的工作項目。",
+    "left": "還剩 {count} 項",
+    "allTicked": "已全部勾選",
+    "issueLeft": "剩 {count} 項",
+    "ready": "就緒",
+    "moveReady": "移動已就緒 ({count})",
+    "moveAll": "全部移動 ({count})"
+  },
   "commandPalette": "命令面板",
   "commandPaletteHint": "搜尋要執行的命令…",
   "scrollToEnd": "捲動到底部",

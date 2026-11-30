@@ -24,6 +24,7 @@ import type { ProjectRow } from '#modules/projects/service';
 import { assertWipLimit } from '#modules/columns/service';
 import { getIssue, recordParentChange, type IssueRow } from './service';
 import { recordActivity, textSide } from './activity';
+import { checklistGateBreach } from './checklists';
 import { recordStatusChange } from './status-history';
 import { recordCycleChange } from './cycle-history';
 import { emitIssueEvent } from './webhook-payload';
@@ -113,9 +114,17 @@ export async function moveIssue(
       r.id === issueId && columnId !== undefined ? columnId : mapColumn(r.columnName, r.stateType),
     newTypeId: mapType(r.typeName),
   }));
-  const perColumn = new Map<number, number>();
-  for (const p of plans) perColumn.set(p.newColumnId, (perColumn.get(p.newColumnId) ?? 0) + 1);
-  for (const [id, incoming] of perColumn) await assertWipLimit(id, incoming);
+  const perColumn = new Map<number, number[]>();
+  for (const p of plans) {
+    const bucket = perColumn.get(p.newColumnId);
+    if (bucket) bucket.push(p.id);
+    else perColumn.set(p.newColumnId, [p.id]);
+  }
+  for (const [id, ids] of perColumn) {
+    await assertWipLimit(id, ids.length);
+    const gate = await checklistGateBreach(target.id, ids, id);
+    if (gate) throw gate;
+  }
 
   const labels = await mapLabels(movedIds, target.id);
   const fields = await mapFields(movedIds, target.id);

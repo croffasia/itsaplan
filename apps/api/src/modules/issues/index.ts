@@ -41,6 +41,7 @@ import {
   archiveIssue,
   restoreIssue,
   bulkUpdateIssues,
+  completeIssues,
   bulkAddLabels,
   bulkArchiveIssues,
   bulkDeleteIssues,
@@ -97,6 +98,7 @@ import { listDevelopmentRepositories, listManagedBranches } from '#modules/git/c
 import { getLinkedRepositoryIssue } from '#modules/git/issue-sync';
 import { DevelopmentLinkResponse, DevelopmentRepositoryResponse } from '#modules/git/model';
 import {
+  attachChecklists,
   createChecklist,
   createChecklistItem,
   createChecklistItems,
@@ -151,6 +153,7 @@ import {
   projectKeyParams,
   createIssueBody,
   bulkUpdateIssuesBody,
+  completeIssuesBody,
   bulkAddLabelsBody,
   bulkArchiveIssuesBody,
   bulkDeleteIssuesBody,
@@ -384,6 +387,28 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
+  // Ticks checklist items of the listed issues, then moves them.
+  .post(
+    '/projects/:projectKey/issues/bulk/complete',
+    async ({ project, body, user }) => ({
+      updated: await completeIssues(
+        project.id,
+        body.ids,
+        body.columnId,
+        body.itemIds,
+        requireUser(user).id,
+      ),
+    }),
+    {
+      params: projectKeyParams,
+      body: completeIssuesBody,
+      permission: ['work_items', 'edit'],
+      feature: 'checklists',
+      response: { 200: BulkUpdatedResponse, ...commonErrors, ...errors(409) },
+      detail: { summary: 'Bulk complete issues' },
+    },
+  )
+
   // Adds labels to every listed issue, keeping their existing labels.
   .post(
     '/projects/:projectKey/issues/bulk/labels',
@@ -539,9 +564,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/projects/:projectKey/issues/board',
     async ({ project }) => ({
-      issues: await attachSubtaskCounts(
-        await attachBoardLinks(await listIssues(project), project.id),
-        project.id,
+      issues: await attachChecklists(
+        await attachSubtaskCounts(
+          await attachBoardLinks(await listIssues(project), project.id),
+          project.id,
+        ),
       ),
     }),
     {
@@ -813,7 +840,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         summary: 'Update an issue',
         description:
           'Update an issue. Moving it into a column at a ' +
-          'hard WIP limit returns 409 (code wip_limit_exceeded).',
+          'hard WIP limit returns 409 (code wip_limit_exceeded), into a completed column ' +
+          'with open checklist items 409 (code checklist_open).',
         ...mcpTool('update_issue'),
       },
     },

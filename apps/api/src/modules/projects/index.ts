@@ -17,6 +17,7 @@ import { listIssueTemplates } from '#modules/issue-templates/service';
 import { projectSharingEnabled } from '#modules/workspaces/service';
 import {
   AutoArchiveResponse,
+  ChecklistSettingsResponse,
   EstimatesResponse,
   ProjectBoardResponse,
   ProjectListResponse,
@@ -28,6 +29,7 @@ import {
   listProjectsQuery,
   searchProjectsQuery,
   updateAutoArchiveBody,
+  updateChecklistSettingsBody,
   updateEstimatesBody,
   updateProjectBody,
   updateProjectSettingsBody,
@@ -45,6 +47,7 @@ import {
   getSubtaskAutomationSettings,
   setSubtaskAutomationSettings,
   setEstimateSettings,
+  setChecklistSettings,
 } from './service';
 import { copyProject } from './copy';
 import { projectPreferences } from './preferences';
@@ -329,6 +332,23 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       permission: ['workflow_config', 'edit'],
       response: { 200: EstimatesResponse, ...commonErrors },
       detail: { summary: "Update a project's estimate kinds and time logging" },
+    },
+  )
+
+  // Whether checklists must be closed before an issue completes. The current state
+  // comes with the project payload, the same as the estimates above.
+  .patch(
+    '/projects/:projectKey/settings/checklists',
+    async ({ project, body }) => {
+      const updated = await setChecklistSettings(project.id, body);
+      if (!updated) throw new HttpError(404, 'Project not found');
+      return updated;
+    },
+    {
+      body: updateChecklistSettingsBody,
+      permission: ['workflow_config', 'edit'],
+      response: { 200: ChecklistSettingsResponse, ...commonErrors },
+      detail: { summary: "Update a project's checklist settings" },
     },
   )
 

@@ -81,6 +81,7 @@ export interface ProjectRow {
   pointsEstimateEnabled: boolean;
   timeEstimateEnabled: boolean;
   timeLoggingEnabled: boolean;
+  requireClosedChecklists: boolean;
   // The sections this project may use at all. A section missing here is blocked for
   // the team that owns the project: its flag above reads as off and the settings page
   // does not offer it.
@@ -160,6 +161,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     pointsEstimateEnabled: row.pointsEstimateEnabled,
     timeEstimateEnabled: row.timeEstimateEnabled,
     timeLoggingEnabled: row.timeLoggingEnabled,
+    requireClosedChecklists: row.requireClosedChecklists,
     availableFeatures: PROJECT_FEATURES.filter((feature) => !blockedFeatures.includes(feature)),
     archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
     createdAt: iso(row.createdAt),
@@ -708,6 +710,20 @@ export async function setEstimateSettings(
         logging: row.timeLoggingEnabled,
       }
     : null;
+}
+
+// Held on the project row, next to the estimate kinds, so the check on a move reads it
+// with the project.
+export async function setChecklistSettings(
+  projectId: number,
+  input: { requireClosedChecklists: boolean },
+): Promise<{ requireClosedChecklists: boolean } | null> {
+  const [row] = await db
+    .update(project)
+    .set({ requireClosedChecklists: input.requireClosedChecklists })
+    .where(eq(project.id, projectId))
+    .returning({ requireClosedChecklists: project.requireClosedChecklists });
+  return row ?? null;
 }
 
 // Auto-archive thresholds for a project. Stored in project_setting under

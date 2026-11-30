@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
 import type { View } from '@/lib/api/endpoints/views';
-import { EMPTY_FILTER_SET, type FilterCondition } from '@/utils/filters';
+import { EMPTY_FILTER_SET, type FilterCondition, type FilterSet } from '@/utils/filters';
 import { normalizeSavedDisplay } from '@/utils/viewSettings';
 import { useViewEditor } from './useViewEditor';
 
@@ -33,7 +33,9 @@ const view: View = {
   hidden: false,
   createdAt: '2026-01-01T00:00:00Z',
 };
-const views = [view];
+// A view that matches any of its two conditions, which no ad-hoc condition folds into.
+const anyView: View = { ...view, id: 8, filters: { match: 'any', conditions: [bugs, mine] } };
+const views = [view, anyView];
 
 let dom: JSDOM;
 let root: Root;
@@ -64,6 +66,11 @@ function render(tab: Tab, mountKey = 'probe') {
 // A new probe instance, as after a reload: nothing carries over but localStorage.
 function remount(tab: Tab) {
   render(tab, String(Math.random()));
+}
+
+// A condition without its id, which the merge re-keys.
+function strip({ id: _id, ...condition }: FilterCondition) {
+  return condition;
 }
 
 function stored() {
@@ -131,6 +138,23 @@ describe('useViewEditor filters', () => {
     assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
   });
 
+  for (const { tab, effective } of [
+    { tab: null, effective: { match: 'any', conditions: [mine, urgent] } },
+    {
+      tab: 7,
+      effective: { match: 'any', conditions: [mine, urgent], and: { conditions: [bugs] } },
+    },
+  ] as const) {
+    it(`filters the ${tab == null ? 'All' : 'view'} tab by any ad-hoc condition`, () => {
+      render({ projectKey: 'P', activeViewId: tab });
+      act(() => editor.changeFilters({ match: 'any', conditions: [mine, urgent] }));
+      assert.deepEqual(
+        { ...editor.effectiveFilters, conditions: editor.effectiveFilters.conditions.map(strip) },
+        { ...effective, conditions: effective.conditions.map(strip) },
+      );
+    });
+  }
+
   it('removes the stored set once the filters are cleared', () => {
     render({ projectKey: 'P', activeViewId: null });
     act(() => editor.changeFilters({ conditions: [mine] }));
@@ -172,6 +196,34 @@ describe('useViewEditor filters', () => {
     );
     assert.deepEqual(editor.filters, EMPTY_FILTER_SET);
     assert.deepEqual(stored(), { P: {} });
+  });
+
+  it('keeps ad-hoc filters out of an edit they do not fold into, and back after Save', async () => {
+    const patches: unknown[] = [];
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const patch = JSON.parse(String(init?.body));
+      patches.push(patch);
+      return Response.json({ ...anyView, ...patch });
+    }) as typeof fetch;
+
+    render({ projectKey: 'P', activeViewId: 8 });
+    act(() => editor.changeFilters({ conditions: [urgent] }));
+    act(() => editor.beginEditView(anyView));
+    // (bugs or mine) and urgent is no single list: the edit holds the view's own set.
+    assert.equal(editor.filters.match, 'any');
+    assert.deepEqual(
+      editor.filters.conditions.map((c) => c.field),
+      ['type', 'assignee'],
+    );
+    await act(() => editor.saveEdits());
+
+    const saved = (patches[0] as { filters: FilterSet }).filters;
+    assert.equal(saved.match, 'any');
+    assert.deepEqual(
+      saved.conditions.map((c) => c.field),
+      ['type', 'assignee'],
+    );
+    assert.deepEqual(editor.filters, { conditions: [urgent] });
   });
 
   it('ignores stored data it cannot read', () => {

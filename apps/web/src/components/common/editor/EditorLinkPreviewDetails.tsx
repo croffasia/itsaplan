@@ -22,6 +22,7 @@ export default function EditorLinkPreviewDetails({ preview }: { preview: Resolve
         <p>{t('previewNoteCount', { count: preview.noteCount })}</p>
       )}
       {preview.layout && <p>{byKey(display)(`layouts.${preview.layout}`)}</p>}
+      {preview.filtersMatchAny && <p>{filters('match.any')}</p>}
       {preview.filters?.map((filter, index) => (
         <p key={index} className="line-clamp-2" dir="auto">
           {filter.label ||

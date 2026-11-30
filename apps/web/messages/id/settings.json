@@ -354,6 +354,7 @@
       "thenSet": "Lalu atur"
     },
     "when": "Kapan",
+    "whenAny": "Saat salah satu dari",
     "alwaysAvailable": "Selalu tersedia",
     "noChanges": "Tidak ada perubahan",
     "edit": "Ubah tindakan",

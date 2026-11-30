@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { TableCell, TableRow } from '@/components/ui/table';
 import SettingsIconButton from '../SettingsIconButton';
 import { useSettingsCan } from '../../context/settingsPermission';
+import { isAnyMatch } from '@/utils/filters';
 
 export function SettingsActionRow({
   action,
@@ -45,7 +46,9 @@ export function SettingsActionRow({
             <span className="truncate text-sm font-medium">{action.name}</span>
             {conditions.length > 0 ? (
               <div className="flex flex-wrap items-center gap-1">
-                <span className="text-xs text-muted-foreground">{t('when')}</span>
+                <span className="text-xs text-muted-foreground">
+                  {isAnyMatch(action.condition) ? t('whenAny') : t('when')}
+                </span>
                 {conditions.map((text, i) => (
                   <Badge key={i} variant="secondary" className="font-normal">
                     {text}

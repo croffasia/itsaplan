@@ -15,10 +15,12 @@ import { qk } from '@/services/queryKeys';
 // a FilterSet condition (empty when missing/partial) and an effect object.
 // Applied by the actions query and after a create/update.
 export function normalizeAction(a: ActionDef): ActionDef {
-  const conditions = (a.condition as FilterSet | undefined)?.conditions;
+  const { conditions, match } = (a.condition as FilterSet | undefined) ?? {};
   return {
     ...a,
-    condition: Array.isArray(conditions) ? { conditions } : EMPTY_FILTER_SET,
+    condition: Array.isArray(conditions)
+      ? { conditions, ...(match === 'any' && { match }) }
+      : EMPTY_FILTER_SET,
     effect: a.effect && typeof a.effect === 'object' ? a.effect : {},
   };
 }

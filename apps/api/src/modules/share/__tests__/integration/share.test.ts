@@ -366,6 +366,45 @@ describe('share', () => {
       expect(opened.status).toBe(404);
     });
 
+    it.each([
+      { match: 'all', shown: ['both'] },
+      { match: 'any', shown: ['both', 'status', 'priority'] },
+    ] as const)(
+      'shows the issues that meet $match of the view conditions',
+      async ({ match, shown }) => {
+        const { asOwner, issueId, columnId } = await setup();
+        const project = asOwner.projects({ projectKey: 'MKT' });
+        const board = await project.get();
+        const otherColumn = board.data!.columns[1].id;
+        const issues = {
+          status: issueId,
+          priority: (await project.issues.post({ columnId: otherColumn, title: 'Urgent' })).data!
+            .id,
+          both: (await project.issues.post({ columnId, title: 'Both', priority: 'urgent' })).data!
+            .id,
+          neither: (await project.issues.post({ columnId: otherColumn, title: 'Neither' })).data!
+            .id,
+        };
+        await asOwner.issues({ issueId: issues.priority }).patch({ priority: 'urgent' });
+        const view = await project.views.post({
+          name: 'Filtered',
+          filters: {
+            ...(match === 'any' && { match }),
+            conditions: [
+              { id: 'c1', field: 'status', op: 'is', values: [columnId] },
+              { id: 'c2', field: 'priority', op: 'is', values: ['urgent'] },
+            ],
+          },
+        });
+        const token = (await asOwner.views({ viewId: view.data!.id }).share.post()).data!.token;
+
+        const shared = await api.share.view({ token }).get();
+        const ids = shared.data.issues.map((i: { id: number }) => i.id);
+
+        expect(ids.sort()).toEqual(shown.map((name) => issues[name]).sort());
+      },
+    );
+
     it('excludes issues a cycle or initiative filter hides, by id and by status', async () => {
       const { asOwner, issueId, columnId } = await setup();
       const project = asOwner.projects({ projectKey: 'MKT' });

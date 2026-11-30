@@ -354,6 +354,7 @@
       "thenSet": "변경할 값"
     },
     "when": "조건",
+    "whenAny": "다음 중 하나일 때",
     "alwaysAvailable": "항상 사용 가능",
     "noChanges": "변경 사항 없음",
     "edit": "액션 편집",

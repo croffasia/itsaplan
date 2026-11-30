@@ -354,6 +354,7 @@
       "thenSet": "Poi imposta"
     },
     "when": "Quando",
+    "whenAny": "Quando una tra",
     "alwaysAvailable": "Sempre disponibile",
     "noChanges": "Nessuna modifica",
     "edit": "Modifica azione",

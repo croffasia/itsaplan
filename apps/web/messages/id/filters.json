@@ -18,6 +18,11 @@
     "contains": "berisi",
     "not_contains": "tidak berisi"
   },
+  "match": {
+    "label": "Pencocokan",
+    "all": "Cocokkan semua",
+    "any": "Cocokkan salah satu"
+  },
   "boolean": {
     "true": "Benar",
     "false": "Salah"

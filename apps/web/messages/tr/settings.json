@@ -354,6 +354,7 @@
       "thenSet": "Ardından ayarla"
     },
     "when": "Şu durumda:",
+    "whenAny": "Şunlardan biri olduğunda",
     "alwaysAvailable": "Her zaman kullanılabilir",
     "noChanges": "Değişiklik yok",
     "edit": "Eylemi düzenle",

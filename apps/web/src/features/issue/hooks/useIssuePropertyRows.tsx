@@ -164,7 +164,6 @@ export function useIssuePropertyRows({
             <AssigneeSelect
               assignees={project.assignees}
               value={issue.assigneeUserId}
-              onChange={(userId) => onPatch({ assigneeUserId: userId })}
               values={
                 issue.assigneeUserId ? [issue.assigneeUserId, ...issue.coAssigneeUserIds] : []
               }

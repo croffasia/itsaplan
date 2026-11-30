@@ -200,17 +200,8 @@ export function IssueCardBody({
               />
             )}
             {has('assignee') && assignee && (
-              <AssigneeAvatar
-                name={assignee.name}
-                image={assignee.image}
-                className="ring-2 ring-[var(--kanban-card)]"
-              />
-            )}
-            {has('assignee') &&
-              assignee &&
-              coAssignees
-                .slice(0, 2)
-                .map((a) => (
+              <>
+                {[assignee, ...coAssignees.slice(0, 2)].map((a) => (
                   <AssigneeAvatar
                     key={a.userId}
                     name={a.name}
@@ -218,10 +209,12 @@ export function IssueCardBody({
                     className="ring-2 ring-[var(--kanban-card)]"
                   />
                 ))}
-            {has('assignee') && assignee && coAssignees.length > 2 && (
-              <span className="relative flex size-5 items-center justify-center rounded-full bg-muted text-[9px] ring-2 ring-[var(--kanban-card)]">
-                +{coAssignees.length - 2}
-              </span>
+                {coAssignees.length > 2 && (
+                  <span className="relative flex size-5 items-center justify-center rounded-full bg-muted text-[9px] ring-2 ring-[var(--kanban-card)]">
+                    +{coAssignees.length - 2}
+                  </span>
+                )}
+              </>
             )}
           </div>
         </div>

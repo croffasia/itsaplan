@@ -384,7 +384,6 @@ export default function NewIssueModal({
             <AssigneeSelect
               assignees={project.assignees}
               value={assigneeUserId}
-              onChange={setAssigneeUserId}
               values={assigneeUserId ? [assigneeUserId, ...coAssigneeUserIds] : []}
               // The first one ticked is the assignee; unticking it hands that to the next.
               onValuesChange={([owner = null, ...co]) => {

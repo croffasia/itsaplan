@@ -27,7 +27,8 @@ export default function AssigneeSelect({
 }: {
   assignees: Assignee[];
   value: string | null;
-  onChange: (userId: string | null) => void;
+  // One person; with `values`, onValuesChange takes the ticked list instead.
+  onChange?: (userId: string | null) => void;
   values?: string[];
   onValuesChange?: (userIds: string[]) => void;
   placeholder?: string;
@@ -57,7 +58,7 @@ export default function AssigneeSelect({
     icon: <Avatar name={a.name} image={a.image} className="size-4 text-[8px]" />,
     label: a.name,
     selected: values ? values.includes(a.userId) : a.userId === value,
-    onSelect: () => (values ? toggle(a.userId) : onChange(a.userId)),
+    onSelect: () => (values ? toggle(a.userId) : onChange?.(a.userId)),
   });
   const me = members.find((a) => a.userId === currentUserId);
   const others = members.filter((a) => a.userId !== currentUserId);
@@ -93,7 +94,7 @@ export default function AssigneeSelect({
           icon: <CircleDashed />,
           label: none,
           selected: value == null,
-          onSelect: () => (values ? onValuesChange?.([]) : onChange(null)),
+          onSelect: () => (values ? onValuesChange?.([]) : onChange?.(null)),
         },
       ]}
       groups={[

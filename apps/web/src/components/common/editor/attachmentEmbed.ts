@@ -1,4 +1,4 @@
-import { TextSelection } from '@tiptap/pm/state';
+import { TextSelection, type Transaction } from '@tiptap/pm/state';
 import { type Editor } from '@tiptap/react';
 
 // Embedding an attachment into a description. Both a stored Attachment and a
@@ -46,10 +46,27 @@ export async function insertUploads(
   pos: number,
   upload: (file: File) => Promise<Embeddable>,
 ) {
-  for (const file of Array.from(files)) {
-    const a = await upload(file).catch(() => null);
-    if (!a || editor.isDestroyed) continue;
-    pos = insertEmbed(editor, pos, a);
+  const mapPosition = ({
+    transaction,
+    appendedTransactions,
+  }: {
+    transaction: Transaction;
+    appendedTransactions: Transaction[];
+  }) => {
+    pos = transaction.mapping.map(pos);
+    for (const appended of appendedTransactions) pos = appended.mapping.map(pos);
+  };
+
+  editor.on('transaction', mapPosition);
+  try {
+    for (const file of Array.from(files)) {
+      if (editor.isDestroyed) break;
+      const a = await upload(file).catch(() => null);
+      if (!a || editor.isDestroyed) continue;
+      pos = insertEmbed(editor, pos, a);
+    }
+  } finally {
+    editor.off('transaction', mapPosition);
   }
 }
 

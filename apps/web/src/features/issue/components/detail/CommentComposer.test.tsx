@@ -207,6 +207,23 @@ describe('CommentComposer files', () => {
     assert.equal(buttonNamed('Comment')?.disabled, false);
   });
 
+  it('embeds a pending upload after the comment was shortened', async () => {
+    let finish!: () => void;
+    uploadResponse = () =>
+      new Promise((resolve) => {
+        finish = () => resolve(Response.json(uploaded, { status: 201 }));
+      });
+    await show({});
+    await type('A long description before the attachment');
+    await attach(new File(['png'], 'shot.png', { type: 'image/png' }));
+
+    await act(async () => box().commands.clearContent());
+    await type('Short: ');
+    await act(async () => finish());
+
+    assert.match(boxText(), /^Short:\s+!\[shot\.png\]\(\/media\/attachments\/f-1\/raw\)$/);
+  });
+
   it('leaves the caret after an embedded image, so the text typed next keeps it', async () => {
     await show({});
     await attach(new File(['png'], 'shot.png', { type: 'image/png' }));

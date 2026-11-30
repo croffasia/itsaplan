@@ -6,6 +6,7 @@
   "filter": "필터",
   "display": "보기 설정",
   "notificationType": "알림 유형",
+  "project": "프로젝트",
   "showRead": "읽은 알림 표시",
   "showSnoozed": "나중에 알림 표시",
   "markAllRead": "모두 읽음으로 표시",

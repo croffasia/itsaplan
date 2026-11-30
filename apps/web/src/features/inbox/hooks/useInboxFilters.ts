@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import type { NotificationFilters } from '@/lib/api/endpoints/notifications';
 
-// The inbox toolbar's type filter and display toggles, kept per project in
-// localStorage so reopening the inbox restores the last choices.
+// The inbox toolbar's filters and display toggles, kept per inbox (a project, or All
+// projects of a team or workspace) in localStorage so reopening it restores the last
+// choices.
 
 const STORE_KEY = 'planner_inbox_filters';
 
@@ -18,21 +19,21 @@ function readStore(): Store {
   }
 }
 
-export function useInboxFilters(projectKey: string) {
-  const [filters, setFilters] = useState<NotificationFilters>(() => readStore()[projectKey] ?? {});
+export function useInboxFilters(inboxKey: string) {
+  const [filters, setFilters] = useState<NotificationFilters>(() => readStore()[inboxKey] ?? {});
 
   const changeFilters = useCallback(
     (next: NotificationFilters) => {
       setFilters(next);
       const store = readStore();
-      store[projectKey] = next;
+      store[inboxKey] = next;
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify(store));
       } catch {
         // Storage unavailable (private mode / quota): the filters still apply.
       }
     },
-    [projectKey],
+    [inboxKey],
   );
 
   return { filters, changeFilters };

@@ -11,15 +11,17 @@ import {
 // project that no longer exists, moves a path that names the team by its id to the
 // team's slug, and stores the open project so the index route reopens it after the
 // next sign-in, on any device. `projectsLoaded` tells an empty list apart from a
-// list that has not arrived yet.
+// list that has not arrived yet. An All projects route names no project.
 export function useProjectRouteSync({
   projects,
   projectsLoaded,
   projectKey,
+  inAllProjects,
 }: {
   projects: Project[];
   projectsLoaded: boolean;
   projectKey: string | null;
+  inAllProjects: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -29,7 +31,7 @@ export function useProjectRouteSync({
   // Redirect to a valid project if the routed one does not exist (a stale link or
   // a deleted project), preferring the first.
   useEffect(() => {
-    if (!projectsLoaded) return;
+    if (!projectsLoaded || inAllProjects) return;
     if (projectKey && projects.some((p) => p.ref === projectKey)) return;
     const byTeamId = projects.find((p) => `${p.teamId}.${p.key}` === projectKey);
     if (byTeamId) {
@@ -40,7 +42,7 @@ export function useProjectRouteSync({
     const first = projects.find((project) => !project.isHidden)?.ref;
     if (first) router.replace(projectPath(first));
     else if (projects.length > 0) router.replace('/');
-  }, [projectsLoaded, projects, projectKey, pathname, router]);
+  }, [projectsLoaded, inAllProjects, projects, projectKey, pathname, router]);
 
   // Written only when it differs from what is stored. A failed save rolls the
   // cache back, which would satisfy the condition again, so the attempted id is

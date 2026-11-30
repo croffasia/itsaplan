@@ -373,6 +373,8 @@ export interface NotificationFilters {
   types?: NotificationType[];
   fromUserId?: string;
   projectId?: number;
+  // One inbox over several projects: the projects of a team or a workspace.
+  projectIds?: number[];
   includeRead?: boolean;
   includeSnoozed?: boolean;
   // Keeps only projects an MCP call may reach: the project and its team both have MCP on.
@@ -395,6 +397,7 @@ function notificationConditions(userId: string, f: NotificationFilters) {
   if (f.types && f.types.length) conds.push(inArray(notification.type, f.types));
   if (f.fromUserId) conds.push(eq(notification.actorUserId, f.fromUserId));
   if (f.projectId != null) conds.push(eq(notification.projectId, f.projectId));
+  if (f.projectIds) conds.push(inArray(notification.projectId, f.projectIds));
   if (f.includeRead === false) conds.push(isNull(notification.readAt));
   if (f.mcpOnly) conds.push(mcpReachable());
   if (!f.includeSnoozed)
@@ -532,19 +535,12 @@ export async function listNotifications(
 }
 
 // The number of unread, non-snoozed notifications for the inbox badge, optionally
-// scoped to one project. Counts only what listNotifications shows.
+// scoped to one project or a set of them. Counts only what listNotifications shows.
 export async function unreadCount(
   userId: string,
-  projectId?: number,
-  mcpOnly = false,
+  scope: Pick<NotificationFilters, 'projectId' | 'projectIds' | 'mcpOnly'> = {},
 ): Promise<number> {
-  const conds = [
-    eq(notification.userId, userId),
-    isNull(notification.readAt),
-    or(isNull(notification.snoozedUntil), lt(notification.snoozedUntil, sql`now()`)),
-  ];
-  if (projectId != null) conds.push(eq(notification.projectId, projectId));
-  if (mcpOnly) conds.push(mcpReachable());
+  const conds = notificationConditions(userId, { ...scope, includeRead: false });
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(notification)

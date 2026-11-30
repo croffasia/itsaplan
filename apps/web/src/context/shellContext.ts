@@ -2,8 +2,9 @@ import { createContext, useContext } from 'react';
 import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { Issue } from '@/lib/api/endpoints/issues';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { Project, ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { View } from '@/lib/api/endpoints/views';
+import type { AllProjectsScope } from '@/utils/paths';
 import type { NewIssueDefaults } from '@/utils/project';
 import type { useViewEditor } from '@/hooks/useViewEditor';
 
@@ -12,7 +13,13 @@ import type { useViewEditor } from '@/hooks/useViewEditor';
 // view editor and the project-level overlays; children read them here instead of
 // re-querying.
 export type ShellContext = {
+  // In All projects, the project of the item the page opened, set with focusProject:
+  // everything that acts on one project reads it from here.
   project: ProjectDetail | null;
+  // Set on an All projects route, with the projects it covers.
+  scope: AllProjectsScope | null;
+  scopeProjects: Project[];
+  focusProject: (ref: string | null) => void;
   filteredProject: ProjectDetail | null;
   views: View[];
   editor: ReturnType<typeof useViewEditor>;

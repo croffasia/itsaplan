@@ -3,9 +3,11 @@ import { useTranslations } from 'next-intl';
 import type { ProjectSort } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
+import { isTeamRef, type AllProjectsScope } from '@/utils/paths';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Command, CommandInput, CommandList } from '@/components/ui/command';
 import type { ProjectSwitcherScope } from './ProjectSwitcher';
+import ProjectSwitcherAllRow from './ProjectSwitcherAllRow';
 import ProjectSwitcherRecent from './ProjectSwitcherRecent';
 import ProjectSwitcherResults from './ProjectSwitcherResults';
 import ProjectSwitcherSort from './ProjectSwitcherSort';
@@ -15,6 +17,8 @@ export default function ProjectSwitcherList({
   teams,
   scope,
   currentProjectKey,
+  allProjects,
+  onOpenAllProjects,
   recentIds,
   sort,
   onSortChange,
@@ -25,6 +29,8 @@ export default function ProjectSwitcherList({
   teams: Team[];
   scope: ProjectSwitcherScope;
   currentProjectKey: string | null;
+  allProjects: AllProjectsScope | null;
+  onOpenAllProjects: (scope: AllProjectsScope) => void;
   recentIds: number[];
   sort: ProjectSort;
   onSortChange: (sort: ProjectSort) => void;
@@ -70,10 +76,20 @@ export default function ProjectSwitcherList({
       />
     );
   } else {
+    const team = teams.find((entry) => entry.id === scope);
     content = (
       <ProjectSwitcherResults
         filters={{ teamId: scope, hidden: false, sort }}
-        heading={teams.find((team) => team.id === scope)?.name}
+        heading={team?.name}
+        leading={
+          team && (
+            <ProjectSwitcherAllRow
+              label={t('allTeamProjects', { team: team.name })}
+              current={allProjects?.kind === 'team' && isTeamRef(team, allProjects.teamRef)}
+              onSelect={() => onOpenAllProjects({ kind: 'team', teamRef: team.ref })}
+            />
+          )
+        }
         empty={t('noProjects')}
         {...rowProps}
       />

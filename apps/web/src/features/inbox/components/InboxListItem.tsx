@@ -1,18 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  AtSign,
-  CircleDot,
-  Clock,
-  MessageSquare,
-  MoreHorizontal,
-  SmilePlus,
-  UserRound,
-  type LucideIcon,
-} from 'lucide-react';
+import { Clock, MoreHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Notification, NotificationType } from '@/lib/api/endpoints/notifications';
+import type { Notification } from '@/lib/api/endpoints/notifications';
 import { formatDurationShort } from '@/utils/dates';
 import { notificationEventText, notificationSubject } from '@/utils/inboxNotification';
 import { cn } from '@/lib/utils';
@@ -40,14 +31,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import InboxItemActions from './InboxItemActions';
 import InboxSnoozeCalendar from './InboxSnoozeCalendar';
-
-const TYPE_ICON: Record<NotificationType, LucideIcon> = {
-  assigned: UserRound,
-  mentioned: AtSign,
-  commented: MessageSquare,
-  state_changed: CircleDot,
-  reacted: SmilePlus,
-};
+import { NOTIFICATION_TYPE_ICON } from '../utils/notificationTypes';
 
 const dropdownMenu = {
   Item: DropdownMenuItem,
@@ -65,13 +49,15 @@ const contextMenu = {
   SubContent: ContextMenuSubContent,
 };
 
-// One inbox row: the issue identifier and title or the document title, the event line,
-// elapsed time, an unread dot, and the actions menu (opened from the "…" button or a
-// right-click). Read rows are dimmed. Clicking the row selects it; the menu handles its
-// own clicks without selecting.
+// One inbox row: the issue identifier and title or the document title, the event line
+// (after the project's name in an inbox of several projects), elapsed time, an unread
+// dot, and the actions menu (opened from the "…" button or a right-click). Read rows
+// are dimmed. Clicking the row selects it; the menu handles its own clicks without
+// selecting.
 export default function InboxListItem({
   notification: n,
   selected,
+  showProject,
   onSelect,
   onToggleRead,
   onSnooze,
@@ -79,6 +65,7 @@ export default function InboxListItem({
 }: {
   notification: Notification;
   selected: boolean;
+  showProject: boolean;
   onSelect: () => void;
   onToggleRead: (read: boolean) => void;
   onSnooze: (until: string | null) => void;
@@ -88,9 +75,11 @@ export default function InboxListItem({
   const te = useTranslations('inbox.event');
   const tDocuments = useTranslations('documents');
   const [pickOpen, setPickOpen] = useState(false);
-  const Icon = TYPE_ICON[n.type];
+  const Icon = NOTIFICATION_TYPE_ICON[n.type];
   const subject = notificationSubject(n, tDocuments('untitled'));
-  const eventText = notificationEventText(n, te);
+  const eventText = [showProject && n.projectName, notificationEventText(n, te)]
+    .filter(Boolean)
+    .join(' · ');
   const unread = n.readAt == null;
   const snoozed = n.snoozedUntil != null && new Date(n.snoozedUntil).getTime() > Date.now();
 

@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { SidebarFooterAction } from '@/cloud';
 import { useSession } from '@/lib/auth-client';
-import { apiDocsPath, godPath, mcpServerPath } from '@/utils/paths';
+import { apiDocsPath, godPath, mcpServerPath, type AllProjectsScope } from '@/utils/paths';
 import { GOD_SECTIONS } from '@/utils/godSections';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
@@ -22,6 +22,7 @@ import {
   SidebarSeparator,
 } from '@/components/ui/sidebar';
 import ProjectSwitcher from '@/components/layout/ProjectSwitcher';
+import SidebarAllProjectsNav from '@/components/layout/SidebarAllProjectsNav';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 import SidebarMainNav from '@/components/layout/SidebarMainNav';
 import SidebarSettingsNav from '@/components/layout/SidebarSettingsNav';
@@ -31,15 +32,22 @@ import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
 // navigation, and the project settings navigation reached through the "Project
 // settings" entry. The project switcher header and the footer (API docs, MCP
 // server, brand mark) are shared by both modes. Creating and deleting a project
-// live in the team panel on Manage teams, not here.
+// live in the team panel on Manage teams, not here. In All projects the body lists
+// the sections that work across projects, and the footer leaves out the project pages.
 export default function AppSidebar({
   projects,
   currentProjectKey,
+  allProjects,
+  allProjectsName,
   onSelectProject,
+  onOpenAllProjects,
 }: {
   projects: Project[];
   currentProjectKey: string | null;
+  allProjects: AllProjectsScope | null;
+  allProjectsName: string | null;
   onSelectProject: (key: string) => void;
+  onOpenAllProjects: (scope: AllProjectsScope) => void;
 }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
@@ -71,12 +79,17 @@ export default function AppSidebar({
         <ProjectSwitcher
           projects={projects}
           currentProjectKey={currentProjectKey}
+          allProjects={allProjects}
+          allProjectsName={allProjectsName}
           onSelectProject={onSelectProject}
+          onOpenAllProjects={onOpenAllProjects}
         />
       </SidebarHeader>
 
       <SidebarContent>
-        {settingsMode ? (
+        {allProjects ? (
+          <SidebarAllProjectsNav scope={allProjects} />
+        ) : settingsMode ? (
           <SidebarSettingsNav projectKey={currentProjectKey} />
         ) : (
           <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />
@@ -84,10 +97,10 @@ export default function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        {!settingsMode && (
+        {!settingsMode && (!allProjects || isGod) && (
           <>
             <SidebarMenu>
-              {showApiDocs && (
+              {showApiDocs && !allProjects && (
                 <SidebarNavItem
                   href={currentProjectKey ? apiDocsPath(currentProjectKey) : '#'}
                   icon={Braces}
@@ -96,13 +109,15 @@ export default function AppSidebar({
                   disabled={disabled}
                 />
               )}
-              <SidebarNavItem
-                href={currentProjectKey ? mcpServerPath(currentProjectKey) : '#'}
-                icon={Server}
-                label={t('mcpServer')}
-                active={onMcp}
-                disabled={disabled}
-              />
+              {!allProjects && (
+                <SidebarNavItem
+                  href={currentProjectKey ? mcpServerPath(currentProjectKey) : '#'}
+                  icon={Server}
+                  label={t('mcpServer')}
+                  active={onMcp}
+                  disabled={disabled}
+                />
+              )}
               {/* Instance administration, only for the owner account. The API
                   enforces the same, so hiding it here is about noise, not access. */}
               {isGod && (

@@ -168,10 +168,14 @@ export function useViewEditor(
 
   // What actually filters the screen: the active view's own conditions plus the
   // ad-hoc ones. While editing, the row already holds the view's conditions.
-  const effectiveFilters = useMemo(
-    () => (editing ? filters : screenFilters(activeView?.filters, filters)),
-    [editing, filters, activeView],
-  );
+  const effectiveFilters = useMemo(() => {
+    if (editing) return filters;
+    const base = activeView?.filters;
+    return screenFilters(
+      base && customFields ? withExistingFields(base, customFields) : base,
+      filters,
+    );
+  }, [editing, filters, activeView, customFields]);
 
   // Whether the edit row holds the ad-hoc filters as well as the view's own: they fold
   // into it when that keeps what is on screen (foldsExactly). Otherwise the row holds
@@ -179,8 +183,9 @@ export function useViewEditor(
   // the tab, out of the edit, to come back after it.
   const adHocFolded = useRef(true);
   function editRow(base: FilterSet | null | undefined, extra: FilterSet): FilterSet {
-    adHocFolded.current = foldsExactly(base, extra);
-    return mergeFilters(base, adHocFolded.current ? extra : EMPTY_FILTER_SET);
+    const currentBase = base && customFields ? withExistingFields(base, customFields) : base;
+    adHocFolded.current = foldsExactly(currentBase, extra);
+    return mergeFilters(currentBase, adHocFolded.current ? extra : EMPTY_FILTER_SET);
   }
 
   // Load the live layout/settings and the stored ad-hoc filters of a selection: the

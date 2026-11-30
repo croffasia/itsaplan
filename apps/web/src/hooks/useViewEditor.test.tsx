@@ -35,7 +35,13 @@ const view: View = {
 };
 // A view that matches any of its two conditions, which no ad-hoc condition folds into.
 const anyView: View = { ...view, id: 8, filters: { match: 'any', conditions: [bugs, mine] } };
-const views = [view, anyView];
+const onDeletedField: FilterCondition = { id: 'e', field: 'cf:42', op: 'is', values: [2] };
+const staleView: View = {
+  ...view,
+  id: 9,
+  filters: { match: 'any', conditions: [bugs, onDeletedField] },
+};
+const views = [view, anyView, staleView];
 
 let dom: JSDOM;
 let root: Root;
@@ -257,7 +263,6 @@ describe('useViewEditor filters', () => {
 
   it('drops a stored condition on a deleted custom field once the fields are known', () => {
     const onField: FilterCondition = { id: 'd', field: 'cf:7', op: 'is', values: [1] };
-    const onDeletedField: FilterCondition = { id: 'e', field: 'cf:42', op: 'is', values: [2] };
     const set = { conditions: [mine, onField, onDeletedField] };
     localStorage.setItem(FILTERS_KEY, JSON.stringify({ P: { all: set, 7: set } }));
     const fields = [{ id: 7 }];
@@ -280,6 +285,20 @@ describe('useViewEditor filters', () => {
     act(() => editor.changeFilters({ conditions: [onField] }));
     assert.deepEqual(stored().P[7], { conditions: [onField] });
   });
+  it('drops a deleted custom field from the saved view before combining filters', () => {
+    render({ projectKey: 'P', activeViewId: staleView.id });
+    act(() => editor.changeFilters({ conditions: [urgent] }));
+    assert.ok(editor.effectiveFilters.and);
+
+    render({ projectKey: 'P', activeViewId: staleView.id, fields: [] });
+    assert.equal(editor.effectiveFilters.and, undefined);
+    assert.equal(editor.effectiveFilters.match, undefined);
+    assert.deepEqual(editor.effectiveFilters.conditions.map(strip), [bugs, urgent].map(strip));
+
+    act(() => editor.beginEditView(staleView));
+    assert.deepEqual(editor.filters.conditions.map(strip), [bugs, urgent].map(strip));
+  });
+
   it('reads the fields against the set of the project they belong to', () => {
     const inP: FilterCondition = { id: 'p', field: 'cf:7', op: 'is', values: [1] };
     const inQ: FilterCondition = { id: 'q', field: 'cf:9', op: 'is', values: [1] };

@@ -4,6 +4,7 @@ import {
   customField,
   customFieldOption,
   issue,
+  issueFieldMember,
   issueFieldOption,
   issueFieldValue,
   issueKeyAlias,
@@ -185,6 +186,11 @@ export async function moveIssue(
 
     await tx.delete(issueFieldOption).where(inArray(issueFieldOption.issueId, movedIds));
     if (fields.options.length) await tx.insert(issueFieldOption).values(fields.options);
+    // Like a member field's one person, the people a multi_member field holds stay only
+    // where they are members of the target project.
+    await tx.delete(issueFieldMember).where(inArray(issueFieldMember.issueId, movedIds));
+    const people = fields.members.filter((m) => member(m.userId));
+    if (people.length) await tx.insert(issueFieldMember).values(people);
     for (const v of fields.values) {
       if (v.fieldId === null) {
         await tx.delete(issueFieldValue).where(eq(issueFieldValue.id, v.id));
@@ -335,5 +341,20 @@ async function mapFields(issueIds: number[], targetProjectId: number) {
     seen.add(key);
     return [{ issueId: o.issueId, fieldId, optionId: option.id }];
   });
-  return { values, options };
+
+  const memberRows = await db
+    .select({
+      issueId: issueFieldMember.issueId,
+      name: customField.name,
+      fieldType: customField.fieldType,
+      userId: issueFieldMember.userId,
+    })
+    .from(issueFieldMember)
+    .innerJoin(customField, eq(customField.id, issueFieldMember.fieldId))
+    .where(inArray(issueFieldMember.issueId, issueIds));
+  const members = memberRows.flatMap((m) => {
+    const fieldId = findField(m.name, m.fieldType);
+    return fieldId === null ? [] : [{ issueId: m.issueId, fieldId, userId: m.userId }];
+  });
+  return { values, options, members };
 }

@@ -15,6 +15,7 @@ export const FIELD_TYPES: CustomFieldType[] = [
   'select',
   'multi_select',
   'member',
+  'multi_member',
 ];
 
 // Who a member field may hold, in the order the picker shows them.

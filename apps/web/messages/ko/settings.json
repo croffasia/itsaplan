@@ -297,7 +297,8 @@
       "datetime_range": "날짜 및 시간 범위",
       "select": "선택",
       "multi_select": "다중 선택",
-      "member": "멤버"
+      "member": "멤버",
+      "multi_member": "멤버 여러 명"
     },
     "global": "전체 (모든 유형)",
     "globalShort": "전체",

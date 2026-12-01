@@ -230,6 +230,7 @@ function customFieldValues(issue: Issue, fieldId: number): FilterValue[] {
   const entry = issue.fieldValues?.find((v) => v.fieldId === fieldId);
   if (!entry) return [null];
   if (entry.optionIds.length) return entry.optionIds;
+  if (entry.userIds?.length) return entry.userIds;
   return [entry.value];
 }
 

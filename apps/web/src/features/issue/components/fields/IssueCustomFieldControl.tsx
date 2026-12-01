@@ -57,13 +57,18 @@ export default function IssueCustomFieldControl({
         </span>
       );
     }
-    if (def.fieldType === 'member') {
-      const member = assignees.find((a) => a.userId === current?.value);
-      if (!member) return <span className="text-sm text-muted-foreground">—</span>;
+    if (def.fieldType === 'member' || def.fieldType === 'multi_member') {
+      const ids = def.fieldType === 'member' ? [current?.value] : (current?.userIds ?? []);
+      const people = ids.flatMap((id) => assignees.find((a) => a.userId === id) ?? []);
+      if (people.length === 0) return <span className="text-sm text-muted-foreground">—</span>;
       return (
-        <span className="flex items-center gap-1.5 text-sm">
-          <Avatar name={member.name} image={member.image} className="size-4 text-[8px]" />
-          {member.name}
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          {people.map((member) => (
+            <span key={member.userId} className="flex items-center gap-1.5">
+              <Avatar name={member.name} image={member.image} className="size-4 text-[8px]" />
+              {member.name}
+            </span>
+          ))}
         </span>
       );
     }
@@ -89,6 +94,19 @@ export default function IssueCustomFieldControl({
         value={(current?.value as string | null) ?? null}
         placeholder={def.name}
         onChange={(userId) => onChange({ value: userId })}
+        defaultOpen={defaultOpen}
+      />
+    );
+  }
+
+  if (def.fieldType === 'multi_member') {
+    return (
+      <MemberSelect
+        assignees={assignees}
+        scope={def.memberScope ?? 'all'}
+        values={current?.userIds ?? []}
+        placeholder={def.name}
+        onValuesChange={(userIds) => onChange({ userIds })}
         defaultOpen={defaultOpen}
       />
     );

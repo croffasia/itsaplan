@@ -10,6 +10,7 @@ import {
   ListChecks,
   Type,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 import type { CustomFieldType } from '@/lib/api/endpoints/customFields';
@@ -26,4 +27,5 @@ export const FIELD_TYPE_ICONS: Record<CustomFieldType, LucideIcon> = {
   select: List,
   multi_select: ListChecks,
   member: UserRound,
+  multi_member: UsersRound,
 };

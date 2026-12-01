@@ -50,6 +50,18 @@ export default function IssueCustomFieldPill({
     );
   }
 
+  if (def.fieldType === 'multi_member') {
+    return (
+      <MemberSelect
+        assignees={assignees}
+        scope={def.memberScope ?? 'all'}
+        values={value?.userIds ?? []}
+        placeholder={def.name}
+        onValuesChange={(userIds) => onChange({ userIds })}
+      />
+    );
+  }
+
   if (def.fieldType === 'boolean') {
     const on = value?.value === true;
     return (

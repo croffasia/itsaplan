@@ -7,7 +7,11 @@ export function hasFieldValue(
   value: IssueFieldValueInput | undefined,
 ): value is IssueFieldValueInput {
   if (!value) return false;
-  return (value.optionIds?.length ?? 0) > 0 || (value.value != null && value.value !== '');
+  return (
+    (value.optionIds?.length ?? 0) > 0 ||
+    (value.userIds?.length ?? 0) > 0 ||
+    (value.value != null && value.value !== '')
+  );
 }
 
 // The key that remounts a field's editor. It changes with the field's own stored value

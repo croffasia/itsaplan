@@ -73,12 +73,14 @@ export const DevelopmentBranchPageResponse = t.Object({
 // --- Response DTO schemas (mirror the service interfaces the handlers return) -----
 
 // IssueFieldValueEntry from the service: a compact custom field value on an issue. It
-// holds the scalar value, the end of a datetime_range, and the selected option ids.
+// holds the scalar value, the end of a datetime_range, the selected option ids, and
+// the people a multi_member field holds (only on that type).
 export const IssueFieldValueEntry = t.Object({
   fieldId: t.Number(),
   value: t.Nullable(t.Union([t.String(), t.Number(), t.Boolean()])),
   valueEnd: t.Nullable(t.String()),
   optionIds: t.Array(t.Number()),
+  userIds: t.Optional(t.Array(t.String())),
 });
 
 // Where an issue came from (attachIssueSources in sources.ts).
@@ -143,6 +145,7 @@ export const IssueFieldValueRow = t.Object({
   value: t.Nullable(t.Union([t.String(), t.Number(), t.Boolean()])),
   valueEnd: t.Nullable(t.String()),
   optionIds: t.Array(t.Number()),
+  userIds: t.Optional(t.Array(t.String())),
 });
 
 // IssueRef from subtasks.ts: another issue named with the state it is in — an
@@ -748,6 +751,11 @@ export const setIssueFieldValueBody = t.Object({
   ),
   valueEnd: t.Optional(t.Nullable(t.String())),
   optionIds: t.Optional(t.Array(t.Integer())),
+  userIds: t.Optional(
+    t.Array(t.String(), {
+      description: 'For a multi_member field: everyone it holds. Replaces the current list.',
+    }),
+  ),
 });
 
 export const issueFieldParams = t.Object({ issueId: t.Numeric(), fieldId: t.Numeric() });

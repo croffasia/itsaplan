@@ -64,6 +64,7 @@ function customFieldKind(field: CustomField): FieldKind {
     case 'select':
     case 'multi_select':
     case 'member':
+    case 'multi_member':
       return 'set';
     case 'number':
       return 'number';
@@ -316,7 +317,7 @@ export function useFilterFields(projectKey?: string) {
       const kind = customFieldKind(f);
       const Icon = FIELD_TYPE_ICONS[f.fieldType];
       let options: FieldOption[] | undefined;
-      if (f.fieldType === 'member') {
+      if (f.fieldType === 'member' || f.fieldType === 'multi_member') {
         const scope = f.memberScope ?? 'all';
         options = people(
           memberCandidates(project.assignees, scope),

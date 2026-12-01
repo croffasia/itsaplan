@@ -297,7 +297,8 @@
       "datetime_range": "نطاق تاريخ ووقت",
       "select": "اختيار",
       "multi_select": "اختيار متعدد",
-      "member": "عضو"
+      "member": "عضو",
+      "multi_member": "أعضاء"
     },
     "global": "عام (كل الأنواع)",
     "globalShort": "عام",

@@ -62,7 +62,7 @@ function valueKind(field: unknown, refs: References): ReferenceKind | null {
   if (fieldId == null) return null;
   const type = refs.fieldType(fieldId);
   if (type === 'select' || type === 'multi_select') return 'option';
-  return type === 'member' ? 'person' : null;
+  return type === 'member' || type === 'multi_member' ? 'person' : null;
 }
 
 // A condition on a dropped field goes, and so does one that loses every value it had. A

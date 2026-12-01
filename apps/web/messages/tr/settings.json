@@ -297,7 +297,8 @@
       "datetime_range": "tarih ve saat aralığı",
       "select": "seçim",
       "multi_select": "çoklu seçim",
-      "member": "üye"
+      "member": "üye",
+      "multi_member": "üyeler"
     },
     "global": "Genel (tüm türler)",
     "globalShort": "Genel",

@@ -376,8 +376,6 @@ function wordMatch(pattern: string): SQL {
   )!;
 }
 
-// The number match first, then the issues whose title has every word of raw, then the
-// most recently updated.
 function hitOrder(numberMatch: SQL | undefined, raw?: string): SQL[] {
   const order: SQL[] = [];
   if (numberMatch) order.push(sql`case when ${numberMatch} then 0 else 1 end`);

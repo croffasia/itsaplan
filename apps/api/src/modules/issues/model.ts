@@ -154,6 +154,7 @@ export const IssueRefResponse = t.Object({
   title: t.String(),
   columnId: t.Number(),
   typeId: t.Nullable(t.Number()),
+  assigneeUserId: t.Nullable(t.String()),
   archived: t.Boolean(),
   source: IssueSource,
 });

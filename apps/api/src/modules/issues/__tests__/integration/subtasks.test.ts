@@ -14,6 +14,7 @@ import { resetDb } from '#tests/helpers/db';
 
 interface Setup {
   asOwner: Api;
+  ownerId: string;
   columnId: number;
   doneColumnId: number;
   canceledColumnId: number;
@@ -28,6 +29,7 @@ async function setupProject(): Promise<Setup> {
   const byState = (stateType: string) => columns.find((c) => c.stateType === stateType)!.id;
   return {
     asOwner,
+    ownerId: owner.userId,
     columnId: columns[0].id,
     doneColumnId: byState('completed'),
     canceledColumnId: byState('canceled'),
@@ -111,6 +113,20 @@ describe('subtasks', () => {
       expect(await read(asOwner, subtask.id)).toMatchObject({
         parent: { id: parent.id, identifier: parent.identifier, title: 'Parent' },
         subtasks: [],
+      });
+    });
+
+    it("names each subtask's assignee, and none for an unassigned parent", async () => {
+      const { asOwner, ownerId, columnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      await asOwner.issues({ issueId: subtask.id }).patch({ assigneeUserId: ownerId });
+
+      expect((await read(asOwner, parent.id)).subtasks).toMatchObject([
+        { id: subtask.id, assigneeUserId: ownerId },
+      ]);
+      expect((await read(asOwner, subtask.id)).parent).toMatchObject({
+        id: parent.id,
+        assigneeUserId: null,
       });
     });
 

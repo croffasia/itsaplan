@@ -75,6 +75,7 @@ export async function listIssueLinks(issueId: number): Promise<IssueLinkRow[]> {
       title: issue.title,
       columnId: issue.columnId,
       typeId: issue.typeId,
+      assigneeUserId: issue.assigneeUserId,
       archivedAt: issue.archivedAt,
     })
     .from(issueLink)
@@ -101,6 +102,7 @@ export async function listIssueLinks(issueId: number): Promise<IssueLinkRow[]> {
       title: row.title,
       columnId: row.columnId,
       typeId: row.typeId,
+      assigneeUserId: row.assigneeUserId,
       archived: row.archivedAt !== null,
       source: null,
     },
@@ -202,6 +204,7 @@ interface EndRow {
   title: string;
   columnId: number;
   typeId: number | null;
+  assigneeUserId: string | null;
   archived: boolean;
   linkId: number | null;
 }
@@ -238,6 +241,7 @@ export async function addIssueLink(
                i.title,
                i.column_id as "columnId",
                i.type_id as "typeId",
+               i.assignee_user_id as "assigneeUserId",
                i.archived_at is not null as archived
           from ${issue} i
           join ${projectTable} p on p.id = i.project_id
@@ -291,6 +295,7 @@ export async function addIssueLink(
       title: target.title,
       columnId: target.columnId,
       typeId: target.typeId,
+      assigneeUserId: target.assigneeUserId,
       archived: target.archived,
       source: (await issueSources([target.id])).get(target.id) ?? null,
     },

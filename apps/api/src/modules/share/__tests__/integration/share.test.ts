@@ -196,6 +196,17 @@ describe('share', () => {
         endDate: end.toISOString().slice(0, 10),
       });
       await asOwner.issues({ issueId }).patch({ cycleId: cycle.data!.id });
+      const board = await asOwner.projects({ projectKey: 'MKT' }).get();
+      const columnId = board.data!.columns[0].id;
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Sub', parentId: issueId, assigneeUserId: ownerId });
+      const linked = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Linked', assigneeUserId: ownerId });
+      await asOwner
+        .issues({ issueId })
+        .links.post({ targetIssueId: linked.data!.id, kind: 'relates' });
 
       const token = (await asOwner.issues({ issueId }).share.post()).data!.token;
       const plain = await api.share.issue({ token }).get();
@@ -206,6 +217,8 @@ describe('share', () => {
         labelIds: [],
         cycle: null,
       });
+      expect(plain.data.issue.subtasks).toMatchObject([{ assigneeUserId: null }]);
+      expect(plain.data.issue.links).toMatchObject([{ issue: { assigneeUserId: null } }]);
       expect(plain.data.feed).toEqual([]);
       expect(plain.data.project.labels).toEqual([]);
 
@@ -214,6 +227,8 @@ describe('share', () => {
       const full = await api.share.issue({ token }).get();
       expect(full.data.issue.assigneeUserId).not.toBeNull();
       expect(full.data.issue.createdByUserId).toBe(ownerId);
+      expect(full.data.issue.subtasks).toMatchObject([{ assigneeUserId: ownerId }]);
+      expect(full.data.issue.links).toMatchObject([{ issue: { assigneeUserId: ownerId } }]);
       expect(full.data.issue.labelIds).toHaveLength(1);
       expect(full.data.issue.cycle).toMatchObject({ name: 'Sprint 1' });
       expect(full.data.feed.length).toBeGreaterThan(0);

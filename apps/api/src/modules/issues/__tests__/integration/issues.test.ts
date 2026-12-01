@@ -1154,6 +1154,39 @@ describe('issues', () => {
       expect(res.data!.map((i) => i.id)).toEqual([hit.id]);
     });
 
+    it.each([
+      ['zephyr launch', true],
+      ['launch zephyr', true],
+      ['ZEPHYR  -  LAUNCH', true],
+      ['zephyr quokka', true],
+      ['zephyr rollout', false],
+    ] as const)('matches every word of "%s" on its own: %p', async (q, matches) => {
+      const { asOwner, columnId } = await setupProject();
+      const hit = (
+        await createIssue(asOwner, columnId, {
+          title: 'Zephyr - launch',
+          description: 'mentions a quokka',
+        })
+      ).data!;
+
+      const res = await search(asOwner, { q });
+      expect(res.data!.map((i) => i.id)).toEqual(matches ? [hit.id] : []);
+    });
+
+    it('ranks title hits above a more recently updated description hit', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const title = (await createIssue(asOwner, columnId, { title: 'Zephyr - launch' })).data!;
+      const description = (
+        await createIssue(asOwner, columnId, {
+          title: 'Plain',
+          description: 'the zephyr launch notes',
+        })
+      ).data!;
+
+      const res = await search(asOwner, { q: 'zephyr launch' });
+      expect(res.data!.map((i) => i.id)).toEqual([title.id, description.id]);
+    });
+
     it('always includes archived issues, flagged as archived', async () => {
       const { asOwner, columnId } = await setupProject();
       const hit = (await createIssue(asOwner, columnId, { title: 'Zephyr rollout' })).data!;

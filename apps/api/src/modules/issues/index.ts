@@ -471,8 +471,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Text search: matches q (case-insensitive substring) against the title,
-  // description, issue number, and custom field text. Always searches every issue,
+  // Text search: matches every word of q (case-insensitive substring, any order)
+  // against the title, description and custom field text, or q against the issue
+  // number; title hits come first. Always searches every issue,
   // archived included, and each hit carries an 'archived' flag. Filtering by fields is
   // a separate concern (see list_issues). This route comes before
   // /issues/:sequenceNumber so the static "search" segment wins over the numeric param.

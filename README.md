@@ -25,7 +25,11 @@ For news and updates, [follow us on Threads](https://www.threads.com/@itsaplande
 
 **Trusted by**
 
-<a href="https://locomotive.agency/"><img src="assets/teams/locomotive.svg" alt="LOCOMOTIVE Agency" height="24" /></a>
+<a href="https://originmeals.sa/"><img src="assets/teams/origin-meals.png" alt="ORIGIN MEALS" height="40" /></a>
+<a href="https://locomotive.agency/"><img src="assets/teams/locomotive.svg" alt="LOCOMOTIVE Agency" height="40" /></a>
+<a href="https://www.lawaken.com/"><img src="assets/teams/lawaken.png" alt="Lawaken" height="40" /></a>
+<a href="https://gambitnash.co.uk/"><img src="assets/teams/gambit-nash.svg" alt="Gambit Nash" height="40" /></a>
+<a href="https://www.rsys.com.br/site/"><img src="assets/teams/rsys.png" alt="Ribeirão System" height="40" /></a>
 
 [All teams](ADOPTERS.md) · [Add your team →](https://itsaplan.dev/account/showcase)
 

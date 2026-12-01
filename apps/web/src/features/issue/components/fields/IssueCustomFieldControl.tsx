@@ -2,6 +2,7 @@ import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { Assignee } from '@/lib/api/endpoints/projects';
 import type { IssueFieldValueEntry, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
 import { formatDate, formatDateTimeRange } from '@/utils/dates';
+import { holdsMembers } from '@/utils/memberFields';
 import { Checkbox } from '@/components/ui/checkbox';
 import DatePill from '@/components/common/fields/DatePill';
 import DateTimePill from '@/components/common/fields/DateTimePill';
@@ -57,7 +58,7 @@ export default function IssueCustomFieldControl({
         </span>
       );
     }
-    if (def.fieldType === 'member' || def.fieldType === 'multi_member') {
+    if (holdsMembers(def)) {
       const ids = def.fieldType === 'member' ? [current?.value] : (current?.userIds ?? []);
       const people = ids.flatMap((id) => assignees.find((a) => a.userId === id) ?? []);
       if (people.length === 0) return <span className="text-sm text-muted-foreground">—</span>;

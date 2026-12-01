@@ -121,27 +121,40 @@ describe('multi_member custom fields', () => {
     expect(await heldBy(owner.api, issue.id, field.id)).toEqual([second.userId]);
   });
 
-  it('drops the agents when the scope narrows to people', async () => {
-    const { owner, columnId } = await setup();
-    const agent = await createAgent(owner.api, 'MKT', {
-      name: 'Bot',
-      username: 'bot',
-      kind: 'external',
-    });
-    const field = await createField(owner.api, 'multi_member');
-    const issue = await createIssue(owner.api, columnId);
-    await owner.api
-      .issues({ issueId: issue.id })
-      .fields({ fieldId: field.id })
-      .put({ userIds: [owner.userId, agent.data!.agent.userId] });
+  it.each([
+    { case: 'on its own', from: 'multi_member', patch: { memberScope: 'humans' } },
+    {
+      case: 'as a member field becomes multi_member',
+      from: 'member',
+      patch: { fieldType: 'multi_member', memberScope: 'humans' },
+    },
+  ] as const)(
+    'drops the agents when the scope narrows to people $case',
+    async ({ from, patch }) => {
+      const { owner, columnId } = await setup();
+      const agent = await createAgent(owner.api, 'MKT', {
+        name: 'Bot',
+        username: 'bot',
+        kind: 'external',
+      });
+      const agentId = agent.data!.agent.userId;
+      const field = await createField(owner.api, from);
+      const issue = await createIssue(owner.api, columnId);
+      const value = owner.api.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+      await (from === 'member'
+        ? value.put({ value: agentId })
+        : value.put({ userIds: [owner.userId, agentId] }));
 
-    await owner.api
-      .projects({ projectKey: 'MKT' })
-      ['custom-fields']({ fieldId: field.id })
-      .patch({ memberScope: 'humans' });
+      await owner.api
+        .projects({ projectKey: 'MKT' })
+        ['custom-fields']({ fieldId: field.id })
+        .patch(patch);
 
-    expect(await heldBy(owner.api, issue.id, field.id)).toEqual([owner.userId]);
-  });
+      expect(await heldBy(owner.api, issue.id, field.id)).toEqual(
+        from === 'member' ? [] : [owner.userId],
+      );
+    },
+  );
 
   it.each([
     { case: 'one of its people', who: 'second', shown: true },
@@ -190,5 +203,52 @@ describe('multi_member custom fields', () => {
       await owner.api.projects({ projectKey: 'OPS' })['custom-fields'].get()
     ).data!.find((f) => f.name === 'Assignee 2')!;
     expect(await heldBy(owner.api, issue.id, opsField.id)).toEqual([owner.userId]);
+  });
+
+  it('merges two fields of the same name into one when an issue moves', async () => {
+    const { owner, columnId } = await setup();
+    const first = await createField(owner.api, 'multi_member');
+    const second = await createField(owner.api, 'multi_member');
+    const issue = await createIssue(owner.api, columnId);
+    for (const field of [first, second]) {
+      await owner.api
+        .issues({ issueId: issue.id })
+        .fields({ fieldId: field.id })
+        .put({ userIds: [owner.userId] });
+    }
+    await createProject(owner.api, { key: 'OPS', name: 'Operations' });
+    const opsField = (
+      await owner.api.projects({ projectKey: 'OPS' })['custom-fields'].post({
+        name: 'Assignee 2',
+        fieldType: 'multi_member',
+        memberScope: 'all',
+      })
+    ).data!;
+    const ops = await owner.api.projects({ projectKey: 'OPS' }).get();
+
+    const moved = await owner.api
+      .issues({ issueId: issue.id })
+      .move.post({ projectId: ops.data!.project.id });
+
+    expect(moved.status).toBe(200);
+    expect(await heldBy(owner.api, issue.id, opsField.id)).toEqual([owner.userId]);
+  });
+
+  it('moves the revision of the board when the people it holds change', async () => {
+    const { owner, second, columnId } = await setup();
+    const field = await createField(owner.api, 'multi_member');
+    const issue = await createIssue(owner.api, columnId);
+    const projectId = (await owner.api.projects({ projectKey: 'MKT' }).get()).data!.project.id;
+    const scope = `board:${projectId}`;
+    const rev = async () =>
+      (await owner.api.sync.rev.get({ query: { scopes: scope } })).data!.revs[scope];
+    const value = owner.api.issues({ issueId: issue.id }).fields({ fieldId: field.id });
+    const before = await rev();
+
+    await value.put({ userIds: [owner.userId, second.userId] });
+    const added = await rev();
+    expect(added).not.toBe(before);
+    await value.put({ userIds: [] });
+    expect(await rev()).not.toBe(added);
   });
 });

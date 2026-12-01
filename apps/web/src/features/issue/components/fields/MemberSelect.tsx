@@ -51,12 +51,15 @@ export default function MemberSelect({
   const picked = values
     ? values.flatMap((id) => assignees.find((a) => a.userId === id) ?? [])
     : options.filter((a) => a.userId === value);
-  const pick = (userId: string) =>
-    values
-      ? onValuesChange?.(
-          values.includes(userId) ? values.filter((id) => id !== userId) : [...values, userId],
-        )
-      : onChange?.(userId);
+  const pick = (userId: string) => {
+    if (!values) {
+      onChange?.(userId);
+    } else if (values.includes(userId)) {
+      onValuesChange?.(values.filter((id) => id !== userId));
+    } else {
+      onValuesChange?.([...values, userId]);
+    }
+  };
   const toItem = useCandidatePickItem(assignees, values ?? value, pick);
 
   return (

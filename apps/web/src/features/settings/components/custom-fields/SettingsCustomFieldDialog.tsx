@@ -67,7 +67,7 @@ export default function SettingsCustomFieldDialog({
   const valuesKept = initial?.fieldType === 'member' && fieldType === 'multi_member';
   const scopeNarrowed =
     initial != null &&
-    !typeChanged &&
+    (!typeChanged || valuesKept) &&
     isMember &&
     memberScope !== 'all' &&
     memberScope !== initial.memberScope;

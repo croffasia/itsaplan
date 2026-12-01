@@ -352,9 +352,13 @@ async function mapFields(issueIds: number[], targetProjectId: number) {
     .from(issueFieldMember)
     .innerJoin(customField, eq(customField.id, issueFieldMember.fieldId))
     .where(inArray(issueFieldMember.issueId, issueIds));
+  const placed = new Set<string>();
   const members = memberRows.flatMap((m) => {
     const fieldId = findField(m.name, m.fieldType);
-    return fieldId === null ? [] : [{ issueId: m.issueId, fieldId, userId: m.userId }];
+    const key = `${m.issueId}:${fieldId}:${m.userId}`;
+    if (fieldId === null || placed.has(key)) return [];
+    placed.add(key);
+    return [{ issueId: m.issueId, fieldId, userId: m.userId }];
   });
   return { values, options, members };
 }

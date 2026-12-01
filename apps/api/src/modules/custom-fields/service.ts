@@ -304,6 +304,7 @@ export async function updateCustomField(
   if (holdsMembers(fieldType)) {
     memberScope = patch.memberScope ?? current.memberScope ?? 'all';
   }
+  const scopeChanged = memberScope !== null && memberScope !== current.memberScope;
 
   await db.transaction(async (tx) => {
     await tx
@@ -329,11 +330,15 @@ export async function updateCustomField(
               .where(and(eq(issueFieldValue.fieldId, id), isNotNull(issueFieldValue.valueUserId)))
           : [];
       await clearFieldValues(tx, id);
-      if (kept.length > 0) await tx.insert(issueFieldMember).values(kept);
+      if (kept.length > 0) {
+        await tx.insert(issueFieldMember).values(kept);
+        // The people carried over were checked against the old scope.
+        if (memberScope !== null && scopeChanged) await clearMembersOutOfScope(tx, id, memberScope);
+      }
       if (!holdsOptions(fieldType)) {
         await tx.delete(customFieldOption).where(eq(customFieldOption.fieldId, id));
       }
-    } else if (memberScope != null && memberScope !== current.memberScope) {
+    } else if (memberScope !== null && scopeChanged) {
       await clearMembersOutOfScope(tx, id, memberScope);
     }
 

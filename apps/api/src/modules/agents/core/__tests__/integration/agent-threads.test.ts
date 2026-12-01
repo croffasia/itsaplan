@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { db, agentRun } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import type { MastraMessagePart } from '@mastra/core/agent/message-list';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -8,6 +10,8 @@ import { ensureThread, buildMemory } from '../../runtime/memory';
 import { recordContextUsage } from '../../../chat-usage';
 import { createAgent } from '#tests/helpers/agents';
 import { createCredential } from '#tests/helpers/integrations';
+import { conversationHolds, deleteConversations } from '../../conversations';
+import { enqueueAgentRun, markRunSuccess } from '../../run-queue';
 
 // The chat-history endpoints:
 //   GET /projects/:key/ai-agents/threads                      — the caller's own chat
@@ -137,6 +141,71 @@ describe('agent chat history', () => {
     const listed = (await agents(asOwner).threads.get({ query: {} })).data!.items;
     expect(listed).toMatchObject([{ agentId: agent.id, title: 'plan the launch' }]);
     expect(first.value).toEqual({ type: 'thread', threadId: listed[0].id });
+  });
+
+  it('recalls the thread of a queued run that continues it, with the agent memory off', async () => {
+    const { owner, asOwner } = await setup();
+    const credentialId = await createCredential(asOwner, 'MKT', {
+      integrationKey: 'openai-compatible',
+      credential: { apiKey: 'sk-test', baseUrl: 'http://localhost:1/v1' },
+    });
+    const agent = (
+      await createAgent(asOwner, 'MKT', {
+        name: 'Bot',
+        username: 'bot',
+        kind: 'internal',
+        modelCredentialId: credentialId,
+        model: 'any-model',
+      })
+    ).data!.agent;
+    const projectId = agent.projects[0].id;
+    const runId = await enqueueAgentRun({
+      agentId: agent.id,
+      projectId,
+      issueId: null,
+      sourceActivityId: null,
+      prompt: 'step one',
+      trigger: 'api',
+    });
+
+    // Closed on its first event, so the model is never called.
+    const answer = streamAgent(agent.id, projectId, 'step one', {
+      callerUserId: owner.userId,
+      runId,
+      threadId: 'thread:7',
+      continuesThread: true,
+    });
+    const first = await answer.next();
+    await answer.return(undefined);
+
+    expect(first.value).toEqual({ type: 'thread', threadId: 'thread:7' });
+    const thread = await buildMemory(20).getThreadById({ threadId: 'thread:7' });
+    expect(thread?.metadata).toMatchObject({ agentId: agent.id, kind: 'run' });
+
+    await deleteConversations(['thread:7']);
+    expect(await buildMemory(20).getThreadById({ threadId: 'thread:7' })).toBeNull();
+  });
+
+  it("holds an internal agent's conversation once a run of it succeeded", async () => {
+    const { asOwner } = await setup();
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'internal' })
+    ).data!.agent;
+    const runId = await enqueueAgentRun({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      issueId: null,
+      sourceActivityId: null,
+      prompt: 'step one',
+      trigger: 'manual',
+      conversation: { id: 'thread:8', continues: true },
+    });
+    const [queued] = await db.select().from(agentRun).where(eq(agentRun.id, runId));
+    expect(queued).toMatchObject({ threadId: 'thread:8', continuesThread: true });
+    expect(await conversationHolds('thread:8', agent.id)).toBe(false);
+
+    await markRunSuccess(runId, 'done', null);
+    expect(await conversationHolds('thread:8', agent.id)).toBe(true);
   });
 
   it("lists the caller's threads for the agent, newest first, with the title", async () => {

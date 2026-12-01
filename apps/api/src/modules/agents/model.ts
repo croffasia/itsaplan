@@ -60,6 +60,12 @@ export const contextUsageBody = t.Optional(
   ),
 );
 
+// A coding agent session a runner reports, which a later run or chat message hands back for
+// the runner to resume. The runner passes it to its command as an argument, so it cannot
+// start with a dash and read as an option. Shared by the chat and the run result.
+export const reportedSessionId = (description: string) =>
+  t.Optional(t.String({ maxLength: 200, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]*$', description }));
+
 // The transcript of a chat, shared by both kinds of agent: an internal agent's
 // conversations are held by the runtime's memory, an external agent's by the feed its
 // runner drains, and the routes serving them return these shapes either way.

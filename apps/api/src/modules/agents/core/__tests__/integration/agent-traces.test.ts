@@ -200,7 +200,13 @@ describe('agent traces', () => {
     await asInitiator.invites({ token: invite.data!.token }).accept.post();
     const [run] = await db
       .insert(agentRun)
-      .values({ agentId: agent.id, projectId, prompt: 'Task', requestedByUserId: initiator.userId })
+      .values({
+        agentId: agent.id,
+        projectId,
+        prompt: 'Task',
+        threadId: 'run:test',
+        requestedByUserId: initiator.userId,
+      })
       .returning();
     await seedTrace(
       'trace-run',
@@ -302,6 +308,7 @@ describe('agent trace retention', () => {
           agentId: created.data!.agent.id,
           projectId,
           prompt: 'Old',
+          threadId: 'run:test',
           status: 'success',
           output: 'Kept result',
           createdAt: daysAgo(50),
@@ -311,6 +318,7 @@ describe('agent trace retention', () => {
           agentId: created.data!.agent.id,
           projectId,
           prompt: 'Recent',
+          threadId: 'run:test',
           status: 'failed',
           createdAt: daysAgo(50),
           finishedAt: daysAgo(5),
@@ -319,6 +327,7 @@ describe('agent trace retention', () => {
           agentId: created.data!.agent.id,
           projectId,
           prompt: 'Active',
+          threadId: 'run:test',
           status: 'pending',
           createdAt: daysAgo(50),
         },
@@ -326,6 +335,7 @@ describe('agent trace retention', () => {
           agentId: created.data!.agent.id,
           projectId,
           prompt: 'Canceled',
+          threadId: 'run:test',
           status: 'canceled',
           createdAt: daysAgo(40),
         },

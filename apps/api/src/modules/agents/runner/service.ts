@@ -100,6 +100,9 @@ export interface RunnerRun {
   // The issue's human-readable key ("MKT-42"), so the runner can name the work in its
   // log. Null for a run with no issue, or a deleted one.
   issueIdentifier: string | null;
+  // The session to resume: the one the runner reported for an earlier run of the thread,
+  // for a run that continues its thread. Null starts a new session.
+  sessionId: string | null;
 }
 
 // The claim's raw row, before framing. The extra people columns exist only to build
@@ -222,6 +225,10 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
       r.issue_id AS "issueId",
       r.schedule_id AS "scheduleId",
       r.project_id AS "projectId",
+      (SELECT p.session_id FROM agent_run p
+         WHERE r.continues_thread AND p.thread_id = r.thread_id AND p.agent_id = r.agent_id
+           AND p.session_id IS NOT NULL AND p.id <> r.id
+         ORDER BY p.id DESC LIMIT 1) AS "sessionId",
       (SELECT p.key FROM project p WHERE p.id = r.project_id) AS "projectKey",
       (SELECT p.name FROM project p WHERE p.id = r.project_id) AS "projectName",
       (SELECT p.description FROM project p WHERE p.id = r.project_id) AS "projectDescription",
@@ -266,6 +273,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     attempts: row.attempts,
     issueId: row.issueId,
     issueIdentifier: row.issueIdentifier,
+    sessionId: row.sessionId,
   };
   if (!(await markRunExecuting(row.id, row.attempts))) return null;
   return result;
@@ -338,9 +346,9 @@ export async function runCanceled(
   return row !== undefined;
 }
 
-// Records the outcome the runner reports. A failure is terminal: the runner ran the
-// command and it failed, so re-serving the same run would just repeat it. False when
-// the run is not this agent's, or was already finished.
+// Records the outcome the runner reports, with the session the run worked in. A failure is
+// terminal: the runner ran the command and it failed, so re-serving the same run would just
+// repeat it. False when the run is not this agent's, or was already finished.
 export async function finishRun(
   agent: RunnerAgent,
   runId: number,
@@ -350,6 +358,7 @@ export async function finishRun(
     output?: string | null;
     error?: string | null;
     usage?: ContextUsage | null;
+    sessionId?: string;
   },
 ): Promise<boolean> {
   await touchRunner(agent.id);
@@ -362,6 +371,7 @@ export async function finishRun(
       lastError: result.status === 'failed' ? limitError(result.error ?? 'Run failed') : null,
       inputTokens: result.usage?.inputTokens ?? null,
       outputTokens: result.usage?.outputTokens ?? null,
+      sessionId: result.sessionId ?? null,
       finishedAt: new Date(),
     })
     .where(

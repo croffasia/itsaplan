@@ -1,6 +1,6 @@
 import { t } from 'elysia';
 
-import { contextUsageBody, AgUiEvent } from '../model';
+import { contextUsageBody, AgUiEvent, reportedSessionId } from '../model';
 
 export { projectAgentParams } from '../model';
 
@@ -75,13 +75,9 @@ export const ClaimChatResponse = t.Object({
 
 export const chatEventsBody = t.Object({
   events: t.Array(AgUiEvent, { minItems: 1, maxItems: 200 }),
-  sessionId: t.Optional(
-    t.String({
-      maxLength: 200,
-      description:
-        'The session the runner started for this thread, reported once so later messages ' +
-        'in it resume that session instead of being sent the conversation again.',
-    }),
+  sessionId: reportedSessionId(
+    'The session the runner started for this thread, reported once so later messages ' +
+      'in it resume that session instead of being sent the conversation again.',
   ),
 });
 

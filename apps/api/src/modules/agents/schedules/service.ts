@@ -9,6 +9,7 @@ import { contextTokensOf, executionState, rootRunOf } from '../core/run-queue';
 import { runOrigin } from '../core/run-initiator';
 import { emitRunsCanceled } from '../core/run-finished';
 import { deleteThreadsWhere } from '../core/runtime/memory';
+import { runThreadId } from '../core/runtime/thread-ids';
 
 export type AgentScheduleStatus = 'active' | 'paused';
 // 'cron', 'status', or a type an extension adds (./extension).
@@ -342,6 +343,7 @@ export async function enqueueManualScheduleRun(
       projectId,
       scheduleId,
       trigger: 'manual',
+      threadId: runThreadId({ agentId: schedule.agentId, scheduleId }),
       startedByUserId,
       parentRunId,
       rootRunId: rootRunOf(parentRunId),

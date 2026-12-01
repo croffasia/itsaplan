@@ -19,21 +19,20 @@ export function isOwnChatThread(threadId: string, agentId: number, userId: strin
   return threadId.startsWith(`chat:${agentId}:${userId}:`);
 }
 
-// The thread an autonomous run continues: one per (agent, issue) for an issue run, one
-// per (agent, document) for a mention in a document comment, one per schedule for a
-// scheduled run (a schedule belongs to a single agent, so its id already names the
-// agent). Repeated runs then build on what the agent did before, and a retry sees how
-// the failed attempt ended. A run with none of them, a task sent through the API, gets a
-// thread of its own.
+// The thread an autonomous run continues, named as it is queued: one per (agent, issue)
+// for an issue run, one per (agent, document) for a mention in a document comment, one
+// per schedule for a scheduled run (a schedule belongs to a single agent, so its id
+// already names the agent). Repeated runs then build on what the agent did before, and a
+// retry sees how the failed attempt ended. A run with none of them, a task sent through
+// the API, gets a thread of its own. The worker queues a cron run with `schedule:<id>`.
 export function runThreadId(run: {
-  id: number;
   agentId: number;
-  issueId: number | null;
-  documentId: number | null;
-  scheduleId: number | null;
+  issueId?: number | null;
+  documentId?: number | null;
+  scheduleId?: number | null;
 }): string {
   if (run.issueId != null) return `issue:${run.issueId}:${run.agentId}`;
   if (run.documentId != null) return `document:${run.documentId}:${run.agentId}`;
   if (run.scheduleId != null) return `schedule:${run.scheduleId}`;
-  return `run:${run.id}`;
+  return `run:${crypto.randomUUID()}`;
 }

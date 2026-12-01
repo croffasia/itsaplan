@@ -3,6 +3,7 @@ import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
 import { emitRunsCanceled } from '../core/run-finished';
 import { runOrigin } from '../core/run-initiator';
 import { rootRunOf } from '../core/run-queue';
+import { runThreadId } from '../core/runtime/thread-ids';
 import { filterScheduleIssues, isScheduleSupported, type ScheduleForExtension } from './extension';
 
 // The runs schedules queue on what happens in a project: a 'status' schedule's when an
@@ -140,6 +141,7 @@ export async function queueScheduleRunsOnNone(
       projectId: schedule.projectId,
       scheduleId: schedule.id,
       trigger: 'event',
+      threadId: runThreadId({ agentId: schedule.agentId, scheduleId: schedule.id }),
       startedByUserId,
       parentRunId,
       rootRunId: rootRunOf(parentRunId),
@@ -197,6 +199,7 @@ async function insertIssueRuns(
           issueId: row.id,
           scheduleId: schedule.id,
           trigger: schedule.type === 'status' ? 'status' : 'event',
+          threadId: runThreadId({ agentId: schedule.agentId, issueId: row.id }),
           startedByUserId,
           parentRunId,
           rootRunId: rootRunOf(parentRunId),

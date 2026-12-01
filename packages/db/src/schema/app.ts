@@ -843,6 +843,14 @@ export const agentRun = pgTable(
     ),
     // The mention comment body at enqueue time, framed into the agent's prompt.
     prompt: text('prompt').notNull(),
+    // The conversation the run belongs to, named by whoever queues it (runThreadId in the
+    // api). An internal agent recalls it while its memory is on. With `continuesThread` an
+    // internal agent recalls it whatever its memory setting, and an external agent resumes
+    // the session its runner reported for an earlier run of the thread.
+    threadId: text('thread_id').notNull(),
+    continuesThread: boolean('continues_thread').notNull().default(false),
+    // The session an external agent's runner worked in, as it reported it with the result.
+    sessionId: text('session_id'),
     // pending -> success | failed | canceled. Like webhook_delivery, a claim keeps the row
     // 'pending' and pushes next_attempt_at forward by a lease, so a run whose poller
     // crashes mid-flight becomes claimable again after the lease expires.
@@ -894,6 +902,9 @@ export const agentRun = pgTable(
     index('agent_run_root_run_idx')
       .on(t.rootRunId)
       .where(sql`${t.rootRunId} IS NOT NULL`),
+    // Back the lookups of an agent's runs in a conversation: the session a run that continues
+    // it resumes, and whether it holds the agent's earlier turns.
+    index('agent_run_thread_idx').on(t.threadId, t.agentId),
   ],
 );
 

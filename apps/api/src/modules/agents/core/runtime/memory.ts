@@ -107,13 +107,21 @@ export async function deleteThreadsWhere(
   binding:
     { agentId: number } | { projectId: number } | { issueId: number } | { scheduleId: number },
 ): Promise<number> {
-  const memory = getReadMemory();
-  const { threads } = await memory.listThreads({ filter: { metadata: binding }, perPage: false });
-  for (const thread of threads) {
-    await memory.deleteThread(thread.id);
-    await deleteContextUsage(thread.id);
-  }
+  const { threads } = await getReadMemory().listThreads({
+    filter: { metadata: binding },
+    perPage: false,
+  });
+  await deleteThreads(threads.map((thread) => thread.id));
   return threads.length;
+}
+
+// Deletes the threads with their messages and the context sizes kept for them.
+export async function deleteThreads(ids: readonly string[]): Promise<void> {
+  const memory = getReadMemory();
+  for (const id of ids) {
+    await memory.deleteThread(id);
+    await deleteContextUsage(id);
+  }
 }
 
 // Whether the conversation is the caller's own with this agent, which is what a star is

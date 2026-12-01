@@ -7,7 +7,7 @@ import {
 } from '../../runtime/thread-ids';
 
 describe('runThreadId', () => {
-  const base = { id: 7, agentId: 3, issueId: null, documentId: null, scheduleId: null };
+  const base = { agentId: 3, issueId: null, documentId: null, scheduleId: null };
 
   it('scopes an issue run to the (issue, agent) pair', () => {
     expect(runThreadId({ ...base, issueId: 42 })).toBe('issue:42:3');
@@ -31,8 +31,9 @@ describe('runThreadId', () => {
     expect(runThreadId({ ...base, issueId: 42, scheduleId: 9 })).toBe('issue:42:3');
   });
 
-  it('falls back to the run itself with neither', () => {
-    expect(runThreadId(base)).toBe('run:7');
+  it('gives a run with neither a thread of its own', () => {
+    expect(runThreadId(base)).toMatch(/^run:[0-9a-f-]{36}$/);
+    expect(runThreadId(base)).not.toBe(runThreadId(base));
   });
 });
 

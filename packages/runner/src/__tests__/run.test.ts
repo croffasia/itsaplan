@@ -113,6 +113,51 @@ it('executes a queued task and reports its session and tool events before the fi
       status: 'success',
       attempt: 2,
       output: 'Done',
+      sessionId,
+    });
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+it('reports the session it was given to resume with the result', async () => {
+  const original = globalThis.fetch;
+  const posts: { path: string; body: Record<string, unknown> }[] = [];
+  globalThis.fetch = (async (input, init) => {
+    posts.push({ path: new URL(String(input)).pathname, body: JSON.parse(String(init?.body)) });
+    return Response.json({ nextOffset: 100, truncated: false });
+  }) as typeof fetch;
+  const output = JSON.stringify({
+    type: 'item.completed',
+    item: { id: 'msg', type: 'agent_message', text: 'Done' },
+  });
+  const config: RunnerConfig = {
+    name: '',
+    url: 'http://plan.test',
+    apiKey: 'test',
+    command: `printf '%s' '${output}'`,
+    args: [],
+    env: {},
+    concurrency: 1,
+    pollIntervalMs: 1000,
+    timeoutMs: 5000,
+    outputFormat: 'codex-jsonl',
+  };
+  const run: Run = {
+    id: 1,
+    attempts: 1,
+    trigger: 'manual',
+    prompt: 'Next step',
+    systemPrompt: '',
+    issueId: null,
+    issueIdentifier: null,
+    sessionId,
+  };
+  try {
+    await handleRun(config, new Client(config), () => {}, run);
+    expect(posts[posts.length - 1]).toMatchObject({
+      path: '/agent-runs/1/result',
+      body: { status: 'success', output: 'Done', sessionId },
     });
   } finally {
     globalThis.fetch = original;

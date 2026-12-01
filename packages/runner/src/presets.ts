@@ -176,11 +176,23 @@ export function isPresetName(value: string): value is PresetName {
   return value in PRESETS;
 }
 
-// Without a flag for it, the run's context goes in front of the task. It is empty on a
-// resumed session, which already holds it.
-export function presetPrompt(preset: Preset, systemPrompt: string, prompt: string): string {
-  if (preset.systemPromptFlag || !systemPrompt) return prompt;
+// Without a flag for it, the run's context goes in front of the task, unless the session is
+// resumed: it already holds the context then. A flag passes the context on every run.
+export function presetPrompt(
+  preset: Preset,
+  systemPrompt: string,
+  prompt: string,
+  resumed = false,
+): string {
+  if (preset.systemPromptFlag || !systemPrompt || resumed) return prompt;
   return `${systemPrompt}\n\n${prompt}`;
+}
+
+// A session id the runner hands to a command or reports: letters, digits and `._:-`, starting
+// with a letter or a digit, as the server takes it, so it never reads as an option. Any other
+// starts a new session.
+export function usableSession(id: string | null | undefined): string | null {
+  return id != null && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(id) ? id : null;
 }
 
 // The operator's own arguments sit between what the preset needs in front and what it
@@ -198,6 +210,8 @@ export function presetArgv(
     ...(preset.systemPromptFlag && systemPrompt ? [preset.systemPromptFlag, systemPrompt] : []),
     ...extraArgs,
     ...preset.tail,
-    ...(preset.promptVia === 'arg' ? [presetPrompt(preset, systemPrompt, prompt)] : []),
+    ...(preset.promptVia === 'arg'
+      ? [presetPrompt(preset, systemPrompt, prompt, sessionId != null)]
+      : []),
   ];
 }

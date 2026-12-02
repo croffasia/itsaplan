@@ -58,14 +58,16 @@ export default function SettingsCustomFieldDialog({
     () => initial?.options.map((o) => ({ key: `option-${o.id}`, id: o.id, value: o.value })) ?? [],
   );
   const [pendingOptions, setPendingOptions] = useState('');
-  const isMember = fieldType === 'member';
+  const isMember = fieldType === 'member' || fieldType === 'multi_member';
 
   // What the values issues already hold will not survive. Only an existing field has
   // any, so a new one warns about nothing.
   const typeChanged = initial != null && fieldType !== initial.fieldType;
+  // A member field that comes to hold several people keeps the one it holds.
+  const valuesKept = initial?.fieldType === 'member' && fieldType === 'multi_member';
   const scopeNarrowed =
     initial != null &&
-    !typeChanged &&
+    (!typeChanged || valuesKept) &&
     isMember &&
     memberScope !== 'all' &&
     memberScope !== initial.memberScope;
@@ -147,7 +149,9 @@ export default function SettingsCustomFieldDialog({
                 );
               })}
             </div>
-            {typeChanged && <SettingsWarningBanner>{t('typeChangeWarning')}</SettingsWarningBanner>}
+            {typeChanged && !valuesKept && (
+              <SettingsWarningBanner>{t('typeChangeWarning')}</SettingsWarningBanner>
+            )}
           </div>
 
           {holdsOptions(fieldType) && (

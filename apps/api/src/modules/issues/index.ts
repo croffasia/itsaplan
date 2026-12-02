@@ -1148,7 +1148,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         summary: 'Set a custom field value',
         description:
           'Set a custom field value on an issue. A member field takes the user id of a project ' +
-          "member that the field's scope allows.",
+          "member that the field's scope allows; a multi_member field takes userIds, which " +
+          'replaces everyone it holds.',
         ...mcpTool('set_issue_field_value'),
       },
     },

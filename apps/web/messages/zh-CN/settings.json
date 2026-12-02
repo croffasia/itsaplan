@@ -297,7 +297,8 @@
       "datetime_range": "日期和时间范围",
       "select": "单选",
       "multi_select": "多选",
-      "member": "成员"
+      "member": "成员",
+      "multi_member": "多个成员"
     },
     "global": "全局（所有类型）",
     "globalShort": "全局",

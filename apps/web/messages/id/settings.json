@@ -297,7 +297,8 @@
       "datetime_range": "rentang tanggal & waktu",
       "select": "pilihan tunggal",
       "multi_select": "pilihan ganda",
-      "member": "anggota"
+      "member": "anggota",
+      "multi_member": "anggota (beberapa)"
     },
     "global": "Global (semua tipe)",
     "globalShort": "Global",

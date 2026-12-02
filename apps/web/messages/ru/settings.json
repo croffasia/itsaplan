@@ -297,7 +297,8 @@
       "datetime_range": "дата и диапазон времени",
       "select": "выбор",
       "multi_select": "мультивыбор",
-      "member": "участник"
+      "member": "участник",
+      "multi_member": "участники"
     },
     "global": "Общие (все типы)",
     "globalShort": "Общее",

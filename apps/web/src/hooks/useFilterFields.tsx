@@ -48,7 +48,7 @@ import {
   type FieldSpec,
 } from '@/utils/filterFields';
 import { customFieldKey, isFieldEnabled, type GroupField } from '@/utils/viewSettings';
-import { memberCandidates } from '@/utils/memberFields';
+import { holdsMembers, memberCandidates } from '@/utils/memberFields';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { byKey } from '@/utils/messageKey';
 import Avatar from '@/components/common/Avatar';
@@ -64,6 +64,7 @@ function customFieldKind(field: CustomField): FieldKind {
     case 'select':
     case 'multi_select':
     case 'member':
+    case 'multi_member':
       return 'set';
     case 'number':
       return 'number';
@@ -316,7 +317,7 @@ export function useFilterFields(projectKey?: string) {
       const kind = customFieldKind(f);
       const Icon = FIELD_TYPE_ICONS[f.fieldType];
       let options: FieldOption[] | undefined;
-      if (f.fieldType === 'member') {
+      if (holdsMembers(f)) {
         const scope = f.memberScope ?? 'all';
         options = people(
           memberCandidates(project.assignees, scope),

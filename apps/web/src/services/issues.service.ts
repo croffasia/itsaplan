@@ -367,6 +367,7 @@ function patchFieldValues(
     value: input.value ?? null,
     valueEnd: input.valueEnd ?? null,
     optionIds: input.optionIds ?? [],
+    ...(input.userIds && { userIds: input.userIds }),
   };
   const rest = entries.filter((e) => e.fieldId !== fieldId);
   return [...rest, entry];

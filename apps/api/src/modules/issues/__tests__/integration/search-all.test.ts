@@ -64,6 +64,17 @@ describe('cross-project issue search', () => {
     });
   });
 
+  it('matches every word on its own and ranks title hits first', async () => {
+    const { api } = await setup();
+    const title = await createIssue(api, 'MKT', 'Zephyr - launch');
+    const description = await createIssue(api, 'OPS', 'Plain');
+    await api.issues({ issueId: description.id }).patch({ description: 'launch of the zephyr' });
+    await createIssue(api, 'OPS', 'Zephyr rollout');
+
+    const res = await search(api, { q: 'zephyr launch' });
+    expect(res.data!.map((hit) => hit.id)).toEqual([title.id, description.id]);
+  });
+
   it('returns the estimate in points with each hit', async () => {
     const { api } = await setup();
     const sized = await createIssue(api, 'MKT', 'Zephyr launch');

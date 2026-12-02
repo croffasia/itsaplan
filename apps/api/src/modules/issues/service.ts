@@ -342,10 +342,20 @@ function parseIssueNumber(raw: string): { key: string | null; seq: number } | nu
   return m ? { key: m[1], seq: Number(m[2]) } : null;
 }
 
-// Text search: raw matches, case-insensitively, the title, description, scalar custom
-// field text values and select/multi_select option labels, or numberMatch.
+// The words of a text query, each matched on its own: "transport current" finds
+// "Transport - current".
+function queryPatterns(raw: string): string[] {
+  return raw.split(/\s+/).map((word) => `%${escapeLike(word)}%`);
+}
+
+// Text search: every word of raw matches, case-insensitively and in any order, the
+// title, description, scalar custom field text values or select/multi_select option
+// labels; or numberMatch matches.
 function textMatch(raw: string, numberMatch: SQL | undefined): SQL {
-  const pattern = `%${escapeLike(raw)}%`;
+  return or(and(...queryPatterns(raw).map(wordMatch)), numberMatch)!;
+}
+
+function wordMatch(pattern: string): SQL {
   return or(
     ilike(issue.title, pattern),
     ilike(issue.description, pattern),
@@ -366,13 +376,18 @@ function textMatch(raw: string, numberMatch: SQL | undefined): SQL {
           and(eq(issueFieldOption.issueId, issue.id), ilike(customFieldOption.value, pattern)),
         ),
     ),
-    numberMatch,
   )!;
 }
 
-function hitOrder(numberMatch: SQL | undefined): SQL[] {
-  const recent = sql`${issue.updatedAt} desc`;
-  return numberMatch ? [sql`case when ${numberMatch} then 0 else 1 end`, recent] : [recent];
+function hitOrder(numberMatch: SQL | undefined, raw?: string): SQL[] {
+  const order: SQL[] = [];
+  if (numberMatch) order.push(sql`case when ${numberMatch} then 0 else 1 end`);
+  if (raw) {
+    const titleMatch = and(...queryPatterns(raw).map((pattern) => ilike(issue.title, pattern)));
+    order.push(sql`case when ${titleMatch} then 0 else 1 end`);
+  }
+  order.push(sql`${issue.updatedAt} desc`);
+  return order;
 }
 
 interface IssueOrder {
@@ -611,7 +626,7 @@ export async function searchIssues(
     .select(hitColumns)
     .from(issue)
     .where(and(...conds))
-    .orderBy(...listOrder(filters, hitOrder(numberMatch)));
+    .orderBy(...listOrder(filters, hitOrder(numberMatch, raw)));
   const rows = filters.limit !== undefined ? await base.limit(filters.limit) : await base;
 
   const hits = rows.map((r) => toHit(r, project.key));
@@ -666,7 +681,7 @@ export async function searchIssuesInProjects(
           : sql`lower(${projectTable.key}) = ${number.key.toLowerCase()}`,
       )
     : undefined;
-  const order = hitOrder(numberMatch);
+  const order = hitOrder(numberMatch, raw);
   // Only the id and the rank: the window sees every match, the hit columns are read
   // for the rows that pass the cap.
   const ranked = db

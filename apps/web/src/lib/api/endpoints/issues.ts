@@ -235,6 +235,7 @@ export interface IssueRef {
   title: string;
   columnId: number;
   typeId: number | null;
+  assigneeUserId: string | null;
   archived: boolean;
   // The issue's source, as on Issue.
   source: string | null;

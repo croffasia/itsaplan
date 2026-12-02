@@ -12,12 +12,13 @@ import {
   historyScrollRestorationLinkProps,
 } from '@/hooks/useHistoryScrollRestoration';
 import { StateIcon } from '../shared/IssueIcons';
+import { AssigneeAvatar } from '../shared/IssueBadges';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 
 // One other issue in the Links or Subtasks panel — the far end of a relation, a
-// subtask, or the parent an issue hangs under — with its status icon, opening its
-// page on click. The icon changes the status, the way the board's does. A done or
+// subtask, or the parent an issue hangs under — with its status icon and its
+// assignee's avatar, opening its page on click. The icon changes the status, the way the board's does. A done or
 // canceled issue reads muted. onRemove and onChangeState are absent when the member
 // cannot edit; removeLabel names what
 // removing it does, for the screen reader. A public share has no issue pages to
@@ -46,6 +47,9 @@ export default function IssueRefRow({
   const t = useTranslations('issue.fieldSelects');
   const column = project.columns.find((c) => c.id === issue.columnId);
   const closed = column?.stateType === 'completed' || column?.stateType === 'canceled';
+  // Nobody when the assignee is not in this project's list: an issue of another
+  // project, or a share that names no one.
+  const assignee = project.assignees.find((a) => a.userId === issue.assigneeUserId);
   const label = (
     <>
       <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground/70 tabular-nums">
@@ -57,6 +61,9 @@ export default function IssueRefRow({
           {issue.title}
         </span>
         {issue.archived && <ArchivedBadge />}
+        {assignee && (
+          <AssigneeAvatar name={assignee.name} image={assignee.image} className="ms-auto" />
+        )}
       </span>
     </>
   );

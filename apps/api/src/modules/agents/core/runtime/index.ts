@@ -147,7 +147,7 @@ async function buildAgent(
     // are the tools configured on the team and enabled here.
     tools: { ...coreTools, ...buildCustomTools(customTools, new Set(Object.keys(coreTools))) },
     // Conversation memory (last N messages of a thread) when enabled.
-    ...(row.memoryEnabled
+    ...(remembers(row, opts)
       ? { memory: buildMemory(row.memoryLastMessages ?? DEFAULT_LAST_MESSAGES) }
       : {}),
   };
@@ -330,7 +330,7 @@ async function prepareRun(
   // A chat run with no threadId starts a new conversation; every other run continues
   // the thread its caller named (see thread-ids). Without memory every run is a
   // conversation of its own, which is what the model's session id follows.
-  const threadId = row.memoryEnabled
+  const threadId = remembers(row, opts)
     ? (opts.threadId ?? newChatThreadId(row.id, opts.callerUserId))
     : null;
   const agent = await buildAgent(row, projectId, opts, threadId ?? randomUUID(), work);
@@ -382,7 +382,8 @@ async function prepareRun(
 }
 
 // Options for a single run. callerUserId owns the memory thread; threadId continues a
-// conversation (memory-enabled agents only); issueId and scheduleId bind an autonomous
+// conversation (memory-enabled agents only, unless continuesThread is set, which recalls
+// it for any agent); issueId and scheduleId bind an autonomous
 // run's thread to what it runs on, so deleting that deletes the thread; contextPreamble
 // is the caller-assembled human-context block (see run-context.ts) prepended to the
 // agent's instructions.
@@ -392,6 +393,7 @@ export type RunOpts = {
   // the wall time its team allows.
   abortSignal?: AbortSignal;
   threadId?: string | null;
+  continuesThread?: boolean;
   issueId?: number | null;
   scheduleId?: number | null;
   // The queued run this executes, what triggered it and the person it is for (see
@@ -401,6 +403,10 @@ export type RunOpts = {
   initiatorUserId?: string | null;
   contextPreamble?: string;
 };
+
+function remembers(row: AiAgentRow, opts: RunOpts): boolean {
+  return row.memoryEnabled || (opts.continuesThread === true && opts.threadId != null);
+}
 
 type RunOptions = {
   maxSteps: number;

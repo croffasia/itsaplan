@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { PRESETS, presetArgv, presetPrompt } from '../presets';
+import { PRESETS, presetArgv, presetPrompt, usableSession } from '../presets';
 
 // The preset is what makes a session survive between messages, so the argument it builds
 // for each CLI is pinned here: getting the resume spelling wrong is silent — the command
@@ -13,6 +13,12 @@ describe('preset arguments', () => {
 
     const resumed = presetArgv(PRESETS.claude, 'abc-123', 'context', [], 'do it');
     expect(resumed.slice(0, 3)).toEqual(['-p', '--resume', 'abc-123']);
+    expect(resumed).toContain('--append-system-prompt');
+  });
+
+  it('puts the context in front of the task only in a session it starts', () => {
+    expect(presetPrompt(PRESETS.codex, 'context', 'do it')).toBe('context\n\ndo it');
+    expect(presetPrompt(PRESETS.codex, 'context', 'do it', true)).toBe('do it');
   });
 
   it("puts Codex's resume in front, as the subcommand it is, and keeps the stdin marker last", () => {
@@ -137,5 +143,17 @@ describe('preset arguments', () => {
     expect(presetArgv(PRESETS.claude, 'abc', '', [], 'do it')).not.toContain(
       '--append-system-prompt',
     );
+  });
+});
+
+describe('usableSession', () => {
+  it('keeps the session ids the formats name and drops one that reads as an option', () => {
+    expect(usableSession('0199a213-81c0-7800-8aa1-bbab2a035a53')).toBe(
+      '0199a213-81c0-7800-8aa1-bbab2a035a53',
+    );
+    expect(usableSession('ses_2b1c9f')).toBe('ses_2b1c9f');
+    expect(usableSession('--dangerously-skip-permissions')).toBeNull();
+    expect(usableSession('a b')).toBeNull();
+    expect(usableSession(null)).toBeNull();
   });
 });

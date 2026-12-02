@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { presetOf, type RunnerConfig } from './config';
 import { tail } from './cut';
-import { presetArgv, presetPrompt, type Preset } from './presets';
+import { presetArgv, presetPrompt, usableSession, type Preset } from './presets';
 
 // Runs one task: the command the preset builds, or the operator's own in a shell, with the
 // task on stdin and its context in the environment. Everything the agent needs beyond the
@@ -69,7 +69,7 @@ function spawnArgs(
 function stdinText(preset: Preset | undefined, task: Task): string {
   if (!preset) return task.prompt;
   if (preset.promptVia === 'arg') return '';
-  return presetPrompt(preset, task.systemPrompt, task.prompt);
+  return presetPrompt(preset, task.systemPrompt, task.prompt, task.sessionId != null);
 }
 
 // `onData` is the only reader of stdout: the caller reads the answer and the transcript out
@@ -81,6 +81,7 @@ export async function execute(
   opts: { onData?: (chunk: string) => void; signal?: AbortSignal } = {},
 ): Promise<Outcome> {
   const preset = presetOf(config);
+  task = { ...task, sessionId: usableSession(task.sessionId) };
   const [bin, args] = spawnArgs(config, preset, task);
   const child = spawn(bin, args, {
     cwd: config.cwd,

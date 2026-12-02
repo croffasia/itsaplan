@@ -2,6 +2,7 @@ import { AnswerStream } from './agui';
 import type { ChatMessage, Client } from './client';
 import type { RunnerConfig } from './config';
 import { execute } from './execute';
+import { usableSession } from './presets';
 
 // The command is the same one that handles a queued run; what differs is that its output
 // is reported while it is still being written, so the person waiting in the chat reads the
@@ -34,7 +35,7 @@ export async function answer(
     String(message.id),
     async (events) => {
       if (stop.signal.aborted) return;
-      const started = reported ? undefined : (stream.startedSession() ?? undefined);
+      const started = reported ? undefined : (usableSession(stream.startedSession()) ?? undefined);
       if (started) reported = true;
       if (await client.chatEvents(message.id, events, started)) stop.abort();
     },

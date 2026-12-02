@@ -113,7 +113,7 @@ describe('readActivity', () => {
       { issueId: await makeIssue(quiet), stateType: 'completed', enteredAt: ago(2 * DAY) },
     ]);
 
-    const run = { projectId: commented.projectId, prompt: 'Work' };
+    const run = { projectId: commented.projectId, prompt: 'Work', threadId: 'run:test' };
     await db.insert(agentRun).values([
       { ...run, agentId: internal, trigger: 'mention' },
       { ...run, agentId: internal, trigger: 'delegation' },

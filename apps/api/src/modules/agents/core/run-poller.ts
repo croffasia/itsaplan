@@ -19,7 +19,6 @@ import {
   type ClaimedRun,
 } from './run-queue';
 import { STEP_LIMIT_MESSAGE, runAgent } from './runtime';
-import { runThreadId } from './runtime/thread-ids';
 
 // How often a run at work checks that it was not canceled.
 const CANCEL_CHECK_MS = 5_000;
@@ -84,7 +83,8 @@ async function processRun(run: ClaimedRun): Promise<void> {
     }
     const result = await runAgent(run.agentId, run.projectId, framePrompt(run), {
       callerUserId: run.agentUserId,
-      threadId: runThreadId(run),
+      threadId: run.threadId,
+      continuesThread: run.continuesThread,
       issueId: run.issueId,
       scheduleId: run.scheduleId,
       runId: run.id,

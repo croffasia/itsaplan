@@ -31,7 +31,9 @@ import type { AgentRunTrigger } from '../model';
 import { limitAnswer, limitError } from './answer-limit';
 import { documentVisibleTo } from '#modules/documents/access';
 import { equalJitterBackoffMs } from './helpers/backoff';
+import type { Conversation } from './conversations';
 import { emitRunsFinished } from './run-finished';
+import { runThreadId } from './runtime/thread-ids';
 import { actorText } from '#modules/git/providers';
 
 // The agent_run outbox: data access for triggered runs and run history. The api's
@@ -154,29 +156,34 @@ export function rootRunOf(parentRunId: number | null | undefined) {
     : sql<number>`(SELECT coalesce(root_run_id, id) FROM agent_run WHERE id = ${parentRunId})`;
 }
 
-export async function enqueueAgentRun(input: {
-  agentId: number;
-  // The project the run works in: the issue's, the document's, or the one an API task
-  // was sent in. An agent works in several projects, so the run carries its own rather
-  // than reading the agent's.
-  projectId: number;
-  issueId: number | null;
-  sourceActivityId: number | null;
-  // Where the run comes from (see run-initiator.ts); none for the project's own work.
-  requestedByUserId?: string | null;
-  startedByUserId?: string | null;
-  parentRunId?: number | null;
-  // A mention in a document comment: the document and the comment, with no issue.
-  documentId?: number;
-  sourceDocumentCommentId?: string;
-  prompt: string;
-  trigger?: 'mention' | 'delegation' | 'field' | 'api';
-  // Seconds the run stays unclaimable after it is queued, so the issue can still be
-  // edited before the agent reads it.
-  delaySeconds?: number;
-}): Promise<number> {
+export async function enqueueAgentRun(
+  input: {
+    agentId: number;
+    // The project the run works in: the issue's, the document's, or the one an API task
+    // was sent in. An agent works in several projects, so the run carries its own rather
+    // than reading the agent's.
+    projectId: number;
+    issueId: number | null;
+    sourceActivityId: number | null;
+    // Where the run comes from (see run-initiator.ts); none for the project's own work.
+    requestedByUserId?: string | null;
+    startedByUserId?: string | null;
+    parentRunId?: number | null;
+    // A mention in a document comment: the document and the comment, with no issue.
+    documentId?: number;
+    sourceDocumentCommentId?: string;
+    prompt: string;
+    trigger?: AgentRunTrigger;
+    // The conversation the run goes on in; by default its issue's, its document's or its own.
+    conversation?: Conversation;
+    // Seconds the run stays unclaimable after it is queued, so the issue can still be
+    // edited before the agent reads it.
+    delaySeconds?: number;
+  },
+  executor: DbExecutor = db,
+): Promise<number> {
   const delay = Math.max(0, Math.trunc(input.delaySeconds ?? 0));
-  const [run] = await db
+  const [run] = await executor
     .insert(agentRun)
     .values({
       agentId: input.agentId,
@@ -190,6 +197,14 @@ export async function enqueueAgentRun(input: {
       documentId: input.documentId,
       sourceDocumentCommentId: input.sourceDocumentCommentId,
       prompt: input.prompt,
+      threadId:
+        input.conversation?.id ??
+        runThreadId({
+          agentId: input.agentId,
+          issueId: input.issueId,
+          documentId: input.documentId,
+        }),
+      continuesThread: input.conversation?.continues ?? false,
       trigger: input.trigger ?? (input.sourceActivityId == null ? 'delegation' : 'mention'),
       nextAttemptAt: delay > 0 ? sql`now() + make_interval(secs => ${delay})` : undefined,
     })
@@ -205,6 +220,9 @@ export interface ClaimedRun {
   scheduleId: number | null;
   trigger: AgentRunTrigger;
   prompt: string;
+  // The conversation the run recalls, and whether it recalls it without the agent's memory.
+  threadId: string;
+  continuesThread: boolean;
   attempts: number;
   // The source comment id when the run was triggered by a mention, null for a
   // delegation. The poller frames the task differently for each.
@@ -311,6 +329,8 @@ export async function claimDueRuns(): Promise<ClaimedRun[]> {
         r.schedule_id AS "scheduleId",
         r.trigger,
         r.prompt,
+        r.thread_id AS "threadId",
+        r.continues_thread AS "continuesThread",
         r.attempts,
         r.source_activity_id AS "sourceActivityId",
         r.document_id AS "documentId",

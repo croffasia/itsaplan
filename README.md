@@ -217,8 +217,8 @@ needed. Run it again later to restart the instance; the data stays.
 
 This repository ships an agent-agnostic plugin marketplace so coding agents can install
 skills for local development, issue workflows, MCP usage, and the contribution checks
-packaged under [`plugins/itsaplan/skills/`](plugins/itsaplan/skills/) (also linked at
-[`.agents/skills/`](.agents/skills/) for in-repo agents).
+kept in [`.agents/skills/`](.agents/skills/) (also linked from
+[`plugins/itsaplan/skills/`](plugins/itsaplan/skills/) for plugin installs).
 
 Primary manifest: [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)
 (plugin source `./plugins/itsaplan`). Add the repo as a marketplace, then install

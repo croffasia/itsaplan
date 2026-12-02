@@ -1628,8 +1628,8 @@ export const customField = pgTable(
     }),
     name: text('name').notNull(),
     fieldType: text('field_type').notNull(),
-    // Who a 'member' field may hold: every candidate, the people only, or the
-    // agents only. NULL for every other field type.
+    // Who a 'member' or 'multi_member' field may hold: every candidate, the people
+    // only, or the agents only. NULL for every other field type.
     memberScope: text('member_scope'),
     // When true the field renders in the issue body (under the description),
     // like a second description; when false it renders as a Properties row.
@@ -1640,11 +1640,11 @@ export const customField = pgTable(
   (t) => [
     check(
       'custom_field_field_type_check',
-      sql`${t.fieldType} IN ('text', 'markdown', 'url', 'number', 'boolean', 'date', 'datetime', 'datetime_range', 'select', 'multi_select', 'member')`,
+      sql`${t.fieldType} IN ('text', 'markdown', 'url', 'number', 'boolean', 'date', 'datetime', 'datetime_range', 'select', 'multi_select', 'member', 'multi_member')`,
     ),
     check(
       'custom_field_member_scope_check',
-      sql`(${t.fieldType} = 'member') = (${t.memberScope} IS NOT NULL) AND (${t.memberScope} IS NULL OR ${t.memberScope} IN ('all', 'humans', 'agents'))`,
+      sql`(${t.fieldType} IN ('member', 'multi_member')) = (${t.memberScope} IS NOT NULL) AND (${t.memberScope} IS NULL OR ${t.memberScope} IN ('all', 'humans', 'agents'))`,
     ),
   ],
 );
@@ -2146,6 +2146,24 @@ export const issueFieldOption = pgTable(
       .references(() => customFieldOption.id, { onDelete: 'cascade' }),
   },
   (t) => [primaryKey({ columns: [t.issueId, t.fieldId, t.optionId] })],
+);
+
+// The people and agents a 'multi_member' field holds on an issue, one row each. A
+// 'member' field keeps its one person in issue_field_value instead.
+export const issueFieldMember = pgTable(
+  'issue_field_member',
+  {
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    fieldId: integer('field_id')
+      .notNull()
+      .references(() => customField.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.issueId, t.fieldId, t.userId] })],
 );
 
 // File attachments on issues. Bytes live in the S3-compatible object store;

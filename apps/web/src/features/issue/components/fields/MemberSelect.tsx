@@ -20,20 +20,26 @@ function candidates(assignees: Assignee[], scope: MemberScope): Assignee[] {
 
 // The person or agent a member custom field holds. Which of them the field offers is
 // its scope, chosen when the field was created. Shaped like AssigneeSelect and
-// DelegateSelect, which do the same for the built-in fields.
+// DelegateSelect, which do the same for the built-in fields. With `values` it holds
+// several, for a multi_member field: each pick ticks or unticks one, and the list
+// stays open.
 export default function MemberSelect({
   assignees,
   scope,
-  value,
+  value = null,
   onChange,
+  values,
+  onValuesChange,
   placeholder,
   trigger,
   defaultOpen,
 }: {
   assignees: Assignee[];
   scope: MemberScope;
-  value: string | null;
-  onChange: (userId: string | null) => void;
+  value?: string | null;
+  onChange?: (userId: string | null) => void;
+  values?: string[];
+  onValuesChange?: (userIds: string[]) => void;
   placeholder?: string;
   // Replaces the pill where a caller needs its own (a Timeline cell).
   trigger?: ReactNode;
@@ -42,20 +48,43 @@ export default function MemberSelect({
   const t = useTranslations('issue.fieldSelects');
   const none = t('noMember');
   const options = candidates(assignees, scope);
-  const selected = options.find((a) => a.userId === value);
-  const toItem = useCandidatePickItem(assignees, value, onChange);
+  const picked = values
+    ? values.flatMap((id) => assignees.find((a) => a.userId === id) ?? [])
+    : options.filter((a) => a.userId === value);
+  const pick = (userId: string) => {
+    if (!values) {
+      onChange?.(userId);
+    } else if (values.includes(userId)) {
+      onValuesChange?.(values.filter((id) => id !== userId));
+    } else {
+      onValuesChange?.([...values, userId]);
+    }
+  };
+  const toItem = useCandidatePickItem(assignees, values ?? value, pick);
 
   return (
     <PopoverPick
+      closeOnSelect={!values}
       trigger={
         trigger ?? (
-          <Pill active={!!selected}>
-            {selected ? (
-              <Avatar name={selected.name} image={selected.image} className="size-4 text-[8px]" />
+          <Pill active={picked.length > 0}>
+            {picked.length > 0 ? (
+              <span className="flex items-center -space-x-1.5 rtl:space-x-reverse">
+                {picked.slice(0, 4).map((a) => (
+                  <Avatar
+                    key={a.userId}
+                    name={a.name}
+                    image={a.image}
+                    className="size-4 text-[8px] ring-2 ring-card"
+                  />
+                ))}
+              </span>
             ) : (
               <CircleDashed />
             )}
-            <span className="truncate">{selected?.name ?? placeholder ?? none}</span>
+            <span className="truncate">
+              {picked.length > 0 ? picked.map((a) => a.name).join(', ') : (placeholder ?? none)}
+            </span>
           </Pill>
         )
       }
@@ -68,8 +97,8 @@ export default function MemberSelect({
           search: none,
           icon: <CircleDashed />,
           label: none,
-          selected: value == null,
-          onSelect: () => onChange(null),
+          selected: values ? values.length === 0 : value == null,
+          onSelect: () => (values ? onValuesChange?.([]) : onChange?.(null)),
         },
         ...options.map(toItem),
       ]}

@@ -25,6 +25,8 @@ export interface IssueFieldValueEntry {
   value: string | number | boolean | null;
   valueEnd: string | null;
   optionIds: number[];
+  // The people a multi_member field holds; absent on every other type.
+  userIds?: string[];
 }
 
 export interface Issue {
@@ -122,6 +124,8 @@ export interface IssueFieldValue {
   value: string | number | boolean | null;
   valueEnd: string | null;
   optionIds: number[];
+  // The people a multi_member field holds; absent on every other type.
+  userIds?: string[];
 }
 
 // A custom field value on the way in (setFieldValue). `value` carries the
@@ -131,6 +135,8 @@ export interface IssueFieldValueInput {
   value?: string | number | boolean | null;
   valueEnd?: string | null;
   optionIds?: number[];
+  // Everyone a multi_member field holds; replaces the current list.
+  userIds?: string[];
 }
 
 // How an issue carries the initiative and the cycle it belongs to: the id plus
@@ -229,6 +235,7 @@ export interface IssueRef {
   title: string;
   columnId: number;
   typeId: number | null;
+  assigneeUserId: string | null;
   archived: boolean;
   // The issue's source, as on Issue.
   source: string | null;

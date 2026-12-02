@@ -12,6 +12,7 @@ export const fieldType = t.Union([
   t.Literal('select'),
   t.Literal('multi_select'),
   t.Literal('member'),
+  t.Literal('multi_member'),
 ]);
 
 // Who a member field may hold: every candidate, the people only, or the agents only.

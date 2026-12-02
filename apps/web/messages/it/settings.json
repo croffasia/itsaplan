@@ -297,7 +297,8 @@
       "datetime_range": "intervallo di data e ora",
       "select": "selezione",
       "multi_select": "multi-selezione",
-      "member": "membro"
+      "member": "membro",
+      "multi_member": "membri"
     },
     "global": "Globale (tutti i tipi)",
     "globalShort": "Globale",

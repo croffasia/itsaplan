@@ -1,5 +1,6 @@
 import type { projectTemplate } from '@repo/db';
 import { HttpError } from '#shared/lib';
+import { holdsMembers } from '#modules/custom-fields/service';
 import type { CopyIdMaps, ProjectSnapshot } from '#modules/projects/copy';
 import {
   mapDisplay,
@@ -173,7 +174,7 @@ function importedSnapshot(template: SharedProjectTemplate): ProjectSnapshot {
     'Setting keys',
   );
   for (const field of snapshot.customFields) {
-    if ((field.fieldType === 'member') !== (field.memberScope !== null)) {
+    if (holdsMembers(field.fieldType) !== (field.memberScope !== null)) {
       throw new HttpError(400, 'Only a member field has a member scope');
     }
     assertUnique(

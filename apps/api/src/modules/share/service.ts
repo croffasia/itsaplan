@@ -173,7 +173,10 @@ async function issueBundle(
     listSubtasks(issueRow.id),
   ]);
   const shown = (id: number) => !onlyIssueIds || onlyIssueIds.has(id);
-  const shownParent = parent && shown(parent.id) ? parent : null;
+  // The issues it names keep their assignee private too, as redactIssue does.
+  const visibleRef = (ref: IssueRef): IssueRef =>
+    extended ? ref : { ...ref, assigneeUserId: null };
+  const shownParent = parent && shown(parent.id) ? visibleRef(parent) : null;
   const visible = extended ? issueRow : redactIssue(issueRow);
   return {
     project: scaffold,
@@ -185,9 +188,11 @@ async function issueBundle(
       // The repository may be private.
       source: null,
       fields,
-      links: links.filter((link) => shown(link.issue.id)),
+      links: links
+        .filter((link) => shown(link.issue.id))
+        .map((link) => ({ ...link, issue: visibleRef(link.issue) })),
       parent: shownParent,
-      subtasks: subtasks.filter((subtask) => shown(subtask.id)),
+      subtasks: subtasks.filter((subtask) => shown(subtask.id)).map(visibleRef),
       // A public page names the direct parent only, not the issues above it.
       ancestors: shownParent ? [shownParent] : [],
     },

@@ -9,6 +9,7 @@ import {
   issueType,
   issueFieldValue,
   issueFieldOption,
+  issueFieldMember,
   issueAttachment,
   issueKeyAlias,
   issueWorklog,
@@ -108,6 +109,8 @@ export interface IssueFieldValueEntry {
   value: string | number | boolean | null;
   valueEnd: string | null;
   optionIds: number[];
+  // The people a multi_member field holds; absent on every other type.
+  userIds?: string[];
 }
 
 export interface IssueRow {
@@ -339,10 +342,20 @@ function parseIssueNumber(raw: string): { key: string | null; seq: number } | nu
   return m ? { key: m[1], seq: Number(m[2]) } : null;
 }
 
-// Text search: raw matches, case-insensitively, the title, description, scalar custom
-// field text values and select/multi_select option labels, or numberMatch.
+// The words of a text query, each matched on its own: "transport current" finds
+// "Transport - current".
+function queryPatterns(raw: string): string[] {
+  return raw.split(/\s+/).map((word) => `%${escapeLike(word)}%`);
+}
+
+// Text search: every word of raw matches, case-insensitively and in any order, the
+// title, description, scalar custom field text values or select/multi_select option
+// labels; or numberMatch matches.
 function textMatch(raw: string, numberMatch: SQL | undefined): SQL {
-  const pattern = `%${escapeLike(raw)}%`;
+  return or(and(...queryPatterns(raw).map(wordMatch)), numberMatch)!;
+}
+
+function wordMatch(pattern: string): SQL {
   return or(
     ilike(issue.title, pattern),
     ilike(issue.description, pattern),
@@ -363,13 +376,18 @@ function textMatch(raw: string, numberMatch: SQL | undefined): SQL {
           and(eq(issueFieldOption.issueId, issue.id), ilike(customFieldOption.value, pattern)),
         ),
     ),
-    numberMatch,
   )!;
 }
 
-function hitOrder(numberMatch: SQL | undefined): SQL[] {
-  const recent = sql`${issue.updatedAt} desc`;
-  return numberMatch ? [sql`case when ${numberMatch} then 0 else 1 end`, recent] : [recent];
+function hitOrder(numberMatch: SQL | undefined, raw?: string): SQL[] {
+  const order: SQL[] = [];
+  if (numberMatch) order.push(sql`case when ${numberMatch} then 0 else 1 end`);
+  if (raw) {
+    const titleMatch = and(...queryPatterns(raw).map((pattern) => ilike(issue.title, pattern)));
+    order.push(sql`case when ${titleMatch} then 0 else 1 end`);
+  }
+  order.push(sql`${issue.updatedAt} desc`);
+  return order;
 }
 
 interface IssueOrder {
@@ -608,7 +626,7 @@ export async function searchIssues(
     .select(hitColumns)
     .from(issue)
     .where(and(...conds))
-    .orderBy(...listOrder(filters, hitOrder(numberMatch)));
+    .orderBy(...listOrder(filters, hitOrder(numberMatch, raw)));
   const rows = filters.limit !== undefined ? await base.limit(filters.limit) : await base;
 
   const hits = rows.map((r) => toHit(r, project.key));
@@ -663,7 +681,7 @@ export async function searchIssuesInProjects(
           : sql`lower(${projectTable.key}) = ${number.key.toLowerCase()}`,
       )
     : undefined;
-  const order = hitOrder(numberMatch);
+  const order = hitOrder(numberMatch, raw);
   // Only the id and the rank: the window sees every match, the hit columns are read
   // for the rows that pass the cap.
   const ranked = db
@@ -889,7 +907,7 @@ async function attachFieldValues(
   issueIds: number[] | SQLWrapper,
 ): Promise<void> {
   if (issues.length === 0) return;
-  const [scalarRows, optionRows] = await Promise.all([
+  const [scalarRows, optionRows, memberRows] = await Promise.all([
     db
       .select({
         issueId: issueFieldValue.issueId,
@@ -912,6 +930,14 @@ async function attachFieldValues(
       })
       .from(issueFieldOption)
       .where(inArray(issueFieldOption.issueId, issueIds)),
+    db
+      .select({
+        issueId: issueFieldMember.issueId,
+        fieldId: issueFieldMember.fieldId,
+        userId: issueFieldMember.userId,
+      })
+      .from(issueFieldMember)
+      .where(inArray(issueFieldMember.issueId, issueIds)),
   ]);
 
   // issueId -> fieldId -> entry, built up from both queries then flushed onto
@@ -932,6 +958,8 @@ async function attachFieldValues(
     entry.valueEnd = row.valueDatetimeEnd ? iso(row.valueDatetimeEnd) : null;
   }
   for (const row of optionRows) entryFor(row.issueId, row.fieldId).optionIds.push(row.optionId);
+  for (const row of memberRows)
+    (entryFor(row.issueId, row.fieldId).userIds ??= []).push(row.userId);
 
   for (const i of issues) {
     const fields = byIssue.get(i.id);
@@ -1786,6 +1814,8 @@ export interface IssueFieldValueRow {
   // The end of a datetime_range as an ISO datetime; null for every other type.
   valueEnd: string | null;
   optionIds: number[];
+  // The people a multi_member field holds; absent on every other type.
+  userIds?: string[];
 }
 
 function pickScalarValue(row: {
@@ -1848,6 +1878,17 @@ export async function getIssueFieldValues(issueId: number): Promise<IssueFieldVa
     list.push(r.optionId);
   }
 
+  const memberRows = await db
+    .select({ fieldId: issueFieldMember.fieldId, userId: issueFieldMember.userId })
+    .from(issueFieldMember)
+    .where(eq(issueFieldMember.issueId, issueId));
+  const membersByField = new Map<number, string[]>();
+  for (const r of memberRows) {
+    let list = membersByField.get(r.fieldId);
+    if (!list) membersByField.set(r.fieldId, (list = []));
+    list.push(r.userId);
+  }
+
   return rows.map((row) => ({
     fieldId: row.fieldId,
     name: row.name,
@@ -1855,6 +1896,7 @@ export async function getIssueFieldValues(issueId: number): Promise<IssueFieldVa
     value: pickScalarValue(row),
     valueEnd: row.valueDatetimeEnd ? iso(row.valueDatetimeEnd) : null,
     optionIds: optionsByField.get(row.fieldId) ?? [],
+    ...(row.fieldType === 'multi_member' && { userIds: membersByField.get(row.fieldId) ?? [] }),
   }));
 }
 
@@ -1978,9 +2020,10 @@ async function fieldMarkdown(issueId: number, fieldId: number): Promise<string> 
 
 // Sets one field's value on one issue. projectId is the issue's project: the field
 // is resolved inside it, so a field id belonging to another project does not match.
-// For select/multi_select fields, pass optionIds (replaces the full selection); for
-// every other field type, pass value matching the field's type. A datetime_range
-// takes its end in valueEnd.
+// For select/multi_select fields, pass optionIds (replaces the full selection); for a
+// multi_member field, userIds (replaces everyone it holds); for every other field
+// type, pass value matching the field's type. A datetime_range takes its end in
+// valueEnd.
 export async function setIssueFieldValue(
   projectId: number,
   issueId: number,
@@ -1989,6 +2032,7 @@ export async function setIssueFieldValue(
     value?: string | number | boolean | null;
     valueEnd?: string | null;
     optionIds?: number[];
+    userIds?: string[];
   },
   actor?: ActivityActor,
 ): Promise<void> {
@@ -2026,8 +2070,34 @@ export async function setIssueFieldValue(
   // like every other one. A multi_select names several rows and keeps its text.
   let loggedValue: string | null;
   let loggedId: number | string | null = null;
+  // The people a multi_member write adds: each is checked like a member field's one
+  // before anything is written, and told afterwards.
+  let addedMembers: string[] = [];
 
-  if (field.fieldType === 'select' || field.fieldType === 'multi_select') {
+  if (field.fieldType === 'multi_member') {
+    const next = [...new Set(input.userIds ?? [])];
+    const before = (
+      await db
+        .select({ userId: issueFieldMember.userId })
+        .from(issueFieldMember)
+        .where(and(eq(issueFieldMember.issueId, issueId), eq(issueFieldMember.fieldId, fieldId)))
+    ).map((row) => row.userId);
+    addedMembers = next.filter((userId) => !before.includes(userId));
+    for (const userId of addedMembers)
+      await assertFieldMember(projectId, field.memberScope, userId);
+
+    await db
+      .delete(issueFieldMember)
+      .where(and(eq(issueFieldMember.issueId, issueId), eq(issueFieldMember.fieldId, fieldId)));
+    if (next.length) {
+      await db
+        .insert(issueFieldMember)
+        .values(next.map((userId) => ({ issueId, fieldId, userId })));
+    }
+    const names = await Promise.all(next.map((userId) => userName(userId)));
+    loggedValue = names.length ? names.join(', ') : null;
+    loggedId = next.length === 1 ? next[0] : null;
+  } else if (field.fieldType === 'select' || field.fieldType === 'multi_select') {
     const optionIds = input.optionIds ?? [];
     // An option must be one of this field's own: the issue_field_option foreign key
     // only requires it to exist somewhere. Resolved before the delete so a rejected
@@ -2115,9 +2185,10 @@ export async function setIssueFieldValue(
     actor,
   );
 
-  if (memberUserId && memberUserId !== previousMemberUserId) {
-    await enqueueFieldRun(projectId, issueId, field, memberUserId, actorUserId);
-    await notifyFieldMember(projectId, issueId, memberUserId, entry?.id ?? null, actorUserId);
+  if (memberUserId && memberUserId !== previousMemberUserId) addedMembers = [memberUserId];
+  for (const userId of addedMembers) {
+    await enqueueFieldRun(projectId, issueId, field, userId, actorUserId);
+    await notifyFieldMember(projectId, issueId, userId, entry?.id ?? null, actorUserId);
   }
 
   // A markdown field is written in the same editor as the description and reaches

@@ -297,7 +297,8 @@
       "datetime_range": "بازه تاریخ و زمان",
       "select": "انتخابی",
       "multi_select": "چندانتخابی",
-      "member": "عضو"
+      "member": "عضو",
+      "multi_member": "اعضا"
     },
     "global": "سراسری (همه انواع)",
     "globalShort": "سراسری",

@@ -39,7 +39,7 @@ export function viewPreviewFilters(view: View, project: ProjectScaffold): Previe
             return project.assignees.find((item) => item.userId === value)?.name;
           if (custom?.fieldType === 'select' || custom?.fieldType === 'multi_select')
             return custom.options.find((option) => option.id === value)?.value;
-          if (custom?.fieldType === 'member')
+          if (custom?.fieldType === 'member' || custom?.fieldType === 'multi_member')
             return project.assignees.find((item) => item.userId === value)?.name;
           if (custom?.fieldType === 'number' && typeof value === 'number') return String(value);
           if (typeof value !== 'string' && typeof value !== 'boolean') return undefined;

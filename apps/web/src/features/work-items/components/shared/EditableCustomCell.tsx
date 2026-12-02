@@ -91,6 +91,16 @@ function CustomFieldEditor({
           trigger={trigger}
         />
       );
+    case 'multi_member':
+      return (
+        <MemberSelect
+          assignees={project.assignees}
+          scope={field.memberScope ?? 'all'}
+          values={entry?.userIds ?? []}
+          onValuesChange={(userIds) => onChange({ userIds })}
+          trigger={trigger}
+        />
+      );
     case 'date':
       return (
         <DatePill

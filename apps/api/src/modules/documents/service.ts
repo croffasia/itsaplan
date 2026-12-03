@@ -31,9 +31,10 @@ import {
   isSafeDocumentImageSource,
   isSafeLinkHref,
 } from '@repo/editor';
-import { HttpError, iso, shareLive } from '#shared/lib';
+import { HttpError, iso, likePattern, shareLive, withoutNul } from '#shared/lib';
 import { documentMentionHandles, fanOutTextMentions } from './mentions';
 import { documentVisibleTo, sharedMemberIds } from './access';
+import { queryWords, typoMatch } from '#shared/search';
 import {
   assertAttachmentStorageCapacity,
   assertAttachmentFileAllowed,
@@ -345,7 +346,7 @@ export async function listDocuments(
   userId: string,
   options: { q?: string; archived?: boolean } = {},
 ): Promise<DocumentSummaryRow[]> {
-  const term = options.q?.trim();
+  const term = withoutNul(options.q?.trim());
   const conditions = [
     eq(projectDocument.projectId, projectId),
     documentVisibleTo(userId),
@@ -353,7 +354,18 @@ export async function listDocuments(
   ];
   if (term) {
     conditions.push(
-      or(ilike(projectDocument.title, `%${term}%`), ilike(projectDocument.content, `%${term}%`)),
+      or(
+        ilike(projectDocument.content, likePattern(term)),
+        // Every word in the title, a long one also with a typo.
+        and(
+          ...queryWords(term).map((word) =>
+            or(
+              ilike(projectDocument.title, likePattern(word)),
+              typoMatch(word, projectDocument.title),
+            ),
+          ),
+        ),
+      ),
     );
   }
   const {

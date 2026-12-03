@@ -14,11 +14,11 @@ import {
   issueKeyAlias,
   issueWorklog,
   customField,
-  customFieldOption,
   initiative,
   cycle,
   team,
   issueLink,
+  user,
   MAX_SUBTASK_DEPTH,
   lockIssueTree,
   parentLinkProblem,
@@ -30,7 +30,6 @@ import {
   eq,
   exists,
   gte,
-  ilike,
   inArray,
   isNotNull,
   isNull,
@@ -44,7 +43,7 @@ import {
   type SQLWrapper,
 } from 'drizzle-orm';
 import type { IssueQuery } from '#modules/agents/core/issue-query';
-import { iso, num, numOrNull, shareLive, HttpError } from '#shared/lib';
+import { iso, num, numOrNull, shareLive, HttpError, withoutNul } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { projectRefSql } from '#modules/teams/ref';
 import { assertProjectFeature } from '#shared/access';
@@ -95,6 +94,7 @@ import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { applySubtaskAutomation } from './automation';
 import { pushLinkedIssueState } from '#modules/git/issue-sync';
 import { attachIssueSources } from './sources';
+import { findIssueHits, matchContext, snippetOf } from './search';
 import { assertWipLimit, columnAutoAssignee, wipLimitBreach } from '#modules/columns/service';
 
 // Data access for issues and their per-issue data: labels, custom field values,
@@ -284,6 +284,7 @@ export interface IssueSearchHit {
   identifier: string;
   title: string;
   columnId: number;
+  column: { name: string; stateType: string; color: string };
   position: number;
   typeId: number | null;
   initiativeId: number | null;
@@ -291,6 +292,7 @@ export interface IssueSearchHit {
   parentId: number | null;
   parent: { id: number; identifier: string; title: string } | null;
   assigneeUserId: string | null;
+  assignee: { name: string; image: string | null } | null;
   delegateUserId: string | null;
   priority: string | null;
   dueDate: string | null;
@@ -304,6 +306,8 @@ export interface IssueSearchHit {
   statusSince: string;
   completedAt: string | null;
   source: string | null;
+  // From a text search: the text around the match when the title lacks a query word.
+  snippet: string | null;
 }
 
 // When an issue entered the completed state it is still in, read the way the
@@ -329,67 +333,6 @@ const parentSequenceNumber = sql<number | null>`(
 const parentTitle = sql<string | null>`(
   SELECT p.title FROM ${issue} p WHERE p.id = ${issue}.parent_id)`;
 
-// Escapes LIKE metacharacters so the query is matched literally (Postgres LIKE uses
-// '\' as the default escape character).
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
-// The issue number in a text query: a bare number, or "KEY-42".
-function parseIssueNumber(raw: string): { key: string | null; seq: number } | null {
-  if (/^\d+$/.test(raw)) return { key: null, seq: Number(raw) };
-  const m = raw.match(/^([A-Za-z][A-Za-z0-9]*)-(\d+)$/);
-  return m ? { key: m[1], seq: Number(m[2]) } : null;
-}
-
-// The words of a text query, each matched on its own: "transport current" finds
-// "Transport - current".
-function queryPatterns(raw: string): string[] {
-  return raw.split(/\s+/).map((word) => `%${escapeLike(word)}%`);
-}
-
-// Text search: every word of raw matches, case-insensitively and in any order, the
-// title, description, scalar custom field text values or select/multi_select option
-// labels; or numberMatch matches.
-function textMatch(raw: string, numberMatch: SQL | undefined): SQL {
-  return or(and(...queryPatterns(raw).map(wordMatch)), numberMatch)!;
-}
-
-function wordMatch(pattern: string): SQL {
-  return or(
-    ilike(issue.title, pattern),
-    ilike(issue.description, pattern),
-    exists(
-      db
-        .select({ one: sql`1` })
-        .from(issueFieldValue)
-        .where(
-          and(eq(issueFieldValue.issueId, issue.id), ilike(issueFieldValue.valueText, pattern)),
-        ),
-    ),
-    exists(
-      db
-        .select({ one: sql`1` })
-        .from(issueFieldOption)
-        .innerJoin(customFieldOption, eq(customFieldOption.id, issueFieldOption.optionId))
-        .where(
-          and(eq(issueFieldOption.issueId, issue.id), ilike(customFieldOption.value, pattern)),
-        ),
-    ),
-  )!;
-}
-
-function hitOrder(numberMatch: SQL | undefined, raw?: string): SQL[] {
-  const order: SQL[] = [];
-  if (numberMatch) order.push(sql`case when ${numberMatch} then 0 else 1 end`);
-  if (raw) {
-    const titleMatch = and(...queryPatterns(raw).map((pattern) => ilike(issue.title, pattern)));
-    order.push(sql`case when ${titleMatch} then 0 else 1 end`);
-  }
-  order.push(sql`${issue.updatedAt} desc`);
-  return order;
-}
-
 interface IssueOrder {
   sort?: 'position' | 'updated' | 'created' | 'dueDate' | 'priority';
   dir?: 'asc' | 'desc';
@@ -407,6 +350,8 @@ const sortValues = {
   priority: priorityRank,
 };
 
+const recentFirst = [sql`${issue.updatedAt} desc`];
+
 // id breaks ties in the same direction, so position asc matches the board and desc is its
 // exact reverse.
 function listOrder({ sort, dir }: IssueOrder, fallback: SQL[]): SQL[] {
@@ -415,6 +360,7 @@ function listOrder({ sort, dir }: IssueOrder, fallback: SQL[]): SQL[] {
   return [sql`${sortValues[sort]} ${direction} nulls last`, sql`${issue.id} ${direction}`];
 }
 
+// Read from issue joined to projectColumn and, left, to user (the assignee).
 const hitColumns = {
   id: issue.id,
   sequenceNumber: issue.sequenceNumber,
@@ -423,8 +369,14 @@ const hitColumns = {
   cycleId: issue.cycleId,
   parentId: issue.parentId,
   assigneeUserId: issue.assigneeUserId,
+  assignee: { name: user.name, image: user.image },
   delegateUserId: issue.delegateUserId,
   columnId: issue.columnId,
+  column: {
+    name: projectColumn.name,
+    stateType: projectColumn.stateType,
+    color: projectColumn.color,
+  },
   position: issue.position,
   title: issue.title,
   priority: issue.priority,
@@ -453,6 +405,7 @@ type HitRow = Omit<
   | 'statusSince'
   | 'completedAt'
   | 'estimatePoints'
+  | 'snippet'
 > & {
   archivedAt: Date | null;
   createdAt: Date;
@@ -462,6 +415,7 @@ type HitRow = Omit<
   parentSequenceNumber: number | null;
   parentTitle: string | null;
   estimatePoints: string | null;
+  matchContext?: string | null;
 };
 
 function toHit(
@@ -474,6 +428,7 @@ function toHit(
     parentSequenceNumber,
     parentTitle,
     estimatePoints,
+    matchContext,
     ...r
   }: HitRow,
   projectKey: string,
@@ -498,6 +453,7 @@ function toHit(
     completedAt: completedAt ? iso(completedAt) : null,
     estimatePoints: numOrNull(estimatePoints),
     source: null,
+    snippet: matchContext ? snippetOf(matchContext) : null,
   };
 }
 
@@ -540,15 +496,40 @@ function fieldConds(filters: FieldFilters): SQL[] {
   return conds;
 }
 
-// Server-side issue read backing two routes: text search (search_issues) and the
-// filtered list (list_issues). Text search (filters.query) is textMatch, and also
-// matches the issue number: a bare number, or "KEY-42" for this project. The other
-// fields apply as exact filters (used by list_issues). includeArchived adds archived
-// issues to the result (search always sets it; list defaults to active only).
+// The rows of ids in that order. A row deleted since the search is left out.
+function inOrderOf<T extends { id: number }>(ids: number[], rows: T[]): T[] {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+// Text search in one project, archived issues included: findIssueHits, where "KEY-42"
+// matches only this project's key. scope as for findIssueHits.
 export async function searchIssues(
   project: ProjectRow,
-  filters: IssueQuery &
+  query: string,
+  { limit, scope }: { limit: number; scope?: number[] },
+): Promise<IssueSearchHit[]> {
+  const raw = withoutNul(query.trim());
+  const { ids, mode } = await findIssueHits([project.id], raw, { limit, scope });
+  if (!ids.length) return [];
+  const rows = await db
+    .select({ ...hitColumns, matchContext: matchContext(raw, mode) })
+    .from(issue)
+    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+    .leftJoin(user, eq(user.id, issue.assigneeUserId))
+    .where(inArray(issue.id, ids));
+  const hits = inOrderOf(ids, rows).map((r) => toHit(r, project.key));
+  await Promise.all([attachLabels(hits), attachIssueSources(hits)]);
+  return hits;
+}
+
+// The filtered list (list_issues): every field set applies as an exact filter. Active
+// issues only unless includeArchived.
+export async function filterIssues(
+  project: ProjectRow,
+  filters: Omit<IssueQuery, 'query'> &
     IssueOrder & {
+      ids?: number[];
       createdFrom?: Date;
       createdTo?: Date;
       updatedFrom?: Date;
@@ -559,15 +540,7 @@ export async function searchIssues(
   const conds: SQL[] = [eq(issue.projectId, project.id)];
   if (!opts.includeArchived) conds.push(isNull(issue.archivedAt));
 
-  const raw = filters.query?.trim();
-  let numberMatch: SQL | undefined;
-  if (raw) {
-    const number = parseIssueNumber(raw);
-    if (number && (number.key === null || number.key.toLowerCase() === project.key.toLowerCase()))
-      numberMatch = eq(issue.sequenceNumber, number.seq);
-    conds.push(textMatch(raw, numberMatch));
-  }
-
+  if (filters.ids) conds.push(inArray(issue.id, filters.ids));
   // Exact filters, mirroring matchesIssue: undefined skips the filter, null matches
   // rows where the column is null, a value matches equality.
   if (filters.columnId !== undefined) conds.push(eq(issue.columnId, filters.columnId));
@@ -625,9 +598,11 @@ export async function searchIssues(
   const base = db
     .select(hitColumns)
     .from(issue)
+    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+    .leftJoin(user, eq(user.id, issue.assigneeUserId))
     .where(and(...conds))
-    .orderBy(...listOrder(filters, hitOrder(numberMatch, raw)));
-  const rows = filters.limit !== undefined ? await base.limit(filters.limit) : await base;
+    .orderBy(...listOrder(filters, recentFirst));
+  const rows = await (filters.limit !== undefined ? base.limit(filters.limit) : base);
 
   const hits = rows.map((r) => toHit(r, project.key));
   await Promise.all([attachLabels(hits), attachIssueSources(hits)]);
@@ -662,49 +637,26 @@ function toCrossProjectHit({
   return { ...toHit(r, projectKey), projectId, projectRef, projectKey, projectName, teamName };
 }
 
-// Text search across the given projects, archived issues included, at most
-// perProjectLimit hits from each project. "KEY-42" matches issue 42 of every listed
-// project whose key is KEY, since a key is unique only within its team.
+// Text search across the given projects, archived issues included: findIssueHits, at
+// most perProjectLimit hits from each project. "KEY-42" matches issue 42 of every
+// listed project whose key is KEY, since a key is unique only within its team.
 export async function searchIssuesInProjects(
   projectIds: number[],
   query: string,
-  { limit, perProjectLimit }: { limit: number; perProjectLimit: number },
+  { limit, perProjectLimit, scope }: { limit: number; perProjectLimit: number; scope?: number[] },
 ): Promise<CrossProjectIssueHit[]> {
-  const raw = query.trim();
-  if (!projectIds.length || !raw) return [];
-  const number = parseIssueNumber(raw);
-  const numberMatch = number
-    ? and(
-        eq(issue.sequenceNumber, number.seq),
-        number.key === null
-          ? undefined
-          : sql`lower(${projectTable.key}) = ${number.key.toLowerCase()}`,
-      )
-    : undefined;
-  const order = hitOrder(numberMatch, raw);
-  // Only the id and the rank: the window sees every match, the hit columns are read
-  // for the rows that pass the cap.
-  const ranked = db
-    .select({
-      id: issue.id,
-      rank: sql<number>`row_number() over (partition by ${issue.projectId} order by ${sql.join(order, sql`, `)})`.as(
-        'rank',
-      ),
-    })
-    .from(issue)
-    .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
-    .where(and(inArray(issue.projectId, projectIds), textMatch(raw, numberMatch)))
-    .as('ranked');
+  const raw = withoutNul(query.trim());
+  const { ids, mode } = await findIssueHits(projectIds, raw, { limit, perProjectLimit, scope });
+  if (!ids.length) return [];
   const rows = await db
-    .select(crossProjectHitColumns)
+    .select({ ...crossProjectHitColumns, matchContext: matchContext(raw, mode) })
     .from(issue)
-    .innerJoin(ranked, eq(ranked.id, issue.id))
     .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
     .innerJoin(team, eq(team.id, projectTable.teamId))
-    .where(lte(ranked.rank, perProjectLimit))
-    .orderBy(...order)
-    .limit(limit);
-  const hits = rows.map(toCrossProjectHit);
+    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+    .leftJoin(user, eq(user.id, issue.assigneeUserId))
+    .where(inArray(issue.id, ids));
+  const hits = inOrderOf(ids, rows).map(toCrossProjectHit);
   await Promise.all([attachLabels(hits), attachIssueSources(hits)]);
   return hits;
 }
@@ -737,23 +689,16 @@ export async function listIssuesInProjects(
   if (!opts.includeArchived) conds.push(isNull(issue.archivedAt));
   if (filters.cycleIds) conds.push(inArray(issue.cycleId, filters.cycleIds));
   if (filters.parentIds) conds.push(inArray(issue.parentId, filters.parentIds));
-  if (filters.stateTypes)
-    conds.push(
-      inArray(
-        issue.columnId,
-        db
-          .select({ id: projectColumn.id })
-          .from(projectColumn)
-          .where(inArray(projectColumn.stateType, filters.stateTypes)),
-      ),
-    );
+  if (filters.stateTypes) conds.push(inArray(projectColumn.stateType, filters.stateTypes));
   const rows = await db
     .select(crossProjectHitColumns)
     .from(issue)
     .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
     .innerJoin(team, eq(team.id, projectTable.teamId))
+    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+    .leftJoin(user, eq(user.id, issue.assigneeUserId))
     .where(and(...conds))
-    .orderBy(...listOrder(filters, hitOrder(undefined)))
+    .orderBy(...listOrder(filters, recentFirst))
     .limit(filters.limit);
   const hits = rows.map(toCrossProjectHit);
   await Promise.all([attachLabels(hits), attachIssueSources(hits)]);

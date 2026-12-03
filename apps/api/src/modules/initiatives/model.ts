@@ -40,7 +40,11 @@ export const initiativeOptionsQuery = t.Object({
 });
 
 export const searchInitiativesQuery = t.Object({
-  q: t.String({ minLength: 1, description: 'Case-insensitive substring of the title.' }),
+  q: t.String({
+    minLength: 1,
+    maxLength: 200,
+    description: 'Case-insensitive substring of the title.',
+  }),
   projectId: t.Optional(t.Numeric({ description: "Search only this project's initiatives." })),
 });
 

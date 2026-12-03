@@ -1121,6 +1121,58 @@ describe('issues', () => {
       return client.projects({ projectKey }).issues.search.get({ query });
     }
 
+    it('refuses a value of allProjects other than true or false', async () => {
+      const { asOwner } = await setupProject();
+      expect((await search(asOwner, { q: 'x', allProjects: 'false' })).status).toBe(200);
+      expect((await search(asOwner, { q: 'x', allProjects: 'yes' })).status).toBe(400);
+    });
+
+    it('searches a number no issue can have, and a NUL, as text', async () => {
+      const { asOwner, columnId } = await setupProject();
+      await createIssue(asOwner, columnId, { title: 'Ticket 99999999999' });
+
+      const number = await search(asOwner, { q: '99999999999' });
+      expect(number.data!.map((i) => i.title)).toEqual(['Ticket 99999999999']);
+      expect((await search(asOwner, { q: 'MKT-99999999999' })).data).toEqual([]);
+      expect((await search(asOwner, { q: 'a\u0000b' })).data).toEqual([]);
+    });
+
+    it('reads regex characters in a query as text', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const hit = (await createIssue(asOwner, columnId, { title: 'C++ build' })).data!;
+      await createIssue(asOwner, columnId, { title: 'Plain' });
+
+      expect((await search(asOwner, { q: 'c++' })).data!.map((i) => i.id)).toEqual([hit.id]);
+      expect((await search(asOwner, { q: '.*' })).data).toEqual([]);
+      expect((await search(asOwner, { q: '(a|p)' })).data).toEqual([]);
+    });
+
+    it('reads the first ten words of a query', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const ten = 'one two three four five six seven eight nine ten';
+      const hit = (await createIssue(asOwner, columnId, { title: ten })).data!;
+      await createIssue(asOwner, columnId, { title: 'Eleven' });
+
+      const res = await search(asOwner, { q: `${ten} eleven` });
+      expect(res.data!.map((i) => i.id)).toEqual([hit.id]);
+    });
+
+    it('takes a fractional limit as a whole number', async () => {
+      const { asOwner, columnId } = await setupProject();
+      await createIssue(asOwner, columnId, { title: 'Zephyr one' });
+      await createIssue(asOwner, columnId, { title: 'Zephyr two' });
+
+      const res = await search(asOwner, { q: 'zephyr', limit: 1.5 });
+      expect(res.status).toBe(200);
+      expect(res.data).toHaveLength(1);
+    });
+
+    it('refuses a query longer than 200 characters', async () => {
+      const { asOwner } = await setupProject();
+      expect((await search(asOwner, { q: 'a'.repeat(200) })).status).toBe(200);
+      expect((await search(asOwner, { q: 'a'.repeat(201) })).status).toBe(400);
+    });
+
     it('returns the estimate in points', async () => {
       const { asOwner, columnId } = await setupProject();
       await createIssue(asOwner, columnId, { title: 'Zephyr rollout', estimatePoints: 3 });
@@ -1159,7 +1211,6 @@ describe('issues', () => {
       ['launch zephyr', true],
       ['ZEPHYR  -  LAUNCH', true],
       ['zephyr quokka', true],
-      ['zephyr rollout', false],
     ] as const)('matches every word of "%s" on its own: %p', async (q, matches) => {
       const { asOwner, columnId } = await setupProject();
       const hit = (
@@ -1171,6 +1222,31 @@ describe('issues', () => {
 
       const res = await search(asOwner, { q });
       expect(res.data!.map((i) => i.id)).toEqual(matches ? [hit.id] : []);
+    });
+
+    it('takes only the issues with every word while there are some', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const every = (await createIssue(asOwner, columnId, { title: 'Zephyr launch' })).data!;
+      await createIssue(asOwner, columnId, { title: 'Zephyr rollout' });
+
+      const res = await search(asOwner, { q: 'zephyr launch' });
+      expect(res.data!.map((i) => i.id)).toEqual([every.id]);
+    });
+
+    it('falls back to issues with some words, more words and title words first', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const two = (await createIssue(asOwner, columnId, { title: 'Zephyr launch' })).data!;
+      const titleAndBody = (
+        await createIssue(asOwner, columnId, { title: 'Zephyr', description: 'a launch' })
+      ).data!;
+      const title = (await createIssue(asOwner, columnId, { title: 'Launch' })).data!;
+      const body = (
+        await createIssue(asOwner, columnId, { title: 'Plain', description: 'the zephyr' })
+      ).data!;
+      await createIssue(asOwner, columnId, { title: 'Unrelated' });
+
+      const res = await search(asOwner, { q: 'zephyr launch quokka' });
+      expect(res.data!.map((i) => i.id)).toEqual([two.id, titleAndBody.id, title.id, body.id]);
     });
 
     it('ranks title hits above a more recently updated description hit', async () => {
@@ -1185,6 +1261,121 @@ describe('issues', () => {
 
       const res = await search(asOwner, { q: 'zephyr launch' });
       expect(res.data!.map((i) => i.id)).toEqual([title.id, description.id]);
+    });
+
+    it('ranks the exact title, then a title that starts with the query, then the rest', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const exact = (await createIssue(asOwner, columnId, { title: 'Zephyr launch' })).data!;
+      const prefix = (await createIssue(asOwner, columnId, { title: 'Zephyr launch plan' })).data!;
+      const words = (await createIssue(asOwner, columnId, { title: 'Launch the zephyr' })).data!;
+
+      const res = await search(asOwner, { q: 'zephyr launch' });
+      expect(res.data!.map((i) => i.id)).toEqual([exact.id, prefix.id, words.id]);
+    });
+
+    it('ranks open issues above closed ones and archived ones last', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const columns = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns;
+      const done = columns.find((c) => c.stateType === 'completed')!;
+      const open = (await createIssue(asOwner, columnId, { title: 'Zephyr a' })).data!;
+      const closed = (await createIssue(asOwner, done.id, { title: 'Zephyr b' })).data!;
+      const archived = (await createIssue(asOwner, columnId, { title: 'Zephyr c' })).data!;
+      await asOwner.issues({ issueId: archived.id }).archive.post();
+
+      const res = await search(asOwner, { q: 'zephyr' });
+      expect(res.data!.map((i) => i.id)).toEqual([open.id, closed.id, archived.id]);
+    });
+
+    it('matches a title word typed with a typo, from four letters', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const hit = (
+        await createIssue(asOwner, columnId, {
+          title: 'Deploy to staging',
+          description: 'Run the pipeline',
+        })
+      ).data!;
+      const runner = (await createIssue(asOwner, columnId, { title: 'Runner limits' })).data!;
+      await createIssue(asOwner, columnId, { title: 'App settings' });
+      await createIssue(asOwner, columnId, { title: 'Runs of the run' });
+
+      const typo = await search(asOwner, { q: 'deplyo' });
+      expect(typo.data!.map((i) => i.id)).toEqual([hit.id]);
+      expect(typo.data![0]!.snippet).toBeNull();
+      expect((await search(asOwner, { q: 'runer' })).data!.map((i) => i.id)).toEqual([runner.id]);
+      expect((await search(asOwner, { q: 'apq' })).data).toEqual([]);
+    });
+
+    it('takes a typo only where its first letters start a title word', async () => {
+      const { asOwner, columnId } = await setupProject();
+      await createIssue(asOwner, columnId, { title: 'Deployment method' });
+      const hit = (await createIssue(asOwner, columnId, { title: 'Quokka facts' })).data!;
+
+      const res = await search(asOwner, { q: 'ment quokka' });
+      expect(res.data!.map((i) => i.id)).toEqual([hit.id]);
+    });
+
+    it('matches a comment and quotes it', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const hit = (await createIssue(asOwner, columnId, { title: 'Plain' })).data!;
+      await asOwner
+        .issues({ issueId: hit.id })
+        .comments.post({ body: 'The **quokka** escaped [again](https://example.com)' });
+
+      const res = await search(asOwner, { q: 'quokka' });
+      expect(res.data!.map((i) => i.id)).toEqual([hit.id]);
+      expect(res.data![0]!.snippet).toBe('The quokka escaped again');
+    });
+
+    it('quotes the text around a word the title lacks, and nothing when it lacks none found', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const description = `${'zephyr '.repeat(10)}the quokka facts`;
+      const hit = (await createIssue(asOwner, columnId, { title: 'Zephyr', description })).data!;
+
+      const quoted = await search(asOwner, { q: 'zephyr quokka' });
+      expect(quoted.data!.map((i) => [i.id, i.snippet])).toEqual([
+        [hit.id, '…zephyr zephyr zephyr the quokka facts'],
+      ]);
+      const titleOnly = await search(asOwner, { q: 'zephyr launch' });
+      expect(titleOnly.data!.map((i) => [i.id, i.snippet])).toEqual([[hit.id, null]]);
+    });
+
+    it('quotes the text that holds every word before one that holds some', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const hit = (
+        await createIssue(asOwner, columnId, { title: 'Plain', description: 'error 413' })
+      ).data!;
+      await asOwner.issues({ issueId: hit.id }).comments.post({ body: 'Quokka upload: error 413' });
+
+      const res = await search(asOwner, { q: 'quokka 413' });
+      expect(res.data!.map((i) => [i.id, i.snippet])).toEqual([
+        [hit.id, 'Quokka upload: error 413'],
+      ]);
+    });
+
+    it('quotes the description around the match, and nothing for a title hit', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const description = `${'lead '.repeat(20)}the quokka notes`;
+      const body = (await createIssue(asOwner, columnId, { title: 'Plain', description })).data!;
+      const title = (await createIssue(asOwner, columnId, { title: 'Quokka' })).data!;
+
+      const res = await search(asOwner, { q: 'quokka' });
+      expect(res.data!.map((i) => [i.id, i.snippet])).toEqual([
+        [title.id, null],
+        [body.id, '…lead lead lead lead lead the quokka notes'],
+      ]);
+    });
+
+    it('carries the column and the assignee', async () => {
+      const { asOwner, ownerUserId, columnId } = await setupProject();
+      const columns = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns;
+      const column = columns.find((c) => c.id === columnId)!;
+      await createIssue(asOwner, columnId, { title: 'Zephyr', assigneeUserId: ownerUserId });
+
+      const res = await search(asOwner, { q: 'zephyr' });
+      expect(res.data![0]).toMatchObject({
+        column: { name: column.name, stateType: column.stateType, color: column.color },
+        assignee: { name: expect.any(String), image: null },
+      });
     });
 
     it('always includes archived issues, flagged as archived', async () => {
@@ -1320,6 +1511,18 @@ describe('issues', () => {
       const res = await list(asOwner, { includeArchived: 'true' });
       expect(res.data!.map((i) => i.id)).toContain(gone.id);
       expect(res.data!.find((i) => i.id === gone.id)?.archived).toBe(true);
+    });
+
+    it('lists only the given ids', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const a = (await createIssue(asOwner, columnId, { title: 'A' })).data!;
+      const b = (await createIssue(asOwner, columnId, { title: 'B' })).data!;
+      await createIssue(asOwner, columnId, { title: 'C' });
+
+      const res = await list(asOwner, { ids: `${a.id},${b.id},1.5,-1,99999999999,abc` });
+      expect(res.data!.map((i) => i.id).sort()).toEqual([a.id, b.id].sort());
+      // A list with no id left means "any", as an empty filter does.
+      expect((await list(asOwner, { ids: 'abc' })).data).toHaveLength(3);
     });
 
     it('filters by column id', async () => {

@@ -1,27 +1,33 @@
+import { useTranslations } from 'next-intl';
 import type { CrossProjectIssueHit } from '@/lib/api/endpoints/issues';
+import { OTHER_ISSUE_PREFIX } from '@/utils/commandFilter';
 import CommandPaletteIssues from './CommandPaletteIssues';
 
 // The other projects' hits, one group per project in the order the server ranks
-// their best hit. Values are numbered across the groups, after the current project's
-// group, so they stay unique and cmdk keeps that order.
+// their best hit. Values are numbered across the groups, so they stay unique and cmdk
+// keeps that order. With no hits yet, a fetching search shows one searching row; one
+// that is not fetching shows nothing.
 export default function CommandPaletteOtherIssues({
   hits,
+  words,
   fetching,
-  loadingHeading,
   onOpenIssue,
 }: {
   hits: CrossProjectIssueHit[];
+  words: string[];
   fetching: boolean;
-  loadingHeading: string;
   onOpenIssue: (hit: CrossProjectIssueHit) => void;
 }) {
+  const t = useTranslations('palette');
   if (hits.length === 0) {
+    if (!fetching) return null;
     return (
       <CommandPaletteIssues
-        heading={loadingHeading}
+        heading={t('issues')}
         hits={[]}
-        fetching={fetching}
-        valueOffset={1000}
+        prefix={OTHER_ISSUE_PREFIX}
+        words={words}
+        fetching
         onOpenIssue={onOpenIssue}
       />
     );
@@ -32,7 +38,7 @@ export default function CommandPaletteOtherIssues({
     if (group) group.push(hit);
     else groups.set(hit.projectId, [hit]);
   }
-  let offset = 1000;
+  let offset = 0;
   return [...groups.values()].map((group) => {
     const [first] = group;
     const valueOffset = offset;
@@ -49,6 +55,8 @@ export default function CommandPaletteOtherIssues({
           </span>
         }
         hits={group}
+        prefix={OTHER_ISSUE_PREFIX}
+        words={words}
         fetching={false}
         valueOffset={valueOffset}
         onOpenIssue={onOpenIssue}

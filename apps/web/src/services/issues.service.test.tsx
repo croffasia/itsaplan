@@ -23,17 +23,20 @@ function hit(id: number, projectKey: string): CrossProjectIssueHit {
     identifier: `${projectKey}-${id}`,
     title: 'Launch',
     columnId: 1,
+    column: { name: 'Todo', stateType: 'unstarted', color: '#6b7280' },
     typeId: null,
     initiativeId: null,
     cycleId: null,
     parentId: null,
     assigneeUserId: null,
+    assignee: null,
     delegateUserId: null,
     priority: null,
     dueDate: null,
     labelIds: [],
     archived: false,
     source: null,
+    snippet: null,
     projectId: projectKey === 'MKT' ? 1 : 2,
     projectRef: `eng.${projectKey}`,
     projectKey,
@@ -154,7 +157,7 @@ it('waits for the current project to load before searching the other projects', 
   await render({ key: 'eng.MKT', id: 1 });
   assert.equal(requests.length, 1);
   assert.equal(requests[0]!.searchParams.get('excludeProjectId'), '1');
-  assert.equal(result.fetching, true);
+  assert.equal(result.answered, false);
   assert.equal(result.hits.length, 0);
 
   await act(async () => {
@@ -181,7 +184,7 @@ it('keeps the previous hits while a changed term is searched', async () => {
   await render({ key: 'eng.MKT', id: 1 });
   held = new Promise(() => {});
   await render({ key: 'eng.MKT', id: 1 }, 'launc');
-  assert.equal(result.fetching, true);
+  assert.equal(result.answered, true);
   assert.deepEqual(
     result.hits.map((h) => h.identifier),
     ['OPS-3'],
@@ -196,12 +199,12 @@ it('shows no cached hits while disabled, as when the search is narrowed to the p
   assert.equal(result.hits.length, 0);
 });
 
-it('stops reporting a search in flight once disabled', async () => {
+it('has nothing to wait for once disabled', async () => {
   held = new Promise(() => {});
   await render({ key: 'eng.MKT', id: 1 });
-  assert.equal(result.fetching, true);
+  assert.equal(result.answered, false);
 
   await render({ key: 'eng.MKT', id: 1 }, 'launch', false);
-  assert.equal(result.fetching, false);
+  assert.equal(result.answered, true);
   assert.equal(result.hits.length, 0);
 });

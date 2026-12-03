@@ -2,7 +2,7 @@
   "placeholder": "اكتب أمرًا أو ابحث…",
   "noResults": "لا توجد نتائج.",
   "issues": "المهام",
-  "otherProjectIssues": "المهام في المشاريع الأخرى",
+  "recentIssues": "المهام الأخيرة",
   "initiatives": "المبادرات",
   "searchScope": "نطاق البحث",
   "scopeCurrent": "هذا المشروع",

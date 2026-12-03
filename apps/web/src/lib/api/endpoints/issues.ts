@@ -1,4 +1,5 @@
 import type { CycleStatus } from '@/lib/api/endpoints/cycles';
+import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ActionEffect } from '@/lib/api/endpoints/actions';
 import type { InitiativeStatus } from '@/lib/api/endpoints/initiatives';
 import { request } from '@/lib/api/core/client';
@@ -95,11 +96,13 @@ export interface IssueSearchHit {
   identifier: string;
   title: string;
   columnId: number;
+  column: { name: string; stateType: StateType; color: string };
   typeId: number | null;
   initiativeId: number | null;
   cycleId: number | null;
   parentId: number | null;
   assigneeUserId: string | null;
+  assignee: { name: string; image: string | null } | null;
   delegateUserId: string | null;
   priority: string | null;
   dueDate: string | null;
@@ -107,6 +110,8 @@ export interface IssueSearchHit {
   archived: boolean;
   // The issue's source, as on Issue.
   source: string | null;
+  // The text around the match when the title lacks a word of the search.
+  snippet: string | null;
 }
 
 export interface CrossProjectIssueHit extends IssueSearchHit {
@@ -430,12 +435,23 @@ export const restoreIssue = (id: number) =>
 
 // Server-side text search for the command palette. Always returns all matches,
 // archived included (each hit carries an `archived` flag).
-export const searchIssues = (projectKey: string, params: { q?: string; limit?: number }) => {
+// allProjects: the other projects' hits are shown beside these, so a hit with only some
+// of the words comes back only when no issue in any project holds every word.
+export const searchIssues = (
+  projectKey: string,
+  params: { q?: string; limit?: number; allProjects?: boolean },
+) => {
   const qs = new URLSearchParams();
   if (params.q) qs.set('q', params.q);
   if (params.limit != null) qs.set('limit', String(params.limit));
+  if (params.allProjects) qs.set('allProjects', 'true');
   return request<IssueSearchHit[]>(`/projects/${projectKey}/issues/search?${qs.toString()}`);
 };
+
+export const listIssuesByIds = (projectKey: string, ids: number[]) =>
+  request<IssueSearchHit[]>(
+    `/projects/${encodeURIComponent(projectKey)}/issues?ids=${ids.join(',')}`,
+  );
 
 export const listSubtree = (projectKey: string, ids: number[]) =>
   request<SubtreeIssue[]>(

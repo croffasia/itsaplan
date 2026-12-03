@@ -1,4 +1,4 @@
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Direction } from 'radix-ui';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { IssueDetail as IssueDetailRow } from '@/lib/api/endpoints/issues';
@@ -33,6 +33,7 @@ import {
   propertiesWidthKey,
 } from '../../utils/propertiesWidth';
 import { useTranslations } from 'next-intl';
+import { useRecentIssues } from '@/hooks/useRecentIssues';
 import { IssueTitleExtras } from '@/cloud';
 
 // The body of a issue — title, description, markdown custom fields, the
@@ -92,6 +93,11 @@ export default function IssueDetailContent({
   const images = useIssueImages(issueId, canEdit);
   const features = useProjectFeatures();
   useFilePaste(canEdit && issue ? (files) => void attachFiles(files) : null);
+  const { visit } = useRecentIssues(project.project.ref);
+  const loadedId = issue?.id;
+  useEffect(() => {
+    if (loadedId !== undefined) visit(loadedId);
+  }, [loadedId, visit]);
   const properties = usePersistedOpen('issue-properties-open');
   const propertyGroups = usePersistedOpenGroups('issue-property-groups-closed');
   const { width: propertiesWidth, setWidth: setPropertiesWidth } = usePersistedWidth(

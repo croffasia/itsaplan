@@ -3,7 +3,7 @@ import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import { useLinkRelationLabel } from '@/hooks/useLinkRelationLabel';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
-import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { useIssueLinks } from '../../context/useIssueLinks';
 
 // The row's relations, as indented sub-rows under it: the relation, the linked

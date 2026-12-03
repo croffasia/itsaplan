@@ -1,9 +1,7 @@
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
 import { FileText, LockKeyhole } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { listDocuments } from '@/lib/api/endpoints/documents';
-import { qk } from '@/services/queryKeys';
+import { useDocumentsQuery } from '@/services/documents.service';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useRecentDocuments } from '@/hooks/useDocumentNavigation';
@@ -11,15 +9,18 @@ import { documentPath } from '@/utils/paths';
 import { DOCUMENT_PREFIX } from '@/utils/commandFilter';
 import { CommandGroup, CommandItem, CommandSeparator } from '@/components/ui/command';
 
+// `shown` false still loads the documents, so they appear the moment it turns true.
 export default function CommandPaletteDocuments({
   projectKey,
   query,
   enabled,
+  shown = true,
   onClose,
 }: {
   projectKey: string | null;
   query: string;
   enabled: boolean;
+  shown?: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('documents');
@@ -28,13 +29,8 @@ export default function CommandPaletteDocuments({
   const features = useProjectFeatures();
   const recent = useRecentDocuments(projectKey);
   const allowed = features.documents && can('documents', 'read');
-  const result = useQuery({
-    queryKey: qk.documents(projectKey ?? '', query),
-    queryFn: () => listDocuments(projectKey!, query || undefined),
-    enabled: enabled && allowed && projectKey !== null,
-    staleTime: 30_000,
-  });
-  if (!enabled || !allowed || !projectKey) return null;
+  const result = useDocumentsQuery(projectKey, query, false, enabled && allowed, true);
+  if (!enabled || !shown || !allowed || !projectKey) return null;
   const documents = result.data ?? [];
   const hits = query
     ? documents.slice(0, 12)
@@ -46,7 +42,7 @@ export default function CommandPaletteDocuments({
           return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
         })
         .slice(0, 8);
-  if (!hits.length && !result.isFetching && !result.isError) return null;
+  if (!hits.length && !result.isError) return null;
   return (
     <>
       <CommandSeparator />
@@ -54,11 +50,6 @@ export default function CommandPaletteDocuments({
         {result.isError && (
           <CommandItem value={`${DOCUMENT_PREFIX}error`} onSelect={() => void result.refetch()}>
             {t('loadFailed')}
-          </CommandItem>
-        )}
-        {!hits.length && result.isFetching && (
-          <CommandItem value={`${DOCUMENT_PREFIX}loading`} disabled>
-            {t('searching')}
           </CommandItem>
         )}
         {hits.map((item, index) => (

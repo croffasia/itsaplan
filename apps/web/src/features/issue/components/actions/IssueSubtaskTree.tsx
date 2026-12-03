@@ -4,7 +4,7 @@ import { useProjectQuery } from '@/services/projects.service';
 import { issuePath } from '@/utils/paths';
 import { removalRole, subtreeRows } from '@/utils/subtasks';
 import { cn } from '@/lib/utils';
-import { StateIcon } from '../shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 
 // The issues under the ones the action is about, indented by level. In a delete or an
 // archive (`removal`) with a subtask choice made (`mode`), each is tagged with what

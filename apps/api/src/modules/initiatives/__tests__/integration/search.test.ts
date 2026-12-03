@@ -37,6 +37,15 @@ describe('initiative search', () => {
   beforeEach(resetDb);
   afterEach(clearLimits);
 
+  it('refuses a query longer than 200 characters and searches a NUL as text', async () => {
+    const { api } = await setup();
+    expect((await search(api, { q: 'a'.repeat(200) })).status).toBe(200);
+    expect((await search(api, { q: 'a'.repeat(201) })).status).toBe(400);
+    const nul = await search(api, { q: 'a\u0000b' });
+    expect(nul.status).toBe(200);
+    expect(nul.data).toEqual([]);
+  });
+
   it('matches titles in every project of the caller, newest first, each with its project', async () => {
     const { api } = await setup();
     const launch = await createInitiative(api, 'MKT', 'Zephyr launch');

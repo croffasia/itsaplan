@@ -43,12 +43,16 @@ const hit = {
   initiativeId: null,
   cycleId: null,
   parentId: null,
+  column: { name: 'Todo', stateType: 'unstarted', color: '#6b7280' },
   assigneeUserId: null,
+  assignee: null,
   delegateUserId: null,
   priority: null,
   dueDate: null,
   labelIds: [],
   archived: false,
+  source: null,
+  snippet: null,
 };
 const currentHit = { ...hit, id: 1, identifier: 'MKT-1', title: 'Launch plan' };
 const otherHit = {
@@ -83,10 +87,16 @@ let root: Root;
 let client: QueryClient;
 let requests: URL[];
 let initiativeHits: unknown[];
+let currentHits: unknown[];
 let held: Promise<void> | null;
+let heldCurrent: Promise<void> | null;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
 const allProjectRequests = () => requests.filter((url) => url.pathname === '/issues/search');
+const projectRequests = () =>
+  requests.filter(
+    (url) => url.pathname !== '/issues/search' && url.pathname.endsWith('/issues/search'),
+  );
 const initiativeRequests = () => requests.filter((url) => url.pathname === '/initiatives/search');
 const initiativeRows = () =>
   [...document.querySelectorAll('[cmdk-item][data-value^="initiative-hit:"]')].map(
@@ -94,6 +104,10 @@ const initiativeRows = () =>
   );
 const headings = () =>
   [...document.querySelectorAll('[cmdk-group-heading]')].map((el) => el.textContent);
+const issueRows = () =>
+  [...document.querySelectorAll('[cmdk-item][data-value^="issue-hit:"]')].map(
+    (el) => el.textContent,
+  );
 const tabs = () => [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
 
 async function settle(ms = 0) {
@@ -158,7 +172,9 @@ beforeEach(async () => {
   }
   requests = [];
   held = null;
+  heldCurrent = null;
   initiativeHits = [];
+  currentHits = [currentHit];
   Object.defineProperties(globalThis, {
     getComputedStyle: { configurable: true, value: dom.window.getComputedStyle.bind(dom.window) },
     requestAnimationFrame: {
@@ -186,7 +202,10 @@ beforeEach(async () => {
           await held;
           return Response.json([otherHit]);
         }
-        if (url.pathname.endsWith('/issues/search')) return Response.json([currentHit]);
+        if (url.pathname.endsWith('/issues/search')) {
+          await heldCurrent;
+          return Response.json(currentHits);
+        }
         if (url.pathname === '/initiatives/search') return Response.json(initiativeHits);
         return Response.json(null);
       },
@@ -227,6 +246,7 @@ describe('CommandPalette search scope', () => {
 
     await type('launch');
     assert.equal(allProjectRequests()[0]!.searchParams.get('excludeProjectId'), '1');
+    assert.equal(projectRequests()[0]!.searchParams.get('allProjects'), 'true');
     assert.deepEqual(headings(), ['Issues', 'Engineering / OperationsOPS']);
   });
 
@@ -236,6 +256,7 @@ describe('CommandPalette search scope', () => {
     await type('launch');
 
     assert.equal(allProjectRequests().length, 0);
+    assert.equal(projectRequests()[0]!.searchParams.has('allProjects'), false);
     assert.deepEqual(headings(), ['Issues']);
     assert.equal(localStorage.getItem('command-palette:search-scope'), 'current');
   });
@@ -250,15 +271,53 @@ describe('CommandPalette search scope', () => {
     assert.deepEqual(headings(), ['Engineering / OperationsOPS']);
   });
 
-  it('drops the other projects, still searching, once narrowed to the open project', async () => {
+  it('adds no group for the other projects while they are still searching', async () => {
     held = new Promise(() => {});
     await render({ key: 'eng.MKT', id: 1 });
     await type('launch');
-    assert.deepEqual(headings(), ['Issues', 'Issues in other projects']);
-
-    await act(async () => tabs()[0]!.click());
-    await settle();
     assert.deepEqual(headings(), ['Issues']);
+  });
+
+  it('shows no other group before the issues of every project arrive, with no project open', async () => {
+    held = new Promise(() => {});
+    initiativeHits = [otherInitiative];
+    await render(null);
+    await type('launch');
+    assert.deepEqual(headings(), ['Issues']);
+  });
+
+  it('shows one searching row, and nothing below it, until the first issues arrive', async () => {
+    heldCurrent = new Promise(() => {});
+    initiativeHits = [currentInitiative];
+    await render({ key: 'eng.MKT', id: 1 });
+    await type('launch');
+    assert.deepEqual(headings(), ['Issues']);
+    assert.deepEqual(issueRows(), ['Searching…']);
+  });
+
+  it('adds no searching row on the next keystroke after an empty answer', async () => {
+    currentHits = [];
+    initiativeHits = [currentInitiative];
+    await render({ key: 'eng.MKT', id: 1 });
+    await type('launch');
+    assert.deepEqual(headings(), ['Initiatives', 'Engineering / OperationsOPS']);
+
+    heldCurrent = new Promise(() => {});
+    held = new Promise(() => {});
+    await type('launch w');
+    assert.deepEqual(headings(), ['Initiatives', 'Engineering / OperationsOPS']);
+  });
+
+  it('starts a new search without the hits of the one before', async () => {
+    await render({ key: 'eng.MKT', id: 1 });
+    await type('launch');
+    assert.deepEqual(issueRows(), ['Launch planMKT-1']);
+
+    await type('');
+    heldCurrent = new Promise(() => {});
+    held = new Promise(() => {});
+    await type('budget');
+    assert.deepEqual(issueRows(), ['Searching…']);
   });
 });
 
@@ -291,6 +350,16 @@ describe('CommandPalette initiative search', () => {
 
     assert.equal(initiativeRequests()[0]!.searchParams.has('projectId'), false);
     assert.deepEqual(headings(), ['Initiatives', 'Engineering / OperationsOPS']);
+  });
+
+  it('keeps its place between the issue groups when it appears later', async () => {
+    await render({ key: 'eng.MKT', id: 1 });
+    await type('launch');
+    assert.deepEqual(headings(), ['Issues', 'Engineering / OperationsOPS']);
+
+    initiativeHits = [currentInitiative];
+    await type('launch week');
+    assert.deepEqual(headings(), ['Issues', 'Initiatives', 'Engineering / OperationsOPS']);
   });
 
   it('shows no group when nothing matches', async () => {

@@ -12,7 +12,7 @@ import { qk } from '@/services/queryKeys';
 import documents from '../../../../../messages/en/documents.json';
 // Imported before the DOM globals exist: the API client then reads its origin from the
 // process. The cards are imported after them, since Radix checks for a document on import.
-import { useDocumentsQuery } from '../../services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 
 const replacedGlobals = [
   'window',

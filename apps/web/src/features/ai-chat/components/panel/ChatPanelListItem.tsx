@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import AgentTile from '@/components/common/agent-chat/AgentTile';
+import MarkedText from '@/components/common/MarkedText';
 
 // One conversation in the list. The actions sit next to the row rather than inside it, so
 // the row stays a single button; they take the place of the time while it is pointed at,
@@ -48,7 +49,7 @@ export function ChatPanelListItem({
           className={cn('row-span-2', active && 'bg-background')}
         />
         <span dir="auto" className="truncate text-sm font-medium">
-          {mark(title, query)}
+          <MarkedText text={title} words={[query]} />
         </span>
         <span
           className={cn(
@@ -62,7 +63,7 @@ export function ChatPanelListItem({
         </span>
         {snippet && (
           <span dir="auto" className="col-start-2 truncate text-xs text-muted-foreground">
-            {mark(snippet.replace(/\s+/g, ' ').trim(), query)}
+            <MarkedText text={snippet.replace(/\s+/g, ' ').trim()} words={[query]} />
           </span>
         )}
         <span className="col-start-2 truncate text-xs text-muted-foreground">
@@ -80,21 +81,5 @@ export function ChatPanelListItem({
         </div>
       )}
     </div>
-  );
-}
-
-// The text with the first occurrence of the search marked. The search ran in the
-// database, so the same query string is matched here again rather than returned.
-function mark(text: string, query: string): ReactNode {
-  const at = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
-  if (at < 0) return text;
-  return (
-    <>
-      {text.slice(0, at)}
-      <mark className="rounded-[2px] bg-primary/20 text-foreground">
-        {text.slice(at, at + query.length)}
-      </mark>
-      {text.slice(at + query.length)}
-    </>
   );
 }

@@ -11,7 +11,7 @@ import {
   historyScrollRestorationAnchorProps,
   historyScrollRestorationLinkProps,
 } from '@/hooks/useHistoryScrollRestoration';
-import { StateIcon } from '../shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { AssigneeAvatar } from '../shared/IssueBadges';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';

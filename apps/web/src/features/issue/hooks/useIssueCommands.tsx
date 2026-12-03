@@ -34,7 +34,7 @@ import type { Command, CommandSection } from '@/utils/commands';
 import { ApplyActionDialog } from '../components/actions/ApplyActionDialog';
 import { DeleteIssueDialog } from '../components/actions/DeleteIssueDialog';
 import { useArchiveAction } from './useArchiveAction';
-import { StateIcon } from '../components/shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { dueDatePresets } from '../utils/dueDatePresets';
 import { useDueDatePresetLabel } from './useDueDatePresetLabel';
 import { buildIssuePrompt } from '../utils/issuePrompt';

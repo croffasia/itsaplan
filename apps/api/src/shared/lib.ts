@@ -59,10 +59,19 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-// The ILIKE pattern for the term. The wildcards a member types are escaped, so a query
-// with a % in it looks for that character.
+// The largest value of a Postgres integer column. Postgres refuses a larger parameter
+// for one (22003), and no row holds it.
+export const PG_INT_MAX = 2_147_483_647;
+
+// The term with its LIKE wildcards escaped, so a query with a % in it looks for that
+// character.
+export function escapeLike(term: string): string {
+  return term.replace(/([\\%_])/g, '\\$1');
+}
+
+// The ILIKE pattern for a term anywhere in the text.
 export function likePattern(term: string): string {
-  return `%${term.replace(/([\\%_])/g, '\\$1')}%`;
+  return `%${escapeLike(term)}%`;
 }
 
 // Postgres holds no NUL character, in text (22021) or in jsonb (22P05). A runner forwards

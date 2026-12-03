@@ -32,17 +32,20 @@ function hit(id: number, identifier: string, title: string): IssueSearchHit {
     identifier,
     title,
     columnId: 1,
+    column: { name: 'Todo', stateType: 'unstarted', color: '#6b7280' },
     typeId: null,
     initiativeId: null,
     cycleId: null,
     parentId: null,
     assigneeUserId: null,
+    assignee: null,
     delegateUserId: null,
     priority: null,
     dueDate: null,
     labelIds: [],
     archived: false,
     source: null,
+    snippet: null,
   };
 }
 
@@ -81,7 +84,7 @@ let opened: string[];
 
 async function render(otherHits = others, fetching = false) {
   const { Command, CommandList } = await import('@/components/ui/command');
-  const { substringFilter } = await import('@/utils/commandFilter');
+  const { substringFilter, ISSUE_PREFIX } = await import('@/utils/commandFilter');
   const { default: CommandPaletteIssues } = await import('./CommandPaletteIssues');
   const { default: CommandPaletteOtherIssues } = await import('./CommandPaletteOtherIssues');
   await act(async () =>
@@ -92,13 +95,15 @@ async function render(otherHits = others, fetching = false) {
             <CommandPaletteIssues
               heading="Issues"
               hits={current}
+              prefix={ISSUE_PREFIX}
+              words={[]}
               fetching={false}
               onOpenIssue={(issue) => opened.push(issue.identifier)}
             />
             <CommandPaletteOtherIssues
               hits={otherHits}
+              words={[]}
               fetching={fetching}
-              loadingHeading="Issues in other projects"
               onOpenIssue={(issue) => opened.push(`${issue.projectRef}/${issue.sequenceNumber}`)}
             />
           </CommandList>
@@ -132,6 +137,9 @@ beforeEach(async () => {
       },
     },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
+  });
+  Object.defineProperty(window, '__ITSAPLAN_ENV__', {
+    value: { apiUrl: 'https://api.test', privacyUrl: '', termsUrl: '' },
   });
   window.HTMLElement.prototype.scrollIntoView = () => {};
   opened = [];
@@ -177,7 +185,7 @@ describe('CommandPaletteOtherIssues', () => {
 
   it('shows one searching row until the first hits arrive', async () => {
     await render([], true);
-    assert.deepEqual(headings(), ['Issues', 'Issues in other projects']);
+    assert.deepEqual(headings(), ['Issues', 'Issues']);
     assert.equal(rows().at(-1)!.textContent, 'Searching…');
   });
 

@@ -11,7 +11,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { useDocumentsQuery } from '../services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 import {
   documentMoveParents,
   documentMoveToParent,

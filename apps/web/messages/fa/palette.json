@@ -2,7 +2,7 @@
   "placeholder": "یک دستور بنویسید یا جستجو کنید…",
   "noResults": "نتیجه‌ای یافت نشد.",
   "issues": "تسک‌ها",
-  "otherProjectIssues": "تسک‌ها در پروژه‌های دیگر",
+  "recentIssues": "تسک‌های اخیر",
   "initiatives": "ابتکارها",
   "searchScope": "محدوده جستجو",
   "scopeCurrent": "این پروژه",

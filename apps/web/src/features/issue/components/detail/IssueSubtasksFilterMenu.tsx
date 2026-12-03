@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { SubtaskStateFilter } from '../../hooks/useSubtaskStateFilter';
-import { StateIcon } from '../shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 
 export default function IssueSubtasksFilterMenu({ filter }: { filter: SubtaskStateFilter }) {
   const t = useTranslations('issue.subtasks');

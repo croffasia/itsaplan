@@ -1947,6 +1947,10 @@ export const issue = pgTable(
     index('issue_initiative_idx')
       .on(t.initiativeId)
       .where(sql`${t.initiativeId} IS NOT NULL`),
+    // Back the text search: a trigram index serves ~* for a word of three letters or
+    // more, and <% for a title word typed with a typo.
+    index('issue_title_trgm_idx').using('gin', t.title.op('gin_trgm_ops')),
+    index('issue_description_trgm_idx').using('gin', t.description.op('gin_trgm_ops')),
   ],
 );
 
@@ -2129,7 +2133,11 @@ export const issueFieldValue = pgTable(
     // issue keeps the rest of its values.
     valueUserId: text('value_user_id').references(() => user.id, { onDelete: 'set null' }),
   },
-  (t) => [unique().on(t.issueId, t.fieldId)],
+  (t) => [
+    unique().on(t.issueId, t.fieldId),
+    // Backs the text search in custom field text.
+    index('issue_field_value_text_trgm_idx').using('gin', t.valueText.op('gin_trgm_ops')),
+  ],
 );
 
 export const issueFieldOption = pgTable(
@@ -2434,6 +2442,10 @@ export const issueActivity = pgTable(
     index('issue_activity_issue_idx').on(t.issueId, t.createdAt.desc(), t.id.desc()),
     index('issue_activity_reply_idx').on(t.replyToId),
     index('issue_activity_initiative_idx').on(t.initiativeId, t.createdAt.desc(), t.id.desc()),
+    // Backs the text search in comments.
+    index('issue_activity_comment_trgm_idx')
+      .using('gin', t.body.op('gin_trgm_ops'))
+      .where(sql`${t.kind} = 'comment'`),
   ],
 );
 

@@ -5,7 +5,7 @@ import { noDragProps } from '@/lib/dnd';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import SourceMark from '@/components/common/git/SourceMark';
-import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
 
 // One subtask under a card. The tooltip opens only when the row cuts the title short.

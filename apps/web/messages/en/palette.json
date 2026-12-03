@@ -2,7 +2,7 @@
   "placeholder": "Type a command or search…",
   "noResults": "No results found.",
   "issues": "Issues",
-  "otherProjectIssues": "Issues in other projects",
+  "recentIssues": "Recent issues",
   "initiatives": "Initiatives",
   "searchScope": "Search scope",
   "scopeCurrent": "This project",

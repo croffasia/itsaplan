@@ -2,7 +2,7 @@ import { CornerDownRight } from 'lucide-react';
 import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
-import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { useSubtasks } from '../../context/useSubtasks';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
 

@@ -351,6 +351,7 @@ export const IssueSearchHitResponse = t.Object({
   identifier: t.String(),
   title: t.String(),
   columnId: t.Number(),
+  column: t.Object({ name: t.String(), stateType: t.String(), color: t.String() }),
   position: t.Number(),
   typeId: t.Nullable(t.Number()),
   initiativeId: t.Nullable(t.Number()),
@@ -358,6 +359,7 @@ export const IssueSearchHitResponse = t.Object({
   parentId: t.Nullable(t.Number()),
   parent: t.Nullable(t.Object({ id: t.Number(), identifier: t.String(), title: t.String() })),
   assigneeUserId: t.Nullable(t.String()),
+  assignee: t.Nullable(t.Object({ name: t.String(), image: t.Nullable(t.String()) })),
   delegateUserId: t.Nullable(t.String()),
   priority: t.Nullable(t.String()),
   dueDate: t.Nullable(t.String()),
@@ -371,6 +373,12 @@ export const IssueSearchHitResponse = t.Object({
   statusSince: t.String(),
   completedAt: t.Nullable(t.String()),
   source: IssueSource,
+  snippet: t.Nullable(
+    t.String({
+      description:
+        'From a text search: the text around the match, when the title lacks a query word.',
+    }),
+  ),
 });
 
 export const CrossProjectIssueHitResponse = t.Composite([
@@ -580,24 +588,40 @@ export const bulkDeleteIssuesBody = t.Object({
 export const searchIssuesQuery = t.Object({
   q: t.Optional(
     t.String({
-      description: 'Text to find in the title, description, issue number or custom field text.',
+      maxLength: 200,
+      description:
+        'Text to find in the title, description, comments, issue number or custom field text.',
     }),
   ),
   limit: t.Optional(t.Numeric({ description: '1-500. Default 50.' })),
+  allProjects: t.Optional(
+    t.Union([t.Literal('true'), t.Literal('false')], {
+      description:
+        "'true' when the issues of your other projects are shown beside these: hits hold " +
+        'some of the words only when no issue in any of your projects holds every word.',
+    }),
+  ),
 });
 
 export const searchAllIssuesQuery = t.Object({
   q: t.String({
     minLength: 1,
+    maxLength: 200,
     description:
-      'Text to find in the title, description, issue ' +
+      'Text to find in the title, description, comments, issue ' +
       'number ("KEY-42" or a number) or custom field text.',
   }),
   limit: t.Optional(t.Numeric({ description: '1-50. Default 20.' })),
   perProjectLimit: t.Optional(
     t.Numeric({ description: 'Max results per project, 1-50. Default 5.' }),
   ),
-  excludeProjectId: t.Optional(t.Numeric({ description: "Leave out this project's issues." })),
+  excludeProjectId: t.Optional(
+    t.Numeric({
+      description:
+        "Leave out this project's issues. Its issues with every word still keep out the " +
+        'hits that hold only some.',
+    }),
+  ),
 });
 
 export const listIssuesQuery = t.Object({
@@ -609,6 +633,7 @@ export const listIssuesQuery = t.Object({
   assigneeUserId: t.Optional(t.String()),
   delegateUserId: t.Optional(t.String()),
   priority: t.Optional(t.String()),
+  ids: t.Optional(t.String({ description: 'Comma-separated issue ids. Lists only these.' })),
   labelIds: t.Optional(
     t.String({ description: 'Comma-separated label ids. The issue must have all of them.' }),
   ),

@@ -21,11 +21,12 @@ import {
 } from '#shared/access';
 import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import { getProjectById } from '#modules/projects/service';
-import { HttpError, instantParam } from '#shared/lib';
+import { HttpError, instantParam, PG_INT_MAX } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { deleteObject } from '@repo/storage';
 import {
   createIssue,
+  filterIssues,
   searchIssues,
   searchIssuesInProjects,
   listIssuesInProjects,
@@ -223,6 +224,31 @@ function feedCursor(raw?: string): FeedCursor | null {
   } catch {
     return null;
   }
+}
+
+// The projects a read across projects covers: those the caller may read work items in,
+// over MCP only the MCP-enabled ones, in an agent run only the run's project.
+async function crossProjectScope(userId: string, request: Request): Promise<number[]> {
+  const ids = await readableProjectIds(userId, [['work_items', 'read']], {
+    mcpOnly: isMcpRequest(request.headers),
+  });
+  const bound = boundProjectId(request.headers);
+  return bound == null ? ids : ids.filter((id) => id === bound);
+}
+
+// A page size from the query: a whole number from 1 to max.
+function pageLimit(value: number | undefined, fallback: number, max: number): number {
+  return Math.min(Math.max(Math.trunc(value ?? fallback), 1), max);
+}
+
+// A comma-separated id list. A value that is no serial id is left out; a list with
+// none left means "any", the way an empty filter does on list_issues.
+function csvIds(value: string | undefined): number[] | undefined {
+  const list = value
+    ?.split(',')
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0 && n <= PG_INT_MAX);
+  return list?.length ? list : undefined;
 }
 
 export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues'] } })
@@ -471,17 +497,18 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // Text search: matches every word of q (case-insensitive substring, any order)
-  // against the title, description and custom field text, or q against the issue
-  // number; title hits come first. Always searches every issue,
-  // archived included, and each hit carries an 'archived' flag. Filtering by fields is
-  // a separate concern (see list_issues). This route comes before
-  // /issues/:sequenceNumber so the static "search" segment wins over the numeric param.
+  // Text search over every issue, archived included (findIssueHits). With allProjects,
+  // the some-words fallback waits until no project of the caller holds every word. This
+  // route comes before /issues/:sequenceNumber so the static "search" segment wins.
   .get(
     '/projects/:projectKey/issues/search',
-    async ({ project, query }) => {
-      const limit = Math.min(Math.max(query.limit ?? 50, 1), 500);
-      return searchIssues(project, { query: query.q, limit }, { includeArchived: true });
+    async ({ project, query, user, request }) => {
+      const limit = pageLimit(query.limit, 50, 500);
+      // No text: the most recently updated issues.
+      if (!query.q?.trim()) return filterIssues(project, { limit }, { includeArchived: true });
+      const scope =
+        query.allProjects === 'true' ? await crossProjectScope(requireUser(user).id, request) : [];
+      return searchIssues(project, query.q, { limit, scope });
     },
     {
       params: projectKeyParams,
@@ -490,7 +517,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       response: { 200: t.Array(IssueSearchHitResponse), ...commonErrors },
       detail: {
         summary: 'Search issues by text',
-        description: "Search a project's issues by text.",
+        description:
+          "Search a project's issues by text in titles, descriptions, comments and custom " +
+          'fields. A hit holds every word of q; when no issue does, hits hold some of them. ' +
+          'A hit found outside its title carries the matching text in snippet.',
         ...mcpTool('search_issues'),
       },
     },
@@ -503,9 +533,6 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/projects/:projectKey/issues',
     async ({ project, query }) => {
-      const labelIds = query.labelIds
-        ? query.labelIds.split(',').map(Number).filter(Number.isFinite)
-        : undefined;
       // A filter is "not set" when its value is empty. An LLM calling this as a tool
       // tends to fill every optional field with a placeholder (0 for a numeric id,
       // "" for a string) rather than omitting it; those must mean "any", not a filter
@@ -513,10 +540,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       // id is never a real filter. This keeps the list robust to any model.
       const posId = (v: number | undefined) => (v && v > 0 ? v : undefined);
       const str = (v: string | undefined) => (v ? v : undefined);
-      const limit = Math.min(Math.max(query.limit ?? 50, 1), 500);
-      return searchIssues(
+      const limit = pageLimit(query.limit, 50, 500);
+      return filterIssues(
         project,
         {
+          ids: csvIds(query.ids),
           columnId: posId(query.columnId),
           typeId: posId(query.typeId),
           initiativeId: posId(query.initiativeId),
@@ -525,7 +553,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           assigneeUserId: str(query.assigneeUserId),
           delegateUserId: str(query.delegateUserId),
           priority: str(query.priority),
-          labelIds: labelIds && labelIds.length ? labelIds : undefined,
+          labelIds: csvIds(query.labelIds),
           dueFrom: str(query.dueFrom),
           dueTo: str(query.dueTo),
           createdFrom: instantParam('createdFrom', query.createdFrom),
@@ -585,10 +613,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/projects/:projectKey/issues/subtree',
     async ({ project, query }) => {
-      const subtree = await listSubtree(
-        project.id,
-        query.ids.split(',').map(Number).filter(Number.isInteger),
-      );
+      const subtree = await listSubtree(project.id, csvIds(query.ids) ?? []);
       await attachIssueSources(subtree);
       return subtree;
     },
@@ -676,15 +701,15 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/issues/search',
     async ({ user, query, request }) => {
-      const ids = await readableProjectIds(requireUser(user).id, [['work_items', 'read']], {
-        mcpOnly: isMcpRequest(request.headers),
-      });
-      const bound = boundProjectId(request.headers);
-      const clamp = (value: number) => Math.min(Math.max(value, 1), 50);
+      const scope = await crossProjectScope(requireUser(user).id, request);
       return searchIssuesInProjects(
-        ids.filter((id) => (bound == null || id === bound) && id !== query.excludeProjectId),
+        scope.filter((id) => id !== query.excludeProjectId),
         query.q,
-        { limit: clamp(query.limit ?? 20), perProjectLimit: clamp(query.perProjectLimit ?? 5) },
+        {
+          limit: pageLimit(query.limit, 20, 50),
+          perProjectLimit: pageLimit(query.perProjectLimit, 5, 50),
+          scope,
+        },
       );
     },
     {
@@ -707,18 +732,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .get(
     '/issues',
     async ({ user, query, request }) => {
-      const ids = await readableProjectIds(requireUser(user).id, [['work_items', 'read']], {
-        mcpOnly: isMcpRequest(request.headers),
-      });
-      const bound = boundProjectId(request.headers);
       const str = (v: string | undefined) => (v ? v : undefined);
-      const csvIds = (v: string | undefined) => {
-        const list = v
-          ?.split(',')
-          .map(Number)
-          .filter((n) => Number.isInteger(n) && n > 0);
-        return list?.length ? list : undefined;
-      };
       const stateTypes = query.stateTypes
         ?.split(',')
         .map((s) => s.trim())
@@ -728,7 +742,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       );
       if (unknown) throw new HttpError(400, `Unknown state type: ${unknown}`);
       return listIssuesInProjects(
-        ids.filter((id) => bound == null || id === bound),
+        await crossProjectScope(requireUser(user).id, request),
         {
           assigneeUserId: str(query.assigneeUserId),
           delegateUserId: str(query.delegateUserId),
@@ -744,7 +758,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           stateTypes: stateTypes?.length ? (stateTypes as IssueStateType[]) : undefined,
           sort: query.sort,
           dir: query.dir,
-          limit: Math.min(Math.max(query.limit ?? 50, 1), 500),
+          limit: pageLimit(query.limit, 50, 500),
         },
         { includeArchived: query.includeArchived === 'true' },
       );

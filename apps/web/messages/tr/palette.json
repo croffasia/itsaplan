@@ -2,7 +2,7 @@
   "placeholder": "Bir komut yazın veya arama yapın…",
   "noResults": "Sonuç bulunamadı.",
   "issues": "İşler",
-  "otherProjectIssues": "Diğer projelerdeki işler",
+  "recentIssues": "Son işler",
   "initiatives": "Girişimler",
   "searchScope": "Arama kapsamı",
   "scopeCurrent": "Bu proje",

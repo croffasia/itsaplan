@@ -13,7 +13,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { useTranslations } from 'next-intl';
-import { useDocumentsQuery } from '../services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 
 export default function DocumentPickerDialog({
   projectKey,

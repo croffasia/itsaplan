@@ -9,7 +9,8 @@ import {
   DateBadge,
   DelegateAvatar,
 } from '@/features/issue/components/shared/IssueBadges';
-import { PriorityIcon, StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import { PriorityIcon } from '@/features/issue/components/shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { type TableColumn } from '../../utils/table';
 import { TableLabelsCell } from './TableLabelsCell';
 

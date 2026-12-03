@@ -30,6 +30,7 @@ import {
   getIssueBySeq,
   searchIssues,
   searchAllIssues,
+  listIssuesByIds,
   listSubtree,
   updateIssue,
   applyIssueAction,
@@ -174,13 +175,28 @@ export function useIssueSubtreeQuery(projectKey: string, ids: number[], enabled 
 export function useIssueSearchQuery(
   projectKey: string | null,
   q: string,
-  opts: { enabled: boolean },
+  opts: { enabled: boolean; allProjects?: boolean },
 ) {
   const term = q.trim();
+  const allProjects = opts.allProjects ?? false;
   return useQuery({
-    queryKey: qk.issueSearch(projectKey ?? '', term),
-    queryFn: () => searchIssues(projectKey!, { q: term, limit: 50 }),
+    queryKey: qk.issueSearch(projectKey ?? '', term, allProjects),
+    queryFn: () => searchIssues(projectKey!, { q: term, limit: 50, allProjects }),
     enabled: opts.enabled && projectKey != null && term.length > 0,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// The issues the user opened last, in the order given. One the server no longer lists
+// (deleted, archived, moved away) is left out.
+export function useRecentIssuesQuery(projectKey: string | null, ids: number[]) {
+  return useQuery({
+    queryKey: qk.recentIssues(projectKey ?? '', ids),
+    queryFn: async () => {
+      const hits = await listIssuesByIds(projectKey!, ids);
+      return ids.flatMap((id) => hits.find((hit) => hit.id === id) ?? []);
+    },
+    enabled: projectKey !== null && ids.length > 0,
     placeholderData: keepPreviousData,
   });
 }
@@ -213,7 +229,9 @@ export function useOtherProjectIssueSearch(
   });
   return {
     hits: active ? (search.data ?? []) : [],
-    fetching: active && search.isFetching,
+    // Nothing to wait for: the search answered, keeps the hits of the term before, or
+    // is off.
+    answered: !active || search.data !== undefined || search.isError,
   };
 }
 

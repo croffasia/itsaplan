@@ -14,7 +14,7 @@ import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { labelNames, rowSide } from '#modules/issues/activity';
 import { assertAssignableMember } from '#modules/members/service';
 import { projectRefSql } from '#modules/teams/ref';
-import { HttpError, iso, likePattern, num } from '#shared/lib';
+import { HttpError, iso, likePattern, num, withoutNul } from '#shared/lib';
 import { getLimits } from '#shared/limits';
 import { computeHealth, type Health } from './health';
 import { recordActivity, logInitiativeUpdate, type InitiativeSnapshot } from './activity';
@@ -337,7 +337,7 @@ export async function searchInitiativesInProjects(
   projectIds: number[],
   query: string,
 ): Promise<InitiativeSearchHit[]> {
-  const term = query.trim();
+  const term = withoutNul(query.trim());
   if (!term) return [];
   const searched = await projectsWithInitiatives(projectIds);
   if (!searched.length) return [];

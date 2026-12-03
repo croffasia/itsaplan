@@ -144,6 +144,10 @@ externalDatabase:
   url: "postgres://user:password@db.example.com:5432/itsaplan"
 ```
 
+The migrations create the `pg_trgm` extension. On PostgreSQL 13 and later the owner of the
+database may create it. If the user in `externalDatabase.url` may not, a database admin runs
+`CREATE EXTENSION pg_trgm;` in that database before the migrations run.
+
 ## External S3
 
 Disable the built-in RustFS and point to an external S3-compatible store:

@@ -2,7 +2,7 @@
   "placeholder": "Saisissez une commande ou une recherche…",
   "noResults": "Aucun résultat.",
   "issues": "Tickets",
-  "otherProjectIssues": "Tickets des autres projets",
+  "recentIssues": "Tickets récents",
   "initiatives": "Initiatives",
   "searchScope": "Portée de la recherche",
   "scopeCurrent": "Ce projet",

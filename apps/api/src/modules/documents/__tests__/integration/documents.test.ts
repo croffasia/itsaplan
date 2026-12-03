@@ -75,10 +75,16 @@ describe('documents', () => {
 
     const byTitle = await documents(owner.api).get({ query: { q: 'production' } });
     const byContent = await documents(owner.api).get({ query: { q: 'workflow' } });
+    const byTypo = await documents(owner.api).get({ query: { q: 'guide productoin' } });
     const noMatch = await documents(owner.api).get({ query: { q: 'onboarding' } });
+    const wildcard = await documents(owner.api).get({ query: { q: '%' } });
+    const nul = await documents(owner.api).get({ query: { q: 'a\u0000b' } });
     expect(byTitle.data?.map((document) => document.id)).toEqual([documentId]);
     expect(byContent.data?.map((document) => document.id)).toEqual([documentId]);
+    expect(byTypo.data?.map((document) => document.id)).toEqual([documentId]);
     expect(noMatch.data).toEqual([]);
+    expect(wildcard.data).toEqual([]);
+    expect(nul.data).toEqual([]);
 
     const read = await documents(owner.api)({ documentId }).get();
     expect(read.status).toBe(200);
@@ -1769,6 +1775,7 @@ describe('documents', () => {
     const forIssue = (api: Client) => documents(api)['for-issue']({ issueId: workItem.id }).get();
 
     expect((await documents(guest.api).get({ query: { q: 'zephyr' } })).data).toHaveLength(1);
+    expect((await documents(guest.api).get({ query: { q: 'vendorz' } })).data).toHaveLength(1);
     expect((await forIssue(guest.api)).data).toMatchObject([{ documentId: page.id }]);
     expect((await documents(guest.api)({ documentId: page.id }).comments.get()).status).toBe(200);
     // A private version stays its owner's: the members a page is shared with read the
@@ -1776,6 +1783,7 @@ describe('documents', () => {
     expect((await documents(guest.api)({ documentId: page.id }).revisions.get()).data).toEqual([]);
 
     expect((await documents(outsider.api).get({ query: { q: 'zephyr' } })).data).toEqual([]);
+    expect((await documents(outsider.api).get({ query: { q: 'vendorz' } })).data).toEqual([]);
     expect((await forIssue(outsider.api)).data).toEqual([]);
     expect((await documents(outsider.api)({ documentId: page.id }).comments.get()).status).toBe(
       404,

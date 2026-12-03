@@ -85,8 +85,11 @@ export const qk = {
   anyBoardIssues: ['boardIssues'] as const,
   // A project's archived issues.
   archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
-  // Command-palette issue search, scoped to a project and the search term.
-  issueSearch: (projectKey: string, q: string) => ['issueSearch', projectKey, q] as const,
+  // Command-palette issue search: a project, the search term, and whether the other
+  // projects' hits are shown beside these.
+  issueSearch: (projectKey: string, q: string, allProjects: boolean) =>
+    ['issueSearch', projectKey, q, allProjects] as const,
+  recentIssues: (projectKey: string, ids: number[]) => ['recentIssues', projectKey, ids] as const,
   issueSubtree: (projectKey: string, ids: number[]) => ['issueSubtree', projectKey, ids] as const,
   issueSearchAll: (q: string, excludeProjectId: number | null) =>
     ['issueSearchAll', q, excludeProjectId] as const,

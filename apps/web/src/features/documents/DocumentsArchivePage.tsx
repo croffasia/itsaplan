@@ -17,11 +17,8 @@ import DocumentsArchiveRow from './components/archive/DocumentsArchiveRow';
 import DocumentsArchiveTable from './components/archive/DocumentsArchiveTable';
 import DocumentsCrumbs from './components/DocumentsCrumbs';
 import DocumentsState from './components/DocumentsState';
-import {
-  useDeleteDocument,
-  useDocumentsQuery,
-  useRestoreDocument,
-} from './services/documents.service';
+import { useDeleteDocument, useRestoreDocument } from './services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 import { managesDocument } from './utils/documentAccess';
 import { documentAncestors } from './utils/documentTree';
 

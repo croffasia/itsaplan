@@ -4,7 +4,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import DocumentsHome from './components/home/DocumentsHome';
 import { useDocumentCreate } from './hooks/useDocumentCreate';
-import { useDocumentsQuery } from './services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 
 export default function DocumentsHomePage() {
   const projectKey = useShellRoute().projectKey ?? '';

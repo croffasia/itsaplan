@@ -64,6 +64,31 @@ describe('cross-project issue search', () => {
     });
   });
 
+  it('searches a number no issue can have, and a NUL, as text', async () => {
+    const { api } = await setup();
+    await createIssue(api, 'MKT', 'Ticket 99999999999');
+
+    expect(titles(await search(api, { q: '99999999999' }))).toEqual(['Ticket 99999999999']);
+    expect((await search(api, { q: 'MKT-99999999999' })).data).toEqual([]);
+    expect((await search(api, { q: 'a\u0000b' })).data).toEqual([]);
+  });
+
+  it('takes a fractional limit as a whole number', async () => {
+    const { api } = await setup();
+    await createIssue(api, 'MKT', 'Zephyr one');
+    await createIssue(api, 'MKT', 'Zephyr two');
+
+    const res = await search(api, { q: 'zephyr', limit: 1.5, perProjectLimit: 1.5 });
+    expect(res.status).toBe(200);
+    expect(res.data).toHaveLength(1);
+  });
+
+  it('refuses a query longer than 200 characters', async () => {
+    const { api } = await setup();
+    expect((await search(api, { q: 'a'.repeat(200) })).status).toBe(200);
+    expect((await search(api, { q: 'a'.repeat(201) })).status).toBe(400);
+  });
+
   it('matches every word on its own and ranks title hits first', async () => {
     const { api } = await setup();
     const title = await createIssue(api, 'MKT', 'Zephyr - launch');
@@ -73,6 +98,59 @@ describe('cross-project issue search', () => {
 
     const res = await search(api, { q: 'zephyr launch' });
     expect(res.data!.map((hit) => hit.id)).toEqual([title.id, description.id]);
+  });
+
+  it('falls back to issues with some words when none holds every word', async () => {
+    const { api } = await setup();
+    const two = await createIssue(api, 'OPS', 'Zephyr launch');
+    const one = await createIssue(api, 'MKT', 'Zephyr');
+    await createIssue(api, 'OPS', 'Unrelated');
+
+    const res = await search(api, { q: 'zephyr launch quokka' });
+    expect(res.data!.map((hit) => hit.id)).toEqual([two.id, one.id]);
+  });
+
+  it('takes some words only where they start a word', async () => {
+    const { api } = await setup();
+    const start = await createIssue(api, 'OPS', 'AI-based roadmap');
+    await createIssue(api, 'MKT', 'Training plan');
+
+    const res = await search(api, { q: 'ai quokka' });
+    expect(res.data!.map((hit) => hit.id)).toEqual([start.id]);
+  });
+
+  it('takes a punctuation mark in one of some words as any separator', async () => {
+    const { api } = await setup();
+    const spaced = await createIssue(api, 'OPS', 'AI based roadmap');
+
+    const res = await search(api, { q: 'ai-based quokka' });
+    expect(res.data!.map((hit) => hit.id)).toEqual([spaced.id]);
+  });
+
+  it('keeps out the hits with some words while the excluded project has one with every word', async () => {
+    const { api } = await setup();
+    await createIssue(api, 'MKT', 'Zephyr launch');
+    const some = await createIssue(api, 'OPS', 'Zephyr');
+    const mkt = (await api.projects({ projectKey: 'MKT' }).get()).data!.project.id;
+    const ops = (await api.projects({ projectKey: 'OPS' }).get()).data!.project.id;
+
+    expect((await search(api, { q: 'zephyr launch', excludeProjectId: mkt })).data).toEqual([]);
+    await api.issues({ issueId: some.id }).patch({ title: 'Zephyr notes' });
+    const res = await search(api, { q: 'zephyr notes launch', excludeProjectId: ops });
+    expect(res.data!.map((hit) => hit.title)).toEqual(['Zephyr launch']);
+  });
+
+  it("keeps a project's hits with some words out while another project has every word", async () => {
+    const { api } = await setup();
+    const some = await createIssue(api, 'MKT', 'Zephyr');
+    await createIssue(api, 'OPS', 'Zephyr launch');
+    const inMkt = (allProjects?: 'true') =>
+      api.projects({ projectKey: 'MKT' }).issues.search.get({
+        query: { q: 'zephyr launch', ...(allProjects && { allProjects }) },
+      });
+
+    expect((await inMkt()).data!.map((hit) => hit.id)).toEqual([some.id]);
+    expect((await inMkt('true')).data).toEqual([]);
   });
 
   it('returns the estimate in points with each hit', async () => {

@@ -8,7 +8,6 @@ import {
   type ProjectDocumentPatch,
   type ProjectDocumentRevisionSummary,
   type ProjectDocumentSummary,
-  listDocuments,
   listDocumentThreadsForYou,
   getDocument,
   listDocumentComments,
@@ -54,20 +53,6 @@ function summaryOf(document: ProjectDocument): ProjectDocumentSummary {
 
 function invalidateLists(qc: ReturnType<typeof useQueryClient>, projectKey: string) {
   void qc.invalidateQueries({ queryKey: qk.documentListsForProject(projectKey) });
-}
-
-export function useDocumentsQuery(
-  projectKey: string | null,
-  q = '',
-  archived = false,
-  enabled = true,
-) {
-  return useQuery({
-    queryKey: qk.documents(projectKey ?? '', q, archived),
-    queryFn: () => listDocuments(projectKey!, q || undefined, archived),
-    enabled: enabled && projectKey != null,
-    staleTime: 30_000,
-  });
 }
 
 export function useDocumentThreadsForYouQuery(projectKey: string | null) {

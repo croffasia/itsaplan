@@ -10,7 +10,7 @@ import { copyText } from '@/utils/clipboard';
 import { shareDocumentPath, shareUrl } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useDocumentsQuery } from '../../services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 import DocumentPublicLinkExpiry from './DocumentPublicLinkExpiry';
 import DocumentShareToggle from './DocumentShareToggle';
 

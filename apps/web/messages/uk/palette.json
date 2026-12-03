@@ -2,7 +2,7 @@
   "placeholder": "Введіть команду або пошуковий запит…",
   "noResults": "Нічого не знайдено.",
   "issues": "Задачі",
-  "otherProjectIssues": "Задачі в інших проєктах",
+  "recentIssues": "Нещодавні задачі",
   "initiatives": "Ініціативи",
   "searchScope": "Область пошуку",
   "scopeCurrent": "Цей проєкт",

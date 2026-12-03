@@ -41,7 +41,7 @@ import { useSession } from '@/lib/auth-client';
 import { calendarSystem, toDateStr } from '@/utils/dates';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { PRIORITY_FIELDS } from '@/components/common/fields/priorityFields';
-import { StateIcon } from '../shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { dueDatePresets } from '../../utils/dueDatePresets';
 import { useDueDatePresetLabel } from '../../hooks/useDueDatePresetLabel';
 import { issuePath } from '@/utils/paths';

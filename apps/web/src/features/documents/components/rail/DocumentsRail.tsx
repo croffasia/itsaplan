@@ -11,7 +11,7 @@ import { usePersistedWidth } from '@/hooks/usePersistedWidth';
 import { cn } from '@/lib/utils';
 import { useDocumentCreate } from '../../hooks/useDocumentCreate';
 import { useDocumentsSearch } from '../../hooks/useDocumentsSearch';
-import { useDocumentsQuery } from '../../services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 import DocumentsRailArchiveLink from './DocumentsRailArchiveLink';
 import DocumentsRailBody from './DocumentsRailBody';
 import DocumentsRailHeader from './DocumentsRailHeader';

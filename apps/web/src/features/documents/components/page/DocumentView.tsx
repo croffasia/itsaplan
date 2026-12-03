@@ -13,9 +13,9 @@ import {
   useCreateDocument,
   useDeleteDocument,
   useDocumentQuery,
-  useDocumentsQuery,
   useDuplicateDocument,
 } from '../../services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 import { documentAncestors } from '../../utils/documentTree';
 import DocumentBreadcrumbs from './DocumentBreadcrumbs';
 import DocumentEditor from './DocumentEditor';

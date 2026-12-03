@@ -1499,6 +1499,20 @@
       "when": 1796085969910,
       "tag": "0213_agent_run_thread",
       "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1796295620046,
+      "tag": "0214_issue_search_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1796307271338,
+      "tag": "0215_issue_search_indexes",
+      "breakpoints": true
     }
   ]
 }

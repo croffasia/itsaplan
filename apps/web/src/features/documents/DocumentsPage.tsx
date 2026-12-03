@@ -14,7 +14,7 @@ import { revScope } from '@/utils/revScopes';
 import DocumentsRail from './components/rail/DocumentsRail';
 import DocumentsState from './components/DocumentsState';
 import { DocumentsRailProvider } from './context/documentsRail';
-import { useDocumentsQuery } from './services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 
 // The Docs layout: the rail beside home, the archive or a page. It stays mounted while the
 // user moves between them, so the tree keeps its scroll and state.

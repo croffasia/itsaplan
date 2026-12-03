@@ -5,6 +5,7 @@ import { setDisplayLocale, toDateStr } from '@/utils/dates';
 import type { CalendarMode, WeekStart } from '@/utils/viewSettings';
 import {
   dayInWeek,
+  dropDay,
   dropId,
   parseDropId,
   UNSCHEDULED_ID,
@@ -97,5 +98,16 @@ describe('weekNumber', () => {
     } finally {
       setDisplayLocale(DEFAULT_LOCALE);
     }
+  });
+});
+
+describe('dropDay', () => {
+  it('gives the day, the same weekday in a week, or no date', () => {
+    assert.equal(dropDay(dropId('day', '2026-11-20'), '2026-11-12', 1), '2026-11-20');
+    // 2026-11-12 is a Thursday; the week of Monday 2026-11-23 holds Thursday the 26th.
+    assert.equal(dropDay(dropId('week', '2026-11-23'), '2026-11-12', 1), '2026-11-26');
+    assert.equal(dropDay(dropId('week', '2026-11-23'), null, 1), '2026-11-23');
+    assert.equal(dropDay(UNSCHEDULED_ID, '2026-11-12', 1), null);
+    assert.equal(dropDay('row:5', '2026-11-12', 1), undefined);
   });
 });

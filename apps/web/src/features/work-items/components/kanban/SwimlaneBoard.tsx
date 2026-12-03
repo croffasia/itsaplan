@@ -1,6 +1,5 @@
 import { useMemo, useRef } from 'react';
 import { DndContext } from '@dnd-kit/core';
-import { toast } from 'sonner';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
 import {
@@ -8,7 +7,6 @@ import {
   buildMaps,
   mergeAssign,
   nestIssues,
-  positionsAt,
   sortIssues,
   type WorkItemsViewProps,
   type IssueGroup,
@@ -16,25 +14,17 @@ import {
 import { isActiveFilterSet } from '@/utils/filters';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
-import { useSortedOrderMessage } from '../../hooks/useSortedOrderMessage';
-import { useWipLimitMessage } from '../../hooks/useWipLimitMessage';
-import { boardChecklistGate } from '../../utils/checklistGate';
-import { openChecklistGate } from '@/hooks/useChecklistGate';
-import { countEntering, wipAllows, wipStateFor } from '../../utils/wipLimit';
+import { useMoveIssues } from '../../hooks/useMoveIssues';
+import { wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useSelection } from '../../context/useSelection';
 import { GroupDot } from '../shared/GroupDot';
 import { WipCount } from './WipCount';
-import { SelectAllToggle } from './SelectAllToggle';
+import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { CardOverlay } from './CardOverlay';
 import { SwimlaneCell } from './SwimlaneCell';
 import { SwimlaneHeader } from './SwimlaneHeader';
-import {
-  boardCollision,
-  COLUMN_WIDTH,
-  collapsedSwimlanesKey,
-  issuesToMove,
-} from '../../utils/kanban';
+import { boardCollision, COLUMN_WIDTH, collapsedSwimlanesKey } from '../../utils/kanban';
 
 // One flattened swimlane block: its header, then a row of columns.
 interface SwimlaneRow {
@@ -58,11 +48,10 @@ export default function SwimlaneBoard({
   onOpenIssue,
   readOnly,
 }: WorkItemsViewProps) {
-  const sortedOrderMessage = useSortedOrderMessage();
-  const wipLimitMessage = useWipLimitMessage();
   const groupLabels = useGroupLabels();
   const filtered = isActiveFilterSet(filters);
-  const dnd = useBoardDnd(project, readOnly);
+  const dnd = useBoardDnd(readOnly);
+  const moveIssues = useMoveIssues(project, settings.sort, columnCounts);
   const selection = useSelection();
   const collapsed = usePersistedSet(collapsedSwimlanesKey(project.project.id, settings.subgroup));
 
@@ -128,11 +117,8 @@ export default function SwimlaneBoard({
     getItemKey: (index) => rows[index].swimlane.key,
   });
 
-  // Reordering inside a cell only holds when the view is ordered manually: with any
-  // other sort field the card would snap back to where the sort puts it. Cards
-  // already in the target cell are then skipped, and a drop left with nothing to
-  // move is refused and explained; a card from another cell still goes through,
-  // since that changes the grouping fields rather than the order.
+  // A drop between two cards only holds when the view is ordered manually; with any
+  // other sort the cell alone takes the drop (useMoveIssues).
   const manualOrder = settings.sort.field === 'manual';
 
   const wipOf = (column: IssueGroup) => wipStateFor(column.assign, project.columns, columnCounts);
@@ -145,29 +131,7 @@ export default function SwimlaneBoard({
     index: number,
   ) {
     const assign = mergeAssign(column.assign, swimlane.assign);
-    if (!assign) return;
-    const ids = issuesToMove(issueIds, sorted, cellIssues, manualOrder);
-    if (ids.length === 0) {
-      toast.info(sortedOrderMessage(settings.sort.field));
-      return;
-    }
-    // Measured against the whole column, across every swimlane: moving a card
-    // between two swimlanes of the same column adds nothing to it.
-    const wip = wipOf(column);
-    if (wip && !wipAllows(wip, countEntering(ids, sorted, column))) {
-      toast.info(wipLimitMessage(column.name, wip.limit));
-      return;
-    }
-    const positions = positionsAt(cellIssues, index, ids.length);
-    // Finished after the dialog too, so the issues also take the swimlane's value.
-    const gate = boardChecklistGate(project, ids, assign.patch.columnId);
-    if (gate) {
-      openChecklistGate(gate, (moved) =>
-        moved.forEach((id) => dnd.move(id, assign, positions[ids.indexOf(id)])),
-      );
-      return;
-    }
-    ids.forEach((id, n) => dnd.move(id, assign, positions[n]));
+    if (assign) moveIssues(issueIds, assign, cellIssues, index);
   }
 
   // Inner width so the sticky header and every swimlane share one horizontal

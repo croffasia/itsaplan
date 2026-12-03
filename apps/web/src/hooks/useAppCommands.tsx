@@ -74,7 +74,9 @@ export function useAppCommands({
         run: () => onViewChange(value),
       });
     }
-    if (view === 'kanban') {
+    // The calendar selects only its unscheduled issues, which "Select all issues"
+    // would misname; Mod+A still does that there.
+    if (view !== 'calendar') {
       boardItems.push({
         id: 'board.select-all',
         label: tPalette('selectAllIssues'),

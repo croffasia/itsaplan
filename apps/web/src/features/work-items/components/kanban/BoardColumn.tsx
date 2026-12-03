@@ -20,7 +20,7 @@ import { HeaderIconButton } from '../shared/HeaderIconButton';
 import { BoardCard } from './BoardCard';
 import { CardDropSlot } from './CardDropSlot';
 import { DropLine } from '../shared/DropLine';
-import { SelectAllToggle } from './SelectAllToggle';
+import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { useIsOverContainer } from '../../hooks/useIsOverContainer';
 import { useIncomingCount } from '../../hooks/useIncomingCount';
 import { COLUMN_WIDTH, PINNED_COLUMN, SHOW_ON_COLUMN_HOVER } from '../../utils/kanban';

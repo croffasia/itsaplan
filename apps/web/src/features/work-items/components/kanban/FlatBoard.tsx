@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { DndContext } from '@dnd-kit/core';
-import { toast } from 'sonner';
 import { useIconHover } from '@animateicons/react';
 import { ChevronDownIcon } from '@animateicons/react/lucide/chevron-down-icon';
 import { EyeIcon } from '@animateicons/react/lucide/eye-icon';
@@ -10,7 +9,6 @@ import {
   buildMaps,
   groupDefaults,
   groupIssues,
-  positionsAt,
   sortIssues,
   type WorkItemsViewProps,
   type IssueGroup,
@@ -18,16 +16,13 @@ import {
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { isActiveFilterSet } from '@/utils/filters';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
-import { useSortedOrderMessage } from '../../hooks/useSortedOrderMessage';
-import { useWipLimitMessage } from '../../hooks/useWipLimitMessage';
-import { boardChecklistGate } from '../../utils/checklistGate';
-import { openChecklistGate } from '@/hooks/useChecklistGate';
-import { countEntering, wipAllows, wipStateFor } from '../../utils/wipLimit';
+import { useMoveIssues } from '../../hooks/useMoveIssues';
+import { wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSelection } from '../../context/useSelection';
-import { boardCollision, issuesToMove } from '../../utils/kanban';
+import { boardCollision } from '../../utils/kanban';
 import { GroupDot } from '../shared/GroupDot';
 import { HeaderIconButton } from '../shared/HeaderIconButton';
 import { CardOverlay } from './CardOverlay';
@@ -53,9 +48,8 @@ export default function FlatBoard({
   const t = useTranslations('workItems');
   const hiddenHeaderHover = useIconHover();
   const groupLabels = useGroupLabels();
-  const sortedOrderMessage = useSortedOrderMessage();
-  const wipLimitMessage = useWipLimitMessage();
-  const dnd = useBoardDnd(project, readOnly);
+  const dnd = useBoardDnd(readOnly);
+  const moveIssues = useMoveIssues(project, settings.sort, columnCounts);
   const selection = useSelection();
   const { can } = usePermissions();
   const filtered = isActiveFilterSet(filters);
@@ -125,44 +119,16 @@ export default function FlatBoard({
     ? [pinnedGroup, ...visibleGroups.filter((g) => g !== pinnedGroup)]
     : visibleGroups;
 
-  // A reorder inside a column only holds when the view is ordered manually. With
-  // any other sort field, the card returns to the position that the sort gives it.
-  // The board then skips cards that are already in the target column. A drop with
-  // no card left to move is refused, and the reason is shown. A card from another
-  // column is still moved, because that changes the grouping field, not the order.
+  // A drop between two cards only holds when the view is ordered manually; with any
+  // other sort the column alone takes the drop (useMoveIssues).
   const manualOrder = settings.sort.field === 'manual';
 
   const wipOf = (group: IssueGroup) => wipByGroup.get(group.key) ?? null;
 
   const moveIssue = useStableCallback((issueIds: number[], group: IssueGroup, index: number) => {
-    const assign = group.assign;
-    if (!assign) return;
-    const target = issuesByGroup.get(group.key) ?? [];
-    const ids = issuesToMove(issueIds, sorted, target, manualOrder);
-    if (ids.length === 0) {
-      toast.info(sortedOrderMessage(settings.sort.field));
-      return;
+    if (group.assign) {
+      moveIssues(issueIds, group.assign, issuesByGroup.get(group.key) ?? [], index);
     }
-    // The board refuses the move instead of the server, because the move is
-    // optimistic. The card would otherwise appear in the column and then return to
-    // its old column.
-    const wip = wipOf(group);
-    if (wip && !wipAllows(wip, countEntering(ids, sorted, group))) {
-      toast.info(wipLimitMessage(group.name, wip.limit));
-      return;
-    }
-    const positions = positionsAt(target, index, ids.length);
-    // Open checklist items refuse a move into a completed column: the dialog that lists
-    // them opens instead, for the same reason. Once it has moved the issues, the drop
-    // is finished, so they keep the place they were dropped at.
-    const gate = boardChecklistGate(project, ids, assign.patch.columnId);
-    if (gate) {
-      openChecklistGate(gate, (moved) =>
-        moved.forEach((id) => dnd.move(id, assign, positions[ids.indexOf(id)])),
-      );
-      return;
-    }
-    ids.forEach((id, n) => dnd.move(id, assign, positions[n]));
   });
 
   const addIssueTo = useStableCallback((group: IssueGroup) =>

@@ -1,0 +1,32 @@
+import { useMemo, type ReactNode } from 'react';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { Issue } from '@/lib/api/endpoints/issues';
+import { SelectionProvider } from '../../context/useSelection';
+import { BulkActionBar } from './BulkActionBar';
+
+// The multi-select of a board layout and the bar that acts on it. `issues` are the
+// ones the layout lets the user select: an issue that leaves them (deleted,
+// archived, filtered out, scheduled) drops from the selection. A read-only share
+// selects nothing, so it gets no bar.
+export function BulkSelection({
+  project,
+  issues,
+  readOnly,
+  children,
+}: {
+  project: ProjectDetail;
+  issues: Issue[];
+  readOnly?: boolean;
+  children: ReactNode;
+}) {
+  const validIds = useMemo(
+    () => new Set(readOnly ? [] : issues.map((i) => i.id)),
+    [issues, readOnly],
+  );
+  return (
+    <SelectionProvider validIds={validIds}>
+      {children}
+      {!readOnly && <BulkActionBar project={project} />}
+    </SelectionProvider>
+  );
+}

@@ -1,5 +1,5 @@
 import type { Column, WipMode } from '@/lib/api/endpoints/columns';
-import { type GroupAssign, type IssueGroup } from '@/utils/project';
+import { type GroupAssign } from '@/utils/project';
 
 // A column's work-in-progress limit as the board reads it.
 //
@@ -65,7 +65,7 @@ export function wipAllows(state: WipState | null, incoming: number): boolean {
   return state.count + incoming <= state.limit;
 }
 
-// How many of the moved issues are not already in the column the group stands for
+// How many of the moved issues are not already in the column `assign` moves them to
 // — the ones that would actually add to its occupancy. Reordering a card within
 // its column, or moving it between two swimlanes of the same column, adds none.
 //
@@ -75,9 +75,9 @@ export function wipAllows(state: WipState | null, incoming: number): boolean {
 export function countEntering(
   movedIds: number[],
   issues: { id: number; columnId: number }[],
-  group: IssueGroup,
+  assign: GroupAssign | null,
 ): number {
-  const columnId = group.assign?.patch.columnId;
+  const columnId = assign?.patch.columnId;
   if (columnId == null) return movedIds.length;
   const byId = new Map(issues.map((issue) => [issue.id, issue.columnId]));
   return movedIds.filter((id) => byId.get(id) !== columnId).length;

@@ -1,20 +1,17 @@
 import { useState } from 'react';
 import { type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { useDndSensors } from '@/lib/dnd';
-import { draggedIds, type BoardDropData } from '../utils/kanban';
-import { useApplyAssign } from './useApplyAssign';
+import { draggedIds, type DropData } from '../utils/dnd';
 
-// Drag-and-drop state and helpers shared by the two board layouts (the flat
-// column board and the swimlane grid). It owns which card is being dragged (for
-// the drag overlay) and turns a drop into issue updates. The actual move is
-// carried by the drop target's data (see BoardDropData); onDragEnd just invokes
-// it with the dragged issue ids — the card alone, or the whole selection when the
-// card is part of it. In a read-only share the board keeps its DndContext but
-// gets inert sensors, so no drag can ever start (see useDndSensors).
-export function useBoardDnd(project: ProjectDetail, readOnly = false) {
-  const move = useApplyAssign(project);
-  // The grabbed card and how many issues move with it, for the drag overlay.
+// Drag-and-drop state shared by the board layouts and the table and timeline rows
+// (useIssueReorder). It owns which card or row is being dragged, for the drag
+// overlay. The move itself is carried by the drop target's data (see DropData);
+// onDragEnd just invokes it with the dragged issue ids — the item alone, or the
+// whole selection when the item is part of it. In a read-only share the layout
+// keeps its DndContext but gets inert sensors, so no drag can ever start (see
+// useDndSensors).
+export function useBoardDnd(readOnly = false) {
+  // The grabbed item and how many issues move with it, for the drag overlay.
   const [active, setActive] = useState<{ id: number; count: number } | null>(null);
   const sensors = useDndSensors(readOnly);
 
@@ -23,7 +20,7 @@ export function useBoardDnd(project: ProjectDetail, readOnly = false) {
   const onDragCancel = () => setActive(null);
   const onDragEnd = (e: DragEndEvent) => {
     setActive(null);
-    const data = e.over?.data.current as BoardDropData | undefined;
+    const data = e.over?.data.current as DropData | undefined;
     data?.onDrop(draggedIds(e.active));
   };
 
@@ -31,7 +28,6 @@ export function useBoardDnd(project: ProjectDetail, readOnly = false) {
     sensors,
     activeId: active?.id ?? null,
     activeCount: active?.count ?? 0,
-    move,
     onDragStart,
     onDragCancel,
     onDragEnd,

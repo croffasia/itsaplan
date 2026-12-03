@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { DropLine } from '../shared/DropLine';
-import { draggedIds } from '../../utils/kanban';
+import { draggedIds } from '../../utils/dnd';
 
 // The drop target for inserting before one card. It wraps the card together with
 // the gap above it, so a pointer in that gap still targets this card instead of

@@ -2,7 +2,7 @@ import { DragOverlay } from '@dnd-kit/core';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import type { PropertyKey } from '@/utils/viewSettings';
-import { Badge } from '@/components/ui/badge';
+import { DragCountBadge } from '../shared/DragCountBadge';
 import { IssueCardBody } from './IssueCardBody';
 
 // The drag preview shown under the cursor while a card is dragged. Slightly
@@ -44,9 +44,7 @@ export function CardOverlay({
           ))}
           <div className="kanban-card relative rounded-md p-3 shadow-lg">
             <IssueCardBody issue={issue} maps={maps} properties={properties} />
-            {count > 1 && (
-              <Badge className="absolute -end-2 -top-2 rounded-full shadow">{count}</Badge>
-            )}
+            <DragCountBadge count={count} />
           </div>
         </div>
       ) : null}

@@ -29,7 +29,7 @@ export function TimelineSubgroupRow({
   aggregateRect: { left: number; width: number } | null;
   labelW: number;
   trackWidth: number;
-  onDrop: (issueId: number) => void;
+  onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
 }) {
   const t = useTranslations('workItems.timeline');

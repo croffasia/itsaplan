@@ -13,13 +13,14 @@ import {
 import { isTypingTarget } from '@/utils/hotkeys';
 import { useHotkeyMatch } from '@/context/useHotkeys';
 
-// Window event that selects every issue on the mounted board. The command palette
-// lives in the shell, outside the provider, so it triggers select-all by dispatching
-// this event; the provider listens for it only while a board is shown.
+// Window event that selects every selectable issue of the mounted layout. The
+// command palette lives in the shell, outside the provider, so it triggers
+// select-all by dispatching this event; the provider listens for it only while a
+// layout is shown.
 const BOARD_SELECT_ALL_EVENT = 'board:select-all';
 
-// Multi-select state for the kanban board: the set of selected issue ids plus the
-// operations the column headers, cards and bulk-action bar use to change it.
+// Multi-select state for a board layout: the set of selected issue ids plus the
+// operations the group headers, cards, rows and bulk-action bar use to change it.
 // Selection mode is simply "at least one issue selected" — there is no separate
 // on/off flag.
 interface SelectionApi {
@@ -35,9 +36,9 @@ interface SelectionApi {
 
 const SelectionContext = createContext<SelectionApi | null>(null);
 
-// Holds the selection for one board instance. `validIds` are the ids currently on
-// the board; ids that leave it (deleted, archived, filtered out) are pruned so the
-// count and bulk actions never target issues no longer shown.
+// Holds the selection for one layout instance. `validIds` are the ids it lets the
+// user select; ids that leave them (deleted, archived, filtered out) are pruned so
+// the count and bulk actions never target issues no longer shown.
 export function SelectionProvider({
   validIds,
   children,
@@ -48,7 +49,7 @@ export function SelectionProvider({
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const matches = useHotkeyMatch();
 
-  // Latest board ids, read by the keyboard/event handlers without re-binding them.
+  // Latest selectable ids, read by the keyboard/event handlers without re-binding them.
   const validIdsRef = useRef(validIds);
   validIdsRef.current = validIds;
 
@@ -67,10 +68,11 @@ export function SelectionProvider({
   const clear = useCallback(() => setSelected((prev) => (prev.size ? new Set() : prev)), []);
   const selectAll = useCallback(() => setSelected(new Set(validIdsRef.current)), []);
 
-  // Escape clears; the select-all shortcut takes the whole board (unless a text
-  // field is focused); the command palette's "Select all" dispatches
+  // Escape clears; the select-all shortcut takes every selectable issue (unless a
+  // text field is focused, or nothing is selectable, as on a read-only share: the
+  // browser then selects the page text as usual); the command palette's "Select all" dispatches
   // BOARD_SELECT_ALL_EVENT. The listeners live for the provider's lifetime, so the
-  // shortcut is active only while a board is shown. The combination itself comes
+  // shortcut is active only while a layout is shown. The combination itself comes
   // from the shared hotkey map.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -79,7 +81,7 @@ export function SelectionProvider({
         return;
       }
       if (matches(e, 'board.select-all')) {
-        if (isTypingTarget(document.activeElement)) return;
+        if (isTypingTarget(document.activeElement) || validIdsRef.current.size === 0) return;
         e.preventDefault();
         selectAll();
       }

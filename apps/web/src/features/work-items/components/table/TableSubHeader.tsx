@@ -19,7 +19,7 @@ export function TableSubHeader({
   count: number;
   collapsed: boolean;
   dropId: string;
-  onDrop: (issueId: number) => void;
+  onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
 }) {
   const { ref, triggerProps } = useIconHover();

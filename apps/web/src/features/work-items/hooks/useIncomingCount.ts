@@ -1,7 +1,7 @@
 import { useDndContext } from '@dnd-kit/core';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { type IssueGroup } from '@/utils/project';
-import { draggedIds } from '../utils/kanban';
+import { draggedIds } from '../utils/dnd';
 import { countEntering } from '../utils/wipLimit';
 
 // How many of the cards in the current drag would be new to `group`'s column. A
@@ -11,5 +11,5 @@ import { countEntering } from '../utils/wipLimit';
 export function useIncomingCount(group: IssueGroup, issues: Issue[]): number {
   const { active } = useDndContext();
   if (!active) return 0;
-  return countEntering(draggedIds(active), issues, group);
+  return countEntering(draggedIds(active), issues, group.assign);
 }

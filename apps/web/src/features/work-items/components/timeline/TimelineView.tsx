@@ -25,6 +25,7 @@ import {
   timelineColumns,
   type TimelineRow,
 } from '../../utils/timeline';
+import { BulkSelection } from '../shared/BulkSelection';
 import { IssueDragOverlay } from '../shared/IssueDragOverlay';
 import { TimelineColumnHeader } from './TimelineColumnHeader';
 import { TimelineGroupRow } from './TimelineGroupRow';
@@ -82,7 +83,12 @@ export default function TimelineView({
   const maps = buildMaps(project);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { preview, beginDrag } = useTimelineDrag({ project, dayW: DAY_W, onOpenIssue });
-  const reorder = useIssueReorder({ project, sort: settings.sort, readOnly: barsReadOnly });
+  const reorder = useIssueReorder({
+    project,
+    sort: settings.sort,
+    columnCounts,
+    readOnly: barsReadOnly,
+  });
   const quickCreate = useQuickCreate(project);
   const canCreate = !readOnly && can('work_items', 'create');
   const canAddTo = (assign: GroupAssign | null) =>
@@ -128,8 +134,9 @@ export default function TimelineView({
           labelW={labelW}
           trackWidth={trackWidth}
           disabled={subgrouped && !row.collapsed}
-          onDrop={(id) => reorder.moveIssue(id, row.assign, row.bucket, row.bucket.length)}
+          onDrop={(ids) => reorder.moveIssues(ids, row.assign, row.bucket, row.bucket.length)}
           onToggle={() => toggleGroup(row.group.key)}
+          selectIds={readOnly ? null : row.bucket.map((i) => i.id)}
         />
       );
     }
@@ -146,7 +153,7 @@ export default function TimelineView({
           }
           labelW={labelW}
           trackWidth={trackWidth}
-          onDrop={(id) => reorder.moveIssue(id, row.assign, row.bucket, row.bucket.length)}
+          onDrop={(ids) => reorder.moveIssues(ids, row.assign, row.bucket, row.bucket.length)}
           onToggle={() => toggleGroup(row.groupKey)}
         />
       );
@@ -175,7 +182,7 @@ export default function TimelineView({
       <TimelineIssueBlock
         issueId={issue.id}
         disabled={!reorder.manualOrder}
-        onDrop={(draggedId) => reorder.moveIssue(draggedId, row.assign, row.bucket, row.index)}
+        onDrop={(ids) => reorder.moveIssues(ids, row.assign, row.bucket, row.index)}
       >
         <TimelineIssueRow
           project={project}
@@ -193,6 +200,7 @@ export default function TimelineView({
           todayInRange={todayInRange}
           todayLeft={todayLeft}
           readOnly={barsReadOnly}
+          selectable={!readOnly}
           onBeginDrag={beginDrag}
           onOpen={onOpenIssue}
         />
@@ -231,30 +239,32 @@ export default function TimelineView({
   }
 
   return (
-    <DndContext
-      sensors={reorder.sensors}
-      collisionDetection={reorder.collisionDetection}
-      onDragStart={reorder.onDragStart}
-      onDragCancel={reorder.onDragCancel}
-      onDragEnd={reorder.onDragEnd}
-    >
-      <div ref={scrollRef} className="h-full overflow-auto">
-        <div className="relative" style={{ width: labelW + trackWidth }}>
-          <TimelineHeader
-            labelW={labelW}
-            trackWidth={trackWidth}
-            dayW={DAY_W}
-            months={months}
-            days={days}
-            corner={columns.length > 0 && <TimelineColumnHeader columns={columns} />}
-          />
-          {!narrow && <TimelineLabelResizer labelW={titleW} onResize={setTitleWidth} />}
+    <BulkSelection project={project} issues={project.issues} readOnly={readOnly}>
+      <DndContext
+        sensors={reorder.sensors}
+        collisionDetection={reorder.collisionDetection}
+        onDragStart={reorder.onDragStart}
+        onDragCancel={reorder.onDragCancel}
+        onDragEnd={reorder.onDragEnd}
+      >
+        <div ref={scrollRef} className="h-full overflow-auto">
+          <div className="relative" style={{ width: labelW + trackWidth }}>
+            <TimelineHeader
+              labelW={labelW}
+              trackWidth={trackWidth}
+              dayW={DAY_W}
+              months={months}
+              days={days}
+              corner={columns.length > 0 && <TimelineColumnHeader columns={columns} />}
+            />
+            {!narrow && <TimelineLabelResizer labelW={titleW} onResize={setTitleWidth} />}
 
-          <TimelineRows rows={rows} scrollRef={scrollRef} renderRow={renderRow} />
+            <TimelineRows rows={rows} scrollRef={scrollRef} renderRow={renderRow} />
+          </div>
         </div>
-      </div>
 
-      <IssueDragOverlay issue={reorder.activeIssue} />
-    </DndContext>
+        <IssueDragOverlay issue={reorder.activeIssue} count={reorder.activeCount} />
+      </DndContext>
+    </BulkSelection>
   );
 }

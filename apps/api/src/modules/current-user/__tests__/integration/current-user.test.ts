@@ -99,16 +99,13 @@ describe('GET /me', () => {
     });
   });
 
-  it('points the model at it for "me" in the server instructions', async () => {
+  it('points the model at it for "me" in its tool description', async () => {
     const owner = await signUpTestUser();
     const { key } = await auth.api.createApiKey({ body: { userId: owner.userId, name: 'mcp' } });
 
-    const { instructions } = await rpc(key, 'initialize', {
-      protocolVersion: '2025-06-18',
-      capabilities: {},
-      clientInfo: { name: 'test', version: '0' },
-    });
+    const { tools } = await rpc(key, 'tools/list');
+    const tool = tools.find((t: { name: string }) => t.name === 'get_current_user');
 
-    expect(instructions).toContain('get_current_user');
+    expect(tool.description).toContain('"me"');
   });
 });

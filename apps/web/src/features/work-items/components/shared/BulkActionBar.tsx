@@ -22,7 +22,7 @@ import { useBulkActions } from '../../hooks/useBulkActions';
 import { BarMenu } from './BarMenu';
 import { BulkRemovalDialog } from './BulkRemovalDialog';
 
-// Floating bar shown while the kanban board is in selection mode. Each control
+// Floating bar shown while a board layout has a selection. Each control
 // applies one field to every selected issue at once; archive and delete run their
 // respective bulk mutations. Selection is kept after a field edit (the applied
 // change stays visible and further edits can be chained) and self-empties after

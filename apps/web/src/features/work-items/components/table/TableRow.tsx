@@ -16,15 +16,17 @@ import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
 import { useIsBlocked } from '../../context/useIssueLinks';
 import { useSubtaskFold } from '../../context/useSubtasks';
-import { DRAGGABLE_FOCUS } from '../../utils/dnd';
+import { useSelectableIssue } from '../../hooks/useSelectableIssue';
+import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
 import { columnKey, type OrderedColumn } from '../../utils/table';
 import { TableBuiltinCell } from './TableBuiltinCell';
 import { TableRowLinks } from './TableRowLinks';
 import { TableRowSubtasks } from './TableRowSubtasks';
 
-// A draggable, droppable table row. Dragging it starts a move; dropping another
-// row on it inserts before this one (onDrop). A click (no drag) opens it, except
-// on a cell that edits the issue in place.
+// A draggable, droppable table row. Dragging it starts a move; dropping other rows
+// on it inserts them before this one (onDrop). A click (no drag) opens it or
+// toggles its selection (useSelectableIssue), except on a cell that edits the
+// issue in place.
 export function TableRow({
   project,
   issue,
@@ -37,8 +39,8 @@ export function TableRow({
   gridTemplate,
   dropDisabled,
   readOnly,
+  selectable,
   onDrop,
-  onClick,
   onOpenIssue,
 }: {
   project: ProjectDetail;
@@ -58,9 +60,9 @@ export function TableRow({
   dropDisabled: boolean;
   // In a read-only share, or without work_items edit, the cells only show values.
   readOnly: boolean;
-  onDrop: (draggedId: number) => void;
-  onClick: () => void;
-  // Opens a linked issue from a sub-row.
+  selectable: boolean;
+  onDrop: (issueIds: number[]) => void;
+  // Opens this issue, or a linked one from a sub-row.
   onOpenIssue: (id: number) => void;
 }) {
   // Drag is disabled on phones, and without work_items edit (reordering is an
@@ -68,6 +70,7 @@ export function TableRow({
   const { can } = usePermissions();
   const subtasks = useSubtaskFold();
   const blocked = useIsBlocked(issue);
+  const { selected, dragIds, pressProps } = useSelectableIssue(issue.id, selectable, onOpenIssue);
   const updateIssue = useUpdateIssue(project.project.ref);
   const setFieldValue = useSetFieldValue(project.project.ref);
   const patch = (fields: IssuePatch) => updateIssue.mutate({ id: issue.id, patch: fields });
@@ -75,8 +78,11 @@ export function TableRow({
     setNodeRef: dragRef,
     attributes,
     listeners,
-    isDragging,
-  } = useDraggable({ id: issue.id, disabled: useIsPhone() || !can('work_items', 'edit') });
+  } = useDraggable({
+    id: issue.id,
+    data: { issueIds: dragIds },
+    disabled: useIsPhone() || !can('work_items', 'edit'),
+  });
   const {
     setNodeRef: dropRef,
     isOver,
@@ -84,11 +90,12 @@ export function TableRow({
   } = useDroppable({
     id: `row:${issue.id}`,
     disabled: dropDisabled,
-    data: { onDrop: (draggedId: number) => draggedId !== issue.id && onDrop(draggedId) },
+    data: { onDrop: (ids: number[]) => !ids.includes(issue.id) && onDrop(ids) },
   });
+  const isDragging = draggedIds(active).includes(issue.id);
   // The insertion marker sits at this row's top edge: a drop inserts before it.
-  // Dropping a row on itself is a no-op, so it gets no marker.
-  const showDropLine = isOver && Number(active?.id) !== issue.id;
+  // Dropping rows on one of themselves is a no-op, so it gets no marker.
+  const showDropLine = isOver && !isDragging;
   const mergedRef = useCallback(
     (el: HTMLElement | null) => {
       dragRef(el);
@@ -102,14 +109,12 @@ export function TableRow({
         ref={mergedRef}
         {...attributes}
         {...listeners}
-        onClick={(e) => {
-          e.preventDefault();
-          onClick();
-        }}
+        {...pressProps}
         className={cn(
-          'relative grid cursor-grab gap-3 border-b py-2 pe-4 text-sm transition-colors',
+          'relative grid cursor-grab gap-3 border-b py-2 pe-4 text-sm transition-colors select-none',
           DRAGGABLE_FOCUS,
           blocked ? 'row-blocked' : 'hover:bg-accent/40',
+          selected && 'row-selected',
           alignTop ? 'items-start' : 'items-center',
           indented ? 'ps-9' : 'ps-4',
           isDragging && 'opacity-40',

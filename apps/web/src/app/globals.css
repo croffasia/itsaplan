@@ -902,10 +902,12 @@
 .row-blocked:hover {
   background-color: var(--row-blocked-hover);
 }
-/* Selected in the board multi-select: a blue-tinted card surface (Linear-style),
-   overriding the base and hover fills. */
+/* Selected in the multi-select: a blue-tinted card or row surface (Linear-style),
+   overriding the base, blocked and hover fills. */
 .kanban-card-selected,
-.kanban-card-selected:hover {
+.kanban-card-selected:hover,
+.row-selected,
+.row-selected:hover {
   background-color: var(--kanban-card-selected);
 }
 

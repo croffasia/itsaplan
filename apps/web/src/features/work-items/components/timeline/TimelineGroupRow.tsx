@@ -7,10 +7,12 @@ import { DEFAULT_COLOR, type IssueGroup } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { GroupDot } from '../shared/GroupDot';
+import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { GROUP_H } from '../../utils/timeline';
 
 // A group header row. A row dropped onto it is appended to the group, which
-// reassigns the selected grouping field.
+// reassigns the selected grouping field. `selectIds` are the group's issues for its
+// select-all toggle, null in a read-only share.
 export function TimelineGroupRow({
   group,
   count,
@@ -21,6 +23,7 @@ export function TimelineGroupRow({
   disabled,
   onDrop,
   onToggle,
+  selectIds,
 }: {
   group: IssueGroup;
   count: number;
@@ -31,8 +34,9 @@ export function TimelineGroupRow({
   // When sub-grouped, issues live under the sub-headers, so the group header is
   // only a drop target while the group is collapsed and they are hidden.
   disabled: boolean;
-  onDrop: (issueId: number) => void;
+  onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
+  selectIds: number[] | null;
 }) {
   const t = useTranslations('workItems.timeline');
   const { setNodeRef, isOver } = useDroppable({
@@ -46,30 +50,35 @@ export function TimelineGroupRow({
   return (
     <div
       ref={setNodeRef}
-      className={cn('flex border-b bg-muted/40', isDrop && 'bg-accent/60')}
+      className={cn('group/column flex border-b bg-muted/40', isDrop && 'bg-accent/60')}
       style={{ height: GROUP_H }}
     >
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            {...triggerProps}
-            aria-label={collapsed ? t('expandGroup') : t('collapseGroup')}
-            onClick={onToggle}
-            className={cn(
-              'sticky start-0 z-10 flex shrink-0 items-center gap-2 overflow-hidden border-e px-3 text-start text-sm font-medium',
-              isDrop ? 'bg-accent/60' : 'bg-muted/40',
-            )}
-            style={{ width: labelW }}
-          >
-            <Chevron ref={ref} size={14} className="shrink-0" />
-            <GroupDot group={group} />
-            <span className="min-w-0 truncate">{group.name}</span>
-            <span className="shrink-0 text-xs font-normal text-muted-foreground">{count}</span>
-          </button>
-        </TooltipTrigger>
-        <TooltipContent>{collapsed ? t('expandGroup') : t('collapseGroup')}</TooltipContent>
-      </Tooltip>
+      <div
+        className={cn(
+          'sticky start-0 z-10 flex shrink-0 items-center overflow-hidden border-e pe-2',
+          isDrop ? 'bg-accent/60' : 'bg-muted/40',
+        )}
+        style={{ width: labelW }}
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              {...triggerProps}
+              aria-label={collapsed ? t('expandGroup') : t('collapseGroup')}
+              onClick={onToggle}
+              className="flex min-w-0 flex-1 items-center gap-2 self-stretch ps-3 text-start text-sm font-medium"
+            >
+              <Chevron ref={ref} size={14} className="shrink-0" />
+              <GroupDot group={group} />
+              <span className="min-w-0 truncate">{group.name}</span>
+              <span className="shrink-0 text-xs font-normal text-muted-foreground">{count}</span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{collapsed ? t('expandGroup') : t('collapseGroup')}</TooltipContent>
+        </Tooltip>
+        {selectIds && <SelectAllToggle ids={selectIds} className="shrink-0" />}
+      </div>
       <div className="relative" style={{ width: trackWidth }}>
         {collapsed && aggregateRect && (
           <div

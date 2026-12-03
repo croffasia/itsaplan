@@ -6,7 +6,8 @@ import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
 import IssueContextMenu from '@/features/issue/components/actions/IssueContextMenu';
-import { DRAGGABLE_FOCUS } from '../../utils/dnd';
+import { useSelectableIssue } from '../../hooks/useSelectableIssue';
+import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 
 // Memoized because the unscheduled panel renders again on every scroll step.
@@ -17,6 +18,7 @@ export const CalendarIssueCard = memo(function CalendarIssueCard({
   onOpen,
   multiline = false,
   dayLabel,
+  selectable = false,
 }: {
   project: ProjectDetail;
   issue: Issue;
@@ -26,29 +28,33 @@ export const CalendarIssueCard = memo(function CalendarIssueCard({
   multiline?: boolean;
   // For a list that has no day headers.
   dayLabel?: string;
+  // Only unscheduled cards take part in the multi-select.
+  selectable?: boolean;
 }) {
   // Drag is disabled on phones, and without work_items edit (scheduling an issue
   // by dropping it on a day is an issue edit).
   const { can } = usePermissions();
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { selected, dragIds, pressProps } = useSelectableIssue(issue.id, selectable, onOpen);
+  const { attributes, listeners, setNodeRef, active } = useDraggable({
     id: issue.id,
+    data: { issueIds: dragIds },
     disabled: useIsPhone() || !can('work_items', 'edit'),
   });
+  const isDragging = draggedIds(active).includes(issue.id);
   return (
     <IssueContextMenu project={project} issue={issue}>
       <div
         ref={setNodeRef}
         {...attributes}
         {...listeners}
-        onClick={(e) => {
-          e.preventDefault();
-          onOpen(issue.id);
-        }}
+        {...pressProps}
         className={cn(
           'kanban-card flex cursor-pointer items-center gap-x-2 gap-y-1 rounded-md p-2 text-xs',
           DRAGGABLE_FOCUS,
           multiline && 'flex-wrap',
           isDragging && 'opacity-40',
+          selectable && 'select-none',
+          selected && 'kanban-card-selected',
         )}
       >
         <span

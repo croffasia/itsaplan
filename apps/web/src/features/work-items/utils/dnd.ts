@@ -1,11 +1,34 @@
-import { pointerWithin, type CollisionDetection } from '@dnd-kit/core';
+import { pointerWithin, type Active, type CollisionDetection } from '@dnd-kit/core';
+import type { Issue } from '@/lib/api/endpoints/issues';
 
-// Data a table drop target carries: the move to apply when an issue is dropped on
-// it, given the dragged issue id. Section targets append; row targets insert at
-// that row's position. The board's equivalent is BoardDropData, which carries a
-// list because a board drag can move a whole selection.
+// What a drop target does with the dropped issues. Dragging a selected card or row
+// carries the whole selection, so a target always receives a list. Container
+// targets (column, cell, section) append; card and row targets insert at their
+// position.
 export interface DropData {
-  onDrop: (issueId: number) => void;
+  onDrop: (issueIds: number[]) => void;
+}
+
+// The issues a drag carries, written into the draggable's data by the card or row.
+export function draggedIds(active: Active | null): number[] {
+  if (!active) return [];
+  const ids = (active.data.current as { issueIds?: number[] } | undefined)?.issueIds;
+  return ids ?? [Number(active.id)];
+}
+
+// The dragged ids a drop into `target` should actually move, in the order the
+// layout shows them so several issues keep their relative order. Without manual
+// ordering, issues already in the target are left out: the sort field decides
+// their order there, so a reorder within it could not hold.
+export function issuesToMove(
+  issueIds: number[],
+  shownOrder: Issue[],
+  target: Issue[],
+  manualOrder: boolean,
+): number[] {
+  const ids = manualOrder ? issueIds : issueIds.filter((id) => !target.some((i) => i.id === id));
+  const rank = new Map(shownOrder.map((issue, index) => [issue.id, index]));
+  return [...ids].sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
 }
 
 // dnd-kit makes every draggable focusable, so a card or row reached with Tab shows

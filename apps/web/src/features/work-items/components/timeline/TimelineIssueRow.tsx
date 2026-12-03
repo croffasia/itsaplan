@@ -6,7 +6,8 @@ import { useIsPhone } from '@/hooks/useIsPhone';
 import { cn } from '@/lib/utils';
 import IssueContextMenu from '@/features/issue/components/actions/IssueContextMenu';
 import { type TimelineDragMode } from '../../hooks/useTimelineDrag';
-import { DRAGGABLE_FOCUS } from '../../utils/dnd';
+import { useSelectableIssue } from '../../hooks/useSelectableIssue';
+import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
 import { ROW_H, type Span, type TimelineColumn } from '../../utils/timeline';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
@@ -18,8 +19,8 @@ import { TimelineCells } from './TimelineCells';
 // One issue row: the sticky label on the left and its bar on the day track. The
 // label is the title and the property cells after it. Dragging the title moves the
 // issue between sections and reorders it inside one (the drop targets are the
-// blocks around it); the bar moves the issue in time. A click on either opens the
-// issue.
+// blocks around it); the bar moves the issue in time. A click on the title opens
+// the issue or toggles its selection (useSelectableIssue).
 export function TimelineIssueRow({
   project,
   issue,
@@ -36,6 +37,7 @@ export function TimelineIssueRow({
   todayInRange,
   todayLeft,
   readOnly,
+  selectable,
   onBeginDrag,
   onOpen,
 }: {
@@ -57,23 +59,39 @@ export function TimelineIssueRow({
   // In a read-only share nothing is draggable or editable; a click still opens the
   // issue.
   readOnly?: boolean;
+  selectable: boolean;
   onBeginDrag: (e: React.PointerEvent, issue: Issue, mode: TimelineDragMode) => void;
   onOpen: (id: number) => void;
 }) {
   const isPhone = useIsPhone();
   const fold = useIssueSubtaskFold();
-  const { setNodeRef, attributes, listeners, isDragging } = useDraggable({
+  const { selected, dragIds, pressProps } = useSelectableIssue(issue.id, selectable, onOpen);
+  const {
+    setNodeRef,
+    attributes,
+    listeners,
+    active: activeDrag,
+  } = useDraggable({
     id: issue.id,
+    data: { issueIds: dragIds },
     disabled: isPhone || readOnly,
   });
+  const isDragging = draggedIds(activeDrag).includes(issue.id);
 
   return (
     <div
-      className={cn('flex border-b hover:bg-accent/40', isDragging && 'opacity-40')}
+      className={cn(
+        'flex border-b hover:bg-accent/40',
+        isDragging && 'opacity-40',
+        selected && 'row-selected',
+      )}
       style={{ height: ROW_H }}
     >
       <div
-        className="sticky start-0 z-15 flex shrink-0 overflow-hidden border-e bg-background"
+        className={cn(
+          'sticky start-0 z-15 flex shrink-0 overflow-hidden border-e',
+          selected ? 'row-selected' : 'bg-background',
+        )}
         style={{ width: labelW }}
       >
         <IssueContextMenu project={project} issue={issue}>
@@ -82,15 +100,12 @@ export function TimelineIssueRow({
             {...attributes}
             {...listeners}
             className={cn(
-              'flex min-w-0 flex-1 items-center gap-2 overflow-hidden pe-3',
+              'flex min-w-0 flex-1 items-center gap-2 overflow-hidden pe-3 select-none',
               indented ? 'ps-7' : 'ps-3',
               DRAGGABLE_FOCUS,
               readOnly ? 'cursor-pointer' : 'cursor-grab',
             )}
-            onClick={(e) => {
-              e.preventDefault();
-              onOpen(issue.id);
-            }}
+            {...pressProps}
           >
             {issue.source && <ActorSourceIcon source={issue.source} />}
             <IssueIdentifier

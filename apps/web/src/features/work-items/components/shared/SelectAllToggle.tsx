@@ -4,12 +4,12 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useSelection } from '../../context/useSelection';
 import { SHOW_ON_COLUMN_HOVER } from '../../utils/kanban';
-import { HeaderIconButton } from '../shared/HeaderIconButton';
+import { HeaderIconButton } from './HeaderIconButton';
 
-// Column-header toggle that selects or clears every issue id in a column. Renders
-// nothing for an empty column. Hidden until the column is hovered or focused, or a
-// selection is active, and always shown on touch screens — needs a `group/column`
-// ancestor for the reveal.
+// Group-header toggle that selects or clears every issue id in a column or section.
+// Renders nothing for an empty group. Hidden until the group header is hovered or
+// focused, or a selection is active, and always shown on touch screens — needs a
+// `group/column` ancestor for the reveal.
 export function SelectAllToggle({ ids, className }: { ids: number[]; className?: string }) {
   const t = useTranslations('workItems');
   const selection = useSelection();

@@ -6,10 +6,12 @@ import { useTranslations } from 'next-intl';
 import { type IssueGroup } from '@/utils/project';
 import { GroupDot } from '../shared/GroupDot';
 import { HeaderIconButton } from '../shared/HeaderIconButton';
+import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { TableDropZone } from './TableDropZone';
 
 // A primary group header row. A drop onto it appends to the group's bucket
-// (disabled when sub-grouped, where issues live under sub-headers).
+// (disabled when sub-grouped, where issues live under sub-headers). `selectIds`
+// are the group's issues for its select-all toggle, null in a read-only share.
 export function TableSectionHeader({
   group,
   count,
@@ -20,16 +22,18 @@ export function TableSectionHeader({
   onToggle,
   onAddIssue,
   canAdd,
+  selectIds,
 }: {
   group: IssueGroup;
   count: number;
   collapsed: boolean;
   disabled: boolean;
   dropId: string;
-  onDrop: (issueId: number) => void;
+  onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
   onAddIssue: () => void;
   canAdd: boolean;
+  selectIds: number[] | null;
 }) {
   const t = useTranslations('workItems');
   const { ref, triggerProps } = useIconHover();
@@ -39,7 +43,7 @@ export function TableSectionHeader({
       id={dropId}
       disabled={disabled}
       onDrop={onDrop}
-      className="flex items-center justify-between bg-muted/40 px-4 py-1.5"
+      className="group/column flex items-center justify-between bg-muted/40 px-4 py-1.5"
     >
       <button
         type="button"
@@ -52,7 +56,10 @@ export function TableSectionHeader({
         {group.name}
         <span className="text-xs font-normal text-muted-foreground">{count}</span>
       </button>
-      {canAdd && <HeaderIconButton icon={PlusIcon} label={t('newIssue')} onClick={onAddIssue} />}
+      <div className="flex items-center gap-1">
+        {selectIds && <SelectAllToggle ids={selectIds} />}
+        {canAdd && <HeaderIconButton icon={PlusIcon} label={t('newIssue')} onClick={onAddIssue} />}
+      </div>
     </TableDropZone>
   );
 }

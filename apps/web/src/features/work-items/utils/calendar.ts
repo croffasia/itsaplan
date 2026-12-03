@@ -84,6 +84,20 @@ export function dayInWeek(current: string | null, firstDay: string, weekStart: W
   return toDateStr(addDays(first, (day.getDay() - weekStart + 7) % 7));
 }
 
+// The day a drop on `overId` gives an issue now on `current`: null on the
+// unscheduled panel, undefined on a target that places nothing.
+export function dropDay(
+  overId: string | number,
+  current: string | null,
+  weekStart: WeekStart,
+): string | null | undefined {
+  if (overId === UNSCHEDULED_ID) return null;
+  const drop = parseDropId(overId);
+  if (drop?.kind === 'day') return drop.date;
+  if (drop?.kind === 'week') return dayInWeek(current, drop.date, weekStart);
+  return undefined;
+}
+
 // Monday weeks are numbered the ISO way, Saturday and Sunday weeks the US way. In the
 // solar Hijri calendar week 1 is the week that holds 1 Farvardin.
 export function weekNumber(day: Date, weekStart: WeekStart): number {

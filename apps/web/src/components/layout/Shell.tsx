@@ -278,8 +278,8 @@ export default function Shell({
             currentIssueId={currentIssueId}
             onViewChange={editor.changeView}
             onNewIssue={openNewIssue}
-            // Handled by the kanban board's selection provider (mounted only on the
-            // board); the constant matches BOARD_SELECT_ALL_EVENT in useSelection.
+            // Handled by the work items selection provider (mounted only with a
+            // layout); the constant matches BOARD_SELECT_ALL_EVENT in useSelection.
             onSelectAll={() => window.dispatchEvent(new Event('board:select-all'))}
             onNewInitiative={() => overlays.setShowNewInitiative(true)}
             onNewProject={openNewProject}

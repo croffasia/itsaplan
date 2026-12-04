@@ -37,6 +37,7 @@
     "labels": "Etiquetas",
     "estimatePoints": "Puntos de historia",
     "estimateTime": "Tiempo",
+    "loggedTime": "Registrado",
     "startDate": "Inicio",
     "dueDate": "Vencimiento",
     "created": "Creada",

@@ -42,6 +42,7 @@
     "labels": "Label",
     "estimatePoints": "Story points",
     "estimateTime": "Estimasi waktu",
+    "loggedTime": "Waktu dicatat",
     "startDate": "Tanggal mulai",
     "dueDate": "Tenggat waktu",
     "created": "Dibuat",

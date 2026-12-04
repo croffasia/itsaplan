@@ -42,6 +42,7 @@
     "labels": "Étiquettes",
     "estimatePoints": "Story points",
     "estimateTime": "Estimation de temps",
+    "loggedTime": "Temps enregistré",
     "startDate": "Date de début",
     "dueDate": "Échéance",
     "created": "Date de création",

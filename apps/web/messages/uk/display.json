@@ -42,6 +42,7 @@
     "labels": "Мітки",
     "estimatePoints": "Сторі-поїнти",
     "estimateTime": "Оцінка за часом",
+    "loggedTime": "Витрачений час",
     "startDate": "Дата початку",
     "dueDate": "Дедлайн",
     "created": "Створено",

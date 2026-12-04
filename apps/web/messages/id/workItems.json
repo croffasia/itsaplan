@@ -37,6 +37,7 @@
     "labels": "Label",
     "estimatePoints": "Story points",
     "estimateTime": "Waktu",
+    "loggedTime": "Dicatat",
     "startDate": "Mulai",
     "dueDate": "Tenggat",
     "created": "Dibuat",

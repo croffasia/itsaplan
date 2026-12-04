@@ -37,6 +37,7 @@
     "labels": "라벨",
     "estimatePoints": "스토리 포인트",
     "estimateTime": "예상 시간",
+    "loggedTime": "기록 시간",
     "startDate": "시작일",
     "dueDate": "마감일",
     "created": "생성일",

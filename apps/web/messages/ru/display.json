@@ -42,6 +42,7 @@
     "labels": "Метки",
     "estimatePoints": "Стори-поинты",
     "estimateTime": "Оценка по времени",
+    "loggedTime": "Затраченное время",
     "startDate": "Дата начала",
     "dueDate": "Дедлайн",
     "created": "Создано",

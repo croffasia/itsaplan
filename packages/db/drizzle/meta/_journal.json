@@ -1513,6 +1513,13 @@
       "when": 1796307271338,
       "tag": "0215_issue_search_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1796326659748,
+      "tag": "0216_action_extensions",
+      "breakpoints": true
     }
   ]
 }

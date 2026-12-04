@@ -3,7 +3,13 @@ import { describe, it } from 'node:test';
 import type { ActionDef } from '@/lib/api/endpoints/actions';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import { availableActionEffect, describeEffect, matchedActions } from './actions';
+import {
+  availableActionEffect,
+  describeEffect,
+  extensionsOf,
+  matchedActions,
+  type ActionExtensionEntry,
+} from './actions';
 
 const project = {
   assignees: [
@@ -18,7 +24,11 @@ function issue(assigneeUserId: string | null, columnId = 1): Issue {
   return { assigneeUserId, columnId } as Issue;
 }
 
-function action(id: number, effect: ActionDef['effect']): ActionDef {
+function action(
+  id: number,
+  effect: ActionDef['effect'],
+  extensions: ActionDef['extensions'] = {},
+): ActionDef {
   return {
     id,
     projectId: 1,
@@ -26,6 +36,7 @@ function action(id: number, effect: ActionDef['effect']): ActionDef {
     icon: '',
     condition: { conditions: [] },
     effect,
+    extensions,
     position: id,
     createdAt: '',
   };
@@ -78,5 +89,19 @@ describe('saved action preview', () => {
     assert.deepEqual(availableActionEffect(move, project, issue(null, 2)), move);
     const clear = { ...move, assigneeUserId: null };
     assert.deepEqual(availableActionEffect(clear, project, issue('active')), clear);
+  });
+});
+
+describe("an edition's action blocks", () => {
+  const entry: ActionExtensionEntry = { key: 'ping', Editor: () => null, Summary: () => null };
+
+  it('offers an action of blocks alone, which changes no field', () => {
+    const ping = action(1, {}, { ping: { who: 'ops' } });
+    assert.deepEqual(matchedActions([ping, action(2, {})], project, issue(null)), [ping]);
+  });
+
+  it('takes the extensions whose block the action holds', () => {
+    assert.deepEqual(extensionsOf({ ping: { who: 'ops' }, other: {} }, [entry]), [entry]);
+    assert.deepEqual(extensionsOf({}, [entry]), []);
   });
 });

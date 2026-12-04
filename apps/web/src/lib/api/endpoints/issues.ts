@@ -1,6 +1,6 @@
 import type { CycleStatus } from '@/lib/api/endpoints/cycles';
 import type { StateType } from '@/lib/api/endpoints/columns';
-import type { ActionEffect } from '@/lib/api/endpoints/actions';
+import type { ActionEffect, ActionBlocks, ActionInputs } from '@/lib/api/endpoints/actions';
 import type { InitiativeStatus } from '@/lib/api/endpoints/initiatives';
 import { request } from '@/lib/api/core/client';
 import type { AgentRunTrigger } from '@/lib/api/endpoints/agents';
@@ -352,10 +352,17 @@ export const getIssueBySeq = (projectKey: string, seq: number, signal?: AbortSig
 
 export const listIssueCycles = (id: number) => request<IssueCycleEntry[]>(`/issues/${id}/cycles`);
 
-export const applyIssueAction = (id: number, actionId: number, effect: ActionEffect) =>
+// The action as the person confirmed it: what it sets, its blocks, and what they gave the blocks.
+export interface AppliedAction {
+  effect: ActionEffect;
+  extensions?: ActionBlocks;
+  inputs?: ActionInputs;
+}
+
+export const applyIssueAction = (id: number, actionId: number, applied: AppliedAction) =>
   request<Issue>(`/issues/${id}/actions/${actionId}`, {
     method: 'POST',
-    body: JSON.stringify({ effect }),
+    body: JSON.stringify(applied),
   });
 
 export const updateIssue = (id: number, patch: IssuePatch) =>

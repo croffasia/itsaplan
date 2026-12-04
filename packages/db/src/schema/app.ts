@@ -2829,6 +2829,8 @@ export const projectAction = pgTable(
     icon: text('icon').notNull().default(''),
     condition: jsonb('condition').notNull().default({}),
     effect: jsonb('effect').notNull().default({}),
+    // The blocks the api's extensions keep on the action (setActionExtensions in apps/api).
+    extensions: jsonb('extensions').notNull().default({}),
     position: doublePrecision('position').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

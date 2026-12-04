@@ -45,6 +45,7 @@ import {
   deleteAttachmentObject,
 } from '#modules/attachments/storage';
 import { assertValidDocumentContentJson, replaceAssetReferences } from '#modules/documents/service';
+import { copyBlocks, emptiedAction } from '#modules/actions/extensions';
 import { copySections } from './copy-extension';
 import { mapDisplay, mapEffect, mapFilters, mapLayout, type References } from './references';
 
@@ -162,6 +163,8 @@ export interface CopyIdMaps {
   field: Map<number, number>;
   option: Map<number, number>;
   fieldType: Map<number, string>;
+  // What each section's `apply` returned (its old → new ids), by its key.
+  sections: Record<string, unknown>;
 }
 
 // People stay, since the copy is on the same instance. A reference the copy has no new
@@ -237,7 +240,10 @@ export interface ProjectSnapshot {
   > & { labelIds: number[] })[];
   views: Row<typeof projectView, 'name' | 'icon' | 'filters' | 'display' | 'position'>[];
   dashboards: Row<typeof projectDashboard, 'name' | 'icon' | 'layout' | 'position'>[];
-  actions: Row<typeof projectAction, 'name' | 'icon' | 'condition' | 'effect' | 'position'>[];
+  actions: (Row<typeof projectAction, 'name' | 'icon' | 'condition' | 'effect' | 'position'> & {
+    // Absent from a template saved before actions had them.
+    extensions?: unknown;
+  })[];
   settings: Row<typeof projectSetting, 'key' | 'value'>[];
   // What each section an extension adds holds, by its key.
   sections: Record<string, unknown>;
@@ -366,6 +372,7 @@ async function readProjectSnapshot(projectId: number, inc: Include): Promise<Pro
             icon: projectAction.icon,
             condition: projectAction.condition,
             effect: projectAction.effect,
+            extensions: projectAction.extensions,
             position: projectAction.position,
           })
           .from(projectAction)
@@ -466,6 +473,7 @@ async function applyProjectSnapshot(
     field: new Map(),
     option: new Map(),
     fieldType: new Map(snapshot.customFields.map((field) => [field.id, field.fieldType])),
+    sections: {},
   };
   const mapped = (map: Map<number, number>, id: number | null) =>
     id == null ? null : (map.get(id) ?? null);
@@ -554,15 +562,6 @@ async function applyProjectSnapshot(
       .values({ ...dashboard, projectId, layout: mapLayout(dashboard.layout, refs) });
   }
 
-  for (const action of snapshot.actions) {
-    await tx.insert(projectAction).values({
-      ...action,
-      projectId,
-      condition: mapFilters(action.condition, refs) ?? {},
-      effect: mapEffect(action.effect, refs) ?? {},
-    });
-  }
-
   if (snapshot.settings.length > 0) {
     await tx
       .insert(projectSetting)
@@ -571,7 +570,25 @@ async function applyProjectSnapshot(
 
   for (const section of copySections()) {
     if (!(section.key in snapshot.sections)) continue;
-    await section.apply({ tx, projectId, maps, ...context }, snapshot.sections[section.key]);
+    maps.sections[section.key] = await section.apply(
+      { tx, projectId, maps, ...context },
+      snapshot.sections[section.key],
+    );
+  }
+
+  // After the sections, so a block of an action names what the copy holds. An action whose
+  // blocks the copy cannot carry is left out once it has no effect either.
+  for (const { extensions, ...action } of snapshot.actions) {
+    const blocks = copyBlocks(extensions, maps);
+    const effect = mapEffect(action.effect, refs) ?? {};
+    if (emptiedAction(extensions, blocks, effect)) continue;
+    await tx.insert(projectAction).values({
+      ...action,
+      projectId,
+      condition: mapFilters(action.condition, refs) ?? {},
+      effect,
+      extensions: blocks,
+    });
   }
 
   return maps;

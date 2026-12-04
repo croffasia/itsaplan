@@ -6,7 +6,8 @@ import type { IssuePatch } from '@/lib/api/endpoints/issues';
 // = always available) that decides which issues the action shows on; `effect`
 // is a partial issue patch over built-in fields applied in one update when the
 // action runs. A present effect key sets that field (value may be null); an
-// absent key leaves it unchanged.
+// absent key leaves it unchanged. `extensions` are the blocks of an edition's
+// extensions, run after the effect (useActionExtensions).
 export type ActionEffect = Pick<
   IssuePatch,
   'columnId' | 'assigneeUserId' | 'priority' | 'typeId' | 'startDate' | 'dueDate' | 'labelIds'
@@ -19,15 +20,20 @@ export interface ActionDef {
   icon: string;
   condition: FilterSet;
   effect: ActionEffect;
+  extensions: ActionBlocks;
   position: number;
   createdAt: string;
 }
+
+export type ActionBlocks = Record<string, unknown>;
+export type ActionInputs = Record<string, unknown>;
 
 export interface NewActionInput {
   name: string;
   icon?: string;
   condition?: FilterSet;
   effect?: ActionEffect;
+  extensions?: ActionBlocks;
 }
 
 export interface ActionPatch {
@@ -35,10 +41,14 @@ export interface ActionPatch {
   icon?: string;
   condition?: FilterSet;
   effect?: ActionEffect;
+  extensions?: ActionBlocks;
 }
 
-// The action list any project member may read; the permissioned list route is
-// for API/MCP callers.
+// Every action, with those no issue offers the reader, for whoever manages them.
+export const listActions = (projectKey: string) =>
+  request<ActionDef[]>(`/projects/${projectKey}/actions`);
+
+// The actions the issues offer the reader, which any project member may read.
 export const listQuickActions = (projectKey: string) =>
   request<ActionDef[]>(`/projects/${projectKey}/actions/quick`);
 

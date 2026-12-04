@@ -16,13 +16,14 @@ export interface CopySectionContext {
 // template: the include key that selects it, the keys it needs copied with it, whether a
 // template carries it, what it holds in a project (stored in the snapshot as JSON), how
 // that is written into a new project inside the transaction that creates it, and the names of
-// what it holds, which a template's detail lists.
+// what it holds, which a template's detail lists. What apply returns, as its old → new ids, is
+// kept in the maps under its key (`maps.sections`), for the blocks of the project's actions.
 export interface CopySection {
   key: string;
   requires: string[];
   template: boolean;
   read(projectId: number): Promise<unknown>;
-  apply(context: CopySectionContext, data: unknown): Promise<void>;
+  apply(context: CopySectionContext, data: unknown): Promise<unknown>;
   contents(data: unknown): string[];
 }
 

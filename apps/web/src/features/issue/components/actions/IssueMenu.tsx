@@ -22,7 +22,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { getIssue, type Issue, type IssuePatch } from '@/lib/api/endpoints/issues';
 import { matchedActions } from '@/utils/actions';
 import { actionIcon } from '@/utils/actionIcons';
-import { useActionsQuery } from '@/services/actions.service';
+import { useQuickActionsQuery } from '@/services/actions.service';
 import { useRestoreIssue, useUpdateIssue } from '@/services/issues.service';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { STATUS_META } from '@/utils/initiativeMeta';
@@ -80,7 +80,7 @@ export default function IssueMenu({
   const updateIssue = useUpdateIssue(project.project.ref);
   const { archive, dialog: archiveDialog } = useArchiveAction(project, onDeleted);
   const restoreIssue = useRestoreIssue(project.project.ref);
-  const actionsQuery = useActionsQuery(project.project.ref);
+  const actionsQuery = useQuickActionsQuery(project.project.ref);
   const priorityLabel = usePriorityLabel();
   const presetLabel = useDueDatePresetLabel();
   const [copyIssue, setCopyIssue] = useState<Issue | null>(null);

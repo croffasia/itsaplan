@@ -63,6 +63,7 @@ export function markdownNodes(value: string, options?: HtmlOptions): ChildNode[]
   const fragment = withHooks(options, () =>
     DOMPurify.sanitize(toHtml(value), { RETURN_DOM_FRAGMENT: true }),
   );
+  if (!fragment) return [];
   for (const table of fragment.querySelectorAll('table')) wrapTable(table);
   return Array.from(fragment.childNodes);
 }

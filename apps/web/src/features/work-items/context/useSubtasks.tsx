@@ -7,7 +7,7 @@ import { openSubtasks } from '@/utils/subtasks';
 
 // A subtask never shows as a card or a row of its own: it is rendered under its
 // parent, the way a relation is. The layouts read the project's issues before the
-// filter bar narrows them, so a parent shows every subtask it has.
+// filter bar narrows them, so the filter bar never hides a subtask from its parent.
 const SubtaskContext = createContext<Map<number, Issue[]>>(new Map());
 
 // Every issue by id, which is how a subtask resolves the parent it names.

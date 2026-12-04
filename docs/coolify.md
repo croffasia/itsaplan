@@ -44,6 +44,19 @@ are generated on the first deploy and stay stable across later ones — nothing 
 hand. Optional variables from `.env.example` — legal document URLs, telemetry opt-out,
 worker tuning — go in **Environment Variables**.
 
+## External S3 storage
+
+The service stores attachments in the bundled RustFS unless `S3_EXTERNAL_ENDPOINT` is set. To
+use an external S3-compatible store, set these in **Environment Variables**, then press
+**Redeploy**:
+
+- `S3_EXTERNAL_ENDPOINT`: URL of the store
+- `S3_BUCKET`: name of a bucket created in the store
+- `SERVICE_USER_MINIO` and `SERVICE_PASSWORD_MINIO`: the access key of the store
+
+The region, the path style and the limitations are in
+[External S3 storage](self-hosting.md#external-s3-storage).
+
 ## Upgrade
 
 Press **Redeploy**. Coolify pulls the newest images, and the `migrate` service backs up the

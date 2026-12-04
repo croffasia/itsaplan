@@ -30,6 +30,14 @@ describe('normalizeSavedDisplay', () => {
       defaultViewSettings('kanban').showEmptyGroups,
     );
   });
+
+  it('lists only the open subtasks unless a display keeps All', () => {
+    for (const layout of ['kanban', 'table', 'timeline']) {
+      assert.equal(normalizeSavedDisplay({ layout }).subtaskFilter, 'open');
+      assert.equal(normalizeSavedDisplay({ layout, subtaskFilter: 'done' }).subtaskFilter, 'open');
+      assert.equal(normalizeSavedDisplay({ layout, subtaskFilter: 'all' }).subtaskFilter, 'all');
+    }
+  });
 });
 
 describe('defaultViewSettings', () => {

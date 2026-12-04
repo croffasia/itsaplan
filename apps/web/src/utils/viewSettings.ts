@@ -202,7 +202,7 @@ const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 
   showSubtasks: true,
   separateSubtasks: false,
   collapseSubtasks: false,
-  subtaskFilter: 'all',
+  subtaskFilter: 'open',
   timelineScale: 'week',
   timelineCollapseAll: false,
   calendarDateField: 'dueDate',

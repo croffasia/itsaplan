@@ -4,6 +4,7 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { EMPTY_FILTER_SET, type FilterCondition } from '@/utils/filters';
+import { projectFeatures, type ProjectFeatureSet } from '@/utils/projectFeatures';
 import { useLocalBoardSettings } from './useLocalBoardSettings';
 
 const STORE_KEY = 'test_board_settings';
@@ -18,8 +19,20 @@ const mine: FilterCondition = { id: 'a', field: 'assignee', op: 'is', values: ['
 const onField: FilterCondition = { id: 'b', field: 'cf:7', op: 'is', values: [1] };
 const onDeletedField: FilterCondition = { id: 'c', field: 'cf:42', op: 'is', values: [2] };
 
-function BoardProbe({ id = 1, fields = null }: { id?: number; fields?: { id: number }[] | null }) {
-  board = useLocalBoardSettings(STORE_KEY, id, fields);
+const allOn = Object.fromEntries(
+  Object.keys(projectFeatures(null)).map((section) => [section, true]),
+) as unknown as ProjectFeatureSet;
+
+function BoardProbe({
+  id = 1,
+  fields = null,
+  features = allOn,
+}: {
+  id?: number;
+  fields?: { id: number }[] | null;
+  features?: ProjectFeatureSet;
+}) {
+  board = useLocalBoardSettings(STORE_KEY, id, features, fields);
   return null;
 }
 
@@ -118,5 +131,39 @@ describe('useLocalBoardSettings', () => {
     assert.deepEqual(JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null')[2].filters, {
       conditions: [onField],
     });
+  });
+
+  it('leaves out a section the project turned off and keeps it in the stored entry', () => {
+    localStorage.setItem(
+      STORE_KEY,
+      JSON.stringify({
+        1: {
+          layout: 'table',
+          views: {
+            table: {
+              group: 'cycle',
+              properties: ['priority', 'estimateTime', 'status'],
+              showSubtasks: true,
+            },
+          },
+        },
+      }),
+    );
+    const features = { ...allOn, cycles: false, timeEstimate: false, subtasks: false };
+    act(() => root.render(<BoardProbe features={features} />));
+    assert.equal(board.settings.group, 'status');
+    assert.deepEqual(board.settings.properties, ['priority', 'status']);
+    assert.equal(board.settings.showSubtasks, false);
+
+    act(() => board.changeSettings({ ...board.settings, properties: ['priority'] }));
+    assert.deepEqual(board.settings.properties, ['priority']);
+    const stored = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null')[1].views.table;
+    assert.equal(stored.group, 'cycle');
+    assert.deepEqual(stored.properties, ['priority', 'estimateTime']);
+    assert.equal(stored.showSubtasks, true);
+
+    act(() => root.render(<BoardProbe key="on" />));
+    assert.equal(board.settings.group, 'cycle');
+    assert.deepEqual(board.settings.properties, ['priority', 'estimateTime']);
   });
 });

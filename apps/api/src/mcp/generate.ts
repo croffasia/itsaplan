@@ -9,8 +9,7 @@ import { outputSchema, type McpOutputSchema } from './result';
 // so validation, permissions, and the error model are reused, never duplicated.
 
 // The JSON Schema an MCP client receives for a tool's arguments. TypeBox emits
-// JSON Schema, so the route schemas are merged into this shape as they are, except
-// for what mcpField removes.
+// JSON Schema, so the route schemas are merged into this shape and normalized by mcpField.
 export interface McpInputSchema {
   type: 'object';
   properties: Record<string, unknown>;
@@ -124,39 +123,126 @@ interface SchemaShape {
   oneOf?: SchemaShape[];
 }
 
+function isSchemaObject(node: unknown): node is Record<string, unknown> {
+  return typeof node === 'object' && node !== null && !Array.isArray(node);
+}
+
+function isNumericStringBranch(node: unknown): boolean {
+  if (!isSchemaObject(node)) return false;
+  if (node.type !== 'string') return false;
+  if (node.format !== 'numeric' && node.format !== 'integer') return false;
+  for (const key of Object.keys(node)) {
+    if (key !== 'type' && key !== 'format' && key !== 'default') return false;
+  }
+  return !('default' in node) || node.default === 0;
+}
+
+function isNumericBranch(node: unknown): node is Record<string, unknown> {
+  return (
+    isSchemaObject(node) &&
+    (node.type === 'number' || node.type === 'integer') &&
+    !('anyOf' in node) &&
+    !('oneOf' in node)
+  );
+}
+
+function isStringConstBranch(node: unknown): node is { type: 'string'; const: string } {
+  if (!isSchemaObject(node)) return false;
+  if (node.type !== 'string' || typeof node.const !== 'string') return false;
+  for (const key of Object.keys(node)) {
+    if (key !== 'type' && key !== 'const') return false;
+  }
+  return true;
+}
+
+function isNullBranch(node: unknown): boolean {
+  return isSchemaObject(node) && node.type === 'null' && Object.keys(node).length === 1;
+}
+
+// Numeric unions collapse because dispatch.ts stringifies path and query args and JSON
+// bodies accept numbers. Nullable unions collapse only when the non-null branch has a
+// single type without `enum` or `const`, because Ajv rejects `null` against those.
+function collapseUnion(out: Record<string, unknown>): Record<string, unknown> {
+  const branches = out.anyOf;
+  if (!Array.isArray(branches) || branches.length === 0) return out;
+
+  if (branches.length === 2) {
+    const [first, second] = branches;
+    let numberBranch: Record<string, unknown> | null = null;
+    if (isNumericStringBranch(first) && isNumericBranch(second)) {
+      numberBranch = second;
+    } else if (isNumericStringBranch(second) && isNumericBranch(first)) {
+      numberBranch = first;
+    }
+    if (numberBranch) {
+      const { anyOf: _anyOf, ...rest } = out;
+      return { ...rest, ...numberBranch };
+    }
+  }
+
+  if (branches.every(isStringConstBranch)) {
+    const { anyOf: _anyOf, ...rest } = out;
+    return { ...rest, type: 'string', enum: branches.map((b) => b.const) };
+  }
+
+  if (branches.length === 2) {
+    const [first, second] = branches;
+    let nonNull: Record<string, unknown> | null = null;
+    if (isNullBranch(first) && isSchemaObject(second)) {
+      nonNull = second;
+    } else if (isNullBranch(second) && isSchemaObject(first)) {
+      nonNull = first;
+    }
+    if (
+      nonNull &&
+      typeof nonNull.type === 'string' &&
+      nonNull.type !== 'null' &&
+      !('enum' in nonNull) &&
+      !('const' in nonNull)
+    ) {
+      const { anyOf: _anyOf, ...rest } = out;
+      return { ...nonNull, ...rest, nullable: true };
+    }
+  }
+
+  return out;
+}
+
 // t.Nullable() adds OpenAPI's `nullable: true` beside an anyOf that already holds the
 // `{ type: 'null' }` branch. Ajv, which MCP clients use to check arguments, refuses
-// `nullable` without a `type` and so rejects the whole tool. Without a `type` the keyword
-// changes nothing a validator accepts, so it is dropped there.
+// `nullable` without a `type` and so rejects the whole tool, so it is dropped there.
 //
 // t.Numeric() and t.Integer() are a union of a numeric string with `default: 0` and a
 // number that carries the field's options again. A client reads that 0 as the field's
 // default, and the model reads the description twice. So the string branch loses its
 // default, and a union branch loses the description the union already carries.
+//
+// Vertex AI and Gemini read parameters as the OpenAPI 3.0 subset and refuse a schema
+// whose keywords sit beside an untyped anyOf, so collapseUnion reduces single-type
+// unions to a typed schema.
 function mcpField(node: unknown, unionDescription?: unknown): unknown {
   if (Array.isArray(node)) return node.map((branch) => mcpField(branch, unionDescription));
-  if (typeof node !== 'object' || node === null) return node;
-  const schema = node as Record<string, unknown>;
+  if (!isSchemaObject(node)) return node;
   const numericString =
-    schema.type === 'string' && (schema.format === 'numeric' || schema.format === 'integer');
+    node.type === 'string' && (node.format === 'numeric' || node.format === 'integer');
   const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(schema)) {
-    if (key === 'nullable' && !('type' in schema)) continue;
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'nullable' && !('type' in node)) continue;
     if (key === 'description' && value === unionDescription) continue;
     if (key === 'default' && numericString && value === 0) continue;
-    if (key === 'properties' && typeof value === 'object' && value !== null) {
+    if ((key === 'properties' || key === 'patternProperties') && isSchemaObject(value)) {
       out[key] = Object.fromEntries(
         Object.entries(value).map(([name, field]) => [name, mcpField(field)]),
       );
     } else if (['anyOf', 'oneOf', 'allOf'].includes(key)) {
-      out[key] = mcpField(value, schema.description ?? unionDescription);
+      out[key] = mcpField(value, node.description ?? unionDescription);
     } else if (['items', 'additionalProperties', 'not'].includes(key)) {
       out[key] = mcpField(value);
     } else {
       out[key] = value;
     }
   }
-  return out;
+  return collapseUnion(out);
 }
 
 function mergeInputSchema(hooks: Record<string, unknown>, pathParams: string[]): McpInputSchema {

@@ -65,6 +65,10 @@
     "byDay": "Per giorno",
     "byWeek": "Per settimana"
   },
+  "subtaskFilters": {
+    "all": "Tutte",
+    "open": "Solo aperte"
+  },
   "weekStart": {
     "6": "Sabato",
     "0": "Domenica",
@@ -90,6 +94,7 @@
     "nestedInCard": "Dentro la card genitore",
     "nestedInRow": "Dentro la riga genitore",
     "subtasksCollapsed": "Inizia collassato",
+    "subtaskFilter": "Mostra",
     "groupsCollapsed": "I gruppi iniziano collassati",
     "placeBy": "Posiziona per",
     "mode": "Modalità",

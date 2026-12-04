@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { type Maps } from '@/utils/project';
 import { subtaskProgress } from '@/utils/subtasks';
 import { noDragProps } from '@/lib/dnd';
-import { useSubtasks, useSubtasksCollapsed } from '../../context/useSubtasks';
+import { useListedSubtasks, useSubtasks, useSubtasksCollapsed } from '../../context/useSubtasks';
 import { IssueCardSubtaskRow } from './IssueCardSubtaskRow';
 
 // The issue's subtasks under its card, headed by how many of them are done. Each
@@ -28,6 +28,7 @@ export function IssueCardSubtasks({
 }) {
   const t = useTranslations('workItems');
   const subtasks = useSubtasks(issueId);
+  const listed = useListedSubtasks(issueId, maps.columnById);
   const collapsed = useSubtasksCollapsed();
   // Null follows the display setting; a value is this one card unfolded or folded
   // by hand. Flipping the setting clears it, so the switch moves every card.
@@ -72,7 +73,7 @@ export function IssueCardSubtasks({
         </span>
       </button>
       {open &&
-        subtasks.map((subtask) => (
+        listed.map((subtask) => (
           <IssueCardSubtaskRow
             key={subtask.id}
             subtask={subtask}

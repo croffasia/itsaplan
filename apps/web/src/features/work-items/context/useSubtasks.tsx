@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { Column } from '@/lib/api/endpoints/columns';
 import type { Issue } from '@/lib/api/endpoints/issues';
+import { openSubtasks } from '@/utils/subtasks';
 
 // A subtask never shows as a card or a row of its own: it is rendered under its
 // parent, the way a relation is. The layouts read the project's issues before the
@@ -16,6 +18,8 @@ const IssueContext = createContext<Map<number, Issue>>(new Map());
 // board and the card.
 const CollapsedContext = createContext(false);
 
+const HideClosedContext = createContext(false);
+
 const NONE: Issue[] = [];
 
 // Holds the project's subtasks by parent for the cards and rows below. Empty
@@ -25,11 +29,13 @@ export function SubtasksProvider({
   issues,
   enabled,
   collapsed = false,
+  hideClosed = false,
   children,
 }: {
   issues: Issue[];
   enabled: boolean;
   collapsed?: boolean;
+  hideClosed?: boolean;
   children: ReactNode;
 }) {
   const byParent = useMemo(() => {
@@ -48,7 +54,9 @@ export function SubtasksProvider({
   return (
     <IssueContext.Provider value={byId}>
       <CollapsedContext.Provider value={collapsed}>
-        <SubtaskContext.Provider value={byParent}>{children}</SubtaskContext.Provider>
+        <HideClosedContext.Provider value={hideClosed}>
+          <SubtaskContext.Provider value={byParent}>{children}</SubtaskContext.Provider>
+        </HideClosedContext.Provider>
       </CollapsedContext.Provider>
     </IssueContext.Provider>
   );
@@ -100,6 +108,14 @@ export function useIssueSubtaskFold(): SubtaskFold {
 // The issue's direct subtasks, by issue number.
 export function useSubtasks(issueId: number): Issue[] {
   return useContext(SubtaskContext).get(issueId) ?? NONE;
+}
+
+// The subtasks listed under the issue: all of them, or only the open ones while the
+// display option hides the rest. A progress count reads useSubtasks instead.
+export function useListedSubtasks(issueId: number, columnById: Map<number, Column>): Issue[] {
+  const subtasks = useSubtasks(issueId);
+  const hideClosed = useContext(HideClosedContext);
+  return hideClosed ? openSubtasks(subtasks, columnById) : subtasks;
 }
 
 // The issues above a subtask, from the top one down to its parent. Empty for an

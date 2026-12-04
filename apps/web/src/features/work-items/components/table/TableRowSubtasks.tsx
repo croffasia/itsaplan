@@ -3,7 +3,7 @@ import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import StateIcon from '@/components/common/StateIcon';
-import { useSubtasks } from '../../context/useSubtasks';
+import { useListedSubtasks } from '../../context/useSubtasks';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
 
 // The row's subtasks, as sub-rows under it behind a nesting mark: each subtask's
@@ -21,7 +21,7 @@ export function TableRowSubtasks({
   showSource: boolean;
   onOpenIssue: (id: number) => void;
 }) {
-  const subtasks = useSubtasks(issueId);
+  const subtasks = useListedSubtasks(issueId, maps.columnById);
   if (subtasks.length === 0) return null;
 
   return (

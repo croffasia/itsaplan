@@ -65,6 +65,10 @@
     "byDay": "By day",
     "byWeek": "By week"
   },
+  "subtaskFilters": {
+    "all": "All",
+    "open": "Open only"
+  },
   "weekStart": {
     "6": "Saturday",
     "0": "Sunday",
@@ -90,6 +94,7 @@
     "nestedInCard": "Inside parent card",
     "nestedInRow": "Inside parent row",
     "subtasksCollapsed": "Start collapsed",
+    "subtaskFilter": "Show",
     "groupsCollapsed": "Groups start collapsed",
     "placeBy": "Place by",
     "mode": "Mode",

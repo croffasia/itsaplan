@@ -98,6 +98,17 @@ export function subtaskProgress(
   return { done, total };
 }
 
+// The subtasks that are neither done nor canceled.
+export function openSubtasks<T extends { columnId: number }>(
+  subtasks: T[],
+  columnById: Map<number, Column>,
+): T[] {
+  return subtasks.filter((subtask) => {
+    const stateType = columnById.get(subtask.columnId)?.stateType;
+    return stateType !== 'completed' && stateType !== 'canceled';
+  });
+}
+
 // Whether an issue may take subtasks: one more level has to stay within the limit.
 export function canHaveSubtasks(issue: { ancestors: unknown[] }): boolean {
   return issue.ancestors.length + 1 < MAX_SUBTASK_DEPTH;

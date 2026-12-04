@@ -65,6 +65,10 @@
     "byDay": "按天",
     "byWeek": "按週"
   },
+  "subtaskFilters": {
+    "all": "全部",
+    "open": "僅未完成"
+  },
   "weekStart": {
     "6": "週六",
     "0": "週日",
@@ -90,6 +94,7 @@
     "nestedInCard": "在父卡片內",
     "nestedInRow": "在父列內",
     "subtasksCollapsed": "預設摺疊",
+    "subtaskFilter": "顯示",
     "groupsCollapsed": "預設摺疊分組",
     "placeBy": "定位依據",
     "mode": "模式",

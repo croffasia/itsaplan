@@ -65,6 +65,10 @@
     "byDay": "روزانه",
     "byWeek": "هفتگی"
   },
+  "subtaskFilters": {
+    "all": "همه",
+    "open": "فقط باز"
+  },
   "weekStart": {
     "6": "شنبه",
     "0": "یکشنبه",
@@ -90,6 +94,7 @@
     "nestedInCard": "داخل کارت والد",
     "nestedInRow": "داخل ردیف والد",
     "subtasksCollapsed": "شروع به‌صورت جمع‌شده",
+    "subtaskFilter": "نمایش",
     "groupsCollapsed": "شروع با گروه‌های جمع‌شده",
     "placeBy": "قرارگیری بر اساس",
     "mode": "نما",

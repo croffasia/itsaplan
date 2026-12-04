@@ -65,6 +65,10 @@
     "byDay": "حسب اليوم",
     "byWeek": "حسب الأسبوع"
   },
+  "subtaskFilters": {
+    "all": "الكل",
+    "open": "المفتوحة فقط"
+  },
   "weekStart": {
     "6": "السبت",
     "0": "الأحد",
@@ -90,6 +94,7 @@
     "nestedInCard": "داخل البطاقة الأم",
     "nestedInRow": "داخل الصف الأم",
     "subtasksCollapsed": "البدء مطوية",
+    "subtaskFilter": "عرض",
     "groupsCollapsed": "البدء بمجموعات مطوية",
     "placeBy": "الترتيب حسب",
     "mode": "طريقة العرض",

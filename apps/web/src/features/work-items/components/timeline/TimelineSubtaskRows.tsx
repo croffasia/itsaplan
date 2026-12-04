@@ -5,7 +5,7 @@ import { issueColor, type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useIssueSubtaskFold, useSubtasks } from '../../context/useSubtasks';
+import { useIssueSubtaskFold, useListedSubtasks } from '../../context/useSubtasks';
 import { effSpan, LINK_ROW_H, MIN_TITLED_BAR_W, type TimelineColumn } from '../../utils/timeline';
 import { TimelineCells } from './TimelineCells';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
@@ -46,7 +46,7 @@ export function TimelineSubtaskRows({
   onOpen: (id: number) => void;
 }) {
   const t = useTranslations('workItems.timeline');
-  const subtasks = useSubtasks(issueId);
+  const subtasks = useListedSubtasks(issueId, maps.columnById);
   const { open } = useIssueSubtaskFold();
   if (!open) return null;
 

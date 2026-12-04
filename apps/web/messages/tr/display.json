@@ -65,6 +65,10 @@
     "byDay": "Güne göre",
     "byWeek": "Haftaya göre"
   },
+  "subtaskFilters": {
+    "all": "Tümü",
+    "open": "Yalnızca açık"
+  },
   "weekStart": {
     "6": "Cumartesi",
     "0": "Pazar",
@@ -90,6 +94,7 @@
     "nestedInCard": "Üst kartın içinde",
     "nestedInRow": "Üst satırın içinde",
     "subtasksCollapsed": "Daraltılmış başlat",
+    "subtaskFilter": "Göster",
     "groupsCollapsed": "Grupları daraltılmış başlat",
     "placeBy": "Konumlandırma kriteri",
     "mode": "Görünüm",

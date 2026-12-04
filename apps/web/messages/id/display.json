@@ -65,6 +65,10 @@
     "byDay": "Per hari",
     "byWeek": "Per minggu"
   },
+  "subtaskFilters": {
+    "all": "Semua",
+    "open": "Hanya yang terbuka"
+  },
   "weekStart": {
     "6": "Sabtu",
     "0": "Minggu",
@@ -90,6 +94,7 @@
     "nestedInCard": "Di dalam kartu induk",
     "nestedInRow": "Di dalam baris induk",
     "subtasksCollapsed": "Mulai diciutkan",
+    "subtaskFilter": "Tampilkan",
     "groupsCollapsed": "Grup mulai diciutkan",
     "placeBy": "Tempatkan berdasarkan",
     "mode": "Mode",

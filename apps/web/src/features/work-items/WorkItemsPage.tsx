@@ -282,6 +282,7 @@ export default function WorkItemsPage() {
             issues={project.issues}
             enabled={settings.showSubtasks}
             collapsed={settings.collapseSubtasks}
+            hideClosed={settings.subtaskFilter === 'open'}
           >
             {renderView()}
           </SubtasksProvider>

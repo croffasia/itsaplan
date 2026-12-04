@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type ActionDef,
+  listActions,
   listQuickActions,
   createAction,
   updateAction,
@@ -27,10 +28,21 @@ export function normalizeAction(a: ActionDef): ActionDef {
 
 // Reads the member-accessible list, so the issue quick actions work for a member
 // without the `actions` read permission. Managing actions still requires it.
-export function useActionsQuery(projectKey: string | null) {
+export function useQuickActionsQuery(projectKey: string | null) {
+  return useQuery({
+    queryKey: qk.quickActions(projectKey ?? ''),
+    queryFn: () => listQuickActions(projectKey!),
+    enabled: projectKey != null,
+    select: (rows) => rows.map(normalizeAction),
+  });
+}
+
+// Every action, for the settings that manage them: the quick list leaves out those no issue
+// offers the reader, which their editors still see and change.
+export function useAllActionsQuery(projectKey: string | null) {
   return useQuery({
     queryKey: qk.actions(projectKey ?? ''),
-    queryFn: () => listQuickActions(projectKey!),
+    queryFn: () => listActions(projectKey!),
     enabled: projectKey != null,
     select: (rows) => rows.map(normalizeAction),
   });

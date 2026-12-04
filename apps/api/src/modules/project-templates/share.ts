@@ -1,5 +1,6 @@
 import type { projectTemplate } from '@repo/db';
 import { HttpError } from '#shared/lib';
+import { emptiedAction, hasBlocks, shareBlocks } from '#modules/actions/extensions';
 import { holdsMembers } from '#modules/custom-fields/service';
 import type { CopyIdMaps, ProjectSnapshot } from '#modules/projects/copy';
 import {
@@ -28,7 +29,7 @@ type SharedSnapshot = SharedProjectTemplate['snapshot'];
 
 const SHARED_SETTING_KEYS = new Set(['auto_archive', 'subtask_automation']);
 
-type Kind = Exclude<keyof CopyIdMaps, 'fieldType'>;
+type Kind = Exclude<keyof CopyIdMaps, 'fieldType' | 'sections'>;
 
 const KIND_NAMES: Record<Kind, string> = {
   column: 'state',
@@ -120,9 +121,15 @@ export async function exportProjectTemplate(
 export function sharedTemplate(row: typeof projectTemplate.$inferSelect): SharedProjectTemplate {
   const { sections: _, settings, ...snapshot } = row.snapshot as ProjectSnapshot;
   // Read back as readProjectSnapshot wrote it, which the shared schema describes.
+  // An action keeps the blocks its extensions put in a file.
+  const held = snapshot.actions.map(({ extensions }) => extensions);
   const read = {
     ...snapshot,
     settings: settings.filter((setting) => SHARED_SETTING_KEYS.has(setting.key)),
+    actions: snapshot.actions.map(({ extensions, ...action }) => {
+      const shared = shareBlocks(extensions);
+      return hasBlocks(shared) ? { ...action, extensions: shared } : action;
+    }),
   } as SharedSnapshot;
   // A part's number is its place in its kind.
   const numbers = Object.fromEntries(
@@ -136,8 +143,20 @@ export function sharedTemplate(row: typeof projectTemplate.$inferSelect): Shared
     version: 1,
     name: row.name,
     description: row.description,
-    snapshot: relink(read, (kind, id) => numbers[kind].get(id)),
+    snapshot: dropEmptied(
+      relink(read, (kind, id) => numbers[kind].get(id)),
+      held,
+    ),
   };
+}
+
+// Leaves out an action whose blocks the file keeps none of, once it sets nothing in the file
+// either, as a person it assigned, whom a file does not hold.
+function dropEmptied(snapshot: SharedSnapshot, held: unknown[]): SharedSnapshot {
+  const actions = snapshot.actions.filter(
+    (action, index) => !emptiedAction(held[index], action.extensions ?? {}, action.effect),
+  );
+  return { ...snapshot, actions };
 }
 
 function assertUnique(values: unknown[], what: string): void {

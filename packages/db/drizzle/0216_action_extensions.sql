@@ -1,0 +1,1 @@
+ALTER TABLE "project_action" ADD COLUMN "extensions" jsonb DEFAULT '{}'::jsonb NOT NULL;

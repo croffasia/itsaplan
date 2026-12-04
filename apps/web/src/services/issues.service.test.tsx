@@ -136,12 +136,16 @@ it('sends the confirmed effect when applying a saved issue action', async () => 
   });
   const patch = { priority: 'high', assigneeUserId: null };
   await act(async () => {
-    await update({ id: 3, actionId: 9, patch });
+    await update({ id: 3, patch, action: { id: 9, extensions: { ping: {} }, inputs: {} } });
   });
   assert.ok(request);
   assert.equal(request.method, 'POST');
   assert.equal(new URL(request.url).pathname, '/issues/3/actions/9');
-  assert.deepEqual(await request.json(), { effect: patch });
+  assert.deepEqual(await request.json(), {
+    effect: patch,
+    extensions: { ping: {} },
+    inputs: {},
+  });
 });
 
 it('waits for the current project to load before searching the other projects', async () => {

@@ -290,6 +290,8 @@ const sharedSnapshot = strict({
       icon: t.String(),
       condition: t.Any(),
       effect: t.Any(),
+      // The blocks the extensions of the instance put in the file, under their keys.
+      extensions: t.Optional(t.Record(t.String(), t.Any())),
       position: t.Number(),
     }),
   ),

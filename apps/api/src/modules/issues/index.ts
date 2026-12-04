@@ -865,7 +865,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .post(
     '/issues/:issueId/actions/:actionId',
     ({ params, user, projectId, body }) =>
-      applyAction(projectId, params.issueId, params.actionId, requireUser(user).id, body.effect),
+      applyAction(projectId, params.issueId, params.actionId, requireUser(user), body),
     {
       params: t.Object({ issueId: t.Numeric(), actionId: t.Numeric() }),
       body: applyActionBody,

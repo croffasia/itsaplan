@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
@@ -25,17 +25,20 @@ import FilterConditionPill from '@/components/layout/FilterConditionPill';
 // The row of filter condition pills, an add-condition button and a button that
 // clears every condition. With two or more conditions it leads with whether an issue
 // must match all of them or any one. Filters apply to whichever layout is active;
-// empty/half-built conditions are ignored.
+// empty/half-built conditions are ignored. A form's field gives its own `addButton` and
+// keeps the clear button for what the pills cannot remove one by one.
 export default function FilterBar({
   filters,
   onChange,
   project,
   customFields,
+  addButton,
 }: {
   filters: FilterSet;
   onChange: (filters: FilterSet) => void;
   project: ProjectDetail;
   customFields: CustomField[];
+  addButton?: ReactElement;
 }) {
   const t = useTranslations('filters');
   const tCommon = useTranslations('common');
@@ -59,6 +62,11 @@ export default function FilterBar({
         conditions: filters.conditions.filter((c) => c.id !== id),
       }),
     );
+
+  // Also for a single condition: one on a deleted field has no pill to remove it from.
+  const clearable = addButton
+    ? filters.conditions.length > 1 || filters.conditions.some((c) => !specByField.has(c.field))
+    : filters.conditions.length > 0;
 
   const setMatch = (match: string) => {
     const { match: _match, ...all } = filters;
@@ -100,9 +108,11 @@ export default function FilterBar({
 
       <Popover open={addOpen} onOpenChange={setAddOpen}>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-6" title={t('add')}>
-            <Plus className="size-3.5" />
-          </Button>
+          {addButton ?? (
+            <Button variant="ghost" size="icon" className="size-6" title={t('add')}>
+              <Plus className="size-3.5" />
+            </Button>
+          )}
         </PopoverTrigger>
         <PopoverContent align="start" className="w-72 p-0">
           <FilterCommandMenu
@@ -115,13 +125,11 @@ export default function FilterBar({
         </PopoverContent>
       </Popover>
 
-      {/* Also shown for a single condition: one on a deleted field has no pill to
-          remove it from. */}
-      {filters.conditions.length > 0 && (
+      {clearable && (
         <Button
           variant="ghost"
           size="sm"
-          className="ms-auto h-6 px-2 text-xs text-muted-foreground"
+          className={`h-6 px-2 text-xs text-muted-foreground ${addButton ? '' : 'ms-auto'}`}
           onClick={() => onChange(EMPTY_FILTER_SET)}
         >
           {tCommon('clearFilters')}

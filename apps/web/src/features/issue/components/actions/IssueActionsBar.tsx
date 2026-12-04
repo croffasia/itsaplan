@@ -23,7 +23,7 @@ import {
 } from '@/lib/api/endpoints/share';
 import { matchedActions } from '@/utils/actions';
 import { actionIcon } from '@/utils/actionIcons';
-import { useActionsQuery } from '@/services/actions.service';
+import { useQuickActionsQuery } from '@/services/actions.service';
 import { useRestoreIssue } from '@/services/issues.service';
 import { qk } from '@/services/queryKeys';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -65,7 +65,7 @@ export default function IssueActionsBar({
   const canEdit = can('work_items', 'edit');
   const canDelete = can('work_items', 'delete');
   const canShare = canEdit && project.sharingEnabled;
-  const actionsQuery = useActionsQuery(project.project.ref);
+  const actionsQuery = useQuickActionsQuery(project.project.ref);
   const { archive, dialog: archiveDialog } = useArchiveAction(project);
   const restoreIssue = useRestoreIssue(project.project.ref);
   const [confirmingDelete, setConfirmingDelete] = useState(false);

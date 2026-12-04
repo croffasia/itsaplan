@@ -13,6 +13,7 @@ import {
   linkIssueDevelopment,
   createIssuePullRequest,
 } from '@/lib/api/endpoints/git';
+import type { ActionBlocks, ActionInputs } from '@/lib/api/endpoints/actions';
 import {
   type BulkIssuePatch,
   type CompleteIssuesInput,
@@ -246,8 +247,23 @@ export function useUpdateIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationKey: issueUpdateMutationKey,
-    mutationFn: ({ id, patch, actionId }: { id: number; patch: IssuePatch; actionId?: number }) =>
-      actionId === undefined ? updateIssue(id, patch) : applyIssueAction(id, actionId, patch),
+    // `action`: the action applied, whose effect is `patch`.
+    mutationFn: ({
+      id,
+      patch,
+      action,
+    }: {
+      id: number;
+      patch: IssuePatch;
+      action?: { id: number; extensions: ActionBlocks; inputs: ActionInputs };
+    }) =>
+      action === undefined
+        ? updateIssue(id, patch)
+        : applyIssueAction(id, action.id, {
+            effect: patch,
+            extensions: action.extensions,
+            inputs: action.inputs,
+          }),
     onMutate: async ({ id, patch }) => {
       if (!projectKey) return {};
       const key = qk.boardIssues(projectKey);

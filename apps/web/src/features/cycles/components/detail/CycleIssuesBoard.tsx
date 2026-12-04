@@ -8,6 +8,7 @@ import { defaultsFromFilters } from '@/utils/project';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { countIssuesByColumn } from '@/features/work-items/utils/wipLimit';
 import { useLocalBoardSettings } from '@/hooks/useLocalBoardSettings';
+import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import FilterBar from '@/components/layout/FilterBar';
 import DisplayPopover from '@/components/layout/DisplayPopover';
 import BoardLayout from '@/features/work-items/components/BoardLayout';
@@ -23,9 +24,11 @@ const CYCLE_BOARD_STORE_KEY = 'planner_cycle_board_settings';
 export default function CycleIssuesBoard({ cycle }: { cycle: Cycle }) {
   const { project, customFields, onOpenIssue, onAddIssue } = useShell();
   const cycleId = cycle.id;
+  const features = useProjectFeatures();
   const board = useLocalBoardSettings(
     CYCLE_BOARD_STORE_KEY,
     cycleId,
+    features,
     project ? customFields : null,
   );
   const initiativeOptions = useInitiativeOptionsQuery(project?.project.ref ?? null).data ?? [];

@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { WorkItemsView } from '@/utils/viewTypes';
-import { normalizeViewSettings, type ViewSettings } from '@/utils/viewSettings';
+import type { ProjectFeatureSet } from '@/utils/projectFeatures';
+import {
+  normalizeViewSettings,
+  restoreHiddenSections,
+  withoutHiddenSections,
+  type ViewSettings,
+} from '@/utils/viewSettings';
 import { EMPTY_FILTER_SET, toFilterSet, withExistingFields, type FilterSet } from '@/utils/filters';
 
 // Display settings and filters for an issue board that has no saved views — the one
 // an initiative or a cycle shows. Persisted in localStorage under `storeKey`, keyed by
 // the id of the thing the board belongs to. The active layout, the display settings
 // of each layout and the filters are stored, so a reload restores them and every
-// layout keeps its own display. Mirrors the localStorage store in lib/viewSettings.
+// layout keeps its own display. Mirrors the localStorage store in utils/viewSettings.
 
 type Views = Partial<Record<WorkItemsView, Partial<ViewSettings>>>;
 // An entry written before the layouts were kept apart holds one flat settings
@@ -40,10 +46,13 @@ function viewsOf(stored: Stored | undefined): Views {
   return views ?? { [layout ?? 'kanban']: flat };
 }
 
-// `customFields` are the project's custom fields, or null until they are known.
+// `customFields` are the project's custom fields, or null until they are known. A
+// section the project has turned off is left out of the settings and kept in the
+// stored entry, the same way the work items board does it.
 export function useLocalBoardSettings(
   storeKey: string,
   id: number,
+  features: ProjectFeatureSet,
   customFields: readonly { id: number }[] | null = null,
 ) {
   const key = String(id);
@@ -91,13 +100,19 @@ export function useLocalBoardSettings(
   );
 
   const changeSettings = useCallback(
-    (settings: ViewSettings) => {
+    (edited: ViewSettings) => {
       setState((prev) => {
+        const settings = restoreHiddenSections(edited, prev.settings, features);
         persist(prev.view, settings);
         return { ...prev, settings };
       });
     },
-    [persist],
+    [persist, features],
+  );
+
+  const settings = useMemo(
+    () => withoutHiddenSections(state.settings, features),
+    [state.settings, features],
   );
 
   const changeFilters = useCallback(
@@ -112,7 +127,7 @@ export function useLocalBoardSettings(
 
   return {
     view: state.view,
-    settings: state.settings,
+    settings,
     changeView,
     changeSettings,
     filters,

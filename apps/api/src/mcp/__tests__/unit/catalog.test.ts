@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'bun:test';
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
+import type { JsonSchemaType } from '@modelcontextprotocol/sdk/validation/types.js';
 import { app } from '#tests/helpers/app';
 import {
   ALIASES,
@@ -10,6 +12,7 @@ import {
 } from '../../catalog';
 import { routeTools, type McpInputSchema, type McpRouteTool } from '../../generate';
 import { DISCOVER_QUERIES } from './discover-queries';
+import { vertexSchemaViolations } from './vertex-schema';
 
 // The real route table, read from the assembled app: no session and no query.
 const table = routeTools(app);
@@ -74,6 +77,26 @@ describe('catalog tools/list', () => {
     const { resources } = await discover(table, 'zzzz');
     expect(Object.keys(resources)).toEqual(RESOURCES);
     expect(RESOURCES.filter((resource) => resources[resource] === 0)).toEqual([]);
+  });
+
+  it('gives every route tool a Vertex-compatible, Ajv-compilable input schema', () => {
+    const validator = new AjvJsonSchemaValidator();
+    const violations: string[] = [];
+    const refused: string[] = [];
+    for (const entry of table) {
+      violations.push(...vertexSchemaViolations(entry.inputSchema, entry.name));
+      try {
+        validator.getValidator(entry.inputSchema as JsonSchemaType);
+      } catch {
+        refused.push(entry.name);
+      }
+    }
+    expect(violations).toEqual([]);
+    expect(refused).toEqual([]);
+
+    const linkTool = table.find((entry) => entry.name === 'link_document_issue');
+    expect(linkTool?.inputSchema.properties.documentId).toEqual({ type: 'number' });
+    expect(linkTool?.inputSchema.properties.issueId).toEqual({ type: 'integer', minimum: 1 });
   });
 });
 

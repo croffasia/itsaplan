@@ -21,16 +21,18 @@ hook sets it: the first user to register gets `"god"`, everyone after gets `"use
 
 `databaseHooks.user.create.after` calls `ensurePersonalWorkspace`, which gives an account that
 owns no workspace one named after the person: the `"god"` account always, every other account
-while `personalWorkspaces` is on in the auth settings. `authContext` in apps/api calls the same
-function on every authenticated planner request, and an MCP tool call reaches a planner route.
+while the build allows personal workspaces (`setPersonalWorkspaces`) and `personalWorkspaces` is on
+in the auth settings. `authContext` in apps/api calls the same function on every authenticated
+planner request, and an MCP tool call reaches a planner route.
 So an account made by SCIM (a direct insert, which passes no hook), made while the setting was
 off, or left with no workspace after deleting or handing over its own gets one on its next such
-request, while the setting is on. `/me` does not pass through `authContext`. An agent's bot user
-never gets one.
+request, while the build allows them and the setting is on. `/me` does not pass through
+`authContext`. An agent's bot user never gets one.
 
 Each process keeps a set of accounts that need nothing (`settled`), so for them a request costs
-no query. `forgetPersonalWorkspace` removes an account from the set in that process only. With
-the setting off, a non-god account outside the set reads `app_setting` on each request.
+no query. `forgetPersonalWorkspace` removes an account from the set in that process only. While
+the build allows them and the setting is off, a non-god account outside the set reads
+`app_setting` on each request.
 
 `lastSeenAt` is another `additionalField`, with `input: false` and `returned: false`, so
 better-auth leaves it out of a cookie session's response. A user loaded for an API key or an MCP

@@ -17,7 +17,7 @@
       "cron": "Por agendamento",
       "status": "Quando uma issue entra em um estado"
     },
-    "moreTypes": "Disponível no Cloud e no Pro",
+    "moreTypes": "Disponível no It's a Plan Pro",
     "taskOptional": "Tarefa (opcional)",
     "issueTaskPlaceholder": "Escreva os critérios de aceitação na descrição da issue.",
     "issueTaskHint": "O agente recebe a issue e o que aconteceu com ela. Diga o que fazer com ela.",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Ativo",
     "statusPaused": "Pausado",
-    "unavailable": "Requer Cloud ou Pro",
-    "unavailableHint": "Criado com Cloud ou Pro. Mantido como está, mas não roda aqui.",
+    "unavailable": "Requer It's a Plan Pro",
+    "unavailableHint": "Criado com It's a Plan Pro. Mantido como está, mas não roda aqui.",
     "viewTask": "Ver tarefa",
     "noRunsShort": "Nenhuma execução ainda",
     "pause": "Pausar agendamento",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "Importar do Jira",
-      "description": "Traga um projeto do Jira Cloud ou Data Center com o histórico. Disponível no Cloud e no Pro auto-hospedado.",
+      "description": "Traga um projeto do Jira Cloud ou Data Center com o histórico. Disponível no It's a Plan Pro.",
       "items": {
         "hierarchy": "Tipos de issue, subtarefas e vínculos entre issues",
         "initiatives": "Épicos como iniciativas, se você quiser",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "Importar do Asana",
-      "description": "Traga um projeto do Asana com o histórico. Disponível no Cloud e no Pro auto-hospedado.",
+      "description": "Traga um projeto do Asana com o histórico. Disponível no It's a Plan Pro.",
       "items": {
         "hierarchy": "Subtarefas, marcos, aprovações e dependências",
         "sections": "Seções como etiquetas ou iniciativas, se você quiser",

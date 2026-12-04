@@ -88,6 +88,7 @@ export const InviteViewResponse = t.Object({
   status: inviteStatus,
   createdAt: t.String(),
   expired: t.Boolean(),
+  locked: t.Boolean(),
   hasAccount: t.Boolean(),
 });
 

@@ -52,7 +52,7 @@ export default function ProjectSwitcherNav({
                 active={entry.id === workspace.id}
                 onPick={() => onPickWorkspace(entry.id)}
               />
-              {entry.id === workspace.id && scopes}
+              {entry.id === workspace.id && !entry.locked && scopes}
             </Fragment>
           ))}
           <WorkspaceRailActions variant="row" />

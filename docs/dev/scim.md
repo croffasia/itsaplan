@@ -37,8 +37,7 @@ mode (`/god/scim/...`) and, for a workspace, from `modules/workspaces/` (`/works
 - **The instance's provider** is god's, set up in god mode, and every build has it. Its
   token reads `scim_<secret>`. The provider sees every account, PUT and PATCH write the name
   and address, a group maps to any project, and DELETE removes the account the way god mode
-  does (409 for the only owner of a project outside the workspaces they own, whose projects
-  pass to the instance owner).
+  does.
   A deactivated account (`user.active` false, written alongside `scim_user.active`) keeps
   its teams and projects but cannot sign in, and `isAccountDeactivated` makes
   `authContext`, `/me` and the MCP key check refuse what it already holds.
@@ -57,7 +56,11 @@ mode (`/god/scim/...`) and, for a workspace, from `modules/workspaces/` (`/works
   of its workspace only. The instance's groups grant nothing in a workspace that set up
   SCIM of its own (`workspacesWithOwnScim`): `reconcile.ts` leaves them out there, the
   mapping picker leaves its projects out, and turning that workspace's SCIM on or off
-  reconciles its mapped projects (`reconcileWorkspaceGrants` in `scim/mappings.ts`).
+  reconciles its mapped projects (`reconcileWorkspaceGrants` in `scim/mappings.ts`). Once a
+  build turns `setWorkspaceScim()` off, a workspace that set it up keeps it, so its people are
+  still taken out: its token only reads, deletes users and groups, deactivates users and
+  removes group members (`removalsOnly` of `verifyScimToken`; anything else answers 403), and
+  the instance's groups still grant nothing there.
 
 A create first asks the installed policy whether the provider may provision the address
 (`email-policy.ts`, with `workspaceId` null for the instance's). By default it allows any

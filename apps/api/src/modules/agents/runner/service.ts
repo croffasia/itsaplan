@@ -1,6 +1,7 @@
 import { db, aiAgent, agentRun, getJobSettings, project, projectMember } from '@repo/db';
-import { and, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
+import { isTeamLocked, WORKSPACE_LOCKED_MESSAGE } from '#shared/workspace-locks';
 import { type ContextUsage } from '../chat-usage';
 import {
   deferRun,
@@ -131,26 +132,40 @@ export async function touchRunner(agentId: number): Promise<void> {
 }
 
 // Fails runs that were handed out too many times without a result, so a run whose
-// runner keeps dying ends in a visible state instead of being served forever. That is
-// the end of the run, so the issue's timeline gets the same entry a reported failure
-// writes.
-async function expireExhaustedRuns(agent: RunnerAgent, maxAttempts: number): Promise<void> {
-  const rows = await db
-    .update(agentRun)
-    .set({
-      status: 'failed',
-      executionStartedAt: null,
-      lastError: 'Runner did not report a result',
-      finishedAt: new Date(),
-    })
+// runner keeps dying ends in a visible state instead of being served forever.
+function expireExhaustedRuns(agent: RunnerAgent, maxAttempts: number): Promise<void> {
+  return failPendingRuns(
+    agent,
+    'Runner did not report a result',
+    and(sql`${agentRun.attempts} >= ${maxAttempts}`, sql`${agentRun.nextAttemptAt} <= now()`),
+  );
+}
+
+// Fails the runs of an agent whose team is in a locked workspace instead of handing them
+// out, as an internal agent's are refused (runRefusal), and drops a schedule's as the poller
+// does. Whether it did, that is whether the workspace is locked.
+async function failLockedRuns(agent: RunnerAgent): Promise<boolean> {
+  if (!(await isTeamLocked(agent.teamId))) return false;
+  await db
+    .delete(agentRun)
     .where(
       and(
         eq(agentRun.agentId, agent.id),
         eq(agentRun.status, 'pending'),
-        sql`${agentRun.attempts} >= ${maxAttempts}`,
-        sql`${agentRun.nextAttemptAt} <= now()`,
+        isNotNull(agentRun.scheduleId),
       ),
-    )
+    );
+  await failPendingRuns(agent, WORKSPACE_LOCKED_MESSAGE);
+  return true;
+}
+
+// Fails the agent's pending runs that `where` picks, or all of them. That ends each run, so
+// the issue's timeline gets the same entry a reported failure writes.
+async function failPendingRuns(agent: RunnerAgent, lastError: string, where?: SQL) {
+  const rows = await db
+    .update(agentRun)
+    .set({ status: 'failed', executionStartedAt: null, lastError, finishedAt: new Date() })
+    .where(and(eq(agentRun.agentId, agent.id), eq(agentRun.status, 'pending'), where))
     .returning({ id: agentRun.id, issueId: agentRun.issueId });
   for (const row of rows)
     await recordAgentRunFinished({ ...row, agentUserId: agent.userId }, 'failed');
@@ -203,6 +218,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
   const agentId = agent.id;
   const { maxAttempts, leaseSeconds } = (await getJobSettings()).agentRuns;
   await expireExhaustedRuns(agent, maxAttempts);
+  if (await failLockedRuns(agent)) return null;
   const rows = await db.execute(sql`
     UPDATE agent_run r
     SET attempts = r.attempts + 1,

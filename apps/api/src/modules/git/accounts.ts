@@ -9,6 +9,7 @@ import {
 import { decryptSecret, encryptSecret } from '@repo/crypto';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import {
   getProviderProfile,
   listProviderRepositories,
@@ -130,9 +131,10 @@ async function ownAccount(userId: string, id: number) {
 }
 
 // The user's projects that sync with a repository on the host at `baseUrl`, for every
-// repository or for those among `externalIds`. Distinct: a project can sync with one
-// repository through two team connections on the same host.
-function accountSyncedRows(userId: string, baseUrl: string, externalIds?: string[]) {
+// repository or for those among `externalIds`, outside locked workspaces. Distinct: a project
+// can sync with one repository through two team connections on the same host.
+async function accountSyncedRows(userId: string, baseUrl: string, externalIds?: string[]) {
+  const open = await outsideLockedWorkspaces(project.id);
   return db
     .selectDistinct(syncedRepositoryColumns)
     .from(gitManagedRepository)
@@ -149,6 +151,7 @@ function accountSyncedRows(userId: string, baseUrl: string, externalIds?: string
       and(
         eq(gitProviderConnection.baseUrl, baseUrl),
         externalIds && inArray(gitManagedRepository.externalId, externalIds),
+        open,
       ),
     )
     .orderBy(asc(gitManagedRepository.fullName), asc(project.name));

@@ -16,6 +16,7 @@ import { addedMentionHandles, resolveMentionHandles, type MentionedUsers } from 
 import { autoWatchIssue, isEligibleIssueWatcher, watcherUserIds } from '#modules/issues/watchers';
 import { mentionReach } from '#modules/mentions/service';
 import { iso } from '#shared/lib';
+import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import { enqueueOutbound } from './outbound';
 import { documentVisibleTo } from '#modules/documents/access';
 
@@ -477,6 +478,7 @@ export async function listNotifications(
   const before = opts.before ?? null;
   const f = opts.filters ?? {};
   const conds = notificationConditions(userId, f);
+  const open = await outsideLockedWorkspaces(notification.projectId);
   if (before)
     conds.push(
       sql`(${notification.createdAt}, ${notification.id}) < (${before.ts}::timestamptz, ${before.id}::integer)`,
@@ -518,7 +520,7 @@ export async function listNotifications(
     .leftJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(projectDocument, visibleDocument(userId))
     .leftJoin(issueActivity, eq(issueActivity.id, notification.sourceActivityId))
-    .where(and(...conds, hasTarget))
+    .where(and(...conds, open, hasTarget))
     .orderBy(desc(notification.createdAt), desc(notification.id))
     .limit(limit + 1);
 
@@ -545,6 +547,7 @@ export async function unreadCount(
   ];
   if (projectId != null) conds.push(eq(notification.projectId, projectId));
   if (mcpOnly) conds.push(mcpReachable());
+  const open = await outsideLockedWorkspaces(notification.projectId);
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(notification)
@@ -553,7 +556,7 @@ export async function unreadCount(
       and(eq(projectMember.projectId, notification.projectId), eq(projectMember.userId, userId)),
     )
     .leftJoin(projectDocument, visibleDocument(userId))
-    .where(and(...conds, hasTarget));
+    .where(and(...conds, open, hasTarget));
   return row?.n ?? 0;
 }
 
@@ -579,8 +582,8 @@ export async function setNotificationRead(
   return rows.length > 0;
 }
 
-// Marks the user's matching unread notifications read.
-// Returns how many were updated.
+// Marks the user's matching unread notifications read, those the inbox hides in locked
+// workspaces left as they are. Returns how many were updated.
 export async function markAllRead(
   userId: string,
   projectId?: number,
@@ -588,10 +591,11 @@ export async function markAllRead(
 ): Promise<number> {
   const conds = notificationConditions(userId, { ...filters, projectId });
   conds.push(isNull(notification.readAt));
+  const open = await outsideLockedWorkspaces(notification.projectId);
   const rows = await db
     .update(notification)
     .set({ readAt: sql`now()` })
-    .where(and(...conds))
+    .where(and(...conds, open))
     .returning({ id: notification.id });
   return rows.length;
 }
@@ -624,7 +628,8 @@ export async function deleteNotification(userId: string, id: number): Promise<bo
 export type DeleteScope = 'all' | 'read' | 'read-completed' | 'completed';
 
 // Bulk-deletes matching notifications: all, read, read on completed/canceled issues,
-// or all on completed/canceled issues. Returns how many were deleted.
+// or all on completed/canceled issues, outside locked workspaces as the inbox lists them.
+// Returns how many were deleted.
 export async function deleteNotifications(
   userId: string,
   scope: DeleteScope,
@@ -645,9 +650,10 @@ export async function deleteNotifications(
       .where(inArray(projectColumn.stateType, ['completed', 'canceled']));
     conds.push(inArray(notification.issueId, completedIssues));
   }
+  const open = await outsideLockedWorkspaces(notification.projectId);
   const rows = await db
     .delete(notification)
-    .where(and(...conds))
+    .where(and(...conds, open))
     .returning({ id: notification.id });
   return rows.length;
 }

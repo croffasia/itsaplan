@@ -4,6 +4,7 @@ import { authContext } from '#shared/auth-context';
 import { assertMcpAllowed, assertProjectReachable, entityGuard } from '#shared/guards';
 import { assertPermission } from '#shared/access';
 import { HttpError } from '#shared/lib';
+import { inLockedWorkspace } from '#shared/workspace-locks';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { getIssueProjectId } from '#modules/issues/service';
@@ -335,7 +336,9 @@ export const attachmentRoutes = new Elysia({
     '/attachments/:publicId/raw',
     async ({ params, query, request }) => {
       const row = await getAttachmentByPublicId(params.publicId);
-      if (!row) throw new HttpError(404, 'Attachment not found');
+      if (!row || (await inLockedWorkspace(() => getIssueProjectId(row.issueId)))) {
+        throw new HttpError(404, 'Attachment not found');
+      }
       return attachmentObjectResponse({
         s3Key: row.s3Key,
         contentType: row.contentType,

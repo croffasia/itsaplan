@@ -339,8 +339,8 @@
     "noKindMatches": "所选分组中没有凭据。",
     "group": "分组",
     "connected": "已添加凭据",
-    "locked": "需要 Cloud 或 Pro",
-    "lockedHint": "它的工具可在 Cloud 和自托管 Pro 版中使用。凭据会保留，但在这里不会被任何代理使用。",
+    "locked": "需要 It's a Plan Pro",
+    "lockedHint": "它的工具可在 It's a Plan Pro 中使用。凭据会保留，但在这里不会被任何代理使用。",
     "alreadyConnected": "团队已有 {integration} 的凭据",
     "alreadyConnectedHint": "可为另一个账号再添加一个凭据，用标签区分它们。",
     "agentTools": "可用工具",
@@ -461,15 +461,15 @@
     "noAccess": "你没有权限查看该团队的工具。",
     "unavailable": "不可用",
     "unavailableHint": "此实例没有该工具。它会按原样保留，但不会提供给任何代理。",
-    "locked": "需要 Cloud 或 Pro",
-    "lockedHint": "使用 Cloud 或 Pro 创建。按原样保留，但在这里不会提供给任何代理。",
-    "lockedSection": "Cloud 和 Pro 版提供",
+    "locked": "需要 It's a Plan Pro",
+    "lockedHint": "使用 It's a Plan Pro 创建。按原样保留，但在这里不会提供给任何代理。",
+    "lockedSection": "It's a Plan Pro 提供",
     "recommended": "推荐",
-    "lockedIntegration": "{integration} 可在 Cloud 和 Pro 版中使用",
-    "lockedIntegrationHint": "在 Cloud 和自托管 Pro 版中，AI 代理可以使用它的工具。你可以在这里查看每个工具的作用。",
+    "lockedIntegration": "{integration} 可在 It's a Plan Pro 中使用",
+    "lockedIntegrationHint": "在 It's a Plan Pro 中，AI 代理可以使用它的工具。你可以在这里查看每个工具的作用。",
     "ownTool": "创建 HTTP 工具",
     "ownToolUnavailableTitle": "让 AI 代理调用任何 API",
-    "ownToolUnavailableHint": "AI 代理也能调用你自己的服务，使用你设置的地址和 API 密钥。可在 Cloud 和自托管 Pro 版中使用。",
+    "ownToolUnavailableHint": "AI 代理也能调用你自己的服务，使用你设置的地址和 API 密钥。可在 It's a Plan Pro 中使用。",
     "ownToolPreview": {
       "heading": "新建 HTTP 工具",
       "title": "标题",
@@ -795,7 +795,7 @@
     "rail": "工作区",
     "create": "新建工作区",
     "createUnavailableTitle": "更多工作区",
-    "createUnavailableHint": "每人拥有多个工作区的功能可在 Cloud 和自托管 Pro 版中使用。",
+    "createUnavailableHint": "每人拥有多个工作区的功能可在 It's a Plan Pro 中使用。",
     "general": "常规",
     "roles": {
       "owner": "所有者",
@@ -988,6 +988,12 @@
     },
     "queue": {
       "title": "代理运行"
+    },
+    "locked": {
+      "title": "此工作区已锁定",
+      "description": "其所有者拥有的工作区超过了此实例允许的数量。内容不会被删除，使用 It's a Plan Pro 即可重新打开。",
+      "badge": "已锁定",
+      "named": "{name}（已锁定）"
     }
   }
 }

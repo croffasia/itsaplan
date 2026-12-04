@@ -3,7 +3,7 @@ import { noContent } from '#shared/http';
 import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
-import { errors } from '#shared/responses';
+import { commonErrors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { workspaceParams } from '#modules/workspaces/model';
 import {
@@ -32,7 +32,7 @@ export const modelPriceRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: t.Array(UsedModelPriceResponse), ...errors(400, 401, 404) },
+      response: { 200: t.Array(UsedModelPriceResponse), ...commonErrors },
       detail: {
         summary: 'List the models a workspace uses, with their prices',
         description:
@@ -51,7 +51,7 @@ export const modelPriceRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceParams,
       query: catalogQuery,
-      response: { 200: ModelPriceCatalogPageResponse, ...errors(400, 401, 404) },
+      response: { 200: ModelPriceCatalogPageResponse, ...commonErrors },
       detail: {
         summary: 'Page through the built-in model prices',
         description:
@@ -68,7 +68,7 @@ export const modelPriceRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceParams,
       body: setModelPriceBody,
-      response: { 200: OwnPriceResponse, ...errors(400, 401, 404) },
+      response: { 200: OwnPriceResponse, ...commonErrors },
       detail: {
         summary: 'Set the price of a model',
         description:
@@ -88,7 +88,7 @@ export const modelPriceRoutes = new Elysia({
     {
       workspaceManager: true,
       params: priceParams,
-      response: { 204: t.Void(), ...errors(400, 401, 404) },
+      response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Remove the price a workspace set for a model',
         description: 'The model is costed at the built-in price again, or not at all.',

@@ -339,8 +339,8 @@
     "noKindMatches": "所選群組中沒有認證資訊。",
     "group": "群組",
     "connected": "已新增認證資訊",
-    "locked": "需要 Cloud 或 Pro",
-    "lockedHint": "它的工具可在 Cloud 和自託管 Pro 版中使用。認證資訊會保留，但在這裡不會被任何代理使用。",
+    "locked": "需要 It's a Plan Pro",
+    "lockedHint": "它的工具可在 It's a Plan Pro 中使用。認證資訊會保留，但在這裡不會被任何代理使用。",
     "alreadyConnected": "團隊已有 {integration} 的認證資訊",
     "alreadyConnectedHint": "可為另一個帳號再新增一組認證資訊，用標籤區分。",
     "agentTools": "可用工具",
@@ -461,15 +461,15 @@
     "noAccess": "你沒有權限檢視該團隊的工具。",
     "unavailable": "無法使用",
     "unavailableHint": "此執行個體沒有這個工具。它會按原樣保留，但不會提供給任何代理。",
-    "locked": "需要 Cloud 或 Pro",
-    "lockedHint": "使用 Cloud 或 Pro 建立。按原樣保留，但在這裡不會提供給任何代理。",
-    "lockedSection": "Cloud 和 Pro 版提供",
+    "locked": "需要 It's a Plan Pro",
+    "lockedHint": "使用 It's a Plan Pro 建立。按原樣保留，但在這裡不會提供給任何代理。",
+    "lockedSection": "It's a Plan Pro 提供",
     "recommended": "推薦",
-    "lockedIntegration": "{integration} 可在 Cloud 和 Pro 版中使用",
-    "lockedIntegrationHint": "在 Cloud 和自託管 Pro 版中，AI 代理可以使用它的工具。你可以在這裡查看每個工具的作用。",
+    "lockedIntegration": "{integration} 可在 It's a Plan Pro 中使用",
+    "lockedIntegrationHint": "在 It's a Plan Pro 中，AI 代理可以使用它的工具。你可以在這裡查看每個工具的作用。",
     "ownTool": "建立 HTTP 工具",
     "ownToolUnavailableTitle": "讓 AI 代理呼叫任何 API",
-    "ownToolUnavailableHint": "AI 代理也能呼叫你自己的服務，使用你設定的位址和 API 金鑰。可在 Cloud 和自託管 Pro 版中使用。",
+    "ownToolUnavailableHint": "AI 代理也能呼叫你自己的服務，使用你設定的位址和 API 金鑰。可在 It's a Plan Pro 中使用。",
     "ownToolPreview": {
       "heading": "新增 HTTP 工具",
       "title": "標題",
@@ -795,7 +795,7 @@
     "rail": "工作區",
     "create": "新建工作區",
     "createUnavailableTitle": "更多工作區",
-    "createUnavailableHint": "每人擁有多個工作區的功能可在 Cloud 和自託管 Pro 版中使用。",
+    "createUnavailableHint": "每人擁有多個工作區的功能可在 It's a Plan Pro 中使用。",
     "general": "一般",
     "roles": {
       "owner": "所有者",
@@ -988,6 +988,12 @@
     },
     "queue": {
       "title": "代理執行"
+    },
+    "locked": {
+      "title": "此工作區已鎖定",
+      "description": "其擁有者擁有的工作區超過此執行個體允許的數量。內容不會被刪除，使用 It's a Plan Pro 即可重新開啟。",
+      "badge": "已鎖定",
+      "named": "{name}（已鎖定）"
     }
   }
 }

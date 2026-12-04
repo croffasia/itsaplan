@@ -69,16 +69,9 @@
     "deleteHint": "該帳號建立的工作項目和留言會保留，但作者將取消關聯。",
     "deleteTitle": "刪除帳號",
     "deleteConfirm": "刪除帳號",
-    "deleteConfirmWithProjects": "{count, plural, other {刪除帳號和專案}}",
     "deleteMessage": "<strong>{name}</strong> 將無法存取此執行個體。該使用者建立的工作項目和留言會保留，但作者將被取消關聯。此操作無法復原。",
-    "deleteWorkspaceNote": "該帳號擁有的工作區若沒有專案和 AI 代理，會隨帳號一起刪除；否則將轉給你，連同該帳號在其中單獨擁有的一切。",
-    "soleOwnerTitle": "{count, plural, other {# 個專案的唯一所有者}}",
-    "soleOwnerHint": "{count, plural, other {帳號刪除後，將無人能夠管理這些專案。}}",
-    "deleteWithProjects": "{count, plural, other {同時刪除這些專案}}",
-    "deleteWithProjectsOn": "同時刪除專案中的所有內容。",
-    "deleteWithProjectsOff": "或者先取消，再新增第二名所有者。",
-    "deleted": "帳號已刪除",
-    "deletedWithProjects": "帳號及其專案已刪除"
+    "deleteWorkspaceNote": "該帳號擁有的工作區若沒有專案和 AI 代理，會隨帳號一起刪除；否則將轉給你，連同該帳號在其中單獨擁有的一切。在其他工作區中，該帳號單獨擁有的團隊和專案將轉給該工作區的擁有者。",
+    "deleted": "帳號已刪除"
   },
   "projects": {
     "empty": "沒有符合搜尋條件的專案。",
@@ -193,6 +186,7 @@
     "workspaces": "工作區",
     "personalWorkspaces": "個人工作區",
     "personalWorkspacesHint": "每個人都會獲得一個以其姓名命名的專屬工作區。關閉後，新帳號不再獲得，成員只能在被新增到的工作區中工作。既有的工作區會保留。",
+    "personalWorkspacesLocked": "新帳號不會獲得自己的工作區，而是在受邀加入的團隊中工作。既有的工作區會保留。每人一個工作區的功能由 It's a Plan Pro 提供。",
     "invites": "邀請",
     "inviteSearch": "邀請時推薦成員",
     "inviteSearchHint": "團隊擁有者和管理員可以依姓名或電子郵件尋找所有工作區中的帳號。在邀請對話框中輸入時會顯示相符的結果。關閉後，需要輸入完整地址。",

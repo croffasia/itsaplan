@@ -2,6 +2,7 @@ import { Elysia } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { guards, entityGuard } from '#shared/guards';
 import { HttpError } from '#shared/lib';
+import { isProjectLocked } from '#shared/workspace-locks';
 import { mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { requireUser } from '#shared/access';
@@ -167,7 +168,9 @@ export const chatAttachmentRoutes = new Elysia({
     '/chat-attachments/:publicId/raw',
     async ({ params, query, request }) => {
       const row = await getChatAttachmentByPublicId(params.publicId);
-      if (!row) throw new HttpError(404, 'Attachment not found');
+      if (!row || (await isProjectLocked(row.projectId))) {
+        throw new HttpError(404, 'Attachment not found');
+      }
       return attachmentObjectResponse({
         s3Key: row.s3Key,
         contentType: row.contentType,

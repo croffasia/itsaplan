@@ -1,8 +1,11 @@
+import { isTeamLocked, WORKSPACE_LOCKED_MESSAGE } from '#shared/workspace-locks';
+
 // Whether an internal agent may do a piece of work at all, asked of an extension of the
 // api before the work reaches the model: in the poller before a queued run starts, in
 // prepareRun before a chat answer, and when an API task is queued. A reason refuses it:
 // the queued run fails with the reason and is not retried, the chat and the API answer
-// with it. A self-hosted instance refuses nothing. An external agent works on its own
+// with it. A locked workspace (shared/workspace-locks.ts) refuses everything; otherwise a
+// self-hosted instance refuses nothing. An external agent works on its own
 // machine and is never asked about.
 
 export interface InternalWork {
@@ -24,6 +27,7 @@ export function setRunRefusal(next = refuseNothing): void {
   refusal = next;
 }
 
-export function runRefusal(work: InternalWork): Promise<string | null> {
+export async function runRefusal(work: InternalWork): Promise<string | null> {
+  if (await isTeamLocked(work.teamId)) return WORKSPACE_LOCKED_MESSAGE;
   return refusal(work);
 }

@@ -5,6 +5,7 @@ import { guards, entityGuard, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { readableProjectIds, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
+import { inLockedWorkspace } from '#shared/workspace-locks';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { deleteObjects } from '@repo/storage';
@@ -457,7 +458,9 @@ export const initiativeRoutes = new Elysia({
     '/initiative-attachments/:publicId/raw',
     async ({ params, query, request }) => {
       const row = await getInitiativeAttachment(params.publicId);
-      if (!row) throw new HttpError(404, 'Attachment not found');
+      if (!row || (await inLockedWorkspace(() => getInitiativeAttachmentProjectId(row.publicId)))) {
+        throw new HttpError(404, 'Attachment not found');
+      }
 
       return attachmentObjectResponse({
         s3Key: row.s3Key,

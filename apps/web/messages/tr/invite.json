@@ -8,6 +8,8 @@
   "closedSubtitle": "Bu davet daha önce {status, select, accepted {kabul edildi} rejected {reddedildi} other {kapatıldı}}",
   "expiredTitle": "Davetin süresi doldu",
   "expiredSubtitle": "Sizi davet eden kişiden yeni bir davet göndermesini isteyin",
+  "lockedTitle": "Bu çalışma alanı kilitli",
+  "lockedSubtitle": "Kilidi açıldığında katılabilirsiniz",
   "brandSubtitle": "Birlikte çalışmaya davet edildiniz.",
   "teamLabel": "Takım",
   "projectLabel": "Proje",

@@ -17,7 +17,7 @@
       "cron": "Sesuai jadwal",
       "status": "Saat issue masuk ke status"
     },
-    "moreTypes": "Tersedia di Cloud dan Pro",
+    "moreTypes": "Tersedia di It's a Plan Pro",
     "taskOptional": "Tugas (opsional)",
     "issueTaskPlaceholder": "Tulis kriteria penerimaan di deskripsi issue.",
     "issueTaskHint": "Agen menerima issue dan apa yang terjadi padanya. Tambahkan apa yang harus dilakukan.",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Aktif",
     "statusPaused": "Dijeda",
-    "unavailable": "Perlu Cloud atau Pro",
-    "unavailableHint": "Dibuat dengan Cloud atau Pro. Disimpan apa adanya, tetapi tidak berjalan di sini.",
+    "unavailable": "Perlu It's a Plan Pro",
+    "unavailableHint": "Dibuat dengan It's a Plan Pro. Disimpan apa adanya, tetapi tidak berjalan di sini.",
     "viewTask": "Lihat tugas",
     "noRunsShort": "Belum pernah dijalankan",
     "pause": "Jeda jadwal",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "Impor dari Jira",
-      "description": "Pindahkan proyek Jira Cloud atau Data Center beserta riwayatnya. Tersedia di Cloud dan Pro self-hosted.",
+      "description": "Pindahkan proyek Jira Cloud atau Data Center beserta riwayatnya. Tersedia di It's a Plan Pro.",
       "items": {
         "hierarchy": "Jenis issue, subtugas, dan tautan antar-issue",
         "initiatives": "Epic sebagai inisiatif, jika Anda memilihnya",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "Impor dari Asana",
-      "description": "Pindahkan proyek Asana beserta riwayatnya. Tersedia di Cloud dan Pro self-hosted.",
+      "description": "Pindahkan proyek Asana beserta riwayatnya. Tersedia di It's a Plan Pro.",
       "items": {
         "hierarchy": "Subtugas, milestone, persetujuan, dan dependensi",
         "sections": "Bagian sebagai label atau inisiatif, jika Anda memilihnya",

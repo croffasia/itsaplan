@@ -69,16 +69,9 @@
     "deleteHint": "Issues and comments stay, with the author unassigned.",
     "deleteTitle": "Delete account",
     "deleteConfirm": "Delete account",
-    "deleteConfirmWithProjects": "{count, plural, one {Delete account and project} other {Delete account and projects}}",
     "deleteMessage": "<strong>{name}</strong> loses access to this instance. Issues and comments they wrote stay, with the author unassigned. This cannot be undone.",
-    "deleteWorkspaceNote": "A workspace this account owns is deleted with it while it has no projects or AI agents. Otherwise it passes to you, with everything the account owned alone in it.",
-    "soleOwnerTitle": "{count, plural, one {Only owner of a project} other {Only owner of # projects}}",
-    "soleOwnerHint": "{count, plural, one {Once the account is gone, nobody can manage it.} other {Once the account is gone, nobody can manage them.}}",
-    "deleteWithProjects": "{count, plural, one {Delete the project with the account} other {Delete the projects with the account}}",
-    "deleteWithProjectsOn": "Everything inside goes too.",
-    "deleteWithProjectsOff": "Or cancel and add a second owner first.",
-    "deleted": "Account deleted",
-    "deletedWithProjects": "Account and its projects deleted"
+    "deleteWorkspaceNote": "A workspace this account owns is deleted with it while it has no projects or AI agents. Otherwise it passes to you, with everything the account owned alone in it. In other workspaces, the teams and projects it owned alone pass to the owner of the workspace.",
+    "deleted": "Account deleted"
   },
   "projects": {
     "empty": "No projects match this search.",
@@ -193,6 +186,7 @@
     "workspaces": "Workspaces",
     "personalWorkspaces": "Personal workspaces",
     "personalWorkspacesHint": "Each person gets a workspace of their own, named after them. Off, new accounts get none, and people work only in workspaces they are added to. Existing workspaces stay.",
+    "personalWorkspacesLocked": "New accounts get no workspace of their own and work in the teams they are invited to. Workspaces that exist stay. A workspace for each person is available in It's a Plan Pro.",
     "invites": "Invites",
     "inviteSearch": "Suggest people when inviting",
     "inviteSearchHint": "Team owners and managers can find accounts from every workspace by name or email. Matches appear as they type in the invite dialog. Off, they enter the full address.",

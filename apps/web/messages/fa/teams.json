@@ -339,8 +339,8 @@
     "noKindMatches": "در گروه‌های انتخاب‌شده اعتبارنامه‌ای نیست.",
     "group": "گروه",
     "connected": "اعتبارنامه اضافه شده",
-    "locked": "نیاز به Cloud یا Pro",
-    "lockedHint": "ابزارهای آن در Cloud و نسخه Pro خودمیزبان کار می‌کنند. اعتبارنامه نگه داشته می‌شود، اما اینجا هیچ ایجنتی از آن استفاده نمی‌کند.",
+    "locked": "نیاز به It's a Plan Pro",
+    "lockedHint": "ابزارهای آن در It's a Plan Pro کار می‌کنند. اعتبارنامه نگه داشته می‌شود، اما اینجا هیچ ایجنتی از آن استفاده نمی‌کند.",
     "alreadyConnected": "تیم از قبل یک اعتبارنامه برای {integration} دارد",
     "alreadyConnectedHint": "برای حساب دوم، اعتبارنامه دیگری اضافه کنید. برچسب آن‌ها را از هم جدا می‌کند.",
     "agentTools": "ابزارهای موجود",
@@ -461,15 +461,15 @@
     "noAccess": "شما به ابزارهای این تیم دسترسی ندارید.",
     "unavailable": "در دسترس نیست",
     "unavailableHint": "این سرور این ابزار را ندارد. همان‌طور که هست می‌ماند، اما هیچ ایجنتی آن را نمی‌گیرد.",
-    "locked": "نیاز به Cloud یا Pro",
-    "lockedHint": "با Cloud یا Pro ساخته شده است. همان‌طور که هست می‌ماند، اما اینجا هیچ ایجنتی آن را نمی‌گیرد.",
-    "lockedSection": "در Cloud و Pro",
+    "locked": "نیاز به It's a Plan Pro",
+    "lockedHint": "با It's a Plan Pro ساخته شده است. همان‌طور که هست می‌ماند، اما اینجا هیچ ایجنتی آن را نمی‌گیرد.",
+    "lockedSection": "در It's a Plan Pro",
     "recommended": "پیشنهادی",
-    "lockedIntegration": "{integration} در Cloud و Pro در دسترس است",
-    "lockedIntegrationHint": "ایجنت‌ها ابزارهای آن را در Cloud و نسخه Pro خودمیزبان می‌گیرند. اینجا می‌توانید ببینید چه کاری انجام می‌دهند.",
+    "lockedIntegration": "{integration} در It's a Plan Pro در دسترس است",
+    "lockedIntegrationHint": "ایجنت‌ها ابزارهای آن را در It's a Plan Pro می‌گیرند. اینجا می‌توانید ببینید چه کاری انجام می‌دهند.",
     "ownTool": "ساخت ابزار HTTP",
     "ownToolUnavailableTitle": "بگذارید ایجنت‌ها هر API را صدا بزنند",
-    "ownToolUnavailableHint": "ایجنت‌ها می‌توانند سرویس‌های خودتان را هم با آدرس و کلید API که تعیین می‌کنید صدا بزنند. در Cloud و نسخه Pro خودمیزبان در دسترس است.",
+    "ownToolUnavailableHint": "ایجنت‌ها می‌توانند سرویس‌های خودتان را هم با آدرس و کلید API که تعیین می‌کنید صدا بزنند. در It's a Plan Pro در دسترس است.",
     "ownToolPreview": {
       "heading": "ابزار HTTP جدید",
       "title": "عنوان",
@@ -795,7 +795,7 @@
     "rail": "فضاهای کار",
     "create": "فضای کار جدید",
     "createUnavailableTitle": "فضاهای کار بیشتر",
-    "createUnavailableHint": "فضاهای کار بیشتر برای هر نفر در Cloud و نسخه Pro خودمیزبان در دسترس است.",
+    "createUnavailableHint": "فضاهای کار بیشتر برای هر نفر در It's a Plan Pro در دسترس است.",
     "general": "عمومی",
     "roles": {
       "owner": "مالک",
@@ -988,6 +988,12 @@
     },
     "queue": {
       "title": "اجراهای ایجنت"
+    },
+    "locked": {
+      "title": "این فضای کاری قفل است",
+      "description": "مالک آن بیش از تعداد مجاز این نمونه فضای کاری دارد. چیزی حذف نمی‌شود و با It's a Plan Pro دوباره باز می‌شود.",
+      "badge": "قفل",
+      "named": "{name} (قفل)"
     }
   }
 }

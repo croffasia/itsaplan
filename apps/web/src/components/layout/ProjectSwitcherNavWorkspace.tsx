@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import { cn } from '@/lib/utils';
@@ -35,6 +36,9 @@ export default function ProjectSwitcherNavWorkspace({
       >
         {workspace.name}
       </span>
+      {workspace.locked && (
+        <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label={tw('locked.badge')} />
+      )}
       {active && workspace.role && (
         <span className="shrink-0 text-xs text-muted-foreground">
           {tw(`roles.${workspace.role}`)}

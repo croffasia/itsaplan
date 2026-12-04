@@ -25,6 +25,8 @@ export interface InstanceAuthSettings {
   emailPassword: boolean;
   trustProviderEmails: boolean;
   personalWorkspaces: boolean;
+  // False in a build that gives nobody but god a workspace; personalWorkspaces then does nothing.
+  personalWorkspacesAvailable: boolean;
   // Days an invite link stays valid; 0 means invites never expire.
   inviteTtlDays: number;
   inviteSearch: boolean;
@@ -205,12 +207,7 @@ export interface InstanceUserProject {
   roleId: number | null;
   roleName: string | null;
   permissions: Permissions;
-  // How many owners the project has. 1 on a project this user owns means deleting
-  // the account would leave the project with nobody who can manage it, unless it is in a
-  // workspace of theirs.
   ownerCount: number;
-  // In a workspace this user owns: it passes to the instance owner with the account.
-  inOwnWorkspace: boolean;
   joinedAt: string;
 }
 
@@ -557,12 +554,8 @@ export const setInstanceUserActive = (userId: string, active: boolean) =>
 export const verifyInstanceUserEmail = (userId: string) =>
   request<InstanceUserDetail>(`/god/users/${userId}/verify-email`, { method: 'POST' });
 
-// `withProjects` takes down the projects the user owns alone; without it the API
-// refuses to delete an account that would leave a project ownerless.
-export const deleteInstanceUser = (userId: string, withProjects: boolean) =>
-  request<void>(`/god/users/${userId}${withProjects ? '?withProjects=true' : ''}`, {
-    method: 'DELETE',
-  });
+export const deleteInstanceUser = (userId: string) =>
+  request<void>(`/god/users/${userId}`, { method: 'DELETE' });
 
 // The instance project directory: one page of projects, and one project with its
 // members. Search and paging run on the server.

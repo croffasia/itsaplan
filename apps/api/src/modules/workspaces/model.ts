@@ -66,6 +66,9 @@ export const WorkspaceListResponse = t.Array(
     }),
     color: t.Nullable(t.String()),
     canCreateTeam: t.Boolean(),
+    locked: t.Boolean({
+      description: 'Its owner owns more workspaces than this instance allows: nothing in it opens.',
+    }),
   }),
 );
 

@@ -69,16 +69,9 @@
     "deleteHint": "İşler ve yorumlar yazar atanmamış olarak kalır.",
     "deleteTitle": "Hesabı sil",
     "deleteConfirm": "Hesabı sil",
-    "deleteConfirmWithProjects": "{count, plural, one {Hesabı ve projeyi sil} other {Hesabı ve projeleri sil}}",
     "deleteMessage": "<strong>{name}</strong> bu örnekleme erişimini kaybeder. Yazdığı işler ve yorumlar yazar atanmamış olarak kalır. Bu işlem geri alınamaz.",
-    "deleteWorkspaceNote": "Bu hesabın sahip olduğu bir çalışma alanı, içinde proje veya yapay zekâ ajanı yoksa hesapla birlikte silinir. Aksi takdirde hesabın tek başına sahip olduğu her şeyle birlikte size devredilir.",
-    "soleOwnerTitle": "{count, plural, one {Bir projenin tek sahibi} other {# projenin tek sahibi}}",
-    "soleOwnerHint": "{count, plural, one {Hesap silindiğinde projeyi kimse yönetemez.} other {Hesap silindiğinde projeleri kimse yönetemez.}}",
-    "deleteWithProjects": "{count, plural, one {Projeyi hesapla birlikte sil} other {Projeleri hesapla birlikte sil}}",
-    "deleteWithProjectsOn": "İçindeki her şey de silinir.",
-    "deleteWithProjectsOff": "Veya iptal edip önce ikinci bir sahip ekleyin.",
-    "deleted": "Hesap silindi",
-    "deletedWithProjects": "Hesap ve projeleri silindi"
+    "deleteWorkspaceNote": "Bu hesabın sahip olduğu bir çalışma alanı, içinde proje veya yapay zekâ ajanı yoksa hesapla birlikte silinir. Aksi takdirde hesabın tek başına sahip olduğu her şeyle birlikte size devredilir. Diğer çalışma alanlarında, tek başına sahip olduğu ekipler ve projeler o çalışma alanının sahibine devredilir.",
+    "deleted": "Hesap silindi"
   },
   "projects": {
     "empty": "Bu aramayla eşleşen proje bulunamadı.",
@@ -193,6 +186,7 @@
     "workspaces": "Çalışma Alanları",
     "personalWorkspaces": "Kişisel çalışma alanları",
     "personalWorkspacesHint": "Herkese kendi adını taşıyan bir çalışma alanı verilir. Kapalıyken yeni hesaplara çalışma alanı verilmez ve kişiler yalnızca eklendikleri çalışma alanlarında çalışır. Mevcut çalışma alanları kalır.",
+    "personalWorkspacesLocked": "Yeni hesaplar kendi çalışma alanını almaz ve davet edildikleri ekiplerde çalışır. Mevcut çalışma alanları kalır. Her kişiye bir çalışma alanı It's a Plan Pro ile sunulur.",
     "invites": "Davetler",
     "inviteSearch": "Davet ederken kişi öner",
     "inviteSearchHint": "Ekip sahipleri ve yöneticileri, tüm çalışma alanlarındaki hesapları ad veya e-posta ile bulabilir. Eşleşmeler, davet penceresine yazarken görünür. Kapalıyken adresin tamamı yazılmalıdır.",

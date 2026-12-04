@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia';
 import { HttpError } from '#shared/lib';
+import { isProjectLocked } from '#shared/workspace-locks';
 import { errors } from '#shared/responses';
 import { getProjectById } from '#modules/projects/service';
 import { handleGitEvent } from './handler';
@@ -32,6 +33,7 @@ async function receive({
   if (!provider) throw new HttpError(400, 'Unknown provider');
   if (!provider.verify(found.settings.secret, body, headers))
     throw new HttpError(401, 'Invalid signature');
+  if (await isProjectLocked(found.projectId)) return { ok: true, handled: 'locked' };
 
   let payload: unknown;
   try {

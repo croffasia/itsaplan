@@ -339,8 +339,8 @@
     "noKindMatches": "Nenhuma credencial nos grupos escolhidos.",
     "group": "Grupo",
     "connected": "Credencial adicionada",
-    "locked": "Requer Cloud ou Pro",
-    "lockedHint": "As ferramentas dela funcionam no Cloud e no Pro auto-hospedado. A credencial fica guardada, mas aqui nenhum agente a usa.",
+    "locked": "Requer It's a Plan Pro",
+    "lockedHint": "As ferramentas dela funcionam no It's a Plan Pro. A credencial fica guardada, mas aqui nenhum agente a usa.",
     "alreadyConnected": "O time já tem uma credencial para {integration}",
     "alreadyConnectedHint": "Adicione outra credencial para uma segunda conta. O rótulo as diferencia.",
     "agentTools": "Ferramentas disponíveis",
@@ -461,15 +461,15 @@
     "noAccess": "Você não tem acesso às ferramentas deste time.",
     "unavailable": "Indisponível",
     "unavailableHint": "Esta instância não tem esta ferramenta. Ela fica como está, mas nenhum agente a recebe.",
-    "locked": "Requer Cloud ou Pro",
-    "lockedHint": "Criada no Cloud ou no Pro. Fica como está, mas aqui nenhum agente a recebe.",
-    "lockedSection": "No Cloud e no Pro",
+    "locked": "Requer It's a Plan Pro",
+    "lockedHint": "Criada no It's a Plan Pro. Fica como está, mas aqui nenhum agente a recebe.",
+    "lockedSection": "No It's a Plan Pro",
     "recommended": "Recomendado",
-    "lockedIntegration": "{integration} está disponível no Cloud e no Pro",
-    "lockedIntegrationHint": "Seus agentes recebem as ferramentas dela no Cloud e no Pro auto-hospedado. Aqui você vê o que elas fazem.",
+    "lockedIntegration": "{integration} está disponível no It's a Plan Pro",
+    "lockedIntegrationHint": "Seus agentes recebem as ferramentas dela no It's a Plan Pro. Aqui você vê o que elas fazem.",
     "ownTool": "Criar ferramenta HTTP",
     "ownToolUnavailableTitle": "Deixe seus agentes chamarem qualquer API",
-    "ownToolUnavailableHint": "Seus agentes também podem chamar seus próprios serviços, com o endereço e a chave de API que você definir. Disponível no Cloud e no Pro auto-hospedado.",
+    "ownToolUnavailableHint": "Seus agentes também podem chamar seus próprios serviços, com o endereço e a chave de API que você definir. Disponível no It's a Plan Pro.",
     "ownToolPreview": {
       "heading": "Nova ferramenta HTTP",
       "title": "Título",
@@ -795,7 +795,7 @@
     "rail": "Workspaces",
     "create": "Novo workspace",
     "createUnavailableTitle": "Mais workspaces",
-    "createUnavailableHint": "Mais workspaces por pessoa estão disponíveis no Cloud e no Pro auto-hospedado.",
+    "createUnavailableHint": "Mais workspaces por pessoa estão disponíveis no It's a Plan Pro.",
     "general": "Geral",
     "roles": {
       "owner": "Proprietário",
@@ -988,6 +988,12 @@
     },
     "queue": {
       "title": "Execuções de agentes"
+    },
+    "locked": {
+      "title": "Este espaço de trabalho está bloqueado",
+      "description": "O proprietário tem mais workspaces do que esta instância permite. Nada é excluído, e ele abre de novo com o It's a Plan Pro.",
+      "badge": "Bloqueado",
+      "named": "{name} (bloqueado)"
     }
   }
 }

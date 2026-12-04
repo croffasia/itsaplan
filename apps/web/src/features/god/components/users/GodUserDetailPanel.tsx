@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Bot, FolderOpen, MailWarning, Shield, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Bot, FolderOpen, MailWarning, Shield, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { formatDate, formatDateTime } from '@/utils/dates';
@@ -11,7 +11,6 @@ import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { usePermissionCatalogQuery } from '@/services/roles.service';
 import { useDeleteInstanceUser, useInstanceUserQuery } from '../../services/god.service';
 import { useProviderList } from '../../hooks/useProviderList';
@@ -46,15 +45,7 @@ export default function GodUserDetailPanel({
   const catalogQuery = usePermissionCatalogQuery();
   const deleteUser = useDeleteInstanceUser();
   const [confirming, setConfirming] = useState(false);
-  const [withProjects, setWithProjects] = useState(false);
   const user = userQuery.data;
-
-  // Projects this user owns alone outside their own workspaces. Deleting the account
-  // leaves them without anyone who can manage them, so the API refuses unless they are
-  // deleted along with it. The ones in their own workspaces pass to the instance owner.
-  const soleOwned = (user?.projects ?? []).filter(
-    (p) => p.role === 'owner' && p.ownerCount === 1 && !p.inOwnWorkspace,
-  );
 
   // Escape closes the confirm dialog first; the panel stays until it is gone.
   useExitOnEscape(() => {
@@ -66,9 +57,9 @@ export default function GodUserDetailPanel({
   const removable = user ? user.role !== 'god' && !user.isAgent : false;
 
   async function confirmDelete() {
-    await deleteUser.mutateAsync({ userId, withProjects });
+    await deleteUser.mutateAsync(userId);
     setConfirming(false);
-    toast.success(t(withProjects ? 'deletedWithProjects' : 'deleted'));
+    toast.success(t('deleted'));
     onClose();
   }
 
@@ -210,10 +201,7 @@ export default function GodUserDetailPanel({
               variant="ghost"
               size="sm"
               className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-              onClick={() => {
-                setWithProjects(false);
-                setConfirming(true);
-              }}
+              onClick={() => setConfirming(true)}
             >
               <Trash2 />
               {tCommon('delete')}
@@ -225,12 +213,7 @@ export default function GodUserDetailPanel({
       {confirming && user && (
         <ConfirmDialog
           title={t('deleteTitle')}
-          confirmLabel={
-            withProjects
-              ? t('deleteConfirmWithProjects', { count: soleOwned.length })
-              : t('deleteConfirm')
-          }
-          confirmDisabled={soleOwned.length > 0 && !withProjects}
+          confirmLabel={t('deleteConfirm')}
           onConfirm={confirmDelete}
           onClose={() => setConfirming(false)}
         >
@@ -242,48 +225,6 @@ export default function GodUserDetailPanel({
               })}
             </p>
             <p className="text-sm text-muted-foreground">{t('deleteWorkspaceNote')}</p>
-
-            {soleOwned.length > 0 && (
-              <div className="space-y-4 rounded-lg bg-muted/60 p-4">
-                <div className="flex items-start gap-2.5">
-                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
-                  <div className="min-w-0 space-y-2">
-                    <p className="text-sm font-medium">
-                      {t('soleOwnerTitle', { count: soleOwned.length })}
-                    </p>
-                    <div className="flex flex-wrap gap-1">
-                      {soleOwned.map((p) => (
-                        <span
-                          key={p.projectId}
-                          className="rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground"
-                        >
-                          {p.projectKey}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {t('soleOwnerHint', { count: soleOwned.length })}
-                    </p>
-                  </div>
-                </div>
-
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-md bg-background/60 p-3 transition-colors hover:bg-background">
-                  <Checkbox
-                    checked={withProjects}
-                    onCheckedChange={(v) => setWithProjects(v === true)}
-                    className="mt-0.5"
-                  />
-                  <span className="space-y-0.5">
-                    <span className="block text-sm">
-                      {t('deleteWithProjects', { count: soleOwned.length })}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {t(withProjects ? 'deleteWithProjectsOn' : 'deleteWithProjectsOff')}
-                    </span>
-                  </span>
-                </label>
-              </div>
-            )}
           </div>
         </ConfirmDialog>
       )}

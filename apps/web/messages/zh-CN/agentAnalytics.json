@@ -55,8 +55,8 @@
     "empty": "此期间没有用量"
   },
   "preview": {
-    "title": "Cloud 和 Pro 中的更多内容",
-    "description": "按人员、触发方式、计划和工作流的花费、运行时长和工具调用。可在 Cloud 和自托管 Pro 版中使用。",
+    "title": "It's a Plan Pro 中的更多内容",
+    "description": "按人员、触发方式、计划和工作流的花费、运行时长和工具调用。可在 It's a Plan Pro 中使用。",
     "hide": "隐藏",
     "show": "显示",
     "byPerson": {

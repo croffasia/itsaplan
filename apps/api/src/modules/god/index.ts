@@ -3,6 +3,7 @@ import {
   GOOGLE_REDIRECT_URI,
   OIDC_REDIRECT_URI,
   getAuthSettings,
+  personalWorkspacesAvailable,
   setAuthSettings,
   getEmailSettings,
   resolveEmailConfig,
@@ -27,7 +28,6 @@ import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { noContent } from '#shared/http';
-import { deleteProject } from '#modules/projects/service';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
 import {
   MappableProjectListResponse,
@@ -81,7 +81,6 @@ import {
   StorageSettingsBody,
   TelegramSettingsBody,
   TelegramSettingsResponse,
-  deleteUserQuery,
   listUsersQuery,
   projectParams,
   roleParams,
@@ -198,6 +197,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       ...(await getAuthSettings()),
       hasEmailProvider: await hasConfiguredEmailProvider(),
       hasSsoProvider: await hasSsoProvider(),
+      personalWorkspacesAvailable: personalWorkspacesAvailable(),
     }),
     {
       response: { 200: AuthSettingsResponse, ...errors(401, 403) },
@@ -225,7 +225,12 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
         throw new HttpError(400, 'Configure a single sign-on provider first');
       }
       const next = await setAuthSettings(body);
-      return { ...next, hasEmailProvider: ready, hasSsoProvider: sso };
+      return {
+        ...next,
+        hasEmailProvider: ready,
+        hasSsoProvider: sso,
+        personalWorkspacesAvailable: personalWorkspacesAvailable(),
+      };
     },
     {
       body: AuthSettingsBody,
@@ -854,7 +859,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
 
   .delete(
     '/god/users/:userId',
-    async ({ params, query }) => {
+    async ({ params }) => {
       const target = await getInstanceUser(params.userId);
       if (!target) throw new HttpError(404, 'User not found');
       // An instance owner is not removable here: the role is what grants god mode,
@@ -864,34 +869,16 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       if (target.isAgent) {
         throw new HttpError(400, 'Delete the AI agent from its project instead');
       }
-      // Projects this user owns alone outside the workspaces they own. Their membership
-      // goes with the account, so the project would be left with nobody who can manage
-      // it (god mode does not bypass project membership). Either the caller takes those
-      // projects down with the account, or the request is refused until another owner is
-      // added. The ones in their own workspaces pass to the instance owner with it.
-      const sole = target.projects.filter(
-        (p) => p.role === 'owner' && p.ownerCount === 1 && !p.inOwnWorkspace,
-      );
-      if (sole.length > 0 && !query.withProjects) {
-        throw new HttpError(
-          400,
-          `This user is the only owner of ${sole.map((p) => p.projectKey).join(', ')}. Add another owner first, or delete the projects with the account.`,
-        );
-      }
-      if (query.withProjects) {
-        for (const p of sole) await deleteProject(p.projectId);
-      }
       await deleteInstanceUser(params.userId);
       return noContent();
     },
     {
       params: userParams,
-      query: deleteUserQuery,
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Delete a user',
         description:
-          'Remove an account from the instance, with its sessions, memberships and preferences. Optionally deletes the projects it owns alone; a workspace it owns goes with it while it holds no project or AI agent, and passes to the instance owner otherwise.',
+          'Remove an account from the instance, with its sessions, memberships and preferences. A workspace it owns goes with it while it holds no project or AI agent, and passes to the instance owner otherwise. The teams and projects it owns alone pass to the owner of their workspace.',
       },
     },
   )

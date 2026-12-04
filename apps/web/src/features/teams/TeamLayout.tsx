@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { manageTeamsPath } from '@/utils/paths';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { useTeamsQuery } from '@/services/teams.service';
+import { useWorkspacesQuery } from '@/services/workspaces.service';
+import WorkspaceLocked from '@/components/common/WorkspaceLocked';
 import TeamsPageRail from './components/TeamsPageRail';
 import TeamSectionNav from './components/TeamSectionNav';
 import { useRouteTeam } from './hooks/useRouteTeam';
@@ -13,13 +15,15 @@ import { useRouteTeam } from './hooks/useRouteTeam';
 // section is a route of its own and loads only what it shows. A path that names the
 // team by its id moves to its slug, and a team the account is no longer in falls back
 // to the first one left. The section rail collapses to its icons, and stays so across
-// teams and visits.
+// teams and visits. A team of a locked workspace shows that it is locked.
 export default function TeamLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { data } = useTeamsQuery();
   const team = useRouteTeam();
   const sections = usePersistedOpen('team-sections-open');
+  const workspaces = useWorkspacesQuery().data;
+  const locked = workspaces?.find((w) => w.id === team?.workspaceId)?.locked;
 
   useEffect(() => {
     if (data && !team) router.replace(manageTeamsPath());
@@ -40,7 +44,10 @@ export default function TeamLayout({ children }: { children: ReactNode }) {
           />
         )}
       </TeamsPageRail>
-      <div className="flex min-w-0 flex-1 flex-col">{team && children}</div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Not before the workspaces are read, so a locked team's pages do not flash their errors. */}
+        {team && workspaces && (locked ? <WorkspaceLocked /> : children)}
+      </div>
     </>
   );
 }

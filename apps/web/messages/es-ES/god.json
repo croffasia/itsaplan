@@ -69,16 +69,9 @@
     "deleteHint": "Los tickets y los comentarios se quedan, sin el autor asignado.",
     "deleteTitle": "Eliminar la cuenta",
     "deleteConfirm": "Eliminar la cuenta",
-    "deleteConfirmWithProjects": "{count, plural, one {Eliminar la cuenta y el proyecto} other {Eliminar la cuenta y los proyectos}}",
     "deleteMessage": "<strong>{name}</strong> pierde el acceso a esta instancia. Los tickets y los comentarios que ha escrito se quedan, sin el autor asignado. No se puede deshacer.",
-    "deleteWorkspaceNote": "Un espacio de trabajo de esta cuenta se elimina con ella si no tiene proyectos ni agentes de IA. Si los tiene, pasa a ti, con todo lo que la cuenta tenía en exclusiva en él.",
-    "soleOwnerTitle": "{count, plural, one {Único propietario de un proyecto} other {Único propietario de # proyectos}}",
-    "soleOwnerHint": "{count, plural, one {Cuando la cuenta se vaya, nadie la podrá gestionar.} other {Cuando la cuenta se vaya, nadie los podrá gestionar.}}",
-    "deleteWithProjects": "{count, plural, one {Eliminar el proyecto con la cuenta} other {Eliminar los proyectos con la cuenta}}",
-    "deleteWithProjectsOn": "Todo lo que está dentro se va también.",
-    "deleteWithProjectsOff": "O cancela y añade un segundo propietario primero.",
-    "deleted": "La cuenta se ha eliminado",
-    "deletedWithProjects": "La cuenta y sus proyectos se han eliminado"
+    "deleteWorkspaceNote": "Un espacio de trabajo de esta cuenta se elimina con ella si no tiene proyectos ni agentes de IA. Si los tiene, pasa a ti, con todo lo que la cuenta tenía en exclusiva en él. En los demás espacios de trabajo, los equipos y proyectos que tenía en exclusiva pasan al propietario del espacio.",
+    "deleted": "La cuenta se ha eliminado"
   },
   "projects": {
     "empty": "Ningún proyecto coincide con esta búsqueda.",
@@ -193,6 +186,7 @@
     "workspaces": "Espacios de trabajo",
     "personalWorkspaces": "Espacios de trabajo personales",
     "personalWorkspacesHint": "Cada persona recibe un espacio de trabajo propio con su nombre. Desactivado, las cuentas nuevas no reciben ninguno y cada persona trabaja solo en los espacios de trabajo a los que se le ha añadido. Los espacios de trabajo existentes se mantienen.",
+    "personalWorkspacesLocked": "Las cuentas nuevas no reciben un espacio de trabajo propio y trabajan en los equipos a los que se las invita. Los espacios de trabajo existentes se mantienen. Un espacio de trabajo para cada persona está disponible en It's a Plan Pro.",
     "invites": "Invitaciones",
     "inviteSearch": "Sugerir personas al invitar",
     "inviteSearchHint": "Los propietarios y gestores de equipos pueden encontrar cuentas de todos los espacios de trabajo por nombre o email. Las coincidencias aparecen mientras escriben en el diálogo de invitación. Desactivado, hay que escribir la dirección completa.",

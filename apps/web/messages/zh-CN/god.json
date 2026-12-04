@@ -69,16 +69,9 @@
     "deleteHint": "该账户创建的工作项和评论会保留，但作者将取消关联。",
     "deleteTitle": "删除账户",
     "deleteConfirm": "删除账户",
-    "deleteConfirmWithProjects": "{count, plural, other {删除账户和项目}}",
     "deleteMessage": "<strong>{name}</strong> 将无法访问此实例。该用户创建的工作项和评论会保留，但作者将被取消关联。此操作无法撤销。",
-    "deleteWorkspaceNote": "该账户拥有的工作区若没有项目和 AI 代理，会随账户一起删除；否则将转给你，连同该账户在其中单独拥有的一切。",
-    "soleOwnerTitle": "{count, plural, other {# 个项目的唯一所有者}}",
-    "soleOwnerHint": "{count, plural, other {账户删除后，将无人能够管理这些项目。}}",
-    "deleteWithProjects": "{count, plural, other {同时删除这些项目}}",
-    "deleteWithProjectsOn": "同时删除项目中的所有内容。",
-    "deleteWithProjectsOff": "或者先取消，再添加第二名所有者。",
-    "deleted": "账户已删除",
-    "deletedWithProjects": "账户及其项目已删除"
+    "deleteWorkspaceNote": "该账户拥有的工作区若没有项目和 AI 代理，会随账户一起删除；否则将转给你，连同该账户在其中单独拥有的一切。在其他工作区中，该账户单独拥有的团队和项目将转给该工作区的所有者。",
+    "deleted": "账户已删除"
   },
   "projects": {
     "empty": "没有符合搜索条件的项目。",
@@ -193,6 +186,7 @@
     "workspaces": "工作区",
     "personalWorkspaces": "个人工作区",
     "personalWorkspacesHint": "每个人都会获得一个以其姓名命名的专属工作区。关闭后，新账户不再获得，成员只能在被添加到的工作区中工作。已有的工作区会保留。",
+    "personalWorkspacesLocked": "新账户不会获得自己的工作区，而是在受邀加入的团队中工作。已有的工作区保持不变。每人一个工作区的功能在 It's a Plan Pro 中提供。",
     "invites": "邀请",
     "inviteSearch": "邀请时推荐成员",
     "inviteSearchHint": "团队所有者和管理员可以按姓名或邮箱查找所有工作区中的账户。在邀请对话框中输入时会显示匹配结果。关闭后，需要输入完整地址。",

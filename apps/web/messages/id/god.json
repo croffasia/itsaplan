@@ -69,16 +69,9 @@
     "deleteHint": "Issue dan komentar tetap ada, dengan pembuat tidak ditetapkan.",
     "deleteTitle": "Hapus akun",
     "deleteConfirm": "Hapus akun",
-    "deleteConfirmWithProjects": "{count, plural, one {Hapus akun dan proyek} other {Hapus akun dan proyek}}",
     "deleteMessage": "<strong>{name}</strong> akan kehilangan akses ke instance ini. Issue dan komentar yang mereka tulis tetap ada, dengan pembuat tidak ditetapkan. Tindakan ini tidak dapat dibatalkan.",
-    "deleteWorkspaceNote": "Workspace milik akun ini ikut dihapus jika tidak memiliki proyek atau agen AI. Jika ada, workspace itu berpindah ke Anda, beserta semua yang dimiliki akun ini sendiri di dalamnya.",
-    "soleOwnerTitle": "{count, plural, one {Satu-satunya pemilik proyek} other {Satu-satunya pemilik dari # proyek}}",
-    "soleOwnerHint": "{count, plural, one {Setelah akun dihapus, tidak ada yang dapat mengelolanya.} other {Setelah akun dihapus, tidak ada yang dapat mengelolanya.}}",
-    "deleteWithProjects": "{count, plural, one {Hapus proyek bersama akun} other {Hapus proyek-proyek bersama akun}}",
-    "deleteWithProjectsOn": "Semua yang ada di dalamnya juga akan terhapus.",
-    "deleteWithProjectsOff": "Atau batalkan dan tambahkan pemilik kedua terlebih dahulu.",
-    "deleted": "Akun dihapus",
-    "deletedWithProjects": "Akun dan proyeknya telah dihapus"
+    "deleteWorkspaceNote": "Workspace milik akun ini ikut dihapus jika tidak memiliki proyek atau agen AI. Jika ada, workspace itu berpindah ke Anda, beserta semua yang dimiliki akun ini sendiri di dalamnya. Di workspace lain, tim dan proyek yang dimiliki akun ini sendiri berpindah ke pemilik workspace tersebut.",
+    "deleted": "Akun dihapus"
   },
   "projects": {
     "empty": "Tidak ada proyek yang cocok dengan pencarian ini.",
@@ -193,6 +186,7 @@
     "workspaces": "Workspace",
     "personalWorkspaces": "Workspace pribadi",
     "personalWorkspacesHint": "Setiap orang mendapat workspace sendiri dengan namanya. Jika nonaktif, akun baru tidak mendapatkannya dan orang hanya bekerja di workspace tempat mereka ditambahkan. Workspace yang sudah ada tetap ada.",
+    "personalWorkspacesLocked": "Akun baru tidak mendapat workspace sendiri dan bekerja di tim tempat mereka diundang. Workspace yang sudah ada tetap. Workspace untuk setiap orang tersedia di It's a Plan Pro.",
     "invites": "Undangan",
     "inviteSearch": "Sarankan orang saat mengundang",
     "inviteSearchHint": "Pemilik dan manajer tim dapat menemukan akun dari semua workspace berdasarkan nama atau email. Akun yang cocok muncul saat mereka mengetik di dialog undangan. Jika nonaktif, alamat harus diketik lengkap.",

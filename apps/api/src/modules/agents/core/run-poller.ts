@@ -1,7 +1,9 @@
-import { db, getJobSettings, teamWorkspaceId } from '@repo/db';
+import { agentRun, db, getJobSettings, teamWorkspaceId } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { getProjectTeamId } from '#modules/projects/service';
 import { getAgentSettings } from '#modules/settings/service';
 import { getLimits, getRunLimit } from '#shared/limits';
+import { isTeamLocked } from '#shared/workspace-locks';
 import { framePrompt, peopleContext, runModePreamble } from './prompt/framing';
 import { agentRunStarted, recordAgentRunFinished } from './run-activity';
 import { runAdmissionDelay } from './run-admission';
@@ -35,6 +37,12 @@ export async function processAgentRuns(): Promise<void> {
 
 async function processRun(run: ClaimedRun): Promise<void> {
   const teamId = await getProjectTeamId(run.projectId);
+  // The worker queues a schedule's runs without knowing which workspaces are locked; in a
+  // locked one the run goes as if the schedule never fired, so no failed run piles up.
+  if (run.scheduleId !== null && (await isTeamLocked(teamId))) {
+    await db.delete(agentRun).where(eq(agentRun.id, run.id));
+    return;
+  }
   const workspaceId = await teamWorkspaceId(teamId, db);
   const limits = await getLimits(workspaceId);
   const runLimit = await getRunLimit(workspaceId, limits);

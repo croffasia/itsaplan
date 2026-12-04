@@ -64,6 +64,8 @@ export default function Shell({
     canCreateIssue,
     errorMsg,
     forbidden,
+    locked,
+    projectAnswered,
   } = useShellProject(projectKey, route.activeViewId);
   useAppBadge();
   useDesktopNotifications();
@@ -115,7 +117,13 @@ export default function Shell({
   const newProjectTeamId = (managedTeams.find((one) => one.id === teamId) ?? managedTeams[0])?.id;
   const openNewProject = newProjectTeamId != null ? () => overlays.setShowNewProject(true) : null;
 
-  useProjectRouteSync({ projects, projectsLoaded, projectKey });
+  useProjectRouteSync({
+    projects,
+    projectsLoaded,
+    projectKey,
+    routedAnswered: projectAnswered,
+    routedLocked: locked,
+  });
 
   // The settings sections the member may open; the hotkey lands on the first of
   // them, the same entry the sidebar links to.
@@ -244,6 +252,7 @@ export default function Shell({
               <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <ShellBody
                   forbidden={forbidden}
+                  locked={locked}
                   hasProject={!!project}
                   hasError={!!errorMsg}
                   projectsLoaded={projectsLoaded}

@@ -69,16 +69,9 @@
     "deleteHint": "이슈와 댓글은 유지되며 작성자는 지정되지 않은 상태가 됩니다.",
     "deleteTitle": "계정 삭제",
     "deleteConfirm": "계정 삭제",
-    "deleteConfirmWithProjects": "{count, plural, one {계정 및 프로젝트 삭제} other {계정 및 프로젝트 삭제}}",
     "deleteMessage": "<strong>{name}</strong> 계정은 이 인스턴스에 더 이상 접근할 수 없습니다. 이 계정이 작성한 이슈와 댓글은 유지되며 작성자는 지정되지 않은 상태가 됩니다. 이 작업은 되돌릴 수 없습니다.",
-    "deleteWorkspaceNote": "이 계정이 소유한 워크스페이스에 프로젝트와 AI 에이전트가 없으면 계정과 함께 삭제됩니다. 그렇지 않으면 해당 계정이 단독으로 소유하던 항목과 함께 워크스페이스 소유권이 나에게 이전됩니다.",
-    "soleOwnerTitle": "{count, plural, one {프로젝트의 유일한 소유자} other {#개 프로젝트의 유일한 소유자}}",
-    "soleOwnerHint": "{count, plural, one {이 계정을 삭제하면 해당 프로젝트를 관리할 수 있는 사람이 없습니다.} other {이 계정을 삭제하면 해당 프로젝트들을 관리할 수 있는 사람이 없습니다.}}",
-    "deleteWithProjects": "{count, plural, one {계정과 함께 프로젝트 삭제} other {계정과 함께 프로젝트 삭제}}",
-    "deleteWithProjectsOn": "프로젝트 내부의 모든 항목도 함께 삭제됩니다.",
-    "deleteWithProjectsOff": "또는 취소한 후 다른 소유자를 먼저 추가하세요.",
-    "deleted": "계정이 삭제되었습니다",
-    "deletedWithProjects": "계정과 프로젝트가 삭제되었습니다"
+    "deleteWorkspaceNote": "이 계정이 소유한 워크스페이스에 프로젝트와 AI 에이전트가 없으면 계정과 함께 삭제됩니다. 그렇지 않으면 해당 계정이 단독으로 소유하던 항목과 함께 워크스페이스 소유권이 나에게 이전됩니다. 다른 워크스페이스에서는 이 계정이 단독으로 소유하던 팀과 프로젝트가 해당 워크스페이스 소유자에게 이전됩니다.",
+    "deleted": "계정이 삭제되었습니다"
   },
   "projects": {
     "empty": "검색 결과와 일치하는 프로젝트가 없습니다.",
@@ -193,6 +186,7 @@
     "workspaces": "워크스페이스",
     "personalWorkspaces": "개인 워크스페이스",
     "personalWorkspacesHint": "모든 사용자에게 본인 이름으로 된 개인 워크스페이스가 생성됩니다. 끄면 새 계정에는 생성되지 않고, 사용자는 자신이 추가된 워크스페이스에서만 작업합니다. 기존 워크스페이스는 그대로 유지됩니다.",
+    "personalWorkspacesLocked": "새 계정은 자신의 워크스페이스를 받지 않고 초대받은 팀에서 일합니다. 기존 워크스페이스는 그대로 남습니다. 사람마다 워크스페이스를 두는 기능은 It's a Plan Pro에서 제공됩니다.",
     "invites": "초대",
     "inviteSearch": "초대할 때 사용자 추천",
     "inviteSearchHint": "팀 소유자와 관리자가 모든 워크스페이스의 계정을 이름이나 이메일로 찾을 수 있습니다. 초대 창에 입력하는 동안 일치하는 계정이 표시됩니다. 끄면 전체 주소를 입력해야 합니다.",

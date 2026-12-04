@@ -63,6 +63,8 @@ export interface InviteView {
   status: InviteStatus;
   createdAt: string;
   expired: boolean;
+  // The workspace is locked: the invite cannot be accepted until it opens.
+  locked: boolean;
   // Whether the invited email already has an account, so the accept screen can
   // open in sign-in mode instead of registration.
   hasAccount: boolean;

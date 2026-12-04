@@ -1,5 +1,6 @@
 'use client';
 
+import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { WorkspaceRailActions } from '@/cloud';
@@ -47,10 +48,16 @@ export default function WorkspacesRail({
                 className={workspaceTileClass(active)}
                 style={workspaceTileStyle(workspace.color)}
               >
-                {workspaceInitial(workspace.name)}
+                {workspace.locked ? (
+                  <Lock className="size-4" aria-hidden />
+                ) : (
+                  workspaceInitial(workspace.name)
+                )}
               </Link>
             </TooltipTrigger>
-            <TooltipContent side="right">{workspace.name}</TooltipContent>
+            <TooltipContent side="right">
+              {workspace.locked ? t('locked.named', { name: workspace.name }) : workspace.name}
+            </TooltipContent>
           </Tooltip>
         );
       })}

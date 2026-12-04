@@ -67,6 +67,9 @@ export const workspace = pgTable(
     sharingEnabled: boolean('sharing_enabled').notNull().default(true),
     // Whether only the teams with team.sharing_selected may. Its owner sets it.
     sharingTeamsOnly: boolean('sharing_teams_only').notNull().default(false),
+    // True while the instance owner holds it because the account that owned it was deleted
+    // (releaseWorkspaces). Such a workspace counts against no limit on owned workspaces.
+    inherited: boolean('inherited').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

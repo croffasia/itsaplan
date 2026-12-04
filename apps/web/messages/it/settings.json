@@ -17,7 +17,7 @@
       "cron": "Secondo una pianificazione",
       "status": "Quando un'issue entra in uno stato"
     },
-    "moreTypes": "Disponibile in Cloud e Pro",
+    "moreTypes": "Disponibile in It's a Plan Pro",
     "taskOptional": "Task (facoltativo)",
     "issueTaskPlaceholder": "Scrivi i criteri di accettazione nella descrizione dell'issue.",
     "issueTaskHint": "L'agente riceve l'issue e ciò che le è successo. Aggiungi cosa farne.",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Attivo",
     "statusPaused": "In pausa",
-    "unavailable": "Richiede Cloud o Pro",
-    "unavailableHint": "Creato con Cloud o Pro. Resta com'è, ma non viene eseguito qui.",
+    "unavailable": "Richiede It's a Plan Pro",
+    "unavailableHint": "Creato con It's a Plan Pro. Resta com'è, ma non viene eseguito qui.",
     "viewTask": "Vedi task",
     "noRunsShort": "Nessuna esecuzione",
     "pause": "Metti in pausa la pianificazione",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "Importa da Jira",
-      "description": "Sposta un progetto Jira Cloud o Data Center con la sua storia. Disponibile in Cloud e Pro self-hosted.",
+      "description": "Sposta un progetto Jira Cloud o Data Center con la sua storia. Disponibile in It's a Plan Pro.",
       "items": {
         "hierarchy": "Tipi di issue, sotto-task e link tra issue",
         "initiatives": "Epics come iniziative, se lo scegli",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "Importa da Asana",
-      "description": "Sposta un progetto Asana con la sua storia. Disponibile in Cloud e Pro self-hosted.",
+      "description": "Sposta un progetto Asana con la sua storia. Disponibile in It's a Plan Pro.",
       "items": {
         "hierarchy": "Sotto-task, milestone, approvazioni e dipendenze",
         "sections": "Sezioni come etichette o iniziative, se lo scegli",

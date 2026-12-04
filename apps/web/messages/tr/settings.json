@@ -17,7 +17,7 @@
       "cron": "Bir zaman çizelgesine göre",
       "status": "Bir iş belirli bir duruma girdiğinde"
     },
-    "moreTypes": "Cloud ve Pro'da mevcut",
+    "moreTypes": "It's a Plan Pro'da mevcut",
     "taskOptional": "Görev (isteğe bağlı)",
     "issueTaskPlaceholder": "Kabul kriterlerini işin açıklamasına yazın.",
     "issueTaskHint": "Ajan işi ve işe ne olduğunu alır. Ne yapması gerektiğini ekleyin.",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Aktif",
     "statusPaused": "Duraklatıldı",
-    "unavailable": "Cloud veya Pro gerektirir",
-    "unavailableHint": "Cloud veya Pro ile ayarlandı. Olduğu gibi korunur ancak burada çalıştırılmaz.",
+    "unavailable": "It's a Plan Pro gerektirir",
+    "unavailableHint": "It's a Plan Pro ile ayarlandı. Olduğu gibi korunur ancak burada çalıştırılmaz.",
     "viewTask": "Görevi görüntüle",
     "noRunsShort": "Henüz çalışma yok",
     "pause": "Zamanlamayı duraklat",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "Jira'dan içe aktar",
-      "description": "Bir Jira Cloud veya Data Center projesini geçmişiyle birlikte taşıyın. Cloud ve kendi sunucunuzda barındırılan Pro sürümünde mevcuttur.",
+      "description": "Bir Jira Cloud veya Data Center projesini geçmişiyle birlikte taşıyın. It's a Plan Pro'da mevcuttur.",
       "items": {
         "hierarchy": "İş türleri, alt görevler ve işler arası bağlantılar",
         "initiatives": "İsterseniz epic'ler girişim olarak",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "Asana'dan içe aktar",
-      "description": "Bir Asana projesini geçmişiyle birlikte taşıyın. Cloud ve kendi sunucunuzda barındırılan Pro sürümünde mevcuttur.",
+      "description": "Bir Asana projesini geçmişiyle birlikte taşıyın. It's a Plan Pro'da mevcuttur.",
       "items": {
         "hierarchy": "Alt görevler, kilometre taşları, onaylar ve bağımlılıklar",
         "sections": "İsterseniz bölümler etiket ya da girişim olarak",

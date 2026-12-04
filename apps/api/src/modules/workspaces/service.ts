@@ -1,4 +1,4 @@
-import { forgetPersonalWorkspace, getAuthSettings } from '@repo/auth';
+import { forgetPersonalWorkspace, personalWorkspacesOn } from '@repo/auth';
 import {
   aiAgent,
   createWorkspace,
@@ -14,6 +14,7 @@ import {
 import {
   and,
   asc,
+  count,
   eq,
   exists,
   ilike,
@@ -27,6 +28,11 @@ import {
 import { requireUser, type AuthUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { getLimits, getOwnedWorkspaceLimit, tightestLimit } from '#shared/limits';
+import {
+  assertWorkspaceOpen,
+  forgetWorkspaceLocks,
+  lockedWorkspaceIds,
+} from '#shared/workspace-locks';
 import { getAgentSettings, getSharingSettings } from '#modules/settings/service';
 import {
   projectGrantOf,
@@ -127,7 +133,8 @@ export interface WorkspaceStanding {
   userId: string;
 }
 
-// Somebody who does not manage the workspace gets the same 404 as for an unknown one.
+// Somebody who does not manage the workspace gets the same 404 as for an unknown one, and
+// its managers 403 WORKSPACE_LOCKED while it is locked.
 export async function requireWorkspaceManager(
   workspaceId: number,
   user: AuthUser | undefined | null,
@@ -135,6 +142,7 @@ export async function requireWorkspaceManager(
   const current = requireUser(user);
   const role = await getWorkspaceRole(workspaceId, current.id);
   if (!role) throw new HttpError(404, 'Workspace not found');
+  await assertWorkspaceOpen(workspaceId);
   return { workspaceId, role, userId: current.id };
 }
 
@@ -162,6 +170,7 @@ export async function assertMayCreateTeam(workspaceId: number, userId: string): 
     mayCreateTeam(role, row?.teamCreation) &&
     (role !== null || (await inWorkspaceTeam(workspaceId, userId)));
   if (!allowed) throw new HttpError(403, 'You may not create a team in this workspace');
+  await assertWorkspaceOpen(workspaceId);
 }
 
 async function inWorkspaceTeam(workspaceId: number, userId: string): Promise<boolean> {
@@ -201,9 +210,16 @@ export async function listWorkspaces(userId: string) {
       ),
     )
     .orderBy(asc(workspace.name), asc(workspace.id));
+  const locked = await lockedWorkspaceIds();
   return rows.map(({ teamCreation, ...row }) => {
     const role = row.role as WorkspaceRole | null;
-    return { ...row, role, canCreateTeam: mayCreateTeam(role, teamCreation) };
+    const isLocked = locked.has(row.id);
+    return {
+      ...row,
+      role,
+      canCreateTeam: !isLocked && mayCreateTeam(role, teamCreation),
+      locked: isLocked,
+    };
   });
 }
 
@@ -249,12 +265,13 @@ async function runLimitCap(workspaceId: number): Promise<number> {
 }
 
 // Whether a project's public links work and a new one may be made: the instance allows
-// them, its workspace allows them, and the workspace has chosen its team where it limits
-// them to chosen teams.
+// them, its workspace is open and allows them, and the workspace has chosen its team where
+// it limits them to chosen teams.
 export async function projectSharingEnabled(projectId: number): Promise<boolean> {
   if (!(await getSharingSettings()).enabled) return false;
   const [row] = await db
     .select({
+      workspaceId: workspace.id,
       enabled: workspace.sharingEnabled,
       teamsOnly: workspace.sharingTeamsOnly,
       selected: team.sharingSelected,
@@ -263,7 +280,8 @@ export async function projectSharingEnabled(projectId: number): Promise<boolean>
     .innerJoin(team, eq(team.id, project.teamId))
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(eq(project.id, projectId));
-  return !!row && row.enabled && (!row.teamsOnly || row.selected);
+  if (!row || (await lockedWorkspaceIds()).has(row.workspaceId)) return false;
+  return row.enabled && (!row.teamsOnly || row.selected);
 }
 
 // Whether a team of the workspace has a project or an AI agent: people's work, which a
@@ -312,6 +330,7 @@ export async function deleteWorkspace(workspaceId: number, ownerId: string): Pro
   }
   await db.delete(workspace).where(eq(workspace.id, workspaceId));
   forgetPersonalWorkspace(ownerId);
+  forgetWorkspaceLocks();
 }
 
 export type WorkspaceCreationBlock = 'restricted' | 'limit';
@@ -327,20 +346,34 @@ export async function workspaceCreation(
   if (await executor.$count(aiAgent, eq(aiAgent.userId, current.id))) {
     return { allowed: false, reason: 'restricted' };
   }
-  if (current.role !== 'god' && !(await getAuthSettings()).personalWorkspaces) {
+  if (current.role !== 'god' && !(await personalWorkspacesOn())) {
     return { allowed: false, reason: 'restricted' };
   }
   const limit = getOwnedWorkspaceLimit();
-  const owned = await executor.$count(
-    workspaceManager,
-    and(eq(workspaceManager.userId, current.id), eq(workspaceManager.role, 'owner')),
-  );
-  if (limit > 0 && owned >= limit) return { allowed: false, reason: 'limit' };
+  if (limit > 0 && (await ownedWorkspaceCount(current.id, executor)) >= limit) {
+    return { allowed: false, reason: 'limit' };
+  }
   return { allowed: true, reason: null };
 }
 
+// The workspaces that count against a person's limit, as lockedWorkspaceIds ranks them.
+async function ownedWorkspaceCount(userId: string, executor: DbExecutor = db): Promise<number> {
+  const [row] = await executor
+    .select({ count: count() })
+    .from(workspaceManager)
+    .innerJoin(workspace, eq(workspace.id, workspaceManager.workspaceId))
+    .where(
+      and(
+        eq(workspaceManager.userId, userId),
+        eq(workspaceManager.role, 'owner'),
+        eq(workspace.inherited, false),
+      ),
+    );
+  return row?.count ?? 0;
+}
+
 export async function createOwnWorkspace(current: AuthUser, name: string): Promise<number> {
-  return db.transaction(async (tx) => {
+  const id = await db.transaction(async (tx) => {
     // Two requests at once would otherwise both count the same owned workspaces.
     await tx.select({ id: user.id }).from(user).where(eq(user.id, current.id)).for('update');
     const { reason } = await workspaceCreation(current, tx);
@@ -350,6 +383,8 @@ export async function createOwnWorkspace(current: AuthUser, name: string): Promi
     if (reason === 'limit') throw new HttpError(409, 'You already own a workspace');
     return createWorkspace(tx, name, current.id);
   });
+  forgetWorkspaceLocks();
+  return id;
 }
 
 // A manager renames and recolours it and turns sharing on or off; who creates teams, how
@@ -418,8 +453,7 @@ async function assertTeamsOfWorkspace(workspaceId: number, teamIds: number[]): P
 // Hands the workspace to one of its admins; the owner stays on as an admin. No core route
 // calls it: an edition that offers handing a workspace over mounts its route here. Nobody
 // takes on more workspaces than one person may own, so handing over is no way around the
-// limit; the instance owner is the exception, as deleted accounts' workspaces pass to
-// them anyway. An owner left with no workspace gets a fresh personal one: the instance
+// limit. An owner left with no workspace gets a fresh personal one: the instance
 // owner always, anyone else while personal workspaces are on.
 export async function transferWorkspace(
   workspaceId: number,
@@ -429,16 +463,9 @@ export async function transferWorkspace(
   if ((await getWorkspaceRole(workspaceId, toUserId)) !== 'admin') {
     throw new HttpError(404, 'This person is not an admin of the workspace');
   }
-  const [target] = await db.select({ role: user.role }).from(user).where(eq(user.id, toUserId));
   const limit = getOwnedWorkspaceLimit();
-  if (target?.role !== 'god' && limit > 0) {
-    const owned = await db.$count(
-      workspaceManager,
-      and(eq(workspaceManager.userId, toUserId), eq(workspaceManager.role, 'owner')),
-    );
-    if (owned >= limit) {
-      throw new HttpError(409, 'This person already owns as many workspaces as one person may');
-    }
+  if (limit > 0 && (await ownedWorkspaceCount(toUserId)) >= limit) {
+    throw new HttpError(409, 'This person already owns as many workspaces as one person may');
   }
   // One owner per workspace: the current one steps down before the admin steps up.
   await db.transaction(async (tx) => {
@@ -454,8 +481,11 @@ export async function transferWorkspace(
       .where(
         and(eq(workspaceManager.workspaceId, workspaceId), eq(workspaceManager.userId, toUserId)),
       );
+    // Handed over, it counts against the new owner's limit.
+    await tx.update(workspace).set({ inherited: false }).where(eq(workspace.id, workspaceId));
   });
   forgetPersonalWorkspace(ownerId);
+  forgetWorkspaceLocks();
 }
 
 export async function listManagers(workspaceId: number) {

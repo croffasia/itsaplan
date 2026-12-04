@@ -17,7 +17,7 @@
       "cron": "Selon une planification",
       "status": "Quand un ticket entre dans un état"
     },
-    "moreTypes": "Disponible dans Cloud et Pro",
+    "moreTypes": "Disponible dans It's a Plan Pro",
     "taskOptional": "Tâche (facultatif)",
     "issueTaskPlaceholder": "Rédige les critères d'acceptation dans la description du ticket.",
     "issueTaskHint": "L'agent reçoit le ticket et ce qui lui est arrivé. Ajoute ce qu'il doit en faire.",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Active",
     "statusPaused": "En pause",
-    "unavailable": "Nécessite Cloud ou Pro",
-    "unavailableHint": "Créé avec Cloud ou Pro. Conservé tel quel, mais ne s'exécute pas ici.",
+    "unavailable": "Nécessite It's a Plan Pro",
+    "unavailableHint": "Créé avec It's a Plan Pro. Conservé tel quel, mais ne s'exécute pas ici.",
     "viewTask": "Voir la tâche",
     "noRunsShort": "Aucune exécution",
     "pause": "Mettre la planification en pause",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "Importer depuis Jira",
-      "description": "Transférez un projet Jira Cloud ou Data Center avec son historique. Disponible dans Cloud et dans Pro auto-hébergé.",
+      "description": "Transférez un projet Jira Cloud ou Data Center avec son historique. Disponible dans It's a Plan Pro.",
       "items": {
         "hierarchy": "Types de tickets, sous-tâches et liens entre tickets",
         "initiatives": "Epics en initiatives, si vous le choisissez",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "Importer depuis Asana",
-      "description": "Transférez un projet Asana avec son historique. Disponible dans Cloud et dans Pro auto-hébergé.",
+      "description": "Transférez un projet Asana avec son historique. Disponible dans It's a Plan Pro.",
       "items": {
         "hierarchy": "Sous-tâches, jalons, approbations et dépendances",
         "sections": "Sections en étiquettes ou en initiatives, si vous le choisissez",

@@ -8,6 +8,8 @@
   "closedSubtitle": "Це запрошення вже {status, select, accepted {прийнято} rejected {відхилено} other {закрито}}",
   "expiredTitle": "Термін запрошення минув",
   "expiredSubtitle": "Попросіть того, хто вас запросив, надіслати нове",
+  "lockedTitle": "Цей робочий простір заблоковано",
+  "lockedSubtitle": "Приєднатися можна буде після розблокування",
   "brandSubtitle": "Вас запросили до спільної роботи.",
   "teamLabel": "Команда",
   "projectLabel": "Проєкт",

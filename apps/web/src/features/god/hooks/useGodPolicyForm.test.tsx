@@ -34,6 +34,7 @@ const settings = {
   emailPassword: false,
   trustProviderEmails: false,
   personalWorkspaces: true,
+  personalWorkspacesAvailable: true,
   inviteTtlDays: 7,
   inviteSearch: false,
   allowedEmailDomains: ['company.com'],

@@ -349,7 +349,7 @@ export const runnerQueueRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceParams,
       query: queueQuery,
-      response: { 200: RunnerQueueResponse, ...errors(400, 401, 404) },
+      response: { 200: RunnerQueueResponse, ...commonErrors },
       detail: {
         summary: "Read a workspace's run queue",
         description:
@@ -368,7 +368,7 @@ export const runnerQueueRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: RunInitiatorOptionsResponse, ...errors(401, 404) },
+      response: { 200: RunInitiatorOptionsResponse, ...accessErrors },
       detail: {
         summary: "List the initiators of a workspace's runs",
         description: "Everyone a run of the workspace's queue works for, for its filter.",
@@ -386,7 +386,7 @@ export const runnerQueueRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: RunProjectOptionsResponse, ...errors(401, 404) },
+      response: { 200: RunProjectOptionsResponse, ...accessErrors },
       detail: {
         summary: "List the projects of a workspace's run queue",
         description: "The projects of the workspace's queue, for its filter.",
@@ -399,7 +399,7 @@ export const runnerQueueRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: RunsInFlightResponse, ...errors(401, 404) },
+      response: { 200: RunsInFlightResponse, ...accessErrors },
       detail: {
         summary: 'Read how many internal agent runs are in flight',
         description:

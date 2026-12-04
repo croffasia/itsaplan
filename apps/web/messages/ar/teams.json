@@ -339,8 +339,8 @@
     "noKindMatches": "لا توجد بيانات اعتماد في المجموعات المختارة.",
     "group": "المجموعة",
     "connected": "بيانات الاعتماد مضافة",
-    "locked": "تتطلب Cloud أو Pro",
-    "lockedHint": "تعمل أدواته في Cloud وفي نسخة Pro للاستضافة الذاتية. تبقى بيانات الاعتماد محفوظة، لكن لا يستخدمها أي وكيل هنا.",
+    "locked": "تتطلب It's a Plan Pro",
+    "lockedHint": "تعمل أدواته في It's a Plan Pro. تبقى بيانات الاعتماد محفوظة، لكن لا يستخدمها أي وكيل هنا.",
     "alreadyConnected": "لدى الفريق بالفعل بيانات اعتماد لـ {integration}",
     "alreadyConnectedHint": "ضيف بيانات اعتماد تانية لحساب تاني. التسمية بتفرّق بينهم.",
     "agentTools": "الأدوات المتاحة",
@@ -461,15 +461,15 @@
     "noAccess": "ليس لديك صلاحية الوصول إلى أدوات هذا الفريق.",
     "unavailable": "غير متاحة",
     "unavailableHint": "لا تتوفر هذه الأداة على هذا الخادم. تبقى كما هي، لكن لا يحصل عليها أي وكيل.",
-    "locked": "تتطلب Cloud أو Pro",
-    "lockedHint": "أُنشئت في Cloud أو Pro. تبقى كما هي، لكن لا يحصل عليها أي وكيل هنا.",
-    "lockedSection": "في Cloud وPro",
+    "locked": "تتطلب It's a Plan Pro",
+    "lockedHint": "أُنشئت في It's a Plan Pro. تبقى كما هي، لكن لا يحصل عليها أي وكيل هنا.",
+    "lockedSection": "في It's a Plan Pro",
     "recommended": "موصى به",
-    "lockedIntegration": "{integration} متاح في Cloud وPro",
-    "lockedIntegrationHint": "يحصل الوكلاء على أدواته في Cloud وفي نسخة Pro للاستضافة الذاتية. هنا يمكنك معرفة ما تفعله.",
+    "lockedIntegration": "{integration} متاح في It's a Plan Pro",
+    "lockedIntegrationHint": "يحصل الوكلاء على أدواته في It's a Plan Pro. هنا يمكنك معرفة ما تفعله.",
     "ownTool": "إنشاء أداة HTTP",
     "ownToolUnavailableTitle": "اجعل وكلاءك يستدعون أي API",
-    "ownToolUnavailableHint": "يمكن لوكلائك استدعاء خدماتك أيضًا، بالعنوان ومفتاح API اللذين تحددهما. متاح في Cloud وفي نسخة Pro للاستضافة الذاتية.",
+    "ownToolUnavailableHint": "يمكن لوكلائك استدعاء خدماتك أيضًا، بالعنوان ومفتاح API اللذين تحددهما. متاح في It's a Plan Pro.",
     "ownToolPreview": {
       "heading": "أداة HTTP جديدة",
       "title": "العنوان",
@@ -795,7 +795,7 @@
     "rail": "مساحات العمل",
     "create": "مساحة عمل جديدة",
     "createUnavailableTitle": "مساحات عمل أكتر",
-    "createUnavailableHint": "مساحات عمل أكتر لكل شخص متاحة في Cloud وفي نسخة Pro للاستضافة الذاتية.",
+    "createUnavailableHint": "مساحات عمل أكتر لكل شخص متاحة في It's a Plan Pro.",
     "general": "عام",
     "roles": {
       "owner": "المالك",
@@ -988,6 +988,12 @@
     },
     "queue": {
       "title": "تشغيلات الوكلاء"
+    },
+    "locked": {
+      "title": "مساحة العمل هذه مقفلة",
+      "description": "يملك مالكها مساحات عمل أكثر مما يسمح به هذا الخادم. لم يُحذف شيء، وستُفتح مجددًا مع It's a Plan Pro.",
+      "badge": "مقفلة",
+      "named": "{name} (مقفلة)"
     }
   }
 }

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsRow from '@/components/common/page/SettingsRow';
 import SettingsSection from '@/components/common/page/SettingsSection';
+import UpgradeToProButton from '@/components/common/UpgradeToProButton';
 import { Switch } from '@/components/ui/switch';
 import GodSectionPage from '../GodSectionPage';
 import GodAgentsSection from './GodAgentsSection';
@@ -84,13 +85,21 @@ export default function GodGeneralForm({
           <SettingsCard>
             <SettingsRow
               title={t('personalWorkspaces')}
-              description={t('personalWorkspacesHint')}
+              description={t(
+                auth.personalWorkspacesAvailable
+                  ? 'personalWorkspacesHint'
+                  : 'personalWorkspacesLocked',
+              )}
               control={
-                <Switch
-                  checked={auth.personalWorkspaces}
-                  disabled={updateAuth.isPending}
-                  onCheckedChange={(checked) => void setPersonalWorkspaces(checked)}
-                />
+                auth.personalWorkspacesAvailable ? (
+                  <Switch
+                    checked={auth.personalWorkspaces}
+                    disabled={updateAuth.isPending}
+                    onCheckedChange={(checked) => void setPersonalWorkspaces(checked)}
+                  />
+                ) : (
+                  <UpgradeToProButton feature="workspaces" />
+                )
               }
             />
           </SettingsCard>

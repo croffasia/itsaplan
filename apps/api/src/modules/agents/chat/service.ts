@@ -9,6 +9,7 @@ import {
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { iso } from '#shared/lib';
+import { isTeamLocked, WORKSPACE_LOCKED_MESSAGE } from '#shared/workspace-locks';
 import { deleteContextUsage, recordContextUsage, type ContextUsage } from '../chat-usage';
 import { deleteFavorite } from '../chat-favorites';
 import { appendTextPart } from '../chat-parts';
@@ -288,9 +289,10 @@ export async function claimNextMessage(agent: RunnerAgent): Promise<ClaimedChat 
   await touchRunner(agent.id);
   const { agentChat: chat } = await getJobSettings();
   await expireExhausted(agent.id, chat);
+  const locked = await failLockedMessages(agent);
   const deadline = Date.now() + chat.claimWaitMs;
   for (;;) {
-    const message = await claimMessage(agent, chat);
+    const message = locked ? null : await claimMessage(agent, chat);
     if (message) return message;
     if (Date.now() >= deadline) return null;
     await sleep(Math.min(chat.claimPollMs, Math.max(0, deadline - Date.now())));
@@ -302,7 +304,20 @@ export async function claimNextMessage(agent: RunnerAgent): Promise<ClaimedChat 
 export async function takeNextMessage(agent: RunnerAgent): Promise<ClaimedChat | null> {
   const { agentChat: chat } = await getJobSettings();
   await expireExhausted(agent.id, chat);
+  if (await failLockedMessages(agent)) return null;
   return claimMessage(agent, chat);
+}
+
+// Fails the answers an agent whose team is in a locked workspace has not started instead of
+// handing them out, as its runs are (takeNextRun), and says whether it did. One it is writing
+// goes on, as a run under way does.
+async function failLockedMessages(agent: RunnerAgent): Promise<boolean> {
+  if (!(await isTeamLocked(agent.teamId))) return false;
+  await db
+    .update(agentChatMessage)
+    .set({ status: 'failed', lastError: WORKSPACE_LOCKED_MESSAGE, finishedAt: new Date() })
+    .where(and(eq(agentChatMessage.agentId, agent.id), eq(agentChatMessage.status, 'pending')));
+  return true;
 }
 
 // Takes the agent's next due answer, or null when it has none. Claiming clears whatever

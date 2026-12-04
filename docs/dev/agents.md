@@ -181,7 +181,9 @@ The route answers 403 in these cases:
 
 - The agent has chat turned off.
 - The agent is external, its runner scope is `owner`, and the caller is not its owner.
-- The agent is internal, and the run refusal hook of an api extension refuses the run. The code is
+- The project's workspace is locked (see `docs/dev/access-model.md`). The code is
+  `WORKSPACE_LOCKED`.
+- The agent is internal, and the run refusal hook of an api extension refuses it. The code is
   `run_refused`. A self-hosted instance has no such extension.
 
 ## Run initiator

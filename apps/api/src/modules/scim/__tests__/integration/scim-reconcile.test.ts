@@ -551,6 +551,32 @@ describe('SCIM group reconciliation', () => {
       expect(await options()).toContain('SAL');
     });
 
+    it("keeps the instance's groups out of a workspace with its own once the build stops setting it up", async () => {
+      const setup = await setupScim();
+      const outsider = await addUser({ email: 'outsider@example.com' });
+      const project = await createProject(outsider, 'Sales', 'SAL');
+      const workspaceId = await createWorkspace(db, 'Other', outsider.id);
+      await db.update(team).set({ workspaceId }).where(eq(team.id, project.teamId));
+      const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
+      const groupId = await provisionGroup(setup, 'Engineering', [ada.data!.id]);
+      await setup.settings.groups({ groupId }).mappings.put({
+        mappings: [{ projectId: project.id, role: 'member', roleId: null }],
+      });
+      const own = outsider.api.workspaces({ workspaceId }).scim;
+      await own.token.post();
+      await own.patch({ enabled: true });
+      const memberIds = async () => (await membersOf(outsider, 'SAL')).map((m) => m.userId);
+      expect(await memberIds()).not.toContain(ada.data!.id);
+      setWorkspaceScim(false);
+
+      // A change to the group reconciles the project again.
+      await setup.scim.scim.v2
+        .Groups({ id: groupId })
+        .patch(patchOps([{ op: 'replace', path: 'displayName', value: 'Engineers' }]));
+
+      expect(await memberIds()).not.toContain(ada.data!.id);
+    });
+
     it('keeps a mapping into a workspace with its own when the group is saved again', async () => {
       const setup = await setupScim();
       const outsider = await addUser({ email: 'outsider@example.com' });

@@ -7,8 +7,9 @@ import { SidebarMenuButton } from '@/components/ui/sidebar';
 
 export default function ProjectSwitcherTrigger({
   current,
+  empty,
   ...props
-}: ComponentProps<typeof SidebarMenuButton> & { current?: Project }) {
+}: ComponentProps<typeof SidebarMenuButton> & { current?: Project; empty: boolean }) {
   const t = useTranslations('nav');
 
   return (
@@ -21,7 +22,7 @@ export default function ProjectSwitcherTrigger({
       <BrandMark className="size-9! shrink-0 text-sidebar-foreground" />
       <div className="grid min-w-0 flex-1 gap-1 text-start text-sm leading-tight">
         <span dir="auto" className="truncate font-semibold tracking-tight">
-          {current?.name ?? t('noProjects')}
+          {current?.name ?? (empty ? t('noProjects') : t('projects'))}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           {current && (

@@ -22,6 +22,7 @@ import {
   type WorkspaceDiscordConfig,
 } from '@repo/db';
 import { HttpError, iso, pgErrorCode } from '#shared/lib';
+import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 
 // Discord notifications. The instance application is set up in god mode, and a workspace
 // may send through one of its own instead; the stored shapes and the reader that picks the
@@ -240,12 +241,13 @@ export async function discordWorkspaces(workspaceIds: number[]): Promise<Set<num
 async function discordAppForUser(
   userId: string,
 ): Promise<{ app: DiscordApp; projectId: number } | null> {
+  const open = await outsideLockedWorkspaces(project.id);
   const rows = await db
     .select({ workspaceId: team.workspaceId, projectId: sql<number>`min(${project.id})` })
     .from(projectMember)
     .innerJoin(project, eq(project.id, projectMember.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(and(eq(projectMember.userId, userId), isNull(project.archivedAt)))
+    .where(and(eq(projectMember.userId, userId), isNull(project.archivedAt), open))
     .groupBy(team.workspaceId)
     .orderBy(sql`min(${project.id})`);
   for (const { workspaceId, projectId } of rows) {

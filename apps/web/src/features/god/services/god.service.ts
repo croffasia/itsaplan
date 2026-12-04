@@ -419,14 +419,12 @@ export function useInstanceUserQuery(userId: string) {
 export function useDeleteInstanceUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { userId: string; withProjects: boolean }) =>
-      deleteInstanceUser(input.userId, input.withProjects),
-    onSuccess: (_data, input) => {
-      qc.removeQueries({ queryKey: qk.instanceUser(input.userId) });
+    mutationFn: deleteInstanceUser,
+    onSuccess: (_data, userId) => {
+      qc.removeQueries({ queryKey: qk.instanceUser(userId) });
       void qc.invalidateQueries({ queryKey: qk.anyInstanceUsers });
-      // Deleting the projects the user owned alone changes the sidebar's project
-      // list and every project-scoped list the session holds.
-      if (input.withProjects) void qc.invalidateQueries({ queryKey: qk.projects });
+      // What the account owned alone passes to its workspace's owner, who may be the reader.
+      void qc.invalidateQueries({ queryKey: qk.projects });
     },
   });
 }

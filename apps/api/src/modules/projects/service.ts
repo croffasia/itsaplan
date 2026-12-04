@@ -28,6 +28,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  notInArray,
   or,
   sql,
   type SQL,
@@ -38,6 +39,7 @@ import type { Permissions } from '#shared/permissions';
 import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
 import { PROJECT_FEATURES, featureLabel, type ProjectFeature } from '#shared/features';
 import { getLimits, getTeamLimits } from '#shared/limits';
+import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import { projectAccess, type AccessVia } from '#shared/workspace-roles';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
 import { projectGrants, workspaceGrants } from '#modules/workspaces/service';
@@ -211,7 +213,7 @@ async function readProjects(
   opts: ProjectListOptions,
   window?: { limit: number; offset: number },
 ): Promise<{ items: ProjectListItem[]; total: number }> {
-  const grants = await projectGrants(userId);
+  const [grants, locked] = await Promise.all([projectGrants(userId), lockedWorkspaceIds()]);
   const grantedTeams = [...grants.keys()];
   const term = opts.q?.trim().replace(/[\\%_]/g, '\\$&');
   const callerMember = and(
@@ -224,6 +226,7 @@ async function readProjects(
       grantedTeams.length > 0 ? inArray(project.teamId, grantedTeams) : undefined,
     ),
     isNull(project.archivedAt),
+    locked.size > 0 ? notInArray(team.workspaceId, [...locked]) : undefined,
     opts.mcpOnly ? and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true)) : undefined,
     opts.teamId !== undefined ? eq(project.teamId, opts.teamId) : undefined,
     opts.workspaceId !== undefined ? eq(team.workspaceId, opts.workspaceId) : undefined,
@@ -368,9 +371,13 @@ export async function getProjectByRef(ref: string, userId: string): Promise<Proj
       ),
     workspaceGrants(userId),
   ]);
-  const mine = rows.filter(
-    (r) => teamIds.some((m) => m.teamId === r.teamId) || grants.has(r.teamId),
-  );
+  let mine = rows.filter((r) => teamIds.some((m) => m.teamId === r.teamId) || grants.has(r.teamId));
+  // A project in a locked workspace makes the key ambiguous only while no open one is left.
+  if (mine.length > 1) {
+    const locked = await lockedWorkspaceIds();
+    const open = mine.filter((r) => !locked.has(r.workspaceId));
+    if (open.length > 0) mine = open;
+  }
   if (mine.length === 0) return null;
   if (mine.length > 1) {
     throw new HttpError(

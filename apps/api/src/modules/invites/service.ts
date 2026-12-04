@@ -20,11 +20,13 @@ import {
   isNull,
   lt,
   notExists,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm';
 import { getAuthSettings, inviteValidSince } from '@repo/auth';
 import { HttpError, iso, likePattern, pgErrorCode } from '#shared/lib';
+import { assertTeamOpen, isTeamLocked, lockedWorkspaceIds } from '#shared/workspace-locks';
 import { getProjectAccess, getTeamAccess } from '#shared/access';
 import { teamRef } from '#modules/teams/ref';
 import { getMembership, type MemberRole } from '#modules/members/service';
@@ -100,6 +102,8 @@ export interface InviteView {
   createdAt: string;
   // A pending invite past its validity: the screen says so instead of offering to accept.
   expired: boolean;
+  // The same for an invite into a locked workspace, which cannot be accepted until it opens.
+  locked: boolean;
   // Whether the invited email already has an account. Lets the accept screen
   // open in sign-in mode instead of registration. Scoped to the one email bound
   // to this (unguessable) token, so it is not a general existence oracle.
@@ -437,7 +441,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
     .where(eq(teamInvite.token, token));
   const r = rows[0];
   if (!r) return null;
-  const account = await findAccount(r.email);
+  const [account, locked] = await Promise.all([findAccount(r.email), isTeamLocked(r.teamId)]);
   const until = expiresAt(r.createdAt, r.status, await inviteTtlDays());
   return {
     token: r.token,
@@ -453,6 +457,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
     status: r.status as InviteStatus,
     createdAt: iso(r.createdAt),
     expired: until != null && new Date(until) < new Date(),
+    locked,
     hasAccount: account != null,
   };
 }
@@ -541,6 +546,7 @@ export async function acceptInvite(
     throw new HttpError(409, 'You are already a member of this project', 'ALREADY_PROJECT_MEMBER');
   }
 
+  await assertTeamOpen(invite.teamId);
   await assertSeatFree(invite.teamId, userId);
 
   return db.transaction(async (tx) => {
@@ -612,11 +618,21 @@ export async function listReceivedInvites(
   email: string,
   window: { limit: number; offset: number },
 ) {
-  const since = await inviteValidSince();
+  const [since, locked] = await Promise.all([inviteValidSince(), lockedWorkspaceIds()]);
   const where = and(
     eq(teamInvite.email, normalizeEmail(email)),
     eq(teamInvite.status, 'pending'),
     since ? gte(teamInvite.createdAt, since) : undefined,
+    // One into a locked workspace cannot be accepted until it opens again.
+    locked.size > 0
+      ? notInArray(
+          teamInvite.teamId,
+          db
+            .select({ id: team.id })
+            .from(team)
+            .where(inArray(team.workspaceId, [...locked])),
+        )
+      : undefined,
   );
   const [items, counts] = await Promise.all([
     db

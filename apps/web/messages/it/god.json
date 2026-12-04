@@ -69,16 +69,9 @@
     "deleteHint": "Issue e commenti restano, con l'autore non assegnato.",
     "deleteTitle": "Elimina account",
     "deleteConfirm": "Elimina account",
-    "deleteConfirmWithProjects": "{count, plural, one {Elimina account e progetto} other {Elimina account e progetti}}",
     "deleteMessage": "<strong>{name}</strong> perde l'accesso a questa istanza. Le issue e i commenti che ha scritto restano, con l'autore non assegnato. Non è possibile annullare.",
-    "deleteWorkspaceNote": "Un workspace di cui questo account è proprietario viene eliminato con esso finché non ha progetti o agenti AI. Altrimenti passa a te, con tutto ciò che l'account possedeva da solo al suo interno.",
-    "soleOwnerTitle": "{count, plural, one {Unico proprietario di un progetto} other {Unico proprietario di # progetti}}",
-    "soleOwnerHint": "{count, plural, one {Una volta eliminato l'account, nessuno può gestirlo.} other {Una volta eliminato l'account, nessuno può gestirli.}}",
-    "deleteWithProjects": "{count, plural, one {Elimina il progetto con l'account} other {Elimina i progetti con l'account}}",
-    "deleteWithProjectsOn": "Anche tutto ciò che c'è dentro viene eliminato.",
-    "deleteWithProjectsOff": "Oppure annulla e aggiungi prima un secondo proprietario.",
-    "deleted": "Account eliminato",
-    "deletedWithProjects": "Account e i suoi progetti eliminati"
+    "deleteWorkspaceNote": "Un workspace di cui questo account è proprietario viene eliminato con esso finché non ha progetti o agenti AI. Altrimenti passa a te, con tutto ciò che l'account possedeva da solo al suo interno. Negli altri workspace, i team e i progetti che possedeva da solo passano al proprietario del workspace.",
+    "deleted": "Account eliminato"
   },
   "projects": {
     "empty": "Nessun progetto corrisponde a questa ricerca.",
@@ -193,6 +186,7 @@
     "workspaces": "Workspace",
     "personalWorkspaces": "Workspace personali",
     "personalWorkspacesHint": "Ogni persona riceve un workspace suo, nominato come lei. Disattivato, i nuovi account non ne ricevono uno e le persone lavorano solo nei workspace a cui vengono aggiunte. I workspace esistenti restano.",
+    "personalWorkspacesLocked": "I nuovi account non ricevono un workspace proprio e lavorano nei team in cui vengono invitati. I workspace esistenti restano. Un workspace per ogni persona è disponibile in It's a Plan Pro.",
     "invites": "Inviti",
     "inviteSearch": "Suggerisci persone quando inviti",
     "inviteSearchHint": "I proprietari e i manager della squadra possono trovare account di ogni workspace per nome o email. Le corrispondenze appaiono mentre scrivono nel dialogo di invito. Disattivato, inseriscono l'indirizzo completo.",

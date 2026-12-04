@@ -17,7 +17,7 @@
       "cron": "По расписанию",
       "status": "Когда задача попадает в статус"
     },
-    "moreTypes": "Доступно в Cloud и Pro",
+    "moreTypes": "Доступно в It's a Plan Pro",
     "taskOptional": "Задача (необязательно)",
     "issueTaskPlaceholder": "Опиши критерии приёмки в описании задачи.",
     "issueTaskHint": "Агент получает задачу и то, что с ней произошло. Добавь, что с ней сделать.",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Активное",
     "statusPaused": "На паузе",
-    "unavailable": "Нужен Cloud или Pro",
-    "unavailableHint": "Создано в Cloud или Pro. Сохранено как есть, но здесь не запускается.",
+    "unavailable": "Нужен It's a Plan Pro",
+    "unavailableHint": "Создано в It's a Plan Pro. Сохранено как есть, но здесь не запускается.",
     "viewTask": "Посмотреть задачу",
     "noRunsShort": "Запусков пока нет",
     "pause": "Приостановить расписание",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "Импорт из Jira",
-      "description": "Перенос проекта из Jira Cloud или Data Center вместе с историей. Доступно в Cloud и в Pro-версии для своего сервера.",
+      "description": "Перенос проекта из Jira Cloud или Data Center вместе с историей. Доступно в It's a Plan Pro.",
       "items": {
         "hierarchy": "Типы задач, подзадачи и связи между задачами",
         "initiatives": "Эпики как инициативы, если вы это выберете",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "Импорт из Asana",
-      "description": "Перенос проекта из Asana вместе с историей. Доступно в Cloud и в Pro-версии для своего сервера.",
+      "description": "Перенос проекта из Asana вместе с историей. Доступно в It's a Plan Pro.",
       "items": {
         "hierarchy": "Подзадачи, вехи, согласования и зависимости",
         "sections": "Разделы как метки или инициативы, если вы это выберете",

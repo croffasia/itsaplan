@@ -494,33 +494,37 @@ describe('god users', () => {
       expect((await god.api.god.users({ userId: agentUserId }).get()).status).toBe(200);
     });
 
-    it('refuses when the account is the only owner of a project', async () => {
+    it("hands what the account owns alone in another workspace to that workspace's owner", async () => {
       const { god } = await setup();
       const alice = await addUser({ email: 'alice@example.com' });
       const bob = await addUser({ email: 'bob@example.com' });
       await createProject(alice.api, { key: 'MKT', name: 'Marketing' });
       await joinProject(alice, bob, 'MKT', 'member');
       await moveTeamTo(god, alice);
+      const [aliceTeam] = (await alice.api.teams.get()).data!;
 
       const res = await god.api.god.users({ userId: alice.id }).delete();
 
-      expect(res.status).toBe(400);
-      // The message names the projects standing in the way.
-      expect(JSON.stringify(res.error?.value)).toContain('MKT');
-      // Neither the account nor the project was touched.
-      expect((await god.api.god.users({ userId: alice.id }).get()).status).toBe(200);
-      expect((await god.api.god.users({ userId: bob.id }).get()).data?.projects).toHaveLength(1);
+      expect(res.status).toBe(204);
+      expect((await god.api.god.users({ userId: alice.id }).get()).status).toBe(404);
+      expect((await god.api.god.users({ userId: god.id }).get()).data?.projects).toEqual([
+        expect.objectContaining({ projectKey: 'MKT', role: 'owner' }),
+      ]);
+      const teamMembers = (await god.api.teams({ teamId: aliceTeam!.id }).members.get()).data!;
+      expect(teamMembers.items.filter((m) => m.role === 'owner').map((m) => m.userId)).toEqual([
+        god.id,
+      ]);
+      expect((await god.api.god.users({ userId: bob.id }).get()).data?.projects).toEqual([
+        expect.objectContaining({ projectKey: 'MKT', role: 'member' }),
+      ]);
     });
 
-    it('hands a project in their own workspace to the instance owner without asking', async () => {
+    it('hands a project in their own workspace to the instance owner', async () => {
       const { god } = await setup();
       const alice = await addUser({ email: 'alice@example.com' });
       const [own] = (await alice.api.workspaces.get()).data!;
       const team = await alice.api.teams.post({ name: 'Solo', slug: 'solo', workspaceId: own!.id });
       await alice.api.teams({ teamId: team.data!.id }).projects.post({ key: 'SOL', name: 'Solo' });
-
-      const detail = await god.api.god.users({ userId: alice.id }).get();
-      expect(detail.data?.projects[0]).toMatchObject({ ownerCount: 1, inOwnWorkspace: true });
 
       const res = await god.api.god.users({ userId: alice.id }).delete();
 
@@ -531,37 +535,15 @@ describe('god users', () => {
       ]);
     });
 
-    it('deletes the sole-owned projects with the account when asked', async () => {
-      const { god } = await setup();
-      const alice = await addUser({ email: 'alice@example.com' });
-      const bob = await addUser({ email: 'bob@example.com' });
-      await createProject(alice.api, { key: 'MKT', name: 'Marketing' });
-      await joinProject(alice, bob, 'MKT', 'member');
-      await moveTeamTo(god, alice);
-
-      const res = await god.api.god
-        .users({ userId: alice.id })
-        .delete(undefined, { query: { withProjects: true } });
-
-      expect(res.status).toBe(204);
-      expect((await god.api.god.users({ userId: alice.id }).get()).status).toBe(404);
-      // MKT went with the account, so Bob's membership went with it.
-      const remaining = await god.api.god.users({ userId: bob.id }).get();
-      expect(remaining.data?.projects).toEqual([]);
-      expect(remaining.data?.projectCount).toBe(0);
-    });
-
     it('leaves projects the account only shares alone', async () => {
       const { god } = await setup();
       const alice = await addUser({ email: 'alice@example.com' });
       const bob = await addUser({ email: 'bob@example.com' });
-      // Bob owns OPS; Alice is only a member there, so it is not hers to take down.
+      // Bob owns OPS; Alice is only a member there, so nothing of it passes to anyone.
       await createProject(bob.api, { key: 'OPS', name: 'Operations' });
       await joinProject(bob, alice, 'OPS', 'member');
 
-      const res = await god.api.god
-        .users({ userId: alice.id })
-        .delete(undefined, { query: { withProjects: true } });
+      const res = await god.api.god.users({ userId: alice.id }).delete();
 
       expect(res.status).toBe(204);
       const remaining = await god.api.god.users({ userId: bob.id }).get();

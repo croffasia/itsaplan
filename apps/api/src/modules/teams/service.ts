@@ -24,6 +24,7 @@ import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizz
 import { HttpError, iso, pgErrorCode } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
 import { getLimits } from '#shared/limits';
+import { forgetWorkspaceLocks } from '#shared/workspace-locks';
 import { fullPermissions, type Permissions } from '#shared/permissions';
 import {
   dropShares,
@@ -1086,16 +1087,15 @@ export async function leaveTeam(teamId: number, userId: string): Promise<void> {
   });
 }
 
-// The workspaces an account owns, as it is deleted. One holding no project and no AI
-// agent goes with the account, teams and all. Any other passes to the instance owner,
-// with the teams and projects the account owned alone in it, so its people keep a
-// workspace somebody manages.
-export async function releaseOwnedWorkspaces(userId: string): Promise<void> {
+// What an account leaves in the workspaces, as it is deleted. A workspace it owns that holds
+// no project and no AI agent goes with the account, teams and all; any other passes to the
+// instance owner, so its people keep a workspace somebody manages. In every workspace, the
+// teams and projects it owned alone pass to the workspace's owner.
+export async function releaseWorkspaces(userId: string): Promise<void> {
   const owned = await db
     .select({ workspaceId: workspaceManager.workspaceId })
     .from(workspaceManager)
     .where(and(eq(workspaceManager.userId, userId), eq(workspaceManager.role, 'owner')));
-  if (owned.length === 0) return;
   const [instanceOwner] = await db
     .select({ id: user.id })
     .from(user)
@@ -1122,9 +1122,16 @@ export async function releaseOwnedWorkspaces(userId: string): Promise<void> {
           target: [workspaceManager.workspaceId, workspaceManager.userId],
           set: { role: 'owner' },
         });
+      await tx.update(workspace).set({ inherited: true }).where(eq(workspace.id, workspaceId));
     });
-    await dropWorkspaceMemberships(workspaceId, userId);
   }
+  const joined = await db
+    .selectDistinct({ workspaceId: team.workspaceId })
+    .from(team)
+    .innerJoin(teamMember, eq(teamMember.teamId, team.id))
+    .where(eq(teamMember.userId, userId));
+  for (const { workspaceId } of joined) await dropWorkspaceMemberships(workspaceId, userId);
+  forgetWorkspaceLocks();
 }
 
 // Takes a person out of every team of the workspace, and with that out of all of its

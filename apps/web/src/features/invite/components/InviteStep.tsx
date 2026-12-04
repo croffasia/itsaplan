@@ -22,7 +22,7 @@ export default function InviteStep({ token, invite }: { token: string; invite: I
     void signOut('here');
   }
 
-  if (invite.status !== 'pending' || invite.expired) {
+  if (invite.status !== 'pending' || invite.expired || invite.locked) {
     return (
       <InviteNotice>
         <Button asChild variant="outline">

@@ -17,7 +17,7 @@
       "cron": "طبق زمان‌بندی",
       "status": "وقتی تسک وارد یک وضعیت می‌شود"
     },
-    "moreTypes": "در Cloud و Pro موجود است",
+    "moreTypes": "در It's a Plan Pro موجود است",
     "taskOptional": "وظیفه (اختیاری)",
     "issueTaskPlaceholder": "معیارهای پذیرش را در توضیحات تسک بنویس.",
     "issueTaskHint": "ایجنت تسک و اتفاقی که برایش افتاده را دریافت می‌کند. اضافه کن که با آن چه کار کند.",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "فعال",
     "statusPaused": "متوقف",
-    "unavailable": "نیازمند Cloud یا Pro",
-    "unavailableHint": "با Cloud یا Pro تنظیم کنید. همان‌طور که هست می‌ماند، اما اینجا اجرا نمی‌شود.",
+    "unavailable": "نیازمند It's a Plan Pro",
+    "unavailableHint": "با It's a Plan Pro تنظیم کنید. همان‌طور که هست می‌ماند، اما اینجا اجرا نمی‌شود.",
     "viewTask": "مشاهده وظیفه",
     "noRunsShort": "هنوز اجرایی نیست",
     "pause": "توقف زمان‌بندی",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "درون‌ریزی از Jira",
-      "description": "یک پروژه Jira Cloud یا Data Center را همراه با تاریخچه‌اش منتقل کنید. در Cloud و Pro خودمیزبان موجود است.",
+      "description": "یک پروژه Jira Cloud یا Data Center را همراه با تاریخچه‌اش منتقل کنید. در It's a Plan Pro موجود است.",
       "items": {
         "hierarchy": "انواع تسک، زیرتسک‌ها و پیوند بین تسک‌ها",
         "initiatives": "اپیک‌ها به‌عنوان ابتکار، اگر انتخاب کنید",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "درون‌ریزی از Asana",
-      "description": "یک پروژه Asana را همراه با تاریخچه‌اش منتقل کنید. در Cloud و Pro خودمیزبان موجود است.",
+      "description": "یک پروژه Asana را همراه با تاریخچه‌اش منتقل کنید. در It's a Plan Pro موجود است.",
       "items": {
         "hierarchy": "زیرتسک‌ها، نقاط عطف، تأییدها و وابستگی‌ها",
         "sections": "بخش‌ها به‌عنوان برچسب یا ابتکار، اگر انتخاب کنید",

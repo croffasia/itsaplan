@@ -339,8 +339,8 @@
     "noKindMatches": "No credentials in the chosen groups.",
     "group": "Group",
     "connected": "Credential added",
-    "locked": "Needs Cloud or Pro",
-    "lockedHint": "Its tools work in Cloud and self-hosted Pro. The credential is kept, but no agent uses it here.",
+    "locked": "Needs It's a Plan Pro",
+    "lockedHint": "Its tools work in It's a Plan Pro. The credential is kept, but no agent uses it here.",
     "alreadyConnected": "The team already has a credential for {integration}",
     "alreadyConnectedHint": "Add another credential for a second account. The label tells them apart.",
     "agentTools": "Available tools",
@@ -461,15 +461,15 @@
     "noAccess": "You do not have access to the tools of this team.",
     "unavailable": "Unavailable",
     "unavailableHint": "This instance does not have this tool. It is kept as it is, but no agent gets it.",
-    "locked": "Needs Cloud or Pro",
-    "lockedHint": "Made with Cloud or Pro. It is kept as it is, but no agent gets it here.",
-    "lockedSection": "In Cloud and Pro",
+    "locked": "Needs It's a Plan Pro",
+    "lockedHint": "Made with It's a Plan Pro. It is kept as it is, but no agent gets it here.",
+    "lockedSection": "In It's a Plan Pro",
     "recommended": "Recommended",
-    "lockedIntegration": "{integration} is available in Cloud and Pro",
-    "lockedIntegrationHint": "Agents get its tools in Cloud and self-hosted Pro. Here you can see what they do.",
+    "lockedIntegration": "{integration} is available in It's a Plan Pro",
+    "lockedIntegrationHint": "Agents get its tools in It's a Plan Pro. Here you can see what they do.",
     "ownTool": "Create HTTP tool",
     "ownToolUnavailableTitle": "Let agents call any API",
-    "ownToolUnavailableHint": "Agents can call your own services too, with the address and API key you set. Available in Cloud and self-hosted Pro.",
+    "ownToolUnavailableHint": "Agents can call your own services too, with the address and API key you set. Available in It's a Plan Pro.",
     "ownToolPreview": {
       "heading": "New HTTP tool",
       "title": "Title",
@@ -795,7 +795,7 @@
     "rail": "Workspaces",
     "create": "New workspace",
     "createUnavailableTitle": "More workspaces",
-    "createUnavailableHint": "More workspaces per person are available in Cloud and self-hosted Pro.",
+    "createUnavailableHint": "More workspaces per person are available in It's a Plan Pro.",
     "general": "General",
     "roles": {
       "owner": "Owner",
@@ -988,6 +988,12 @@
     },
     "queue": {
       "title": "Agent runs"
+    },
+    "locked": {
+      "title": "This workspace is locked",
+      "description": "Its owner has more workspaces than this instance allows. Nothing is deleted, and it opens again with It's a Plan Pro.",
+      "badge": "Locked",
+      "named": "{name} (locked)"
     }
   }
 }

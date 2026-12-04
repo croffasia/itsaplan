@@ -157,6 +157,24 @@ export function admittedPastGate(
   return registrationAdmission(email, ctx);
 }
 
+// Whether a person other than god may get a workspace of their own, as personalWorkspaces in
+// the auth settings asks. Off until a build that lets people own workspaces turns it on;
+// while off, everyone but god works in the teams they are added to, and the workspaces
+// people already own stay as they are.
+let personalWorkspacesAllowed = false;
+
+export function setPersonalWorkspaces(on = true): void {
+  personalWorkspacesAllowed = on;
+}
+
+export function personalWorkspacesAvailable(): boolean {
+  return personalWorkspacesAllowed;
+}
+
+export async function personalWorkspacesOn(): Promise<boolean> {
+  return personalWorkspacesAllowed && (await getAuthSettings()).personalWorkspaces;
+}
+
 export async function getAuthSettings(): Promise<AuthSettings> {
   const stored = await getSetting<Partial<AuthSettings>>(AUTH_SETTING_KEY);
   // Merge over the default so a value written before a field was added stays valid.
@@ -564,9 +582,9 @@ export async function accountsManagedByScim(): Promise<boolean> {
 }
 
 // The workspaces that set up SCIM of their own, read from the redacted mirror. Their own
-// provider decides who is in them, so the instance's groups grant nothing there.
+// provider decides who is in them, so the instance's groups grant nothing there, also while
+// the build takes their tokens only for removals (verifyScimToken).
 export async function workspacesWithOwnScim(): Promise<number[]> {
-  if (!scimPerWorkspace) return [];
   const rows = await db
     .select({ key: appSecret.key })
     .from(appSecret)
@@ -644,15 +662,18 @@ async function tokenOpens(workspaceId: number | null, candidate: string): Promis
 }
 
 // The provider a token opens: the instance's (workspaceId null) or a workspace's, or
-// null when it opens none.
+// null when it opens none. While SCIM per workspace is off, a workspace's token only takes
+// people and group members out (removalsOnly), so a provider that set people up there can
+// still take them out.
 export async function verifyScimToken(
   candidate: string,
-): Promise<{ workspaceId: number | null } | null> {
-  if (await tokenOpens(null, candidate)) return { workspaceId: null };
+): Promise<{ workspaceId: number | null; removalsOnly: boolean } | null> {
+  if (await tokenOpens(null, candidate)) return { workspaceId: null, removalsOnly: false };
   const named = candidate.match(SCIM_TOKEN_WORKSPACE)?.[1];
-  if (!scimPerWorkspace || !named) return null;
+  if (!named) return null;
   const workspaceId = Number(named);
-  return (await tokenOpens(workspaceId, candidate)) ? { workspaceId } : null;
+  if (!(await tokenOpens(workspaceId, candidate))) return null;
+  return { workspaceId, removalsOnly: !scimPerWorkspace };
 }
 
 // ── Invites ───────────────────────────────────────────────────────────────────

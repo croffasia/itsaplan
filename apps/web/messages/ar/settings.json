@@ -17,7 +17,7 @@
       "cron": "حسب جدولة",
       "status": "لما مهمة تدخل حالة"
     },
-    "moreTypes": "متاح في Cloud وPro",
+    "moreTypes": "متاح في It's a Plan Pro",
     "taskOptional": "المهمة (اختياري)",
     "issueTaskPlaceholder": "اكتب معايير القبول في وصف المهمة.",
     "issueTaskHint": "الوكيل بيستلم المهمة واللي حصل لها. ضيف المطلوب يعمله بيها.",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "نشطة",
     "statusPaused": "متوقفة مؤقتًا",
-    "unavailable": "يتطلب Cloud أو Pro",
-    "unavailableHint": "أُنشئ باستخدام Cloud أو Pro. محفوظ كما هو، لكنه لا يعمل هنا.",
+    "unavailable": "يتطلب It's a Plan Pro",
+    "unavailableHint": "أُنشئ باستخدام It's a Plan Pro. محفوظ كما هو، لكنه لا يعمل هنا.",
     "viewTask": "عرض المهمة",
     "noRunsShort": "لا توجد تشغيلات بعد",
     "pause": "إيقاف الجدولة مؤقتًا",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "الاستيراد من Jira",
-      "description": "انقل مشروعًا من Jira Cloud أو Data Center مع سجله. متاح في Cloud وفي نسخة Pro للاستضافة الذاتية.",
+      "description": "انقل مشروعًا من Jira Cloud أو Data Center مع سجله. متاح في It's a Plan Pro.",
       "items": {
         "hierarchy": "أنواع المهام والمهام الفرعية والروابط بين المهام",
         "initiatives": "الملاحم كمبادرات، إذا اخترت ذلك",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "الاستيراد من Asana",
-      "description": "انقل مشروعًا من Asana مع سجله. متاح في Cloud وفي نسخة Pro للاستضافة الذاتية.",
+      "description": "انقل مشروعًا من Asana مع سجله. متاح في It's a Plan Pro.",
       "items": {
         "hierarchy": "المهام الفرعية والمعالم والموافقات والتبعيات",
         "sections": "الأقسام كوسوم أو مبادرات، إذا اخترت ذلك",

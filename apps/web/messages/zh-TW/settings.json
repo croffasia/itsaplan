@@ -17,7 +17,7 @@
       "cron": "依排程",
       "status": "工作項目進入某狀態時"
     },
-    "moreTypes": "在 Cloud 和 Pro 中可用",
+    "moreTypes": "在 It's a Plan Pro 中可用",
     "taskOptional": "任務（可選）",
     "issueTaskPlaceholder": "在工作項目描述中寫下驗收標準。",
     "issueTaskHint": "代理會收到該工作項目及其發生的變化。可補充要對它做什麼。",
@@ -50,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "已啟用",
     "statusPaused": "已暫停",
-    "unavailable": "需要 Cloud 或 Pro",
-    "unavailableHint": "使用 Cloud 或 Pro 建立。按原樣保留，但不會在此執行。",
+    "unavailable": "需要 It's a Plan Pro",
+    "unavailableHint": "使用 It's a Plan Pro 建立。按原樣保留，但不會在此執行。",
     "viewTask": "檢視任務",
     "noRunsShort": "暫無執行記錄",
     "pause": "暫停排程",
@@ -634,7 +634,7 @@
   "importExport": {
     "jiraPreview": {
       "title": "從 Jira 匯入",
-      "description": "遷移 Jira Cloud 或 Data Center 專案及其歷史記錄。可在 Cloud 和自託管 Pro 版中使用。",
+      "description": "遷移 Jira Cloud 或 Data Center 專案及其歷史記錄。可在 It's a Plan Pro 中使用。",
       "items": {
         "hierarchy": "工作項目類型、子任務和工作項目之間的連結",
         "initiatives": "可選擇將史詩匯入為計畫",
@@ -647,7 +647,7 @@
     },
     "asanaPreview": {
       "title": "從 Asana 匯入",
-      "description": "遷移 Asana 專案及其歷史記錄。可在 Cloud 和自託管 Pro 版中使用。",
+      "description": "遷移 Asana 專案及其歷史記錄。可在 It's a Plan Pro 中使用。",
       "items": {
         "hierarchy": "子任務、里程碑、核准和相依關係",
         "sections": "可選擇將區段匯入為標籤或計畫",

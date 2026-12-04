@@ -480,7 +480,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       workspaceManager: true,
       params: workspaceParams,
       query: workspaceAnalyticsQuery,
-      response: { 200: AgentAnalyticsResponse, ...errors(400, 401, 404) },
+      response: { 200: AgentAnalyticsResponse, ...commonErrors },
       detail: {
         summary: 'Read the agent dashboard of a workspace',
         description:

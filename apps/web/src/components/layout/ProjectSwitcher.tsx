@@ -71,7 +71,7 @@ export default function ProjectSwitcher({
           }}
         >
           <PopoverTrigger asChild>
-            <ProjectSwitcherTrigger current={current} />
+            <ProjectSwitcherTrigger current={current} empty={projects.length === 0} />
           </PopoverTrigger>
           <ProjectSwitcherMenu
             workspaces={workspaces}

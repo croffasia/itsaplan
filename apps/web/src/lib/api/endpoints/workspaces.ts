@@ -11,6 +11,8 @@ export interface WorkspaceSummary {
   role: WorkspaceRole | null;
   color: string | null;
   canCreateTeam: boolean;
+  // Its owner has more workspaces than the instance allows one person: nothing in it opens.
+  locked: boolean;
 }
 
 // Who creates teams in a workspace: the owner alone, the owner and admins, or anyone in

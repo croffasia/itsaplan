@@ -5,7 +5,7 @@ import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { paginate } from '#shared/pagination';
-import { errors } from '#shared/responses';
+import { accessErrors, errors } from '#shared/responses';
 import { isMcpRequest } from '#shared/mcp-request';
 import { mcpTool } from '#mcp/generate';
 import {
@@ -102,7 +102,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 200: TeamDetailResponse, ...errors(401, 404) },
+      response: { 200: TeamDetailResponse, ...accessErrors },
       detail: {
         summary: 'Get a team',
         description:
@@ -127,7 +127,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamParams,
       query: memberListQuery,
-      response: { 200: TeamMemberPageResponse, ...errors(401, 404) },
+      response: { 200: TeamMemberPageResponse, ...accessErrors },
       detail: {
         summary: 'List team members',
         description:
@@ -151,7 +151,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamParams,
       query: teamProjectListQuery,
-      response: { 200: TeamProjectPageResponse, ...errors(401, 404) },
+      response: { 200: TeamProjectPageResponse, ...accessErrors },
       detail: {
         summary: 'List team projects',
         description:
@@ -171,7 +171,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 200: TeamProjectOptionListResponse, ...errors(401, 404) },
+      response: { 200: TeamProjectOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List team project options',
         description: 'Every project the reader has in the team: id, key, name and MCP reach.',
@@ -189,7 +189,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamProjectParams,
-      response: { 200: TeamProjectDetailResponse, ...errors(401, 404) },
+      response: { 200: TeamProjectDetailResponse, ...accessErrors },
       detail: {
         summary: 'Get a project the team owns',
         description:
@@ -215,7 +215,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamProjectParams,
       query: memberListQuery,
-      response: { 200: TeamProjectMemberPageResponse, ...errors(401, 404) },
+      response: { 200: TeamProjectMemberPageResponse, ...accessErrors },
       detail: {
         summary: "List a project's members",
         description:
@@ -508,7 +508,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 204: t.Void(), ...errors(401, 404, 409) },
+      response: { 204: t.Void(), ...accessErrors, ...errors(409) },
       detail: {
         summary: 'Leave a team',
         description:

@@ -16,10 +16,14 @@ export function useProjectRouteSync({
   projects,
   projectsLoaded,
   projectKey,
+  routedAnswered,
+  routedLocked,
 }: {
   projects: Project[];
   projectsLoaded: boolean;
   projectKey: string | null;
+  routedAnswered: boolean;
+  routedLocked: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -37,10 +41,12 @@ export function useProjectRouteSync({
       router.replace(`/${encodeURIComponent(byTeamId.teamRef)}/${rest}`);
       return;
     }
+    // The list leaves out the projects of a locked workspace, whose address shows the lock.
+    if (projectKey && (!routedAnswered || routedLocked)) return;
     const first = projects.find((project) => !project.isHidden)?.ref;
     if (first) router.replace(projectPath(first));
     else if (projects.length > 0) router.replace('/');
-  }, [projectsLoaded, projects, projectKey, pathname, router]);
+  }, [projectsLoaded, projects, projectKey, routedAnswered, routedLocked, pathname, router]);
 
   // Written only when it differs from what is stored. A failed save rolls the
   // cache back, which would satisfy the condition again, so the attempted id is

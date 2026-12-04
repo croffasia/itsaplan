@@ -339,8 +339,8 @@
     "noKindMatches": "В выбранных группах нет учётных данных.",
     "group": "Группа",
     "connected": "Учётные данные добавлены",
-    "locked": "Нужен Cloud или Pro",
-    "lockedHint": "Её инструменты работают в Cloud и в Pro-версии для своего сервера. Учётные данные сохранены, но здесь агенты их не используют.",
+    "locked": "Нужен It's a Plan Pro",
+    "lockedHint": "Её инструменты работают в It's a Plan Pro. Учётные данные сохранены, но здесь агенты их не используют.",
     "alreadyConnected": "У команды уже есть учётные данные для {integration}",
     "alreadyConnectedHint": "Добавьте ещё одни учётные данные для второго аккаунта. Подпись поможет их различать.",
     "agentTools": "Доступные инструменты",
@@ -461,15 +461,15 @@
     "noAccess": "У вас нет доступа к инструментам этой команды.",
     "unavailable": "Недоступен",
     "unavailableHint": "На этом сервере нет такого инструмента. Он сохранён как есть, но агенты его не получают.",
-    "locked": "Нужен Cloud или Pro",
-    "lockedHint": "Создан в Cloud или Pro. Сохранён как есть, но здесь агенты его не получают.",
-    "lockedSection": "В Cloud и Pro",
+    "locked": "Нужен It's a Plan Pro",
+    "lockedHint": "Создан в It's a Plan Pro. Сохранён как есть, но здесь агенты его не получают.",
+    "lockedSection": "В It's a Plan Pro",
     "recommended": "Рекомендуется",
-    "lockedIntegration": "{integration} есть в Cloud и Pro",
-    "lockedIntegrationHint": "Агенты получают её инструменты в Cloud и в Pro-версии для своего сервера. Здесь видно, что они делают.",
+    "lockedIntegration": "{integration} есть в It's a Plan Pro",
+    "lockedIntegrationHint": "Агенты получают её инструменты в It's a Plan Pro. Здесь видно, что они делают.",
     "ownTool": "Создать HTTP-инструмент",
     "ownToolUnavailableTitle": "Дайте агентам вызывать любой API",
-    "ownToolUnavailableHint": "Агенты вызывают и ваши собственные сервисы по адресу и API-ключу, которые вы укажете. Доступно в Cloud и в Pro-версии для своего сервера.",
+    "ownToolUnavailableHint": "Агенты вызывают и ваши собственные сервисы по адресу и API-ключу, которые вы укажете. Доступно в It's a Plan Pro.",
     "ownToolPreview": {
       "heading": "Новый HTTP-инструмент",
       "title": "Название",
@@ -795,7 +795,7 @@
     "rail": "Воркспейсы",
     "create": "Новый воркспейс",
     "createUnavailableTitle": "Больше воркспейсов",
-    "createUnavailableHint": "Больше воркспейсов на человека доступно в Cloud и в Pro-версии для своего сервера.",
+    "createUnavailableHint": "Больше воркспейсов на человека доступно в It's a Plan Pro.",
     "general": "Общие",
     "roles": {
       "owner": "Владелец",
@@ -988,6 +988,12 @@
     },
     "queue": {
       "title": "Запуски агентов"
+    },
+    "locked": {
+      "title": "Это рабочее пространство заблокировано",
+      "description": "У его владельца больше воркспейсов, чем позволяет этот инстанс. Ничего не удалено: он откроется снова с It's a Plan Pro.",
+      "badge": "Заблокировано",
+      "named": "{name} (заблокировано)"
     }
   }
 }

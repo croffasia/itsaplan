@@ -25,6 +25,7 @@ import * as schema from '@repo/db/schema';
 import rootPackage from '../../../package.json';
 import {
   getAuthSettings,
+  personalWorkspacesOn,
   admittedPastGate,
   registrationEmailAllowed,
   hasPendingInvite,
@@ -487,8 +488,8 @@ function randomSuffix(): string {
 // and nothing in the database.
 const settled = new Set<string>();
 
-// The personal workspace of an account that owns none, named after the person: the
-// instance owner's always, anyone else's while personal workspaces are on. Sign-up calls
+// The personal workspace of an account that owns none, named after the person: god's
+// always, anyone else's while personal workspaces are on (personalWorkspacesOn). Sign-up calls
 // it, and apps/api on every request, so an account made before personal workspaces, by
 // SCIM, or while they were off gets its own without signing in again. Nothing in the API
 // creates a workspace; an edition that lets a person own more mounts a route of its own.
@@ -504,7 +505,7 @@ export async function ensurePersonalWorkspace(account: {
 }): Promise<void> {
   const userId = account.id;
   if (settled.has(userId)) return;
-  if (account.role !== 'god' && !(await getAuthSettings()).personalWorkspaces) return;
+  if (account.role !== 'god' && !(await personalWorkspacesOn())) return;
   // Read before the transaction: inside it, a pool query can wait forever for a connection.
   const invited = await hasPendingInvite(account.email);
   await db.transaction(async (tx) => {
@@ -1187,6 +1188,9 @@ export {
   setWorkspaceScim,
   workspaceScim,
   workspacesWithOwnScim,
+  setPersonalWorkspaces,
+  personalWorkspacesAvailable,
+  personalWorkspacesOn,
   isAccountDeactivated,
   accountsManagedByScim,
 } from './instance';

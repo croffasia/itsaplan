@@ -8,6 +8,8 @@
   "closedSubtitle": "Questo invito era già {status, select, accepted {accettato} rejected {rifiutato} other {chiuso}}",
   "expiredTitle": "Invito scaduto",
   "expiredSubtitle": "Chiedi a chi ti ha invitato di inviarne uno nuovo",
+  "lockedTitle": "Questo workspace è bloccato",
+  "lockedSubtitle": "Potrai unirti quando verrà sbloccato",
   "brandSubtitle": "Sei stato invitato a collaborare.",
   "teamLabel": "Team",
   "projectLabel": "Progetto",

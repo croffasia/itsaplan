@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { auth, setAuthSettings } from '@repo/auth';
-import { createHmac } from 'node:crypto';
+import { setAuthSettings } from '@repo/auth';
 import { db, teamInvite } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { api, authedApi, createProject } from '#tests/helpers/app';
-import { signUpTestUser } from '#tests/helpers/auth';
+import { signUpTestUser, verifyTestEmail } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 
 async function setup(verified = true) {
@@ -12,17 +11,7 @@ async function setup(verified = true) {
   const asOwner = authedApi(owner.cookie);
   const project = (await createProject(asOwner, { key: 'MKT', name: 'Marketing' })).data!;
   const invitee = await signUpTestUser({ team: false });
-  if (verified) {
-    const now = Math.floor(Date.now() / 1000);
-    const input = [{ alg: 'HS256' }, { email: invitee.email, iat: now, exp: now + 60 }]
-      .map((value) => Buffer.from(JSON.stringify(value)).toString('base64url'))
-      .join('.');
-    const signature = createHmac('sha256', (await auth.$context).secret)
-      .update(input)
-      .digest('base64url');
-    const token = `${input}.${signature}`;
-    await auth.api.verifyEmail({ query: { token } });
-  }
+  if (verified) await verifyTestEmail(invitee.email);
   const client = authedApi(invitee.cookie);
   const invite = (
     await asOwner

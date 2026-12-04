@@ -339,8 +339,8 @@
     "noKindMatches": "Seçilen gruplarda kimlik bilgisi yok.",
     "group": "Grup",
     "connected": "Kimlik bilgisi eklendi",
-    "locked": "Cloud veya Pro gerekir",
-    "lockedHint": "Araçları Cloud'da ve kendi sunucunuzda çalışan Pro sürümünde çalışır. Kimlik bilgisi korunur ama burada hiçbir ajan onu kullanmaz.",
+    "locked": "It's a Plan Pro gerekir",
+    "lockedHint": "Araçları It's a Plan Pro'da çalışır. Kimlik bilgisi korunur ama burada hiçbir ajan onu kullanmaz.",
     "alreadyConnected": "Takımın {integration} için zaten bir kimlik bilgisi var",
     "alreadyConnectedHint": "İkinci bir hesap için başka bir kimlik bilgisi ekleyin. Etiket bunları ayırt eder.",
     "agentTools": "Kullanılabilir araçlar",
@@ -461,15 +461,15 @@
     "noAccess": "Bu takımın araçlarına erişiminiz yok.",
     "unavailable": "Kullanılamıyor",
     "unavailableHint": "Bu sunucuda bu araç yok. Olduğu gibi korunur ama hiçbir ajan onu almaz.",
-    "locked": "Cloud veya Pro gerekir",
-    "lockedHint": "Cloud veya Pro ile oluşturuldu. Olduğu gibi korunur ama burada hiçbir ajan onu almaz.",
-    "lockedSection": "Cloud ve Pro'da",
+    "locked": "It's a Plan Pro gerekir",
+    "lockedHint": "It's a Plan Pro ile oluşturuldu. Olduğu gibi korunur ama burada hiçbir ajan onu almaz.",
+    "lockedSection": "It's a Plan Pro'da",
     "recommended": "Önerilen",
-    "lockedIntegration": "{integration}, Cloud ve Pro'da kullanılabilir",
-    "lockedIntegrationHint": "Ajanlar araçlarını Cloud'da ve kendi sunucunuzda çalışan Pro sürümünde alır. Burada ne yaptıklarını görebilirsiniz.",
+    "lockedIntegration": "{integration}, It's a Plan Pro'da kullanılabilir",
+    "lockedIntegrationHint": "Ajanlar araçlarını It's a Plan Pro'da alır. Burada ne yaptıklarını görebilirsiniz.",
     "ownTool": "HTTP aracı oluştur",
     "ownToolUnavailableTitle": "Ajanlarınız her API'yi çağırabilsin",
-    "ownToolUnavailableHint": "Ajanlarınız, belirlediğiniz adres ve API anahtarıyla kendi hizmetlerinizi de çağırabilir. Cloud ve kendi sunucunuzda çalışan Pro sürümünde mevcuttur.",
+    "ownToolUnavailableHint": "Ajanlarınız, belirlediğiniz adres ve API anahtarıyla kendi hizmetlerinizi de çağırabilir. It's a Plan Pro'da mevcuttur.",
     "ownToolPreview": {
       "heading": "Yeni HTTP aracı",
       "title": "Başlık",
@@ -795,7 +795,7 @@
     "rail": "Çalışma Alanları",
     "create": "Yeni çalışma alanı",
     "createUnavailableTitle": "Daha fazla çalışma alanı",
-    "createUnavailableHint": "Kişi başına daha fazla çalışma alanı Cloud ve Pro sürümlerinde mevcuttur.",
+    "createUnavailableHint": "Kişi başına daha fazla çalışma alanı It's a Plan Pro'da mevcuttur.",
     "general": "Genel",
     "roles": {
       "owner": "Sahip",
@@ -988,6 +988,12 @@
     },
     "queue": {
       "title": "Ajan çalıştırmaları"
+    },
+    "locked": {
+      "title": "Bu çalışma alanı kilitli",
+      "description": "Sahibinin bu örneğin izin verdiğinden fazla çalışma alanı var. Hiçbir şey silinmez; It's a Plan Pro ile yeniden açılır.",
+      "badge": "Kilitli",
+      "named": "{name} (kilitli)"
     }
   }
 }

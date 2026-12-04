@@ -69,16 +69,9 @@
     "deleteHint": "Les tickets et les commentaires sont conservés, sans auteur.",
     "deleteTitle": "Supprimer le compte",
     "deleteConfirm": "Supprimer le compte",
-    "deleteConfirmWithProjects": "{count, plural, one {Supprimer le compte et le projet} other {Supprimer le compte et les projets}}",
     "deleteMessage": "<strong>{name}</strong> perd l'accès à cette instance. Les tickets et commentaires rédigés par cette personne sont conservés, sans auteur. Cette action est irréversible.",
-    "deleteWorkspaceNote": "Un espace de travail détenu par ce compte est supprimé avec lui s'il ne contient ni projet ni agent IA. Sinon, il vous revient, avec tout ce que le compte y détenait seul.",
-    "soleOwnerTitle": "{count, plural, one {Seul propriétaire d'un projet} other {Seul propriétaire de # projets}}",
-    "soleOwnerHint": "{count, plural, one {Une fois le compte supprimé, personne ne pourra le gérer.} other {Une fois le compte supprimé, personne ne pourra les gérer.}}",
-    "deleteWithProjects": "{count, plural, one {Supprimer le projet avec le compte} other {Supprimer les projets avec le compte}}",
-    "deleteWithProjectsOn": "Tout leur contenu est supprimé également.",
-    "deleteWithProjectsOff": "Ou annulez et ajoutez d'abord un second propriétaire.",
-    "deleted": "Compte supprimé",
-    "deletedWithProjects": "Compte et projets supprimés"
+    "deleteWorkspaceNote": "Un espace de travail détenu par ce compte est supprimé avec lui s'il ne contient ni projet ni agent IA. Sinon, il vous revient, avec tout ce que le compte y détenait seul. Dans les autres espaces de travail, les équipes et projets qu'il détenait seul reviennent au propriétaire de l'espace.",
+    "deleted": "Compte supprimé"
   },
   "projects": {
     "empty": "Aucun projet ne correspond à cette recherche.",
@@ -193,6 +186,7 @@
     "workspaces": "Espaces de travail",
     "personalWorkspaces": "Espaces de travail personnels",
     "personalWorkspacesHint": "Chaque personne reçoit son propre espace de travail, à son nom. Désactivé, les nouveaux comptes n'en reçoivent pas et chacun travaille seulement dans les espaces de travail où il a été ajouté. Les espaces de travail existants sont conservés.",
+    "personalWorkspacesLocked": "Les nouveaux comptes n'ont pas d'espace de travail à eux et travaillent dans les équipes auxquelles ils sont invités. Les espaces de travail existants restent. Un espace de travail pour chaque personne est disponible dans It's a Plan Pro.",
     "invites": "Invitations",
     "inviteSearch": "Suggérer des personnes lors d'une invitation",
     "inviteSearchHint": "Les propriétaires et gestionnaires d'équipe peuvent trouver des comptes de tous les espaces de travail par nom ou email. Les résultats s'affichent pendant la saisie dans la fenêtre d'invitation. Désactivé, il faut saisir l'adresse complète.",

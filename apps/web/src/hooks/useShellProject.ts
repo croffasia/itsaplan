@@ -113,6 +113,7 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
   // The scaffold is the membership check; the issues and the views carry their own
   // resource. A 403 on one of those is a role that does not grant it, not a project
   // out of reach, so it is dropped here and the pages the role does grant still open.
+  const failure = projectQuery.error ?? projectQuery.failureReason;
   const roleDenied = (e: unknown) => (e instanceof ApiError && e.status === 403 ? null : e);
   const error =
     projectsQuery.error ??
@@ -135,5 +136,9 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
     // of this project. Shown as an access message instead of the generic error banner
     // (and never as a login bounce — the proxy owns the no-session case).
     forbidden: projectQuery.error instanceof ApiError && projectQuery.error.status === 403,
+    // Read from the first failure, before the retry ends: the project list leaves a locked
+    // workspace's projects out, and the route sync waits for this answer before it leaves.
+    locked: failure instanceof ApiError && failure.code === 'WORKSPACE_LOCKED',
+    projectAnswered: projectQuery.data !== undefined || failure != null,
   };
 }

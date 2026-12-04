@@ -84,6 +84,13 @@ function accountOp(path: string, value: unknown, name: string): { email?: string
   return {};
 }
 
+function removalsOnlyError(): ScimError {
+  return new ScimError(
+    403,
+    'SCIM for this workspace is off: its token only removes users and group members',
+  );
+}
+
 // A create or replace body, cast and checked. Guards the four spots that read
 // `doc.<attribute>` straight off the request body: without this, a request that
 // reached the handler with no body (a client-parse mismatch, or a body Elysia
@@ -116,14 +123,19 @@ const scimHandlers = new Elysia({
   .onParse(({ request, contentType }) => {
     if (contentType?.includes('json')) return request.json();
   })
-  .resolve(async ({ headers, set }) => {
+  .resolve(async ({ headers, request, set }) => {
     set.headers['content-type'] = SCIM_CONTENT_TYPE;
     const token = extractToken(headers.authorization);
     // One answer for "off", "no token" and "wrong token": whether provisioning is
     // configured is not something an unauthenticated caller should learn.
     const provider = token ? await verifyScimToken(token) : null;
     if (!provider) throw new ScimError(401, 'Invalid or missing SCIM bearer token');
-    return { workspaceId: provider.workspaceId };
+    // Removals only: reads, deletes, and the patches that deactivate a user or take members
+    // out of a group (checked in those handlers).
+    if (provider.removalsOnly && (request.method === 'POST' || request.method === 'PUT')) {
+      throw removalsOnlyError();
+    }
+    return { workspaceId: provider.workspaceId, removalsOnly: provider.removalsOnly };
   })
 
   // ── Discovery ───────────────────────────────────────────────────────────────
@@ -207,7 +219,7 @@ const scimHandlers = new Elysia({
     },
     {
       ...anyBody,
-      response: { 201: ScimUserResponse, ...scimErrors(400, 401, 409) },
+      response: { 201: ScimUserResponse, ...scimErrors(400, 401, 403, 409) },
       detail: { summary: 'Provision a user' },
     },
   )
@@ -248,14 +260,14 @@ const scimHandlers = new Elysia({
     {
       params: resourceParams,
       ...anyBody,
-      response: { 200: ScimUserResponse, ...scimErrors(400, 401, 404, 409) },
+      response: { 200: ScimUserResponse, ...scimErrors(400, 401, 403, 404, 409) },
       detail: { summary: 'Replace a provisioned user' },
     },
   )
 
   .patch(
     '/Users/:id',
-    async ({ workspaceId, params, body }) => {
+    async ({ workspaceId, removalsOnly, params, body }) => {
       const patch: { email?: string; name?: string; active?: boolean; externalId?: string | null } =
         {};
       const ops = parsePatch(body);
@@ -281,13 +293,16 @@ const scimHandlers = new Elysia({
           Object.assign(patch, accountOp(path, op.value, name));
         }
       }
+      if (removalsOnly && (patch.active !== false || patch.externalId !== undefined)) {
+        throw removalsOnlyError();
+      }
       const updated = await updateScimUser(workspaceId, params.id, patch);
       return toScimUser(requireUpdated(updated, 'User', params.id));
     },
     {
       params: resourceParams,
       ...anyBody,
-      response: { 200: ScimUserResponse, ...scimErrors(400, 401, 404, 409) },
+      response: { 200: ScimUserResponse, ...scimErrors(400, 401, 403, 404, 409) },
       detail: { summary: 'Update a provisioned user' },
     },
   )
@@ -338,7 +353,7 @@ const scimHandlers = new Elysia({
     },
     {
       ...anyBody,
-      response: { 201: ScimGroupResponse, ...scimErrors(400, 401, 409) },
+      response: { 201: ScimGroupResponse, ...scimErrors(400, 401, 403, 409) },
       detail: { summary: 'Provision a group' },
     },
   )
@@ -368,20 +383,23 @@ const scimHandlers = new Elysia({
     {
       params: resourceParams,
       ...anyBody,
-      response: { 200: ScimGroupResponse, ...scimErrors(400, 401, 404, 409) },
+      response: { 200: ScimGroupResponse, ...scimErrors(400, 401, 403, 404, 409) },
       detail: { summary: 'Replace a provisioned group' },
     },
   )
 
   .patch(
     '/Groups/:id',
-    async ({ workspaceId, params, body }) => {
+    async ({ workspaceId, removalsOnly, params, body }) => {
       const current = await requireGroup(workspaceId, params.id);
       const patch: { displayName?: string; externalId?: string | null; members?: string[] } = {};
       let members = new Set(current.members.map((member) => member.userId));
       let membersChanged = false;
       for (const op of parsePatch(body)) {
         const path = op.path!.toLowerCase();
+        if (removalsOnly && !(op.op === 'remove' && path.startsWith('members'))) {
+          throw removalsOnlyError();
+        }
         if (path.startsWith('members')) {
           // A remove sent as a path filter (RFC 7644 §3.5.2.2, e.g. Okta) carries
           // the id in the path itself, not in `value`.
@@ -407,7 +425,7 @@ const scimHandlers = new Elysia({
     {
       params: resourceParams,
       ...anyBody,
-      response: { 200: ScimGroupResponse, ...scimErrors(400, 401, 404, 409) },
+      response: { 200: ScimGroupResponse, ...scimErrors(400, 401, 403, 404, 409) },
       detail: { summary: 'Update a provisioned group' },
     },
   )

@@ -19,7 +19,7 @@ import { useRouteWorkspaceId } from './hooks/useRouteWorkspaceId';
 // sees, then the open one — its settings for an owner or admin, and the account's teams
 // in it. The open workspace is the one the path names, directly or through its team.
 // The team list carries each team's counters, so the section rail beside it shows them
-// without a request of its own.
+// without a request of its own. A locked workspace has nothing to open, so it shows no list.
 export default function ManageTeamsLayout({ children }: { children: ReactNode }) {
   const t = useTranslations('teams.manage');
   const tw = useTranslations('teams.workspace');
@@ -40,29 +40,31 @@ export default function ManageTeamsLayout({ children }: { children: ReactNode })
         <WorkspacesRail workspaces={workspaces} teams={teams} activeId={workspace?.id ?? null} />
       }
       list={
-        <div className="space-y-6">
-          {/* Only its owner and its admins have anything of the workspace to open. */}
-          {workspace?.role && (
-            <>
-              <div className="flex items-baseline gap-2 px-2 pt-1">
-                <h2 dir="auto" className="min-w-0 truncate text-[15px] font-semibold">
-                  {workspace.name}
-                </h2>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {tw(`roles.${workspace.role}`)}
-                </span>
-              </div>
-              <WorkspaceSectionNav workspace={workspace} />
-            </>
-          )}
-          <TeamsRail
-            teams={workspace ? teams.filter((team) => team.workspaceId === workspace.id) : teams}
-            isPending={isPending}
-            activeId={routeTeam?.id ?? null}
-            onCreate={workspace?.canCreateTeam ? () => setCreating(true) : undefined}
-            workspaceRole={workspace?.role ?? null}
-          />
-        </div>
+        workspace?.locked ? null : (
+          <div className="space-y-6">
+            {/* Only its owner and its admins have anything of the workspace to open. */}
+            {workspace?.role && (
+              <>
+                <div className="flex items-baseline gap-2 px-2 pt-1">
+                  <h2 dir="auto" className="min-w-0 truncate text-[15px] font-semibold">
+                    {workspace.name}
+                  </h2>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {tw(`roles.${workspace.role}`)}
+                  </span>
+                </div>
+                <WorkspaceSectionNav workspace={workspace} />
+              </>
+            )}
+            <TeamsRail
+              teams={workspace ? teams.filter((team) => team.workspaceId === workspace.id) : teams}
+              isPending={isPending}
+              activeId={routeTeam?.id ?? null}
+              onCreate={workspace?.canCreateTeam ? () => setCreating(true) : undefined}
+              workspaceRole={workspace?.role ?? null}
+            />
+          </div>
+        )
       }
     >
       {children}

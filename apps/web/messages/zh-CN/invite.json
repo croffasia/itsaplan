@@ -8,6 +8,8 @@
   "closedSubtitle": "此邀请已{status, select, accepted {接受} rejected {拒绝} other {关闭}}",
   "expiredTitle": "邀请已过期",
   "expiredSubtitle": "请让邀请你的人重新发送",
+  "lockedTitle": "此工作区已锁定",
+  "lockedSubtitle": "解锁后即可加入",
   "brandSubtitle": "有人邀请你一起协作。",
   "teamLabel": "团队",
   "projectLabel": "项目",

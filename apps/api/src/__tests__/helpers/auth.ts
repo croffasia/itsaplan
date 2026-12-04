@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { auth } from '@repo/auth';
 import { db, insertOwnedTeam, team, workspaceManager } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
@@ -99,4 +99,17 @@ export async function openMagicLink(email: string, token: string): Promise<URL> 
   );
   if (res.status !== 302) throw new Error(`magic link answered ${res.status}`);
   return new URL(res.headers.get('location') ?? '', 'http://localhost');
+}
+
+// Confirms an address as the link of a verification email does, with a token signed by the
+// auth secret.
+export async function verifyTestEmail(email: string): Promise<void> {
+  const now = Math.floor(Date.now() / 1000);
+  const input = [{ alg: 'HS256' }, { email, iat: now, exp: now + 60 }]
+    .map((value) => Buffer.from(JSON.stringify(value)).toString('base64url'))
+    .join('.');
+  const signature = createHmac('sha256', (await auth.$context).secret)
+    .update(input)
+    .digest('base64url');
+  await auth.api.verifyEmail({ query: { token: `${input}.${signature}` } });
 }

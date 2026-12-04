@@ -69,16 +69,9 @@
     "deleteHint": "Issues e comentários permanecem, com o autor desatribuído.",
     "deleteTitle": "Excluir conta",
     "deleteConfirm": "Excluir conta",
-    "deleteConfirmWithProjects": "{count, plural, one {Excluir conta e projeto} other {Excluir conta e projetos}}",
     "deleteMessage": "<strong>{name}</strong> perde acesso a esta instância. Issues e comentários que escreveram permanecem, com o autor desatribuído. Isso não pode ser desfeito.",
-    "deleteWorkspaceNote": "Um workspace desta conta é excluído com ela se não tiver projetos nem agentes de IA. Caso contrário, ele passa para você, com tudo o que a conta possuía sozinha nele.",
-    "soleOwnerTitle": "{count, plural, one {Único dono de um projeto} other {Único dono de # projetos}}",
-    "soleOwnerHint": "{count, plural, one {Quando a conta se for, ninguém poderá gerenciá-lo.} other {Quando a conta se for, ninguém poderá gerenciá-los.}}",
-    "deleteWithProjects": "{count, plural, one {Excluir o projeto com a conta} other {Excluir os projetos com a conta}}",
-    "deleteWithProjectsOn": "Tudo dentro também vai.",
-    "deleteWithProjectsOff": "Ou cancele e adicione um segundo dono primeiro.",
-    "deleted": "Conta excluída",
-    "deletedWithProjects": "Conta e seus projetos excluídos"
+    "deleteWorkspaceNote": "Um workspace desta conta é excluído com ela se não tiver projetos nem agentes de IA. Caso contrário, ele passa para você, com tudo o que a conta possuía sozinha nele. Nos outros workspaces, as equipes e projetos que a conta possuía sozinha passam para o proprietário do workspace.",
+    "deleted": "Conta excluída"
   },
   "projects": {
     "empty": "Nenhum projeto corresponde a esta busca.",
@@ -193,6 +186,7 @@
     "workspaces": "Workspaces",
     "personalWorkspaces": "Workspaces pessoais",
     "personalWorkspacesHint": "Cada pessoa recebe um workspace próprio com o nome dela. Desativado, contas novas não recebem nenhum e as pessoas trabalham apenas nos workspaces aos quais foram adicionadas. Os workspaces existentes continuam.",
+    "personalWorkspacesLocked": "Contas novas não recebem um workspace próprio e trabalham nas equipes para as quais são convidadas. Os workspaces existentes permanecem. Um workspace para cada pessoa está disponível no It's a Plan Pro.",
     "invites": "Convites",
     "inviteSearch": "Sugerir pessoas ao convidar",
     "inviteSearchHint": "Proprietários e gerentes de equipe podem encontrar contas de todos os workspaces por nome ou email. Os resultados aparecem enquanto digitam na janela de convite. Desativado, é preciso digitar o endereço completo.",

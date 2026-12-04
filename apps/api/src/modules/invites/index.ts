@@ -522,7 +522,8 @@ export const inviteRoutes = new Elysia({ name: 'invites', detail: { tags: ['Invi
       response: { 200: InviteViewResponse, ...errors(400, 401, 404) },
       detail: {
         summary: 'Get an invite',
-        description: 'Get an invite by its token, with its team, project and role.',
+        description:
+          'Get an invite by its token, with its team, project and role, and whether it expired or its workspace is locked.',
         ...mcpTool('get_invite'),
       },
     },

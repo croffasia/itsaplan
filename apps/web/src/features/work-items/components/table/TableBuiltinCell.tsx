@@ -119,6 +119,12 @@ export function TableBuiltinCell({
           {issue.estimateMinutes == null ? DASH : formatMinutes(issue.estimateMinutes)}
         </div>
       );
+    case 'loggedTime':
+      return (
+        <div className="text-xs text-muted-foreground">
+          {issue.loggedMinutes > 0 ? formatMinutes(issue.loggedMinutes) : DASH}
+        </div>
+      );
     case 'startDate':
       return (
         <div className="text-xs text-muted-foreground">

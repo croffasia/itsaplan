@@ -42,6 +42,7 @@
     "labels": "標籤",
     "estimatePoints": "故事點",
     "estimateTime": "工時估算",
+    "loggedTime": "已記錄工時",
     "startDate": "開始日期",
     "dueDate": "截止日期",
     "created": "建立時間",

@@ -35,6 +35,7 @@ export type DisplayProperty =
   | 'labels'
   | 'estimatePoints'
   | 'estimateTime'
+  | 'loggedTime'
   | 'startDate'
   | 'dueDate'
   | 'created'
@@ -69,6 +70,7 @@ export const DISPLAY_PROPERTIES: DisplayProperty[] = [
   'labels',
   'estimatePoints',
   'estimateTime',
+  'loggedTime',
   'startDate',
   'dueDate',
   'created',
@@ -76,11 +78,11 @@ export const DISPLAY_PROPERTIES: DisplayProperty[] = [
   'statusAge',
 ];
 
-// The grouping fields and display properties that need a section or an estimate
-// kind the project can have off. Grouping by one while its section is off would
-// render columns for something the project does not show, and its property would
-// print a value from there; an estimate property would offer a field the project
-// does not use.
+// The grouping fields and display properties that depend on a project setting
+// that can be off: an optional section, an estimate kind, or time logging.
+// Grouping by one while its section is off would render columns for something
+// the project does not show, and its property would print a value from there; an
+// estimate or logged-time property would offer a field the project does not use.
 const SECTION_FIELDS: Partial<
   Record<BuiltinGroupField | DisplayProperty, keyof ProjectFeatureSet>
 > = {
@@ -88,6 +90,7 @@ const SECTION_FIELDS: Partial<
   cycle: 'cycles',
   estimatePoints: 'pointsEstimate',
   estimateTime: 'timeEstimate',
+  loggedTime: 'timeLogging',
 };
 
 // Whether a grouping field or display property applies to a project: the ones behind

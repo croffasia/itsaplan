@@ -42,6 +42,7 @@
     "labels": "Labels",
     "estimatePoints": "Story points",
     "estimateTime": "Time estimate",
+    "loggedTime": "Logged time",
     "startDate": "Start date",
     "dueDate": "Due date",
     "created": "Created",

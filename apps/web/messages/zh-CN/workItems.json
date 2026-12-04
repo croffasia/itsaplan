@@ -37,6 +37,7 @@
     "labels": "标签",
     "estimatePoints": "故事点",
     "estimateTime": "工时",
+    "loggedTime": "已记录",
     "startDate": "开始",
     "dueDate": "截止",
     "created": "创建时间",

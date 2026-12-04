@@ -30,9 +30,9 @@ and never do arithmetic on it, so gaps in the numbers are harmless.
 
 | Scope                        | Watched by                    | Moves when                                                        |
 | ---------------------------- | ----------------------------- | ----------------------------------------------------------------- |
-| `board:<projectId>`          | the work items board          | any issue, label, relation, checklist, initiative or cycle in the project changes |
+| `board:<projectId>`          | the work items board          | any issue, label, relation, checklist, worklog, initiative or cycle in the project changes |
 | `documents:<projectId>`      | the Docs pages                | a page of the project, its comments, files or preferences change  |
-| `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, attachments or field values change |
+| `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, worklogs, attachments or field values change |
 | `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |
 | `agentRuns:<projectId>`      | the header's count of running runs | any agent run of the project is written, or its transcript grows |
 | `runnerQueue:1`              | the run list, the issue's run panel, the agent's run history, the trace views, the header's count while a run works | a run of a project the user's run list covers is written, a lease runs out, or a runner goes online or offline |

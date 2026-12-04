@@ -1,6 +1,7 @@
 import {
   CalendarArrowUp,
   CalendarClock,
+  ClipboardClock,
   Clock,
   Hash,
   RefreshCw,
@@ -44,6 +45,7 @@ export function IssueCardBody({
   onOpen?: (id: number) => void;
 }) {
   const t = useTranslations('workItems');
+  const tFields = useTranslations('issue.fields');
   const has = (p: DisplayProperty) => properties.includes(p);
   const type = issue.typeId != null ? maps.typeById.get(issue.typeId) : undefined;
   const assignee =
@@ -64,6 +66,7 @@ export function IssueCardBody({
     (has('cycle') && cycle) ||
     (has('estimatePoints') && issue.estimatePoints != null) ||
     (has('estimateTime') && issue.estimateMinutes != null) ||
+    (has('loggedTime') && issue.loggedMinutes > 0) ||
     (has('labels') && issue.labelIds.length > 0);
   const footerShown =
     has('created') ||
@@ -171,6 +174,19 @@ export function IssueCardBody({
               <Clock className="size-2.5" />
               {formatMinutes(issue.estimateMinutes)}
             </Badge>
+          )}
+          {has('loggedTime') && issue.loggedMinutes > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline" className={PILL}>
+                  <ClipboardClock className="size-2.5" />
+                  {formatMinutes(issue.loggedMinutes)}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                {tFields('timeLoggedValue', { time: formatMinutes(issue.loggedMinutes) })}
+              </TooltipContent>
+            </Tooltip>
           )}
           {has('labels') &&
             issue.labelIds.map((id) => {

@@ -237,6 +237,62 @@ describe('sync', () => {
     });
   });
 
+  // A worklog write moves the board through issue_worklog_rev. The issue and its
+  // initiative move a second time whenever the service also records the change on
+  // the feed, so only a note-only edit leaves them at one.
+  describe('worklog revisions', () => {
+    it('moves the board by one and the issue and initiative by two except on a note-only edit', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      await asOwner.projects({ projectKey: 'MKT' }).settings.estimates.patch({
+        points: false,
+        time: false,
+        logging: true,
+      });
+      const initiative = (
+        await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Q3' })
+      ).data!;
+      const issue = (await createIssue(asOwner, columnId, { initiativeId: initiative.id })).data!;
+
+      const scopes = `board:${projectId},issue:${issue.id},initiative:${initiative.id}`;
+      const markers = () => revs(asOwner, scopes);
+      const moved = async (from: Record<string, string>) => {
+        const to = await markers();
+        return {
+          board: BigInt(to[`board:${projectId}`]) - BigInt(from[`board:${projectId}`]),
+          issue: BigInt(to[`issue:${issue.id}`]) - BigInt(from[`issue:${issue.id}`]),
+          initiative:
+            BigInt(to[`initiative:${initiative.id}`]) - BigInt(from[`initiative:${initiative.id}`]),
+        };
+      };
+
+      let from = await markers();
+      const created = await asOwner
+        .issues({ issueId: issue.id })
+        .worklogs.post({ minutes: 30, spentOn: '2026-12-03', note: 'Initial' });
+      expect(created.status).toBe(201);
+      expect(await moved(from)).toEqual({ board: 1n, issue: 2n, initiative: 2n });
+
+      from = await markers();
+      const updated = await asOwner
+        .worklogs({ worklogId: created.data!.id })
+        .patch({ minutes: 60 });
+      expect(updated.status).toBe(200);
+      expect(await moved(from)).toEqual({ board: 1n, issue: 2n, initiative: 2n });
+
+      from = await markers();
+      const noted = await asOwner
+        .worklogs({ worklogId: created.data!.id })
+        .patch({ note: 'Updated note' });
+      expect(noted.status).toBe(200);
+      expect(await moved(from)).toEqual({ board: 1n, issue: 1n, initiative: 1n });
+
+      from = await markers();
+      const deleted = await asOwner.worklogs({ worklogId: created.data!.id }).delete();
+      expect(deleted.status).toBe(204);
+      expect(await moved(from)).toEqual({ board: 1n, issue: 2n, initiative: 2n });
+    });
+  });
+
   describe('issue scope', () => {
     it('moves on an edit and on a comment', async () => {
       const { asOwner, columnId } = await setup();

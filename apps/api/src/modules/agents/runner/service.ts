@@ -1,7 +1,7 @@
 import { db, aiAgent, agentRun, getJobSettings, project, projectMember } from '@repo/db';
 import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
-import { isTeamLocked, WORKSPACE_LOCKED_MESSAGE } from '#shared/workspace-locks';
+import { teamLockReason } from '#shared/workspace-locks';
 import { type ContextUsage } from '../chat-usage';
 import {
   deferRun,
@@ -145,7 +145,8 @@ function expireExhaustedRuns(agent: RunnerAgent, maxAttempts: number): Promise<v
 // out, as an internal agent's are refused (runRefusal), and drops a schedule's as the poller
 // does. Whether it did, that is whether the workspace is locked.
 async function failLockedRuns(agent: RunnerAgent): Promise<boolean> {
-  if (!(await isTeamLocked(agent.teamId))) return false;
+  const lockReason = await teamLockReason(agent.teamId);
+  if (lockReason === null) return false;
   await db
     .delete(agentRun)
     .where(
@@ -155,7 +156,7 @@ async function failLockedRuns(agent: RunnerAgent): Promise<boolean> {
         isNotNull(agentRun.scheduleId),
       ),
     );
-  await failPendingRuns(agent, WORKSPACE_LOCKED_MESSAGE);
+  await failPendingRuns(agent, lockReason);
   return true;
 }
 

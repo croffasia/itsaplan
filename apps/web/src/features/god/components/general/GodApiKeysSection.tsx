@@ -14,6 +14,8 @@ const MAX_REQUESTS_PER_MINUTE = 100_000;
 export default function GodApiKeysSection({ settings }: { settings: ApiKeySettings }) {
   const t = useTranslations('god.general');
   const update = useUpdateInstanceApiKeySettings();
+  const cap = settings.requestsPerMinuteCap;
+  const max = cap > 0 ? Math.min(cap, MAX_REQUESTS_PER_MINUTE) : MAX_REQUESTS_PER_MINUTE;
 
   async function save(requestsPerMinute: number) {
     try {
@@ -29,10 +31,14 @@ export default function GodApiKeysSection({ settings }: { settings: ApiKeySettin
       <SettingsCard>
         <GodLimitRow
           title={t('keyRequestsPerMinute')}
-          description={t('keyRequestsPerMinuteHint')}
+          description={
+            cap > 0
+              ? t('keyRequestsPerMinuteHintCapped', { max: cap })
+              : t('keyRequestsPerMinuteHint')
+          }
           value={settings.requestsPerMinute}
-          max={MAX_REQUESTS_PER_MINUTE}
-          invalidNote={t('keyRequestsPerMinuteInvalid', { max: MAX_REQUESTS_PER_MINUTE })}
+          max={max}
+          invalidNote={t('keyRequestsPerMinuteInvalid', { max })}
           disabled={update.isPending}
           inputClassName="w-28"
           onSave={save}

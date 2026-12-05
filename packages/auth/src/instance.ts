@@ -553,17 +553,18 @@ export interface ScimSettingsDto {
 }
 
 // The instance's provider is god's and acts on the whole instance: it sees and
-// deactivates every account, and a deactivated account cannot sign in. A hosted build
-// also lets every workspace owner set up a provider of their own, which decides who is
-// in their workspace, nothing more.
-let scimPerWorkspace = false;
+// deactivates every account, and a deactivated account cannot sign in. A build may also
+// let workspace owners set up a provider of their own, which decides who is in their
+// workspace, nothing more: in every workspace, or in those a function picks, as a build
+// whose workspaces are on plans of their own does.
+let scimPerWorkspace: (workspaceId: number) => boolean = () => false;
 
-export function setWorkspaceScim(on = true): void {
-  scimPerWorkspace = on;
+export function setWorkspaceScim(on: boolean | ((workspaceId: number) => boolean) = true): void {
+  scimPerWorkspace = typeof on === 'function' ? on : () => on;
 }
 
-export function workspaceScim(): boolean {
-  return scimPerWorkspace;
+export function workspaceScim(workspaceId: number): boolean {
+  return scimPerWorkspace(workspaceId);
 }
 
 // True for an account the instance's identity provider or god deactivated
@@ -673,7 +674,7 @@ export async function verifyScimToken(
   if (!named) return null;
   const workspaceId = Number(named);
   if (!(await tokenOpens(workspaceId, candidate))) return null;
-  return { workspaceId, removalsOnly: !scimPerWorkspace };
+  return { workspaceId, removalsOnly: !scimPerWorkspace(workspaceId) };
 }
 
 // ── Invites ───────────────────────────────────────────────────────────────────

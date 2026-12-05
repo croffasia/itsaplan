@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { runRefusal } from '#modules/agents/core/run-refusal';
 import { setOwnedWorkspaceLimit } from '#shared/limits';
-import { WORKSPACE_LOCKED } from '#shared/workspace-locks';
+import { setWorkspaceLocks, WORKSPACE_LOCKED } from '#shared/workspace-locks';
 import { createAgent } from '#tests/helpers/agents';
 import { api, apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser, verifyTestEmail, type TestUser } from '#tests/helpers/auth';
@@ -26,7 +26,10 @@ function codeOf(res: { error: { value: unknown } | null }): unknown {
 
 describe('workspace locks', () => {
   beforeEach(resetDb);
-  afterEach(() => setOwnedWorkspaceLimit());
+  afterEach(() => {
+    setOwnedWorkspaceLimit();
+    setWorkspaceLocks();
+  });
 
   it('locks the workspaces an owner has past the limit and keeps the oldest open', async () => {
     await signUpTestUser({ name: 'Root' });
@@ -175,5 +178,29 @@ describe('workspace locks', () => {
     const list = (await authedApi(admin.cookie).workspaces.get()).data!;
     expect(list.find((w) => w.id === extra.workspaceId)).toMatchObject({ locked: true });
     expect(list.find((w) => w.id === admin.workspaceId)).toMatchObject({ locked: false });
+  });
+
+  it('locks the workspaces the build names, with its reason', async () => {
+    await signUpTestUser({ name: 'Root' });
+    const person = await signUpTestUser();
+    const api = authedApi(person.cookie);
+    await createProject(api, { name: 'Own', key: 'OWN' });
+    const [own] = (await api.teams.get()).data!;
+    setOwnedWorkspaceLimit(0);
+    const message = 'This workspace is locked: its plan is not paid for';
+    setWorkspaceLocks({ locked: () => new Set([person.workspaceId!]), message });
+
+    expect((await api.workspaces.get()).data).toEqual([
+      expect.objectContaining({ id: person.workspaceId, locked: true }),
+    ]);
+    const project = await api.projects({ projectKey: 'OWN' }).get();
+    expect(project.status).toBe(403);
+    expect(project.error?.value).toMatchObject({ code: WORKSPACE_LOCKED, error: message });
+    expect(await runRefusal({ agentId: 0, teamId: own!.id, projectId: 0, userId: null })).toBe(
+      message,
+    );
+
+    setWorkspaceLocks();
+    expect((await api.projects({ projectKey: 'OWN' }).get()).status).toBe(200);
   });
 });

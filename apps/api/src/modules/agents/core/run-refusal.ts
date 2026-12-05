@@ -1,4 +1,4 @@
-import { isTeamLocked, WORKSPACE_LOCKED_MESSAGE } from '#shared/workspace-locks';
+import { teamLockReason } from '#shared/workspace-locks';
 
 // Whether an internal agent may do a piece of work at all, asked of an extension of the
 // api before the work reaches the model: in the poller before a queued run starts, in
@@ -28,6 +28,5 @@ export function setRunRefusal(next = refuseNothing): void {
 }
 
 export async function runRefusal(work: InternalWork): Promise<string | null> {
-  if (await isTeamLocked(work.teamId)) return WORKSPACE_LOCKED_MESSAGE;
-  return refusal(work);
+  return (await teamLockReason(work.teamId)) ?? refusal(work);
 }

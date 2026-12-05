@@ -208,6 +208,7 @@
     "apiKeysSaved": "API 金鑰設定已儲存",
     "keyRequestsPerMinute": "每分鐘請求數",
     "keyRequestsPerMinuteHint": "一個金鑰每分鐘可傳送的請求數，包括 MCP 工具呼叫。每個 API 副本分別計數。0 表示不限。",
+    "keyRequestsPerMinuteHintCapped": "一個金鑰每分鐘可傳送的請求數，包括 MCP 工具呼叫，最多 {max}。每個 API 副本分別計數。為 0 時上限為 {max}。",
     "keyRequestsPerMinuteInvalid": "請輸入 0 到 {max} 之間的整數。",
     "agents": "代理",
     "agentsSaved": "代理設定已儲存",

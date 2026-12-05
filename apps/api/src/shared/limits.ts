@@ -80,3 +80,16 @@ export function setOwnedWorkspaceLimit(next = 1): void {
 export function getOwnedWorkspaceLimit(): number {
   return ownedWorkspaceLimit;
 }
+
+// Requests a minute one API key may send at most, whatever god mode sets. A hosted build caps
+// it; god mode then sets a limit up to the cap, and 0 there leaves the cap. 0 here, as on a
+// self-hosted instance, sets no cap.
+let keyRequestCap = 0;
+
+export function setKeyRequestCap(next = 0): void {
+  keyRequestCap = next;
+}
+
+export function getKeyRequestCap(): number {
+  return keyRequestCap;
+}

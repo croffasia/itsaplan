@@ -208,6 +208,7 @@
     "apiKeysSaved": "تنظیمات کلیدهای API ذخیره شد",
     "keyRequestsPerMinute": "درخواست در دقیقه",
     "keyRequestsPerMinuteHint": "هر کلید در دقیقه چند درخواست می‌تواند بفرستد، با فراخوانی ابزارهای MCP. هر نمونهٔ API جداگانه می‌شمارد. ۰ یعنی بدون محدودیت.",
+    "keyRequestsPerMinuteHintCapped": "هر کلید در دقیقه چند درخواست می‌تواند بفرستد، با فراخوانی ابزارهای MCP، حداکثر {max}. هر نمونهٔ API جداگانه می‌شمارد. با ۰ سقف همان {max} است.",
     "keyRequestsPerMinuteInvalid": "یک عدد صحیح از ۰ تا {max} وارد کنید.",
     "agents": "ایجنت‌ها",
     "agentsSaved": "تنظیمات ایجنت ذخیره شد",

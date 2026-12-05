@@ -208,6 +208,7 @@
     "apiKeysSaved": "تم حفظ إعدادات مفاتيح API",
     "keyRequestsPerMinute": "الطلبات في الدقيقة",
     "keyRequestsPerMinuteHint": "عدد الطلبات التي يمكن لمفتاح واحد إرسالها في الدقيقة، بما فيها استدعاءات أدوات MCP. تعدّ كل نسخة من API بمفردها. 0 يعني بلا حد.",
+    "keyRequestsPerMinuteHintCapped": "عدد الطلبات التي يمكن لمفتاح واحد إرسالها في الدقيقة، بما فيها استدعاءات أدوات MCP، حتى {max}. تعدّ كل نسخة من API بمفردها. مع 0 يبقى الحد {max}.",
     "keyRequestsPerMinuteInvalid": "أدخل عددًا صحيحًا من 0 إلى {max}.",
     "agents": "الوكلاء",
     "agentsSaved": "تم حفظ إعدادات الوكلاء",

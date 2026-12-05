@@ -5,7 +5,7 @@ import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Command, CommandInput, CommandList } from '@/components/ui/command';
-import WorkspaceLocked from '@/components/common/WorkspaceLocked';
+import { WorkspaceLocked } from '@/cloud';
 import type { ProjectSwitcherScope } from './ProjectSwitcher';
 import ProjectSwitcherRecent from './ProjectSwitcherRecent';
 import ProjectSwitcherResults from './ProjectSwitcherResults';

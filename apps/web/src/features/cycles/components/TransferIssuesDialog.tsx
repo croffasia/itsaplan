@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { ApiError } from '@/lib/api/core/client';
 import { formatShortDate } from '@/utils/dates';
+import { cyclePath } from '@/utils/paths';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -20,23 +22,32 @@ import { usePlannedCyclesQuery, useTransferCycleIssues } from '@/services/cycles
 
 // Moves the cycle's unfinished issues elsewhere. The target is another cycle the
 // project has not finished yet, or "No cycle", which leaves them unplanned. Finished
-// issues stay on this cycle, so it keeps recording what it delivered.
+// issues stay on this cycle, so it keeps recording what it delivered. Opened by a
+// finish (`landOnProgress`), it goes on to the cycle's Progress tab when it closes.
 const NO_CYCLE = 'none';
 
 export default function TransferIssuesDialog({
   cycle,
   projectKey,
   onClose,
+  landOnProgress,
 }: {
   cycle: Cycle;
   projectKey: string;
   onClose: () => void;
+  landOnProgress?: boolean;
 }) {
   const t = useTranslations('cycles.transfer');
+  const router = useRouter();
   const tCommon = useTranslations('common');
   const [target, setTarget] = useState<string>(NO_CYCLE);
   const transfer = useTransferCycleIssues(projectKey);
   const targets = (usePlannedCyclesQuery(projectKey).data ?? []).filter((c) => c.id !== cycle.id);
+
+  const close = () => {
+    onClose();
+    if (landOnProgress) router.push(cyclePath(projectKey, cycle.id, 'progress'));
+  };
 
   const submit = async () => {
     try {
@@ -45,7 +56,7 @@ export default function TransferIssuesDialog({
         targetCycleId: target === NO_CYCLE ? null : Number(target),
       });
       toast.success(t('moved', { count: moved }));
-      onClose();
+      close();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t('failed'));
     }
@@ -57,7 +68,7 @@ export default function TransferIssuesDialog({
       crumb={cycle.name}
       description={t('description')}
       scope={projectKey}
-      onClose={onClose}
+      onClose={close}
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
@@ -77,7 +88,7 @@ export default function TransferIssuesDialog({
           </Select>
         </div>
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={close}>
             {tCommon('cancel')}
           </Button>
           <Button disabled={transfer.isPending} onClick={() => void submit()}>

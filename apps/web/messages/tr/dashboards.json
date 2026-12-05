@@ -33,8 +33,13 @@
   "removeWidget": "Bileşeni kaldır",
   "lastDays": "Son {days} gün",
   "showRows": "{count} göster",
+  "currentCycle": "Mevcut döngü",
+  "noActiveCycle": "Aktif döngü yok.",
+  "cycleEmpty": "Bu döngüde henüz iş yok.",
+  "cyclesOff": "Bu projede döngüler kapalı.",
   "widgetGroups": {
     "issues": "İşler",
+    "cycles": "Döngüler",
     "agents": "Yapay zekâ ajanları ve webhook'lar"
   },
   "widgets": {
@@ -81,10 +86,23 @@
     "agent_workload": {
       "label": "Ajan iş yükü",
       "description": "Her ajan için: devredilen açık işler ve başarılı çalıştırmalar"
+    },
+    "velocity": {
+      "label": "Hız",
+      "description": "Son biten döngülerde planlanan ve tamamlanan işler"
+    },
+    "cycle_people": {
+      "label": "Döngüdeki kişiler",
+      "description": "Mevcut döngünün kişiye veya etikete göre ilerlemesi"
+    },
+    "cycle_time": {
+      "label": "Sütunlarda geçen süre",
+      "description": "Mevcut döngüde tamamlanan işlerin her sütunda geçirdiği süre"
     }
   },
   "breakdown": {
     "empty": "Henüz iş yok.",
+    "wholeProject": "Tüm proje",
     "by": {
       "status": "Durum",
       "priority": "Öncelik",

@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "Таблица",
-    "timeline": "Таймлайн"
+    "timeline": "Таймлайн",
+    "velocity": "Скорость"
   },
   "columns": {
     "name": "Название",
@@ -72,5 +73,75 @@
   "dragFailed": "Не удалось переместить цикл",
   "notFound": "Цикл не найден.",
   "defaultName": "Спринт {n}",
-  "issuesDone": "Задач выполнено"
+  "issuesDone": "Задач выполнено",
+  "tabs": {
+    "issues": "Задачи",
+    "progress": "Прогресс"
+  },
+  "openProgress": "Открыть прогресс",
+  "behind": "Отставание: {count}",
+  "daysLeft": "{days} дн. осталось",
+  "report": {
+    "scope": "Объём",
+    "addedNote": "+{count} после старта",
+    "started": "В работе",
+    "done": "Выполнено",
+    "behindPace": "Отставание от темпа",
+    "expected": "По плану на сегодня: {count}",
+    "planned": "Запланировано",
+    "added": "Добавлено после старта",
+    "movedTo": "Перенесено в {cycle}",
+    "movedOn": "Перенесено дальше",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: выполнено {done} из {scope}, линия темпа сегодня на {pace}",
+      "completed": "Burnup: выполнено {done} из {scope} к концу цикла"
+    },
+    "pace": "Темп",
+    "today": "Сегодня",
+    "people": "Люди",
+    "labels": "Метки",
+    "storyPoints": "Стори-поинты",
+    "estimated": "Оценка",
+    "logged": "Затрачено",
+    "loggedOfEstimate": "Затрачено / оценка",
+    "noAssignee": "Без исполнителя",
+    "formerMember": "Бывший участник",
+    "showIssues": "Показать эти задачи",
+    "upcomingTitle": "Ещё не начался",
+    "upcomingDescription": "Прогресс появится здесь, когда цикл начнётся.",
+    "loadFailed": "Не удалось загрузить отчёт.",
+    "timeInColumns": "Время в каждой колонке",
+    "cycleTime": "Время в работе",
+    "waiting": "Дольше всего ждут",
+    "cycleTimeHint": "От первой рабочей колонки до выполнения, в среднем на задачу",
+    "noneDone": "Пока ни одна задача не выполнена.",
+    "noneStarted": "Ни одна выполненная задача не проходила через рабочие колонки.",
+    "waitingIn": "{time} в «{column}»",
+    "pointsOver": "{points, plural, one {# стори-поинт} few {# стори-поинта} many {# стори-поинтов} other {# стори-поинта}}, обычно {usual} за цикл",
+    "timeOver": "Оценка {time}, обычно {usual} за цикл",
+    "loggedOver": "Затрачено {logged} из {estimate} по оценке",
+    "pointsValue": "{value} SP",
+    "estimateValue": "оценка {value}",
+    "loggedValue": "затрачено {value}"
+  },
+  "velocity": {
+    "donePerCycle": "Задач выполнено за цикл",
+    "plannedPerCycle": "Задач запланировано на цикл",
+    "averageOver": "{count, plural, one {за последний цикл} few {среднее за последние #} many {среднее за последние #} other {среднее за последние #}}",
+    "doneOfPlanned": "Выполнено от плана",
+    "movedPerCycle": "Перенесено дальше за цикл",
+    "lastCycles": "{count, plural, one {Последний цикл} few {Последние # цикла} many {Последние # циклов} other {Последние # цикла}}",
+    "chartLabel": "Запланированные и выполненные задачи {count, plural, =1 {за {first}} other {с {first} по {last}}}",
+    "cycle": "Цикл",
+    "planned": "Запланировано",
+    "added": "Добавлено",
+    "done": "Выполнено",
+    "movedOn": "Перенесено дальше",
+    "plannedPoints": "Запланировано SP",
+    "donePoints": "Выполнено SP",
+    "averageDone": "Выполнено в среднем",
+    "emptyTitle": "Завершённых циклов пока нет",
+    "emptyDescription": "Скорость показывает, сколько каждый цикл запланировал и выполнил, как только один из них завершится."
+  }
 }

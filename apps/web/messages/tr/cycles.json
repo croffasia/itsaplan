@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "Tablo",
-    "timeline": "Zaman Çizelgesi"
+    "timeline": "Zaman Çizelgesi",
+    "velocity": "Hız"
   },
   "columns": {
     "name": "Ad",
@@ -72,5 +73,75 @@
   "dragFailed": "Döngü taşınamadı",
   "notFound": "Döngü bulunamadı.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Tamamlanan işler"
+  "issuesDone": "Tamamlanan işler",
+  "tabs": {
+    "issues": "İşler",
+    "progress": "İlerleme"
+  },
+  "openProgress": "İlerlemeyi aç",
+  "behind": "{count} geride",
+  "daysLeft": "{days} gün kaldı",
+  "report": {
+    "scope": "Kapsam",
+    "addedNote": "Başladıktan sonra +{count}",
+    "started": "Başlanan",
+    "done": "Tamamlanan",
+    "behindPace": "Tempodan geride",
+    "expected": "Bugüne kadar beklenen: {count}",
+    "planned": "Planlanan",
+    "added": "Başladıktan sonra eklenen",
+    "movedTo": "{cycle} döngüsüne taşınan",
+    "movedOn": "Sonrakine taşınan",
+    "burnup": "Burnup Grafiği",
+    "burnupLabel": {
+      "active": "Burnup Grafiği: {scope} içinden {done} tamamlandı, tempo çizgisi bugün {pace} seviyesinde",
+      "completed": "Burnup Grafiği: döngü sonunda {scope} içinden {done} tamamlandı"
+    },
+    "pace": "Tempo",
+    "today": "Bugün",
+    "people": "Kişiler",
+    "labels": "Etiketler",
+    "storyPoints": "Hikâye puanı",
+    "estimated": "Tahmin",
+    "logged": "Kaydedilen",
+    "loggedOfEstimate": "Kaydedilen / tahmin",
+    "noAssignee": "Atanmamış",
+    "formerMember": "Eski üye",
+    "showIssues": "Bu işleri göster",
+    "upcomingTitle": "Henüz başlamadı",
+    "upcomingDescription": "Döngü başladığında ilerleme burada görünür.",
+    "loadFailed": "Rapor yüklenemedi.",
+    "timeInColumns": "Her sütunda geçen süre",
+    "cycleTime": "Döngü süresi",
+    "waiting": "En uzun bekleyenler",
+    "cycleTimeHint": "İlk başlanan sütundan tamamlanana kadar, iş başına ortalama",
+    "noneDone": "Henüz tamamlanan iş yok.",
+    "noneStarted": "Tamamlanan hiçbir iş başlanan bir sütundan geçmedi.",
+    "waitingIn": "{column} sütununda {time}",
+    "pointsOver": "{points} hikâye puanı, genelde döngü başına {usual}",
+    "timeOver": "{time} tahmin, genelde döngü başına {usual}",
+    "loggedOver": "Kaydedilen {logged} / tahmini {estimate}",
+    "pointsValue": "{value} SP",
+    "estimateValue": "tahmin {value}",
+    "loggedValue": "kaydedilen {value}"
+  },
+  "velocity": {
+    "donePerCycle": "Döngü başına tamamlanan iş",
+    "plannedPerCycle": "Döngü başına planlanan iş",
+    "averageOver": "{count, plural, one {son döngüden} other {son # döngünün ortalaması}}",
+    "doneOfPlanned": "Planlananın tamamlanan kısmı",
+    "movedPerCycle": "Döngü başına taşınan",
+    "lastCycles": "{count, plural, one {Son döngü} other {Son # döngü}}",
+    "chartLabel": "{count, plural, =1 {{first} için} other {{first} ile {last} arasında}} planlanan ve tamamlanan iş",
+    "cycle": "Döngü",
+    "planned": "Planlanan",
+    "added": "Eklenen",
+    "done": "Tamamlanan",
+    "movedOn": "Taşınan",
+    "plannedPoints": "Planlanan SP",
+    "donePoints": "Tamamlanan SP",
+    "averageDone": "Ortalama tamamlanan",
+    "emptyTitle": "Henüz biten döngü yok",
+    "emptyDescription": "Hız, bir döngü bittiğinde her döngünün ne planladığını ve ne bitirdiğini gösterir."
+  }
 }

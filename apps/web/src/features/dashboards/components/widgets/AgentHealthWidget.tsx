@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgentRunStatsQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 // Agent run health over a window: the success rate as the headline figure, with the
 // finished-run total and the failed and queued counts underneath. The window is
@@ -24,10 +25,10 @@ export default function AgentHealthWidget({
   const rate = finished > 0 ? Math.round((data.success / finished) * 100) : null;
 
   return (
-    <div className="space-y-2">
+    <div className="flex h-full flex-col gap-2">
       <p className="text-xs text-muted-foreground">{t('lastDays', { days })}</p>
       {data.total === 0 ? (
-        <p className="py-3 text-sm text-muted-foreground">{t('agentHealth.empty')}</p>
+        <WidgetEmpty>{t('agentHealth.empty')}</WidgetEmpty>
       ) : (
         <>
           <div className="text-4xl font-semibold tracking-tight tabular-nums">

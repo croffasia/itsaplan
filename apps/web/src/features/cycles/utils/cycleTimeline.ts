@@ -1,6 +1,6 @@
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { buildDayTrack, type DayTrack } from '@/utils/timelineTrack';
-import { cycleSpan, type CycleSpan } from './cycleDates';
+import { cycleSpan, type CycleSpan } from '@/utils/cycleDates';
 import { groupCycles, type CycleGroup } from './cycleGroups';
 
 export const CYCLE_DAY_W = 12; // px per day: a two-week cycle is a legible bar

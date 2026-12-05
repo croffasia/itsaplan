@@ -33,8 +33,13 @@
   "removeWidget": "위젯 제거",
   "lastDays": "최근 {days}일",
   "showRows": "{count}개 표시",
+  "currentCycle": "현재 사이클",
+  "noActiveCycle": "진행 중인 사이클이 없습니다.",
+  "cycleEmpty": "이 사이클에 아직 이슈가 없습니다.",
+  "cyclesOff": "이 프로젝트에서 사이클이 꺼져 있습니다.",
   "widgetGroups": {
     "issues": "이슈",
+    "cycles": "사이클",
     "agents": "AI 에이전트 및 웹훅"
   },
   "widgets": {
@@ -81,10 +86,23 @@
     "agent_workload": {
       "label": "AI 에이전트 작업량",
       "description": "에이전트별 위임된 열린 이슈와 성공한 실행"
+    },
+    "velocity": {
+      "label": "속도",
+      "description": "최근 끝난 사이클에서 계획하고 완료한 이슈"
+    },
+    "cycle_people": {
+      "label": "사이클 담당자",
+      "description": "현재 사이클의 사람별 또는 레이블별 진행 상황"
+    },
+    "cycle_time": {
+      "label": "열별 체류 시간",
+      "description": "현재 사이클에서 완료된 이슈가 각 열에 머문 시간"
     }
   },
   "breakdown": {
     "empty": "아직 이슈가 없습니다.",
+    "wholeProject": "전체 프로젝트",
     "by": {
       "status": "상태",
       "priority": "우선순위",

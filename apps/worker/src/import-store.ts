@@ -12,6 +12,8 @@ import {
   initiativeLabel,
   initiativeAttachment,
   issueLabel,
+  issueStatus,
+  issueCycle,
   issueActivity,
   issueLink,
   issueAttachment,
@@ -862,10 +864,44 @@ export async function createLocalIssueAndRecord(
         updatedAt: sourceTimestamp(input.updatedAt),
         archivedAt: input.archivedAt ? (sourceTimestamp(input.archivedAt) ?? new Date()) : null,
       })
-      .returning({ id: issue.id });
+      .returning({ id: issue.id, createdAt: issue.createdAt });
+    await openIssueHistory(tx, row!.id, row!.createdAt, input.columnId, input.cycleId);
     await upsertImportRecordWith(tx, jobId, 'issue', sourceId, 'issue', row!.id, sourceDisplayId);
     return row!.id;
   });
+}
+
+// The open issue_status and issue_cycle rows apps/api's createIssue writes, which the
+// cycle reports and the status timeline read. The source does not say when an issue
+// joined its cycle, so it joins at the cycle's start, or at its creation when that is
+// later.
+async function openIssueHistory(
+  tx: ImportDbExecutor,
+  issueId: number,
+  createdAt: Date,
+  columnId: number,
+  cycleId: number | null,
+): Promise<void> {
+  const [column] = await tx
+    .select({ name: projectColumn.name, stateType: projectColumn.stateType })
+    .from(projectColumn)
+    .where(eq(projectColumn.id, columnId));
+  await tx.insert(issueStatus).values({
+    issueId,
+    columnId,
+    columnName: column!.name,
+    stateType: column!.stateType,
+    enteredAt: createdAt,
+  });
+  if (cycleId === null) return;
+  const [planned] = await tx
+    .select({ startDate: cycle.startDate })
+    .from(cycle)
+    .where(eq(cycle.id, cycleId));
+  const start = new Date(`${planned!.startDate}T00:00:00Z`);
+  await tx
+    .insert(issueCycle)
+    .values({ issueId, cycleId, enteredAt: start > createdAt ? start : createdAt });
 }
 
 export async function setIssueLabels(issueId: number, labelIds: number[]): Promise<void> {

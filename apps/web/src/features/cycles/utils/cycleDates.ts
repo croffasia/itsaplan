@@ -1,16 +1,6 @@
 import type { Cycle, CycleStatus } from '@/lib/api/endpoints/cycles';
 import { addDays, daysBetween, parseDate } from '@/utils/dates';
-
-export interface CycleSpan {
-  start: Date;
-  end: Date;
-}
-
-export function cycleSpan(cycle: Cycle): CycleSpan | null {
-  const start = parseDate(cycle.startDate);
-  const end = parseDate(cycle.endDate);
-  return start && end ? { start, end } : null;
-}
+import { cycleSpan } from '@/utils/cycleDates';
 
 // The cycle's length in days, both ends counted. 0 when a date does not parse.
 export function cycleLength(cycle: Cycle): number {

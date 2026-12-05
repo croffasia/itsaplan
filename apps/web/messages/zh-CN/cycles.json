@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "表格",
-    "timeline": "时间线"
+    "timeline": "时间线",
+    "velocity": "速率"
   },
   "columns": {
     "name": "名称",
@@ -72,5 +73,75 @@
   "dragFailed": "无法移动周期",
   "notFound": "未找到周期。",
   "defaultName": "迭代 {n}",
-  "issuesDone": "已完成工作项"
+  "issuesDone": "已完成工作项",
+  "tabs": {
+    "issues": "工作项",
+    "progress": "进度"
+  },
+  "openProgress": "打开进度",
+  "behind": "落后 {count}",
+  "daysLeft": "剩余 {days} 天",
+  "report": {
+    "scope": "范围",
+    "addedNote": "开始后 +{count}",
+    "started": "进行中",
+    "done": "已完成",
+    "behindPace": "落后于进度",
+    "expected": "今天应完成 {count}",
+    "planned": "已计划",
+    "added": "开始后添加",
+    "movedTo": "已移至 {cycle}",
+    "movedOn": "已移出",
+    "burnup": "燃尽上升图",
+    "burnupLabel": {
+      "active": "燃尽上升图：已完成 {done}/{scope}，进度线今天在 {pace}",
+      "completed": "燃尽上升图：周期结束时已完成 {done}/{scope}"
+    },
+    "pace": "进度线",
+    "today": "今天",
+    "people": "成员",
+    "labels": "标签",
+    "storyPoints": "故事点",
+    "estimated": "估时",
+    "logged": "已记录",
+    "loggedOfEstimate": "已记录 / 估时",
+    "noAssignee": "无负责人",
+    "formerMember": "前成员",
+    "showIssues": "显示这些工作项",
+    "upcomingTitle": "尚未开始",
+    "upcomingDescription": "周期开始后，这里会显示进度。",
+    "loadFailed": "报告加载失败。",
+    "timeInColumns": "各列停留时间",
+    "cycleTime": "周期时间",
+    "waiting": "等待最久",
+    "cycleTimeHint": "从首次进入进行中的列到完成，按工作项平均",
+    "noneDone": "还没有已完成的工作项。",
+    "noneStarted": "没有已完成的工作项经过进行中的列。",
+    "waitingIn": "在 {column} {time}",
+    "pointsOver": "{points} 个故事点，通常每个周期 {usual}",
+    "timeOver": "工时估算 {time}，通常每个周期 {usual}",
+    "loggedOver": "已记录 {logged} / 估算 {estimate}",
+    "pointsValue": "{value} 点",
+    "estimateValue": "估时 {value}",
+    "loggedValue": "已记录 {value}"
+  },
+  "velocity": {
+    "donePerCycle": "每个周期完成的工作项",
+    "plannedPerCycle": "每个周期计划的工作项",
+    "averageOver": "{count, plural, other {最近 # 个周期的平均值}}",
+    "doneOfPlanned": "计划完成率",
+    "movedPerCycle": "每个周期移出",
+    "lastCycles": "{count, plural, other {最近 # 个周期}}",
+    "chartLabel": "{count, plural, =1 {{first}} other {{first} 至 {last}}} 计划与完成的工作项",
+    "cycle": "周期",
+    "planned": "计划",
+    "added": "添加",
+    "done": "完成",
+    "movedOn": "移出",
+    "plannedPoints": "计划点数",
+    "donePoints": "完成点数",
+    "averageDone": "平均完成",
+    "emptyTitle": "还没有已结束的周期",
+    "emptyDescription": "有周期结束后，这里会显示每个周期计划和完成了多少。"
+  }
 }

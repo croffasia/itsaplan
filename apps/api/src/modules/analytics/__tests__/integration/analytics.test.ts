@@ -37,6 +37,7 @@ async function createIssue(
     assigneeUserId?: string | null;
     typeId?: number | null;
     initiativeId?: number | null;
+    cycleId?: number | null;
   } = {},
 ) {
   const { title = 'Task', ...rest } = extra;
@@ -44,6 +45,15 @@ async function createIssue(
     .projects({ projectKey: 'MKT' })
     .issues.post({ columnId, title, ...rest });
   if (!res.data) throw new Error(`createIssue failed with status ${res.status}`);
+  return res.data;
+}
+
+// Planned far ahead, so the cycle is open to new issues whatever the date.
+async function createCycle(asOwner: Api, projectKey: string) {
+  const res = await asOwner
+    .projects({ projectKey })
+    .cycles.post({ name: 'Sprint', startDate: '2099-01-01', endDate: '2099-01-14' });
+  if (!res.data) throw new Error(`createCycle failed with status ${res.status}`);
   return res.data;
 }
 
@@ -335,6 +345,60 @@ describe('analytics', () => {
         .projects({ projectKey: 'MKT' })
         .analytics.breakdown.get({ query: { by: 'status' } });
       expect(res.data?.find((i) => i.key === String(col.started))?.count).toBe(0);
+    });
+
+    it('counts only the issues of the given cycle, every column still listed', async () => {
+      const { asOwner, col } = await setupProject();
+      const cycle = await createCycle(asOwner, 'MKT');
+      await createIssue(asOwner, col.backlog, { priority: 'high', cycleId: cycle.id });
+      await createIssue(asOwner, col.started, { priority: 'high', cycleId: cycle.id });
+      await createIssue(asOwner, col.started, { priority: 'high' });
+
+      const mkt = asOwner.projects({ projectKey: 'MKT' });
+      const status = await mkt.analytics.breakdown.get({
+        query: { by: 'status', cycleId: cycle.id },
+      });
+      expect(status.status).toBe(200);
+      expect(status.data?.map((i) => [i.label, i.count])).toEqual([
+        ['Backlog', 1],
+        ['Todo', 0],
+        ['In Progress', 1],
+        ['Done', 0],
+        ['Canceled', 0],
+      ]);
+
+      for (const by of ['priority', 'type', 'assignee', 'delegate'] as const) {
+        const res = await mkt.analytics.breakdown.get({ query: { by, cycleId: cycle.id } });
+        expect(res.data?.reduce((total, item) => total + item.count, 0)).toBe(2);
+      }
+    });
+
+    it('counts nothing for a cycle of another project', async () => {
+      const { asOwner, col } = await setupProject();
+      const own = await createCycle(asOwner, 'MKT');
+      await createIssue(asOwner, col.started, { cycleId: own.id });
+      await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+      const foreign = await createCycle(asOwner, 'OPS');
+      const opsColumn = (await asOwner.projects({ projectKey: 'OPS' }).get()).data!.columns[0]!;
+      await asOwner
+        .projects({ projectKey: 'OPS' })
+        .issues.post({ columnId: opsColumn.id, title: 'Ops task', cycleId: foreign.id });
+
+      for (const by of ['status', 'priority', 'type', 'assignee', 'delegate'] as const) {
+        const res = await asOwner.projects({ projectKey: 'MKT' }).analytics.breakdown.get({
+          query: { by, cycleId: foreign.id },
+        });
+        expect(res.status).toBe(200);
+        expect(res.data?.reduce((total, item) => total + item.count, 0)).toBe(0);
+      }
+    });
+
+    it('rejects a cycleId that is not an integer', async () => {
+      const { asOwner } = await setupProject();
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .analytics.breakdown.get({ query: { by: 'status', cycleId: 1.5 } });
+      expect(res.status).toBe(400);
     });
 
     it('rejects an unknown group-by value', async () => {

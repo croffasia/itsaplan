@@ -9,6 +9,7 @@ import { EMPTY_FILTER_SET, applyFilters, isActiveFilterSet, type FilterSet } fro
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { Skeleton } from '@/components/ui/skeleton';
+import WidgetEmpty from './WidgetEmpty';
 
 // Recent issues filtered by the same board filter set (status, assignee, priority,
 // labels, dates, custom fields) and sorted by created or updated time. Both the
@@ -56,11 +57,11 @@ export default function RecentIssuesWidget({
     .join(' · ');
 
   return (
-    <div className="space-y-3">
+    <div className="flex h-full flex-col gap-3">
       <p className="text-xs text-muted-foreground">{caption}</p>
 
       {issues.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>
+        <WidgetEmpty>{t('empty')}</WidgetEmpty>
       ) : (
         <ul className="space-y-0.5">
           {issues.map((issue) => {

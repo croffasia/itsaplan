@@ -134,6 +134,9 @@ export const breakdownQuery = t.Object({
     t.Literal('assignee'),
     t.Literal('delegate'),
   ]),
+  cycleId: t.Optional(
+    t.Integer({ description: 'Cycle id from list_cycles. Counts only the issues in that cycle.' }),
+  ),
 });
 
 export const pulseQuery = t.Object({

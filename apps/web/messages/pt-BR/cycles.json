@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "Tabela",
-    "timeline": "Linha do tempo"
+    "timeline": "Linha do tempo",
+    "velocity": "Velocidade"
   },
   "columns": {
     "name": "Nome",
@@ -72,5 +73,75 @@
   "dragFailed": "Não foi possível mover o ciclo",
   "notFound": "Ciclo não encontrado.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Issues concluídas"
+  "issuesDone": "Issues concluídas",
+  "tabs": {
+    "issues": "Issues",
+    "progress": "Progresso"
+  },
+  "openProgress": "Abrir progresso",
+  "behind": "{count} atrasadas",
+  "daysLeft": "{days}d restantes",
+  "report": {
+    "scope": "Escopo",
+    "addedNote": "+{count} após o início",
+    "started": "Iniciadas",
+    "done": "Concluídas",
+    "behindPace": "Atraso em relação ao ritmo",
+    "expected": "{count} esperadas até hoje",
+    "planned": "Planejadas",
+    "added": "Adicionadas após o início",
+    "movedTo": "Movidas para {cycle}",
+    "movedOn": "Movidas adiante",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: {done} de {scope} concluídas, a linha de ritmo está em {pace} hoje",
+      "completed": "Burnup: {done} de {scope} concluídas ao fim do ciclo"
+    },
+    "pace": "Ritmo",
+    "today": "Hoje",
+    "people": "Pessoas",
+    "labels": "Etiquetas",
+    "storyPoints": "Pontos de história",
+    "estimated": "Estimado",
+    "logged": "Registrado",
+    "loggedOfEstimate": "Registrado / estimado",
+    "noAssignee": "Sem responsável",
+    "formerMember": "Ex-membro",
+    "showIssues": "Mostrar estas issues",
+    "upcomingTitle": "Ainda não começou",
+    "upcomingDescription": "O progresso aparece aqui quando o ciclo começar.",
+    "loadFailed": "Não foi possível carregar o relatório.",
+    "timeInColumns": "Tempo em cada coluna",
+    "cycleTime": "Tempo de ciclo",
+    "waiting": "Esperando há mais tempo",
+    "cycleTimeHint": "Da primeira coluna iniciada até a conclusão, em média por issue",
+    "noneDone": "Nenhuma issue concluída ainda.",
+    "noneStarted": "Nenhuma issue concluída passou por uma coluna iniciada.",
+    "waitingIn": "{time} em {column}",
+    "pointsOver": "{points, plural, one {# ponto de história} other {# pontos de história}}, normalmente {usual} por ciclo",
+    "timeOver": "{time} estimadas, normalmente {usual} por ciclo",
+    "loggedOver": "{logged} registradas de {estimate} estimadas",
+    "pointsValue": "{value} SP",
+    "estimateValue": "{value} est.",
+    "loggedValue": "{value} registradas"
+  },
+  "velocity": {
+    "donePerCycle": "Issues concluídas por ciclo",
+    "plannedPerCycle": "Issues planejadas por ciclo",
+    "averageOver": "{count, plural, one {do último ciclo} other {média dos últimos #}}",
+    "doneOfPlanned": "Concluído do planejado",
+    "movedPerCycle": "Movidas por ciclo",
+    "lastCycles": "{count, plural, one {Último ciclo} other {Últimos # ciclos}}",
+    "chartLabel": "Issues planejadas e concluídas {count, plural, =1 {em {first}} other {de {first} a {last}}}",
+    "cycle": "Ciclo",
+    "planned": "Planejadas",
+    "added": "Adicionadas",
+    "done": "Concluídas",
+    "movedOn": "Movidas",
+    "plannedPoints": "SP planejados",
+    "donePoints": "SP concluídos",
+    "averageDone": "Média concluída",
+    "emptyTitle": "Nenhum ciclo concluído ainda",
+    "emptyDescription": "A velocidade mostra quanto cada ciclo planejou e concluiu, assim que um terminar."
+  }
 }

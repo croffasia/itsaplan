@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "Tabel",
-    "timeline": "Linimasa"
+    "timeline": "Linimasa",
+    "velocity": "Velocity"
   },
   "columns": {
     "name": "Nama",
@@ -72,5 +73,75 @@
   "dragFailed": "Gagal memindahkan cycle",
   "notFound": "Cycle tidak ditemukan.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Issue selesai"
+  "issuesDone": "Issue selesai",
+  "tabs": {
+    "issues": "Issue",
+    "progress": "Kemajuan"
+  },
+  "openProgress": "Buka kemajuan",
+  "behind": "{count} tertinggal",
+  "daysLeft": "Tersisa {days} hari",
+  "report": {
+    "scope": "Cakupan",
+    "addedNote": "+{count} setelah mulai",
+    "started": "Dimulai",
+    "done": "Selesai",
+    "behindPace": "Tertinggal dari laju",
+    "expected": "{count} diharapkan hari ini",
+    "planned": "Direncanakan",
+    "added": "Ditambahkan setelah mulai",
+    "movedTo": "Dipindahkan ke {cycle}",
+    "movedOn": "Dipindahkan",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: {done} dari {scope} selesai, garis laju di {pace} hari ini",
+      "completed": "Burnup: {done} dari {scope} selesai di akhir cycle"
+    },
+    "pace": "Laju",
+    "today": "Hari ini",
+    "people": "Orang",
+    "labels": "Label",
+    "storyPoints": "Story point",
+    "estimated": "Estimasi",
+    "logged": "Dicatat",
+    "loggedOfEstimate": "Dicatat / estimasi",
+    "noAssignee": "Tanpa penanggung jawab",
+    "formerMember": "Mantan anggota",
+    "showIssues": "Tampilkan issue ini",
+    "upcomingTitle": "Belum dimulai",
+    "upcomingDescription": "Kemajuan tampil di sini setelah siklus dimulai.",
+    "loadFailed": "Laporan gagal dimuat.",
+    "timeInColumns": "Waktu di setiap kolom",
+    "cycleTime": "Cycle time",
+    "waiting": "Menunggu paling lama",
+    "cycleTimeHint": "Dari kolom dimulai pertama hingga selesai, rata-rata per issue",
+    "noneDone": "Belum ada issue yang selesai.",
+    "noneStarted": "Tidak ada issue selesai yang melewati kolom dimulai.",
+    "waitingIn": "{time} di {column}",
+    "pointsOver": "{points} story point, biasanya {usual} per siklus",
+    "timeOver": "Estimasi {time}, biasanya {usual} per siklus",
+    "loggedOver": "{logged} dicatat dari estimasi {estimate}",
+    "pointsValue": "{value} SP",
+    "estimateValue": "est. {value}",
+    "loggedValue": "{value} dicatat"
+  },
+  "velocity": {
+    "donePerCycle": "Issue selesai per siklus",
+    "plannedPerCycle": "Issue direncanakan per siklus",
+    "averageOver": "{count, plural, one {dari siklus terakhir} other {rata-rata # siklus terakhir}}",
+    "doneOfPlanned": "Selesai dari rencana",
+    "movedPerCycle": "Dipindahkan per siklus",
+    "lastCycles": "{count, plural, one {Siklus terakhir} other {# siklus terakhir}}",
+    "chartLabel": "Issue direncanakan dan selesai {count, plural, =1 {di {first}} other {dari {first} sampai {last}}}",
+    "cycle": "Siklus",
+    "planned": "Direncanakan",
+    "added": "Ditambahkan",
+    "done": "Selesai",
+    "movedOn": "Dipindahkan",
+    "plannedPoints": "SP direncanakan",
+    "donePoints": "SP selesai",
+    "averageDone": "Rata-rata selesai",
+    "emptyTitle": "Belum ada siklus yang selesai",
+    "emptyDescription": "Velocity menunjukkan berapa yang direncanakan dan diselesaikan tiap siklus, setelah satu siklus berakhir."
+  }
 }

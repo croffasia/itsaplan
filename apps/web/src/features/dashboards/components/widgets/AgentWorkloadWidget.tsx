@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgentWorkloadQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 // Per-agent workload: how many open issues each agent is currently delegated and its
 // lifetime run outcomes (success over total). Rows are ordered by delegated load. No
@@ -25,7 +26,7 @@ export default function AgentWorkloadWidget({ projectKey }: { projectKey: string
   }
 
   if (items.length === 0) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+    return <WidgetEmpty>{t('empty')}</WidgetEmpty>;
   }
 
   return (

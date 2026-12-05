@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "Tabla",
-    "timeline": "Cronología"
+    "timeline": "Cronología",
+    "velocity": "Velocidad"
   },
   "columns": {
     "name": "Nombre",
@@ -72,5 +73,75 @@
   "dragFailed": "No se ha podido mover el ciclo",
   "notFound": "No se ha encontrado el ciclo.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Tickets completados"
+  "issuesDone": "Tickets completados",
+  "tabs": {
+    "issues": "Tickets",
+    "progress": "Progreso"
+  },
+  "openProgress": "Abrir progreso",
+  "behind": "{count} de retraso",
+  "daysLeft": "quedan {days} d",
+  "report": {
+    "scope": "Alcance",
+    "addedNote": "+{count} tras el inicio",
+    "started": "Empezados",
+    "done": "Completados",
+    "behindPace": "Retraso sobre el ritmo",
+    "expected": "{count} previstos para hoy",
+    "planned": "Planificados",
+    "added": "Añadidos tras el inicio",
+    "movedTo": "Movidos a {cycle}",
+    "movedOn": "Movidos a otro ciclo",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: {done} de {scope} completados, la línea de ritmo está en {pace} hoy",
+      "completed": "Burnup: {done} de {scope} completados al final del ciclo"
+    },
+    "pace": "Ritmo",
+    "today": "Hoy",
+    "people": "Personas",
+    "labels": "Etiquetas",
+    "storyPoints": "Puntos de historia",
+    "estimated": "Estimado",
+    "logged": "Registrado",
+    "loggedOfEstimate": "Registrado / estimado",
+    "noAssignee": "Sin asignar",
+    "formerMember": "Antiguo miembro",
+    "showIssues": "Mostrar estos tickets",
+    "upcomingTitle": "Aún no ha empezado",
+    "upcomingDescription": "El progreso aparecerá aquí cuando empiece el ciclo.",
+    "loadFailed": "No se pudo cargar el informe.",
+    "timeInColumns": "Tiempo en cada columna",
+    "cycleTime": "Tiempo de ciclo",
+    "waiting": "Los que más esperan",
+    "cycleTimeHint": "Desde la primera columna empezada hasta completado, de media por ticket",
+    "noneDone": "Aún no hay ningún ticket completado.",
+    "noneStarted": "Ningún ticket completado pasó por una columna empezada.",
+    "waitingIn": "{time} en {column}",
+    "pointsOver": "{points, plural, one {# punto de historia} other {# puntos de historia}}, normalmente {usual} por ciclo",
+    "timeOver": "{time} estimadas, normalmente {usual} por ciclo",
+    "loggedOver": "{logged} registradas de {estimate} estimadas",
+    "pointsValue": "{value} SP",
+    "estimateValue": "{value} est.",
+    "loggedValue": "{value} registradas"
+  },
+  "velocity": {
+    "donePerCycle": "Tickets completados por ciclo",
+    "plannedPerCycle": "Tickets planificados por ciclo",
+    "averageOver": "{count, plural, one {del último ciclo} other {media de los últimos #}}",
+    "doneOfPlanned": "Completado sobre lo planificado",
+    "movedPerCycle": "Movidos por ciclo",
+    "lastCycles": "{count, plural, one {Último ciclo} other {Últimos # ciclos}}",
+    "chartLabel": "Tickets planificados y completados {count, plural, =1 {en {first}} other {de {first} a {last}}}",
+    "cycle": "Ciclo",
+    "planned": "Planificados",
+    "added": "Añadidos",
+    "done": "Completados",
+    "movedOn": "Movidos",
+    "plannedPoints": "SP planificados",
+    "donePoints": "SP completados",
+    "averageDone": "Media completada",
+    "emptyTitle": "Aún no hay ciclos terminados",
+    "emptyDescription": "La velocidad muestra lo que cada ciclo planificó y completó, en cuanto termine uno."
+  }
 }

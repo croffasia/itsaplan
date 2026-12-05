@@ -36,8 +36,9 @@ export type IssuePropertyGroupKey =
   'groupState' | 'groupPeople' | 'groupPlanning' | 'groupLabels' | 'groupCustom';
 
 // One property of the issue and its editor. A 'pill' control names its field by its
-// own value or placeholder, so it reads without the name beside it; a 'named' one
-// needs the name; a 'block' is a markdown field that takes the full width.
+// placeholder, and by a tooltip once it holds a value, so it reads without the name
+// beside it; a 'named' one needs the name; a 'block' is a markdown field that takes
+// the full width.
 export interface IssuePropertyRowSpec {
   key: string | number;
   label: string;
@@ -47,6 +48,9 @@ export interface IssuePropertyRowSpec {
   // built-in field few issues use. True when it holds a value.
   filled?: boolean;
   custom?: boolean;
+  // A pill whose own text says what it is and that holds tooltips of its own (the
+  // watchers), so it is not named on hover.
+  namesItself?: boolean;
   // What names the field in the menu that adds a left-out row.
   icon?: ReactNode;
 }
@@ -186,6 +190,7 @@ export function useIssuePropertyRows({
           key: 'watching',
           label: t('watching'),
           kind: 'pill',
+          namesItself: true,
           node: (
             <IssueWatchers
               issueId={issue.id}

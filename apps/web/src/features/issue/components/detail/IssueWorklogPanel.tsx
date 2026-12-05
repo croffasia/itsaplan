@@ -92,21 +92,22 @@ export default function IssueWorklogPanel({
             <div className="-mx-2 flex flex-col">
               {entries.map((entry) =>
                 entry.id === editingId ? (
-                  <IssueWorklogForm
-                    key={entry.id}
-                    entry={entry}
-                    saving={updateWorklog.isPending}
-                    onCancel={() => setEditingId(null)}
-                    onSubmit={(patch) => {
-                      updateWorklog.mutate({
-                        issueId: issue.id,
-                        projectKey,
-                        worklogId: entry.id,
-                        patch,
-                      });
-                      setEditingId(null);
-                    }}
-                  />
+                  <div key={entry.id} className="mx-2 my-1">
+                    <IssueWorklogForm
+                      entry={entry}
+                      saving={updateWorklog.isPending}
+                      onCancel={() => setEditingId(null)}
+                      onSubmit={(patch) => {
+                        updateWorklog.mutate({
+                          issueId: issue.id,
+                          projectKey,
+                          worklogId: entry.id,
+                          patch,
+                        });
+                        setEditingId(null);
+                      }}
+                    />
+                  </div>
                 ) : (
                   <IssueWorklogRow
                     key={entry.id}

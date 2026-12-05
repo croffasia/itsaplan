@@ -5,6 +5,7 @@ import { useIssueVisibleProperties } from '../../hooks/useIssueVisibleProperties
 import { BARE_PILLS } from '../../utils/barePills';
 import IssueAddFieldMenu from './IssueAddFieldMenu';
 import IssueSectionAddButton from './IssueSectionAddButton';
+import IssuePropertyPill from './IssuePropertyPill';
 import IssuePropertyRow from './IssuePropertyRow';
 import IssuePropertySummary from './IssuePropertySummary';
 import IssueSection from './IssueSection';
@@ -54,9 +55,7 @@ export default function IssuePanelProperties(input: IssuePropertyRowsInput) {
         <>
           <div className="flex flex-wrap items-center gap-1.5">
             {pills.map((row) => (
-              <div key={row.key} className="min-w-0">
-                {row.node}
-              </div>
+              <IssuePropertyPill key={row.key} row={row} />
             ))}
           </div>
           {named.length > 0 && (

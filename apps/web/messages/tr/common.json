@@ -233,6 +233,8 @@
     "noImages": "Henüz görsel eklenmedi. Ekler panelinden bir görsel yükleyin veya doğrudan düzenleyicinin üzerine bırakın.",
     "image": "Görsel",
     "linkPreview": "Bağlantı önizlemesi",
+    "personCard": "Kişi kartı",
+    "openIssues": "{count, plural, other {# açık iş}}",
     "loadingPreview": "Önizleme yükleniyor…",
     "previewUnavailable": "Önizleme mevcut değil. Sayfayı görüntülemek için bağlantıyı açın.",
     "internalPage": "ItsAPlan sayfası",

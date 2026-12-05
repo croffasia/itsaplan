@@ -233,6 +233,8 @@
     "noImages": "Todavía no hay imágenes adjuntas. Sube una desde el panel de Adjuntos, o suéltala directamente en el editor.",
     "image": "Imagen",
     "linkPreview": "Vista previa del enlace",
+    "personCard": "Ficha de la persona",
+    "openIssues": "{count, plural, one {# tarea abierta} other {# tareas abiertas}}",
     "loadingPreview": "Cargando la vista previa…",
     "previewUnavailable": "No hay una vista previa disponible. Abre el enlace para ver esta página.",
     "internalPage": "Página de ItsAPlan",

@@ -233,6 +233,8 @@
     "noImages": "Nenhuma imagem anexada ainda. Envie uma pelo painel de Anexos, ou solte-a direto no editor.",
     "image": "Imagem",
     "linkPreview": "Link preview",
+    "personCard": "Cartão da pessoa",
+    "openIssues": "{count, plural, one {# tarefa aberta} other {# tarefas abertas}}",
     "loadingPreview": "Loading preview…",
     "previewUnavailable": "A preview is not available. Open the link to view this page.",
     "internalPage": "ItsAPlan page",

@@ -1041,6 +1041,10 @@
   font-weight: 500;
   white-space: nowrap;
 }
+/* A press opens the person's card (EditorMentionCard), except while the text is edited. */
+.md-content:not(:focus) .mention {
+  cursor: pointer;
+}
 .md-content .mention.mention-self {
   color: var(--foreground);
   background: color-mix(in oklab, var(--warning) 45%, transparent);

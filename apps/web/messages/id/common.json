@@ -233,6 +233,8 @@
     "noImages": "Belum ada gambar yang dilampirkan. Unggah gambar dari panel Lampiran, atau seret langsung ke editor.",
     "image": "Gambar",
     "linkPreview": "Pratinjau tautan",
+    "personCard": "Kartu orang",
+    "openIssues": "{count, plural, other {# tugas terbuka}}",
     "loadingPreview": "Memuat pratinjau…",
     "previewUnavailable": "Pratinjau tidak tersedia. Buka tautan untuk melihat halaman ini.",
     "internalPage": "Halaman ItsAPlan",

@@ -2,7 +2,7 @@
 
 import PageHeader from '@/components/common/page/PageHeader';
 import { SECTION_PREVIEW_CONTENT_CLASS } from '@/components/common/page/SectionPreview';
-import SectionPreviewBanner from '@/components/common/page/SectionPreviewBanner';
+import { SectionPreviewBanner } from '@/cloud';
 import { useSettingsSectionText } from '@/hooks/useSectionLabels';
 import { cn } from '@/lib/utils';
 import SettingsFormsPreviewChannels from './SettingsFormsPreviewChannels';

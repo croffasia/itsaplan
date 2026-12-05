@@ -233,6 +233,8 @@
     "noImages": "Изображений пока нет. Загрузите из панели вложений или перетащите прямо в редактор.",
     "image": "Изображение",
     "linkPreview": "Link preview",
+    "personCard": "Карточка участника",
+    "openIssues": "{count, plural, one {# открытая задача} few {# открытые задачи} many {# открытых задач} other {# открытой задачи}}",
     "loadingPreview": "Loading preview…",
     "previewUnavailable": "A preview is not available. Open the link to view this page.",
     "internalPage": "ItsAPlan page",

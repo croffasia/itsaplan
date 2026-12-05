@@ -233,6 +233,8 @@
     "noImages": "Nessuna immagine allegata ancora. Caricala dal pannello Allegati, oppure trascinala direttamente nell'editor.",
     "image": "Immagine",
     "linkPreview": "Anteprima del link",
+    "personCard": "Scheda della persona",
+    "openIssues": "{count, plural, one {# attività aperta} other {# attività aperte}}",
     "loadingPreview": "Caricamento anteprima…",
     "previewUnavailable": "Un'anteprima non è disponibile. Apri il link per vedere questa pagina.",
     "internalPage": "Pagina ItsAPlan",

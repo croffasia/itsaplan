@@ -233,6 +233,8 @@
     "noImages": "아직 첨부된 이미지가 없습니다. 첨부 파일 패널에서 이미지를 업로드하거나 에디터에 직접 끌어다 놓으세요.",
     "image": "이미지",
     "linkPreview": "링크 미리보기",
+    "personCard": "사용자 카드",
+    "openIssues": "{count, plural, other {열린 이슈 #개}}",
     "loadingPreview": "미리보기 불러오는 중…",
     "previewUnavailable": "미리보기를 사용할 수 없습니다. 링크를 열어 페이지를 확인하세요.",
     "internalPage": "ItsAPlan 페이지",

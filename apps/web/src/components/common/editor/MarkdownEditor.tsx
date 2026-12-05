@@ -28,6 +28,7 @@ import EditorImagePicker from './EditorImagePicker';
 import EditorSelectionMenu from './EditorSelectionMenu';
 import EditorTableMenu from './EditorTableMenu';
 import EditorLinkPreview from './EditorLinkPreview';
+import EditorMentionCard from './EditorMentionCard';
 import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandidates';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import { useTranslations } from 'next-intl';
@@ -301,6 +302,7 @@ export default function MarkdownEditor({
       <ImageActionsContext.Provider value={imageActions ?? null}>
         <EditorContent editor={editor} className="flex min-h-full flex-col" />
       </ImageActionsContext.Provider>
+      <EditorMentionCard editor={editor} />
       <EditorLinkPreview
         editor={editor}
         source={defaultValue}

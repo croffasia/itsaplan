@@ -233,6 +233,8 @@
     "noImages": "暫無已附加圖片。請從附件面板上傳，或直接拖入編輯器。",
     "image": "圖片",
     "linkPreview": "連結預覽",
+    "personCard": "人員卡片",
+    "openIssues": "{count, plural, other {# 個未完成的事項}}",
     "loadingPreview": "正在載入預覽…",
     "previewUnavailable": "無法預覽。開啟連結檢視此頁面。",
     "internalPage": "ItsAPlan 頁面",

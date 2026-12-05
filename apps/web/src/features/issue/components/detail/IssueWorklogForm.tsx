@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import type { WorklogInput } from '@/lib/api/endpoints/worklogs';
 import { toDateStr } from '@/utils/dates';
 import { parseMinutes, formatMinutes } from '@/utils/estimate';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import DatePill from '@/components/common/fields/DatePill';
+import { BARE_PILLS } from '../../utils/barePills';
 
 const NOTE_MAX = 500;
 
@@ -42,48 +43,57 @@ export default function IssueWorklogForm({
     onSubmit({ minutes, spentOn, note: note.trim() || null });
   }
 
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') submit();
+    if (e.key === 'Escape') onCancel();
+  }
+
   return (
-    <div className="rounded-md border p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
+    <div className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
+      <div className="flex items-center gap-3 px-3 py-2.5 text-sm">
+        <input
           autoFocus
           value={time}
           placeholder={t('timePlaceholder')}
           aria-label={t('time')}
-          className="h-8 w-28"
+          dir="ltr"
+          className="w-16 shrink-0 bg-transparent font-medium tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground/70"
           onChange={(e) => setTime(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') submit();
-            if (e.key === 'Escape') onCancel();
-          }}
+          onKeyDown={onKeyDown}
         />
+        <span aria-hidden className="h-4 border-s" />
+        <input
+          value={note}
+          placeholder={t('notePlaceholder')}
+          aria-label={t('note')}
+          maxLength={NOTE_MAX}
+          dir="auto"
+          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
+          onChange={(e) => setNote(e.target.value)}
+          onKeyDown={onKeyDown}
+        />
+      </div>
+
+      <div
+        className={cn(
+          'flex items-center justify-between gap-2 border-t py-2 ps-1 pe-2.5',
+          BARE_PILLS,
+        )}
+      >
         <DatePill
           value={spentOn}
           onChange={(value) => value && setSpentOn(value)}
           clearable={false}
           disabled={{ after: new Date() }}
         />
-        <Input
-          value={note}
-          placeholder={t('notePlaceholder')}
-          aria-label={t('note')}
-          maxLength={NOTE_MAX}
-          className="h-8 min-w-40 flex-1"
-          onChange={(e) => setNote(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') submit();
-            if (e.key === 'Escape') onCancel();
-          }}
-        />
-      </div>
-
-      <div className="mt-3 flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={onCancel}>
-          {tCommon('cancel')}
-        </Button>
-        <Button size="sm" disabled={minutes <= 0 || saving} onClick={submit}>
-          {tCommon('save')}
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button variant="ghost" size="sm" onClick={onCancel}>
+            {tCommon('cancel')}
+          </Button>
+          <Button size="sm" disabled={minutes <= 0 || saving} onClick={submit}>
+            {tCommon('save')}
+          </Button>
+        </div>
       </div>
     </div>
   );

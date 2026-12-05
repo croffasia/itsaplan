@@ -292,7 +292,9 @@ The off switch also skips the limits each older key stored in its own row. apps/
 instead: `requestUser` in `shared/auth-context.ts` counts each request made with a key in
 `shared/key-rate-limit.ts`, one fixed one-minute window per key. The limit is
 `requestsPerMinute` in god mode (General → API keys, `app_setting` key `apiKeys`), 1200 by
-default, 0 for none. Each api process keeps the setting for a minute (`keptApiKeySettings`): a
+default, 0 for none. A hosted build may cap it (`setKeyRequestCap` in `shared/limits.ts`): god
+mode then sets it up to the cap (`requestsPerMinuteCap`, a higher one answers 400), and 0 leaves
+the cap. Each api process keeps the setting for a minute (`keptApiKeySettings`): a
 change saved in god mode applies at once on the replica that saved it and within a minute on the
 others. A key over it gets 429 `RATE_LIMITED` with a `Retry-After` header, and an MCP
 tool call dispatched by an internal agent returns that as `retryAfterSeconds`. `POST /mcp` counts

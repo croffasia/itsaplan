@@ -208,6 +208,7 @@
     "apiKeysSaved": "API key settings saved",
     "keyRequestsPerMinute": "Requests per minute",
     "keyRequestsPerMinuteHint": "How many requests one key can send per minute, MCP tool calls included. Each API replica counts on its own. 0 sets no limit.",
+    "keyRequestsPerMinuteHintCapped": "How many requests one key can send per minute, MCP tool calls included, up to {max}. Each API replica counts on its own. 0 leaves the limit at {max}.",
     "keyRequestsPerMinuteInvalid": "Enter a whole number from 0 to {max}.",
     "agents": "Agents",
     "agentsSaved": "Agent settings saved",

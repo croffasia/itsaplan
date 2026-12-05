@@ -9,10 +9,32 @@ import { getOwnedWorkspaceLimit } from './limits';
 // no agent until the limit is raised. Nothing in them is deleted. A workspace the instance
 // owner holds because its owner's account was deleted (`workspace.inherited`) counts against
 // no limit.
+//
+// A build may lock workspaces of its own as well, as one whose workspaces are paid for one by
+// one locks those not paid for (setWorkspaceLocks). They are locked in the same way, and
+// whoever reaches one is told the build's reason.
 
 export const WORKSPACE_LOCKED = 'WORKSPACE_LOCKED';
-export const WORKSPACE_LOCKED_MESSAGE =
+const WORKSPACE_LOCKED_MESSAGE =
   'This workspace is locked: its owner owns more workspaces than this instance allows';
+
+export interface WorkspaceLocks {
+  // The workspaces the build locks, asked on every check, so it answers from memory.
+  locked: () => ReadonlySet<number>;
+  // What a request into one of them and a run there are told.
+  message: string;
+}
+
+let buildLocks: WorkspaceLocks | null = null;
+
+// Each call replaces the build's locks; none, as on a self-hosted instance, takes them away.
+export function setWorkspaceLocks(next?: WorkspaceLocks): void {
+  buildLocks = next ?? null;
+}
+
+function lockedByBuild(): ReadonlySet<number> {
+  return buildLocks ? buildLocks.locked() : new Set();
+}
 
 // ponytail: each replica keeps the set for TTL_MS, so a change of owner reaches the other
 // replicas that much later; a change of the limit reaches this one at once.
@@ -28,6 +50,19 @@ export function forgetWorkspaceLocks(): void {
 }
 
 export async function lockedWorkspaceIds(): Promise<Set<number>> {
+  const pastLimit = await lockedPastLimit();
+  const byBuild = lockedByBuild();
+  return byBuild.size === 0 ? pastLimit : new Set([...pastLimit, ...byBuild]);
+}
+
+// What a request into the workspace and a run there are told while it is locked, or null
+// while it is open. The build's reason comes first.
+export async function workspaceLockReason(workspaceId: number): Promise<string | null> {
+  if (buildLocks && lockedByBuild().has(workspaceId)) return buildLocks.message;
+  return (await lockedPastLimit()).has(workspaceId) ? WORKSPACE_LOCKED_MESSAGE : null;
+}
+
+async function lockedPastLimit(): Promise<Set<number>> {
   const limit = getOwnedWorkspaceLimit();
   if (limit === 0) return new Set();
   if (cached && cached.limit === limit && Date.now() - cached.at < TTL_MS) return cached.ids;
@@ -68,25 +103,33 @@ export async function outsideLockedWorkspaces(projectId: SQLWrapper): Promise<SQ
   return locked.size > 0 ? notInArray(projectId, lockedProjectIds(locked)) : undefined;
 }
 
-export async function isTeamLocked(teamId: number): Promise<boolean> {
-  const locked = await lockedWorkspaceIds();
-  if (locked.size === 0) return false;
+// workspaceLockReason of the team's workspace. The team is looked up only while some
+// workspace is locked.
+export async function teamLockReason(teamId: number): Promise<string | null> {
+  if ((await lockedWorkspaceIds()).size === 0) return null;
   const [row] = await db
     .select({ workspaceId: team.workspaceId })
     .from(team)
     .where(eq(team.id, teamId));
-  return !!row && locked.has(row.workspaceId);
+  return row ? workspaceLockReason(row.workspaceId) : null;
 }
 
-export async function isProjectLocked(projectId: number): Promise<boolean> {
-  const locked = await lockedWorkspaceIds();
-  if (locked.size === 0) return false;
+export async function projectLockReason(projectId: number): Promise<string | null> {
+  if ((await lockedWorkspaceIds()).size === 0) return null;
   const [row] = await db
     .select({ workspaceId: team.workspaceId })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
     .where(eq(project.id, projectId));
-  return !!row && locked.has(row.workspaceId);
+  return row ? workspaceLockReason(row.workspaceId) : null;
+}
+
+export async function isTeamLocked(teamId: number): Promise<boolean> {
+  return (await teamLockReason(teamId)) !== null;
+}
+
+export async function isProjectLocked(projectId: number): Promise<boolean> {
+  return (await projectLockReason(projectId)) !== null;
 }
 
 // Whether the project a public file belongs to is in a locked workspace. The project is
@@ -97,18 +140,22 @@ export async function inLockedWorkspace(projectOf: () => Promise<number | null>)
   return projectId !== null && (await isProjectLocked(projectId));
 }
 
-export function workspaceLockedError(): HttpError {
-  return new HttpError(403, WORKSPACE_LOCKED_MESSAGE, WORKSPACE_LOCKED);
+export function workspaceLockedError(message: string): HttpError {
+  return new HttpError(403, message, WORKSPACE_LOCKED);
+}
+
+function throwIfLocked(reason: string | null): void {
+  if (reason !== null) throw workspaceLockedError(reason);
 }
 
 export async function assertWorkspaceOpen(workspaceId: number): Promise<void> {
-  if ((await lockedWorkspaceIds()).has(workspaceId)) throw workspaceLockedError();
+  throwIfLocked(await workspaceLockReason(workspaceId));
 }
 
 export async function assertTeamOpen(teamId: number): Promise<void> {
-  if (await isTeamLocked(teamId)) throw workspaceLockedError();
+  throwIfLocked(await teamLockReason(teamId));
 }
 
 export async function assertProjectOpen(projectId: number): Promise<void> {
-  if (await isProjectLocked(projectId)) throw workspaceLockedError();
+  throwIfLocked(await projectLockReason(projectId));
 }

@@ -208,6 +208,7 @@
     "apiKeysSaved": "API 密钥设置已保存",
     "keyRequestsPerMinute": "每分钟请求数",
     "keyRequestsPerMinuteHint": "一个密钥每分钟可发送的请求数，包括 MCP 工具调用。每个 API 副本分别计数。0 表示不限。",
+    "keyRequestsPerMinuteHintCapped": "一个密钥每分钟可发送的请求数，包括 MCP 工具调用，最多 {max}。每个 API 副本分别计数。为 0 时上限为 {max}。",
     "keyRequestsPerMinuteInvalid": "请输入 0 到 {max} 之间的整数。",
     "agents": "代理",
     "agentsSaved": "代理设置已保存",

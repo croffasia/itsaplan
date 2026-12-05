@@ -444,13 +444,17 @@ export const updateInstanceApiDocsSettings = (body: ApiDocsSettings) =>
   });
 
 export interface ApiKeySettings {
-  // 0 sets no limit.
+  // 0 sets no limit, or leaves requestsPerMinuteCap where there is one.
   requestsPerMinute: number;
+  // The most requestsPerMinute may be on this instance; 0 when nothing caps it.
+  requestsPerMinuteCap: number;
 }
 
 export const getInstanceApiKeySettings = () => request<ApiKeySettings>('/god/api-key-settings');
 
-export const updateInstanceApiKeySettings = (body: ApiKeySettings) =>
+export type ApiKeySettingsBody = Pick<ApiKeySettings, 'requestsPerMinute'>;
+
+export const updateInstanceApiKeySettings = (body: ApiKeySettingsBody) =>
   request<ApiKeySettings>('/god/api-key-settings', {
     method: 'PUT',
     body: JSON.stringify(body),

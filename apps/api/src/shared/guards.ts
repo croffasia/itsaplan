@@ -377,17 +377,15 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     };
   },
 
-  // A workspace's own SCIM, where a build sets SCIM up per workspace (setWorkspaceScim in
-  // @repo/auth). Its provider attaches accounts to the workspace, so only the owner sets
+  // A workspace's own SCIM, where a build sets SCIM up in that workspace (setWorkspaceScim
+  // in @repo/auth). Its provider attaches accounts to the workspace, so only the owner sets
   // it up. Without it SCIM is the instance's, set up in god mode.
   workspaceScim(_enabled: boolean) {
     return {
       async resolve({ params, user }) {
-        const standing = await requireWorkspaceManager(
-          Number((params as WorkspaceIdParams).workspaceId),
-          user,
-        );
-        if (!isScimPerWorkspace()) {
+        const workspaceId = Number((params as WorkspaceIdParams).workspaceId);
+        const standing = await requireWorkspaceManager(workspaceId, user);
+        if (!isScimPerWorkspace(workspaceId)) {
           throw new HttpError(403, 'SCIM is set up for the whole instance in god mode');
         }
         if (standing.role !== 'owner') {

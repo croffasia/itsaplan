@@ -48,8 +48,9 @@ mode (`/god/scim/...`) and, for a workspace, from `modules/workspaces/` (`/works
   it created; its API keys are kept and answer 401 until it is reactivated. The instance
   owner and an agent's account are refused (403). The user list and detail carry
   `activeLock` (`owner`, `agent` or `scim`), the reason the switch is locked, or null.
-- **A workspace's provider**, where a hosted build turns `setWorkspaceScim()` on, decides
-  who is in the workspace, not who has an account, so the same person can be linked by
+- **A workspace's provider**, where a hosted build turns `setWorkspaceScim()` on, in every
+  workspace or in those the function it passes picks (`setWorkspaceScim(workspaceId => …)`),
+  decides who is in the workspace, not who has an account, so the same person can be linked by
   several workspaces. Its token reads `scim_<workspaceId>_<secret>`. It sees the accounts it
   linked and the people in the workspace's teams (`inWorkspace` in `service.ts`), a name or
   address it sends is accepted and the account keeps its own, and a group maps to projects
@@ -57,8 +58,8 @@ mode (`/god/scim/...`) and, for a workspace, from `modules/workspaces/` (`/works
   SCIM of its own (`workspacesWithOwnScim`): `reconcile.ts` leaves them out there, the
   mapping picker leaves its projects out, and turning that workspace's SCIM on or off
   reconciles its mapped projects (`reconcileWorkspaceGrants` in `scim/mappings.ts`). Once a
-  build turns `setWorkspaceScim()` off, a workspace that set it up keeps it, so its people are
-  still taken out: its token only reads, deletes users and groups, deactivates users and
+  build turns `setWorkspaceScim()` off for it, a workspace that set it up keeps it, so its people
+  are still taken out: its token only reads, deletes users and groups, deactivates users and
   removes group members (`removalsOnly` of `verifyScimToken`; anything else answers 403), and
   the instance's groups still grant nothing there.
 
@@ -101,12 +102,12 @@ gets — a name missing from a later sync is never removed by this path, only by
 
 What a provider says about a person is kept per provider in `scim_user`, written by
 `apps/api`. The instance's provider is set up in god mode and stored with `workspace_id`
-null; a hosted build also lets every workspace set up its own with `setWorkspaceScim()`
-(`workspaceScim()` reads it). The instance's provider writes `active`, one more
-`additionalField` on the user table (nullable, so every check is `active !== false`).
-God mode writes `active` too, from the users table, while that provider does not manage
-accounts (`accountsManagedByScim`: its SCIM on with a token); while it does, `apps/api`
-answers god's switch with 409. An account with `active` false (`isAccountDeactivated`) is
+null; a hosted build also lets every workspace, or those a function picks, set up its own with
+`setWorkspaceScim()` (`workspaceScim(workspaceId)` reads it). The instance's provider writes
+`active`, one more `additionalField` on the user table (nullable, so every check is
+`active !== false`). God mode writes `active` too, from the users table, while that provider
+does not manage accounts (`accountsManagedByScim`: its SCIM on with a token); while it does,
+`apps/api` answers god's switch with 409. An account with `active` false (`isAccountDeactivated`) is
 refused at sign-in by the `session.create.before` hook with `ACCOUNT_DEACTIVATED`, which
 covers every sign-in method at once; `apps/api` refuses the sessions and keys it already
 holds. A workspace's provider decides who is in the workspace, not who has an account;

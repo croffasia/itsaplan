@@ -669,6 +669,20 @@ describe('SCIM users', () => {
       expect((await users({ id: person.id }).patch(deactivate)).status).toBe(200);
       expect(await memberIdsOf(owner, 'SAL')).not.toContain(person.id);
     });
+
+    // A build that sets SCIM up in some workspaces takes only removals from the others.
+    it('takes everything from a workspace the build picks and removals from the rest', async () => {
+      const owner = await addUser({ email: 'owner@example.com' });
+      const other = await setupOtherWorkspace(owner);
+      const users = other.scim.scim.v2.Users;
+
+      setWorkspaceScim((workspaceId) => workspaceId === other.workspaceId);
+      expect((await users.post(scimUserBody())).status).toBe(201);
+
+      setWorkspaceScim((workspaceId) => workspaceId !== other.workspaceId);
+      expect((await users.post(scimUserBody({ userName: 'bob@example.com' }))).status).toBe(403);
+      setWorkspaceScim(false);
+    });
   });
 
   // Set up per workspace, as in a hosted build, a workspace's provider sees the accounts

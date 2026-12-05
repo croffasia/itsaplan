@@ -6,7 +6,7 @@ import { manageTeamsPath } from '@/utils/paths';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
-import WorkspaceLocked from '@/components/common/WorkspaceLocked';
+import { WorkspaceLocked } from '@/cloud';
 import TeamsPageRail from './components/TeamsPageRail';
 import TeamSectionNav from './components/TeamSectionNav';
 import { useRouteTeam } from './hooks/useRouteTeam';

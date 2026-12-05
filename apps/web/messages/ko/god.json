@@ -208,6 +208,7 @@
     "apiKeysSaved": "API 키 설정을 저장했습니다",
     "keyRequestsPerMinute": "분당 요청 수",
     "keyRequestsPerMinuteHint": "키 하나가 1분에 보낼 수 있는 요청 수입니다. MCP 도구 호출도 포함됩니다. API 복제본마다 따로 셉니다. 0이면 제한이 없습니다.",
+    "keyRequestsPerMinuteHintCapped": "키 하나가 1분에 보낼 수 있는 요청 수이며 최대 {max}입니다. MCP 도구 호출도 포함됩니다. API 복제본마다 따로 셉니다. 0이면 제한은 {max}입니다.",
     "keyRequestsPerMinuteInvalid": "0에서 {max} 사이의 정수를 입력하세요.",
     "agents": "AI 에이전트",
     "agentsSaved": "AI 에이전트 설정이 저장되었습니다",

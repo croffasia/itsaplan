@@ -119,8 +119,8 @@ import {
   setSharingSettings,
   getApiDocsSettings,
   setApiDocsSettings,
-  getApiKeySettings,
-  setApiKeySettings,
+  apiKeySettingsView,
+  saveApiKeySettings,
 } from '#modules/settings/service';
 import { getUpdateStatus } from '#modules/settings/updates';
 import { RoleResponse, createRoleBody, updateRoleBody } from '#modules/roles/model';
@@ -137,6 +137,7 @@ import {
   AgentSettingsSchema,
   ApiDocsSettingsSchema,
   ApiKeySettingsSchema,
+  ApiKeySettingsViewSchema,
   EmbedSitesSchema,
   HotkeyCombosSchema,
   JobSettingsBody,
@@ -605,22 +606,23 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     },
   })
 
-  .get('/god/api-key-settings', () => getApiKeySettings(), {
-    response: { 200: ApiKeySettingsSchema, ...errors(401, 403) },
+  .get('/god/api-key-settings', () => apiKeySettingsView(), {
+    response: { 200: ApiKeySettingsViewSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get the API key rate limit',
-      description: 'Get how many requests one API key may send per minute.',
+      description: 'Get how many requests one API key may send per minute, and the most it may be.',
     },
   })
 
-  .put('/god/api-key-settings', ({ body }) => setApiKeySettings(body), {
+  .put('/god/api-key-settings', ({ body }) => saveApiKeySettings(body), {
     body: ApiKeySettingsSchema,
-    response: { 200: ApiKeySettingsSchema, ...errors(400, 401, 403) },
+    response: { 200: ApiKeySettingsViewSchema, ...errors(400, 401, 403) },
     detail: {
       summary: 'Update the API key rate limit',
       description:
         'Set how many requests one API key may send per minute. A key over the limit is ' +
-        'answered with 429 and a Retry-After header. 0 sets no limit.',
+        'answered with 429 and a Retry-After header. 0 sets no limit, or leaves the cap where ' +
+        'the instance has one (`requestsPerMinuteCap`); a limit above the cap is refused.',
     },
   })
 

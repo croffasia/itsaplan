@@ -137,7 +137,11 @@ or on the request body is checked in the handler or the service.
   /workspaces` marks them `locked`, with no team to create. Nothing in them is deleted, and they
   open again once the limit is raised. A workspace the instance owner took over from a deleted
   account (`workspace.inherited`) counts against no limit; handed over, it counts against the new
-  owner's.
+  owner's. A build may lock workspaces of its own as well (`setWorkspaceLocks`: the ids, asked on
+  every check, and its reason), as one whose workspaces are paid for one by one locks those not
+  paid for. They are locked in the same way, a request or a run there is told the build's reason
+  in place of the limit's, and the web app shows `WorkspaceLocked` of `@/cloud` in their pages,
+  which such a build replaces.
 - **SCIM** is set up in god mode (`/god/scim`) for the instance. The `workspaceScim` routes are the
   workspace owner's, and answer 403 unless SCIM is set up per workspace. See `docs/dev/scim.md`.
 

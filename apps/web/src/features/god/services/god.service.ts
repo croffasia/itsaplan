@@ -23,7 +23,7 @@ import {
   type EmailTemplatesBody,
   type SharingSettings,
   type ApiDocsSettings,
-  type ApiKeySettings,
+  type ApiKeySettingsBody,
   type JobSettingsPatch,
   getInstanceAuthSettings,
   updateInstanceAuthSettings,
@@ -288,7 +288,7 @@ export function useInstanceApiKeySettingsQuery() {
 export function useUpdateInstanceApiKeySettings() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: ApiKeySettings) => updateInstanceApiKeySettings(body),
+    mutationFn: (body: ApiKeySettingsBody) => updateInstanceApiKeySettings(body),
     onSuccess: (data) => qc.setQueryData(qk.instanceApiKeySettings, data),
   });
 }

@@ -15,6 +15,7 @@ import {
   isProjectLocked,
   isTeamLocked,
   lockedWorkspaceIds,
+  projectLockReason,
   workspaceLockedError,
 } from './workspace-locks';
 import {
@@ -131,8 +132,9 @@ async function heldTeamAccess(teamId: number, userId: string) {
 async function requireProject(projectKey: string, userId: string): Promise<ProjectRow> {
   const project = await getProjectByRef(projectKey, userId);
   if (!project) throw new HttpError(404, `Project '${projectKey}' not found`);
-  if ((await isProjectLocked(project.id)) && (await heldProjectAccess(project.id, userId))) {
-    throw workspaceLockedError();
+  const lockReason = await projectLockReason(project.id);
+  if (lockReason !== null && (await heldProjectAccess(project.id, userId))) {
+    throw workspaceLockedError(lockReason);
   }
   return project;
 }

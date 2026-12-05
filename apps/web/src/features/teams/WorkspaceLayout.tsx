@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { manageTeamsPath, teamPath } from '@/utils/paths';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
-import WorkspaceLocked from '@/components/common/WorkspaceLocked';
+import { WorkspaceLocked } from '@/cloud';
 import { useRouteWorkspaceId } from './hooks/useRouteWorkspaceId';
 
 // One workspace the caller manages, as the section open beside the rails. A workspace

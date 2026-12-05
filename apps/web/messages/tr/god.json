@@ -208,6 +208,7 @@
     "apiKeysSaved": "API anahtarı ayarları kaydedildi",
     "keyRequestsPerMinute": "Dakikadaki istek",
     "keyRequestsPerMinuteHint": "Bir anahtarın dakikada kaç istek gönderebileceği, MCP araç çağrıları dahil. Her API kopyası ayrı sayar. 0 sınırsız demektir.",
+    "keyRequestsPerMinuteHintCapped": "Bir anahtarın dakikada kaç istek gönderebileceği, MCP araç çağrıları dahil, en fazla {max}. Her API kopyası ayrı sayar. 0 olursa sınır {max} olur.",
     "keyRequestsPerMinuteInvalid": "0 ile {max} arasında bir tam sayı girin.",
     "agents": "Ajanlar",
     "agentsSaved": "Ajan ayarları kaydedildi",

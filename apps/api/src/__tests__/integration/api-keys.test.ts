@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { auth, API_KEY_DEFAULT_EXPIRES_IN_SEC } from '@repo/auth';
 import { apikey, db, setSetting } from '@repo/db';
 import { eq } from 'drizzle-orm';
+import { setKeyRequestCap } from '#shared/limits';
 import { apiKeyApi, app, authedApi } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -139,6 +140,31 @@ describe('api keys', () => {
     await settings.put({ requestsPerMinute: 0 });
 
     expect((await client.projects.get()).status).toBe(200);
+  });
+
+  describe('capped by the build', () => {
+    afterEach(() => setKeyRequestCap());
+
+    it('holds the instance limit to the cap, at 0 too', async () => {
+      const god = await signUpTestUser();
+      const settings = authedApi(god.cookie).god['api-key-settings'];
+      setKeyRequestCap(1);
+
+      expect((await settings.get()).data).toEqual({
+        requestsPerMinute: 1,
+        requestsPerMinuteCap: 1,
+      });
+      expect((await settings.put({ requestsPerMinute: 2 })).status).toBe(400);
+      expect((await settings.put({ requestsPerMinute: 1 })).status).toBe(200);
+      expect((await settings.put({ requestsPerMinute: 0 })).data).toEqual({
+        requestsPerMinute: 0,
+        requestsPerMinuteCap: 1,
+      });
+      const created = await auth.api.createApiKey({ body: { userId: god.userId, name: 'ci' } });
+      const client = apiKeyApi(created.key);
+      expect((await client.projects.get()).status).toBe(200);
+      expect((await client.projects.get()).status).toBe(429);
+    });
   });
 
   it('refuses creating a key from a key', async () => {

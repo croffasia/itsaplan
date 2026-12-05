@@ -208,6 +208,7 @@
     "apiKeysSaved": "Impostazioni API key salvate",
     "keyRequestsPerMinute": "Richieste al minuto",
     "keyRequestsPerMinuteHint": "Quante richieste una key può inviare al minuto, incluse le chiamate agli strumenti MCP. Ogni replica dell'API conta per conto proprio. 0 non imposta un limite.",
+    "keyRequestsPerMinuteHintCapped": "Quante richieste una key può inviare al minuto, incluse le chiamate agli strumenti MCP, fino a {max}. Ogni replica dell'API conta per conto proprio. 0 lascia il limite a {max}.",
     "keyRequestsPerMinuteInvalid": "Inserisci un numero intero da 0 a {max}.",
     "agents": "Agenti",
     "agentsSaved": "Impostazioni agenti salvate",

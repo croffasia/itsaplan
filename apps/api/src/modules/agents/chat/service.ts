@@ -9,7 +9,7 @@ import {
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { iso } from '#shared/lib';
-import { isTeamLocked, WORKSPACE_LOCKED_MESSAGE } from '#shared/workspace-locks';
+import { teamLockReason } from '#shared/workspace-locks';
 import { deleteContextUsage, recordContextUsage, type ContextUsage } from '../chat-usage';
 import { deleteFavorite } from '../chat-favorites';
 import { appendTextPart } from '../chat-parts';
@@ -312,10 +312,11 @@ export async function takeNextMessage(agent: RunnerAgent): Promise<ClaimedChat |
 // handing them out, as its runs are (takeNextRun), and says whether it did. One it is writing
 // goes on, as a run under way does.
 async function failLockedMessages(agent: RunnerAgent): Promise<boolean> {
-  if (!(await isTeamLocked(agent.teamId))) return false;
+  const lockReason = await teamLockReason(agent.teamId);
+  if (lockReason === null) return false;
   await db
     .update(agentChatMessage)
-    .set({ status: 'failed', lastError: WORKSPACE_LOCKED_MESSAGE, finishedAt: new Date() })
+    .set({ status: 'failed', lastError: lockReason, finishedAt: new Date() })
     .where(and(eq(agentChatMessage.agentId, agent.id), eq(agentChatMessage.status, 'pending')));
   return true;
 }

@@ -208,6 +208,7 @@
     "apiKeysSaved": "Pengaturan kunci API disimpan",
     "keyRequestsPerMinute": "Permintaan per menit",
     "keyRequestsPerMinuteHint": "Berapa banyak permintaan yang bisa dikirim satu kunci per menit, termasuk panggilan alat MCP. Setiap replika API menghitung sendiri. 0 berarti tanpa batas.",
+    "keyRequestsPerMinuteHintCapped": "Berapa banyak permintaan yang bisa dikirim satu kunci per menit, termasuk panggilan alat MCP, paling banyak {max}. Setiap replika API menghitung sendiri. Dengan 0, batasnya {max}.",
     "keyRequestsPerMinuteInvalid": "Masukkan bilangan bulat dari 0 sampai {max}.",
     "agents": "Agen",
     "agentsSaved": "Pengaturan agen disimpan",

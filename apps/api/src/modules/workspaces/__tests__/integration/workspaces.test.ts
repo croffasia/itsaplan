@@ -453,6 +453,9 @@ describe('workspaces', () => {
 
       setWorkspaceScim();
       expect((await scim.get()).status).toBe(200);
+
+      setWorkspaceScim((workspaceId) => workspaceId !== own!.id);
+      expect((await scim.get()).status).toBe(403);
     });
 
     it('turns off on its own, leaving the registration mode as it is', async () => {

@@ -45,7 +45,17 @@ export const ApiKeySettingsSchema = t.Object({
     maximum: MAX_KEY_REQUESTS_PER_MINUTE,
     description:
       'Requests one API key may send per minute, MCP tool calls included. Each api process ' +
-      'counts on its own. 0 sets no limit.',
+      'counts on its own. At most requestsPerMinuteCap; 0 sets no limit, or leaves the cap.',
+  }),
+});
+
+export const ApiKeySettingsViewSchema = t.Object({
+  requestsPerMinute: ApiKeySettingsSchema.properties.requestsPerMinute,
+  requestsPerMinuteCap: t.Integer({
+    minimum: 0,
+    description:
+      'The most requestsPerMinute may be on this instance, which applies while it is 0 too. ' +
+      '0 when nothing caps it.',
   }),
 });
 

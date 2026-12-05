@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.1](https://github.com/croffasia/itsaplan/compare/v1.14.0...v1.14.1) (2026-12-05)
+
+
+### Improvements
+
+* **web:** restyle the time entry form and name issue properties on hover ([#1093](https://github.com/croffasia/itsaplan/issues/1093)) ([ea3b568](https://github.com/croffasia/itsaplan/commit/ea3b56847d1788cf1910da24385a418413204d47))
+
+
+### Documentation
+
+* rework the README for the Team and Pro plans and add Phụ Tùng Ô Tô Quang Vũ to the teams ([#1091](https://github.com/croffasia/itsaplan/issues/1091)) ([8481602](https://github.com/croffasia/itsaplan/commit/8481602fda04af796ad68fd13280638a1f9039b5))
+
 ## [1.14.0](https://github.com/croffasia/itsaplan/compare/v1.13.0...v1.14.0) (2026-12-04)
 
 

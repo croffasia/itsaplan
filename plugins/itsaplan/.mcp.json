@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "itsaplan": {
+      "type": "http",
+      "url": "${ITSAPLAN_API_URL}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${ITSAPLAN_API_KEY}"
+      }
+    }
+  }
+}

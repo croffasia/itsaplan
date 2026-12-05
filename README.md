@@ -228,6 +228,21 @@ needed. Run it again later to restart the instance; the data stays.
 | Storage   | S3-compatible object store (RustFS)                      |
 | AI agents | [Mastra](https://github.com/mastra-ai/mastra)            |
 
+## Agent skills
+
+This repository ships an agent-agnostic plugin marketplace so coding agents can install
+skills for local development, issue workflows, MCP usage, and the contribution checks
+kept in [`.agents/skills/`](.agents/skills/) (also linked from
+[`plugins/itsaplan/skills/`](plugins/itsaplan/skills/) for plugin installs).
+
+Primary manifest: [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)
+(plugin source `./plugins/itsaplan`). Add the repo as a marketplace, then install
+`itsaplan@itsaplan`. Set `ITSAPLAN_API_URL` and `ITSAPLAN_API_KEY` for the bundled MCP
+server (see [docs/runner.md](docs/runner.md)).
+
+Claude Code and Codex can install the same plugin from this repo's marketplace files
+(`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`).
+
 ## Contributing
 
 Issues and pull requests are welcome — bug fixes, features, docs, all of it. Start with

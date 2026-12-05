@@ -16,6 +16,7 @@ export { default as NoTeamStart } from './NoTeamStart';
 export { default as proEdition } from './proEdition';
 export { default as PublicPage } from './PublicPage';
 export { default as ScheduleDialog } from './ScheduleDialog';
+export { default as SectionPreviewBanner } from './SectionPreviewBanner';
 export { default as ShellNotice } from './ShellNotice';
 export { default as SidebarFooterAction } from './SidebarFooterAction';
 export { default as SignInExtras } from './SignInExtras';

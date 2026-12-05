@@ -3,9 +3,10 @@
 import { Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProFeature } from '@/utils/app';
-import UpgradeToProButton from '../UpgradeToProButton';
+import UpgradeToProButton from '@/components/common/UpgradeToProButton';
 
-// Where a section the hosted build and Pro add is available, shown with its preview.
+// Where a section the hosted build and Pro add is available, shown with its preview. A build that
+// sells the section on terms of its own replaces it with one that says them.
 export default function SectionPreviewBanner({ feature }: { feature: ProFeature }) {
   const t = useTranslations('sections.previews');
 

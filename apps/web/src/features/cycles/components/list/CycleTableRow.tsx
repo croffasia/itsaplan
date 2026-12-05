@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { cyclePath } from '@/utils/paths';
 import ProgressBar from '@/components/common/ProgressBar';
@@ -18,8 +19,9 @@ export default function CycleTableRow({
   cycle: Cycle;
   projectKey: string;
   gridTemplate: string;
-  onTransfer: (cycle: Cycle) => void;
+  onTransfer: (cycle: Cycle, landOnProgress?: boolean) => void;
 }) {
+  const t = useTranslations('cycles');
   const router = useRouter();
   const href = cyclePath(projectKey, cycle.id);
 
@@ -42,7 +44,7 @@ export default function CycleTableRow({
 
       <span className="text-xs text-muted-foreground">
         <CycleRange cycle={cycle} />
-        {cycle.status === 'active' && ` · ${daysLeft(cycle)}d left`}
+        {cycle.status === 'active' && ` · ${t('daysLeft', { days: daysLeft(cycle) })}`}
       </span>
 
       <span className="text-xs text-muted-foreground tabular-nums">{cycleLength(cycle)}d</span>

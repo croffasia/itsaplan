@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "Table",
-    "timeline": "Timeline"
+    "timeline": "Timeline",
+    "velocity": "Velocity"
   },
   "columns": {
     "name": "Name",
@@ -72,5 +73,75 @@
   "dragFailed": "Could not move the cycle",
   "notFound": "Cycle not found.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Issues done"
+  "issuesDone": "Issues done",
+  "tabs": {
+    "issues": "Issues",
+    "progress": "Progress"
+  },
+  "openProgress": "Open progress",
+  "behind": "{count} behind",
+  "daysLeft": "{days}d left",
+  "report": {
+    "scope": "Scope",
+    "addedNote": "+{count} after the start",
+    "started": "Started",
+    "done": "Done",
+    "behindPace": "Behind the pace",
+    "expected": "{count} expected by today",
+    "planned": "Planned",
+    "added": "Added after the start",
+    "movedTo": "Moved to {cycle}",
+    "movedOn": "Moved on",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: {done} of {scope} done, the pace line is at {pace} today",
+      "completed": "Burnup: {done} of {scope} done by the end of the cycle"
+    },
+    "pace": "Pace",
+    "today": "Today",
+    "people": "People",
+    "labels": "Labels",
+    "storyPoints": "Story points",
+    "estimated": "Estimated",
+    "logged": "Logged",
+    "loggedOfEstimate": "Logged / estimated",
+    "noAssignee": "No assignee",
+    "formerMember": "Former member",
+    "showIssues": "Show these issues",
+    "upcomingTitle": "Not started yet",
+    "upcomingDescription": "Progress shows here once the cycle starts.",
+    "loadFailed": "The report did not load.",
+    "timeInColumns": "Time in each column",
+    "cycleTime": "Cycle time",
+    "waiting": "Waiting longest",
+    "cycleTimeHint": "From the first started column to done, average per issue",
+    "noneDone": "No issue is done yet.",
+    "noneStarted": "No done issue went through a started column.",
+    "waitingIn": "{time} in {column}",
+    "pointsOver": "{points, plural, one {# story point} other {# story points}}, usually {usual} a cycle",
+    "timeOver": "{time} estimated, usually {usual} a cycle",
+    "loggedOver": "{logged} logged of {estimate} estimated",
+    "pointsValue": "{value} SP",
+    "estimateValue": "{value} est.",
+    "loggedValue": "{value} logged"
+  },
+  "velocity": {
+    "donePerCycle": "Issues done per cycle",
+    "plannedPerCycle": "Issues planned per cycle",
+    "averageOver": "{count, plural, one {from the last cycle} other {average of the last #}}",
+    "doneOfPlanned": "Done of planned",
+    "movedPerCycle": "Moved on per cycle",
+    "lastCycles": "{count, plural, one {Last cycle} other {Last # cycles}}",
+    "chartLabel": "Planned and done issues {count, plural, =1 {in {first}} other {from {first} to {last}}}",
+    "cycle": "Cycle",
+    "planned": "Planned",
+    "added": "Added",
+    "done": "Done",
+    "movedOn": "Moved on",
+    "plannedPoints": "Planned SP",
+    "donePoints": "Done SP",
+    "averageDone": "Average done",
+    "emptyTitle": "No finished cycles yet",
+    "emptyDescription": "Velocity shows how much each cycle planned and finished, once one has ended."
+  }
 }

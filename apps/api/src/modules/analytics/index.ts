@@ -77,7 +77,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/breakdown',
     async ({ project, query }) => {
-      return getBreakdown(project.id, query.by);
+      return getBreakdown(project.id, query.by, query.cycleId ?? null);
     },
     {
       query: breakdownQuery,

@@ -4,7 +4,8 @@ import CyclesPage from '@/features/cycles/CyclesPage';
 import CycleDetailPage from '@/features/cycles/CycleDetailPage';
 import { cyclesPath, isCyclesView, projectRefOf } from '@/utils/paths';
 
-// One layout of the cycles list (the grouped table or the day track), or one cycle.
+// One layout of the cycles list (the grouped table, the day track or the velocity), or
+// one cycle on its Issues tab.
 export default async function Page({
   params,
 }: {
@@ -24,7 +25,7 @@ export default async function Page({
 
   return (
     <RequireFeature feature="cycles">
-      <CycleDetailPage cycleId={id} />
+      <CycleDetailPage cycleId={id} tab="issues" />
     </RequireFeature>
   );
 }

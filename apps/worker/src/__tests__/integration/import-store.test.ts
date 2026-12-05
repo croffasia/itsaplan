@@ -6,7 +6,10 @@ import {
   workspace,
   project,
   projectColumn,
+  cycle,
   issue,
+  issueStatus,
+  issueCycle,
   issueAttachment,
   issueLink,
   initiative,
@@ -18,7 +21,7 @@ import {
   STORAGE_SETTING_KEY,
   type StorageSettings,
 } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
 import { getObject } from '@repo/storage';
 import { importSourceNames, readerForJob, sourceProjectKeyForJob } from '../../import-sources';
@@ -451,6 +454,56 @@ describe('createLocalIssueAndRecord', () => {
     const [row] = await db.select().from(issue).where(eq(issue.id, existingId));
     expect(row?.createdAt).toEqual(existing!.createdAt);
     expect(row?.updatedAt).toEqual(existing!.updatedAt);
+  });
+
+  // The cycle reports read these rows: one that joined before the end of the first day
+  // counts as planned, a later one as added.
+  it('opens the column and cycle history an issue made in the app gets', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const [column] = await db.select().from(projectColumn).where(eq(projectColumn.id, columnId));
+    const [sprint] = await db
+      .insert(cycle)
+      .values({ projectId, name: 'Sprint', startDate: '2024-03-04', endDate: '2024-03-15' })
+      .returning({ id: cycle.id });
+    const jobId = await makeImportJob(projectId, userId);
+    const early = await createLocalIssueAndRecord(jobId, 'plane-issue-6', 'ROOMS-6', {
+      ...newIssue(projectId, columnId, 'Made before the start'),
+      cycleId: sprint!.id,
+      createdAt: '2024-03-01T09:30:00.000Z',
+    });
+    const late = await createLocalIssueAndRecord(jobId, 'plane-issue-7', 'ROOMS-7', {
+      ...newIssue(projectId, columnId, 'Made on day three'),
+      cycleId: sprint!.id,
+      createdAt: '2024-03-06T12:00:00.000Z',
+    });
+    const loose = await createLocalIssueAndRecord(jobId, 'plane-issue-8', 'ROOMS-8', {
+      ...newIssue(projectId, columnId, 'On no cycle'),
+      createdAt: '2024-03-02T08:00:00.000Z',
+    });
+    const ids = [early, late, loose];
+
+    const statuses = await db
+      .select()
+      .from(issueStatus)
+      .where(inArray(issueStatus.issueId, ids))
+      .orderBy(issueStatus.issueId);
+    const open = { columnId, columnName: 'Backlog', stateType: column!.stateType, leftAt: null };
+    expect(statuses).toMatchObject([
+      { issueId: early, ...open, enteredAt: new Date('2024-03-01T09:30:00.000Z') },
+      { issueId: late, ...open, enteredAt: new Date('2024-03-06T12:00:00.000Z') },
+      { issueId: loose, ...open, enteredAt: new Date('2024-03-02T08:00:00.000Z') },
+    ]);
+
+    const stretches = await db
+      .select()
+      .from(issueCycle)
+      .where(inArray(issueCycle.issueId, ids))
+      .orderBy(issueCycle.issueId);
+    expect(stretches).toMatchObject([
+      { issueId: early, cycleId: sprint!.id, enteredAt: new Date('2024-03-04T00:00:00.000Z') },
+      { issueId: late, cycleId: sprint!.id, enteredAt: new Date('2024-03-06T12:00:00.000Z') },
+    ]);
+    expect(stretches.every((s) => s.leftAt === null)).toBe(true);
   });
 });
 

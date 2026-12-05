@@ -1,6 +1,6 @@
 'use client';
 
-import { GanttChart, Table2, type LucideIcon } from 'lucide-react';
+import { ChartColumn, GanttChart, Table2, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CyclesView } from '@/utils/paths';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -8,11 +8,12 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 const TABS: { value: CyclesView; icon: LucideIcon }[] = [
   { value: 'table', icon: Table2 },
   { value: 'timeline', icon: GanttChart },
+  { value: 'velocity', icon: ChartColumn },
 ];
 
-// The cycles list layout switcher: the grouped table or the day track. The open
-// layout comes from the route, so Radix drives no selection of its own and each
-// trigger navigates on click.
+// The cycles list layout switcher: the grouped table, the day track or the velocity.
+// The open layout comes from the route, so Radix drives no selection of its own and
+// each trigger navigates on click.
 export default function CyclesViewTabs({
   view,
   onSelect,

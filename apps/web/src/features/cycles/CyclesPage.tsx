@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { usePlannedCyclesQuery } from '@/services/cycles.service';
 import { cyclesViewPath, type CyclesView } from '@/utils/paths';
 import { rememberCyclesView } from './utils/cyclesView';
@@ -16,10 +17,10 @@ import CyclesViewTabs from './components/list/CyclesViewTabs';
 import CycleFormDialog from './components/CycleFormDialog';
 
 // A project's cycles, grouped by the status their dates put them in, as a table or
-// on a timeline. Each layout is a route of its own, and the one picked becomes the
-// project's remembered layout. What is still planned loads whole — it stays a
-// handful of cycles however old the project is; the finished ones only accumulate,
-// so they are a paged archive of their own.
+// on a timeline, or the velocity of the finished ones. Each layout is a route of its
+// own, and the one picked becomes the project's remembered layout. What is still
+// planned loads whole — it stays a handful of cycles however old the project is; the
+// finished ones only accumulate, so they are a paged archive of their own.
 export default function CyclesPage({ view }: { view: CyclesView }) {
   const t = useTranslations('cycles');
   const { project } = useShell();
@@ -52,7 +53,7 @@ export default function CyclesPage({ view }: { view: CyclesView }) {
         )}
       </div>
 
-      <div className="min-w-0 px-4 pb-2">
+      <div className={cn('min-w-0 px-4', view !== 'velocity' && 'pb-2')}>
         <CyclesViewTabs view={view} onSelect={changeView} />
       </div>
 

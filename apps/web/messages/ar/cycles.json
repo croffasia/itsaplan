@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "جدول",
-    "timeline": "خط زمني"
+    "timeline": "خط زمني",
+    "velocity": "السرعة"
   },
   "columns": {
     "name": "الاسم",
@@ -72,5 +73,75 @@
   "dragFailed": "تعذّر نقل الدورة",
   "notFound": "الدورة غير موجودة.",
   "defaultName": "سبرنت {n}",
-  "issuesDone": "المهام المنجزة"
+  "issuesDone": "المهام المنجزة",
+  "tabs": {
+    "issues": "المهام",
+    "progress": "التقدّم"
+  },
+  "openProgress": "فتح التقدّم",
+  "behind": "متأخر بـ {count}",
+  "daysLeft": "متبقٍ {days} يوم",
+  "report": {
+    "scope": "النطاق",
+    "addedNote": "+{count} بعد البداية",
+    "started": "قيد التنفيذ",
+    "done": "المنجزة",
+    "behindPace": "التأخر عن الوتيرة",
+    "expected": "المتوقع حتى اليوم: {count}",
+    "planned": "المخطط لها",
+    "added": "أضيفت بعد البداية",
+    "movedTo": "نُقلت إلى {cycle}",
+    "movedOn": "نُقلت لاحقًا",
+    "burnup": "مخطط الإنجاز",
+    "burnupLabel": {
+      "active": "مخطط الإنجاز: أُنجز {done} من {scope}، وخط الوتيرة عند {pace} اليوم",
+      "completed": "مخطط الإنجاز: أُنجز {done} من {scope} بنهاية الدورة"
+    },
+    "pace": "الوتيرة",
+    "today": "اليوم",
+    "people": "الأشخاص",
+    "labels": "التصنيفات",
+    "storyPoints": "نقاط القصة",
+    "estimated": "التقدير",
+    "logged": "المسجّل",
+    "loggedOfEstimate": "المسجّل / التقدير",
+    "noAssignee": "بدون مسؤول",
+    "formerMember": "عضو سابق",
+    "showIssues": "عرض هذه المهام",
+    "upcomingTitle": "لم تبدأ بعد",
+    "upcomingDescription": "يظهر التقدّم هنا عند بدء الدورة.",
+    "loadFailed": "تعذّر تحميل التقرير.",
+    "timeInColumns": "الوقت في كل عمود",
+    "cycleTime": "زمن الدورة",
+    "waiting": "الأطول انتظارًا",
+    "cycleTimeHint": "من أول عمود قيد التنفيذ حتى الإنجاز، بالمتوسط لكل مهمة",
+    "noneDone": "لم تُنجز أي مهمة بعد.",
+    "noneStarted": "لم تمر أي مهمة منجزة بعمود قيد التنفيذ.",
+    "waitingIn": "{time} في {column}",
+    "pointsOver": "نقاط القصة: {points}، وعادةً {usual} في الدورة",
+    "timeOver": "تقدير الوقت: {time}، وعادةً {usual} في الدورة",
+    "loggedOver": "{logged} مسجّلة من {estimate} مقدّرة",
+    "pointsValue": "{value} نقطة",
+    "estimateValue": "تقدير {value}",
+    "loggedValue": "مسجّل {value}"
+  },
+  "velocity": {
+    "donePerCycle": "المهام المنجزة لكل دورة",
+    "plannedPerCycle": "المهام المخطط لها لكل دورة",
+    "averageOver": "{count, plural, one {من آخر دورة} other {متوسط آخر # دورات}}",
+    "doneOfPlanned": "المنجز من المخطط",
+    "movedPerCycle": "المنقولة لكل دورة",
+    "lastCycles": "{count, plural, one {آخر دورة} other {آخر # دورات}}",
+    "chartLabel": "المهام المخطط لها والمنجزة {count, plural, =1 {في {first}} other {من {first} إلى {last}}}",
+    "cycle": "الدورة",
+    "planned": "المخطط",
+    "added": "المضاف",
+    "done": "المنجز",
+    "movedOn": "المنقول",
+    "plannedPoints": "النقاط المخططة",
+    "donePoints": "النقاط المنجزة",
+    "averageDone": "متوسط المنجز",
+    "emptyTitle": "لا توجد دورات منتهية بعد",
+    "emptyDescription": "تعرض السرعة ما خططت له كل دورة وما أنجزته، بمجرد انتهاء إحداها."
+  }
 }

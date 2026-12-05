@@ -9,6 +9,7 @@ import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Skeleton } from '@/components/ui/skeleton';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { useActivityFeedQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 // The actions that get their own verb phrase, as messages under
 // `dashboards.activityFeed.verbs`. Each phrase ends where the issue link follows,
@@ -100,7 +101,7 @@ export default function ActivityFeedWidget({
       );
     }
     if (items.length === 0) {
-      return <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+      return <WidgetEmpty>{t('empty')}</WidgetEmpty>;
     }
     return (
       <ul className="space-y-2">
@@ -127,7 +128,7 @@ export default function ActivityFeedWidget({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex h-full flex-col gap-3">
       <p className="text-xs text-muted-foreground">{caption}</p>
       {feed()}
     </div>

@@ -9,11 +9,13 @@ import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import type { CompletedCycles } from '../../hooks/useCompletedCycles';
 import CyclesTable from './CyclesTable';
 import CyclesTimeline from './CyclesTimeline';
+import CyclesVelocity from './CyclesVelocity';
 
-// The cycles of a project in the layout the user picked: a grouped table or a day
-// track. `cycles` is what is still planned — active and upcoming. The finished ones
-// are the table's archive; the timeline draws only what is ahead, but still takes
-// them, since a dragged cycle may not run into one either.
+// The cycles of a project in the layout the user picked: a grouped table, a day
+// track or the velocity of the finished ones. `cycles` is what is still planned —
+// active and upcoming. The finished ones are the table's archive; the timeline draws
+// only what is ahead, but still takes them, since a dragged cycle may not run into
+// one either.
 export default function CyclesList({
   cycles,
   completed,
@@ -48,6 +50,8 @@ export default function CyclesList({
       </EmptyState>
     );
   }
+
+  if (view === 'velocity') return <CyclesVelocity projectKey={projectKey} />;
 
   if (view === 'table') {
     return <CyclesTable cycles={cycles} completed={completed} projectKey={projectKey} />;

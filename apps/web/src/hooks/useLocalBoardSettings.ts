@@ -40,6 +40,15 @@ function writeStore(storeKey: string, store: Store) {
   }
 }
 
+// Writes the filters of the board `id`, for a screen that sets them before it opens
+// the board.
+export function storeBoardFilters(storeKey: string, id: number | string, filters: FilterSet) {
+  const store = readStore(storeKey);
+  const key = String(id);
+  store[key] = { ...store[key], filters: filters.conditions.length > 0 ? filters : undefined };
+  writeStore(storeKey, store);
+}
+
 function viewsOf(stored: Stored | undefined): Views {
   if (!stored) return {};
   const { layout, views, filters: _filters, ...flat } = stored;
@@ -118,9 +127,7 @@ export function useLocalBoardSettings(
   const changeFilters = useCallback(
     (next: FilterSet) => {
       setFilters(next);
-      const store = readStore(storeKey);
-      store[key] = { ...store[key], filters: next.conditions.length > 0 ? next : undefined };
-      writeStore(storeKey, store);
+      storeBoardFilters(storeKey, key, next);
     },
     [storeKey, key],
   );

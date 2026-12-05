@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "Таблиця",
-    "timeline": "Таймлайн"
+    "timeline": "Таймлайн",
+    "velocity": "Швидкість"
   },
   "columns": {
     "name": "Назва",
@@ -72,5 +73,75 @@
   "dragFailed": "Не вдалося перемістити цикл",
   "notFound": "Цикл не знайдено.",
   "defaultName": "Спринт {n}",
-  "issuesDone": "Задач виконано"
+  "issuesDone": "Задач виконано",
+  "tabs": {
+    "issues": "Задачі",
+    "progress": "Прогрес"
+  },
+  "openProgress": "Відкрити прогрес",
+  "behind": "Відставання: {count}",
+  "daysLeft": "{days} дн. залишилось",
+  "report": {
+    "scope": "Обсяг",
+    "addedNote": "+{count} після старту",
+    "started": "У роботі",
+    "done": "Виконано",
+    "behindPace": "Відставання від темпу",
+    "expected": "За планом на сьогодні: {count}",
+    "planned": "Заплановано",
+    "added": "Додано після старту",
+    "movedTo": "Перенесено в {cycle}",
+    "movedOn": "Перенесено далі",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: виконано {done} з {scope}, лінія темпу сьогодні на {pace}",
+      "completed": "Burnup: виконано {done} з {scope} до кінця циклу"
+    },
+    "pace": "Темп",
+    "today": "Сьогодні",
+    "people": "Люди",
+    "labels": "Мітки",
+    "storyPoints": "Сторі-поїнти",
+    "estimated": "Оцінка",
+    "logged": "Витрачено",
+    "loggedOfEstimate": "Витрачено / оцінка",
+    "noAssignee": "Без виконавця",
+    "formerMember": "Колишній учасник",
+    "showIssues": "Показати ці задачі",
+    "upcomingTitle": "Ще не почався",
+    "upcomingDescription": "Прогрес з’явиться тут, коли цикл почнеться.",
+    "loadFailed": "Не вдалося завантажити звіт.",
+    "timeInColumns": "Час у кожній колонці",
+    "cycleTime": "Час у роботі",
+    "waiting": "Найдовше чекають",
+    "cycleTimeHint": "Від першої робочої колонки до виконання, в середньому на задачу",
+    "noneDone": "Поки жодну задачу не виконано.",
+    "noneStarted": "Жодна виконана задача не проходила через робочі колонки.",
+    "waitingIn": "{time} у «{column}»",
+    "pointsOver": "{points, plural, one {# сторі-поїнт} few {# сторі-поїнти} many {# сторі-поїнтів} other {# сторі-поїнта}}, зазвичай {usual} за цикл",
+    "timeOver": "Оцінка {time}, зазвичай {usual} за цикл",
+    "loggedOver": "Витрачено {logged} з {estimate} за оцінкою",
+    "pointsValue": "{value} SP",
+    "estimateValue": "оцінка {value}",
+    "loggedValue": "витрачено {value}"
+  },
+  "velocity": {
+    "donePerCycle": "Задач виконано за цикл",
+    "plannedPerCycle": "Задач заплановано на цикл",
+    "averageOver": "{count, plural, one {за останній цикл} few {середнє за останні #} many {середнє за останні #} other {середнє за останні #}}",
+    "doneOfPlanned": "Виконано від плану",
+    "movedPerCycle": "Перенесено далі за цикл",
+    "lastCycles": "{count, plural, one {Останній цикл} few {Останні # цикли} many {Останні # циклів} other {Останні # циклу}}",
+    "chartLabel": "Заплановані й виконані задачі {count, plural, =1 {за {first}} other {з {first} по {last}}}",
+    "cycle": "Цикл",
+    "planned": "Заплановано",
+    "added": "Додано",
+    "done": "Виконано",
+    "movedOn": "Перенесено далі",
+    "plannedPoints": "Заплановано SP",
+    "donePoints": "Виконано SP",
+    "averageDone": "Виконано в середньому",
+    "emptyTitle": "Завершених циклів ще немає",
+    "emptyDescription": "Швидкість показує, скільки кожен цикл запланував і виконав, щойно один із них завершиться."
+  }
 }

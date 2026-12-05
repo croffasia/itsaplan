@@ -632,6 +632,22 @@ export const ALWAYS_ON_ACTIONS: ToolMeta[] = [
     description: 'View one cycle with its dates and progress.',
     always: true,
   },
+  {
+    key: 'get_cycle_report',
+    group: 'cycles',
+    label: 'Read a cycle report',
+    description:
+      'View what a cycle planned, added, finished and moved on, by day, person and label, ' +
+      'with time in columns, workload and logged time.',
+    always: true,
+  },
+  {
+    key: 'get_cycle_velocity',
+    group: 'cycles',
+    label: 'Read cycle velocity',
+    description: 'View how much the last finished cycles planned and finished.',
+    always: true,
+  },
 ];
 
 const CORE_ACTIONS = [...AGENT_ACTIONS, ...ALWAYS_ON_ACTIONS];

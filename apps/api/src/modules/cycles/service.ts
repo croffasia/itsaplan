@@ -95,7 +95,7 @@ function mapCycle(r: CycleAggregate): CycleRow {
 }
 
 // Today in UTC, the same boundary cycleStatus compares against.
-const TODAY = sql`(now() at time zone 'utc')::date`;
+export const TODAY = sql`(now() at time zone 'utc')::date`;
 
 const NOW = sql`now()` as unknown as Date;
 
@@ -107,7 +107,7 @@ const OCCUPIED_UNTIL = sql`coalesce((${cycle.completedAt} at time zone 'utc')::d
 
 // A cycle has finished when it was finished early or when its planned end date has
 // passed. The planned list and the archive split on exactly this.
-const FINISHED = sql`(${cycle.completedAt} is not null or ${cycle.endDate} < ${TODAY})`;
+export const FINISHED = sql`(${cycle.completedAt} is not null or ${cycle.endDate} < ${TODAY})`;
 
 // Every cycle of a project, oldest first, so the list reads as a timeline.
 export async function listCycles(projectId: number): Promise<CycleRow[]> {

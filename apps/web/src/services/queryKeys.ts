@@ -326,12 +326,15 @@ export const qk = {
   // Cycles: a project's list and one cycle. Issue mutations invalidate the whole
   // 'cycles' subtree, since planning an issue moves a cycle's progress. The list the
   // page reads is split in two — what is still planned, and the paged archive —
-  // under the same prefix, so one invalidation covers all three.
+  // under the same prefix, so one invalidation covers them and the velocity.
   cycles: (projectKey: string) => ['cycles', projectKey] as const,
   plannedCycles: (projectKey: string) => ['cycles', projectKey, 'planned'] as const,
   cycleOptions: (projectKey: string) => ['cycles', projectKey, 'options'] as const,
   completedCycles: (projectKey: string) => ['cycles', projectKey, 'completed'] as const,
+  cycleVelocity: (projectKey: string) => ['cycles', projectKey, 'velocity'] as const,
   cycle: (id: number) => ['cycle', id] as const,
+  // Under the cycle's key, so what refreshes the cycle refreshes its report.
+  cycleReport: (id: number) => ['cycle', id, 'report'] as const,
   anyCycles: ['cycles'] as const,
   anyCycle: ['cycle'] as const,
   attachments: (id: number) => ['attachments', id] as const,

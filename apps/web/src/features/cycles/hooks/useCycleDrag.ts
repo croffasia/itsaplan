@@ -5,8 +5,9 @@ import type { Cycle, CyclePatch } from '@/lib/api/endpoints/cycles';
 import { ApiError } from '@/lib/api/core/client';
 import { addDays, daysBetween, toDateStr } from '@/utils/dates';
 import { inlineSign } from '@/utils/inlineSign';
+import { cycleSpan } from '@/utils/cycleDates';
 import { useUpdateCycle } from '@/services/cycles.service';
-import { cycleSpan, dateWindow, movableEnds } from '../utils/cycleDates';
+import { dateWindow, movableEnds } from '../utils/cycleDates';
 
 // Whether a bar drag moves the whole cycle or resizes one end.
 export type CycleDragMode = 'move' | 'start' | 'end';

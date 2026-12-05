@@ -114,8 +114,11 @@ export interface AgentWorkloadItem {
 }
 
 // Analytics — read-only project metrics behind the dashboard widgets.
-export const getBreakdown = (projectKey: string, by: BreakdownBy) =>
-  request<BreakdownItem[]>(`/projects/${projectKey}/analytics/breakdown?by=${by}`);
+export const getBreakdown = (projectKey: string, by: BreakdownBy, cycleId?: number | null) => {
+  const q = new URLSearchParams({ by });
+  if (cycleId != null) q.set('cycleId', String(cycleId));
+  return request<BreakdownItem[]>(`/projects/${projectKey}/analytics/breakdown?${q}`);
+};
 
 export const getPulse = (
   projectKey: string,

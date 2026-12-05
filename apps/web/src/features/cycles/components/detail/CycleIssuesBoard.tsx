@@ -5,6 +5,7 @@ import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { useShell } from '@/context/shellContext';
 import { applyFilters } from '@/utils/filters';
 import { defaultsFromFilters } from '@/utils/project';
+import { CYCLE_BOARD_STORE_KEY } from '@/utils/cycleBoard';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { countIssuesByColumn } from '@/features/work-items/utils/wipLimit';
 import { useLocalBoardSettings } from '@/hooks/useLocalBoardSettings';
@@ -12,9 +13,6 @@ import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import FilterBar from '@/components/layout/FilterBar';
 import DisplayPopover from '@/components/layout/DisplayPopover';
 import BoardLayout from '@/features/work-items/components/BoardLayout';
-
-// Where this board's layout, display settings and filters are kept, per cycle.
-const CYCLE_BOARD_STORE_KEY = 'planner_cycle_board_settings';
 
 // The cycle's issues rendered as the work items board (kanban/table/timeline/
 // calendar) with filters and display settings, but no saved views. The board is fed

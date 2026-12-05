@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "Tabella",
-    "timeline": "Timeline"
+    "timeline": "Timeline",
+    "velocity": "Velocità"
   },
   "columns": {
     "name": "Nome",
@@ -72,5 +73,75 @@
   "dragFailed": "Impossibile spostare il ciclo",
   "notFound": "Ciclo non trovato.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Issue completate"
+  "issuesDone": "Issue completate",
+  "tabs": {
+    "issues": "Issue",
+    "progress": "Avanzamento"
+  },
+  "openProgress": "Apri avanzamento",
+  "behind": "{count} in ritardo",
+  "daysLeft": "{days}g rimasti",
+  "report": {
+    "scope": "Ambito",
+    "addedNote": "+{count} dopo l’inizio",
+    "started": "Iniziate",
+    "done": "Completate",
+    "behindPace": "Ritardo sul ritmo",
+    "expected": "{count} previste per oggi",
+    "planned": "Pianificate",
+    "added": "Aggiunte dopo l’inizio",
+    "movedTo": "Spostate in {cycle}",
+    "movedOn": "Spostate avanti",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: {done} di {scope} completate, la linea del ritmo è a {pace} oggi",
+      "completed": "Burnup: {done} di {scope} completate alla fine del ciclo"
+    },
+    "pace": "Ritmo",
+    "today": "Oggi",
+    "people": "Persone",
+    "labels": "Etichette",
+    "storyPoints": "Story point",
+    "estimated": "Stima",
+    "logged": "Registrato",
+    "loggedOfEstimate": "Registrato / stima",
+    "noAssignee": "Nessun assegnatario",
+    "formerMember": "Ex membro",
+    "showIssues": "Mostra queste issue",
+    "upcomingTitle": "Non ancora iniziato",
+    "upcomingDescription": "L’avanzamento comparirà qui quando il ciclo inizia.",
+    "loadFailed": "Impossibile caricare il report.",
+    "timeInColumns": "Tempo in ogni colonna",
+    "cycleTime": "Cycle time",
+    "waiting": "In attesa da più tempo",
+    "cycleTimeHint": "Dalla prima colonna iniziata al completamento, in media per issue",
+    "noneDone": "Nessuna issue ancora completata.",
+    "noneStarted": "Nessuna issue completata è passata da una colonna iniziata.",
+    "waitingIn": "{time} in {column}",
+    "pointsOver": "{points, plural, one {# story point} other {# story points}}, di solito {usual} per ciclo",
+    "timeOver": "{time} stimate, di solito {usual} per ciclo",
+    "loggedOver": "{logged} registrate su {estimate} stimate",
+    "pointsValue": "{value} SP",
+    "estimateValue": "stima {value}",
+    "loggedValue": "{value} registrate"
+  },
+  "velocity": {
+    "donePerCycle": "Issue completate per ciclo",
+    "plannedPerCycle": "Issue pianificate per ciclo",
+    "averageOver": "{count, plural, one {dell’ultimo ciclo} other {media degli ultimi #}}",
+    "doneOfPlanned": "Completato sul pianificato",
+    "movedPerCycle": "Spostate per ciclo",
+    "lastCycles": "{count, plural, one {Ultimo ciclo} other {Ultimi # cicli}}",
+    "chartLabel": "Issue pianificate e completate {count, plural, =1 {in {first}} other {da {first} a {last}}}",
+    "cycle": "Ciclo",
+    "planned": "Pianificate",
+    "added": "Aggiunte",
+    "done": "Completate",
+    "movedOn": "Spostate",
+    "plannedPoints": "SP pianificati",
+    "donePoints": "SP completati",
+    "averageDone": "Media completata",
+    "emptyTitle": "Ancora nessun ciclo concluso",
+    "emptyDescription": "La velocità mostra quanto ogni ciclo ha pianificato e completato, appena uno si conclude."
+  }
 }

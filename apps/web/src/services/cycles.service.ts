@@ -13,6 +13,8 @@ import {
   finishCycle,
   startNextCycle,
   transferCycleIssues,
+  getCycleReport,
+  getCycleVelocity,
 } from '@/lib/api/endpoints/cycles';
 import { nextPageParam } from '@/lib/api/core/paging';
 import { qk } from '@/services/queryKeys';
@@ -81,6 +83,22 @@ export function useCycleQuery(cycleId: number | null) {
     queryKey: qk.cycle(cycleId ?? -1),
     queryFn: () => getCycle(cycleId!),
     enabled: cycleId != null,
+  });
+}
+
+export function useCycleReportQuery(cycleId: number, enabled = true) {
+  return useQuery({
+    queryKey: qk.cycleReport(cycleId),
+    queryFn: () => getCycleReport(cycleId),
+    enabled,
+  });
+}
+
+export function useCycleVelocityQuery(projectKey: string, enabled = true) {
+  return useQuery({
+    queryKey: qk.cycleVelocity(projectKey),
+    queryFn: () => getCycleVelocity(projectKey),
+    enabled,
   });
 }
 

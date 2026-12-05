@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "جدول",
-    "timeline": "خط زمانی"
+    "timeline": "خط زمانی",
+    "velocity": "سرعت"
   },
   "columns": {
     "name": "نام",
@@ -72,5 +73,75 @@
   "dragFailed": "سیکل جابه‌جا نشد",
   "notFound": "سیکل پیدا نشد.",
   "defaultName": "اسپرینت {n}",
-  "issuesDone": "تسک‌های انجام‌شده"
+  "issuesDone": "تسک‌های انجام‌شده",
+  "tabs": {
+    "issues": "تسک‌ها",
+    "progress": "پیشرفت"
+  },
+  "openProgress": "باز کردن پیشرفت",
+  "behind": "{count} عقب",
+  "daysLeft": "{days} روز باقی‌مانده",
+  "report": {
+    "scope": "محدوده",
+    "addedNote": "+{count} پس از شروع",
+    "started": "شروع‌شده",
+    "done": "انجام‌شده",
+    "behindPace": "عقب از روند",
+    "expected": "انتظار تا امروز: {count}",
+    "planned": "برنامه‌ریزی‌شده",
+    "added": "افزوده پس از شروع",
+    "movedTo": "منتقل‌شده به {cycle}",
+    "movedOn": "منتقل‌شده",
+    "burnup": "نمودار Burnup",
+    "burnupLabel": {
+      "active": "نمودار Burnup: {done} از {scope} انجام‌شده، خط روند امروز روی {pace} است",
+      "completed": "نمودار Burnup: {done} از {scope} تا پایان سیکل انجام شد"
+    },
+    "pace": "روند",
+    "today": "امروز",
+    "people": "افراد",
+    "labels": "برچسب‌ها",
+    "storyPoints": "استوری پوینت",
+    "estimated": "برآورد",
+    "logged": "ثبت‌شده",
+    "loggedOfEstimate": "ثبت‌شده / برآورد",
+    "noAssignee": "بدون مسئول",
+    "formerMember": "عضو پیشین",
+    "showIssues": "نمایش این تسک‌ها",
+    "upcomingTitle": "هنوز شروع نشده",
+    "upcomingDescription": "وقتی چرخه شروع شود، پیشرفت اینجا نمایش داده می‌شود.",
+    "loadFailed": "گزارش بارگذاری نشد.",
+    "timeInColumns": "زمان در هر ستون",
+    "cycleTime": "زمان سیکل",
+    "waiting": "بیشترین انتظار",
+    "cycleTimeHint": "از اولین ستون شروع‌شده تا انجام، میانگین برای هر تسک",
+    "noneDone": "هنوز هیچ تسکی انجام نشده.",
+    "noneStarted": "هیچ تسک انجام‌شده‌ای از ستون‌های شروع‌شده عبور نکرده.",
+    "waitingIn": "{time} در {column}",
+    "pointsOver": "استوری پوینت: {points}، معمولاً {usual} در هر چرخه",
+    "timeOver": "برآورد زمان: {time}، معمولاً {usual} در هر چرخه",
+    "loggedOver": "{logged} ثبت‌شده از {estimate} برآوردشده",
+    "pointsValue": "{value} SP",
+    "estimateValue": "برآورد {value}",
+    "loggedValue": "ثبت‌شده {value}"
+  },
+  "velocity": {
+    "donePerCycle": "تسک انجام‌شده در هر چرخه",
+    "plannedPerCycle": "تسک برنامه‌ریزی‌شده در هر چرخه",
+    "averageOver": "{count, plural, one {از آخرین چرخه} other {میانگین # چرخهٔ آخر}}",
+    "doneOfPlanned": "انجام‌شده از برنامه",
+    "movedPerCycle": "منتقل‌شده در هر چرخه",
+    "lastCycles": "{count, plural, one {آخرین چرخه} other {# چرخهٔ آخر}}",
+    "chartLabel": "تسک برنامه‌ریزی‌شده و انجام‌شده {count, plural, =1 {در {first}} other {از {first} تا {last}}}",
+    "cycle": "چرخه",
+    "planned": "برنامه‌ریزی‌شده",
+    "added": "افزوده",
+    "done": "انجام‌شده",
+    "movedOn": "منتقل‌شده",
+    "plannedPoints": "SP برنامه‌ریزی‌شده",
+    "donePoints": "SP انجام‌شده",
+    "averageDone": "میانگین انجام‌شده",
+    "emptyTitle": "هنوز هیچ چرخه‌ای تمام نشده",
+    "emptyDescription": "سرعت نشان می‌دهد هر چرخه چقدر برنامه‌ریزی کرد و انجام داد، به‌محض اینکه یکی تمام شود."
+  }
 }

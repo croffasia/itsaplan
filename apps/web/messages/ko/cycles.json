@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "테이블",
-    "timeline": "타임라인"
+    "timeline": "타임라인",
+    "velocity": "속도"
   },
   "columns": {
     "name": "이름",
@@ -72,5 +73,75 @@
   "dragFailed": "사이클을 이동할 수 없습니다.",
   "notFound": "사이클을 찾을 수 없습니다.",
   "defaultName": "스프린트 {n}",
-  "issuesDone": "완료된 이슈"
+  "issuesDone": "완료된 이슈",
+  "tabs": {
+    "issues": "이슈",
+    "progress": "진행률"
+  },
+  "openProgress": "진행률 열기",
+  "behind": "{count}개 뒤처짐",
+  "daysLeft": "{days}일 남음",
+  "report": {
+    "scope": "전체 범위",
+    "addedNote": "시작 후 +{count}",
+    "started": "진행 중",
+    "done": "완료",
+    "behindPace": "속도 대비 지연",
+    "expected": "오늘까지 예상 {count}",
+    "planned": "계획됨",
+    "added": "시작 후 추가됨",
+    "movedTo": "{cycle}(으)로 이동됨",
+    "movedOn": "다음으로 이동됨",
+    "burnup": "번업",
+    "burnupLabel": {
+      "active": "번업: {scope} 중 {done} 완료, 오늘 속도선은 {pace}",
+      "completed": "번업: 사이클 종료 시 {scope} 중 {done} 완료"
+    },
+    "pace": "속도선",
+    "today": "오늘",
+    "people": "사람",
+    "labels": "레이블",
+    "storyPoints": "스토리 포인트",
+    "estimated": "예상",
+    "logged": "기록",
+    "loggedOfEstimate": "기록 / 예상",
+    "noAssignee": "담당자 없음",
+    "formerMember": "이전 멤버",
+    "showIssues": "이 이슈 보기",
+    "upcomingTitle": "아직 시작 전",
+    "upcomingDescription": "사이클이 시작되면 여기에 진행률이 표시됩니다.",
+    "loadFailed": "보고서를 불러오지 못했습니다.",
+    "timeInColumns": "열별 체류 시간",
+    "cycleTime": "사이클 타임",
+    "waiting": "가장 오래 대기 중",
+    "cycleTimeHint": "처음 진행 중 열에 들어간 때부터 완료까지, 이슈당 평균",
+    "noneDone": "아직 완료된 이슈가 없습니다.",
+    "noneStarted": "완료된 이슈 중 진행 중 열을 거친 이슈가 없습니다.",
+    "waitingIn": "{column}에서 {time}",
+    "pointsOver": "스토리 포인트 {points}, 보통 사이클당 {usual}",
+    "timeOver": "예상 시간 {time}, 보통 사이클당 {usual}",
+    "loggedOver": "기록 {logged} / 예상 {estimate}",
+    "pointsValue": "{value} SP",
+    "estimateValue": "예상 {value}",
+    "loggedValue": "기록 {value}"
+  },
+  "velocity": {
+    "donePerCycle": "사이클당 완료한 이슈",
+    "plannedPerCycle": "사이클당 계획한 이슈",
+    "averageOver": "{count, plural, other {최근 #개 평균}}",
+    "doneOfPlanned": "계획 대비 완료",
+    "movedPerCycle": "사이클당 이동",
+    "lastCycles": "{count, plural, other {최근 #개 사이클}}",
+    "chartLabel": "{count, plural, =1 {{first}에서} other {{first}부터 {last}까지}} 계획하고 완료한 이슈",
+    "cycle": "사이클",
+    "planned": "계획",
+    "added": "추가",
+    "done": "완료",
+    "movedOn": "이동",
+    "plannedPoints": "계획 SP",
+    "donePoints": "완료 SP",
+    "averageDone": "평균 완료",
+    "emptyTitle": "아직 끝난 사이클이 없습니다",
+    "emptyDescription": "사이클이 하나 끝나면 각 사이클이 계획하고 완료한 양을 보여 줍니다."
+  }
 }

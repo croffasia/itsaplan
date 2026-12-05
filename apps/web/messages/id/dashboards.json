@@ -33,8 +33,13 @@
   "removeWidget": "Hapus widget",
   "lastDays": "{days} hari terakhir",
   "showRows": "Tampilkan {count}",
+  "currentCycle": "Siklus saat ini",
+  "noActiveCycle": "Tidak ada siklus aktif.",
+  "cycleEmpty": "Belum ada isu di siklus ini.",
+  "cyclesOff": "Siklus dinonaktifkan di proyek ini.",
   "widgetGroups": {
     "issues": "Issue",
+    "cycles": "Cycle",
     "agents": "Agen AI & webhook"
   },
   "widgets": {
@@ -81,10 +86,23 @@
     "agent_workload": {
       "label": "Beban kerja agen",
       "description": "Per agen: issue terbuka yang didelegasikan dan eksekusi yang berhasil"
+    },
+    "velocity": {
+      "label": "Velocity",
+      "description": "Issue yang direncanakan dan selesai di siklus terakhir yang sudah berakhir"
+    },
+    "cycle_people": {
+      "label": "Orang di siklus",
+      "description": "Progres siklus saat ini per orang atau label"
+    },
+    "cycle_time": {
+      "label": "Waktu di kolom",
+      "description": "Berapa lama issue yang selesai di siklus saat ini berada di setiap kolom"
     }
   },
   "breakdown": {
     "empty": "Belum ada issue.",
+    "wholeProject": "Seluruh proyek",
     "by": {
       "status": "Status",
       "priority": "Prioritas",

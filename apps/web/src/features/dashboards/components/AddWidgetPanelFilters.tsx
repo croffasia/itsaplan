@@ -2,17 +2,17 @@ import { Search, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
-import { WIDGET_GROUPS, type WidgetGroupKey } from '../utils/widgetCatalog';
-
-const CHOICES: (WidgetGroupKey | null)[] = [null, ...WIDGET_GROUPS.map((g) => g.key)];
+import type { WidgetGroupKey } from '../utils/widgetCatalog';
 
 // The search and the group switch over the add panel's list. A null group shows all.
 export default function AddWidgetPanelFilters({
+  groups,
   query,
   onQueryChange,
   group,
   onGroupChange,
 }: {
+  groups: WidgetGroupKey[];
   query: string;
   onQueryChange: (query: string) => void;
   group: WidgetGroupKey | null;
@@ -43,7 +43,7 @@ export default function AddWidgetPanelFilters({
         )}
       </div>
       <div role="group" aria-label={t('addPanel.groupFilter')} className="flex flex-wrap gap-1">
-        {CHOICES.map((key) => (
+        {[null, ...groups].map((key) => (
           <button
             key={key ?? 'all'}
             type="button"

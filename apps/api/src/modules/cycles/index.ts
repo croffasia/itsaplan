@@ -3,7 +3,7 @@ import { mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import { guards, entityGuard, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
-import { readableProjectIds, requireUser } from '#shared/access';
+import { assertPermission, readableProjectIds, requireUser } from '#shared/access';
 import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -14,7 +14,9 @@ import {
   CycleListResponse,
   CycleOptionListResponse,
   CyclePageResponse,
+  CycleReportResponse,
   CycleResponse,
+  CycleVelocityResponse,
   StartNextCycleResponse,
   TransferCycleResponse,
   completedCyclesQuery,
@@ -23,7 +25,9 @@ import {
   listCyclesQuery,
   transferCycleBody,
   updateCycleBody,
+  velocityQuery,
 } from './model';
+import { getCycleReport, getCycleVelocity } from './report';
 import {
   listCycles,
   listCyclesInProjects,
@@ -107,6 +111,25 @@ export const cycleRoutes = new Elysia({
     },
   )
 
+  .get(
+    '/projects/:projectKey/cycles/velocity',
+    ({ project, query }) => getCycleVelocity(project.id, query.count ?? 7),
+    {
+      query: velocityQuery,
+      permission: ['cycles', 'read'],
+      feature: 'cycles',
+      response: { 200: CycleVelocityResponse, ...commonErrors },
+      detail: {
+        summary: 'Get cycle velocity',
+        description:
+          "The project's last finished cycles, oldest first, each with the issues planned, " +
+          'added after the start, completed and moved on to another cycle. Every count gives ' +
+          'issues and story points. Use it to compare how much a team plans and finishes per cycle.',
+        ...mcpTool('get_cycle_velocity'),
+      },
+    },
+  )
+
   .post(
     '/projects/:projectKey/cycles',
     async ({ project, body, set }) => {
@@ -169,6 +192,38 @@ export const cycleRoutes = new Elysia({
         summary: 'Get a cycle',
         description: 'Get a cycle by id.',
         ...mcpTool('get_cycle'),
+      },
+    },
+  )
+
+  .get(
+    '/cycles/:cycleId/report',
+    // The report names issues and totals them per assignee and label, so it also needs
+    // work item read. Velocity gives counts alone and stays under cycles.
+    async ({ params, projectId, user }) => {
+      await assertPermission(projectId, user, 'work_items', 'read');
+      return getCycleReport(params.cycleId);
+    },
+    {
+      params: cycleParams,
+      cycle: 'read',
+      response: { 200: CycleReportResponse, ...commonErrors },
+      detail: {
+        summary: 'Get a cycle report',
+        description:
+          "A cycle's progress, read now while it runs and at its end once finished. summary " +
+          'counts the issues in scope (on the cycle, not canceled), planned before the end of ' +
+          'the first day, added after it, started, completed and moved on to another cycle. ' +
+          'days gives scope, started and completed per day. Also lists the added and moved ' +
+          'issues, and totals per assignee and per label. Every count gives issues and story ' +
+          'points. timeInColumns gives the average days a completed issue spent in each ' +
+          'started column and the cycle time. ' +
+          'waiting lists the open issues longest in a started column while the cycle runs. ' +
+          'workload gives story points and estimate minutes per assignee against their ' +
+          'average over the last 3 finished cycles. logged gives the minutes logged during ' +
+          "the cycle on each assignee's issues, by anyone, against the estimate of those " +
+          'issues. An upcoming cycle has no days and zero counts.',
+        ...mcpTool('get_cycle_report'),
       },
     },
   )

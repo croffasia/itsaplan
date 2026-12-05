@@ -88,3 +88,102 @@ export const finishCycle = (id: number) =>
 
 export const startNextCycle = (id: number) =>
   request<{ cycle: Cycle; moved: number }>(`/cycles/${id}/start-next`, { method: 'POST' });
+
+// A count both as issues and as their story points (0 for an issue without an
+// estimate), so a report can switch between the two without another request.
+export interface CycleCount {
+  issues: number;
+  points: number;
+}
+
+export interface CycleReportIssue {
+  id: number;
+  sequenceNumber: number;
+  title: string;
+  // At the read moment: now for a running cycle, its end for a finished one.
+  stateType: string | null;
+  columnId: number | null;
+  points: number | null;
+  // When it was planned into this cycle.
+  enteredAt: string;
+}
+
+export interface CycleReportDay {
+  date: string;
+  scope: CycleCount;
+  started: CycleCount;
+  completed: CycleCount;
+}
+
+// Average days a completed issue spent in each started column of the project, in board
+// order, and from its first started column after it was last reopened to done.
+// cycleTimeDays is null while no issue is done.
+export interface CycleColumnTimes {
+  cycleTimeDays: number | null;
+  columns: { columnId: number; name: string; days: number }[];
+}
+
+// How a cycle went. `days` runs up to today or the cycle's last day. `addedIssues` came
+// in after its first day; `movedIssues`, unfinished ones that went on to another cycle,
+// exist only on a finished cycle. An upcoming cycle has no days and zero totals.
+export interface CycleReport {
+  cycleId: number;
+  days: CycleReportDay[];
+  summary: {
+    scope: CycleCount;
+    planned: CycleCount;
+    added: CycleCount;
+    started: CycleCount;
+    completed: CycleCount;
+    movedOn: CycleCount;
+  };
+  addedIssues: CycleReportIssue[];
+  movedIssues: (CycleReportIssue & { toCycle: { id: number; name: string } })[];
+  // userId null: the issues nobody is assigned to.
+  people: { userId: string | null; total: CycleCount; completed: CycleCount }[];
+  labels: { labelId: number; total: CycleCount; completed: CycleCount }[];
+  timeInColumns: CycleColumnTimes;
+  // The open issues longest in their started column, empty unless the cycle is active.
+  waiting: {
+    id: number;
+    sequenceNumber: number;
+    title: string;
+    columnId: number;
+    columnName: string;
+    days: number;
+  }[];
+  // Per assignee, null being nobody; usual is the average over their last finished cycles.
+  workload: {
+    userId: string | null;
+    points: number;
+    estimateMinutes: number;
+    usualPoints: number | null;
+    usualEstimateMinutes: number | null;
+  }[];
+  // Per assignee, null being nobody: the time logged on their issues by anyone, against
+  // the estimate of those issues.
+  logged: {
+    people: { userId: string | null; loggedMinutes: number; estimateMinutes: number }[];
+    total: { loggedMinutes: number; estimateMinutes: number };
+  };
+}
+
+// The last finished cycles, oldest first, with the same totals a finished cycle's
+// report shows.
+export interface CycleVelocity {
+  cycles: {
+    id: number;
+    name: string;
+    startDate: string;
+    endDate: string;
+    planned: CycleCount;
+    added: CycleCount;
+    completed: CycleCount;
+    movedOn: CycleCount;
+  }[];
+}
+
+export const getCycleReport = (id: number) => request<CycleReport>(`/cycles/${id}/report`);
+
+export const getCycleVelocity = (projectKey: string) =>
+  request<CycleVelocity>(`/projects/${projectKey}/cycles/velocity`);

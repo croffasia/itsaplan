@@ -33,7 +33,10 @@ export default function CyclesTable({
 }) {
   const t = useTranslations('cycles');
   const collapsed = usePersistedSet(`cycles-collapsed:${projectKey}`);
-  const [transferring, setTransferring] = useState<Cycle | null>(null);
+  const [transferring, setTransferring] = useState<{
+    cycle: Cycle;
+    landOnProgress?: boolean;
+  } | null>(null);
 
   return (
     <div className="flex-1 overflow-auto">
@@ -68,7 +71,9 @@ export default function CyclesTable({
                     cycle={cycle}
                     projectKey={projectKey}
                     gridTemplate={GRID}
-                    onTransfer={setTransferring}
+                    onTransfer={(cycle, landOnProgress) =>
+                      setTransferring({ cycle, landOnProgress })
+                    }
                   />
                 ))}
             </Fragment>
@@ -80,16 +85,17 @@ export default function CyclesTable({
             completed={completed}
             projectKey={projectKey}
             gridTemplate={GRID}
-            onTransfer={setTransferring}
+            onTransfer={(cycle, landOnProgress) => setTransferring({ cycle, landOnProgress })}
           />
         )}
       </div>
 
       {transferring && (
         <TransferIssuesDialog
-          cycle={transferring}
+          cycle={transferring.cycle}
           projectKey={projectKey}
           onClose={() => setTransferring(null)}
+          landOnProgress={transferring.landOnProgress}
         />
       )}
     </div>

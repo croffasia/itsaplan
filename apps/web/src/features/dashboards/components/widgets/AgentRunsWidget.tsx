@@ -7,6 +7,7 @@ import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgentRunsQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 // The run statuses the feed can be narrowed to. Their labels are messages under
 // `dashboards.agentRuns.filters`.
@@ -52,7 +53,7 @@ export default function AgentRunsWidget({
       );
     }
     if (items.length === 0) {
-      return <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+      return <WidgetEmpty>{t('empty')}</WidgetEmpty>;
     }
     return (
       <ul className="space-y-2">
@@ -83,7 +84,7 @@ export default function AgentRunsWidget({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex h-full flex-col gap-3">
       <p className="text-xs text-muted-foreground">{caption}</p>
       {feed()}
     </div>

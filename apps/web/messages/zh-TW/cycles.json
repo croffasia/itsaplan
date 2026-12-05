@@ -8,7 +8,8 @@
   },
   "views": {
     "table": "表格",
-    "timeline": "時間軸"
+    "timeline": "時間軸",
+    "velocity": "速率"
   },
   "columns": {
     "name": "名稱",
@@ -72,5 +73,75 @@
   "dragFailed": "無法移動週期",
   "notFound": "未找到週期。",
   "defaultName": "迭代 {n}",
-  "issuesDone": "已完成工作項目"
+  "issuesDone": "已完成工作項目",
+  "tabs": {
+    "issues": "工作項目",
+    "progress": "進度"
+  },
+  "openProgress": "開啟進度",
+  "behind": "落後 {count}",
+  "daysLeft": "剩餘 {days} 天",
+  "report": {
+    "scope": "範圍",
+    "addedNote": "開始後 +{count}",
+    "started": "進行中",
+    "done": "已完成",
+    "behindPace": "落後於進度",
+    "expected": "今天應完成 {count}",
+    "planned": "已規劃",
+    "added": "開始後新增",
+    "movedTo": "已移至 {cycle}",
+    "movedOn": "已移出",
+    "burnup": "燃起圖",
+    "burnupLabel": {
+      "active": "燃起圖：已完成 {done}/{scope}，進度線今天在 {pace}",
+      "completed": "燃起圖：週期結束時已完成 {done}/{scope}"
+    },
+    "pace": "進度線",
+    "today": "今天",
+    "people": "成員",
+    "labels": "標籤",
+    "storyPoints": "故事點",
+    "estimated": "估時",
+    "logged": "已記錄",
+    "loggedOfEstimate": "已記錄 / 估時",
+    "noAssignee": "無負責人",
+    "formerMember": "前成員",
+    "showIssues": "顯示這些工作項目",
+    "upcomingTitle": "尚未開始",
+    "upcomingDescription": "週期開始後，這裡會顯示進度。",
+    "loadFailed": "報告載入失敗。",
+    "timeInColumns": "各欄停留時間",
+    "cycleTime": "週期時間",
+    "waiting": "等待最久",
+    "cycleTimeHint": "從首次進入進行中的欄到完成，按工作項目平均",
+    "noneDone": "還沒有已完成的工作項目。",
+    "noneStarted": "沒有已完成的工作項目經過進行中的欄。",
+    "waitingIn": "在 {column} {time}",
+    "pointsOver": "{points} 個故事點，通常每個週期 {usual}",
+    "timeOver": "工時估算 {time}，通常每個週期 {usual}",
+    "loggedOver": "已記錄 {logged} / 估算 {estimate}",
+    "pointsValue": "{value} 點",
+    "estimateValue": "估時 {value}",
+    "loggedValue": "已記錄 {value}"
+  },
+  "velocity": {
+    "donePerCycle": "每個週期完成的工作項目",
+    "plannedPerCycle": "每個週期規劃的工作項目",
+    "averageOver": "{count, plural, other {最近 # 個週期的平均值}}",
+    "doneOfPlanned": "規劃完成率",
+    "movedPerCycle": "每個週期移出",
+    "lastCycles": "{count, plural, other {最近 # 個週期}}",
+    "chartLabel": "{count, plural, =1 {{first}} other {{first} 至 {last}}} 規劃與完成的工作項目",
+    "cycle": "週期",
+    "planned": "規劃",
+    "added": "新增",
+    "done": "完成",
+    "movedOn": "移出",
+    "plannedPoints": "規劃點數",
+    "donePoints": "完成點數",
+    "averageDone": "平均完成",
+    "emptyTitle": "還沒有已結束的週期",
+    "emptyDescription": "有週期結束後，這裡會顯示每個週期規劃和完成了多少。"
+  }
 }

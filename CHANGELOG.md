@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.15.0](https://github.com/croffasia/itsaplan/compare/v1.14.0...v1.15.0) (2026-12-05)
+
+
+### Features
+
+* add cycle progress and velocity reports with cycle dashboard widgets ([#1096](https://github.com/croffasia/itsaplan/issues/1096)) ([14599d7](https://github.com/croffasia/itsaplan/commit/14599d72e60451ffce9d2e67fa6b09eff84e58c2))
+* let a build turn on workspace SCIM per workspace, lock workspaces and cap the API key limit ([#1097](https://github.com/croffasia/itsaplan/issues/1097)) ([eece3fd](https://github.com/croffasia/itsaplan/commit/eece3fd87785fc9287fd5af79725992292a54e0e))
+* **web:** let a build replace the banner over a section preview ([#1098](https://github.com/croffasia/itsaplan/issues/1098)) ([d445e42](https://github.com/croffasia/itsaplan/commit/d445e422894033803f611f76488b74e3efdb4d5b))
+* **web:** open a person card from a mention ([#1095](https://github.com/croffasia/itsaplan/issues/1095)) ([5019970](https://github.com/croffasia/itsaplan/commit/5019970d6a2e57028a33435a02364165deb98cb2))
+
+
+### Improvements
+
+* **web:** restyle the time entry form and name issue properties on hover ([#1093](https://github.com/croffasia/itsaplan/issues/1093)) ([ea3b568](https://github.com/croffasia/itsaplan/commit/ea3b56847d1788cf1910da24385a418413204d47))
+
+
+### Documentation
+
+* rework the README for the Team and Pro plans and add Phụ Tùng Ô Tô Quang Vũ to the teams ([#1091](https://github.com/croffasia/itsaplan/issues/1091)) ([8481602](https://github.com/croffasia/itsaplan/commit/8481602fda04af796ad68fd13280638a1f9039b5))
+
 ## [1.14.0](https://github.com/croffasia/itsaplan/compare/v1.13.0...v1.14.0) (2026-12-04)
 
 

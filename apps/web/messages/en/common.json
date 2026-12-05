@@ -233,6 +233,8 @@
     "noImages": "No images attached yet. Upload one from the Attachments panel, or drop it straight onto the editor.",
     "image": "Image",
     "linkPreview": "Link preview",
+    "personCard": "Person card",
+    "openIssues": "{count, plural, one {# open issue} other {# open issues}}",
     "loadingPreview": "Loading preview…",
     "previewUnavailable": "A preview is not available. Open the link to view this page.",
     "internalPage": "ItsAPlan page",

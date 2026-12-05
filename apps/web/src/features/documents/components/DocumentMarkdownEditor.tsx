@@ -13,6 +13,7 @@ import { Markdown } from 'tiptap-markdown';
 import EditorSelectionMenu from '@/components/common/editor/EditorSelectionMenu';
 import EditorTableMenu from '@/components/common/editor/EditorTableMenu';
 import EditorLinkPreview from '@/components/common/editor/EditorLinkPreview';
+import EditorMentionCard from '@/components/common/editor/EditorMentionCard';
 import { IssueRef } from '@/components/common/editor/issueRefDecorations';
 import { refreshDecorations } from '@/components/common/editor/refreshDecorations';
 import { useIssueRefs } from '@/context/issueRefs';
@@ -309,6 +310,7 @@ export default function DocumentMarkdownEditor({
       )}
       {editable && <EditorTableMenu editor={editor} />}
       <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      <EditorMentionCard editor={editor} />
       <EditorLinkPreview
         editor={editor}
         source={defaultJson ? '' : defaultValue}

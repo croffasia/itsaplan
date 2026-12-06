@@ -30,7 +30,8 @@ import { godSections } from '@/cloud';
 // `sections.godGroups`. The hosted build gets the list through `godSections` in `@/cloud`
 // and may add, replace or drop sections; one it adds carries its page in `Component`,
 // opened at /god/<slug>, may open a group of its own, and its messages come with the
-// hosted build's.
+// hosted build's. The hosted build names the sections, and the blocks of General, that the
+// instance turns off (useGodSectionsOff): they are left out of the sidebar and their pages answer 404.
 
 export interface GodSection {
   slug: string;
@@ -128,19 +129,3 @@ export const GOD_SECTIONS: GodSection[] = godSections([
     integration: true,
   },
 ]);
-
-export const GOD_GROUPS = [...new Set(GOD_SECTIONS.map((s) => s.group))];
-
-export function godSection(slug: string): GodSection {
-  const section = GOD_SECTIONS.find((s) => s.slug === slug);
-  if (!section) throw new Error(`Unknown god section: ${slug}`);
-  return section;
-}
-
-export function godSectionsIn(group: string): GodSection[] {
-  return GOD_SECTIONS.filter((s) => s.group === group && !s.integration);
-}
-
-export function godIntegrationsIn(group: string): GodSection[] {
-  return GOD_SECTIONS.filter((s) => s.group === group && s.integration);
-}

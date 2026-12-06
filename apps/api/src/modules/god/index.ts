@@ -90,6 +90,7 @@ import {
   userParams,
 } from './model';
 import { deliverTestEmail } from './email-test';
+import { assertAuthFieldsOn, assertRouteSectionOn } from './sections';
 import {
   getEmailTemplates,
   previewEmail,
@@ -187,9 +188,10 @@ function assertActiveSwitchable(lock: ActiveLock | null): void {
 export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
   .use(authContext)
   // Every route in this plugin is instance administration, so the role check runs
-  // once here instead of per route.
-  .onBeforeHandle(({ user }) => {
+  // once here instead of per route, with the check that its section is on.
+  .onBeforeHandle(({ user, path }) => {
     requireGod(user);
+    assertRouteSectionOn(path);
   })
 
   .get(
@@ -213,6 +215,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
   .put(
     '/god/auth-settings',
     async ({ body }) => {
+      assertAuthFieldsOn(body);
       const ready = await hasConfiguredEmailProvider();
       // Verification mail and magic links have no way to reach the user without a
       // provider, so they cannot be turned on before one is configured.

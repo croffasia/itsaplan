@@ -92,10 +92,11 @@ function invalidateSignInMethods(qc: ReturnType<typeof useQueryClient>): void {
   void qc.invalidateQueries({ queryKey: qk.authConfig });
 }
 
-export function useInstanceAuthSettingsQuery() {
+export function useInstanceAuthSettingsQuery(enabled = true) {
   return useQuery({
     queryKey: qk.instanceAuthSettings,
     queryFn: () => getInstanceAuthSettings(),
+    enabled,
   });
 }
 
@@ -233,10 +234,11 @@ export function useUpdateInstanceTelegramSettings() {
 
 // What a new project starts with on this instance. Projects that already exist are
 // untouched by a change here.
-export function useInstanceProjectDefaultsQuery() {
+export function useInstanceProjectDefaultsQuery(enabled: boolean) {
   return useQuery({
     queryKey: qk.instanceProjectDefaults,
     queryFn: () => getInstanceProjectDefaults(),
+    enabled,
   });
 }
 
@@ -248,10 +250,11 @@ export function useUpdateInstanceProjectDefaults() {
   });
 }
 
-export function useInstanceSharingSettingsQuery() {
+export function useInstanceSharingSettingsQuery(enabled: boolean) {
   return useQuery({
     queryKey: qk.instanceSharingSettings,
     queryFn: () => getInstanceSharingSettings(),
+    enabled,
   });
 }
 
@@ -263,10 +266,11 @@ export function useUpdateInstanceSharingSettings() {
   });
 }
 
-export function useInstanceApiDocsSettingsQuery() {
+export function useInstanceApiDocsSettingsQuery(enabled: boolean) {
   return useQuery({
     queryKey: qk.instanceApiDocsSettings,
     queryFn: () => getInstanceApiDocsSettings(),
+    enabled,
   });
 }
 
@@ -278,10 +282,11 @@ export function useUpdateInstanceApiDocsSettings() {
   });
 }
 
-export function useInstanceApiKeySettingsQuery() {
+export function useInstanceApiKeySettingsQuery(enabled: boolean) {
   return useQuery({
     queryKey: qk.instanceApiKeySettings,
     queryFn: () => getInstanceApiKeySettings(),
+    enabled,
   });
 }
 
@@ -323,10 +328,11 @@ export function useTestEmailDraft() {
 }
 
 // What applies to every team's agents: how long their run traces are kept.
-export function useInstanceAgentSettingsQuery() {
+export function useInstanceAgentSettingsQuery(enabled: boolean) {
   return useQuery({
     queryKey: qk.instanceAgentSettings,
     queryFn: () => getInstanceAgentSettings(),
+    enabled,
   });
 }
 
@@ -339,10 +345,11 @@ export function useUpdateInstanceAgentSettings() {
 }
 
 // The sites that may frame the public pages.
-export function useInstanceEmbedSitesQuery() {
+export function useInstanceEmbedSitesQuery(enabled: boolean) {
   return useQuery({
     queryKey: qk.instanceEmbedSites,
     queryFn: () => getInstanceEmbedSites(),
+    enabled,
   });
 }
 

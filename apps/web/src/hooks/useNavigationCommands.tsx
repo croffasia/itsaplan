@@ -32,6 +32,7 @@ import { accountPath, ACCOUNT_SECTIONS } from '@/utils/accountSections';
 import { AI_AGENTS_SECTION } from '@/utils/settingsSections';
 import { useAiTeamSections, useWorkSections } from '@/hooks/useSettingsNavGroups';
 import { GOD_SECTIONS } from '@/utils/godSections';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
@@ -61,6 +62,7 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
   const { data: session } = useSession();
   const { groups } = useSettingsNavGroups(projectKey);
   const isGod = session?.user.role === 'god';
+  const godSectionOn = useGodSectionOn();
   const showApiDocs = useApiDocsVisibilityQuery().data?.visible === true;
 
   const items: Command[] = [];
@@ -156,8 +158,8 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
 
   // Instance administration, owner account only. The API enforces the same, so
   // hiding it here is about noise, not access.
-  if (isGod) {
-    for (const s of GOD_SECTIONS) {
+  if (isGod && godSectionOn) {
+    for (const s of GOD_SECTIONS.filter((section) => godSectionOn(section.slug))) {
       add(
         `nav.god.${s.slug}`,
         t('godModeSection', { section: godText.section(s.slug).label }),

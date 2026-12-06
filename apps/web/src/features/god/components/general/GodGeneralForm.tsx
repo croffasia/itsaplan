@@ -28,8 +28,11 @@ import type {
 import type { ProjectDefaults } from '@/lib/api/endpoints/projects';
 
 // Personal workspaces are stored with the auth settings, because sign-up reads them;
-// the switch sits here, since it is about how people work, not how they sign in.
+// the switch sits here, since it is about how people work, not how they sign in. A block the
+// instance turns off comes without its settings, or with its flag off, and is left out.
 export default function GodGeneralForm({
+  workspaces,
+  invites,
   defaults,
   auth,
   agents,
@@ -38,13 +41,15 @@ export default function GodGeneralForm({
   apiDocs,
   apiKeys,
 }: {
-  defaults: ProjectDefaults;
-  auth: InstanceAuthSettings;
-  agents: AgentSettings;
-  embed: EmbedSites;
-  sharing: SharingSettings;
-  apiDocs: ApiDocsSettings;
-  apiKeys: ApiKeySettings;
+  workspaces: boolean;
+  invites: boolean;
+  defaults?: ProjectDefaults;
+  auth?: InstanceAuthSettings;
+  agents?: AgentSettings;
+  embed?: EmbedSites;
+  sharing?: SharingSettings;
+  apiDocs?: ApiDocsSettings;
+  apiKeys?: ApiKeySettings;
 }) {
   const t = useTranslations('god.general');
   const update = useUpdateInstanceProjectDefaults();
@@ -81,71 +86,77 @@ export default function GodGeneralForm({
   return (
     <GodSectionPage slug="general">
       <div className="space-y-10">
-        <SettingsSection title={t('workspaces')}>
-          <SettingsCard>
-            <SettingsRow
-              title={t('personalWorkspaces')}
-              description={t(
-                auth.personalWorkspacesAvailable
-                  ? 'personalWorkspacesHint'
-                  : 'personalWorkspacesLocked',
-              )}
-              control={
-                auth.personalWorkspacesAvailable ? (
+        {workspaces && auth && (
+          <SettingsSection title={t('workspaces')}>
+            <SettingsCard>
+              <SettingsRow
+                title={t('personalWorkspaces')}
+                description={t(
+                  auth.personalWorkspacesAvailable
+                    ? 'personalWorkspacesHint'
+                    : 'personalWorkspacesLocked',
+                )}
+                control={
+                  auth.personalWorkspacesAvailable ? (
+                    <Switch
+                      checked={auth.personalWorkspaces}
+                      disabled={updateAuth.isPending}
+                      onCheckedChange={(checked) => void setPersonalWorkspaces(checked)}
+                    />
+                  ) : (
+                    <UpgradeToProButton feature="workspaces" />
+                  )
+                }
+              />
+            </SettingsCard>
+          </SettingsSection>
+        )}
+
+        {invites && auth && (
+          <SettingsSection title={t('invites')}>
+            <SettingsCard>
+              <SettingsRow
+                title={t('inviteSearch')}
+                description={t('inviteSearchHint')}
+                control={
                   <Switch
-                    checked={auth.personalWorkspaces}
+                    checked={auth.inviteSearch}
                     disabled={updateAuth.isPending}
-                    onCheckedChange={(checked) => void setPersonalWorkspaces(checked)}
+                    onCheckedChange={(checked) => void setInviteSearch(checked)}
                   />
-                ) : (
-                  <UpgradeToProButton feature="workspaces" />
-                )
-              }
-            />
-          </SettingsCard>
-        </SettingsSection>
+                }
+              />
+            </SettingsCard>
+          </SettingsSection>
+        )}
 
-        <SettingsSection title={t('invites')}>
-          <SettingsCard>
-            <SettingsRow
-              title={t('inviteSearch')}
-              description={t('inviteSearchHint')}
-              control={
-                <Switch
-                  checked={auth.inviteSearch}
-                  disabled={updateAuth.isPending}
-                  onCheckedChange={(checked) => void setInviteSearch(checked)}
-                />
-              }
-            />
-          </SettingsCard>
-        </SettingsSection>
+        {sharing && <GodSharingSection sharing={sharing} />}
 
-        <GodSharingSection sharing={sharing} />
+        {defaults && (
+          <SettingsSection title={t('projectDefaults')}>
+            <SettingsCard>
+              <SettingsRow
+                title={t('mcpEnabled')}
+                description={t('mcpEnabledHint')}
+                control={
+                  <Switch
+                    checked={defaults.mcpEnabled}
+                    disabled={update.isPending}
+                    onCheckedChange={(checked) => void setMcpEnabled(checked)}
+                  />
+                }
+              />
+            </SettingsCard>
+          </SettingsSection>
+        )}
 
-        <SettingsSection title={t('projectDefaults')}>
-          <SettingsCard>
-            <SettingsRow
-              title={t('mcpEnabled')}
-              description={t('mcpEnabledHint')}
-              control={
-                <Switch
-                  checked={defaults.mcpEnabled}
-                  disabled={update.isPending}
-                  onCheckedChange={(checked) => void setMcpEnabled(checked)}
-                />
-              }
-            />
-          </SettingsCard>
-        </SettingsSection>
+        {agents && <GodAgentsSection agents={agents} />}
 
-        <GodAgentsSection agents={agents} />
+        {apiDocs && <GodApiDocsSection settings={apiDocs} />}
 
-        <GodApiDocsSection settings={apiDocs} />
+        {apiKeys && <GodApiKeysSection settings={apiKeys} />}
 
-        <GodApiKeysSection settings={apiKeys} />
-
-        <GodEmbedSitesSection sites={embed} />
+        {embed && <GodEmbedSitesSection sites={embed} />}
       </div>
     </GodSectionPage>
   );

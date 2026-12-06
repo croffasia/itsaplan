@@ -4,7 +4,8 @@ import { usePathname } from 'next/navigation';
 import { ArrowLeft, Plug, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { godPath } from '@/utils/paths';
-import { GOD_GROUPS, godIntegrationsIn, godSectionsIn } from '@/utils/godSections';
+import { GOD_SECTIONS } from '@/utils/godSections';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { useGodSectionText } from '@/hooks/useSectionLabels';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
 import {
@@ -34,6 +35,9 @@ export default function GodSidebar() {
   const god = useGodSectionText();
   const pathname = usePathname();
   const side = useSidebarSide();
+  const sectionOn = useGodSectionOn();
+  const sections = sectionOn ? GOD_SECTIONS.filter((s) => sectionOn(s.slug)) : [];
+  const groups = [...new Set(sections.map((s) => s.group))];
 
   return (
     <Sidebar collapsible="icon" side={side}>
@@ -72,29 +76,34 @@ export default function GodSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {GOD_GROUPS.map((group) => {
-          const integrations = godIntegrationsIn(group).map((section) => ({
-            key: section.slug,
-            href: godPath(section.slug),
-            icon: section.icon,
-            label: god.section(section.slug).label,
-            active: pathname === godPath(section.slug),
-          }));
+        {groups.map((group) => {
+          const inGroup = sections.filter((s) => s.group === group);
+          const integrations = inGroup
+            .filter((s) => s.integration)
+            .map((section) => ({
+              key: section.slug,
+              href: godPath(section.slug),
+              icon: section.icon,
+              label: god.section(section.slug).label,
+              active: pathname === godPath(section.slug),
+            }));
           return (
             <SidebarGroup key={group}>
               <SidebarGroupLabel>{god.group(group)}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {godSectionsIn(group).map((section) => (
-                    <SidebarNavItem
-                      key={section.slug}
-                      href={godPath(section.slug)}
-                      icon={section.icon}
-                      label={god.section(section.slug).label}
-                      active={pathname === godPath(section.slug)}
-                      disabled={false}
-                    />
-                  ))}
+                  {inGroup
+                    .filter((s) => !s.integration)
+                    .map((section) => (
+                      <SidebarNavItem
+                        key={section.slug}
+                        href={godPath(section.slug)}
+                        icon={section.icon}
+                        label={god.section(section.slug).label}
+                        active={pathname === godPath(section.slug)}
+                        disabled={false}
+                      />
+                    ))}
                   {integrations.length > 0 && (
                     <SidebarNavSubmenu icon={Plug} label={t('integrations')} items={integrations} />
                   )}

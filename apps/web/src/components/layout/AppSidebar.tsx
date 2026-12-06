@@ -7,8 +7,7 @@ import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { SidebarFooterAction } from '@/cloud';
 import { useSession } from '@/lib/auth-client';
-import { apiDocsPath, godPath, mcpServerPath } from '@/utils/paths';
-import { GOD_SECTIONS } from '@/utils/godSections';
+import { apiDocsPath, mcpServerPath } from '@/utils/paths';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
 import { useApiDocsVisibilityQuery } from '@/services/apiDocs.service';
@@ -107,7 +106,7 @@ export default function AppSidebar({
                   enforces the same, so hiding it here is about noise, not access. */}
               {isGod && (
                 <SidebarNavItem
-                  href={godPath(GOD_SECTIONS[0]!.slug)}
+                  href="/god"
                   icon={Shield}
                   label={t('godMode')}
                   active={false}

@@ -25,6 +25,7 @@ export { default as startupScreens } from './startupScreens';
 export { default as useActionExtensions } from './useActionExtensions';
 export { default as useCopySections } from './useCopySections';
 export { default as useCycleReportSections } from './useCycleReportSections';
+export { default as useGodSectionsOff } from './useGodSectionsOff';
 export { default as useImportSources } from './useImportSources';
 export { default as useProjectSettingsSections } from './useProjectSettingsSections';
 export { default as useToolSources } from './useToolSources';

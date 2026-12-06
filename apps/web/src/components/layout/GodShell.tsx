@@ -2,9 +2,10 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { usePathname } from 'next/navigation';
+import { notFound, usePathname } from 'next/navigation';
 import { useSession } from '@/lib/auth-client';
 import { GOD_SECTIONS } from '@/utils/godSections';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { useGodSectionText } from '@/hooks/useSectionLabels';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
@@ -41,6 +42,9 @@ export default function GodShell({
   const slug = usePathname().split('/')[2];
   const section = GOD_SECTIONS.find((entry) => entry.slug === slug);
   useDocumentTitle(titlePath(t('godMode'), section && god.section(section.slug).label));
+  // A page waits for the sections that are off, so one that is off sends no request.
+  const sectionOn = useGodSectionOn();
+  if (isGod && slug && sectionOn && !sectionOn(slug)) notFound();
 
   return (
     <SidebarProvider defaultOpen={defaultSidebarOpen} className="h-svh overflow-hidden">
@@ -58,13 +62,13 @@ export default function GodShell({
         <ShellNotice />
 
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-          {isGod && children}
+          {isGod && sectionOn && children}
           {!isGod && sessionSettled && (
             <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
               {t('godModeOwnerOnly')}
             </div>
           )}
-          {!isGod && !sessionSettled && <SectionPageSkeleton />}
+          {((isGod && !sectionOn) || (!isGod && !sessionSettled)) && <SectionPageSkeleton />}
         </div>
       </SidebarInset>
     </SidebarProvider>

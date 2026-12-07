@@ -10,11 +10,8 @@
   "noOwner": "No owner",
   "startDate": "Start date",
   "targetDate": "Target date",
-  "progress": "Progress",
   "activity": "Activity",
   "noActivity": "No activity yet.",
-  "noIssuesLinked": "No issues linked yet.",
-  "inProgress": "In progress",
   "emptyTitle": "No initiatives yet",
   "emptyDescription": "An initiative groups related issues under one goal.",
   "emptyTabDescription": "Initiatives move between tabs as their status changes.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "up to 10% behind",
     "trailAtRisk": "10-25% behind",
     "trailOffTrack": "over 25% behind"
-  },
-  "timeline": {
-    "title": "Timeline",
-    "started": "Started",
-    "target": "Target",
-    "remaining": "Remaining",
-    "overdue": "{days}d overdue",
-    "dueToday": "Due today",
-    "left": "{days}d left",
-    "timeElapsed": "Time elapsed",
-    "workDone": "Work done",
-    "noTargetDate": "Set a target date to track pace."
   },
   "form": {
     "titlePlaceholder": "Q3 Launch",
@@ -166,5 +151,28 @@
     "loadFailed": "Could not load the linked Docs. Retry.",
     "untitled": "Untitled",
     "remove": "Unlink {title}"
+  },
+  "report": {
+    "byState": "By state",
+    "ofScope": "of {scope}",
+    "pace": "Pace",
+    "perWeek": "per week, last {days, plural, one {# day} other {# days}}",
+    "doneBy": "Expected finish",
+    "atPace": "at the current pace",
+    "afterTarget": "{days, plural, one {# day} other {# days}} after the target",
+    "beforeTarget": "{days, plural, one {# day} other {# days}} before the target",
+    "onTarget": "on the target date",
+    "noForecast": "nothing done in the last {days, plural, one {# day} other {# days}}",
+    "projection": "At the current pace",
+    "band": "Likely range, {from} to {to}",
+    "target": "Target",
+    "targetOn": "Target, {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} of {scope} done, the rest by {date} at the current pace",
+      "none": "Burnup: {done} of {scope} done"
+    },
+    "emptyTitle": "No issues yet",
+    "emptyDescription": "Link issues to this initiative to see how it is going.",
+    "inProgress": "In progress · {count}"
   }
 }

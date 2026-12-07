@@ -10,11 +10,8 @@
   "noOwner": "Без владельца",
   "startDate": "Дата начала",
   "targetDate": "Целевая дата",
-  "progress": "Прогресс",
   "activity": "Активность",
   "noActivity": "Активности пока нет.",
-  "noIssuesLinked": "Задачи пока не привязаны.",
-  "inProgress": "В работе",
   "emptyTitle": "Инициатив пока нет",
   "emptyDescription": "Инициатива объединяет связанные задачи под одной целью.",
   "emptyTabDescription": "Инициативы переходят между вкладками вместе со сменой статуса.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "до 10% отставания",
     "trailAtRisk": "10-25% отставания",
     "trailOffTrack": "более 25% отставания"
-  },
-  "timeline": {
-    "title": "Сроки",
-    "started": "Начало",
-    "target": "Цель",
-    "remaining": "Осталось",
-    "overdue": "просрочено на {days} дн.",
-    "dueToday": "Срок сегодня",
-    "left": "{days} дн. осталось",
-    "timeElapsed": "Прошедшее время",
-    "workDone": "Выполненная работа",
-    "noTargetDate": "Укажите целевую дату, чтобы видеть темп."
   },
   "form": {
     "titlePlaceholder": "Запуск в 3 квартале",
@@ -166,5 +151,28 @@
     "loadFailed": "Не удалось загрузить документы. Повторить.",
     "untitled": "Без названия",
     "remove": "Отвязать {title}"
+  },
+  "report": {
+    "byState": "По статусам",
+    "ofScope": "из {scope}",
+    "pace": "Темп",
+    "perWeek": "в неделю, за {days, plural, one {последний # день} few {последние # дня} many {последние # дней} other {последние # дня}}",
+    "doneBy": "Прогноз завершения",
+    "atPace": "при текущем темпе",
+    "afterTarget": "на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} позже цели",
+    "beforeTarget": "на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} раньше цели",
+    "onTarget": "в целевой день",
+    "noForecast": "ничего не выполнено за {days, plural, one {последний # день} few {последние # дня} many {последние # дней} other {последние # дня}}",
+    "projection": "При текущем темпе",
+    "band": "Вероятный диапазон: {from} – {to}",
+    "target": "Цель",
+    "targetOn": "Цель: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: выполнено {done} из {scope}, при текущем темпе остальное — к {date}",
+      "none": "Burnup: выполнено {done} из {scope}"
+    },
+    "emptyTitle": "Задач пока нет",
+    "emptyDescription": "Привяжите задачи к инициативе, чтобы видеть, как она идёт.",
+    "inProgress": "В работе · {count}"
   }
 }

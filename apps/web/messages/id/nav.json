@@ -38,7 +38,6 @@
   "agentsPanel": "Obrolan AI dan eksekusi agen",
   "runningRuns": "{count, plural, other {# eksekusi}} berjalan",
   "sections": "Bagian",
-  "doubleClickToRename": "Klik dua kali untuk mengganti nama",
   "groups": {
     "project": "Proyek",
     "workflow": "Alur kerja",

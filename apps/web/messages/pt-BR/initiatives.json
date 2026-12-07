@@ -10,11 +10,8 @@
   "noOwner": "Sem dono",
   "startDate": "Data de início",
   "targetDate": "Data alvo",
-  "progress": "Progresso",
   "activity": "Atividade",
   "noActivity": "Nenhuma atividade ainda.",
-  "noIssuesLinked": "Nenhuma issue vinculada ainda.",
-  "inProgress": "Em andamento",
   "emptyTitle": "Nenhuma iniciativa ainda",
   "emptyDescription": "Uma iniciativa agrupa issues relacionadas sob um objetivo.",
   "emptyTabDescription": "As iniciativas mudam de aba conforme seu status muda.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "até 10% atrás",
     "trailAtRisk": "10–25% atrás",
     "trailOffTrack": "mais de 25% atrás"
-  },
-  "timeline": {
-    "title": "Linha do tempo",
-    "started": "Iniciada",
-    "target": "Alvo",
-    "remaining": "Restante",
-    "overdue": "{days}d atrasada",
-    "dueToday": "Vence hoje",
-    "left": "{days}d restantes",
-    "timeElapsed": "Tempo decorrido",
-    "workDone": "Trabalho feito",
-    "noTargetDate": "Defina uma data alvo para acompanhar o ritmo."
   },
   "form": {
     "titlePlaceholder": "Lançamento do T3",
@@ -166,5 +151,28 @@
     "loadFailed": "Não foi possível carregar os documentos vinculados. Tente novamente.",
     "untitled": "Sem título",
     "remove": "Desvincular {title}"
+  },
+  "report": {
+    "byState": "Por estado",
+    "ofScope": "de {scope}",
+    "pace": "Ritmo",
+    "perWeek": "por semana, {days, plural, one {último dia} other {últimos # dias}}",
+    "doneBy": "Término previsto",
+    "atPace": "no ritmo atual",
+    "afterTarget": "{days, plural, one {# dia} other {# dias}} depois do alvo",
+    "beforeTarget": "{days, plural, one {# dia} other {# dias}} antes do alvo",
+    "onTarget": "na data alvo",
+    "noForecast": "nada concluído {days, plural, one {no último dia} other {nos últimos # dias}}",
+    "projection": "No ritmo atual",
+    "band": "Intervalo provável: de {from} a {to}",
+    "target": "Alvo",
+    "targetOn": "Alvo: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} de {scope} concluídas, o restante até {date} no ritmo atual",
+      "none": "Burnup: {done} de {scope} concluídas"
+    },
+    "emptyTitle": "Nenhuma issue ainda",
+    "emptyDescription": "Vincule issues a esta iniciativa para ver como ela está indo.",
+    "inProgress": "Em andamento · {count}"
   }
 }

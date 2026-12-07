@@ -11,9 +11,7 @@ import DisplayPopover from '@/components/layout/DisplayPopover';
 import BoardLayout from '@/features/work-items/components/BoardLayout';
 import { useLocalBoardSettings } from '@/hooks/useLocalBoardSettings';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
-
-// Where this board's layout, display settings and filters are kept, per initiative.
-const INITIATIVE_BOARD_STORE_KEY = 'planner_initiative_board_settings';
+import { INITIATIVE_BOARD_STORE_KEY } from '../../utils/board';
 
 // The initiative's issues rendered as the work items board (kanban/table/timeline/
 // calendar) with filters and display settings, but no saved views. The board is

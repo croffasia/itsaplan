@@ -1,5 +1,7 @@
 import { request } from '@/lib/api/core/client';
 import type { ActivityPayload, FeedCursor } from '@/lib/api/endpoints/activity';
+import type { Burnup } from '@/lib/api/endpoints/analytics';
+import type { ScopeReport } from '@/lib/api/endpoints/cycles';
 import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 
 export type InitiativeStatus = 'proposed' | 'planned' | 'active' | 'completed' | 'canceled';
@@ -153,6 +155,16 @@ export const initiativeCounts = (projectKey: string) =>
   request<InitiativeCounts>(`/projects/${projectKey}/initiatives/counts`);
 
 export const getInitiative = (id: number) => request<Initiative>(`/initiatives/${id}`);
+
+// How an initiative is going, read now: its linked issues by assignee and label, and its
+// burnup from its start with the forecast finish date and the target date.
+export interface InitiativeReport extends ScopeReport {
+  initiativeId: number;
+  burnup: Burnup;
+}
+
+export const getInitiativeReport = (id: number) =>
+  request<InitiativeReport>(`/initiatives/${id}/report`);
 
 export const setInitiativeFavorite = (id: number, favorite: boolean) =>
   request<void>(`/initiatives/${id}/favorite`, { method: favorite ? 'PUT' : 'DELETE' });

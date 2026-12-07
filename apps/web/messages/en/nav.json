@@ -38,7 +38,6 @@
   "agentsPanel": "AI chat and agent runs",
   "runningRuns": "{count, plural, one {# run} other {# runs}} working",
   "sections": "Sections",
-  "doubleClickToRename": "Double-click to rename",
   "groups": {
     "project": "Project",
     "workflow": "Workflow",

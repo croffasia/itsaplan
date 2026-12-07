@@ -38,7 +38,6 @@
   "agentsPanel": "ШІ-чат і запуски агентів",
   "runningRuns": "{count, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}} у роботі",
   "sections": "Розділи",
-  "doubleClickToRename": "Подвійний клік, щоб перейменувати",
   "groups": {
     "project": "Проєкт",
     "workflow": "Робочий процес",

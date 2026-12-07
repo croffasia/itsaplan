@@ -3,6 +3,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Line,
+  ReferenceDot,
   ReferenceLine,
   XAxis,
   YAxis,
@@ -31,16 +32,33 @@ const POINTS_OF: Record<string, keyof CycleBurnupPoint> = {
   completed: 'completedPoints',
 };
 
+// A series color made see-through, for the parts of a chart that sit behind the lines.
+export const tint = (color: string, percent: number) =>
+  `color-mix(in oklab, ${color} ${percent}%, transparent)`;
+
+const top = (p: CycleBurnupPoint) =>
+  Math.max(p.scope ?? 0, p.scopeAhead ?? 0, p.pace ?? 0, p.projection ?? 0, p.band?.[1] ?? 0);
+
+// Where the projection of done reaches the scope; `late` when that is after the target.
+interface BurnupFinish {
+  date: string;
+  value: number;
+  late: boolean;
+}
+
 // The burnup's chart, each series in its `config` color. `today` is the day a running
-// cycle is on, null for a finished one; `label` is what a screen reader reads for it.
-// `withPoints` adds the story points of the scope and done to the tooltip. `fill` takes
-// the height the parent leaves instead of a fixed one.
+// cycle or an initiative is on, null for a finished cycle; `label` is what a screen
+// reader reads for it. `withPoints` adds the story points of the scope and done to the
+// tooltip. `target` marks a target date on the axis and `finish` the forecast finish.
+// `fill` takes the height the parent leaves instead of a fixed one.
 export default function CycleBurnupChart({
   points,
   config,
   today,
   label,
   withPoints,
+  target,
+  finish,
   fill,
 }: {
   points: CycleBurnupPoint[];
@@ -48,11 +66,13 @@ export default function CycleBurnupChart({
   today: string | null;
   label: string;
   withPoints: boolean;
+  target?: string | null;
+  finish?: BurnupFinish | null;
   fill?: boolean;
 }) {
   const t = useTranslations('cycles.report');
   const format = useFormatter();
-  const scale = burnupScale(Math.max(...points.map((p) => p.scope ?? p.scopeAhead ?? p.pace)));
+  const scale = burnupScale(Math.max(...points.map(top)));
   const ref = useRef<HTMLDivElement>(null);
   const dayWidth = (useElementWidth(ref) - MARGIN * 2) / Math.max(1, points.length - 1);
   const ticks = burnupTicks(
@@ -99,9 +119,16 @@ export default function CycleBurnupChart({
           />
           <YAxis hide domain={[0, scale.at(-1)!]} ticks={scale} />
           <ChartTooltip
-            content={
+            isAnimationActive={false}
+            content={({ active, payload, label: date }) => (
               <ChartTooltipContent
-                labelFormatter={(date) => formatDate(String(date))}
+                active={active}
+                label={date}
+                // The projection starts from today's done, so it says nothing new there.
+                payload={payload?.filter(
+                  (item) => item.dataKey !== 'projection' || item.payload?.completed == null,
+                )}
+                labelFormatter={(value) => formatDate(String(value))}
                 formatter={(value, name, item) => {
                   const series = String(name);
                   const key = POINTS_OF[series];
@@ -130,7 +157,18 @@ export default function CycleBurnupChart({
                   );
                 }}
               />
-            }
+            )}
+          />
+          <Area
+            dataKey="band"
+            stroke="none"
+            fill="var(--color-band)"
+            fillOpacity={1}
+            dot={false}
+            activeDot={false}
+            connectNulls
+            tooltipType="none"
+            isAnimationActive={false}
           />
           <Area
             dataKey="completed"
@@ -174,7 +212,39 @@ export default function CycleBurnupChart({
             tooltipType="none"
             isAnimationActive={false}
           />
+          <Line
+            dataKey="projection"
+            stroke="var(--color-projection)"
+            strokeWidth={1.5}
+            strokeDasharray="5 5"
+            dot={false}
+            connectNulls
+            isAnimationActive={false}
+          />
           {today && <ReferenceLine x={today} stroke="var(--color-today)" />}
+          {target && (
+            <ReferenceLine
+              x={target}
+              stroke="var(--color-target)"
+              strokeDasharray="2 3"
+              label={{
+                value: config.target?.label as string,
+                position: 'insideTopLeft',
+                fontSize: 11,
+                className: 'fill-muted-foreground',
+              }}
+            />
+          )}
+          {finish && (
+            <ReferenceDot
+              x={finish.date}
+              y={finish.value}
+              r={4}
+              fill="var(--background)"
+              stroke={finish.late ? 'var(--warning)' : 'var(--color-projection)'}
+              strokeWidth={2}
+            />
+          )}
         </ComposedChart>
       </ChartContainer>
     </div>

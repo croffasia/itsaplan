@@ -38,7 +38,6 @@
   "agentsPanel": "AI 聊天和代理运行",
   "runningRuns": "{count, plural, other {# 次运行}}进行中",
   "sections": "功能区",
-  "doubleClickToRename": "双击重命名",
   "groups": {
     "project": "项目",
     "workflow": "工作流",

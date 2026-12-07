@@ -1,6 +1,7 @@
 import { db, cycle } from '@repo/db';
 import { and, desc, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { MAX_BURNUP_DAYS } from '#modules/analytics/service';
 import { cycleTimes, type CycleTimes } from './report-time';
 import { FINISHED, TODAY, cycleStatus } from './service';
 
@@ -120,16 +121,18 @@ const SCOPE = sql`
      AND s.state_type IS DISTINCT FROM 'canceled'
      AND (i.archived_at IS NULL OR i.archived_at >= m.at OR s.state_type = 'completed')`;
 
+const cycleWith = (cycleId: number) => sql`m AS (${moments([cycleId])}), scope AS (${SCOPE})`;
+
 // The scope rows matching `when`, as { issues, points }. It counts issue_id, not rows:
 // a day of the series with no scope still brings one empty row.
-const tally = (when: SQL = sql`true`) => sql`json_build_object(
+export const tally = (when: SQL = sql`true`) => sql`json_build_object(
   'issues', count(issue_id) FILTER (WHERE ${when}),
   'points', coalesce(sum(points) FILTER (WHERE ${when}), 0))`;
 
 const STARTED = sql`state_type = 'started'`;
-const COMPLETED = sql`state_type = 'completed'`;
+export const COMPLETED = sql`state_type = 'completed'`;
 
-async function rows<T>(query: SQL): Promise<T[]> {
+export async function rows<T>(query: SQL): Promise<T[]> {
   return (await db.execute(query)) as unknown as T[];
 }
 
@@ -154,27 +157,85 @@ async function summaries(cycleIds: number[]): Promise<Map<number, CycleSummary>>
   );
 }
 
-// Cycle dates are free, so a day series keeps the last MAX_DAYS days, the cap of the
-// project burnup.
-const MAX_DAYS = 730;
-
-// One entry per day from the start date to today or to the cycle's last day, each
-// read at the end of that day or at the read moment, whichever comes first.
+// One entry per day from the start date to today or to the cycle's last day, each read at the
+// midnight that ends the day (UTC) or at the read moment, whichever comes first. Cycle dates are
+// free, so the series keeps the last MAX_BURNUP_DAYS days, as the project burnup does.
+//
+// The counts are built from stretches, each read once: a stretch adds to a count on the first day
+// it covers and takes it away after the last, and a running sum gives each day's counts. An issue
+// is in the scope while it is in the cycle and not archived, less the time it spends canceled,
+// plus the time it spends completed after it was archived, as SCOPE reads it at one moment. A
+// stretch covers the days whose moment is at or after `entered`, after `after` and at or before
+// `until`. A day before the last is read at a midnight: the first one read at or after a moment t
+// is the day before t's day when t is a midnight, else t's day; the first one read after t is t's
+// day; the last one read at or before t is the day before t's day.
 function days(cycleId: number) {
   return rows<CycleReport['days'][number]>(sql`
     WITH c AS (${moments([cycleId])}),
-         m AS (SELECT c.cycle_id, c.project_id, c.start_at, d.day::date AS day,
-                      least((d.day + interval '1 day') AT TIME ZONE 'utc', c.at) AS at
-                 FROM c, generate_series(
-                           greatest(c.start_date, c.last_day - ${MAX_DAYS - 1}::int)::timestamp,
-                           c.last_day::timestamp, interval '1 day') AS d(day)),
-         scope AS (${SCOPE})
-    SELECT to_char(day, 'YYYY-MM-DD') AS date, ${tally()} AS scope,
-           ${tally(STARTED)} AS started, ${tally(COMPLETED)} AS completed
-      FROM m
-      LEFT JOIN scope USING (day)
-     GROUP BY day
-     ORDER BY day`);
+         b AS (SELECT *, greatest(start_date, last_day - ${MAX_BURNUP_DAYS - 1}::int) AS first_day
+                 FROM c),
+         stretches AS (
+           SELECT b.at, b.first_day, b.last_day, ic.entered_at AS entered, p.*,
+                  coalesce(i.estimate_points, 0) AS points
+             FROM b
+             JOIN issue_cycle ic ON ic.cycle_id = b.cycle_id
+             JOIN issue i ON i.id = ic.issue_id AND i.project_id = b.project_id
+            CROSS JOIN LATERAL (
+              SELECT NULL::timestamptz AS after, least(ic.left_at, i.archived_at) AS until,
+                     1 AS scope, 0 AS started, 0 AS completed
+              UNION ALL
+              SELECT s.entered_at, least(ic.left_at, s.left_at, i.archived_at),
+                     -(s.state_type = 'canceled')::int, (s.state_type = 'started')::int, 0
+                FROM issue_status s
+               WHERE s.issue_id = i.id AND s.state_type IN ('canceled', 'started')
+              UNION ALL
+              SELECT s.entered_at, least(ic.left_at, s.left_at), 0, 0, 1
+                FROM issue_status s
+               WHERE s.issue_id = i.id AND s.state_type = 'completed'
+              UNION ALL
+              SELECT greatest(s.entered_at, i.archived_at), least(ic.left_at, s.left_at), 1, 0, 0
+                FROM issue_status s
+               WHERE s.issue_id = i.id AND s.state_type = 'completed'
+                 AND i.archived_at IS NOT NULL) p
+         ),
+         spans AS (
+           SELECT scope, started, completed, points, last_day,
+                  CASE WHEN x.lo < last_day THEN x.lo
+                       WHEN at >= entered AND (after IS NULL OR at > after) THEN last_day
+                  END AS first,
+                  CASE WHEN until IS NULL OR at <= until THEN last_day
+                       ELSE (until AT TIME ZONE 'utc')::date - 1
+                  END AS last
+             FROM stretches
+            CROSS JOIN LATERAL (
+              SELECT greatest(first_day,
+                              (entered AT TIME ZONE 'utc' - interval '1 microsecond')::date,
+                              (after AT TIME ZONE 'utc')::date) AS lo) x
+         ),
+         changes AS (
+           SELECT day, sum(scope) AS scope, sum(scope * points) AS scope_points,
+                  sum(started) AS started, sum(started * points) AS started_points,
+                  sum(completed) AS completed, sum(completed * points) AS completed_points
+             FROM (SELECT first AS day, scope, started, completed, points
+                     FROM spans WHERE first <= last
+                   UNION ALL
+                   SELECT last + 1, -scope, -started, -completed, points
+                     FROM spans WHERE first <= last AND last < last_day) e
+            GROUP BY day)
+    SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+           json_build_object('issues', sum(coalesce(ch.scope, 0)) OVER w,
+                             'points', sum(coalesce(ch.scope_points, 0)) OVER w) AS scope,
+           json_build_object('issues', sum(coalesce(ch.started, 0)) OVER w,
+                             'points', sum(coalesce(ch.started_points, 0)) OVER w) AS started,
+           json_build_object('issues', sum(coalesce(ch.completed, 0)) OVER w,
+                             'points', sum(coalesce(ch.completed_points, 0)) OVER w) AS completed
+      FROM b
+     CROSS JOIN LATERAL (
+       SELECT g::date AS day
+         FROM generate_series(b.first_day::timestamp, b.last_day::timestamp, interval '1 day') g) d
+      LEFT JOIN changes ch ON ch.day = d.day
+    WINDOW w AS (ORDER BY d.day)
+     ORDER BY d.day`);
 }
 
 interface IssueRow {
@@ -194,7 +255,7 @@ interface IssueRow {
 // The scope issues added after the start or moved on, in the order they joined.
 function addedOrMoved(cycleId: number) {
   return rows<IssueRow>(sql`
-    WITH m AS (${moments([cycleId])}), scope AS (${SCOPE})
+    WITH ${cycleWith(cycleId)}
     SELECT s.issue_id, s.sequence_number, s.title, s.state_type, s.column_id,
            s.estimate_points, s.entered_at, s.planned, s.moved_on,
            c.id AS to_id, c.name AS to_name
@@ -205,18 +266,20 @@ function addedOrMoved(cycleId: number) {
      ORDER BY s.entered_at, s.issue_id`);
 }
 
-function people(cycleId: number) {
+// The scope per assignee and per label. `withScope` is a WITH list whose last query is `scope`,
+// so the initiative report reads its own scope the same way.
+export function scopePeople(withScope: SQL) {
   return rows<CycleReport['people'][number]>(sql`
-    WITH m AS (${moments([cycleId])}), scope AS (${SCOPE})
+    WITH ${withScope}
     SELECT assignee_user_id AS "userId", ${tally()} AS total, ${tally(COMPLETED)} AS completed
       FROM scope
      GROUP BY assignee_user_id
      ORDER BY assignee_user_id IS NULL, count(issue_id) DESC, assignee_user_id`);
 }
 
-function labels(cycleId: number) {
+export function scopeLabels(withScope: SQL) {
   return rows<CycleReport['labels'][number]>(sql`
-    WITH m AS (${moments([cycleId])}), scope AS (${SCOPE})
+    WITH ${withScope}
     SELECT il.label_id AS "labelId", ${tally()} AS total, ${tally(COMPLETED)} AS completed
       FROM scope
       JOIN issue_label il USING (issue_id)
@@ -267,8 +330,8 @@ export async function getCycleReport(cycleId: number): Promise<CycleReport> {
     summaries([cycleId]),
     days(cycleId),
     addedOrMoved(cycleId),
-    people(cycleId),
-    labels(cycleId),
+    scopePeople(cycleWith(cycleId)),
+    scopeLabels(cycleWith(cycleId)),
     timeParts(cycleId),
   ]);
   return {
@@ -291,7 +354,7 @@ export async function getCycleReport(cycleId: number): Promise<CycleReport> {
 async function cycleScope(cycleId: number): Promise<CycleScope> {
   const [row] = await rows<{ at: string; start_at: string; end_at: string; issue_ids: number[] }>(
     sql`
-      WITH m AS (${moments([cycleId])}), scope AS (${SCOPE})
+      WITH ${cycleWith(cycleId)}
       SELECT at, start_at, end_at,
              (SELECT coalesce(json_agg(issue_id ORDER BY issue_id), '[]') FROM scope) AS issue_ids
         FROM m`,

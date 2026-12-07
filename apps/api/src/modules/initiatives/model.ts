@@ -2,6 +2,8 @@ import { t } from 'elysia';
 import { isoDate } from '#shared/schemas';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { ActivityPayloadResponse } from '#shared/activity';
+import { BurnupDto } from '#modules/analytics/model';
+import { ColumnTimes, Count } from '#modules/cycles/model';
 
 // The initiative lifecycle enum, validated at the edge so an invalid value is a
 // 400 (not a Postgres CHECK violation → 500). Mirrors the DB check constraint.
@@ -133,3 +135,57 @@ export const createInitiativeBody = t.Object({
 });
 
 export const updateInitiativeBody = t.Partial(createInitiativeBody);
+
+const Assignee = t.Nullable(t.String({ description: 'The assignee, null for no assignee.' }));
+
+export const InitiativeReportResponse = t.Object({
+  initiativeId: t.Number(),
+  summary: t.Object(
+    { scope: Count, completed: Count },
+    {
+      description:
+        'The issues linked to the initiative now, not canceled and not archived unfinished, ' +
+        'and how many of them are completed.',
+    },
+  ),
+  burnup: BurnupDto,
+  people: t.Array(t.Object({ userId: Assignee, total: Count, completed: Count })),
+  labels: t.Array(t.Object({ labelId: t.Number(), total: Count, completed: Count })),
+  timeInColumns: ColumnTimes,
+  waiting: t.Array(
+    t.Object({
+      id: t.Integer(),
+      sequenceNumber: t.Integer(),
+      title: t.String(),
+      columnId: t.Integer(),
+      columnName: t.String(),
+      days: t.Number({ description: 'Days in the column so far.' }),
+    }),
+    { description: 'Up to 5 open issues longest in a started column now.' },
+  ),
+  workload: t.Array(
+    t.Object({
+      userId: Assignee,
+      points: t.Number(),
+      estimateMinutes: t.Integer(),
+      usualPoints: t.Nullable(t.Number()),
+      usualEstimateMinutes: t.Nullable(t.Number()),
+    }),
+    {
+      description:
+        'Story points and estimate minutes per assignee of the issues. The usual values are ' +
+        'always null: an initiative has no earlier scope to compare with.',
+    },
+  ),
+  logged: t.Object({
+    people: t.Array(
+      t.Object({
+        userId: Assignee,
+        loggedMinutes: t.Integer({ description: 'Minutes logged on their issues, by anyone.' }),
+        estimateMinutes: t.Integer({ description: 'The estimate of the same issues.' }),
+      }),
+      { description: 'Per assignee of the issues.' },
+    ),
+    total: t.Object({ loggedMinutes: t.Integer(), estimateMinutes: t.Integer() }),
+  }),
+});

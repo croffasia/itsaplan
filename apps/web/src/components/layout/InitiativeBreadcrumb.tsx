@@ -1,8 +1,10 @@
+'use client';
+
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { initiativesPath } from '@/utils/paths';
-import InitiativeBreadcrumbName from '@/components/layout/InitiativeBreadcrumbName';
+import { useInitiativeQuery } from '@/services/initiatives.service';
 
 // The header title on an initiative page: Initiatives › initiative name.
 export default function InitiativeBreadcrumb({
@@ -13,6 +15,7 @@ export default function InitiativeBreadcrumb({
   initiativeId: number;
 }) {
   const t = useTranslations('nav');
+  const title = useInitiativeQuery(initiativeId).data?.title;
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <Link
@@ -22,9 +25,9 @@ export default function InitiativeBreadcrumb({
         {t('initiatives')}
       </Link>
       <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-      {projectKey && (
-        <InitiativeBreadcrumbName initiativeId={initiativeId} projectKey={projectKey} />
-      )}
+      <span dir="auto" className="max-w-md truncate font-medium">
+        {title ?? '…'}
+      </span>
     </span>
   );
 }

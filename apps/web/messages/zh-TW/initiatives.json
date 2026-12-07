@@ -10,11 +10,8 @@
   "noOwner": "無負責人",
   "startDate": "開始日期",
   "targetDate": "目標日期",
-  "progress": "進度",
   "activity": "活動記錄",
   "noActivity": "暫無活動記錄。",
-  "noIssuesLinked": "暫無關聯工作項目。",
-  "inProgress": "進行中",
   "emptyTitle": "暫無計畫",
   "emptyDescription": "計畫將相關工作項目歸入同一目標。",
   "emptyTabDescription": "計畫會隨狀態變更顯示在不同標籤頁中。",
@@ -81,18 +78,6 @@
     "trailOnTrack": "落後不超過 10%",
     "trailAtRisk": "落後 10%–25%",
     "trailOffTrack": "落後超過 25%"
-  },
-  "timeline": {
-    "title": "時間軸",
-    "started": "開始日期",
-    "target": "目標日期",
-    "remaining": "剩餘時間",
-    "overdue": "已逾期 {days} 天",
-    "dueToday": "今天到期",
-    "left": "剩餘 {days} 天",
-    "timeElapsed": "已用時間",
-    "workDone": "已完成工作",
-    "noTargetDate": "設定目標日期以追蹤進度。"
   },
   "form": {
     "titlePlaceholder": "第三季度發布",
@@ -166,5 +151,28 @@
     "loadFailed": "無法載入關聯的文件，請重試。",
     "untitled": "未命名",
     "remove": "取消關聯 {title}"
+  },
+  "report": {
+    "byState": "依狀態",
+    "ofScope": "/ {scope}",
+    "pace": "速度",
+    "perWeek": "每週，最近 {days} 天",
+    "doneBy": "預計完成",
+    "atPace": "依目前速度",
+    "afterTarget": "比目標晚 {days} 天",
+    "beforeTarget": "比目標早 {days} 天",
+    "onTarget": "正好在目標日期",
+    "noForecast": "最近 {days} 天沒有完成任何工作項目",
+    "projection": "依目前速度",
+    "band": "可能範圍：{from} 至 {to}",
+    "target": "目標",
+    "targetOn": "目標：{date}",
+    "burnupLabel": {
+      "forecast": "燃起圖：已完成 {done}/{scope}，依目前速度其餘將在 {date} 完成",
+      "none": "燃起圖：已完成 {done}/{scope}"
+    },
+    "emptyTitle": "暫無工作項目",
+    "emptyDescription": "將工作項目關聯到此計畫，即可查看進展。",
+    "inProgress": "進行中 · {count}"
   }
 }

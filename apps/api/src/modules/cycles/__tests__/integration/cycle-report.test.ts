@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { db, issueCycle, issueStatus } from '@repo/db';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -141,6 +141,29 @@ describe('cycle report', () => {
     const report = (await asOwner.cycles({ cycleId: sprint.id }).report.get()).data!;
     expect(report.summary).toMatchObject({ scope: count(1, 0), completed: count(1, 0) });
     expect(report.days).toHaveLength(1);
+    expect(report.days[0]).toMatchObject({ scope: count(1, 0), completed: count(1, 0) });
+  });
+
+  // A history imported from the change log can miss the column an issue stood in for a while.
+  it('keeps an issue in the scope while its column is unknown', async () => {
+    const { asOwner, col } = await setup();
+    const sprint = await createCycle(asOwner, 'Sprint 1', day(-2), day(4));
+    const doing = await createIssue(asOwner, col.started, {
+      cycleId: sprint.id,
+      estimatePoints: 2,
+    });
+    await planOnFirstDay(day(-2), [doing.id]);
+    await db
+      .update(issueStatus)
+      .set({ enteredAt: new Date(`${day(-1)}T12:00:00Z`) })
+      .where(eq(issueStatus.issueId, doing.id));
+
+    const report = (await asOwner.cycles({ cycleId: sprint.id }).report.get()).data!;
+    expect(report.days.map((d) => [d.scope, d.started])).toEqual([
+      [count(1, 2), count(0, 0)],
+      [count(1, 2), count(1, 2)],
+      [count(1, 2), count(1, 2)],
+    ]);
   });
 
   it('summarises a finished cycle with the issues moved on to the next one', async () => {

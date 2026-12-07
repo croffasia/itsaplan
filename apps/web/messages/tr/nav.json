@@ -38,7 +38,6 @@
   "agentsPanel": "Yapay zekâ sohbeti ve ajan çalıştırmaları",
   "runningRuns": "{count, plural, other {# çalıştırma}} sürüyor",
   "sections": "Bölümler",
-  "doubleClickToRename": "Yeniden adlandırmak için çift tıklayın",
   "groups": {
     "project": "Proje",
     "workflow": "İş Akışı",

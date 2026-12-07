@@ -1,13 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { CycleReportSectionProps } from '@/utils/cycleReportSections';
+import type { ScopeReport } from '@/lib/api/endpoints/cycles';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { DEFAULT_COLOR } from '@/utils/project';
 import { formatDays, noCycleTimeReason } from '@/utils/cycleReport';
 import CycleWaitingIssues from './CycleWaitingIssues';
 import CycleReportHeading from './CycleReportHeading';
 
-// How long the cycle's done issues spent in each started column, drawn as the issue Stats
+// How long the report's done issues spent in each started column, drawn as the issue Stats
 // bar draws an issue's: a share per column in its color, then the legend and the cycle
 // time. Below it, the issues waiting longest. It shows whatever the project's issue Stats
 // setting is. `hideHeading` leaves out the section heading for a frame that has its own
@@ -16,14 +17,21 @@ export default function CycleTimeInColumns({
   project,
   report,
   hideHeading,
-}: CycleReportSectionProps & { hideHeading?: boolean }) {
+}: {
+  project: ProjectDetail;
+  report: ScopeReport;
+  hideHeading?: boolean;
+}) {
   const t = useTranslations('cycles.report');
   const times = report.timeInColumns;
   const colors = new Map(project.columns.map((column) => [column.id, column.color]));
+  const total = times.columns.reduce((sum, column) => sum + column.days, 0);
+  // A share in percent: flex-grow values summing under 1 leave the rest of the bar empty.
   const rows = times.columns.map((column) => ({
     ...column,
     color: colors.get(column.columnId) || DEFAULT_COLOR,
     duration: formatDays(column.days),
+    share: total > 0 ? (column.days / total) * 100 : 0,
   }));
 
   return (
@@ -40,7 +48,7 @@ export default function CycleTimeInColumns({
                 key={column.columnId}
                 title={`${column.name} · ${column.duration}`}
                 className="min-w-1 opacity-90"
-                style={{ backgroundColor: column.color, flexGrow: column.days, flexBasis: 0 }}
+                style={{ backgroundColor: column.color, flexGrow: column.share, flexBasis: 0 }}
               />
             ))}
           </div>

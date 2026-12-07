@@ -1,4 +1,4 @@
-import type { CycleReport } from '@/lib/api/endpoints/cycles';
+import type { ScopeReport } from '@/lib/api/endpoints/cycles';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { formatDuration } from '@/utils/dates';
 import { projectFeatures } from '@/utils/projectFeatures';
@@ -9,8 +9,8 @@ const DAY_MS = 86_400_000;
 const OVER = 1.3;
 
 // Whether the report shows story points beside the issue counts: the project estimates
-// in them and the cycle's scope holds some.
-export const showsPoints = (project: ProjectDetail, report: CycleReport) =>
+// in them and the report's scope holds some.
+export const showsPoints = (project: ProjectDetail, report: ScopeReport) =>
   projectFeatures(project.project).pointsEstimate && report.summary.scope.points > 0;
 
 export function isOver(value: number, usual: number | null): boolean {
@@ -29,6 +29,6 @@ export function formatWait(days: number): string {
 
 // Why the time in columns has no cycle time, as a cycles.report message key: no issue is
 // done, or the done ones never entered a started column.
-export function noCycleTimeReason(report: CycleReport): 'noneDone' | 'noneStarted' {
+export function noCycleTimeReason(report: ScopeReport): 'noneDone' | 'noneStarted' {
   return report.summary.completed.issues === 0 ? 'noneDone' : 'noneStarted';
 }

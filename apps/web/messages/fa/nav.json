@@ -38,7 +38,6 @@
   "agentsPanel": "چت هوش مصنوعی و اجراهای ایجنت",
   "runningRuns": "{count, plural, one {# اجرا} other {# اجرا}} در حال کار",
   "sections": "بخش‌ها",
-  "doubleClickToRename": "برای تغییر نام دوبار کلیک کنید",
   "groups": {
     "project": "پروژه",
     "workflow": "گردش کار",

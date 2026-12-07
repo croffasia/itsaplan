@@ -62,6 +62,7 @@ export default function TokensOverTime({ data }: { data: AgentAnalytics }) {
                 fontSize={11}
               />
               <ChartTooltip
+                isAnimationActive={false}
                 content={
                   <ChartTooltipContent
                     formatter={(value) =>

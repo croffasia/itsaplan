@@ -1,11 +1,11 @@
 import { useFormatter, useTranslations } from 'next-intl';
-import type { CycleReport } from '@/lib/api/endpoints/cycles';
+import type { ScopeReport } from '@/lib/api/endpoints/cycles';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { formatMinutes } from '@/utils/estimate';
 import { projectFeatures } from '@/utils/projectFeatures';
 import { isOver } from '@/utils/cycleReport';
 
-// One figure of a person or of the whole cycle: `value` alone for the totals panel under
+// One figure of a person or of the whole scope: `value` alone for the totals panel under
 // its `label`, `text` with its unit for a person's row, and `over`, why it is marked.
 export interface CycleFigure {
   key: 'points' | 'time';
@@ -24,13 +24,14 @@ interface Sums {
   usualEstimateMinutes: number | null;
 }
 
-// Each person's story points done of all of theirs in the cycle and the time logged of
-// the estimate, as far as the project keeps them, and the same for the whole cycle in
-// `total`. Story points and the estimate are marked well past the person's usual over the
-// last finished cycles; logged time well past the estimate of the same issues.
+// Each person's story points done of all of theirs in the report's scope and the time
+// logged of the estimate, as far as the project keeps them, and the same for the whole
+// scope in `total`. Story points and the estimate are marked well past the person's usual
+// over the last finished cycles, which only a cycle's report has; logged time well past
+// the estimate of the same issues.
 export default function useCycleWorkload(
   project: ProjectDetail,
-  report: CycleReport,
+  report: ScopeReport,
 ): { people: Map<string | null, CycleFigure[]>; total: CycleFigure[] } {
   const t = useTranslations('cycles.report');
   const format = useFormatter();

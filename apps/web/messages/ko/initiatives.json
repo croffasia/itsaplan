@@ -10,11 +10,8 @@
   "noOwner": "소유자 없음",
   "startDate": "시작일",
   "targetDate": "목표일",
-  "progress": "진행률",
   "activity": "활동",
   "noActivity": "아직 활동이 없습니다.",
-  "noIssuesLinked": "아직 연결된 이슈가 없습니다.",
-  "inProgress": "진행 중",
   "emptyTitle": "아직 이니셔티브가 없습니다",
   "emptyDescription": "이니셔티브는 관련된 이슈를 하나의 목표 아래에 묶어 관리합니다.",
   "emptyTabDescription": "이니셔티브의 상태가 변경되면 해당 상태의 탭으로 이동합니다.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "최대 10% 지연",
     "trailAtRisk": "10~25% 지연",
     "trailOffTrack": "25% 초과 지연"
-  },
-  "timeline": {
-    "title": "타임라인",
-    "started": "시작일",
-    "target": "목표일",
-    "remaining": "남은 기간",
-    "overdue": "{days}일 지연",
-    "dueToday": "오늘이 목표일",
-    "left": "{days}일 남음",
-    "timeElapsed": "경과 시간",
-    "workDone": "완료된 작업",
-    "noTargetDate": "진행 속도를 추적하려면 목표일을 설정하세요."
   },
   "form": {
     "titlePlaceholder": "3분기 출시",
@@ -166,5 +151,28 @@
     "loadFailed": "연결된 문서를 불러올 수 없습니다. 다시 시도해 주세요.",
     "untitled": "제목 없음",
     "remove": "{title} 연결 해제"
+  },
+  "report": {
+    "byState": "상태별",
+    "ofScope": "/ {scope}",
+    "pace": "속도",
+    "perWeek": "주당, 최근 {days}일 기준",
+    "doneBy": "완료 예상일",
+    "atPace": "현재 속도 기준",
+    "afterTarget": "목표일보다 {days}일 늦음",
+    "beforeTarget": "목표일보다 {days}일 빠름",
+    "onTarget": "목표일과 같음",
+    "noForecast": "최근 {days}일 동안 완료된 항목 없음",
+    "projection": "현재 속도 기준",
+    "band": "예상 범위: {from} ~ {to}",
+    "target": "목표일",
+    "targetOn": "목표일: {date}",
+    "burnupLabel": {
+      "forecast": "번업: {scope} 중 {done} 완료, 현재 속도라면 나머지는 {date}에 완료",
+      "none": "번업: {scope} 중 {done} 완료"
+    },
+    "emptyTitle": "아직 이슈가 없습니다",
+    "emptyDescription": "이 이니셔티브에 이슈를 연결하면 진행 상황을 볼 수 있습니다.",
+    "inProgress": "진행 중 · {count}"
   }
 }

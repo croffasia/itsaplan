@@ -5,9 +5,9 @@ import { useShell } from '@/context/shellContext';
 import type { CycleReport } from '@/lib/api/endpoints/cycles';
 import { formatWait } from '@/utils/cycleReport';
 
-// The open issues of a running cycle that have sat longest in their started column, in a
-// box under the column times. CycleReportIssueRow draws a rule under each issue, which a
-// box does not take, so the rows are drawn here.
+// The open issues of a running cycle or an initiative that have sat longest in their started
+// column, in a box under the column times. CycleReportIssueRow draws a rule under each issue,
+// which a box does not take, so the rows are drawn here.
 export default function CycleWaitingIssues({ waiting }: { waiting: CycleReport['waiting'] }) {
   const t = useTranslations('cycles.report');
   const { project, onOpenIssue } = useShell();

@@ -1,11 +1,11 @@
 import { db } from '@repo/db';
-import { inArray, sql, type SQL } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { CycleScope } from './report';
 
-// The time parts of a cycle report: how long completed issues spent in each started
-// column, the open issues waiting longest, story points and estimate minutes per assignee
-// against their usual, and the time logged against the estimate. Each reads a scope that
-// report.ts computed once.
+// The time parts of a cycle report and of an initiative report: how long completed issues
+// spent in each started column, the open issues waiting longest, story points and estimate
+// minutes per assignee against their usual, and the time logged against the estimate. Each
+// reads a scope its report computed once.
 
 export interface ColumnTimes {
   cycleTimeDays: number | null;
@@ -46,6 +46,9 @@ const WAITING_LIMIT = 5;
 
 const ts = (at: Date) => sql`${at.toISOString()}::timestamptz`;
 
+// The ids go as one array parameter, so a scope of any size stays under the parameter limit.
+const among = (column: SQL, ids: number[]) => sql`${column} = ANY(${sql.param(ids)}::int[])`;
+
 async function rows<T>(query: SQL): Promise<T[]> {
   return (await db.execute(query)) as unknown as T[];
 }
@@ -58,12 +61,12 @@ async function rows<T>(query: SQL): Promise<T[]> {
 // the measured issues, divided by their count, so the columns add up to the cycle time less
 // any time back in a column that is not started. An issue moved in from another project
 // keeps its stretches there, so only the project's columns are listed.
-async function columnTimes(projectId: number, scope: CycleScope): Promise<ColumnTimes> {
+export async function columnTimes(projectId: number, scope: CycleScope): Promise<ColumnTimes> {
   const [row] = await rows<ColumnTimes>(sql`
     WITH history AS (
       SELECT id, issue_id, column_id, state_type, entered_at, left_at
         FROM issue_status
-       WHERE ${inArray(sql`issue_id`, scope.issueIds)} AND entered_at < ${ts(scope.at)}
+       WHERE ${among(sql`issue_id`, scope.issueIds)} AND entered_at < ${ts(scope.at)}
     ), ranked AS (
       SELECT issue_id, state_type, entered_at,
              max(CASE WHEN state_type IS DISTINCT FROM 'completed' THEN 1 END) OVER (
@@ -116,7 +119,7 @@ function waitingIssues(scope: CycleScope): Promise<WaitingIssue[]> {
       FROM issue_status s
       JOIN issue i ON i.id = s.issue_id
       JOIN project_column pc ON pc.id = s.column_id
-     WHERE ${inArray(sql`s.issue_id`, scope.issueIds)}
+     WHERE ${among(sql`s.issue_id`, scope.issueIds)}
        AND s.left_at IS NULL AND s.state_type = 'started'
      ORDER BY s.entered_at, i.id
      LIMIT ${WAITING_LIMIT}`);
@@ -126,21 +129,21 @@ type AssigneeSums = LoggedTime & { points: number };
 
 // Per assignee of the scope's issues: their story points and estimate minutes, and the
 // minutes logged on them during the cycle by anyone. Days are dates, so a day counts when
-// it begins before the read moment.
+// it begins before the read moment. The sums are float8, since a total can pass the int range.
 function byAssignee(scope: CycleScope): Promise<AssigneeSums[]> {
   const day = sql`(spent_on::timestamp AT TIME ZONE 'utc')`;
   return rows<AssigneeSums>(sql`
     SELECT i.assignee_user_id AS "userId",
            coalesce(sum(i.estimate_points), 0)::float8 AS points,
-           coalesce(sum(i.estimate_minutes), 0)::int AS "estimateMinutes",
-           coalesce(sum(w.minutes), 0)::int AS "loggedMinutes"
+           coalesce(sum(i.estimate_minutes), 0)::float8 AS "estimateMinutes",
+           coalesce(sum(w.minutes), 0)::float8 AS "loggedMinutes"
       FROM issue i
       LEFT JOIN (SELECT issue_id, sum(minutes) AS minutes
                    FROM issue_worklog
-                  WHERE ${inArray(sql`issue_id`, scope.issueIds)}
+                  WHERE ${among(sql`issue_id`, scope.issueIds)}
                     AND ${day} >= ${ts(scope.start)} AND ${day} < ${ts(scope.at)}
                   GROUP BY issue_id) w ON w.issue_id = i.id
-     WHERE ${inArray(sql`i.id`, scope.issueIds)}
+     WHERE ${among(sql`i.id`, scope.issueIds)}
      GROUP BY i.assignee_user_id
      ORDER BY i.assignee_user_id`);
 }
@@ -151,7 +154,8 @@ const unassignedLast = (a: { userId: string | null }, b: { userId: string | null
 const average = (values: number[]) =>
   values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
 
-// `past` are the scopes of the finished cycles before this one, newest first.
+// `past` are the scopes of the finished cycles before this one, newest first; an
+// initiative has none.
 export async function cycleTimes(
   projectId: number,
   scope: CycleScope,

@@ -619,6 +619,15 @@ export const ALWAYS_ON_ACTIONS: ToolMeta[] = [
     always: true,
   },
   {
+    key: 'get_initiative_report',
+    group: 'initiatives',
+    label: 'Read an initiative report',
+    description:
+      'View how an initiative is going: done of scope by day with a forecast finish date, ' +
+      'by person and label, with time in columns and logged time.',
+    always: true,
+  },
+  {
     key: 'list_cycles',
     group: 'cycles',
     label: 'List cycles',

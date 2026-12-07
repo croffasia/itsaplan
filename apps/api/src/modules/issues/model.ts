@@ -162,6 +162,17 @@ export const IssueRefResponse = t.Object({
   source: IssueSource,
 });
 
+export const AutomationMoveResponse = t.Object({
+  id: t.Number(),
+  identifier: t.String(),
+  columnId: t.Number(),
+});
+
+export const UpdatedIssueResponse = t.Composite([
+  IssueResponse,
+  t.Object({ movedByAutomation: t.Array(AutomationMoveResponse) }),
+]);
+
 export const SubtreeIssueResponse = t.Composite([
   IssueRefResponse,
   t.Object({ parentId: t.Number() }),

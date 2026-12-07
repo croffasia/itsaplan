@@ -226,13 +226,38 @@ describe('internal agent route tools', () => {
     const tools = await toolsFor(asOwner, ['create_issue']);
 
     const created = await run(tools, 'create_issue', { columnId, title: 'Prepare launch' });
-    expect(created).toMatchObject({ title: 'Prepare launch' });
+    expect(created).toMatchObject({ identifier: expect.stringMatching(/^MKT-/) });
 
     // The issue is really there, read back through the API.
     const found = await asOwner.projects({ projectKey: 'MKT' }).issues.search.get({ query: {} });
     expect(found.data).toEqual(
       expect.arrayContaining([expect.objectContaining({ title: 'Prepare launch' })]),
     );
+  });
+
+  it('returns the short result of an issue write unless the agent asks for the issue', async () => {
+    const { asOwner } = await setup();
+    const view = await asOwner.projects({ projectKey: 'MKT' }).get();
+    const [todo, next] = view.data!.columns;
+    const issue = (
+      await asOwner.projects({ projectKey: 'MKT' }).issues.post({
+        columnId: todo.id,
+        title: 'Prepare launch',
+        description: 'Long notes',
+      })
+    ).data!;
+    const tools = await toolsFor(asOwner, ['update_issue']);
+
+    expect(await run(tools, 'update_issue', { issueId: issue.id, columnId: next.id })).toEqual({
+      id: issue.id,
+      identifier: issue.identifier,
+      columnId: next.id,
+      assigneeUserId: null,
+      updatedAt: expect.any(String),
+    });
+    expect(
+      await run(tools, 'update_issue', { issueId: issue.id, columnId: todo.id, returnIssue: true }),
+    ).toMatchObject({ id: issue.id, columnId: todo.id, description: 'Long notes' });
   });
 
   it('binds projectKey: it is not asked of the model and cannot be redirected', async () => {

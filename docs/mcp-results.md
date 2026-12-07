@@ -1,10 +1,35 @@
 # MCP tool results
 
 Every MCP tool result contains an object in `structuredContent`, except a successful call
-of an image tool (see below). The existing text block
-contains the original REST response body, including an empty string for HTTP 204. Existing
-clients can continue reading that text. The internal agent runtime keeps its existing result
-format.
+of an image tool (see below). The text block contains the REST response body, including an
+empty string for HTTP 204. A successful issue write is the exception, see
+[Issue writes](#issue-writes). The internal agent runtime gives the model the response body
+without the `structuredContent` envelope.
+
+## Issue writes
+
+`create_issue`, `update_issue`, `move_issue`, `archive_issue` and `restore_issue` return a
+short result on success:
+
+```json
+{
+  "id": 42,
+  "identifier": "MKT-42",
+  "columnId": 7,
+  "assigneeUserId": null,
+  "updatedAt": "2026-12-07T14:30:00.000Z"
+}
+```
+
+- `assigneeUserId` is in the result because a column can assign the issue when the issue
+  moves into it.
+- `update_issue` adds `movedByAutomation: [{ id, identifier, columnId }]` when the subtask
+  automations moved the parent or subtasks of the issue. The list covers every level of the
+  hierarchy and leaves out a move the column refused.
+- The argument `returnIssue: true` returns the full issue, the same body as the REST route.
+- The text block, `structuredContent` and the result an internal agent receives carry the same
+  data. The output schema of each tool allows both the short result and the full issue.
+- A failed call returns the error envelope below.
 
 ## Internal agent project activity
 

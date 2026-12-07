@@ -657,7 +657,8 @@ describe('subtasks', () => {
       const { asOwner, columnId, doneColumnId } = await setupProject();
       const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
 
-      await move(asOwner, subtask.id, doneColumnId);
+      const res = await move(asOwner, subtask.id, doneColumnId);
+      expect(res.data!.movedByAutomation).toEqual([]);
       expect((await read(asOwner, parent.id)).columnId).toBe(columnId);
 
       await move(asOwner, parent.id, doneColumnId);
@@ -720,6 +721,39 @@ describe('subtasks', () => {
       await move(asOwner, middle.id, doneColumnId);
       expect((await read(asOwner, bottom.id)).columnId).toBe(doneColumnId);
       expect((await read(asOwner, top.id)).columnId).toBe(doneColumnId);
+    });
+
+    it('lists every issue the automations moved in the update response', async () => {
+      const { asOwner, columnId, doneColumnId } = await setupProject();
+      const [top, middle, bottom, leaf] = await chain(asOwner, columnId, 4);
+      await setAutomations(asOwner, { completeParent: true, closeSubtasks: true });
+
+      const res = await move(asOwner, middle.id, doneColumnId);
+      const moved = res.data!.movedByAutomation;
+      expect(moved).toHaveLength(3);
+      expect(moved).toEqual(
+        expect.arrayContaining(
+          [top, bottom, leaf].map(({ id, identifier }) => ({
+            id,
+            identifier,
+            columnId: doneColumnId,
+          })),
+        ),
+      );
+    });
+
+    it('leaves a subtask the column refused out of the update response', async () => {
+      const { asOwner, columnId, doneColumnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: doneColumnId })
+        .patch({ wipLimit: 1, wipMode: 'hard' });
+      await setAutomations(asOwner, { completeParent: false, closeSubtasks: true });
+
+      const res = await move(asOwner, parent.id, doneColumnId);
+      expect(res.data!.movedByAutomation).toEqual([]);
+      expect((await read(asOwner, subtask.id)).columnId).toBe(columnId);
     });
 
     it('closes every parent up the chain once the last subtask closes', async () => {

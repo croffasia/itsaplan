@@ -1,5 +1,5 @@
 {
-  "label": "Benvenuto in It's a Plan",
+  "label": "Benvenuto in {app}",
   "goTo": "Vai alla diapositiva {number}",
   "next": "Avanti",
   "start": "Inizia",

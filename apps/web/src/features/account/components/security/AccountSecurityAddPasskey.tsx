@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { passkey, useSession } from '@/lib/auth-client';
-import { APP_NAME } from '@/utils/app';
+import { useBrand } from '@/cloud';
 import { Button } from '@/components/ui/button';
 import { useRefusalMessage } from '@/hooks/useRefusalMessage';
 import AccountSecurityConfirmSession from './AccountSecurityConfirmSession';
@@ -13,6 +13,7 @@ import AccountSecurityConfirmSession from './AccountSecurityConfirmSession';
 export default function AccountSecurityAddPasskey({ onAdded }: { onAdded: () => void }) {
   const t = useTranslations('account.security');
   const { data: session } = useSession();
+  const brand = useBrand();
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -22,7 +23,7 @@ export default function AccountSecurityAddPasskey({ onAdded }: { onAdded: () => 
     mutationFn: async () => {
       if (!session) throw new Error(t('notSignedIn'));
       // The name becomes the WebAuthn userName shown in the OS/browser picker.
-      const result = await passkey.addPasskey({ name: `${APP_NAME} · ${session.user.email}` });
+      const result = await passkey.addPasskey({ name: `${brand.name} · ${session.user.email}` });
       if (result?.error) throw result.error;
     },
     onSuccess: () => {

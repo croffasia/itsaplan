@@ -1,10 +1,11 @@
 import { AppWindow, ArrowLeftRight } from 'lucide-react';
-import AppLogo from '@/components/common/AppLogo';
+import { BrandMark, useBrand } from '@/cloud';
 import McpConsentTile from './McpConsentTile';
 
 // The app that asks, then this instance. A client sends no logo, so its mark is the
-// first letter of the name it registered with.
+// first letter of the name it registered with, as is the instance's without a mark.
 export default function McpConsentLogos({ clientName }: { clientName: string | null }) {
+  const brand = useBrand();
   const letter = clientName ? Array.from(clientName)[0]!.toUpperCase() : null;
   return (
     <div className="flex items-center justify-center gap-3" aria-hidden="true">
@@ -13,7 +14,7 @@ export default function McpConsentLogos({ clientName }: { clientName: string | n
       </McpConsentTile>
       <ArrowLeftRight className="size-4 text-muted-foreground" />
       <McpConsentTile>
-        <AppLogo className="size-6" />
+        {brand.mark ? <BrandMark className="size-6" /> : Array.from(brand.name)[0]?.toUpperCase()}
       </McpConsentTile>
     </div>
   );

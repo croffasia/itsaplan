@@ -16,6 +16,7 @@ import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import { MediaVersionsProvider } from '@/context/mediaVersions';
 import { Toaster } from '@/components/ui/sonner';
 import PreferencesSync from '@/components/preferences-sync';
+import BrandHead from '@/components/brand/BrandHead';
 import SessionScope from '@/components/session-scope';
 import SigningOutGate from '@/components/signing-out-gate';
 
@@ -72,6 +73,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <Direction.Provider dir={dir}>
+        <BrandHead />
         <SessionScope />
         <PreferencesSync />
         <SyncProvider>

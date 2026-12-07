@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { BrandMark } from '@/cloud';
+import { BrandMark, useBrand } from '@/cloud';
 import { useOnboardingTour } from '@/context/onboardingTour';
 import ReleaseHistory from '@/features/whats-new/components/ReleaseHistory';
 import { useSession } from '@/lib/auth-client';
@@ -19,6 +19,7 @@ import { useAppVersionQuery, useUpdateStatusQuery } from '@/services/updates.ser
 export default function SidebarBrandFooter() {
   const t = useTranslations('onboarding');
   const tour = useOnboardingTour();
+  const brand = useBrand();
   const { data: session } = useSession();
   // The session store can already be filled by the time React hydrates, while the
   // server rendered without it. Reading it only after mount keeps the server and
@@ -38,7 +39,7 @@ export default function SidebarBrandFooter() {
   const layout =
     'flex w-full items-center gap-2.5 px-2 pt-2 pb-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0';
 
-  const mark = (
+  const mark = brand.mark && (
     <button
       type="button"
       onClick={tour.replay}
@@ -54,7 +55,7 @@ export default function SidebarBrandFooter() {
   const content = (
     <div className="grid text-start leading-none group-data-[collapsible=icon]:hidden">
       <span className="text-base font-semibold tracking-tight text-sidebar-foreground">
-        It&apos;s a Plan
+        {brand.name}
       </span>
       {newerVersion ? (
         <span className="mt-1 flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-primary uppercase">

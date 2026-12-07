@@ -1,5 +1,5 @@
 {
-  "label": "Selamat datang di It's a Plan",
+  "label": "Selamat datang di {app}",
   "goTo": "Buka slide {number}",
   "next": "Berikutnya",
   "start": "Mulai",

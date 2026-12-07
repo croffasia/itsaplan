@@ -567,7 +567,8 @@
       "inviter": "Chi ha inviato l'invito",
       "project": "Nome progetto",
       "team": "Nome squadra",
-      "role": "Ruolo dopo l'ingresso"
+      "role": "Ruolo dopo l'ingresso",
+      "site_name": "Nome istanza"
     }
   },
   "authProvider": {

@@ -5,11 +5,15 @@ import { emailLinkHint } from './catalog';
 import { LAYOUT_PLACEHOLDERS, type EmailLayout } from './layout';
 import type { EmailText } from './types';
 
+// The instance an email comes from. Without a logo, the layout's image of it is left out.
 export interface EmailSite {
   name: string;
   url: string;
-  logoUrl: string;
+  logoUrl: string | null;
 }
+
+// The variables every email's text takes, whatever its template: the instance's name.
+export const SITE_VARIABLES = ['site_name'];
 
 export interface RenderedEmail {
   subject: string;
@@ -111,6 +115,11 @@ const plainMarkdown = new Marked({
 
 const VARIABLE = /\{(\w+)\}/g;
 
+// An image of the layout whose address is the logo's.
+const LOGO_IMAGE = /<img\b[^>]*\{logo_url\}[^>]*>/g;
+// A table row that holds the logo alone, taken out whole so no empty header is left.
+const LOGO_ROW = /<tr>\s*<td\b[^>]*>\s*<img\b[^>]*\{logo_url\}[^>]*>\s*<\/td>\s*<\/tr>/g;
+
 // One pass, so a value that holds "{ref}" stays as it is. A name with no value stays too.
 function fill(text: string, value: (name: string) => string | undefined): string {
   return text.replace(VARIABLE, (match, name: string) => value(name) ?? match);
@@ -123,7 +132,10 @@ function unknownNames(written: string, names: string[]): string[] {
 
 // Saving refuses a name that nothing fills: a recipient would read it as it is written.
 export function unknownEmailVariables(text: EmailText, variables: string[]): string[] {
-  return unknownNames(`${text.subject} ${text.body} ${text.button}`, variables);
+  return unknownNames(`${text.subject} ${text.body} ${text.button}`, [
+    ...variables,
+    ...SITE_VARIABLES,
+  ]);
 }
 
 export function unknownLayoutPlaceholders(html: string): string[] {
@@ -174,7 +186,8 @@ export function renderEmail(input: {
   site: EmailSite;
 }): RenderedEmail {
   const { text, layout, locale, vars, url, site } = input;
-  const value = (name: string) => (Object.hasOwn(vars, name) ? vars[name] : undefined);
+  const value = (name: string) =>
+    Object.hasOwn(vars, name) ? vars[name] : name === 'site_name' ? site.name : undefined;
   const htmlValue = (name: string) => {
     const raw = value(name);
     return raw === undefined ? undefined : escapeHtml(raw).replace(/\n/g, '<br>');
@@ -191,11 +204,12 @@ export function renderEmail(input: {
     dir: localeDirection(locale),
     site_name: escapeHtml(site.name),
     site_url: escapeHtml(site.url),
-    logo_url: escapeHtml(site.logoUrl),
+    logo_url: escapeHtml(site.logoUrl ?? ''),
   };
-  const filled = fill(layout.html, (name) =>
-    Object.hasOwn(parts, name) ? parts[name] : undefined,
-  );
+  const html = site.logoUrl
+    ? layout.html
+    : layout.html.replace(LOGO_ROW, '').replace(LOGO_IMAGE, '');
+  const filled = fill(html, (name) => (Object.hasOwn(parts, name) ? parts[name] : undefined));
   return {
     subject,
     text: url ? `${plain}\n\n${url}` : plain,

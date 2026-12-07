@@ -567,7 +567,8 @@
       "inviter": "发送邀请的人",
       "project": "项目名称",
       "team": "团队名称",
-      "role": "加入后的角色"
+      "role": "加入后的角色",
+      "site_name": "实例名称"
     }
   },
   "authProvider": {

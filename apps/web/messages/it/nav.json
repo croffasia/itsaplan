@@ -75,6 +75,9 @@
     "hide": "Nascondi dai miei progetti",
     "unhide": "Mostra nei miei progetti",
     "noHiddenProjects": "Nessun progetto nascosto",
+    "teamEmptyHint": "Crea il primo progetto di questa squadra.",
+    "teamEmptyReadOnlyHint": "Solo i proprietari e i manager della squadra possono creare progetti.",
+    "createProject": "Crea progetto",
     "hiddenTag": "Nascosto"
   }
 }

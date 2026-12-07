@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import Link from 'next/link';
 import { Settings2, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -38,46 +37,66 @@ export default function ProjectSwitcherNav({
   return (
     <nav
       aria-label={t('projectPicker.workspaces')}
-      className="flex max-h-52 shrink-0 flex-col gap-0.5 overflow-y-auto border-b bg-sidebar/60 p-2 md:max-h-none md:w-60 md:border-e md:border-b-0"
+      className="flex max-h-52 shrink-0 flex-col border-b bg-sidebar/60 md:max-h-none md:w-60 md:border-e md:border-b-0"
     >
-      {workspace ? (
-        <>
-          <p className="px-2 pt-1 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-            {t('projectPicker.workspaces')}
-          </p>
-          {workspaces.map((entry) => (
-            <Fragment key={entry.id}>
-              <ProjectSwitcherNavWorkspace
-                workspace={entry}
-                active={entry.id === workspace.id}
-                onPick={() => onPickWorkspace(entry.id)}
-              />
-              {entry.id === workspace.id && !entry.locked && scopes}
-            </Fragment>
-          ))}
-          <WorkspaceRailActions variant="row" />
-        </>
-      ) : (
-        scopes
-      )}
-      <div className="mt-auto flex flex-col gap-0.5 border-t pt-2">
-        <Button asChild variant="ghost" size="sm" className="justify-start font-normal">
-          <Link
-            href={currentTeam ? teamPath(currentTeam.ref) : manageTeamsPath()}
-            onClick={onClose}
-          >
-            <Users />
-            {t('manageTeams')}
-          </Link>
-        </Button>
-        {workspace?.role && (
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-2">
+        {workspace ? (
+          <>
+            <p className="px-2 pt-1 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              {t('projectPicker.workspaces')}
+            </p>
+            {workspaces.map((entry) =>
+              entry.id === workspace.id ? (
+                // The group bounds the sticky row, so it leaves with the last of its teams.
+                // -top-2 cancels the list's padding, so nothing shows above the row.
+                <div key={entry.id} className="flex flex-col gap-0.5">
+                  <div className="sticky -top-2 z-10 bg-popover">
+                    {/* The nav's own background, made opaque. */}
+                    <div className="bg-sidebar/60">
+                      <ProjectSwitcherNavWorkspace
+                        workspace={entry}
+                        active
+                        onPick={() => onPickWorkspace(entry.id)}
+                      />
+                    </div>
+                  </div>
+                  {!entry.locked && scopes}
+                </div>
+              ) : (
+                <ProjectSwitcherNavWorkspace
+                  key={entry.id}
+                  workspace={entry}
+                  active={false}
+                  onPick={() => onPickWorkspace(entry.id)}
+                />
+              ),
+            )}
+          </>
+        ) : (
+          scopes
+        )}
+      </div>
+      <div className="flex shrink-0 flex-col gap-0.5 px-2 pb-2">
+        {workspace && <WorkspaceRailActions variant="row" />}
+        <div className="flex flex-col gap-0.5 border-t pt-2">
           <Button asChild variant="ghost" size="sm" className="justify-start font-normal">
-            <Link href={workspacePath(workspace.id, 'info')} onClick={onClose}>
-              <Settings2 />
-              {t('projectPicker.workspaceSettings')}
+            <Link
+              href={currentTeam ? teamPath(currentTeam.ref) : manageTeamsPath()}
+              onClick={onClose}
+            >
+              <Users />
+              {t('manageTeams')}
             </Link>
           </Button>
-        )}
+          {workspace?.role && (
+            <Button asChild variant="ghost" size="sm" className="justify-start font-normal">
+              <Link href={workspacePath(workspace.id, 'info')} onClick={onClose}>
+                <Settings2 />
+                {t('projectPicker.workspaceSettings')}
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
     </nav>
   );

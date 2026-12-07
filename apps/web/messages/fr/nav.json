@@ -75,6 +75,9 @@
     "hide": "Masquer de mes projets",
     "unhide": "Afficher dans mes projets",
     "noHiddenProjects": "Aucun projet masqué",
+    "teamEmptyHint": "Créez le premier projet de cette équipe.",
+    "teamEmptyReadOnlyHint": "Seuls les propriétaires et les responsables de l'équipe peuvent créer des projets.",
+    "createProject": "Créer un projet",
     "hiddenTag": "Masqué"
   }
 }

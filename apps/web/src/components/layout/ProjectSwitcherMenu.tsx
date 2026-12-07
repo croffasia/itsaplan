@@ -26,6 +26,7 @@ export default function ProjectSwitcherMenu({
   recentIds,
   preferences,
   onSelectProject,
+  onCreateProject,
   onClose,
 }: {
   workspaces: WorkspaceSummary[];
@@ -39,6 +40,7 @@ export default function ProjectSwitcherMenu({
   recentIds: number[];
   preferences: ReturnType<typeof useProjectSwitcherPreferences>;
   onSelectProject: (key: string) => void;
+  onCreateProject: (teamId: number) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('nav');
@@ -90,6 +92,7 @@ export default function ProjectSwitcherMenu({
         sort={preferences.sort}
         onSortChange={preferences.setSort}
         onSelectProject={onSelectProject}
+        onCreateProject={onCreateProject}
         inputRef={inputRef}
       />
       {!isMobile && (

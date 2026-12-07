@@ -369,6 +369,18 @@ describe('ProjectSwitcher', () => {
     assert.equal(document.querySelector('[data-value="project-1"]'), null);
   });
 
+  it('offers to create a project in an empty team only to its owners and managers', async () => {
+    client.setQueryData(qk.teams, [team(1, 1), team(2, 1), { ...team(3, 1), role: 'member' }]);
+    client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
+    await render(false);
+    const list = () => element('[data-slot="command-list"]').textContent ?? '';
+    await clickButton('Team 2');
+    assert.ok(list().includes(nav.projectPicker.createProject));
+    await clickButton('Team 3');
+    assert.ok(list().includes(nav.projectPicker.teamEmptyReadOnlyHint));
+    assert.ok(!list().includes(nav.projectPicker.createProject));
+  });
+
   it('remembers the open project and asks for it among the recent ones', async () => {
     await render(
       false,

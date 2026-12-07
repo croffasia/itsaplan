@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useSession } from '@/lib/auth-client';
@@ -11,6 +12,9 @@ import ProjectSwitcherTrigger from './ProjectSwitcherTrigger';
 import ProjectSwitcherMenu from './ProjectSwitcherMenu';
 import { useProjectSwitcherPreferences } from './hooks/useProjectSwitcherPreferences';
 import { useRecentProjects } from './hooks/useRecentProjects';
+
+// The sidebar is on every page, so the form loads only when a project is created here.
+const NewProjectModal = dynamic(() => import('./NewProjectModal'));
 
 // What the list beside the workspaces shows: the starred and recently opened projects,
 // the hidden ones, or the projects of one team, by its id.
@@ -37,6 +41,7 @@ export default function ProjectSwitcher({
   const [open, setOpen] = useState(false);
   const [pickedWorkspaceId, setPickedWorkspaceId] = useState<number | null>(null);
   const [scope, setScope] = useState<ProjectSwitcherScope>('recent');
+  const [newProjectTeamId, setNewProjectTeamId] = useState<number | null>(null);
 
   const currentId = current?.id;
   const { record } = recent;
@@ -91,9 +96,23 @@ export default function ProjectSwitcher({
               setOpen(false);
               onSelectProject(key);
             }}
+            onCreateProject={(teamId) => {
+              setOpen(false);
+              setNewProjectTeamId(teamId);
+            }}
             onClose={() => setOpen(false)}
           />
         </Popover>
+        {newProjectTeamId != null && (
+          <NewProjectModal
+            teamId={newProjectTeamId}
+            onClose={() => setNewProjectTeamId(null)}
+            onCreated={(key) => {
+              setNewProjectTeamId(null);
+              onSelectProject(key);
+            }}
+          />
+        )}
       </SidebarMenuItem>
     </SidebarMenu>
   );

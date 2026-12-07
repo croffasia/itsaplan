@@ -75,6 +75,9 @@
     "hide": "Projelerimden gizle",
     "unhide": "Projelerimde göster",
     "noHiddenProjects": "Gizli proje yok",
+    "teamEmptyHint": "Bu takımın ilk projesini oluşturun.",
+    "teamEmptyReadOnlyHint": "Yalnızca takımın sahipleri ve yöneticileri proje oluşturabilir.",
+    "createProject": "Proje oluştur",
     "hiddenTag": "Gizli"
   }
 }

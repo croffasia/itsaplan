@@ -1,6 +1,6 @@
 import type { ViewedAttachments } from './generate';
 
-type JsonSchema = Record<string, unknown>;
+export type JsonSchema = Record<string, unknown>;
 
 export type StructuredResult =
   | { ok: true; status: number; data: unknown }
@@ -21,7 +21,7 @@ export interface McpOutputSchema {
   anyOf: JsonSchema[];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 

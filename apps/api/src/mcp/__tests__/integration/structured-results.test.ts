@@ -205,4 +205,125 @@ describe('MCP structured results through the SDK client', () => {
       error: { code: 'HTTP_404', retryable: false },
     });
   });
+
+  describe('issue writes', () => {
+    async function setup() {
+      const owner = await signUpTestUser();
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const columns = (await api.projects({ projectKey: 'MKT' }).get()).data!.columns;
+      const issue = (
+        await api.projects({ projectKey: 'MKT' }).issues.post({
+          columnId: columns[0].id,
+          title: 'Release',
+          description: 'A long specification the caller already has.',
+        })
+      ).data!;
+      const client = await connect(owner.userId);
+      await client.listTools();
+      return { api, client, columns, issue };
+    }
+
+    // The text block and structuredContent carry the same data.
+    function dataOf(result: Awaited<ReturnType<typeof callTool>>) {
+      const text = result.content[0];
+      expect(text.type).toBe('text');
+      if (text.type === 'text')
+        expect(JSON.parse(text.text)).toEqual(result.structuredContent?.data);
+      return result.structuredContent?.data;
+    }
+
+    it('returns a short result for an update by default', async () => {
+      const { client, columns, issue } = await setup();
+
+      const result = await callTool(client, {
+        name: 'update_issue',
+        arguments: { issueId: issue.id, columnId: columns[1].id },
+      });
+
+      expect(result.isError).toBe(false);
+      expect(dataOf(result)).toEqual({
+        id: issue.id,
+        identifier: issue.identifier,
+        columnId: columns[1].id,
+        assigneeUserId: null,
+        updatedAt: expect.any(String),
+      });
+    });
+
+    it('returns a short result for a create, an archive, a restore and a move', async () => {
+      const { api, client, columns } = await setup();
+      const target = (await createProject(api, { key: 'OPS', name: 'Operations' })).data!;
+      const brief = {
+        id: expect.any(Number),
+        identifier: expect.any(String),
+        columnId: expect.any(Number),
+        assigneeUserId: null,
+        updatedAt: expect.any(String),
+      };
+
+      const created = dataOf(
+        await callTool(client, {
+          name: 'create_issue',
+          arguments: { projectKey: 'MKT', columnId: columns[0].id, title: 'Draft' },
+        }),
+      ) as { id: number };
+      expect(created).toEqual(brief);
+      for (const name of ['archive_issue', 'restore_issue']) {
+        expect(
+          dataOf(await callTool(client, { name, arguments: { issueId: created.id } })),
+        ).toEqual(brief);
+      }
+      const moved = dataOf(
+        await callTool(client, {
+          name: 'move_issue',
+          arguments: { issueId: created.id, projectId: target.id },
+        }),
+      );
+      expect(moved).toEqual(brief);
+      expect(moved).toMatchObject({ identifier: expect.stringMatching(/^OPS-/) });
+    });
+
+    it('returns the full issue when the call sets returnIssue', async () => {
+      const { client, columns, issue } = await setup();
+
+      const result = await callTool(client, {
+        name: 'update_issue',
+        arguments: { issueId: issue.id, columnId: columns[1].id, returnIssue: true },
+      });
+
+      expect(result.isError).toBe(false);
+      expect(dataOf(result)).toMatchObject({
+        id: issue.id,
+        columnId: columns[1].id,
+        title: 'Release',
+        description: 'A long specification the caller already has.',
+        movedByAutomation: [],
+      });
+    });
+
+    it('lists the issues the subtask automations moved in the short result', async () => {
+      const { api, client, columns, issue } = await setup();
+      const subtask = (
+        await api
+          .projects({ projectKey: 'MKT' })
+          .issues.post({ columnId: columns[0].id, title: 'Step', parentId: issue.id })
+      ).data!;
+      await api
+        .projects({ projectKey: 'MKT' })
+        .settings.subtasks.patch({ completeParent: false, closeSubtasks: true });
+      const done = columns.find((column) => column.stateType === 'completed')!;
+
+      const result = await callTool(client, {
+        name: 'update_issue',
+        arguments: { issueId: issue.id, columnId: done.id },
+      });
+
+      expect(dataOf(result)).toMatchObject({
+        id: issue.id,
+        columnId: done.id,
+        movedByAutomation: [{ id: subtask.id, identifier: subtask.identifier, columnId: done.id }],
+      });
+    });
+  });
 });

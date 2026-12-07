@@ -2,7 +2,7 @@ import { Elysia, t, type DocumentDecoration } from 'elysia';
 import { applyActionBody } from '#modules/actions/model';
 import { applyAction } from '#modules/actions/service';
 import { listIssueAgentRuns, getIssueAgentRunTrace } from './agent-runs';
-import { mcpTool } from '#mcp/generate';
+import { mcpIssueWriteTool, mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import {
   guards,
@@ -384,7 +384,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'Create an issue in a project. Returns 409 (code wip_limit_exceeded) if the target ' +
           'column is at a hard WIP limit.',
-        ...mcpTool('create_issue'),
+        ...mcpIssueWriteTool('create_issue'),
       },
     },
   )
@@ -863,7 +863,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'hard WIP limit returns 409 (code wip_limit_exceeded), into a completed column ' +
           'with open checklist items 409 (code checklist_open). `movedByAutomation` lists ' +
           'the parent and subtasks the subtask automations moved because of this update.',
-        ...mcpTool('update_issue'),
+        ...mcpIssueWriteTool('update_issue'),
       },
     },
   )
@@ -900,7 +900,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'gets a new number. Its old identifier still resolves. Column, type, labels and custom ' +
           'fields are matched by name. Cycle, initiative ' +
           'and links to issues that stay behind are dropped.',
-        ...mcpTool('move_issue'),
+        ...mcpIssueWriteTool('move_issue'),
       },
     },
   )
@@ -1115,7 +1115,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Archive an issue',
         description: 'Archive an issue. An issue with subtasks needs `subtasks`.',
-        ...mcpTool('archive_issue'),
+        ...mcpIssueWriteTool('archive_issue'),
       },
     },
   )
@@ -1138,7 +1138,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Restore an archived issue',
         description: 'Restore an archived issue and its archived subtasks.',
-        ...mcpTool('restore_issue'),
+        ...mcpIssueWriteTool('restore_issue'),
       },
     },
   )

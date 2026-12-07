@@ -9,6 +9,7 @@ import {
 import type { McpCredential } from './credential';
 import { structuredResult, type StructuredResult } from './result';
 import { withPublicAttachmentUrls, withStoredAttachmentUrls } from './attachment-urls';
+import { briefIssue, RETURN_ISSUE } from './issue-result';
 
 // Methods that carry a request body; the rest put their arguments in the query.
 
@@ -38,6 +39,8 @@ export async function dispatchTool(
   opts: { viaMcpEndpoint: boolean; projectId?: number; clientRequest?: Request },
 ): Promise<{ text: string; isError: boolean; structuredContent: StructuredResult }> {
   const rest = withStoredAttachmentUrls(args);
+  const returnIssue = rest[RETURN_ISSUE] === true;
+  if (tool.briefIssue) delete rest[RETURN_ISSUE];
 
   let path = tool.path;
   for (const name of tool.pathParams) {
@@ -76,7 +79,10 @@ export async function dispatchTool(
   if (credential.kind === 'oauth') setMcpOAuthToken(request, credential.accessToken);
   if (opts.clientRequest) setMcpClientRequest(request, opts.clientRequest);
   const response = await app.handle(request);
-  const text = withPublicAttachmentUrls(await response.text());
+  let text = withPublicAttachmentUrls(await response.text());
+  if (tool.briefIssue && !returnIssue && response.ok) {
+    text = JSON.stringify(briefIssue(JSON.parse(text)));
+  }
   return {
     text,
     isError: response.status >= 400,

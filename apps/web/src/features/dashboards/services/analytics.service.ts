@@ -37,7 +37,7 @@ export function usePulseQuery(
   return useQuery({
     queryKey: qk.analytics(projectKey, 'pulse', { unit, columns, scope, currentUserId }),
     queryFn: () => getPulse(projectKey, unit, columns, scope),
-    enabled: scope !== 'me' || Boolean(currentUserId),
+    enabled: columns > 0 && (scope !== 'me' || Boolean(currentUserId)),
   });
 }
 

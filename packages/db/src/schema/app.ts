@@ -890,7 +890,8 @@ export const agentRun = pgTable(
     uniqueIndex('agent_run_schedule_fire_uq').on(t.scheduleId, t.scheduledFor),
     index('agent_run_due_idx').on(t.status, t.nextAttemptAt),
     index('agent_run_schedule_idx').on(t.scheduleId),
-    index('agent_run_project_idx').on(t.projectId),
+    // Backs the dashboard reads of a project's runs over the last days.
+    index('agent_run_project_created_idx').on(t.projectId, t.createdAt),
     // Back an issue's run list and the cascades of an issue or comment delete.
     index('agent_run_issue_idx')
       .on(t.issueId, t.id.desc())
@@ -2445,6 +2446,10 @@ export const issueActivity = pgTable(
     index('issue_activity_issue_idx').on(t.issueId, t.createdAt.desc(), t.id.desc()),
     index('issue_activity_reply_idx').on(t.replyToId),
     index('issue_activity_initiative_idx').on(t.initiativeId, t.createdAt.desc(), t.id.desc()),
+    // Backs the count of issues created per week: one entry per issue.
+    index('issue_activity_creation_idx')
+      .on(t.createdAt)
+      .where(sql`${t.action} = 'created'`),
     // Backs the text search in comments.
     index('issue_activity_comment_trgm_idx')
       .using('gin', t.body.op('gin_trgm_ops'))
@@ -2893,7 +2898,8 @@ export const webhookDelivery = pgTable(
     index('webhook_delivery_due_idx')
       .on(t.nextAttemptAt)
       .where(sql`${t.status} = 'pending'`),
-    index('webhook_delivery_webhook_idx').on(t.webhookId),
+    // Backs the dashboard read of a webhook's deliveries over the last days.
+    index('webhook_delivery_webhook_created_idx').on(t.webhookId, t.createdAt),
   ],
 );
 

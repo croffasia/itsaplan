@@ -4,6 +4,7 @@ import { getSubtaskAutomationSettings } from '#modules/projects/service';
 import { listSubtasks } from './subtasks';
 import { updateIssue, type IssueRow } from './service';
 import type { ActivityActor } from './activity';
+import type { AutomationMoveResponse } from './model';
 
 // The subtask automations a column change triggers, both off unless the project
 // turns them on (modules/projects/service.ts). A closed issue is one sitting in a
@@ -21,7 +22,7 @@ import type { ActivityActor } from './activity';
 
 const CLOSED_STATE_TYPES = ['completed', 'canceled'];
 
-export type AutomationMove = Pick<IssueRow, 'id' | 'identifier' | 'columnId'>;
+export type AutomationMove = typeof AutomationMoveResponse.static;
 
 export async function applySubtaskAutomation(
   after: IssueRow,

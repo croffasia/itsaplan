@@ -1366,7 +1366,7 @@ export async function updateIssue(
     onlyIfColumnId?: number;
     skipIfMoveRefused?: boolean;
     skipAutoAssignee?: boolean;
-    // Collects the issues the subtask automations move because of this update.
+    // Appended with every issue the subtask automations move because of this update.
     automationMoves?: AutomationMove[];
   },
 ): Promise<IssueRow | null> {

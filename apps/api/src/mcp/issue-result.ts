@@ -21,7 +21,7 @@ export const returnIssueArgument = {
   description: 'Return the full issue instead of the short result.',
 };
 
-export function briefIssue(data: unknown): unknown {
+export function toBriefIssue(data: unknown): unknown {
   if (!isRecord(data)) return data;
   const brief = Object.fromEntries(
     BRIEF_FIELDS.filter((field) => field in data).map((field) => [field, data[field]]),

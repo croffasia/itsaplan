@@ -9,7 +9,7 @@ import {
 import type { McpCredential } from './credential';
 import { structuredResult, type StructuredResult } from './result';
 import { withPublicAttachmentUrls, withStoredAttachmentUrls } from './attachment-urls';
-import { briefIssue, RETURN_ISSUE } from './issue-result';
+import { RETURN_ISSUE, toBriefIssue } from './issue-result';
 
 // Methods that carry a request body; the rest put their arguments in the query.
 
@@ -19,7 +19,8 @@ import { briefIssue, RETURN_ISSUE } from './issue-result';
 const BASE = 'http://localhost';
 
 // Runs a tool call as an in-process request against the real route and returns the
-// response body as text. Path params fill the URL; the remaining arguments become
+// response body as text. An issue write tool (mcpIssueWriteTool) returns the short result
+// of issue-result.ts instead, unless the call sets `returnIssue`. Path params fill the URL; the remaining arguments become
 // the JSON body (POST/PUT/PATCH) or the query string (GET/DELETE). The caller's API
 // credential is forwarded to the route session guard so permission checks run
 // exactly as they do over HTTP.
@@ -81,7 +82,7 @@ export async function dispatchTool(
   const response = await app.handle(request);
   let text = withPublicAttachmentUrls(await response.text());
   if (tool.briefIssue && !returnIssue && response.ok) {
-    text = JSON.stringify(briefIssue(JSON.parse(text)));
+    text = JSON.stringify(toBriefIssue(JSON.parse(text)));
   }
   return {
     text,

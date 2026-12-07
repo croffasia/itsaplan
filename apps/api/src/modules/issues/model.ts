@@ -162,14 +162,15 @@ export const IssueRefResponse = t.Object({
   source: IssueSource,
 });
 
-// An update also lists the parent and subtasks the subtask automations moved because of it.
+export const AutomationMoveResponse = t.Object({
+  id: t.Number(),
+  identifier: t.String(),
+  columnId: t.Number(),
+});
+
 export const UpdatedIssueResponse = t.Composite([
   IssueResponse,
-  t.Object({
-    movedByAutomation: t.Array(
-      t.Object({ id: t.Number(), identifier: t.String(), columnId: t.Number() }),
-    ),
-  }),
+  t.Object({ movedByAutomation: t.Array(AutomationMoveResponse) }),
 ]);
 
 export const SubtreeIssueResponse = t.Composite([

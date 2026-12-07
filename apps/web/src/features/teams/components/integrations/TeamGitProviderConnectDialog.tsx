@@ -16,7 +16,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useConnectGitProvider } from '@/services/gitConnections.service';
-import { GIT_CONNECTION_PROVIDERS, GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
+import {
+  BITBUCKET_API_TOKEN_SCOPES,
+  GIT_CONNECTION_PROVIDERS,
+  GIT_PROVIDER_CONFIG,
+} from '@/utils/gitProviderConfig';
 
 export default function TeamGitProviderConnectDialog({
   teamId,
@@ -32,12 +36,14 @@ export default function TeamGitProviderConnectDialog({
   const [provider, setProvider] = useState<GitConnectionProvider>('github');
   const [baseUrl, setBaseUrl] = useState(GIT_PROVIDER_CONFIG.github.defaultBaseUrl);
   const [token, setToken] = useState('');
+  const [workspace, setWorkspace] = useState('');
 
   useEffect(() => {
     if (!open) return;
     setProvider('github');
     setBaseUrl(GIT_PROVIDER_CONFIG.github.defaultBaseUrl);
     setToken('');
+    setWorkspace('');
   }, [open]);
 
   function pick(next: GitConnectionProvider) {
@@ -48,7 +54,12 @@ export default function TeamGitProviderConnectDialog({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      await connect.mutateAsync({ provider, baseUrl, token });
+      await connect.mutateAsync({
+        provider,
+        baseUrl,
+        token,
+        ...(provider === 'bitbucket' && workspace.trim() ? { workspace: workspace.trim() } : {}),
+      });
       toast.success(t('nativeConnected', { provider: GIT_PROVIDER_CONFIG[provider].label }));
       onOpenChange(false);
     } catch {
@@ -58,7 +69,7 @@ export default function TeamGitProviderConnectDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <form onSubmit={(event) => void submit(event)} className="space-y-5">
           <DialogHeader>
             <DialogTitle>{t('nativeConnectHostTitle')}</DialogTitle>
@@ -96,9 +107,24 @@ export default function TeamGitProviderConnectDialog({
               required
             />
             <p className="text-xs text-muted-foreground">
-              {t(`nativeTokenHint.${provider}`)} {t('nativeTokenStored')}
+              {t(`nativeTokenHint.${provider}`, { scopes: BITBUCKET_API_TOKEN_SCOPES.join(', ') })}{' '}
+              {t('nativeTokenStored')}
             </p>
           </div>
+          {provider === 'bitbucket' && (
+            <div className="space-y-2">
+              <Label htmlFor="git-provider-workspace">{t('bitbucketWorkspace')}</Label>
+              <Input
+                id="git-provider-workspace"
+                dir="ltr"
+                autoComplete="off"
+                value={workspace}
+                placeholder="acme"
+                onChange={(event) => setWorkspace(event.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{t('bitbucketWorkspaceHint')}</p>
+            </div>
+          )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {t('nativeCancel')}

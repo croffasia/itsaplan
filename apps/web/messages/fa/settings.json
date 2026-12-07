@@ -500,7 +500,7 @@
     "hintGithub": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید، نوع محتوا را روی <code>application/json</code> بگذارید، سپس <b>Pull requests</b>، <b>Check runs</b> و رویدادهای <b>Create</b>/<b>Delete</b> شاخه را انتخاب کنید.",
     "hintGitlab": "در پروژه <b>Settings → Webhooks → Add new webhook</b>. آدرس را جای‌گذاری کنید، کلید را در <b>Secret token</b> بگذارید و رویدادهای <b>Merge request</b>، <b>Pipeline</b> و <b>Push</b> را فعال کنید.",
     "hintGitea": "در مخزن <b>Settings → Webhooks → Add webhook</b>، نوع <b>Gitea</b> (در Forgejo نوع <b>Forgejo</b>). هر دو مقدار بالا را جای‌گذاری کنید و رویدادهای پول‌ریکوئست و ساخت/حذف شاخه را فعال کنید.",
-    "hintBitbucket": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید و رویدادهای پول‌ریکوئست و ساخت/حذف شاخه را انتخاب کنید.",
+    "hintBitbucket": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید و در Triggers رویداد Repository <b>Push</b> و رویدادهای Pull Request یعنی <b>Created</b>، <b>Updated</b>، <b>Merged</b> و <b>Declined</b> را انتخاب کنید.",
     "cliHint": "به <link>GitHub CLI</link> نیاز دارد. <code>{placeholder}</code> را با مخزن خود جایگزین کنید و آن را در ترمینال اجرا کنید.",
     "gitlabCliHint": "به <link>GitLab CLI</link> نیاز دارد. این دستور را از دایرکتوری مخزن اجرا کنید.",
     "commandCopied": "دستور کپی شد. owner/repo را جایگزین کنید، سپس آن را اجرا کنید.",
@@ -516,8 +516,10 @@
       "gitlab": "یک personal access token با دسترسی API. پروژه‌هایی که در آن‌ها Maintainer یا Owner هستید نمایش داده می‌شوند.",
       "gitea": "یک توکن که بتواند هوک‌ها را مدیریت کند و در مخزن‌ها تسک بنویسد.",
       "forgejo": "یک توکن که بتواند هوک‌ها را مدیریت کند و در مخزن‌ها تسک بنویسد.",
-      "bitbucket": "یک access token که کاربر، فضاهای کاری و مخزن‌های شما را بخواند، وب‌هوک‌ها را مدیریت کند و روی pull requestها نظر بگذارد."
+      "bitbucket": "یک API token اتلسین با scopeهای {scopes}. یا یک access token با دسترسی‌های Repositories read، Pull requests write و Webhooks."
     },
+    "bitbucketWorkspace": "فضای کاری (اختیاری)",
+    "bitbucketWorkspaceHint": "فقط برای access token: شناسه فضای کاری از نشانی آن در bitbucket.org.",
     "nativeAccessToken": "Access token",
     "nativeTokenStored": "به‌صورت رمزنگاری‌شده ذخیره می‌شود.",
     "nativeCancel": "لغو",

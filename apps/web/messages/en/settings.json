@@ -500,7 +500,7 @@
     "hintGithub": "Repository <b>Settings → Webhooks → Add webhook</b>. Paste both values above, set the content type to <code>application/json</code>, then select <b>Pull requests</b>, <b>Check runs</b>, and branch <b>Create</b>/<b>Delete</b> events.",
     "hintGitlab": "Project <b>Settings → Webhooks → Add new webhook</b>. Paste the URL, put the secret in <b>Secret token</b>, and enable <b>Merge request</b>, <b>Pipeline</b>, and <b>Push</b> events.",
     "hintGitea": "Repository <b>Settings → Webhooks → Add webhook</b>, type <b>Gitea</b> (<b>Forgejo</b> on Forgejo). Paste both values above and enable pull request plus branch create/delete events.",
-    "hintBitbucket": "Repository <b>Settings → Webhooks → Add webhook</b>. Paste both values above and select pull request plus branch created/deleted events.",
+    "hintBitbucket": "Repository <b>Settings → Webhooks → Add webhook</b>. Paste both values above, then under Triggers select Repository <b>Push</b> and the Pull Request events <b>Created</b>, <b>Updated</b>, <b>Merged</b> and <b>Declined</b>.",
     "cliHint": "Needs the <link>GitHub CLI</link>. Replace <code>{placeholder}</code> with your repository and run it in a terminal.",
     "gitlabCliHint": "Needs the <link>GitLab CLI</link>. Run this command from the repository directory.",
     "commandCopied": "Command copied. Replace owner/repo, then run it.",
@@ -516,8 +516,10 @@
       "gitlab": "A personal access token with API access. Projects where you are a Maintainer or Owner are listed.",
       "gitea": "A token that can administer hooks and write issues in the repositories.",
       "forgejo": "A token that can administer hooks and write issues in the repositories.",
-      "bitbucket": "An access token that reads your user, workspaces and repositories, administers webhooks and comments on pull requests."
+      "bitbucket": "An Atlassian API token with the scopes {scopes}. Or an access token with Repositories read, Pull requests write and Webhooks."
     },
+    "bitbucketWorkspace": "Workspace (optional)",
+    "bitbucketWorkspaceHint": "Only for an access token: the workspace ID from its bitbucket.org address.",
     "nativeAccessToken": "Access token",
     "nativeTokenStored": "Stored encrypted.",
     "nativeCancel": "Cancel",

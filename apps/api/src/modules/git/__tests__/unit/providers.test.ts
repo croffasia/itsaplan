@@ -24,14 +24,16 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toEqual({
-      kind: 'pipeline',
-      repo: 'acme/site',
-      pullRequestNumber: 7,
-      headSha: null,
-      status: 'failed',
-      url: 'https://gitlab.com/acme/site/-/pipelines/19',
-    });
+    ).toEqual([
+      {
+        kind: 'pipeline',
+        repo: 'acme/site',
+        pullRequestNumber: 7,
+        headSha: null,
+        status: 'failed',
+        url: 'https://gitlab.com/acme/site/-/pipelines/19',
+      },
+    ]);
   });
 
   it('uses the GitLab merge commit SHA after a merge', () => {
@@ -54,7 +56,7 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({ kind: 'pull_request', action: 'merged', headSha: 'merge-head' });
+    ).toMatchObject([{ kind: 'pull_request', action: 'merged', headSha: 'merge-head' }]);
   });
 
   it('falls back to the GitLab squash commit SHA after a merge', () => {
@@ -78,7 +80,7 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({ kind: 'pull_request', action: 'merged', headSha: 'squash-head' });
+    ).toMatchObject([{ kind: 'pull_request', action: 'merged', headSha: 'squash-head' }]);
   });
 
   it('normalizes a completed GitHub check run', () => {
@@ -101,17 +103,19 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toEqual({
-      kind: 'check',
-      repo: 'acme/site',
-      pullRequestNumbers: [42],
-      headSha: 'abc123',
-      externalId: '123',
-      appId: '7',
-      name: 'Test suite',
-      status: 'failed',
-      url: 'https://github.com/acme/site/actions/runs/1',
-    });
+    ).toEqual([
+      {
+        kind: 'check',
+        repo: 'acme/site',
+        pullRequestNumbers: [42],
+        headSha: 'abc123',
+        externalId: '123',
+        appId: '7',
+        name: 'Test suite',
+        status: 'failed',
+        url: 'https://github.com/acme/site/actions/runs/1',
+      },
+    ]);
   });
 
   it('keeps a queued GitHub check pending without a linked pull request', () => {
@@ -131,7 +135,7 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({ kind: 'check', pullRequestNumbers: [], status: 'pending' });
+    ).toMatchObject([{ kind: 'check', pullRequestNumbers: [], status: 'pending' }]);
   });
 
   it('normalizes a GitHub branch creation', () => {
@@ -151,15 +155,17 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toEqual({
-      kind: 'branch',
-      action: 'created',
-      repo: 'acme/site',
-      branch: 'feature/MKT-42-summary',
-      url: 'https://github.com/acme/site/tree/feature/MKT-42-summary',
-      headSha: 'abc123',
-      defaultBranch: 'main',
-    });
+    ).toEqual([
+      {
+        kind: 'branch',
+        action: 'created',
+        repo: 'acme/site',
+        branch: 'feature/MKT-42-summary',
+        url: 'https://github.com/acme/site/tree/feature/MKT-42-summary',
+        headSha: 'abc123',
+        defaultBranch: 'main',
+      },
+    ]);
   });
 
   it('reads a Gitea or Forgejo push to a pull request as an update', () => {
@@ -180,7 +186,7 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({ kind: 'pull_request', action: 'updated', number: 7, headSha: 'def456' });
+    ).toMatchObject([{ kind: 'pull_request', action: 'updated', number: 7, headSha: 'def456' }]);
   });
 
   it('links a Forgejo branch under /src/branch/', () => {
@@ -196,10 +202,12 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({
-      kind: 'branch',
-      url: 'https://git.example/acme/site/src/branch/feature/MKT-42-summary',
-    });
+    ).toMatchObject([
+      {
+        kind: 'branch',
+        url: 'https://git.example/acme/site/src/branch/feature/MKT-42-summary',
+      },
+    ]);
   });
 
   it('normalizes a new GitLab branch push', () => {
@@ -221,59 +229,78 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({
-      kind: 'branch',
-      action: 'created',
-      branch: 'MKT-9-branch',
-      headSha: 'abc123',
-    });
+    ).toMatchObject([
+      {
+        kind: 'branch',
+        action: 'created',
+        branch: 'MKT-9-branch',
+        headSha: 'abc123',
+      },
+    ]);
   });
 
-  it('normalizes an explicit Bitbucket branch creation', () => {
-    const headers = { 'x-event-key': 'repo:branch_created' };
+  it('reads every branch a Bitbucket push created or deleted', () => {
+    const headers = { 'x-event-key': 'repo:push' };
     const provider = detectProvider(headers)!;
-    expect(
-      provider.parse(
-        {
-          branch: {
-            name: 'feature/MKT-11-summary',
-            target: { hash: 'def456' },
-            links: { html: { href: 'https://bitbucket.org/acme/site/branch/MKT-11-summary' } },
-          },
-          repository: { full_name: 'acme/site', mainbranch: { name: 'main' } },
-        },
-        headers,
-      ),
-    ).toEqual({
-      kind: 'branch',
-      action: 'created',
-      repo: 'acme/site',
-      branch: 'feature/MKT-11-summary',
-      url: 'https://bitbucket.org/acme/site/branch/MKT-11-summary',
-      headSha: 'def456',
-      defaultBranch: 'main',
+    const ref = (type: string, name: string, hash: string) => ({
+      type,
+      name,
+      target: { type: 'commit', hash },
+      links: { html: { href: `https://bitbucket.org/acme/site/branch/${name}` } },
     });
-  });
-
-  it('accepts the Bitbucket push-shaped branch deletion payload', () => {
-    const headers = { 'x-event-key': 'repo:branch_deleted' };
-    const provider = detectProvider(headers)!;
     expect(
       provider.parse(
         {
           push: {
-            changes: [{ old: { type: 'branch', name: 'MKT-12-cleanup' }, new: null }],
+            changes: [
+              { new: ref('branch', 'MKT-11-summary', 'def456'), old: null, created: true },
+              { new: null, old: ref('branch', 'MKT-12-cleanup', 'abc123'), closed: true },
+              // A commit pushed to a branch that already exists.
+              { new: ref('branch', 'main', 'fff111'), old: ref('branch', 'main', 'eee000') },
+              { new: ref('tag', 'v1.2.0', 'def456'), old: null, created: true },
+            ],
           },
-          repository: { full_name: 'acme/site', mainbranch: { name: 'main' } },
+          repository: { full_name: 'acme/site' },
         },
         headers,
       ),
-    ).toMatchObject({
-      kind: 'branch',
-      action: 'deleted',
-      branch: 'MKT-12-cleanup',
-      headSha: null,
-    });
+    ).toEqual([
+      {
+        kind: 'branch',
+        action: 'created',
+        repo: 'acme/site',
+        branch: 'MKT-11-summary',
+        url: 'https://bitbucket.org/acme/site/branch/MKT-11-summary',
+        headSha: 'def456',
+        defaultBranch: null,
+      },
+      {
+        kind: 'branch',
+        action: 'deleted',
+        repo: 'acme/site',
+        branch: 'MKT-12-cleanup',
+        url: 'https://bitbucket.org/acme/site/branch/MKT-12-cleanup',
+        headSha: null,
+        defaultBranch: null,
+      },
+    ]);
+  });
+
+  it('reads nothing from a Bitbucket push that only adds commits', () => {
+    const headers = { 'x-event-key': 'repo:push' };
+    expect(
+      detectProvider(headers)!.parse(
+        {
+          push: {
+            changes: [
+              { new: { type: 'branch', name: 'main' }, old: { type: 'branch', name: 'main' } },
+            ],
+          },
+          repository: { full_name: 'acme/site' },
+        },
+        headers,
+      ),
+    ).toEqual([]);
   });
 
   it('reads a GitLab issue update as the fields its changes name', () => {
@@ -297,14 +324,16 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({
-      kind: 'issue',
-      action: 'updated',
-      number: 4,
-      state: 'open',
-      labels: ['bug'],
-      changed: ['labels'],
-    });
+    ).toMatchObject([
+      {
+        kind: 'issue',
+        action: 'updated',
+        number: 4,
+        state: 'open',
+        labels: ['bug'],
+        changed: ['labels'],
+      },
+    ]);
   });
 
   it('skips a confidential GitLab issue and a note on a merge request', () => {
@@ -320,7 +349,7 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toBeNull();
+    ).toEqual([]);
     expect(
       provider.parse(
         {
@@ -331,7 +360,7 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toBeNull();
+    ).toEqual([]);
     expect(
       provider.parse(
         {
@@ -343,15 +372,17 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({
-      kind: 'issue_comment',
-      action: 'created',
-      id: '31',
-      number: 4,
-      body: 'Same here',
-      author: 'dev',
-      authorId: '12',
-    });
+    ).toMatchObject([
+      {
+        kind: 'issue_comment',
+        action: 'created',
+        id: '31',
+        number: 4,
+        body: 'Same here',
+        author: 'dev',
+        authorId: '12',
+      },
+    ]);
     expect(
       provider.parse(
         {
@@ -362,7 +393,7 @@ describe('repository provider events', () => {
         },
         headers,
       ),
-    ).toMatchObject({ action: 'edited', id: '31', body: 'Fixed' });
+    ).toMatchObject([{ action: 'edited', id: '31', body: 'Fixed' }]);
   });
 
   it('reads a GitHub comment edit and delete, and skips a comment without an id', () => {
@@ -370,20 +401,22 @@ describe('repository provider events', () => {
     const provider = detectProvider(headers)!;
     const base = { issue: { number: 7 }, repository: { full_name: 'acme/site' } };
     const comment = { id: 9, body: 'Edited', user: { id: 5, login: 'octo' } };
-    expect(provider.parse({ ...base, action: 'edited', comment }, headers)).toMatchObject({
-      action: 'edited',
-      id: '9',
-      body: 'Edited',
-      author: 'octo',
-      authorId: '5',
-    });
+    expect(provider.parse({ ...base, action: 'edited', comment }, headers)).toMatchObject([
+      {
+        action: 'edited',
+        id: '9',
+        body: 'Edited',
+        author: 'octo',
+        authorId: '5',
+      },
+    ]);
     expect(
       provider.parse({ ...base, action: 'deleted', comment: { ...comment, body: null } }, headers),
-    ).toMatchObject({ action: 'deleted', id: '9', body: '' });
+    ).toMatchObject([{ action: 'deleted', id: '9', body: '' }]);
     expect(
       provider.parse({ ...base, action: 'created', comment: { body: 'No id' } }, headers),
-    ).toBeNull();
-    expect(provider.parse({ ...base, action: 'pinned', comment }, headers)).toBeNull();
+    ).toEqual([]);
+    expect(provider.parse({ ...base, action: 'pinned', comment }, headers)).toEqual([]);
   });
 
   it('reads a Gitea label change and skips its comments on pull requests', () => {
@@ -395,13 +428,13 @@ describe('repository provider events', () => {
         { action: 'label_updated', issue, repository },
         issueHeaders,
       ),
-    ).toMatchObject({ kind: 'issue', action: 'updated', changed: ['labels'], labels: ['bug'] });
+    ).toMatchObject([{ kind: 'issue', action: 'updated', changed: ['labels'], labels: ['bug'] }]);
     expect(
       detectProvider(issueHeaders)!.parse(
         { action: 'label_cleared', issue, repository },
         issueHeaders,
       ),
-    ).toMatchObject({ changed: ['labels'], labels: [] });
+    ).toMatchObject([{ changed: ['labels'], labels: [] }]);
 
     const commentHeaders = { 'x-gitea-event': 'issue_comment', 'x-github-event': 'issue_comment' };
     expect(
@@ -409,6 +442,6 @@ describe('repository provider events', () => {
         { action: 'created', is_pull: true, issue, comment: { body: 'LGTM' }, repository },
         commentHeaders,
       ),
-    ).toBeNull();
+    ).toEqual([]);
   });
 });

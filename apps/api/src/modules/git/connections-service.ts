@@ -6,7 +6,7 @@ import {
   project,
 } from '@repo/db';
 import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import {
   createProviderPullRequest,
@@ -146,6 +146,7 @@ interface ConnectionSecret {
   provider: GitProvider;
   baseUrl: string;
   token: string;
+  workspace: string | null;
 }
 
 const repositoryColumns = {
@@ -420,6 +421,7 @@ async function teamConnectionSecret(id: number, teamId: number): Promise<Connect
     provider: row.provider as GitProvider,
     baseUrl: row.baseUrl,
     token: decryptSecret(row),
+    workspace: row.workspace,
   };
 }
 
@@ -428,21 +430,20 @@ function providerInput(connection: ConnectionSecret): ProviderConnectionInput {
     provider: connection.provider,
     baseUrl: connection.baseUrl,
     token: connection.token,
+    workspace: connection.workspace,
   };
 }
 
 export async function connectGitProvider(
   teamId: number,
-  input: { provider: GitProvider; baseUrl?: string; token: string },
+  input: { provider: GitProvider; baseUrl?: string; token: string; workspace?: string },
 ): Promise<GitProviderConnectionDto> {
   const token = input.token.trim();
   if (!token) throw new HttpError(400, 'token is required');
   const baseUrl = await normalizeProviderBaseUrl(input.provider, input.baseUrl);
-  const { login: accountLogin } = await getProviderProfile({
-    provider: input.provider,
-    baseUrl,
-    token,
-  });
+  const workspace = (input.provider === 'bitbucket' && input.workspace?.trim()) || null;
+  const connectionInput = { provider: input.provider, baseUrl, token, workspace };
+  const { login: accountLogin } = await getProviderProfile(connectionInput);
   const encrypted = encryptSecret(token);
   // A team can hold several connections of one account: the migration from
   // project-owned connections keeps each project's token. Saving the account
@@ -456,19 +457,24 @@ export async function connectGitProvider(
         eq(gitProviderConnection.provider, input.provider),
         eq(gitProviderConnection.baseUrl, baseUrl),
         eq(gitProviderConnection.accountLogin, accountLogin),
+        // A personal workspace has its owner's name, so a workspace's access token and its
+        // owner's API token are separate connections.
+        workspace
+          ? eq(gitProviderConnection.workspace, workspace)
+          : isNull(gitProviderConnection.workspace),
       ),
     )
     .returning({ id: gitProviderConnection.id });
   if (rows.length === 0) {
     rows = await db
       .insert(gitProviderConnection)
-      .values({ teamId, provider: input.provider, baseUrl, accountLogin, ...encrypted })
+      .values({ teamId, provider: input.provider, baseUrl, accountLogin, workspace, ...encrypted })
       .returning({ id: gitProviderConnection.id });
   }
   const connectionId = rows[0]?.id;
   if (!connectionId) throw new HttpError(500, 'Provider connection was not stored');
   for (const row of rows) {
-    await reconcileConnectionWebhooks(row.id, { provider: input.provider, baseUrl, token });
+    await reconcileConnectionWebhooks(row.id, connectionInput);
   }
   const connections = await listTeamGitProviderConnections(teamId);
   const connection = connections.find((item) => item.id === connectionId);

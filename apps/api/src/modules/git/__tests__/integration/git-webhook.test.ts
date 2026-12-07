@@ -1215,6 +1215,42 @@ describe('Repository webhook', () => {
     });
   });
 
+  it('links every issue whose branch one Bitbucket push created', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const first = (await createIssue(asOwner, columns[0].id)).data!;
+    const second = (await createIssue(asOwner, columns[0].id)).data!;
+    const created = (name: string) => ({
+      new: { type: 'branch', name, target: { hash: 'abc123' } },
+      old: null,
+      created: true,
+    });
+    const payload = {
+      push: {
+        changes: [
+          created(`MKT-${first.sequenceNumber}-summary`),
+          created(`MKT-${second.sequenceNumber}-summary`),
+        ],
+      },
+      repository: { full_name: 'acme/site' },
+    };
+
+    const res = await deliverRaw(webhookId, payload, {
+      'x-event-key': 'repo:push',
+      'x-hub-signature': `sha256=${createHmac('sha256', secret).update(JSON.stringify(payload)).digest('hex')}`,
+      'x-request-uuid': crypto.randomUUID(),
+    });
+    expect(res.data).toMatchObject({ handled: 'branch' });
+    for (const issue of [first, second]) {
+      expect((await issueState(asOwner, issue.id)).development).toMatchObject([
+        {
+          kind: 'branch',
+          repository: 'acme/site',
+          sourceBranch: `MKT-${issue.sequenceNumber}-summary`,
+        },
+      ]);
+    }
+  });
+
   it('rejects a Bitbucket delivery with no signature', async () => {
     const { asOwner, webhookId, columns } = await setupProject();
     const issue = (await createIssue(asOwner, columns[0].id)).data!;

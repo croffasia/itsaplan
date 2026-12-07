@@ -500,7 +500,7 @@
     "hintGithub": "Repositório <b>Settings → Webhooks → Add webhook</b>. Cole os dois valores acima, defina o tipo de conteúdo <code>application/json</code>, depois selecione <b>Pull requests</b>, <b>Check runs</b> e os eventos de branch <b>Create</b>/<b>Delete</b>.",
     "hintGitlab": "Projeto <b>Settings → Webhooks → Add new webhook</b>. Cole a URL, coloque o segredo em <b>Secret token</b> e ative os eventos <b>Merge request</b>, <b>Pipeline</b> e <b>Push</b>.",
     "hintGitea": "Repositório <b>Settings → Webhooks → Add webhook</b>, tipo <b>Gitea</b> (<b>Forgejo</b> no Forgejo). Cole os dois valores acima e ative os eventos de pull request e de criação/exclusão de branch.",
-    "hintBitbucket": "Repositório <b>Settings → Webhooks → Add webhook</b>. Cole os dois valores acima e selecione os eventos de pull request e de branch criada/excluída.",
+    "hintBitbucket": "Repositório <b>Settings → Webhooks → Add webhook</b>. Cole os dois valores acima e, em Triggers, selecione Repository <b>Push</b> e os eventos de Pull Request <b>Created</b>, <b>Updated</b>, <b>Merged</b> e <b>Declined</b>.",
     "cliHint": "Requer a <link>GitHub CLI</link>. Substitua <code>{placeholder}</code> pelo seu repositório e execute em um terminal.",
     "gitlabCliHint": "Requer a <link>GitLab CLI</link>. Execute este comando do diretório do repositório.",
     "commandCopied": "Comando copiado. Substitua owner/repo, depois execute-o.",
@@ -516,8 +516,10 @@
       "gitlab": "Um personal access token com acesso à API. São listados os projetos em que você é Maintainer ou Owner.",
       "gitea": "Um token que possa administrar hooks e escrever issues nos repositórios.",
       "forgejo": "Um token que possa administrar hooks e escrever issues nos repositórios.",
-      "bitbucket": "Um access token que leia seu usuário, workspaces e repositórios, administre webhooks e comente em pull requests."
+      "bitbucket": "Um API token da Atlassian com os scopes {scopes}. Ou um access token com as permissões Repositories read, Pull requests write e Webhooks."
     },
+    "bitbucketWorkspace": "Workspace (opcional)",
+    "bitbucketWorkspaceHint": "Só para um access token: o ID do workspace no endereço dele em bitbucket.org.",
     "nativeAccessToken": "Token de acesso",
     "nativeTokenStored": "Armazenado criptografado.",
     "nativeCancel": "Cancelar",

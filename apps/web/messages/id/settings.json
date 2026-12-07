@@ -500,7 +500,7 @@
     "hintGithub": "Repositori <b>Settings → Webhooks → Add webhook</b>. Tempel kedua nilai di atas, atur tipe konten ke <code>application/json</code>, lalu pilih peristiwa <b>Pull requests</b>, <b>Check runs</b>, dan peristiwa <b>Create</b>/<b>Delete</b> branch.",
     "hintGitlab": "Proyek <b>Settings → Webhooks → Add new webhook</b>. Tempel URL, masukkan rahasia di <b>Secret token</b>, dan aktifkan peristiwa <b>Merge request</b>, <b>Pipeline</b>, serta <b>Push</b>.",
     "hintGitea": "Repositori <b>Settings → Webhooks → Add webhook</b>, pilih tipe <b>Gitea</b> (<b>Forgejo</b> di Forgejo). Tempel kedua nilai di atas dan aktifkan peristiwa pull request serta create/delete branch.",
-    "hintBitbucket": "Repositori <b>Settings → Webhooks → Add webhook</b>. Tempel kedua nilai di atas dan pilih peristiwa pull request serta branch created/deleted.",
+    "hintBitbucket": "Repositori <b>Settings → Webhooks → Add webhook</b>. Tempel kedua nilai di atas, lalu di Triggers pilih Repository <b>Push</b> dan peristiwa Pull Request <b>Created</b>, <b>Updated</b>, <b>Merged</b>, dan <b>Declined</b>.",
     "cliHint": "Memerlukan <link>GitHub CLI</link>. Ganti <code>{placeholder}</code> dengan repositori Anda dan jalankan di terminal.",
     "gitlabCliHint": "Memerlukan <link>GitLab CLI</link>. Jalankan perintah ini dari direktori repositori.",
     "commandCopied": "Perintah disalin. Ganti owner/repo, lalu jalankan.",
@@ -516,8 +516,10 @@
       "gitlab": "Personal access token dengan akses API. Proyek tempat Anda menjadi Maintainer atau Owner akan ditampilkan.",
       "gitea": "Token yang dapat mengelola hook dan menulis issue di repositori.",
       "forgejo": "Token yang dapat mengelola hook dan menulis issue di repositori.",
-      "bitbucket": "Token akses yang dapat membaca pengguna, workspace, dan repositori Anda, mengelola webhook, serta berkomentar di pull request."
+      "bitbucket": "API token Atlassian dengan scope {scopes}. Atau access token dengan izin Repositories read, Pull requests write, dan Webhooks."
     },
+    "bitbucketWorkspace": "Workspace (opsional)",
+    "bitbucketWorkspaceHint": "Hanya untuk access token: ID workspace dari alamatnya di bitbucket.org.",
     "nativeAccessToken": "Token akses",
     "nativeTokenStored": "Disimpan terenkripsi.",
     "nativeCancel": "Batal",

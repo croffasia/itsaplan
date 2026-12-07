@@ -49,8 +49,8 @@ async function receive({
   const repo = provider.repo(payload);
   if (repo) await recordGitEvent(found.projectId, repo, origin.label);
 
-  const event = provider.parse(payload, headers);
-  if (!event) return { ok: true, handled: 'ignored' };
+  const events = provider.parse(payload, headers);
+  if (events.length === 0) return { ok: true, handled: 'ignored' };
   if (!found.settings.enabled) return { ok: true, handled: 'disabled' };
   const project = await getProjectById(found.projectId);
   if (!project) throw new HttpError(404, 'Unknown webhook');
@@ -60,7 +60,10 @@ async function receive({
   if (deliveryId && !(await claimGitDelivery(found.projectId, deliveryId)))
     return { ok: true, handled: 'duplicate' };
   try {
-    const handled = await handleGitEvent(project, found.settings, origin, event);
+    let handled = 'ignored';
+    for (const event of events) {
+      handled = await handleGitEvent(project, found.settings, origin, event);
+    }
     return { ok: true, handled };
   } catch (err) {
     if (deliveryId) await releaseGitDelivery(found.projectId, deliveryId);

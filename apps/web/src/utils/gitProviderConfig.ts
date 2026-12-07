@@ -1,7 +1,8 @@
 import type { GitConnectionProvider } from '@/lib/api/endpoints/git';
 
 // `tokenPath` is where the host issues tokens, under the address of the instance. Bitbucket
-// issues them in each workspace's settings, so it has none. `placeholder` is an example
+// issues API tokens in the Atlassian account and access tokens in workspace settings, so it
+// has none. `placeholder` is an example
 // address for a host that has no default one.
 export const GIT_PROVIDER_CONFIG: Record<
   GitConnectionProvider,
@@ -33,6 +34,18 @@ export const GIT_PROVIDER_CONFIG: Record<
 };
 
 export const GIT_CONNECTION_PROVIDERS = Object.keys(GIT_PROVIDER_CONFIG) as GitConnectionProvider[];
+
+// What a Bitbucket API token needs: reading its user, workspaces and repositories, managing
+// webhooks, and commenting on pull requests. Atlassian names each with a `:bitbucket` suffix.
+export const BITBUCKET_API_TOKEN_SCOPES = [
+  'read:user',
+  'read:workspace',
+  'read:repository',
+  'read:pullrequest',
+  'read:webhook',
+  'write:webhook',
+  'delete:webhook',
+];
 
 // The page that creates a token on the host at `baseUrl`, once the address is a URL.
 export function gitTokenUrl(provider: GitConnectionProvider, baseUrl: string): string | null {

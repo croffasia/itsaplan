@@ -500,7 +500,7 @@
     "hintGithub": "添加 webhook，并启用 <b>Pull requests</b>、<b>Check runs</b> 以及分支创建/删除事件。",
     "hintGitlab": "添加 webhook，并启用 <b>Merge request</b>、<b>Pipeline</b> 和 <b>Push</b> 事件。",
     "hintGitea": "添加 <b>Gitea</b> 或 <b>Forgejo</b> webhook，并启用 pull request 和分支创建/删除事件。",
-    "hintBitbucket": "添加 webhook，并启用 pull request 以及分支创建和删除事件。",
+    "hintBitbucket": "添加 webhook，并启用 Repository Push 以及 Pull Request 的 Created、Updated、Merged 和 Declined 事件。",
     "cliHint": "需要 <link>GitHub CLI</link>。把 <code>{placeholder}</code> 换成你的仓库，在终端中运行。",
     "gitlabCliHint": "需要 <link>GitLab CLI</link>。请在仓库目录中运行此命令。",
     "commandCopied": "命令已复制。替换 owner/repo 后运行。",
@@ -516,8 +516,10 @@
       "gitlab": "具有 API 权限的个人访问令牌。会列出你担任 Maintainer 或 Owner 的项目。",
       "gitea": "能够在仓库中管理 webhook 并写入工作项的令牌。",
       "forgejo": "能够在仓库中管理 webhook 并写入工作项的令牌。",
-      "bitbucket": "能够读取你的用户、工作区和仓库，管理 webhook 并在拉取请求上评论的访问令牌。"
+      "bitbucket": "带有 {scopes} 权限范围的 Atlassian API 令牌。或者具有 Repositories read、Pull requests write 和 Webhooks 权限的访问令牌。"
     },
+    "bitbucketWorkspace": "工作区（可选）",
+    "bitbucketWorkspaceHint": "仅用于访问令牌：bitbucket.org 地址中的工作区 ID。",
     "nativeAccessToken": "访问令牌",
     "nativeTokenStored": "加密存储。",
     "nativeCancel": "取消",

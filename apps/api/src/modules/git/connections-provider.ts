@@ -30,6 +30,9 @@ export interface ProviderConnectionInput {
   provider: GitProvider;
   baseUrl: string;
   token: string;
+  // The Bitbucket workspace of an access token. Such a token belongs to a workspace,
+  // project or repository, not to a user, so Bitbucket refuses it every /user route.
+  workspace?: string | null;
 }
 
 export interface ProviderPullRequest {
@@ -173,7 +176,7 @@ export function providerErrorMessage(
   if (status === 404) {
     return `${label} could not find this repository, or the token cannot access it.`;
   }
-  if (status === 422) {
+  if (status === 400 || status === 422) {
     return message
       ? `${label} rejected the request: ${message}`
       : `${label} rejected the webhook configuration. Check repository permissions and existing hooks.`;
@@ -184,7 +187,7 @@ export function providerErrorMessage(
 async function providerRequest(
   input: ProviderConnectionInput,
   path: string,
-  init: RequestInit & { allowMissing?: boolean; accept?: string } = {},
+  init: RequestInit & { allowMissing?: boolean; allowForbidden?: boolean; accept?: string } = {},
 ): Promise<Response> {
   const headers = providerHeaders(input.provider, input.token);
   if (init.body !== undefined) headers.set('content-type', 'application/json');
@@ -205,7 +208,8 @@ async function providerRequest(
     );
   }
   const missing = response.status === 404 && (init.method === 'DELETE' || init.allowMissing);
-  if (!response.ok && !missing) {
+  const forbidden = response.status === 403 && init.allowForbidden;
+  if (!response.ok && !missing && !forbidden) {
     const body = record(
       await response
         .clone()
@@ -220,7 +224,11 @@ async function providerRequest(
         [record(item)?.resource, record(item)?.field, record(item)?.code].filter(text).join(' '),
     );
     const message = [
-      text(body?.message) ?? text(body?.error_description) ?? text(body?.error),
+      text(body?.message) ??
+        text(body?.error_description) ??
+        text(body?.error) ??
+        // Bitbucket: { "type": "error", "error": { "message": "..." } }
+        text(record(body?.error)?.message),
       ...reasons,
     ]
       .filter(Boolean)
@@ -248,21 +256,45 @@ export interface ProviderProfile {
   avatarUrl: string | null;
 }
 
+// The Bitbucket account a token signs in as. A connection with an access token is named
+// after its workspace, once the token has read the workspace's repositories.
+async function getBitbucketProfile(input: ProviderConnectionInput): Promise<ProviderProfile> {
+  if (input.workspace) {
+    const response = await providerRequest(
+      input,
+      `/repositories/${encodeURIComponent(input.workspace)}?pagelen=1`,
+      { allowMissing: true },
+    );
+    if (response.status === 404) {
+      throw new HttpError(400, `Bitbucket has no workspace "${input.workspace}".`);
+    }
+    return { id: input.workspace, login: input.workspace, name: null, avatarUrl: null };
+  }
+  const response = await providerRequest(input, '/user', { allowForbidden: true });
+  if (response.status === 403) {
+    throw new HttpError(
+      400,
+      'Bitbucket did not return the account of this token. An API token needs the ' +
+        'read:user:bitbucket scope. For an access token, enter its workspace.',
+    );
+  }
+  const body = record(await response.json());
+  const id = text(body?.uuid);
+  const login = text(body?.nickname) ?? text(body?.username) ?? text(body?.display_name);
+  if (!id || !login) throw new HttpError(502, 'bitbucket returned an invalid account');
+  return {
+    id,
+    login,
+    name: text(body?.display_name),
+    avatarUrl: httpUrl(record(record(body?.links)?.avatar)?.href),
+  };
+}
+
 // The account a token signs in as.
 export async function getProviderProfile(input: ProviderConnectionInput): Promise<ProviderProfile> {
+  if (input.provider === 'bitbucket') return getBitbucketProfile(input);
   const response = await providerRequest(input, '/user');
   const body = record(await response.json());
-  if (input.provider === 'bitbucket') {
-    const id = text(body?.uuid);
-    const login = text(body?.nickname) ?? text(body?.username) ?? text(body?.display_name);
-    if (!id || !login) throw new HttpError(502, `${input.provider} returned an invalid account`);
-    return {
-      id,
-      login,
-      name: text(body?.display_name),
-      avatarUrl: httpUrl(record(record(body?.links)?.avatar)?.href),
-    };
-  }
   const id = numericId(body);
   const login = text(body?.[input.provider === 'gitlab' ? 'username' : 'login']);
   if (!id || !login) throw new HttpError(502, `${input.provider} returned an invalid account`);
@@ -331,12 +363,45 @@ export function bitbucketRepository(value: unknown): ProviderRepository | null {
   return { externalId: fullName, fullName, webUrl, private: row?.is_private !== false };
 }
 
+// An access token has no role of its own in a repository, so its list is every
+// repository of the workspace the token reads.
+async function listBitbucketWorkspaceRepositories(
+  input: ProviderConnectionInput,
+  workspace: string,
+  page: number,
+  search: string,
+  perPage: number,
+): Promise<ProviderRepositoryPage> {
+  const params = new URLSearchParams({
+    pagelen: String(perPage),
+    page: String(page),
+    sort: 'full_name',
+  });
+  const needle = search.replace(/["\\]/g, '');
+  if (needle) params.set('q', `full_name ~ "${needle}"`);
+  const response = await providerRequest(
+    input,
+    `/repositories/${encodeURIComponent(workspace)}?${params}`,
+  );
+  const body = record(await response.json());
+  if (!Array.isArray(body?.values))
+    throw new HttpError(502, 'bitbucket returned an invalid repository list');
+  return {
+    repositories: body.values
+      .map(bitbucketRepository)
+      .filter((repo): repo is ProviderRepository => repo !== null),
+    nextPage: text(body.next) !== null ? page + 1 : null,
+  };
+}
+
 async function listBitbucketRepositories(
   input: ProviderConnectionInput,
   page: number,
   search: string,
   perPage: number,
 ): Promise<ProviderRepositoryPage> {
+  if (input.workspace)
+    return listBitbucketWorkspaceRepositories(input, input.workspace, page, search, perPage);
   const workspacesResponse = await providerRequest(input, '/user/workspaces?pagelen=100');
   const workspaceRows = record(await workspacesResponse.json())?.values;
   if (!Array.isArray(workspaceRows))
@@ -349,11 +414,7 @@ async function listBitbucketRepositories(
     let permissionPage = 1;
     let hasNext = true;
     while (hasNext && permissionPage <= 10) {
-      const params = new URLSearchParams({
-        pagelen: '100',
-        page: String(permissionPage),
-        q: 'permission="admin"',
-      });
+      const params = new URLSearchParams({ pagelen: '100', page: String(permissionPage) });
       const response = await providerRequest(
         input,
         `/user/workspaces/${encodeURIComponent(slug)}/permissions/repositories?${params}`,
@@ -362,8 +423,11 @@ async function listBitbucketRepositories(
       const values = body?.values;
       if (!Array.isArray(values))
         throw new HttpError(502, 'bitbucket returned an invalid repository permission list');
+      // Filtered here: Bitbucket's q=permission="admin" leaves out admin rights that come
+      // from a project or the workspace, while each value still reports them.
       repositories.push(
         ...values
+          .filter((item) => record(item)?.permission === 'admin')
           .map((item) => bitbucketRepository(record(item)?.repository))
           .filter((repo): repo is ProviderRepository => repo !== null),
       );
@@ -883,8 +947,7 @@ function providerWebhookApi(
           'pullrequest:updated',
           'pullrequest:fulfilled',
           'pullrequest:rejected',
-          'repo:branch_created',
-          'repo:branch_deleted',
+          'repo:push',
         ],
       }),
     };

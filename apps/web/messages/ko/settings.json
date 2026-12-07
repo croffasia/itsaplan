@@ -500,7 +500,7 @@
     "hintGithub": "저장소의 <b>Settings → Webhooks → Add webhook</b>으로 이동합니다. 위의 두 값을 붙여넣고 콘텐츠 유형을 <code>application/json</code>으로 설정한 다음 <b>Pull requests</b>, <b>Check runs</b> 및 브랜치 <b>Create</b>/<b>Delete</b> 이벤트를 선택하세요.",
     "hintGitlab": "프로젝트의 <b>Settings → Webhooks → Add new webhook</b>으로 이동합니다. URL을 붙여넣고 시크릿을 <b>Secret token</b>에 입력한 다음 <b>Merge request</b>, <b>Pipeline</b> 및 <b>Push</b> 이벤트를 활성화하세요.",
     "hintGitea": "저장소의 <b>Settings → Webhooks → Add webhook</b>으로 이동하고 유형으로 <b>Gitea</b>를 선택하세요(Forgejo에서는 <b>Forgejo</b>). 위의 두 값을 붙여넣고 Pull Request와 브랜치 생성/삭제 이벤트를 활성화하세요.",
-    "hintBitbucket": "저장소의 <b>Settings → Webhooks → Add webhook</b>으로 이동합니다. 위의 두 값을 붙여넣고 Pull Request 및 브랜치 생성/삭제 이벤트를 선택하세요.",
+    "hintBitbucket": "저장소의 <b>Settings → Webhooks → Add webhook</b>으로 이동합니다. 위의 두 값을 붙여넣고 Triggers에서 Repository <b>Push</b>와 Pull Request <b>Created</b>, <b>Updated</b>, <b>Merged</b>, <b>Declined</b> 이벤트를 선택하세요.",
     "cliHint": "<link>GitHub CLI</link>가 필요합니다. <code>{placeholder}</code>를 저장소로 바꾼 다음 터미널에서 실행하세요.",
     "gitlabCliHint": "<link>GitLab CLI</link>가 필요합니다. 저장소 디렉터리에서 이 명령을 실행하세요.",
     "commandCopied": "명령이 복사되었습니다. owner/repo를 바꾼 다음 실행하세요.",
@@ -516,8 +516,10 @@
       "gitlab": "API 권한이 있는 Personal Access Token. Maintainer 또는 Owner인 프로젝트가 표시됩니다.",
       "gitea": "저장소의 웹훅을 관리하고 이슈를 작성할 수 있는 토큰.",
       "forgejo": "저장소의 웹훅을 관리하고 이슈를 작성할 수 있는 토큰.",
-      "bitbucket": "사용자, 워크스페이스, 저장소를 읽고 웹훅을 관리하며 Pull Request에 댓글을 달 수 있는 Access Token."
+      "bitbucket": "{scopes} 범위가 있는 Atlassian API 토큰. 또는 Repositories read, Pull requests write, Webhooks 권한이 있는 Access Token."
     },
+    "bitbucketWorkspace": "워크스페이스 (선택)",
+    "bitbucketWorkspaceHint": "Access Token에만 필요합니다: bitbucket.org 주소에 있는 워크스페이스 ID.",
     "nativeAccessToken": "Access Token",
     "nativeTokenStored": "암호화되어 저장됩니다.",
     "nativeCancel": "취소",

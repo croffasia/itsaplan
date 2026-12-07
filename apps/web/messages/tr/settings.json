@@ -500,7 +500,7 @@
     "hintGithub": "Depo <b>Settings → Webhooks → Add webhook</b> bölümüne gidin. Yukarıdaki iki değeri yapıştırın, içerik türünü <code>application/json</code> yapın; ardından <b>Pull requests</b>, <b>Check runs</b> ve dal <b>Create</b>/<b>Delete</b> olaylarını seçin.",
     "hintGitlab": "Proje <b>Settings → Webhooks → Add new webhook</b> bölümüne gidin. URL'yi yapıştırın, anahtarı <b>Secret token</b> alanına girin ve <b>Merge request</b>, <b>Pipeline</b> ve <b>Push</b> olaylarını etkinleştirin.",
     "hintGitea": "Depo <b>Settings → Webhooks → Add webhook</b> bölümünden <b>Gitea</b> (veya Forgejo) seçin. Yukarıdaki iki değeri yapıştırın; pull request ve dal oluşturma/silme olaylarını etkinleştirin.",
-    "hintBitbucket": "Depo <b>Settings → Webhooks → Add webhook</b> bölümüne gidin. Yukarıdaki iki değeri yapıştırın; pull request ve dal oluşturuldu/silindi olaylarını seçin.",
+    "hintBitbucket": "Depo <b>Settings → Webhooks → Add webhook</b> bölümüne gidin. Yukarıdaki iki değeri yapıştırın, ardından Triggers altında Repository <b>Push</b> ile Pull Request <b>Created</b>, <b>Updated</b>, <b>Merged</b> ve <b>Declined</b> olaylarını seçin.",
     "cliHint": "<link>GitHub CLI</link> gerektirir. <code>{placeholder}</code> yerine deponuzu yazın ve terminalde çalıştırın.",
     "gitlabCliHint": "<link>GitLab CLI</link> gerektirir. Bu komutu depo dizininde çalıştırın.",
     "commandCopied": "Komut kopyalandı. owner/repo kısmını değiştirip çalıştırın.",
@@ -516,8 +516,10 @@
       "gitlab": "API erişimi olan bir kişisel erişim belirteci. Maintainer veya Owner olduğunuz projeler listelenir.",
       "gitea": "Depolarda kancaları (hooks) yönetebilen ve iş (issue) yazabilen bir belirteç.",
       "forgejo": "Depolarda kancaları (hooks) yönetebilen ve iş (issue) yazabilen bir belirteç.",
-      "bitbucket": "Kullanıcınızı, çalışma alanlarınızı ve depolarınızı okuyabilen, webhook'ları yönetebilen ve pull request'lere yorum yazabilen bir erişim belirteci."
+      "bitbucket": "{scopes} kapsamlarına sahip bir Atlassian API belirteci. Ya da Repositories read, Pull requests write ve Webhooks izinli bir erişim belirteci."
     },
+    "bitbucketWorkspace": "Çalışma alanı (isteğe bağlı)",
+    "bitbucketWorkspaceHint": "Yalnızca erişim belirteci için: bitbucket.org adresindeki çalışma alanı kimliği.",
     "nativeAccessToken": "Erişim belirteci (Access token)",
     "nativeTokenStored": "Şifrelenmiş olarak saklanır.",
     "nativeCancel": "İptal",

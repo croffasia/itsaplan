@@ -1548,6 +1548,13 @@
       "when": 1796640191503,
       "tag": "0220_widget_query_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1796647935876,
+      "tag": "0221_git_connection_workspace",
+      "breakpoints": true
     }
   ]
 }

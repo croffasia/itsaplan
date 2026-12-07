@@ -500,7 +500,7 @@
     "hintGithub": "أضف webhook وفعّل <b>Pull requests</b> و<b>Check runs</b> وأحداث إنشاء/حذف الفروع.",
     "hintGitlab": "أضف webhook وفعّل أحداث <b>Merge request</b> و<b>Pipeline</b> و<b>Push</b>.",
     "hintGitea": "أضف webhook من نوع <b>Gitea</b> أو <b>Forgejo</b> وفعّل طلبات السحب وإنشاء/حذف الفروع.",
-    "hintBitbucket": "أضف webhook وفعّل أحداث طلبات السحب وإنشاء الفروع وحذفها.",
+    "hintBitbucket": "أضف webhook وفعّل أحداث Repository Push وأحداث Pull Request: Created وUpdated وMerged وDeclined.",
     "cliHint": "محتاج <link>GitHub CLI</link>. حط اسم مستودعك مكان <code>{placeholder}</code> وشغّل الأمر في الطرفية.",
     "gitlabCliHint": "محتاج <link>GitLab CLI</link>. شغّل الأمر من مجلد المستودع.",
     "commandCopied": "الأمر اتنسخ. حط اسم مستودعك مكان owner/repo وشغّله.",
@@ -516,8 +516,10 @@
       "gitlab": "رمز وصول شخصي بصلاحية الوصول إلى API. تظهر المشاريع التي أنت فيها Maintainer أو Owner.",
       "gitea": "رمز يمكنه إدارة خطافات الويب وكتابة المهام في المستودعات.",
       "forgejo": "رمز يمكنه إدارة خطافات الويب وكتابة المهام في المستودعات.",
-      "bitbucket": "رمز وصول يقرأ مستخدمك ومساحات العمل والمستودعات، ويدير خطافات الويب، ويعلّق على طلبات الدمج."
+      "bitbucket": "رمز API من Atlassian بالنطاقات {scopes}. أو رمز وصول بصلاحيات Repositories read وPull requests write وWebhooks."
     },
+    "bitbucketWorkspace": "مساحة العمل (اختياري)",
+    "bitbucketWorkspaceHint": "لرمز الوصول فقط: معرّف مساحة العمل من عنوانها على bitbucket.org.",
     "nativeAccessToken": "رمز الوصول",
     "nativeTokenStored": "يُخزَّن مشفّرًا.",
     "nativeCancel": "إلغاء",

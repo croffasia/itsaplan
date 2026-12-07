@@ -187,6 +187,15 @@ export const createGitProviderConnectionBody = t.Object({
   provider: GitProvider,
   baseUrl: t.Optional(t.String({ maxLength: 2048 })),
   token: t.String({ minLength: 1, maxLength: 8192 }),
+  workspace: t.Optional(
+    t.String({
+      maxLength: 100,
+      pattern: '^[A-Za-z0-9._-]*$',
+      description:
+        'The workspace of a Bitbucket access token. Leave it out for an API token, which ' +
+        'signs in as its user.',
+    }),
+  ),
 });
 
 export const gitProviderConnectionParams = t.Object({

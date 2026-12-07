@@ -172,6 +172,12 @@ describe('Git provider errors', () => {
       'rate limit reached',
     );
   });
+
+  it("shows the host's reason for a request it refuses as invalid", () => {
+    expect(providerErrorMessage('bitbucket', 400, 'Not a valid hook')).toBe(
+      'Bitbucket rejected the request: Not a valid hook',
+    );
+  });
 });
 
 describe('files attached on the host', () => {

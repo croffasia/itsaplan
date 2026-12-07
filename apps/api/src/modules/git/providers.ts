@@ -174,7 +174,18 @@ export interface GitProvider {
   repo(payload: unknown): string | undefined;
   // The account whose action sent the delivery, null when the payload names none.
   sender(payload: unknown): string | null;
-  parse(payload: unknown, headers: DeliveryHeaders): GitEvent | null;
+  // Bitbucket reports every branch one push created or deleted in a single delivery.
+  parse(payload: unknown, headers: DeliveryHeaders): GitEvent[];
+}
+
+// A parser for a host that sends one event per delivery.
+function single(
+  parse: (payload: unknown, headers: DeliveryHeaders) => GitEvent | null,
+): GitProvider['parse'] {
+  return (payload, headers) => {
+    const event = parse(payload, headers);
+    return event ? [event] : [];
+  };
 }
 
 // An HMAC-SHA256 hex digest of the raw body, with or without the "sha256=" prefix
@@ -467,7 +478,7 @@ const github: GitProvider = {
   deliveryId: (h) => h['x-github-delivery'],
   repo: githubRepo,
   sender: githubSender,
-  parse: parseGithubPayload,
+  parse: single(parseGithubPayload),
 };
 
 // Gitea and Forgejo send GitHub-shaped payloads under their own headers, plus
@@ -487,7 +498,7 @@ const gitea: GitProvider = {
   deliveryId: (h) => h['x-forgejo-delivery'] ?? h['x-gitea-delivery'],
   repo: githubRepo,
   sender: githubSender,
-  parse: parseGithubPayload,
+  parse: single(parseGithubPayload),
 };
 
 interface GitlabPayload {
@@ -621,7 +632,7 @@ const gitlab: GitProvider = {
   deliveryId: (h) => h['idempotency-key'] ?? h['x-gitlab-event-uuid'],
   repo: (payload) => (payload as GitlabPayload).project?.path_with_namespace,
   sender: (payload) => (payload as GitlabPayload).user?.username ?? null,
-  parse: (payload) => {
+  parse: single((payload) => {
     const { object_kind: kind, object_attributes: mr, project, changes } = payload as GitlabPayload;
     if (!project?.path_with_namespace) return null;
     if (kind === 'push') {
@@ -691,34 +702,19 @@ const gitlab: GitProvider = {
       defaultBranch: project.default_branch ?? null,
       draft: mr.draft === true || mr.work_in_progress === true,
     };
-  },
+  }),
 };
+
+interface BitbucketRef {
+  type?: string;
+  name?: string;
+  target?: { hash?: string };
+  links?: { html?: { href?: string } };
+}
 
 interface BitbucketPayload {
   actor?: { nickname?: string; display_name?: string };
-  branch?: {
-    name?: string;
-    target?: { hash?: string };
-    links?: { html?: { href?: string } };
-  };
-  // Bitbucket documents branch lifecycle payloads using the same change shape
-  // as a repository push. Some deliveries also expose the branch directly.
-  push?: {
-    changes?: {
-      new?: {
-        type?: string;
-        name?: string;
-        target?: { hash?: string };
-        links?: { html?: { href?: string } };
-      } | null;
-      old?: {
-        type?: string;
-        name?: string;
-        target?: { hash?: string };
-        links?: { html?: { href?: string } };
-      } | null;
-    }[];
-  };
+  push?: { changes?: { new?: BitbucketRef | null; old?: BitbucketRef | null }[] };
   pullrequest?: {
     id?: number;
     title?: string;
@@ -729,6 +725,30 @@ interface BitbucketPayload {
     links?: { html?: { href?: string } };
   };
   repository?: { full_name?: string; mainbranch?: { name?: string } };
+}
+
+// Bitbucket has no branch events: a push reports every reference it changed, with
+// `old` null for a new one and `new` null for a deleted one.
+function parseBitbucketPush(value: BitbucketPayload): BranchEvent[] {
+  const repo = value.repository?.full_name;
+  if (!repo) return [];
+  return (value.push?.changes ?? []).flatMap((change): BranchEvent[] => {
+    const created = !change.old && change.new?.type === 'branch';
+    const deleted = !change.new && change.old?.type === 'branch';
+    const ref = created ? change.new : deleted ? change.old : null;
+    if (!ref?.name) return [];
+    return [
+      {
+        kind: 'branch',
+        action: created ? 'created' : 'deleted',
+        repo,
+        branch: ref.name,
+        url: httpUrl(ref.links?.html?.href),
+        headSha: created ? (ref.target?.hash ?? null) : null,
+        defaultBranch: value.repository?.mainbranch?.name ?? null,
+      },
+    ];
+  });
 }
 
 const bitbucket: GitProvider = {
@@ -746,30 +766,15 @@ const bitbucket: GitProvider = {
   },
   parse: (payload, headers) => {
     const key = headers['x-event-key'];
-    if (key === 'repo:branch_created' || key === 'repo:branch_deleted') {
-      const value = payload as BitbucketPayload;
-      const deleted = key === 'repo:branch_deleted';
-      const change = value.push?.changes?.[0];
-      const branch = value.branch ?? (deleted ? change?.old : change?.new);
-      if (!branch?.name || !value.repository?.full_name) return null;
-      return {
-        kind: 'branch',
-        action: deleted ? 'deleted' : 'created',
-        repo: value.repository.full_name,
-        branch: branch.name,
-        url: httpUrl(branch.links?.html?.href),
-        headSha: deleted ? null : (branch.target?.hash ?? null),
-        defaultBranch: value.repository.mainbranch?.name ?? null,
-      };
-    }
+    if (key === 'repo:push') return parseBitbucketPush(payload as BitbucketPayload);
     const opened = key === 'pullrequest:created';
     const merged = key === 'pullrequest:fulfilled';
     const closed = key === 'pullrequest:rejected';
     const updated = key === 'pullrequest:updated';
-    if (!opened && !merged && !closed && !updated) return null;
+    if (!opened && !merged && !closed && !updated) return [];
     const { pullrequest: pr, repository } = payload as BitbucketPayload;
-    if (!pr?.id || !repository?.full_name) return null;
-    return {
+    if (!pr?.id || !repository?.full_name) return [];
+    const event: PullRequestEvent = {
       kind: 'pull_request',
       action: merged ? 'merged' : closed ? 'closed' : opened ? 'opened' : 'updated',
       number: pr.id,
@@ -785,6 +790,7 @@ const bitbucket: GitProvider = {
       defaultBranch: repository.mainbranch?.name ?? null,
       draft: pr.draft === true,
     };
+    return [event];
   },
 };
 

@@ -500,7 +500,7 @@
     "hintGithub": "新增 webhook，並啟用 <b>Pull requests</b>、<b>Check runs</b> 以及分支建立/刪除事件。",
     "hintGitlab": "新增 webhook，並啟用 <b>Merge request</b>、<b>Pipeline</b> 和 <b>Push</b> 事件。",
     "hintGitea": "新增 <b>Gitea</b> 或 <b>Forgejo</b> webhook，並啟用 pull request 和分支建立/刪除事件。",
-    "hintBitbucket": "新增 webhook，並啟用 pull request 以及分支建立和刪除事件。",
+    "hintBitbucket": "新增 webhook，並啟用 Repository Push 以及 Pull Request 的 Created、Updated、Merged 和 Declined 事件。",
     "cliHint": "需要 <link>GitHub CLI</link>。把 <code>{placeholder}</code> 換成你的存放庫，在終端中執行。",
     "gitlabCliHint": "需要 <link>GitLab CLI</link>。請在存放庫目錄中執行此命令。",
     "commandCopied": "命令已複製。替換 owner/repo 後執行。",
@@ -516,8 +516,10 @@
       "gitlab": "具有 API 權限的個人存取權杖。會列出你擔任 Maintainer 或 Owner 的專案。",
       "gitea": "能夠在存放庫中管理 webhook 並寫入工作項目的權杖。",
       "forgejo": "能夠在存放庫中管理 webhook 並寫入工作項目的權杖。",
-      "bitbucket": "能夠讀取你的使用者、工作區和存放庫，管理 webhook 並在拉取請求上留言的存取權杖。"
+      "bitbucket": "具有 {scopes} 權限範圍的 Atlassian API 權杖。或是具有 Repositories read、Pull requests write 和 Webhooks 權限的存取權杖。"
     },
+    "bitbucketWorkspace": "工作區（選填）",
+    "bitbucketWorkspaceHint": "僅用於存取權杖：bitbucket.org 網址中的工作區 ID。",
     "nativeAccessToken": "存取權杖",
     "nativeTokenStored": "加密儲存。",
     "nativeCancel": "取消",

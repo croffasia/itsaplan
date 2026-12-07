@@ -500,7 +500,7 @@
     "hintGithub": "В репозитории: <b>Settings → Webhooks → Add webhook</b>. Включите <b>Pull requests</b>, <b>Check runs</b> и события создания/удаления веток.",
     "hintGitlab": "В проекте: <b>Settings → Webhooks → Add new webhook</b>. Включите события <b>Merge request</b>, <b>Pipeline</b> и <b>Push</b>.",
     "hintGitea": "Добавьте webhook типа <b>Gitea</b> или <b>Forgejo</b> и включите pull request, а также создание и удаление веток.",
-    "hintBitbucket": "Добавьте webhook и включите события pull request, создания и удаления веток.",
+    "hintBitbucket": "Добавьте webhook и включите события Repository Push и Pull Request: Created, Updated, Merged, Declined.",
     "cliHint": "Нужен <link>GitHub CLI</link>. Замените <code>{placeholder}</code> на свой репозиторий и выполните команду в терминале.",
     "gitlabCliHint": "Нужен <link>GitLab CLI</link>. Выполните команду из каталога репозитория.",
     "commandCopied": "Команда скопирована. Замените owner/repo и выполните её.",
@@ -516,8 +516,10 @@
       "gitlab": "Personal access token с доступом к API. Показываются проекты, где вы Maintainer или Owner.",
       "gitea": "Токен с правом управлять webhooks и писать задачи в репозиториях.",
       "forgejo": "Токен с правом управлять webhooks и писать задачи в репозиториях.",
-      "bitbucket": "Токен доступа, который читает пользователя, рабочие пространства и репозитории, управляет webhooks и комментирует pull requests."
+      "bitbucket": "API-токен Atlassian со scope'ами {scopes}. Или токен доступа с правами Repositories read, Pull requests write и Webhooks."
     },
+    "bitbucketWorkspace": "Рабочее пространство (необязательно)",
+    "bitbucketWorkspaceHint": "Только для токена доступа: ID рабочего пространства из адреса на bitbucket.org.",
     "nativeAccessToken": "Токен доступа",
     "nativeTokenStored": "Хранится зашифрованным.",
     "nativeCancel": "Отмена",

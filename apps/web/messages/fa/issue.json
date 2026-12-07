@@ -369,6 +369,7 @@
     "parentSet": "این را به زیرتسک <v>{parent}</v> تبدیل کرد",
     "subtaskAdded": "زیرتسک <v>{subtask}</v> را اضافه کرد",
     "subtaskRemoved": "زیرتسک <v>{subtask}</v> را حذف کرد",
+    "subtaskDeleted": "زیرتسک <v>{subtask}</v> را برای همیشه حذف کرد",
     "checklistAdded": "چک‌لیست <v>«{checklist}»</v> را اضافه کرد",
     "checklistRenamed": "چک‌لیست <v>«{from}»</v> را به <v>«{to}»</v> تغییر نام داد",
     "checklistRemoved": "چک‌لیست <v>«{checklist}»</v> را حذف کرد",

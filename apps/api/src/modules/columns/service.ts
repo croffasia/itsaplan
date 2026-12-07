@@ -11,7 +11,12 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { assertAssignableMember, getAssignmentEligibility } from '#modules/members/service';
 import { recordActivityForIssues, statusSide } from '#modules/issues/activity';
-import { getIssues } from '#modules/issues/service';
+import {
+  getIssues,
+  readBrokenTreeLinks,
+  recordBrokenTreeLinks,
+  type BrokenTreeLinks,
+} from '#modules/issues/service';
 import { emitIssueEvents, issuePayloads } from '#modules/issues/webhook-payload';
 import { emitWebhookEvents, projectEventWanted } from '#modules/webhooks/emit';
 import { recordStatusChange } from '#modules/issues/status-history';
@@ -229,7 +234,30 @@ export async function reorderColumns(projectId: number, orderedIds: number[]): P
   });
 }
 
-export type DeleteColumnOptions = { mode: 'move'; targetColumnId: number } | { mode: 'delete' };
+// Archived issues are counted too: deleting the column removes them, and the board does
+// not show them.
+export async function countColumnIssues(
+  columnId: number,
+  projectId: number,
+): Promise<{ total: number; archived: number }> {
+  const column = await getColumnById(columnId);
+  if (!column || column.projectId !== projectId)
+    throw new HttpError(404, `Column ${columnId} not found`);
+  const [counts] = await db
+    .select({
+      total: sql<number>`count(*)::int`,
+      archived: sql<number>`(count(*) filter (where ${issue.archivedAt} is not null))::int`,
+    })
+    .from(issue)
+    .where(eq(issue.columnId, columnId));
+  return counts;
+}
+
+const issuesChanged = () =>
+  new HttpError(409, 'The issues of this column changed. Check the count and confirm again');
+
+export type DeleteColumnOptions =
+  { mode: 'move'; targetColumnId: number } | { mode: 'delete'; issueCount?: number };
 
 // Keep one backlog column per project. The column and its issues go in one
 // transaction so neither is left half-deleted.
@@ -258,11 +286,19 @@ export async function deleteColumn(
       throw new HttpError(400, 'Target column must differ from the deleted column');
   }
 
-  // Built before the transaction: the payloads name the column, which it deletes.
+  // Read before the transaction deletes the column and its issues: the payloads name the
+  // column, the broken parent links name the issues. The transaction is refused when it
+  // deletes other issues than these, so the history and payloads match what is gone.
   let deletedPayloads: unknown[] = [];
-  if (opts.mode === 'delete' && (await projectEventWanted(projectId, 'issue.deleted'))) {
+  let brokenLinks: BrokenTreeLinks | null = null;
+  let issueIds: number[] = [];
+  if (opts.mode === 'delete') {
     const rows = await db.select({ id: issue.id }).from(issue).where(eq(issue.columnId, columnId));
-    deletedPayloads = await issuePayloads(await getIssues(rows.map((r) => r.id)));
+    issueIds = rows.map((r) => r.id);
+    if (opts.issueCount !== undefined && issueIds.length !== opts.issueCount) throw issuesChanged();
+    brokenLinks = await readBrokenTreeLinks(issueIds);
+    if (await projectEventWanted(projectId, 'issue.deleted'))
+      deletedPayloads = await issuePayloads(await getIssues(issueIds));
   }
 
   const columnIssueIds = await db.transaction(async (tx) => {
@@ -290,11 +326,13 @@ export async function deleteColumn(
         .where(eq(issue.columnId, columnId))
         .returning({ id: issue.id });
     } else {
-      const issueIds = tx.select({ id: issue.id }).from(issue).where(eq(issue.columnId, columnId));
-      await tx.delete(issueFieldOption).where(inArray(issueFieldOption.issueId, issueIds));
-      await tx.delete(issueFieldValue).where(inArray(issueFieldValue.issueId, issueIds));
-      await tx.delete(issueLabel).where(inArray(issueLabel.issueId, issueIds));
+      const inColumn = tx.select({ id: issue.id }).from(issue).where(eq(issue.columnId, columnId));
+      await tx.delete(issueFieldOption).where(inArray(issueFieldOption.issueId, inColumn));
+      await tx.delete(issueFieldValue).where(inArray(issueFieldValue.issueId, inColumn));
+      await tx.delete(issueLabel).where(inArray(issueLabel.issueId, inColumn));
       rows = await tx.delete(issue).where(eq(issue.columnId, columnId)).returning({ id: issue.id });
+      const read = new Set(issueIds);
+      if (rows.length !== read.size || rows.some((r) => !read.has(r.id))) throw issuesChanged();
     }
     await tx.delete(projectColumn).where(eq(projectColumn.id, columnId));
     return rows.map((r) => r.id);
@@ -313,6 +351,7 @@ export async function deleteColumn(
     await queueStatusRuns(columnIssueIds, target.id, actorUserId);
     for (const issueId of columnIssueIds) await pushLinkedIssueState(issueId, target.id);
   } else {
+    if (brokenLinks) await recordBrokenTreeLinks(brokenLinks, actorUserId);
     for (const issueId of columnIssueIds) await deleteThreadsWhere({ issueId });
     await emitWebhookEvents(projectId, 'issue.deleted', async () => deletedPayloads, actorUserId);
   }

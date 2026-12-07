@@ -369,6 +369,7 @@
     "parentSet": "bunu <v>{parent}</v> işinin bir alt işi yaptı",
     "subtaskAdded": "<v>{subtask}</v> alt işini ekledi",
     "subtaskRemoved": "<v>{subtask}</v> alt işini kaldırdı",
+    "subtaskDeleted": "<v>{subtask}</v> alt işini sildi",
     "checklistAdded": "<v>“{checklist}”</v> kontrol listesini ekledi",
     "checklistRenamed": "<v>“{from}”</v> kontrol listesini <v>“{to}”</v> olarak yeniden adlandırdı",
     "checklistRemoved": "<v>“{checklist}”</v> kontrol listesini kaldırdı",

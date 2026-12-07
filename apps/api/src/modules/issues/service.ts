@@ -1284,8 +1284,8 @@ export async function createIssue(
   return created;
 }
 
-// The identifiers ("MKT-42") of the given issues, for the activity entries a parent
-// change writes. An id with no issue is absent from the map.
+// The identifiers ("MKT-42") of the given issues, for the activity entries of parent
+// links. An id with no issue is absent from the map.
 async function identifiers(ids: number[]): Promise<Map<number, string>> {
   const out = new Map<number, string>();
   if (ids.length === 0) return out;
@@ -1328,6 +1328,52 @@ export async function recordParentChange(
       event: { action: 'subtask_add', to: child },
     });
   await recordActivityEntries(entries, actor);
+}
+
+// The parent links a delete breaks among the issues that stay: a parent that loses a
+// subtask, a subtask that loses its parent.
+export interface BrokenTreeLinks {
+  entries: { issueId: number; event: ActivityInput }[];
+  orphanIds: number[];
+}
+
+// Read before the delete, while the deleted rows can still be named.
+export async function readBrokenTreeLinks(issueIds: number[]): Promise<BrokenTreeLinks> {
+  if (issueIds.length === 0) return { entries: [], orphanIds: [] };
+  const gone = new Set(issueIds);
+  const [removed, orphans, names] = await Promise.all([
+    db
+      .select({ id: issue.id, parentId: issue.parentId })
+      .from(issue)
+      .where(inArray(issue.id, issueIds)),
+    db
+      .select({ id: issue.id, parentId: issue.parentId })
+      .from(issue)
+      .where(and(inArray(issue.parentId, issueIds), notInArray(issue.id, issueIds))),
+    identifiers(issueIds),
+  ]);
+  const side = (id: number) => rowSide(names.get(id), id);
+  const entries: BrokenTreeLinks['entries'] = [];
+  for (const row of removed)
+    if (row.parentId !== null && !gone.has(row.parentId))
+      entries.push({
+        issueId: row.parentId,
+        event: { action: 'subtask_delete', from: side(row.id) },
+      });
+  for (const row of orphans)
+    entries.push({ issueId: row.id, event: { action: 'parent', from: side(row.parentId!) } });
+  return { entries, orphanIds: orphans.map((row) => row.id) };
+}
+
+// Writes the links readBrokenTreeLinks found, once the issues are deleted. A subtask
+// left without its parent changed, so it is also sent as issue.updated.
+export async function recordBrokenTreeLinks(
+  links: BrokenTreeLinks,
+  actor?: ActivityActor,
+): Promise<void> {
+  await recordActivityEntries(links.entries, actor);
+  for (const row of await getIssues(links.orphanIds))
+    await emitIssueEvent('issue.updated', row, actor);
 }
 
 export interface IssuePatch {
@@ -1487,6 +1533,7 @@ async function enqueueDelegateRun(after: IssueRow, actor?: ActivityActor): Promi
 // attachments, and activity all go by their ON DELETE CASCADE on issue_id; the agents'
 // conversation threads about it live outside the cascades and are deleted after. Unlike
 // archiving, this cannot be undone, so nothing would ever read those threads again.
+// Its parent and its subtasks record the broken link in their feeds.
 // Returns the deleted attachment rows so the caller can remove their objects from the
 // store. Returns null if the issue did not exist.
 export async function deleteIssue(
@@ -1496,6 +1543,7 @@ export async function deleteIssue(
   // Read before the delete: the issue.deleted payload is the issue as it last read.
   const deleted = await getIssue(issueId);
   if (!deleted) return null;
+  const links = await readBrokenTreeLinks([issueId]);
   const attachments = await db.transaction(async (tx) => {
     const attachmentRows = await tx
       .select()
@@ -1505,6 +1553,7 @@ export async function deleteIssue(
     return removed.length ? attachmentRows.map(mapAttachment) : null;
   });
   if (!attachments) return null;
+  await recordBrokenTreeLinks(links, actorUserId);
   await deleteThreadsWhere({ issueId });
   await emitIssueEvent('issue.deleted', deleted, actorUserId);
   return attachments;

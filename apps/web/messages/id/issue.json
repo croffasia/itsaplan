@@ -369,6 +369,7 @@
     "parentSet": "menjadikan ini subtugas dari <v>{parent}</v>",
     "subtaskAdded": "menambahkan subtugas <v>{subtask}</v>",
     "subtaskRemoved": "menghapus subtugas <v>{subtask}</v>",
+    "subtaskDeleted": "menghapus permanen subtugas <v>{subtask}</v>",
     "checklistAdded": "menambahkan daftar periksa <v>“{checklist}”</v>",
     "checklistRenamed": "mengubah nama daftar periksa <v>“{from}”</v> menjadi <v>“{to}”</v>",
     "checklistRemoved": "menghapus daftar periksa <v>“{checklist}”</v>",

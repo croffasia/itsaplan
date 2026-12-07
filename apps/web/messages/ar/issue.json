@@ -369,6 +369,7 @@
     "parentSet": "جعلها مهمة فرعية من <v>{parent}</v>",
     "subtaskAdded": "أضاف المهمة الفرعية <v>{subtask}</v>",
     "subtaskRemoved": "أزال المهمة الفرعية <v>{subtask}</v>",
+    "subtaskDeleted": "حذف المهمة الفرعية <v>{subtask}</v>",
     "checklistAdded": "أضاف قائمة التحقّق <v>“{checklist}”</v>",
     "checklistRenamed": "أعاد تسمية قائمة التحقّق <v>“{from}”</v> إلى <v>“{to}”</v>",
     "checklistRemoved": "أزال قائمة التحقّق <v>“{checklist}”</v>",

@@ -658,6 +658,23 @@ describe('webhooks', () => {
         state: { id: column.id, name: column.name },
       });
     });
+
+    it('fires issue.updated for a subtask whose parent a deleted column removes', async () => {
+      const { asOwner, columns } = await setupOwnerProject();
+      const [column, other] = columns.filter((c) => c.stateType !== 'backlog');
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const parent = (await scope.issues.post({ columnId: column.id, title: 'Parent' })).data!;
+      const subtask = (
+        await scope.issues.post({ columnId: other.id, title: 'Subtask', parentId: parent.id })
+      ).data!;
+      const id = await createWebhook(asOwner, ['issue.updated']);
+
+      await scope.columns({ columnId: column.id }).delete({ mode: 'delete' });
+
+      const sent = await payloads(asOwner, id);
+      expect(sent).toHaveLength(1);
+      expect(sent[0].data).toMatchObject({ id: subtask.id, parentId: null });
+    });
   });
 
   describe('listeners', () => {

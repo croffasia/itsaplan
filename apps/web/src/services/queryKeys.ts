@@ -93,6 +93,8 @@ export const qk = {
   issueSubtree: (projectKey: string, ids: number[]) => ['issueSubtree', projectKey, ids] as const,
   issueSearchAll: (q: string, excludeProjectId: number | null) =>
     ['issueSearchAll', q, excludeProjectId] as const,
+  columnIssueCount: (projectKey: string, columnId: number) =>
+    ['columnIssueCount', projectKey, columnId] as const,
   // The project's auto-archive thresholds and subtask automations (the
   // Configuration settings section).
   autoArchive: (projectKey: string) => ['autoArchive', projectKey] as const,

@@ -61,10 +61,19 @@ export const reorderColumns = (projectKey: string, orderedIds: number[]) =>
     body: JSON.stringify({ orderedIds }),
   });
 
+// total includes the archived issues.
+export interface ColumnIssueCount {
+  total: number;
+  archived: number;
+}
+
+export const getColumnIssueCount = (projectKey: string, columnId: number) =>
+  request<ColumnIssueCount>(`/projects/${projectKey}/columns/${columnId}/issue-count`);
+
 export const deleteColumn = (
   projectKey: string,
   columnId: number,
-  body: { mode: 'move'; targetColumnId: number } | { mode: 'delete' },
+  body: { mode: 'move'; targetColumnId: number } | { mode: 'delete'; issueCount: number },
 ) =>
   request<void>(`/projects/${projectKey}/columns/${columnId}`, {
     method: 'DELETE',

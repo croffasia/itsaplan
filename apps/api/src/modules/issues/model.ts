@@ -1,4 +1,4 @@
-import { t } from 'elysia';
+import { t, type Static } from 'elysia';
 import { MAX_SUBTASK_DEPTH } from '@repo/db';
 import { agentExecutionState, runReceivedAt } from '#modules/agents/model';
 import { ActivityPayloadResponse } from '#shared/activity';
@@ -172,6 +172,17 @@ export const UpdatedIssueResponse = t.Composite([
   IssueResponse,
   t.Object({ movedByAutomation: t.Array(AutomationMoveResponse) }),
 ]);
+
+// The compact MCP result of an issue write: the fields a caller acts on next.
+// assigneeUserId is in it because a column can assign the issue on its own.
+export const issueWriteCompact = [
+  'id',
+  'identifier',
+  'columnId',
+  'assigneeUserId',
+  'updatedAt',
+  'movedByAutomation',
+] as const satisfies readonly (keyof Static<typeof UpdatedIssueResponse>)[];
 
 export const SubtreeIssueResponse = t.Composite([
   IssueRefResponse,
@@ -392,6 +403,22 @@ export const IssueSearchHitResponse = t.Object({
   ),
 });
 
+// The compact MCP row of an issue list or search: enough to pick an issue and to set its
+// parent, cycle or initiative.
+export const issueHitCompact = [
+  'id',
+  'identifier',
+  'title',
+  'columnId',
+  'parentId',
+  'assigneeUserId',
+  'labelIds',
+  'cycleId',
+  'initiativeId',
+  'priority',
+  'snippet',
+] as const satisfies readonly (keyof Static<typeof IssueSearchHitResponse>)[];
+
 export const CrossProjectIssueHitResponse = t.Composite([
   IssueSearchHitResponse,
   t.Object({
@@ -402,6 +429,12 @@ export const CrossProjectIssueHitResponse = t.Composite([
     teamName: t.String(),
   }),
 ]);
+
+// projectRef is what the project tools take as projectKey.
+export const crossProjectIssueHitCompact = [
+  ...issueHitCompact,
+  'projectRef',
+] as const satisfies readonly (keyof Static<typeof CrossProjectIssueHitResponse>)[];
 
 // CommentReactionRow from reactions.ts: one emoji on a comment and who reacted with it.
 export const CommentReactionResponse = t.Object({
@@ -556,44 +589,64 @@ export const createIssueBody = t.Object({
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Label ids from get_project.labels.' })),
 });
 
-export const bulkUpdateIssuesBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to update.' }),
-  patch: t.Object({
-    columnId: t.Optional(t.Integer()),
-    typeId: t.Optional(t.Nullable(t.Integer())),
-    initiativeId: t.Optional(t.Nullable(t.Integer())),
-    cycleId: t.Optional(t.Nullable(t.Integer())),
-    assigneeUserId: t.Optional(t.Nullable(t.String())),
-    delegateUserId: t.Optional(t.Nullable(t.String())),
-    priority: t.Optional(t.Nullable(t.String())),
-    estimatePoints: t.Optional(EstimatePointsSchema),
-    estimateMinutes: t.Optional(EstimateMinutesSchema),
-    startDate: t.Optional(t.Nullable(isoDate())),
-    dueDate: t.Optional(t.Nullable(isoDate())),
-  }),
-});
+const ISSUE_KEY_PATTERN = '^[A-Z][A-Z0-9]*-[1-9][0-9]*$';
+
+// A bulk request names its issues by id or by key, never both (see issueSelection).
+function bulkIssues() {
+  return {
+    ids: t.Optional(t.Array(t.Integer(), { minItems: 1 })),
+    keys: t.Optional(
+      t.Array(t.String({ pattern: ISSUE_KEY_PATTERN }), {
+        minItems: 1,
+        description: 'Issue keys, such as MKT-42.',
+      }),
+    ),
+  };
+}
 
 export const bulkAddLabelsBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to label.' }),
-  add: t.Array(t.Integer(), { minItems: 1, description: 'Label ids to add.' }),
+  ...bulkIssues(),
+  add: t.Array(t.Integer(), { minItems: 1, description: 'Label ids from get_project.labels.' }),
 });
 
 export const completeIssuesBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to move.' }),
+  ...bulkIssues(),
   columnId: t.Integer({ description: 'Column id from get_project.columns.' }),
   itemIds: t.Array(t.Integer(), { description: 'Checklist item ids to tick.' }),
 });
 
 export const bulkArchiveIssuesBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to archive.' }),
+  ...bulkIssues(),
   subtasks: t.Optional(SubtaskModeSchema),
   newParentId: t.Optional(NewParentIdSchema),
 });
 
 export const bulkDeleteIssuesBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to delete.' }),
+  ...bulkIssues(),
   subtasks: t.Optional(SubtaskModeSchema),
   newParentId: t.Optional(NewParentIdSchema),
+});
+
+// Each issue is named by id or by key, never both (see issueIdInProject).
+export const moveSubtasksBody = t.Object({
+  fromId: t.Optional(t.Integer({ description: 'The issue whose subtasks move.' })),
+  fromKey: t.Optional(
+    t.String({
+      pattern: ISSUE_KEY_PATTERN,
+      description: 'fromId as a key, such as MKT-42.',
+    }),
+  ),
+  toId: t.Optional(
+    t.Nullable(
+      t.Integer({ description: 'The issue they move under, or null to remove their parent.' }),
+    ),
+  ),
+  toKey: t.Optional(
+    t.String({
+      pattern: ISSUE_KEY_PATTERN,
+      description: 'toId as a key, such as MKT-43.',
+    }),
+  ),
 });
 
 export const searchIssuesQuery = t.Object({
@@ -777,6 +830,23 @@ export const updateIssueBody = t.Object({
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Replaces all labels.' })),
 });
 
+export const bulkUpdateIssuesBody = t.Object({
+  ...bulkIssues(),
+  patch: t.Pick(updateIssueBody, [
+    'columnId',
+    'typeId',
+    'initiativeId',
+    'cycleId',
+    'assigneeUserId',
+    'delegateUserId',
+    'priority',
+    'estimatePoints',
+    'estimateMinutes',
+    'startDate',
+    'dueDate',
+  ]),
+});
+
 export const subtaskDispositionQuery = t.Object({
   subtasks: t.Optional(SubtaskModeSchema),
   newParentId: t.Optional(t.Numeric(NewParentIdSchema)),
@@ -870,6 +940,8 @@ export const BulkUpdatedResponse = t.Object({ updated: t.Number() });
 export const BulkArchivedResponse = t.Object({ archived: t.Number() });
 
 export const BulkDeletedResponse = t.Object({ deleted: t.Number() });
+
+export const MovedSubtasksResponse = t.Object({ moved: t.Number() });
 
 export const BoardResponse = t.Object({ issues: t.Array(BoardIssueResponse) });
 

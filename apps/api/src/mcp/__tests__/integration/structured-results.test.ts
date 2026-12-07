@@ -206,7 +206,7 @@ describe('MCP structured results through the SDK client', () => {
     });
   });
 
-  describe('issue writes', () => {
+  describe('compact results', () => {
     async function setup() {
       const owner = await signUpTestUser();
       const api = authedApi(owner.cookie);
@@ -233,7 +233,7 @@ describe('MCP structured results through the SDK client', () => {
       return result.structuredContent?.data;
     }
 
-    it('returns a short result for an update by default', async () => {
+    it('returns the compact result of an update by default, without empty values', async () => {
       const { client, columns, issue } = await setup();
 
       const result = await callTool(client, {
@@ -246,19 +246,17 @@ describe('MCP structured results through the SDK client', () => {
         id: issue.id,
         identifier: issue.identifier,
         columnId: columns[1].id,
-        assigneeUserId: null,
         updatedAt: expect.any(String),
       });
     });
 
-    it('returns a short result for a create, an archive, a restore and a move', async () => {
+    it('returns the compact result of a create, an archive, a restore and a move', async () => {
       const { api, client, columns } = await setup();
       const target = (await createProject(api, { key: 'OPS', name: 'Operations' })).data!;
       const short = {
         id: expect.any(Number),
         identifier: expect.any(String),
         columnId: expect.any(Number),
-        assigneeUserId: null,
         updatedAt: expect.any(String),
       };
 
@@ -284,12 +282,12 @@ describe('MCP structured results through the SDK client', () => {
       expect(moved).toMatchObject({ identifier: expect.stringMatching(/^OPS-/) });
     });
 
-    it('returns the full issue when the call sets returnIssue', async () => {
+    it('returns the full issue when the call sets view full', async () => {
       const { client, columns, issue } = await setup();
 
       const result = await callTool(client, {
         name: 'update_issue',
-        arguments: { issueId: issue.id, columnId: columns[1].id, returnIssue: true },
+        arguments: { issueId: issue.id, columnId: columns[1].id, view: 'full' },
       });
 
       expect(result.isError).toBe(false);
@@ -302,7 +300,7 @@ describe('MCP structured results through the SDK client', () => {
       });
     });
 
-    it('lists the issues the subtask automations moved in the short result', async () => {
+    it('lists the issues the subtask automations moved in the compact result', async () => {
       const { api, client, columns, issue } = await setup();
       const subtask = (
         await api
@@ -324,6 +322,59 @@ describe('MCP structured results through the SDK client', () => {
         columnId: done.id,
         movedByAutomation: [{ id: subtask.id, identifier: subtask.identifier, columnId: done.id }],
       });
+    });
+
+    it('cuts every row of an issue list unless the call sets view full', async () => {
+      const { api, client, columns, issue } = await setup();
+      const label = (
+        await api.projects({ projectKey: 'MKT' }).labels.post({ name: 'Launch', color: '#ff0000' })
+      ).data!;
+      await api.issues({ issueId: issue.id }).patch({ labelIds: [label.id], priority: 'high' });
+
+      const compact = dataOf(
+        await callTool(client, { name: 'list_issues', arguments: { projectKey: 'MKT' } }),
+      );
+      expect(compact).toEqual([
+        {
+          id: issue.id,
+          identifier: issue.identifier,
+          title: 'Release',
+          columnId: columns[0].id,
+          labelIds: [label.id],
+          priority: 'high',
+        },
+      ]);
+
+      const full = dataOf(
+        await callTool(client, {
+          name: 'list_issues',
+          arguments: { projectKey: 'MKT', view: 'full' },
+        }),
+      );
+      expect(full).toEqual([
+        expect.objectContaining({ id: issue.id, column: expect.any(Object), parentId: null }),
+      ]);
+    });
+
+    it('offers the view argument on compact tools only', async () => {
+      const { client } = await setup();
+      const { tools } = await client.listTools();
+      const withView = tools
+        .filter((tool) => 'view' in (tool.inputSchema.properties ?? {}))
+        .map((tool) => tool.name)
+        .sort();
+
+      expect(withView).toEqual([
+        'archive_issue',
+        'create_issue',
+        'list_issues',
+        'list_issues_all_projects',
+        'move_issue',
+        'restore_issue',
+        'search_issues',
+        'search_issues_all_projects',
+        'update_issue',
+      ]);
     });
   });
 });

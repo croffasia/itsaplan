@@ -9,7 +9,7 @@ import {
 import type { McpCredential } from './credential';
 import { structuredResult, type StructuredResult } from './result';
 import { withPublicAttachmentUrls, withStoredAttachmentUrls } from './attachment-urls';
-import { RETURN_ISSUE, toShortIssue } from './issue-result';
+import { VIEW, toCompact } from './compact';
 
 // Methods that carry a request body; the rest put their arguments in the query.
 
@@ -19,8 +19,8 @@ import { RETURN_ISSUE, toShortIssue } from './issue-result';
 const BASE = 'http://localhost';
 
 // Runs a tool call as an in-process request against the real route and returns the
-// response body as text. An issue write tool (mcpIssueWriteTool) returns the short result
-// of issue-result.ts instead, unless the call sets `returnIssue`. Path params fill the URL; the remaining arguments become
+// response body as text, cut to its compact form for a compact tool (mcpCompactTool) unless
+// the call sets `view: "full"`. Path params fill the URL; the remaining arguments become
 // the JSON body (POST/PUT/PATCH) or the query string (GET/DELETE). The caller's API
 // credential is forwarded to the route session guard so permission checks run
 // exactly as they do over HTTP.
@@ -40,8 +40,8 @@ export async function dispatchTool(
   opts: { viaMcpEndpoint: boolean; projectId?: number; clientRequest?: Request },
 ): Promise<{ text: string; isError: boolean; structuredContent: StructuredResult }> {
   const rest = withStoredAttachmentUrls(args);
-  const shortIssue = tool.issueWrite && rest[RETURN_ISSUE] !== true;
-  if (tool.issueWrite) delete rest[RETURN_ISSUE];
+  const compact = rest[VIEW] === 'full' ? null : tool.compact;
+  if (tool.compact) delete rest[VIEW];
 
   let path = tool.path;
   for (const name of tool.pathParams) {
@@ -81,8 +81,8 @@ export async function dispatchTool(
   if (opts.clientRequest) setMcpClientRequest(request, opts.clientRequest);
   const response = await app.handle(request);
   let text = withPublicAttachmentUrls(await response.text());
-  if (shortIssue && response.ok) {
-    text = JSON.stringify(toShortIssue(JSON.parse(text)));
+  if (compact && response.ok) {
+    text = JSON.stringify(toCompact(JSON.parse(text), compact));
   }
   return {
     text,

@@ -1942,6 +1942,58 @@ describe('issues', () => {
       expect((await issuesOf(asOwner, 'OPS')).map((i) => i.id)).toContain(foreign.id);
     });
 
+    it('applies one patch to every issue named by key', async () => {
+      const { asOwner, columnId, columnIds } = await setupProject();
+      const a = (await createIssue(asOwner, columnId)).data!;
+      const b = (await createIssue(asOwner, columnId)).data!;
+      const target = columnIds[2];
+
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.bulk.patch({ keys: [a.identifier, b.identifier], patch: { columnId: target } });
+      expect(res.status).toBe(200);
+      expect(res.data).toMatchObject({ updated: 2 });
+
+      const list = await issuesOf(asOwner);
+      expect(list.find((i) => i.id === a.id)?.columnId).toBe(target);
+      expect(list.find((i) => i.id === b.id)?.columnId).toBe(target);
+    });
+
+    it('ignores keys of another project and keys with no issue', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const mine = (await createIssue(asOwner, columnId)).data!;
+      await createProject(asOwner, { key: 'OPS', name: 'Ops' });
+      const opsColumn = (await asOwner.projects({ projectKey: 'OPS' }).get()).data!.columns[0].id;
+      const foreign = (
+        await asOwner
+          .projects({ projectKey: 'OPS' })
+          .issues.post({ columnId: opsColumn, title: 'X' })
+      ).data!;
+
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.bulk.archive.post({ keys: [mine.identifier, foreign.identifier, 'MKT-999'] });
+      expect(res.data).toMatchObject({ archived: 1 });
+
+      expect((await issuesOf(asOwner, 'OPS')).map((i) => i.id)).toContain(foreign.id);
+      expect((await issuesOf(asOwner)).map((i) => i.id)).not.toContain(mine.id);
+    });
+
+    it('takes either ids or keys', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const bulk = asOwner.projects({ projectKey: 'MKT' }).issues.bulk;
+
+      const both = await bulk.patch({
+        ids: [issue.id],
+        keys: [issue.identifier],
+        patch: { priority: 'high' },
+      });
+      expect(both.status).toBe(400);
+      expect((await bulk.patch({ patch: { priority: 'high' } })).status).toBe(400);
+      expect((await bulk.patch({ keys: ['mkt-1'], patch: { priority: 'high' } })).status).toBe(400);
+    });
+
     it('rejects an empty id list', async () => {
       const { asOwner } = await setupProject();
 

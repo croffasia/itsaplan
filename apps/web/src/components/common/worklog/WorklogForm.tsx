@@ -5,25 +5,27 @@ import { useTranslations } from 'next-intl';
 import type { WorklogInput } from '@/lib/api/endpoints/worklogs';
 import { toDateStr } from '@/utils/dates';
 import { parseMinutes, formatMinutes } from '@/utils/estimate';
+import { BARE_PILLS } from '@/utils/barePills';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import DatePill from '@/components/common/fields/DatePill';
-import { BARE_PILLS } from '../../utils/barePills';
 
 const NOTE_MAX = 500;
 
 // The form behind a time entry, used both for a new one and for changing one that
 // is there. The time is typed the way the estimate is ('1h 30m'), and text it
-// cannot read leaves the form open. The day defaults to today and the calendar
-// offers no later one, which is also what the API accepts.
-export default function IssueWorklogForm({
+// cannot read leaves the form open. A new entry's day is `day`, or today, and the
+// calendar offers no later one, which is also what the API accepts.
+export default function WorklogForm({
   entry,
+  day,
   saving,
   onSubmit,
   onCancel,
 }: {
   // The entry being changed, or undefined for a new one.
   entry?: { minutes: number; spentOn: string; note: string | null };
+  day?: string;
   saving: boolean;
   onSubmit: (input: WorklogInput) => void;
   onCancel: () => void;
@@ -31,7 +33,7 @@ export default function IssueWorklogForm({
   const t = useTranslations('issue.worklog');
   const tCommon = useTranslations('common');
   const [time, setTime] = useState(entry ? formatMinutes(entry.minutes) : '');
-  const [spentOn, setSpentOn] = useState(entry?.spentOn ?? toDateStr(new Date()));
+  const [spentOn, setSpentOn] = useState(entry?.spentOn ?? day ?? toDateStr(new Date()));
   const [note, setNote] = useState(entry?.note ?? '');
 
   // Text the parser cannot read and a typed zero both come out as no time, which is

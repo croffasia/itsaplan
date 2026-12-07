@@ -29,7 +29,7 @@ import {
   workSectionPath,
 } from '@/utils/paths';
 import { accountPath, ACCOUNT_SECTIONS } from '@/utils/accountSections';
-import { AI_AGENTS_SECTION } from '@/utils/settingsSections';
+import { AI_AGENTS_SECTION, workSectionsAfter, type WorkAnchor } from '@/utils/settingsSections';
 import { useAiTeamSections, useWorkSections } from '@/hooks/useSettingsNavGroups';
 import { GOD_SECTIONS } from '@/utils/godSections';
 import { useGodSectionOn } from '@/hooks/useGodSectionOn';
@@ -74,17 +74,21 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
   if (projectKey) {
     const key = projectKey;
     add('nav.inbox', t('inbox'), <Inbox />, inboxPath(key), 'notifications unread');
-    for (const s of workSections) {
-      if (can(s.resource, s.viewAction ?? 'read'))
-        add(
-          `nav.work.${s.slug}`,
-          sectionText(s.slug).label,
-          <s.icon />,
-          workSectionPath(key, s.slug),
-        );
-    }
+    const addWork = (anchor: WorkAnchor) => {
+      for (const s of workSectionsAfter(workSections, anchor)) {
+        if (can(s.resource, s.viewAction ?? 'read'))
+          add(
+            `nav.work.${s.slug}`,
+            sectionText(s.slug).label,
+            <s.icon />,
+            workSectionPath(key, s.slug),
+          );
+      }
+    };
+    addWork('inbox');
     if (features.dashboards && can('dashboards', 'read'))
       add('nav.dashboards', t('dashboards'), <LayoutDashboard />, dashboardsPath(key), 'charts');
+    addWork('dashboards');
     add(
       'nav.work-items',
       t('workItems'),
@@ -92,8 +96,11 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
       projectPath(key),
       'board issues kanban',
     );
+    addWork('work-items');
     if (features.initiatives && can('initiatives', 'read'))
       add('nav.initiatives', t('initiatives'), <Target />, initiativesPath(key), 'epics');
+    addWork('initiatives');
+    addWork('cycles');
     if (features.documents && can('documents', 'read'))
       add(
         'nav.documents',
@@ -102,6 +109,8 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
         documentsPath(key),
         'docs pages documentation',
       );
+    addWork('documents');
+    addWork('notes');
     for (const s of aiTeamSections) {
       if (can(s.resource, 'read'))
         add(

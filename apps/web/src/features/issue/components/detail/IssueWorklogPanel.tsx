@@ -8,6 +8,8 @@ import { useSession } from '@/lib/auth-client';
 import { usePermissions } from '@/hooks/usePermissions';
 import { formatMinutes } from '@/utils/estimate';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
+import WorklogForm from '@/components/common/worklog/WorklogForm';
+import WorklogRow from '@/components/common/worklog/WorklogRow';
 import {
   useCreateWorklog,
   useDeleteWorklog,
@@ -17,8 +19,6 @@ import {
 import IssueSection from './IssueSection';
 import IssueSectionAddButton from './IssueSectionAddButton';
 import IssueSectionHeading from './IssueSectionHeading';
-import IssueWorklogForm from './IssueWorklogForm';
-import IssueWorklogRow from './IssueWorklogRow';
 
 // The time logged on the issue: the entries newest day first, and the control that
 // adds one. The tally in the heading is the time the issue took, so it reads
@@ -77,7 +77,7 @@ export default function IssueWorklogPanel({
         <>
           {adding && (
             <div className="mb-2">
-              <IssueWorklogForm
+              <WorklogForm
                 saving={createWorklog.isPending}
                 onCancel={() => onAddingChange(false)}
                 onSubmit={(input) => {
@@ -93,7 +93,7 @@ export default function IssueWorklogPanel({
               {entries.map((entry) =>
                 entry.id === editingId ? (
                   <div key={entry.id} className="mx-2 my-1">
-                    <IssueWorklogForm
+                    <WorklogForm
                       entry={entry}
                       saving={updateWorklog.isPending}
                       onCancel={() => setEditingId(null)}
@@ -109,7 +109,7 @@ export default function IssueWorklogPanel({
                     />
                   </div>
                 ) : (
-                  <IssueWorklogRow
+                  <WorklogRow
                     key={entry.id}
                     entry={entry}
                     canEdit={canLog && (entry.userId === currentUserId || isOwner)}

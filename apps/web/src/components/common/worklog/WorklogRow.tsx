@@ -10,14 +10,17 @@ import { Button } from '@/components/ui/button';
 
 // One logged entry: who logged it, how long they worked, the day it was spent on
 // and their note. The two controls show only to whoever may touch this entry —
-// its author, or a member who may delete work items.
-export default function IssueWorklogRow({
+// its author, or a member who may delete work items. `brief` leaves out the author
+// and the day, for a list of one person's entries on one day.
+export default function WorklogRow({
   entry,
+  brief,
   canEdit,
   onEdit,
   onRemove,
 }: {
   entry: Worklog;
+  brief?: boolean;
   canEdit: boolean;
   onEdit: () => void;
   onRemove: () => void;
@@ -27,19 +30,21 @@ export default function IssueWorklogRow({
 
   return (
     <div className="group flex min-h-9 items-center gap-2.5 rounded-md px-2 hover:bg-accent/50">
-      <Avatar name={name} image={entry.userImage} />
+      {!brief && <Avatar name={name} image={entry.userImage} />}
       <span className="shrink-0 text-sm font-medium tabular-nums">
         {formatMinutes(entry.minutes)}
       </span>
-      <span className="shrink-0 text-xs text-muted-foreground/70">
-        {formatShortDate(entry.spentOn)}
-      </span>
+      {!brief && (
+        <span className="shrink-0 text-xs text-muted-foreground/70">
+          {formatShortDate(entry.spentOn)}
+        </span>
+      )}
       {entry.note && (
         <span dir="auto" className="min-w-0 truncate text-sm text-muted-foreground">
           {entry.note}
         </span>
       )}
-      <span className="ms-auto shrink-0 text-xs text-muted-foreground/70">{name}</span>
+      <span className="ms-auto shrink-0 text-xs text-muted-foreground/70">{!brief && name}</span>
 
       {canEdit && (
         <>

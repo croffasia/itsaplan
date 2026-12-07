@@ -1,8 +1,8 @@
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { cn } from '@/lib/utils';
+import { BARE_PILLS } from '@/utils/barePills';
 import type { IssuePropertyRowsInput } from '../../hooks/useIssuePropertyRows';
 import { useIssueVisibleProperties } from '../../hooks/useIssueVisibleProperties';
-import { BARE_PILLS } from '../../utils/barePills';
 import IssueAddFieldMenu from './IssueAddFieldMenu';
 import IssueSectionAddButton from './IssueSectionAddButton';
 import IssuePropertyPill from './IssuePropertyPill';

@@ -1,74 +1,21 @@
 # MCP tool results
 
-Every MCP tool result contains an object in `structuredContent`, except a successful call
-of an image tool (see below). The text block contains the REST response body, including an
-empty string for HTTP 204. A successful issue write is the exception, see
-[Issue writes](#issue-writes). The internal agent runtime gives the model the response body
-without the `structuredContent` envelope.
+A tool result has a text block and a `structuredContent` object.
 
-## Issue writes
+- The text block holds the REST response body. For HTTP 204 it holds an empty string.
+  [Compact results](#compact-results) and [Attachment urls](#attachment-urls) change the body.
+- `structuredContent` holds the success envelope or the error envelope.
+- The `outputSchema` of each tool describes both envelopes.
 
-`create_issue`, `update_issue`, `move_issue`, `archive_issue` and `restore_issue` return a
-short result on success:
+A successful call of these tools returns no `structuredContent`:
 
-```json
-{
-  "id": 42,
-  "identifier": "MKT-42",
-  "columnId": 7,
-  "assigneeUserId": null,
-  "updatedAt": "2026-12-07T14:30:00.000Z"
-}
-```
+- The image tools, see [Images](#images).
+- The tools a team configures. Their result is JSON text.
 
-- `assigneeUserId` is in the result because a column can assign the issue when the issue
-  moves into it.
-- `update_issue` adds `movedByAutomation: [{ id, identifier, columnId }]` when the subtask
-  automations moved the parent or subtasks of the issue. The list covers every level of the
-  hierarchy and leaves out a move the column refused.
-- The argument `returnIssue: true` returns the full issue, the same body as the REST route.
-- The text block, `structuredContent` and the result an internal agent receives carry the same
-  data. The output schema of each tool allows both the short result and the full issue.
-- A failed call returns the error envelope below.
+An internal agent gets the body without the envelope. After a failed call it gets
+`{ error: <body> }`, and after an empty body it gets `{ ok: true }`.
 
-## Internal agent project activity
-
-The internal agent's `get_project_activity` result preserves the route's event metadata
-and cursor. Comment bodies and `payload.subject/from/to.value` strings longer than
-1000 UTF-16 code units are shortened to a preview. Each affected event includes
-`truncatedFields: [{ field, originalLength }]`, where `field` is the path of a shortened
-value and `originalLength` uses the same units. A preview never ends with half of a
-surrogate pair.
-
-`list_issue_activity` reads the full historical entries when needed. `get_issue` reads
-the current description, which can differ from a historical description. Stored activity,
-REST/UI responses and external MCP results retain the full text.
-
-## Attachment urls and images
-
-The body is the REST body with one change: the path of an issue or initiative attachment,
-whether the api's `/attachments/<id>/raw` or the web's `/media/attachments/<id>/raw`, is
-written as a url on the public api origin (`API_URL`). The url is computed on each call and
-is never stored. The arguments of a call get the web path back, so a description an
-assistant writes keeps `/media/...`. A string argument that is only a url is passed as it
-is. Document assets need a session and keep their paths.
-
-`view_attachment` (one attachment, by its url or id), `view_document_asset` (one file of
-a document, by its id), `view_issue_images` and `view_initiative_images` return images as
-`image` content blocks: PNG, JPEG, GIF and WebP, up to 5 MB each, 8 images and 10 MB per
-call. A text block comes first and names the images in order,
-`{ images: [{ id, filename, contentType }], others: [...] }`, where `others` holds every
-attachment left out, with its url. When `view_attachment` or `view_document_asset` opens a
-file that is not returned as an image, its entry in `others` also carries the content:
-`text` for a PDF or a text file, `table` for a spreadsheet or document. An internal agent
-gets `view_attachment` and, when granted, `view_document_asset`, with the images as image
-parts of the tool result (`toModelOutput` in `runtime/tools/route-tools.ts`). These four
-tools advertise no `outputSchema` and a successful call has no `structuredContent`: Claude
-Code gives the model `structuredContent` in place of the text block when it is present,
-which loses the names and the urls of the attachments left out, and earlier versions dropped
-the images as well. A failed call has the error envelope below.
-
-A successful call returns:
+## Success envelope
 
 ```json
 {
@@ -78,11 +25,16 @@ A successful call returns:
 }
 ```
 
-`data` contains the JSON response, including arrays and primitive values. A non-JSON response
-retains its text. HTTP 204 and empty responses without a declared string response use `null`.
-Elysia sends numbers and booleans as plain text; a declared response schema lets the adapter
-decode those values. A response schema allowing strings keeps non-JSON text as a string,
-including values such as `"42"` or `"false"`.
+- `data` holds the JSON response body: an object, an array or a single value.
+- A response that is not JSON stays text.
+- For HTTP 204 and for an empty body, `data` is `null`. A route that declares a string
+  response keeps the empty string.
+- A route sends a number or a boolean as text. If the declared response schema does not allow
+  a string, `data` holds the decoded value. Otherwise `data` keeps the text, for example `"42"`.
+- In the `outputSchema`, `data` follows the response schema that the route declares for that
+  status. A status without a declared schema allows any `data`.
+
+## Error envelope
 
 A failed call sets `isError: true` and returns:
 
@@ -99,38 +51,91 @@ A failed call sets `isError: true` and returns:
 }
 ```
 
-- `status` is the REST HTTP status. Missing team arguments use 400; unknown tools use 404.
-- `code` preserves a domain error code when the API supplies one. Otherwise it is `HTTP_`
-  followed by the status number. Clients can branch on this code without parsing the message.
-- `message` preserves the API's error message. Non-JSON failures use the HTTP status text
+- `status` is the HTTP status of the route.
+- A call of an unknown tool returns 404.
+- A call without `teamId` returns 400 when the API key does not identify one team.
+- A tool that a team configures returns 502 when it fails.
+- `code` is the error code that the API sends. Without one, `code` is `HTTP_` and the status.
+- `message` is the error message that the API sends. Without one, it is the HTTP status text
   or `HTTP <status>`.
-- `details`, when present, contains additional fields from a JSON error response, such as
-  validation information or conflict limits.
-- `retryable` is true only for GET, HEAD, or OPTIONS calls returning 408, 429, 500, 502, 503,
-  or 504. The adapter performs no retries. Mutations return false because a lost response
-  can follow a completed write. Read the current state and reconcile it before repeating
-  a mutation.
-- `retryAfterSeconds` contains a valid `Retry-After` delay, including an HTTP date converted
-  to a nonnegative number of seconds, or `null`. Other HTTP headers are never included.
+- `details` holds the JSON error body when the body has fields other than `error`, `message`
+  and `code`. Examples are validation errors and limits.
+- `retryable` is `true` only for a GET, HEAD or OPTIONS call that returns 408, 429, 500, 502,
+  503 or 504. The server does not repeat a call.
+- `retryAfterSeconds` is the `Retry-After` header in seconds, or `null`. A date in the header
+  becomes the number of seconds from now, 0 or more.
 
-Each tool advertises an `outputSchema` for this envelope. Declared REST success schemas
-describe `data` for their corresponding HTTP statuses. The schema also permits the error
-envelope, so SDK clients can validate failed calls. Undeclared statuses and unresolved or
-runtime-only schemas use a permissive data schema. JSON Schema formats and runtime metadata
-are omitted; the API remains responsible for validating its responses.
+## Compact results
 
-This uses the existing SDK's support for
-[structured content and output schemas](https://modelcontextprotocol.io/specification/2025-06-18/server/tools#structured-content).
-It does not change protocol negotiation or the SDK version.
+The issue writes and the issue lists return the compact form by default. The `view` argument
+selects `compact` or `full`. `full` returns the REST body.
+
+| Tools                                                                          | Compact fields                                                                                                                      |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `create_issue`, `update_issue`, `move_issue`, `archive_issue`, `restore_issue` | `id`, `identifier`, `columnId`, `assigneeUserId`, `updatedAt`, `movedByAutomation`                                                  |
+| `list_issues`, `search_issues`                                                 | `id`, `identifier`, `title`, `columnId`, `parentId`, `assigneeUserId`, `labelIds`, `cycleId`, `initiativeId`, `priority`, `snippet` |
+| `list_issues_all_projects`, `search_issues_all_projects`                       | The fields of `list_issues`, and `projectRef`                                                                                       |
+
+- A field with the value `null` or an empty list is not in the result.
+- `projectRef` is the value that the project tools take as `projectKey`.
+- The `outputSchema` allows the compact form and the full form.
+
+## Attachment urls
+
+- A result gives an issue or initiative attachment as a url on the public API origin,
+  `API_URL`.
+- In the arguments of a call, the server changes these urls back to the stored `/media/...`
+  paths.
+- An argument that is only a url does not change.
+- The path of a document asset does not change. The file needs a session.
+
+## Images
+
+`view_attachment`, `view_document_asset`, `view_issue_images` and `view_initiative_images`
+return images as `image` content blocks. The formats are PNG, JPEG, GIF and WebP.
+
+| Limit               | Value |
+| ------------------- | ----- |
+| Size of one image   | 5 MB  |
+| Images in one call  | 8     |
+| Total size per call | 10 MB |
+
+- A text block comes before the images: `{ images: [{ id, filename, contentType }], others: [...] }`.
+- `images` names the image blocks in the same order.
+- `others` lists each attachment that the call does not return as an image, with its url.
+- `view_attachment` and `view_document_asset` also read the file they open. Its entry in
+  `others` has `text` for a PDF or a text file, and `table` for a spreadsheet or a document.
+- These tools have no `outputSchema`.
+- An internal agent gets the images as image parts of the tool result.
+
+## Project activity for internal agents
+
+An internal agent gets `get_project_activity` with long text values cut to their first 1000
+UTF-16 code units. The cut applies to:
+
+- comment bodies
+- `payload.subject.value`, `payload.from.value` and `payload.to.value`
+
+Each event with a cut value has `truncatedFields: [{ field, originalLength }]`. `field` is the
+path of the value, and `originalLength` counts UTF-16 code units. `list_issue_activity` gives
+the full text of each entry, and `get_issue` gives the current description.
 
 ## Catalog mode
 
-With `/mcp?tools=catalog` ([Coding agent setup](runner.md#a-shorter-tool-list)), no tool
-advertises an `outputSchema`. `execute_read`, `execute_write` and `execute_destructive`
-return the result of the tool they run, unchanged. `discover` returns the success envelope
-with `data: { total, tools: [{ name, description, execute, annotations, inputSchema }] }`,
-where `total` counts every match and `tools` holds the best of them. When the query found
-nothing, or some of its words are in no tool, `data` also carries `unmatched`, those words,
-and `resources`, the words the tools are named after with the number of tools for each. A
-refused call, such as a tool run through the execute tool of another tier, returns the
-error envelope with status 400.
+These rules apply to `/mcp?tools=catalog`, see
+[Coding agent setup](runner.md#a-shorter-tool-list):
+
+- No tool has an `outputSchema`.
+- `execute_read`, `execute_write` and `execute_destructive` return the result of the tool
+  they run.
+- `discover` returns the success envelope with
+  `data: { total, tools: [{ name, description, execute, annotations, inputSchema }] }`.
+- `total` counts all matches. `tools` holds the best matches, up to `limit`, 5 by default.
+- When no tool matches, or a word of the query is in no tool, `data` also has `unmatched`
+  and `resources`.
+- `unmatched` lists the words that are in no tool. `resources` lists the words that the tools
+  are named after, with the number of tools for each word.
+- A direct call of a tool that the list does not show returns the error envelope with
+  status 400.
+- A call of a tool through the execute tool of a different tier returns the error envelope
+  with status 400.

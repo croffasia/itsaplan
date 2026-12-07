@@ -2,7 +2,7 @@ import { Elysia, t, type DocumentDecoration } from 'elysia';
 import { applyActionBody } from '#modules/actions/model';
 import { applyAction } from '#modules/actions/service';
 import { listIssueAgentRuns, getIssueAgentRunTrace } from './agent-runs';
-import { mcpIssueWriteTool, mcpTool } from '#mcp/generate';
+import { mcpCompactTool, mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import {
   guards,
@@ -46,6 +46,9 @@ import {
   bulkAddLabels,
   bulkArchiveIssues,
   bulkDeleteIssues,
+  issueIdInProject,
+  issueSelection,
+  issuesInProject,
   setIssueLabels,
   setIssueFieldValue,
   getIssueFieldValues,
@@ -73,6 +76,7 @@ import {
   listAncestors,
   listSubtasks,
   listSubtree,
+  moveSubtasks,
   restoreSubtasksOf,
   type SubtaskDisposition,
   type SubtaskMode,
@@ -146,6 +150,9 @@ import {
   IssueWithFieldsResponse,
   IssueSearchHitResponse,
   CrossProjectIssueHitResponse,
+  issueHitCompact,
+  crossProjectIssueHitCompact,
+  issueWriteCompact,
   FeedItemResponse,
   FeedPageResponse,
   GroupedFeedPageResponse,
@@ -160,6 +167,7 @@ import {
   bulkAddLabelsBody,
   bulkArchiveIssuesBody,
   bulkDeleteIssuesBody,
+  moveSubtasksBody,
   searchIssuesQuery,
   searchAllIssuesQuery,
   listIssuesQuery,
@@ -187,6 +195,7 @@ import {
   BulkUpdatedResponse,
   BulkArchivedResponse,
   BulkDeletedResponse,
+  MovedSubtasksResponse,
   BoardResponse,
   SubtreeIssueResponse,
   subtreeQuery,
@@ -237,6 +246,9 @@ async function crossProjectScope(userId: string, request: Request): Promise<numb
   const bound = boundProjectId(request.headers);
   return bound == null ? ids : ids.filter((id) => id === bound);
 }
+
+const BULK_ISSUES =
+  'Name the issues by ids or by keys, not both. Issues of another project are skipped.';
 
 // A page size from the query: a whole number from 1 to max.
 function pageLimit(value: number | undefined, fallback: number, max: number): number {
@@ -384,15 +396,15 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'Create an issue in a project. Returns 409 (code wip_limit_exceeded) if the target ' +
           'column is at a hard WIP limit.',
-        ...mcpIssueWriteTool('create_issue'),
+        ...mcpCompactTool('create_issue', issueWriteCompact),
       },
     },
   )
 
   // --- Bulk actions (board multi-select) -----------------------------------------
   // Project-scoped, so the `permission` guard resolves the project and asserts access
-  // once. The service filters the ids to this project, so a bulk action can never
-  // touch another project's issues.
+  // once. issuesInProject keeps only this project's issues, so a bulk action can never
+  // touch another project's issues. The board sends ids; an MCP client may send keys.
 
   // Applies one patch to every listed issue.
   .patch(
@@ -400,7 +412,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     async ({ project, body, user }) => {
       const updated = await bulkUpdateIssues(
         project.id,
-        body.ids,
+        issueSelection(project.key, body),
         body.patch,
         requireUser(user).id,
       );
@@ -411,7 +423,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: bulkUpdateIssuesBody,
       permission: ['work_items', 'edit'],
       response: { 200: BulkUpdatedResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Bulk update issues' },
+      detail: {
+        summary: 'Bulk update issues',
+        description: `Apply one change to several issues. ${BULK_ISSUES}`,
+        ...mcpTool('bulk_update_issues'),
+      },
     },
   )
 
@@ -421,7 +437,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     async ({ project, body, user }) => ({
       updated: await completeIssues(
         project.id,
-        body.ids,
+        issueSelection(project.key, body),
         body.columnId,
         body.itemIds,
         requireUser(user).id,
@@ -433,7 +449,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       permission: ['work_items', 'edit'],
       feature: 'checklists',
       response: { 200: BulkUpdatedResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Bulk complete issues' },
+      detail: {
+        summary: 'Bulk complete issues',
+        description: `Tick checklist items of several issues, then move the issues to a column. ${BULK_ISSUES}`,
+        ...mcpTool('bulk_complete_issues'),
+      },
     },
   )
 
@@ -441,7 +461,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .post(
     '/projects/:projectKey/issues/bulk/labels',
     async ({ project, body, user }) => {
-      const updated = await bulkAddLabels(project.id, body.ids, body.add, requireUser(user).id);
+      const updated = await bulkAddLabels(
+        project.id,
+        issueSelection(project.key, body),
+        body.add,
+        requireUser(user).id,
+      );
       return { updated };
     },
     {
@@ -449,7 +474,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: bulkAddLabelsBody,
       permission: ['work_items', 'edit'],
       response: { 200: BulkUpdatedResponse, ...commonErrors },
-      detail: { summary: 'Bulk add labels to issues' },
+      detail: {
+        summary: 'Bulk add labels to issues',
+        description: `Add labels to several issues and keep the labels they have. ${BULK_ISSUES}`,
+        ...mcpTool('bulk_add_issue_labels'),
+      },
     },
   )
 
@@ -458,8 +487,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     '/projects/:projectKey/issues/bulk/archive',
     async ({ project, body, user }) => {
       const actorUserId = requireUser(user).id;
-      await disposeSubtasksOf(project.id, body.ids, 'archive', disposition(body), actorUserId);
-      const archived = await bulkArchiveIssues(project.id, body.ids, actorUserId);
+      const ids = await issuesInProject(project.id, issueSelection(project.key, body));
+      await disposeSubtasksOf(project.id, ids, 'archive', disposition(body), actorUserId);
+      const archived = await bulkArchiveIssues(ids, actorUserId);
       return { archived };
     },
     {
@@ -467,7 +497,11 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: bulkArchiveIssuesBody,
       permission: ['work_items', 'edit'],
       response: { 200: BulkArchivedResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Bulk archive issues' },
+      detail: {
+        summary: 'Bulk archive issues',
+        description: `Archive several issues. An issue with subtasks needs \`subtasks\`. ${BULK_ISSUES}`,
+        ...mcpTool('bulk_archive_issues'),
+      },
     },
   )
 
@@ -475,18 +509,16 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .post(
     '/projects/:projectKey/issues/bulk/delete',
     async ({ project, body, user }) => {
+      const actorUserId = requireUser(user).id;
+      const ids = await issuesInProject(project.id, issueSelection(project.key, body));
       const fromSubtasks = await disposeSubtasksOf(
         project.id,
-        body.ids,
+        ids,
         'delete',
         disposition(body),
-        requireUser(user).id,
+        actorUserId,
       );
-      const { deleted, attachments } = await bulkDeleteIssues(
-        project.id,
-        body.ids,
-        requireUser(user).id,
-      );
+      const { deleted, attachments } = await bulkDeleteIssues(ids, actorUserId);
       await purgeObjects([...fromSubtasks, ...attachments]);
       return { deleted };
     },
@@ -495,7 +527,37 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       body: bulkDeleteIssuesBody,
       permission: ['work_items', 'delete'],
       response: { 200: BulkDeletedResponse, ...commonErrors, ...errors(409) },
-      detail: { summary: 'Bulk delete issues' },
+      detail: {
+        summary: 'Bulk delete issues',
+        description: `Permanently delete several issues and everything attached to them. An issue with subtasks needs \`subtasks\`. ${BULK_ISSUES}`,
+        ...mcpTool('bulk_delete_issues', { destructiveHint: true }),
+      },
+    },
+  )
+
+  // Moves every subtask of one issue under another, or removes their parent.
+  .post(
+    '/projects/:projectKey/issues/subtasks/move',
+    async ({ project, body, user }) => {
+      const fromId = await issueIdInProject(project, 'from', body.fromId, body.fromKey);
+      const toId =
+        body.toId === null && body.toKey === undefined
+          ? null
+          : await issueIdInProject(project, 'to', body.toId, body.toKey);
+      return { moved: await moveSubtasks(project.id, fromId, toId, requireUser(user).id) };
+    },
+    {
+      params: projectKeyParams,
+      body: moveSubtasksBody,
+      permission: ['work_items', 'edit'],
+      feature: 'subtasks',
+      response: { 200: MovedSubtasksResponse, ...commonErrors },
+      detail: {
+        summary: 'Move subtasks',
+        description:
+          'Move every subtask of an issue under another issue, or remove their parent with toId null. Their own subtasks move with them. Name each issue by id or by key, not both.',
+        ...mcpTool('move_subtasks'),
+      },
     },
   )
 
@@ -523,7 +585,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           "Search a project's issues by text in titles, descriptions, comments and custom " +
           'fields. A hit holds every word of q; when no issue does, hits hold some of them. ' +
           'A hit found outside its title carries the matching text in snippet.',
-        ...mcpTool('search_issues'),
+        ...mcpCompactTool('search_issues', issueHitCompact),
       },
     },
   )
@@ -578,11 +640,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'List issues by filters',
         description:
-          "List a project's issues by field filters. Each issue has position (a lower value is " +
-          'nearer the top of its column), createdAt, updatedAt, completedAt, statusSince (when ' +
-          'it entered its current column), estimatePoints, estimateMinutes, loggedMinutes, and ' +
-          "its parent's identifier and title.",
-        ...mcpTool('list_issues'),
+          "List a project's issues by field filters. A lower position is nearer the top of the " +
+          'column. statusSince is when the issue entered its column.',
+        ...mcpCompactTool('list_issues', issueHitCompact),
       },
     },
   )
@@ -724,7 +784,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'Each hit names its project. For one project, use search_issues. In an agent run, ' +
           "searches only the run's project.",
         ...requiresPermission(['work_items', 'read']),
-        ...mcpTool('search_issues_all_projects'),
+        ...mcpCompactTool('search_issues_all_projects', crossProjectIssueHitCompact),
       },
     },
   )
@@ -775,7 +835,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'project. For one project and its project filters, use list_issues. In an agent run, ' +
           "lists only the run's project.",
         ...requiresPermission(['work_items', 'read']),
-        ...mcpTool('list_issues_all_projects'),
+        ...mcpCompactTool('list_issues_all_projects', crossProjectIssueHitCompact),
       },
     },
   )
@@ -863,7 +923,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'hard WIP limit returns 409 (code wip_limit_exceeded), into a completed column ' +
           'with open checklist items 409 (code checklist_open). `movedByAutomation` lists ' +
           'the parent and subtasks the subtask automations moved because of this update.',
-        ...mcpIssueWriteTool('update_issue'),
+        ...mcpCompactTool('update_issue', issueWriteCompact),
       },
     },
   )
@@ -900,7 +960,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'gets a new number. Its old identifier still resolves. Column, type, labels and custom ' +
           'fields are matched by name. Cycle, initiative ' +
           'and links to issues that stay behind are dropped.',
-        ...mcpIssueWriteTool('move_issue'),
+        ...mcpCompactTool('move_issue', issueWriteCompact),
       },
     },
   )
@@ -1115,7 +1175,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Archive an issue',
         description: 'Archive an issue. An issue with subtasks needs `subtasks`.',
-        ...mcpIssueWriteTool('archive_issue'),
+        ...mcpCompactTool('archive_issue', issueWriteCompact),
       },
     },
   )
@@ -1138,7 +1198,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Restore an archived issue',
         description: 'Restore an archived issue and its archived subtasks.',
-        ...mcpIssueWriteTool('restore_issue'),
+        ...mcpCompactTool('restore_issue', issueWriteCompact),
       },
     },
   )

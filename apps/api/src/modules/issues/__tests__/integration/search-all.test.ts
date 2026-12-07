@@ -328,7 +328,12 @@ describe('cross-project issue search', () => {
     };
     expect(result.structuredContent).toMatchObject({
       ok: true,
-      data: [expect.objectContaining({ title: 'Visible plan', projectKey: 'MKT' })],
+      data: [
+        expect.objectContaining({
+          title: 'Visible plan',
+          projectRef: expect.stringMatching(/\.MKT$/),
+        }),
+      ],
     });
     expect(result.structuredContent.data).toHaveLength(1);
   });

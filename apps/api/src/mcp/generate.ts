@@ -1,7 +1,7 @@
 import type { Permission } from '#shared/guards';
 import type { McpApp } from './types';
 import { outputSchema, type McpOutputSchema } from './result';
-import { RETURN_ISSUE, returnIssueArgument, withShortIssue } from './issue-result';
+import { VIEW, viewArgument, withCompact } from './compact';
 
 // Turns the assembled app's routes into MCP tool descriptors. A route opts in by
 // carrying an `x-mcp` extension in its OpenAPI `detail` (see mcpTool). The route's
@@ -43,8 +43,8 @@ export interface McpRouteTool {
   annotations: McpToolAnnotations;
   // Set by mcpImageTool.
   images: boolean;
-  // Set by mcpIssueWriteTool.
-  issueWrite: boolean;
+  // Set by mcpCompactTool: the fields of the compact result.
+  compact: readonly string[] | null;
   // The cell of the role matrix the route's guard asserts, published by the guard as
   // `x-permission` on the route's detail. Absent on a route that asks only for
   // project membership.
@@ -78,10 +78,13 @@ export function mcpImageTool(tool: string): { 'x-mcp': { tool: string; images: t
   return { 'x-mcp': { tool, images: true } };
 }
 
-// Marks a route answering with an issue it wrote as an MCP tool whose result is the short
-// form in issue-result.ts, unless the call sets `returnIssue`.
-export function mcpIssueWriteTool(tool: string): { 'x-mcp': { tool: string; issueWrite: true } } {
-  return { 'x-mcp': { tool, issueWrite: true } };
+// Marks a route as an MCP tool that answers with only `fields` of its response, each row of
+// a list cut the same way, unless the call sets `view: "full"` (compact.ts).
+export function mcpCompactTool(
+  tool: string,
+  fields: readonly string[],
+): { 'x-mcp': { tool: string; compact: readonly string[] } } {
+  return { 'x-mcp': { tool, compact: fields } };
 }
 
 export interface ViewedAttachments {
@@ -312,7 +315,7 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
             tool?: string;
             annotations?: McpToolAnnotations;
             images?: boolean;
-            issueWrite?: boolean;
+            compact?: readonly string[];
           };
           'x-permission'?: Permission;
         }
@@ -320,9 +323,12 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
     const tool = detail?.['x-mcp']?.tool;
     if (!tool) continue;
     const pathParams = extractPathParams(route.path);
-    const issueWrite = detail?.['x-mcp']?.issueWrite === true;
+    const compact = detail?.['x-mcp']?.compact ?? null;
     const inputSchema = mergeInputSchema(hooks, pathParams);
-    if (issueWrite) inputSchema.properties[RETURN_ISSUE] = returnIssueArgument;
+    if (compact) {
+      if (VIEW in inputSchema.properties) throw new Error(`${tool} has its own ${VIEW} argument`);
+      inputSchema.properties[VIEW] = viewArgument(compact);
+    }
     const output = outputSchema(hooks.response);
     tools.push({
       name: tool,
@@ -335,10 +341,10 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
       pathParams,
       hasBody: hooks.body != null,
       inputSchema,
-      outputSchema: issueWrite ? withShortIssue(output) : output,
+      outputSchema: compact ? withCompact(output, compact) : output,
       permission: detail?.['x-permission'],
       images: detail?.['x-mcp']?.images === true,
-      issueWrite,
+      compact,
       // Every tool acts on this tracker's own data and reaches nothing outside it,
       // so openWorldHint is false throughout; the route may still override it.
       annotations: {

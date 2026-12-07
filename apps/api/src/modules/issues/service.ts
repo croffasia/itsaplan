@@ -1628,16 +1628,62 @@ export async function setIssueLabels(
 // (activity feed, webhooks, delegate runs) still fire, but the client makes one
 // request and refetches the board once instead of N times.
 
-// The subset of `ids` that belong to this project (active or archived). The bulk
-// routes are project-scoped by their guard; filtering here drops any id the client
-// sent that is not in this project, so a bulk action can never reach across projects.
-async function issuesInProject(projectId: number, ids: number[]): Promise<number[]> {
-  if (ids.length === 0) return [];
+// The issues a bulk request names: by id, or by the number in their key (42 in MKT-42).
+export interface IssueSelection {
+  by: 'id' | 'number';
+  values: number[];
+}
+
+// A key of another project is dropped here, as an id of another project is by
+// issuesInProject.
+export function issueSelection(
+  projectKey: string,
+  body: { ids?: number[]; keys?: string[] },
+): IssueSelection {
+  if (body.ids && body.keys) throw new HttpError(400, 'Send ids or keys, not both');
+  if (body.ids) return { by: 'id', values: body.ids };
+  if (!body.keys) throw new HttpError(400, 'Send ids or keys');
+  const prefix = `${projectKey}-`;
+  return {
+    by: 'number',
+    values: body.keys
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => Number(key.slice(prefix.length))),
+  };
+}
+
+// The ids of the selected issues that belong to this project (active or archived). The
+// bulk routes are project-scoped by their guard; filtering here drops any issue of
+// another project, so a bulk action can never reach across projects.
+export async function issuesInProject(
+  projectId: number,
+  { by, values }: IssueSelection,
+): Promise<number[]> {
+  if (values.length === 0) return [];
+  const column = by === 'id' ? issue.id : issue.sequenceNumber;
   const rows = await db
     .select({ id: issue.id })
     .from(issue)
-    .where(and(eq(issue.projectId, projectId), inArray(issue.id, ids)));
+    .where(and(eq(issue.projectId, projectId), inArray(column, values)));
   return rows.map((r) => r.id);
+}
+
+// One issue of this project, for a request that names it in `<field>Id` or `<field>Key`.
+export async function issueIdInProject(
+  project: { id: number; key: string },
+  field: 'from' | 'to',
+  id: number | null | undefined,
+  key: string | undefined,
+): Promise<number> {
+  if ((id === undefined) === (key === undefined))
+    throw new HttpError(400, `Send ${field}Id or ${field}Key`);
+  const selection = issueSelection(
+    project.key,
+    typeof id === 'number' ? { ids: [id] } : { keys: [key!] },
+  );
+  const [found] = await issuesInProject(project.id, selection);
+  if (found === undefined) throw new HttpError(404, 'Issue not found');
+  return found;
 }
 
 // Moves a cycle's unfinished issues — the ones outside a completed or canceled
@@ -1672,11 +1718,11 @@ export async function transferCycleIssues(
 // Applies the same patch to every listed issue. Returns how many were updated.
 export async function bulkUpdateIssues(
   projectId: number,
-  ids: number[],
+  selection: IssueSelection,
   patch: IssuePatch,
   actorUserId?: string | null,
 ): Promise<number> {
-  const valid = await issuesInProject(projectId, ids);
+  const valid = await issuesInProject(projectId, selection);
   // The whole batch is checked against the limit and the checklists before any of it
   // is written: per-issue checks inside the loop would move issues until one was
   // refused, leaving the move half-applied. The column is checked first so
@@ -1718,15 +1764,15 @@ export async function bulkUpdateIssues(
 // it, and the ticks stay. Returns how many issues were updated.
 export async function completeIssues(
   projectId: number,
-  ids: number[],
+  selection: IssueSelection,
   columnId: number,
   itemIds: number[],
   actorUserId?: string | null,
 ): Promise<number> {
   await assertColumn(projectId, columnId);
-  const valid = await issuesInProject(projectId, ids);
+  const valid = await issuesInProject(projectId, selection);
   await tickChecklistItems(valid, itemIds);
-  return bulkUpdateIssues(projectId, valid, { columnId }, actorUserId);
+  return bulkUpdateIssues(projectId, { by: 'id', values: valid }, { columnId }, actorUserId);
 }
 
 // How many of the listed issues are not already in the target column — the ones a
@@ -1745,13 +1791,13 @@ async function countEnteringColumn(ids: number[], columnId: number): Promise<num
 // many issues changed.
 export async function bulkAddLabels(
   projectId: number,
-  ids: number[],
+  selection: IssueSelection,
   labelIds: number[],
   actorUserId?: string | null,
 ): Promise<number> {
   const add = [...new Set(labelIds)];
   await assertIssueLabels(projectId, add);
-  const valid = await issuesInProject(projectId, ids);
+  const valid = await issuesInProject(projectId, selection);
   if (add.length === 0 || valid.length === 0) return 0;
 
   const rows = await db
@@ -1776,32 +1822,28 @@ export async function bulkAddLabels(
   return changed;
 }
 
-// Archives every listed issue. Returns how many were archived (already-archived
-// issues re-stamp to a no-op and still count).
+// Archives the issues issuesInProject returned. Returns how many were archived
+// (already-archived issues re-stamp to a no-op and still count).
 export async function bulkArchiveIssues(
-  projectId: number,
   ids: number[],
   actorUserId?: string | null,
 ): Promise<number> {
-  const valid = await issuesInProject(projectId, ids);
-  for (const id of valid) await archiveIssue(id, actorUserId);
-  return valid.length;
+  for (const id of ids) await archiveIssue(id, actorUserId);
+  return ids.length;
 }
 
-// Deletes every listed issue. Returns the count deleted and their attachment rows
-// so the caller can remove the objects from the store.
+// Deletes the issues issuesInProject returned. Returns the count deleted and their
+// attachment rows so the caller can remove the objects from the store.
 export async function bulkDeleteIssues(
-  projectId: number,
   ids: number[],
   actorUserId: string | null,
 ): Promise<{ deleted: number; attachments: AttachmentRow[] }> {
-  const valid = await issuesInProject(projectId, ids);
   const attachments: AttachmentRow[] = [];
-  for (const id of valid) {
+  for (const id of ids) {
     const rows = await deleteIssue(id, actorUserId);
     if (rows) attachments.push(...rows);
   }
-  return { deleted: valid.length, attachments };
+  return { deleted: ids.length, attachments };
 }
 
 // --- Custom field values on an issue ---------------------------------------------

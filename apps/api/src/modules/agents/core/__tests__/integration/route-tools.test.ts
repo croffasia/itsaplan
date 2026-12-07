@@ -235,7 +235,7 @@ describe('internal agent route tools', () => {
     );
   });
 
-  it('returns the short result of an issue write unless the agent asks for the issue', async () => {
+  it('returns the compact result of an issue write unless the agent asks for view full', async () => {
     const { asOwner } = await setup();
     const view = await asOwner.projects({ projectKey: 'MKT' }).get();
     const [todo, next] = view.data!.columns;
@@ -252,11 +252,10 @@ describe('internal agent route tools', () => {
       id: issue.id,
       identifier: issue.identifier,
       columnId: next.id,
-      assigneeUserId: null,
       updatedAt: expect.any(String),
     });
     expect(
-      await run(tools, 'update_issue', { issueId: issue.id, columnId: todo.id, returnIssue: true }),
+      await run(tools, 'update_issue', { issueId: issue.id, columnId: todo.id, view: 'full' }),
     ).toMatchObject({ id: issue.id, columnId: todo.id, description: 'Long notes' });
   });
 

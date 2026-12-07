@@ -1,10 +1,9 @@
 import { isRecord, type JsonSchema, type McpOutputSchema } from './result';
 
-// An issue write answers an MCP call with the fields a caller acts on next. The
-// description and the other fields the caller sent or does not need stay out: a
-// column move would otherwise send a long description back on every call (#829).
-// assigneeUserId is kept because a column can assign the issue on its own.
-// movedByAutomation (update_issue only) is left out while it is empty.
+// An issue write answers an MCP call with the fields a caller acts on next, so a column
+// move does not send the description back. assigneeUserId is kept because a column can
+// assign the issue on its own. movedByAutomation (update_issue only) is left out while
+// it is empty.
 const BRIEF_FIELDS = [
   'id',
   'identifier',
@@ -45,14 +44,18 @@ function briefSchema(full: JsonSchema): JsonSchema {
 }
 
 // The data of each declared success status may be the short result or the full issue.
+// Only those branches carry a status `const`; the fallback and error branches stay as they are.
 export function withBriefIssue(schema: McpOutputSchema): McpOutputSchema {
   return {
     ...schema,
     anyOf: schema.anyOf.map((branch) => {
       const properties = branch.properties;
-      if (!isRecord(properties) || !isRecord(properties.data)) return branch;
-      if (!isRecord(properties.ok) || properties.ok.const !== true) return branch;
-      if (!isRecord(properties.status) || typeof properties.status.const !== 'number') {
+      if (
+        !isRecord(properties) ||
+        !isRecord(properties.status) ||
+        typeof properties.status.const !== 'number' ||
+        !isRecord(properties.data)
+      ) {
         return branch;
       }
       const data = properties.data;

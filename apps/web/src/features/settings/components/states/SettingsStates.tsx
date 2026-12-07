@@ -49,9 +49,6 @@ export default function SettingsStates({ project }: { project: ProjectDetail }) 
   const updateColumn = useUpdateColumn(project.project.ref);
   const reorderColumns = useReorderColumns(project.project.ref);
 
-  const issueCount = (columnId: number) =>
-    project.issues.filter((t) => t.columnId === columnId).length;
-
   // Drop resolves to a reorder within the dragged column's own state type;
   // dropping onto a column of another type is ignored.
   function handleDragEnd(e: DragEndEvent) {
@@ -223,7 +220,6 @@ export default function SettingsStates({ project }: { project: ProjectDetail }) 
         <SettingsDeleteStateDialog
           project={project}
           column={deleting}
-          issueCount={issueCount(deleting.id)}
           onClose={() => setDeleting(null)}
         />
       )}

@@ -248,6 +248,74 @@ describe('columns', () => {
       expect(gone.status).toBe(404);
     });
 
+    it('records the broken parent links on the issues that stay in delete mode', async () => {
+      const { asOwner } = await setupProject();
+      const todo = await columnByName(asOwner, 'Todo');
+      const inProgress = await columnByName(asOwner, 'In Progress');
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const parent = (await createIssue(asOwner, inProgress.id, 'Parent')).data!;
+      const deletedSubtask = (
+        await scope.issues.post({ columnId: todo.id, title: 'Sub', parentId: parent.id })
+      ).data!;
+      const deletedParent = (await createIssue(asOwner, todo.id, 'Deleted parent')).data!;
+      const orphan = (
+        await scope.issues.post({
+          columnId: inProgress.id,
+          title: 'Orphan',
+          parentId: deletedParent.id,
+        })
+      ).data!;
+
+      await scope.columns({ columnId: todo.id }).delete({ mode: 'delete' });
+
+      const parentFeed = await asOwner.issues({ issueId: parent.id }).feed.get({ query: {} });
+      expect(parentFeed.data!.items).toContainEqual(
+        expect.objectContaining({
+          action: 'subtask_delete',
+          payload: { from: { value: deletedSubtask.identifier, id: deletedSubtask.id } },
+        }),
+      );
+      const orphanRead = await asOwner.issues({ issueId: orphan.id }).get();
+      expect(orphanRead.data).toMatchObject({ parentId: null, parent: null });
+      const orphanFeed = await asOwner.issues({ issueId: orphan.id }).feed.get({ query: {} });
+      expect(orphanFeed.data!.items).toContainEqual(
+        expect.objectContaining({
+          action: 'parent',
+          payload: { from: { value: deletedParent.identifier, id: deletedParent.id } },
+        }),
+      );
+    });
+
+    it('deletes the confirmed issues, archived ones included, in delete mode', async () => {
+      const { asOwner } = await setupProject();
+      const todo = await columnByName(asOwner, 'Todo');
+      const active = (await createIssue(asOwner, todo.id, 'Active')).data!;
+      const archived = (await createIssue(asOwner, todo.id, 'Archived')).data!;
+      await asOwner.issues({ issueId: archived.id }).archive.post();
+
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: todo.id })
+        .delete({ mode: 'delete', issueCount: 2 });
+      expect(res.status).toBe(204);
+      for (const issue of [active, archived])
+        expect((await asOwner.issues({ issueId: issue.id }).get()).status).toBe(404);
+    });
+
+    it('refuses delete mode when the column holds another number of issues than confirmed', async () => {
+      const { asOwner } = await setupProject();
+      const todo = await columnByName(asOwner, 'Todo');
+      const issue = (await createIssue(asOwner, todo.id)).data!;
+
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: todo.id })
+        .delete({ mode: 'delete', issueCount: 0 });
+      expect(res.status).toBe(409);
+      expect((await columnsOf(asOwner)).map((c) => c.id)).toContain(todo.id);
+      expect((await asOwner.issues({ issueId: issue.id }).get()).data?.columnId).toBe(todo.id);
+    });
+
     it('deletes an additional backlog column and its issues', async () => {
       const { asOwner } = await setupProject();
       const backlog = await columnByName(asOwner, 'Backlog');
@@ -392,6 +460,44 @@ describe('columns', () => {
     });
   });
 
+  describe('issue count', () => {
+    it('counts the archived issues together with the active ones', async () => {
+      const { asOwner } = await setupProject();
+      const todo = await columnByName(asOwner, 'Todo');
+      await createIssue(asOwner, todo.id, 'Active');
+      const archived = (await createIssue(asOwner, todo.id, 'Archived')).data!;
+      await asOwner.issues({ issueId: archived.id }).archive.post();
+
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: todo.id })
+        ['issue-count'].get();
+      expect(res.status).toBe(200);
+      expect(res.data).toEqual({ total: 2, archived: 1 });
+    });
+
+    it('counts zero for an empty column', async () => {
+      const { asOwner } = await setupProject();
+      const todo = await columnByName(asOwner, 'Todo');
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: todo.id })
+        ['issue-count'].get();
+      expect(res.data).toEqual({ total: 0, archived: 0 });
+    });
+
+    it('returns 404 for a column of another project', async () => {
+      const { asOwner } = await setupProject();
+      await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+      const foreign = await columnByName(asOwner, 'Todo', 'OPS');
+      const res = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: foreign.id })
+        ['issue-count'].get();
+      expect(res.status).toBe(404);
+    });
+  });
+
   // A column is addressed as /projects/:projectKey/columns/:columnId. The
   // permission guard runs on :projectKey, so the service must also scope the column
   // to that project — otherwise a member of one project could edit or delete a
@@ -448,6 +554,7 @@ describe('columns', () => {
       expect((await scope.columns.post({ name: 'X', stateType: 'started' })).status).toBe(403);
       expect((await scope.columns.reorder.put({ orderedIds: [todo.id] })).status).toBe(403);
       expect((await scope.columns({ columnId: todo.id }).patch({ name: 'X' })).status).toBe(403);
+      expect((await scope.columns({ columnId: todo.id })['issue-count'].get()).status).toBe(403);
       expect((await scope.columns({ columnId: todo.id }).delete({ mode: 'delete' })).status).toBe(
         403,
       );

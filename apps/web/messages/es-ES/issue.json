@@ -369,6 +369,7 @@
     "parentSet": "la ha hecho subtarea de <v>{parent}</v>",
     "subtaskAdded": "ha añadido la subtarea <v>{subtask}</v>",
     "subtaskRemoved": "ha quitado la subtarea <v>{subtask}</v>",
+    "subtaskDeleted": "ha eliminado la subtarea <v>{subtask}</v>",
     "checklistAdded": "ha añadido la lista de verificación <v>«{checklist}»</v>",
     "checklistRenamed": "ha renombrado la lista de verificación <v>«{from}»</v> a <v>«{to}»</v>",
     "checklistRemoved": "ha quitado la lista de verificación <v>«{checklist}»</v>",

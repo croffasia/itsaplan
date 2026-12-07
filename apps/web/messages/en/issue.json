@@ -369,6 +369,7 @@
     "parentSet": "made this a subtask of <v>{parent}</v>",
     "subtaskAdded": "added subtask <v>{subtask}</v>",
     "subtaskRemoved": "removed subtask <v>{subtask}</v>",
+    "subtaskDeleted": "deleted subtask <v>{subtask}</v>",
     "checklistAdded": "added checklist <v>“{checklist}”</v>",
     "checklistRenamed": "renamed checklist <v>“{from}”</v> to <v>“{to}”</v>",
     "checklistRemoved": "removed checklist <v>“{checklist}”</v>",

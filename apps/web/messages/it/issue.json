@@ -369,6 +369,7 @@
     "parentSet": "resa un sotto-task di <v>{parent}</v>",
     "subtaskAdded": "sotto-task aggiunto <v>{subtask}</v>",
     "subtaskRemoved": "sotto-task rimosso <v>{subtask}</v>",
+    "subtaskDeleted": "sotto-task eliminato <v>{subtask}</v>",
     "checklistAdded": "checklist aggiunta <v>“{checklist}”</v>",
     "checklistRenamed": "checklist rinominata da <v>“{from}”</v> a <v>“{to}”</v>",
     "checklistRemoved": "checklist rimossa <v>“{checklist}”</v>",

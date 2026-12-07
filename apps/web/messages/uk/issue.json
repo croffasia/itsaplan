@@ -369,6 +369,7 @@
     "parentSet": "зробив(-ла) підзадачею <v>{parent}</v>",
     "subtaskAdded": "додав(-ла) підзадачу <v>{subtask}</v>",
     "subtaskRemoved": "прибрав(-ла) підзадачу <v>{subtask}</v>",
+    "subtaskDeleted": "видалив(-ла) підзадачу <v>{subtask}</v>",
     "checklistAdded": "додав(-ла) чекліст <v>«{checklist}»</v>",
     "checklistRenamed": "перейменував(-ла) чекліст <v>«{from}»</v> на <v>«{to}»</v>",
     "checklistRemoved": "видалив(-ла) чекліст <v>«{checklist}»</v>",

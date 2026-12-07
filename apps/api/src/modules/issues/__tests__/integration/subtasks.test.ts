@@ -509,6 +509,25 @@ describe('subtasks', () => {
       const res = await asOwner.issues({ issueId: issue.id }).delete();
       expect(res.status).toBe(204);
     });
+
+    it('records the deleted subtask on its parent', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+
+      expect((await asOwner.issues({ issueId: subtask.id }).delete()).status).toBe(204);
+
+      const feed = await asOwner.issues({ issueId: parent.id }).feed.get({ query: {} });
+      expect(feed.data!.items).toContainEqual(
+        expect.objectContaining({
+          action: 'subtask_delete',
+          payload: { from: { value: subtask.identifier, id: subtask.id } },
+        }),
+      );
+      const projectActivity = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .analytics.activity.get({ query: { action: 'subtask_delete' } });
+      expect(projectActivity.data!.items).toHaveLength(1);
+    });
   });
 
   describe('archive', () => {

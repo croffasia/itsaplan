@@ -25,6 +25,7 @@ import {
   updateColumn,
   reorderColumns,
   deleteColumn,
+  getColumnIssueCount,
 } from '@/lib/api/endpoints/columns';
 import {
   createCustomField,
@@ -107,6 +108,15 @@ export function useReorderColumns(projectKey: string) {
   return useProjectMutation(projectKey, (orderedIds: number[]) =>
     reorderColumns(projectKey, orderedIds),
   );
+}
+
+// Read each time the delete dialog opens: it confirms how many issues a delete removes.
+export function useColumnIssueCountQuery(projectKey: string, columnId: number) {
+  return useQuery({
+    queryKey: qk.columnIssueCount(projectKey, columnId),
+    queryFn: () => getColumnIssueCount(projectKey, columnId),
+    gcTime: 0,
+  });
 }
 
 export function useDeleteColumn(projectKey: string) {

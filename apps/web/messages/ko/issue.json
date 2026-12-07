@@ -369,6 +369,7 @@
     "parentSet": "님이 <v>{parent}</v>의 하위 이슈로 설정하였습니다",
     "subtaskAdded": "님이 하위 이슈 <v>{subtask}</v>을(를) 추가하였습니다",
     "subtaskRemoved": "님이 하위 이슈 <v>{subtask}</v>을(를) 제거하였습니다",
+    "subtaskDeleted": "님이 하위 이슈 <v>{subtask}</v>을(를) 삭제하였습니다",
     "checklistAdded": "님이 체크리스트 <v>“{checklist}”</v>을(를) 추가하였습니다",
     "checklistRenamed": "님이 체크리스트 <v>“{from}”</v>의 이름을 <v>“{to}”</v>(으)로 변경하였습니다",
     "checklistRemoved": "님이 체크리스트 <v>“{checklist}”</v>을(를) 제거하였습니다",

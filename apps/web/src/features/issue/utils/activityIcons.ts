@@ -47,6 +47,7 @@ export const ACTION_ICON: Record<ActivityAction, LucideIcon> = {
   parent: ListTree,
   subtask_add: ListTree,
   subtask_remove: ListTree,
+  subtask_delete: ListTree,
   moved: FolderInput,
   checklist_add: ListChecks,
   checklist_rename: ListChecks,

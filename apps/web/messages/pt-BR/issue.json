@@ -369,6 +369,7 @@
     "parentSet": "tornou esta uma subtarefa de <v>{parent}</v>",
     "subtaskAdded": "adicionou a subtarefa <v>{subtask}</v>",
     "subtaskRemoved": "removeu a subtarefa <v>{subtask}</v>",
+    "subtaskDeleted": "excluiu a subtarefa <v>{subtask}</v>",
     "checklistAdded": "adicionou o checklist <v>“{checklist}”</v>",
     "checklistRenamed": "renomeou o checklist <v>“{from}”</v> para <v>“{to}”</v>",
     "checklistRemoved": "removeu o checklist <v>“{checklist}”</v>",

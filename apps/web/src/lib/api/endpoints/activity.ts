@@ -66,6 +66,7 @@ export type ActivityAction =
   | 'parent'
   | 'subtask_add'
   | 'subtask_remove'
+  | 'subtask_delete'
   | 'moved'
   | 'checklist_add'
   | 'checklist_rename'

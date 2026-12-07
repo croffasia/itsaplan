@@ -369,6 +369,7 @@
     "parentSet": "將此工作項目設為 <v>{parent}</v> 的子任務",
     "subtaskAdded": "新增了子任務 <v>{subtask}</v>",
     "subtaskRemoved": "移除了子任務 <v>{subtask}</v>",
+    "subtaskDeleted": "刪除了子任務 <v>{subtask}</v>",
     "checklistAdded": "新增了檢查清單 <v>「{checklist}」</v>",
     "checklistRenamed": "將檢查清單從 <v>「{from}」</v> 重新命名為 <v>「{to}」</v>",
     "checklistRemoved": "移除了檢查清單 <v>「{checklist}」</v>",

@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Bot } from 'lucide-react';
-import { aiTeamEntries, type SettingsSection } from './settingsSections';
+import {
+  aiTeamEntries,
+  workSectionsAfter,
+  type SettingsSection,
+  type WorkAnchor,
+} from './settingsSections';
 
 const section = (slug: string, menu?: string): SettingsSection => ({
   slug,
@@ -27,5 +32,22 @@ describe('aiTeamEntries', () => {
       ),
       ['schedules', 'flows: flows, flow-runs', 'reports'],
     );
+  });
+});
+
+describe('workSectionsAfter', () => {
+  it('lists a work section after the entry it names, after the inbox when it names none', () => {
+    const work = (slug: string, after?: WorkAnchor): SettingsSection => ({
+      slug,
+      icon: Bot,
+      resource: 'work_items',
+      group: 'work',
+      after,
+    });
+    const sections = [work('requests'), work('reports', 'dashboards'), work('review', 'inbox')];
+    const slugs = (anchor: WorkAnchor) => workSectionsAfter(sections, anchor).map((s) => s.slug);
+    assert.deepEqual(slugs('inbox'), ['requests', 'review']);
+    assert.deepEqual(slugs('dashboards'), ['reports']);
+    assert.deepEqual(slugs('notes'), []);
   });
 });

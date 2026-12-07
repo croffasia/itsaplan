@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
+import { BARE_PILLS } from '@/utils/barePills';
 import type { IssuePropertyRowSpec } from '../../hooks/useIssuePropertyRows';
-import { BARE_PILLS } from '../../utils/barePills';
 import { summaryRows } from '../../utils/propertySummary';
 import IssuePropertyPill from './IssuePropertyPill';
 

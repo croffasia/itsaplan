@@ -20,18 +20,19 @@ import type { PermissionAction, PermissionResource } from '@/lib/api/endpoints/r
 // The project settings sections, each mounted as its own page at
 // /:team/:projectKey/settings/:section, except the 'ai-team' group, which is
 // mounted at /:team/:projectKey/agents/:section, and the 'work' group, mounted at
-// /:team/:projectKey/:section and listed in the main sidebar's top group after the inbox,
-// with its `badge` (a count, hidden at 0). The slug is the route param; the tab
-// components live in features/settings/components and take { project }. `resource`
-// is the permission resource that gates the section: `viewAction` (read unless set)
-// to view it, and the create/edit/delete actions gate the controls inside. `group` is
-// the heading the settings sidebar lists it under, named in `nav.groups`; the 'ai-team'
-// and 'ai' sections are listed in the main sidebar's AI Team group instead. The name and
-// the blurb of a section are messages under `sections.settings`. A section the hosted
-// build adds (`useProjectSettingsSections` in `@/cloud`) carries its page in `Component`.
-// AI Team sections naming the same `menu` are listed as one entry that opens to them, named
-// by the `sections.settings` messages of the menu, with the icon of its first section; each
-// keeps its own page.
+// /:team/:projectKey/:section and below it, and listed in the main sidebar's top group after
+// the entry named in `after`, the inbox when unset, with its `badge` (a count, hidden at 0).
+// The slug is the route param; the tab components live in features/settings/components and
+// take { project }. `resource` is the permission resource that gates the section:
+// `viewAction` (read unless set) to view it, and the create/edit/delete actions gate the
+// controls inside. `group` is the heading the settings sidebar lists it under, named in
+// `nav.groups`; the 'ai-team' and 'ai' sections are listed in the main sidebar's AI Team group
+// instead. The name and the blurb of a section are messages under `sections.settings`. A
+// section the hosted build adds (`useProjectSettingsSections` in `@/cloud`) carries its page in
+// `Component`. AI Team sections naming the same `menu` are listed as one entry that opens to
+// them, named by the `sections.settings` messages of the menu, with the icon of its first
+// section; each keeps its own page. A 'work' section with `subpages` also answers the paths
+// below its own and reads them itself.
 export type SettingsSection = {
   slug: string;
   icon: LucideIcon;
@@ -39,9 +40,19 @@ export type SettingsSection = {
   viewAction?: PermissionAction;
   group: string;
   menu?: string;
+  after?: WorkAnchor;
+  subpages?: boolean;
   badge?: number;
   Component?: ComponentType;
 };
+
+// The entries of the main sidebar's top group a 'work' section can follow. A section follows
+// its entry even while that entry is hidden, so it keeps its place.
+export type WorkAnchor =
+  'inbox' | 'dashboards' | 'work-items' | 'initiatives' | 'cycles' | 'documents' | 'notes';
+
+export const workSectionsAfter = (sections: SettingsSection[], anchor: WorkAnchor) =>
+  sections.filter((s) => (s.after ?? 'inbox') === anchor);
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   {

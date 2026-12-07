@@ -115,10 +115,34 @@ const plainMarkdown = new Marked({
 
 const VARIABLE = /\{(\w+)\}/g;
 
-// An image of the layout whose address is the logo's.
-const LOGO_IMAGE = /<img\b[^>]*\{logo_url\}[^>]*>/g;
-// A table row that holds the logo alone, taken out whole so no empty header is left.
-const LOGO_ROW = /<tr>\s*<td\b[^>]*>\s*<img\b[^>]*\{logo_url\}[^>]*>\s*<\/td>\s*<\/tr>/g;
+const LOGO = '{logo_url}';
+
+// The layout without the logo: each image whose address is the logo's, and a table row that
+// holds one alone, so no empty header is left. God writes the layout, so it is read tag by tag,
+// in one pass, never by a pattern that backtracks.
+function withoutLogo(html: string): string {
+  const [before, ...tags] = html.split('<');
+  const name = (i: number) => /^\/?\w+/.exec(tags[i] ?? '')?.[0].toLowerCase();
+  const after = (i: number) => tags[i].slice(tags[i].indexOf('>') + 1);
+  const blank = (i: number) => tags[i] !== undefined && after(i).trim() === '';
+  const dropped = new Set<number>();
+  tags.forEach((tag, i) => {
+    const end = tag.indexOf('>');
+    if (name(i) !== 'img' || end === -1 || !tag.slice(0, end).includes(LOGO)) return;
+    dropped.add(i);
+    const row =
+      name(i - 2) === 'tr' &&
+      blank(i - 2) &&
+      name(i - 1) === 'td' &&
+      blank(i - 1) &&
+      blank(i) &&
+      name(i + 1) === '/td' &&
+      blank(i + 1) &&
+      name(i + 2) === '/tr';
+    if (row) for (const j of [i - 2, i - 1, i + 1, i + 2]) dropped.add(j);
+  });
+  return before + tags.map((tag, i) => (dropped.has(i) ? after(i) : `<${tag}`)).join('');
+}
 
 // One pass, so a value that holds "{ref}" stays as it is. A name with no value stays too.
 function fill(text: string, value: (name: string) => string | undefined): string {
@@ -206,9 +230,7 @@ export function renderEmail(input: {
     site_url: escapeHtml(site.url),
     logo_url: escapeHtml(site.logoUrl ?? ''),
   };
-  const html = site.logoUrl
-    ? layout.html
-    : layout.html.replace(LOGO_ROW, '').replace(LOGO_IMAGE, '');
+  const html = site.logoUrl ? layout.html : withoutLogo(layout.html);
   const filled = fill(html, (name) => (Object.hasOwn(parts, name) ? parts[name] : undefined));
   return {
     subject,

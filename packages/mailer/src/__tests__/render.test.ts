@@ -207,6 +207,18 @@ describe('renderEmail', () => {
       },
     );
     expect(own.html).not.toContain('<img');
+    expect(own.html).toContain('<p> ');
+    const many = render(
+      {},
+      {
+        layout: {
+          ...DEFAULT_EMAIL_LAYOUT,
+          html: `${'<img src="{logo_url}">'.repeat(5000)}{content}`,
+        },
+        logoUrl: null,
+      },
+    );
+    expect(many.html).not.toContain('<img');
   });
 
   it("fills the instance's name in any email, unless the template has a variable of that name", () => {

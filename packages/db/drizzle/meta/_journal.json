@@ -1541,6 +1541,13 @@
       "when": 1796473145006,
       "tag": "0219_issue_history_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1796640191503,
+      "tag": "0220_widget_query_indexes",
+      "breakpoints": true
     }
   ]
 }

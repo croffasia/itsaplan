@@ -196,6 +196,27 @@ describe('analytics', () => {
       expect(res.data?.closedLast7d).toBe(1);
     });
 
+    it('dates a closing by its first completed column, not by a later move to another', async () => {
+      const { asOwner, col } = await setupProject();
+      const released = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns.post({ name: 'Released', stateType: 'completed' });
+      const issue = await createIssue(asOwner, col.started);
+      await moveIssue(asOwner, issue.id, col.completed);
+      // Closed ten days ago: no route moves an issue in the past.
+      await db
+        .update(issueStatus)
+        .set({
+          enteredAt: sql`${issueStatus.enteredAt} - interval '10 days'`,
+          leftAt: sql`${issueStatus.leftAt} - interval '10 days'`,
+        })
+        .where(eq(issueStatus.issueId, issue.id));
+      await moveIssue(asOwner, issue.id, released.data!.id);
+
+      const res = await asOwner.projects({ projectKey: 'MKT' }).analytics.stats.get();
+      expect(res.data?.closedLast7d).toBe(0);
+    });
+
     it('counts an issue closed, reopened and closed again once', async () => {
       const { asOwner, col } = await setupProject();
       const issue = await createIssue(asOwner, col.started);

@@ -13,7 +13,7 @@ import {
   initiative,
   type ActivityPayload,
 } from '@repo/db';
-import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import type { AgentRunTrigger } from '#modules/agents/model';
 import type { ActorSource } from '#modules/issues/activity';
@@ -24,24 +24,45 @@ import type { ActorSource } from '#modules/issues/activity';
 // GROUP BY and date_trunc; counts are cast to int (Postgres count() returns bigint,
 // which would otherwise arrive as a string).
 
-// One row per closed issue: when it entered the completed state it is still in. A
-// move between two completed columns falls inside that stretch of the history, so it
-// is not a second closing, and an issue that was reopened counts once, at the last
-// entry — the one it never left. An issue that is not in a completed state now has
-// no row here.
-function closings(projectId: number) {
+// One row per issue closed at or after `since`: when it entered the completed state it
+// is still in. A move between two completed columns falls inside that stretch of the
+// history, so it is not a second closing, and an issue that was reopened counts once,
+// at the last entry — the one it never left. An issue that is not in a completed state
+// now has no row here.
+//
+// The closing comes no later than the start of the issue's current status row, so only
+// the issues whose current row is completed and began at or after `since` have their
+// history read.
+function closings(projectId: number, since: SQL) {
   return sql`
-    SELECT s.issue_id, min(s.entered_at) AS closed_at
-      FROM issue_status s
-      JOIN issue i ON i.id = s.issue_id
+    SELECT cur.issue_id, min(s.entered_at) AS closed_at
+      FROM issue_status cur
+      JOIN issue i ON i.id = cur.issue_id
+      JOIN issue_status s ON s.issue_id = cur.issue_id AND s.state_type = 'completed'
      WHERE i.project_id = ${projectId}
-       AND s.state_type = 'completed'
+       AND cur.left_at IS NULL
+       AND cur.state_type = 'completed'
+       AND cur.entered_at >= ${since}
        AND NOT EXISTS (
              SELECT 1 FROM issue_status p
               WHERE p.issue_id = s.issue_id
                 AND p.state_type IS DISTINCT FROM 'completed'
                 AND (p.entered_at, p.id) > (s.entered_at, s.id))
-     GROUP BY s.issue_id`;
+     GROUP BY cur.issue_id
+    HAVING min(s.entered_at) >= ${since}`;
+}
+
+// The bounds of a range, read before the query over the rows so that it gets them as
+// values: the planner sizes the range from them, and a filter does not compute
+// date_trunc again for every row it reads.
+async function instants(...at: SQL[]): Promise<string[]> {
+  const [row] = (await db.execute(
+    sql`SELECT ${sql.join(
+      at.map((one, i) => sql`${one} AS ${sql.identifier(`at${i}`)}`),
+      sql`, `,
+    )}`,
+  )) as unknown as Record<string, string>[];
+  return at.map((_, i) => row![`at${i}`]!);
 }
 
 // --- Stats -----------------------------------------------------------------------
@@ -64,43 +85,19 @@ function onBoard(projectId: number) {
 }
 
 export async function getStats(projectId: number): Promise<StatsDto> {
-  // One row per state type with its issue count; the open/backlog/in-progress
-  // figures are derived from it.
-  const stateRows = await db
-    .select({ stateType: projectColumn.stateType, count: sql<number>`count(*)::int` })
+  const [row] = await db
+    .select({
+      open: sql<number>`(count(*) FILTER (WHERE ${OPEN_STATES}))::int`,
+      inProgress: sql<number>`(count(*) FILTER (WHERE ${projectColumn.stateType} = 'started'))::int`,
+      backlog: sql<number>`(count(*) FILTER (WHERE ${projectColumn.stateType} = 'backlog'))::int`,
+      overdue: sql<number>`(count(*) FILTER (WHERE ${OPEN_STATES} AND ${issue.dueDate} < CURRENT_DATE))::int`,
+      unassigned: sql<number>`(count(*) FILTER (WHERE ${OPEN_STATES} AND ${issue.assigneeUserId} IS NULL))::int`,
+      closedLast7d: sql<number>`(SELECT count(*) FROM (${closings(projectId, sql`now() - interval '7 days'`)}) c)::int`,
+    })
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(onBoard(projectId))
-    .groupBy(projectColumn.stateType);
-
-  let open = 0;
-  let inProgress = 0;
-  let backlog = 0;
-  for (const r of stateRows) {
-    if (r.stateType !== 'completed' && r.stateType !== 'canceled') open += r.count;
-    if (r.stateType === 'started') inProgress = r.count;
-    if (r.stateType === 'backlog') backlog = r.count;
-  }
-
-  const [{ overdue }] = await db
-    .select({ overdue: sql<number>`count(*)::int` })
-    .from(issue)
-    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(onBoard(projectId), sql`${issue.dueDate} < CURRENT_DATE`, OPEN_STATES));
-
-  const [{ unassigned }] = await db
-    .select({ unassigned: sql<number>`count(*)::int` })
-    .from(issue)
-    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(onBoard(projectId), isNull(issue.assigneeUserId), OPEN_STATES));
-
-  const closedRows = (await db.execute(sql`
-    SELECT count(*)::int AS count
-      FROM (${closings(projectId)}) c
-     WHERE c.closed_at >= now() - interval '7 days'`)) as unknown as { count: number }[];
-  const closedLast7d = Number(closedRows[0]!.count);
-
-  return { open, inProgress, backlog, overdue, unassigned, closedLast7d };
+    .where(onBoard(projectId));
+  return row!;
 }
 
 // --- Breakdown -------------------------------------------------------------------
@@ -277,11 +274,11 @@ export function pulseRows(unit: PulseUnit): number {
 }
 
 // A zero-filled activity series for the heatmap: `columns` columns of `rows` cells
-// each, ending at now (see PULSE_UNIT for the geometry). Postgres generates the
-// full bucket axis with generate_series and left-joins the counts, so the client
-// renders the returned order directly — no client-side date math or timezone
-// reconciliation. projectId and columns are validated numbers and the unit tokens
-// are whitelisted, so the interpolation is injection-safe.
+// each, ending at now (see PULSE_UNIT for the geometry). The entries inside the range
+// are counted per bucket first, then joined to the full bucket axis from
+// generate_series, so the client renders the returned order directly — no client-side
+// date math or timezone reconciliation. columns is a validated number and the unit
+// tokens are whitelisted, so the raw interpolation is injection-safe.
 export async function getPulse(
   projectId: number,
   unit: PulseUnit,
@@ -301,17 +298,25 @@ export async function getPulse(
         start: `date_trunc('${u.trunc}', now()) - make_interval(${u.baseField} => ${columns * u.rows - 1})`,
         end: `date_trunc('${u.trunc}', now())`,
       };
-  const q = sql`${sql.raw(`
-    SELECT to_char(s.bucket, '${u.fmt}') AS label,
-           COALESCE(count(a.id), 0)::int AS count
-    FROM generate_series(${range.start}, ${range.end}, interval '1 ${u.trunc}') AS s(bucket)
-    LEFT JOIN issue_activity a
-      ON date_trunc('${u.trunc}', a.created_at) = s.bucket
-      AND a.issue_id IN (SELECT id FROM issue WHERE project_id = ${projectId})
-  `)}
-    ${actorUserId == null ? sql`` : sql`AND a.actor_user_id = ${actorUserId}`}
-    GROUP BY s.bucket
-    ORDER BY s.bucket
+  const step = `interval '1 ${u.trunc}'`;
+  const [start, end, until] = await instants(
+    sql.raw(range.start),
+    sql.raw(range.end),
+    sql.raw(`${range.end} + ${step}`),
+  );
+  const q = sql`
+    SELECT to_char(s.bucket, ${u.fmt}) AS label, coalesce(c.count, 0)::int AS count
+      FROM generate_series(${start}::timestamptz, ${end}::timestamptz, ${sql.raw(step)}) AS s(bucket)
+      LEFT JOIN (
+        SELECT date_trunc(${u.trunc}, a.created_at) AS bucket, count(*) AS count
+          FROM issue_activity a
+          JOIN issue i ON i.id = a.issue_id
+         WHERE i.project_id = ${projectId}
+           AND a.created_at >= ${start}::timestamptz
+           AND a.created_at < ${until}::timestamptz
+           ${actorUserId == null ? sql`` : sql`AND a.actor_user_id = ${actorUserId}`}
+         GROUP BY 1) c ON c.bucket = s.bucket
+     ORDER BY s.bucket
   `;
   const rows = (await db.execute(q)) as unknown as { label: string; count: number }[];
   return rows.map((r) => ({ label: r.label, count: Number(r.count) }));
@@ -329,7 +334,10 @@ export interface ThroughputWeek {
 // counted in one pass over their union so the weeks need no merging afterwards. A
 // week with neither is absent from the result.
 export async function getThroughput(projectId: number, weeks: number): Promise<ThroughputWeek[]> {
-  const since = sql`date_trunc('week', now()) - make_interval(weeks => ${weeks - 1})`;
+  const [first] = await instants(
+    sql`date_trunc('week', now()) - make_interval(weeks => ${weeks - 1})`,
+  );
+  const since = sql`${first}::timestamptz`;
   const rows = (await db.execute(sql`
     SELECT to_char(e.week, 'YYYY-MM-DD') AS week,
            (count(*) FILTER (WHERE e.kind = 'created'))::int AS created,
@@ -343,8 +351,7 @@ export async function getThroughput(projectId: number, weeks: number): Promise<T
            AND a.created_at >= ${since}
         UNION ALL
         SELECT date_trunc('week', c.closed_at), 'closed'
-          FROM (${closings(projectId)}) c
-         WHERE c.closed_at >= ${since}
+          FROM (${closings(projectId, since)}) c
       ) e
      GROUP BY e.week
      ORDER BY e.week`)) as unknown as ThroughputWeek[];
@@ -760,23 +767,24 @@ export interface WebhookStatsDto {
 // active/disabled subscription split (a dead endpoint is auto-disabled once its
 // consecutive failures cross the worker threshold). Backs the webhook health widget.
 export async function getWebhookStats(projectId: number, days: number): Promise<WebhookStatsDto> {
-  const deliveryRows = await db
-    .select({ status: webhookDelivery.status, count: sql<number>`count(*)::int` })
-    .from(webhookDelivery)
-    .innerJoin(webhook, eq(webhook.id, webhookDelivery.webhookId))
-    .where(
-      and(
-        eq(webhook.projectId, projectId),
-        sql`${webhookDelivery.createdAt} >= now() - make_interval(days => ${days})`,
-      ),
-    )
-    .groupBy(webhookDelivery.status);
-
-  const webhookRows = await db
-    .select({ isActive: webhook.isActive, count: sql<number>`count(*)::int` })
-    .from(webhook)
-    .where(eq(webhook.projectId, projectId))
-    .groupBy(webhook.isActive);
+  const [deliveryRows, webhookRows] = await Promise.all([
+    db
+      .select({ status: webhookDelivery.status, count: sql<number>`count(*)::int` })
+      .from(webhookDelivery)
+      .innerJoin(webhook, eq(webhook.id, webhookDelivery.webhookId))
+      .where(
+        and(
+          eq(webhook.projectId, projectId),
+          sql`${webhookDelivery.createdAt} >= now() - make_interval(days => ${days})`,
+        ),
+      )
+      .groupBy(webhookDelivery.status),
+    db
+      .select({ isActive: webhook.isActive, count: sql<number>`count(*)::int` })
+      .from(webhook)
+      .where(eq(webhook.projectId, projectId))
+      .groupBy(webhook.isActive),
+  ]);
 
   const stats: WebhookStatsDto = {
     total: 0,
@@ -812,36 +820,39 @@ export interface AgentWorkloadItem {
 }
 
 // Per-agent workload for the project: how many open issues each agent is currently
-// delegated, and its lifetime run outcomes. Three cheap grouped reads merged in
-// memory (one per source), keyed by the agent's bot user id and agent id.
+// delegated, and its lifetime run outcomes.
 export async function getAgentWorkload(projectId: number): Promise<AgentWorkloadItem[]> {
-  const agents = await db
-    .select({ id: aiAgent.id, userId: aiAgent.userId, name: aiAgent.username, kind: aiAgent.kind })
-    .from(aiAgent)
-    .innerJoin(
-      projectMember,
-      and(eq(projectMember.userId, aiAgent.userId), eq(projectMember.projectId, projectId)),
-    );
-  if (agents.length === 0) return [];
-
-  const delegatedRows = await db
-    .select({ userId: issue.delegateUserId, count: sql<number>`count(*)::int` })
-    .from(issue)
-    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(onBoard(projectId), isNotNull(issue.delegateUserId), OPEN_STATES))
-    .groupBy(issue.delegateUserId);
+  const [agents, delegatedRows, runRows] = await Promise.all([
+    db
+      .select({
+        id: aiAgent.id,
+        userId: aiAgent.userId,
+        name: aiAgent.username,
+        kind: aiAgent.kind,
+      })
+      .from(aiAgent)
+      .innerJoin(
+        projectMember,
+        and(eq(projectMember.userId, aiAgent.userId), eq(projectMember.projectId, projectId)),
+      ),
+    db
+      .select({ userId: issue.delegateUserId, count: sql<number>`count(*)::int` })
+      .from(issue)
+      .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+      .where(and(onBoard(projectId), isNotNull(issue.delegateUserId), OPEN_STATES))
+      .groupBy(issue.delegateUserId),
+    db
+      .select({
+        agentId: agentRun.agentId,
+        total: sql<number>`count(*)::int`,
+        success: sql<number>`(count(*) filter (where ${agentRun.status} = 'success'))::int`,
+        failed: sql<number>`(count(*) filter (where ${agentRun.status} = 'failed'))::int`,
+      })
+      .from(agentRun)
+      .where(eq(agentRun.projectId, projectId))
+      .groupBy(agentRun.agentId),
+  ]);
   const delegatedByUser = new Map(delegatedRows.map((r) => [r.userId, r.count]));
-
-  const runRows = await db
-    .select({
-      agentId: agentRun.agentId,
-      total: sql<number>`count(*)::int`,
-      success: sql<number>`(count(*) filter (where ${agentRun.status} = 'success'))::int`,
-      failed: sql<number>`(count(*) filter (where ${agentRun.status} = 'failed'))::int`,
-    })
-    .from(agentRun)
-    .where(eq(agentRun.projectId, projectId))
-    .groupBy(agentRun.agentId);
   const runsByAgent = new Map(runRows.map((r) => [r.agentId, r]));
 
   return agents

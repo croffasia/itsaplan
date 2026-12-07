@@ -75,6 +75,9 @@
     "hide": "Ocultar dos meus projetos",
     "unhide": "Mostrar nos meus projetos",
     "noHiddenProjects": "Nenhum projeto oculto",
+    "teamEmptyHint": "Crie o primeiro projeto deste time.",
+    "teamEmptyReadOnlyHint": "Só os donos e gerentes do time podem criar projetos.",
+    "createProject": "Criar projeto",
     "hiddenTag": "Oculto"
   }
 }

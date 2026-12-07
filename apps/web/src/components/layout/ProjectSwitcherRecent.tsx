@@ -35,7 +35,7 @@ export default function ProjectSwitcherRecent({
 
   if (loaded && starred.length + opened.length === 0) {
     return (
-      <p role="status" className="px-6 py-8 text-center text-sm text-muted-foreground">
+      <p role="status" className="my-auto px-6 py-8 text-center text-sm text-muted-foreground">
         {t('recentEmpty')}
       </p>
     );

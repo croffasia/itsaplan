@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ProjectSearchFilters } from '@/lib/api/endpoints/projects';
 import type { WorkspaceRole } from '@/lib/api/endpoints/workspaces';
@@ -16,7 +17,8 @@ export default function ProjectSwitcherResults({
 }: {
   filters: ProjectSearchFilters;
   heading?: string;
-  empty: string;
+  // A string shows as a status line; any other node renders as given.
+  empty: ReactNode;
   showTeam?: boolean;
   currentProjectKey: string | null;
   workspaceRole: WorkspaceRole | null;
@@ -27,8 +29,9 @@ export default function ProjectSwitcherResults({
   const projects = search.data?.pages.flatMap((page) => page.items) ?? [];
 
   if (search.isSuccess && projects.length === 0) {
+    if (typeof empty !== 'string') return empty;
     return (
-      <p role="status" className="px-3 py-6 text-center text-sm text-muted-foreground">
+      <p role="status" className="my-auto px-3 py-6 text-center text-sm text-muted-foreground">
         {empty}
       </p>
     );

@@ -75,6 +75,9 @@
     "hide": "내 프로젝트에서 숨기기",
     "unhide": "내 프로젝트에 표시",
     "noHiddenProjects": "숨긴 프로젝트가 없습니다",
+    "teamEmptyHint": "이 팀의 첫 프로젝트를 생성하세요.",
+    "teamEmptyReadOnlyHint": "팀 소유자와 관리자만 프로젝트를 생성할 수 있습니다.",
+    "createProject": "프로젝트 생성",
     "hiddenTag": "숨김"
   }
 }

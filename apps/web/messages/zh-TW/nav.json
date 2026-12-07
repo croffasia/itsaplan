@@ -75,6 +75,9 @@
     "hide": "從我的專案中隱藏",
     "unhide": "在我的專案中顯示",
     "noHiddenProjects": "沒有隱藏的專案",
+    "teamEmptyHint": "新建此團隊的第一個專案。",
+    "teamEmptyReadOnlyHint": "只有團隊的所有者和管理者可以新建專案。",
+    "createProject": "新建專案",
     "hiddenTag": "已隱藏"
   }
 }

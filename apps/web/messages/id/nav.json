@@ -75,6 +75,9 @@
     "hide": "Sembunyikan dari proyek saya",
     "unhide": "Tampilkan di proyek saya",
     "noHiddenProjects": "Tidak ada proyek tersembunyi",
+    "teamEmptyHint": "Buat proyek pertama di tim ini.",
+    "teamEmptyReadOnlyHint": "Hanya pemilik dan manajer tim yang dapat membuat proyek.",
+    "createProject": "Buat proyek",
     "hiddenTag": "Disembunyikan"
   }
 }

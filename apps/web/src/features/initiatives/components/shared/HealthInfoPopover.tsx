@@ -16,8 +16,7 @@ const HEALTH_LEGEND: (InitiativeHealth | 'unknown')[] = [
 ];
 
 // A "?" trigger explaining what the health signal means, how it is graded, and
-// the formula behind it. Shown next to the health badge in the detail header and
-// the timeline card.
+// the formula behind it. Shown next to the health badge in the detail header.
 export default function HealthInfoPopover() {
   const t = useTranslations('initiatives.healthInfo');
   const tHealth = useTranslations('initiatives.health');

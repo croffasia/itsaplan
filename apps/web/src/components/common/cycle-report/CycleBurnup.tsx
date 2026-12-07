@@ -6,10 +6,7 @@ import { cn } from '@/lib/utils';
 import type { ChartConfig } from '@/components/ui/chart';
 import CycleReportHeading from './CycleReportHeading';
 import CycleChartLegend from './CycleChartLegend';
-import CycleBurnupChart from './CycleBurnupChart';
-
-const tint = (color: string, percent: number) =>
-  `color-mix(in oklab, ${color} ${percent}%, transparent)`;
+import CycleBurnupChart, { tint } from './CycleBurnupChart';
 
 // The cycle's scope and done issues per day, against the pace that reaches the scope
 // on its last day. The days the scope grew are marked. A running cycle marks today and

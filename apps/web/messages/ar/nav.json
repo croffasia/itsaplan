@@ -38,7 +38,6 @@
   "agentsPanel": "محادثة الذكاء الاصطناعي وتشغيلات الوكلاء",
   "runningRuns": "{count, plural, zero {# تشغيل} one {تشغيل واحد} two {تشغيلان} few {# تشغيلات} many {# تشغيلًا} other {# تشغيل}} قيد العمل",
   "sections": "الأقسام",
-  "doubleClickToRename": "انقر نقرًا مزدوجًا لإعادة التسمية",
   "groups": {
     "project": "المشروع",
     "workflow": "سير العمل",

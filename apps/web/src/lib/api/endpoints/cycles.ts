@@ -168,6 +168,13 @@ export interface CycleReport {
   };
 }
 
+// The parts of a report over a set of issues that the shared report blocks read. A
+// cycle's report and an initiative's both carry them.
+export type ScopeReport = Pick<
+  CycleReport,
+  'people' | 'labels' | 'timeInColumns' | 'waiting' | 'workload' | 'logged'
+> & { summary: { scope: CycleCount; completed: CycleCount } };
+
 // The last finished cycles, oldest first, with the same totals a finished cycle's
 // report shows.
 export interface CycleVelocity {

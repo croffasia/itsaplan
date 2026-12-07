@@ -10,11 +10,8 @@
   "noOwner": "Sahip atanmamış",
   "startDate": "Başlangıç tarihi",
   "targetDate": "Hedef tarih",
-  "progress": "İlerleme",
   "activity": "Etkinlik",
   "noActivity": "Henüz etkinlik yok.",
-  "noIssuesLinked": "Henüz bağlı bir iş yok.",
-  "inProgress": "Devam ediyor",
   "emptyTitle": "Henüz girişim yok",
   "emptyDescription": "Bir girişim, bir hedef altındaki ilgili işleri bir araya toplar.",
   "emptyTabDescription": "Girişimler durumları değiştikçe sekmeler arasında taşınır.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "%10'a kadar geride",
     "trailAtRisk": "%10-25 arası geride",
     "trailOffTrack": "%25'ten fazla geride"
-  },
-  "timeline": {
-    "title": "Zaman Çizelgesi",
-    "started": "Başladı",
-    "target": "Hedef",
-    "remaining": "Kalan",
-    "overdue": "{days} gün gecikti",
-    "dueToday": "Bitiş günü bugün",
-    "left": "{days} gün kaldı",
-    "timeElapsed": "Geçen süre",
-    "workDone": "Tamamlanan iş",
-    "noTargetDate": "İlerlemeyi izlemek için bir hedef tarih belirleyin."
   },
   "form": {
     "titlePlaceholder": "3. Çeyrek Lansmanı",
@@ -166,5 +151,28 @@
     "loadFailed": "Bağlı belgeler yüklenemedi. Tekrar deneyin.",
     "untitled": "Başlıksız",
     "remove": "{title} bağlantısını kaldır"
+  },
+  "report": {
+    "byState": "Duruma göre",
+    "ofScope": "/ {scope}",
+    "pace": "Tempo",
+    "perWeek": "haftada, son {days} gün",
+    "doneBy": "Tahmini bitiş",
+    "atPace": "mevcut tempoyla",
+    "afterTarget": "hedeften {days} gün sonra",
+    "beforeTarget": "hedeften {days} gün önce",
+    "onTarget": "hedef tarihte",
+    "noForecast": "son {days} günde hiçbir iş tamamlanmadı",
+    "projection": "Mevcut tempoyla",
+    "band": "Olası aralık: {from} – {to}",
+    "target": "Hedef",
+    "targetOn": "Hedef: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup Grafiği: {scope} içinden {done} tamamlandı, kalanı mevcut tempoyla {date} tarihinde",
+      "none": "Burnup Grafiği: {scope} içinden {done} tamamlandı"
+    },
+    "emptyTitle": "Henüz iş yok",
+    "emptyDescription": "Gidişatını görmek için bu girişime iş bağlayın.",
+    "inProgress": "Devam ediyor · {count}"
   }
 }

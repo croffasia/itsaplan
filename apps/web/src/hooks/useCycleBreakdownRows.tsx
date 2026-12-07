@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { CycleCount, CycleReport } from '@/lib/api/endpoints/cycles';
+import type { CycleCount, ScopeReport } from '@/lib/api/endpoints/cycles';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { FilterValue } from '@/utils/filters';
 import Avatar from '@/components/common/Avatar';
@@ -22,7 +22,7 @@ export interface CycleBreakdownItem {
 // issues first and the issues nobody is assigned to last.
 export function useCycleBreakdownRows(
   project: ProjectDetail,
-  report: CycleReport,
+  report: ScopeReport,
 ): { people: CycleBreakdownItem[]; labels: CycleBreakdownItem[] } {
   const person = useCyclePerson(project);
   const assignees = new Map(project.assignees.map((a) => [a.userId, a]));

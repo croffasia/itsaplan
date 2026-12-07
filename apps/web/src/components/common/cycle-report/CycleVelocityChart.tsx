@@ -93,7 +93,11 @@ export default function CycleVelocityChart({
           />
           <YAxis hide />
           {/* No cursor: it would also mark the empty places past the last cycle. */}
-          <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+          <ChartTooltip
+            isAnimationActive={false}
+            cursor={false}
+            content={<ChartTooltipContent />}
+          />
           <Bar
             dataKey="planned"
             fill="var(--color-planned)"

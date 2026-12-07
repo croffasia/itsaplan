@@ -17,6 +17,7 @@ import HealthInfoPopover from '../shared/HealthInfoPopover';
 import InitiativeFavoriteButton from '../shared/InitiativeFavoriteButton';
 import ProgressBar from '@/components/common/ProgressBar';
 import InitiativeActions from './InitiativeActions';
+import InitiativeHeaderTitle from './InitiativeHeaderTitle';
 
 // The initiative detail header. The pills patch the initiative inline; title and
 // description are read-only here and edited from the overflow menu dialog, which
@@ -48,11 +49,9 @@ export default function InitiativeHeader({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b px-6 py-2.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1">
-          <span className="text-sm font-semibold" dir="auto">
-            {initiative.title}
-          </span>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1">
+          <InitiativeHeaderTitle title={initiative.title} />
           {hasDescription && (
             <Popover>
               <PopoverTrigger asChild>

@@ -25,19 +25,22 @@ export function behindPace(scope: number, completed: number, share: number) {
   return { expected, behind: Math.max(0, expected - completed) };
 }
 
-// One day of the cycle's burnup, in issues, with the scope and done in story points
-// for the tooltip. `scopeAhead` carries the scope as it stands over the days ahead of a
-// running cycle; `grew` is the scope on a day it grew, where the chart marks the issues
-// added after the start.
+// One day of a burnup, in issues, with the scope and done in story points for the
+// tooltip. `scopeAhead` carries the scope over the days ahead; `grew` is the scope on a
+// day it grew, where the chart marks the issues added after the start. A cycle has a
+// `pace` on every day; an initiative has the `projection` of done at its current pace
+// and the likely `band` of it, [slow, fast], on the days ahead.
 export interface CycleBurnupPoint {
   date: string;
-  pace: number;
+  pace?: number;
   scope?: number;
   completed?: number;
   scopePoints?: number;
   completedPoints?: number;
   scopeAhead?: number;
   grew?: number;
+  projection?: number;
+  band?: [number, number];
 }
 
 // The cycle's burnup: a point per day of it. The days the report has carry the scope

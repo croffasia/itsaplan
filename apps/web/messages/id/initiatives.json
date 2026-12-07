@@ -10,11 +10,8 @@
   "noOwner": "Tanpa pemilik",
   "startDate": "Tanggal mulai",
   "targetDate": "Tanggal target",
-  "progress": "Kemajuan",
   "activity": "Aktivitas",
   "noActivity": "Belum ada aktivitas.",
-  "noIssuesLinked": "Belum ada issue yang ditautkan.",
-  "inProgress": "Sedang berjalan",
   "emptyTitle": "Belum ada inisiatif",
   "emptyDescription": "Inisiatif mengelompokkan issue terkait di bawah satu tujuan.",
   "emptyTabDescription": "Inisiatif berpindah antar-tab saat statusnya berubah.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "hingga 10% tertinggal",
     "trailAtRisk": "10-25% tertinggal",
     "trailOffTrack": "lebih dari 25% tertinggal"
-  },
-  "timeline": {
-    "title": "Linimasa",
-    "started": "Dimulai",
-    "target": "Target",
-    "remaining": "Tersisa",
-    "overdue": "Terlambat {days} hari",
-    "dueToday": "Jatuh tempo hari ini",
-    "left": "Tersisa {days} hari",
-    "timeElapsed": "Waktu berlalu",
-    "workDone": "Pekerjaan selesai",
-    "noTargetDate": "Tetapkan tanggal target untuk memantau kecepatan."
   },
   "form": {
     "titlePlaceholder": "Peluncuran Q3",
@@ -166,5 +151,28 @@
     "loadFailed": "Gagal memuat Dokumen yang ditautkan. Coba lagi.",
     "untitled": "Tanpa judul",
     "remove": "Putuskan tautan {title}"
+  },
+  "report": {
+    "byState": "Per status",
+    "ofScope": "dari {scope}",
+    "pace": "Laju",
+    "perWeek": "per minggu, {days} hari terakhir",
+    "doneBy": "Perkiraan selesai",
+    "atPace": "pada laju saat ini",
+    "afterTarget": "{days} hari setelah target",
+    "beforeTarget": "{days} hari sebelum target",
+    "onTarget": "tepat di tanggal target",
+    "noForecast": "tidak ada yang selesai dalam {days} hari terakhir",
+    "projection": "Pada laju saat ini",
+    "band": "Rentang perkiraan: {from} sampai {to}",
+    "target": "Target",
+    "targetOn": "Target: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} dari {scope} selesai, sisanya pada {date} dengan laju saat ini",
+      "none": "Burnup: {done} dari {scope} selesai"
+    },
+    "emptyTitle": "Belum ada issue",
+    "emptyDescription": "Tautkan issue ke inisiatif ini untuk melihat perkembangannya.",
+    "inProgress": "Sedang berjalan · {count}"
   }
 }

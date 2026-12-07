@@ -76,7 +76,7 @@ export const TransferCycleResponse = t.Object({ moved: t.Number() });
 // finished to start it.
 export const StartNextCycleResponse = t.Object({ cycle: CycleResponse, moved: t.Number() });
 
-const Count = t.Object({ issues: t.Number(), points: t.Number() });
+export const Count = t.Object({ issues: t.Number(), points: t.Number() });
 
 const CycleReportIssue = t.Object({
   id: t.Number(),
@@ -88,7 +88,7 @@ const CycleReportIssue = t.Object({
   enteredAt: t.String(),
 });
 
-const ColumnTimes = t.Object({
+export const ColumnTimes = t.Object({
   cycleTimeDays: t.Nullable(
     t.Number({
       description:

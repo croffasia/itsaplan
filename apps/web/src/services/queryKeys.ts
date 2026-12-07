@@ -317,6 +317,8 @@ export const qk = {
   initiativeSearch: (q: string, projectId: number | null) =>
     ['initiativeSearch', q, projectId] as const,
   initiative: (id: number) => ['initiative', id] as const,
+  // Under the initiative's own key, so what refreshes the initiative refreshes it too.
+  initiativeReport: (id: number) => ['initiative', id, 'report'] as const,
   initiativeFeed: (id: number) => ['initiativeFeed', id] as const,
   // Prefix keys: issue mutations invalidate every initiative query without
   // knowing the id (see invalidateInitiatives in issues.service).

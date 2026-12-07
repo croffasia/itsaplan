@@ -38,7 +38,6 @@
   "agentsPanel": "Chat de IA e execuções de agentes",
   "runningRuns": "{count, plural, one {# execução} other {# execuções}} em andamento",
   "sections": "Seções",
-  "doubleClickToRename": "Clique duas vezes para renomear",
   "groups": {
     "project": "Projeto",
     "workflow": "Fluxo de trabalho",

@@ -5,7 +5,7 @@ import { formatDate } from '@/utils/dates';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ChartConfig } from '@/components/ui/chart';
 import { useBurnupQuery } from '../../services/analytics.service';
-import { buildBurnupPoints } from '../../utils/burnupSeries';
+import { buildBurnupPoints } from '@/utils/burnupSeries';
 import BurnupChart from './BurnupChart';
 import WidgetEmpty from './WidgetEmpty';
 

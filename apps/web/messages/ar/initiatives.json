@@ -10,11 +10,8 @@
   "noOwner": "لا يوجد مالك",
   "startDate": "تاريخ البدء",
   "targetDate": "التاريخ المستهدف",
-  "progress": "التقدّم",
   "activity": "النشاط",
   "noActivity": "لا يوجد نشاط بعد.",
-  "noIssuesLinked": "لا توجد مهام مرتبطة بعد.",
-  "inProgress": "قيد التنفيذ",
   "emptyTitle": "لا توجد مبادرات بعد",
   "emptyDescription": "المبادرة بتجمّع المهام المرتبطة ببعضها تحت هدف واحد.",
   "emptyTabDescription": "المبادرات بتتنقل بين علامات التبويب لوحدها لما حالتها تتغير.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "حتى ١٠٪ تأخّر",
     "trailAtRisk": "١٠–٢٥٪ تأخّر",
     "trailOffTrack": "أكثر من ٢٥٪ تأخّر"
-  },
-  "timeline": {
-    "title": "الجدول الزمني",
-    "started": "بدأت",
-    "target": "المستهدف",
-    "remaining": "المتبقي",
-    "overdue": "متأخرة {days} يوم",
-    "dueToday": "مستحقة اليوم",
-    "left": "متبقٍ {days} يوم",
-    "timeElapsed": "الوقت المنقضي",
-    "workDone": "العمل المنجز",
-    "noTargetDate": "عيّن تاريخًا مستهدفًا لتتبّع الوتيرة."
   },
   "form": {
     "titlePlaceholder": "إطلاق الربع الثالث",
@@ -166,5 +151,28 @@
     "loadFailed": "تعذّر تحميل المستندات المرتبطة. أعد المحاولة.",
     "untitled": "بدون عنوان",
     "remove": "إلغاء ربط {title}"
+  },
+  "report": {
+    "byState": "حسب الحالة",
+    "ofScope": "من {scope}",
+    "pace": "الوتيرة",
+    "perWeek": "في الأسبوع، آخر {days} يوم",
+    "doneBy": "الإنجاز المتوقع",
+    "atPace": "بالوتيرة الحالية",
+    "afterTarget": "بعد المستهدف بـ {days} يوم",
+    "beforeTarget": "قبل المستهدف بـ {days} يوم",
+    "onTarget": "في التاريخ المستهدف",
+    "noForecast": "لم يُنجز شيء خلال آخر {days} يوم",
+    "projection": "بالوتيرة الحالية",
+    "band": "النطاق المرجّح: من {from} إلى {to}",
+    "target": "المستهدف",
+    "targetOn": "المستهدف: {date}",
+    "burnupLabel": {
+      "forecast": "مخطط الإنجاز: أُنجز {done} من {scope}، والباقي بحلول {date} بالوتيرة الحالية",
+      "none": "مخطط الإنجاز: أُنجز {done} من {scope}"
+    },
+    "emptyTitle": "لا توجد مهام بعد",
+    "emptyDescription": "اربط مهام بهذه المبادرة لترى سير العمل فيها.",
+    "inProgress": "قيد التنفيذ · {count}"
   }
 }

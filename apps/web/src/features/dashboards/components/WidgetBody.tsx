@@ -98,7 +98,7 @@ export default function WidgetBody({
             report.timeInColumns.cycleTimeDays == null ? (
               <WidgetEmpty>{t(noCycleTimeReason(report))}</WidgetEmpty>
             ) : (
-              <CycleTimeInColumns project={project} cycle={cycle} report={report} hideHeading />
+              <CycleTimeInColumns project={project} report={report} hideHeading />
             )
           }
         </CycleReportWidget>

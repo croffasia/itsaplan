@@ -10,11 +10,8 @@
   "noOwner": "Sin propietario",
   "startDate": "Fecha de inicio",
   "targetDate": "Fecha objetivo",
-  "progress": "Progreso",
   "activity": "Actividad",
   "noActivity": "Todavía no hay actividad.",
-  "noIssuesLinked": "Todavía no hay tickets enlazados.",
-  "inProgress": "En curso",
   "emptyTitle": "Todavía no hay iniciativas",
   "emptyDescription": "Una iniciativa agrupa tickets relacionados bajo un solo objetivo.",
   "emptyTabDescription": "Las iniciativas cambian de pestaña según su estado.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "hasta un 10% detrás",
     "trailAtRisk": "10-25% detrás",
     "trailOffTrack": "más de un 25% detrás"
-  },
-  "timeline": {
-    "title": "Cronología",
-    "started": "Empezada",
-    "target": "Objetivo",
-    "remaining": "Restante",
-    "overdue": "{days} d de retraso",
-    "dueToday": "Vence hoy",
-    "left": "quedan {days} d",
-    "timeElapsed": "Tiempo transcurrido",
-    "workDone": "Trabajo hecho",
-    "noTargetDate": "Define una fecha objetivo para seguir el ritmo."
   },
   "form": {
     "titlePlaceholder": "Lanzamiento de T3",
@@ -166,5 +151,28 @@
     "loadFailed": "No se han podido cargar los documentos enlazados. Reintenta.",
     "untitled": "Sin título",
     "remove": "Desenlazar {title}"
+  },
+  "report": {
+    "byState": "Por estado",
+    "ofScope": "de {scope}",
+    "pace": "Ritmo",
+    "perWeek": "por semana, {days, plural, one {el último día} other {los últimos # días}}",
+    "doneBy": "Fin previsto",
+    "atPace": "al ritmo actual",
+    "afterTarget": "{days, plural, one {# día} other {# días}} después del objetivo",
+    "beforeTarget": "{days, plural, one {# día} other {# días}} antes del objetivo",
+    "onTarget": "en la fecha objetivo",
+    "noForecast": "nada completado {days, plural, one {el último día} other {en los últimos # días}}",
+    "projection": "Al ritmo actual",
+    "band": "Rango probable: del {from} al {to}",
+    "target": "Objetivo",
+    "targetOn": "Objetivo: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} de {scope} completados, el resto el {date} al ritmo actual",
+      "none": "Burnup: {done} de {scope} completados"
+    },
+    "emptyTitle": "Todavía no hay tickets",
+    "emptyDescription": "Enlaza tickets a esta iniciativa para ver cómo avanza.",
+    "inProgress": "En curso · {count}"
   }
 }

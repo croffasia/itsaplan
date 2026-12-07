@@ -52,7 +52,10 @@ export default function BreakdownWidget({
             with each other. The labels and the tooltip are still translated. */}
         <ChartContainer dir="ltr" config={{}} className="aspect-square h-[160px]">
           <PieChart>
-            <ChartTooltip content={<ChartTooltipContent nameKey="name" />} />
+            <ChartTooltip
+              isAnimationActive={false}
+              content={<ChartTooltipContent nameKey="name" />}
+            />
             <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={45} strokeWidth={2}>
               {chartData.map((d, i) => (
                 <Cell key={i} fill={d.fill} />

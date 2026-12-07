@@ -50,7 +50,7 @@ export default function ThroughputWidget({
         <BarChart data={chartData}>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} fontSize={11} />
-          <ChartTooltip content={<ChartTooltipContent />} />
+          <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent />} />
           <ChartLegend content={<ChartLegendContent />} />
           <Bar dataKey="created" fill="var(--color-created)" radius={3} />
           <Bar dataKey="closed" fill="var(--color-closed)" radius={3} />

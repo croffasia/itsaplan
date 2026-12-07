@@ -10,11 +10,8 @@
   "noOwner": "Nessun proprietario",
   "startDate": "Data di inizio",
   "targetDate": "Data obiettivo",
-  "progress": "Avanzamento",
   "activity": "Attività",
   "noActivity": "Nessuna attività ancora.",
-  "noIssuesLinked": "Nessuna issue collegata ancora.",
-  "inProgress": "In corso",
   "emptyTitle": "Nessuna iniziativa ancora",
   "emptyDescription": "Un'iniziativa raggruppa issue correlate sotto un unico obiettivo.",
   "emptyTabDescription": "Le iniziative passano tra le schede man mano che cambia lo stato.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "in ritardo fino al 10%",
     "trailAtRisk": "in ritardo del 10-25%",
     "trailOffTrack": "in ritardo di oltre il 25%"
-  },
-  "timeline": {
-    "title": "Timeline",
-    "started": "Avvio",
-    "target": "Obiettivo",
-    "remaining": "Rimanente",
-    "overdue": "{days}g in ritardo",
-    "dueToday": "Scade oggi",
-    "left": "{days}g rimasti",
-    "timeElapsed": "Tempo trascorso",
-    "workDone": "Lavoro svolto",
-    "noTargetDate": "Imposta una data obiettivo per seguire il ritmo."
   },
   "form": {
     "titlePlaceholder": "Lancio Q3",
@@ -166,5 +151,28 @@
     "loadFailed": "Non è stato possibile caricare i documenti collegati. Riprova.",
     "untitled": "Senza titolo",
     "remove": "Scollega {title}"
+  },
+  "report": {
+    "byState": "Per stato",
+    "ofScope": "di {scope}",
+    "pace": "Ritmo",
+    "perWeek": "a settimana, {days, plural, one {ultimo giorno} other {ultimi # giorni}}",
+    "doneBy": "Fine prevista",
+    "atPace": "al ritmo attuale",
+    "afterTarget": "{days, plural, one {# giorno} other {# giorni}} dopo l'obiettivo",
+    "beforeTarget": "{days, plural, one {# giorno} other {# giorni}} prima dell'obiettivo",
+    "onTarget": "nella data obiettivo",
+    "noForecast": "nulla completato {days, plural, one {nell'ultimo giorno} other {negli ultimi # giorni}}",
+    "projection": "Al ritmo attuale",
+    "band": "Intervallo probabile: dal {from} al {to}",
+    "target": "Obiettivo",
+    "targetOn": "Obiettivo: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} di {scope} completate, il resto entro il {date} al ritmo attuale",
+      "none": "Burnup: {done} di {scope} completate"
+    },
+    "emptyTitle": "Ancora nessuna issue",
+    "emptyDescription": "Collega delle issue a questa iniziativa per vedere come procede.",
+    "inProgress": "In corso · {count}"
   }
 }

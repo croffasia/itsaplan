@@ -16,6 +16,7 @@ import {
   searchInitiatives,
   initiativeCounts,
   getInitiative,
+  getInitiativeReport,
   setInitiativeFavorite,
   createInitiative,
   updateInitiative,
@@ -83,6 +84,14 @@ export function useInitiativeQuery(id: number | null) {
     queryKey: qk.initiative(id ?? 0),
     queryFn: () => getInitiative(id!),
     enabled: id != null,
+  });
+}
+
+export function useInitiativeReportQuery(id: number, enabled = true) {
+  return useQuery({
+    queryKey: qk.initiativeReport(id),
+    queryFn: () => getInitiativeReport(id),
+    enabled,
   });
 }
 

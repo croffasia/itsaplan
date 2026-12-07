@@ -384,6 +384,9 @@ export interface BurnupDto {
   targetDate: string | null;
 }
 
+// The longest day series a report draws.
+export const MAX_BURNUP_DAYS = 730;
+
 export interface BurnupParams {
   days: number;
   initiativeId: number | null;
@@ -401,24 +404,45 @@ export async function getBurnup(projectId: number, params: BurnupParams): Promis
   const targetDate = await initiativeTargetDate(projectId, params.initiativeId);
   const initiativeFilter =
     params.initiativeId == null ? sql`` : sql`AND i.initiative_id = ${params.initiativeId}::int`;
+  // Each stretch adds one on the first day it covers and takes it away on the day it ends,
+  // and a running sum gives each day's count, so every stretch is read once.
   const rows = (await db.execute(sql`
-    WITH d AS (
-      SELECT generate_series(current_date - ${params.days - 1}::int, current_date, '1 day')::date AS day
+    WITH bounds AS (
+      SELECT current_date - ${params.days - 1}::int AS first, current_date AS last
+    ), stretches AS (
+      SELECT s.state_type,
+             greatest(s.entered_at::date, b.first) AS first_day,
+             least(s.left_at::date,
+                   CASE WHEN s.state_type IS DISTINCT FROM 'completed' THEN i.archived_at::date END)
+               AS end_day
+        FROM issue_status s
+        JOIN issue i ON i.id = s.issue_id
+       CROSS JOIN bounds b
+       WHERE i.project_id = ${projectId} ${initiativeFilter}
+         AND s.state_type IS DISTINCT FROM 'canceled'
+         AND s.entered_at < b.last + 1
+         AND (s.left_at IS NULL OR s.left_at >= b.first + 1)
+    ), changes AS (
+      SELECT day, sum(delta) AS scope,
+             sum(delta) FILTER (WHERE state_type IN ('started', 'completed')) AS started,
+             sum(delta) FILTER (WHERE state_type = 'completed') AS completed
+        FROM (SELECT first_day AS day, state_type, 1 AS delta
+                FROM stretches
+               WHERE end_day IS NULL OR end_day > first_day
+              UNION ALL
+              SELECT s.end_day, s.state_type, -1
+                FROM stretches s, bounds b
+               WHERE s.end_day > s.first_day AND s.end_day <= b.last) e
+       GROUP BY day
     )
     SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
-           (count(s.issue_id) FILTER (WHERE s.state_type IS DISTINCT FROM 'canceled'))::int AS scope,
-           (count(s.issue_id) FILTER (WHERE s.state_type IN ('started', 'completed')))::int AS started,
-           (count(s.issue_id) FILTER (WHERE s.state_type = 'completed'))::int AS completed
-      FROM d
-      LEFT JOIN (
-        SELECT s.issue_id, s.state_type, s.entered_at, s.left_at, i.archived_at
-          FROM issue_status s
-          JOIN issue i ON i.id = s.issue_id
-         WHERE i.project_id = ${projectId} ${initiativeFilter}
-      ) s ON s.entered_at < d.day + 1
-         AND (s.left_at IS NULL OR s.left_at >= d.day + 1)
-         AND (s.archived_at IS NULL OR s.archived_at >= d.day + 1 OR s.state_type = 'completed')
-     GROUP BY d.day
+           (sum(coalesce(c.scope, 0)) OVER w)::int AS scope,
+           (sum(coalesce(c.started, 0)) OVER w)::int AS started,
+           (sum(coalesce(c.completed, 0)) OVER w)::int AS completed
+      FROM bounds b
+     CROSS JOIN LATERAL (SELECT g::date AS day FROM generate_series(b.first, b.last, '1 day') g) d
+      LEFT JOIN changes c ON c.day = d.day
+    WINDOW w AS (ORDER BY d.day)
      ORDER BY d.day`)) as unknown as BurnupDay[];
   const days = rows.map((r) => ({
     date: r.date,

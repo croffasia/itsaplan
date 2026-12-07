@@ -10,11 +10,8 @@
   "noOwner": "بدون مسئول",
   "startDate": "تاریخ شروع",
   "targetDate": "تاریخ هدف",
-  "progress": "پیشرفت",
   "activity": "فعالیت",
   "noActivity": "هنوز فعالیتی نیست.",
-  "noIssuesLinked": "هنوز تسکی متصل نشده است.",
-  "inProgress": "در حال انجام",
   "emptyTitle": "هنوز ابتکاری نیست",
   "emptyDescription": "ابتکار تسک‌های مرتبط را زیر یک هدف گروه‌بندی می‌کند.",
   "emptyTabDescription": "ابتکارها با تغییر وضعیتشان بین تب‌ها جابه‌جا می‌شوند.",
@@ -81,18 +78,6 @@
     "trailOnTrack": "تا ۱۰% عقب‌ماندگی",
     "trailAtRisk": "۱۰-۲۵% عقب‌ماندگی",
     "trailOffTrack": "بیش از ۲۵% عقب‌ماندگی"
-  },
-  "timeline": {
-    "title": "خط زمانی",
-    "started": "شروع‌شده",
-    "target": "هدف",
-    "remaining": "باقی‌مانده",
-    "overdue": "{days} روز تأخیر",
-    "dueToday": "سررسید امروز",
-    "left": "{days} روز باقی‌مانده",
-    "timeElapsed": "زمان سپری‌شده",
-    "workDone": "کار انجام‌شده",
-    "noTargetDate": "برای پیگیری سرعت، تاریخ هدف تعیین کنید."
   },
   "form": {
     "titlePlaceholder": "راه‌اندازی Q3",
@@ -166,5 +151,28 @@
     "loadFailed": "بارگذاری مستندات متصل ممکن نشد. دوباره تلاش کنید.",
     "untitled": "بدون عنوان",
     "remove": "جدا کردن {title}"
+  },
+  "report": {
+    "byState": "بر اساس وضعیت",
+    "ofScope": "از {scope}",
+    "pace": "سرعت",
+    "perWeek": "در هفته، {days} روز اخیر",
+    "doneBy": "پایان پیش‌بینی‌شده",
+    "atPace": "با سرعت فعلی",
+    "afterTarget": "{days} روز بعد از هدف",
+    "beforeTarget": "{days} روز قبل از هدف",
+    "onTarget": "در تاریخ هدف",
+    "noForecast": "در {days} روز اخیر چیزی انجام نشده",
+    "projection": "با سرعت فعلی",
+    "band": "بازه محتمل: {from} تا {to}",
+    "target": "هدف",
+    "targetOn": "هدف: {date}",
+    "burnupLabel": {
+      "forecast": "نمودار Burnup: {done} از {scope} انجام شد، باقی تا {date} با سرعت فعلی",
+      "none": "نمودار Burnup: {done} از {scope} انجام شد"
+    },
+    "emptyTitle": "هنوز تسکی وجود ندارد",
+    "emptyDescription": "تسک‌ها را به این ابتکار متصل کنید تا روند آن را ببینید.",
+    "inProgress": "در حال انجام · {count}"
   }
 }

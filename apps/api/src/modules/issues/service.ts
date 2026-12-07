@@ -91,7 +91,7 @@ import { enqueueAgentRun } from '#modules/agents/core/run-queue';
 import { runOrigin } from '#modules/agents/core/run-initiator';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
-import { applySubtaskAutomation } from './automation';
+import { applySubtaskAutomation, type AutomationMove } from './automation';
 import { pushLinkedIssueState } from '#modules/git/issue-sync';
 import { attachIssueSources } from './sources';
 import { findIssueHits, matchContext, snippetOf } from './search';
@@ -1362,7 +1362,13 @@ export async function updateIssue(
   id: number,
   patch: IssuePatch,
   actor?: ActivityActor,
-  opts?: { onlyIfColumnId?: number; skipIfMoveRefused?: boolean; skipAutoAssignee?: boolean },
+  opts?: {
+    onlyIfColumnId?: number;
+    skipIfMoveRefused?: boolean;
+    skipAutoAssignee?: boolean;
+    // Collects the issues the subtask automations move because of this update.
+    automationMoves?: AutomationMove[];
+  },
 ): Promise<IssueRow | null> {
   const before = await loadSnapshot(id);
   if (!before) return null;
@@ -1455,7 +1461,7 @@ export async function updateIssue(
       if (before.columnId !== after.columnId) {
         await emitIssueEvent('issue.state_changed', after, actor);
         await queueStatusRuns([id], after.columnId, actorId(actor));
-        await applySubtaskAutomation(after, actor);
+        await applySubtaskAutomation(after, actor, opts?.automationMoves ?? []);
         await pushLinkedIssueState(id, after.columnId);
       }
     }

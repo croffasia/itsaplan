@@ -15,20 +15,42 @@ import type { ActivityActor } from './activity';
 // carries a close up and down the hierarchy one level at a time. That does not
 // loop: a rule skips an issue already closed, which is where the nested pass finds
 // every issue it would move.
+//
+// Every issue a rule moves, on any level, is appended to `moved`, which the nested
+// passes share, so the update that started the close can report all of them.
 
 const CLOSED_STATE_TYPES = ['completed', 'canceled'];
 
+export type AutomationMove = Pick<IssueRow, 'id' | 'identifier' | 'columnId'>;
+
 export async function applySubtaskAutomation(
   after: IssueRow,
-  actorUserId?: ActivityActor,
+  actorUserId: ActivityActor | undefined,
+  moved: AutomationMove[],
 ): Promise<void> {
   const settings = await getSubtaskAutomationSettings(after.projectId);
   if (!settings.completeParent && !settings.closeSubtasks) return;
   if (!(await isClosedColumn(after.columnId))) return;
 
-  if (settings.closeSubtasks) await closeSubtasks(after, actorUserId);
+  if (settings.closeSubtasks) await closeSubtasks(after, actorUserId, moved);
   if (after.parentId !== null && settings.completeParent)
-    await completeParent(after.parentId, after, actorUserId);
+    await completeParent(after.parentId, after, actorUserId, moved);
+}
+
+// Moves the issue through updateIssue and records it when it landed in the column.
+// A move refused by a WIP limit or an open checklist leaves the issue where it was.
+async function moveByAutomation(
+  issueId: number,
+  columnId: number,
+  actorUserId: ActivityActor | undefined,
+  moved: AutomationMove[],
+): Promise<void> {
+  const result = await updateIssue(issueId, { columnId }, actorUserId, {
+    skipIfMoveRefused: true,
+    automationMoves: moved,
+  });
+  if (result?.columnId === columnId)
+    moved.push({ id: result.id, identifier: result.identifier, columnId });
 }
 
 // Moves the issue's parent into the column the issue was just closed in, once every
@@ -38,7 +60,8 @@ export async function applySubtaskAutomation(
 async function completeParent(
   parentId: number,
   subtask: IssueRow,
-  actorUserId?: ActivityActor,
+  actorUserId: ActivityActor | undefined,
+  moved: AutomationMove[],
 ): Promise<void> {
   const siblingColumnIds = (await listSubtasks(parentId))
     .filter((s) => !s.archived && s.id !== subtask.id)
@@ -48,20 +71,20 @@ async function completeParent(
   const closed = await closedColumnIds([...siblingColumnIds, parentColumnId]);
   if (closed.has(parentColumnId)) return;
   if (siblingColumnIds.some((id) => !closed.has(id))) return;
-  await updateIssue(parentId, { columnId: subtask.columnId }, actorUserId, {
-    skipIfMoveRefused: true,
-  });
+  await moveByAutomation(parentId, subtask.columnId, actorUserId, moved);
 }
 
 // Moves the issue's still-open subtasks into the column it was just closed in.
-async function closeSubtasks(parent: IssueRow, actorUserId?: ActivityActor): Promise<void> {
+async function closeSubtasks(
+  parent: IssueRow,
+  actorUserId: ActivityActor | undefined,
+  moved: AutomationMove[],
+): Promise<void> {
   const subtasks = (await listSubtasks(parent.id)).filter((s) => !s.archived);
   const closed = await closedColumnIds(subtasks.map((s) => s.columnId));
   for (const subtask of subtasks)
     if (!closed.has(subtask.columnId))
-      await updateIssue(subtask.id, { columnId: parent.columnId }, actorUserId, {
-        skipIfMoveRefused: true,
-      });
+      await moveByAutomation(subtask.id, parent.columnId, actorUserId, moved);
 }
 
 async function isClosedColumn(columnId: number): Promise<boolean> {

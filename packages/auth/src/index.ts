@@ -41,7 +41,16 @@ import { readAuthExtensions } from './extensions';
 import { trustedOrigins } from './origins';
 
 export { trustedOrigins };
-export { composeEmail, composeEmailDraft, emailLocale, savedLocaleOf, savedLocales } from './mail';
+export {
+  composeEmail,
+  composeEmailDraft,
+  emailLocale,
+  savedLocaleOf,
+  savedLocales,
+  instanceName,
+  setInstanceBrand,
+  type InstanceBrand,
+} from './mail';
 
 // Parent domain for a cross-subdomain session cookie (".example.com" from
 // "app.example.com"). Returns undefined for localhost, IPs, or apex domains, where

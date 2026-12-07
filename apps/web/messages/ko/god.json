@@ -567,7 +567,8 @@
       "inviter": "초대한 사람",
       "project": "프로젝트 이름",
       "team": "팀 이름",
-      "role": "참여 후 역할"
+      "role": "참여 후 역할",
+      "site_name": "인스턴스 이름"
     }
   },
   "authProvider": {

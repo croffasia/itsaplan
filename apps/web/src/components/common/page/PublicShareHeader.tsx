@@ -1,10 +1,12 @@
-import ItsAPlanMark from '@/components/brand/ItsAPlanMark';
+'use client';
+
+import { BrandMark, useBrand } from '@/cloud';
 import { cn } from '@/lib/utils';
-import { APP_NAME, APP_SITE_URL } from '@/utils/app';
 
 // The header over a public shared page (a board, an issue or a document). It shows the project
 // name, the ticker, and an optional trailing label. On a board that label is the
-// shared view's name. The product mark links to the product site. The header shows
+// shared view's name. The instance's mark and name link to the product site, or where the
+// instance's own brand points. The header shows
 // identity only, with no app navigation and no session.
 export default function PublicShareHeader({
   name,
@@ -17,6 +19,7 @@ export default function PublicShareHeader({
   trailing?: string;
   className?: string;
 }) {
+  const brand = useBrand();
   return (
     <header className={cn('flex shrink-0 items-center gap-3 border-b px-4 py-3', className)}>
       <div className="flex min-w-0 items-baseline gap-2">
@@ -32,13 +35,13 @@ export default function PublicShareHeader({
         )}
       </div>
       <a
-        href={APP_SITE_URL}
+        href={brand.url}
         target="_blank"
         rel="noreferrer"
         className="ms-auto flex shrink-0 items-center gap-1.5 text-muted-foreground hover:text-foreground"
       >
-        <ItsAPlanMark className="size-5" />
-        <span className="text-sm font-semibold">{APP_NAME}</span>
+        {brand.mark && <BrandMark className="size-5" />}
+        <span className="text-sm font-semibold">{brand.name}</span>
       </a>
     </header>
   );

@@ -1,3 +1,4 @@
+import { instanceName } from '@repo/auth';
 import { getIssueBySequence, updateIssue } from '#modules/issues/service';
 import { recordActivity, textSide, type ActivityActor } from '#modules/issues/activity';
 import {
@@ -146,7 +147,7 @@ export async function handleGitEvent(
         origin.key,
         event.repo,
         event.number,
-        `Linked to ${items.length === 1 ? 'an issue' : 'issues'} in It's a Plan:\n\n${items.join('\n')}`,
+        `Linked to ${items.length === 1 ? 'an issue' : 'issues'} in ${await instanceName()}:\n\n${items.join('\n')}`,
       );
     } catch {
       // Development linking is the primary action. A revoked provider token must

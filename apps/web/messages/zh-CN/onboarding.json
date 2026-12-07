@@ -1,5 +1,5 @@
 {
-  "label": "欢迎使用 It's a Plan",
+  "label": "欢迎使用 {app}",
   "goTo": "转到第 {number} 页",
   "next": "下一步",
   "start": "开始使用",

@@ -4,9 +4,9 @@ import { useEffect } from 'react';
 import { APP_NAME } from '@/utils/app';
 
 // The layers a screen's title can come from. A higher one wins while it is mounted:
-// the shell names the section, the page inside it names its entity, and a side panel
+// the instance's name is the title of a screen nothing names, the shell names the section, the page inside it names its entity, and a side panel
 // names what it shows over the page. Within a layer the latest registration wins.
-const RANK = { section: 0, page: 1, panel: 2 } as const;
+const RANK = { base: -1, section: 0, page: 1, panel: 2 } as const;
 type TitleLayer = keyof typeof RANK;
 
 type Entry = { title: string; rank: number };

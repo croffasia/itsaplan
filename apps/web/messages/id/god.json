@@ -567,7 +567,8 @@
       "inviter": "Pengirim undangan",
       "project": "Nama proyek",
       "team": "Nama tim",
-      "role": "Peran setelah bergabung"
+      "role": "Peran setelah bergabung",
+      "site_name": "Nama instance"
     }
   },
   "authProvider": {

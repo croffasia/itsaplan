@@ -1,3 +1,4 @@
+import { instanceName } from '@repo/auth';
 import { HttpError } from '#shared/lib';
 import { assertPublicHttpUrl, pinnedFetch } from '#shared/net';
 import {
@@ -889,6 +890,7 @@ function providerWebhookApi(
   payloadUrl: string,
   secret: string,
   issueEvents: boolean,
+  name: string,
 ): ProviderWebhookApi {
   const issueHooks = issueEvents ? ['issues', 'issue_comment'] : [];
   const arrayBody = (body: unknown) => (Array.isArray(body) ? body : []);
@@ -938,7 +940,7 @@ function providerWebhookApi(
       url: (hook) => text(hook?.url),
       id: (hook) => text(hook?.uuid),
       body: () => ({
-        description: "It's a Plan",
+        description: name,
         url: payloadUrl,
         active: true,
         secret,
@@ -979,7 +981,14 @@ export async function installProviderWebhook(
   webhookExternalId: string | null,
   issueEvents: boolean,
 ): Promise<string> {
-  const api = providerWebhookApi(input.provider, repository, payloadUrl, secret, issueEvents);
+  const api = providerWebhookApi(
+    input.provider,
+    repository,
+    payloadUrl,
+    secret,
+    issueEvents,
+    await instanceName(),
+  );
   let existingId = webhookExternalId;
   if (existingId === null) {
     const hooksResponse = await providerRequest(input, `${api.hooksPath}${api.listQuery}`);

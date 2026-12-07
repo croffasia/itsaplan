@@ -567,7 +567,8 @@
       "inviter": "Quién envió la invitación",
       "project": "Nombre del proyecto",
       "team": "Nombre del equipo",
-      "role": "Rol al unirse"
+      "role": "Rol al unirse",
+      "site_name": "Nombre de la instancia"
     }
   },
   "authProvider": {

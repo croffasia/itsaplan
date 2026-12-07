@@ -7,6 +7,7 @@ import {
   emailTemplates,
   missingLayoutPlaceholders,
   renderEmail,
+  SITE_VARIABLES,
   setExtraEmailTemplates,
   unknownEmailVariables,
   unknownLayoutPlaceholders,
@@ -29,6 +30,7 @@ function render(
     url?: string | null;
     locale?: Locale;
     layout?: EmailLayout;
+    logoUrl?: string | null;
   } = {},
 ) {
   return renderEmail({
@@ -37,7 +39,7 @@ function render(
     locale: options.locale ?? 'en',
     vars: options.vars ?? {},
     url: options.url,
-    site,
+    site: { ...site, logoUrl: options.logoUrl === undefined ? site.logoUrl : options.logoUrl },
   });
 }
 
@@ -191,6 +193,42 @@ describe('renderEmail', () => {
     expect(email.html).toContain('src="https://plan.test/logo.png"');
     expect(email.html).not.toContain('{');
   });
+
+  it('leaves the logo out of the layout when the instance has none', () => {
+    const email = render({}, { layout: DEFAULT_EMAIL_LAYOUT, logoUrl: null });
+    expect(email.html).not.toContain('<img');
+    expect(email.html).not.toContain('class="header"');
+    expect(email.html).not.toContain('{');
+    const own = render(
+      {},
+      {
+        layout: { ...DEFAULT_EMAIL_LAYOUT, html: '<p><img src="{logo_url}"> {content}</p>' },
+        logoUrl: null,
+      },
+    );
+    expect(own.html).not.toContain('<img');
+    expect(own.html).toContain('<p> ');
+    const many = render(
+      {},
+      {
+        layout: {
+          ...DEFAULT_EMAIL_LAYOUT,
+          html: `${'<img src="{logo_url}">'.repeat(5000)}{content}`,
+        },
+        logoUrl: null,
+      },
+    );
+    expect(many.html).not.toContain('<img');
+  });
+
+  it("fills the instance's name in any email, unless the template has a variable of that name", () => {
+    expect(render({ subject: 'Hello from {site_name}' }).subject).toBe("Hello from It's a Plan");
+    const own = render({ subject: '{site_name}' }, { vars: { site_name: 'Own' } });
+    expect(own.subject).toBe('Own');
+    expect(unknownEmailVariables({ subject: '{site_name}', body: 'x', button: '' }, [])).toEqual(
+      [],
+    );
+  });
 });
 
 describe('unknownEmailVariables', () => {
@@ -260,7 +298,9 @@ describe('the default texts', () => {
   it('use only the variables their template declares, the same ones in every language', () => {
     for (const template of emailTemplates()) {
       const english = namesIn(template.texts.en);
-      expect(english.filter((name) => !(name in template.samples))).toEqual([]);
+      expect(
+        english.filter((name) => !(name in template.samples) && !SITE_VARIABLES.includes(name)),
+      ).toEqual([]);
       for (const locale of LOCALES) {
         const names = namesIn(defaultEmailText(template, locale));
         expect({ template: template.key, locale, names: [...new Set(names)] }).toEqual({

@@ -567,7 +567,8 @@
       "inviter": "Who sent the invitation",
       "project": "Project name",
       "team": "Team name",
-      "role": "Role after joining"
+      "role": "Role after joining",
+      "site_name": "Instance name"
     }
   },
   "authProvider": {

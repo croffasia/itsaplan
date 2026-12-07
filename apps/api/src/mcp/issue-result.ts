@@ -4,7 +4,7 @@ import { isRecord, type JsonSchema, type McpOutputSchema } from './result';
 // move does not send the description back. assigneeUserId is kept because a column can
 // assign the issue on its own. movedByAutomation (update_issue only) is left out while
 // it is empty.
-const BRIEF_FIELDS = [
+const SHORT_FIELDS = [
   'id',
   'identifier',
   'columnId',
@@ -21,21 +21,21 @@ export const returnIssueArgument = {
   description: 'Return the full issue instead of the short result.',
 };
 
-export function toBriefIssue(data: unknown): unknown {
+export function toShortIssue(data: unknown): unknown {
   if (!isRecord(data)) return data;
-  const brief = Object.fromEntries(
-    BRIEF_FIELDS.filter((field) => field in data).map((field) => [field, data[field]]),
+  const short = Object.fromEntries(
+    SHORT_FIELDS.filter((field) => field in data).map((field) => [field, data[field]]),
   );
-  if (Array.isArray(brief.movedByAutomation) && brief.movedByAutomation.length === 0) {
-    delete brief.movedByAutomation;
+  if (Array.isArray(short.movedByAutomation) && short.movedByAutomation.length === 0) {
+    delete short.movedByAutomation;
   }
-  return brief;
+  return short;
 }
 
-function briefSchema(full: JsonSchema): JsonSchema {
+function shortSchema(full: JsonSchema): JsonSchema {
   const properties = isRecord(full.properties) ? full.properties : {};
   const required = Array.isArray(full.required) ? full.required : [];
-  const fields = BRIEF_FIELDS.filter((field) => field in properties);
+  const fields = SHORT_FIELDS.filter((field) => field in properties);
   return {
     type: 'object',
     properties: Object.fromEntries(fields.map((field) => [field, properties[field]])),
@@ -45,7 +45,7 @@ function briefSchema(full: JsonSchema): JsonSchema {
 
 // The data of each declared success status may be the short result or the full issue.
 // Only those branches carry a status `const`; the fallback and error branches stay as they are.
-export function withBriefIssue(schema: McpOutputSchema): McpOutputSchema {
+export function withShortIssue(schema: McpOutputSchema): McpOutputSchema {
   return {
     ...schema,
     anyOf: schema.anyOf.map((branch) => {
@@ -61,7 +61,7 @@ export function withBriefIssue(schema: McpOutputSchema): McpOutputSchema {
       const data = properties.data;
       return {
         ...branch,
-        properties: { ...properties, data: { anyOf: [briefSchema(data), data] } },
+        properties: { ...properties, data: { anyOf: [shortSchema(data), data] } },
       };
     }),
   };

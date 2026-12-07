@@ -1,7 +1,7 @@
 import type { Permission } from '#shared/guards';
 import type { McpApp } from './types';
 import { outputSchema, type McpOutputSchema } from './result';
-import { RETURN_ISSUE, returnIssueArgument, withBriefIssue } from './issue-result';
+import { RETURN_ISSUE, returnIssueArgument, withShortIssue } from './issue-result';
 
 // Turns the assembled app's routes into MCP tool descriptors. A route opts in by
 // carrying an `x-mcp` extension in its OpenAPI `detail` (see mcpTool). The route's
@@ -44,7 +44,7 @@ export interface McpRouteTool {
   // Set by mcpImageTool.
   images: boolean;
   // Set by mcpIssueWriteTool.
-  briefIssue: boolean;
+  issueWrite: boolean;
   // The cell of the role matrix the route's guard asserts, published by the guard as
   // `x-permission` on the route's detail. Absent on a route that asks only for
   // project membership.
@@ -80,8 +80,8 @@ export function mcpImageTool(tool: string): { 'x-mcp': { tool: string; images: t
 
 // Marks a route answering with an issue it wrote as an MCP tool whose result is the short
 // form in issue-result.ts, unless the call sets `returnIssue`.
-export function mcpIssueWriteTool(tool: string): { 'x-mcp': { tool: string; briefIssue: true } } {
-  return { 'x-mcp': { tool, briefIssue: true } };
+export function mcpIssueWriteTool(tool: string): { 'x-mcp': { tool: string; issueWrite: true } } {
+  return { 'x-mcp': { tool, issueWrite: true } };
 }
 
 export interface ViewedAttachments {
@@ -312,7 +312,7 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
             tool?: string;
             annotations?: McpToolAnnotations;
             images?: boolean;
-            briefIssue?: boolean;
+            issueWrite?: boolean;
           };
           'x-permission'?: Permission;
         }
@@ -320,9 +320,9 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
     const tool = detail?.['x-mcp']?.tool;
     if (!tool) continue;
     const pathParams = extractPathParams(route.path);
-    const briefIssue = detail?.['x-mcp']?.briefIssue === true;
+    const issueWrite = detail?.['x-mcp']?.issueWrite === true;
     const inputSchema = mergeInputSchema(hooks, pathParams);
-    if (briefIssue) inputSchema.properties[RETURN_ISSUE] = returnIssueArgument;
+    if (issueWrite) inputSchema.properties[RETURN_ISSUE] = returnIssueArgument;
     const output = outputSchema(hooks.response);
     tools.push({
       name: tool,
@@ -335,10 +335,10 @@ function generateRouteTools(app: McpApp): McpRouteTool[] {
       pathParams,
       hasBody: hooks.body != null,
       inputSchema,
-      outputSchema: briefIssue ? withBriefIssue(output) : output,
+      outputSchema: issueWrite ? withShortIssue(output) : output,
       permission: detail?.['x-permission'],
       images: detail?.['x-mcp']?.images === true,
-      briefIssue,
+      issueWrite,
       // Every tool acts on this tracker's own data and reaches nothing outside it,
       // so openWorldHint is false throughout; the route may still override it.
       annotations: {

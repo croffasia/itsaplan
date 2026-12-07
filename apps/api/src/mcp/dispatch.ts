@@ -9,7 +9,7 @@ import {
 import type { McpCredential } from './credential';
 import { structuredResult, type StructuredResult } from './result';
 import { withPublicAttachmentUrls, withStoredAttachmentUrls } from './attachment-urls';
-import { RETURN_ISSUE, toBriefIssue } from './issue-result';
+import { RETURN_ISSUE, toShortIssue } from './issue-result';
 
 // Methods that carry a request body; the rest put their arguments in the query.
 
@@ -40,8 +40,8 @@ export async function dispatchTool(
   opts: { viaMcpEndpoint: boolean; projectId?: number; clientRequest?: Request },
 ): Promise<{ text: string; isError: boolean; structuredContent: StructuredResult }> {
   const rest = withStoredAttachmentUrls(args);
-  const returnIssue = rest[RETURN_ISSUE] === true;
-  if (tool.briefIssue) delete rest[RETURN_ISSUE];
+  const shortIssue = tool.issueWrite && rest[RETURN_ISSUE] !== true;
+  if (tool.issueWrite) delete rest[RETURN_ISSUE];
 
   let path = tool.path;
   for (const name of tool.pathParams) {
@@ -81,8 +81,8 @@ export async function dispatchTool(
   if (opts.clientRequest) setMcpClientRequest(request, opts.clientRequest);
   const response = await app.handle(request);
   let text = withPublicAttachmentUrls(await response.text());
-  if (tool.briefIssue && !returnIssue && response.ok) {
-    text = JSON.stringify(toBriefIssue(JSON.parse(text)));
+  if (shortIssue && response.ok) {
+    text = JSON.stringify(toShortIssue(JSON.parse(text)));
   }
   return {
     text,

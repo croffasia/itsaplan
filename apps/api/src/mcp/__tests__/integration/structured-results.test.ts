@@ -254,7 +254,7 @@ describe('MCP structured results through the SDK client', () => {
     it('returns a short result for a create, an archive, a restore and a move', async () => {
       const { api, client, columns } = await setup();
       const target = (await createProject(api, { key: 'OPS', name: 'Operations' })).data!;
-      const brief = {
+      const short = {
         id: expect.any(Number),
         identifier: expect.any(String),
         columnId: expect.any(Number),
@@ -268,11 +268,11 @@ describe('MCP structured results through the SDK client', () => {
           arguments: { projectKey: 'MKT', columnId: columns[0].id, title: 'Draft' },
         }),
       ) as { id: number };
-      expect(created).toEqual(brief);
+      expect(created).toEqual(short);
       for (const name of ['archive_issue', 'restore_issue']) {
         expect(
           dataOf(await callTool(client, { name, arguments: { issueId: created.id } })),
-        ).toEqual(brief);
+        ).toEqual(short);
       }
       const moved = dataOf(
         await callTool(client, {
@@ -280,7 +280,7 @@ describe('MCP structured results through the SDK client', () => {
           arguments: { issueId: created.id, projectId: target.id },
         }),
       );
-      expect(moved).toEqual(brief);
+      expect(moved).toEqual(short);
       expect(moved).toMatchObject({ identifier: expect.stringMatching(/^OPS-/) });
     });
 

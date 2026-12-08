@@ -11,4 +11,6 @@ export const revScope = {
   inbox: (projectId: number) => `inbox:${projectId}`,
   inboxAll: 'inbox:all',
   documents: (projectId: number) => `documents:${projectId}`,
+  // Added by this fork's edition (apps/api/src/shared/edition.ts).
+  workflows: (projectId: number) => `workflows:${projectId}`,
 };

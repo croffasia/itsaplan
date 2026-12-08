@@ -8,6 +8,8 @@ import { workspaceCreationRoutes } from './modules/workspace-creation';
 import { workspaceDashboardRoutes } from './modules/workspace-dashboard';
 import { agentAnalyticsExtrasRoutes } from './modules/agent-analytics-extras';
 import { agentBudgetRoutes } from './modules/agent-budgets';
+import { agentWorkflowRoutes } from './modules/agent-workflows';
+import { httpToolRoutes } from './modules/http-tools';
 import { memberRoutes } from './modules/members';
 import { roleRoutes } from './modules/roles';
 import { inviteRoutes } from './modules/invites';
@@ -88,6 +90,8 @@ export const planner = new Elysia({ name: 'planner' })
   .use(workspaceDashboardRoutes)
   .use(agentAnalyticsExtrasRoutes)
   .use(agentBudgetRoutes)
+  .use(agentWorkflowRoutes)
+  .use(httpToolRoutes)
   .use(memberRoutes)
   .use(roleRoutes)
   .use(inviteRoutes)

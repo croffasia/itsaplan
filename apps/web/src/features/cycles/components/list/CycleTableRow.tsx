@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { cyclePath } from '@/utils/paths';
-import ProgressBar from '@/components/common/ProgressBar';
+import ProgressPercent from '@/components/common/ProgressPercent';
 import CycleActions from '../CycleActions';
 import CycleRange from '../CycleRange';
 import { cycleLength, daysLeft } from '../../utils/cycleDates';
@@ -19,7 +19,7 @@ export default function CycleTableRow({
   cycle: Cycle;
   projectKey: string;
   gridTemplate: string;
-  onTransfer: (cycle: Cycle, landOnProgress?: boolean) => void;
+  onTransfer: (cycle: Cycle, landOnCycle?: boolean) => void;
 }) {
   const t = useTranslations('cycles');
   const router = useRouter();
@@ -51,7 +51,7 @@ export default function CycleTableRow({
 
       <span className="text-xs text-muted-foreground tabular-nums">{cycle.progress.total}</span>
 
-      <ProgressBar progress={cycle.progress} />
+      <ProgressPercent progress={cycle.progress} />
 
       <div onClick={(e) => e.stopPropagation()} className="flex justify-end">
         <CycleActions cycle={cycle} projectKey={projectKey} onTransfer={onTransfer} />

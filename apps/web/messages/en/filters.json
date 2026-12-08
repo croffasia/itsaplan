@@ -1,4 +1,5 @@
 {
+  "filter": "Filter",
   "add": "Add filter",
   "remove": "Remove filter",
   "valuePlaceholder": "value",

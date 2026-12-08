@@ -74,11 +74,6 @@
   "notFound": "未找到週期。",
   "defaultName": "迭代 {n}",
   "issuesDone": "已完成工作項目",
-  "tabs": {
-    "issues": "工作項目",
-    "progress": "進度"
-  },
-  "openProgress": "開啟進度",
   "behind": "落後 {count}",
   "daysLeft": "剩餘 {days} 天",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "已記錄 {logged} / 估算 {estimate}",
     "pointsValue": "{value} 點",
     "estimateValue": "估時 {value}",
-    "loggedValue": "已記錄 {value}"
+    "loggedValue": "已記錄 {value}",
+    "daysLeft": "{count, plural, other {天剩餘}}",
+    "shareOf": "{total} 個中的 {share}"
   },
   "velocity": {
     "donePerCycle": "每個週期完成的工作項目",

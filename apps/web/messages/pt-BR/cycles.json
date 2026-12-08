@@ -74,11 +74,6 @@
   "notFound": "Ciclo não encontrado.",
   "defaultName": "Sprint {n}",
   "issuesDone": "Issues concluídas",
-  "tabs": {
-    "issues": "Issues",
-    "progress": "Progresso"
-  },
-  "openProgress": "Abrir progresso",
   "behind": "{count} atrasadas",
   "daysLeft": "{days}d restantes",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "{logged} registradas de {estimate} estimadas",
     "pointsValue": "{value} SP",
     "estimateValue": "{value} est.",
-    "loggedValue": "{value} registradas"
+    "loggedValue": "{value} registradas",
+    "daysLeft": "{count, plural, one {dia restante} other {dias restantes}}",
+    "shareOf": "{share} de {total}"
   },
   "velocity": {
     "donePerCycle": "Issues concluídas por ciclo",

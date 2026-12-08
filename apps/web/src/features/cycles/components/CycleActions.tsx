@@ -35,9 +35,9 @@ import StartNextCycleDialog from './StartNextCycleDialog';
 // The transfer dialog is the caller's to render: finishing a cycle moves it into
 // another group of the cycles list, which unmounts this menu along with anything it
 // was showing. `onTransfer` asks for the dialog, both from the menu item and once a
-// finish leaves unfinished issues behind. A finish lands on the cycle's Progress tab,
-// its summary, right away or once that dialog closes (`landOnProgress`); a role that
-// may not read issues has no Progress tab and stays where it is.
+// finish leaves unfinished issues behind. A finish lands on the cycle's page, its
+// report, right away or once that dialog closes (`landOnCycle`); a role that may not
+// read issues has no report and stays where it is.
 export default function CycleActions({
   cycle,
   projectKey,
@@ -45,7 +45,7 @@ export default function CycleActions({
 }: {
   cycle: Cycle;
   projectKey: string;
-  onTransfer: (cycle: Cycle, landOnProgress?: boolean) => void;
+  onTransfer: (cycle: Cycle, landOnCycle?: boolean) => void;
 }) {
   const t = useTranslations('cycles');
   const tCommon = useTranslations('common');
@@ -129,9 +129,9 @@ export default function CycleActions({
           projectKey={projectKey}
           onClose={() => setFinishing(false)}
           onFinished={() => {
-            const landOnProgress = can('work_items', 'read');
-            if (unfinished > 0) onTransfer(cycle, landOnProgress);
-            else if (landOnProgress) router.push(cyclePath(projectKey, cycle.id, 'progress'));
+            const landOnCycle = can('work_items', 'read');
+            if (unfinished > 0) onTransfer(cycle, landOnCycle);
+            else if (landOnCycle) router.push(cyclePath(projectKey, cycle.id));
           }}
         />
       )}

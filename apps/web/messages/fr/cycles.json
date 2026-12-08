@@ -74,11 +74,6 @@
   "notFound": "Cycle introuvable.",
   "defaultName": "Sprint {n}",
   "issuesDone": "Tickets terminés",
-  "tabs": {
-    "issues": "Tickets",
-    "progress": "Avancement"
-  },
-  "openProgress": "Ouvrir l’avancement",
   "behind": "{count} de retard",
   "daysLeft": "{days} j restants",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "{logged} enregistrées sur {estimate} estimées",
     "pointsValue": "{value} SP",
     "estimateValue": "{value} est.",
-    "loggedValue": "{value} enregistrées"
+    "loggedValue": "{value} enregistrées",
+    "daysLeft": "{count, plural, one {jour restant} other {jours restants}}",
+    "shareOf": "{share} sur {total}"
   },
   "velocity": {
     "donePerCycle": "Tickets terminés par cycle",

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { CycleReportIssue } from '@/lib/api/endpoints/cycles';
 import { useShell } from '@/context/shellContext';
 
-// One issue in a list of the Progress tab: its key, its title and one detail. Opens
+// One issue in a list of the cycle's report: its key, its title and one detail. Opens
 // the issue the way the reader opens issues.
 export default function CycleReportIssueRow({
   issue,

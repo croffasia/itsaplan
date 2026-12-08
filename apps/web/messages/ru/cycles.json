@@ -74,11 +74,6 @@
   "notFound": "Цикл не найден.",
   "defaultName": "Спринт {n}",
   "issuesDone": "Задач выполнено",
-  "tabs": {
-    "issues": "Задачи",
-    "progress": "Прогресс"
-  },
-  "openProgress": "Открыть прогресс",
   "behind": "Отставание: {count}",
   "daysLeft": "{days} дн. осталось",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "Затрачено {logged} из {estimate} по оценке",
     "pointsValue": "{value} SP",
     "estimateValue": "оценка {value}",
-    "loggedValue": "затрачено {value}"
+    "loggedValue": "затрачено {value}",
+    "daysLeft": "{count, plural, one {день остался} few {дня осталось} many {дней осталось} other {дня осталось}}",
+    "shareOf": "{share} из {total}"
   },
   "velocity": {
     "donePerCycle": "Задач выполнено за цикл",

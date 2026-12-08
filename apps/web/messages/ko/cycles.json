@@ -74,11 +74,6 @@
   "notFound": "사이클을 찾을 수 없습니다.",
   "defaultName": "스프린트 {n}",
   "issuesDone": "완료된 이슈",
-  "tabs": {
-    "issues": "이슈",
-    "progress": "진행률"
-  },
-  "openProgress": "진행률 열기",
   "behind": "{count}개 뒤처짐",
   "daysLeft": "{days}일 남음",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "기록 {logged} / 예상 {estimate}",
     "pointsValue": "{value} SP",
     "estimateValue": "예상 {value}",
-    "loggedValue": "기록 {value}"
+    "loggedValue": "기록 {value}",
+    "daysLeft": "{count, plural, other {일 남음}}",
+    "shareOf": "{total}개 중 {share}"
   },
   "velocity": {
     "donePerCycle": "사이클당 완료한 이슈",

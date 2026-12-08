@@ -8,8 +8,8 @@ export interface CycleReportSectionProps {
   report: CycleReport;
 }
 
-// One block of a cycle's Progress tab, under the figures: `main` sections stack in the
-// wide column, `side` ones beside it, each in list order. The hosted build adds its own
+// One block of a cycle's report in the sidebar of its page: `main` sections come before
+// the split by person or label, `side` ones after it, each in list order. The hosted build adds its own
 // through useCycleReportSections in `@/cloud`.
 export interface CycleReportSection {
   id: string;

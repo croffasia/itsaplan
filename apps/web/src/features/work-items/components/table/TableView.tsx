@@ -20,6 +20,7 @@ import {
   collapsedKey,
   columnWidthsKey,
   resolveColumns,
+  resolveCompactColumns,
   type FlatItem,
 } from '../../utils/table';
 import { wipAllows, wipStateFor } from '../../utils/wipLimit';
@@ -36,6 +37,9 @@ interface TableViewProps extends WorkItemsViewProps {
   // Which stored set of column widths this table uses: a saved view's own, the
   // All tab's, or the single set every cycle / initiative board shares.
   widthScope: string;
+  // A list without a column header: priority as an icon before the title, the other
+  // values at the end of the row.
+  compact?: boolean;
 }
 
 export default function TableView({
@@ -49,6 +53,7 @@ export default function TableView({
   columnCounts,
   readOnly,
   widthScope,
+  compact = false,
 }: TableViewProps) {
   const groupLabels = useGroupLabels();
   const { can } = usePermissions();
@@ -72,11 +77,9 @@ export default function TableView({
   const subGroups = subgrouped ? buildGroups(project, settings.subgroup, groupLabels, filters) : [];
   const maps = buildMaps(project);
 
-  const { columns, gridTemplate, minWidth, alignTop } = resolveColumns(
-    settings.properties,
-    customFields,
-    widths,
-  );
+  const { columns, gridTemplate, minWidth, alignTop } = compact
+    ? resolveCompactColumns(settings.properties, customFields)
+    : resolveColumns(settings.properties, customFields, widths);
 
   const items = buildTableItems({
     groups,
@@ -146,6 +149,8 @@ export default function TableView({
             maps={maps}
             showSource={settings.properties.includes('source')}
             showId={settings.properties.includes('id')}
+            priorityIcon={compact && settings.properties.includes('priority')}
+            compact={compact}
             alignTop={alignTop}
             indented={subgrouped}
             gridTemplate={gridTemplate}
@@ -182,13 +187,15 @@ export default function TableView({
         onDragEnd={reorder.onDragEnd}
       >
         <div ref={scrollRef} className="h-full overflow-y-auto">
-          <TableColumnHeader
-            columns={columns}
-            gridTemplate={gridTemplate}
-            minWidth={minWidth}
-            onResize={setWidth}
-            onResizeEnd={persistWidths}
-          />
+          {!compact && (
+            <TableColumnHeader
+              columns={columns}
+              gridTemplate={gridTemplate}
+              minWidth={minWidth}
+              onResize={setWidth}
+              onResizeEnd={persistWidths}
+            />
+          )}
 
           <div
             style={{

@@ -74,11 +74,6 @@
   "notFound": "Cycle tidak ditemukan.",
   "defaultName": "Sprint {n}",
   "issuesDone": "Issue selesai",
-  "tabs": {
-    "issues": "Issue",
-    "progress": "Kemajuan"
-  },
-  "openProgress": "Buka kemajuan",
   "behind": "{count} tertinggal",
   "daysLeft": "Tersisa {days} hari",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "{logged} dicatat dari estimasi {estimate}",
     "pointsValue": "{value} SP",
     "estimateValue": "est. {value}",
-    "loggedValue": "{value} dicatat"
+    "loggedValue": "{value} dicatat",
+    "daysLeft": "{count, plural, other {hari tersisa}}",
+    "shareOf": "{share} dari {total}"
   },
   "velocity": {
     "donePerCycle": "Issue selesai per siklus",

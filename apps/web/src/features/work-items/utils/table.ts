@@ -263,6 +263,50 @@ interface TableLayout {
   alignTop: boolean;
 }
 
+// Whether a built-in value is missing, so a compact row leaves it out instead of
+// showing a dash. The assignee stays: its cell is where an issue is assigned.
+export function isEmptyBuiltin(column: TableColumn, issue: Issue): boolean {
+  switch (column) {
+    case 'priority':
+      return !issue.priority;
+    case 'type':
+      return issue.typeId == null;
+    case 'delegate':
+      return issue.delegateUserId == null;
+    case 'initiative':
+      return !issue.initiative;
+    case 'cycle':
+      return !issue.cycle;
+    case 'labels':
+      return issue.labelIds.length === 0;
+    case 'estimatePoints':
+      return issue.estimatePoints == null;
+    case 'estimateTime':
+      return issue.estimateMinutes == null;
+    case 'loggedTime':
+      return issue.loggedMinutes === 0;
+    case 'startDate':
+      return !issue.startDate;
+    case 'dueDate':
+      return !issue.dueDate;
+    default:
+      return false;
+  }
+}
+
+// The layout of a compact table, which has no column header: the title fills the row
+// and the other values sit together at its end, each as wide as it needs. Priority is
+// left out here because the row draws it as an icon before the title.
+export function resolveCompactColumns(
+  properties: PropertyKey[],
+  customFields: CustomField[],
+): TableLayout {
+  const columns = orderedColumns(properties, customFields).filter(
+    (c) => !(c.kind === 'builtin' && c.col === 'priority'),
+  );
+  return { columns, gridTemplate: 'minmax(0,1fr) auto', minWidth: 0, alignTop: false };
+}
+
 // The columns `properties` names, in its order: each built-in but 'source' and 'id',
 // and each custom field found in `customFields`. Any other key is dropped.
 export function orderedColumns(

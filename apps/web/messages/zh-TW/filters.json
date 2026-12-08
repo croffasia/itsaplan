@@ -1,4 +1,5 @@
 {
+  "filter": "篩選",
   "add": "新增篩選條件",
   "remove": "移除篩選條件",
   "valuePlaceholder": "值",

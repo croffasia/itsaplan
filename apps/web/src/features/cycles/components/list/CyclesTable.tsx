@@ -35,7 +35,7 @@ export default function CyclesTable({
   const collapsed = usePersistedSet(`cycles-collapsed:${projectKey}`);
   const [transferring, setTransferring] = useState<{
     cycle: Cycle;
-    landOnProgress?: boolean;
+    landOnCycle?: boolean;
   } | null>(null);
 
   return (
@@ -71,9 +71,7 @@ export default function CyclesTable({
                     cycle={cycle}
                     projectKey={projectKey}
                     gridTemplate={GRID}
-                    onTransfer={(cycle, landOnProgress) =>
-                      setTransferring({ cycle, landOnProgress })
-                    }
+                    onTransfer={(cycle, landOnCycle) => setTransferring({ cycle, landOnCycle })}
                   />
                 ))}
             </Fragment>
@@ -85,7 +83,7 @@ export default function CyclesTable({
             completed={completed}
             projectKey={projectKey}
             gridTemplate={GRID}
-            onTransfer={(cycle, landOnProgress) => setTransferring({ cycle, landOnProgress })}
+            onTransfer={(cycle, landOnCycle) => setTransferring({ cycle, landOnCycle })}
           />
         )}
       </div>
@@ -95,7 +93,7 @@ export default function CyclesTable({
           cycle={transferring.cycle}
           projectKey={projectKey}
           onClose={() => setTransferring(null)}
-          landOnProgress={transferring.landOnProgress}
+          landOnCycle={transferring.landOnCycle}
         />
       )}
     </div>

@@ -17,6 +17,8 @@ interface BoardLayoutProps extends WorkItemsViewProps {
   // `project`: the link and subtask rows read it so a card shows every link and
   // subtask it has, wherever the other end sits.
   allIssues: BoardIssue[];
+  // The table as a compact list (see TableView).
+  compactTable?: boolean;
 }
 
 // The board in its selected layout, with the relations and subtasks its cards and
@@ -27,6 +29,7 @@ export default function BoardLayout({
   view,
   widthScope,
   allIssues,
+  compactTable,
   ...viewProps
 }: BoardLayoutProps) {
   const { project, settings } = viewProps;
@@ -43,7 +46,7 @@ export default function BoardLayout({
   function renderLayout() {
     switch (view) {
       case 'table':
-        return <TableView {...layoutProps} widthScope={widthScope} />;
+        return <TableView {...layoutProps} widthScope={widthScope} compact={compactTable} />;
       case 'timeline':
         if (layoutProps.project.issues.length === 0) {
           return <WorkItemsEmpty filters={layoutProps.filters} />;

@@ -74,11 +74,6 @@
   "notFound": "Цикл не знайдено.",
   "defaultName": "Спринт {n}",
   "issuesDone": "Задач виконано",
-  "tabs": {
-    "issues": "Задачі",
-    "progress": "Прогрес"
-  },
-  "openProgress": "Відкрити прогрес",
   "behind": "Відставання: {count}",
   "daysLeft": "{days} дн. залишилось",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "Витрачено {logged} з {estimate} за оцінкою",
     "pointsValue": "{value} SP",
     "estimateValue": "оцінка {value}",
-    "loggedValue": "витрачено {value}"
+    "loggedValue": "витрачено {value}",
+    "daysLeft": "{count, plural, one {день лишився} few {дні лишилося} many {днів лишилося} other {дня лишилося}}",
+    "shareOf": "{share} з {total}"
   },
   "velocity": {
     "donePerCycle": "Задач виконано за цикл",

@@ -11,6 +11,7 @@ import IssueContextMenu from '@/features/issue/components/actions/IssueContextMe
 import { DropLine } from '../shared/DropLine';
 import { EditableBuiltinCell } from '../shared/EditableBuiltinCell';
 import { EditableCustomCell } from '../shared/EditableCustomCell';
+import { PriorityIcon } from '@/features/issue/components/shared/IssueIcons';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
@@ -18,7 +19,7 @@ import { useIsBlocked } from '../../context/useIssueLinks';
 import { useSubtaskFold } from '../../context/useSubtasks';
 import { useSelectableIssue } from '../../hooks/useSelectableIssue';
 import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
-import { columnKey, type OrderedColumn } from '../../utils/table';
+import { columnKey, isEmptyBuiltin, type OrderedColumn } from '../../utils/table';
 import { TableBuiltinCell } from './TableBuiltinCell';
 import { TableRowLinks } from './TableRowLinks';
 import { TableRowSubtasks } from './TableRowSubtasks';
@@ -34,6 +35,8 @@ export function TableRow({
   maps,
   showSource,
   showId,
+  priorityIcon,
+  compact,
   indented,
   alignTop,
   gridTemplate,
@@ -49,6 +52,10 @@ export function TableRow({
   maps: Maps;
   showSource: boolean;
   showId: boolean;
+  // Priority as an editable icon before the title, for a compact table.
+  priorityIcon: boolean;
+  // The values sit together at the end of the row instead of one per grid column.
+  compact: boolean;
   // Rows under a sub-section are indented to sit below their sub-header.
   indented: boolean;
   // Top-align cells (a tall markdown cell is present) instead of centering.
@@ -93,6 +100,35 @@ export function TableRow({
     data: { onDrop: (ids: number[]) => !ids.includes(issue.id) && onDrop(ids) },
   });
   const isDragging = draggedIds(active).includes(issue.id);
+  const shownColumns = compact
+    ? orderedColumns.filter((c) => c.kind !== 'builtin' || !isEmptyBuiltin(c.col, issue))
+    : orderedColumns;
+  const cells = shownColumns.map((c) =>
+    c.kind === 'builtin' ? (
+      <EditableBuiltinCell
+        key={columnKey(c)}
+        column={c.col}
+        issue={issue}
+        project={project}
+        readOnly={readOnly}
+        onPatch={patch}
+      >
+        <TableBuiltinCell column={c.col} issue={issue} maps={maps} />
+      </EditableBuiltinCell>
+    ) : (
+      <EditableCustomCell
+        key={columnKey(c)}
+        field={c.field}
+        issue={issue}
+        project={project}
+        maps={maps}
+        readOnly={readOnly}
+        onChange={(value) =>
+          setFieldValue.mutate({ issueId: issue.id, fieldId: c.field.id, value })
+        }
+      />
+    ),
+  );
   // The insertion marker sits at this row's top edge: a drop inserts before it.
   // Dropping rows on one of themselves is a no-op, so it gets no marker.
   const showDropLine = isOver && !isDragging;
@@ -123,6 +159,17 @@ export function TableRow({
       >
         {showDropLine && <DropLine className="top-0" />}
         <div className="flex min-w-0 items-center gap-2">
+          {priorityIcon && (
+            <EditableBuiltinCell
+              column="priority"
+              issue={issue}
+              project={project}
+              readOnly={readOnly}
+              onPatch={patch}
+            >
+              <PriorityIcon priority={issue.priority ?? 'none'} className="size-3.5 shrink-0" />
+            </EditableBuiltinCell>
+          )}
           {showSource && issue.source && <ActorSourceIcon source={issue.source} />}
           {showId && (
             <IssueIdentifier
@@ -142,31 +189,12 @@ export function TableRow({
           />
         </div>
 
-        {orderedColumns.map((c) =>
-          c.kind === 'builtin' ? (
-            <EditableBuiltinCell
-              key={columnKey(c)}
-              column={c.col}
-              issue={issue}
-              project={project}
-              readOnly={readOnly}
-              onPatch={patch}
-            >
-              <TableBuiltinCell column={c.col} issue={issue} maps={maps} />
-            </EditableBuiltinCell>
-          ) : (
-            <EditableCustomCell
-              key={columnKey(c)}
-              field={c.field}
-              issue={issue}
-              project={project}
-              maps={maps}
-              readOnly={readOnly}
-              onChange={(value) =>
-                setFieldValue.mutate({ issueId: issue.id, fieldId: c.field.id, value })
-              }
-            />
-          ),
+        {compact ? (
+          <div className="flex items-center justify-end gap-3 [&>*]:max-w-48 [&>*]:min-w-0">
+            {cells}
+          </div>
+        ) : (
+          cells
         )}
 
         {subtasks.open && (

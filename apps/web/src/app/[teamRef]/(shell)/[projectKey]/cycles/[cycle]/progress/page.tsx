@@ -1,14 +1,14 @@
-import { notFound } from 'next/navigation';
-import RequireFeature from '@/components/common/permissions/RequireFeature';
-import CycleDetailPage from '@/features/cycles/CycleDetailPage';
+import { redirect } from 'next/navigation';
+import { cyclePath, cyclesPath, projectRefOf } from '@/utils/paths';
 
-export default async function Page({ params }: { params: Promise<{ cycle: string }> }) {
-  const id = Number((await params).cycle);
-  if (!Number.isInteger(id) || id <= 0) notFound();
-
-  return (
-    <RequireFeature feature="cycles">
-      <CycleDetailPage cycleId={id} tab="progress" />
-    </RequireFeature>
-  );
+// A cycle's report is in the sidebar of its page; a saved link to the report opens it.
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ teamRef: string; projectKey: string; cycle: string }>;
+}) {
+  const { teamRef, projectKey, cycle } = await params;
+  const ref = projectRefOf(teamRef, projectKey);
+  const id = Number(cycle);
+  redirect(Number.isInteger(id) && id > 0 ? cyclePath(ref, id) : cyclesPath(ref));
 }

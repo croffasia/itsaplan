@@ -1,42 +1,31 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
-import { cyclePath } from '@/utils/paths';
 import { behindPace, paceShare } from '@/utils/cyclePace';
 import { colorDot } from '@/components/common/fields/colorDot';
-import ProgressBar from '@/components/common/ProgressBar';
+import ProgressPercent from '@/components/common/ProgressPercent';
 import CycleActions from '../CycleActions';
 import CycleRange from '../CycleRange';
 import TransferIssuesDialog from '../TransferIssuesDialog';
 import { daysLeft } from '../../utils/cycleDates';
 
 // The cycle detail header: name, the status its dates put it in, the range, and how
-// much of it is done, which opens the Progress tab when `linkProgress`. A running
-// cycle's bar also marks where the pace puts it today, and says how far behind it is.
-// Editing happens in the overflow menu dialog, and the transfer dialog is held here,
-// the way the cycles table holds it.
-export default function CycleHeader({
-  cycle,
-  projectKey,
-  linkProgress,
-}: {
-  cycle: Cycle;
-  projectKey: string;
-  linkProgress: boolean;
-}) {
+// much of it is done. A running cycle's bar also marks where the pace puts it today,
+// and says how far behind it is. Editing happens in the overflow menu dialog, and the
+// transfer dialog is held here, the way the cycles table holds it.
+export default function CycleHeader({ cycle, projectKey }: { cycle: Cycle; projectKey: string }) {
   const t = useTranslations('cycles');
   const status = CYCLE_STATUS_META[cycle.status];
-  const [transferring, setTransferring] = useState<{ landOnProgress?: boolean } | null>(null);
+  const [transferring, setTransferring] = useState(false);
   const { progress } = cycle;
   const pace = cycle.status === 'active' ? paceShare(cycle) : undefined;
   const { behind } = behindPace(progress.total - progress.canceled, progress.completed, pace ?? 0);
   const done = (
     <span className="flex items-center gap-2">
-      <ProgressBar progress={progress} pace={pace} barClassName="w-24" />
+      <ProgressPercent progress={progress} className="text-sm" />
       {behind > 0 && <span className="text-xs text-warning">{t('behind', { count: behind })}</span>}
     </span>
   );
@@ -58,21 +47,11 @@ export default function CycleHeader({
         )}
       </div>
       <div className="flex items-center gap-3">
-        {linkProgress ? (
-          <Link
-            href={cyclePath(projectKey, cycle.id, 'progress')}
-            title={t('openProgress')}
-            className="rounded-sm"
-          >
-            {done}
-          </Link>
-        ) : (
-          done
-        )}
+        {done}
         <CycleActions
           cycle={cycle}
           projectKey={projectKey}
-          onTransfer={(_, landOnProgress) => setTransferring({ landOnProgress })}
+          onTransfer={() => setTransferring(true)}
         />
       </div>
 
@@ -80,8 +59,7 @@ export default function CycleHeader({
         <TransferIssuesDialog
           cycle={cycle}
           projectKey={projectKey}
-          onClose={() => setTransferring(null)}
-          landOnProgress={transferring.landOnProgress}
+          onClose={() => setTransferring(false)}
         />
       )}
     </div>

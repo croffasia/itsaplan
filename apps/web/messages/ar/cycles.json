@@ -74,11 +74,6 @@
   "notFound": "الدورة غير موجودة.",
   "defaultName": "سبرنت {n}",
   "issuesDone": "المهام المنجزة",
-  "tabs": {
-    "issues": "المهام",
-    "progress": "التقدّم"
-  },
-  "openProgress": "فتح التقدّم",
   "behind": "متأخر بـ {count}",
   "daysLeft": "متبقٍ {days} يوم",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "{logged} مسجّلة من {estimate} مقدّرة",
     "pointsValue": "{value} نقطة",
     "estimateValue": "تقدير {value}",
-    "loggedValue": "مسجّل {value}"
+    "loggedValue": "مسجّل {value}",
+    "daysLeft": "{count, plural, zero {يوم متبقٍ} one {يوم متبقٍ} two {يومان متبقيان} few {أيام متبقية} many {يومًا متبقيًا} other {يوم متبقٍ}}",
+    "shareOf": "{share} من {total}"
   },
   "velocity": {
     "donePerCycle": "المهام المنجزة لكل دورة",

@@ -109,7 +109,13 @@ export default function FilterBar({
       <Popover open={addOpen} onOpenChange={setAddOpen}>
         <PopoverTrigger asChild>
           {addButton ?? (
-            <Button variant="ghost" size="icon" className="size-6" title={t('add')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 gap-1 px-2 text-xs text-muted-foreground"
+              title={t('add')}
+            >
+              {t('filter')}
               <Plus className="size-3.5" />
             </Button>
           )}

@@ -74,11 +74,6 @@
   "notFound": "未找到周期。",
   "defaultName": "迭代 {n}",
   "issuesDone": "已完成工作项",
-  "tabs": {
-    "issues": "工作项",
-    "progress": "进度"
-  },
-  "openProgress": "打开进度",
   "behind": "落后 {count}",
   "daysLeft": "剩余 {days} 天",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "已记录 {logged} / 估算 {estimate}",
     "pointsValue": "{value} 点",
     "estimateValue": "估时 {value}",
-    "loggedValue": "已记录 {value}"
+    "loggedValue": "已记录 {value}",
+    "daysLeft": "{count, plural, other {天剩余}}",
+    "shareOf": "{total} 个中的 {share}"
   },
   "velocity": {
     "donePerCycle": "每个周期完成的工作项",

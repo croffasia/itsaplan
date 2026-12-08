@@ -23,19 +23,19 @@ import { usePlannedCyclesQuery, useTransferCycleIssues } from '@/services/cycles
 // Moves the cycle's unfinished issues elsewhere. The target is another cycle the
 // project has not finished yet, or "No cycle", which leaves them unplanned. Finished
 // issues stay on this cycle, so it keeps recording what it delivered. Opened by a
-// finish (`landOnProgress`), it goes on to the cycle's Progress tab when it closes.
+// finish (`landOnCycle`), it goes on to the cycle's page, its report, when it closes.
 const NO_CYCLE = 'none';
 
 export default function TransferIssuesDialog({
   cycle,
   projectKey,
   onClose,
-  landOnProgress,
+  landOnCycle,
 }: {
   cycle: Cycle;
   projectKey: string;
   onClose: () => void;
-  landOnProgress?: boolean;
+  landOnCycle?: boolean;
 }) {
   const t = useTranslations('cycles.transfer');
   const router = useRouter();
@@ -46,7 +46,7 @@ export default function TransferIssuesDialog({
 
   const close = () => {
     onClose();
-    if (landOnProgress) router.push(cyclePath(projectKey, cycle.id, 'progress'));
+    if (landOnCycle) router.push(cyclePath(projectKey, cycle.id));
   };
 
   const submit = async () => {

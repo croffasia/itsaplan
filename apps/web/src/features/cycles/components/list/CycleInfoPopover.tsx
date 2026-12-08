@@ -7,7 +7,7 @@ import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { cyclePath } from '@/utils/paths';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { colorDot } from '@/components/common/fields/colorDot';
-import ProgressBar from '@/components/common/ProgressBar';
+import ProgressPercent from '@/components/common/ProgressPercent';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import CycleRange from '../CycleRange';
 import { cycleLength } from '../../utils/cycleDates';
@@ -63,7 +63,7 @@ export default function CycleInfoPopover({
         <div className="border-t border-border px-3.5 py-3">
           <p className="text-xs font-medium text-muted-foreground">{t('progress')}</p>
           <div className="mt-2">
-            <ProgressBar progress={cycle.progress} wide />
+            <ProgressPercent progress={cycle.progress} />
           </div>
         </div>
 

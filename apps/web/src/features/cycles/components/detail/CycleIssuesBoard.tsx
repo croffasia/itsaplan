@@ -13,12 +13,16 @@ import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import FilterBar from '@/components/layout/FilterBar';
 import DisplayPopover from '@/components/layout/DisplayPopover';
 import BoardLayout from '@/features/work-items/components/BoardLayout';
+import CycleIssuesSidebar from './CycleIssuesSidebar';
 
 // The cycle's issues rendered as the work items board (kanban/table/timeline/
 // calendar) with filters and display settings, but no saved views. The board is fed
 // a project whose issues are just this cycle's, so drag/edit still hit the real
 // issues and the live board refresh keeps it current. On a finished cycle a new
-// issue is created without one: nothing is planned into a cycle that has ended.
+// issue is created without one: nothing is planned into a cycle that has ended. The
+// board opens as a table, drawn as a compact list, with the cycle's details and report
+// in a sidebar on its right. Below `lg` the sidebar follows the board and the page
+// scrolls.
 export default function CycleIssuesBoard({ cycle }: { cycle: Cycle }) {
   const { project, customFields, onOpenIssue, onAddIssue } = useShell();
   const cycleId = cycle.id;
@@ -28,6 +32,7 @@ export default function CycleIssuesBoard({ cycle }: { cycle: Cycle }) {
     cycleId,
     features,
     project ? customFields : null,
+    'table',
   );
   const initiativeOptions = useInitiativeOptionsQuery(project?.project.ref ?? null).data ?? [];
 
@@ -62,31 +67,40 @@ export default function CycleIssuesBoard({ cycle }: { cycle: Cycle }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-        <FilterBar
-          filters={board.filters}
-          onChange={board.changeFilters}
-          project={project}
-          customFields={customFields}
-        />
-        <DisplayPopover
-          view={board.view}
-          onViewChange={board.changeView}
-          settings={board.settings}
-          onSettingsChange={board.changeSettings}
-          customFields={customFields}
-          issueTypes={project.issueTypes}
-        />
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+      <div className="flex h-[70svh] min-w-0 shrink-0 flex-col lg:h-auto lg:flex-1">
+        <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+          <FilterBar
+            filters={board.filters}
+            onChange={board.changeFilters}
+            project={project}
+            customFields={customFields}
+          />
+          <DisplayPopover
+            view={board.view}
+            onViewChange={board.changeView}
+            settings={board.settings}
+            onSettingsChange={board.changeSettings}
+            customFields={customFields}
+            issueTypes={project.issueTypes}
+          />
+        </div>
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <BoardLayout
+            {...viewProps}
+            view={board.view}
+            widthScope="cycles"
+            allIssues={project.issues}
+            compactTable
+          />
+        </div>
       </div>
-      <div className="relative flex-1 overflow-hidden">
-        <BoardLayout
-          {...viewProps}
-          view={board.view}
-          widthScope="cycles"
-          allIssues={project.issues}
-        />
-      </div>
+      <CycleIssuesSidebar
+        cycle={cycle}
+        project={project}
+        filters={board.filters}
+        onFiltersChange={board.changeFilters}
+      />
     </div>
   );
 }

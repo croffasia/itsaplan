@@ -133,14 +133,8 @@ export const isCyclesView = (value: string): value is CyclesView =>
 
 export const cyclesViewPath = (ref: string, view: CyclesView) => `${cyclesPath(ref)}/${view}`;
 
-export type CycleTab = 'issues' | 'progress';
-
 // A layout is a word and a cycle is a number, so both sit directly under /cycles.
-// The cycle's tabs are routes of their own, the way the initiative's are.
-export const cyclePath = (ref: string, cycleId: number, tab: CycleTab = 'issues') => {
-  const base = `${cyclesPath(ref)}/${cycleId}`;
-  return tab === 'issues' ? base : `${base}/${tab}`;
-};
+export const cyclePath = (ref: string, cycleId: number) => `${cyclesPath(ref)}/${cycleId}`;
 
 // Where the app root sends the user, from their start page preference. The section
 // opens in the project they were last in (see app/page.tsx).

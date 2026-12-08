@@ -23,7 +23,7 @@ export default function CycleTableArchive({
   completed: CompletedCycles;
   projectKey: string;
   gridTemplate: string;
-  onTransfer: (cycle: Cycle, landOnProgress?: boolean) => void;
+  onTransfer: (cycle: Cycle, landOnCycle?: boolean) => void;
 }) {
   const t = useTranslations('cycles');
   const [collapsed, setCollapsed] = useState(true);

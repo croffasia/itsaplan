@@ -74,11 +74,6 @@
   "notFound": "سیکل پیدا نشد.",
   "defaultName": "اسپرینت {n}",
   "issuesDone": "تسک‌های انجام‌شده",
-  "tabs": {
-    "issues": "تسک‌ها",
-    "progress": "پیشرفت"
-  },
-  "openProgress": "باز کردن پیشرفت",
   "behind": "{count} عقب",
   "daysLeft": "{days} روز باقی‌مانده",
   "report": {
@@ -123,7 +118,9 @@
     "loggedOver": "{logged} ثبت‌شده از {estimate} برآوردشده",
     "pointsValue": "{value} SP",
     "estimateValue": "برآورد {value}",
-    "loggedValue": "ثبت‌شده {value}"
+    "loggedValue": "ثبت‌شده {value}",
+    "daysLeft": "{count, plural, other {روز مانده}}",
+    "shareOf": "{share} از {total}"
   },
   "velocity": {
     "donePerCycle": "تسک انجام‌شده در هر چرخه",

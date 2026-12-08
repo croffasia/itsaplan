@@ -44,7 +44,7 @@ export default function CycleVelocityTable({
         {[...cycles].reverse().map((cycle) => (
           <Link
             key={cycle.id}
-            href={cyclePath(projectKey, cycle.id, 'progress')}
+            href={cyclePath(projectKey, cycle.id)}
             className="grid h-10 items-center gap-3 border-b text-sm tabular-nums hover:bg-accent/40"
             style={{ gridTemplateColumns: grid }}
           >

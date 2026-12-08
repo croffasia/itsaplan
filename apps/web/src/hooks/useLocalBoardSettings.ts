@@ -63,11 +63,12 @@ export function useLocalBoardSettings(
   id: number,
   features: ProjectFeatureSet,
   customFields: readonly { id: number }[] | null = null,
+  defaultView: WorkItemsView = 'kanban',
 ) {
   const key = String(id);
   const [state, setState] = useState<{ view: WorkItemsView; settings: ViewSettings }>(() => {
     const stored = readStore(storeKey)[key];
-    const view: WorkItemsView = stored?.layout ?? 'kanban';
+    const view: WorkItemsView = stored?.layout ?? defaultView;
     return { view, settings: normalizeViewSettings(viewsOf(stored)[view], view) };
   });
   const [filters, setFilters] = useState<FilterSet>(EMPTY_FILTER_SET);

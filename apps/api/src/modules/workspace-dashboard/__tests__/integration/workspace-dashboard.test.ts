@@ -5,6 +5,9 @@ import { createAgent, projectIdOf, teamOf } from '#tests/helpers/agents';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 
+// Treaty revives the day strings into Dates, though their type says string.
+const dayOf = (v: unknown) => new Date(v as string).toISOString().slice(0, 10);
+
 beforeEach(async () => {
   await resetDb();
   process.env.EDITION = 'pro';
@@ -58,13 +61,15 @@ describe('GET /workspaces/:workspaceId/dashboard', () => {
     });
     expect(data!.agents).toMatchObject({ runs: 2, failed: 1, top: [{ name: 'Bot', runs: 2 }] });
     expect(data!.agents.days).toHaveLength(30);
-    expect(data!.agents.days.at(-1)).toEqual({ day: new Date(today), count: 2 });
+    const lastRunDay = data!.agents.days.at(-1)!;
+    expect([dayOf(lastRunDay.day), lastRunDay.count]).toEqual([today, 2]);
     expect(data!.time).toMatchObject({
       minutes: 90,
       people: 1,
       top: [{ userId: owner.userId, minutes: 90 }],
     });
-    expect(data!.time.days.at(-1)).toEqual({ day: new Date(today), count: 90 });
+    const lastTimeDay = data!.time.days.at(-1)!;
+    expect([dayOf(lastTimeDay.day), lastTimeDay.count]).toEqual([today, 90]);
     expect(data!.flow).toEqual({ created: 2, closed: 1 });
     expect(data!.projects).toMatchObject([{ key: 'MKT', name: 'Marketing' }]);
     expect(data!.projects[0]!.changes).toBeGreaterThan(0);

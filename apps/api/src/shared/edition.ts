@@ -1,4 +1,6 @@
+import { setExtraIntegrations } from '@repo/agent-tools';
 import { setPersonalWorkspaces } from '@repo/auth';
+import { exaIntegration } from '#modules/exa/integration';
 import { setOwnedWorkspaceLimit } from './limits';
 
 // EDITION=pro turns on this fork's edition. Unset, the api runs as the core does.
@@ -13,4 +15,5 @@ export function applyEdition(): void {
   setOwnedWorkspaceLimit(0);
   // Lets god mode give everyone a workspace of their own (personalWorkspaces).
   setPersonalWorkspaces();
+  setExtraIntegrations([exaIntegration()]);
 }

@@ -30,6 +30,7 @@ the upstream README; each feature is written here from scratch.
 - [x] Agent workflows (`modules/agent-workflows`, `ee/workflows`): canvas editor on React Flow, triggers by hand, cron, issue event, webhook; send back with a round limit; run history with tokens and cost per step. Extra agent tools still open
 - [x] Extra integrations for agents: Exa (`apps/api/src/modules/exa`), registered in `applyEdition()`. ScrapeCreators (193 endpoint tools in `tools/scrapecreators/tools.ts`) is still locked
 - [x] HTTP tools (`modules/http-tools`, `ee/http-tools`): a team defines a tool that calls one endpoint of an HTTP service credential (base URL, optional key); the agent fills path, query and body parameters
+- [x] Smaller model context: runner MCP configs use `?tools=catalog` (about 3k tokens of tools, not 44k); `get_project` over MCP answers with the board fields, `view: "full"` for the role and permissions
 - [x] Advanced AI analytics: by person, trigger, schedule, tools, run time (`modules/agent-analytics-extras`, `ee/AgentAnalyticsExtras.tsx`). "By workflow" waits for workflows
 - [ ] Self-hosted web search for agents, as edition integrations with a base URL: SearXNG (search) and self-hosted Firecrawl or Crawl4AI (read pages). Private hosts need `SSRF_ALLOWED_HOSTS`
 - [x] AI budgets per workspace, team, project (`modules/agent-budgets`, page in `ee/agent-budgets/`). Monthly USD limits from trace costs, enforced through `setRunRefusal`
@@ -57,7 +58,12 @@ the upstream README; each feature is written here from scratch.
 - [x] Sidebar: Cycles holds All cycles, Current and Upcoming (`SidebarWorkNav`), the last two only while such a cycle exists
 - [x] Table default properties include Type. A board with saved settings keeps its columns: turn Type on in Display
 - [x] Work items open as a table by default (`useViewEditor`). The All tab keeps the layout last picked
-- [ ] Agent management pages with their own URLs (`/agents/new`, `/agents/:id`). Waits for the other session's uncommitted agent work in `features/teams/components/ai-agents`
+- [x] Agent pages with their own URLs: `/agents/new`, `/agents/:id` in a project, `/settings/ai-agents/:id` in team settings (`useAgentRoute`, `TeamAiAgentRouteSheet`). The project's Agents page edits an agent the user may manage
+- [x] Workflow pages with their own URLs: `/agents/workflows/:id`. Run history pages by 50
+- [x] An agent with no AI provider adds one in place (`AgentModelSection`), and the new provider is selected
+- [x] Agent projects checklist shows each project's description
+- [x] Runner walkthrough: which folder each file goes in, start the runner from that folder
+- [x] Team settings: AI Team › "Integrations" is named "AI providers"
 
 ## Upstream sync
 

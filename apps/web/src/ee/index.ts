@@ -5,4 +5,5 @@ export * from '../ce';
 export { default as BrandMark } from './BrandMark';
 export { default as proEdition } from './proEdition';
 export { default as serverBrand } from './serverBrand';
+export { default as SidebarFooterAction } from './SidebarFooterAction';
 export { default as useBrand } from './useBrand';

@@ -1,5 +1,5 @@
 import { Elysia, t } from 'elysia';
-import { mcpTool } from '#mcp/generate';
+import { mcpCompactTool, mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import { paginate } from '#shared/pagination';
 import { HttpError } from '#shared/lib';
@@ -34,6 +34,7 @@ import {
   updateProjectBody,
   updateProjectSettingsBody,
   updateSubtaskAutomationBody,
+  projectBoardCompact,
 } from './model';
 import {
   listProjects,
@@ -196,7 +197,7 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
           'templates, and assignable users and agents. Gives the ids for create_issue and ' +
           'update_issue. To find issues, use list_issues or search_issues. The repositories ' +
           'connected to the project are listed by list_project_repositories.',
-        ...mcpTool('get_project'),
+        ...mcpCompactTool('get_project', projectBoardCompact),
       },
     },
   )

@@ -230,6 +230,19 @@ const ViewerResponse = t.Object({
 // columns, issue types, labels, label groups, assignable users, custom fields,
 // issue templates, and the caller's own effective access. The issues themselves come from
 // GET /projects/:projectKey/issues/board.
+// What get_project returns over MCP by default: the project and the ids create_issue and
+// update_issue take. The caller's role and permission matrix are left to `view: "full"`.
+export const projectBoardCompact = [
+  'project',
+  'columns',
+  'issueTypes',
+  'labels',
+  'labelGroups',
+  'assignees',
+  'customFields',
+  'issueTemplates',
+] as const;
+
 export const ProjectBoardResponse = t.Object({
   project: ProjectResponse,
   columns: t.Array(ColumnResponse),

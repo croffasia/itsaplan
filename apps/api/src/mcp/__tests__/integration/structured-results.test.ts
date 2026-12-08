@@ -233,6 +233,28 @@ describe('MCP structured results through the SDK client', () => {
       return result.structuredContent?.data;
     }
 
+    it('leaves the role and the permission matrix out of get_project unless asked', async () => {
+      const { client, columns } = await setup();
+
+      const compact = dataOf(
+        await callTool(client, { name: 'get_project', arguments: { projectKey: 'MKT' } }),
+      );
+      expect(compact).toMatchObject({
+        project: { key: 'MKT' },
+        columns: columns.map((column) => ({ id: column.id, name: column.name })),
+      });
+      expect(compact).not.toHaveProperty('permissions');
+      expect(compact).not.toHaveProperty('viewer');
+
+      const full = dataOf(
+        await callTool(client, {
+          name: 'get_project',
+          arguments: { projectKey: 'MKT', view: 'full' },
+        }),
+      );
+      expect(full).toMatchObject({ permissions: expect.any(Object), viewer: { role: 'owner' } });
+    });
+
     it('returns the compact result of an update by default, without empty values', async () => {
       const { client, columns, issue } = await setup();
 
@@ -367,6 +389,7 @@ describe('MCP structured results through the SDK client', () => {
       expect(withView).toEqual([
         'archive_issue',
         'create_issue',
+        'get_project',
         'list_issues',
         'list_issues_all_projects',
         'move_issue',

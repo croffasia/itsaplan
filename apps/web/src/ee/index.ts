@@ -9,3 +9,4 @@ export { default as serverBrand } from './serverBrand';
 export { default as SidebarFooterAction } from './SidebarFooterAction';
 export { default as useBrand } from './useBrand';
 export { default as WorkspaceRailActions } from './WorkspaceRailActions';
+export { default as useWorkspaceSections } from './useWorkspaceSections';

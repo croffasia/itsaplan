@@ -155,6 +155,7 @@ export default function WorkItemsPage() {
           <TableView
             {...viewProps}
             widthScope={editor.activeViewId ? `view:${editor.activeViewId}` : 'all'}
+            compact
           />
         );
       case 'timeline':

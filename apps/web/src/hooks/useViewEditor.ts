@@ -35,11 +35,11 @@ const VIEW_KEY = 'planner_view';
 function loadView(): WorkItemsView {
   // Runs in a useState initializer, which also executes during server render —
   // there is no localStorage there, so fall back to the default layout.
-  if (typeof window === 'undefined') return 'kanban';
+  if (typeof window === 'undefined') return 'table';
   const raw = localStorage.getItem(VIEW_KEY);
   return raw === 'kanban' || raw === 'table' || raw === 'timeline' || raw === 'calendar'
     ? raw
-    : 'kanban';
+    : 'table';
 }
 
 // The ad-hoc filters of every tab, stored per project: the All tab's under `all`, a

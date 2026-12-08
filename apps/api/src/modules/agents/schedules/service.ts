@@ -300,7 +300,13 @@ export async function updateAgentSchedule(
   if (!current) return null;
   if (patch.agentId !== undefined) {
     if (!(await agentWorksInProject(patch.agentId, projectId))) return null;
-    await assertTriggerable(patch.agentId, actorUserId);
+  }
+  // A changed prompt, trigger or option is a new task for the agent when the schedule
+  // fires, with no one to ask then, so it needs the same right as creating one. A rename
+  // or a pause sends the agent nothing.
+  const { name: _name, status: _status, ...sends } = patch;
+  if (Object.values(sends).some((value) => value !== undefined)) {
+    await assertTriggerable(patch.agentId ?? current.agentId, actorUserId);
   }
   await db
     .update(agentSchedule)

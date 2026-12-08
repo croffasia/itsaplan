@@ -213,6 +213,11 @@ describe('agent schedules', () => {
     expect(
       (await schedules(asSecond)({ scheduleId: own.data!.id }).runs.cancel.post()).status,
     ).toBe(403);
+    // A changed prompt is a new task for the agent the next time the schedule fires.
+    expect(
+      (await schedules(asSecond)({ scheduleId: own.data!.id }).patch({ prompt: 'Something else' }))
+        .status,
+    ).toBe(403);
     expect((await schedules(asSecond).get()).data?.items[0]).toMatchObject({ canTrigger: false });
     expect((await schedules(asOwner).get()).data?.items[0]).toMatchObject({ canTrigger: true });
   });

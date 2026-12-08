@@ -36,14 +36,60 @@ the upstream README; each feature is written here from scratch.
 - [x] AI budgets per workspace, team, project (`modules/agent-budgets`, page in `ee/agent-budgets/`). Monthly USD limits from trace costs, enforced through `setRunRefusal`
 - [x] AI budgets per person (same module, scope `person`)
 
+### AI in the tracker
+
+- [ ] Triage on create: an agent suggests the type, labels, priority, assignee and a possible duplicate of a new issue; a person accepts with one click, or the agent applies them itself where the project allows it
+- [ ] Duplicate detection: similar open issues are shown while a new one is typed. Keyword search first, semantic search once it exists
+- [ ] Write the issue: a rough line becomes a full issue in the project's template: steps, expected and actual result, acceptance criteria
+- [ ] Split an issue: an agent proposes subtasks with estimates; the person approves the list before they are created
+- [ ] Thread summary: one button on a long comment thread gives the decision so far, the open questions and who waits on whom
+- [ ] Estimate help: points suggested from similar closed issues and the time they took
+
+### AI planning and reports
+
+- [ ] Cycle planning: the backlog issues that fit the next cycle, by velocity, priority and each person's load
+- [ ] Cycle review: when a cycle ends, a Docs page with what shipped, what slipped and why, and the scope added during it
+- [ ] Digests: daily or weekly, per person or per project, in the app, by email or in a chat channel: what changed, what is blocked, what is due
+- [ ] Risk warnings: issues likely to slip are flagged: no activity for a set number of days, blocked, an overloaded assignee, a close due date
+- [ ] Ask your data: a question about the project's figures is answered with a chart, through `create_chart` and the analytics queries
+
+### AI knowledge
+
+- [ ] Semantic search over issues, comments and Docs by meaning. Needs pgvector: a Postgres image with it in every compose file and the Helm chart
+- [ ] Ask the project: a question is answered from Docs, issues and comments, with links to the sources. After semantic search
+- [ ] Docs from issues: release notes or a changelog page from the issues closed in a cycle or release
+- [ ] Meeting notes to issues: pasted notes or a transcript become issues, assigned to the people the agent recognises
+
+### AI and code
+
+- [ ] PR summary on the issue: when a pull request links to an issue, an agent writes what changed and whether it covers the acceptance criteria
+- [ ] Issue to pull request: an assigned issue goes to a runner agent (Claude Code, Codex) that opens a pull request and links it
+- [ ] Error tracker intake: a Sentry or GlitchTip webhook comes in through a workflow; an agent groups repeats into one issue with the stack trace
+
+### Agent platform
+
+- [ ] Tool search: an internal agent gets a search tool and loads the other tools when it needs them (Mastra `ToolSearchProcessor`), so a short message does not send every tool schema
+- [ ] Agent memory per project: facts an agent learns are kept and reused across chats, and can be read and edited in settings
+- [ ] Approval before writes: an agent's deletes, or any of its writes, wait for a person to approve them in the inbox
+- [ ] Agent evaluations: a set of test prompts per agent, run after a model or prompt change to catch a worse answer before users do
+- [ ] Model fallback: a second model takes over when the agent's provider fails or rate-limits it
+
 ## Security
 
 - [ ] SAML or OIDC and SCIM per workspace
 - [ ] Audit log
 
+## Integrations
+
+- [ ] Mattermost connection: a workspace connects its Mattermost server (bot account and token), links channels to projects. A Mattermost user is matched to the account with the same email address; the workspace owner turns matching on only for a server that checks its users' addresses
+- [ ] Issue notifications to a linked channel, as the core's Slack and Discord modules send them (`modules/slack`, `modules/discord`)
+- [ ] Agents in chat channels: `@agent` in a channel or thread gives an internal agent a task, with the agent's actions and tools, such as create an issue from the thread, sum up the thread, read an issue and change it. The agent answers in the thread and acts as the person who asked, with that person's rights in the linked project; a person with no matching account is refused
+- [ ] The same agent chat for Slack and Discord, on top of the core's connections there
+
 ## Requests
 
 - [ ] Requests from outside the team
+- [ ] Request intake: a public form or an email becomes an issue; an agent asks follow-up questions, suggests similar issues and sends it to the right project
 - [ ] Requests through the API and MCP
 - [ ] Public forms
 - [ ] Help center portal

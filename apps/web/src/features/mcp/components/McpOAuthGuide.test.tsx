@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { it } from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
-import { APP_NAME } from '@/utils/app';
+import { serverBrand } from '@/cloud';
 import McpOAuthGuide from './McpOAuthGuide';
 
 const messagesDir = new URL('../../../../messages/', import.meta.url);
@@ -21,8 +21,8 @@ function markup(locale: string) {
   );
 }
 
-it('names the app in the OAuth guide in every language', () => {
-  const appName = renderToStaticMarkup(<>{APP_NAME}</>);
+it('names the app in the OAuth guide in every language', async () => {
+  const appName = renderToStaticMarkup(<>{(await serverBrand()).name}</>);
   assert.ok(locales.length > 1);
   for (const locale of locales) {
     const html = markup(locale);

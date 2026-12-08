@@ -822,10 +822,9 @@ export async function setSubtaskAutomationSettings(
 // values/options, attachments, and activity; a custom field's values). The
 // issue.column_id foreign key is NO ACTION, checked at end of statement — both the
 // issues and their columns are deleted by the same cascade, so it is satisfied. The
-// conversation threads of the project's agents are deleted first, since they live
-// outside those cascades.
+// project's agent conversation threads are not covered by those cascades and are
+// deleted in the same transaction.
 export async function deleteProject(projectId: number): Promise<void> {
-  await deleteThreadsWhere({ projectId });
   // A team membership the SCIM reconciliation granted stands on the project
   // memberships it granted with it, and no group change follows the delete to re-check
   // it, so the members are read while they still exist and re-checked afterwards.
@@ -858,6 +857,7 @@ export async function deleteProject(projectId: number): Promise<void> {
       .innerJoin(initiative, eq(initiative.id, initiativeAttachment.initiativeId))
       .where(eq(initiative.projectId, projectId));
     await tx.delete(project).where(eq(project.id, projectId));
+    await deleteThreadsWhere(tx, 'projectId', [projectId]);
     return [...issueAssets, ...chatAssets, ...documentAssets, ...initiativeAssets].map(
       (asset) => asset.s3Key,
     );

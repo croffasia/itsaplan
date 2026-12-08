@@ -1537,8 +1537,9 @@ async function enqueueDelegateRun(after: IssueRow, actor?: ActivityActor): Promi
 
 // Deletes an issue and everything attached to it. Field options/values, labels,
 // attachments, and activity all go by their ON DELETE CASCADE on issue_id; the agents'
-// conversation threads about it live outside the cascades and are deleted after. Unlike
-// archiving, this cannot be undone, so nothing would ever read those threads again.
+// conversation threads about it are not covered by the cascades and are deleted in the
+// same transaction. Unlike archiving, this cannot be undone, so nothing would ever read
+// those threads again.
 // Its parent and its subtasks record the broken link in their feeds.
 // Returns the deleted attachment rows so the caller can remove their objects from the
 // store. Returns null if the issue did not exist.
@@ -1556,11 +1557,12 @@ export async function deleteIssue(
       .from(issueAttachment)
       .where(eq(issueAttachment.issueId, issueId));
     const removed = await tx.delete(issue).where(eq(issue.id, issueId)).returning({ id: issue.id });
-    return removed.length ? attachmentRows.map(mapAttachment) : null;
+    if (removed.length === 0) return null;
+    await deleteThreadsWhere(tx, 'issueId', [issueId]);
+    return attachmentRows.map(mapAttachment);
   });
   if (!attachments) return null;
   await recordBrokenTreeLinks(links, actorUserId);
-  await deleteThreadsWhere({ issueId });
   await emitIssueEvent('issue.deleted', deleted, actorUserId);
   return attachments;
 }

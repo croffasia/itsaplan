@@ -319,8 +319,10 @@ export async function deleteAgentSchedule(
 ): Promise<boolean> {
   const current = await getAgentSchedule(projectId, scheduleId, actorUserId);
   if (!current) return false;
-  await db.delete(agentSchedule).where(eq(agentSchedule.id, scheduleId));
-  await deleteThreadsWhere({ scheduleId });
+  await db.transaction(async (tx) => {
+    await tx.delete(agentSchedule).where(eq(agentSchedule.id, scheduleId));
+    await deleteThreadsWhere(tx, 'scheduleId', [scheduleId]);
+  });
   return true;
 }
 

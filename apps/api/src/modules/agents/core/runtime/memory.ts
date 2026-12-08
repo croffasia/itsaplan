@@ -1,4 +1,6 @@
 import { Memory } from '@mastra/memory';
+import { agentChatFavorite, agentChatUsage, db } from '@repo/db';
+import { sql } from 'drizzle-orm';
 import { appendTextPart, toolArgsText, toolText } from '../../chat-parts';
 import { deleteContextUsage } from '../../chat-usage';
 import { deleteFavorite } from '../../chat-favorites';
@@ -101,18 +103,37 @@ export async function deleteChatThread(threadId: string, resourceId: string): Pr
   return true;
 }
 
-// Deletes every thread bound to the given agent, project, issue or schedule, with its
-// messages, and returns how many were deleted. Called when that binding goes away.
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Deletes every thread bound to the given agents, projects, issues or schedules, with
+// its messages, context size and stars, in the caller's transaction.
+//
+// The SQL deletes from Mastra's tables directly, without Memory.deleteThread. Keep it
+// compatible with their schema (TABLE_SCHEMAS in @mastra/core) on every Mastra upgrade;
+// thread-cleanup.test.ts checks it.
 export async function deleteThreadsWhere(
-  binding:
-    { agentId: number } | { projectId: number } | { issueId: number } | { scheduleId: number },
-): Promise<number> {
-  const { threads } = await getReadMemory().listThreads({
-    filter: { metadata: binding },
-    perPage: false,
-  });
-  await deleteThreads(threads.map((thread) => thread.id));
-  return threads.length;
+  tx: Transaction,
+  binding: 'agentId' | 'projectId' | 'issueId' | 'scheduleId',
+  ids: readonly number[],
+): Promise<void> {
+  if (ids.length === 0) return;
+  // Mastra creates its tables on first use, so an instance whose agents never ran has none.
+  const [found] = await tx.execute<{ exists: boolean }>(
+    sql`SELECT to_regclass('public.mastra_threads') IS NOT NULL AS exists`,
+  );
+  if (!found?.exists) return;
+  // Containment, as in Mastra's own filter, so the GIN index on metadata is used.
+  const bound = sql.join(
+    ids.map((id) => sql`metadata @> ${JSON.stringify({ [binding]: id })}::jsonb`),
+    sql` OR `,
+  );
+  // A subquery, not a list of thread ids: a project can hold more threads than a query
+  // takes parameters.
+  const threadIds = sql`(SELECT id FROM public.mastra_threads WHERE ${bound})`;
+  await tx.execute(sql`DELETE FROM public.mastra_messages WHERE thread_id IN ${threadIds}`);
+  await tx.delete(agentChatUsage).where(sql`${agentChatUsage.threadId} IN ${threadIds}`);
+  await tx.delete(agentChatFavorite).where(sql`${agentChatFavorite.threadId} IN ${threadIds}`);
+  await tx.execute(sql`DELETE FROM public.mastra_threads WHERE ${bound}`);
 }
 
 // Deletes the threads with their messages and the context sizes kept for them.

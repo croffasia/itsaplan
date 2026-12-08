@@ -1,6 +1,7 @@
-import { db, documentAsset, projectDocument, user } from '@repo/db';
+import { aiAgent, db, documentAsset, projectDocument, user } from '@repo/db';
 import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
+import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { releaseWorkspaces } from '#modules/teams/service';
 
 const DOCUMENT_TREE_LOCK_NAMESPACE = 1_145_390_931;
@@ -90,6 +91,16 @@ export async function deleteAccount(userId: string): Promise<boolean> {
     await tx
       .delete(projectDocument)
       .where(and(eq(projectDocument.ownerUserId, userId), eq(projectDocument.isPrivate, true)));
+    // The agent of a bot account goes by the cascade on its user; its threads do not.
+    const agents = await tx
+      .select({ id: aiAgent.id })
+      .from(aiAgent)
+      .where(eq(aiAgent.userId, userId));
+    await deleteThreadsWhere(
+      tx,
+      'agentId',
+      agents.map((agent) => agent.id),
+    );
     await tx.delete(user).where(eq(user.id, userId));
     return { deleted: true, assetKeys: assets.map((asset) => asset.s3Key) };
   });

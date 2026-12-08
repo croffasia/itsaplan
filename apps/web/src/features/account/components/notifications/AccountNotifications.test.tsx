@@ -17,6 +17,8 @@ import type { SlackAccount } from '@/lib/api/endpoints/slack';
 import type { TelegramAccount } from '@/lib/api/endpoints/telegram';
 import account from '../../../../../messages/en/account.json';
 import common from '../../../../../messages/en/common.json';
+import meta from '../../../../../messages/en/meta.json';
+import sections from '../../../../../messages/en/sections.json';
 
 // The page folds the defaults and every team, shows a column only for a connected channel,
 // marks only the projects with settings of their own, and saves every change on the spot.
@@ -99,7 +101,11 @@ async function render({ teamOpen = true } = {}) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <NextIntlClientProvider locale="en" messages={{ account, common }} timeZone="UTC">
+        <NextIntlClientProvider
+          locale="en"
+          messages={{ account, common, meta, sections }}
+          timeZone="UTC"
+        >
           <AccountNotificationsPage />
         </NextIntlClientProvider>
       </QueryClientProvider>,

@@ -10,6 +10,8 @@ import type { SlackAccount } from '@/lib/api/endpoints/slack';
 import type { TelegramAccount } from '@/lib/api/endpoints/telegram';
 import account from '../../../../../messages/en/account.json';
 import common from '../../../../../messages/en/common.json';
+import meta from '../../../../../messages/en/meta.json';
+import sections from '../../../../../messages/en/sections.json';
 import settings from '../../../../../messages/en/settings.json';
 
 // The page lists the repository accounts with the host only when it is not the public one,
@@ -46,7 +48,11 @@ async function render() {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <NextIntlClientProvider locale="en" messages={{ account, common, settings }} timeZone="UTC">
+        <NextIntlClientProvider
+          locale="en"
+          messages={{ account, common, meta, sections, settings }}
+          timeZone="UTC"
+        >
           <AccountAccountsPage />
         </NextIntlClientProvider>
       </QueryClientProvider>,

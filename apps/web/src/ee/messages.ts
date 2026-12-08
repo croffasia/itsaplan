@@ -4,6 +4,22 @@ import type { MessageTree } from '@/i18n/messages';
 // This edition's English. Another language falls back to it until it has its own.
 export const cloudMessages = {
   zuna: {
+    agentBudgets: {
+      month: 'This calendar month, in UTC',
+      noLimit: 'No limit',
+      workspaceLimit: 'Limit for the whole workspace (USD)',
+      none: 'No budgets for teams, projects or people.',
+      deleted: 'Deleted',
+      limit: 'Limit (USD)',
+      limitPlaceholder: 'USD',
+      target: 'Team, project or person',
+      add: 'Add budget',
+      remove: 'Remove budget',
+      save: 'Save',
+      saved: 'Budgets saved',
+      ownerOnly: 'Only the workspace owner changes the budgets.',
+      scope: { team: 'Team', project: 'Project', person: 'Person' },
+    },
     agentAnalytics: {
       empty: 'Nothing in this period',
       deleted: 'Deleted',

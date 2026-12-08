@@ -44,7 +44,7 @@ type UsageRow = {
 
 // Runs and model use since `from`, grouped by what `key` reads off a run. One row per key and
 // model, so each is priced as the dashboard prices them.
-async function usageBy(scope: AnalyticsScope, from: Date, key: ReturnType<typeof sql>) {
+export async function usageBy(scope: AnalyticsScope, from: Date, key: ReturnType<typeof sql>) {
   return (await db.execute(sql`
     WITH runs AS (${tracedRuns(scope, from)}),
     keyed AS (
@@ -80,7 +80,7 @@ async function usageBy(scope: AnalyticsScope, from: Date, key: ReturnType<typeof
   `)) as unknown as UsageRow[];
 }
 
-function fold(rows: UsageRow[], own: Awaited<ReturnType<typeof ownPrices>>) {
+export function fold(rows: UsageRow[], own: Awaited<ReturnType<typeof ownPrices>>) {
   const byKey = new Map<string, Spend>();
   for (const row of rows) {
     const key = row.key!;

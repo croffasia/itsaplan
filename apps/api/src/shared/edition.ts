@@ -1,5 +1,7 @@
 import { setExtraIntegrations } from '@repo/agent-tools';
 import { setPersonalWorkspaces } from '@repo/auth';
+import { budgetRefusal } from '#modules/agent-budgets/service';
+import { setRunRefusal } from '#modules/agents/core/run-refusal';
 import { exaIntegration } from '#modules/exa/integration';
 import { setOwnedWorkspaceLimit } from './limits';
 
@@ -16,4 +18,5 @@ export function applyEdition(): void {
   // Lets god mode give everyone a workspace of their own (personalWorkspaces).
   setPersonalWorkspaces();
   setExtraIntegrations([exaIntegration()]);
+  setRunRefusal(budgetRefusal);
 }

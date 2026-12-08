@@ -51,7 +51,10 @@ export async function usageBy(scope: AnalyticsScope, from: Date, key: ReturnType
       SELECT runs.trace_id, ${key} AS key
         FROM runs
         LEFT JOIN agent_run ar
-          ON runs.metadata->>'runId' ~ '^[0-9]+$' AND ar.id = (runs.metadata->>'runId')::int
+          -- A chat run's runId is a uuid; CASE keeps Postgres from casting it, which an AND
+          -- does not, since it may evaluate either side first.
+          ON ar.id = CASE WHEN runs.metadata->>'runId' ~ '^[0-9]+$'
+                          THEN (runs.metadata->>'runId')::int END
     ),
     calls AS (
       SELECT k.key,

@@ -105,6 +105,24 @@ describe('agent budgets', () => {
     expect(data!.candidates.projects).toMatchObject([{ id: project.id, name: 'Marketing' }]);
   });
 
+  // A chat names its run by a uuid, which the join to agent_run must skip, not cast. On a
+  // small table Postgres checks the pattern first either way, so this passes without the
+  // CASE too; a larger one fails on the cast.
+  it('counts a chat whose run id is not a number', async () => {
+    const { owner, project, agent, budgets } = await setup();
+    await seedSpend({
+      agentId: agent.id,
+      teamId: project.teamId,
+      projectId: project.id,
+      userId: owner.userId,
+      runId: crypto.randomUUID(),
+    });
+
+    const { data, status } = await budgets.get();
+    expect(status).toBe(200);
+    expect(data!.workspace.spentUsd).toBeCloseTo(0.25, 6);
+  });
+
   it('refuses work a spent budget covers and lets other work through', async () => {
     const { owner, project, agent, budgets } = await setup();
     await seedSpend({

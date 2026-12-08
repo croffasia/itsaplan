@@ -333,6 +333,7 @@ export async function deleteColumn(
       rows = await tx.delete(issue).where(eq(issue.columnId, columnId)).returning({ id: issue.id });
       const read = new Set(issueIds);
       if (rows.length !== read.size || rows.some((r) => !read.has(r.id))) throw issuesChanged();
+      await deleteThreadsWhere(tx, 'issueId', issueIds);
     }
     await tx.delete(projectColumn).where(eq(projectColumn.id, columnId));
     return rows.map((r) => r.id);
@@ -352,7 +353,6 @@ export async function deleteColumn(
     for (const issueId of columnIssueIds) await pushLinkedIssueState(issueId, target.id);
   } else {
     if (brokenLinks) await recordBrokenTreeLinks(brokenLinks, actorUserId);
-    for (const issueId of columnIssueIds) await deleteThreadsWhere({ issueId });
     await emitWebhookEvents(projectId, 'issue.deleted', async () => deletedPayloads, actorUserId);
   }
 }

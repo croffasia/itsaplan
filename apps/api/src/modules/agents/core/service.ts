@@ -21,7 +21,6 @@ import { getCredentialById } from '../integrations/service';
 import { integrationKind } from '../integrations/catalog';
 import { encryptSecret, decryptSecret } from '@repo/crypto';
 import { alwaysOnKeys, normalizeToolKeys, toolMeta } from './runtime/tools/catalog';
-import { deleteThreadsWhere } from './runtime/memory';
 import { listAgentMemberFieldIds } from '#modules/custom-fields/service';
 import { runsTeam, type TeamStanding } from '#modules/teams/service';
 import type { TeamMembership } from '#shared/access';
@@ -1002,14 +1001,13 @@ export async function regenerateKey(id: number, teamId: number): Promise<string 
   return apiKey;
 }
 
-// Deletes an agent: its conversation threads, its API key row(s), then the bot user.
-// Deleting the user cascades to the ai_agent row (ON DELETE CASCADE on user_id), sets
-// assignee_user_id to NULL on every issue the agent was on, and nulls the actor on its
-// activity.
+// Deletes an agent: its API key row(s), then the bot user. Deleting the user cascades to
+// the ai_agent row (ON DELETE CASCADE on user_id), sets assignee_user_id to NULL on every
+// issue the agent was on, and nulls the actor on its activity; deleteAccount takes the
+// agent's conversation threads in the same transaction.
 export async function deleteAgent(id: number, teamId: number): Promise<boolean> {
   const agent = await getAgentById(id, teamId);
   if (!agent) return false;
-  await deleteThreadsWhere({ agentId: id });
   await db.delete(apikey).where(eq(apikey.referenceId, agent.userId));
   await deleteAccount(agent.userId);
   return true;

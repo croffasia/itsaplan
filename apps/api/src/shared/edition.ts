@@ -1,0 +1,13 @@
+import { setOwnedWorkspaceLimit } from './limits';
+
+// EDITION=pro turns on this fork's edition. Unset, the api runs as the core does.
+export function editionOn(): boolean {
+  return process.env.EDITION === 'pro';
+}
+
+// Installs the edition's limits. Called once from index.ts, so a test that imports the app
+// runs with the core's.
+export function applyEdition(): void {
+  if (!editionOn()) return;
+  setOwnedWorkspaceLimit(0);
+}

@@ -11,6 +11,9 @@ affinity: {}
 # the api with ./pro-api. values-pro.yaml sets it with the Pro image repositories.
 pro: false
 
+# -- "pro" turns on this fork's edition in the api and web. Empty runs the core.
+edition: ""
+
 # -- Image pull secrets for private registries
 imagePullSecrets: []
 

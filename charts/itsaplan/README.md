@@ -171,6 +171,7 @@ god mode, under **License**.
 | `tolerations`        | Global tolerations                                             | `[]`    |
 | `affinity`           | Global affinity                                                | `{}`    |
 | `pro`                | Run the Pro images (set by `values-pro.yaml`)                  | `false` |
+| `edition`            | `pro` turns on this fork's edition in api and web              | `""`    |
 | `imagePullSecrets`   | Image pull secrets for private registries                      | `[]`    |
 | `podSecurityContext` | Pod-level security context                                     | `{}`    |
 | `securityContext`    | Container-level security context                               | `{}`    |

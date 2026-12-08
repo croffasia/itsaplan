@@ -125,6 +125,8 @@ services:
       - SERVICE_URL_API_3000
       - NODE_ENV=production
       - API_PORT=3000
+      # pro turns on this fork's edition; empty runs the core.
+      - EDITION=${EDITION:-}
       - DATABASE_URL=postgres://${POSTGRES_USER:-itsaplan}:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/${POSTGRES_DB:-itsaplan}
       - BETTER_AUTH_SECRET=${SERVICE_PASSWORD_64_BETTERAUTH}
       # Encrypts stored AI provider API keys at rest (AES-256-GCM). Changing it makes
@@ -241,6 +243,7 @@ services:
       # Legal document URLs shown on the logged-out screens; empty hides the notice.
       - PRIVACY_URL=${PRIVACY_URL:-}
       - TERMS_URL=${TERMS_URL:-}
+      - EDITION=${EDITION:-}
     # /login renders without a session, and without reaching the api.
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3001/login']

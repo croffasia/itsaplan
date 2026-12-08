@@ -234,7 +234,7 @@ const DEFAULT_PROPERTIES: Record<WorkItemsView, DisplayProperty[]> = {
     'created',
     'updated',
   ],
-  table: ['priority', 'labels', 'startDate', 'dueDate', 'assignee'],
+  table: ['priority', 'type', 'labels', 'startDate', 'dueDate', 'assignee'],
   timeline: [],
   calendar: [],
 };

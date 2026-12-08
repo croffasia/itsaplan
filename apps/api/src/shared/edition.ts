@@ -1,3 +1,4 @@
+import { setPersonalWorkspaces } from '@repo/auth';
 import { setOwnedWorkspaceLimit } from './limits';
 
 // EDITION=pro turns on this fork's edition. Unset, the api runs as the core does.
@@ -10,4 +11,6 @@ export function editionOn(): boolean {
 export function applyEdition(): void {
   if (!editionOn()) return;
   setOwnedWorkspaceLimit(0);
+  // Lets god mode give everyone a workspace of their own (personalWorkspaces).
+  setPersonalWorkspaces();
 }

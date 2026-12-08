@@ -31,7 +31,7 @@ the upstream README; each feature is written here from scratch.
 - [x] Extra integrations for agents: Exa (`apps/api/src/modules/exa`), registered in `applyEdition()`. ScrapeCreators (193 endpoint tools in `tools/scrapecreators/tools.ts`) is still locked
 - [x] HTTP tools (`modules/http-tools`, `ee/http-tools`): a team defines a tool that calls one endpoint of an HTTP service credential (base URL, optional key); the agent fills path, query and body parameters
 - [x] Smaller model context: runner MCP configs use `?tools=catalog` (about 3k tokens of tools, not 44k); `get_project` over MCP answers with the board fields, `view: "full"` for the role and permissions
-- [x] Advanced AI analytics: by person, trigger, schedule, tools, run time (`modules/agent-analytics-extras`, `ee/AgentAnalyticsExtras.tsx`). "By workflow" waits for workflows
+- [x] Advanced AI analytics: by person, trigger, schedule, tools, run time, workflow (`modules/agent-analytics-extras`, `ee/AgentAnalyticsExtras.tsx`)
 - [ ] Self-hosted web search for agents, as edition integrations with a base URL: SearXNG (search) and self-hosted Firecrawl or Crawl4AI (read pages). Private hosts need `SSRF_ALLOWED_HOSTS`
 - [x] AI budgets per workspace, team, project (`modules/agent-budgets`, page in `ee/agent-budgets/`). Monthly USD limits from trace costs, enforced through `setRunRefusal`
 - [x] AI budgets per person (same module, scope `person`)

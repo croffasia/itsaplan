@@ -1,4 +1,4 @@
-import { agentSchedule, db, user } from '@repo/db';
+import { agentSchedule, agentWorkflow, db, user } from '@repo/db';
 import { inArray, sql } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
 import {
@@ -13,7 +13,8 @@ import { spansTableExists } from '#modules/agents/core/runtime/store';
 // The panels the edition adds below the agent dashboard, read from the same traces over the
 // same scope and window (runtime/analytics.ts). A run's root span carries who it was for
 // (`userId` on a chat run; a queued run's person is on agent_run), what started it
-// (`trigger`, 'chat' when absent) and its schedule.
+// (`trigger`, 'chat' when absent) and its schedule. A workflow step's run is found through the
+// step that queued it.
 
 export interface Spend {
   runs: number;
@@ -26,6 +27,7 @@ export interface AgentAnalyticsExtras {
   people: (Spend & { userId: string; name: string })[];
   triggers: (Spend & { trigger: string })[];
   schedules: (Spend & { scheduleId: number; name: string })[];
+  workflows: (Spend & { workflowId: number; name: string })[];
   tools: { name: string; calls: number; failed: number }[];
   latency: { day: string; p50Ms: number; p95Ms: number; runs: number }[];
 }
@@ -156,26 +158,39 @@ export async function getAgentAnalyticsExtras(
     people: [],
     triggers: [],
     schedules: [],
+    workflows: [],
     tools: [],
     latency: [],
   };
   if (scope.teamIds.length === 0 || scope.projectIds?.length === 0) return empty;
   if (!(await spansTableExists())) return empty;
   const window = analyticsWindow(days);
-  const [own, peopleRows, triggerRows, scheduleRows, toolRows, latencyRows] = await Promise.all([
-    ownPrices(scope),
-    // A chat run names its person on the trace, a queued run on agent_run.
-    usageBy(scope, window.from, sql`coalesce(runs.metadata->>'userId', ar.requested_by_user_id)`),
-    usageBy(scope, window.from, sql`coalesce(runs.metadata->>'trigger', 'chat')`),
-    usageBy(scope, window.from, sql`runs.metadata->>'scheduleId'`),
-    tools(scope, window.from),
-    latency(scope, window.from, window.bucket),
-  ]);
+  const [own, peopleRows, triggerRows, scheduleRows, workflowRows, toolRows, latencyRows] =
+    await Promise.all([
+      ownPrices(scope),
+      // A chat run names its person on the trace, a queued run on agent_run.
+      usageBy(scope, window.from, sql`coalesce(runs.metadata->>'userId', ar.requested_by_user_id)`),
+      usageBy(scope, window.from, sql`coalesce(runs.metadata->>'trigger', 'chat')`),
+      usageBy(scope, window.from, sql`runs.metadata->>'scheduleId'`),
+      usageBy(
+        scope,
+        window.from,
+        sql`(SELECT wr.workflow_id::text
+             FROM agent_workflow_run_step st
+             JOIN agent_workflow_run wr ON wr.id = st.run_id
+            WHERE st.agent_run_id = ar.id
+            LIMIT 1)`,
+      ),
+      tools(scope, window.from),
+      latency(scope, window.from, window.bucket),
+    ]);
 
   const people = fold(peopleRows, own);
   const schedules = fold(scheduleRows, own);
   const scheduleIds = [...schedules.keys()].map(Number).filter(Number.isInteger);
-  const [names, scheduleNames] = await Promise.all([
+  const workflows = fold(workflowRows, own);
+  const workflowIds = [...workflows.keys()].map(Number);
+  const [names, scheduleNames, workflowNames] = await Promise.all([
     people.size
       ? db
           .select({ id: user.id, name: user.name })
@@ -188,12 +203,20 @@ export async function getAgentAnalyticsExtras(
           .from(agentSchedule)
           .where(inArray(agentSchedule.id, scheduleIds))
       : [],
+    workflowIds.length
+      ? db
+          .select({ id: agentWorkflow.id, name: agentWorkflow.name })
+          .from(agentWorkflow)
+          .where(inArray(agentWorkflow.id, workflowIds))
+      : [],
   ]);
   const personName = new Map(names.map((row) => [row.id, row.name]));
   const scheduleName = new Map(scheduleNames.map((row) => [String(row.id), row.name]));
+  const workflowName = new Map(workflowNames.map((row) => [String(row.id), row.name]));
 
   return {
-    // A deleted person or schedule keeps its figures under an empty name.
+    // A deleted person or schedule keeps its figures under an empty name. A deleted
+    // workflow takes its runs and steps with it, so its figures leave the panel.
     people: [...people]
       .map(([userId, spend]) => ({ userId, name: personName.get(userId) ?? '', ...spend }))
       .sort(bySpend),
@@ -205,6 +228,13 @@ export async function getAgentAnalyticsExtras(
       .map(([id, spend]) => ({
         scheduleId: Number(id),
         name: scheduleName.get(id) ?? '',
+        ...spend,
+      }))
+      .sort(bySpend),
+    workflows: [...workflows]
+      .map(([id, spend]) => ({
+        workflowId: Number(id),
+        name: workflowName.get(id) ?? '',
         ...spend,
       }))
       .sort(bySpend),

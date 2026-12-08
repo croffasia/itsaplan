@@ -15,6 +15,9 @@ export const AgentAnalyticsExtrasResponse = t.Object({
     description: "What started the runs; 'chat' for a chat answer.",
   }),
   schedules: t.Array(t.Object({ scheduleId: t.Number(), name: t.String(), ...spend })),
+  workflows: t.Array(t.Object({ workflowId: t.Number(), name: t.String(), ...spend }), {
+    description: 'What the steps of each workflow spent; runs counts the steps run.',
+  }),
   tools: t.Array(t.Object({ name: t.String(), calls: t.Number(), failed: t.Number() })),
   latency: t.Array(
     t.Object({ day: t.String(), p50Ms: t.Number(), p95Ms: t.Number(), runs: t.Number() }),

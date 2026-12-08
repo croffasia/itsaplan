@@ -13,6 +13,7 @@ export interface AgentAnalyticsExtras {
   people: (Spend & { userId: string; name: string })[];
   triggers: (Spend & { trigger: string })[];
   schedules: (Spend & { scheduleId: number; name: string })[];
+  workflows: (Spend & { workflowId: number; name: string })[];
   tools: { name: string; calls: number; failed: number }[];
   latency: { day: string; p50Ms: number; p95Ms: number; runs: number }[];
 }

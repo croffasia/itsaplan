@@ -25,8 +25,7 @@ function isTrigger(value: string): value is (typeof TRIGGERS)[number] {
   return (TRIGGERS as readonly string[]).includes(value);
 }
 
-// The panels the core shows as a preview, filled in. Workflows have no runs in this edition
-// yet, so that panel is left out.
+// The panels the core shows as a preview, filled in.
 export default function AgentAnalyticsExtras(props: { scope: AgentAnalyticsScope; days: number }) {
   if (!proEdition) return <CoreAgentAnalyticsExtras {...props} />;
   return <EditionPanels {...props} />;
@@ -64,6 +63,15 @@ function EditionPanels({ scope, days }: { scope: AgentAnalyticsScope; days: numb
         rows={data.schedules.map((entry) => ({
           ...entry,
           key: String(entry.scheduleId),
+          label: entry.name || tz('deleted'),
+        }))}
+      />
+      <SpendPanel
+        title={t('byWorkflow.title')}
+        description={t('byWorkflow.description')}
+        rows={data.workflows.map((entry) => ({
+          ...entry,
+          key: String(entry.workflowId),
           label: entry.name || tz('deleted'),
         }))}
       />

@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { SpanType } from '@mastra/core/observability';
-import { agentRun, agentSchedule, db } from '@repo/db';
+import {
+  agentRun,
+  agentSchedule,
+  agentWorkflow,
+  agentWorkflowRun,
+  agentWorkflowRunStep,
+  db,
+} from '@repo/db';
 import { getStore } from '#modules/agents/core/runtime/store';
 import { authedApi, createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { createAgent, projectIdOf, teamOf } from '#tests/helpers/agents';
@@ -155,6 +162,60 @@ describe('agent analytics extras', () => {
     expect(data!.latency).toHaveLength(1);
     expect(data!.latency[0]).toMatchObject({ p50Ms: 2000, runs: 2 });
     expect(data!.latency[0]!.p95Ms).toBeGreaterThan(2000);
+  });
+
+  it('splits spend by workflow over the runs of its steps', async () => {
+    const { asOwner, teamId, projectId, agentId } = await setup();
+    // A workflow run is made by its trigger and engine; the rows are what they leave behind.
+    const [workflow] = await db
+      .insert(agentWorkflow)
+      .values({ projectId, name: 'Triage then fix', graph: {} })
+      .returning();
+    const [run] = await db
+      .insert(agentWorkflowRun)
+      .values({ workflowId: workflow!.id, triggerNodeId: 't', triggerType: 'manual' })
+      .returning();
+    const steps = await db
+      .insert(agentRun)
+      .values(
+        ['Triage', 'Fix'].map((prompt) => ({
+          agentId,
+          projectId,
+          prompt,
+          threadId: `run:${prompt}`,
+          trigger: 'event',
+        })),
+      )
+      .returning();
+    await db.insert(agentWorkflowRunStep).values(
+      steps.map((step) => ({
+        runId: run!.id,
+        nodeId: step.prompt,
+        name: step.prompt,
+        agentId,
+        agentRunId: step.id,
+        task: step.prompt,
+      })),
+    );
+    const meta = { agentId, teamId, projectId, trigger: 'event' };
+    for (const step of steps) {
+      await seedRun(`step-${step.id}`, { ...meta, runId: step.id }, daysAgo(1));
+    }
+    // A run outside any workflow stays out of the panel.
+    const [loose] = await db
+      .insert(agentRun)
+      .values({ agentId, projectId, prompt: 'Alone', threadId: 'run:alone', trigger: 'manual' })
+      .returning();
+    await seedRun('loose', { ...meta, runId: loose!.id, trigger: 'manual' }, daysAgo(1));
+
+    const { data } = await asOwner
+      .teams({ teamId })
+      ['agent-analytics'].extras.get({ query: { days: 30 } });
+
+    expect(data!.workflows).toMatchObject([
+      { workflowId: workflow!.id, name: 'Triage then fix', runs: 2, inputTokens: 2_000_000 },
+    ]);
+    expect(data!.workflows[0]!.cost).toBeCloseTo(0.5, 6);
   });
 
   it('reads every team of a workspace for its manager', async () => {

@@ -3,6 +3,8 @@ import { useShellRoute } from '@/hooks/useShellRoute';
 import { useTranslations } from 'next-intl';
 import {
   BookOpenText,
+  CalendarClock,
+  CirclePlay,
   Inbox,
   LayoutDashboard,
   RefreshCw,
@@ -11,6 +13,7 @@ import {
   Target,
 } from 'lucide-react';
 import {
+  cyclePath,
   cyclesPath,
   dashboardsPath,
   documentsPath,
@@ -28,6 +31,7 @@ import { useInboxUnread } from '@/hooks/useInboxUnread';
 import { useSettingsSectionText } from '@/hooks/useSectionLabels';
 import { useWorkSections } from '@/hooks/useSettingsNavGroups';
 import { useFavoriteInitiativesQuery } from '@/services/initiatives.service';
+import { usePlannedCyclesQuery } from '@/services/cycles.service';
 import { useViewsQuery } from '@/services/views.service';
 import { workSectionsAfter, type WorkAnchor } from '@/utils/settingsSections';
 import { viewIcon } from '@/utils/viewIcons';
@@ -57,6 +61,8 @@ export default function SidebarWorkNav({
   const favorites = views?.filter((v) => v.favorite) ?? [];
   const canReadInitiatives = features.initiatives && can('initiatives', 'read');
   const { data: favoriteInitiatives } = useFavoriteInitiativesQuery(projectKey, canReadInitiatives);
+  const canReadCycles = features.cycles && can('cycles', 'read');
+  const { data: plannedCycles } = usePlannedCyclesQuery(canReadCycles ? projectKey : null);
 
   // "Work items" is the default view: active on the project root and any segment
   // that is not one of the other top-level destinations.
@@ -117,6 +123,31 @@ export default function SidebarWorkNav({
             label: i.title,
             active: isFavoriteInitiativeActive(i.id),
           })),
+        ]
+      : null;
+
+  // Cycles becomes a sub-list once a cycle is running or planned: all cycles, the
+  // running one, and the next one to start. The planned list is sorted by start date.
+  const onCycles = !!projectKey && pathname.startsWith(cyclesPath(projectKey));
+  const currentCycle = plannedCycles?.find((c) => c.status === 'active');
+  const upcomingCycle = plannedCycles?.find((c) => c.status === 'upcoming');
+  const cycleLinks = [
+    { key: 'current', icon: CirclePlay, label: t('currentCycle'), cycle: currentCycle },
+    { key: 'upcoming', icon: CalendarClock, label: t('upcomingCycle'), cycle: upcomingCycle },
+  ].flatMap(({ cycle, ...item }) =>
+    cycle && projectKey ? [{ ...item, href: cyclePath(projectKey, cycle.id) }] : [],
+  );
+  const cyclesSubmenu =
+    projectKey && cycleLinks.length > 0
+      ? [
+          {
+            key: 'all',
+            href: cyclesPath(projectKey),
+            icon: RefreshCw,
+            label: t('allCycles'),
+            active: onCycles && !cycleLinks.some((c) => pathname.startsWith(c.href)),
+          },
+          ...cycleLinks.map((c) => ({ ...c, active: pathname.startsWith(c.href) })),
         ]
       : null;
 
@@ -189,15 +220,18 @@ export default function SidebarWorkNav({
               />
             ))}
           {after('initiatives')}
-          {features.cycles && can('cycles', 'read') && (
-            <SidebarNavItem
-              href={projectKey ? cyclesPath(projectKey) : '#'}
-              icon={RefreshCw}
-              label={t('cycles')}
-              active={pathname.includes('/cycles')}
-              disabled={disabled}
-            />
-          )}
+          {canReadCycles &&
+            (cyclesSubmenu ? (
+              <SidebarNavSubmenu icon={RefreshCw} label={t('cycles')} items={cyclesSubmenu} />
+            ) : (
+              <SidebarNavItem
+                href={projectKey ? cyclesPath(projectKey) : '#'}
+                icon={RefreshCw}
+                label={t('cycles')}
+                active={onCycles}
+                disabled={disabled}
+              />
+            ))}
           {after('cycles')}
           {features.documents && can('documents', 'read') && (
             <SidebarNavItem

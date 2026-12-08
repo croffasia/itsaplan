@@ -351,9 +351,11 @@ export const IssueWithFieldsResponse = t.Composite([
   }),
 ]);
 
-// The board carries each issue's relations on the issue itself.
+// The board carries each issue's relations on the issue itself. It leaves out the
+// description: no card shows it, and on a large project it is most of the payload.
+// The issue itself (GET /issues/:issueId) carries it.
 export const BoardIssueResponse = t.Composite([
-  IssueResponse,
+  t.Omit(IssueResponse, ['description']),
   t.Object({
     links: t.Array(BoardIssueLinkResponse),
     // How many subtasks the issue has, archived ones included — the board lists

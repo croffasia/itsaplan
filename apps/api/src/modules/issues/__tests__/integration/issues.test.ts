@@ -1106,6 +1106,17 @@ describe('issues', () => {
       expect(res.data?.issues[0]).toMatchObject({ title: 'Task' });
     });
 
+    it('leaves the description out of each issue', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const created = await createIssue(asOwner, columnId, { description: 'Steps to reproduce' });
+
+      const [issue] = await issuesOf(asOwner);
+      expect(issue).toMatchObject({ id: created.data!.id, title: 'Task' });
+      expect(issue).not.toHaveProperty('description');
+      const full = await asOwner.issues({ issueId: created.data!.id }).get();
+      expect(full.data?.description).toBe('Steps to reproduce');
+    });
+
     it('denies a non-member with 403', async () => {
       await setupProject();
       const outsider = authedApi((await signUpTestUser()).cookie);

@@ -173,7 +173,8 @@ export interface CycleRef {
 
 // An issue as a board carries it: with its relations to the project's other active
 // issues. The board payload and the public share bundle have them; a write response
-// returns a plain Issue.
+// returns a plain Issue. The board payload leaves the description out: read it with
+// getIssue.
 export interface BoardIssue extends Issue {
   links: IssueLinkRef[];
   // How many subtasks the issue has, archived ones included. The board carries

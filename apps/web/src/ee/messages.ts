@@ -4,6 +4,24 @@ import type { MessageTree } from '@/i18n/messages';
 // This edition's English. Another language falls back to it until it has its own.
 export const cloudMessages = {
   zuna: {
+    agentAnalytics: {
+      empty: 'Nothing in this period',
+      deleted: 'Deleted',
+      runs: '{count, plural, one {# run} other {# runs}}',
+      calls: '{count, plural, one {# call} other {# calls}}',
+      callsFailed: '{calls} calls, {failed} failed',
+      trigger: {
+        chat: 'Chat',
+        mention: 'Mention',
+        delegation: 'Delegation',
+        field: 'Custom field',
+        schedule: 'Schedule',
+        manual: 'Manual',
+        status: 'Status change',
+        event: 'Event',
+        api: 'API',
+      },
+    },
     dashboard: {
       runs: 'Runs',
       failed: 'Failed',

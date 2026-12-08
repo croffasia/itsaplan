@@ -2,6 +2,7 @@
 // every core stub and replaces the ones listed below; an explicit export takes
 // precedence over the same name from `export *`.
 export * from '../ce';
+export { default as AgentAnalyticsExtras } from './AgentAnalyticsExtras';
 export { default as BrandMark } from './BrandMark';
 export { cloudMessages, loadCloudMessages } from './messages';
 export { default as proEdition } from './proEdition';

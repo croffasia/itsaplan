@@ -151,6 +151,7 @@ export interface TeamProjectOption {
   key: string;
   ref: string;
   name: string;
+  description: string;
   mcpEnabled: boolean;
 }
 
@@ -669,6 +670,7 @@ export async function listTeamProjectOptions(
       key: project.key,
       ref: projectRefSql,
       name: project.name,
+      description: project.description,
       mcpEnabled: project.mcpEnabled,
     })
     .from(project)

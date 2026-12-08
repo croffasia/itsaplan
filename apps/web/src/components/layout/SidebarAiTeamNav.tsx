@@ -72,7 +72,7 @@ export default function SidebarAiTeamNav({ projectKey }: { projectKey: string | 
               href={projectKey ? aiAgentsPath(projectKey) : '#'}
               icon={AI_AGENTS_SECTION.icon}
               label={sectionText(AI_AGENTS_SECTION.slug).label}
-              active={pathname.endsWith('/agents')}
+              active={/\/agents(\/(new|\d+))?$/.test(pathname)}
               disabled={disabled}
             />
           )}

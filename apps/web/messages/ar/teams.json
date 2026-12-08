@@ -36,7 +36,7 @@
       "description": "كيف ترسل مشاريع الفريق إشعارات البريد وتيليجرام."
     },
     "integrations": {
-      "title": "التكاملات",
+      "title": "مزوّدو الذكاء الاصطناعي",
       "description": "بيانات اعتماد مزوّدي الذكاء الاصطناعي والأدوات اللي بيستخدمها وكلاء الفريق."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "لا توجد بيانات اعتماد.",
     "noCredential": "لا يوجد مزوّد ذكاء اصطناعي متصل",
     "noCredentialHint": "لاختيار نموذج، أضف بيانات اعتماد مزوّد ذكاء اصطناعي في «التكاملات» الخاصة بالفريق.",
-    "addKey": "الانتقال إلى إعدادات الفريق",
+    "addKey": "Add AI provider",
     "chooseModel": "اختيار نموذج",
     "searchModel": "ابحث أو اكتب معرّف نموذج",
     "loadingModels": "جارٍ تحميل النماذج…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "نزّل وكيل البرمجة وسجّل دخوله",
     "runnerHelpToolHint": "افعل ذلك على الجهاز الذي ستشغّل عليه المنفّذ. لا يستطيع المنفّذ تسجيل الدخول نيابةً عنك.",
     "runnerHelpRun": "احفظ الملفات في المكان اللي الوكيل هيشتغل فيه",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "بتاعك إنت",
     "runnerHelpPiAdapter": "بي يقرأ .mcp.json عن طريق إضافة. ثبّتها مرة واحدة: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "تأكد من أنه متصل",
@@ -661,10 +665,8 @@
     "tools": "الأدوات (tools)",
     "toolsHint": "تكاملات خارجية الوكيل يقدر يناديها",
     "turnedOn": "مفعّلة لهذا الوكيل",
-    "worksIn": "يعمل في هذه المشاريع",
     "chooseTools": "اختيار الأدوات",
     "chooseSkills": "اختيار المهارات",
-    "chooseProjects": "اختيار المشاريع",
     "noToolsOn": "لا توجد أدوات مفعّلة لهذا الوكيل بعد.",
     "noSkillsOn": "لا توجد مهارات مفعّلة لهذا الوكيل بعد.",
     "noProjectsOn": "الوكيل ليس في أي مشروع بعد، لذا لا يمكنه العمل على المهام.",
@@ -679,7 +681,6 @@
     "notInList": "ليست في القائمة؟",
     "addFromCatalog": "إضافة من الكتالوج",
     "turnOff": "إيقاف {name}",
-    "removeFromProject": "إزالة من {project}",
     "aboutItem": "حول {name}",
     "searchTools": "بحث في الأدوات",
     "advanced": "متقدم",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, zero {لا حقول} one {حقل واحد} two {حقلان} few {# حقول} many {# حقلًا} other {# حقل}}",
     "projectsCount": "يعمل في {count, plural, zero {لا مشاريع} one {مشروع واحد} two {مشروعين} few {# مشاريع} many {# مشروعًا} other {# مشروع}}",
     "showAllProjects": "عرض كل المشاريع ({count})",
-    "changeProjects": "تغيير المشاريع"
+    "changeProjects": "تغيير المشاريع",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} الآن {role}",

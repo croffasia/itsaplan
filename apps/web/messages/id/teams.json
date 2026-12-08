@@ -36,7 +36,7 @@
       "description": "Cara proyek tim mengirimkan notifikasi email dan Telegram."
     },
     "integrations": {
-      "title": "Integrasi",
+      "title": "Penyedia AI",
       "description": "Kredensial penyedia AI dan alat yang digunakan agen tim."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "Kredensial tidak ditemukan.",
     "noCredential": "Tidak ada penyedia AI yang terhubung",
     "noCredentialHint": "Untuk memilih model, tambahkan kredensial penyedia AI di Integrasi tim.",
-    "addKey": "Buka pengaturan tim",
+    "addKey": "Add AI provider",
     "chooseModel": "Pilih model",
     "searchModel": "Cari atau ketik ID model",
     "loadingModels": "Memuat model…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "Instal agen koding dan masuk",
     "runnerHelpToolHint": "Lakukan di mesin tempat Anda akan memulai runner. Runner tidak dapat masuk untuk Anda.",
     "runnerHelpRun": "Simpan file di tempat agen harus bekerja",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "Milik Anda sendiri",
     "runnerHelpPiAdapter": "Pi membaca .mcp.json melalui ekstensi. Pasang sekali: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "Periksa bahwa runner terhubung",
@@ -661,10 +665,8 @@
     "tools": "Alat",
     "toolsHint": "Integrasi eksternal yang dapat dipanggil agen",
     "turnedOn": "Aktif untuk agen ini",
-    "worksIn": "Bekerja di proyek ini",
     "chooseTools": "Pilih alat",
     "chooseSkills": "Pilih keahlian",
-    "chooseProjects": "Pilih proyek",
     "noToolsOn": "Belum ada alat yang aktif untuk agen ini.",
     "noSkillsOn": "Belum ada keahlian yang aktif untuk agen ini.",
     "noProjectsOn": "Agen belum ada di proyek mana pun, jadi agen tidak dapat mengerjakan issue.",
@@ -679,7 +681,6 @@
     "notInList": "Tidak ada di daftar?",
     "addFromCatalog": "Tambahkan dari katalog",
     "turnOff": "Nonaktifkan {name}",
-    "removeFromProject": "Keluarkan dari {project}",
     "aboutItem": "Tentang {name}",
     "searchTools": "Cari alat",
     "advanced": "Tingkat lanjut",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {# bidang} other {# bidang}}",
     "projectsCount": "Bekerja di {count, plural, one {# proyek} other {# proyek}}",
     "showAllProjects": "Tampilkan semua {count} proyek",
-    "changeProjects": "Ubah proyek"
+    "changeProjects": "Ubah proyek",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} sekarang menjadi {role}",

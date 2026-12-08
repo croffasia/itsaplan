@@ -427,7 +427,9 @@ describe('teams', () => {
     it('lists a member only the projects they joined, and the manager all of them', async () => {
       const { api } = await signUpClient();
       const teamId = (await api.teams.get()).data![0].id;
-      await api.teams({ teamId }).projects.post({ key: 'MKT', name: 'Marketing' });
+      await api
+        .teams({ teamId })
+        .projects.post({ key: 'MKT', name: 'Marketing', description: 'Campaigns' });
       await api.teams({ teamId }).projects.post({ key: 'OPS', name: 'Operations' });
       const member = await addTeamMember({ api }, teamId);
       const manager = await addTeamMember({ api }, teamId, 'manager');
@@ -474,7 +476,9 @@ describe('teams', () => {
     it('answers the options route with every project the caller reads', async () => {
       const { api } = await signUpClient();
       const teamId = (await api.teams.get()).data![0].id;
-      await api.teams({ teamId }).projects.post({ key: 'MKT', name: 'Marketing' });
+      await api
+        .teams({ teamId })
+        .projects.post({ key: 'MKT', name: 'Marketing', description: 'Campaigns' });
       await api.teams({ teamId }).projects.post({ key: 'OPS', name: 'Operations' });
       const member = await addTeamMember({ api }, teamId);
       await api
@@ -483,8 +487,8 @@ describe('teams', () => {
 
       const all = await api.teams({ teamId }).projects.options.get();
       expect(all.data).toMatchObject([
-        { key: 'MKT', mcpEnabled: true },
-        { key: 'OPS', mcpEnabled: true },
+        { key: 'MKT', description: 'Campaigns', mcpEnabled: true },
+        { key: 'OPS', description: '', mcpEnabled: true },
       ]);
 
       const mine = await member.api.teams({ teamId }).projects.options.get();

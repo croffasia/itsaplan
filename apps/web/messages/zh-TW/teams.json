@@ -36,7 +36,7 @@
       "description": "團隊專案傳送郵件和 Telegram 通知的方式。"
     },
     "integrations": {
-      "title": "整合",
+      "title": "AI 服務供應商",
       "description": "團隊代理使用的 AI 服務供應商和工具認證資訊。"
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "未找到認證資訊。",
     "noCredential": "尚未連線 AI 服務供應商",
     "noCredentialHint": "要選擇模型，請在團隊的「整合」中新增 AI 服務供應商認證資訊。",
-    "addKey": "前往團隊設定",
+    "addKey": "Add AI provider",
     "chooseModel": "選擇模型",
     "searchModel": "搜尋或輸入模型 ID",
     "loadingModels": "正在載入模型…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "安裝代理 CLI 並登入",
     "runnerHelpToolHint": "在你將啟動執行器的機器上操作。執行器無法替你登入。",
     "runnerHelpRun": "把這些檔案儲存到代理要工作的目錄",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "自訂",
     "runnerHelpPiAdapter": "Pi 透過擴充功能讀取 .mcp.json。安裝一次即可：pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "確認已連線",
@@ -661,10 +665,8 @@
     "tools": "工具",
     "toolsHint": "代理可以呼叫的外部整合",
     "turnedOn": "已為此代理開啟",
-    "worksIn": "在這些專案中工作",
     "chooseTools": "選擇工具",
     "chooseSkills": "選擇技能",
-    "chooseProjects": "選擇專案",
     "noToolsOn": "此代理尚未開啟任何工具。",
     "noSkillsOn": "此代理尚未開啟任何技能。",
     "noProjectsOn": "代理還不在任何專案中，因此無法處理工作項目。",
@@ -679,7 +681,6 @@
     "notInList": "清單中沒有？",
     "addFromCatalog": "從目錄新增",
     "turnOff": "關閉 {name}",
-    "removeFromProject": "從 {project} 移除",
     "aboutItem": "關於 {name}",
     "searchTools": "搜尋工具",
     "advanced": "進階設定",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, other {# 個欄位}}",
     "projectsCount": "參與 {count, plural, other {# 個專案}}",
     "showAllProjects": "顯示全部 {count} 個專案",
-    "changeProjects": "變更專案"
+    "changeProjects": "變更專案",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} 現在是{role}",

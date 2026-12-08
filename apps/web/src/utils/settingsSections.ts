@@ -31,8 +31,8 @@ import type { PermissionAction, PermissionResource } from '@/lib/api/endpoints/r
 // section the hosted build adds (`useProjectSettingsSections` in `@/cloud`) carries its page in
 // `Component`. AI Team sections naming the same `menu` are listed as one entry that opens to
 // them, named by the `sections.settings` messages of the menu, with the icon of its first
-// section; each keeps its own page. A 'work' section with `subpages` also answers the paths
-// below its own and reads them itself.
+// section; each keeps its own page. A 'work' or 'ai-team' section with `subpages` also
+// answers the paths below its own and reads them itself.
 export type SettingsSection = {
   slug: string;
   icon: LucideIcon;

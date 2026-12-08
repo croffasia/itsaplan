@@ -1,4 +1,8 @@
-import type { IntegrationCredential, IntegrationMeta } from '@/lib/api/endpoints/integrations';
+import type {
+  IntegrationCredential,
+  IntegrationKind,
+  IntegrationMeta,
+} from '@/lib/api/endpoints/integrations';
 import { CredentialCatalogDialog } from './CredentialCatalogDialog';
 import { CredentialFormDialog } from './CredentialFormDialog';
 
@@ -11,6 +15,7 @@ export function CredentialDialog({
   catalog,
   existing,
   integration,
+  kind,
   onClose,
 }: {
   teamId: number;
@@ -19,6 +24,8 @@ export function CredentialDialog({
   existing: IntegrationCredential | null;
   // The key of the integration a new credential is for.
   integration?: string;
+  // The kind the catalog opens narrowed to, when no integration is given.
+  kind?: IntegrationKind;
   // Gets the new credential when the dialog closes on a create.
   onClose: (created?: IntegrationCredential) => void;
 }) {
@@ -29,6 +36,7 @@ export function CredentialDialog({
         teamId={teamId}
         teamName={teamName}
         catalog={catalog}
+        kind={kind}
         onClose={onClose}
       />
     );

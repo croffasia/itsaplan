@@ -12,8 +12,8 @@ import { ROUTED_GROUPS } from '@/utils/settingsSections';
 
 // A project section without a route of its own: one the hosted build adds, at
 // /settings/:section, in the AI Team group at /agents/:section, or in the 'work' group at
-// /:section, and below it when the section has `subpages`. Its sections can depend on queries of their own, so a link straight
-// to one waits for those to load before it calls the section unknown. A link to a section the
+// /:section. The last two also answer below it when the section has `subpages`. Its sections
+// can depend on queries of their own, so a link straight to one waits for those to load before it calls the section unknown. A link to a section the
 // person may not read, which the menus leave out, shows its page with a notice, as the core's
 // sections do.
 export default function SettingsExtraSectionPage({

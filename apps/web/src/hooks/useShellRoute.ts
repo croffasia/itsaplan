@@ -45,7 +45,9 @@ export function useShellRoute(): ShellRoute {
     sub,
     activeViewId: sub === 'view' ? numericSegment(segs[3]) : null,
     section: sub === 'settings' ? (segs[3] ?? null) : null,
-    aiTeamSection: sub === 'agents' ? (segs[3] ?? null) : null,
+    // /agents/new and /agents/:id are the agents page with one agent open, not a section.
+    aiTeamSection:
+      sub === 'agents' && segs[3] && segs[3] !== 'new' && !/^\d+$/.test(segs[3]) ? segs[3] : null,
     routeIssueSeq: issue?.sequenceNumber ?? null,
     // The segment after 'initiatives' / 'cycles' is a list tab when it is a word
     // and a record when it is a number.

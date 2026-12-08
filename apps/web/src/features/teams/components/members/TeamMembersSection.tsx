@@ -19,7 +19,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useSearchTerm } from '@/hooks/useSearchTerm';
 import { useSession } from '@/lib/auth-client';
-import { teamSectionPath } from '@/utils/paths';
+import { teamAiAgentPath } from '@/utils/paths';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
@@ -174,7 +174,9 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
                     onOpen={
                       member.agentId != null
                         ? () =>
-                            router.push(teamSectionPath(team?.ref ?? String(teamId), 'ai-agents'))
+                            router.push(
+                              teamAiAgentPath(team?.ref ?? String(teamId), member.agentId!),
+                            )
                         : undefined
                     }
                   />

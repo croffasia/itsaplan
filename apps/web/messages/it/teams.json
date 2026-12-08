@@ -36,7 +36,7 @@
       "description": "Come i progetti della squadra inviano le notifiche via email e Telegram."
     },
     "integrations": {
-      "title": "Integrazioni",
+      "title": "Provider AI",
       "description": "Credenziali per i provider AI e gli strumenti che usano gli agenti della squadra."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "Nessuna credenziale trovata.",
     "noCredential": "Nessun provider AI connesso",
     "noCredentialHint": "Per scegliere un modello, aggiungi una credenziale di un provider AI nelle Integrazioni della squadra.",
-    "addKey": "Vai alle impostazioni della squadra",
+    "addKey": "Add AI provider",
     "chooseModel": "Scegli un modello",
     "searchModel": "Cerca o digita un ID modello",
     "loadingModels": "Carico i modelli…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "Installa l'agente di coding e accedi",
     "runnerHelpToolHint": "Fallo sul computer su cui avvierai il runner. Il runner non può accedere per te.",
     "runnerHelpRun": "Salva i file dove l'agente deve lavorare",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "Il tuo",
     "runnerHelpPiAdapter": "Pi legge .mcp.json tramite un'estensione. Installala una volta: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "Verifica che sia connesso",
@@ -661,10 +665,8 @@
     "tools": "Strumenti",
     "toolsHint": "Integrazioni esterne che l'agente può chiamare",
     "turnedOn": "Attivati per questo agente",
-    "worksIn": "Lavora in questi progetti",
     "chooseTools": "Scegli strumenti",
     "chooseSkills": "Scegli skill",
-    "chooseProjects": "Scegli progetti",
     "noToolsOn": "Nessuno strumento è ancora attivato per questo agente.",
     "noSkillsOn": "Nessuna skill è ancora attivata per questo agente.",
     "noProjectsOn": "L'agente non è ancora in nessun progetto, quindi non può lavorare sulle issue.",
@@ -679,7 +681,6 @@
     "notInList": "Non in lista?",
     "addFromCatalog": "Aggiungi dal catalogo",
     "turnOff": "Disattiva {name}",
-    "removeFromProject": "Rimuovi da {project}",
     "aboutItem": "Su {name}",
     "searchTools": "Cerca strumenti",
     "advanced": "Avanzate",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {# campo} other {# campi}}",
     "projectsCount": "Lavora in {count, plural, one {# progetto} other {# progetti}}",
     "showAllProjects": "Mostra tutti i {count} progetti",
-    "changeProjects": "Cambia progetti"
+    "changeProjects": "Cambia progetti",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} è ora {role}",

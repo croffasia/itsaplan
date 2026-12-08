@@ -36,7 +36,7 @@
       "description": "Как проекты команды отправляют уведомления по email и в Telegram."
     },
     "integrations": {
-      "title": "Интеграции",
+      "title": "AI-провайдеры",
       "description": "Учётные данные AI-провайдеров и инструментов для агентов команды."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "Учётные данные не найдены.",
     "noCredential": "AI-провайдер не подключён",
     "noCredentialHint": "Чтобы выбрать модель, добавьте учётные данные ИИ-провайдера в «Интеграциях» команды.",
-    "addKey": "Перейти в настройки команды",
+    "addKey": "Add AI provider",
     "chooseModel": "Выберите модель",
     "searchModel": "Найдите или введите ID модели",
     "loadingModels": "Загрузка моделей…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "Установите CLI агента и войдите в аккаунт",
     "runnerHelpToolHint": "Сделайте это на машине, где будете запускать раннер. Сам раннер войти за вас не может.",
     "runnerHelpRun": "Сохраните файлы там, где агент должен работать",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "Своя команда",
     "runnerHelpPiAdapter": "Pi читает .mcp.json через расширение. Установите его один раз: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "Проверьте связь",
@@ -661,10 +665,8 @@
     "tools": "Инструменты",
     "toolsHint": "Внешние интеграции, которые агент может вызывать",
     "turnedOn": "Включены у этого агента",
-    "worksIn": "Работает в этих проектах",
     "chooseTools": "Выбрать инструменты",
     "chooseSkills": "Выбрать навыки",
-    "chooseProjects": "Выбрать проекты",
     "noToolsOn": "У этого агента пока не включён ни один инструмент.",
     "noSkillsOn": "У этого агента пока не включён ни один навык.",
     "noProjectsOn": "Агент пока не состоит ни в одном проекте, поэтому не может работать с задачами.",
@@ -679,7 +681,6 @@
     "notInList": "Нет в списке?",
     "addFromCatalog": "Добавить из каталога",
     "turnOff": "Выключить {name}",
-    "removeFromProject": "Убрать из {project}",
     "aboutItem": "Что делает {name}",
     "searchTools": "Поиск инструментов",
     "advanced": "Дополнительно",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {# поле} few {# поля} many {# полей} other {# поля}}",
     "projectsCount": "Работает в {count, plural, one {# проекте} few {# проектах} many {# проектах} other {# проекта}}",
     "showAllProjects": "Показать все проекты: {count}",
-    "changeProjects": "Изменить проекты"
+    "changeProjects": "Изменить проекты",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} теперь {role}",

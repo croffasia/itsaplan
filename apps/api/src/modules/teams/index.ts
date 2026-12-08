@@ -174,7 +174,8 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       response: { 200: TeamProjectOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List team project options',
-        description: 'Every project the reader has in the team: id, key, name and MCP reach.',
+        description:
+          'Every project the reader has in the team: id, key, name, description and MCP reach.',
       },
     },
   )

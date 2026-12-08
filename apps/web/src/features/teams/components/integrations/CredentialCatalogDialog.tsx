@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { IntegrationCredential, IntegrationMeta } from '@/lib/api/endpoints/integrations';
+import type {
+  IntegrationCredential,
+  IntegrationKind,
+  IntegrationMeta,
+} from '@/lib/api/endpoints/integrations';
 import { useIntegrationOptionsQuery } from '@/services/integrations.service';
 import Modal from '@/components/common/overlay/Modal';
 import { EmptyState } from '@/components/common/page/EmptyState';
@@ -20,16 +24,19 @@ export function CredentialCatalogDialog({
   teamId,
   teamName,
   catalog,
+  kind,
   onClose,
 }: {
   teamId: number;
   teamName: string;
   catalog: IntegrationMeta[];
+  // Opens with the catalog narrowed to this kind, which the reader can clear.
+  kind?: IntegrationKind;
   onClose: (created?: IntegrationCredential) => void;
 }) {
   const t = useTranslations('teams.integrations');
   const [query, setQuery] = useState('');
-  const [kindFilter, setKindFilter] = useState<string[]>([]);
+  const [kindFilter, setKindFilter] = useState<string[]>(kind ? [kind] : []);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const options = useIntegrationOptionsQuery(teamId).data;
   const connected = useMemo(() => new Set(options?.map((o) => o.integrationKey)), [options]);

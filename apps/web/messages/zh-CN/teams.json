@@ -36,7 +36,7 @@
       "description": "团队项目发送邮件和 Telegram 通知的方式。"
     },
     "integrations": {
-      "title": "集成",
+      "title": "AI 提供商",
       "description": "团队代理使用的 AI 提供商和工具凭据。"
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "未找到凭据。",
     "noCredential": "尚未连接 AI 提供商",
     "noCredentialHint": "要选择模型，请在团队的“集成”中添加 AI 提供商凭据。",
-    "addKey": "前往团队设置",
+    "addKey": "Add AI provider",
     "chooseModel": "选择模型",
     "searchModel": "搜索或输入模型 ID",
     "loadingModels": "正在加载模型…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "安装智能体 CLI 并登录",
     "runnerHelpToolHint": "在你将启动运行器的机器上操作。运行器无法替你登录。",
     "runnerHelpRun": "把这些文件保存到智能体要工作的目录",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "自定义",
     "runnerHelpPiAdapter": "Pi 通过扩展读取 .mcp.json。安装一次即可：pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "确认已连接",
@@ -661,10 +665,8 @@
     "tools": "工具",
     "toolsHint": "代理可以调用的外部集成",
     "turnedOn": "已为此智能体开启",
-    "worksIn": "在这些项目中工作",
     "chooseTools": "选择工具",
     "chooseSkills": "选择技能",
-    "chooseProjects": "选择项目",
     "noToolsOn": "此智能体还没有开启任何工具。",
     "noSkillsOn": "此智能体还没有开启任何技能。",
     "noProjectsOn": "代理还不在任何项目中，因此无法处理工作项。",
@@ -679,7 +681,6 @@
     "notInList": "列表中没有？",
     "addFromCatalog": "从目录添加",
     "turnOff": "关闭 {name}",
-    "removeFromProject": "从 {project} 移除",
     "aboutItem": "关于 {name}",
     "searchTools": "搜索工具",
     "advanced": "高级设置",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, other {# 个字段}}",
     "projectsCount": "参与 {count, plural, other {# 个项目}}",
     "showAllProjects": "显示全部 {count} 个项目",
-    "changeProjects": "更改项目"
+    "changeProjects": "更改项目",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} 现在是{role}",

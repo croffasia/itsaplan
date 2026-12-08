@@ -19,17 +19,14 @@ import { useAgentSection } from '../../context/agentSection';
 import { useAgentFilters } from '../../hooks/useAgentFilters';
 import TeamListToolbar from '../TeamListToolbar';
 import { TeamAiAgentRow } from './TeamAiAgentRow';
-import { TeamAiAgentSheet } from './TeamAiAgentSheet';
 import { TeamAiAgentRunsSheet } from './TeamAiAgentRunsSheet';
 import { TeamAiAgentTable } from './TeamAiAgentTable';
 
 // The agents of a team: bot users that issues can be delegated to in any project the
 // team attaches them to. An external agent is driven through the API; an internal
 // agent runs on the built-in runtime and carries provider/model/instructions/tools.
-// Creating and editing happen in the same full-width sheet, which also owns an
-// external agent's API key: the sheet reveals it once on create and is where it is
-// regenerated.
-export default function TeamAiAgents() {
+// A row opens the agent's sheet at its own URL, through `onOpen`.
+export default function TeamAiAgents({ onOpen }: { onOpen: (agentId: number) => void }) {
   const t = useTranslations('teams.agents');
   const { teamId } = useAgentSection();
   const agentsQuery = useAiAgentsQuery(teamId);
@@ -44,15 +41,11 @@ export default function TeamAiAgents() {
   const providerLabel = (key: string) => integrationOf(catalog, key).label;
   const filters = useAgentFilters(agents, providerLabel, defaultIds);
 
-  // The agent the sheet edits, by id; null means the sheet is closed. Creating one is
-  // the section's own sheet, above this list.
-  const [editingId, setEditingId] = useState<number | null>(null);
   // The agent whose run history sidebar is open.
   const [runsAgent, setRunsAgent] = useState<AiAgent | null>(null);
   const [deleting, setDeleting] = useState<AiAgent | null>(null);
   const paging = usePaging();
 
-  const editing = agents.find((a) => a.id === editingId) ?? null;
   // The team's agents come in one list — the sheets and the project screens read it
   // whole — so the page is cut here rather than asked for.
   const shown = paging.slice(filters.filtered);
@@ -73,9 +66,9 @@ export default function TeamAiAgents() {
       agent={a}
       providerLabel={providerLabel}
       highlightProjects={filters.projectIds}
-      onChat={() => setEditingId(a.id)}
+      onChat={() => onOpen(a.id)}
       onRuns={() => setRunsAgent(a)}
-      onEdit={() => setEditingId(a.id)}
+      onEdit={() => onOpen(a.id)}
       onDelete={() => setDeleting(a)}
       joinsNewProjects={defaultIds.includes(a.id)}
       joinsNewProjectsPending={updateDefaults.isPending}
@@ -123,12 +116,6 @@ export default function TeamAiAgents() {
           )}
         </div>
       )}
-
-      <TeamAiAgentSheet
-        open={editingId != null}
-        agent={editing}
-        onClose={() => setEditingId(null)}
-      />
 
       <TeamAiAgentRunsSheet agent={runsAgent} onClose={() => setRunsAgent(null)} />
 

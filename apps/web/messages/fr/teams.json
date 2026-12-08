@@ -36,7 +36,7 @@
       "description": "Comment les projets de l'équipe envoient les notifications par e-mail et Telegram."
     },
     "integrations": {
-      "title": "Intégrations",
+      "title": "Fournisseurs d'IA",
       "description": "Les identifiants des fournisseurs d'IA et des outils utilisés par les agents de l'équipe."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "Aucun identifiant trouvé.",
     "noCredential": "Aucun fournisseur d'IA connecté",
     "noCredentialHint": "Pour choisir un modèle, ajoutez des identifiants de fournisseur d'IA dans les Intégrations de l'équipe.",
-    "addKey": "Aller aux paramètres de l'équipe",
+    "addKey": "Add AI provider",
     "chooseModel": "Choisir un modèle",
     "searchModel": "Rechercher ou saisir un identifiant de modèle",
     "loadingModels": "Chargement des modèles…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "Installez l'agent de code et connectez-vous",
     "runnerHelpToolHint": "Faites-le sur la machine où vous démarrerez le runner. Le runner ne peut pas se connecter à votre place.",
     "runnerHelpRun": "Enregistrez les fichiers là où l'agent doit travailler",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "Le vôtre",
     "runnerHelpPiAdapter": "Pi lit .mcp.json via une extension. Installez-la une fois : pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "Vérifiez qu'il est connecté",
@@ -661,10 +665,8 @@
     "tools": "Outils",
     "toolsHint": "Les intégrations externes que l'agent peut appeler",
     "turnedOn": "Activés pour cet agent",
-    "worksIn": "Travaille dans ces projets",
     "chooseTools": "Choisir des outils",
     "chooseSkills": "Choisir des compétences",
-    "chooseProjects": "Choisir des projets",
     "noToolsOn": "Aucun outil n’est encore activé pour cet agent.",
     "noSkillsOn": "Aucune compétence n’est encore activée pour cet agent.",
     "noProjectsOn": "L'agent ne fait encore partie d'aucun projet, il ne peut donc pas travailler sur des tickets.",
@@ -679,7 +681,6 @@
     "notInList": "Absent de la liste ?",
     "addFromCatalog": "Ajouter depuis le catalogue",
     "turnOff": "Désactiver {name}",
-    "removeFromProject": "Retirer de {project}",
     "aboutItem": "À propos de {name}",
     "searchTools": "Rechercher un outil",
     "advanced": "Avancé",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {# champ} other {# champs}}",
     "projectsCount": "Travaille dans {count, plural, one {# projet} other {# projets}}",
     "showAllProjects": "Afficher les {count} projets",
-    "changeProjects": "Modifier les projets"
+    "changeProjects": "Modifier les projets",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} est maintenant {role}",

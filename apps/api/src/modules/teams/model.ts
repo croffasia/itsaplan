@@ -151,6 +151,7 @@ export const TeamProjectOptionListResponse = t.Array(
     key: t.String(),
     ref: t.String({ description: "'<teamRef>.<key>': how routes name the project." }),
     name: t.String(),
+    description: t.String(),
     mcpEnabled: t.Boolean(),
   }),
 );

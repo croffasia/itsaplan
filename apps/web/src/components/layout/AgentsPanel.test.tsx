@@ -59,6 +59,8 @@ let originals: Map<string, PropertyDescriptor | undefined>;
 
 async function renderPanel({ open = true, tab }: { open?: boolean; tab: SidePanelTab }) {
   client.setQueryData(qk.accountPreferences, PREFERENCE_DEFAULTS);
+  // The empty chat offers to create an agent by the team's permissions.
+  client.setQueryData(qk.team(5), { permissions: { ai_agents: { create: false } } });
   const panel = {
     open,
     tab,

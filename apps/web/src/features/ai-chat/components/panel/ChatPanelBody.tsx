@@ -71,7 +71,7 @@ export const ChatPanelBody = memo(function ChatPanelBody({
   if (chatAgents.length === 0 && !sessions.some((session) => works(session.agentId))) {
     return (
       <div className="min-h-0 flex-1">
-        <ChatPanelEmpty projectKey={projectKey} />
+        <ChatPanelEmpty />
       </div>
     );
   }

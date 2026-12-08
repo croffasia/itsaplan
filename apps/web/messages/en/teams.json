@@ -36,7 +36,7 @@
       "description": "How the team's projects deliver email and Telegram notifications."
     },
     "integrations": {
-      "title": "Integrations",
+      "title": "AI providers",
       "description": "Credentials for the AI providers and tools the team's agents use."
     },
     "mcp": {
@@ -528,8 +528,8 @@
     "searchCredential": "Search credentials",
     "noCredentialsFound": "No credentials found.",
     "noCredential": "No AI provider connected",
-    "noCredentialHint": "To pick a model, add an AI provider credential in the team's Integrations.",
-    "addKey": "Go to team settings",
+    "noCredentialHint": "Add an AI provider credential to pick the model this agent runs on.",
+    "addKey": "Add AI provider",
     "chooseModel": "Choose a model",
     "searchModel": "Search or type a model ID",
     "loadingModels": "Loading models…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "Install the coding agent and sign in",
     "runnerHelpToolHint": "Do it on the machine you'll start the runner on. The runner can't sign in for you.",
     "runnerHelpRun": "Save the files where the agent should work",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "Your own",
     "runnerHelpPiAdapter": "Pi reads .mcp.json through an extension. Install it once: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "Check that it's connected",
@@ -661,10 +665,8 @@
     "tools": "Tools",
     "toolsHint": "External integrations the agent can call",
     "turnedOn": "Turned on for this agent",
-    "worksIn": "Works in these projects",
     "chooseTools": "Choose tools",
     "chooseSkills": "Choose skills",
-    "chooseProjects": "Choose projects",
     "noToolsOn": "No tools are turned on for this agent yet.",
     "noSkillsOn": "No skills are turned on for this agent yet.",
     "noProjectsOn": "The agent isn't in any project yet, so it can't work on issues.",
@@ -679,7 +681,6 @@
     "notInList": "Not in the list?",
     "addFromCatalog": "Add from the catalog",
     "turnOff": "Turn off {name}",
-    "removeFromProject": "Remove from {project}",
     "aboutItem": "About {name}",
     "searchTools": "Search tools",
     "advanced": "Advanced",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {# field} other {# fields}}",
     "projectsCount": "Works in {count, plural, one {# project} other {# projects}}",
     "showAllProjects": "Show all {count} projects",
-    "changeProjects": "Change projects"
+    "changeProjects": "Change projects",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} is now {role}",

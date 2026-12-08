@@ -82,7 +82,8 @@ export function isAgentFormValid(v: AgentFormValue): boolean {
 
 // The form's starting value, from an existing agent when editing or blank defaults
 // when creating.
-export function initialAgentValue(agent?: AiAgent): AgentFormValue {
+// `projectId` attaches a new agent to the project it was started from.
+export function initialAgentValue(agent?: AiAgent, projectId?: number): AgentFormValue {
   return {
     name: agent?.name ?? '',
     username: agent?.username ?? '',
@@ -105,7 +106,11 @@ export function initialAgentValue(agent?: AiAgent): AgentFormValue {
       delayMin: String(Math.round(trigger.delaySec / 60)),
     })),
     delegationDelayMin: String(Math.round((agent?.delegationDelaySec ?? 120) / 60)),
-    projectIds: (agent?.projects ?? []).map((project) => project.id),
+    projectIds: agent
+      ? agent.projects.map((project) => project.id)
+      : projectId != null
+        ? [projectId]
+        : [],
     runnerScope: agent?.runnerScope ?? 'team',
     delivery: agent?.invocationUrl ? 'url' : 'runner',
     invocationUrl: agent?.invocationUrl ?? '',

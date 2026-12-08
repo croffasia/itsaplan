@@ -36,7 +36,7 @@
       "description": "Takım projelerinin e-posta ve Telegram bildirimlerini nasıl ileteceği."
     },
     "integrations": {
-      "title": "Entegrasyonlar",
+      "title": "Yapay zekâ sağlayıcıları",
       "description": "Takımın ajanlarının kullandığı yapay zekâ sağlayıcılarının ve araçların kimlik bilgileri."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "Kimlik bilgisi bulunamadı.",
     "noCredential": "Bağlı yapay zekâ sağlayıcısı yok",
     "noCredentialHint": "Model seçmek için takımın Entegrasyonlar bölümüne bir yapay zekâ sağlayıcısı kimlik bilgisi ekleyin.",
-    "addKey": "Takım ayarlarına git",
+    "addKey": "Add AI provider",
     "chooseModel": "Bir model seçin",
     "searchModel": "Bir model kimliği arayın veya yazın",
     "loadingModels": "Modeller yükleniyor…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "Kodlama ajanını kurun ve giriş yapın",
     "runnerHelpToolHint": "Bunu runner'ı başlatacağınız makinede yapın. Runner sizin yerinize giriş yapamaz.",
     "runnerHelpRun": "Dosyaları ajanın çalışması gereken yere kaydedin",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "Kendinize ait",
     "runnerHelpPiAdapter": "Pi, .mcp.json dosyasını bir uzantı üzerinden okur. Bir kez kurun: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "Bağlandığını kontrol edin",
@@ -661,10 +665,8 @@
     "tools": "Araçlar",
     "toolsHint": "Ajanın çağırabileceği harici entegrasyonlar",
     "turnedOn": "Bu ajan için açık",
-    "worksIn": "Bu projelerde çalışır",
     "chooseTools": "Araç seç",
     "chooseSkills": "Yetenek seç",
-    "chooseProjects": "Proje seç",
     "noToolsOn": "Bu ajan için henüz açık bir araç yok.",
     "noSkillsOn": "Bu ajan için henüz açık bir yetenek yok.",
     "noProjectsOn": "Ajan henüz hiçbir projede değil, bu yüzden işler üzerinde çalışamaz.",
@@ -679,7 +681,6 @@
     "notInList": "Listede yok mu?",
     "addFromCatalog": "Katalogdan ekle",
     "turnOff": "{name} aracını kapat",
-    "removeFromProject": "{project} projesinden çıkar",
     "aboutItem": "{name} hakkında",
     "searchTools": "Araçları ara",
     "advanced": "Gelişmiş",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {# alan} other {# alan}}",
     "projectsCount": "{count, plural, one {# projede} other {# projede}} çalışır",
     "showAllProjects": "{count} projenin tümünü göster",
-    "changeProjects": "Projeleri değiştir"
+    "changeProjects": "Projeleri değiştir",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} artık {role}",

@@ -28,7 +28,7 @@ Enable MCP for the project first, in Settings, MCP Server. It is off by default.
 `/mcp` lists every tool, more than 200 of them, and that stays the default for existing
 clients. A client that loads all tool definitions at the start of a session spends about
 150,000 tokens on that list. Add `?tools=catalog` to the url to list 13 tools in about
-4,000 tokens:
+4,000 tokens. The configs on the agent's "How to start a runner" page do this:
 
 ```json
 "url": "http://localhost:3000/mcp?tools=catalog"

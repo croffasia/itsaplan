@@ -96,6 +96,7 @@ export interface TeamProjectOption {
   key: string;
   ref: string;
   name: string;
+  description: string;
   mcpEnabled: boolean;
 }
 

@@ -4,7 +4,6 @@ import type { AgentFormValue } from '../../utils/agentForm';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AgentEmptyNotice } from './AgentEmptyNotice';
 import { TeamFormSection } from '../TeamFormSection';
-import { AgentPickList } from './AgentPickList';
 import { useTranslations } from 'next-intl';
 
 // The projects of the team the agent works in. Membership is what lets its key reach a
@@ -30,11 +29,9 @@ export default function AgentProjectsSection({
 }) {
   const t = useTranslations('teams.agents');
 
-  function toggle(ids: number[], on: boolean) {
+  function toggle(id: number, on: boolean) {
     onChange({
-      projectIds: on
-        ? [...new Set([...value.projectIds, ...ids])]
-        : value.projectIds.filter((x) => !ids.includes(x)),
+      projectIds: on ? [...value.projectIds, id] : value.projectIds.filter((x) => x !== id),
     });
   }
 
@@ -50,7 +47,7 @@ export default function AgentProjectsSection({
       }
     >
       {onJoinsNewProjectsChange && (
-        <label className="flex cursor-pointer items-center gap-2 border-b border-border/60 pb-4">
+        <label className="flex cursor-pointer items-center gap-3 border-b border-border/60 px-2 pb-4">
           <Checkbox
             checked={joinsNewProjects}
             onCheckedChange={(v) => onJoinsNewProjectsChange(v === true)}
@@ -64,20 +61,35 @@ export default function AgentProjectsSection({
       {projects.length === 0 ? (
         <AgentEmptyNotice icon={FolderKanban} title={t('noProjects')} hint={t('noProjectsHint')} />
       ) : (
-        <AgentPickList
-          items={projects.map((project) => ({
-            id: project.id,
-            name: project.name,
-            note: project.key,
-          }))}
-          selected={value.projectIds}
-          onToggle={toggle}
-          heading={t('worksIn')}
-          chooseLabel={t('chooseProjects')}
-          noneText={t('noProjectsOn')}
-          searchPlaceholder={t('searchProjects')}
-          removeLabel={(name) => t('removeFromProject', { project: name })}
-        />
+        <div className="space-y-1">
+          {value.projectIds.length === 0 && (
+            <p className="ps-2 pb-1 text-xs text-muted-foreground">{t('noProjectsOn')}</p>
+          )}
+          {projects.map((project) => (
+            <label
+              key={project.id}
+              className="flex min-h-9 cursor-pointer items-center gap-3 rounded-md px-2 py-1 hover:bg-muted/50"
+            >
+              <Checkbox
+                checked={value.projectIds.includes(project.id)}
+                onCheckedChange={(on) => toggle(project.id, on === true)}
+              />
+              <span className="min-w-0 flex-1">
+                <span dir="auto" className="block truncate text-sm">
+                  {project.name}
+                </span>
+                {project.description && (
+                  <span dir="auto" className="block truncate text-xs text-muted-foreground">
+                    {project.description}
+                  </span>
+                )}
+              </span>
+              <span dir="ltr" className="shrink-0 text-xs text-muted-foreground">
+                {project.key}
+              </span>
+            </label>
+          ))}
+        </div>
       )}
     </TeamFormSection>
   );

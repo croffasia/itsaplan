@@ -50,17 +50,21 @@ import { useTranslations } from 'next-intl';
 // endpoint, right after the agent is created or saved.
 export function AgentSheetForm({
   agent,
+  newProjectId,
   expanded = false,
   onCreated,
 }: {
   agent: AiAgent | null;
+  newProjectId?: number;
   // The full-width layout: one column of sections, with the footer sized to match.
   expanded?: boolean;
   onCreated: (agent: AiAgent) => void;
 }) {
   const t = useTranslations('teams.agents');
   const tCommon = useTranslations('common');
-  const [value, setValue] = useState<AgentFormValue>(() => initialAgentValue(agent ?? undefined));
+  const [value, setValue] = useState<AgentFormValue>(() =>
+    initialAgentValue(agent ?? undefined, newProjectId),
+  );
   const isCreate = agent == null;
   // The sheet also opens for the test chat, to a viewer who may not change the agent.
   const can = useAgentCan();

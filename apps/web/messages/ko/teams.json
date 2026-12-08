@@ -36,7 +36,7 @@
       "description": "팀 프로젝트에서 이메일과 Telegram 알림을 전송하는 방법을 설정합니다."
     },
     "integrations": {
-      "title": "연동",
+      "title": "AI 공급자",
       "description": "팀 AI 에이전트가 사용하는 AI 공급자 및 도구 인증 정보를 관리합니다."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "인증 정보를 찾을 수 없습니다.",
     "noCredential": "연결된 AI 공급자가 없습니다",
     "noCredentialHint": "모델을 선택하려면 팀의 연동에서 AI 공급자 인증 정보를 추가하세요.",
-    "addKey": "팀 설정으로 이동",
+    "addKey": "Add AI provider",
     "chooseModel": "모델 선택",
     "searchModel": "모델 ID 검색 또는 입력",
     "loadingModels": "모델을 불러오는 중…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "코딩 에이전트 설치 및 로그인",
     "runnerHelpToolHint": "러너를 시작할 머신에서 진행하세요. 러너가 대신 로그인할 수는 없습니다.",
     "runnerHelpRun": "AI 에이전트가 작업할 위치에 파일 저장",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "직접 설정",
     "runnerHelpPiAdapter": "Pi는 확장을 통해 .mcp.json을 읽습니다. 한 번만 설치하세요: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "연결 확인",
@@ -661,10 +665,8 @@
     "tools": "도구",
     "toolsHint": "AI 에이전트가 사용할 수 있는 외부 연동",
     "turnedOn": "이 에이전트에서 켜진 항목",
-    "worksIn": "이 프로젝트에서 작업",
     "chooseTools": "도구 선택",
     "chooseSkills": "스킬 선택",
-    "chooseProjects": "프로젝트 선택",
     "noToolsOn": "이 에이전트에 아직 켜진 도구가 없습니다.",
     "noSkillsOn": "이 에이전트에 아직 켜진 스킬이 없습니다.",
     "noProjectsOn": "에이전트가 아직 어떤 프로젝트에도 속해 있지 않아 이슈를 처리할 수 없습니다.",
@@ -679,7 +681,6 @@
     "notInList": "목록에 없나요?",
     "addFromCatalog": "카탈로그에서 추가",
     "turnOff": "{name} 끄기",
-    "removeFromProject": "{project}에서 제거",
     "aboutItem": "{name} 정보",
     "searchTools": "도구 검색",
     "advanced": "고급",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {필드 #개} other {필드 #개}}",
     "projectsCount": "{count, plural, one {프로젝트 #개} other {프로젝트 #개}}에서 작업",
     "showAllProjects": "프로젝트 {count}개 모두 보기",
-    "changeProjects": "프로젝트 변경"
+    "changeProjects": "프로젝트 변경",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name}의 역할이 {role}(으)로 변경되었습니다",

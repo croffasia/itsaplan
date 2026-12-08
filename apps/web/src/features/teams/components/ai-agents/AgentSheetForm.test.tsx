@@ -357,7 +357,7 @@ describe('AgentSheetForm', () => {
     assert.equal(box('Read flows')?.hasAttribute('disabled'), true);
   });
 
-  it('lists only the projects the agent works in', async () => {
+  it('lists every team project with a checkbox, ticked where the agent works', async () => {
     serve({
       '/projects/options': [
         { id: 1, key: 'MKT', ref: 'MKT', name: 'Marketing', mcpEnabled: false },
@@ -367,11 +367,14 @@ describe('AgentSheetForm', () => {
 
     await render(agent(true));
     await openSection(teams.agents.projectsHint);
-    await waitForText(teams.agents.worksIn);
+    await waitForText('Operations');
 
-    const text = document.body.textContent ?? '';
-    assert.ok(text.includes('Marketing'));
-    assert.ok(!text.includes('Operations'));
+    const box = (name: string) =>
+      [...document.querySelectorAll('label')]
+        .find((l) => l.textContent?.includes(name))
+        ?.querySelector('button[role="checkbox"]');
+    assert.equal(box('Marketing')?.getAttribute('data-state'), 'checked');
+    assert.equal(box('Operations')?.getAttribute('data-state'), 'unchecked');
   });
 });
 

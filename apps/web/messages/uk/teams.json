@@ -36,7 +36,7 @@
       "description": "Як проєкти команди надсилають сповіщення електронною поштою та в Telegram."
     },
     "integrations": {
-      "title": "Інтеграції",
+      "title": "AI-провайдери",
       "description": "Облікові дані AI-провайдерів та інструментів для агентів команди."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "Облікових даних не знайдено.",
     "noCredential": "AI-провайдера не підключено",
     "noCredentialHint": "Щоб вибрати модель, додайте облікові дані ШІ-провайдера в «Інтеграціях» команди.",
-    "addKey": "Перейти до налаштувань команди",
+    "addKey": "Add AI provider",
     "chooseModel": "Виберіть модель",
     "searchModel": "Знайдіть або введіть ID моделі",
     "loadingModels": "Завантаження моделей…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "Встановіть CLI агента та увійдіть в акаунт",
     "runnerHelpToolHint": "Зробіть це на машині, де запускатимете раннер. Сам раннер увійти за вас не може.",
     "runnerHelpRun": "Збережіть файли там, де агент має працювати",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "Своя команда",
     "runnerHelpPiAdapter": "Pi читає .mcp.json через розширення. Встановіть його один раз: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "Перевірте зв'язок",
@@ -661,10 +665,8 @@
     "tools": "Інструменти",
     "toolsHint": "Зовнішні інтеграції, які агент може викликати",
     "turnedOn": "Увімкнені для цього агента",
-    "worksIn": "Працює в цих проєктах",
     "chooseTools": "Вибрати інструменти",
     "chooseSkills": "Вибрати навички",
-    "chooseProjects": "Вибрати проєкти",
     "noToolsOn": "Для цього агента ще не ввімкнено жодного інструмента.",
     "noSkillsOn": "Для цього агента ще не ввімкнено жодної навички.",
     "noProjectsOn": "Агент ще не входить у жоден проєкт, тому не може працювати із задачами.",
@@ -679,7 +681,6 @@
     "notInList": "Немає в списку?",
     "addFromCatalog": "Додати з каталогу",
     "turnOff": "Вимкнути {name}",
-    "removeFromProject": "Прибрати з {project}",
     "aboutItem": "Що робить {name}",
     "searchTools": "Пошук інструментів",
     "advanced": "Додатково",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {# поле} few {# поля} many {# полів} other {# поля}}",
     "projectsCount": "Працює в {count, plural, one {# проєкті} few {# проєктах} many {# проєктах} other {# проєкта}}",
     "showAllProjects": "Показати всі проєкти: {count}",
-    "changeProjects": "Змінити проєкти"
+    "changeProjects": "Змінити проєкти",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} тепер {role}",

@@ -26,11 +26,15 @@ import { useTranslations } from 'next-intl';
 export function TeamAiAgentSheet({
   open,
   agent,
+  newProjectId,
+  onCreated,
   onClose,
 }: {
   open: boolean;
   agent: AiAgent | null;
   // The project a new agent starts attached to, when the sheet is opened from one.
+  newProjectId?: number;
+  onCreated?: (agent: AiAgent) => void;
   onClose: () => void;
 }) {
   return (
@@ -51,13 +55,28 @@ export function TeamAiAgentSheet({
       >
         {/* Key by agent (or 'new' for create) so switching gives a fresh form and chat
             session; create keeps the 'new' key while it becomes edit, so no remount. */}
-        {open && <SheetBody key={agent?.id ?? 'new'} initialAgent={agent} />}
+        {open && (
+          <SheetBody
+            key={agent?.id ?? 'new'}
+            initialAgent={agent}
+            newProjectId={newProjectId}
+            onCreated={onCreated}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );
 }
 
-function SheetBody({ initialAgent }: { initialAgent: AiAgent | null }) {
+function SheetBody({
+  initialAgent,
+  newProjectId,
+  onCreated,
+}: {
+  initialAgent: AiAgent | null;
+  newProjectId?: number;
+  onCreated?: (agent: AiAgent) => void;
+}) {
   const t = useTranslations('teams.agents');
   const tCommon = useTranslations('common');
   const { teamId } = useAgentSection();
@@ -119,7 +138,15 @@ function SheetBody({ initialAgent }: { initialAgent: AiAgent | null }) {
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 flex-1 basis-0 flex-col border-e border-border/60">
-          <AgentSheetForm agent={agent} expanded onCreated={setCreatedAgent} />
+          <AgentSheetForm
+            agent={agent}
+            newProjectId={newProjectId}
+            expanded
+            onCreated={(created) => {
+              setCreatedAgent(created);
+              onCreated?.(created);
+            }}
+          />
         </div>
 
         <div className="flex min-h-0 flex-1 basis-0 flex-col">

@@ -1,4 +1,5 @@
-import { MessageSquarePlus, Shield } from 'lucide-react';
+import { MessageSquarePlus, Pencil, Shield } from 'lucide-react';
+import type { AiAgent } from '@/lib/api/endpoints/agents';
 import { useTranslations } from 'next-intl';
 import { useProjectAgents } from '@/hooks/useProjectAgents';
 import { useShell } from '@/context/shellContext';
@@ -25,16 +26,21 @@ import { AgentMetaChip } from './AgentMetaChip';
 import { AgentMetaRow } from './AgentMetaRow';
 import { AgentTriggers } from './AgentTriggers';
 
-// The agents working in this project, read-only: an agent belongs to the team, so it
-// is created, attached and edited in the team section. Here a project member sees what
-// each agent reacts to and what it is configured with, and starts a chat with one.
-export default function ProjectAiAgents() {
+// The agents working in this project: what each reacts to and is configured with. A
+// member starts a chat with one; who may edit an agent opens it from its row.
+export default function ProjectAiAgents({
+  canCreate,
+  onEdit,
+}: {
+  canCreate: boolean;
+  onEdit: (agent: AiAgent) => void;
+}) {
   const t = useTranslations('settings.agents');
   const tTeam = useTranslations('teams.agents');
   const tChat = useTranslations('aiChat');
   const tCommon = useTranslations('common');
   const { onChatWithAgent } = useShell();
-  const { teamId } = useAgentSection();
+  const { teamId, permissions } = useAgentSection();
   const query = useProjectAgents();
   const paging = usePaging();
   const agents = query.data ?? [];
@@ -45,7 +51,13 @@ export default function ProjectAiAgents() {
   const catalog = useIntegrationCatalogQuery(teamId).data ?? [];
 
   if (query.isPending) return <ListSkeleton rows={3} rowClassName="h-12" />;
-  if (agents.length === 0) return <EmptyState title={t('empty')} description={t('emptyHint')} />;
+  if (agents.length === 0)
+    return (
+      <EmptyState
+        title={t('empty')}
+        description={canCreate ? tTeam('emptyHint') : t('emptyHint')}
+      />
+    );
 
   return (
     <div className="space-y-4">
@@ -75,8 +87,13 @@ export default function ProjectAiAgents() {
         <TableBody>
           {shown.map((agent) => {
             const KindIcon = AGENT_KIND_ICON[agent.kind];
+            const canEdit = permissions.edit && agent.canManage;
             return (
-              <TableRow key={agent.id} className="group/item">
+              <TableRow
+                key={agent.id}
+                className={`group/item ${canEdit ? 'cursor-pointer' : ''}`}
+                onClick={canEdit ? () => onEdit(agent) : undefined}
+              >
                 <TableCell className="px-3 py-3 align-middle whitespace-normal">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <div className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
@@ -111,7 +128,26 @@ export default function ProjectAiAgents() {
                   )}
                 </TableCell>
                 <TableCell className="px-3 py-2 align-middle">
-                  <div className="flex items-center justify-end">
+                  <div
+                    className="flex items-center justify-end gap-1"
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    {canEdit && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-8"
+                            aria-label={tTeam('edit')}
+                            onClick={() => onEdit(agent)}
+                          >
+                            <Pencil className="size-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{tTeam('edit')}</TooltipContent>
+                      </Tooltip>
+                    )}
                     {agent.chatEnabled && (
                       <Tooltip>
                         <TooltipTrigger asChild>

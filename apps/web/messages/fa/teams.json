@@ -36,7 +36,7 @@
       "description": "نحوه ارسال اعلان‌های ایمیل و Telegram توسط پروژه‌های تیم."
     },
     "integrations": {
-      "title": "یکپارچه‌سازی‌ها",
+      "title": "ارائه‌دهندگان هوش مصنوعی",
       "description": "اعتبارنامه‌های ارائه‌دهندگان هوش مصنوعی و ابزارهایی که ایجنت‌های تیم استفاده می‌کنند."
     },
     "mcp": {
@@ -529,7 +529,7 @@
     "noCredentialsFound": "اعتبارنامه‌ای یافت نشد.",
     "noCredential": "هیچ ارائه‌دهنده هوش مصنوعی متصل نیست",
     "noCredentialHint": "برای انتخاب مدل، یک اعتبارنامه ارائه‌دهنده هوش مصنوعی در یکپارچه‌سازی‌های تیم اضافه کنید.",
-    "addKey": "رفتن به تنظیمات تیم",
+    "addKey": "Add AI provider",
     "chooseModel": "انتخاب مدل",
     "searchModel": "جستجو یا وارد کردن شناسه مدل",
     "loadingModels": "بارگذاری مدل‌ها…",
@@ -610,6 +610,10 @@
     "runnerHelpTool": "ایجنت کدنویسی را نصب و وارد شوید",
     "runnerHelpToolHint": "این کار را روی دستگاهی انجام دهید که رانر را روی آن راه‌اندازی می‌کنید. رانر نمی‌تواند به‌جای شما وارد شود.",
     "runnerHelpRun": "فایل‌ها را جایی ذخیره کنید که ایجنت باید کار کند",
+    "runnerHelpFolder": "Pick a folder for the agent to work in, such as your repository. Save the files there and start the runner from it.",
+    "runnerHelpInFolder": "In the working folder",
+    "runnerHelpInHome": "In your home folder, once per machine",
+    "runnerHelpStart": "Start the runner from the working folder",
     "runnerHelpTabCustom": "خودتان",
     "runnerHelpPiAdapter": "Pi فایل .mcp.json را از طریق یک افزونه می‌خواند. یک بار نصبش کنید: pi install npm:pi-mcp-adapter",
     "runnerHelpCheck": "بررسی کنید که متصل است",
@@ -661,10 +665,8 @@
     "tools": "ابزارها",
     "toolsHint": "یکپارچه‌سازی‌های خارجی که ایجنت می‌تواند فراخوانی کند",
     "turnedOn": "روشن برای این ایجنت",
-    "worksIn": "در این پروژه‌ها کار می‌کند",
     "chooseTools": "انتخاب ابزارها",
     "chooseSkills": "انتخاب مهارت‌ها",
-    "chooseProjects": "انتخاب پروژه‌ها",
     "noToolsOn": "هنوز هیچ ابزاری برای این ایجنت روشن نیست.",
     "noSkillsOn": "هنوز هیچ مهارتی برای این ایجنت روشن نیست.",
     "noProjectsOn": "ایجنت هنوز در هیچ پروژه‌ای نیست، پس نمی‌تواند روی تسک‌ها کار کند.",
@@ -679,7 +681,6 @@
     "notInList": "در فهرست نیست؟",
     "addFromCatalog": "افزودن از کاتالوگ",
     "turnOff": "خاموش کردن {name}",
-    "removeFromProject": "حذف از {project}",
     "aboutItem": "درباره {name}",
     "searchTools": "جستجوی ابزارها",
     "advanced": "پیشرفته",
@@ -767,7 +768,8 @@
     "triggerFieldCount": "{count, plural, one {# فیلد} other {# فیلد}}",
     "projectsCount": "در {count, plural, one {# پروژه} other {# پروژه}} کار می‌کند",
     "showAllProjects": "نمایش همهٔ {count} پروژه",
-    "changeProjects": "تغییر پروژه‌ها"
+    "changeProjects": "تغییر پروژه‌ها",
+    "noCredentialAsk": "Ask someone who manages the team's integrations to add an AI provider."
   },
   "members": {
     "roleSaved": "{name} اکنون {role} است",

@@ -12,6 +12,7 @@ import {
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AgentRunnerCodeBlock } from './AgentRunnerCodeBlock';
+import { AgentRunnerHelpFile } from './AgentRunnerHelpFile';
 import { AgentRunnerHelpStep } from './AgentRunnerHelpStep';
 
 // How to get a runner going, in a sheet that slides up from the bottom of the agent
@@ -25,13 +26,17 @@ import { AgentRunnerHelpStep } from './AgentRunnerHelpStep';
 // itself has to be written out, the placeholder is `the-agent-key` rather than
 // `$ITSAPLAN_API_KEY`, which on the same screen means the variable the runner sets.
 
+// A coding agent sends the tool list with every model call, so a runner uses catalog
+// mode: a few tools listed, the rest found through discover (docs/runner.md).
+const MCP_URL = `${API_URL}/mcp?tools=catalog`;
+
 // The MCP server for a client that takes a JSON config file. The key comes from the
 // environment the runner sets, so it is not duplicated in a second file.
 const MCP_JSON = `{
   "mcpServers": {
     "itsaplan": {
       "type": "http",
-      "url": "${API_URL}/mcp",
+      "url": "${MCP_URL}",
       "headers": { "Authorization": "Bearer \${ITSAPLAN_API_KEY}" }
     }
   }
@@ -40,7 +45,7 @@ const MCP_JSON = `{
 // Codex takes its MCP servers from config.toml only; bearer_token_env_var reads the
 // key from the environment the runner already sets.
 const CODEX_TOML = `[mcp_servers.itsaplan]
-url = "${API_URL}/mcp"
+url = "${MCP_URL}"
 bearer_token_env_var = "ITSAPLAN_API_KEY"`;
 
 // Copilot CLI reads the same .mcp.json as Claude Code, but its headers take no
@@ -51,7 +56,7 @@ const COPILOT_MCP = `{
   "mcpServers": {
     "itsaplan": {
       "type": "http",
-      "url": "${API_URL}/mcp",
+      "url": "${MCP_URL}",
       "headers": { "Authorization": "Bearer the-agent-key" },
       "tools": ["*"]
     }
@@ -67,7 +72,7 @@ const OPENCODE_JSON = `{
   "mcp": {
     "itsaplan": {
       "type": "remote",
-      "url": "${API_URL}/mcp",
+      "url": "${MCP_URL}",
       "enabled": true,
       "headers": { "Authorization": "Bearer {env:ITSAPLAN_API_KEY}" }
     }
@@ -80,7 +85,7 @@ const OPENCODE_JSON = `{
 const ANTIGRAVITY_MCP = `{
   "mcpServers": {
     "itsaplan": {
-      "serverUrl": "${API_URL}/mcp",
+      "serverUrl": "${MCP_URL}",
       "headers": { "Authorization": "Bearer the-agent-key" }
     }
   }
@@ -90,7 +95,7 @@ const AGENTS = [
   {
     id: 'claude',
     label: 'Claude Code',
-    // Claude Code picks up .mcp.json from the directory it runs in, which is `cwd`,
+    // Claude Code picks up .mcp.json from the directory it runs in, the working folder,
     // so the runner config needs nothing for it. The instance's server lands on top
     // of what the machine already has, so the operator's own servers, skills and
     // memory stay in the run.
@@ -167,9 +172,9 @@ const AGENTS = [
 // known, and a row that re-counted itself on resize would move under the pointer.
 const TABBED = 4;
 
-// Only what the runner cannot work out on its own. `cwd` is where the agent's files
-// and the MCP config above are read from; concurrency, poll interval and timeout keep
-// their defaults.
+// Only what the runner cannot work out on its own. `cwd` is left out: the agent runs in
+// the folder the runner starts in, the one that holds these files. Concurrency, poll
+// interval and timeout keep their defaults.
 function configFile(preset: {
   agent?: string;
   args?: readonly string[];
@@ -180,7 +185,6 @@ function configFile(preset: {
       url: API_URL,
       apiKey: 'the-agent-key',
       ...(preset.agent ? { agent: preset.agent } : { command: preset.command }),
-      cwd: '/path/to/working-dir',
       ...(preset.args ? { args: preset.args } : {}),
     },
     null,
@@ -227,6 +231,7 @@ export function AgentRunnerHelpSheet() {
           </AgentRunnerHelpStep>
 
           <AgentRunnerHelpStep n={4} title={t('runnerHelpRun')}>
+            <p className="text-xs text-muted-foreground">{t('runnerHelpFolder')}</p>
             <Tabs value={agent} onValueChange={setAgent}>
               <TabsList variant="line">
                 {AGENTS.slice(0, TABBED).map((a) => (
@@ -260,16 +265,22 @@ export function AgentRunnerHelpSheet() {
                 <TabsContent key={a.id} value={a.id} className="space-y-3 pt-3">
                   {'note' in a && <p className="text-xs text-muted-foreground">{t(a.note)}</p>}
                   {a.files.map((f) => (
-                    <div key={f.name} className="space-y-1.5">
-                      <p className="font-mono text-xs text-muted-foreground">{f.name}</p>
-                      <AgentRunnerCodeBlock code={f.code} />
-                    </div>
+                    <AgentRunnerHelpFile
+                      key={f.name}
+                      name={f.name}
+                      place={t(f.name.startsWith('~/') ? 'runnerHelpInHome' : 'runnerHelpInFolder')}
+                      code={f.code}
+                    />
                   ))}
+                  <AgentRunnerHelpFile
+                    name="itsaplan-runner.json"
+                    place={t('runnerHelpInFolder')}
+                    code={configFile(a)}
+                  />
                   <div className="space-y-1.5">
-                    <p className="font-mono text-xs text-muted-foreground">itsaplan-runner.json</p>
-                    <AgentRunnerCodeBlock code={configFile(a)} />
+                    <p className="text-xs text-muted-foreground">{t('runnerHelpStart')}</p>
+                    <AgentRunnerCodeBlock code={`cd /path/to/working-dir\n${RUN_COMMAND}`} />
                   </div>
-                  <AgentRunnerCodeBlock code={RUN_COMMAND} />
                 </TabsContent>
               ))}
             </Tabs>

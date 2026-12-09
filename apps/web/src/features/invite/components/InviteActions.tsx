@@ -8,13 +8,13 @@ import { useTranslations } from 'next-intl';
 import { acceptInvite, rejectInvite } from '@/lib/api/endpoints/invites';
 import { ApiError } from '@/lib/api/core/client';
 import { qk } from '@/services/queryKeys';
-import { projectPath, projectRefOf } from '@/utils/paths';
+import { projectPath, projectRefOf, teamHomePath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import InviteNotice from './InviteNotice';
 
 // Accept or reject a pending invite when the signed-in session already matches
-// the invited email. Accept opens the project it names, or the app root for an
+// the invited email. Accept opens the project it names, or the team's path for an
 // invite into the team alone; reject re-queries the invite so the page shows the
 // declined state.
 export default function InviteActions({
@@ -45,7 +45,9 @@ export default function InviteActions({
         qc.invalidateQueries({ queryKey: qk.receivedInvites }),
       ]);
       router.push(
-        result.projectKey ? projectPath(projectRefOf(result.teamRef, result.projectKey)) : '/',
+        result.projectKey
+          ? projectPath(projectRefOf(result.teamRef, result.projectKey))
+          : teamHomePath(result.teamRef),
       );
       router.refresh();
     } catch (err) {

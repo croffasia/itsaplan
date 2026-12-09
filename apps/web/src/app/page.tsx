@@ -10,12 +10,13 @@ import { useProjectsQuery } from '@/services/projects.service';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { useAccountPreferencesQuery } from '@/services/preferences.service';
-import { startPagePath, projectPath } from '@/utils/paths';
+import { startPagePath, projectPath, teamHomePath } from '@/utils/paths';
 import NewProjectModal from '@/components/layout/NewProjectModal';
 import NewTeamModal from '@/features/teams/components/NewTeamModal';
 import ProjectSwitcherHiddenState from '@/components/layout/ProjectSwitcherHiddenState';
 import StartEmpty from '@/components/layout/StartEmpty';
 import InviteStart from '@/features/invite/components/InviteStart';
+import PageSkeleton from '@/components/common/skeleton/PageSkeleton';
 
 // The index route: reopen the last-used project if it still exists, otherwise the
 // first visible favorite or project, on the user's preferred start page. Waits for the
@@ -23,11 +24,11 @@ import InviteStart from '@/features/invite/components/InviteStart';
 // it does not flash the wrong destination, and says so when a list it needs cannot be
 // read. With no projects at all, an account that owns or manages a team is offered to
 // create the first one there. An account that may create a team in a workspace, its own
-// first, is offered to; one with no team and nowhere to create one gets `NoTeamStart`,
-// and a team member is told who adds them to a project.
+// first, is offered to; one with no team and nowhere to create one gets `NoTeamStart`.
+// A plain member of a team with no project yet opens that team, the first one when
+// there are several; creating a team of their own stays in the teams page.
 export default function Home() {
   const t = useTranslations('shell');
-  const tCommon = useTranslations('common');
   const router = useRouter();
   const { data: teams, isError: teamsFailed } = useTeamsQuery();
   const { data: workspaces, isError: workspacesFailed } = useWorkspacesQuery();
@@ -47,6 +48,21 @@ export default function Home() {
     const target = last?.ref ?? visible.find((p) => p.isFavorite)?.ref ?? visible[0]?.ref;
     if (target) router.replace(startPagePath(target, prefs?.startPage ?? 'work-items'));
   }, [projects, prefs, prefsSettled, router]);
+
+  const memberTeam =
+    projects?.length === 0 && teams?.every((one) => one.role === 'member') ? teams[0] : undefined;
+  useEffect(() => {
+    if (memberTeam) router.replace(teamHomePath(memberTeam.ref));
+  }, [memberTeam, router]);
+
+  // While the page decides, and while it leaves for a team, it shows the outline of a
+  // page: an empty state there would flash before the redirect lands.
+  const waiting = (
+    <div className="flex h-svh bg-background">
+      <PageSkeleton />
+    </div>
+  );
+  if (memberTeam) return waiting;
 
   if (projects && projects.length > 0 && projects.every((project) => project.isHidden)) {
     return <ProjectSwitcherHiddenState projects={projects} />;
@@ -120,9 +136,5 @@ export default function Home() {
     );
   }
 
-  return (
-    <div className="flex h-svh items-center justify-center bg-background text-sm text-muted-foreground">
-      {tCommon('loading')}
-    </div>
-  );
+  return waiting;
 }

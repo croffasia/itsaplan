@@ -179,6 +179,10 @@ export type TeamSection =
   | 'analytics'
   | 'notifications';
 
+// A team's own path, /acme: it opens the team's first project, or its settings while it
+// has none the caller sees.
+export const teamHomePath = (teamRef: string) => `/${encodeURIComponent(teamRef)}`;
+
 // A team's settings, under the team's ref (Team.ref): /acme/settings.
 export const teamPath = (teamRef: string) => `/${encodeURIComponent(teamRef)}/settings`;
 

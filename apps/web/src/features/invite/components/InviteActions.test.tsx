@@ -112,9 +112,9 @@ async function click(label: string) {
 }
 
 describe('InviteActions membership cache', () => {
-  it('invalidates teams, projects, workspaces and received invites before returning home', async () => {
+  it('invalidates teams, projects, workspaces and received invites before opening the team', async () => {
     await click(messages.accept);
-    assert.deepEqual(navigated, ['/']);
+    assert.deepEqual(navigated, ['/1.example']);
     assert.deepEqual(
       keys.map((key) => client.getQueryState(key)?.isInvalidated),
       [true, true, true, true],
@@ -136,7 +136,7 @@ describe('InviteActions membership cache', () => {
 
     await click(messages.accept);
 
-    assert.deepEqual(navigated, ['/']);
+    assert.deepEqual(navigated, ['/1.example']);
     assert.deepEqual(membershipAtNavigation, [
       ['new membership'],
       ['new membership'],

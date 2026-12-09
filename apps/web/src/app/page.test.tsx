@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { JSDOM } from 'jsdom';
-import { projectPath } from '@/utils/paths';
+import { projectPath, teamHomePath } from '@/utils/paths';
 import common from '../../messages/en/common.json';
 import shell from '../../messages/en/shell.json';
 
@@ -127,6 +127,17 @@ it('opens the project when the client has no session to read the preferences wit
   await renderHome();
 
   assert.deepEqual(replaced, [projectPath(project.ref)]);
+});
+
+it('opens the team of a member who has no project yet', async () => {
+  answer = (path) =>
+    path === '/teams'
+      ? Response.json([{ id: 4, ref: 'acme', name: 'Acme', role: 'member', workspaceId: 1 }])
+      : Response.json([]);
+
+  await renderHome();
+
+  assert.deepEqual(replaced, [teamHomePath('acme')]);
 });
 
 it('says the projects could not be loaded instead of loading forever', async () => {

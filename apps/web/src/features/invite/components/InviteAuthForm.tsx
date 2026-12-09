@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { projectPath, projectRefOf } from '@/utils/paths';
+import { projectPath, projectRefOf, teamHomePath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -90,7 +90,9 @@ export default function InviteAuthForm({
           registerFailed: t('registerFailed'),
         });
         router.push(
-          result.projectKey ? projectPath(projectRefOf(result.teamRef, result.projectKey)) : '/',
+          result.projectKey
+            ? projectPath(projectRefOf(result.teamRef, result.projectKey))
+            : teamHomePath(result.teamRef),
         );
         router.refresh();
       } else {

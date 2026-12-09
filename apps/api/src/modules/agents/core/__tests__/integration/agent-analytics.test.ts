@@ -146,19 +146,19 @@ describe('agent analytics', () => {
     const agentId = await createScout(asOwner);
     const projectId = await projectIdOf(asOwner, 'MKT');
     const meta = { agentId, teamId, projectId };
-    const gemini = { provider: 'google', model: 'gemini-2.5-pro' };
+    const terra = { provider: 'openai', model: 'gpt-6.1-terra' };
     // Two calls of one agent on the same day: one long, one short.
     const at = daysAgo(1);
-    await seedRun('an-long', meta, at, { inputTokens: 300_000, outputTokens: 0 }, false, gemini);
-    await seedRun('an-short', meta, at, { inputTokens: 10_000, outputTokens: 0 }, false, gemini);
+    await seedRun('an-long', meta, at, { inputTokens: 300_000, outputTokens: 0 }, false, terra);
+    await seedRun('an-short', meta, at, { inputTokens: 10_000, outputTokens: 0 }, false, terra);
 
     const res = await teamDashboard(asOwner, teamId).get({ query: { days: 30 } });
     expect(res.status).toBe(200);
     const body = res.data!;
-    // google/gemini-2-5-pro: 1.25e-6 in up to 200K input tokens, 2.5e-6 above. Their
-    // average call is under 200K, which must not price the long one at the short rate.
-    expect(body.totals.cost).toBeCloseTo(0.3 * 2.5 + 0.01 * 1.25, 6);
-    expect(body.models).toMatchObject([{ model: 'gemini-2.5-pro', calls: 2 }]);
+    // openai/gpt-6.1-terra: 1e-6 in up to 272K input tokens, 2e-6 above. Their average
+    // call is under 272K, which must not price the long one at the short rate.
+    expect(body.totals.cost).toBeCloseTo(0.3 * 2 + 0.01 * 1, 6);
+    expect(body.models).toMatchObject([{ model: 'gpt-6.1-terra', calls: 2 }]);
     expect(body.models[0]!.cost).toBeCloseTo(body.totals.cost!, 6);
     expect(body.tokensPerDay).toHaveLength(1);
     expect(body.tokensPerDay[0]!.cost).toBeCloseTo(body.totals.cost!, 6);
@@ -169,15 +169,15 @@ describe('agent analytics', () => {
     const agentId = await createScout(asOwner);
     const projectId = await projectIdOf(asOwner, 'MKT');
     const meta = { agentId, teamId, projectId };
-    const gemini = { provider: 'google', model: 'gemini-2.5-pro' };
+    const terra = { provider: 'openai', model: 'gpt-6.1-terra' };
     const at = daysAgo(1);
-    await seedRun('an-long', meta, at, { inputTokens: 500_000, outputTokens: 0 }, false, gemini);
-    await seedRun('an-short', meta, at, { inputTokens: 10_000, outputTokens: 0 }, false, gemini);
+    await seedRun('an-long', meta, at, { inputTokens: 600_000, outputTokens: 0 }, false, terra);
+    await seedRun('an-short', meta, at, { inputTokens: 10_000, outputTokens: 0 }, false, terra);
 
     const res = await teamDashboard(asOwner, teamId).get({ query: { days: 30 } });
     expect(res.status).toBe(200);
-    // Their average call is over 200K, which must not price the short one at the long rate.
-    expect(res.data!.totals.cost).toBeCloseTo(0.5 * 2.5 + 0.01 * 1.25, 6);
+    // Their average call is over 272K, which must not price the short one at the long rate.
+    expect(res.data!.totals.cost).toBeCloseTo(0.6 * 2 + 0.01 * 1, 6);
   });
 
   it('splits the window by project', async () => {

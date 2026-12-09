@@ -179,9 +179,13 @@ or for every team of a workspace. The api reads these figures from the run trace
 - A tool call that lists across projects counts as work in every project it read.
 - An answer that worked in no project counts toward no project.
 - The figures of a team and of a workspace count every answer whole.
-- The built-in price table is a file inside the `@mastra/observability` package, outside its
-  public exports. If a Mastra upgrade moves the file, every call loses its built-in price. The api
-  then logs `[agent-analytics] model prices unavailable`.
+- The built-in price table is `apps/api/src/modules/agents/core/runtime/model-prices.json`. Every
+  Monday the `Model prices` workflow merges the models.dev catalog into it and, when a price
+  changed, opens a pull request in place of the previous week's. A model the catalog drops keeps
+  its last price.
+- The workflow pushes with the `MODEL_PRICES_TOKEN` secret, a maintainer's fine-grained token
+  with read and write access to contents and pull requests. Without it the workflow fails.
+- To merge the catalog by hand, run `bun run prices:update` in `apps/api`.
 
 ### Limitations
 

@@ -41,8 +41,8 @@ import type { AgentRunTrigger } from '../../model';
 // The model is addressed through Mastra's model router: the credential the agent's
 // team stores for the provider is decrypted and its key passed to the model config.
 
-// Default OpenAI mini model used when an OpenAI agent has no model set.
-const DEFAULT_MODEL = 'gpt-5-mini';
+// Default OpenAI model used when an OpenAI agent has no model set.
+const DEFAULT_MODEL = 'gpt-6.1-terra';
 const DEFAULT_INSTRUCTIONS = 'You help the team plan and track its work.';
 // Upper bound on the agent's tool-use loop when the agent has no maxSteps set.
 const DEFAULT_MAX_STEPS = 12;

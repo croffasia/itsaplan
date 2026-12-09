@@ -123,7 +123,7 @@ import {
   apiKeySettingsView,
   saveApiKeySettings,
 } from '#modules/settings/service';
-import { getUpdateStatus } from '#modules/settings/updates';
+import { getReleaseHistory, getUpdateStatus } from '#modules/settings/updates';
 import { RoleResponse, createRoleBody, updateRoleBody } from '#modules/roles/model';
 import {
   createRole,
@@ -144,6 +144,7 @@ import {
   JobSettingsBody,
   JobSettingsSchema,
   ProjectDefaultsSchema,
+  ReleaseHistoryResponse,
   SharingSettingsSchema,
   StorageSettingsSchema,
   UpdateStatusSchema,
@@ -668,25 +669,33 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     },
   })
 
-  // Whether a newer release is published, and the notes of the releases around the
-  // running one. Owner-only: they are the one who upgrades the instance, and the
-  // sidebar hides the indicator from everyone else. The version alone is readable by
-  // any signed-in user (/settings/version).
+  // Whether a newer release is published. Owner-only: they are the one who upgrades the
+  // instance, and the sidebar hides the indicator from everyone else. The version alone
+  // is readable by any signed-in user (/settings/version).
   .get('/god/updates', () => getUpdateStatus(), {
     response: { 200: UpdateStatusSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get the update status',
       description:
-        'Get the running version, the newest published one, and the release notes. Every call reads the published releases upstream.',
+        'Get the running version and the newest published one. The release notes are at /god/updates/releases.',
     },
   })
 
-  .post('/god/updates/check', () => getUpdateStatus(true), {
-    response: { 200: UpdateStatusSchema, ...errors(401, 403) },
+  .get('/god/updates/releases', () => getReleaseHistory(), {
+    response: { 200: ReleaseHistoryResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'Get the release history',
+      description:
+        'Get the update status and the last releases, newest first, with their notes. The published releases are merged with the changelog of this build.',
+    },
+  })
+
+  .post('/god/updates/check', () => getReleaseHistory(true), {
+    response: { 200: ReleaseHistoryResponse, ...errors(401, 403) },
     detail: {
       summary: 'Check for updates now',
       description:
-        'Read the published releases on demand. Returns the update status either way: a failed check answers from the release history of this build.',
+        'Read the published releases on demand. Returns the release history either way: a failed check answers from the changelog of this build.',
     },
   })
 

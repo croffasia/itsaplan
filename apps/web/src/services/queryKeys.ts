@@ -427,6 +427,7 @@ export const qk = {
   // migration report.
   whatsNew: ['whatsNew'] as const,
   updateStatus: ['updateStatus'] as const,
+  releaseHistory: ['releaseHistory'] as const,
   // The bindings every client resolves from, and the god-mode editor's copy.
   hotkeySettings: ['hotkeySettings'] as const,
   instanceHotkeySettings: ['hotkeySettings', 'god'] as const,

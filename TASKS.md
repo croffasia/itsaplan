@@ -110,6 +110,7 @@ the upstream README; each feature is written here from scratch.
 - [x] Agent projects checklist shows each project's description
 - [x] Runner walkthrough: which folder each file goes in, start the runner from that folder
 - [x] Team settings: AI Team › "Integrations" is named "AI providers"
+- [x] File attachments in Docs: any file uploads to a page from the toolbar, the `/` menu, paste or drop, and shows as a file block (`file` node in `@repo/editor`) with its name, size and a download link. PDFs, videos and audio play in the page; Office, CSV and text files open in the attachment viewer. In Markdown the block is raw HTML around a plain link, so export and import keep it
 - [ ] Desktop notifications from a SharedWorker over SSE. Today each tab polls `/sync/rev` and the tab itself calls `new Notification()` (`useDesktopNotifications`), so a throttled background tab misses items and only a project page shows them. Wanted: an api SSE stream of the account's new inbox items; one SharedWorker per browser holds the stream for every tab and shows the notifications; the tabs read inbox changes from it instead of polling. Keep the rules: none while the app is in front, none while push is on, a click opens the item and marks it read. Limits:
   - A SharedWorker runs only while one tab of the app is open. With every tab closed only push (the service worker, `WEB_PUSH_VAPID_*` set) delivers
   - Chrome on Android has no SharedWorker: keep the per-tab notifications as its fallback

@@ -4,6 +4,7 @@ import { Clock, Hand, Kanban, Webhook } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { cn } from '@/lib/utils';
+import WorkflowNodeMenu from './WorkflowNodeMenu';
 import type { TriggerData } from './useWorkflows';
 
 export type WorkflowTriggerNodeType = Node<TriggerData, 'trigger'>;
@@ -16,6 +17,7 @@ const TRIGGER_ICONS = {
 };
 
 export default function WorkflowTriggerNode({
+  id,
   data,
   selected,
 }: NodeProps<WorkflowTriggerNodeType>) {
@@ -28,11 +30,14 @@ export default function WorkflowTriggerNode({
         selected && 'border-ring ring-1 ring-ring',
       )}
     >
-      <p className="flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-        <Icon className="size-3" />
-        {t(`triggerType.${data.trigger}`)}
-      </p>
-      <p dir="auto" className="mt-1.5 truncate text-sm font-medium">
+      <div className="flex items-center gap-1.5">
+        <p className="flex flex-1 items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <Icon className="size-3" />
+          {t(`triggerType.${data.trigger}`)}
+        </p>
+        <WorkflowNodeMenu nodeId={id} />
+      </div>
+      <p dir="auto" className="mt-1 truncate text-sm font-medium">
         {data.name}
       </p>
       {data.trigger === 'schedule' && data.cron && (

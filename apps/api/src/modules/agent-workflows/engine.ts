@@ -15,12 +15,14 @@ import { backEdgesOf, DEFAULT_MAX_ROUNDS, isTrigger, nextOf, readSendBack } from
 import type { StepNode, WorkflowGraph } from './model';
 
 // Runs a workflow: one agent_run per step it reaches. A step's run is queued with the
-// trigger's input or the previous step's answer, and the next one is queued once the run
-// ends ('agent_run.finished', see ./index.ts onFinished). A step whose answer starts with
+// trigger's input or the previous step's answer, and the steps after it are queued once the
+// run ends ('agent_run.finished', see ./index.ts onFinished). A node with several next steps
+// starts branches that run side by side; the run ends when no step is left running. A step whose answer starts with
 // SEND BACK returns the work to an earlier step it has a send back edge to, until that
 // edge's rounds are spent.
 
 const MAX_TEXT = 20_000;
+const RUN_LOCK_NAMESPACE = 1_145_390_934;
 const clip = (text: string) => (text.length > MAX_TEXT ? text.slice(0, MAX_TEXT) : text);
 
 export interface StartInput {
@@ -44,7 +46,7 @@ export async function startWorkflowRun(start: StartInput): Promise<number | null
   const trigger = graph.nodes.find((node) => node.id === start.triggerNodeId);
   if (!trigger || !isTrigger(trigger)) return null;
   const first = nextOf(graph, trigger.id);
-  if (!first) return null;
+  if (first.length === 0) return null;
   const [run] = await db
     .insert(agentWorkflowRun)
     .values({
@@ -57,17 +59,16 @@ export async function startWorkflowRun(start: StartInput): Promise<number | null
     })
     .returning({ id: agentWorkflowRun.id });
   try {
-    await queueStep(
-      {
-        runId: run.id,
-        graph,
-        projectId: workflow.projectId,
-        issueId: start.issueId,
-        by: start.startedByUserId,
-      },
-      first,
-      { input: start.input, round: 1, notes: null },
-    );
+    const ctx: RunContext = {
+      runId: run.id,
+      graph,
+      projectId: workflow.projectId,
+      issueId: start.issueId,
+      by: start.startedByUserId,
+    };
+    for (const step of first) {
+      await queueStep(ctx, step, { input: start.input, round: 1, notes: null });
+    }
   } catch (error) {
     await failRunOnError(run.id, error);
   }
@@ -198,7 +199,12 @@ export async function advanceWorkflows(agentRunIds: number[]): Promise<void> {
   for (const row of rows) {
     if (row.status === 'pending') continue;
     try {
-      await advanceStep(row);
+      // One advance per run at a time, across replicas: a branch that ends must not find the
+      // run idle while a sibling branch has claimed its step but not yet queued the next one.
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(${RUN_LOCK_NAMESPACE}, ${row.runId})`);
+        await advanceStep(row);
+      });
     } catch (error) {
       await failRunOnError(row.runId, error);
     }
@@ -293,10 +299,18 @@ async function advanceStep(row: {
       .where(eq(agentWorkflowRunStep.id, row.stepId));
   }
 
-  const next = nextOf(graph, row.nodeId);
-  if (!next) return finishRun(row.runId, 'success');
-  const rounds = await roundsOf(row.runId, next.id);
-  await queueStep(ctx, next, { input: output, round: rounds + 1, notes: null });
+  for (const next of nextOf(graph, row.nodeId)) {
+    const rounds = await roundsOf(row.runId, next.id);
+    await queueStep(ctx, next, { input: output, round: rounds + 1, notes: null });
+  }
+  const [running] = await db
+    .select({ id: agentWorkflowRunStep.id })
+    .from(agentWorkflowRunStep)
+    .where(
+      and(eq(agentWorkflowRunStep.runId, row.runId), eq(agentWorkflowRunStep.status, 'running')),
+    )
+    .limit(1);
+  if (!running) await finishRun(row.runId, 'success');
 }
 
 async function roundsOf(runId: number, nodeId: string): Promise<number> {

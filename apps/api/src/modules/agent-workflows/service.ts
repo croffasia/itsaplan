@@ -104,11 +104,46 @@ async function prepareGraph(
 }
 
 export async function listWorkflows(projectId: number) {
-  return db
-    .select({ id: agentWorkflow.id, name: agentWorkflow.name, status: agentWorkflow.status })
+  const lastRun = db
+    .selectDistinctOn([agentWorkflowRun.workflowId], {
+      workflowId: agentWorkflowRun.workflowId,
+      status: agentWorkflowRun.status,
+      createdAt: agentWorkflowRun.createdAt,
+    })
+    .from(agentWorkflowRun)
+    .innerJoin(agentWorkflow, eq(agentWorkflow.id, agentWorkflowRun.workflowId))
+    .where(eq(agentWorkflow.projectId, projectId))
+    .orderBy(agentWorkflowRun.workflowId, desc(agentWorkflowRun.createdAt))
+    .as('last_run');
+  const rows = await db
+    .select({
+      id: agentWorkflow.id,
+      name: agentWorkflow.name,
+      status: agentWorkflow.status,
+      graph: agentWorkflow.graph,
+      updatedAt: agentWorkflow.updatedAt,
+      lastStatus: lastRun.status,
+      lastAt: lastRun.createdAt,
+    })
     .from(agentWorkflow)
+    .leftJoin(lastRun, eq(lastRun.workflowId, agentWorkflow.id))
     .where(eq(agentWorkflow.projectId, projectId))
     .orderBy(asc(agentWorkflow.name), asc(agentWorkflow.id));
+  return rows.map((row) => {
+    const graph = row.graph as unknown as WorkflowGraph;
+    return {
+      id: row.id,
+      name: row.name,
+      status: row.status,
+      triggers: [...new Set(graph.nodes.filter(isTrigger).map((node) => node.data.trigger))],
+      stepCount: graph.nodes.filter(isStep).length,
+      lastRun:
+        row.lastStatus && row.lastAt
+          ? { status: row.lastStatus, createdAt: iso(row.lastAt) }
+          : null,
+      updatedAt: iso(row.updatedAt),
+    };
+  });
 }
 
 async function workflowRow(projectId: number, workflowId: number): Promise<WorkflowRow | null> {

@@ -94,8 +94,15 @@ describe('agent workflows', () => {
       type: 'trigger',
       data: { trigger: 'manual' },
     });
-    expect((await workflows(asOwner).get()).data!).toEqual([
-      { id: res.data!.id, name: 'Review flow', status: 'active' },
+    expect((await workflows(asOwner).get()).data!).toMatchObject([
+      {
+        id: res.data!.id,
+        name: 'Review flow',
+        status: 'active',
+        triggers: ['manual'],
+        stepCount: 0,
+        lastRun: null,
+      },
     ]);
   });
 
@@ -141,6 +148,9 @@ describe('agent workflows', () => {
     const started = await workflows(asOwner)({ workflowId: wf.id }).runs.post({ input: 'Brief' });
     expect(started.status).toBe(202);
     const runId = started.data!.runId;
+    expect((await workflows(asOwner).get()).data!).toMatchObject([
+      { stepCount: 2, triggers: ['manual'], lastRun: { status: 'running' } },
+    ]);
 
     let [queued] = await pendingRuns();
     expect(queued).toMatchObject({ agentId: a, trigger: 'event' });
@@ -160,6 +170,50 @@ describe('agent workflows', () => {
       ['check', 'success', 1, 'Looks good'],
     ]);
     expect((await workflows(asOwner)({ workflowId: wf.id }).runs.get()).data!.total).toBe(1);
+  });
+
+  it('runs the steps after a branch side by side and ends when both are done', async () => {
+    const { asOwner, agent } = await setup();
+    const a = await agent('alpha');
+    const b = await agent('beta');
+    const wf = (
+      await create(asOwner, {
+        nodes: [trigger('t', { trigger: 'manual' }), step('en', a), step('vi', b)],
+        edges: [next('t', 'en'), next('t', 'vi')],
+      })
+    ).data!;
+    const runId = (await workflows(asOwner)({ workflowId: wf.id }).runs.post({ input: 'Brief' }))
+      .data!.runId;
+    const queued = await pendingRuns();
+    expect(queued.map((r) => r.agentId).sort()).toEqual([a, b].sort());
+    const [first, second] = queued;
+    await markRunSuccess(first.id, 'One', null);
+    expect((await runDetail(asOwner, wf.id, runId)).status).toBe('running');
+    await markRunSuccess(second.id, 'Two', null);
+    const run = await runDetail(asOwner, wf.id, runId);
+    expect(run.status).toBe('success');
+    expect(run.steps.map((s) => s.status)).toEqual(['success', 'success']);
+  });
+
+  it('refuses two ways to one step, and a send back across a branch', async () => {
+    const { asOwner, agent } = await setup();
+    const a = await agent('alpha');
+    const join = await create(asOwner, {
+      nodes: [trigger('t', { trigger: 'manual' }), step('s1', a), step('s2', a), step('s3', a)],
+      edges: [next('t', 's1'), next('t', 's2'), next('s1', 's3'), next('s2', 's3')],
+    });
+    expect(join.status).toBe(400);
+    const across = await create(asOwner, {
+      nodes: [trigger('t', { trigger: 'manual' }), step('s1', a), step('s2', a), step('s3', a)],
+      edges: [
+        next('t', 's1'),
+        next('s1', 's2'),
+        next('s1', 's3'),
+        { id: 'b', source: 's2', target: 's1', kind: 'back' },
+      ],
+    });
+    expect(across.status).toBe(400);
+    expect(across.error?.value).toMatchObject({ error: 'A send back cannot cross a branch' });
   });
 
   it('sends work back until the rounds are spent, then goes on', async () => {

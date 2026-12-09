@@ -24,10 +24,13 @@ export function emptyGraph(): WorkflowGraph {
   };
 }
 
-export function nextOf(graph: WorkflowGraph, nodeId: string): StepNode | null {
-  const edge = graph.edges.find((e) => e.kind === 'next' && e.source === nodeId);
-  const node = edge && graph.nodes.find((n) => n.id === edge.target);
-  return node && isStep(node) ? node : null;
+// The steps a node hands its work to. More than one starts branches that run side by side.
+export function nextOf(graph: WorkflowGraph, nodeId: string): StepNode[] {
+  return graph.edges.flatMap((edge) => {
+    if (edge.kind !== 'next' || edge.source !== nodeId) return [];
+    const node = graph.nodes.find((n) => n.id === edge.target);
+    return node && isStep(node) ? [node] : [];
+  });
 }
 
 export function backEdgesOf(graph: WorkflowGraph, nodeId: string): (Edge & { step: StepNode })[] {
@@ -38,30 +41,34 @@ export function backEdgesOf(graph: WorkflowGraph, nodeId: string): (Edge & { ste
   });
 }
 
-// The steps before `nodeId` on its 'next' edges, which a send back may return the work to.
-function upstream(graph: WorkflowGraph, nodeId: string): Set<string> {
+// The nodes before (`up`) or after `nodeId` on its 'next' edges.
+function reach(graph: WorkflowGraph, nodeId: string, up = true): Set<string> {
   const seen = new Set<string>();
   const queue = [nodeId];
   while (queue.length > 0) {
     const at = queue.pop()!;
     for (const edge of graph.edges) {
-      if (edge.kind === 'next' && edge.target === at && !seen.has(edge.source)) {
-        seen.add(edge.source);
-        queue.push(edge.source);
+      if (edge.kind !== 'next') continue;
+      const [from, to] = up ? [edge.target, edge.source] : [edge.source, edge.target];
+      if (from === at && !seen.has(to)) {
+        seen.add(to);
+        queue.push(to);
       }
     }
   }
   return seen;
 }
 
-// A saved graph: trigger and step ids unique, every edge between two of its nodes, one way
-// out of each node, no loop on 'next' edges, and a send back only to an earlier step. A
-// step without an agent or task is kept as a draft and stops a run that reaches it.
+const upstream = (graph: WorkflowGraph, nodeId: string) => reach(graph, nodeId);
+
+// A saved graph: trigger and step ids unique, every edge between two of its nodes, no loop on
+// 'next' edges, each step reached one way only from a trigger, so it runs once per run, and a
+// send back only to an earlier step on the same branch. A step without an agent or task is
+// kept as a draft and stops a run that reaches it.
 export function checkGraph(graph: WorkflowGraph): void {
   const byId = new Map(graph.nodes.map((node) => [node.id, node]));
   if (byId.size !== graph.nodes.length) throw new HttpError(400, 'Node ids must be unique');
-  const out = new Set<string>();
-  const into = new Set<string>();
+  const nexts = new Set<string>();
   for (const edge of graph.edges) {
     const source = byId.get(edge.source);
     const target = byId.get(edge.target);
@@ -72,18 +79,42 @@ export function checkGraph(graph: WorkflowGraph): void {
       if (!isStep(source)) throw new HttpError(400, 'Only a step sends work back');
       continue;
     }
-    if (out.has(edge.source)) throw new HttpError(400, 'A node leads to one step only');
-    out.add(edge.source);
-    if (isTrigger(source)) into.add(edge.target);
+    const key = `${edge.source}>${edge.target}`;
+    if (nexts.has(key)) throw new HttpError(400, 'Two edges join the same nodes');
+    nexts.add(key);
   }
   for (const node of graph.nodes) {
     if (isStep(node) && upstream(graph, node.id).has(node.id)) {
       throw new HttpError(400, 'The steps cannot form a loop; use a send back instead');
     }
   }
+  for (const trigger of graph.nodes.filter(isTrigger)) {
+    const seen = new Set<string>();
+    const queue = [trigger.id];
+    while (queue.length > 0) {
+      for (const step of nextOf(graph, queue.pop()!)) {
+        if (seen.has(step.id)) {
+          throw new HttpError(400, 'A step can be reached one way only from a trigger');
+        }
+        seen.add(step.id);
+        queue.push(step.id);
+      }
+    }
+  }
   for (const edge of graph.edges) {
-    if (edge.kind === 'back' && !upstream(graph, edge.source).has(edge.target)) {
+    if (edge.kind !== 'back') continue;
+    const before = upstream(graph, edge.source);
+    if (!before.has(edge.target)) {
       throw new HttpError(400, 'A step sends work back only to a step before it');
+    }
+    // The step sent back to runs again and hands its answer on to every step after it; with a
+    // branch in between, the other branch would run a second time.
+    const between = [
+      edge.target,
+      ...[...reach(graph, edge.target, false)].filter((id) => before.has(id)),
+    ];
+    if (between.some((id) => nextOf(graph, id).length > 1)) {
+      throw new HttpError(400, 'A send back cannot cross a branch');
     }
   }
   const backs = new Set<string>();

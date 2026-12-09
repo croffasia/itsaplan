@@ -100,7 +100,15 @@ export const WorkflowResponse = t.Object({
 });
 
 export const WorkflowListResponse = t.Array(
-  t.Object({ id: t.Number(), name: t.String(), status: t.String() }),
+  t.Object({
+    id: t.Number(),
+    name: t.String(),
+    status: t.String(),
+    triggers: t.Array(t.UnionEnum([...TRIGGER_TYPES]), { description: 'Each kind once.' }),
+    stepCount: t.Number(),
+    lastRun: t.Nullable(t.Object({ status: t.String(), createdAt: t.String() })),
+    updatedAt: t.String(),
+  }),
 );
 
 export const WorkflowRunSummary = t.Object({

@@ -4,6 +4,7 @@ import { Bot } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { cn } from '@/lib/utils';
+import WorkflowNodeMenu from './WorkflowNodeMenu';
 import WorkflowStepStatus from './WorkflowStepStatus';
 import type { StepData, StepStatus } from './useWorkflows';
 
@@ -14,7 +15,7 @@ export type WorkflowStepNodeType = Node<
   'step'
 >;
 
-export default function WorkflowStepNode({ data, selected }: NodeProps<WorkflowStepNodeType>) {
+export default function WorkflowStepNode({ id, data, selected }: NodeProps<WorkflowStepNodeType>) {
   const t = useTranslations('zuna.workflows.inspector');
   return (
     <div
@@ -35,6 +36,7 @@ export default function WorkflowStepNode({ data, selected }: NodeProps<WorkflowS
           <p className="truncate text-xs text-muted-foreground">{data.agentName ?? t('noAgent')}</p>
         </div>
         {data.status && <WorkflowStepStatus status={data.status} />}
+        <WorkflowNodeMenu nodeId={id} />
       </div>
       {data.task && (
         <p dir="auto" className="mt-2 line-clamp-2 text-xs text-muted-foreground">

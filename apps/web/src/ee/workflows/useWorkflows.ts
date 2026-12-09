@@ -106,7 +106,12 @@ export const workflowKeys = {
     ['agent-workflows', projectKey, id, 'runs', runId] as const,
 };
 
-export type WorkflowSummary = Pick<Workflow, 'id' | 'name' | 'status'>;
+export type WorkflowSummary = Pick<Workflow, 'id' | 'name' | 'status'> & {
+  triggers: TriggerType[];
+  stepCount: number;
+  lastRun: { status: RunStatus; createdAt: string } | null;
+  updatedAt: string;
+};
 
 export function useWorkflows(projectKey: string) {
   return useQuery({

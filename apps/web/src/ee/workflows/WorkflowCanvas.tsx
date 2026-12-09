@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
@@ -15,8 +14,12 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Button } from '@/components/ui/button';
+import { isTypingTarget } from '@/utils/hotkeys';
+import { useUnsavedChangesWarning } from './useUnsavedChangesWarning';
 import type { ProjectAgent } from '@/lib/api/endpoints/agents';
+import { WorkflowCanvasActionsContext } from './context/WorkflowCanvasActions';
 import WorkflowInspector from './WorkflowInspector';
+import WorkflowPaneMenu from './WorkflowPaneMenu';
 import WorkflowStepNode from './WorkflowStepNode';
 import WorkflowTriggerNode from './WorkflowTriggerNode';
 import {
@@ -62,7 +65,15 @@ export default function WorkflowCanvas({
   const [dirty, setDirty] = useState(false);
   const [selected, setSelected] = useState<{ node?: string; edge?: string }>({});
   const update = useUpdateWorkflow(projectKey, workflow.id);
-  const { fitView } = useReactFlow();
+  const { screenToFlowPosition } = useReactFlow();
+  // Where a right click on the empty canvas opened its menu: on screen relative to the
+  // canvas, and in the flow, where a node added from it goes.
+  const [paneMenu, setPaneMenu] = useState<{
+    x: number;
+    y: number;
+    flow: { x: number; y: number };
+  } | null>(null);
+  useUnsavedChangesWarning(dirty);
 
   // A save hands back tokens the api made for new webhook triggers.
   useEffect(() => {
@@ -87,18 +98,9 @@ export default function WorkflowCanvas({
       if (!conn.source || !conn.target || conn.source === conn.target) return;
       const kind = conn.sourceHandle === 'back' ? 'back' : 'next';
       setEdges((current) => {
-        // One way on from a node: a new 'next' edge replaces the one it had.
-        const kept =
-          kind === 'next'
-            ? current.filter((e) => !(e.data?.kind === 'next' && e.source === conn.source))
-            : current.filter(
-                (e) =>
-                  !(
-                    e.data?.kind === 'back' &&
-                    e.source === conn.source &&
-                    e.target === conn.target
-                  ),
-              );
+        const kept = current.filter(
+          (e) => !(e.data?.kind === kind && e.source === conn.source && e.target === conn.target),
+        );
         return [
           ...kept,
           flowEdge({
@@ -114,18 +116,43 @@ export default function WorkflowCanvas({
     [setEdges],
   );
 
-  const add = (type: 'trigger' | 'step') => {
-    setNodes((current) => {
-      const id = newNodeId(type, current);
-      const position = freeSpot(type, current);
-      const node: FlowNode =
-        type === 'trigger'
-          ? { id, type, position, data: { name: t('triggerType.manual'), trigger: 'manual' } }
-          : { id, type, position, data: { name: t('newStep'), agentId: null, task: '' } };
-      return [...current, node];
-    });
-    // The new node can land past the visible area, behind the inspector.
-    requestAnimationFrame(() => void fitView({ maxZoom: 1, padding: 0.3, duration: 200 }));
+  const add = (type: 'trigger' | 'step', at?: { x: number; y: number }) => {
+    const id = newNodeId(type, nodes);
+    const position = at ?? freeSpot(type, nodes);
+    const node: FlowNode =
+      type === 'trigger'
+        ? { id, type, position, data: { name: t('triggerType.manual'), trigger: 'manual' } }
+        : { id, type, position, data: { name: t('newStep'), agentId: null, task: '' } };
+    setNodes((current) => [...current, node]);
+    setSelected({ node: id });
+    touch();
+  };
+
+  const duplicate = (nodeId: string) => {
+    const source = nodes.find((n) => n.id === nodeId);
+    if (!source) return;
+    const id = newNodeId(source.type ?? 'step', nodes);
+    // A copied webhook trigger gets a token of its own when saved.
+    const data =
+      source.type === 'trigger'
+        ? { ...(source.data as TriggerData), webhookToken: undefined }
+        : { ...source.data, status: undefined };
+    const copy = {
+      ...source,
+      id,
+      selected: false,
+      position: { x: source.position.x + 40, y: source.position.y + 40 },
+      data,
+    } as FlowNode;
+    setNodes((current) => [...current, copy]);
+    setSelected({ node: id });
+    touch();
+  };
+
+  const removeNode = (nodeId: string) => {
+    setNodes((current) => current.filter((n) => n.id !== nodeId));
+    setEdges((current) => current.filter((e) => e.source !== nodeId && e.target !== nodeId));
+    setSelected((current) => (current.node === nodeId ? {} : current));
     touch();
   };
 
@@ -156,16 +183,12 @@ export default function WorkflowCanvas({
   };
 
   const remove = () => {
-    if (selected.node) {
-      setNodes((current) => current.filter((n) => n.id !== selected.node));
-      setEdges((current) =>
-        current.filter((e) => e.source !== selected.node && e.target !== selected.node),
-      );
-    } else if (selected.edge) {
+    if (selected.node) removeNode(selected.node);
+    else if (selected.edge) {
       setEdges((current) => current.filter((e) => e.id !== selected.edge));
+      setSelected({});
+      touch();
     }
-    setSelected({});
-    touch();
   };
 
   const save = () =>
@@ -184,65 +207,100 @@ export default function WorkflowCanvas({
   const targetName = edge ? (nodes.find((n) => n.id === edge.target)?.data.name ?? null) : null;
 
   return (
-    <div className="flex min-h-[360px] flex-1 overflow-hidden">
-      <div className="workflow-canvas relative flex-1 bg-sidebar">
-        {canEdit && (
-          <div className="absolute start-3 top-3 z-10 flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={() => add('trigger')}>
-              <Plus className="size-4" /> {t('addTrigger')}
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => add('step')}>
-              <Plus className="size-4" /> {t('addStep')}
-            </Button>
+    <div className="flex min-h-[460px] flex-1 flex-col gap-3">
+      {canEdit && (
+        <div className="flex min-h-8 flex-wrap items-center gap-2">
+          <p
+            className="hidden min-w-0 flex-1 truncate text-xs text-muted-foreground lg:block"
+            title={t('hint')}
+          >
+            {t('hint')}
+          </p>
+          <div className="ms-auto flex items-center gap-3">
+            {dirty && <span className="text-xs text-muted-foreground">{t('unsaved')}</span>}
             <Button size="sm" onClick={save} disabled={!dirty || update.isPending}>
               {t('save')}
             </Button>
-            {dirty && <span className="text-xs text-muted-foreground">{t('unsaved')}</span>}
           </div>
-        )}
-        <ReactFlow
-          nodes={shown}
-          edges={edges}
-          nodeTypes={NODE_TYPES}
-          onNodesChange={(changes) => {
-            onNodesChange(changes);
-            if (changes.some((c) => c.type === 'position' && c.dragging === false)) touch();
-          }}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onNodeClick={(_, n) => setSelected({ node: n.id })}
-          onEdgeClick={(_, e) => setSelected({ edge: e.id })}
-          onPaneClick={() => setSelected({})}
-          nodesDraggable={canEdit}
-          nodesConnectable={canEdit}
-          deleteKeyCode={null}
-          fitView
-          fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
-          // See NoteCanvas: globals.css sets the canvas colors for both themes.
-          colorMode="light"
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border md:flex-row">
+        <WorkflowCanvasActionsContext.Provider
+          value={canEdit ? { duplicate, remove: removeNode } : null}
         >
-          <Background />
-          <Controls showInteractive={false} />
-        </ReactFlow>
+          <div className="workflow-canvas relative min-h-[320px] min-w-0 flex-1 bg-sidebar">
+            <ReactFlow
+              nodes={shown}
+              edges={edges}
+              nodeTypes={NODE_TYPES}
+              onNodesChange={(changes) => {
+                onNodesChange(changes);
+                if (changes.some((c) => c.type === 'position' && c.dragging === false)) touch();
+              }}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onNodeClick={(_, n) => setSelected({ node: n.id })}
+              onEdgeClick={(_, e) => setSelected({ edge: e.id })}
+              onPaneClick={() => setSelected({})}
+              onPaneContextMenu={(event) => {
+                if (!canEdit) return;
+                event.preventDefault();
+                const box = (event.currentTarget as HTMLElement)
+                  .closest('.workflow-canvas')!
+                  .getBoundingClientRect();
+                setPaneMenu({
+                  x: event.clientX - box.left,
+                  y: event.clientY - box.top,
+                  flow: screenToFlowPosition({ x: event.clientX, y: event.clientY }),
+                });
+              }}
+              onKeyDown={(event) => {
+                if (!canEdit || isTypingTarget(event.target)) return;
+                if (event.key === 'Delete' || event.key === 'Backspace') {
+                  event.preventDefault();
+                  remove();
+                }
+              }}
+              nodesDraggable={canEdit}
+              nodesConnectable={canEdit}
+              deleteKeyCode={null}
+              fitView
+              fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
+              proOptions={{ hideAttribution: true }}
+              // See NoteCanvas: globals.css sets the canvas colors for both themes.
+              colorMode="light"
+            >
+              <Background />
+              <Controls showInteractive={false} />
+            </ReactFlow>
+            {canEdit && (
+              <WorkflowPaneMenu
+                at={paneMenu}
+                onAdd={(type) => paneMenu && add(type, paneMenu.flow)}
+                onClose={() => setPaneMenu(null)}
+              />
+            )}
+            {canEdit && nodes.length === 0 && (
+              <p className="pointer-events-none absolute inset-0 grid place-items-center text-sm text-muted-foreground">
+                {t('emptyCanvas')}
+              </p>
+            )}
+          </div>
+        </WorkflowCanvasActionsContext.Provider>
         {canEdit && (
-          <p className="pointer-events-none absolute start-14 bottom-3 max-w-md text-xs text-muted-foreground">
-            {t('hint')}
-          </p>
+          <aside className="max-h-72 shrink-0 overflow-y-auto border-t bg-card md:max-h-none md:w-[300px] md:border-s md:border-t-0">
+            <WorkflowInspector
+              node={node}
+              edge={edge}
+              targetName={targetName}
+              agents={agents}
+              onNode={patchNode}
+              onEdge={patchEdge}
+              onRemove={remove}
+            />
+          </aside>
         )}
       </div>
-      {canEdit && (
-        <aside className="w-[300px] shrink-0 overflow-y-auto border-s bg-card">
-          <WorkflowInspector
-            node={node}
-            edge={edge}
-            targetName={targetName}
-            agents={agents}
-            onNode={patchNode}
-            onEdge={patchEdge}
-            onRemove={remove}
-          />
-        </aside>
-      )}
     </div>
   );
 }

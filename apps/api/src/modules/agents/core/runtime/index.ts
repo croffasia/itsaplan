@@ -208,6 +208,48 @@ export async function runAgent(
   };
 }
 
+// One answer from an internal agent's model, with no tools and no memory: what a button in
+// the app asks, such as a thread summary. Only the agent's model, credential, temperature
+// and reasoning effort are used, so the call sends the task alone and none of the agent's
+// tool schemas. It is traced as the agent's run, so analytics and budgets count it.
+export async function askModel(
+  row: AiAgentRow,
+  projectId: number,
+  task: { instructions: string; prompt: string; userId: string; trigger: string },
+): Promise<string> {
+  const refused = await runRefusal({
+    agentId: row.id,
+    teamId: row.teamId,
+    projectId,
+    userId: task.userId,
+  });
+  if (refused) throw new HttpError(403, refused, 'run_refused');
+  const agent = new Agent({
+    id: `ai-agent-${row.id}`,
+    name: row.name,
+    instructions: task.instructions,
+    model: await resolveModel(row, randomUUID()),
+  });
+  agent.__registerMastra(getMastra());
+  const result = await agent.generate(task.prompt, {
+    maxSteps: 1,
+    tracingOptions: {
+      metadata: {
+        agentId: row.id,
+        teamId: row.teamId,
+        projectId,
+        userId: task.userId,
+        trigger: task.trigger,
+      },
+    },
+    ...(row.temperature != null ? { modelSettings: { temperature: row.temperature } } : {}),
+    ...(row.reasoningEffort != null
+      ? { providerOptions: reasoningProviderOptions(row.reasoningEffort) }
+      : {}),
+  });
+  return (result.text ?? '').trim();
+}
+
 export const STEP_LIMIT_MESSAGE = 'Reached the step limit';
 
 function reachedStepLimit(

@@ -42,7 +42,7 @@ the upstream README; each feature is written here from scratch.
 - [ ] Duplicate detection: similar open issues are shown while a new one is typed. Keyword search first, semantic search once it exists
 - [ ] Write the issue: a rough line becomes a full issue in the project's template: steps, expected and actual result, acceptance criteria
 - [ ] Split an issue: an agent proposes subtasks with estimates; the person approves the list before they are created
-- [ ] Thread summary: one button on a long comment thread gives the decision so far, the open questions and who waits on whom
+- [x] Thread summary (`modules/issue-summary`, `ee/thread-summary`): an "AI summary" section on an issue with 3 or more comments; one model call with no tools through `askModel`, by the first of the team's default agents with an AI provider, then any internal agent in the project. Counted in analytics as trigger `summary` and refused like a run over budget
 - [ ] Estimate help: points suggested from similar closed issues and the time they took
 
 ### AI planning and reports

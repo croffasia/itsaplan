@@ -19,6 +19,7 @@ const TRIGGERS = [
   'status',
   'event',
   'api',
+  'summary',
 ] as const;
 
 function isTrigger(value: string): value is (typeof TRIGGERS)[number] {

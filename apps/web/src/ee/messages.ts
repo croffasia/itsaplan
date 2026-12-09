@@ -36,6 +36,7 @@ export const cloudMessages = {
         status: 'Status change',
         event: 'Event',
         api: 'API',
+        summary: 'Thread summary',
       },
     },
     dashboard: {
@@ -129,6 +130,14 @@ export const cloudMessages = {
       noStep: 'Pick a step to see what it got and returned.',
       noOutput: 'Nothing yet.',
       error: 'Error',
+    },
+    threadSummary: {
+      title: 'AI summary',
+      summarize: 'Summarize',
+      again: 'Summarize again',
+      hint: '{count} comments. An AI agent sums up the decision so far, the open questions and who is waiting.',
+      by: 'Written by {agent}. It is not saved and may be wrong.',
+      done: 'Thread summarized',
     },
     httpTools: {
       newTitle: 'New HTTP tool',

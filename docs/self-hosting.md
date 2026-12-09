@@ -405,4 +405,5 @@ That builds every service from this checkout and runs those images. Nothing else
 the same command picks up local edits.
 
 For a Coolify instance, see [coolify.md](coolify.md). For Kubernetes, see [helm.md](helm.md).
-For a hosted deploy without a server of your own, see [railway.md](railway.md).
+For a hosted deploy without a server of your own, see [railway.md](railway.md). For a hosted
+deploy your agent runs for you, see [floo.md](floo.md).

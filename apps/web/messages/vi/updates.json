@@ -1,0 +1,12 @@
+{
+  "updateAvailable": "Có bản cập nhật",
+  "releaseHistory": "Lịch sử phát hành",
+  "running": "Bạn đang chạy {current}.",
+  "badgeRunning": "Đang chạy",
+  "badgeNew": "Mới",
+  "check": "Kiểm tra cập nhật",
+  "checking": "Đang kiểm tra",
+  "lastChecked": "Kiểm tra lần cuối",
+  "allReleases": "Tất cả bản phát hành",
+  "noNotes": "Bản phát hành này không có ghi chú."
+}

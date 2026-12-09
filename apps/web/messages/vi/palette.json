@@ -1,0 +1,20 @@
+{
+  "placeholder": "Nhập lệnh hoặc tìm kiếm…",
+  "noResults": "Không tìm thấy kết quả.",
+  "issues": "Công việc",
+  "recentIssues": "Công việc gần đây",
+  "initiatives": "Sáng kiến",
+  "searchScope": "Phạm vi tìm kiếm",
+  "scopeCurrent": "Dự án này",
+  "scopeAll": "Tất cả dự án",
+  "searching": "Đang tìm…",
+  "selectAllIssues": "Chọn tất cả công việc",
+  "newIssue": "Công việc mới",
+  "newInitiative": "Sáng kiến mới",
+  "newProject": "Dự án mới",
+  "toggleChat": "Hiện hoặc ẩn trò chuyện AI",
+  "toggleRuns": "Hiện hoặc ẩn các lượt chạy agent",
+  "board": "Bảng",
+  "commands": "Lệnh",
+  "switchProject": "Chuyển dự án"
+}

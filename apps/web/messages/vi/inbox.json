@@ -1,0 +1,40 @@
+{
+  "title": "Hộp thư",
+  "empty": "Không có thông báo",
+  "selectNotification": "Chọn một thông báo",
+  "backToList": "Hộp thư",
+  "filter": "Lọc",
+  "display": "Hiển thị",
+  "notificationType": "Loại thông báo",
+  "showRead": "Hiện thông báo đã đọc",
+  "showSnoozed": "Hiện thông báo đã tạm ẩn",
+  "markAllRead": "Đánh dấu tất cả là đã đọc",
+  "deleteAllRead": "Xóa tất cả thông báo đã đọc",
+  "deleteAllCompleted": "Xóa thông báo của công việc đã hoàn thành",
+  "deleteAllCompletedDescription": "Thao tác này xóa thông báo của các công việc đã hoàn thành hoặc đã hủy khớp với bộ lọc hiện tại, kể cả thông báo chưa đọc. Không thể hoàn tác.",
+  "types": {
+    "assigned": "Được giao",
+    "mentioned": "Được nhắc đến",
+    "commented": "Có bình luận",
+    "state_changed": "Đổi trạng thái",
+    "reacted": "Bày tỏ cảm xúc"
+  },
+  "actions": {
+    "markRead": "Đánh dấu là đã đọc",
+    "markUnread": "Đánh dấu là chưa đọc",
+    "snooze": "Tạm ẩn",
+    "unsnooze": "Bỏ tạm ẩn",
+    "tomorrow": "Ngày mai",
+    "inAWeek": "Sau một tuần",
+    "pickDate": "Chọn ngày…"
+  },
+  "event": {
+    "someone": "Ai đó",
+    "assigned": "{who} đã giao công việc cho bạn",
+    "mentioned": "{who} đã nhắc đến bạn",
+    "commented": "{who} đã bình luận",
+    "stateChanged": "{who} đã đổi trạng thái từ {from} sang {to}",
+    "stateChangedPlain": "{who} đã đổi trạng thái",
+    "reacted": "{who} đã bày tỏ cảm xúc {emoji} với bình luận của bạn"
+  }
+}

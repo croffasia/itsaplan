@@ -269,6 +269,7 @@ export const cloudMessages = {
   },
 };
 
-export async function loadCloudMessages(_locale: Locale): Promise<MessageTree> {
+export async function loadCloudMessages(locale: Locale): Promise<MessageTree> {
+  if (locale === 'vi') return (await import('./messages.vi')).cloudMessagesVi;
   return {};
 }

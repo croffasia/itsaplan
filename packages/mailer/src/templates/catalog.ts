@@ -12,6 +12,7 @@ import { ptBR } from './texts/pt-BR';
 import { ru } from './texts/ru';
 import { tr } from './texts/tr';
 import { uk } from './texts/uk';
+import { vi } from './texts/vi';
 import { zhCN } from './texts/zh-CN';
 import { zhTW } from './texts/zh-TW';
 
@@ -30,6 +31,7 @@ const LOCALE_TEXTS: Record<Locale, EmailLocaleTexts> = {
   'es-ES': esES,
   ko,
   tr,
+  vi,
 };
 
 // What makes an email editable in god mode. The god mode page reads its name and its group's

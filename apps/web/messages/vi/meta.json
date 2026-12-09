@@ -1,0 +1,14 @@
+{
+  "description": "Công cụ theo dõi công việc tự lưu trữ, mã nguồn mở, tích hợp sẵn AI agent. Giao việc cho người hoặc agent, và điều khiển qua API, webhook và MCP.",
+  "screens": {
+    "signIn": "Đăng nhập",
+    "signUp": "Đăng ký",
+    "forgotPassword": "Quên mật khẩu",
+    "resetPassword": "Đặt lại mật khẩu",
+    "account": "Tài khoản",
+    "settings": "Cài đặt",
+    "teamSettings": "Cài đặt nhóm",
+    "invitation": "Lời mời",
+    "allowAccess": "Cho phép truy cập"
+  }
+}

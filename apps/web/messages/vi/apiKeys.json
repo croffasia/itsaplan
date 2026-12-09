@@ -1,0 +1,37 @@
+{
+  "label": "Khóa API",
+  "title": "Khóa API",
+  "description": "Khóa API cá nhân xác thực các yêu cầu tới API dưới danh nghĩa tài khoản của bạn ({email}). Giá trị của khóa chỉ hiển thị một lần, khi bạn tạo nó.",
+  "sectionTitle": "Khóa API của bạn",
+  "create": "Tạo khóa API",
+  "empty": "Chưa có khóa API nào. Tạo một khóa để xác thực các yêu cầu tới API.",
+  "fallbackName": "Khóa API",
+  "createdAt": "Tạo lúc {date}",
+  "expiresAt": "Hết hạn {date}",
+  "noExpiry": "Không hết hạn",
+  "deleteAction": "Xóa khóa API",
+  "createDialog": {
+    "title": "Tạo khóa API",
+    "nameLabel": "Tên",
+    "namePlaceholder": "VD: CI pipeline",
+    "nameHint": "Nhãn để nhận ra khóa này sau này.",
+    "expiryLabel": "Hết hạn sau",
+    "expiresInDays": "{days} ngày",
+    "expiryHint": "Khóa ngừng hoạt động vào ngày đó. Tạo khóa mới để tiếp tục dùng.",
+    "submit": "Tạo khóa",
+    "submitPending": "Đang tạo…",
+    "error": "Không thể tạo khóa API."
+  },
+  "createdDialog": {
+    "title": "Đã tạo khóa API",
+    "description": "Sao chép khóa ngay bây giờ. Vì lý do bảo mật, khóa chỉ hiển thị một lần và không thể xem lại sau.",
+    "copy": "Sao chép khóa"
+  },
+  "deleteDialog": {
+    "title": "Xóa khóa API?",
+    "confirm": "Xóa khóa",
+    "description": "Mọi yêu cầu dùng khóa này sẽ ngừng hoạt động ngay lập tức. Không thể hoàn tác.",
+    "error": "Không thể xóa khóa API."
+  },
+  "loadFailed": "Không thể tải khóa API."
+}

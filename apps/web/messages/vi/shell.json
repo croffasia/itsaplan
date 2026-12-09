@@ -1,0 +1,21 @@
+{
+  "noProjectAccess": "Bạn không có quyền truy cập dự án này.",
+  "projectUnavailable": "Dự án này không khả dụng.",
+  "noProjects": "Chưa có dự án nào, hãy tạo một dự án để bắt đầu.",
+  "noTeamsTitle": "Chưa có nhóm",
+  "noTeamsHint": "Tạo nhóm của bạn. Dự án, thành viên và agent của nhóm được lưu trong nhóm.",
+  "noTeamsMemberHint": "Hãy nhờ chủ sở hữu không gian làm việc thêm bạn vào một nhóm.",
+  "noProjectAccessHint": "Hãy nhờ chủ sở hữu hoặc quản lý nhóm thêm bạn vào một dự án.",
+  "noProjectAccessOwnerHint": "Hãy nhờ chủ sở hữu hoặc quản lý nhóm thêm bạn vào một dự án, hoặc tự tạo nhóm của riêng bạn.",
+  "createTeam": "Tạo nhóm",
+  "noProjectsTitle": "Chưa có dự án",
+  "noProjectsHint": "Tạo dự án đầu tiên để bắt đầu lên kế hoạch công việc trên bảng.",
+  "createProject": "Tạo dự án",
+  "loadFailedTitle": "Không thể tải dự án của bạn",
+  "loadFailedHint": "Kiểm tra kết nối và tải lại trang.",
+  "desktopNotifications": {
+    "message": "Nhận thông báo trên màn hình cho mỗi mục mới trong Hộp thư khi ứng dụng chạy nền.",
+    "turnOn": "Bật",
+    "notNow": "Để sau"
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "title": "Thành viên",
+  "description": "Những người có quyền truy cập dự án này.",
+  "add": {
+    "action": "Thêm thành viên",
+    "title": "Thêm thành viên",
+    "personLabel": "Thành viên nhóm hoặc email",
+    "pickPlaceholder": "Chọn một người",
+    "searchPlaceholder": "Tìm trong nhóm hoặc nhập email",
+    "searchTeamPlaceholder": "Tìm trong nhóm",
+    "fromTeam": "Từ nhóm",
+    "byEmail": "Mời qua email",
+    "inviteEmail": "Mời {email}",
+    "alreadyInvited": "{email} đã được mời",
+    "domainNotAllowed": "{email} thuộc tên miền mà máy chủ này không cho phép",
+    "alreadyMember": "{email} đã ở trong dự án này",
+    "alreadyInTeam": "{email} đã ở trong nhóm — hãy chọn từ danh sách bên trên",
+    "refused": "Không thể thêm {email}",
+    "typeEmail": "Không tìm thấy ai. Nhập đầy đủ địa chỉ email để mời.",
+    "noCandidates": "Mọi người trong nhóm đều đã ở trong dự án này.",
+    "willJoinTeam": "Sẽ tham gia nhóm {teamName} và dự án này",
+    "roleLabel": "Vai trò trong dự án",
+    "rolePlaceholder": "Vai trò",
+    "submit": "Thêm vào dự án",
+    "sendInvite": "Gửi lời mời"
+  },
+  "columns": {
+    "member": "Thành viên",
+    "role": "Vai trò",
+    "timezone": "Múi giờ",
+    "joined": "Ngày tham gia",
+    "actions": "Thao tác"
+  },
+  "profileHeading": "Hồ sơ",
+  "you": "(bạn)",
+  "aiAgent": "AI agent",
+  "tabs": {
+    "all": "Tất cả",
+    "people": "Người",
+    "agents": "AI agent",
+    "label": "Hiển thị"
+  },
+  "leaveProject": "Rời dự án",
+  "revokeAccess": "Thu hồi quyền truy cập",
+  "lastOwner": "Dự án phải có ít nhất một chủ sở hữu",
+  "leaveTitle": "Rời dự án này",
+  "leaveDescription": "Bạn sẽ mất quyền truy cập dự án này và các công việc của nó. Chủ sở hữu có thể mời lại bạn sau.",
+  "revokeTitle": "Thu hồi quyền truy cập của {name}",
+  "revokeDescription": "{name} sẽ mất quyền truy cập dự án này. Có thể mời lại người này sau.",
+  "selectRole": "Chọn vai trò",
+  "editDescription": "Sửa mô tả",
+  "descriptionQuestionSelf": "Bạn làm gì trong dự án này?",
+  "descriptionQuestionOther": "Người này làm gì trong dự án này?",
+  "descriptionPlaceholder": "VD: Kỹ sư backend, phụ trách API và các tích hợp",
+  "invites": {
+    "pendingCount": "{count, plural, one {# lời mời đang chờ} other {# lời mời đang chờ}}",
+    "copyLink": "Sao chép liên kết",
+    "copied": "Đã sao chép",
+    "emailQueued": "Đã đưa email mời vào hàng đợi",
+    "emailUnavailable": "Đã tạo lời mời nhưng email chưa được đưa vào hàng đợi. Hãy sao chép liên kết để chia sẻ.",
+    "emailFailed": "Đã tạo lời mời nhưng không thể gửi email. Hãy sao chép liên kết để chia sẻ.",
+    "resendUnavailable": "Chưa cấu hình email. Hãy sao chép liên kết mời để chia sẻ.",
+    "resendEmail": "Gửi email",
+    "resendingEmail": "Đang đưa vào hàng đợi…",
+    "renew": "Gia hạn",
+    "renewing": "Đang gia hạn…",
+    "renewed": "Đã gia hạn lời mời: liên kết mới đã được gửi qua email",
+    "renewedNoEmail": "Đã gia hạn lời mời. Chưa cấu hình email: hãy sao chép liên kết mới để chia sẻ.",
+    "renewedEmailFailed": "Đã gia hạn lời mời nhưng không thể gửi email. Hãy sao chép liên kết mới để chia sẻ.",
+    "revokeAction": "Thu hồi lời mời",
+    "removeAction": "Gỡ lời mời",
+    "invitedBy": "Được mời bởi {name} · ",
+    "createdAt": "tạo {date}",
+    "expiredAt": "hết hạn {date}",
+    "respondedAt": "{status, select, accepted {đã chấp nhận} rejected {đã từ chối} other {đã cập nhật}} {date}",
+    "status": {
+      "pending": "Đang chờ",
+      "accepted": "Đã chấp nhận",
+      "rejected": "Đã từ chối",
+      "expired": "Đã hết hạn"
+    },
+    "revokeTitle": "Thu hồi lời mời cho {email}",
+    "revokeConfirm": "Thu hồi lời mời",
+    "revokeDescription": "Liên kết mời sẽ ngừng hoạt động. Bạn có thể mời lại email này sau."
+  },
+  "promoted": "Đã nâng thành viên lên chủ sở hữu",
+  "roleUpdated": "Đã cập nhật vai trò thành viên",
+  "descriptionUpdated": "Đã cập nhật mô tả thành viên",
+  "added": "Đã thêm thành viên",
+  "provisioned": "Do SCIM quản lý",
+  "search": {
+    "all": "Tìm thành viên",
+    "people": "Tìm người",
+    "agents": "Tìm AI agent"
+  },
+  "empty": {
+    "all": {
+      "title": "Chưa có thành viên",
+      "description": "Người và AI agent sẽ xuất hiện ở đây khi họ tham gia."
+    },
+    "human": {
+      "title": "Chưa có người nào",
+      "description": "Người dùng sẽ xuất hiện ở đây khi họ tham gia."
+    },
+    "agent": {
+      "title": "Chưa có AI agent",
+      "description": "AI agent sẽ xuất hiện ở đây khi được thêm vào."
+    },
+    "search": {
+      "title": "Không tìm thấy gì",
+      "all": "Không có thành viên nào khớp với tìm kiếm này.",
+      "human": "Không có người nào khớp với tìm kiếm này.",
+      "agent": "Không có AI agent nào khớp với tìm kiếm này."
+    }
+  }
+}

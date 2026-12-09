@@ -1,0 +1,596 @@
+{
+  "providers": {
+    "credential": "Mật khẩu",
+    "google": "Google",
+    "passkey": "Passkey"
+  },
+  "users": {
+    "empty": "Không có tài khoản nào khớp với bộ lọc này.",
+    "searchPlaceholder": "Tìm theo tên hoặc email",
+    "kind": "Loại tài khoản",
+    "kinds": {
+      "human": "Người dùng",
+      "agent": "Bot AI",
+      "all": "Tất cả tài khoản"
+    },
+    "columns": {
+      "account": "Tài khoản",
+      "role": "Vai trò",
+      "signIn": "Đăng nhập",
+      "projects": "Dự án",
+      "lastSeen": "Hoạt động gần nhất",
+      "email": "Email",
+      "active": "Hoạt động"
+    },
+    "registered": "tham gia {date}",
+    "roleGod": "God",
+    "roleUser": "Người dùng",
+    "agent": "Agent",
+    "noProviders": "không có",
+    "neverSeen": "chưa từng",
+    "verified": "Đã xác minh",
+    "notVerified": "Chưa xác minh",
+    "open": "Mở tài khoản",
+    "showAccess": "Xem quyền truy cập dự án",
+    "activeAria": "Tài khoản đang hoạt động: {email}",
+    "activeState": {
+      "on": "Đang hoạt động",
+      "off": "Ngừng hoạt động"
+    },
+    "activeLock": {
+      "owner": "Chủ máy chủ luôn ở trạng thái hoạt động.",
+      "agent": "Tài khoản của agent theo trạng thái của agent đó.",
+      "scim": "Nhà cung cấp danh tính (SCIM) quyết định tài khoản nào được hoạt động."
+    },
+    "deactivateTitle": "Vô hiệu hóa {email}?",
+    "deactivateBody": "Người này bị đăng xuất ngay và không thể đăng nhập hay dùng khóa API cho đến khi bạn bật lại tài khoản. Các kết nối MCP và lời mời họ đã gửi sẽ bị gỡ. Không có gì khác bị xóa.",
+    "deactivateConfirm": "Vô hiệu hóa"
+  },
+  "userPanel": {
+    "instanceOwner": "Chủ máy chủ",
+    "user": "Người dùng",
+    "aiAgent": "AI agent",
+    "emailVerified": "Email đã xác minh",
+    "unconfirmedTitle": "Địa chỉ email chưa được xác nhận",
+    "unconfirmedHint": "Xác nhận tại đây nếu người dùng không nhận được liên kết.",
+    "verify": "Đánh dấu đã xác minh",
+    "verifying": "Đang xác nhận…",
+    "verifyDone": "Đã xác nhận địa chỉ email",
+    "signInMethods": "Phương thức đăng nhập",
+    "noProviders": "Chưa liên kết phương thức nào",
+    "projects": "Dự án",
+    "noProjects": "Không có",
+    "registered": "Ngày đăng ký",
+    "lastSeen": "Hoạt động gần nhất",
+    "neverSignedIn": "Chưa từng đăng nhập",
+    "projectAccess": "Quyền truy cập dự án",
+    "noAccessTitle": "Không có quyền truy cập dự án",
+    "noAccessHint": "Tài khoản này không truy cập được gì cho đến khi có người mời vào một dự án.",
+    "deleteHint": "Công việc và bình luận được giữ lại, không còn gắn với tác giả.",
+    "deleteTitle": "Xóa tài khoản",
+    "deleteConfirm": "Xóa tài khoản",
+    "deleteMessage": "<strong>{name}</strong> sẽ mất quyền truy cập máy chủ này. Công việc và bình luận người này đã viết được giữ lại, không còn gắn với tác giả. Không thể hoàn tác.",
+    "deleteWorkspaceNote": "Không gian làm việc do tài khoản này sở hữu sẽ bị xóa cùng tài khoản nếu không có dự án hay AI agent nào. Nếu có, không gian làm việc được chuyển cho bạn, cùng mọi thứ mà chỉ tài khoản này sở hữu trong đó. Ở các không gian làm việc khác, nhóm và dự án mà chỉ tài khoản này sở hữu được chuyển cho chủ sở hữu không gian làm việc.",
+    "deleted": "Đã xóa tài khoản"
+  },
+  "projects": {
+    "empty": "Không có dự án nào khớp với tìm kiếm.",
+    "searchPlaceholder": "Tìm theo mã hoặc tên",
+    "columns": {
+      "project": "Dự án",
+      "members": "Thành viên",
+      "issues": "Công việc",
+      "agents": "Agent",
+      "lastActivity": "Hoạt động gần nhất",
+      "mcp": "MCP"
+    },
+    "created": "tạo {date}",
+    "archived": "{count} đã lưu trữ",
+    "neverActive": "chưa từng",
+    "mcpEnabled": "Đã bật",
+    "mcpOff": "Tắt",
+    "open": "Mở dự án",
+    "showDetails": "Xem chi tiết dự án"
+  },
+  "projectPanel": {
+    "mcpEnabled": "MCP đã bật",
+    "mcpOff": "MCP đã tắt",
+    "created": "tạo {date}",
+    "lastActivity": "Hoạt động gần nhất: {value}",
+    "noActivity": "chưa có",
+    "statTitle": "{label}: {value}",
+    "stats": {
+      "issues": "Công việc",
+      "archivedIssues": "Công việc đã lưu trữ",
+      "initiatives": "Sáng kiến",
+      "members": "Thành viên",
+      "dashboards": "Bảng điều khiển",
+      "views": "Chế độ xem",
+      "agents": "AI agent",
+      "skills": "Kỹ năng",
+      "tools": "Công cụ"
+    },
+    "members": "Thành viên",
+    "noMembersTitle": "Không có thành viên",
+    "noMembersHint": "Không ai truy cập được dự án này cho đến khi có người được mời vào."
+  },
+  "teams": {
+    "empty": "Không có nhóm nào khớp với tìm kiếm.",
+    "searchPlaceholder": "Tìm theo tên",
+    "columns": {
+      "team": "Nhóm",
+      "projects": "Dự án",
+      "members": "Thành viên",
+      "issues": "Công việc",
+      "agents": "Agent",
+      "mcp": "MCP"
+    },
+    "mcpEnabled": "Đã bật",
+    "mcpOff": "Tắt",
+    "open": "Mở nhóm",
+    "showDetails": "Xem chi tiết nhóm"
+  },
+  "teamPanel": {
+    "mcpEnabled": "MCP đã bật",
+    "mcpOff": "MCP đã tắt",
+    "created": "tạo {date}",
+    "statTitle": "{label}: {value}",
+    "stats": {
+      "projects": "Dự án",
+      "issues": "Công việc",
+      "members": "Thành viên",
+      "agents": "AI agent",
+      "skills": "Kỹ năng",
+      "tools": "Công cụ",
+      "roles": "Vai trò dự án"
+    },
+    "projects": "Dự án",
+    "searchProjects": "Tìm dự án",
+    "projectCounts": "{issues} công việc · {members} thành viên",
+    "noProjectsTitle": "Không có dự án",
+    "noProjectsHint": "Nhóm này chưa sở hữu dự án nào.",
+    "noProjectMatches": "Không có dự án nào khớp với tìm kiếm.",
+    "members": "Thành viên",
+    "searchMembers": "Tìm thành viên",
+    "noMembersTitle": "Không có thành viên",
+    "noMembersHint": "Nhóm này chưa có thành viên nào.",
+    "noMemberMatches": "Không có thành viên nào khớp với tìm kiếm.",
+    "roles": {
+      "owner": "Chủ sở hữu",
+      "manager": "Quản lý",
+      "member": "Thành viên",
+      "agent": "Agent"
+    },
+    "joined": "tham gia {date}"
+  },
+  "roles": {
+    "newRole": "Vai trò mới",
+    "empty": "Chưa có vai trò hệ thống nào.",
+    "default": "Mặc định",
+    "defaultUndeletable": "Không thể xóa vai trò mặc định",
+    "columns": {
+      "role": "Vai trò",
+      "permissions": "Quyền"
+    },
+    "edit": "Sửa vai trò",
+    "delete": "Xóa vai trò",
+    "deleteTitle": "Xóa vai trò “{name}”",
+    "deleteDescription": "Không thể hoàn tác."
+  },
+  "general": {
+    "saved": "Đã lưu mặc định dự án",
+    "projectDefaults": "Mặc định dự án",
+    "mcpEnabled": "Quyền truy cập MCP cho dự án mới",
+    "mcpEnabledHint": "Dự án mới cho phép client MCP truy cập khi nhóm của dự án đã bật MCP. Dự án hiện có giữ nguyên cài đặt.",
+    "workspacesSaved": "Đã lưu cài đặt không gian làm việc",
+    "workspaces": "Không gian làm việc",
+    "personalWorkspaces": "Không gian làm việc cá nhân",
+    "personalWorkspacesHint": "Mỗi người có một không gian làm việc riêng, đặt theo tên của họ. Khi tắt, tài khoản mới không có không gian làm việc riêng và chỉ làm việc trong không gian làm việc được thêm vào. Không gian làm việc hiện có được giữ lại.",
+    "personalWorkspacesLocked": "Tài khoản mới không có không gian làm việc riêng và làm việc trong các nhóm được mời vào. Không gian làm việc hiện có được giữ lại. Không gian làm việc riêng cho từng người có trong It's a Plan Pro.",
+    "invites": "Lời mời",
+    "inviteSearch": "Gợi ý người khi mời",
+    "inviteSearchHint": "Chủ sở hữu và quản lý nhóm có thể tìm tài khoản từ mọi không gian làm việc theo tên hoặc email. Kết quả hiện ra khi họ gõ trong hộp thoại mời. Khi tắt, họ phải nhập đầy đủ địa chỉ.",
+    "invitesSaved": "Đã lưu cài đặt lời mời",
+    "sharing": "Liên kết công khai",
+    "sharingEnabled": "Cho phép liên kết công khai",
+    "sharingEnabledHint": "Khi tắt, liên kết hiện có không mở được cho đến khi bật lại, và không ai có thể chia sẻ. Khi bật, mỗi không gian làm việc tự quyết định tài liệu, công việc và chế độ xem của mình có được chia sẻ qua liên kết hay không.",
+    "sharingSaved": "Đã lưu cài đặt liên kết công khai",
+    "apiDocs": "Tài liệu API",
+    "apiDocsAudience": "Ai được đọc tài liệu API",
+    "apiDocsAudienceHint": "Trong ứng dụng và tại địa chỉ /docs của API.",
+    "apiDocsAudiences": {
+      "nobody": "Không ai",
+      "god": "Chủ máy chủ",
+      "everyone": "Mọi người"
+    },
+    "apiDocsSaved": "Đã lưu cài đặt tài liệu API",
+    "apiKeys": "Khóa API",
+    "apiKeysSaved": "Đã lưu cài đặt khóa API",
+    "keyRequestsPerMinute": "Số yêu cầu mỗi phút",
+    "keyRequestsPerMinuteHint": "Số yêu cầu một khóa được gửi mỗi phút, tính cả lệnh gọi công cụ MCP. Mỗi bản sao API đếm riêng. 0 là không giới hạn.",
+    "keyRequestsPerMinuteHintCapped": "Số yêu cầu một khóa được gửi mỗi phút, tính cả lệnh gọi công cụ MCP, tối đa {max}. Mỗi bản sao API đếm riêng. 0 giữ giới hạn ở mức {max}.",
+    "keyRequestsPerMinuteInvalid": "Nhập số nguyên từ 0 đến {max}.",
+    "agents": "Agent",
+    "agentsSaved": "Đã lưu cài đặt agent",
+    "embedding": "Nhúng",
+    "embedSites": "Trang web tin cậy",
+    "embedSitesHint": "Chỉ các trang web này mới được nhúng tài liệu, công việc và chế độ xem chia sẻ qua liên kết công khai. Nếu danh sách trống, không trang nào được nhúng. Nhập mỗi trang dạng https://example.com, phân tách bằng dấu phẩy.",
+    "embedSitesInvalid": "Nhập mỗi trang dạng https://example.com, không có đường dẫn.",
+    "embedSaved": "Đã lưu trang web tin cậy. Thay đổi có hiệu lực trong vòng một phút.",
+    "traceRetention": "Giữ trace lượt chạy",
+    "traceRetentionHint": "Trace ghi lại các lệnh gọi mô hình và công cụ của một lượt chạy agent. Sau thời gian này, trace bị xóa và bảng điều khiển mức sử dụng không còn tính lượt chạy đó.",
+    "traceDays": "{days, plural, one {# ngày} other {# ngày}}",
+    "traceForever": "Vĩnh viễn",
+    "maxRunTime": "Giới hạn thời gian chạy",
+    "maxRunTimeHint": "Lượt chạy kéo dài hơn sẽ bị dừng và lưu là thất bại. Giới hạn riêng của agent chỉ có thể ngắn hơn. Cuộc trò chuyện không bị giới hạn.",
+    "runMinutes": "{minutes, plural, one {# phút} other {# phút}}",
+    "runSeconds": "{seconds} giây",
+    "concurrentRuns": "Số lượt chạy đồng thời",
+    "concurrentRunsHint": "Số lượt chạy agent được thực hiện cùng lúc trên máy chủ này. Các lượt còn lại chờ trong hàng đợi. Cuộc trò chuyện và agent bên ngoài không được tính. 0 là không giới hạn.",
+    "concurrentRunsInvalid": "Nhập số nguyên từ 0 đến {max}.",
+    "answerLimit": "Giới hạn độ dài câu trả lời",
+    "answerLimitHint": "Số ký tự trong câu trả lời của agent được lưu. Phần còn lại bị cắt bỏ. Cuộc trò chuyện hiển thị toàn bộ câu trả lời, nhưng agent bên ngoài chỉ nhận lại phần đã lưu làm lịch sử. 0 là không giới hạn.",
+    "answerLimitInvalid": "Nhập số nguyên từ 0 đến {max, number}.",
+    "answerLimitNone": "Không giới hạn. Câu trả lời dài được lưu toàn bộ và có thể làm danh sách lượt chạy agent tải chậm."
+  },
+  "authentication": {
+    "saved": "Đã lưu cài đặt xác thực",
+    "registration": "Đăng ký",
+    "registrationHint": "Ai được tạo tài khoản và lời mời có hiệu lực trong bao lâu.",
+    "registrationPasswordlessNote": "Người dùng đăng ký và đặt lại mật khẩu qua nhà cung cấp đăng nhập.",
+    "inviteTtlDays": "Thời hạn lời mời (ngày)",
+    "inviteTtlDaysHint": "Lời mời hết hiệu lực sau số ngày này kể từ khi tạo. Giá trị mới cũng áp dụng cho lời mời hiện có. 0 nghĩa là lời mời không bao giờ hết hạn.",
+    "inviteTtlDaysInvalid": "Nhập số ngày là số nguyên từ 0 đến {max}.",
+    "allowedEmailDomains": "Tên miền email được phép",
+    "allowedEmailDomainsHint": "Chỉ địa chỉ thuộc các tên miền này mới được tạo tài khoản, kể cả qua lời mời. Tài khoản hiện có vẫn giữ quyền truy cập. Phân tách tên miền bằng dấu phẩy. Tên miền con cần được nhập riêng. Để trống để cho phép mọi địa chỉ.",
+    "allowedEmailDomainsInvalid": "Nhập tên miền dạng example.com, tối đa 100 tên miền.",
+    "modes": {
+      "open": {
+        "label": "Mở",
+        "description": "Bất kỳ ai cũng có thể tạo tài khoản trên trang đăng ký.",
+        "descriptionPasswordless": "Bất kỳ ai đăng nhập bằng nhà cung cấp lần đầu đều được tạo tài khoản."
+      },
+      "invite": {
+        "label": "Chỉ người được mời",
+        "description": "Chỉ địa chỉ có lời mời đang chờ mới được tạo tài khoản.",
+        "descriptionPasswordless": "Đăng nhập bằng nhà cung cấp chỉ tạo tài khoản cho địa chỉ có lời mời đang chờ."
+      },
+      "closed": {
+        "label": "Đóng",
+        "description": "Không ai được tạo tài khoản. Tài khoản hiện có vẫn đăng nhập bình thường.",
+        "descriptionPasswordless": "Đăng nhập bằng nhà cung cấp không tạo tài khoản. Tài khoản hiện có vẫn đăng nhập bình thường."
+      }
+    },
+    "signIn": "Tùy chọn đăng nhập",
+    "needsProvider": "Trước tiên hãy thiết lập nhà cung cấp email trong Tích hợp → Nhà cung cấp email.",
+    "requireVerification": "Yêu cầu xác nhận email",
+    "requireVerificationHint": "Người dùng phải xác nhận địa chỉ email trước khi đăng nhập bằng mật khẩu. Áp dụng cả cho tài khoản hiện có: biểu mẫu đăng nhập sẽ đề nghị gửi lại liên kết xác nhận.",
+    "magicLink": "Liên kết đăng nhập",
+    "magicLinkHint": "Người dùng có thể đăng nhập bằng liên kết gửi tới email. Chỉ hoạt động khi Email và mật khẩu đang bật.",
+    "trustProviderEmails": "Tin cậy địa chỉ từ nhà cung cấp đăng nhập",
+    "trustProviderEmailsHint": "Google và OpenID Connect đăng nhập người dùng vào tài khoản có cùng địa chỉ email, kể cả khi địa chỉ chưa được xác nhận. Chỉ bật khi bạn kiểm soát ai được đăng ký tại nhà cung cấp, nếu không người khác có thể chiếm tài khoản.",
+    "emailPassword": "Email và mật khẩu",
+    "emailPasswordHint": "Người dùng đăng ký và đăng nhập bằng email và mật khẩu. Khi tắt, họ chỉ đăng nhập được qua nhà cung cấp đăng nhập hoặc passkey.",
+    "needsSso": "Trước tiên hãy thiết lập nhà cung cấp đăng nhập trong Tích hợp → Nhà cung cấp xác thực.",
+    "signInLimits": "Giới hạn yêu cầu",
+    "signInLimitsHint": "Số yêu cầu một địa chỉ IP được gửi tới mỗi bản sao API. Giới hạn này ngăn dò mật khẩu và spam email. Khi đứng sau reverse proxy, proxy phải đặt X-Forwarded-For, nếu không mọi client dùng chung mỗi giới hạn.",
+    "signInRateLimit": "Lần thử đăng nhập và đăng ký",
+    "signInRateLimitHint": "Mỗi 10 giây, tính cả việc đổi mật khẩu và email.",
+    "emailRateLimit": "Email tài khoản",
+    "emailRateLimitHint": "Mỗi phút, cho email đặt lại mật khẩu và xác nhận email.",
+    "magicLinkRateLimit": "Yêu cầu liên kết đăng nhập",
+    "magicLinkRateLimitHint": "Mỗi phút, cho việc yêu cầu và mở liên kết đăng nhập.",
+    "signInLimitInvalid": "Nhập số nguyên từ 1 đến {max}."
+  },
+  "hotkeys": {
+    "saved": "Đã lưu phím tắt"
+  },
+  "storage": {
+    "saved": "Đã lưu cài đặt lưu trữ",
+    "fileSize": "Kích thước tệp",
+    "fileSizeHint": "Kích thước tối đa của một tệp tải lên. Tệp lớn hơn bị từ chối trước khi được lưu.",
+    "attachmentMb": "Kích thước tệp đính kèm (MB)",
+    "attachmentHint": "Áp dụng cho tệp đính kèm công việc, tệp dán vào mô tả và tệp agent thêm hoặc mở. Tệp .xlsx hoặc .docx khi giải nén cũng không được vượt quá mức này.",
+    "avatarMb": "Kích thước ảnh đại diện (MB)",
+    "avatarHint": "Ảnh hồ sơ người dùng tải lên cho tài khoản.",
+    "mimeTypes": "Loại tệp đính kèm được chấp nhận",
+    "mimeTypesHint": "Mỗi dòng một content type. Để trống để chấp nhận mọi tệp.",
+    "mimeTypesNote": "Mỗi dòng là một loại đầy đủ (application/pdf) hoặc ký tự đại diện (image/*). Tệp đã lưu được giữ lại bất kể danh sách.",
+    "quota": "Hạn mức dự án",
+    "quotaHint": "Tổng dung lượng tệp đính kèm một dự án được dùng. 0 là không giới hạn.",
+    "quotaMb": "Dung lượng mỗi dự án (MB)",
+    "quotaNote": "Khi dự án đạt hạn mức, lượt tải lên mới bị từ chối cho đến khi có người xóa tệp đính kèm."
+  },
+  "jobs": {
+    "saved": "Đã lưu cài đặt tác vụ nền",
+    "range": "Nhập số nguyên từ {min, number} đến {max, number}.",
+    "withRange": "{hint} Từ {min, number} đến {max, number}.",
+    "webhookLeaseNote": "Đặt lease dài hơn timeout. Lease tính bằng giây, timeout tính bằng mili giây.",
+    "webhookTimeoutNote": "Đặt timeout ngắn hơn lease. Lease tính bằng giây, timeout tính bằng mili giây.",
+    "agentLeaseNote": "Đặt lease dài hơn timeout trong mục Agent có URL endpoint. Lease tính bằng giây, timeout tính bằng mili giây.",
+    "invocationTimeoutNote": "Đặt timeout ngắn hơn lease trong mục Lượt chạy agent và Trò chuyện với agent. Lease tính bằng giây, timeout tính bằng mili giây.",
+    "webhooks": {
+      "title": "Webhook",
+      "description": "Cách gửi và gửi lại, khi nào tắt webhook lỗi, và thời gian giữ nhật ký.",
+      "pollIntervalMs": "Chu kỳ kiểm tra (ms)",
+      "pollIntervalMsHint": "Tần suất gửi các lượt gửi và thông báo trong hàng đợi.",
+      "batchSize": "Kích thước lô",
+      "batchSizeHint": "Số lượt gửi mỗi lần kiểm tra.",
+      "timeoutMs": "Timeout (ms)",
+      "timeoutMsHint": "Thời gian máy chủ nhận phải phản hồi trước khi lần thử bị coi là thất bại.",
+      "maxAttempts": "Số lần thử tối đa",
+      "maxAttemptsHint": "Số lần gửi trước khi lượt gửi được lưu là thất bại.",
+      "disableThreshold": "Số lần thất bại liên tiếp",
+      "disableThresholdHint": "Webhook bị tắt sau số lần thất bại liên tiếp này, tính cả lần gửi lại.",
+      "leaseSeconds": "Lease (giây)",
+      "leaseSecondsHint": "Lượt gửi bị gián đoạn được gửi lại sau thời gian này.",
+      "retentionDays": "Giữ nhật ký gửi (ngày)",
+      "retentionDaysHint": "Lượt gửi thành công bị xóa khỏi nhật ký sau thời gian này. Lượt thất bại được giữ lại.",
+      "cleanupIntervalMinutes": "Chu kỳ dọn dẹp (phút)",
+      "cleanupIntervalMinutesHint": "Tần suất xóa mục cũ khỏi nhật ký gửi."
+    },
+    "notifications": {
+      "title": "Thông báo",
+      "description": "Thông báo qua email và Telegram. Được gửi theo Chu kỳ kiểm tra đặt trong mục Webhook.",
+      "batchSize": "Kích thước lô",
+      "batchSizeHint": "Số thông báo được gửi mỗi lần kiểm tra.",
+      "maxAttempts": "Số lần thử tối đa",
+      "maxAttemptsHint": "Số lần gửi trước khi thông báo được lưu là thất bại.",
+      "leaseSeconds": "Lease (giây)",
+      "leaseSecondsHint": "Thông báo bị gián đoạn được gửi lại sau thời gian này."
+    },
+    "imports": {
+      "title": "Nhập dữ liệu",
+      "description": "Nhập từ các công cụ theo dõi khác.",
+      "pollIntervalMs": "Chu kỳ kiểm tra (ms)",
+      "pollIntervalMsHint": "Tần suất bắt đầu các lượt nhập trong hàng đợi."
+    },
+    "agentRuns": {
+      "title": "Lượt chạy agent",
+      "description": "Cách bắt đầu và chạy lại các lượt chạy agent trong hàng đợi và theo lịch.",
+      "pollIntervalMs": "Chu kỳ kiểm tra (ms)",
+      "pollIntervalMsHint": "Tần suất lấy lượt chạy khỏi hàng đợi và đưa lịch chạy đến hạn vào hàng đợi.",
+      "maxAttempts": "Số lần thử tối đa",
+      "maxAttemptsHint": "Số lần bắt đầu trước khi lượt chạy được lưu là thất bại.",
+      "leaseSeconds": "Lease (giây)",
+      "leaseSecondsHint": "Lượt chạy bị gián đoạn bắt đầu lại sau thời gian này. Với agent nội bộ, thời gian này không bao giờ ngắn hơn Giới hạn thời gian chạy trong mục Chung."
+    },
+    "agentChat": {
+      "title": "Trò chuyện với agent",
+      "description": "Trò chuyện với agent bên ngoài, qua runner hoặc URL endpoint.",
+      "leaseSeconds": "Lease (giây)",
+      "leaseSecondsHint": "Câu trả lời bị gián đoạn bắt đầu lại sau thời gian này.",
+      "maxAttempts": "Số lần thử tối đa",
+      "maxAttemptsHint": "Số lần agent nhận tin nhắn trước khi câu trả lời được lưu là thất bại.",
+      "claimWaitMs": "Thời gian chờ runner (ms)",
+      "claimWaitMsHint": "Thời gian một yêu cầu của runner chờ tin nhắn trò chuyện mới.",
+      "claimPollMs": "Chu kỳ kiểm tra runner (ms)",
+      "claimPollMsHint": "Tin nhắn trò chuyện mới đến runner đang chờ trong khoảng thời gian này.",
+      "streamPollMs": "Chu kỳ kiểm tra câu trả lời (ms)",
+      "streamPollMsHint": "Tần suất cuộc trò chuyện đang mở hiển thị phần mới của câu trả lời.",
+      "historyMessages": "Lịch sử trò chuyện (tin nhắn)",
+      "historyMessagesHint": "Số tin nhắn trò chuyện trước đó agent nhận kèm mỗi tin nhắn mới."
+    },
+    "agentInvocations": {
+      "title": "Agent có URL endpoint",
+      "description": "Tác vụ và tin nhắn trò chuyện gửi tới URL endpoint của agent.",
+      "pollIntervalMs": "Chu kỳ kiểm tra (ms)",
+      "pollIntervalMsHint": "Tần suất gửi tác vụ và tin nhắn trò chuyện trong hàng đợi tới các agent này.",
+      "timeoutMs": "Timeout (ms)",
+      "timeoutMsHint": "Thời gian endpoint phải phản hồi. Nếu trễ, tác vụ hoặc tin nhắn được gửi lại khi lease kết thúc."
+    },
+    "sweeps": {
+      "title": "Lưu trữ và dọn dẹp",
+      "description": "Tần suất lưu trữ công việc đã đóng lâu không cập nhật, và xóa trace lượt chạy cũ cùng liên kết công khai đã hết hạn.",
+      "autoArchiveMinutes": "Chu kỳ lưu trữ (phút)",
+      "autoArchiveMinutesHint": "Tần suất lưu trữ công việc đã đóng lâu không cập nhật trong các dự án đã bật Lưu trữ.",
+      "tracePruneMinutes": "Chu kỳ dọn trace (phút)",
+      "tracePruneMinutesHint": "Tần suất xóa trace lượt chạy cũ hơn Giữ trace lượt chạy trong mục Chung.",
+      "shareExpiryMinutes": "Chu kỳ dọn liên kết (phút)",
+      "shareExpiryMinutesHint": "Tần suất xóa liên kết công khai đã hết hạn. Liên kết ngừng mở khi hết hạn, bất kể giá trị này."
+    },
+    "bot": {
+      "title": "Bot Telegram",
+      "description": "Tốc độ bot nhận thay đổi cài đặt.",
+      "configPollIntervalMs": "Chu kỳ kiểm tra cài đặt (ms)",
+      "configPollIntervalMsHint": "Thay đổi trong mục Telegram đến bot trong khoảng thời gian này."
+    }
+  },
+  "telegram": {
+    "saved": "Đã lưu cài đặt Telegram",
+    "bot": "Bot",
+    "botConfigured": "Người dùng kết nối tài khoản Telegram bằng cách mở cuộc trò chuyện với bot này từ cài đặt thông báo.",
+    "botMissing": "Tạo bot bằng @BotFather trong Telegram và dán token vào đây.",
+    "botToken": "Token bot",
+    "botTokenHint": "Token được xác minh với Telegram khi lưu, nên token sai bị từ chối ngay tại đây thay vì âm thầm lỗi sau này.",
+    "resolvedHint": "Lấy từ token. Đây là bot người dùng sẽ thấy khi kết nối."
+  },
+  "slack": {
+    "saved": "Đã lưu cài đặt Slack",
+    "app": "Ứng dụng Slack",
+    "appConfigured": "Khi bật, thành viên có thể kết nối tài khoản Slack trong cài đặt thông báo.",
+    "appMissing": "Thêm bot token, client ID và client secret để bật ứng dụng."
+  },
+  "discord": {
+    "saved": "Đã lưu cài đặt Discord",
+    "app": "Ứng dụng Discord",
+    "appConfigured": "Khi bật, thành viên có thể kết nối tài khoản Discord trong cài đặt thông báo.",
+    "appMissing": "Thêm bot token và client secret để bật ứng dụng."
+  },
+  "email": {
+    "saved": "Đã lưu nhà cung cấp email",
+    "provider": "Nhà cung cấp email",
+    "providerHint": "Chọn một nhà cung cấp. Thông tin xác thực được lưu ở dạng mã hóa.",
+    "from": "Địa chỉ gửi",
+    "fromHint": "Bắt buộc với Resend. Với SMTP, mặc định là tên người dùng.",
+    "host": "Máy chủ",
+    "port": "Cổng",
+    "encryption": "Mã hóa",
+    "encryptionOptions": {
+      "none": "Không",
+      "ssl": "SSL",
+      "tls": "TLS"
+    },
+    "username": "Tên người dùng",
+    "password": "Mật khẩu",
+    "passwordPlaceholder": "Mật khẩu SMTP",
+    "timeout": "Timeout (giây)",
+    "optional": "Tùy chọn",
+    "apiKey": "Khóa API",
+    "teamNotifications": "Thông báo của nhóm",
+    "teamNotificationsHint": "Cho phép các nhóm gửi thông báo qua nhà cung cấp này thay vì tự cấu hình. Mỗi nhóm vẫn tự chọn có dùng hay không.",
+    "test": "Gửi email thử",
+    "testing": "Đang gửi…",
+    "testHint": "Gửi một email thật với cài đặt hiện tại mà không lưu.",
+    "testConfigureFirst": "Trước tiên hãy bật một nhà cung cấp và thêm thông tin xác thực bắt buộc.",
+    "testSent": "Đã gửi email thử tới {email}",
+    "smtpAuth": "Xác thực",
+    "smtpAuthOptions": {
+      "password": "Mật khẩu",
+      "microsoft365": "Microsoft 365 (OAuth)"
+    },
+    "mailbox": "Hộp thư",
+    "tenantId": "Tenant ID",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "clientSecretPlaceholder": "Secret của app registration",
+    "microsoft365Hint": "Đăng nhập bằng app registration trong Entra ID thay vì mật khẩu hộp thư, nên hộp thư vẫn có thể bật MFA. Ứng dụng cần quyền ứng dụng Office 365 Exchange Online SMTP.SendAsApp với sự đồng ý của quản trị viên, quyền truy cập hộp thư này trong Exchange, và bật SMTP AUTH cho hộp thư."
+  },
+  "emailTemplates": {
+    "saved": "Đã lưu mẫu email",
+    "unsaved": "Thay đổi chưa lưu",
+    "blankText": "Thêm tiêu đề hoặc nội dung còn thiếu để lưu",
+    "emails": "Email",
+    "layout": "Bố cục",
+    "edited": "Đã sửa",
+    "subject": "Tiêu đề",
+    "text": "Nội dung",
+    "button": "Nút",
+    "formatting": "Định dạng",
+    "heading1": "Tiêu đề 1",
+    "heading2": "Tiêu đề 2",
+    "bold": "In đậm",
+    "italic": "In nghiêng",
+    "strikethrough": "Gạch ngang",
+    "link": "Liên kết",
+    "bulletedList": "Danh sách dấu đầu dòng",
+    "numberedList": "Danh sách đánh số",
+    "quote": "Trích dẫn",
+    "boldSample": "in đậm",
+    "italicSample": "in nghiêng",
+    "strikeSample": "văn bản",
+    "linkSample": "văn bản liên kết",
+    "unknownVariables": "{count, plural, one {Biến không xác định: {names}} other {Biến không xác định: {names}}}",
+    "removeUnknownVariables": "Gỡ các biến không xác định để lưu",
+    "reset": "Khôi phục mặc định",
+    "test": "Gửi thử",
+    "testing": "Đang gửi…",
+    "testSent": "Đã gửi tới {email}",
+    "testNeedsProvider": "Trước tiên hãy thiết lập nhà cung cấp email",
+    "layoutHtml": "HTML bố cục",
+    "layoutCss": "CSS bố cục",
+    "placeholders": "Phần giữ chỗ",
+    "variables": "Biến",
+    "required": "Bắt buộc",
+    "requiredPlaceholders": "Thêm {names} vào bố cục để lưu",
+    "preview": "Xem trước",
+    "previewEmail": "Email",
+    "previewText": "Văn bản thuần",
+    "previewFailed": "Không tải được bản xem trước. Tải lại trang để thử lại.",
+    "from": "Từ",
+    "to": "Đến",
+    "groups": {
+      "signIn": "Đăng nhập",
+      "invitations": "Lời mời",
+      "notifications": "Thông báo",
+      "service": "Khác"
+    },
+    "templates": {
+      "reset": {
+        "name": "Đặt lại mật khẩu"
+      },
+      "verify": {
+        "name": "Xác nhận địa chỉ email"
+      },
+      "magic": {
+        "name": "Liên kết đăng nhập"
+      },
+      "inviteProject": {
+        "name": "Lời mời vào dự án"
+      },
+      "inviteTeam": {
+        "name": "Lời mời vào nhóm"
+      },
+      "assigned": {
+        "name": "Được giao công việc"
+      },
+      "mentioned": {
+        "name": "Được nhắc đến trong công việc"
+      },
+      "commented": {
+        "name": "Bình luận mới"
+      },
+      "stateChanged": {
+        "name": "Trạng thái thay đổi"
+      },
+      "reacted": {
+        "name": "Bày tỏ cảm xúc với bình luận"
+      },
+      "documentMentioned": {
+        "name": "Được nhắc đến trong tài liệu"
+      },
+      "documentCommentMentioned": {
+        "name": "Được nhắc đến trong bình luận tài liệu"
+      },
+      "test": {
+        "name": "Email thử",
+        "hint": "Được gửi bởi nút gửi thử trên trang Nhà cung cấp email."
+      }
+    },
+    "placeholderText": {
+      "content": "Nội dung email",
+      "button": "Nút chứa liên kết",
+      "subject": "Tiêu đề",
+      "lang": "Mã ngôn ngữ",
+      "dir": "Hướng văn bản",
+      "site_name": "Tên máy chủ",
+      "site_url": "Địa chỉ máy chủ",
+      "logo_url": "Địa chỉ logo"
+    },
+    "variableText": {
+      "actor": "Người thực hiện",
+      "ref": "Số công việc",
+      "title": "Tiêu đề công việc",
+      "from": "Trạng thái trước",
+      "to": "Trạng thái mới",
+      "document": "Tiêu đề tài liệu",
+      "inviter": "Người gửi lời mời",
+      "project": "Tên dự án",
+      "team": "Tên nhóm",
+      "role": "Vai trò sau khi tham gia",
+      "site_name": "Tên máy chủ"
+    }
+  },
+  "authProvider": {
+    "saved": "Đã lưu nhà cung cấp xác thực",
+    "google": "Google",
+    "googleConfigured": "Địa chỉ chưa có tài khoản sẽ được tạo tài khoản; địa chỉ đã có tài khoản được xác nhận sẽ đăng nhập vào tài khoản đó.",
+    "googleMissing": "Trước tiên hãy thêm client ID và secret.",
+    "clientId": "Client ID",
+    "clientSecret": "Client secret",
+    "redirectUri": "Redirect URI",
+    "redirectUriHint": "Đăng ký URI này trên OAuth client trong Google Cloud console. Google từ chối đăng nhập nếu không khớp chính xác.",
+    "copyRedirectUri": "Sao chép redirect URI",
+    "oidc": "OpenID Connect",
+    "oidcConfigured": "Địa chỉ chưa có tài khoản sẽ được tạo tài khoản; địa chỉ đã có tài khoản được xác nhận sẽ đăng nhập vào tài khoản đó.",
+    "oidcMissing": "Trước tiên hãy thêm discovery URL, client ID và secret.",
+    "discoveryUrl": "Discovery URL",
+    "discoveryUrlHint": ".well-known/openid-configuration của nhà cung cấp. Các endpoint authorization, token và userinfo được đọc từ đó.",
+    "oidcLabel": "Nhãn nút",
+    "oidcLabelPlaceholder": "Đăng nhập bằng Acme SSO",
+    "oidcLabelHint": "Tên nhà cung cấp hiển thị trên nút đăng nhập. Để trống để dùng nhãn chung.",
+    "scopes": "Scope",
+    "scopesHint": "Phân tách bằng dấu cách. openid là bắt buộc; profile và email dùng để điền tên và địa chỉ.",
+    "oidcRedirectUriHint": "Đăng ký URI này làm redirect URI trên client tại nhà cung cấp danh tính. Nhà cung cấp từ chối đăng nhập nếu không khớp chính xác."
+  }
+}

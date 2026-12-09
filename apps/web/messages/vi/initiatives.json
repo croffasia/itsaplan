@@ -1,0 +1,178 @@
+{
+  "title": "Sáng kiến",
+  "newInitiative": "Sáng kiến mới",
+  "notFound": "Không tìm thấy sáng kiến.",
+  "options": "Tùy chọn sáng kiến",
+  "addFavorite": "Thêm vào mục yêu thích",
+  "removeFavorite": "Xóa khỏi mục yêu thích",
+  "showDescription": "Hiện mô tả",
+  "noDescription": "Không có mô tả.",
+  "noOwner": "Không có chủ sở hữu",
+  "startDate": "Ngày bắt đầu",
+  "targetDate": "Ngày mục tiêu",
+  "activity": "Hoạt động",
+  "noActivity": "Chưa có hoạt động.",
+  "emptyTitle": "Chưa có sáng kiến",
+  "emptyDescription": "Sáng kiến gom các công việc liên quan dưới một mục tiêu chung.",
+  "emptyTabDescription": "Sáng kiến chuyển giữa các tab khi trạng thái thay đổi.",
+  "emptyTab": {
+    "active": "Không có sáng kiến đang thực hiện",
+    "planned": "Không có sáng kiến đã lên kế hoạch",
+    "proposed": "Không có sáng kiến được đề xuất",
+    "completed": "Không có sáng kiến đã hoàn thành"
+  },
+  "tabs": {
+    "active": "Đang thực hiện",
+    "planned": "Đã lên kế hoạch",
+    "proposed": "Đề xuất",
+    "completed": "Đã hoàn thành",
+    "all": "Tất cả sáng kiến"
+  },
+  "detailTabs": {
+    "overview": "Tổng quan",
+    "progress": "Tiến độ",
+    "issues": "Công việc"
+  },
+  "columns": {
+    "name": "Tên",
+    "priority": "Mức ưu tiên",
+    "owner": "Chủ sở hữu",
+    "target": "Mục tiêu",
+    "progress": "Tiến độ",
+    "health": "Tình trạng"
+  },
+  "status": {
+    "proposed": "Đề xuất",
+    "planned": "Đã lên kế hoạch",
+    "active": "Đang thực hiện",
+    "completed": "Đã hoàn thành",
+    "canceled": "Đã hủy"
+  },
+  "stateGroups": {
+    "backlog": "Backlog",
+    "unstarted": "Cần làm",
+    "started": "Đang làm",
+    "completed": "Xong",
+    "canceled": "Đã hủy"
+  },
+  "health": {
+    "on_track": "Đúng tiến độ",
+    "at_risk": "Có rủi ro",
+    "off_track": "Chậm tiến độ",
+    "unknown": "Chưa có cập nhật"
+  },
+  "healthInfo": {
+    "trigger": "Tình trạng được tính thế nào?",
+    "title": "Tình trạng",
+    "description": "So sánh khối lượng công việc đã xong với thời gian đã trôi qua. Tự động cập nhật.",
+    "legend": {
+      "on_track": "Công việc đang theo kịp kế hoạch.",
+      "at_risk": "Công việc đang tụt lại so với kế hoạch.",
+      "off_track": "Công việc chậm nhiều, hoặc đã quá ngày mục tiêu.",
+      "unknown": "Chưa đủ dữ liệu: không có công việc hoặc không có ngày mục tiêu."
+    },
+    "howCalculated": "Cách tính",
+    "workDone": "Công việc đã xong",
+    "timeElapsed": "Thời gian đã qua",
+    "trail": "Mức công việc chậm hơn thời gian",
+    "trailOnTrack": "chậm tối đa 10%",
+    "trailAtRisk": "chậm 10-25%",
+    "trailOffTrack": "chậm hơn 25%"
+  },
+  "form": {
+    "titlePlaceholder": "Ra mắt Q3",
+    "descriptionPlaceholder": "Sáng kiến này nói về điều gì?",
+    "create": "Tạo sáng kiến",
+    "creating": "Đang tạo…",
+    "editTitle": "Sửa sáng kiến",
+    "save": "Lưu thay đổi"
+  },
+  "pagination": {
+    "range": "{from}–{to} trên {total}",
+    "previous": "Trang trước",
+    "next": "Trang sau"
+  },
+  "select": {
+    "label": "Sáng kiến",
+    "search": "Liên kết với sáng kiến…",
+    "empty": "Không có sáng kiến.",
+    "none": "Không có sáng kiến",
+    "create": "Tạo sáng kiến"
+  },
+  "feed": {
+    "system": "Hệ thống",
+    "createdInitiative": "đã tạo sáng kiến",
+    "createdIssue": "đã tạo công việc",
+    "renamed": "đã đổi tên thành “{title}”",
+    "descriptionUpdated": "đã cập nhật mô tả",
+    "descriptionCleared": "đã xóa mô tả",
+    "statusSet": "đã đặt trạng thái thành {status}",
+    "statusMoved": "đã chuyển từ {from} sang {to}",
+    "prioritySet": "đã đặt mức ưu tiên thành {priority}",
+    "priorityRemoved": "đã gỡ mức ưu tiên",
+    "ownerSet": "đã đặt chủ sở hữu là {name}",
+    "ownerRemoved": "đã gỡ chủ sở hữu {name}",
+    "assigneeSet": "đã giao cho {name}",
+    "assigneeRemoved": "đã gỡ người được giao {name}",
+    "delegateSet": "đã ủy quyền cho {name}",
+    "delegateRemoved": "đã gỡ người được ủy quyền {name}",
+    "targetDateSet": "đã đặt ngày mục tiêu là {date}",
+    "targetDateRemoved": "đã gỡ ngày mục tiêu",
+    "startDateSet": "đã đặt ngày bắt đầu là {date}",
+    "startDateRemoved": "đã gỡ ngày bắt đầu",
+    "dueDateSet": "đã đặt hạn chót là {date}",
+    "dueDateRemoved": "đã gỡ hạn chót",
+    "labelAdded": "đã thêm nhãn {label}",
+    "labelRemoved": "đã gỡ nhãn {label}",
+    "typeSet": "đã đặt loại thành {type}",
+    "typeRemoved": "đã gỡ loại",
+    "linked": "đã liên kết với {name}",
+    "unlinked": "đã hủy liên kết khỏi sáng kiến"
+  },
+  "attachments": {
+    "title": "Tệp đính kèm",
+    "add": "Thêm",
+    "uploading": "Đang tải lên…",
+    "empty": "Chưa có tệp đính kèm.",
+    "emptyHint": "Thả tệp vào đây, hoặc dùng Thêm để tải lên.",
+    "dropToUpload": "Thả tệp để tải lên",
+    "uploadFailed": "Tải lên thất bại",
+    "open": "Mở {name}",
+    "download": "Tải xuống",
+    "downloadFile": "Tải xuống {name}",
+    "deleteFile": "Xóa {name}",
+    "deleteTitle": "Xóa tệp đính kèm",
+    "deleteConfirmation": "Xóa {name}? Tệp cũng bị gỡ khỏi mô tả ở mọi chỗ được nhúng. Không thể hoàn tác."
+  },
+  "documents": {
+    "title": "Tài liệu",
+    "add": "Liên kết tài liệu",
+    "empty": "Chưa có tài liệu liên kết.",
+    "loadFailed": "Không thể tải các tài liệu liên kết. Hãy thử lại.",
+    "untitled": "Không có tiêu đề",
+    "remove": "Hủy liên kết {title}"
+  },
+  "report": {
+    "byState": "Theo trạng thái",
+    "ofScope": "trên {scope}",
+    "pace": "Tốc độ",
+    "perWeek": "mỗi tuần, trong {days, plural, one {# ngày} other {# ngày}} qua",
+    "doneBy": "Dự kiến hoàn thành",
+    "atPace": "theo tốc độ hiện tại",
+    "afterTarget": "{days, plural, one {# ngày} other {# ngày}} sau ngày mục tiêu",
+    "beforeTarget": "{days, plural, one {# ngày} other {# ngày}} trước ngày mục tiêu",
+    "onTarget": "đúng ngày mục tiêu",
+    "noForecast": "không có gì hoàn thành trong {days, plural, one {# ngày} other {# ngày}} qua",
+    "projection": "Theo tốc độ hiện tại",
+    "band": "Khoảng dự kiến, từ {from} đến {to}",
+    "target": "Mục tiêu",
+    "targetOn": "Mục tiêu, {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: đã xong {done} trên {scope}, phần còn lại xong trước {date} theo tốc độ hiện tại",
+      "none": "Burnup: đã xong {done} trên {scope}"
+    },
+    "emptyTitle": "Chưa có công việc",
+    "emptyDescription": "Liên kết công việc với sáng kiến này để theo dõi tiến độ.",
+    "inProgress": "Đang thực hiện · {count}"
+  }
+}

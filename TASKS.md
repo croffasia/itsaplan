@@ -124,4 +124,4 @@ Last merged upstream commit: `c7914b17` (2026-12-08).
 
 ## Languages
 
-- [ ] Vietnamese (`vi`): `apps/web/messages/vi/`, plus the edition's own text in `ee/messages.ts` (`loadCloudMessages`). Steps in `docs/dev/i18n.md`, "How to add a language"
+- [x] Vietnamese (`vi`): `apps/web/messages/vi/`, the edition's own text in `ee/messages.vi.ts` (loaded by `loadCloudMessages`), the emails in `packages/mailer/src/templates/texts/vi.ts`, and the date-fns `vi` locale for the calendar

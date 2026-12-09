@@ -30,6 +30,11 @@ describe('localeFromAcceptLanguage', () => {
     expect(localeFromAcceptLanguage('fa-IR,fa;q=0.9,en;q=0.8')).toBe('fa');
   });
 
+  it('matches Vietnamese ahead of English', () => {
+    expect(localeFromAcceptLanguage('vi,en-US;q=0.9,en;q=0.8')).toBe('vi');
+    expect(localeFromAcceptLanguage('vi-VN,en;q=0.8')).toBe('vi');
+  });
+
   it('tells Traditional Chinese (Taiwan) apart from Simplified Chinese', () => {
     expect(localeFromAcceptLanguage('zh-TW,zh;q=0.9,en;q=0.8')).toBe('zh-TW');
     expect(localeFromAcceptLanguage('zh,en;q=0.8')).toBe('zh-CN');

@@ -1,0 +1,65 @@
+{
+  "filter": "Lọc",
+  "add": "Thêm bộ lọc",
+  "remove": "Gỡ bộ lọc",
+  "valuePlaceholder": "giá trị",
+  "noOptions": "Không có tùy chọn",
+  "selected": "Đã chọn {count}",
+  "me": "Tôi",
+  "isAnyOf": "là một trong",
+  "menuPlaceholder": "Lọc…",
+  "fieldPlaceholder": "{field}…",
+  "operators": {
+    "is": "là",
+    "is_not": "không là",
+    "before": "trước",
+    "after": "sau",
+    "is_set": "đã đặt",
+    "is_not_set": "chưa đặt",
+    "contains": "chứa",
+    "not_contains": "không chứa"
+  },
+  "match": {
+    "label": "Khớp",
+    "all": "Khớp tất cả",
+    "any": "Khớp bất kỳ"
+  },
+  "boolean": {
+    "true": "Đúng",
+    "false": "Sai"
+  },
+  "cycleStatus": {
+    "active": "Chu kỳ hiện tại",
+    "upcoming": "Chu kỳ sắp tới"
+  },
+  "initiativeStatus": {
+    "active": "Sáng kiến đang thực hiện",
+    "planned": "Sáng kiến đã lên kế hoạch",
+    "proposed": "Sáng kiến được đề xuất"
+  },
+  "fields": {
+    "status": "Trạng thái",
+    "statusType": "Loại trạng thái",
+    "assignee": "Người được giao",
+    "delegate": "Người được ủy quyền",
+    "creator": "Người tạo",
+    "priority": "Mức ưu tiên",
+    "type": "Loại",
+    "initiative": "Sáng kiến",
+    "cycle": "Chu kỳ",
+    "labels": "Nhãn",
+    "dueDate": "Hạn chót",
+    "startDate": "Ngày bắt đầu",
+    "created": "Ngày tạo",
+    "updated": "Ngày cập nhật"
+  },
+  "unset": {
+    "assignee": "Chưa giao",
+    "delegate": "Không có người được ủy quyền",
+    "creator": "Không có người tạo",
+    "type": "Không có loại",
+    "initiative": "Không có sáng kiến",
+    "cycle": "Không có chu kỳ",
+    "member": "Không có giá trị"
+  }
+}

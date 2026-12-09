@@ -31,6 +31,11 @@ describe('localeFromAcceptLanguage', () => {
     assert.equal(localeFromAcceptLanguage('fa-IR,fa;q=0.9,en;q=0.8'), 'fa');
   });
 
+  it('matches Vietnamese ahead of English', () => {
+    assert.equal(localeFromAcceptLanguage('vi,en-US;q=0.9,en;q=0.8'), 'vi');
+    assert.equal(localeFromAcceptLanguage('vi-VN,en;q=0.8'), 'vi');
+  });
+
   it('tells Traditional Chinese (Taiwan) apart from Simplified Chinese', () => {
     assert.equal(localeFromAcceptLanguage('zh-TW,zh;q=0.9,en;q=0.8'), 'zh-TW');
     assert.equal(localeFromAcceptLanguage('zh,en;q=0.8'), 'zh-CN');

@@ -15,6 +15,7 @@ export const LOCALES = [
   'es-ES',
   'ko',
   'tr',
+  'vi',
 ] as const;
 
 export type Locale = (typeof LOCALES)[number];

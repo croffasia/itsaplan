@@ -1,0 +1,16 @@
+{
+  "relations": {
+    "blocked_by": "Bị chặn bởi",
+    "blocks": "Đang chặn",
+    "duplicates": "Trùng lặp với",
+    "duplicated_by": "Bị trùng bởi",
+    "relates": "Liên quan"
+  },
+  "phrases": {
+    "blocked_by": "bị chặn bởi",
+    "blocks": "đang chặn",
+    "duplicates": "bản trùng của",
+    "duplicated_by": "bị trùng bởi",
+    "relates": "liên quan đến"
+  }
+}

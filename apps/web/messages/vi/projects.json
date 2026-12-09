@@ -1,0 +1,52 @@
+{
+  "editAction": "Sửa dự án",
+  "copyAction": "Sao chép dự án",
+  "saveTemplateAction": "Lưu thành mẫu",
+  "saveTemplate": {
+    "title": "Lưu “{name}” thành mẫu",
+    "newTitle": "Mẫu dự án mới",
+    "hint": "Mẫu giữ một bản sao của các cài đặt đã chọn. Thay đổi sau này trong dự án không ảnh hưởng đến mẫu. Tài liệu, agent, lịch chạy và webhook không được lưu.",
+    "teams": "Nhóm",
+    "allTeams": "Mọi nhóm trong không gian làm việc",
+    "allTeamsHint": "Tắt để chọn các nhóm thấy mẫu này khi tạo dự án.",
+    "team": "Nhóm",
+    "project": "Dự án",
+    "chooseTeam": "Chọn nhóm",
+    "chooseProject": "Chọn dự án",
+    "previewEmpty": "Chọn một dự án để xem mẫu sẽ chứa những gì.",
+    "importTitle": "Nhập mẫu dự án",
+    "importHint": "Dán mẫu đã sao chép từ không gian làm việc khác, hoặc tải lên tệp của mẫu. Những người được nêu trong mẫu sẽ bị bỏ qua.",
+    "importLabel": "Mẫu",
+    "importPlaceholder": "Dán mẫu đã sao chép vào đây",
+    "importFile": "Tải tệp lên",
+    "importEmpty": "Dán một mẫu để xem nội dung của mẫu.",
+    "importInvalid": "Đây không phải mẫu dự án, hoặc mẫu đã bị hỏng.",
+    "save": "Lưu mẫu",
+    "saved": "Đã lưu mẫu “{name}”"
+  },
+  "deleteAction": "Xóa dự án",
+  "leaveAction": "Rời dự án",
+  "archiveAction": "Lưu trữ dự án",
+  "restoreAction": "Khôi phục dự án",
+  "archived": "Đã lưu trữ {name}",
+  "restored": "Đã khôi phục {name}",
+  "deleteDialog": {
+    "title": "Xóa {name}?",
+    "confirm": "Xóa vĩnh viễn",
+    "description": "Thao tác này xóa vĩnh viễn <strong>{name}</strong> và mọi thứ bên trong: công việc, bình luận, tệp đính kèm và cài đặt. Không thể hoàn tác.",
+    "typeToConfirm": "Nhập <code>{key}</code> để xác nhận."
+  },
+  "leaveDialog": {
+    "title": "Rời {name}?",
+    "confirm": "Rời dự án",
+    "description": "Bạn sẽ mất quyền truy cập <strong>{name}</strong> và các công việc trong đó. Để tham gia lại, bạn cần lời mời mới từ chủ sở hữu."
+  },
+  "editDialog": {
+    "title": "Sửa dự án",
+    "key": "Mã",
+    "keyHint": "Liên kết công việc cần một mã gồm chữ in hoa và chữ số, bắt đầu bằng chữ cái. Sau khi lưu, không thể đổi mã.",
+    "name": "Tên",
+    "description": "Mô tả",
+    "submit": "Lưu"
+  }
+}

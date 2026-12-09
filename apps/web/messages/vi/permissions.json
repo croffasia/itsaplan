@@ -1,0 +1,70 @@
+{
+  "none": "Chưa cấp quyền nào",
+  "grantedCount": "Đã cấp {count, plural, one {# quyền} other {# quyền}}",
+  "resources": {
+    "work_items": "Công việc",
+    "initiatives": "Sáng kiến",
+    "cycles": "Chu kỳ",
+    "dashboards": "Bảng điều khiển",
+    "documents": "Tài liệu",
+    "views": "Chế độ xem công việc",
+    "members_invite": "Lời mời",
+    "members_manage": "Thành viên",
+    "states": "Trạng thái",
+    "issue_types": "Loại công việc",
+    "labels": "Nhãn",
+    "ai_agents": "AI agent",
+    "agent_schedules": "Lịch chạy agent",
+    "integrations": "Tích hợp",
+    "agent_skills": "Kỹ năng agent",
+    "agent_tools": "Công cụ agent",
+    "agent_usage": "Mức sử dụng agent",
+    "custom_fields": "Trường tùy chỉnh",
+    "issue_templates": "Mẫu công việc",
+    "workflow_config": "Cấu hình quy trình",
+    "actions": "Hành động",
+    "webhooks": "Webhook",
+    "repositories": "Kho mã",
+    "note_boards": "Bảng ghi chú",
+    "import_export": "Nhập/Xuất",
+    "danger_zone": "Vùng nguy hiểm"
+  },
+  "actions": {
+    "create": "Tạo",
+    "edit": "Sửa",
+    "read": "Xem",
+    "delete": "Xóa"
+  },
+  "groups": {
+    "workItems": "Công việc",
+    "dashboards": "Bảng điều khiển",
+    "documents": "Tài liệu",
+    "notes": "Ghi chú",
+    "ai": "AI",
+    "configuration": "Cấu hình",
+    "members": "Thành viên",
+    "project": "Dự án",
+    "other": "Khác"
+  },
+  "resourceColumn": "Tài nguyên",
+  "allowed": "được phép",
+  "notAllowed": "không được phép",
+  "accessHeading": "Quyền truy cập dự án này",
+  "joined": "tham gia {date}",
+  "editor": {
+    "titleEdit": "Sửa vai trò",
+    "titleNew": "Vai trò mới",
+    "namePlaceholder": "vd: Cộng tác viên",
+    "toggleActionAll": "Bật/tắt {action} cho mọi tài nguyên",
+    "toggleGroupAll": "Bật/tắt mọi quyền {group}",
+    "toggleActionGroup": "Bật/tắt {action} cho {group}",
+    "cellAria": "{resource}: {action}",
+    "saveRole": "Lưu vai trò",
+    "createRole": "Tạo vai trò"
+  },
+  "gaps": {
+    "title": "Quyền sai thứ tự",
+    "description": "Mỗi quyền cần tất cả các quyền đứng trước nó trong cùng hàng. Sửa các hàng được đánh dấu để lưu vai trò.",
+    "hint": "Một số quyền sai thứ tự. Sửa vai trò để khắc phục."
+  }
+}

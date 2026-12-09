@@ -1,0 +1,87 @@
+{
+  "window": "{days, plural, =1 {24 giờ qua} other {# ngày qua}}",
+  "period": "Khoảng thời gian",
+  "retentionNote": "Chỉ gồm agent nội bộ. Không tính các lượt chạy cũ hơn thời hạn lưu vết của máy chủ.",
+  "noComparison": "Không có dữ liệu để so sánh",
+  "vsPrevious": "so với {value} trước đó",
+  "deletedAgent": "Agent đã xóa",
+  "deletedProject": "Dự án đã xóa",
+  "projects": "Dự án",
+  "totalTokens": "Tổng token",
+  "totalCost": "Tổng chi phí",
+  "stats": {
+    "cost": "Chi phí mô hình",
+    "tokens": "Token",
+    "runs": "Lượt chạy",
+    "errors": "Lượt chạy thất bại"
+  },
+  "unpriced": "{count, plural, one {# mô hình chưa có giá} other {# mô hình chưa có giá}}",
+  "setPrices": "Đặt giá",
+  "measure": {
+    "tokens": "Token",
+    "cost": "Chi phí"
+  },
+  "series": {
+    "input": "Đầu vào",
+    "output": "Đầu ra"
+  },
+  "models": {
+    "title": "Theo mô hình",
+    "description": "Token và chi phí của từng mô hình.",
+    "model": "Mô hình",
+    "input": "Đầu vào",
+    "output": "Đầu ra",
+    "cost": "Chi phí",
+    "empty": "Không có lệnh gọi mô hình nào trong khoảng thời gian này"
+  },
+  "byAgent": {
+    "title": "Theo agent",
+    "description": "Mức sử dụng của từng agent.",
+    "empty": "Không có lượt chạy agent nào trong khoảng thời gian này"
+  },
+  "byProject": {
+    "title": "Theo dự án",
+    "description": "Mức sử dụng của các agent trong từng dự án.",
+    "empty": "Không có lượt chạy agent nào trong khoảng thời gian này"
+  },
+  "byTeam": {
+    "title": "Theo nhóm",
+    "description": "Mức sử dụng của các agent trong từng nhóm.",
+    "empty": "Không có lượt chạy agent nào trong khoảng thời gian này"
+  },
+  "overTime": {
+    "title": "Theo thời gian",
+    "description": "Token và chi phí trong khoảng thời gian.",
+    "empty": "Không có mức sử dụng nào trong khoảng thời gian này"
+  },
+  "preview": {
+    "title": "Thêm trong It's a Plan Pro",
+    "description": "Chi tiêu theo người, nguồn kích hoạt, lịch chạy và quy trình, thời gian chạy và lệnh gọi công cụ. Có trong It's a Plan Pro.",
+    "hide": "Ẩn",
+    "show": "Hiện",
+    "byPerson": {
+      "title": "Theo người",
+      "description": "Ai đã bắt đầu lượt chạy trong cuộc trò chuyện hoặc bằng cách nhắc đến."
+    },
+    "byTrigger": {
+      "title": "Theo nguồn kích hoạt",
+      "description": "Điều gì đã bắt đầu các lượt chạy."
+    },
+    "bySchedule": {
+      "title": "Theo lịch chạy",
+      "description": "Chi tiêu của từng lịch chạy."
+    },
+    "byWorkflow": {
+      "title": "Theo quy trình",
+      "description": "Mức sử dụng của từng quy trình."
+    },
+    "tools": {
+      "title": "Công cụ",
+      "description": "Số lệnh gọi công cụ và số lệnh thất bại."
+    },
+    "latency": {
+      "title": "Thời gian chạy",
+      "description": "Trung vị và phân vị thứ 95 theo ngày."
+    }
+  }
+}

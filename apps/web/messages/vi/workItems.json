@@ -1,0 +1,132 @@
+{
+  "newIssue": "Công việc mới",
+  "addWorkItem": "Thêm công việc",
+  "pin": "Ghim",
+  "unpin": "Bỏ ghim",
+  "collapse": "Thu gọn",
+  "expand": "Mở rộng",
+  "hide": "Ẩn",
+  "show": "Hiện",
+  "hiddenColumns": "Cột đã ẩn",
+  "hiddenGroups": "Nhóm đã ẩn",
+  "selectAll": "Chọn tất cả",
+  "deselectAll": "Bỏ chọn tất cả",
+  "resizeColumn": "Đổi kích thước cột",
+  "viewNamePlaceholder": "Tất cả công việc",
+  "sortedOrder": "Công việc được sắp xếp theo {field}. Chuyển sang sắp xếp Thủ công để di chuyển chúng.",
+  "statusSince": "Ở trạng thái hiện tại từ {date}",
+  "createdOn": "Tạo {date}",
+  "updatedOn": "Cập nhật {date}",
+  "subtasksProgress": "Công việc con {done}/{total}",
+  "subtasksDone": "Đã xong {done}/{total} công việc con",
+  "wip": {
+    "reached": "{column} đã đạt giới hạn {limit} công việc.",
+    "tooltip": "Giới hạn công việc đang thực hiện: {max}",
+    "count": "{count} / {max}",
+    "filteredCount": "{shown}/{total} / {max}",
+    "filteredTooltip": "Bộ lọc hiện tại đang hiển thị {shown}. Giới hạn {max} tính cả {total} công việc trong cột."
+  },
+  "columns": {
+    "title": "Tiêu đề",
+    "status": "Trạng thái",
+    "statusAge": "Thời gian ở trạng thái",
+    "priority": "Mức ưu tiên",
+    "type": "Loại",
+    "initiative": "Sáng kiến",
+    "cycle": "Chu kỳ",
+    "labels": "Nhãn",
+    "estimatePoints": "Story point",
+    "estimateTime": "Thời gian",
+    "loggedTime": "Đã ghi",
+    "startDate": "Bắt đầu",
+    "dueDate": "Hạn chót",
+    "created": "Ngày tạo",
+    "updated": "Ngày cập nhật"
+  },
+  "calendar": {
+    "previousMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "previousWeek": "Tuần trước",
+    "nextWeek": "Tuần sau",
+    "previousDays": "{count, plural, one {Ngày trước} other {# ngày trước}}",
+    "nextDays": "{count, plural, one {Ngày sau} other {# ngày sau}}",
+    "weekNumber": "Tuần {number}",
+    "range": "{from} – {to}",
+    "today": "Hôm nay",
+    "moreIssues": "+{count} nữa",
+    "issueCount": "{count, plural, one {# công việc} other {# công việc}}",
+    "weekdays": {
+      "sun": "CN",
+      "mon": "T2",
+      "tue": "T3",
+      "wed": "T4",
+      "thu": "T5",
+      "fri": "T6",
+      "sat": "T7"
+    },
+    "noDate": {
+      "dueDate": "Không có hạn chót",
+      "startDate": "Không có ngày bắt đầu",
+      "custom": "Không có ngày"
+    },
+    "allDated": {
+      "dueDate": "Mọi công việc đều có hạn chót.",
+      "startDate": "Mọi công việc đều có ngày bắt đầu.",
+      "custom": "Mọi công việc đều có ngày."
+    }
+  },
+  "empty": {
+    "title": "Không có công việc",
+    "description": "Công việc sẽ hiển thị tại đây.",
+    "filteredTitle": "Không có công việc phù hợp",
+    "filteredDescription": "Thay đổi bộ lọc để xem thêm."
+  },
+  "timeline": {
+    "expandGroup": "Mở rộng nhóm",
+    "collapseGroup": "Thu gọn nhóm",
+    "inferredStart": "Ngày bắt đầu suy ra từ ngày tạo",
+    "inferredStartDraggable": "Ngày bắt đầu suy ra từ ngày tạo — kéo để đặt"
+  },
+  "bulk": {
+    "selected": "Đã chọn {count}",
+    "status": "Trạng thái",
+    "priority": "Mức ưu tiên",
+    "assignee": "Người được giao",
+    "delegate": "Người được ủy quyền",
+    "initiative": "Sáng kiến",
+    "cycle": "Chu kỳ",
+    "labels": "Nhãn",
+    "noAssignee": "Chưa giao",
+    "noDelegate": "Không có người được ủy quyền",
+    "noInitiative": "Không có sáng kiến",
+    "noCycle": "Không có chu kỳ",
+    "archive": "Lưu trữ",
+    "clearSelection": "Bỏ chọn"
+  },
+  "removal": {
+    "archive": {
+      "title": "{count, plural, one {Lưu trữ # công việc?} other {Lưu trữ # công việc?}}",
+      "confirm": "{count, plural, one {Lưu trữ # công việc} other {Lưu trữ # công việc}}",
+      "description": "{count, plural, one {Công việc sẽ rời khỏi bảng và có thể khôi phục sau.} other {Các công việc sẽ rời khỏi bảng và có thể khôi phục sau.}}"
+    },
+    "delete": {
+      "title": "{count, plural, one {Xóa # công việc?} other {Xóa # công việc?}}",
+      "confirm": "{count, plural, one {Xóa # công việc} other {Xóa # công việc}}",
+      "description": "{count, plural, one {Bình luận, hoạt động và tệp đính kèm của công việc cũng sẽ bị xóa.} other {Bình luận, hoạt động và tệp đính kèm của các công việc cũng sẽ bị xóa.}} Không thể hoàn tác."
+    }
+  },
+  "share": {
+    "issueTitle": "Công việc",
+    "issueUnavailable": "Công việc này không khả dụng.",
+    "boardUnavailable": "Bảng được chia sẻ này không khả dụng. Liên kết có thể đã bị thu hồi hoặc đã hết hạn."
+  },
+  "groups": {
+    "noAssignee": "Chưa giao",
+    "noDelegate": "Không có người được ủy quyền",
+    "noPriority": "Không có ưu tiên",
+    "noType": "Không có loại",
+    "noInitiative": "Không có sáng kiến",
+    "noCycle": "Không có chu kỳ",
+    "noMember": "Không có giá trị"
+  }
+}

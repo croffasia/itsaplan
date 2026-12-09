@@ -226,6 +226,10 @@ export const app = new Elysia()
               { name: 'Agent Workflows', description: 'Work passed from one agent to the next' },
               { name: 'Audit log', description: 'Admin and security actions, and sign-ins' },
               {
+                name: 'Mattermost',
+                description: 'A workspace Mattermost server and the channels its projects post to',
+              },
+              {
                 name: 'HTTP Tools',
                 description: "A team's own tools, each one request to a service",
               },

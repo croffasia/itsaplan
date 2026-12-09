@@ -4,3 +4,4 @@ export * from './scim';
 export * from './workflows';
 export * from './httpTools';
 export * from './audit';
+export * from './mattermost';

@@ -2,6 +2,7 @@ import { setExtraIntegrations } from '@repo/agent-tools';
 import { setPersonalWorkspaces } from '@repo/auth';
 import { extendAuth } from '@repo/auth/extensions';
 import { signInObserver } from '@repo/auth/sign-in-observer';
+import { installMattermostPosts } from '#modules/mattermost/post';
 import { pruneAuditEvents } from '#modules/audit-log/service';
 import { auditTracker, recordSignIn } from '#modules/audit-log/record';
 import { budgetRefusal } from '#modules/agent-budgets/service';
@@ -31,6 +32,7 @@ export function applyEdition(): void {
   setToolSource(httpToolSource);
   setRunRefusal(budgetRefusal);
   installWorkflowTriggers();
+  installMattermostPosts();
   setRequestTracker(auditTracker);
   extendAuth({ plugins: [signInObserver(recordSignIn)] });
   // Moved by the triggers of migration 0222 on the workflow tables.

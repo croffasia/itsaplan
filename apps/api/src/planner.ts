@@ -11,6 +11,7 @@ import { agentBudgetRoutes } from './modules/agent-budgets';
 import { agentWorkflowRoutes } from './modules/agent-workflows';
 import { httpToolRoutes } from './modules/http-tools';
 import { issueSummaryRoutes } from './modules/issue-summary';
+import { mattermostRoutes } from './modules/mattermost';
 import { auditLogRoutes } from './modules/audit-log';
 import { memberRoutes } from './modules/members';
 import { roleRoutes } from './modules/roles';
@@ -96,6 +97,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(httpToolRoutes)
   .use(issueSummaryRoutes)
   .use(auditLogRoutes)
+  .use(mattermostRoutes)
   .use(memberRoutes)
   .use(roleRoutes)
   .use(inviteRoutes)

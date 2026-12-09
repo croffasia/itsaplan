@@ -25,6 +25,29 @@ const routes: Record<string, AuditRoute> = {
     action: 'workspace.admin.removed',
     scope: 'workspace',
   },
+  'PUT /workspaces/:workspaceId/mattermost': {
+    action: 'workspace.mattermost.connected',
+    scope: 'workspace',
+    keep: ['serverUrl', 'matchByEmail'],
+  },
+  'DELETE /workspaces/:workspaceId/mattermost': {
+    action: 'workspace.mattermost.disconnected',
+    scope: 'workspace',
+  },
+  'POST /workspaces/:workspaceId/mattermost/links': {
+    action: 'workspace.mattermost.channel_linked',
+    scope: 'workspace',
+    keep: ['projectId', 'channelId', 'events'],
+  },
+  'PATCH /workspaces/:workspaceId/mattermost/links/:linkId': {
+    action: 'workspace.mattermost.channel_link_updated',
+    scope: 'workspace',
+    keep: ['events'],
+  },
+  'DELETE /workspaces/:workspaceId/mattermost/links/:linkId': {
+    action: 'workspace.mattermost.channel_unlinked',
+    scope: 'workspace',
+  },
   'PATCH /workspaces/:workspaceId/scim': { action: 'workspace.scim.updated', scope: 'workspace' },
   'POST /workspaces/:workspaceId/scim/token': {
     action: 'workspace.scim.token_created',
@@ -236,6 +259,12 @@ const routes: Record<string, AuditRoute> = {
     scope: 'instance',
     keep: ['retentionDays'],
   },
+  'PUT /god/mattermost': {
+    action: 'instance.mattermost.updated',
+    scope: 'instance',
+    keep: ['serverUrl', 'matchByEmail'],
+  },
+  'DELETE /god/mattermost': { action: 'instance.mattermost.removed', scope: 'instance' },
   'PATCH /god/scim': { action: 'instance.scim.updated', scope: 'instance' },
   'POST /god/scim/token': { action: 'instance.scim.token_created', scope: 'instance' },
   'POST /god/roles': { action: 'instance.role.created', scope: 'instance', keep: ['name'] },

@@ -3,7 +3,52 @@ import type { MessageTree } from '@/i18n/messages';
 
 // This edition's English. Another language falls back to it until it has its own.
 export const cloudMessages = {
+  sections: {
+    god: {
+      mattermost: {
+        label: 'Mattermost',
+        description:
+          'The server and bot every workspace without its own posts project events through.',
+      },
+    },
+  },
   zuna: {
+    mattermost: {
+      title: 'Mattermost',
+      description:
+        'A bot on your Mattermost server posts what happens in your projects to channels.',
+      server: 'Server',
+      serverUrl: 'Server URL',
+      token: 'Bot access token',
+      tokenKept: 'Stored. Enter a new one to replace it.',
+      tokenHint:
+        'In Mattermost, open System Console → Integrations → Bot Accounts, create a bot and copy its access token. Then add the bot to each channel it should post in.',
+      matchByEmail: 'Mention people by email address',
+      matchByEmailHint:
+        'An assignee is mentioned by the Mattermost account with the same email address. Turn on only if your server verifies its users’ addresses.',
+      connect: 'Connect',
+      save: 'Save',
+      connected: 'Mattermost connected',
+      connectedAs: 'Posting as {bot} on {server}',
+      disconnect: 'Disconnect',
+      disconnectConfirm: 'Disconnect Mattermost? Every channel link is removed.',
+      disconnected: 'Mattermost disconnected',
+      ownerOnly: 'Only the workspace owner connects a Mattermost server.',
+      usingInstance:
+        'This workspace posts through the server set for the whole instance. Connect a server here to use your own.',
+      channels: 'Channels',
+      noLinks: 'No project posts to a channel yet.',
+      noChannels: 'The bot is in no channel yet. Add it to a channel in Mattermost.',
+      project: 'Project',
+      channel: 'Channel',
+      link: 'Link channel',
+      linked: 'Channel linked',
+      editEvents: 'Events',
+      cancel: 'Cancel',
+      saved: 'Events saved',
+      unlink: 'Remove link',
+      unlinked: 'Link removed',
+    },
     auditLog: {
       search: 'Search by action, person, place or IP',
       from: 'From',

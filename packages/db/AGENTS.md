@@ -7,7 +7,8 @@ Drizzle ORM + `postgres-js` over PostgreSQL. The source of truth for the DB sche
 - `src/schema/auth.ts` is **generated** by better-auth. Do not edit it; run `bun run auth:generate`.
 - `src/schema/app.ts`: hand-written application tables. Add domain tables here.
 - `src/schema/scim.ts`: hand-written SCIM tables.
-- `src/schema/workflows.ts`, `src/schema/httpTools.ts`, `src/schema/audit.ts`: this fork's edition tables, kept out of
+- `src/schema/workflows.ts`, `src/schema/httpTools.ts`, `src/schema/audit.ts`,
+  `src/schema/mattermost.ts`: this fork's edition tables, kept out of
   `app.ts` so the core's file merges from upstream unchanged.
 - `drizzle.config.ts` reads only `src/schema/index.ts`. Export a new schema file from it.
 - `src/permissions.ts`: the permission matrix stored in `team_role.permissions`.

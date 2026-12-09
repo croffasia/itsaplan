@@ -55,19 +55,19 @@ export interface NotificationFilters {
 
 export type NotificationDeleteScope = 'all' | 'read' | 'read-completed' | 'completed';
 
-// Inbox notifications. The list is the session user's own; projectId scopes it to
-// one project (the per-project inbox), and without it the list covers every project
-// (desktop notifications). cursor is the JSON-encoded keyset from the previous page.
+// Inbox notifications. The list is the session user's own; projectIds scope it to
+// some projects, and without them the list covers every project. cursor is the
+// JSON-encoded keyset from the previous page.
 export const listNotifications = (
-  projectId?: number,
   params: {
     cursor?: NotificationCursor | null;
     limit?: number;
     filters?: NotificationFilters;
+    projectIds?: number[];
   } = {},
 ) => {
   const q = new URLSearchParams();
-  if (projectId != null) q.set('projectId', String(projectId));
+  if (params.projectIds?.length) q.set('projectIds', params.projectIds.join(','));
   if (params.limit) q.set('limit', String(params.limit));
   if (params.cursor) q.set('cursor', JSON.stringify(params.cursor));
   const f = params.filters ?? {};
@@ -78,11 +78,13 @@ export const listNotifications = (
   return request<NotificationPage>(`/notifications?${q.toString()}`);
 };
 
-// Unread count for the sidebar badge, refetched when the inbox scope moves. Without a
-// project it counts every project's, for the app icon badge.
-export const getUnreadCount = (projectId?: number) =>
+// Unread count for a sidebar badge, refetched when the inbox scope moves. Without
+// projects it counts every project's.
+export const getUnreadCount = (projectIds?: number[] | null) =>
   request<{ unread: number }>(
-    projectId == null ? '/notifications/unread' : `/notifications/unread?projectId=${projectId}`,
+    projectIds?.length
+      ? `/notifications/unread?projectIds=${projectIds.join(',')}`
+      : '/notifications/unread',
   );
 
 export const setNotificationRead = (id: number, read: boolean) =>
@@ -94,11 +96,15 @@ export const snoozeNotification = (id: number, until: string | null) =>
     body: JSON.stringify({ until }),
   });
 
-export const markAllNotificationsRead = (projectId: number, filters: NotificationFilters) =>
+// The bulk actions cover the given projects, or every project for null.
+export const markAllNotificationsRead = (
+  projectIds: number[] | null,
+  filters: NotificationFilters,
+) =>
   request<{ count: number }>(`/notifications/read-all`, {
     method: 'POST',
     body: JSON.stringify({
-      projectId,
+      projectIds: projectIds?.length ? projectIds : undefined,
       ...filters,
       includeSnoozed: filters.includeSnoozed ?? false,
     }),
@@ -109,10 +115,11 @@ export const deleteNotification = (id: number) =>
 
 export const deleteNotifications = (
   scope: NotificationDeleteScope,
-  projectId: number,
+  projectIds: number[] | null,
   filters: NotificationFilters,
 ) => {
-  const q = new URLSearchParams({ scope, projectId: String(projectId) });
+  const q = new URLSearchParams({ scope });
+  if (projectIds?.length) q.set('projectIds', projectIds.join(','));
   if (filters.types?.length) q.set('types', filters.types.join(','));
   if (filters.from) q.set('from', filters.from);
   if (filters.includeRead === false) q.set('includeRead', 'false');

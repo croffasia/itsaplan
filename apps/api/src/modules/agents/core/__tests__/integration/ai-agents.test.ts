@@ -469,7 +469,7 @@ describe('ai agents', () => {
     expect(run.status).toBe(403);
     expect(run.error?.value).toMatchObject({ code: 'AGENT_CHAT_DISABLED' });
     const events: AgentRunEvent[] = [];
-    for await (const event of streamAgent(agent.id, agent.projects[0].id, 'hi', {
+    for await (const event of streamAgent(agent.id, [agent.projects[0].id], 'hi', {
       callerUserId: owner.userId,
     })) {
       events.push(event);
@@ -1097,7 +1097,7 @@ describe('ai agents', () => {
     expect(claimed).toMatchObject({ id: queued.data!.runId, trigger: 'api' });
     expect(claimed.prompt).toBe('Carry out the following task:\n\nCheck the release notes');
     expect(claimed.systemPrompt).toContain('sent to you through the API');
-    expect(claimed.systemPrompt).toContain('is the person who asked you');
+    expect(claimed.systemPrompt).toContain('asked you.');
     await asRunner['agent-runs']({ runId: claimed.id }).result.post({
       status: 'success',
       output: 'All good',
@@ -1249,9 +1249,9 @@ describe('ai agents', () => {
   });
 
   // An agent is set up and talked to entirely over MCP. What stays out serves the chat
-  // UI: the streamed run and the caller's own thread history, plus this agent's run
-  // history and the traces of those runs — the analytics routes carry the project-wide
-  // run feed MCP reads instead.
+  // UI, in a project and on the home page: the agents to chat with there, the streamed
+  // run and the caller's own thread history, plus this agent's run history and the traces
+  // of those runs — the analytics routes carry the project-wide run feed MCP reads instead.
   it('exposes agent management and the run to MCP', () => {
     const untagged = untaggedRoutes((route) => route.includes('/ai-agents'));
     expect(untagged).toEqual([
@@ -1267,10 +1267,22 @@ describe('ai agents', () => {
       'GET /projects/:projectKey/ai-agents/:agentId/threads/:threadId/messages',
       'PATCH /projects/:projectKey/ai-agents/:agentId/threads/:threadId',
       'DELETE /projects/:projectKey/ai-agents/:agentId/threads/:threadId',
+      'GET /ai-agents',
+      'GET /ai-agents/access',
+      'POST /ai-agents/:agentId/run/stream',
+      'GET /ai-agents/threads',
+      'PUT /ai-agents/:agentId/threads/:threadId/favorite',
+      'DELETE /ai-agents/:agentId/threads/:threadId/favorite',
+      'GET /ai-agents/:agentId/threads/:threadId/messages',
+      'PATCH /ai-agents/:agentId/threads/:threadId',
+      'DELETE /ai-agents/:agentId/threads/:threadId',
       'POST /projects/:projectKey/ai-agents/:agentId/chat',
       'GET /projects/:projectKey/ai-agents/:agentId/chat/:messageId/events',
       'GET /projects/:projectKey/ai-agents/:agentId/chat/:messageId/stream',
       'POST /projects/:projectKey/ai-agents/:agentId/chat/:messageId/cancel',
+      'POST /ai-agents/:agentId/chat',
+      'GET /ai-agents/:agentId/chat/:messageId/stream',
+      'POST /ai-agents/:agentId/chat/:messageId/cancel',
     ]);
   });
 });

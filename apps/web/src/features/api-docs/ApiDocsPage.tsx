@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useTheme } from 'next-themes';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/core/client';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import PageSkeleton from '@/components/common/skeleton/PageSkeleton';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import { useApiSpecQuery } from './services/apiDocs.service';
@@ -15,11 +16,12 @@ const ScalarReference = dynamic(() => import('./components/ScalarReference'), {
   loading: () => <PageSkeleton rows={8} />,
 });
 
-// Mounted at /:team/:projectKey/api, but the spec it renders is instance-wide.
+// The instance's API reference, at /home/api.
 export default function ApiDocsPage() {
   const t = useTranslations('nav');
   const { resolvedTheme } = useTheme();
   const spec = useApiSpecQuery();
+  useDocumentTitle(t('apiDocs'));
 
   if (spec.error) {
     const hidden = spec.error instanceof ApiError && spec.error.status === 403;

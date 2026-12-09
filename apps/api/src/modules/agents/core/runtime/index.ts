@@ -3,46 +3,47 @@ import { Agent, type AgentConfig, type AgentExecutionOptions } from '@mastra/cor
 import type { TracingOptions } from '@mastra/core/observability';
 import {
   assertChatEnabled,
-  getAgentInProject,
+  getAgentInProjects,
   getInternalAgentApiKey,
   type AiAgentRow,
   type ReasoningEffort,
 } from '../service';
-import { getProjectById } from '#modules/projects/service';
+import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import { getCredentialSecret } from '../../integrations/service';
 import { listAgentSkills } from '../../skills/service';
 import { agentToolSet } from '../../tools/service';
 import { buildCustomTools } from './tools/custom-tools';
-import { buildNamedRouteTools, buildRouteTools } from './tools/route-tools';
+import { ACROSS_PROJECT_TOOLS, buildNamedRouteTools, buildRouteTools } from './tools/route-tools';
 import { runOrigin, type AgentWork } from '../run-initiator';
 import { buildLocalTools } from './tools/local';
 import { buildSkillTool, skillsPreamble } from './skill-runtime';
 import { buildMemory, ensureThread, DEFAULT_LAST_MESSAGES } from './memory';
 import { getMastra } from './observability';
-import { runRefusal } from '../run-refusal';
+import { openProjects, runRefusal } from '../run-refusal';
 import { buildOnAgent } from '../agent-build';
 import { toolArgsText, toolText } from '../../chat-parts';
 import { recordContextUsage, type ContextUsage } from '../../chat-usage';
 import { isChatThreadId, newChatThreadId } from './thread-ids';
 import { errorMessage } from '../helpers/errors';
-import { projectPreamble } from '../prompt/framing';
+import { acrossProjectsPreamble, projectsPreamble } from '../prompt/framing';
 import { HttpError } from '#shared/lib';
 import type { AgentRunTrigger } from '../../model';
 
 // Runtime execution of internal agents via Mastra. An agent is built on demand
 // from its stored configuration (provider/model/instructions) and run against a
-// prompt. It is given the work-item system tools for the project the run works in
-// (see tools/route-tools), so it can read and manage that project's issues, comments,
-// labels, custom field values, and attachments — acting as its own bot user, plus a
-// read_skill tool for any skills enabled on it. An agent works in several projects of
-// its team, so the project comes from the run, never from the agent.
+// prompt. It is given the work-item system tools for the projects the run works in
+// (see tools/route-tools), so it can read and manage their issues, comments, labels,
+// custom field values, and attachments — acting as its own bot user, plus a read_skill
+// tool for any skills enabled on it. An agent works in several projects of its team, so
+// the projects come from the run, never from the agent: one for a run or a chat inside a
+// project, the ones the agent shares with the person for a chat on the home page.
 //
 // The model is addressed through Mastra's model router: the credential the agent's
 // team stores for the provider is decrypted and its key passed to the model config.
 
 // Default OpenAI mini model used when an OpenAI agent has no model set.
 const DEFAULT_MODEL = 'gpt-5-mini';
-const DEFAULT_INSTRUCTIONS = "You are a helpful assistant that manages this project's work items.";
+const DEFAULT_INSTRUCTIONS = 'You help the team plan and track its work.';
 // Upper bound on the agent's tool-use loop when the agent has no maxSteps set.
 const DEFAULT_MAX_STEPS = 12;
 
@@ -115,25 +116,30 @@ export type AgentRunEvent =
 
 async function buildAgent(
   row: AiAgentRow,
-  projectId: number,
+  projectIds: number[],
   opts: RunOpts,
   sessionId: string,
   work: AgentWork,
 ): Promise<Agent> {
-  const project = await getProjectById(projectId);
-  if (!project) throw new HttpError(404, 'Project not found');
+  const projects = (await Promise.all(projectIds.map(getProjectById))).filter(
+    (project): project is ProjectRow => project != null,
+  );
+  if (projects.length !== projectIds.length) throw new HttpError(404, 'Project not found');
   const model = await resolveModel(row, sessionId);
   const skills = await listAgentSkills(row.id);
   const customTools = await agentToolSet(row, { runId: opts.runId });
   const apiKey = await getInternalAgentApiKey(row);
+  const across = opts.acrossProjects === true;
   const instructions =
-    projectPreamble(project) +
+    (across ? acrossProjectsPreamble() : projectsPreamble(projects)) +
     (opts.contextPreamble ?? '') +
-    (row.instructions ?? DEFAULT_INSTRUCTIONS) +
+    // The owner's instructions come after the generic blocks, so they outweigh them.
+    `## Instructions\n${row.instructions?.trim() || DEFAULT_INSTRUCTIONS}\n` +
     skillsPreamble(skills);
   const coreTools = {
-    ...buildRouteTools(project, apiKey, row.tools, work),
-    ...buildLocalTools(projectId, row.tools),
+    ...buildRouteTools(projects, apiKey, row.tools, work),
+    ...(across ? buildNamedRouteTools(projects, apiKey, new Set(ACROSS_PROJECT_TOOLS), work) : {}),
+    ...buildLocalTools(onlyProject(projectIds), row.tools),
     ...(skills.length > 0 ? buildSkillTool(row.teamId, skills) : {}),
   };
   const config: AgentConfig = {
@@ -141,7 +147,7 @@ async function buildAgent(
     name: row.name,
     instructions,
     model,
-    // The agent acts as its own bot user, in the project of this run. Route tools call
+    // The agent acts as its own bot user, in the projects of this run. Route tools call
     // the real API with its key, so its role applies; get_current_date is the one
     // tool with no route; read_skill loads any enabled skills on demand; custom tools
     // are the tools configured on the team and enabled here.
@@ -155,11 +161,11 @@ async function buildAgent(
     await buildOnAgent(config, {
       agentId: row.id,
       teamId: row.teamId,
-      projectId,
+      projectId: onlyProject(projectIds),
       runId: opts.runId,
       trigger: opts.trigger,
       issueId: opts.issueId,
-      routeTools: (names) => buildNamedRouteTools(project, apiKey, names, work),
+      routeTools: (names) => buildNamedRouteTools(projects, apiKey, names, work),
     }),
   );
   // An agent traces its run only through a container (see observability.ts).
@@ -167,9 +173,14 @@ async function buildAgent(
   return agent;
 }
 
-// Runs the internal agent identified by agentId in the given project against the
+// The run's one project, or null for a chat across several.
+function onlyProject(projectIds: number[]): number | null {
+  return projectIds.length === 1 ? projectIds[0] : null;
+}
+
+// Runs the internal agent identified by agentId in the given projects against the
 // prompt and returns the generated text with the counts of the last model call it
-// took. Throws 404 if the agent does not work in that project and 400 if it is an
+// took. Throws 404 if the agent does not work in each of them and 400 if it is an
 // external agent (which carries no model config).
 //
 // When the agent has memory enabled, the run participates in a conversation
@@ -183,7 +194,7 @@ async function buildAgent(
 // finish too, with the text of the steps and no answer.
 export async function runAgent(
   agentId: number,
-  projectId: number,
+  projectIds: number[],
   prompt: string,
   opts: RunOpts,
 ): Promise<{
@@ -193,7 +204,7 @@ export async function runAgent(
   aborted: boolean;
   stepLimit: boolean;
 }> {
-  const { agent, row, options, threadId } = await prepareRun(agentId, projectId, prompt, opts);
+  const { agent, row, options, threadId } = await prepareRun(agentId, projectIds, prompt, opts);
   const result = await agent.generate(prompt, { ...options, abortSignal: opts.abortSignal });
   const usage = contextOf(result.usage);
   // A chat thread keeps one number, replaced by each answer. An autonomous run keeps
@@ -240,13 +251,13 @@ type ModelUsage = { inputTokens?: number; outputTokens?: number };
 // run going. An aborted run yields nothing further, not an error: it ended as asked.
 export async function* streamAgent(
   agentId: number,
-  projectId: number,
+  projectIds: number[],
   prompt: string,
   opts: RunOpts,
   signal?: AbortSignal,
 ): AsyncGenerator<AgentRunEvent> {
   try {
-    const { agent, row, options, threadId } = await prepareRun(agentId, projectId, prompt, opts);
+    const { agent, row, options, threadId } = await prepareRun(agentId, projectIds, prompt, opts);
     if (threadId) yield { type: 'thread', threadId };
     const result = await agent.stream(prompt, { ...options, abortSignal: signal });
     // The size of the context is what the last call of the answer read, so each step
@@ -301,11 +312,11 @@ export async function* streamAgent(
 // caller owns). Shared by runAgent and streamAgent.
 async function prepareRun(
   agentId: number,
-  projectId: number,
+  projectIds: number[],
   prompt: string,
   opts: RunOpts,
 ): Promise<{ agent: Agent; row: AiAgentRow; options: RunOptions; threadId: string | null }> {
-  const row = await getAgentInProject(agentId, projectId);
+  const row = await getAgentInProjects(agentId, projectIds);
   if (!row) throw new HttpError(404, 'Agent not found');
   if (row.kind !== 'internal') {
     throw new HttpError(400, 'Only internal agents can be run');
@@ -316,24 +327,31 @@ async function prepareRun(
     opts.runId != null
       ? { initiator: opts.initiatorUserId ?? null, runId: opts.runId }
       : { initiator: (await runOrigin(opts.callerUserId)).requestedByUserId, runId: null };
-  // A queued run was asked about in the poller, before it was recorded as started.
+  // A queued run was asked about in the poller, before it was recorded as started. A chat
+  // across several projects leaves out the ones refused, such as one whose budget is spent.
+  let open = projectIds;
   if (opts.runId == null) {
     assertChatEnabled(row);
-    const refused = await runRefusal({
+    const asked = {
       agentId: row.id,
       teamId: row.teamId,
-      projectId,
+      projectId: onlyProject(projectIds),
       userId: work.initiator,
-    });
+    };
+    const refused = await runRefusal(asked);
     if (refused) throw new HttpError(403, refused, 'run_refused');
+    const projects = await openProjects(asked, projectIds);
+    if (projects.refused) throw new HttpError(403, projects.refused, 'run_refused');
+    open = projects.projectIds;
   }
+  const projectId = onlyProject(open);
   // A chat run with no threadId starts a new conversation; every other run continues
   // the thread its caller named (see thread-ids). Without memory every run is a
   // conversation of its own, which is what the model's session id follows.
   const threadId = remembers(row, opts)
     ? (opts.threadId ?? newChatThreadId(row.id, opts.callerUserId))
     : null;
-  const agent = await buildAgent(row, projectId, opts, threadId ?? randomUUID(), work);
+  const agent = await buildAgent(row, open, opts, threadId ?? randomUUID(), work);
 
   // Mastra's generate/stream have overloaded options; type the shape we use. In
   // Mastra v1 the temperature belongs to the call's model settings — a flat
@@ -342,12 +360,13 @@ async function prepareRun(
     maxSteps: row.maxSteps ?? DEFAULT_MAX_STEPS,
     // What the run belongs to, kept on the trace: the spans hold no foreign keys of ours.
     // A queued run names its run, a chat run the person who asked, since the caller of a
-    // queued run is the agent's own bot user.
+    // queued run is the agent's own bot user. A chat across several projects names none
+    // of them, so it counts for the team and not for a project.
     tracingOptions: {
       metadata: {
         agentId: row.id,
         teamId: row.teamId,
-        projectId,
+        ...(projectId != null ? { projectId } : {}),
         ...(opts.runId != null
           ? { runId: opts.runId, trigger: opts.trigger }
           : { userId: opts.callerUserId }),
@@ -369,7 +388,7 @@ async function prepareRun(
       opts.callerUserId,
       {
         agentId: row.id,
-        projectId,
+        projectId: onlyProject(projectIds),
         kind: isChatThreadId(threadId) ? 'chat' : 'run',
         ...(opts.issueId != null ? { issueId: opts.issueId } : {}),
         ...(opts.scheduleId != null ? { scheduleId: opts.scheduleId } : {}),
@@ -402,6 +421,9 @@ export type RunOpts = {
   trigger?: AgentRunTrigger;
   initiatorUserId?: string | null;
   contextPreamble?: string;
+  // A chat on the home page: the agent learns its projects from list_projects and reads them
+  // all at once, instead of being told one project.
+  acrossProjects?: boolean;
 };
 
 function remembers(row: AiAgentRow, opts: RunOpts): boolean {

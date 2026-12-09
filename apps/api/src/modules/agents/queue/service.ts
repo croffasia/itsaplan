@@ -186,11 +186,12 @@ async function runListScope(
 }
 
 // Who a list can be filtered by: the people of its projects, and whoever started one of
-// its runs and has left since. Agents are left out, because a run is never started by one.
-export async function listRunInitiators(userId: string, scope: RunListScope) {
+// its runs and has left since. A list over every workspace leaves out `members`, so it names
+// only whoever started a run. Agents are left out, because a run is never started by one.
+export async function listRunInitiators(userId: string, scope: RunListScope, members = true) {
   const { ids, visible } = await runListScope(userId, scope);
   if (!ids.length) return [];
-  const members = db
+  const people = db
     .select({ id: projectMember.userId })
     .from(projectMember)
     .where(inArray(projectMember.projectId, ids));
@@ -204,7 +205,12 @@ export async function listRunInitiators(userId: string, scope: RunListScope) {
     .select({ id: user.id, name: user.name, image: user.image })
     .from(user)
     .where(
-      and(or(inArray(user.id, members), inArray(user.id, initiators)), notInArray(user.id, agents)),
+      and(
+        members
+          ? or(inArray(user.id, people), inArray(user.id, initiators))
+          : inArray(user.id, initiators),
+        notInArray(user.id, agents),
+      ),
     )
     .orderBy(user.name, user.id);
 }

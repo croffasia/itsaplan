@@ -132,7 +132,7 @@ describe('agent chat history', () => {
     ).data!.agent;
 
     // Closed on its first event, so the model is never called.
-    const answer = streamAgent(agent.id, agent.projects[0].id, 'plan the launch', {
+    const answer = streamAgent(agent.id, [agent.projects[0].id], 'plan the launch', {
       callerUserId: owner.userId,
     });
     const first = await answer.next();
@@ -169,7 +169,7 @@ describe('agent chat history', () => {
     });
 
     // Closed on its first event, so the model is never called.
-    const answer = streamAgent(agent.id, projectId, 'step one', {
+    const answer = streamAgent(agent.id, [projectId], 'step one', {
       callerUserId: owner.userId,
       runId,
       threadId: 'thread:7',

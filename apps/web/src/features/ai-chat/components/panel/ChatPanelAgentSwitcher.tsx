@@ -2,7 +2,7 @@
 
 import { Bot, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { AiChatAgentMenu } from '../shared/AiChatAgentMenu';
@@ -16,8 +16,8 @@ export function ChatPanelAgentSwitcher({
   disabled,
   onSelect,
 }: {
-  agents: AiAgent[];
-  selected: AiAgent;
+  agents: ChatAgent[];
+  selected: ChatAgent;
   providerLabel: (key: string) => string;
   disabled: boolean;
   onSelect: (agentId: number) => void;

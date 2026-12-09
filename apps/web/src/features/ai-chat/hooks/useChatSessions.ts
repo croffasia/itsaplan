@@ -7,14 +7,16 @@ import { uuid } from '@/utils/uuid';
 
 // One conversation the chat holds. `threadId` is null until the first message starts one,
 // and stays null for an agent that keeps no memory. `title` is what the history called the
-// conversation when it was opened from there. `running` and `hasMessages` are what the
-// session's transcript reports back, so the chat knows what is going on in a session it is
-// not showing.
+// conversation when it was opened from there. `prompt` is what the session sends once its
+// transcript is up: the question asked on the home page. `running` and `hasMessages` are
+// what the session's transcript reports back, so the chat knows what is going on in a
+// session it is not showing.
 export type ChatSession = {
   id: string;
   agentId: number;
   threadId: string | null;
   title: string | null;
+  prompt: string | null;
   running: boolean;
   hasMessages: boolean;
   shownAt: number;
@@ -35,11 +37,13 @@ const newSession = (
   agentId: number,
   threadId: string | null = null,
   title: string | null = null,
+  prompt: string | null = null,
 ): ChatSession => ({
   id: uuid(),
   agentId,
   threadId,
   title,
+  prompt,
   running: false,
   hasMessages: threadId !== null,
   shownAt: Date.now(),
@@ -76,13 +80,13 @@ function withSession({ sessions }: Chats, session: ChatSession): Chats {
 }
 
 // A chat nothing was said in is the new chat, whichever agent it was with.
-function withNewChat(chats: Chats, agentId: number): Chats {
+function withNewChat(chats: Chats, agentId: number, prompt: string | null): Chats {
   const blank = chats.sessions.find(isBlank);
-  if (!blank) return withSession(chats, newSession(agentId));
-  return withShown(withChange(chats, blank.id, { agentId }), blank.id);
+  if (!blank) return withSession(chats, newSession(agentId, null, null, prompt));
+  return withShown(withChange(chats, blank.id, { agentId, prompt }), blank.id);
 }
 
-function readChats(projectKey: string): Chats {
+function readChats(projectKey: string | null): Chats {
   const stored = readStoredChat(projectKey);
   if (!stored) return NONE;
   const session = newSession(stored.agentId, stored.threadId, stored.title);
@@ -95,9 +99,10 @@ function readChats(projectKey: string): Chats {
 // kept on the device, so a reload opens it.
 //
 // `agentIds` are the agents a new chat may start with.
-export function useChatSessions(projectKey: string, agentIds: number[]) {
+export function useChatSessions(projectKey: string | null, agentIds: number[]) {
   const [held, setChats] = useState(NONE);
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  // Undefined until the first read: null is the home page's chat.
+  const [loadedKey, setLoadedKey] = useState<string | null | undefined>(undefined);
   // The chat outlives the route: until a move to a different project has loaded that
   // project's chats, the ones held are not its own.
   const loaded = loadedKey === projectKey;
@@ -117,7 +122,7 @@ export function useChatSessions(projectKey: string, agentIds: number[]) {
   // the place of the kept one.
   useEffect(() => {
     if (firstAgentId == null || !loaded || sessions.length > 0) return;
-    setChats((prev) => withNewChat(prev, firstAgentId));
+    setChats((prev) => withNewChat(prev, firstAgentId, null));
   }, [firstAgentId, loaded, sessions.length]);
 
   // A chat that has not started has nothing to be restored from, so the conversation
@@ -130,16 +135,21 @@ export function useChatSessions(projectKey: string, agentIds: number[]) {
 
   // A new chat starts with the agent asked for, or else the one of the shown chat, where
   // that one may be picked.
-  const started = (prev: Chats, asked = activeOf(prev)?.agentId): Chats => {
+  const started = (
+    prev: Chats,
+    asked = activeOf(prev)?.agentId,
+    prompt: string | null = null,
+  ): Chats => {
     const picked = asked != null && agentIds.includes(asked) ? asked : firstAgentId;
-    return picked == null ? prev : withNewChat(prev, picked);
+    return picked == null ? prev : withNewChat(prev, picked, prompt);
   };
 
   return {
     sessions,
     active,
     show: (id: string) => setChats((prev) => withShown(prev, id)),
-    newChat: (asked?: number) => setChats((prev) => started(prev, asked)),
+    newChat: (asked?: number, prompt: string | null = null) =>
+      setChats((prev) => started(prev, asked, prompt)),
     // Opens a past conversation: one that is held already is shown as it is.
     openThread: (thread: AiChatThread) =>
       setChats((prev) => {
@@ -169,6 +179,10 @@ export function useChatSessions(projectKey: string, agentIds: number[]) {
           : withChange(prev, session.id, { agentId: picked }),
       );
     },
+    promptSent: useCallback(
+      (id: string) => setChats((prev) => withChange(prev, id, { prompt: null })),
+      [],
+    ),
     setThread: useCallback(
       (id: string, created: string) =>
         setChats((prev) => withChange(prev, id, { threadId: created })),

@@ -5,9 +5,10 @@ import {
   MCP_LOOPBACK_HEADER,
   setMcpClientRequest,
   setMcpOAuthToken,
+  workedProjectsOf,
 } from '../shared/mcp-request';
 import type { McpCredential } from './credential';
-import { structuredResult, type StructuredResult } from './result';
+import { structuredResult, toolError, type StructuredResult } from './result';
 import { withPublicAttachmentUrls, withStoredAttachmentUrls } from './attachment-urls';
 import { VIEW, toCompact } from './compact';
 
@@ -30,22 +31,39 @@ const BASE = 'http://localhost';
 // loopback header, and only a request carrying that header is subject to the
 // per-project MCP toggle. An internal agent run dispatches through the same routes
 // but is not MCP, so disabling MCP on a project must not disarm its agents.
-// projectId is the project an internal agent's run works in (AGENT_PROJECT_HEADER).
+// projectIds are the projects an internal agent's run works in (AGENT_PROJECT_HEADER).
 // clientRequest is the request that reached POST /mcp (setMcpClientRequest).
 export async function dispatchTool(
   app: McpApp,
   tool: McpRouteTool,
   args: Record<string, unknown>,
   credential: McpCredential,
-  opts: { viaMcpEndpoint: boolean; projectId?: number; clientRequest?: Request },
-): Promise<{ text: string; isError: boolean; structuredContent: StructuredResult }> {
+  opts: { viaMcpEndpoint: boolean; projectIds?: number[]; clientRequest?: Request },
+): Promise<{
+  text: string;
+  isError: boolean;
+  structuredContent: StructuredResult;
+  workedProjectIds: number[];
+}> {
   const rest = withStoredAttachmentUrls(args);
   const compact = rest[VIEW] === 'full' ? null : tool.compact;
   if (tool.compact) delete rest[VIEW];
 
   let path = tool.path;
   for (const name of tool.pathParams) {
-    path = path.replace(`:${name}`, encodeURIComponent(String(rest[name] ?? '')));
+    const value = String(rest[name] ?? '');
+    // The URL parser reads "." and ".." as dot segments, which would move the call to
+    // another route, one an agent's project binding does not reach.
+    if (value === '.' || value === '..') {
+      const message = `Invalid ${name}`;
+      return {
+        text: JSON.stringify({ error: message }),
+        isError: true,
+        structuredContent: toolError(400, message),
+        workedProjectIds: [],
+      };
+    }
+    path = path.replace(`:${name}`, encodeURIComponent(value));
     delete rest[name];
   }
 
@@ -73,7 +91,7 @@ export async function dispatchTool(
       ...(credential.kind === 'api-key' ? { 'x-api-key': credential.apiKey } : {}),
       // Marks this as an MCP call so guards enforce the per-project MCP toggle.
       ...(opts.viaMcpEndpoint ? { [MCP_LOOPBACK_HEADER]: '1' } : {}),
-      ...(opts.projectId != null ? { [AGENT_PROJECT_HEADER]: String(opts.projectId) } : {}),
+      ...(opts.projectIds != null ? { [AGENT_PROJECT_HEADER]: opts.projectIds.join(',') } : {}),
     },
     body,
   });
@@ -88,5 +106,6 @@ export async function dispatchTool(
     text,
     isError: response.status >= 400,
     structuredContent: structuredResult(response, text, tool.method, tool.outputSchema),
+    workedProjectIds: workedProjectsOf(request.headers),
   };
 }

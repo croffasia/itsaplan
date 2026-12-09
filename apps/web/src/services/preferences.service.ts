@@ -22,7 +22,7 @@ export const PREFERENCE_DEFAULTS: AccountPreferences = {
   palette: 'default',
   customTheme: null,
   issueOpenMode: 'panel',
-  startPage: 'work-items',
+  startPage: 'home',
   showChatByDefault: false,
   agentRunsView: 'full',
   issueStatsOpen: true,

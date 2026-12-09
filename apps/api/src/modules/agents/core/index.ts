@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { noContent, sseFrame, sseResponse } from '#shared/http';
-import { guards } from '#shared/guards';
+import { guards, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { projectsWithPermission, requireUser, type TeamMembership } from '#shared/access';
 import { HttpError } from '#shared/lib';
@@ -12,19 +12,19 @@ import { runsTeam } from '#modules/teams/service';
 import { paginate } from '#shared/pagination';
 import {
   listAgents,
+  listHomeChatAgents,
+  homeChatAccess,
   listProjectAgents,
   createAgent,
   updateAgent,
   deleteAgent,
   regenerateKey,
   getAgentById,
-  getAgentInProject,
   agentScopeOf,
   memberProjectIds,
   assertFullAgentAccess,
   withCanManage,
   queueApiRun,
-  type AgentKind,
 } from './service';
 import {
   AgentAnalyticsResponse,
@@ -33,6 +33,8 @@ import {
   AgentTraceDetailResponse,
   AgentTracePageResponse,
   AiAgentListResponse,
+  HomeChatAgentListResponse,
+  HomeChatAccessResponse,
   ProjectAgentListResponse,
   AiAgentResponse,
   ChatMessagesResponse,
@@ -47,6 +49,8 @@ import {
   analyticsQuery,
   workspaceAnalyticsQuery,
   createAgentBody,
+  homeAgentParams,
+  homeThreadParams,
   projectAgentParams,
   runBody,
   runsQuery,
@@ -74,21 +78,16 @@ import {
   queryProjectIds,
   workspaceScope,
 } from './runtime/analytics';
-import {
-  getChatThreadMessages,
-  deleteChatThread,
-  renameChatThread,
-  ownsChatThread,
-} from './runtime/memory';
-import { addFavorite, removeFavorite } from '../chat-favorites';
+import { homeChatGuard } from '../home-chat';
 import { listThreads } from '../chat-history';
 import { isOwnChatThread } from './runtime/thread-ids';
 import {
-  getThreadMessages as getExternalThreadMessages,
-  deleteThread as deleteExternalThread,
-  renameThread as renameExternalThread,
-  ownsThread as ownsExternalThread,
-} from '../chat/service';
+  deleteThread,
+  projectChatAgent,
+  renameThread,
+  starThread,
+  threadMessages,
+} from './chat-threads';
 
 // Run options for an interactive chat run (the test chat): the caller owns the memory
 // thread and is named to the agent as the requester. A supplied thread id must be one
@@ -103,38 +102,19 @@ function chatRunOpts(user: SessionUser | null, agentId: number, threadId?: strin
     callerUserId: caller.id,
     threadId: threadId ?? null,
     contextPreamble:
-      chartPreamble() +
-      attachmentPreamble() +
       peoplePreamble({
         requester: {
           name: user?.name ?? caller.email ?? 'User',
           username: user?.username ?? null,
         },
-      }),
+      }) +
+      chartPreamble() +
+      attachmentPreamble(),
   };
 }
 
 async function* runFrames(events: AsyncIterable<AgentRunEvent>): AsyncGenerator<string> {
   for await (const event of events) yield sseFrame(event);
-}
-
-// Where a thread of this agent is kept: an external agent's conversations are held by
-// the chat feed its runner drains, an internal agent's by the runtime memory. The routes
-// below serve both through the same shapes.
-function threadStore(kind: AgentKind) {
-  return kind === 'external'
-    ? {
-        messages: getExternalThreadMessages,
-        rename: renameExternalThread,
-        remove: deleteExternalThread,
-        owns: ownsExternalThread,
-      }
-    : {
-        messages: getChatThreadMessages,
-        rename: renameChatThread,
-        remove: deleteChatThread,
-        owns: ownsChatThread,
-      };
 }
 
 const DEFAULT_ANALYTICS_DAYS = 30;
@@ -566,7 +546,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         runFrames(
           streamAgent(
             params.agentId,
-            project.id,
+            [project.id],
             body.prompt,
             chatRunOpts(user, params.agentId, body.threadId),
             request.signal,
@@ -610,12 +590,12 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // The same with one agent.
   .get(
     '/projects/:projectKey/ai-agents/:agentId/threads',
-    async ({ params, project, query, user }) => {
-      const caller = requireUser(user);
-      const agent = await getAgentInProject(params.agentId, project.id);
-      if (!agent) throw new HttpError(404, 'Agent not found');
-      return listThreads(caller.id, [agent], query);
-    },
+    async ({ params, project, query, user }) =>
+      listThreads(
+        requireUser(user).id,
+        [await projectChatAgent(params.agentId, project.id)],
+        query,
+      ),
     {
       params: projectAgentParams,
       query: threadListQuery,
@@ -631,12 +611,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .put(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
     async ({ params, project, user }) => {
-      const caller = requireUser(user);
-      const agent = await getAgentInProject(params.agentId, project.id);
-      if (!agent) throw new HttpError(404, 'Agent not found');
-      if (!(await threadStore(agent.kind).owns(params.threadId, caller.id, params.agentId)))
-        throw new HttpError(404, 'Thread not found');
-      await addFavorite(caller.id, params.agentId, params.threadId);
+      const agent = await projectChatAgent(params.agentId, project.id);
+      await starThread(agent, requireUser(user).id, params.threadId, true);
       return noContent();
     },
     {
@@ -650,12 +626,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .delete(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
     async ({ params, project, user }) => {
-      const caller = requireUser(user);
-      const agent = await getAgentInProject(params.agentId, project.id);
-      if (!agent) throw new HttpError(404, 'Agent not found');
-      if (!(await threadStore(agent.kind).owns(params.threadId, caller.id, params.agentId)))
-        throw new HttpError(404, 'Thread not found');
-      await removeFavorite(caller.id, params.threadId);
+      const agent = await projectChatAgent(params.agentId, project.id);
+      await starThread(agent, requireUser(user).id, params.threadId, false);
       return noContent();
     },
     {
@@ -671,16 +643,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .get(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId/messages',
     async ({ params, project, query, user }) => {
-      const caller = requireUser(user);
-      const agent = await getAgentInProject(params.agentId, project.id);
-      if (!agent) throw new HttpError(404, 'Agent not found');
-      const messages = await threadStore(agent.kind).messages(
-        params.threadId,
-        caller.id,
-        query.page,
-      );
-      if (messages === null) throw new HttpError(404, 'Thread not found');
-      return messages;
+      const agent = await projectChatAgent(params.agentId, project.id);
+      return threadMessages(agent, requireUser(user).id, params.threadId, query.page);
     },
     {
       params: threadParams,
@@ -696,11 +660,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .patch(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId',
     async ({ params, project, body, user }) => {
-      const caller = requireUser(user);
-      const agent = await getAgentInProject(params.agentId, project.id);
-      if (!agent) throw new HttpError(404, 'Agent not found');
-      const renamed = await threadStore(agent.kind).rename(params.threadId, caller.id, body.title);
-      if (!renamed) throw new HttpError(404, 'Thread not found');
+      const agent = await projectChatAgent(params.agentId, project.id);
+      await renameThread(agent, requireUser(user).id, params.threadId, body.title);
       return noContent();
     },
     {
@@ -717,11 +678,8 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   .delete(
     '/projects/:projectKey/ai-agents/:agentId/threads/:threadId',
     async ({ params, project, user }) => {
-      const caller = requireUser(user);
-      const agent = await getAgentInProject(params.agentId, project.id);
-      if (!agent) throw new HttpError(404, 'Agent not found');
-      const deleted = await threadStore(agent.kind).remove(params.threadId, caller.id);
-      if (!deleted) throw new HttpError(404, 'Thread not found');
+      const agent = await projectChatAgent(params.agentId, project.id);
+      await deleteThread(agent, requireUser(user).id, params.threadId);
       return noContent();
     },
     {
@@ -729,5 +687,144 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       permission: ['ai_agents', 'read'],
       response: { 204: t.Void(), ...commonErrors },
       detail: { summary: 'Delete a chat thread' },
+    },
+  )
+
+  // A chat held outside any project, from the home page. It works in every project the
+  // agent shares with the caller where the caller may chat with agents (homeChatGuard), so
+  // its routes name the agent alone. They mirror the project routes above.
+  .use(homeChatGuard)
+  .get('/ai-agents', async ({ user }) => listHomeChatAgents(requireUser(user).id), {
+    response: { 200: HomeChatAgentListResponse, ...errors(401) },
+    detail: {
+      ...requiresPermission(['ai_agents', 'read']),
+      summary: 'List the agents you can chat with',
+      description:
+        'The agents working in a project where you may chat with agents, each with those ' +
+        'projects and its team and workspace.',
+    },
+  })
+
+  .get('/ai-agents/access', ({ user }) => homeChatAccess(requireUser(user).id), {
+    response: { 200: HomeChatAccessResponse, ...errors(401) },
+    detail: {
+      summary: 'Read what you may do with agents outside a project',
+      description:
+        'Whether you may chat with agents in any project, and the ids of the teams you may ' +
+        'create an agent in.',
+    },
+  })
+
+  .post(
+    '/ai-agents/:agentId/run/stream',
+    ({ params, chatProjectIds, body, user, request }) =>
+      sseResponse(
+        runFrames(
+          streamAgent(
+            params.agentId,
+            chatProjectIds,
+            body.prompt,
+            { ...chatRunOpts(user, params.agentId, body.threadId), acrossProjects: true },
+            request.signal,
+          ),
+        ),
+      ),
+    {
+      body: runBody,
+      params: homeAgentParams,
+      homeChat: true,
+      response: { 200: t.Any(), ...commonErrors },
+      detail: {
+        summary: 'Run an AI agent across your projects (stream)',
+        description:
+          "Stream an internal AI agent's response, working in every project it shares with " +
+          'you where you may chat with agents.',
+      },
+    },
+  )
+
+  .get(
+    '/ai-agents/threads',
+    async ({ query, user }) => {
+      const caller = requireUser(user);
+      return listThreads(caller.id, await listHomeChatAgents(caller.id), query);
+    },
+    {
+      query: threadListQuery,
+      response: { 200: ChatThreadListResponse, ...errors(400, 401) },
+      detail: {
+        ...requiresPermission(['ai_agents', 'read']),
+        summary: 'List chat threads with the agents you can chat with',
+      },
+    },
+  )
+
+  .put(
+    '/ai-agents/:agentId/threads/:threadId/favorite',
+    async ({ params, chatAgent, user }) => {
+      await starThread(chatAgent, requireUser(user).id, params.threadId, true);
+      return noContent();
+    },
+    {
+      params: homeThreadParams,
+      homeChat: true,
+      response: { 204: t.Void(), ...commonErrors },
+      detail: { summary: 'Star a chat thread outside a project' },
+    },
+  )
+
+  .delete(
+    '/ai-agents/:agentId/threads/:threadId/favorite',
+    async ({ params, chatAgent, user }) => {
+      await starThread(chatAgent, requireUser(user).id, params.threadId, false);
+      return noContent();
+    },
+    {
+      params: homeThreadParams,
+      homeChat: true,
+      response: { 204: t.Void(), ...commonErrors },
+      detail: { summary: 'Unstar a chat thread outside a project' },
+    },
+  )
+
+  .get(
+    '/ai-agents/:agentId/threads/:threadId/messages',
+    async ({ params, chatAgent, query, user }) =>
+      threadMessages(chatAgent, requireUser(user).id, params.threadId, query.page),
+    {
+      params: homeThreadParams,
+      query: threadPageQuery,
+      homeChat: true,
+      response: { 200: ChatMessagesResponse, ...commonErrors },
+      detail: { summary: 'Get thread messages outside a project' },
+    },
+  )
+
+  .patch(
+    '/ai-agents/:agentId/threads/:threadId',
+    async ({ params, chatAgent, body, user }) => {
+      await renameThread(chatAgent, requireUser(user).id, params.threadId, body.title);
+      return noContent();
+    },
+    {
+      params: homeThreadParams,
+      body: renameThreadBody,
+      homeChat: true,
+      response: { 204: t.Void(), ...commonErrors },
+      detail: { summary: 'Rename a chat thread outside a project' },
+    },
+  )
+
+  .delete(
+    '/ai-agents/:agentId/threads/:threadId',
+    async ({ params, chatAgent, user }) => {
+      await deleteThread(chatAgent, requireUser(user).id, params.threadId);
+      return noContent();
+    },
+    {
+      params: homeThreadParams,
+      homeChat: true,
+      response: { 204: t.Void(), ...commonErrors },
+      detail: { summary: 'Delete a chat thread outside a project' },
     },
   );

@@ -1,0 +1,80 @@
+{
+  "greeting": {
+    "morning": "Bonjour, {name}",
+    "afternoon": "Bon après-midi, {name}",
+    "evening": "Bonsoir, {name}"
+  },
+  "scope": {
+    "label": "Afficher le travail de",
+    "selected": "{count} sélectionnés",
+    "search": "Trouver une équipe ou un projet",
+    "searchWorkspaces": "Trouver un espace de travail, une équipe ou un projet",
+    "workspaces": "Espaces de travail",
+    "teams": "Équipes",
+    "projects": "Projets",
+    "allWorkspaces": "Tous les espaces de travail",
+    "allTeams": "Toutes les équipes",
+    "expand": "Développer {name}",
+    "collapse": "Réduire {name}",
+    "remove": "Retirer {name}"
+  },
+  "tabs": {
+    "forYou": "Pour vous",
+    "myIssues": "Mes tickets",
+    "invites": "Invitations",
+    "label": "Votre travail"
+  },
+  "forYou": {
+    "waiting": "En attente de vous",
+    "today": "Échéance aujourd'hui",
+    "thisWeek": "Échéance cette semaine",
+    "mentioned": "{who} vous a mentionné",
+    "empty": "Rien ne vous attend ici."
+  },
+  "myIssues": {
+    "overdue": "En retard",
+    "today": "Aujourd'hui",
+    "thisWeek": "Cette semaine",
+    "later": "Plus tard",
+    "none": "Sans échéance",
+    "empty": "Aucun ticket ne vous est assigné ici."
+  },
+  "invites": {
+    "invitedBy": "{name} vous a invité en tant que {role}",
+    "invitedAs": "Invité en tant que {role}",
+    "expires": "Expire {when}",
+    "accept": "Accepter",
+    "accepting": "Connexion…",
+    "decline": "Refuser",
+    "declining": "Refus…",
+    "joined": "Vous avez rejoint {name}",
+    "open": "Ouvrir",
+    "all": "Toutes les invitations",
+    "empty": "Vous n'avez aucune invitation.",
+    "access": "Vos espaces de travail et équipes"
+  },
+  "inbox": {
+    "title": "Boîte de réception",
+    "open": "Ouvrir la boîte de réception",
+    "empty": "Aucune notification non lue."
+  },
+  "ask": {
+    "agent": "Agent",
+    "placeholder": "Posez une question à un agent sur un projet ou une équipe…",
+    "send": "Envoyer",
+    "searchAgents": "Rechercher un agent",
+    "newAgent": "Nouvel agent",
+    "noAgents": "Vos projets n’ont pas encore d’agent.",
+    "noAgentsMember": "Vos projets n’ont pas encore d’agent. Demandez au propriétaire ou à un responsable de votre équipe d’en ajouter un.",
+    "suggestions": {
+      "changed": "Qu’est-ce qui a changé depuis hier ?",
+      "weekly": "Rédige mon point hebdomadaire",
+      "overdue": "Qu’est-ce qui est en retard ?"
+    }
+  },
+  "due": {
+    "today": "Aujourd'hui",
+    "overdueSince": "En retard depuis le {date}"
+  },
+  "showMore": "Afficher {count} de plus"
+}

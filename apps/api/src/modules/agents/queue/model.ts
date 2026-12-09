@@ -3,6 +3,14 @@ import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { IssueAgentRunPageResponse, issueAgentTraceQuery } from '#modules/issues/model';
 import { agentExecutionState } from '../model';
 
+const projectIdsParam = t.String({
+  pattern: '^[1-9][0-9]{0,8}(,[1-9][0-9]{0,8})*$',
+  maxLength: 5000,
+  description: 'Comma-separated project ids; keeps the runs of these projects.',
+});
+
+export const callerInitiatorsQuery = t.Object({ projectIds: t.Optional(projectIdsParam) });
+
 export const queueQuery = t.Object({
   ...pageQueryFields,
   runId: t.Optional(t.Numeric({ minimum: 1, multipleOf: 1 })),
@@ -25,13 +33,7 @@ export const queueQuery = t.Object({
       description: 'Comma-separated user ids; keeps the runs these people are the initiators of.',
     }),
   ),
-  projectIds: t.Optional(
-    t.String({
-      pattern: '^[1-9][0-9]{0,8}(,[1-9][0-9]{0,8})*$',
-      maxLength: 5000,
-      description: 'Comma-separated project ids; keeps the runs of these projects.',
-    }),
-  ),
+  projectIds: t.Optional(projectIdsParam),
   page: t.Optional(t.Numeric({ minimum: 1, multipleOf: 1 })),
   pageSize: t.Optional(t.Numeric({ minimum: 1, maximum: 100, multipleOf: 1 })),
 });

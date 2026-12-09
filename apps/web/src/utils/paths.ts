@@ -66,8 +66,6 @@ export const aiAgentsPath = (ref: string) => `${projectPath(ref)}/agents`;
 
 export const mcpServerPath = (ref: string) => `${projectPath(ref)}/mcp`;
 
-export const apiDocsPath = (ref: string) => `${projectPath(ref)}/api`;
-
 export const membersPath = (ref: string) => `${projectPath(ref)}/members`;
 
 export const publicSharesPath = (ref: string) => `${projectPath(ref)}/public`;
@@ -142,9 +140,17 @@ export const cyclePath = (ref: string, cycleId: number, tab: CycleTab = 'issues'
   return tab === 'issues' ? base : `${base}/${tab}`;
 };
 
-// Where the app root sends the user, from their start page preference. The section
+// The page that belongs to no project, where the app root lands by default.
+export const homePath = '/home';
+
+// The API reference is instance-wide, so it sits under the home page.
+export const apiDocsPath = `${homePath}/api`;
+// The inbox of all projects.
+export const homeInboxPath = `${homePath}/inbox`;
+
+// Where the app root sends the user who picked a section as their start page. The section
 // opens in the project they were last in (see app/page.tsx).
-export const startPagePath = (ref: string, startPage: StartPage) => {
+export const startPagePath = (ref: string, startPage: Exclude<StartPage, 'home'>) => {
   switch (startPage) {
     case 'inbox':
       return inboxPath(ref);

@@ -28,5 +28,9 @@
   "noModel": "No model set",
   "copySession": "Copy session id",
   "sessionLabel": "Local session id",
-  "sessionHint": "The session the agent's runner keeps on its own machine. Resume it there to read the full transcript with its tool calls."
+  "sessionHint": "The session the agent's runner keeps on its own machine. Resume it there to read the full transcript with its tool calls.",
+  "createIn": "Create the agent in the team",
+  "findTeam": "Find a team",
+  "emptyDescriptionHome": "Chat with an agent of one of your projects: an internal one, or an external one through its runner.",
+  "emptyDescriptionHomeMember": "Chat with an agent of one of your projects. None works there yet: ask the owner or a manager of your team to add one."
 }

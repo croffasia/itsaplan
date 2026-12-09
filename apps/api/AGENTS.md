@@ -83,8 +83,8 @@ Enforced through macros in the route options.
   `entityGuard(resource, notFound, resolveProjectId)` and set it in the route options
   (`workItem: "edit"`).
 - **Team-owned resources** (agents, skills, tools, integrations) are under `:teamId` with the
-  `teamPermission` guard. What happens in one project (chat, runs, schedules) stays under
-  `:projectKey`.
+  `teamPermission` guard. Runs, schedules and a chat in one project stay under `:projectKey`. A
+  chat across projects is under `/ai-agents/:agentId` with the `homeChat` guard.
 - A route that resolves the project itself calls `assertProjectReachable`, as `entityGuard` does.
   `assertMcpAllowed` alone neither refuses a write to an archived project nor checks the section.
 - A handler that checks a permission itself spreads `requiresPermission([...])` into its `detail`,

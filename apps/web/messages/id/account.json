@@ -169,8 +169,9 @@
       "page": "Halaman penuh"
     },
     "startPage": "Halaman awal",
-    "startPageDescription": "Terbuka di proyek yang terakhir Anda gunakan.",
+    "startPageDescription": "Beranda atau bagian dari proyek yang terakhir Anda gunakan.",
     "startPageOptions": {
+      "home": "Beranda",
       "work-items": "Item pekerjaan",
       "inbox": "Kotak masuk",
       "dashboard": "Dasbor",

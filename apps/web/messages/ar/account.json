@@ -169,8 +169,9 @@
       "page": "صفحة كاملة"
     },
     "startPage": "صفحة البداية",
-    "startPageDescription": "تُفتح في آخر مشروع استخدمته.",
+    "startPageDescription": "الصفحة الرئيسية أو قسم من آخر مشروع استخدمته.",
     "startPageOptions": {
+      "home": "الرئيسية",
       "work-items": "عناصر العمل",
       "inbox": "صندوق الوارد",
       "dashboard": "لوحات المعلومات",

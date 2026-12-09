@@ -1,0 +1,80 @@
+{
+  "greeting": {
+    "morning": "Selamat pagi, {name}",
+    "afternoon": "Selamat siang, {name}",
+    "evening": "Selamat malam, {name}"
+  },
+  "scope": {
+    "label": "Tampilkan pekerjaan dari",
+    "selected": "{count} dipilih",
+    "search": "Cari tim atau proyek",
+    "searchWorkspaces": "Cari workspace, tim, atau proyek",
+    "workspaces": "Workspace",
+    "teams": "Tim",
+    "projects": "Proyek",
+    "allWorkspaces": "Semua workspace",
+    "allTeams": "Semua tim",
+    "expand": "Perluas {name}",
+    "collapse": "Ciutkan {name}",
+    "remove": "Hapus {name}"
+  },
+  "tabs": {
+    "forYou": "Untuk Anda",
+    "myIssues": "Issue saya",
+    "invites": "Undangan",
+    "label": "Pekerjaan Anda"
+  },
+  "forYou": {
+    "waiting": "Menunggu Anda",
+    "today": "Jatuh tempo hari ini",
+    "thisWeek": "Jatuh tempo minggu ini",
+    "mentioned": "{who} menyebut Anda",
+    "empty": "Tidak ada yang menunggu Anda di sini."
+  },
+  "myIssues": {
+    "overdue": "Terlambat",
+    "today": "Hari ini",
+    "thisWeek": "Minggu ini",
+    "later": "Nanti",
+    "none": "Tanpa tenggat",
+    "empty": "Tidak ada issue yang ditugaskan kepada Anda di sini."
+  },
+  "invites": {
+    "invitedBy": "{name} mengundang Anda sebagai {role}",
+    "invitedAs": "Diundang sebagai {role}",
+    "expires": "Kedaluwarsa {when}",
+    "accept": "Terima",
+    "accepting": "Bergabung…",
+    "decline": "Tolak",
+    "declining": "Menolak…",
+    "joined": "Anda bergabung dengan {name}",
+    "open": "Buka",
+    "all": "Semua undangan",
+    "empty": "Anda tidak punya undangan.",
+    "access": "Workspace dan tim Anda"
+  },
+  "inbox": {
+    "title": "Kotak masuk",
+    "open": "Buka kotak masuk",
+    "empty": "Tidak ada notifikasi yang belum dibaca."
+  },
+  "ask": {
+    "agent": "Agen",
+    "placeholder": "Tanyakan agen tentang proyek atau tim mana pun…",
+    "send": "Kirim",
+    "searchAgents": "Cari agen",
+    "newAgent": "Agen baru",
+    "noAgents": "Proyek Anda belum punya agen.",
+    "noAgentsMember": "Proyek Anda belum punya agen. Minta pemilik atau manajer tim Anda untuk menambahkannya.",
+    "suggestions": {
+      "changed": "Apa yang berubah sejak kemarin?",
+      "weekly": "Buat ringkasan mingguan saya",
+      "overdue": "Apa yang terlambat?"
+    }
+  },
+  "due": {
+    "today": "Hari ini",
+    "overdueSince": "Terlambat sejak {date}"
+  },
+  "showMore": "Tampilkan {count} lagi"
+}

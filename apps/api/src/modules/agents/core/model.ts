@@ -3,13 +3,15 @@ import { t } from 'elysia';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { agentRunTrigger, agentExecutionState, runContextTokens, runReceivedAt } from '../model';
 
-export { agentParams, projectAgentParams } from '../model';
+export { agentParams, homeAgentParams, projectAgentParams } from '../model';
 
 export const threadParams = t.Object({
   projectKey: t.String(),
   agentId: t.Numeric(),
   threadId: t.String(),
 });
+
+export const homeThreadParams = t.Object({ agentId: t.Numeric(), threadId: t.String() });
 
 // Body of the interactive run endpoints. threadId continues a conversation when the
 // agent has memory enabled; omit it to start a new thread (the id used is returned in
@@ -300,6 +302,35 @@ export const ChatMessagesResponse = t.Object({
 });
 
 export const AiAgentListResponse = t.Array(AiAgentResponse);
+
+export const HomeChatAccessResponse = t.Object({
+  chat: t.Boolean(),
+  createTeamIds: t.Array(t.Number()),
+});
+
+// An agent to chat with from the home page (HomeChatAgentRow): what the chat shows of it,
+// the projects the chat works in, and the team and workspace that group the picker.
+export const HomeChatAgentListResponse = t.Array(
+  t.Composite([
+    t.Pick(AiAgentResponse, [
+      'id',
+      'teamId',
+      'projects',
+      'name',
+      'username',
+      'kind',
+      'model',
+      'modelProvider',
+      'chatEnabled',
+      'memoryEnabled',
+      'invocationUrl',
+      'lastSeenAt',
+      'ownerUserId',
+      'runnerScope',
+    ]),
+    t.Object({ teamName: t.String(), workspaceId: t.Number(), workspaceName: t.String() }),
+  ]),
+);
 
 // What a screen needs to name an agent, for a member who may not read its configuration.
 export const ProjectAgentListResponse = t.Array(

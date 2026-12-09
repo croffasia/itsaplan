@@ -15,13 +15,13 @@ let chats: ChatSessions;
 
 let rendered: (string | null | undefined)[];
 
-function Probe({ projectKey, agentIds }: { projectKey: string; agentIds: number[] }) {
+function Probe({ projectKey, agentIds }: { projectKey: string | null; agentIds: number[] }) {
   chats = useChatSessions(projectKey, agentIds);
   rendered.push(chats.active?.threadId);
   return null;
 }
 
-const render = (agentIds = [1, 2], projectKey = 'eng.RUN') =>
+const render = (agentIds = [1, 2], projectKey: string | null = 'eng.RUN') =>
   act(async () => root.render(<Probe projectKey={projectKey} agentIds={agentIds} />));
 
 async function reload() {
@@ -154,6 +154,27 @@ describe('useChatSessions', () => {
     rendered = [];
     await render();
     assert.deepEqual(rendered, [undefined, 'a']);
+  });
+
+  it('keeps the home page chat apart from the chats of projects', async () => {
+    await render([1, 2], null);
+    await run(() => chats.openThread(thread('h', 2)));
+    await render();
+    assert.deepEqual(shown(), [1, null]);
+    await run(() => chats.openThread(thread('a')));
+    await render([1, 2], null);
+    assert.deepEqual(shown(), [2, 'h']);
+    assert.equal(JSON.parse(localStorage.getItem('aiChat:panel:chat:home')!).threadId, 'h');
+  });
+
+  it('opens a new chat with the question to send, until it is sent', async () => {
+    await render();
+    await run(() => chats.openThread(thread('a')));
+    await run(() => chats.newChat(2, 'What is late?'));
+    assert.deepEqual(shown(), [2, null]);
+    assert.equal(chats.active!.prompt, 'What is late?');
+    await run(() => chats.promptSent(chats.active!.id));
+    assert.equal(chats.active!.prompt, null);
   });
 
   it('does not open a deleted conversation after a reload', async () => {

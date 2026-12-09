@@ -2,10 +2,16 @@ import { useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { ChatRequest } from '@/context/shellContext';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useElementWidth } from '@/hooks/useElementWidth';
 import { usePersistedWidth } from '@/hooks/usePersistedWidth';
-import { sidePanelWidthKey, type SidePanelState, type SidePanelTab } from '@/hooks/useSidePanel';
+import {
+  HOME_PANEL,
+  sidePanelWidthKey,
+  type SidePanelState,
+  type SidePanelTab,
+} from '@/hooks/useSidePanel';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import SidePanel from '@/components/layout/SidePanel';
 import SidePanelHeader from '@/components/layout/SidePanelHeader';
@@ -20,30 +26,31 @@ const WIDTH = { initial: 400, min: 320, max: 720 };
 
 // The project's agents in the side panel: the chat with them and their runs, a tab each.
 // The Shell mounts it for every project page, so it survives a move to a different page.
+// On the home page (no project) it holds the agents and the runs of every project.
 export default function AgentsPanel({
   project,
   projectKey,
   panel,
   onClose,
-  newChatAgentId,
-  onNewChatHandled,
+  chatRequest,
+  onChatRequestHandled,
   runId,
   onOpenRun,
 }: {
-  project: ProjectDetail;
-  projectKey: string;
+  project: ProjectDetail | null;
+  projectKey: string | null;
   panel: SidePanelState;
   onClose: () => void;
-  // An agent a page asked to chat with: the chat starts one with it and reports back.
-  newChatAgentId: number | null;
-  onNewChatHandled: () => void;
+  // A chat a page asked for: the chat starts it and reports back.
+  chatRequest: ChatRequest | null;
+  onChatRequestHandled: () => void;
   runId: number | null;
   onOpenRun: (runId: number | null) => void;
 }) {
   const t = useTranslations('nav');
   const tChat = useTranslations('aiChat');
   const { width, setWidth } = usePersistedWidth(
-    sidePanelWidthKey(projectKey),
+    sidePanelWidthKey(projectKey ?? HOME_PANEL),
     WIDTH.initial,
     WIDTH.min,
     WIDTH.max,
@@ -76,7 +83,11 @@ export default function AgentsPanel({
           onValueChange={(tab) => panel.show(tab as SidePanelTab)}
           className="min-h-0 flex-1 gap-0"
         >
-          <SidePanelHeader projectRef={project.project.ref} panel={panel} onClose={onClose} />
+          <SidePanelHeader
+            projectRef={project?.project.ref ?? null}
+            panel={panel}
+            onClose={onClose}
+          />
           <TabsContent
             value="chat"
             forceMount
@@ -86,8 +97,8 @@ export default function AgentsPanel({
               <ChatPanelBody
                 projectKey={projectKey}
                 wide={wide}
-                newChatAgentId={newChatAgentId}
-                onNewChatHandled={onNewChatHandled}
+                chatRequest={chatRequest}
+                onChatRequestHandled={onChatRequestHandled}
               />
             )}
           </TabsContent>
@@ -95,7 +106,7 @@ export default function AgentsPanel({
             {panel.open && (
               <RunnerQueuePanel
                 key={projectKey}
-                project={project}
+                projectRef={project?.project.ref ?? null}
                 wide={wide}
                 room={room}
                 runId={runId}

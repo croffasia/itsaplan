@@ -169,8 +169,9 @@
       "page": "Une page entière"
     },
     "startPage": "Page de démarrage",
-    "startPageDescription": "S'ouvre dans le dernier projet utilisé.",
+    "startPageDescription": "Accueil ou une section du dernier projet utilisé.",
     "startPageOptions": {
+      "home": "Accueil",
       "work-items": "Tickets",
       "inbox": "Boîte de réception",
       "dashboard": "Tableaux de bord",

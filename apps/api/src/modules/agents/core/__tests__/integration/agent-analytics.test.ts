@@ -202,6 +202,33 @@ describe('agent analytics', () => {
     ]);
   });
 
+  it('splits a chat across projects between the ones it worked in', async () => {
+    const { asOwner, teamId } = await setup();
+    await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+    await createProject(asOwner, { key: 'DOC', name: 'Docs' });
+    const agentId = await createScout(asOwner);
+    const mkt = await projectIdOf(asOwner, 'MKT');
+    const ops = await projectIdOf(asOwner, 'OPS');
+    const usage = { inputTokens: 1_000_000, outputTokens: 0 };
+    await seedRun('an-both', { agentId, teamId, projectIds: [mkt, ops] }, daysAgo(1), usage);
+    await seedRun('an-none', { agentId, teamId, projectIds: [] }, daysAgo(1), usage);
+
+    const whole = (await teamDashboard(asOwner, teamId).get()).data!;
+    expect(whole.totals).toMatchObject({ runs: 2, inputTokens: 2_000_000 });
+    expect(whole.totals.cost).toBeCloseTo(2 * 0.25, 6);
+    expect(whole.projects.map((p) => [p.name, p.runs, p.inputTokens]).sort()).toEqual([
+      ['Marketing', 1, 500_000],
+      ['Operations', 1, 500_000],
+    ]);
+    expect(whole.projects[0]!.cost).toBeCloseTo(0.125, 6);
+
+    const one = (await teamDashboard(asOwner, teamId).get({ query: { projectIds: `${ops}` } }))
+      .data!;
+    expect(one.totals).toMatchObject({ runs: 1, inputTokens: 500_000 });
+    expect(one.totals.cost).toBeCloseTo(0.125, 6);
+    expect(one.projects.map((p) => p.name)).toEqual(['Operations']);
+  });
+
   it('narrows the window to one project', async () => {
     const { asOwner, teamId } = await setup();
     await createProject(asOwner, { key: 'OPS', name: 'Operations' });

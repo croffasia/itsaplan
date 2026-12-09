@@ -125,7 +125,7 @@ async function renderPanel({
             <RelativeTimeProvider>
               <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
                 <RunnerQueuePanel
-                  project={project}
+                  projectRef="eng.RUN"
                   wide={wide}
                   room={room}
                   runId={runId}

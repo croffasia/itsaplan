@@ -1,11 +1,14 @@
 import { useParams, usePathname } from 'next/navigation';
-import { parseIssueIdentifier, projectRefOf } from '@/utils/paths';
+import { homePath, parseIssueIdentifier, projectRefOf } from '@/utils/paths';
 
 export type ShellRoute = {
+  // The /home pages, which belong to no project: the home page and the inbox of all
+  // projects.
+  home: boolean;
   // The routed project's ref, "<teamRef>.<key>" — what the API takes as {projectKey}.
   projectKey: string | null;
   // The segment after the project key: 'view', 'settings', 'issue', 'members', …
-  // null on the project root.
+  // null on the project root. On a /home page, the segment after it.
   sub: string | null;
   activeViewId: number | null;
   section: string | null;
@@ -38,9 +41,14 @@ export function useShellRoute(): ShellRoute {
   const projectKey = teamRef && key ? projectRefOf(teamRef, key) : null;
 
   const segs = pathname.split('/').filter(Boolean); // [team, key, sub?, id?, tab?]
-  const sub = issue ? 'issue' : (segs[2] ?? null);
+  const home = segs[0] === homePath.slice(1);
+  let sub: string | null;
+  if (home) sub = segs[1] ?? null;
+  else if (issue) sub = 'issue';
+  else sub = segs[2] ?? null;
 
   return {
+    home,
     projectKey,
     sub,
     activeViewId: sub === 'view' ? numericSegment(segs[3]) : null,
@@ -51,6 +59,6 @@ export function useShellRoute(): ShellRoute {
     // and a record when it is a number.
     routeInitiativeId: sub === 'initiatives' ? numericSegment(segs[3]) : null,
     routeCycleId: sub === 'cycles' ? numericSegment(segs[3]) : null,
-    onBoard: sub == null || sub === 'view',
+    onBoard: !home && (sub == null || sub === 'view'),
   };
 }

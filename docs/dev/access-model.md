@@ -85,9 +85,11 @@ or on the request body is checked in the handler or the service.
 - **MCP toggle** (`assertMcpEnabled`): the team switch, then the project flag. It applies only to
   calls through `POST /mcp`, and an internal agent's run skips it. Team macros apply only the team
   switch. Workspace macros apply neither.
-- **Run binding:** the run's tool dispatch sets `x-agent-project`, and a check above refuses an
-  object outside that project (403). On `:projectKey` routes the dispatch sets `projectKey` to the
-  run's project. Cross-project lists filter by `boundProjectId`.
+- **Run binding:** the run's tool dispatch sets `x-agent-project` to the run's projects: one for a
+  run in a project, several for a chat across projects. A check above refuses an object outside
+  them (403). On `:projectKey` routes the dispatch sets `projectKey` for a run with one project; a
+  chat across projects passes the key the model chose. The dispatch refuses a path parameter of `.`
+  or `..` (400). Cross-project lists and `GET /projects` filter by `boundProjectIds`.
 - **`x-permission`:** a guard built on one matrix pair publishes it on the route's OpenAPI detail,
   and `mcp/generate.ts` reads it there. These are `permission`, `memberAdmin`, `memberSelfOrAdmin`,
   `teamPermission` and `entityGuard`. Guards that check only a standing publish nothing, and

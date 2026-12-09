@@ -30,18 +30,26 @@ let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
 let missing: string[];
+let sent: number;
+let requests: string[];
 let answer: () => Response;
 let originals: Map<string, PropertyDescriptor | undefined>;
 
-async function renderThread() {
+async function renderThread({
+  projectKey = 'eng.RUN' as string | null,
+  threadId = 'kept' as string | null,
+  prompt = null as string | null,
+} = {}) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ common }}>
           <AiChatThread
-            projectKey="eng.RUN"
+            projectKey={projectKey}
             agent={agent}
-            threadId="kept"
+            threadId={threadId}
+            prompt={prompt}
+            onPromptSent={() => sent++}
             onThreadCreated={() => {}}
             onThreadMissing={(threadId) => missing.push(threadId)}
             onStateChange={() => {}}
@@ -61,7 +69,13 @@ beforeEach(async () => {
     replacedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
   );
   missing = [];
-  dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost' });
+  sent = 0;
+  requests = [];
+  // A sent question renders the transcript, which scrolls on an animation frame.
+  dom = new JSDOM('<!doctype html><div id="root"></div>', {
+    url: 'http://localhost',
+    pretendToBeVisual: true,
+  });
   for (const name of replacedGlobals) {
     if (name in dom.window)
       Object.defineProperty(globalThis, name, {
@@ -79,7 +93,13 @@ beforeEach(async () => {
         disconnect() {}
       },
     },
-    fetch: { configurable: true, value: async () => answer() },
+    fetch: {
+      configurable: true,
+      value: async (url: string, init?: RequestInit) => {
+        requests.push(`${init?.method ?? 'GET'} ${new URL(url).pathname}`);
+        return answer();
+      },
+    },
     IS_REACT_ACT_ENVIRONMENT: { configurable: true, value: true },
   });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -102,6 +122,13 @@ describe('AiChatThread', () => {
     answer = () => Response.json({ error: 'Thread not found' }, { status: 404 });
     await renderThread();
     assert.deepEqual(missing, ['kept']);
+  });
+
+  it('sends the question it was opened with once, through the home page routes', async () => {
+    answer = () => new Response('', { headers: { 'content-type': 'text/event-stream' } });
+    await renderThread({ projectKey: null, threadId: null, prompt: 'What is late?' });
+    assert.deepEqual(requests, ['POST /ai-agents/1/run/stream']);
+    assert.equal(sent, 1);
   });
 
   it('keeps a conversation it could not read', async () => {

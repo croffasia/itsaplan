@@ -64,6 +64,11 @@ function toRunEvent(event: AgUiEvent): AgentRunEvent | null {
   }
 }
 
+// Where a chat's routes are: under its project, or, for a chat held on the home page across
+// the projects the agent shares with the caller (projectKey null), under /ai-agents.
+const chatBase = (projectKey: string | null) =>
+  projectKey ? `/projects/${projectKey}/ai-agents` : '/ai-agents';
+
 // The run is bound to this connection, so aborting `signal` is the whole stop: the API
 // drops the run with it.
 // Streams an internal agent's response over SSE, yielding each AgentRunEvent as it
@@ -71,7 +76,7 @@ function toRunEvent(event: AgUiEvent): AgentRunEvent | null {
 // request itself fails before the stream starts (e.g. 403/404); a failure during
 // the run arrives as an `error` event, not a throw.
 export async function* streamAiAgentRun(
-  projectKey: string,
+  projectKey: string | null,
   agentId: number,
   input: { prompt: string; threadId?: string | null },
   signal?: AbortSignal,
@@ -79,7 +84,7 @@ export async function* streamAiAgentRun(
   const body = input.threadId
     ? { prompt: input.prompt, threadId: input.threadId }
     : { prompt: input.prompt };
-  const res = await fetch(`${API_URL}/projects/${projectKey}/ai-agents/${agentId}/run/stream`, {
+  const res = await fetch(`${API_URL}${chatBase(projectKey)}/${agentId}/run/stream`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
@@ -99,7 +104,7 @@ export async function* streamAiAgentRun(
 // The answer starts only once a runner takes the message: until then the stream is open
 // with nothing on it.
 export async function* streamAiAgentChat(
-  projectKey: string,
+  projectKey: string | null,
   agentId: number,
   input: { prompt: string; threadId?: string | null },
   signal?: AbortSignal,
@@ -108,10 +113,10 @@ export async function* streamAiAgentChat(
     ? { prompt: input.prompt, threadId: input.threadId }
     : { prompt: input.prompt };
   const sent = await request<{ threadId: string; messageId: number }>(
-    `/projects/${projectKey}/ai-agents/${agentId}/chat`,
+    `${chatBase(projectKey)}/${agentId}/chat`,
     { method: 'POST', body: JSON.stringify(body) },
   );
-  const chat = `/projects/${projectKey}/ai-agents/${agentId}/chat/${sent.messageId}`;
+  const chat = `${chatBase(projectKey)}/${agentId}/chat/${sent.messageId}`;
   const cancel = () => {
     // A stop the API refused leaves the answer being produced. The stream this belongs
     // to is already gone, so the console is the only place left to report it.
@@ -241,53 +246,51 @@ export interface ChatAttachment {
 
 // One page of the caller's own chat threads with the agents of a project, newest first.
 // `q` searches them by title and message text instead, over every page.
-export const listChatThreads = (projectKey: string, page: number, q = '') =>
+export const listChatThreads = (projectKey: string | null, page: number, q = '') =>
   request<AiChatThreadPage>(
-    `/projects/${projectKey}/ai-agents/threads?page=${page}` +
-      (q ? `&q=${encodeURIComponent(q)}` : ''),
+    `${chatBase(projectKey)}/threads?page=${page}` + (q ? `&q=${encodeURIComponent(q)}` : ''),
   );
 
 // The conversations the caller starred in a project, newest first, in one go.
-export const listFavoriteChatThreads = (projectKey: string) =>
-  request<AiChatThreadPage>(`/projects/${projectKey}/ai-agents/threads?favorites=true`);
+export const listFavoriteChatThreads = (projectKey: string | null) =>
+  request<AiChatThreadPage>(`${chatBase(projectKey)}/threads?favorites=true`);
 
 // Stars one of the caller's conversations, or takes the star off it.
 export const setAiAgentThreadFavorite = (
-  projectKey: string,
+  projectKey: string | null,
   agentId: number,
   threadId: string,
   favorite: boolean,
 ) =>
   request<void>(
-    `/projects/${projectKey}/ai-agents/${agentId}/threads/${encodeURIComponent(threadId)}/favorite`,
+    `${chatBase(projectKey)}/${agentId}/threads/${encodeURIComponent(threadId)}/favorite`,
     { method: favorite ? 'PUT' : 'DELETE' },
   );
 
 // The transcript of one chat thread, to restore the conversation.
 export const getAiAgentThreadMessages = (
-  projectKey: string,
+  projectKey: string | null,
   agentId: number,
   threadId: string,
   page: number,
 ) =>
   request<AiChatMessagePage>(
-    `/projects/${projectKey}/ai-agents/${agentId}/threads/${encodeURIComponent(threadId)}/messages?page=${page}`,
+    `${chatBase(projectKey)}/${agentId}/threads/${encodeURIComponent(threadId)}/messages?page=${page}`,
   );
 
 // Renames one of the caller's chat threads.
 export const renameAiAgentThread = (
-  projectKey: string,
+  projectKey: string | null,
   agentId: number,
   threadId: string,
   title: string,
 ) =>
-  request<void>(
-    `/projects/${projectKey}/ai-agents/${agentId}/threads/${encodeURIComponent(threadId)}`,
-    { method: 'PATCH', body: JSON.stringify({ title }) },
-  );
+  request<void>(`${chatBase(projectKey)}/${agentId}/threads/${encodeURIComponent(threadId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ title }),
+  });
 
-export const deleteAiAgentThread = (projectKey: string, agentId: number, threadId: string) =>
-  request<void>(
-    `/projects/${projectKey}/ai-agents/${agentId}/threads/${encodeURIComponent(threadId)}`,
-    { method: 'DELETE' },
-  );
+export const deleteAiAgentThread = (projectKey: string | null, agentId: number, threadId: string) =>
+  request<void>(`${chatBase(projectKey)}/${agentId}/threads/${encodeURIComponent(threadId)}`, {
+    method: 'DELETE',
+  });

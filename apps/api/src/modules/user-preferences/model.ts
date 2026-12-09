@@ -17,6 +17,7 @@ const CustomTheme = t.Object({
 });
 const IssueOpenMode = t.Union([t.Literal('panel'), t.Literal('page')]);
 const StartPage = t.Union([
+  t.Literal('home'),
   t.Literal('inbox'),
   t.Literal('dashboard'),
   t.Literal('work-items'),

@@ -10,5 +10,11 @@ export default function InboxPage() {
   const { project } = useShell();
   if (!project) return null;
   // Keyed by project: the stored filters are read on mount.
-  return <InboxView key={project.project.ref} project={project} />;
+  return (
+    <InboxView
+      key={project.project.ref}
+      filterKey={project.project.ref}
+      projectIds={[project.project.id]}
+    />
+  );
 }

@@ -33,7 +33,7 @@ describe('user preferences', () => {
       palette: 'default',
       customTheme: null,
       issueOpenMode: 'panel',
-      startPage: 'work-items',
+      startPage: 'home',
       showChatByDefault: false,
       agentRunsView: 'full',
       issueStatsOpen: true,

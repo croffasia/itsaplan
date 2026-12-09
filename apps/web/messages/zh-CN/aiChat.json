@@ -28,5 +28,9 @@
   "noModel": "未设置模型",
   "copySession": "复制会话 ID",
   "sessionLabel": "本地会话 ID",
-  "sessionHint": "智能体运行器在自己机器上保留的会话。在那里恢复它，可查看包含工具调用的完整记录。"
+  "sessionHint": "智能体运行器在自己机器上保留的会话。在那里恢复它，可查看包含工具调用的完整记录。",
+  "createIn": "在以下团队中创建代理",
+  "findTeam": "查找团队",
+  "emptyDescriptionHome": "与你某个项目的代理对话：内部代理，或通过运行器连接的外部代理。",
+  "emptyDescriptionHomeMember": "与你某个项目的代理对话。那里还没有代理：请团队所有者或经理添加一个。"
 }

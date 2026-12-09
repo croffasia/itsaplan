@@ -169,8 +169,9 @@
       "page": "Pagina intera"
     },
     "startPage": "Pagina iniziale",
-    "startPageDescription": "Si apre nel progetto usato l'ultima volta.",
+    "startPageDescription": "Home o una sezione dell'ultimo progetto che hai usato.",
     "startPageOptions": {
+      "home": "Home",
       "work-items": "Work items",
       "inbox": "Inbox",
       "dashboard": "Dashboard",

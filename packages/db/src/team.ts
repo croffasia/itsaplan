@@ -11,6 +11,7 @@ const RESERVED_SLUGS = new Set([
   'docs',
   'forgot-password',
   'god',
+  'home',
   'invite',
   'issue',
   'login',

@@ -1,0 +1,80 @@
+{
+  "greeting": {
+    "morning": "좋은 아침이에요, {name}님",
+    "afternoon": "좋은 오후예요, {name}님",
+    "evening": "좋은 저녁이에요, {name}님"
+  },
+  "scope": {
+    "label": "작업 범위",
+    "selected": "{count}개 선택됨",
+    "search": "팀 또는 프로젝트 찾기",
+    "searchWorkspaces": "워크스페이스, 팀 또는 프로젝트 찾기",
+    "workspaces": "워크스페이스",
+    "teams": "팀",
+    "projects": "프로젝트",
+    "allWorkspaces": "모든 워크스페이스",
+    "allTeams": "모든 팀",
+    "expand": "{name} 펼치기",
+    "collapse": "{name} 접기",
+    "remove": "{name} 제거"
+  },
+  "tabs": {
+    "forYou": "나를 위한 항목",
+    "myIssues": "내 이슈",
+    "invites": "초대",
+    "label": "내 작업"
+  },
+  "forYou": {
+    "waiting": "나를 기다리는 일",
+    "today": "오늘 마감",
+    "thisWeek": "이번 주 마감",
+    "mentioned": "{who} 님이 나를 언급함",
+    "empty": "여기에는 처리할 항목이 없습니다."
+  },
+  "myIssues": {
+    "overdue": "기한 지남",
+    "today": "오늘",
+    "thisWeek": "이번 주",
+    "later": "나중",
+    "none": "마감일 없음",
+    "empty": "여기에는 나에게 할당된 이슈가 없습니다."
+  },
+  "invites": {
+    "invitedBy": "{name}님이 {role}(으)로 초대했습니다",
+    "invitedAs": "{role}(으)로 초대됨",
+    "expires": "{when} 만료",
+    "accept": "수락",
+    "accepting": "참여 중…",
+    "decline": "거절",
+    "declining": "거절 중…",
+    "joined": "{name}에 참여했습니다",
+    "open": "열기",
+    "all": "모든 초대",
+    "empty": "받은 초대가 없습니다.",
+    "access": "내 워크스페이스와 팀"
+  },
+  "inbox": {
+    "title": "받은 편지함",
+    "open": "받은 편지함 열기",
+    "empty": "읽지 않은 알림이 없습니다."
+  },
+  "ask": {
+    "agent": "AI 에이전트",
+    "placeholder": "프로젝트나 팀에 대해 AI 에이전트에게 물어보세요…",
+    "send": "보내기",
+    "searchAgents": "AI 에이전트 찾기",
+    "newAgent": "새 AI 에이전트",
+    "noAgents": "프로젝트에 아직 AI 에이전트가 없습니다.",
+    "noAgentsMember": "프로젝트에 아직 AI 에이전트가 없습니다. 팀 소유자나 매니저에게 추가를 요청하세요.",
+    "suggestions": {
+      "changed": "어제 이후 무엇이 바뀌었나요?",
+      "weekly": "내 주간 업데이트 초안을 써 줘",
+      "overdue": "기한이 지난 일은 무엇인가요?"
+    }
+  },
+  "due": {
+    "today": "오늘",
+    "overdueSince": "{date}부터 기한 지남"
+  },
+  "showMore": "{count}개 더 보기"
+}

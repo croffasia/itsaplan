@@ -235,8 +235,7 @@ export function useDesktopNotifications() {
 
   const { data: latest, dataUpdatedAt } = useQuery({
     queryKey: qk.notificationsLatest,
-    queryFn: () =>
-      listNotifications(undefined, { limit: LATEST, filters: { includeSnoozed: true } }),
+    queryFn: () => listNotifications({ limit: LATEST, filters: { includeSnoozed: true } }),
     enabled: on,
     select: (d) => d.items,
   });

@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { IssueDetail as IssueDetailRow } from '@/lib/api/endpoints/issues';
+import type { IssueRelations } from '@/lib/api/endpoints/issues';
 import IssueDetailContent from './IssueDetailContent';
-import IssueSavedNote from '@/components/common/IssueSavedNote';
+import IssueBreadcrumb from '@/components/layout/IssueBreadcrumb';
 import IssueActionsBar from '../actions/IssueActionsBar';
 import { useExitOnEscape } from '@/hooks/useExitOnEscape';
 import { useExitOnClickOutside } from '../../hooks/useExitOnClickOutside';
@@ -28,7 +28,7 @@ export default function IssueDetail({
 }) {
   const t = useTranslations('issue');
   const tCommon = useTranslations('common');
-  const [issue, setIssue] = useState<IssueDetailRow | null>(null);
+  const [issue, setIssue] = useState<IssueRelations | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useExitOnEscape(onClose);
@@ -51,9 +51,14 @@ export default function IssueDetail({
             margins cancel the panel padding so its translucent, blurred backdrop
             spans the full panel width. */}
         <div className="sticky top-0 z-10 -mx-5 mb-3 flex items-center justify-between gap-2 bg-card/85 px-5 pt-5 pb-3 backdrop-blur-md sm:-mx-8 sm:px-8">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">{issue?.identifier ?? ''}</span>
-            <IssueSavedNote issueId={issueId} />
+          <div className="min-w-0 text-sm">
+            <IssueBreadcrumb
+              projectKey={project.project.ref}
+              projectName={project.project.name}
+              identifier={issue?.identifier ?? null}
+              issueId={issueId}
+              ancestors={issue?.ancestors ?? []}
+            />
           </div>
           <div className="flex items-center gap-1">
             {issue && (

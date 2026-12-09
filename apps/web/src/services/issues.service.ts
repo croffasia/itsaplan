@@ -291,9 +291,11 @@ export function useUpdateIssue(projectKey: string | null) {
 
 // An issue write changes its initiative's progress/health and activity, and the
 // initiatives list shows that progress. The same holds for the cycle it is planned
-// into. The mutations do not know either id, so they invalidate by prefix; only
-// active queries refetch.
+// into, and for the home page's lists across projects. The mutations do not know those
+// ids, so they invalidate by prefix; only active queries refetch.
 function invalidateGroupings(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ['homeIssues'] });
+  void qc.invalidateQueries({ queryKey: ['homeCounts'] });
   void qc.invalidateQueries({ queryKey: qk.anyInitiative });
   void qc.invalidateQueries({ queryKey: qk.anyInitiativeFeed });
   void qc.invalidateQueries({ queryKey: qk.anyInitiatives });

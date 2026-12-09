@@ -3,6 +3,7 @@ import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
+import { idList } from '#shared/schemas';
 import { errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { isMcpRequest } from '#shared/mcp-request';
@@ -31,6 +32,8 @@ import {
   type NotificationFilters,
   type DeleteScope,
 } from './service';
+
+// The query pattern admits only a list of positive ids.
 
 // Inbox: the session user's own notifications across every project they are a
 // member of. Every route is scoped to that user (no project permission needed to
@@ -66,6 +69,7 @@ export const notificationRoutes = new Elysia({
       }
       if (query.from) filters.fromUserId = query.from;
       if (query.projectId) filters.projectId = Number(query.projectId);
+      filters.projectIds = idList(query.projectIds);
       filters.includeRead = query.includeRead !== 'false';
       filters.includeSnoozed = query.includeSnoozed === 'true';
       filters.mcpOnly = isMcpRequest(request.headers);
@@ -87,15 +91,19 @@ export const notificationRoutes = new Elysia({
     '/notifications/unread',
     async ({ user, query, request }) => {
       const userId = requireUser(user).id;
-      const projectId = query.projectId ? Number(query.projectId) : undefined;
-      return { unread: await unreadCount(userId, projectId, isMcpRequest(request.headers)) };
+      const unread = await unreadCount(userId, {
+        projectId: query.projectId ? Number(query.projectId) : undefined,
+        projectIds: idList(query.projectIds),
+        mcpOnly: isMcpRequest(request.headers),
+      });
+      return { unread };
     },
     {
       query: unreadCountQuery,
       response: { 200: UnreadCountResponse, ...errors(401) },
       detail: {
         summary: 'Get unread notification count',
-        description: 'Count your unread inbox notifications, in all projects or one.',
+        description: 'Count your unread inbox notifications, in all projects, one or several.',
         ...mcpTool('get_unread_notification_count'),
       },
     },
@@ -106,6 +114,7 @@ export const notificationRoutes = new Elysia({
     async ({ user, body, request }) => {
       const userId = requireUser(user).id;
       const count = await markAllRead(userId, body?.projectId, {
+        projectIds: body?.projectIds,
         types: body?.types,
         fromUserId: body?.from,
         includeRead: body?.includeRead,
@@ -141,6 +150,7 @@ export const notificationRoutes = new Elysia({
         types = supplied as NotificationType[];
       }
       const count = await deleteNotifications(userId, scope, projectId, {
+        projectIds: idList(query.projectIds),
         types,
         fromUserId: query.from,
         includeRead: query.includeRead !== 'false',

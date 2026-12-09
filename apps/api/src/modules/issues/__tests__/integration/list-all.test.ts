@@ -134,6 +134,23 @@ describe('cross-project issue list', () => {
     expect((await list(await addProjectMember(api, 'MKT', blind.data!.id))).data).toEqual([]);
   });
 
+  it('narrows to the given projects the caller can read', async () => {
+    const { api } = await setup();
+    await createIssue(api, 'MKT', 'Launch plan');
+    await createIssue(api, 'OPS', 'Runbook');
+    const mkt = (await api.projects({ projectKey: 'MKT' }).get()).data!.project.id;
+    const other = authedApi((await signUpTestUser()).cookie);
+    await createProject(other, { key: 'SEC', name: 'Secret' });
+    await createIssue(other, 'SEC', 'Hidden');
+    const sec = (await other.projects({ projectKey: 'SEC' }).get()).data!.project.id;
+
+    expect(titles(await list(api, { projectIds: `${mkt}` }))).toEqual(['Launch plan']);
+    expect((await list(api, { projectIds: `${sec}` })).data).toEqual([]);
+    expect(titles(await list(api, { projectIds: `${mkt},${sec}` }))).toEqual(['Launch plan']);
+    expect((await list(api, { projectIds: '' })).data).toEqual([]);
+    expect((await list(api, { projectIds: 'x' })).status).toBe(400);
+  });
+
   it('lists only the project an agent run is bound to', async () => {
     const { user, api } = await setup();
     await createIssue(api, 'MKT', 'Launch plan');

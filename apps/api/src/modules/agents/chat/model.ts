@@ -2,7 +2,7 @@ import { t } from 'elysia';
 
 import { contextUsageBody, AgUiEvent, reportedSessionId } from '../model';
 
-export { projectAgentParams } from '../model';
+export { homeAgentParams, projectAgentParams } from '../model';
 
 export { AgUiEvent, type AgUiEventBody } from '../model';
 
@@ -13,6 +13,8 @@ export const chatMessageParams = t.Object({
 });
 
 export const runnerMessageParams = t.Object({ messageId: t.Numeric() });
+
+export const homeChatMessageParams = t.Object({ agentId: t.Numeric(), messageId: t.Numeric() });
 
 export const sendChatBody = t.Object({
   prompt: t.String({ minLength: 1, description: 'Message to send the agent.' }),

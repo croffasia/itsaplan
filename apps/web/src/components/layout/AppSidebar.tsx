@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { Braces, Server, Shield } from 'lucide-react';
+import { Braces, Server, Settings, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { SidebarFooterAction } from '@/cloud';
@@ -22,20 +22,26 @@ import {
 } from '@/components/ui/sidebar';
 import ProjectSwitcher from '@/components/layout/ProjectSwitcher';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
+import SidebarHomeNav from '@/components/layout/SidebarHomeNav';
 import SidebarMainNav from '@/components/layout/SidebarMainNav';
 import SidebarSettingsNav from '@/components/layout/SidebarSettingsNav';
 import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
 
-// The app sidebar. It has two modes driven by the route: the main work
-// navigation, and the project settings navigation reached through the "Project
-// settings" entry. The project switcher header and the footer (API docs, MCP
-// server, brand mark) are shared by both modes. Creating and deleting a project
-// live in the team panel on Manage teams, not here.
+// The app sidebar. It has three modes driven by the route: the home page's own
+// navigation, the main work navigation, and the project settings navigation reached
+// through the "Project settings" entry. The project switcher header and the brand mark
+// are shared by all of them. Above the mark a project lists its MCP server and the
+// "Project settings" entry, and the home page the instance's API docs and God mode. That
+// entry links to the first settings section the viewer may read and switches the sidebar
+// into settings mode. Creating and deleting a project live in
+// the team panel on Manage teams, not here.
 export default function AppSidebar({
+  home,
   projects,
   currentProjectKey,
   onSelectProject,
 }: {
+  home: boolean;
   projects: Project[];
   currentProjectKey: string | null;
   onSelectProject: (key: string) => void;
@@ -60,9 +66,13 @@ export default function AppSidebar({
   // sidebar.
   const settingsNav = useSettingsNavGroups(currentProjectKey);
   const settingsMode = settingsNav.groups.some((g) => g.items.some((i) => i.active));
-  const onApiDocs = pathname.endsWith('/api');
   const onMcp = pathname.endsWith('/mcp');
   const side = useSidebarSide();
+
+  let nav: ReactNode;
+  if (home) nav = <SidebarHomeNav sections />;
+  else if (settingsMode) nav = <SidebarSettingsNav projectKey={currentProjectKey} />;
+  else nav = <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />;
 
   return (
     <Sidebar collapsible="icon" side={side}>
@@ -74,37 +84,42 @@ export default function AppSidebar({
         />
       </SidebarHeader>
 
-      <SidebarContent>
-        {settingsMode ? (
-          <SidebarSettingsNav projectKey={currentProjectKey} />
-        ) : (
-          <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />
-        )}
-      </SidebarContent>
+      <SidebarContent>{nav}</SidebarContent>
 
       <SidebarFooter>
-        {!settingsMode && (
+        {!settingsMode && (!home || showApiDocs || isGod) && (
           <>
             <SidebarMenu>
-              {showApiDocs && (
+              {!home && (
                 <SidebarNavItem
-                  href={currentProjectKey ? apiDocsPath(currentProjectKey) : '#'}
-                  icon={Braces}
-                  label={t('apiDocs')}
-                  active={onApiDocs}
+                  href={currentProjectKey ? mcpServerPath(currentProjectKey) : '#'}
+                  icon={Server}
+                  label={t('mcpServer')}
+                  active={onMcp}
                   disabled={disabled}
                 />
               )}
-              <SidebarNavItem
-                href={currentProjectKey ? mcpServerPath(currentProjectKey) : '#'}
-                icon={Server}
-                label={t('mcpServer')}
-                active={onMcp}
-                disabled={disabled}
-              />
+              {!home && settingsNav.firstHref && (
+                <SidebarNavItem
+                  href={settingsNav.firstHref}
+                  icon={Settings}
+                  label={t('projectSettings')}
+                  active={false}
+                  disabled={disabled}
+                />
+              )}
+              {home && showApiDocs && (
+                <SidebarNavItem
+                  href={apiDocsPath}
+                  icon={Braces}
+                  label={t('apiDocs')}
+                  active={pathname === apiDocsPath}
+                  disabled={false}
+                />
+              )}
               {/* Instance administration, only for the owner account. The API
                   enforces the same, so hiding it here is about noise, not access. */}
-              {isGod && (
+              {home && isGod && (
                 <SidebarNavItem
                   href="/god"
                   icon={Shield}

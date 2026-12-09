@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { idListQuery } from '#shared/schemas';
 
 export const notificationParams = t.Object({ id: t.Numeric() });
 
@@ -37,23 +38,35 @@ export const UnreadCountResponse = t.Object({ unread: t.Number() });
 // How many rows the bulk read-all and delete routes touched.
 export const AffectedCountResponse = t.Object({ count: t.Number() });
 
+const projectIdsQuery = idListQuery(
+  'Comma-separated project ids: only the notifications of these projects.',
+);
+
 export const listNotificationsQuery = t.Object({
   limit: t.Optional(t.String({ description: '1-100. Default 30.' })),
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
   types: t.Optional(t.String({ description: 'Comma-separated notification types.' })),
   from: t.Optional(t.String({ description: 'Actor user id.' })),
   projectId: t.Optional(t.String()),
+  projectIds: projectIdsQuery,
   includeRead: t.Optional(t.String({ description: "'false' hides read. Default true." })),
   includeSnoozed: t.Optional(t.String({ description: "'true' shows snoozed. Default false." })),
 });
 
 export const unreadCountQuery = t.Object({
   projectId: t.Optional(t.String({ description: 'Scope the count to one project.' })),
+  projectIds: projectIdsQuery,
 });
 
 export const markAllReadBody = t.Optional(
   t.Object({
     projectId: t.Optional(t.Number()),
+    projectIds: t.Optional(
+      t.Array(t.Integer({ minimum: 1 }), {
+        minItems: 1,
+        description: 'Only the notifications of these projects.',
+      }),
+    ),
     types: t.Optional(
       t.Array(
         t.Union([
@@ -84,6 +97,7 @@ export const deleteNotificationsQuery = t.Object({
     ),
   ),
   projectId: t.Optional(t.String({ description: 'Scope the delete to one project.' })),
+  projectIds: projectIdsQuery,
   types: t.Optional(t.String()),
   from: t.Optional(t.String()),
   includeRead: t.Optional(t.String()),

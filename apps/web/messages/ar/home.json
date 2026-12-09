@@ -1,0 +1,80 @@
+{
+  "greeting": {
+    "morning": "صباح الخير، {name}",
+    "afternoon": "نهارك سعيد، {name}",
+    "evening": "مساء الخير، {name}"
+  },
+  "scope": {
+    "label": "عرض العمل من",
+    "selected": "{count} محدَّد",
+    "search": "ابحث عن فريق أو مشروع",
+    "searchWorkspaces": "ابحث عن مساحة عمل أو فريق أو مشروع",
+    "workspaces": "مساحات العمل",
+    "teams": "الفرق",
+    "projects": "المشاريع",
+    "allWorkspaces": "كل مساحات العمل",
+    "allTeams": "كل الفرق",
+    "expand": "توسيع {name}",
+    "collapse": "طي {name}",
+    "remove": "إزالة {name}"
+  },
+  "tabs": {
+    "forYou": "لك",
+    "myIssues": "مهامي",
+    "invites": "الدعوات",
+    "label": "عملك"
+  },
+  "forYou": {
+    "waiting": "بانتظارك",
+    "today": "تستحق اليوم",
+    "thisWeek": "تستحق هذا الأسبوع",
+    "mentioned": "ذكرك {who}",
+    "empty": "لا شيء بانتظارك هنا."
+  },
+  "myIssues": {
+    "overdue": "متأخرة",
+    "today": "اليوم",
+    "thisWeek": "هذا الأسبوع",
+    "later": "لاحقًا",
+    "none": "بلا تاريخ استحقاق",
+    "empty": "لا توجد مهام مسندة إليك هنا."
+  },
+  "invites": {
+    "invitedBy": "دعاك {name} بصفة {role}",
+    "invitedAs": "دعوة بصفة {role}",
+    "expires": "تنتهي {when}",
+    "accept": "قبول",
+    "accepting": "جارٍ الانضمام…",
+    "decline": "رفض",
+    "declining": "جارٍ الرفض…",
+    "joined": "انضممت إلى {name}",
+    "open": "فتح",
+    "all": "كل الدعوات",
+    "empty": "لا توجد دعوات.",
+    "access": "مساحات العمل والفرق الخاصة بك"
+  },
+  "inbox": {
+    "title": "صندوق الوارد",
+    "open": "فتح صندوق الوارد",
+    "empty": "لا توجد إشعارات غير مقروءة."
+  },
+  "ask": {
+    "agent": "الوكيل",
+    "placeholder": "اسأل وكيلًا عن أي مشروع أو فريق…",
+    "send": "إرسال",
+    "searchAgents": "ابحث عن وكيل",
+    "newAgent": "وكيل جديد",
+    "noAgents": "لا يوجد وكلاء في مشاريعك بعد.",
+    "noAgentsMember": "لا يوجد وكلاء في مشاريعك بعد. اطلب من مالك فريقك أو أحد مديريه إضافة وكيل.",
+    "suggestions": {
+      "changed": "ما الذي تغيّر منذ أمس؟",
+      "weekly": "اكتب تحديثي الأسبوعي",
+      "overdue": "ما المتأخر؟"
+    }
+  },
+  "due": {
+    "today": "اليوم",
+    "overdueSince": "متأخرة منذ {date}"
+  },
+  "showMore": "عرض {count} أخرى"
+}

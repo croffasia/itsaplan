@@ -1,8 +1,7 @@
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Globe, Settings, Users } from 'lucide-react';
+import { Globe, Users } from 'lucide-react';
 import { membersPath, publicSharesPath } from '@/utils/paths';
-import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
   SidebarGroup,
@@ -12,19 +11,16 @@ import {
 } from '@/components/ui/sidebar';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 
-// The Configuration sidebar group: Members, Public (the project's public links) and the
-// "Project settings" entry. That entry links to the first settings section the viewer may
-// read and switches the sidebar into settings mode (see AppSidebar).
+// The Management sidebar group: the project's members and its public links.
 export default function SidebarConfigNav({ projectKey }: { projectKey: string | null }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
   const disabled = !projectKey;
-  const { firstHref } = useSettingsNavGroups(projectKey);
   const { can } = usePermissions();
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{t('configuration')}</SidebarGroupLabel>
+      <SidebarGroupLabel>{t('management')}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           {can('members_manage', 'read') && (
@@ -43,15 +39,6 @@ export default function SidebarConfigNav({ projectKey }: { projectKey: string | 
             active={!!projectKey && pathname === publicSharesPath(projectKey)}
             disabled={disabled}
           />
-          {firstHref && (
-            <SidebarNavItem
-              href={firstHref}
-              icon={Settings}
-              label={t('projectSettings')}
-              active={false}
-              disabled={disabled}
-            />
-          )}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

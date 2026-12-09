@@ -11,6 +11,7 @@ import InboxListItem from './InboxListItem';
 // and paging are owned by the page.
 export default function InboxList({
   items,
+  paths,
   isLoading,
   selectedId,
   onSelect,
@@ -22,6 +23,8 @@ export default function InboxList({
   onLoadMore,
 }: {
   items: Notification[];
+  // The path of each project in the inbox of all projects.
+  paths: Map<number, string[]> | null;
   isLoading: boolean;
   selectedId: number | null;
   onSelect: (n: Notification) => void;
@@ -63,6 +66,7 @@ export default function InboxList({
         <InboxListItem
           key={n.id}
           notification={n}
+          path={paths && (paths.get(n.projectId) ?? [n.projectName])}
           selected={n.id === selectedId}
           onSelect={() => onSelect(n)}
           onToggleRead={(read) => onToggleRead(n, read)}

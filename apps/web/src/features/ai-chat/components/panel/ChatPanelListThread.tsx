@@ -17,7 +17,7 @@ export function ChatPanelListThread({
   onSelect,
   onDelete,
 }: {
-  projectKey: string;
+  projectKey: string | null;
   thread: AiChatThread;
   agentName: string;
   active: boolean;

@@ -478,6 +478,43 @@ export const searchAllIssues = (params: {
   return request<CrossProjectIssueHit[]>(`/issues/search?${qs.toString()}`);
 };
 
+// Issues across every project the caller can read, by field filters. `projectIds`
+// narrows them to those projects.
+export interface AllIssuesQuery {
+  assigneeUserId?: string;
+  stateTypes?: StateType[];
+  dueTo?: string;
+  projectIds?: number[];
+  sort?: 'updated' | 'dueDate' | 'priority';
+  dir?: 'asc' | 'desc';
+  limit?: number;
+}
+
+export const listAllIssues = (params: AllIssuesQuery) => {
+  const qs = new URLSearchParams();
+  if (params.assigneeUserId) qs.set('assigneeUserId', params.assigneeUserId);
+  if (params.stateTypes?.length) qs.set('stateTypes', params.stateTypes.join(','));
+  if (params.dueTo) qs.set('dueTo', params.dueTo);
+  if (params.projectIds?.length) qs.set('projectIds', params.projectIds.join(','));
+  if (params.sort) qs.set('sort', params.sort);
+  if (params.dir) qs.set('dir', params.dir);
+  if (params.limit != null) qs.set('limit', String(params.limit));
+  return request<CrossProjectIssueHit[]>(`/issues?${qs.toString()}`);
+};
+
+// What the tabs of the home page count: "For you" covers the open issues due by `dueTo`.
+export interface HomeCounts {
+  forYou: number;
+  myIssues: number;
+  invites: number;
+}
+
+export const getHomeCounts = (projectIds: number[] | null, dueTo: string) => {
+  const qs = new URLSearchParams({ dueTo });
+  if (projectIds) qs.set('projectIds', projectIds.join(','));
+  return request<HomeCounts>(`/me/home/counts?${qs.toString()}`);
+};
+
 // Relations between issues. The relation reads from the issue in the path: it
 // blocks / relates to / duplicates targetIssueId. Both ends show it.
 export const linkIssues = (issueId: number, targetIssueId: number, kind: IssueLinkInputKind) =>

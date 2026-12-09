@@ -17,6 +17,7 @@ import { getAgentRunResult } from '../core/run-queue';
 import {
   AgentRunResultResponse,
   internalTraceQuery,
+  callerInitiatorsQuery,
   queueQuery,
   RunnerQueueResponse,
   RunsInFlightResponse,
@@ -209,6 +210,40 @@ export const runnerQueueRoutes = new Elysia({
           'Active and past runs of internal and external agents across projects where the caller may read agents, ' +
           'with where each run comes from. A run started in a private document shows only to whoever may read it. ' +
           'Running leases first, waiting runs by due time, then newest past runs.',
+      },
+    },
+  )
+  .get(
+    '/agent-runs/initiators/options',
+    ({ user, query, request }) =>
+      listRunInitiators(
+        requireUser(user).id,
+        {
+          mcpOnly: isMcpRequest(request.headers),
+          projectIds: query.projectIds?.split(',').map(Number),
+        },
+        false,
+      ),
+    {
+      query: callerInitiatorsQuery,
+      response: { 200: RunInitiatorOptionsResponse, ...commonErrors },
+      detail: {
+        summary: 'List the initiators of your runner queue',
+        description:
+          'Everyone who started a run of your runner queue, for its filter. `projectIds` narrows ' +
+          'it to the runs of those projects.',
+      },
+    },
+  )
+  .get(
+    '/agent-runs/projects/options',
+    ({ user, request }) =>
+      listRunProjects(requireUser(user).id, { mcpOnly: isMcpRequest(request.headers) }),
+    {
+      response: { 200: RunProjectOptionsResponse, ...commonErrors },
+      detail: {
+        summary: 'List the projects of your runner queue',
+        description: 'The projects of your runner queue, for its filter.',
       },
     },
   )

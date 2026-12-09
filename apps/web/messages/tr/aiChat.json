@@ -28,5 +28,9 @@
   "noModel": "Model seçilmedi",
   "copySession": "Oturum kimliğini kopyala",
   "sessionLabel": "Yerel oturum kimliği",
-  "sessionHint": "Ajan runner'ının kendi makinesinde tuttuğu oturum. Araç çağrılarını içeren tüm kaydı incelemek için orada devam ettirin."
+  "sessionHint": "Ajan runner'ının kendi makinesinde tuttuğu oturum. Araç çağrılarını içeren tüm kaydı incelemek için orada devam ettirin.",
+  "createIn": "Ajanı şu ekipte oluştur",
+  "findTeam": "Ekip bul",
+  "emptyDescriptionHome": "Projelerinizden birinin ajanıyla sohbet edin: dahili bir ajanla ya da runner'ı üzerinden harici bir ajanla.",
+  "emptyDescriptionHomeMember": "Projelerinizden birinin ajanıyla sohbet edin. Orada henüz ajan yok: ekibinizin sahibinden veya bir yöneticisinden ajan eklemesini isteyin."
 }

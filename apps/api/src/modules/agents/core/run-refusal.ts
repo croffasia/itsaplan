@@ -11,7 +11,8 @@ import { teamLockReason } from '#shared/workspace-locks';
 export interface InternalWork {
   agentId: number;
   teamId: number;
-  projectId: number;
+  // Null for a chat across several projects, from the home page.
+  projectId: number | null;
   // The person the work is for: the member of a chat or the person a queued run is for.
   // Null for the project's own work, such as a schedule's run.
   userId: string | null;
@@ -19,14 +20,36 @@ export interface InternalWork {
 
 type RunRefusal = (work: InternalWork) => Promise<string | null>;
 
+// The projects of a chat across several projects an extension refuses, each with its reason,
+// such as a spent budget of the project's own.
+type ProjectRefusals = (work: InternalWork, projectIds: number[]) => Promise<Map<number, string>>;
+
 const refuseNothing: RunRefusal = async () => null;
+const refuseNoProject: ProjectRefusals = async () => new Map();
 
 let refusal = refuseNothing;
+let projectRefusals = refuseNoProject;
 
 export function setRunRefusal(next = refuseNothing): void {
   refusal = next;
 }
 
+export function setProjectRefusals(next = refuseNoProject): void {
+  projectRefusals = next;
+}
+
 export async function runRefusal(work: InternalWork): Promise<string | null> {
   return (await teamLockReason(work.teamId)) ?? refusal(work);
+}
+
+// The projects of a chat across several projects it still works in, which leaves out the
+// ones refused, or the reason it is refused when none is left.
+export async function openProjects(
+  work: InternalWork,
+  projectIds: number[],
+): Promise<{ projectIds: number[]; refused: string | null }> {
+  if (projectIds.length < 2) return { projectIds, refused: null };
+  const refused = await projectRefusals(work, projectIds);
+  const open = projectIds.filter((id) => !refused.has(id));
+  return { projectIds: open, refused: open.length > 0 ? null : refused.get(projectIds[0]!)! };
 }

@@ -169,8 +169,9 @@
       "page": "Tam sayfa"
     },
     "startPage": "Başlangıç sayfası",
-    "startPageDescription": "En son kullandığınız projede açılır.",
+    "startPageDescription": "Ana sayfa ya da son kullandığınız projenin bir bölümü.",
     "startPageOptions": {
+      "home": "Ana sayfa",
       "work-items": "İş maddeleri",
       "inbox": "Gelen Kutusu",
       "dashboard": "Panolar",

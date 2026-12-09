@@ -16,6 +16,9 @@ export const projectAgentParams = t.Object({
   agentId: t.Numeric({ description: 'Agent id from list_ai_agents.' }),
 });
 
+// The same, for the routes of a chat held outside any project, from the home page.
+export const homeAgentParams = t.Object({ agentId: t.Numeric() });
+
 // What started a run, in the run history and in the queue a runner drains.
 export const agentRunTrigger = t.Union([
   t.Literal('mention'),

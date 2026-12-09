@@ -670,26 +670,49 @@ export const ISSUE_STATE_TYPES = [
 ] as const;
 export type IssueStateType = (typeof ISSUE_STATE_TYPES)[number];
 
+type CrossProjectFilters = FieldFilters & {
+  cycleIds?: number[];
+  parentIds?: number[];
+  stateTypes?: IssueStateType[];
+};
+
+function crossProjectConds(
+  projectIds: number[],
+  filters: CrossProjectFilters,
+  includeArchived = false,
+): SQL[] {
+  const conds: SQL[] = [inArray(issue.projectId, projectIds), ...fieldConds(filters)];
+  if (!includeArchived) conds.push(isNull(issue.archivedAt));
+  if (filters.cycleIds) conds.push(inArray(issue.cycleId, filters.cycleIds));
+  if (filters.parentIds) conds.push(inArray(issue.parentId, filters.parentIds));
+  if (filters.stateTypes) conds.push(inArray(projectColumn.stateType, filters.stateTypes));
+  return conds;
+}
+
+// The ids of the issues listIssuesInProjects matches, every one of them, for a count.
+export async function issueIdsInProjects(
+  projectIds: number[],
+  filters: CrossProjectFilters,
+): Promise<number[]> {
+  if (!projectIds.length) return [];
+  const rows = await db
+    .select({ id: issue.id })
+    .from(issue)
+    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+    .where(and(...crossProjectConds(projectIds, filters)));
+  return rows.map((row) => row.id);
+}
+
 // The filtered list over the given projects, most recently updated first unless a sort
 // is chosen. The ids it takes (cycles, parents) are global, so they need no project to
 // resolve against.
 export async function listIssuesInProjects(
   projectIds: number[],
-  filters: FieldFilters &
-    IssueOrder & {
-      cycleIds?: number[];
-      parentIds?: number[];
-      stateTypes?: IssueStateType[];
-      limit: number;
-    },
+  filters: CrossProjectFilters & IssueOrder & { limit: number },
   opts: { includeArchived?: boolean } = {},
 ): Promise<CrossProjectIssueHit[]> {
   if (!projectIds.length) return [];
-  const conds: SQL[] = [inArray(issue.projectId, projectIds), ...fieldConds(filters)];
-  if (!opts.includeArchived) conds.push(isNull(issue.archivedAt));
-  if (filters.cycleIds) conds.push(inArray(issue.cycleId, filters.cycleIds));
-  if (filters.parentIds) conds.push(inArray(issue.parentId, filters.parentIds));
-  if (filters.stateTypes) conds.push(inArray(projectColumn.stateType, filters.stateTypes));
+  const conds = crossProjectConds(projectIds, filters, opts.includeArchived);
   const rows = await db
     .select(crossProjectHitColumns)
     .from(issue)

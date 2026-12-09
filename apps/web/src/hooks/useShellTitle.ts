@@ -16,7 +16,6 @@ const SECTION_LABELS = {
   notes: 'notes',
   members: 'members',
   public: 'public',
-  api: 'apiDocs',
   mcp: 'mcpServer',
 } as const;
 

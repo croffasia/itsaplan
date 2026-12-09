@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, Bot, Paperclip, RotateCw, Square, X } from 'lucide-react';
 import { uploadChatAttachment, type ChatAttachment } from '@/lib/api/endpoints/agentChat';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import type { ChatMessage, ChatStatus, PendingMessage } from '@/hooks/useAgentChat';
 import { AgentChatTranscript } from './AgentChatTranscript';
 import { AgentRunnerStatus } from './AgentRunnerStatus';
@@ -53,7 +53,7 @@ export function AgentChatPanel({
   onLoadEarlier,
   projectKey,
 }: {
-  agent: AiAgent;
+  agent: ChatAgent;
   messages: ChatMessage[];
   status: ChatStatus;
   activeTool: string | null;

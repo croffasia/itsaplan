@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import { JSDOM } from 'jsdom';
-import { projectPath } from '@/utils/paths';
+import { homePath, projectPath } from '@/utils/paths';
 import common from '../../messages/en/common.json';
 import shell from '../../messages/en/shell.json';
 
@@ -109,11 +109,12 @@ async function renderHome() {
   }
 }
 
-it('reopens the last-used project from the preferences when the client has a session', async () => {
+it('reopens the last-used project on the start page section from the preferences', async () => {
   session = { user: { id: 'user-1' } };
   answer = (path) => {
     if (path === '/projects') return Response.json([project, lastProject]);
-    if (path === '/account/preferences') return Response.json({ lastProjectId: lastProject.id });
+    if (path === '/account/preferences')
+      return Response.json({ startPage: 'work-items', lastProjectId: lastProject.id });
     return Response.json([]);
   };
 
@@ -122,11 +123,25 @@ it('reopens the last-used project from the preferences when the client has a ses
   assert.deepEqual(replaced, [projectPath(lastProject.ref)]);
 });
 
-// better-auth reports no session when its session request failed or came back empty.
-it('opens the project when the client has no session to read the preferences with', async () => {
+it('opens the home page when it is the start page', async () => {
+  session = { user: { id: 'user-1' } };
+  answer = (path) => {
+    if (path === '/projects') return Response.json([project, lastProject]);
+    if (path === '/account/preferences')
+      return Response.json({ startPage: 'home', lastProjectId: lastProject.id });
+    return Response.json([]);
+  };
+
   await renderHome();
 
-  assert.deepEqual(replaced, [projectPath(project.ref)]);
+  assert.deepEqual(replaced, [homePath]);
+});
+
+// better-auth reports no session when its session request failed or came back empty.
+it('opens the home page when the client has no session to read the preferences with', async () => {
+  await renderHome();
+
+  assert.deepEqual(replaced, [homePath]);
 });
 
 it('says the projects could not be loaded instead of loading forever', async () => {

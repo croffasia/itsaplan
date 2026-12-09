@@ -55,8 +55,8 @@ the upstream README; each feature is written here from scratch.
 
 ### AI knowledge
 
-- [ ] Semantic search over issues, comments and Docs by meaning. Needs pgvector: a Postgres image with it in every compose file and the Helm chart
-- [ ] Ask the project: a question is answered from Docs, issues and comments, with links to the sources. After semantic search
+- [ ] Semantic search over issues, comments, Docs and notes by meaning. Needs pgvector: a Postgres image with it in every compose file and the Helm chart. A worker job embeds what changed; the embedding provider is set in god mode. Today agents find content by keywords only: issues with typo tolerance, Docs by substring, notes not at all
+- [ ] Ask the project: a question is answered from Docs, issues, comments and notes, with links to the sources. An internal agent gets one `search_knowledge` tool over the projects it works in. After semantic search
 - [ ] Docs from issues: release notes or a changelog page from the issues closed in a cycle or release
 - [ ] Meeting notes to issues: pasted notes or a transcript become issues, assigned to the people the agent recognises
 

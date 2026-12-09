@@ -61,7 +61,7 @@ import {
 import { streamAgent, type AgentRunEvent, type RunOpts } from './runtime';
 import { QUEUED_POLL_SECONDS } from './run-queue';
 import { peoplePreamble } from './prompt/run-context';
-import { attachmentPreamble, chartPreamble } from './prompt/framing';
+import { attachmentPreamble, chartPreamble, linksPreamble } from './prompt/framing';
 import type { SessionUser } from '#shared/auth-context';
 import { listAgentRuns } from './run-queue';
 import { getAgentTrace, listAgentTraces } from './runtime/traces';
@@ -94,7 +94,12 @@ import {
 // thread and is named to the agent as the requester. A supplied thread id must be one
 // issued to this caller for this agent — anyone else's chat, and the threads of the
 // autonomous runs, read as not found.
-function chatRunOpts(user: SessionUser | null, agentId: number, threadId?: string): RunOpts {
+function chatRunOpts(
+  user: SessionUser | null,
+  agentId: number,
+  project: { key: string; ref: string },
+  threadId?: string,
+): RunOpts {
   const caller = requireUser(user);
   if (threadId != null && !isOwnChatThread(threadId, agentId, caller.id)) {
     throw new HttpError(404, 'Thread not found');
@@ -104,6 +109,7 @@ function chatRunOpts(user: SessionUser | null, agentId: number, threadId?: strin
     threadId: threadId ?? null,
     contextPreamble:
       chartPreamble() +
+      linksPreamble([project]) +
       attachmentPreamble() +
       peoplePreamble({
         requester: {
@@ -568,7 +574,7 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
             params.agentId,
             project.id,
             body.prompt,
-            chatRunOpts(user, params.agentId, body.threadId),
+            chatRunOpts(user, params.agentId, project, body.threadId),
             request.signal,
           ),
         ),

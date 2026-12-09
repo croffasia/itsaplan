@@ -54,6 +54,7 @@ const agent = {
   chatEnabled: true,
   invocationUrl: null,
   lastSeenAt: null,
+  projects: [],
 } as unknown as AiAgent;
 
 async function renderPanel(

@@ -1,4 +1,5 @@
-import { db, aiAgent, agentRun, getJobSettings, project, projectMember } from '@repo/db';
+import { db, aiAgent, agentRun, getJobSettings, project, projectMember, team } from '@repo/db';
+import { projectRefSql } from '#modules/teams/ref';
 import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { teamLockReason } from '#shared/workspace-locks';
@@ -38,6 +39,7 @@ import {
 // The project facts a system prompt names.
 export interface RunnerProject {
   key: string;
+  ref: string;
   name: string;
   description: string;
 }
@@ -78,9 +80,15 @@ export async function getRunnerAgent(userId: string): Promise<RunnerAgent | null
   const row = rows[0];
   if (!row) return null;
   const projects = await db
-    .select({ key: project.key, name: project.name, description: project.description })
+    .select({
+      key: project.key,
+      ref: projectRefSql,
+      name: project.name,
+      description: project.description,
+    })
     .from(projectMember)
     .innerJoin(project, eq(project.id, projectMember.projectId))
+    .innerJoin(team, eq(team.id, project.teamId))
     .where(and(eq(projectMember.userId, userId), eq(project.teamId, row.teamId)))
     .orderBy(project.key);
   return { ...row, kind: row.kind as AgentKind, projects };
@@ -300,7 +308,11 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
 // works in, that the run is autonomous, who the people behind it are, and last the
 // operator's own instructions from the agent's settings, which therefore win over the
 // generic parts.
-function buildSystemPrompt(agent: RunnerAgent, project: RunnerProject, run: RunForPrompt): string {
+function buildSystemPrompt(
+  agent: RunnerAgent,
+  project: Omit<RunnerProject, 'ref'>,
+  run: RunForPrompt,
+): string {
   const instructions = agent.instructions?.trim();
   return (
     projectPreamble(project) +

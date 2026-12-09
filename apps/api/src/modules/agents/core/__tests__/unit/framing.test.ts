@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import {
   framePrompt,
+  linksPreamble,
   projectPreamble,
   runModePreamble,
   type RunForPrompt,
@@ -109,5 +110,17 @@ describe('framePrompt', () => {
     expect(framePrompt(onNone)).toBe(`Carry out the following task:\n\n${prompt}`);
     expect(runModePreamble(onNone)).toContain('in response to activity on the project');
     expect(runModePreamble({ ...onNone, issueId: 7 })).toContain('activity on an issue');
+  });
+});
+
+describe('linksPreamble', () => {
+  it('names the page paths of each project', () => {
+    const text = linksPreamble([{ key: 'MKT', ref: 'acme.MKT' }]);
+    expect(text).toContain('/acme/MKT/docs/<id>');
+    expect(text).toContain('/acme/MKT/initiatives/<id>');
+  });
+
+  it('adds nothing for an agent in no project', () => {
+    expect(linksPreamble([])).toBe('');
   });
 });

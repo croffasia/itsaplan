@@ -6,6 +6,7 @@ import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import common from '../../../messages/en/common.json';
+import { IssueRefsProvider } from '@/context/issueRefs';
 import Markdown from './Markdown';
 
 const replacedGlobals = [
@@ -52,12 +53,14 @@ afterEach(async () => {
   }
 });
 
-async function render(source: string, complete = true) {
+async function render(source: string, complete = true, refs: string[] = []) {
   await act(async () =>
     root.render(
       <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ common }}>
         <QueryClientProvider client={new QueryClient()}>
-          <Markdown complete={complete}>{source}</Markdown>
+          <IssueRefsProvider refs={refs} resolve={false}>
+            <Markdown complete={complete}>{source}</Markdown>
+          </IssueRefsProvider>
         </QueryClientProvider>
       </NextIntlClientProvider>,
     ),
@@ -77,6 +80,24 @@ describe('Markdown', () => {
     assert.equal(blocks[5].getAttribute('start'), '3');
     assert.equal(blocks[6].className, 'tableWrapper');
     assert.equal(blocks[6].querySelector('td')!.getAttribute('align'), 'right');
+  });
+
+  it('links the issue keys of the given projects outside links and code', async () => {
+    const [block] = await render(
+      'Created MKT-42, see [OPS-1](https://example.com) and `MKT-7`; UTF-8 stays.',
+      true,
+      ['acme.MKT', 'acme.OPS'],
+    );
+    const links = Array.from(block.querySelectorAll('a'), (a) => [
+      a.textContent,
+      a.getAttribute('href'),
+      a.getAttribute('target'),
+    ]);
+    assert.deepEqual(links, [
+      ['MKT-42', '/acme/issue/MKT-42', '_blank'],
+      ['OPS-1', 'https://example.com', '_blank'],
+    ]);
+    assert.equal(block.querySelector('code')!.textContent, 'MKT-7');
   });
 
   it('marks a paragraph that is one bold line as a lead', async () => {

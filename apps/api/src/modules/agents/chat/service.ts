@@ -14,7 +14,12 @@ import { deleteContextUsage, recordContextUsage, type ContextUsage } from '../ch
 import { deleteFavorite } from '../chat-favorites';
 import { appendTextPart } from '../chat-parts';
 import { limitAnswer, limitError } from '../core/answer-limit';
-import { attachmentPreamble, chartPreamble, projectsPreamble } from '../core/prompt/framing';
+import {
+  attachmentPreamble,
+  chartPreamble,
+  linksPreamble,
+  projectsPreamble,
+} from '../core/prompt/framing';
 import { peoplePreamble, type Person } from '../core/prompt/run-context';
 import type { ChatMessagePage, ChatPart } from '../model';
 import { newChatThreadId } from '../core/runtime/thread-ids';
@@ -463,6 +468,7 @@ function buildSystemPrompt(agent: RunnerAgent, requester: Person): string {
     projectsPreamble(agent.projects) +
     chatModePreamble() +
     chartPreamble() +
+    linksPreamble(agent.projects) +
     attachmentPreamble() +
     peoplePreamble({ requester }) +
     (instructions ? `## Instructions\n${instructions}\n` : '')

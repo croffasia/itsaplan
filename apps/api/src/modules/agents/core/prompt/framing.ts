@@ -271,6 +271,25 @@ export function chartPreamble(): string {
   ].join('\n');
 }
 
+// Only the chat paths carry this: the chat turns an issue key into a link to the issue,
+// and a relative markdown link opens on the web origin the person reads the chat on.
+export function linksPreamble(projects: { key: string; ref: string }[]): string {
+  if (projects.length === 0) return '';
+  return [
+    '## Links',
+    'Name every issue you create, change or mention by its key, such as KEY-123: the app',
+    'shows the key as a link to the issue. Give every other item you create or change as',
+    'a markdown link to its page, with the id the tool answered with:',
+    '',
+    ...projects.map((p) => {
+      const base = `/${p.ref.slice(0, p.ref.indexOf('.'))}/${p.key}`;
+      return `- ${p.key}: document ${base}/docs/<id>, initiative ${base}/initiatives/<id>, cycle ${base}/cycles/<id>, note board ${base}/notes/<id>`;
+    }),
+    '',
+    '',
+  ].join('\n');
+}
+
 // Only the chat paths carry this: a file is attached to a chat message, so an
 // autonomous run never meets the marker.
 export function attachmentPreamble(): string {

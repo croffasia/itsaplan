@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { markdownSegments } from '@/lib/markdown';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useIssueRefs } from '@/context/issueRefs';
+import { linkIssueRefs } from './linkIssueRefs';
 import MarkdownLinkContent from './editor/MarkdownLinkContent';
 import { bareMarkdownUrls } from './editor/linkPresentation';
 
@@ -17,7 +19,8 @@ const AgentChatImportCard = dynamic(() => import('./agent-chat/AgentChatImportCa
 // Renders markdown text as formatted HTML with the shared `.md-content` styles
 // (headings, lists, code, blockquote, links), without the virtualized-table image
 // sizing the markdown table cell adds. Links open in a new tab so following one
-// does not replace the view the reader was on. A ```chart fence is drawn as a chart
+// does not replace the view the reader was on. An issue key of a project in
+// IssueRefsProvider links to the issue. A ```chart fence is drawn as a chart
 // where it sits in the text (see markdownSegments).
 export default function Markdown({
   children,
@@ -26,7 +29,14 @@ export default function Markdown({
   children: string;
   complete?: boolean;
 }) {
-  const segments = useMemo(() => markdownSegments(children, { newTabLinks: true }), [children]);
+  const { refs } = useIssueRefs();
+  const segments = useMemo(() => {
+    const result = markdownSegments(children, { newTabLinks: true });
+    for (const segment of result) {
+      if (segment.kind === 'markdown') linkIssueRefs(segment.nodes, refs);
+    }
+    return result;
+  }, [children, refs]);
   const bareUrls = useMemo(
     () => (complete ? bareMarkdownUrls(children) : new Set<string>()),
     [children, complete],

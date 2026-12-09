@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, Bot, Paperclip, RotateCw, Square, X } from 'lucide-react';
 import { uploadChatAttachment, type ChatAttachment } from '@/lib/api/endpoints/agentChat';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
@@ -16,6 +16,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { MessageScrollerProvider } from '@/components/ui/message-scroller';
+import { IssueRefsProvider } from '@/context/issueRefs';
 import { useHotkeyMatch } from '@/context/useHotkeys';
 import {
   InputGroup,
@@ -78,6 +79,7 @@ export function AgentChatPanel({
 }) {
   const t = useTranslations('common.agentChat');
   const matchesHotkey = useHotkeyMatch();
+  const issueRefs = useMemo(() => agent.projects.map((project) => project.ref), [agent.projects]);
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -159,17 +161,20 @@ export function AgentChatPanel({
               </Empty>
             ))
           ) : (
-            <AgentChatTranscript
-              agentName={agent.name}
-              messages={messages}
-              status={status}
-              activeTool={activeTool}
-              pending={pending}
-              onRemovePending={onRemovePending}
-              hasEarlierMessages={hasEarlierMessages}
-              isLoadingEarlier={isLoadingEarlier}
-              onLoadEarlier={onLoadEarlier}
-            />
+            // The agent names its issues by key, in the projects it works in.
+            <IssueRefsProvider refs={issueRefs} resolve={false}>
+              <AgentChatTranscript
+                agentName={agent.name}
+                messages={messages}
+                status={status}
+                activeTool={activeTool}
+                pending={pending}
+                onRemovePending={onRemovePending}
+                hasEarlierMessages={hasEarlierMessages}
+                isLoadingEarlier={isLoadingEarlier}
+                onLoadEarlier={onLoadEarlier}
+              />
+            </IssueRefsProvider>
           )}
         </div>
 

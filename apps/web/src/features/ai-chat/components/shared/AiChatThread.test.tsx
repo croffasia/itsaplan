@@ -24,7 +24,13 @@ const replacedGlobals = [
   'IS_REACT_ACT_ENVIRONMENT',
 ] as const;
 
-const agent = { id: 1, name: 'Developer', kind: 'internal', memoryEnabled: true } as AiAgent;
+const agent = {
+  id: 1,
+  name: 'Developer',
+  kind: 'internal',
+  memoryEnabled: true,
+  projects: [],
+} as AiAgent;
 
 let dom: JSDOM;
 let root: Root;

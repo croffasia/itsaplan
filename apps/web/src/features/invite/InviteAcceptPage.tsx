@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import BrandCardPage from '@/components/common/page/BrandCardPage';
+import LanguageSelect from '@/components/common/LanguageSelect';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
 import { useInviteQuery } from './services/invite.service';
@@ -57,7 +58,7 @@ export default function InviteAcceptPage({ token }: { token: string }) {
   }
 
   return (
-    <BrandCardPage subtitle={t('brandSubtitle')}>
+    <BrandCardPage subtitle={t('brandSubtitle')} footer={<LanguageSelect />}>
       <div className="p-6 md:p-8">
         <div className="mb-6 flex flex-col gap-1 text-center">
           <h1 className="text-2xl font-bold">{title}</h1>

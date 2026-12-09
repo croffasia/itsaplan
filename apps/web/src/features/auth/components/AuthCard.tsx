@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import DocumentTitle from '@/components/common/DocumentTitle';
 import BrandCardPage from '@/components/common/page/BrandCardPage';
-import AuthLanguageSelect from './AuthLanguageSelect';
+import LanguageSelect from '@/components/common/LanguageSelect';
 import AuthLegalNotice from './AuthLegalNotice';
 
 // The card shared by every logged-out screen. The forms read the URL (an invite
@@ -22,7 +22,7 @@ export default function AuthCard({
       footer={
         <>
           <AuthLegalNotice />
-          <AuthLanguageSelect />
+          <LanguageSelect />
           <DocumentTitle title={t(screen)} />
         </>
       }

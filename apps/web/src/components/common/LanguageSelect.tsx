@@ -13,9 +13,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-// The interface language of the signed-out screens. It writes the cookie the server
-// renders from and renders again; once signed in, the account preference takes over.
-export default function AuthLanguageSelect() {
+// The interface language of the screens a person meets before signing in: sign-in,
+// sign-up, an invite. It writes the cookie the server renders from and renders again;
+// once signed in, the account preference takes over.
+export default function LanguageSelect() {
   const t = useTranslations('common');
   const locale = useLocale();
   const router = useRouter();

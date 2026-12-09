@@ -122,4 +122,27 @@ describe('document Markdown', () => {
         '<img src="/media/attachments/f-1/raw" alt="shot.png" width="200">\n\nafter',
     );
   });
+
+  it('writes a file block as raw HTML around a link', () => {
+    expect(
+      markdown({
+        type: 'doc',
+        content: [
+          {
+            type: 'file',
+            attrs: {
+              src: '/media/a.zip',
+              name: 'a "b"\n\n<c>.zip',
+              size: 42,
+              contentType: 'application/zip',
+            },
+          },
+          paragraph([{ type: 'text', text: 'after' }]),
+        ],
+      }),
+    ).toBe(
+      '<div data-file data-size="42" data-type="application/zip"><a href="/media/a.zip">' +
+        'a &quot;b&quot; &lt;c&gt;.zip</a></div>\n\nafter',
+    );
+  });
 });

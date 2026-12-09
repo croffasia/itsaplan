@@ -202,7 +202,10 @@
     "commentSelection": "Comment on selection",
     "uploadImageHint": "Choose a file from your computer",
     "linePlaceholder": "Press / for commands or @ to mention",
-    "uploadingImage": "Uploading image…"
+    "uploadingImage": "Uploading image…",
+    "file": "File",
+    "uploadFile": "Upload file",
+    "uploadingFile": "Uploading file…"
   },
   "recentAndFavorites": "Recent and favorites",
   "searching": "Searching documents…",
@@ -441,5 +444,9 @@
     "page": "Page",
     "archivedBy": "Archived by",
     "archived": "Archived"
+  },
+  "file": {
+    "preview": "Preview",
+    "download": "Download"
   }
 }

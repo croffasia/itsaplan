@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/react';
 import { List, ListOrdered, Minus, Quote, SquareCheck, SquareCode, Table } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import DocumentFileButton from './DocumentFileButton';
 import DocumentImageMenu from './DocumentImageMenu';
 import DocumentToolbarActions from './DocumentToolbarActions';
 import DocumentToolbarGroup from './DocumentToolbarGroup';
@@ -71,6 +72,9 @@ export default function DocumentToolbarBlocks({
         documentId={documentId}
         canUpload={canUpload}
       />
+      {canUpload && (
+        <DocumentFileButton editor={editor} projectKey={projectKey} documentId={documentId} />
+      )}
     </DocumentToolbarGroup>
   );
 }

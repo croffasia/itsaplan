@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { cn } from '@/lib/utils';
 import { useDocumentAssetsQuery, useUploadDocumentAsset } from '../../services/documents.service';
+import { uploadedFileNode } from '../DocumentMarkdownEditor';
 import DocumentAssetActions from './DocumentAssetActions';
 import DocumentAssetDeleteDialog from './DocumentAssetDeleteDialog';
 import DocumentAssetList from './DocumentAssetList';
@@ -47,19 +48,7 @@ export default function DocumentDetailsAssets({
 
   const insert = (asset: DocumentAsset) => {
     if (!editor || editor.isDestroyed || !editor.isEditable) return;
-    if (asset.contentType.startsWith('image/')) {
-      editor.chain().focus().setImage({ src: asset.url, alt: asset.filename }).run();
-      return;
-    }
-    editor
-      .chain()
-      .focus()
-      .insertContent({
-        type: 'text',
-        text: asset.filename,
-        marks: [{ type: 'link', attrs: { href: asset.url } }],
-      })
-      .run();
+    editor.chain().focus().insertContent(uploadedFileNode(asset, asset.url)).run();
   };
 
   const removeFromPage = (asset: DocumentAsset) => {

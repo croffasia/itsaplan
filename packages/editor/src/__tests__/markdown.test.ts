@@ -108,6 +108,43 @@ describe('markdownToDocumentJson', () => {
     });
   });
 
+  it('reads a file block and drops one that links outside the web', () => {
+    const src =
+      '/protected-media/projects/1.A/documents/3/assets/0a0a0a0a-0a0a-4a0a-8a0a-0a0a0a0a0a0a/raw';
+    expect(
+      json(
+        `<div data-file data-size="1200" data-type="Application/PDF"><a href="${src}">spec.pdf</a></div>\n\n` +
+          '<div data-file data-size="-1" data-type="bad type"><a href="https://x.y/a.zip">a.zip</a></div>\n\n' +
+          '<div data-file><a href="javascript:alert(1)">bad</a></div>',
+      ),
+    ).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'file',
+          attrs: {
+            blockId: null,
+            src,
+            name: 'spec.pdf',
+            size: 1200,
+            contentType: 'application/pdf',
+          },
+        },
+        {
+          type: 'file',
+          attrs: {
+            blockId: null,
+            src: 'https://x.y/a.zip',
+            name: 'a.zip',
+            size: null,
+            contentType: null,
+          },
+        },
+        p([text('bad')]),
+      ],
+    });
+  });
+
   it('reads the raw HTML the editor writes for colors and alignment', () => {
     expect(
       json(

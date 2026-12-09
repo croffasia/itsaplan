@@ -202,7 +202,10 @@
     "commentSelection": "Коментувати виділене",
     "uploadImageHint": "Виберіть файл на комп’ютері",
     "linePlaceholder": "Натисніть / для команд або @, щоб згадати",
-    "uploadingImage": "Завантаження зображення…"
+    "uploadingImage": "Завантаження зображення…",
+    "file": "Файл",
+    "uploadFile": "Завантажити файл",
+    "uploadingFile": "Завантаження файлу…"
   },
   "recentAndFavorites": "Recent and favorites",
   "searching": "Searching documents…",
@@ -441,5 +444,9 @@
     "page": "Сторінка",
     "archivedBy": "Хто архівував",
     "archived": "Дата архівації"
+  },
+  "file": {
+    "preview": "Перегляд",
+    "download": "Завантажити"
   }
 }

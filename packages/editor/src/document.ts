@@ -7,6 +7,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { AlignedHeading, AlignedParagraph } from './aligned-blocks';
 import { BlockId } from './block-id';
 import { DocumentColor, DocumentHighlight } from './color';
+import { DocumentFile } from './file';
 import { MarkdownImage } from './image';
 import { DocumentLink } from './link';
 import { MentionNode } from './mention';
@@ -20,6 +21,7 @@ export type DocumentEditorParts = {
   blockId?: AnyExtension;
   codeBlock?: AnyExtension;
   image?: typeof MarkdownImage;
+  file?: typeof DocumentFile;
   mention?: AnyExtension;
 };
 
@@ -47,6 +49,7 @@ export function documentExtensions(parts: DocumentEditorParts = {}): AnyExtensio
     AlignedParagraph,
     AlignedHeading.configure({ levels: [1, 2, 3, 4, 5, 6] }),
     (parts.image ?? MarkdownImage).configure({ isAllowedSrc: isSafeDocumentImageSource }),
+    (parts.file ?? DocumentFile).configure({ isAllowedSrc: isSafeDocumentImageSource }),
     TableKit.configure({ table: false }),
     MarkdownTable.configure({ resizable: false }),
     MarkdownTaskList,

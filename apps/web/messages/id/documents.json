@@ -202,7 +202,10 @@
     "commentSelection": "Komentari pilihan",
     "uploadImageHint": "Pilih file dari komputer Anda",
     "linePlaceholder": "Tekan / untuk perintah atau @ untuk menyebut",
-    "uploadingImage": "Mengunggah gambar…"
+    "uploadingImage": "Mengunggah gambar…",
+    "file": "Berkas",
+    "uploadFile": "Unggah berkas",
+    "uploadingFile": "Mengunggah berkas…"
   },
   "blocks": {
     "actions": "Block actions",
@@ -441,5 +444,9 @@
     "page": "Halaman",
     "archivedBy": "Diarsipkan oleh",
     "archived": "Diarsipkan"
+  },
+  "file": {
+    "preview": "Pratinjau",
+    "download": "Unduh"
   }
 }

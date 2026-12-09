@@ -15,6 +15,7 @@ export const DOCUMENT_BLOCK_TYPES = [
   'table',
   'horizontalRule',
   'image',
+  'file',
 ];
 
 export const isBlockId = (value: unknown): value is string =>
@@ -141,3 +142,14 @@ export function imageWidth(value: string | null): number | null {
   const width = Number.parseInt(value ?? '', 10);
   return width >= 1 && width <= 4_096 ? width : null;
 }
+
+export function fileSize(value: string | null): number | null {
+  if (!value || !/^\d{1,15}$/.test(value)) return null;
+  return Number(value);
+}
+
+export const isFileContentType = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 200 && /^[\w.+-]+\/[\w.+-]+$/.test(value);
+
+export const fileContentType = (value: string | null): string | null =>
+  isFileContentType(value) ? value.toLowerCase() : null;

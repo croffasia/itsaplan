@@ -202,7 +202,10 @@
     "commentSelection": "دیدگاه روی متن انتخاب‌شده",
     "uploadImageHint": "فایلی را از رایانه‌تان انتخاب کنید",
     "linePlaceholder": "برای دستورها / و برای اشاره @ را فشار دهید",
-    "uploadingImage": "در حال بارگذاری تصویر…"
+    "uploadingImage": "در حال بارگذاری تصویر…",
+    "file": "فایل",
+    "uploadFile": "بارگذاری فایل",
+    "uploadingFile": "در حال بارگذاری فایل…"
   },
   "recentAndFavorites": "اخیر و موردعلاقه‌ها",
   "searching": "در حال جست‌وجوی مستندات…",
@@ -441,5 +444,9 @@
     "page": "صفحه",
     "archivedBy": "بایگانی‌کننده",
     "archived": "تاریخ بایگانی"
+  },
+  "file": {
+    "preview": "پیش‌نمایش",
+    "download": "دانلود"
   }
 }

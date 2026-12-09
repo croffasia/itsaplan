@@ -10,7 +10,7 @@ import { useDocumentAssetsQuery, useUploadDocumentAsset } from '../../services/d
 import {
   firstImageFile,
   insertDocumentImage,
-  uploadAndInsertImage,
+  uploadAndInsertFile,
 } from '../DocumentMarkdownEditor';
 import DocumentImageLibrary from './DocumentImageLibrary';
 import DocumentToolbarButton from './DocumentToolbarButton';
@@ -45,7 +45,7 @@ export default function DocumentImageMenu({
   const chooseFile = (file: File | null) => {
     if (!file || !editableRef.current) return;
     setOpen(false);
-    void uploadAndInsertImage(
+    void uploadAndInsertFile(
       editor,
       file,
       (image) => upload.mutateAsync(image),

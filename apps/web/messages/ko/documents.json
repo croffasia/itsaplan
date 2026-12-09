@@ -202,7 +202,10 @@
     "commentSelection": "선택한 부분에 댓글 작성",
     "uploadImageHint": "컴퓨터에서 파일을 선택하세요",
     "linePlaceholder": "/ 키로 명령을, @ 키로 멘션을 사용하세요",
-    "uploadingImage": "이미지 업로드 중…"
+    "uploadingImage": "이미지 업로드 중…",
+    "file": "파일",
+    "uploadFile": "파일 업로드",
+    "uploadingFile": "파일 업로드 중…"
   },
   "recentAndFavorites": "최근 항목 및 즐겨찾기",
   "searching": "문서 검색 중…",
@@ -441,5 +444,9 @@
     "page": "페이지",
     "archivedBy": "보관한 사람",
     "archived": "보관일"
+  },
+  "file": {
+    "preview": "미리 보기",
+    "download": "다운로드"
   }
 }

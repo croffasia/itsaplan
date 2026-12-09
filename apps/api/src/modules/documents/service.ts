@@ -26,6 +26,7 @@ import {
   TEXT_ALIGNMENTS,
   isAllowedImageStyle,
   isBlockId,
+  isFileContentType,
   isHexColor,
   isMentionHandle,
   isSafeDocumentImageSource,
@@ -839,6 +840,7 @@ const DOCUMENT_NODE_TYPES = new Set([
   'mention',
   'codeBlock',
   'image',
+  'file',
   'table',
   'tableRow',
   'tableHeader',
@@ -958,6 +960,19 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
       }
       return;
     }
+    case 'file':
+      assertAllowedAttributes(attrs, ['src', 'name', 'size', 'contentType'], 'A file');
+      if (!isSafeDocumentImageSource(attrs.src))
+        throw new HttpError(
+          400,
+          'A file src must be an http or https URL or a Docs asset path, up to 4096 characters with no spaces.',
+        );
+      assertOptionalBoundedString(attrs.name, 1_000, 'File name');
+      if (attrs.size != null && (!Number.isSafeInteger(attrs.size) || Number(attrs.size) < 0))
+        throw new HttpError(400, 'File size must be a whole number of bytes.');
+      if (attrs.contentType != null && !isFileContentType(attrs.contentType))
+        throw new HttpError(400, 'File contentType must be a media type such as application/pdf.');
+      return;
     case 'taskItem':
       assertAllowedAttributes(attrs, ['checked'], 'A task item');
       if (attrs.checked !== undefined && typeof attrs.checked !== 'boolean') {

@@ -202,7 +202,10 @@
     "commentSelection": "對所選內容留言",
     "uploadImageHint": "從電腦中選擇檔案",
     "linePlaceholder": "按 / 開啟命令，按 @ 提及成員",
-    "uploadingImage": "正在上傳圖片…"
+    "uploadingImage": "正在上傳圖片…",
+    "file": "檔案",
+    "uploadFile": "上傳檔案",
+    "uploadingFile": "正在上傳檔案…"
   },
   "recentAndFavorites": "最近與我的最愛",
   "searching": "正在搜尋文件…",
@@ -441,5 +444,9 @@
     "page": "頁面",
     "archivedBy": "封存者",
     "archived": "封存時間"
+  },
+  "file": {
+    "preview": "預覽",
+    "download": "下載"
   }
 }

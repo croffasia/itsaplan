@@ -2,7 +2,7 @@ import { Extension, type Editor } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
-type Upload = { id: string; position: number };
+type Upload = { id: string; position: number; image: boolean };
 type UploadAction = { add: Upload } | { remove: { id: string } };
 
 const uploads = new PluginKey<Upload[]>('documentImageUpload');
@@ -12,10 +12,11 @@ let uploadCount = 0;
 const SPINNER =
   '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="animate-spin motion-reduce:animate-none" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
 
-function placeholder(label: string): HTMLElement {
+function placeholder(label: string, image: boolean): HTMLElement {
   const box = document.createElement('div');
-  box.className =
-    'my-6 grid aspect-[4/3] w-[60%] place-items-center rounded-lg bg-muted text-[13px] text-muted-foreground';
+  box.className = `my-6 grid place-items-center rounded-lg bg-muted text-[13px] text-muted-foreground ${
+    image ? 'aspect-[4/3] w-[60%]' : 'h-14 w-full'
+  }`;
   box.contentEditable = 'false';
   box.setAttribute('role', 'status');
   const text = document.createElement('span');
@@ -26,17 +27,17 @@ function placeholder(label: string): HTMLElement {
   return box;
 }
 
-// Shows "Uploading image…" where an image is being uploaded to, and keeps that place
-// while the text around it changes, so the image lands where it was dropped.
-export const DocumentImageUpload = Extension.create<{ label: string }>({
+// Shows "Uploading image…" or "Uploading file…" where a file is being uploaded to, and keeps that place
+// while the text around it changes, so the file lands where it was dropped.
+export const DocumentImageUpload = Extension.create<{ label: string; fileLabel: string }>({
   name: 'documentImageUpload',
 
   addOptions() {
-    return { label: '' };
+    return { label: '', fileLabel: '' };
   },
 
   addProseMirrorPlugins() {
-    const { label } = this.options;
+    const { label, fileLabel } = this.options;
     return [
       // The places are kept as positions rather than as decorations: a decoration on a
       // block boundary is dropped when the block next to it changes its attributes.
@@ -61,10 +62,14 @@ export const DocumentImageUpload = Extension.create<{ label: string }>({
             return DecorationSet.create(
               state.doc,
               list.map((upload) =>
-                Decoration.widget(upload.position, () => placeholder(label), {
-                  key: upload.id,
-                  side: -1,
-                }),
+                Decoration.widget(
+                  upload.position,
+                  () => placeholder(upload.image ? label : fileLabel, upload.image),
+                  {
+                    key: upload.id,
+                    side: -1,
+                  },
+                ),
               ),
             );
           },
@@ -76,10 +81,14 @@ export const DocumentImageUpload = Extension.create<{ label: string }>({
 
 // Marks `position` as receiving an upload. The returned function reads where that place
 // is now and removes the mark; it returns null in an editor without the extension.
-export function trackImageUpload(editor: Editor, position: number): () => number | null {
+export function trackImageUpload(
+  editor: Editor,
+  position: number,
+  image = true,
+): () => number | null {
   if (!uploads.getState(editor.state)) return () => null;
   const id = `image-upload-${++uploadCount}`;
-  editor.view.dispatch(editor.state.tr.setMeta(uploads, { add: { id, position } }));
+  editor.view.dispatch(editor.state.tr.setMeta(uploads, { add: { id, position, image } }));
   return () => {
     if (editor.isDestroyed) return null;
     const found = uploads.getState(editor.state)?.find((upload) => upload.id === id);

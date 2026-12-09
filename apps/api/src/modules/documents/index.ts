@@ -119,7 +119,8 @@ function documentAssetDto(
 const OWNER_ONLY = 'Only its owner, or a project owner on a public document, can do this.';
 const EMBED_HINT =
   'The file shows in the document only after you add `embedUrl` from the result to its ' +
-  'text: ![name](embedUrl) for an image, [name](embedUrl) for other files.';
+  'text: ![name](embedUrl) for an image, and for other files a file block, ' +
+  '<div data-file><a href="embedUrl">name</a></div>, or a link, [name](embedUrl).';
 
 async function isProjectOwner(projectId: number, userId: string): Promise<boolean> {
   return (await getProjectAccess(projectId, userId))?.role === 'owner';

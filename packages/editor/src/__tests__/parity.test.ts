@@ -52,6 +52,7 @@ const samples = [
   '![alt](https://x.y/a.png "title") ![rel](/media/a.png)\n\ntext <img src="https://x.y/b.png" width="120" style="max-width: 50%"> after',
   '<p style="text-align: center">centered</p>\n\n<h2 style="text-align: right">right</h2>\n\n<span style="color: rgb(255, 0, 0)">red</span> <mark data-color="#ff0">hi</mark>',
   '<table><tr><th colspan="2">merged</th></tr><tr><td>a</td><td>b</td></tr></table>\n\n<div>raw <b>html</b></div>',
+  'before\n\n<div data-file data-size="1200" data-type="application/pdf"><a href="/protected-media/projects/1.A/documents/3/assets/0a0a0a0a-0a0a-4a0a-8a0a-0a0a0a0a0a0a/raw">spec.pdf</a></div>\n\n<div data-file><a href="javascript:alert(1)">bad</a></div>',
   '<a href="javascript:alert(1)">bad</a> <a href="https://ok.y" target="_top">ok</a> <script>x</script>',
 ];
 

@@ -202,7 +202,10 @@
     "commentSelection": "Комментировать выделенное",
     "uploadImageHint": "Выберите файл на компьютере",
     "linePlaceholder": "Нажмите / для команд или @, чтобы упомянуть",
-    "uploadingImage": "Загрузка изображения…"
+    "uploadingImage": "Загрузка изображения…",
+    "file": "Файл",
+    "uploadFile": "Загрузить файл",
+    "uploadingFile": "Загрузка файла…"
   },
   "recentAndFavorites": "Недавние и избранные",
   "searching": "Поиск документов…",
@@ -441,5 +444,9 @@
     "page": "Страница",
     "archivedBy": "Кто архивировал",
     "archived": "Дата архивации"
+  },
+  "file": {
+    "preview": "Просмотр",
+    "download": "Скачать"
   }
 }

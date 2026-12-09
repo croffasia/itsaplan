@@ -202,7 +202,10 @@
     "commentSelection": "评论所选内容",
     "uploadImageHint": "从电脑中选择文件",
     "linePlaceholder": "按 / 打开命令，按 @ 提及成员",
-    "uploadingImage": "正在上传图片…"
+    "uploadingImage": "正在上传图片…",
+    "file": "文件",
+    "uploadFile": "上传文件",
+    "uploadingFile": "正在上传文件…"
   },
   "recentAndFavorites": "Recent and favorites",
   "searching": "Searching documents…",
@@ -441,5 +444,9 @@
     "page": "页面",
     "archivedBy": "归档人",
     "archived": "归档时间"
+  },
+  "file": {
+    "preview": "预览",
+    "download": "下载"
   }
 }

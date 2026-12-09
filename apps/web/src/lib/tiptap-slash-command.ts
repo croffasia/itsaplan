@@ -12,6 +12,7 @@ import {
   List,
   ListOrdered,
   Minus,
+  Paperclip,
   Pilcrow,
   Quote,
   SquareCheck,
@@ -41,6 +42,8 @@ export type SlashCommandOptions = {
   tableLabel?: string;
   // Omitted where there is nothing to pick from, which drops the Image item.
   image?: { label: string; onPick: () => void };
+  // The same for any file, which drops the File item.
+  file?: { label: string; onPick: () => void };
   // For an editor that registers the task-list extensions but has no rich block
   // menu. An editor that passes `blocks` already has the item there.
   taskListLabel?: string;
@@ -150,6 +153,16 @@ export function buildSlashItems(options: SlashCommandOptions): SlashItem[] {
       run: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).run();
         options.image?.onPick();
+      },
+    });
+  }
+  if (options.file) {
+    items.push({
+      title: options.file.label,
+      icon: Paperclip,
+      run: ({ editor, range }) => {
+        editor.chain().focus().deleteRange(range).run();
+        options.file?.onPick();
       },
     });
   }

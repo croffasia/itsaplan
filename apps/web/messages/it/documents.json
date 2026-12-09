@@ -202,7 +202,10 @@
     "commentSelection": "Commenta la selezione",
     "uploadImageHint": "Scegli un file dal tuo computer",
     "linePlaceholder": "Premi / per i comandi o @ per menzionare",
-    "uploadingImage": "Caricamento dell’immagine…"
+    "uploadingImage": "Caricamento dell’immagine…",
+    "file": "File",
+    "uploadFile": "Carica file",
+    "uploadingFile": "Caricamento del file…"
   },
   "recentAndFavorites": "Recenti e preferiti",
   "searching": "Ricerca nei documenti…",
@@ -441,5 +444,9 @@
     "page": "Pagina",
     "archivedBy": "Archiviata da",
     "archived": "Archiviata il"
+  },
+  "file": {
+    "preview": "Anteprima",
+    "download": "Scarica"
   }
 }

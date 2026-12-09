@@ -202,7 +202,10 @@
     "commentSelection": "Comentar a seleção",
     "uploadImageHint": "Escolha um arquivo do seu computador",
     "linePlaceholder": "Pressione / para comandos ou @ para mencionar",
-    "uploadingImage": "Enviando imagem…"
+    "uploadingImage": "Enviando imagem…",
+    "file": "Arquivo",
+    "uploadFile": "Enviar arquivo",
+    "uploadingFile": "Enviando arquivo…"
   },
   "blocks": {
     "actions": "Block actions",
@@ -441,5 +444,9 @@
     "page": "Página",
     "archivedBy": "Arquivada por",
     "archived": "Arquivada em"
+  },
+  "file": {
+    "preview": "Visualizar",
+    "download": "Baixar"
   }
 }

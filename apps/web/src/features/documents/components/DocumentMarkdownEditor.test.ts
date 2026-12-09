@@ -7,8 +7,9 @@ import {
   firstImageFile,
   insertDocumentImage,
   safeDocumentImageSource,
-  uploadAndInsertImage,
+  uploadAndInsertFile,
   syncDocumentEditorEditable,
+  type UploadedFile,
 } from './DocumentMarkdownEditor';
 import { pasteMarkdown } from '@/components/common/editor/pasteMarkdown';
 
@@ -285,7 +286,7 @@ describe('DocumentMarkdownEditor JSON persistence', () => {
     });
     let currentEditable = true;
     const image = new window.File(['image'], 'photo.png', { type: 'image/png' });
-    const insertion = uploadAndInsertImage(
+    const insertion = uploadAndInsertFile(
       editor,
       image,
       () => upload,
@@ -321,7 +322,7 @@ describe('DocumentMarkdownEditor JSON persistence', () => {
     });
     const image = new window.File(['image'], 'photo.png', { type: 'image/png' });
     const secondParagraph = editor.state.doc.child(0).nodeSize;
-    const insertion = uploadAndInsertImage(editor, image, () => upload, secondParagraph);
+    const insertion = uploadAndInsertFile(editor, image, () => upload, secondParagraph);
 
     assert.equal(document.querySelector('[role="status"]')?.textContent, 'Uploading image…');
     editor.commands.insertContentAt(0, '<p>Typed above</p>');
@@ -332,6 +333,50 @@ describe('DocumentMarkdownEditor JSON persistence', () => {
     assert.deepEqual(
       editor.getJSON().content?.map((node) => node.type),
       ['paragraph', 'paragraph', 'image', 'paragraph'],
+    );
+    editor.destroy();
+  });
+  it('inserts an uploaded file that is not an image as a file block', async () => {
+    const editor = new Editor({
+      element: document.querySelector('#one') as HTMLElement,
+      extensions: documentEditorExtensions({
+        placeholder: '',
+        codeBlockLabel: 'Code',
+        tableLabel: 'Table',
+        uploadingFile: 'Uploading file…',
+      }),
+      editable: true,
+    });
+    const pdf = new window.File(['%PDF'], 'spec.pdf', { type: 'application/pdf' });
+    let resolveUpload!: (asset: UploadedFile) => void;
+    const upload = new Promise<UploadedFile>((resolve) => {
+      resolveUpload = resolve;
+    });
+    const insertion = uploadAndInsertFile(editor, pdf, () => upload, 0);
+
+    assert.equal(document.querySelector('[role="status"]')?.textContent, 'Uploading file…');
+    resolveUpload({
+      url: protectedImage,
+      filename: 'spec.pdf',
+      contentType: 'application/pdf; charset=binary',
+      sizeBytes: 1200,
+    });
+
+    assert.equal(await insertion, true);
+    const file = editor.getJSON().content?.find((node) => node.type === 'file');
+    assert.deepEqual(
+      { ...file?.attrs, blockId: undefined },
+      {
+        blockId: undefined,
+        src: protectedImage,
+        name: 'spec.pdf',
+        size: 1200,
+        contentType: 'application/pdf',
+      },
+    );
+    assert.match(
+      editor.storage.markdown.getMarkdown(),
+      /^<div data-file data-size="1200" data-type="application\/pdf"><a href="[^"]+">spec\.pdf<\/a><\/div>/,
     );
     editor.destroy();
   });
@@ -412,6 +457,7 @@ describe('DocumentMarkdownEditor schema attrs', () => {
       mention: ['username'],
       codeBlock: ['blockId', 'language'],
       image: ['alt', 'blockId', 'src', 'style', 'title', 'width'],
+      file: ['blockId', 'contentType', 'name', 'size', 'src'],
       table: ['blockId'],
       tableRow: [],
       tableHeader: ['align', 'colspan', 'colwidth', 'rowspan'],

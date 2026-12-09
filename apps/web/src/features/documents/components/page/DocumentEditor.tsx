@@ -291,7 +291,7 @@ export default function DocumentEditor({
             void collaboration.flush();
             void save();
           }}
-          onUploadImage={actions.uploadImage}
+          onUploadFile={actions.uploadFile}
         />
       </section>
 

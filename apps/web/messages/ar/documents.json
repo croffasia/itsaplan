@@ -202,7 +202,10 @@
     "commentSelection": "التعليق على التحديد",
     "uploadImageHint": "اختر ملفًا من جهازك",
     "linePlaceholder": "اضغط / للأوامر أو @ للإشارة إلى شخص",
-    "uploadingImage": "جارٍ رفع الصورة…"
+    "uploadingImage": "جارٍ رفع الصورة…",
+    "file": "ملف",
+    "uploadFile": "رفع ملف",
+    "uploadingFile": "جارٍ رفع الملف…"
   },
   "recentAndFavorites": "Recent and favorites",
   "searching": "Searching documents…",
@@ -441,5 +444,9 @@
     "page": "الصفحة",
     "archivedBy": "أرشفها",
     "archived": "تاريخ الأرشفة"
+  },
+  "file": {
+    "preview": "معاينة",
+    "download": "تنزيل"
   }
 }

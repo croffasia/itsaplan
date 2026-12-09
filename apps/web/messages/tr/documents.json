@@ -202,7 +202,10 @@
     "commentSelection": "Seçimi yorumla",
     "uploadImageHint": "Bilgisayarınızdan bir dosya seçin",
     "linePlaceholder": "Komutlar için / veya bahsetmek için @ tuşuna basın",
-    "uploadingImage": "Görsel yükleniyor…"
+    "uploadingImage": "Görsel yükleniyor…",
+    "file": "Dosya",
+    "uploadFile": "Dosya yükle",
+    "uploadingFile": "Dosya yükleniyor…"
   },
   "recentAndFavorites": "Son kullanılanlar ve favoriler",
   "searching": "Belgeler aranıyor…",
@@ -441,5 +444,9 @@
     "page": "Sayfa",
     "archivedBy": "Arşivleyen",
     "archived": "Arşivlenme"
+  },
+  "file": {
+    "preview": "Önizle",
+    "download": "İndir"
   }
 }

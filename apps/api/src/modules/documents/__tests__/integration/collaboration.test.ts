@@ -193,6 +193,16 @@ describe('collaborative documents', () => {
           },
         },
         {
+          type: 'file',
+          attrs: {
+            blockId: 'file',
+            src: 'https://example.com/spec.pdf',
+            name: 'spec.pdf',
+            size: 1200,
+            contentType: 'application/pdf',
+          },
+        },
+        {
           type: 'table',
           attrs: { blockId: 'table' },
           content: [

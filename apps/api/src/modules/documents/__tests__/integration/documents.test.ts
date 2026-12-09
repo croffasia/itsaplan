@@ -1406,6 +1406,16 @@ describe('documents', () => {
         },
         { type: 'image', attrs: { src: 'https://example.com/diagram.png' } },
         {
+          type: 'file',
+          attrs: {
+            src: `/protected-media/projects/MKT/documents/1/assets/${assetId}/raw`,
+            name: 'spec.pdf',
+            size: 1_200,
+            contentType: 'application/pdf',
+          },
+        },
+        { type: 'file', attrs: { src: 'https://example.com/a.zip', name: 'a.zip' } },
+        {
           type: 'bulletList',
           attrs: { tight: true },
           content: [
@@ -1496,6 +1506,12 @@ describe('documents', () => {
         type: 'image',
         attrs: { src: 'https://example.com/image.png', style: 'position:fixed' },
       }),
+      withNode({ type: 'file', attrs: { src: 'javascript:alert(1)', name: 'x' } }),
+      withNode({ type: 'file', attrs: { src: 'https://example.com/a', name: 'x'.repeat(1_001) } }),
+      withNode({ type: 'file', attrs: { src: 'https://example.com/a', size: -1 } }),
+      withNode({ type: 'file', attrs: { src: 'https://example.com/a', size: 1.5 } }),
+      withNode({ type: 'file', attrs: { src: 'https://example.com/a', contentType: 'pdf' } }),
+      withNode({ type: 'file', attrs: { src: 'https://example.com/a', onclick: 'x' } }),
       withNode({ type: 'heading', attrs: { level: 0 } }),
       withNode({ type: 'heading', attrs: { level: 7 } }),
       withNode({ type: 'heading', attrs: { level: 2, textAlign: 'justify' } }),

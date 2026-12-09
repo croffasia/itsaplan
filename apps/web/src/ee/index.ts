@@ -4,6 +4,7 @@
 export * from '../ce';
 export { default as AgentAnalyticsExtras } from './AgentAnalyticsExtras';
 export { default as BrandMark } from './BrandMark';
+export { default as godSections } from './godSections';
 export { cloudMessages, loadCloudMessages } from './messages';
 export { default as IssueSectionExtras } from './IssueSectionExtras';
 export { default as proEdition } from './proEdition';

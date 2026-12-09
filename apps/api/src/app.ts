@@ -224,6 +224,7 @@ export const app = new Elysia()
               },
               { name: 'Agent Schedules', description: 'Recurring tasks for internal agents' },
               { name: 'Agent Workflows', description: 'Work passed from one agent to the next' },
+              { name: 'Audit log', description: 'Admin and security actions, and sign-ins' },
               {
                 name: 'HTTP Tools',
                 description: "A team's own tools, each one request to a service",

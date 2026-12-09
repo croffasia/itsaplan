@@ -4,6 +4,29 @@ import type { MessageTree } from '@/i18n/messages';
 // This edition's English. Another language falls back to it until it has its own.
 export const cloudMessages = {
   zuna: {
+    auditLog: {
+      search: 'Search by action, person, place or IP',
+      from: 'From',
+      to: 'To',
+      export: 'Export CSV',
+      exported: '{count, plural, one {# event exported} other {# events exported}}',
+      more: 'Load more',
+      empty: 'No events in this period',
+      allWorkspaces: 'Show events from every workspace',
+      retention: 'Keep events for (days)',
+      retentionHint: 'Older events are deleted every hour.',
+      retentionSaved: 'Retention saved',
+      save: 'Save',
+      detail: {
+        action: 'Action',
+        actor: 'Who',
+        target: 'Target',
+        place: 'Where',
+        ip: 'IP address',
+        userAgent: 'Browser',
+        details: 'Details',
+      },
+    },
     agentBudgets: {
       month: 'This calendar month, in UTC',
       noLimit: 'No limit',

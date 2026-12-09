@@ -77,7 +77,7 @@ the upstream README; each feature is written here from scratch.
 ## Security
 
 - [ ] SAML or OIDC and SCIM per workspace
-- [ ] Audit log
+- [x] Audit log: admin and security changes and sign-ins, with who, where and from which IP. The workspace owner reads their workspace's log; god mode reads the instance log or every workspace and sets the retention (30 days by default). Search, a period filter and CSV export
 
 ## Integrations
 

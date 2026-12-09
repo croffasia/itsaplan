@@ -9,7 +9,7 @@ import {
 } from '@repo/db';
 import { and, eq, gt, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
-import { createAuthMiddleware, APIError } from 'better-auth/api';
+import { createAuthMiddleware, APIError, getIP } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { passkey } from '@better-auth/passkey';
 import { apiKey } from '@better-auth/api-key';
@@ -1127,6 +1127,19 @@ function createAuth() {
         sameSite: 'lax',
         secure: hostPrefixedCookies || process.env.NODE_ENV === 'production',
       },
+      ipAddress: {
+        ipAddressHeaders: clientIpHeader ? [clientIpHeader] : undefined,
+        trustedProxies,
+      },
+    },
+  });
+}
+
+// The client address by the same rule as the sign-in rate limit, for a record of who did
+// what from where.
+export function clientIp(request: Request): string | null {
+  return getIP(request, {
+    advanced: {
       ipAddress: {
         ipAddressHeaders: clientIpHeader ? [clientIpHeader] : undefined,
         trustedProxies,

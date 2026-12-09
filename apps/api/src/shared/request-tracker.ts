@@ -30,7 +30,9 @@ type FinishTracking = (answer: TrackedAnswer) => Promise<void>;
 // Called for every request. It returns undefined for a request it does not follow, or
 // the call that takes the request's answer, so it can read what the request is about to
 // change while it is still there.
-type RequestTracker = (request: TrackedRequest) => Promise<FinishTracking | undefined> | undefined;
+export type RequestTracker = (
+  request: TrackedRequest,
+) => Promise<FinishTracking | undefined> | undefined;
 
 let tracker: RequestTracker | undefined;
 

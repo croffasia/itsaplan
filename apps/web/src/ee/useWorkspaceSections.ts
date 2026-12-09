@@ -3,6 +3,7 @@
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import type { WorkspaceSection } from '@/features/teams/types/workspaceSection';
 import { useWorkspaceSections as useCoreWorkspaceSections } from '@/ce';
+import WorkspaceAuditLogPage from './audit-log/WorkspaceAuditLogPage';
 import WorkspaceAgentBudgetsPage from './agent-budgets/WorkspaceAgentBudgetsPage';
 import WorkspaceDashboardPage from './dashboard/WorkspaceDashboardPage';
 import proEdition from './proEdition';
@@ -10,6 +11,7 @@ import proEdition from './proEdition';
 const EDITION_PAGES: Record<string, WorkspaceSection['Component']> = {
   dashboard: WorkspaceDashboardPage,
   'agent-budgets': WorkspaceAgentBudgetsPage,
+  'audit-log': WorkspaceAuditLogPage,
 };
 
 // The core's list, with the edition's pages in place of the previews of them.

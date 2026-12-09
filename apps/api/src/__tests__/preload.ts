@@ -1,13 +1,22 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { SQL } from 'bun';
 import { extendAuth } from '@repo/auth/extensions';
+import { signInObserver } from '@repo/auth/sign-in-observer';
 
 // better-auth's scrypt is slow by design, and nearly every test creates users, so the tests
 // hash with scrypt at its lowest cost. bunfig.toml preloads this file for `bun test` only,
 // so the server never hashes this way.
 const lowestCost = { N: 2, r: 1, p: 1 };
 
+// The edition adds the audit log's sign-in observer in applyEdition, which no test runs.
+// It records nothing unless EDITION=pro, so the core's suites run as before.
 extendAuth({
+  plugins: [
+    signInObserver(async (attempt) => {
+      const { recordSignIn } = await import('#modules/audit-log/record');
+      await recordSignIn(attempt);
+    }),
+  ],
   password: {
     hash: async (password) => {
       const salt = randomBytes(16).toString('hex');

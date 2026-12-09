@@ -1,5 +1,9 @@
 import { setExtraIntegrations } from '@repo/agent-tools';
 import { setPersonalWorkspaces } from '@repo/auth';
+import { extendAuth } from '@repo/auth/extensions';
+import { signInObserver } from '@repo/auth/sign-in-observer';
+import { pruneAuditEvents } from '#modules/audit-log/service';
+import { auditTracker, recordSignIn } from '#modules/audit-log/record';
 import { budgetRefusal } from '#modules/agent-budgets/service';
 import { installWorkflowTriggers, startWorkflowSchedules } from '#modules/agent-workflows/triggers';
 import { setRunRefusal } from '#modules/agents/core/run-refusal';
@@ -8,6 +12,7 @@ import { exaIntegration } from '#modules/exa/integration';
 import { httpServiceIntegration } from '#modules/http-tools/request';
 import { httpToolSource } from '#modules/http-tools/service';
 import { setToolSource } from '#modules/agents/tools/extension';
+import { setRequestTracker } from './request-tracker';
 import { setOwnedWorkspaceLimit } from './limits';
 
 // EDITION=pro turns on this fork's edition. Unset, the api runs as the core does.
@@ -26,6 +31,8 @@ export function applyEdition(): void {
   setToolSource(httpToolSource);
   setRunRefusal(budgetRefusal);
   installWorkflowTriggers();
+  setRequestTracker(auditTracker);
+  extendAuth({ plugins: [signInObserver(recordSignIn)] });
   // Moved by the triggers of migration 0222 on the workflow tables.
   setScopeKinds({
     workflows: { key: (projectId) => `workflows:${projectId}`, resource: 'agent_schedules' },
@@ -36,4 +43,10 @@ export function applyEdition(): void {
 export function startEditionJobs(): void {
   if (!editionOn()) return;
   startWorkflowSchedules();
+  // Hourly is enough: retention is set in days.
+  setInterval(() => {
+    pruneAuditEvents().catch((error: unknown) =>
+      console.error('[audit-log] could not delete old entries:', error),
+    );
+  }, 3_600_000);
 }

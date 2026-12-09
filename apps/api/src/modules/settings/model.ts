@@ -277,8 +277,12 @@ export const UpdateStatusSchema = t.Object({
   latestVersion: t.Nullable(t.String()),
   updateAvailable: t.Boolean(),
   checkedAt: t.Nullable(t.String()),
-  releases: t.Array(ReleaseSchema),
 });
+
+export const ReleaseHistoryResponse = t.Composite([
+  UpdateStatusSchema,
+  t.Object({ releases: t.Array(ReleaseSchema) }),
+]);
 
 export const VersionResponse = t.Object({ version: t.String() });
 

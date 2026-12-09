@@ -15,11 +15,12 @@ describe('god updates', () => {
   });
 
   describe('access', () => {
-    it('refuses both routes for a user who is not the instance owner', async () => {
+    it('refuses every route for a user who is not the instance owner', async () => {
       await setup();
       const outsider = await addUser();
 
       expect((await outsider.api.god.updates.get()).status).toBe(403);
+      expect((await outsider.api.god.updates.releases.get()).status).toBe(403);
       expect((await outsider.api.god.updates.check.post()).status).toBe(403);
     });
 
@@ -50,27 +51,38 @@ describe('god updates', () => {
       });
     });
 
-    it('serves the release history from the changelog of this build', async () => {
+    it('leaves the release notes out', async () => {
       const { god } = await setup();
 
       const res = await god.api.god.updates.get();
+
+      expect(res.data).not.toHaveProperty('releases');
+    });
+  });
+
+  describe('history — GET /god/updates/releases', () => {
+    it('serves the status and the release history from the changelog of this build', async () => {
+      const { god } = await setup();
+
+      const res = await god.api.god.updates.releases.get();
       const running = res.data!.releases.find((r) => r.version === res.data!.currentVersion);
 
-      // Every release the build knows about is at or below the version it runs.
-      expect(res.data!.releases.length).toBeGreaterThan(0);
+      expect(res.status).toBe(200);
+      expect(res.data).toMatchObject({ updateAvailable: false, checkedAt: null });
       expect(running).toMatchObject({ notesFormat: 'markdown', url: null });
       expect(running!.notes.length).toBeGreaterThan(0);
     });
   });
 
   describe('check — POST /god/updates/check', () => {
-    it('answers with the status even when the feed cannot be read', async () => {
+    it('answers with the release history even when the feed cannot be read', async () => {
       const { god } = await setup();
 
       const res = await god.api.god.updates.check.post();
 
       expect(res.status).toBe(200);
       expect(res.data).toMatchObject({ updateAvailable: false });
+      expect(res.data!.releases.length).toBeGreaterThan(0);
     });
   });
 });

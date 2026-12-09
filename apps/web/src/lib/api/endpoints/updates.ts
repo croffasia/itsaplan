@@ -19,6 +19,9 @@ export interface UpdateStatus {
   latestVersion: string | null;
   updateAvailable: boolean;
   checkedAt: string | null;
+}
+
+export interface ReleaseHistory extends UpdateStatus {
   releases: Release[];
 }
 
@@ -63,9 +66,10 @@ export const getWhatsNew = () => request<WhatsNew>('/settings/whats-new');
 export const markWhatsNewSeen = () =>
   request<{ version: string }>('/settings/whats-new/seen', { method: 'POST' });
 
-// Whether a newer release exists, and the release notes behind it. God mode: the
-// instance owner is the one who upgrades.
+// Whether a newer release exists. God mode: the instance owner is the one who upgrades.
 export const getUpdateStatus = () => request<UpdateStatus>('/god/updates');
 
+export const getReleaseHistory = () => request<ReleaseHistory>('/god/updates/releases');
+
 export const checkForUpdates = () =>
-  request<UpdateStatus>('/god/updates/check', { method: 'POST' });
+  request<ReleaseHistory>('/god/updates/check', { method: 'POST' });

@@ -27,6 +27,7 @@ export default function SortableDocumentRow({
   menu,
   children,
   onToggle,
+  onOpen,
   onCreate,
 }: {
   projectKey: string;
@@ -41,6 +42,7 @@ export default function SortableDocumentRow({
   menu: ReactNode;
   children?: ReactNode;
   onToggle: () => void;
+  onOpen: () => void;
   onCreate: () => void;
 }) {
   const t = useTranslations('documents');
@@ -95,6 +97,7 @@ export default function SortableDocumentRow({
           aria-describedby={draggable ? sortable.attributes['aria-describedby'] : undefined}
           className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm pe-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           aria-current={active ? 'page' : undefined}
+          onClick={onOpen}
         >
           <DocumentsRailIcon icon={document.icon} />
           <span className="min-w-0 flex-1 truncate" dir="auto">

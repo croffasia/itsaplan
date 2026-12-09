@@ -30,7 +30,7 @@ const agent = {
   kind: 'internal',
   memoryEnabled: true,
   projects: [],
-} as AiAgent;
+} as unknown as AiAgent;
 
 let dom: JSDOM;
 let root: Root;

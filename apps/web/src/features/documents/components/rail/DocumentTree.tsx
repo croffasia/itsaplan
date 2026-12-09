@@ -104,6 +104,9 @@ export default function DocumentTree({
                 />
               }
               onToggle={() => toggle(item.id)}
+              onOpen={() => {
+                if (children.length > 0) expand([item.id]);
+              }}
               onCreate={create}
             >
               {isExpanded && children.length > 0 && renderRows(item.id, depth + 1)}

@@ -18,6 +18,7 @@ import { IssueRef } from '@/components/common/editor/issueRefDecorations';
 import { refreshDecorations } from '@/components/common/editor/refreshDecorations';
 import { useIssueRefs } from '@/context/issueRefs';
 import { createLinkKeyboardHandlers } from '@/components/common/editor/linkKeyboardHandlers';
+import { internalLinkClick } from '@/components/common/editor/internalLinkClick';
 import { openLinkOnModifierClick } from '@/components/common/editor/modifierClickLink';
 import { pasteMarkdown } from '@/components/common/editor/pasteMarkdown';
 import { useDocumentAnchor } from '../hooks/useDocumentAnchor';
@@ -121,7 +122,6 @@ export default function DocumentMarkdownEditor({
   const editorRef = useRef<Editor | null>(null);
   const dragFromPage = useRef(false);
   const imageInput = useRef<HTMLInputElement>(null);
-  const linkKeyboardHandlers = useMemo(createLinkKeyboardHandlers, []);
   const editableRef = useRef(editable);
   editableRef.current = editable;
   // False while the document can be typed into but has no focus: the chip shows,
@@ -130,8 +130,12 @@ export default function DocumentMarkdownEditor({
   const [focused, setFocused] = useState(false);
   const issueRefsRef = useRef(issueRefs);
   issueRefsRef.current = issueRefs;
-  const openIssueRefRef = useRef(router.push);
-  openIssueRefRef.current = (href: string) => router.push(href);
+  const openInAppRef = useRef(router.push);
+  openInAppRef.current = (href: string) => router.push(href);
+  const linkKeyboardHandlers = useMemo(
+    () => createLinkKeyboardHandlers(false, (href) => openInAppRef.current(href)),
+    [],
+  );
   const mentionCandidates = useMentionCandidates(
     projectKey && documentId ? { projectKey, on: 'document', documentId, place: 'text' } : null,
   );
@@ -183,7 +187,7 @@ export default function DocumentMarkdownEditor({
     ).concat(
       IssueRef.configure({
         refs: () => issueRefsRef.current.refs,
-        open: (href) => openIssueRefRef.current(href),
+        open: (href) => openInAppRef.current(href),
         rich: () => issueRefsRef.current.resolve && (!editableRef.current || !focusedRef.current),
       }),
     ),
@@ -191,6 +195,8 @@ export default function DocumentMarkdownEditor({
     editorProps: {
       handleDOMEvents: linkKeyboardHandlers,
       handleClick(view, _pos, event) {
+        // The click that follows opens it in place (linkKeyboardHandlers).
+        if (internalLinkClick(event, view.dom)) return true;
         return openLinkOnModifierClick(event, view);
       },
       attributes: {

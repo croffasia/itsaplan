@@ -1,7 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { useEditor, EditorContent, type Editor } from '@tiptap/react';
 import { useTranslations } from 'next-intl';
 import EditorLinkPreview from '@/components/common/editor/EditorLinkPreview';
+import { internalLinkClick } from '@/components/common/editor/internalLinkClick';
 import { openLinkOnModifierClick } from '@/components/common/editor/modifierClickLink';
 import { createLinkKeyboardHandlers } from '@/components/common/editor/linkKeyboardHandlers';
 import { stickerEditorExtensions } from '../utils/stickerEditorExtensions';
@@ -18,7 +20,13 @@ export default function StickerEditor({
   editable: boolean;
 }) {
   const t = useTranslations('notes');
-  const linkKeyboardHandlers = useMemo(createLinkKeyboardHandlers, []);
+  const router = useRouter();
+  const openInAppRef = useRef(router.push);
+  openInAppRef.current = (href: string) => router.push(href);
+  const linkKeyboardHandlers = useMemo(
+    () => createLinkKeyboardHandlers(false, (href) => openInAppRef.current(href)),
+    [],
+  );
   const editor = useEditor({
     immediatelyRender: false,
     editable,
@@ -27,6 +35,8 @@ export default function StickerEditor({
     editorProps: {
       attributes: { class: 'md-content nopan focus:outline-none' },
       handleClick(view, _pos, event) {
+        // The click that follows opens it in place (linkKeyboardHandlers).
+        if (internalLinkClick(event, view.dom)) return true;
         return openLinkOnModifierClick(event, view);
       },
       handleDOMEvents: linkKeyboardHandlers,

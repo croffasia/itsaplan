@@ -1,7 +1,13 @@
 import type { EditorProps } from '@tiptap/pm/view';
+import { internalLinkClick } from './internalLinkClick';
 import { openLink, openLinkOnAuxClick, openLinkOnEnter } from './modifierClickLink';
 
-export function createLinkKeyboardHandlers(openOnTouch = false): EditorProps['handleDOMEvents'] {
+// `openInApp`, given, opens a plain click on a link to a page of this app in the same tab.
+// The editor's handleClick then returns true for it too, or the link extension opens a tab.
+export function createLinkKeyboardHandlers(
+  openOnTouch = false,
+  openInApp?: (href: string) => void,
+): EditorProps['handleDOMEvents'] {
   let focusedLink: HTMLAnchorElement | null = null;
   let pointerFocus = false;
   let touchTap: {
@@ -17,6 +23,14 @@ export function createLinkKeyboardHandlers(openOnTouch = false): EditorProps['ha
     click(view, event) {
       const tap = touchTap;
       touchTap = null;
+      const href = openInApp ? internalLinkClick(event, view.dom) : null;
+      const touch = 'pointerType' in event && event.pointerType === 'touch';
+      // A tap while editing places the caret unless the editor opens links on a tap.
+      if (href && (!touch || !view.editable || tap?.released)) {
+        event.preventDefault();
+        openInApp!(href);
+        return true;
+      }
       if (
         !view.editable ||
         !tap?.released ||

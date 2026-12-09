@@ -22,6 +22,7 @@ import { TightTaskList } from './tiptap-task-list';
 import { Video } from './tiptap-video';
 import { insertEmbed, insertUploads, type Embeddable } from './attachmentEmbed';
 import { ImageActionsContext, type ImageActions } from './imageActionsContext';
+import { internalLinkClick } from './internalLinkClick';
 import { openLinkOnModifierClick } from './modifierClickLink';
 import { createLinkKeyboardHandlers } from './linkKeyboardHandlers';
 import EditorImagePicker from './EditorImagePicker';
@@ -93,7 +94,6 @@ export default function MarkdownEditor({
 }) {
   const t = useTranslations('common.editor');
   const editorRef = useRef<Editor | null>(null);
-  const linkKeyboardHandlers = useMemo(() => createLinkKeyboardHandlers(true), []);
   // Held in a ref because the extensions are built once: the "@" menu reads the
   // roster through it, so a list that arrives later is still offered.
   const router = useRouter();
@@ -109,8 +109,12 @@ export default function MarkdownEditor({
   mentionNamesRef.current = mentionNames;
   const issueRefsRef = useRef(issueRefs);
   issueRefsRef.current = issueRefs;
-  const openIssueRefRef = useRef(router.push);
-  openIssueRefRef.current = (href: string) => router.push(href);
+  const openInAppRef = useRef(router.push);
+  openInAppRef.current = (href: string) => router.push(href);
+  const linkKeyboardHandlers = useMemo(
+    () => createLinkKeyboardHandlers(true, (href) => openInAppRef.current(href)),
+    [],
+  );
   const selfHandle = session?.user.username ?? '';
   const selfHandleRef = useRef(selfHandle);
   selfHandleRef.current = selfHandle;
@@ -189,7 +193,7 @@ export default function MarkdownEditor({
       // Paints KEY-123 as a link without writing the link into the markdown.
       IssueRef.configure({
         refs: () => issueRefsRef.current.refs,
-        open: (href) => openIssueRefRef.current(href),
+        open: (href) => openInAppRef.current(href),
         rich: () => issueRefsRef.current.resolve && (!editableRef.current || !focusedRef.current),
       }),
       // Renders video attachments as an inline <video> player.
@@ -224,6 +228,8 @@ export default function MarkdownEditor({
         class: 'md-content flex-1 focus:outline-none',
       },
       handleClick(view, _pos, event) {
+        // The click that follows opens it in place (linkKeyboardHandlers).
+        if (internalLinkClick(event, view.dom)) return true;
         return openLinkOnModifierClick(event, view);
       },
       handleDOMEvents: {

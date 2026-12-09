@@ -13,6 +13,23 @@ describe('buildIssueBranchName', () => {
     );
   });
 
+  it('prefers the account username over the email and the name', async () => {
+    assert.equal(
+      await buildIssueBranchName(
+        { identifier: 'AB-1', title: 'Add InboxPage' },
+        { name: 'Ian', email: 'projects@example.com', username: 'ian' },
+      ),
+      'ian/ab-1-add-inboxpage',
+    );
+    assert.equal(
+      await buildIssueBranchName(
+        { identifier: 'AB-2', title: 'Fix' },
+        { email: 'projects@example.com', username: null },
+      ),
+      'projects/ab-2-fix',
+    );
+  });
+
   it('transliterates a title in another script', async () => {
     assert.equal(
       await buildIssueBranchName(

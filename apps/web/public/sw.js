@@ -1,6 +1,8 @@
 // The service worker of push notifications. It has no fetch handler, so the app loads
 // from the network as it does without one. The worker of the instance sends each push
 // encrypted, as { title, body, url, tag }; a click on the notification opens its url.
+// An inbox item's tag is `inbox-<id>`: the url then carries `?read=<id>`, and the page it
+// opens marks the item read with the session it has, which this worker cannot send.
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -49,7 +51,17 @@ async function openNotification(url) {
   await open.navigate(url);
 }
 
+// The url of an inbox item with the item's id added, for the page to mark it read.
+function withReadMark(url, tag) {
+  const id = typeof tag === 'string' ? /^inbox-(\d+)$/.exec(tag)?.[1] : undefined;
+  if (!id) return url;
+  const parsed = new URL(url);
+  parsed.searchParams.set('read', id);
+  return parsed.href;
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  event.waitUntil(openNotification(appUrl(event.notification.data?.url)));
+  const url = appUrl(event.notification.data?.url);
+  event.waitUntil(openNotification(withReadMark(url, event.notification.tag)));
 });

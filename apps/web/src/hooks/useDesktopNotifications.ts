@@ -1,9 +1,9 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useSyncSubscribe } from '@/context/syncContext';
-import { listNotifications } from '@/lib/api/endpoints/notifications';
+import { listNotifications, setNotificationRead } from '@/lib/api/endpoints/notifications';
 import { useProjectsQuery } from '@/services/projects.service';
 import { qk } from '@/services/queryKeys';
 import {
@@ -173,12 +173,13 @@ function anotherTabInFront() {
 // newest item read since the notifications came on, so older items, an item marked unread
 // again and one back from a snooze are not. Nothing is shown while the app shell is in
 // front, in this tab or in another, and an ordinary tab shows nothing while an installed
-// app window is open. Clicking a notification opens its item.
+// app window is open. Clicking a notification opens its item and marks it read.
 export function useDesktopNotifications() {
   const on = useDesktopNotificationsState() === 'on';
   const appWindow = useSyncExternalStore(subscribeAppWindow, readAppWindow, () => false);
   const subscribe = useSyncSubscribe();
   const router = useRouter();
+  const qc = useQueryClient();
   const te = useTranslations('inbox.event');
   const tDocuments = useTranslations('documents');
   const { data: projects } = useProjectsQuery();
@@ -272,6 +273,17 @@ export function useDesktopNotifications() {
             window.focus();
             if (path) router.push(path);
             shown.close();
+            void setNotificationRead(n.id, true)
+              .then(() =>
+                Promise.all(
+                  ['notifications', 'notificationsUnread', 'notificationsUnreadTotal'].map((key) =>
+                    qc.invalidateQueries({ queryKey: [key] }),
+                  ),
+                ),
+              )
+              .catch(() => {
+                // Gone since it was shown: the inbox shows what is left.
+              });
           };
         } catch {
           // A browser that shows notifications only from a service worker (Chrome on
@@ -286,5 +298,5 @@ export function useDesktopNotifications() {
     void appWindowOpen().then((open) => {
       if (!open) show();
     });
-  }, [on, appWindow, latest, dataUpdatedAt, projects, router, te, tDocuments]);
+  }, [on, appWindow, latest, dataUpdatedAt, projects, router, qc, te, tDocuments]);
 }

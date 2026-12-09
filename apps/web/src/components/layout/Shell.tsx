@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useIssueBySeqQuery } from '@/services/issues.service';
@@ -29,6 +29,7 @@ import AppSidebar from '@/components/layout/AppSidebar';
 import AppHeader from '@/components/layout/AppHeader';
 import CommandLayer from '@/components/layout/CommandLayer';
 import DesktopNotificationsPrompt from '@/components/layout/DesktopNotificationsPrompt';
+import OpenedNotificationRead from '@/components/layout/OpenedNotificationRead';
 import { OPEN_FILTER_MENU_EVENT } from '@/components/layout/FilterMenuButton';
 import ShellBody from '@/components/layout/ShellBody';
 import ShellHeaderTitle from '@/components/layout/ShellHeaderTitle';
@@ -217,6 +218,9 @@ export default function Shell({
     <ShellCtx.Provider value={context}>
       <IssueOpenerCtx.Provider value={openIssue}>
         <SidebarProvider defaultOpen={defaultSidebarOpen} className="h-svh overflow-hidden">
+          <Suspense fallback={null}>
+            <OpenedNotificationRead />
+          </Suspense>
           <AppSidebar
             projects={projects}
             currentProjectKey={projectKey}

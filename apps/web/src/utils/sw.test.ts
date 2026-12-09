@@ -65,8 +65,8 @@ const push = (data: string) =>
     data: { json: () => JSON.parse(data), text: () => data },
   });
 
-const click = (url: unknown) =>
-  dispatch('notificationclick', { notification: { data: { url }, close: () => {} } });
+const click = (url: unknown, tag?: string) =>
+  dispatch('notificationclick', { notification: { data: { url }, tag, close: () => {} } });
 
 describe('sw.js', () => {
   it('shows a push with its tag, its url and the app icon', async () => {
@@ -104,6 +104,14 @@ describe('sw.js', () => {
     await click(`${ORIGIN}/acme/issue/MKT-7#comment-5`);
 
     assert.deepEqual(actions, ['focus', `navigate ${ORIGIN}/acme/issue/MKT-7#comment-5`]);
+  });
+
+  it('adds the inbox item to the url it opens, for the page to mark it read', async () => {
+    windows = [appWindow(true)];
+
+    await click(`${ORIGIN}/acme/issue/MKT-7#comment-5`, 'inbox-12');
+
+    assert.deepEqual(actions, ['focus', `navigate ${ORIGIN}/acme/issue/MKT-7?read=12#comment-5`]);
   });
 
   it('opens a window at the item when none is open', async () => {

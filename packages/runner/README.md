@@ -349,7 +349,10 @@ tool calls to the instance. The issue shows them as the run's transcript.
 - The reasoning and the tool calls need an event stream format that carries them; `pi-json`
   and `claude-stream-json` do. With `text`, the transcript holds only the output.
 - Reasoning is reported as a step of its own, folded away until a reader opens it. It is
-  never the run's result: that is the text the agent wrote after its last tool call.
+  never the run's result: that is the text the agent wrote after its last tool call. An
+  instance too old to show reasoning gets none of it. A chat answer does not show it.
+- Claude Code can send its reasoning as empty text. Add `--thinking-display summarized` to
+  `args` to get the text of it.
 - With `codex-jsonl`, the run shows an **Open in Codex** link. The link opens the session
   only where that session is: in the Codex app of the viewer, or on a connected host. The
   link does not copy the session.
@@ -357,9 +360,10 @@ tool calls to the instance. The issue shows them as the run's transcript.
   that it cut. The cut does not change the result of the run.
 - The arguments and the result of a tool call are each kept up to 32,000 characters. A
   longer one keeps its start and its end.
-- If the last upload fails with a network or server error, the runner tries it one more
-  time. Then it reports the result of the command, even with an incomplete transcript.
-  Any other refusal fails the run.
+- If the last upload fails with a network or server error, or the instance cannot read the
+  batch, the runner tries it one more time. Then it reports the result of the command, even
+  with an incomplete transcript. An older instance cannot read a batch during an upgrade
+  that is still rolling out. Any other refusal fails the run.
 
 ### Stopping a run
 

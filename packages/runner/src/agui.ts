@@ -16,7 +16,7 @@ export type AgUiEvent =
   | { type: 'TOOL_CALL_ARGS'; toolCallId: string; delta: string }
   | { type: 'TOOL_CALL_END'; toolCallId: string }
   | { type: 'TOOL_CALL_RESULT'; messageId: string; toolCallId: string; content: string }
-  // What the model reasoned. It reaches the chat and the run as a step of its own, never as
+  // What the model reasoned. A run's transcript shows it as a step of its own, never as
   // the answer, so `answer()` and the usage counts stay what they were.
   | { type: 'THINKING_TEXT_MESSAGE_START'; messageId: string }
   | { type: 'THINKING_TEXT_MESSAGE_CONTENT'; messageId: string; delta: string }
@@ -74,6 +74,9 @@ export class AnswerStream {
   // Whether the command reported partial text of its own. Its final message repeats
   // that text, and emitting both would say everything twice.
   private sawPartialText = false;
+  // The same for reasoning, within one model call: Claude Code repeats its thinking deltas
+  // as a thinking block, often before any text arrives, and pi's thinking_end repeats them.
+  private sawPartialThinking = false;
   private sawAnyText = false;
   // The text since the last tool call, and the last such stretch that held any. A run
   // reports the stretch the agent ended on as its output: what it wrote before a tool
@@ -89,11 +92,14 @@ export class AnswerStream {
   private sending: Promise<void> = Promise.resolve();
   private readonly usage: UsageReader;
 
+  // `sendsThinking` is off for a chat answer, which shows no reasoning, and for an instance
+  // too old to accept the reasoning events, which refuses the whole batch that holds one.
   constructor(
     private readonly format: OutputFormat,
     private readonly threadId: string,
     private readonly runId: string,
     private readonly send: (events: AgUiEvent[]) => Promise<void>,
+    private readonly sendsThinking = false,
   ) {
     this.usage = new UsageReader(format);
     this.messageId = `msg-${runId}`;
@@ -195,8 +201,10 @@ export class AnswerStream {
   }
 
   private appendThinking(text: string): void {
-    if (!text) return;
+    if (!text || !this.sendsThinking) return;
     if (!this.thinkingId) {
+      // Text said before the reasoning goes out first, whether a flush came between or not.
+      this.drainText();
       this.thinkingBlocks += 1;
       this.thinkingId = `${this.messageId}-thinking-${this.thinkingBlocks}`;
       this.queued.push({ type: 'THINKING_TEXT_MESSAGE_START', messageId: this.thinkingId });
@@ -208,8 +216,9 @@ export class AnswerStream {
   private drainThinking(): void {
     if (!this.thinkingId) return;
     while (this.thinking.length > 0) {
-      const delta = this.thinking.slice(0, DELTA_LIMIT);
-      this.thinking = this.thinking.slice(DELTA_LIMIT);
+      const end = splitsSurrogatePair(this.thinking, DELTA_LIMIT) ? DELTA_LIMIT - 1 : DELTA_LIMIT;
+      const delta = this.thinking.slice(0, end);
+      this.thinking = this.thinking.slice(end);
       this.queued.push({
         type: 'THINKING_TEXT_MESSAGE_CONTENT',
         messageId: this.thinkingId,
@@ -316,8 +325,13 @@ export class AnswerStream {
       case 'message_update': {
         const event = message.assistantMessageEvent;
         if (event?.type === 'thinking_delta' && event.delta) {
+          // pi's separator between summary parts is no reasoning of its own.
+          if (event.delta.trim()) this.sawPartialThinking = true;
           this.appendThinking(event.delta);
         } else if (event?.type === 'thinking_end') {
+          // A provider can send its reasoning summary only here, with no delta before it.
+          if (!this.sawPartialThinking && event.content) this.appendThinking(event.content);
+          this.sawPartialThinking = false;
           this.closeThinking();
         } else if (event?.type === 'text_delta' && event.delta) {
           this.sawPartialText = true;
@@ -522,8 +536,15 @@ export class AnswerStream {
 
   private readPartial(event: StreamEvent | undefined): void {
     if (!event) return;
+    // Claude Code repeats a message's blocks before that message stops, so the next model
+    // call starts unseen: it may fall back to a reply with no deltas.
+    if (event.type === 'message_stop') {
+      this.sawPartialThinking = false;
+      this.closeThinking();
+    }
     if (event.type !== 'content_block_delta') return;
     if (event.delta?.type === 'thinking_delta' && event.delta.thinking) {
+      this.sawPartialThinking = true;
       this.appendThinking(event.delta.thinking);
     } else if (event.delta?.type === 'text_delta' && event.delta.text) {
       this.sawPartialText = true;
@@ -533,7 +554,7 @@ export class AnswerStream {
 
   private readAssistant(content: ContentBlock[]): void {
     for (const block of content) {
-      if (block.type === 'thinking' && block.thinking && !this.sawPartialText) {
+      if (block.type === 'thinking' && block.thinking && !this.sawPartialThinking) {
         this.appendThinking(block.thinking);
       }
       if (block.type === 'text' && block.text && !this.sawPartialText) {
@@ -874,7 +895,7 @@ interface PiJsonLine {
     input_tokens?: number;
     output_tokens?: number;
   };
-  assistantMessageEvent?: { type?: string; delta?: string };
+  assistantMessageEvent?: { type?: string; delta?: string; content?: string };
   toolCallId?: string;
   toolName?: string;
   args?: unknown;

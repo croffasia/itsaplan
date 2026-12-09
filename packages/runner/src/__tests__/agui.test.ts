@@ -502,7 +502,7 @@ describe('answer stream', () => {
 
   it('reports the reasoning of a pi stream as steps, never as the answer', async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send);
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
 
     stream.write(
       [
@@ -544,7 +544,7 @@ describe('answer stream', () => {
 
   it("reads Claude's thinking deltas as steps of their own", async () => {
     const sink = collect();
-    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send);
+    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send, true);
 
     stream.write(
       [
@@ -579,7 +579,7 @@ describe('answer stream', () => {
 
   it('closes a reasoning step when a run ends before producing an answer', async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send);
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
     stream.write(
       JSON.stringify({
         type: 'message_update',
@@ -596,6 +596,212 @@ describe('answer stream', () => {
       'RUN_FINISHED',
     ]);
     expect(stream.answer()).toBe('');
+  });
+
+  it('keeps text said before the reasoning ahead of it when no flush came between', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'text_delta', delta: 'Let me check.' },
+        }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_delta', delta: 'Hmm.' },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'TEXT_MESSAGE_START',
+      'TEXT_MESSAGE_CONTENT',
+      'THINKING_TEXT_MESSAGE_START',
+      'THINKING_TEXT_MESSAGE_CONTENT',
+      'THINKING_TEXT_MESSAGE_END',
+      'TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+  });
+
+  it('reads a pi reasoning summary that arrives only with thinking_end', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_end', content: 'Summed up.' },
+        }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_delta', delta: 'Streamed.' },
+        }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_end', content: 'Streamed.' },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning).toEqual(['Summed up.', 'Streamed.']);
+  });
+
+  it('does not repeat pi reasoning whose block text interrupted before thinking_end', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    const update = (event: object) =>
+      JSON.stringify({ type: 'message_update', assistantMessageEvent: event });
+    stream.write(
+      [
+        update({ type: 'thinking_delta', delta: 'Hmm.' }),
+        update({ type: 'text_delta', delta: 'Six.' }),
+        update({ type: 'thinking_end', content: 'Hmm.' }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning).toEqual(['Hmm.']);
+  });
+
+  it("reads pi's summary when only a part separator came as a delta", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    const update = (event: object) =>
+      JSON.stringify({ type: 'message_update', assistantMessageEvent: event });
+    stream.write(
+      [
+        update({ type: 'thinking_delta', delta: '\n\n' }),
+        update({ type: 'thinking_end', content: 'Summed up.' }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning.join('').trim()).toBe('Summed up.');
+  });
+
+  it('reads Claude reasoning of a later call that streamed no deltas', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'run-1', '1', sink.send, true);
+    const partial = (event: object) => JSON.stringify({ type: 'stream_event', event });
+    const assistant = (thinking: string) =>
+      JSON.stringify({ type: 'assistant', message: { content: [{ type: 'thinking', thinking }] } });
+    stream.write(
+      [
+        partial({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'A.' } }),
+        assistant('A.'),
+        partial({ type: 'message_stop' }),
+        // The next call fell back to a reply without deltas.
+        assistant('B.'),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning).toEqual(['A.', 'B.']);
+  });
+
+  it('sends no reasoning to a server that does not accept it', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send);
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_delta', delta: 'Hmm.' },
+        }),
+        JSON.stringify({ type: 'message_update', assistantMessageEvent: { type: 'thinking_end' } }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'text_delta', delta: 'Six.' },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'TEXT_MESSAGE_START',
+      'TEXT_MESSAGE_CONTENT',
+      'TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+  });
+
+  it("reports Claude's reasoning once when the assistant message repeats it", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send, true);
+    // Claude Code sends the thinking block as an assistant message before the text starts.
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'stream_event',
+          event: {
+            type: 'content_block_delta',
+            delta: { type: 'thinking_delta', thinking: 'Hmm.' },
+          },
+        }),
+        JSON.stringify({
+          type: 'assistant',
+          message: { content: [{ type: 'thinking', thinking: 'Hmm.' }] },
+        }),
+        JSON.stringify({
+          type: 'assistant',
+          message: { content: [{ type: 'tool_use', id: 't1', name: 'Read', input: {} }] },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning).toEqual(['Hmm.']);
+  });
+
+  it('splits long reasoning without splitting a surrogate pair', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
+    const thought = `${'a'.repeat(11_999)}😀${'b'.repeat(100)}`;
+    stream.write(
+      `${JSON.stringify({
+        type: 'message_update',
+        assistantMessageEvent: { type: 'thinking_delta', delta: thought },
+      })}\n`,
+    );
+    await stream.finish();
+
+    const deltas = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(deltas).toHaveLength(2);
+    for (const delta of deltas) {
+      expect(delta.length).toBeLessThanOrEqual(12_000);
+      expect(() => encodeURIComponent(delta)).not.toThrow();
+    }
+    expect(deltas.join('')).toBe(thought);
   });
 
   it('ignores the user message_end pi emits before the assistant text', async () => {

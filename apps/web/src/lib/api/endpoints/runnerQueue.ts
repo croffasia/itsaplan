@@ -64,10 +64,16 @@ export interface RunnerQueueFilter {
 // (`/projects/<ref>`, `/teams/<id>` or `/workspaces/<id>`), `path` the page that lists it.
 export interface RunnerQueueScope {
   api: string;
-  path: string;
+  // Left out for a queue with no page of its own: its runs link to their project's queue.
+  path?: string;
   // A team's or a workspace's queue, whose runs come from several projects.
   acrossProjects?: boolean;
+  // The caller's own queue, over every workspace, which has no one limit on runs in flight.
+  acrossWorkspaces?: boolean;
 }
+
+// The queue of a project, a team or a workspace, which has a page.
+export type RunnerQueuePageScope = RunnerQueueScope & { path: string };
 
 const listParam = (values: (string | number)[] | undefined) =>
   values?.length ? values.join(',') : undefined;
@@ -108,8 +114,11 @@ export const getInternalRunTrace = (runId: number, attempt?: number) =>
 export const cancelAgentRun = (runId: number) =>
   request<{ runId: number; status: string }>(`/agent-runs/${runId}/cancel`, { method: 'POST' });
 
-export const getRunInitiatorOptions = (api: string) =>
-  request<RunInitiatorOption[]>(`${api}/agent-runs/initiators/options`);
+// `projectIds` narrows the caller's own queue, the one with no `api` path.
+export const getRunInitiatorOptions = (api: string, projectIds?: number[]) =>
+  request<RunInitiatorOption[]>(
+    `${api}/agent-runs/initiators/options${projectIds?.length ? `?projectIds=${projectIds.join(',')}` : ''}`,
+  );
 
 export const getRunProjectOptions = (api: string) =>
   request<RunProjectOption[]>(`${api}/agent-runs/projects/options`);

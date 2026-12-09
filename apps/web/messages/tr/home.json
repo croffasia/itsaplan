@@ -1,0 +1,80 @@
+{
+  "greeting": {
+    "morning": "Günaydın, {name}",
+    "afternoon": "İyi günler, {name}",
+    "evening": "İyi akşamlar, {name}"
+  },
+  "scope": {
+    "label": "İşleri göster",
+    "selected": "{count} seçildi",
+    "search": "Ekip veya proje bul",
+    "searchWorkspaces": "Çalışma alanı, ekip veya proje bul",
+    "workspaces": "Çalışma Alanları",
+    "teams": "Ekipler",
+    "projects": "Projeler",
+    "allWorkspaces": "Tüm çalışma alanları",
+    "allTeams": "Tüm ekipler",
+    "expand": "{name} öğesini genişlet",
+    "collapse": "{name} öğesini daralt",
+    "remove": "{name} öğesini kaldır"
+  },
+  "tabs": {
+    "forYou": "Sizin için",
+    "myIssues": "İşlerim",
+    "invites": "Davetler",
+    "label": "İşleriniz"
+  },
+  "forYou": {
+    "waiting": "Sizi bekleyenler",
+    "today": "Bugün son gün",
+    "thisWeek": "Bu hafta son gün",
+    "mentioned": "{who} sizden bahsetti",
+    "empty": "Burada sizi bekleyen bir şey yok."
+  },
+  "myIssues": {
+    "overdue": "Gecikenler",
+    "today": "Bugün",
+    "thisWeek": "Bu hafta",
+    "later": "Daha sonra",
+    "none": "Son tarihi yok",
+    "empty": "Burada size atanmış iş yok."
+  },
+  "invites": {
+    "invitedBy": "{name} sizi {role} olarak davet etti",
+    "invitedAs": "{role} olarak davet",
+    "expires": "Süresi doluyor: {when}",
+    "accept": "Kabul et",
+    "accepting": "Katılınıyor…",
+    "decline": "Reddet",
+    "declining": "Reddediliyor…",
+    "joined": "{name} projesine katıldınız",
+    "open": "Aç",
+    "all": "Tüm davetler",
+    "empty": "Davetiniz yok.",
+    "access": "Çalışma alanlarınız ve ekipleriniz"
+  },
+  "inbox": {
+    "title": "Gelen Kutusu",
+    "open": "Gelen kutusunu aç",
+    "empty": "Okunmamış bildirim yok."
+  },
+  "ask": {
+    "agent": "Ajan",
+    "placeholder": "Herhangi bir proje ya da ekip hakkında bir ajana sorun…",
+    "send": "Gönder",
+    "searchAgents": "Ajan bul",
+    "newAgent": "Yeni ajan",
+    "noAgents": "Projelerinizde henüz ajan yok.",
+    "noAgentsMember": "Projelerinizde henüz ajan yok. Ekibinizin sahibinden veya bir yöneticisinden ajan eklemesini isteyin.",
+    "suggestions": {
+      "changed": "Dünden bu yana ne değişti?",
+      "weekly": "Haftalık özetimi hazırla",
+      "overdue": "Neler gecikti?"
+    }
+  },
+  "due": {
+    "today": "Bugün",
+    "overdueSince": "{date} tarihinden beri gecikmede"
+  },
+  "showMore": "{count} tane daha göster"
+}

@@ -28,5 +28,9 @@
   "noModel": "Model belum diatur",
   "copySession": "Salin ID sesi",
   "sessionLabel": "ID sesi lokal",
-  "sessionHint": "Sesi yang disimpan runner agen di mesinnya sendiri. Lanjutkan di sana untuk membaca transkrip lengkap beserta pemanggilan alatnya."
+  "sessionHint": "Sesi yang disimpan runner agen di mesinnya sendiri. Lanjutkan di sana untuk membaca transkrip lengkap beserta pemanggilan alatnya.",
+  "createIn": "Buat agen di tim",
+  "findTeam": "Cari tim",
+  "emptyDescriptionHome": "Mengobrol dengan agen dari salah satu proyek Anda: agen internal, atau agen eksternal melalui runner-nya.",
+  "emptyDescriptionHomeMember": "Mengobrol dengan agen dari salah satu proyek Anda. Belum ada agen di sana: minta pemilik atau manajer tim Anda untuk menambahkannya."
 }

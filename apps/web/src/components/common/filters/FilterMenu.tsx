@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { ListFilter } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,9 @@ export interface FilterSection {
   // Set on a section that always holds one value, such as a period: its values are a
   // choice of one, and it is in use only while it holds another value.
   defaultValue?: string;
+  // A picker of its own in place of the list, such as the tree of the home page's scope.
+  // `options` then holds only the picked values, which the chips name.
+  picker?: ReactNode;
 }
 
 export const sectionInUse = (section: FilterSection) =>
@@ -52,9 +56,15 @@ export default function FilterMenu({
   onChange: (key: string, selected: string[]) => void;
 }) {
   const t = useTranslations('common');
-  const shown = sections.filter((section) => section.options.length > 0);
+  const shown = sections.filter((section) => section.picker || section.options.length > 0);
   const active = shown.filter(sectionInUse).length;
   if (shown.length === 0) return null;
+  // The menu reads typed letters as a jump to an item and the arrows as moves between its
+  // items; a picker handles its own keys. Escape still closes the menu.
+  const picker = (section: FilterSection) =>
+    section.picker && (
+      <div onKeyDown={(e) => e.key !== 'Escape' && e.stopPropagation()}>{section.picker}</div>
+    );
 
   return (
     <DropdownMenu>
@@ -77,10 +87,12 @@ export default function FilterMenu({
         {shown.length === 1 ? (
           <>
             <DropdownMenuLabel>{shown[0].label}</DropdownMenuLabel>
-            <FilterOptions
-              section={shown[0]}
-              onChange={(selected) => onChange(shown[0].key, selected)}
-            />
+            {picker(shown[0]) ?? (
+              <FilterOptions
+                section={shown[0]}
+                onChange={(selected) => onChange(shown[0].key, selected)}
+              />
+            )}
           </>
         ) : (
           <>
@@ -97,11 +109,13 @@ export default function FilterMenu({
                     </span>
                   )}
                 </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="w-64">
-                  <FilterOptions
-                    section={section}
-                    onChange={(selected) => onChange(section.key, selected)}
-                  />
+                <DropdownMenuSubContent className={section.picker ? 'w-85 p-0' : 'w-64'}>
+                  {picker(section) ?? (
+                    <FilterOptions
+                      section={section}
+                      onChange={(selected) => onChange(section.key, selected)}
+                    />
+                  )}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             ))}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import type { AiChatThread } from '@/lib/api/endpoints/agentChat';
 import { useChatThreadsQuery, useFavoriteChatThreadsQuery } from '@/services/aiAgents.service';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -31,8 +31,8 @@ export function ChatPanelList({
   onPicked,
   children,
 }: {
-  projectKey: string;
-  agents: AiAgent[];
+  projectKey: string | null;
+  agents: ChatAgent[];
   chats: ChatSessions;
   onPicked?: () => void;
   children?: ReactNode;
@@ -74,7 +74,11 @@ export function ChatPanelList({
   const starred = favorites.filter((thread) => !answeringIds.has(thread.id));
   const { today, earlier } = threadGroups(threads, answeringIds);
 
-  const agentName = (id: number) => agents.find((agent) => agent.id === id)?.name ?? '';
+  // On the home page an agent goes with its team: names repeat across teams.
+  const agentName = (id: number) => {
+    const agent = agents.find((one) => one.id === id);
+    return agent ? [agent.name, agent.teamName].filter(Boolean).join(' · ') : '';
+  };
   const pick = (open: () => void) => {
     open();
     onPicked?.();

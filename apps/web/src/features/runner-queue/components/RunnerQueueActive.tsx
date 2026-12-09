@@ -16,7 +16,7 @@ export default function RunnerQueueActive({
   selectedId: number | null;
 }) {
   const t = useTranslations('issue.agentRuns');
-  const inFlight = useRunsInFlightQuery(scope.api).data;
+  const inFlight = useRunsInFlightQuery(scope.api, !scope.acrossWorkspaces).data;
   if (runs.length === 0) return null;
 
   return (

@@ -32,18 +32,20 @@ export default function RunnerQueueList({
   const filters = useRunnerQueueFilters(scope);
   const { state, initiatorIds, projectIds } = filters;
   const q = useDebouncedValue(search.trim(), 300);
-  const query = useRunnerQueueQuery(scope.api, {
-    state,
-    q: q || undefined,
-    initiatorIds,
-    projectIds,
-  });
+  const query = useRunnerQueueQuery(
+    scope.api,
+    { state, q: q || undefined, initiatorIds, projectIds },
+    filters.ready && filters.covers,
+  );
   useLiveRefresh({ scope: revScope.runnerQueue, targets: [qk.runnerQueue] });
-  const pages = query.isError ? undefined : query.data?.pages;
+  // A scope with no project shows nothing, not the runs kept from the scope before it.
+  const pages = query.isError || !filters.covers ? undefined : query.data?.pages;
   const data = pages?.[0];
   const runs = pages?.flatMap((page) => page.items) ?? [];
   const acrossProjects = scope.acrossProjects ?? false;
-  const filtered = Boolean(state || q || initiatorIds.length || projectIds.length);
+  const filtered = Boolean(
+    state || q || initiatorIds.length || projectIds.length || !filters.covers,
+  );
 
   return (
     <>
@@ -70,13 +72,15 @@ export default function RunnerQueueList({
         <FilterChips sections={filters.sections} onChange={filters.onChange} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
-        {query.isLoading && <p className="px-4 text-sm text-muted-foreground">{t('loading')}</p>}
+        {(query.isLoading || !filters.ready) && (
+          <p className="px-4 text-sm text-muted-foreground">{t('loading')}</p>
+        )}
         {query.isError && (
           <p role="alert" className="px-4 text-sm text-destructive">
             {t('loadError')}
           </p>
         )}
-        {data && data.total === 0 && (
+        {((filters.ready && !filters.covers) || data?.total === 0) && (
           <p className="px-4 pt-2 text-sm text-muted-foreground">
             {filtered ? t('noMatches') : t('queueEmpty')}
           </p>

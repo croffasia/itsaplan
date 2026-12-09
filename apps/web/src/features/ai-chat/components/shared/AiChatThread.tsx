@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api/core/client';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { useAgentChat } from '@/hooks/useAgentChat';
 import { useAgentThreadMessagesQuery } from '@/services/aiAgents.service';
 import { qk } from '@/services/queryKeys';
@@ -20,6 +20,8 @@ export function AiChatThread({
   projectKey,
   agent,
   threadId,
+  prompt,
+  onPromptSent,
   onThreadCreated,
   onThreadMissing,
   onStateChange,
@@ -27,9 +29,12 @@ export function AiChatThread({
   composerStart,
   composerEnd,
 }: {
-  projectKey: string;
-  agent: AiAgent;
+  projectKey: string | null;
+  agent: ChatAgent;
   threadId: string | null;
+  // A question to send as soon as the conversation is up, reported back once sent.
+  prompt: string | null;
+  onPromptSent: () => void;
   onThreadCreated: (threadId: string) => void;
   // The conversation to show is not there: it was deleted on another device.
   onThreadMissing: (threadId: string) => void;
@@ -69,6 +74,15 @@ export function AiChatThread({
   useEffect(() => {
     onStateChange({ running: status !== 'ready', hasMessages: messages.length > 0 });
   }, [status, messages.length, onStateChange]);
+
+  // Held so a development re-run of the effect does not send the question twice.
+  const sentPrompt = useRef<string | null>(null);
+  useEffect(() => {
+    if (!prompt || sentPrompt.current === prompt) return;
+    sentPrompt.current = prompt;
+    send(prompt);
+    onPromptSent();
+  }, [prompt, send, onPromptSent]);
 
   // How many transcript pages of the active thread are already in the conversation.
   // Page 0 counts as merged from the start: for a restored thread it is what
@@ -123,7 +137,7 @@ export function AiChatThread({
   return (
     <AgentChatPanel
       agent={agent}
-      projectKey={projectKey}
+      projectKey={projectKey ?? undefined}
       messages={messages}
       status={status}
       activeTool={activeTool}

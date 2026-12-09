@@ -129,7 +129,7 @@ describe('agent run step limit', () => {
   it('ends a chat answer that reaches maxSteps with an error', async () => {
     const { owner, agent } = await setup();
     const events: AgentRunEvent[] = [];
-    for await (const event of streamAgent(agent.id, agent.projects[0].id, 'hello', {
+    for await (const event of streamAgent(agent.id, [agent.projects[0].id], 'hello', {
       callerUserId: owner.userId,
     })) {
       events.push(event);

@@ -25,11 +25,21 @@ export type ShellContext = {
   // What the work items board's filters put on a new issue. onAddIssue applies
   // them already.
   newIssueDefaults: NewIssueDefaults;
-  // Opens the side panel on a new conversation with the agent.
-  onChatWithAgent: (agentId: number) => void;
+  // Opens the side panel on a new conversation with the agent. With a prompt (the home
+  // page's ask box) the panel stands over the whole page and sends it.
+  onChatWithAgent: (agentId: number, prompt?: string) => void;
+  agentsPanelOpen: boolean;
+  // Opens the agent editor on a new agent of the team. Null outside the home page.
+  onCreateAgent: ((teamId: number) => void) | null;
   // Opens the side panel on the agent runs: on one of them, or on the list.
   onOpenRuns: (runId: number | null) => void;
+  // On a /home page, loads a project as `project`, or none for null: the inbox of all
+  // projects opens a notification in it.
+  focusProject: (ref: string | null) => void;
 };
+
+// A conversation a page asked the agents panel to start.
+export type ChatRequest = { agentId: number; prompt: string | null };
 
 export const ShellCtx = createContext<ShellContext | null>(null);
 

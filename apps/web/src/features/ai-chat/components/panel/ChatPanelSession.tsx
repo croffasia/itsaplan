@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { MessageSquareOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { AgentContextSize } from '@/components/common/agent-chat/AgentContextSize';
 import { InputGroupButton } from '@/components/ui/input-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -31,18 +31,20 @@ export function ChatPanelSession({
   onThreadCreated,
   onThreadMissing,
   onStateChange,
+  onPromptSent,
   onSelectAgent,
 }: {
-  projectKey: string;
+  projectKey: string | null;
   // The agents offered by the switcher: chat-enabled only, so `agent` (the session's
   // own, possibly chat-disabled) need not be among them.
-  agents: AiAgent[];
-  agent: AiAgent;
+  agents: ChatAgent[];
+  agent: ChatAgent;
   session: ChatSession;
   active: boolean;
   onThreadCreated: (sessionId: string, threadId: string) => void;
   onThreadMissing: (threadId: string) => void;
   onStateChange: (sessionId: string, state: ChatSessionState) => void;
+  onPromptSent: (sessionId: string) => void;
   onSelectAgent: (session: ChatSession, agentId: number) => void;
 }) {
   const handleThreadCreated = useCallback(
@@ -53,6 +55,7 @@ export function ChatPanelSession({
     (state: ChatSessionState) => onStateChange(session.id, state),
     [session.id, onStateChange],
   );
+  const handlePromptSent = useCallback(() => onPromptSent(session.id), [session.id, onPromptSent]);
   const thread = useShownThread(projectKey, session.threadId);
   const providerLabel = useProviderLabel();
   const t = useTranslations('aiChat');
@@ -67,6 +70,8 @@ export function ChatPanelSession({
         projectKey={projectKey}
         agent={agent}
         threadId={session.threadId}
+        prompt={session.prompt}
+        onPromptSent={handlePromptSent}
         onThreadCreated={handleThreadCreated}
         onThreadMissing={onThreadMissing}
         onStateChange={handleStateChange}

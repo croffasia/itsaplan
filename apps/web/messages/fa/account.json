@@ -169,8 +169,9 @@
       "page": "صفحه کامل"
     },
     "startPage": "صفحه شروع",
-    "startPageDescription": "در آخرین پروژه‌ای که استفاده کرده‌اید باز می‌شود.",
+    "startPageDescription": "خانه یا بخشی از آخرین پروژه‌ای که از آن استفاده کرده‌اید.",
     "startPageOptions": {
+      "home": "خانه",
       "work-items": "تسک‌ها",
       "inbox": "صندوق ورودی",
       "dashboard": "داشبوردها",

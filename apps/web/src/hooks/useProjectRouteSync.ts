@@ -10,15 +10,17 @@ import {
 // Keeps the routed project and the account in step: it redirects away from a
 // project that no longer exists, moves a path that names the team by its id to the
 // team's slug, and stores the open project so the index route reopens it after the
-// next sign-in, on any device. `projectsLoaded` tells an empty list apart from a
-// list that has not arrived yet.
+// next sign-in, on any device. The home page names no project, so it is not redirected.
+// `projectsLoaded` tells an empty list apart from a list that has not arrived yet.
 export function useProjectRouteSync({
+  home,
   projects,
   projectsLoaded,
   projectKey,
   routedAnswered,
   routedLocked,
 }: {
+  home: boolean;
   projects: Project[];
   projectsLoaded: boolean;
   projectKey: string | null;
@@ -33,7 +35,7 @@ export function useProjectRouteSync({
   // Redirect to a valid project if the routed one does not exist (a stale link or
   // a deleted project), preferring the first.
   useEffect(() => {
-    if (!projectsLoaded) return;
+    if (home || !projectsLoaded) return;
     if (projectKey && projects.some((p) => p.ref === projectKey)) return;
     const byTeamId = projects.find((p) => `${p.teamId}.${p.key}` === projectKey);
     if (byTeamId) {
@@ -46,7 +48,7 @@ export function useProjectRouteSync({
     const first = projects.find((project) => !project.isHidden)?.ref;
     if (first) router.replace(projectPath(first));
     else if (projects.length > 0) router.replace('/');
-  }, [projectsLoaded, projects, projectKey, routedAnswered, routedLocked, pathname, router]);
+  }, [home, projectsLoaded, projects, projectKey, routedAnswered, routedLocked, pathname, router]);
 
   // Written only when it differs from what is stored. A failed save rolls the
   // cache back, which would satisfy the condition again, so the attempted id is

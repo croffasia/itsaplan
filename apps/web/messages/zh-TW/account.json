@@ -169,8 +169,9 @@
       "page": "完整頁面"
     },
     "startPage": "起始頁面",
-    "startPageDescription": "在你上次使用的專案中開啟。",
+    "startPageDescription": "首頁，或你上次使用的專案中的某個區塊。",
     "startPageOptions": {
+      "home": "首頁",
       "work-items": "工作項目",
       "inbox": "收件匣",
       "dashboard": "儀表板",

@@ -4,6 +4,9 @@
 export type StoredChat = { agentId: number; threadId: string; title: string | null };
 
 const PREFIX = 'aiChat:panel:chat:';
+// The home page's chat, held under no project. Project keys are upper case, so it cannot
+// collide with one.
+const HOME = 'home';
 // Where the chat kept its tabs while it had them.
 const TABS_PREFIX = 'aiChat:panel:tabs:';
 
@@ -23,8 +26,8 @@ function readKey(key: string): unknown {
 }
 
 // The tab that was in front, where this device still holds tabs.
-function readTab(projectKey: string): unknown {
-  const tabs = readKey(TABS_PREFIX + projectKey) as {
+function readTab(chatKey: string): unknown {
+  const tabs = readKey(TABS_PREFIX + chatKey) as {
     sessions?: { id?: unknown }[];
     activeId?: unknown;
   } | null;
@@ -32,29 +35,32 @@ function readTab(projectKey: string): unknown {
   return sessions.find((session) => session.id === tabs?.activeId) ?? sessions[0];
 }
 
-export function readStoredChat(projectKey: string): StoredChat | null {
+export function readStoredChat(projectKey: string | null): StoredChat | null {
+  const key = projectKey ?? HOME;
   try {
-    const stored = readKey(PREFIX + projectKey) ?? readTab(projectKey);
+    const stored = readKey(PREFIX + key) ?? readTab(key);
     return isStored(stored) ? stored : null;
   } catch {
     return null;
   }
 }
 
-export function writeStoredChat(projectKey: string, chat: StoredChat) {
+export function writeStoredChat(projectKey: string | null, chat: StoredChat) {
+  const key = projectKey ?? HOME;
   try {
-    localStorage.setItem(PREFIX + projectKey, JSON.stringify(chat));
-    localStorage.removeItem(TABS_PREFIX + projectKey);
+    localStorage.setItem(PREFIX + key, JSON.stringify(chat));
+    localStorage.removeItem(TABS_PREFIX + key);
   } catch {
     // Storage unavailable (private mode / quota); the chat still works on this page.
   }
 }
 
-export function forgetStoredChat(projectKey: string, threadId: string) {
+export function forgetStoredChat(projectKey: string | null, threadId: string) {
   if (readStoredChat(projectKey)?.threadId !== threadId) return;
+  const key = projectKey ?? HOME;
   try {
-    localStorage.removeItem(PREFIX + projectKey);
-    localStorage.removeItem(TABS_PREFIX + projectKey);
+    localStorage.removeItem(PREFIX + key);
+    localStorage.removeItem(TABS_PREFIX + key);
   } catch {
     // Storage unavailable: there is nothing to forget.
   }

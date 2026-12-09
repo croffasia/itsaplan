@@ -297,8 +297,9 @@ export const projectSetting = pgTable(
 // messages this user receives; it has no CHECK, unlike the columns below, so adding a
 // language costs no migration.
 // theme is 'light' | 'dark' | 'system', issue_open_mode is 'panel' | 'page' (how a
-// clicked issue opens), start_page is the section the app root lands on. Absent row
-// means the user has not changed anything and the defaults below apply.
+// clicked issue opens), start_page is where the app root lands: 'home', or a section of
+// the project the user was in last. Absent row means the user has not changed anything
+// and the defaults below apply.
 // last_project_id is the project the user was in last, so the app root reopens it
 // after signing in on any device; the FK clears it when that project is deleted.
 // show_chat_by_default opens the side panel on the AI chat in a project the user has not
@@ -330,7 +331,7 @@ export const userPreference = pgTable(
     locale: text('locale').notNull().default('en'),
     theme: text('theme').notNull().default('system'),
     issueOpenMode: text('issue_open_mode').notNull().default('panel'),
-    startPage: text('start_page').notNull().default('work-items'),
+    startPage: text('start_page').notNull().default('home'),
     showChatByDefault: boolean('show_chat_by_default').notNull().default(false),
     agentRunsView: text('agent_runs_view').notNull().default('full'),
     issueStatsOpen: boolean('issue_stats_open').notNull().default(true),
@@ -369,7 +370,7 @@ export const userPreference = pgTable(
     check('user_preference_issue_open_mode_check', sql`${t.issueOpenMode} IN ('panel', 'page')`),
     check(
       'user_preference_start_page_check',
-      sql`${t.startPage} IN ('inbox', 'dashboard', 'work-items', 'initiatives')`,
+      sql`${t.startPage} IN ('home', 'inbox', 'dashboard', 'work-items', 'initiatives')`,
     ),
     check('user_preference_agent_runs_view_check', sql`${t.agentRunsView} IN ('full', 'compact')`),
     check(

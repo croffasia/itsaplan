@@ -66,7 +66,7 @@ async function renderSidebar(pathname: string, favorites: InitiativeOption[]) {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   qc.setQueryData(qk.views('eng.P01'), []);
-  qc.setQueryData(qk.notificationsUnread('eng.P01'), 0);
+  qc.setQueryData(qk.notificationsUnread([1]), 0);
   qc.setQueryData(qk.favoriteInitiatives('eng.P01'), favorites);
 
   const { default: SidebarWorkNav } = await import('./SidebarWorkNav');

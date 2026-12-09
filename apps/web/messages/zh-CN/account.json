@@ -169,8 +169,9 @@
       "page": "完整页面"
     },
     "startPage": "起始页面",
-    "startPageDescription": "在你上次使用的项目中打开。",
+    "startPageDescription": "首页，或你上次使用的项目中的某个板块。",
     "startPageOptions": {
+      "home": "首页",
       "work-items": "工作项",
       "inbox": "收件箱",
       "dashboard": "仪表盘",

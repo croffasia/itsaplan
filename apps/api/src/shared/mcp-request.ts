@@ -7,23 +7,42 @@
 // restriction, never remove it, so it is safe to trust.
 export const MCP_LOOPBACK_HEADER = 'x-mcp-loopback';
 
-// The project an internal agent's run works in, set on each tool call it dispatches.
-// A route that resolves a project by an object's id refuses any other project. Like
-// the loopback header, a forged value can only narrow what the caller reaches.
+// The projects an internal agent's run works in, comma-separated, set on each tool call it
+// dispatches: one for a run or a chat inside a project, several for a chat on the home
+// page. A route refuses any other project. Like the loopback header, a forged value can
+// only narrow what the caller reaches.
 export const AGENT_PROJECT_HEADER = 'x-agent-project';
 
 const oauthTokens = new WeakMap<Request, string>();
 const clientRequests = new WeakMap<Request, Request>();
+const workedProjects = new WeakMap<Headers, Set<number>>();
 
 // True when the request came from an MCP tool dispatch.
 export function isMcpRequest(headers: Headers): boolean {
   return headers.get(MCP_LOOPBACK_HEADER) === '1';
 }
 
-// The project the request is bound to, or null when it carries none.
-export function boundProjectId(headers: Headers): number | null {
-  const value = Number(headers.get(AGENT_PROJECT_HEADER));
-  return Number.isInteger(value) && value > 0 ? value : null;
+// The projects the request is bound to, or null when it carries none or no valid id.
+export function boundProjectIds(headers: Headers): number[] | null {
+  const ids = (headers.get(AGENT_PROJECT_HEADER) ?? '')
+    .split(',')
+    .map(Number)
+    .filter((id) => Number.isInteger(id) && id > 0);
+  return ids.length > 0 ? ids : null;
+}
+
+// Notes the projects a request of an internal agent's run worked in: the cost of a chat
+// across several projects is split between those it worked in (see route-tools.ts). A
+// request of no run notes nothing.
+export function noteWorkedProjects(headers: Headers, projectIds: number[]): void {
+  if (boundProjectIds(headers) == null || projectIds.length === 0) return;
+  const worked = workedProjects.get(headers) ?? new Set<number>();
+  for (const id of projectIds) worked.add(id);
+  workedProjects.set(headers, worked);
+}
+
+export function workedProjectsOf(headers: Headers): number[] {
+  return [...(workedProjects.get(headers) ?? [])];
 }
 
 export function setMcpOAuthToken(request: Request, token: string): void {

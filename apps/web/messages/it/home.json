@@ -1,0 +1,80 @@
+{
+  "greeting": {
+    "morning": "Buongiorno, {name}",
+    "afternoon": "Buon pomeriggio, {name}",
+    "evening": "Buonasera, {name}"
+  },
+  "scope": {
+    "label": "Mostra il lavoro di",
+    "selected": "{count} selezionati",
+    "search": "Trova un team o un progetto",
+    "searchWorkspaces": "Trova un workspace, un team o un progetto",
+    "workspaces": "Workspace",
+    "teams": "Team",
+    "projects": "Progetti",
+    "allWorkspaces": "Tutti i workspace",
+    "allTeams": "Tutti i team",
+    "expand": "Espandi {name}",
+    "collapse": "Comprimi {name}",
+    "remove": "Rimuovi {name}"
+  },
+  "tabs": {
+    "forYou": "Per te",
+    "myIssues": "Le mie issue",
+    "invites": "Inviti",
+    "label": "Il tuo lavoro"
+  },
+  "forYou": {
+    "waiting": "Ti aspettano",
+    "today": "Scadono oggi",
+    "thisWeek": "Scadono questa settimana",
+    "mentioned": "{who} ti ha menzionato",
+    "empty": "Qui non c'è niente che ti aspetta."
+  },
+  "myIssues": {
+    "overdue": "Scadute",
+    "today": "Oggi",
+    "thisWeek": "Questa settimana",
+    "later": "Più avanti",
+    "none": "Senza scadenza",
+    "empty": "Qui non hai issue assegnate."
+  },
+  "invites": {
+    "invitedBy": "{name} ti ha invitato come {role}",
+    "invitedAs": "Invito come {role}",
+    "expires": "Scade {when}",
+    "accept": "Accetta",
+    "accepting": "Accesso in corso…",
+    "decline": "Rifiuta",
+    "declining": "Rifiuto in corso…",
+    "joined": "Ti sei unito a {name}",
+    "open": "Apri",
+    "all": "Tutti gli inviti",
+    "empty": "Non hai inviti.",
+    "access": "I tuoi workspace e team"
+  },
+  "inbox": {
+    "title": "Inbox",
+    "open": "Apri inbox",
+    "empty": "Nessuna notifica non letta."
+  },
+  "ask": {
+    "agent": "Agente",
+    "placeholder": "Chiedi a un agente di qualsiasi progetto o team…",
+    "send": "Invia",
+    "searchAgents": "Cerca un agente",
+    "newAgent": "Nuovo agente",
+    "noAgents": "I tuoi progetti non hanno ancora agenti.",
+    "noAgentsMember": "I tuoi progetti non hanno ancora agenti. Chiedi al proprietario o a un manager del tuo team di aggiungerne uno.",
+    "suggestions": {
+      "changed": "Cosa è cambiato da ieri?",
+      "weekly": "Scrivi il mio aggiornamento settimanale",
+      "overdue": "Cosa è scaduto?"
+    }
+  },
+  "due": {
+    "today": "Oggi",
+    "overdueSince": "Scaduta dal {date}"
+  },
+  "showMore": "Mostra altri {count}"
+}

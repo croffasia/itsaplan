@@ -13,7 +13,7 @@ export const qk = {
     ['receivedInvites', userId, email, params] as const,
   externalRunTrace: (runId: number) => ['externalRunTrace', runId] as const,
   runnerQueue: ['runnerQueue'] as const,
-  runningRuns: (projectRef: string) => ['runnerQueue', 'running', projectRef] as const,
+  runningRuns: (projectRef: string | null) => ['runnerQueue', 'running', projectRef] as const,
   issueAgentRuns: (issueId: number) => ['issueAgentRuns', issueId] as const,
   issueAgentRunTrace: (issueId: number, runId: number, traceId?: string) =>
     ['issueAgentRuns', issueId, 'trace', runId, traceId ?? null] as const,
@@ -235,15 +235,22 @@ export const qk = {
     ['agentSchedules', projectKey, 'page', params] as const,
   agentScheduleRuns: (projectKey: string, scheduleId: number) =>
     ['agentSchedules', projectKey, scheduleId, 'runs'] as const,
-  // The caller's chat threads with the agents of a project (the chat history) and the
-  // transcript of one thread (restored when a thread is opened). A search is a list of
-  // its own, so the unsearched list stays cached while one is typed.
-  chatThreadLists: (projectKey: string) => ['aiAgents', projectKey, 'threadList'] as const,
-  chatThreads: (projectKey: string, q = '') => ['aiAgents', projectKey, 'threadList', q] as const,
+  // The agents the caller may chat with from the home page, and what they may do with agents
+  // there.
+  homeChatAgents: ['aiAgents', 'home'] as const,
+  agentAccess: ['aiAgents', 'access'] as const,
+  // The caller's chat threads with the agents of a project, or of the home page's chat
+  // for null (the chat history) and the transcript of one thread (restored when a thread
+  // is opened). A search is a list of its own, so the unsearched list stays cached while
+  // one is typed.
+  chatThreadLists: (projectKey: string | null) => ['aiAgents', projectKey, 'threadList'] as const,
+  chatThreads: (projectKey: string | null, q = '') =>
+    ['aiAgents', projectKey, 'threadList', q] as const,
   // The starred ones: the group on top of the history, and what the star of the open chat
   // reads its state from.
-  favoriteChatThreads: (projectKey: string) => ['aiAgents', projectKey, 'favoriteThreads'] as const,
-  agentThreadMessages: (projectKey: string, agentId: number, threadId: string) =>
+  favoriteChatThreads: (projectKey: string | null) =>
+    ['aiAgents', projectKey, 'favoriteThreads'] as const,
+  agentThreadMessages: (projectKey: string | null, agentId: number, threadId: string) =>
     ['aiAgents', projectKey, agentId, 'threads', threadId] as const,
   // Everything integration-scoped. A credential belongs to the team, so changing one
   // is invalidated at this prefix: the pickers its projects fill from go stale too.
@@ -346,13 +353,19 @@ export const qk = {
   // The time entries of one issue. Their sum comes with the issue, so a write
   // refreshes that read too.
   worklogs: (id: number) => ['worklogs', id] as const,
-  // A project's inbox notifications (the list, scoped by the active filters) and the
-  // project's unread count (the sidebar badge + live-refresh target).
-  notifications: (projectKey: string, filters?: unknown) =>
-    ['notifications', projectKey, filters ?? {}] as const,
-  notificationsUnread: (projectKey: string) => ['notificationsUnread', projectKey] as const,
+  // The inbox notifications of some projects, or of every project for null (the list,
+  // scoped by the active filters), and their unread count (a badge + live-refresh target).
+  notifications: (projectIds: number[] | null, filters?: unknown) =>
+    ['notifications', projectIds, filters ?? {}] as const,
+  notificationsUnread: (projectIds: number[] | null) =>
+    ['notificationsUnread', projectIds] as const,
   // The unread count across every project (the app icon badge).
   notificationsUnreadTotal: ['notificationsUnreadTotal'] as const,
+  // The home page's lists over the projects of its scope: null stands for every project.
+  homeIssues: (list: string, projectIds: number[] | null) =>
+    ['homeIssues', list, projectIds] as const,
+  homeCounts: (projectIds: number[] | null, dueTo: string) =>
+    ['homeCounts', projectIds, dueTo] as const,
   // The newest notifications across every project, read or not (desktop notifications).
   notificationsLatest: ['notificationsLatest'] as const,
   // The signed-in user's WebAuthn passkeys (account security page).

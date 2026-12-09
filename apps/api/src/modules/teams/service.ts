@@ -24,8 +24,14 @@ import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizz
 import { HttpError, iso, pgErrorCode } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
 import { getLimits } from '#shared/limits';
-import { forgetWorkspaceLocks } from '#shared/workspace-locks';
-import { fullPermissions, type Permissions } from '#shared/permissions';
+import { forgetWorkspaceLocks, lockedWorkspaceIds } from '#shared/workspace-locks';
+import {
+  fullPermissions,
+  hasPermission,
+  type PermissionAction,
+  type PermissionResource,
+  type Permissions,
+} from '#shared/permissions';
 import {
   dropShares,
   getMemberContext,
@@ -464,14 +470,40 @@ export async function getTeam(teamId: number, userId: string): Promise<TeamDetai
   if (!row) return null;
 
   const [permissions, leads] = await Promise.all([
-    runsTeam(row.role)
-      ? fullPermissions()
-      : Promise.all([getTeamPermissions(teamId, userId), workspaceGrant(teamId, userId)]).then(
-          ([own, grant]) => mergePermissions(own, grant === 'owner' ? null : grant),
-        ),
+    callerTeamPermissions(row, userId),
     listTeamLeads(teamId),
   ]);
   return { ...row, permissions, leads };
+}
+
+async function callerTeamPermissions(
+  row: { id: number; role: TeamStanding },
+  userId: string,
+): Promise<Permissions> {
+  if (runsTeam(row.role)) return fullPermissions();
+  const [own, grant] = await Promise.all([
+    getTeamPermissions(row.id, userId),
+    workspaceGrant(row.id, userId),
+  ]);
+  return mergePermissions(own, grant === 'owner' ? null : grant);
+}
+
+// The teams outside locked workspaces where the caller holds the permission, for a picker
+// that offers only those. Each team costs a read of the caller's roles in it, which is why
+// the team list itself carries no permissions.
+export async function teamIdsWithPermission(
+  userId: string,
+  resource: PermissionResource,
+  action: PermissionAction,
+): Promise<number[]> {
+  const [rows, locked] = await Promise.all([loadTeamRows(userId), lockedWorkspaceIds()]);
+  const open = rows.filter((row) => !locked.has(row.workspaceId));
+  const allowed = await Promise.all(
+    open.map(async (row) =>
+      hasPermission(await callerTeamPermissions(row, userId), resource, action),
+    ),
+  );
+  return open.filter((_, i) => allowed[i]).map((row) => row.id);
 }
 
 // The owners and the managers of the team, owners first, then by name. Agents are left

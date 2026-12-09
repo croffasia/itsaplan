@@ -144,10 +144,10 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
         });
       }
     }
-    if (showApiDocs) add('nav.api', t('apiDocs'), <Braces />, apiDocsPath(key), 'rest openapi');
     add('nav.mcp', t('mcpServer'), <Server />, mcpServerPath(key), 'model context protocol');
   }
 
+  if (showApiDocs) add('nav.api', t('apiDocs'), <Braces />, apiDocsPath, 'rest openapi');
   add(
     'nav.manage-teams',
     t('manageTeams'),

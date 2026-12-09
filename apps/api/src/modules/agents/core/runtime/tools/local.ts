@@ -12,17 +12,36 @@ import { createMappedImport } from '#modules/imports/service';
 // user's review, not for the API's surface. It is gated like any capability: built
 // only when the agent has it enabled.
 
+// prepare_issue_import needs the project the file was uploaded to, so a chat across several
+// projects (projectId null) has none.
 export function buildLocalTools(
-  projectId: number,
+  projectId: number | null,
   enabledTools: string[],
 ): Record<string, ReturnType<typeof createTool>> {
   const enabled = new Set(enabledTools);
+  return {
+    get_current_date: createTool({
+      id: 'get_current_date',
+      description:
+        'Get the current date and time (UTC, ISO 8601). Always call this to resolve any relative date such as today, tomorrow, next week, or a due date; never assume or guess the current date.',
+      inputSchema: z.object({}),
+      execute: async () => {
+        const now = new Date();
+        return { iso: now.toISOString(), date: now.toISOString().slice(0, 10) };
+      },
+    }),
+    ...(projectId != null && enabled.has('prepare_issue_import')
+      ? { prepare_issue_import: prepareIssueImport(projectId) }
+      : {}),
+  };
+}
 
+function prepareIssueImport(projectId: number) {
   // The mapping step of an issue import: reading the file is covered by the
   // read_chat_attachment route tool; what is left is turning the attachment into
   // the draft the review card renders. Issues are still created by the confirm
   // route alone, when the user presses the button.
-  const prepare_issue_import = createTool({
+  return createTool({
     id: 'prepare_issue_import',
     description:
       'Turn a file uploaded in the chat into an issue import draft: save which column of the ' +
@@ -53,18 +72,4 @@ export function buildLocalTools(
       };
     },
   });
-
-  return {
-    get_current_date: createTool({
-      id: 'get_current_date',
-      description:
-        'Get the current date and time (UTC, ISO 8601). Always call this to resolve any relative date such as today, tomorrow, next week, or a due date; never assume or guess the current date.',
-      inputSchema: z.object({}),
-      execute: async () => {
-        const now = new Date();
-        return { iso: now.toISOString(), date: now.toISOString().slice(0, 10) };
-      },
-    }),
-    ...(enabled.has('prepare_issue_import') ? { prepare_issue_import } : {}),
-  };
 }

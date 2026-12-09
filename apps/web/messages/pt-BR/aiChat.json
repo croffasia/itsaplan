@@ -28,5 +28,9 @@
   "noModel": "Nenhum modelo definido",
   "copySession": "Copiar id da sessão",
   "sessionLabel": "Id local da sessão",
-  "sessionHint": "A sessão que o runner do agente mantém na sua própria máquina. Retome-a lá para ler a transcrição completa com suas chamadas de ferramenta."
+  "sessionHint": "A sessão que o runner do agente mantém na sua própria máquina. Retome-a lá para ler a transcrição completa com suas chamadas de ferramenta.",
+  "createIn": "Criar o agente no time",
+  "findTeam": "Encontrar um time",
+  "emptyDescriptionHome": "Converse com um agente de um dos seus projetos: um interno, ou um externo pelo runner dele.",
+  "emptyDescriptionHomeMember": "Converse com um agente de um dos seus projetos. Ainda não há nenhum lá: peça ao proprietário ou a um gerente do seu time para adicionar um."
 }

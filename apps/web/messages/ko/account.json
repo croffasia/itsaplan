@@ -169,8 +169,9 @@
       "page": "전체 페이지"
     },
     "startPage": "시작 페이지",
-    "startPageDescription": "마지막으로 사용한 프로젝트에서 열립니다.",
+    "startPageDescription": "홈 또는 마지막으로 사용한 프로젝트의 섹션입니다.",
     "startPageOptions": {
+      "home": "홈",
       "work-items": "작업",
       "inbox": "받은 편지함",
       "dashboard": "대시보드",

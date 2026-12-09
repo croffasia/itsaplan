@@ -21,7 +21,7 @@ import type { ProjectFeature } from './features';
 import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import { runsTeam, teamMcpEnabled } from '#modules/teams/service';
 import { requireWorkspaceManager } from '#modules/workspaces/service';
-import { boundProjectId, isMcpRequest } from './mcp-request';
+import { boundProjectIds, isMcpRequest, noteWorkedProjects } from './mcp-request';
 import { HttpError } from './lib';
 import type { PermissionResource, PermissionAction } from './permissions';
 
@@ -126,10 +126,18 @@ export async function assertMcpAllowed(projectId: number, headers: Headers): Pro
 }
 
 function assertBoundProject(projectId: number, headers: Headers): void {
-  const bound = boundProjectId(headers);
-  if (bound != null && bound !== projectId) {
-    throw new HttpError(403, 'Outside the project this run works in');
+  const bound = boundProjectIds(headers);
+  if (bound != null && !bound.includes(projectId)) {
+    throw new HttpError(403, 'Outside the projects this run works in');
   }
+  noteWorkedProjects(headers, [projectId]);
+}
+
+// What the request carries about a project a :projectKey macro resolved: the projects an
+// internal agent's run works in, and the MCP toggle.
+function assertCarried(project: ProjectRow, headers: Headers): void {
+  assertBoundProject(project.id, headers);
+  assertMcpEnabled(project, isMcpRequest(headers));
 }
 
 // The path param carried by every project-scoped route. The macros read it off
@@ -178,7 +186,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     return {
       async resolve({ params, user, request }) {
         const project = await requireProjectAccess((params as ProjectKeyParams).projectKey, user);
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },
@@ -213,7 +221,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
           permission[0],
           permission[1],
         );
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         // Deleting the project is the one change an archived project still takes.
         if (permission[0] !== 'danger_zone') assertWritable(project, request.method);
         return { project };
@@ -228,7 +236,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     return {
       async resolve({ params, user, request }) {
         const project = await requireProjectOwner((params as ProjectKeyParams).projectKey, user);
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },
@@ -241,7 +249,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     return {
       async resolve({ params, user, request }) {
         const project = await requireProjectAdmin((params as ProjectKeyParams).projectKey, user);
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },
@@ -255,7 +263,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     return {
       async resolve({ params, user, request }) {
         const project = await requireTeamRunsProject((params as ProjectKeyParams).projectKey, user);
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         return { project };
       },
     };
@@ -275,7 +283,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
           permission[0],
           permission[1],
         );
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },
@@ -294,7 +302,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
           permission[0],
           permission[1],
         );
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },

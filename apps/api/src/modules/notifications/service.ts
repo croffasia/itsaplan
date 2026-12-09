@@ -374,6 +374,7 @@ export interface NotificationFilters {
   types?: NotificationType[];
   fromUserId?: string;
   projectId?: number;
+  projectIds?: number[];
   includeRead?: boolean;
   includeSnoozed?: boolean;
   // Keeps only projects an MCP call may reach: the project and its team both have MCP on.
@@ -391,11 +392,20 @@ function mcpReachable() {
   );
 }
 
+// A notification of an archived project opens nothing, so the lists and counts leave it out.
+function inOpenProject() {
+  return inArray(
+    notification.projectId,
+    db.select({ id: project.id }).from(project).where(isNull(project.archivedAt)),
+  );
+}
+
 function notificationConditions(userId: string, f: NotificationFilters) {
-  const conds = [eq(notification.userId, userId)];
+  const conds = [eq(notification.userId, userId), inOpenProject()];
   if (f.types && f.types.length) conds.push(inArray(notification.type, f.types));
   if (f.fromUserId) conds.push(eq(notification.actorUserId, f.fromUserId));
   if (f.projectId != null) conds.push(eq(notification.projectId, f.projectId));
+  if (f.projectIds) conds.push(inArray(notification.projectId, f.projectIds));
   if (f.includeRead === false) conds.push(isNull(notification.readAt));
   if (f.mcpOnly) conds.push(mcpReachable());
   if (!f.includeSnoozed)
@@ -533,19 +543,47 @@ export async function listNotifications(
   };
 }
 
+// The issues in these projects with an unread mention of the user that the inbox lists.
+export async function unreadMentionIssueIds(
+  userId: string,
+  projectIds: number[],
+): Promise<number[]> {
+  if (!projectIds.length) return [];
+  const conds = notificationConditions(userId, {
+    types: ['mentioned'],
+    includeRead: false,
+    projectIds,
+  });
+  const open = await outsideLockedWorkspaces(notification.projectId);
+  const rows = await db
+    .selectDistinct({ id: notification.issueId })
+    .from(notification)
+    .innerJoin(
+      projectMember,
+      and(eq(projectMember.projectId, notification.projectId), eq(projectMember.userId, userId)),
+    )
+    .where(and(...conds, open, isNotNull(notification.issueId)));
+  return rows.map((row) => row.id!);
+}
+
 // The number of unread, non-snoozed notifications for the inbox badge, optionally
-// scoped to one project. Counts only what listNotifications shows.
+// scoped to one project or a set of them. Counts only what listNotifications shows.
 export async function unreadCount(
   userId: string,
-  projectId?: number,
-  mcpOnly = false,
+  {
+    projectId,
+    projectIds,
+    mcpOnly,
+  }: Pick<NotificationFilters, 'projectId' | 'projectIds' | 'mcpOnly'>,
 ): Promise<number> {
   const conds = [
     eq(notification.userId, userId),
+    inOpenProject(),
     isNull(notification.readAt),
     or(isNull(notification.snoozedUntil), lt(notification.snoozedUntil, sql`now()`)),
   ];
   if (projectId != null) conds.push(eq(notification.projectId, projectId));
+  if (projectIds) conds.push(inArray(notification.projectId, projectIds));
   if (mcpOnly) conds.push(mcpReachable());
   const open = await outsideLockedWorkspaces(notification.projectId);
   const [row] = await db

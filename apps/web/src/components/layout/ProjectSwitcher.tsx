@@ -50,8 +50,10 @@ export default function ProjectSwitcher({
   }, [currentId, record]);
 
   // A project reaches its workspace through its team, so nothing is narrowed until the
-  // teams have loaded.
-  const currentWorkspaceId = teams.find((team) => team.id === current?.teamId)?.workspaceId;
+  // teams have loaded. With no open project (the home page) the list opens on the
+  // workspace of the project opened last.
+  const anchor = current ?? projects.find((project) => project.id === recent.ids[0]);
+  const currentWorkspaceId = teams.find((team) => team.id === anchor?.teamId)?.workspaceId;
   const workspace = teamsQuery.data
     ? (workspaces.find((entry) => entry.id === (pickedWorkspaceId ?? currentWorkspaceId)) ??
       workspaces[0])
@@ -76,7 +78,7 @@ export default function ProjectSwitcher({
           }}
         >
           <PopoverTrigger asChild>
-            <ProjectSwitcherTrigger current={current} empty={projects.length === 0} />
+            <ProjectSwitcherTrigger current={current} projects={projects} />
           </PopoverTrigger>
           <ProjectSwitcherMenu
             workspaces={workspaces}

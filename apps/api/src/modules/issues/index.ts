@@ -19,8 +19,11 @@ import {
   readableProjectIds,
   requireUser,
 } from '#shared/access';
-import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
+import { boundProjectIds, isMcpRequest, noteWorkedProjects } from '#shared/mcp-request';
 import { getProjectById } from '#modules/projects/service';
+import { unreadMentionIssueIds } from '#modules/notifications/service';
+import { countReceivedInvites } from '#modules/invites/service';
+import { idList } from '#shared/schemas';
 import { HttpError, instantParam, PG_INT_MAX } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { deleteObject } from '@repo/storage';
@@ -52,6 +55,7 @@ import {
   setIssueLabels,
   setIssueFieldValue,
   getIssueFieldValues,
+  issueIdsInProjects,
 } from './service';
 import {
   listFeed,
@@ -200,6 +204,8 @@ import {
   SubtreeIssueResponse,
   subtreeQuery,
   WatchStateResponse,
+  homeCountsQuery,
+  HomeCountsResponse,
 } from './model';
 
 // The subtask choice a delete or archive request carries, or undefined when it
@@ -238,14 +244,16 @@ function feedCursor(raw?: string): FeedCursor | null {
 }
 
 // The projects a read across projects covers: those the caller may read work items in,
-// over MCP only the MCP-enabled ones, in an agent run only the run's project.
+// over MCP only the MCP-enabled ones, in an agent run only the run's projects.
 async function crossProjectScope(userId: string, request: Request): Promise<number[]> {
   const ids = await readableProjectIds(userId, [['work_items', 'read']], {
     mcpOnly: isMcpRequest(request.headers),
   });
-  const bound = boundProjectId(request.headers);
-  return bound == null ? ids : ids.filter((id) => id === bound);
+  const bound = boundProjectIds(request.headers);
+  return bound == null ? ids : ids.filter((id) => bound.includes(id));
 }
+
+const OPEN_STATE_TYPES: IssueStateType[] = ['backlog', 'unstarted', 'started'];
 
 const BULK_ISSUES =
   'Name the issues by ids or by keys, not both. Issues of another project are skipped.';
@@ -572,6 +580,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       if (!query.q?.trim()) return filterIssues(project, { limit }, { includeArchived: true });
       const scope =
         query.allProjects === 'true' ? await crossProjectScope(requireUser(user).id, request) : [];
+      noteWorkedProjects(request.headers, scope);
       return searchIssues(project, query.q, { limit, scope });
     },
     {
@@ -764,15 +773,13 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     '/issues/search',
     async ({ user, query, request }) => {
       const scope = await crossProjectScope(requireUser(user).id, request);
-      return searchIssuesInProjects(
-        scope.filter((id) => id !== query.excludeProjectId),
-        query.q,
-        {
-          limit: pageLimit(query.limit, 20, 50),
-          perProjectLimit: pageLimit(query.perProjectLimit, 5, 50),
-          scope,
-        },
-      );
+      const searched = scope.filter((id) => id !== query.excludeProjectId);
+      noteWorkedProjects(request.headers, searched);
+      return searchIssuesInProjects(searched, query.q, {
+        limit: pageLimit(query.limit, 20, 50),
+        perProjectLimit: pageLimit(query.perProjectLimit, 5, 50),
+        scope,
+      });
     },
     {
       query: searchAllIssuesQuery,
@@ -782,7 +789,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'Search by text the issues of all projects you can read, archived issues included. ' +
           'Each hit names its project. For one project, use search_issues. In an agent run, ' +
-          "searches only the run's project.",
+          'searches only the projects the run works in.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpCompactTool('search_issues_all_projects', crossProjectIssueHitCompact),
       },
@@ -803,8 +810,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         (s) => !(ISSUE_STATE_TYPES as readonly string[]).includes(s),
       );
       if (unknown) throw new HttpError(400, `Unknown state type: ${unknown}`);
+      const scope = await crossProjectScope(requireUser(user).id, request);
+      const picked = idList(query.projectIds);
+      const listed = picked ? scope.filter((id) => picked.includes(id)) : scope;
+      noteWorkedProjects(request.headers, listed);
       return listIssuesInProjects(
-        await crossProjectScope(requireUser(user).id, request),
+        listed,
         {
           assigneeUserId: str(query.assigneeUserId),
           delegateUserId: str(query.delegateUserId),
@@ -833,9 +844,45 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'List the issues of all projects you can read by field filters. Each issue names its ' +
           'project. For one project and its project filters, use list_issues. In an agent run, ' +
-          "lists only the run's project.",
+          'lists only the projects the run works in.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpCompactTool('list_issues_all_projects', crossProjectIssueHitCompact),
+      },
+    },
+  )
+
+  // The counters of the home page's tabs in one request, so each tab reads its list only when
+  // it opens. "For you" is the open issues due by dueTo and the unread mentions, an issue once.
+  .get(
+    '/me/home/counts',
+    async ({ user, query, request }) => {
+      const account = requireUser(user);
+      const scope = await crossProjectScope(account.id, request);
+      const picked = idList(query.projectIds);
+      const projectIds = picked ? scope.filter((id) => picked.includes(id)) : scope;
+      const mine = { assigneeUserId: account.id, stateTypes: OPEN_STATE_TYPES };
+      const [open, due, mentioned, invites] = await Promise.all([
+        issueIdsInProjects(projectIds, mine),
+        issueIdsInProjects(projectIds, { ...mine, dueTo: query.dueTo }),
+        unreadMentionIssueIds(account.id, projectIds),
+        user?.emailVerified && user.email ? countReceivedInvites(user.email) : 0,
+      ]);
+      return {
+        forYou: new Set([...due, ...mentioned]).size,
+        myIssues: open.length,
+        invites,
+      };
+    },
+    {
+      query: homeCountsQuery,
+      response: { 200: HomeCountsResponse, ...errors(400, 401) },
+      detail: {
+        ...requiresPermission(['work_items', 'read']),
+        summary: 'Count the home page tabs',
+        description:
+          'Count what the tabs of your home page list: your open issues due by dueTo and the ' +
+          'issues you are mentioned in and have not read, your open issues, and the ' +
+          'invitations waiting for you.',
       },
     },
   )

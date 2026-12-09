@@ -6,13 +6,24 @@ import { JSDOM } from 'jsdom';
 import invite from '../../../../messages/en/invite.json';
 import ReceivedInvitesList from './ReceivedInvitesList';
 
+const base = {
+  workspaceName: 'Acme',
+  projectKey: null,
+  teamRole: 'member' as const,
+  role: 'member' as const,
+  roleName: null,
+  invitedByName: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  expiresAt: null,
+};
+
 it('distinguishes invitations for different projects of the same team', () => {
   const html = renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={{ invite }} timeZone="UTC">
       <ReceivedInvitesList
         items={[
-          { token: 'marketing-token', teamName: 'Acme', projectName: 'Marketing' },
-          { token: 'platform-token', teamName: 'Acme', projectName: 'Platform' },
+          { ...base, token: 'marketing-token', teamName: 'Acme', projectName: 'Marketing' },
+          { ...base, token: 'platform-token', teamName: 'Acme', projectName: 'Platform' },
         ]}
       />
     </NextIntlClientProvider>,

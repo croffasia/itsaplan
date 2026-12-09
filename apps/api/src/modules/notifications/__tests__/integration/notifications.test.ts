@@ -446,6 +446,73 @@ describe('notifications', () => {
     expect(unreadOnly.data!.items).toHaveLength(0);
   });
 
+  it('lists only the notifications of the given projects', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    await createProject(owner.api, { key: 'OPS', name: 'Operations' });
+    const ops = (await owner.api.projects({ projectKey: 'OPS' }).get()).data!;
+    await owner.api
+      .projects({ projectKey: 'OPS' })
+      .members.post({ userId: member.userId, role: 'member' });
+    await owner.api.projects({ projectKey: 'OPS' }).issues.post({
+      columnId: ops.columns[0].id,
+      title: 'Ops task',
+      assigneeUserId: member.userId,
+    });
+
+    const keys = async (projectIds: string) =>
+      (await member.api.notifications.get({ query: { projectIds } })).data!.items.map(
+        (n) => n.projectKey,
+      );
+    expect(await keys(`${project.id}`)).toEqual(['MKT']);
+    expect(await keys(`${ops.project.id}`)).toEqual(['OPS']);
+    expect((await keys(`${project.id},${ops.project.id}`)).sort()).toEqual(['MKT', 'OPS']);
+
+    const onlyMkt = { projectIds: `${project.id}` };
+    expect((await member.api.notifications.unread.get({ query: onlyMkt })).data!.unread).toBe(1);
+    const read = await member.api.notifications['read-all'].post({ projectIds: [ops.project.id] });
+    expect(read.data!.count).toBe(1);
+    expect((await member.api.notifications.unread.get({ query: {} })).data!.unread).toBe(1);
+    const deleted = await member.api.notifications.delete(undefined, {
+      query: { scope: 'all', ...onlyMkt },
+    });
+    expect(deleted.data!.count).toBe(1);
+    expect(await keys(`${project.id},${ops.project.id}`)).toEqual(['OPS']);
+  });
+
+  it('leaves out the notifications of an archived project', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    expect((await member.api.notifications.unread.get({ query: {} })).data!.unread).toBe(1);
+
+    const archived = await owner.api
+      .teams({ teamId: project.teamId })
+      .projects({ projectId: project.id })
+      .archive.post();
+    expect(archived.status).toBe(200);
+
+    expect((await member.api.notifications.get({ query: {} })).data!.items).toEqual([]);
+    expect((await member.api.notifications.unread.get({ query: {} })).data!.unread).toBe(0);
+  });
+
+  it('rejects a malformed project id list', async () => {
+    const { owner } = await setup();
+    const list = (projectIds: string) => owner.api.notifications.get({ query: { projectIds } });
+    expect((await list('123456789')).status).toBe(200);
+    expect((await list('')).data!.items).toEqual([]);
+    for (const projectIds of ['0', '1,,2', 'a', '1234567890', ',']) {
+      expect((await list(projectIds)).status).toBe(400);
+      expect((await owner.api.notifications.unread.get({ query: { projectIds } })).status).toBe(
+        400,
+      );
+    }
+    for (const projectIds of [[], [0], [1.5]]) {
+      expect((await owner.api.notifications['read-all'].post({ projectIds })).status).toBe(400);
+    }
+  });
+
   it('drops the notifications of a project the user was removed from', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);

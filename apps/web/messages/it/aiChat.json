@@ -28,5 +28,9 @@
   "noModel": "Nessun modello impostato",
   "copySession": "Copia id sessione",
   "sessionLabel": "Id sessione locale",
-  "sessionHint": "La sessione che il runner dell'agente conserva sulla sua macchina. Riprendila lì per leggere la trascrizione completa con le sue chiamate agli strumenti."
+  "sessionHint": "La sessione che il runner dell'agente conserva sulla sua macchina. Riprendila lì per leggere la trascrizione completa con le sue chiamate agli strumenti.",
+  "createIn": "Crea l’agente nel team",
+  "findTeam": "Trova un team",
+  "emptyDescriptionHome": "Chatta con un agente di uno dei tuoi progetti: uno interno, o uno esterno tramite il suo runner.",
+  "emptyDescriptionHomeMember": "Chatta con un agente di uno dei tuoi progetti. Lì non ce n’è ancora nessuno: chiedi al proprietario o a un manager del tuo team di aggiungerne uno."
 }

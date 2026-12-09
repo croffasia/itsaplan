@@ -1,0 +1,80 @@
+{
+  "greeting": {
+    "morning": "Good morning, {name}",
+    "afternoon": "Good afternoon, {name}",
+    "evening": "Good evening, {name}"
+  },
+  "scope": {
+    "label": "Show work from",
+    "selected": "{count} selected",
+    "search": "Find a team or project",
+    "searchWorkspaces": "Find a workspace, team or project",
+    "workspaces": "Workspaces",
+    "teams": "Teams",
+    "projects": "Projects",
+    "allWorkspaces": "All workspaces",
+    "allTeams": "All teams",
+    "expand": "Expand {name}",
+    "collapse": "Collapse {name}",
+    "remove": "Remove {name}"
+  },
+  "tabs": {
+    "forYou": "For you",
+    "myIssues": "My issues",
+    "invites": "Invitations",
+    "label": "Your work"
+  },
+  "forYou": {
+    "waiting": "Waiting for you",
+    "today": "Due today",
+    "thisWeek": "Due this week",
+    "mentioned": "{who} mentioned you",
+    "empty": "Nothing waits for you here."
+  },
+  "myIssues": {
+    "overdue": "Overdue",
+    "today": "Today",
+    "thisWeek": "This week",
+    "later": "Later",
+    "none": "No due date",
+    "empty": "No issues assigned to you here."
+  },
+  "invites": {
+    "invitedBy": "{name} invited you as {role}",
+    "invitedAs": "Invited as {role}",
+    "expires": "Expires {when}",
+    "accept": "Accept",
+    "accepting": "Joining…",
+    "decline": "Decline",
+    "declining": "Declining…",
+    "joined": "You joined {name}",
+    "open": "Open",
+    "all": "All invitations",
+    "empty": "You have no invitations.",
+    "access": "Your workspaces and teams"
+  },
+  "inbox": {
+    "title": "Inbox",
+    "open": "Open inbox",
+    "empty": "No unread notifications."
+  },
+  "ask": {
+    "agent": "Agent",
+    "placeholder": "Ask an agent about any project or team…",
+    "send": "Send",
+    "searchAgents": "Find an agent",
+    "newAgent": "New agent",
+    "noAgents": "Your projects have no agents yet.",
+    "noAgentsMember": "Your projects have no agents yet. Ask the owner or a manager of your team to add one.",
+    "suggestions": {
+      "changed": "What changed since yesterday?",
+      "weekly": "Draft my weekly update",
+      "overdue": "What is overdue?"
+    }
+  },
+  "due": {
+    "today": "Today",
+    "overdueSince": "Overdue since {date}"
+  },
+  "showMore": "Show {count} more"
+}

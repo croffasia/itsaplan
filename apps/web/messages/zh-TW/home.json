@@ -1,0 +1,80 @@
+{
+  "greeting": {
+    "morning": "早安，{name}",
+    "afternoon": "午安，{name}",
+    "evening": "晚上好，{name}"
+  },
+  "scope": {
+    "label": "顯示以下範圍的工作",
+    "selected": "已選擇 {count} 項",
+    "search": "尋找團隊或專案",
+    "searchWorkspaces": "尋找工作區、團隊或專案",
+    "workspaces": "工作區",
+    "teams": "團隊",
+    "projects": "專案",
+    "allWorkspaces": "所有工作區",
+    "allTeams": "所有團隊",
+    "expand": "展開 {name}",
+    "collapse": "收合 {name}",
+    "remove": "移除 {name}"
+  },
+  "tabs": {
+    "forYou": "為你",
+    "myIssues": "我的事項",
+    "invites": "邀請",
+    "label": "你的工作"
+  },
+  "forYou": {
+    "waiting": "等你處理",
+    "today": "今天到期",
+    "thisWeek": "本週到期",
+    "mentioned": "{who} 提到了你",
+    "empty": "這裡沒有等待你處理的事項。"
+  },
+  "myIssues": {
+    "overdue": "已逾期",
+    "today": "今天",
+    "thisWeek": "本週",
+    "later": "以後",
+    "none": "無截止日期",
+    "empty": "這裡沒有指派給你的事項。"
+  },
+  "invites": {
+    "invitedBy": "{name} 邀請你擔任 {role}",
+    "invitedAs": "受邀擔任 {role}",
+    "expires": "{when}到期",
+    "accept": "接受",
+    "accepting": "正在加入…",
+    "decline": "拒絕",
+    "declining": "正在拒絕…",
+    "joined": "你已加入 {name}",
+    "open": "開啟",
+    "all": "所有邀請",
+    "empty": "你沒有邀請。",
+    "access": "你的工作區和團隊"
+  },
+  "inbox": {
+    "title": "收件匣",
+    "open": "開啟收件匣",
+    "empty": "沒有未讀通知。"
+  },
+  "ask": {
+    "agent": "代理",
+    "placeholder": "向代理詢問任何專案或團隊…",
+    "send": "傳送",
+    "searchAgents": "尋找代理",
+    "newAgent": "新建代理",
+    "noAgents": "你的專案還沒有代理。",
+    "noAgentsMember": "你的專案還沒有代理。請團隊擁有者或經理新增一個。",
+    "suggestions": {
+      "changed": "昨天以來有什麼變化？",
+      "weekly": "草擬我的週報",
+      "overdue": "哪些已逾期？"
+    }
+  },
+  "due": {
+    "today": "今天",
+    "overdueSince": "自 {date} 起逾期"
+  },
+  "showMore": "再顯示 {count} 則"
+}

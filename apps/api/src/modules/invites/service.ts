@@ -8,6 +8,7 @@ import {
   team,
   project,
   user,
+  workspace,
 } from '@repo/db';
 import {
   and,
@@ -614,12 +615,10 @@ export async function rejectInvite(inviteId: number): Promise<void> {
     .where(eq(teamInvite.id, inviteId));
 }
 
-export async function listReceivedInvites(
-  email: string,
-  window: { limit: number; offset: number },
-) {
+// The invitations an email may still accept: pending, unexpired, into an open workspace.
+async function receivedInvitesWhere(email: string) {
   const [since, locked] = await Promise.all([inviteValidSince(), lockedWorkspaceIds()]);
-  const where = and(
+  return and(
     eq(teamInvite.email, normalizeEmail(email)),
     eq(teamInvite.status, 'pending'),
     since ? gte(teamInvite.createdAt, since) : undefined,
@@ -634,12 +633,42 @@ export async function listReceivedInvites(
         )
       : undefined,
   );
-  const [items, counts] = await Promise.all([
+}
+
+export async function countReceivedInvites(email: string): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(teamInvite)
+    .where(await receivedInvitesWhere(email));
+  return row?.total ?? 0;
+}
+
+export async function listReceivedInvites(
+  email: string,
+  window: { limit: number; offset: number },
+) {
+  const [where, ttlDays] = await Promise.all([receivedInvitesWhere(email), inviteTtlDays()]);
+  const [rows, counts] = await Promise.all([
     db
-      .select({ token: teamInvite.token, teamName: team.name, projectName: project.name })
+      .select({
+        token: teamInvite.token,
+        workspaceName: workspace.name,
+        teamName: team.name,
+        projectKey: project.key,
+        projectName: project.name,
+        teamRole: teamInvite.teamRole,
+        role: teamInvite.projectRole,
+        roleName: teamRole.name,
+        invitedByName: user.name,
+        status: teamInvite.status,
+        createdAt: teamInvite.createdAt,
+      })
       .from(teamInvite)
       .innerJoin(team, eq(team.id, teamInvite.teamId))
+      .leftJoin(workspace, eq(workspace.id, team.workspaceId))
       .leftJoin(project, eq(project.id, teamInvite.projectId))
+      .leftJoin(teamRole, eq(teamRole.id, teamInvite.roleId))
+      .leftJoin(user, eq(user.id, teamInvite.invitedByUserId))
       .where(where)
       .orderBy(desc(teamInvite.createdAt), desc(teamInvite.id))
       .limit(window.limit)
@@ -649,5 +678,12 @@ export async function listReceivedInvites(
       .from(teamInvite)
       .where(where),
   ]);
+  const items = rows.map(({ status, createdAt, ...r }) => ({
+    ...r,
+    teamRole: r.teamRole as InviteTeamRole,
+    role: r.role as MemberRole | null,
+    createdAt: iso(createdAt),
+    expiresAt: expiresAt(createdAt, status, ttlDays),
+  }));
   return { items, total: counts[0]?.total ?? 0 };
 }

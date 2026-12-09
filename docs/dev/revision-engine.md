@@ -37,7 +37,7 @@ and never do arithmetic on it, so gaps in the numbers are harmless.
 | `agentRuns:<projectId>`      | the header's count of running runs | any agent run of the project is written, or its transcript grows |
 | `runnerQueue:1`              | the run list, the issue's run panel, the agent's run history, the trace views, the header's count while a run works | a run of a project the user's run list covers is written, a lease runs out, or a runner goes online or offline |
 | `inbox:<projectId>:<userId>` | the inbox                     | that user gets a notification, reads one, or deletes one          |
-| `inbox:all`                  | the app icon badge, desktop notifications | any `inbox:<projectId>:<userId>` of a project the user can read moves, or such a project is gained or lost |
+| `inbox:all`                  | the app icon badge, desktop notifications, the home page, the inbox of all projects | any `inbox:<projectId>:<userId>` of a project the user can read moves, or such a project is gained or lost |
 
 Comments deliberately do not move the board: the board does not show them, so refetching it
 would be wasted work.

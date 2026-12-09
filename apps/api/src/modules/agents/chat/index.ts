@@ -7,8 +7,14 @@ import { requireUser } from '#shared/access';
 import { noContent, sseFrame, sseResponse } from '#shared/http';
 import { HttpError, withoutNul } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
-import { assertChatEnabled, getAgentInProject, isTriggerableBy } from '../core/service';
+import {
+  assertChatEnabled,
+  getAgentInProject,
+  isTriggerableBy,
+  type AiAgentRow,
+} from '../core/service';
 import { runnerAuth } from '../runner-auth';
+import { homeChatGuard } from '../home-chat';
 import {
   ChatAckResponse,
   ChatEventsResponse,
@@ -19,6 +25,8 @@ import {
   chatEventsQuery,
   chatMessageParams,
   chatResultBody,
+  homeAgentParams,
+  homeChatMessageParams,
   runnerMessageParams,
   sendChatBody,
   type AgUiEventBody,
@@ -48,12 +56,36 @@ const STREAM_MAX_MS = 30 * 60_000;
 // The agent this route acts on, or a 404. Only an external agent has a chat feed: an
 // internal one is run in-process by /run and /run/stream.
 async function requireExternalAgent(agentId: number, projectId: number) {
-  const agent = await getAgentInProject(agentId, projectId);
+  return assertExternal(await getAgentInProject(agentId, projectId));
+}
+
+function assertExternal(agent: AiAgentRow | null): AiAgentRow {
   if (!agent) throw new HttpError(404, 'Agent not found');
   if (agent.kind !== 'external') {
     throw new HttpError(400, 'Only external agents are chatted with through the runner feed');
   }
   return agent;
+}
+
+// Queues the caller's message for the agent: a chat turned off, and an agent that takes
+// tasks only from its owner, refuse it.
+async function sendChat(
+  agent: AiAgentRow,
+  userId: string,
+  body: { prompt: string; threadId?: string },
+) {
+  assertChatEnabled(agent);
+  if (!isTriggerableBy(agent, userId)) {
+    throw new HttpError(403, 'This agent only takes tasks from its owner');
+  }
+  const sent = await sendMessage({
+    agentId: agent.id,
+    userId,
+    prompt: body.prompt,
+    threadId: body.threadId,
+  });
+  if (!sent) throw new HttpError(404, 'Thread not found');
+  return sent;
 }
 
 export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: ['Agent Chat'] } })
@@ -63,22 +95,8 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
 
   .post(
     '/projects/:projectKey/ai-agents/:agentId/chat',
-    async ({ params, project, body, user }) => {
-      const caller = requireUser(user);
-      const agent = await requireExternalAgent(params.agentId, project.id);
-      assertChatEnabled(agent);
-      if (!isTriggerableBy(agent, caller.id)) {
-        throw new HttpError(403, 'This agent only takes tasks from its owner');
-      }
-      const sent = await sendMessage({
-        agentId: params.agentId,
-        userId: caller.id,
-        prompt: body.prompt,
-        threadId: body.threadId,
-      });
-      if (!sent) throw new HttpError(404, 'Thread not found');
-      return sent;
-    },
+    async ({ params, project, body, user }) =>
+      sendChat(await requireExternalAgent(params.agentId, project.id), requireUser(user).id, body),
     {
       body: sendChatBody,
       params: projectAgentParams,
@@ -171,6 +189,64 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
           'Stop the answer being produced for this message. Terminal: it is not claimed ' +
           'again and not retried.',
       },
+    },
+  )
+
+  // The same for a chat held outside any project, from the home page (homeChatGuard).
+  .use(homeChatGuard)
+  .post(
+    '/ai-agents/:agentId/chat',
+    async ({ chatAgent, body, user }) =>
+      sendChat(assertExternal(chatAgent), requireUser(user).id, body),
+    {
+      body: sendChatBody,
+      params: homeAgentParams,
+      homeChat: true,
+      response: { 200: SendChatResponse, ...commonErrors },
+      detail: { summary: 'Send a chat message outside a project' },
+    },
+  )
+
+  .get(
+    '/ai-agents/:agentId/chat/:messageId/stream',
+    async ({ params, chatAgent, query, user, request }) => {
+      const caller = requireUser(user);
+      assertExternal(chatAgent);
+      const after = query.after ?? 0;
+      if (!(await readEvents(params.messageId, params.agentId, caller.id, after))) {
+        throw new HttpError(404, 'Message not found');
+      }
+      return sseResponse(
+        streamChatEvents(params.messageId, params.agentId, caller.id, after, request.signal),
+      );
+    },
+    {
+      params: homeChatMessageParams,
+      query: chatEventsQuery,
+      homeChat: true,
+      response: { 200: t.Any(), ...commonErrors },
+      detail: { summary: 'Stream an answer outside a project' },
+    },
+  )
+
+  .post(
+    '/ai-agents/:agentId/chat/:messageId/cancel',
+    async ({ params, chatAgent, user }) => {
+      const caller = requireUser(user);
+      const agent = assertExternal(chatAgent);
+      if (!isTriggerableBy(agent, caller.id)) {
+        throw new HttpError(403, 'This agent only takes tasks from its owner');
+      }
+      if (!(await cancelMessage(params.messageId, params.agentId, caller.id))) {
+        throw new HttpError(404, 'Message not found');
+      }
+      return noContent();
+    },
+    {
+      params: homeChatMessageParams,
+      homeChat: true,
+      response: { 204: t.Void(), ...commonErrors },
+      detail: { summary: 'Stop an answer outside a project' },
     },
   )
 

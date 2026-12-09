@@ -10,13 +10,14 @@ import WorkingCount from '@/components/common/WorkingCount';
 const BUTTON = 'size-7 text-muted-foreground hover:text-foreground';
 
 // The top row of the side panel: its tabs, the switch between docked and floating, where
-// there is room for a docked panel, full screen and the close button.
+// there is room for a docked panel, full screen and the close button. The home page's
+// panel, outside any project, lists the runs of every project.
 export default function SidePanelHeader({
   projectRef,
   panel,
   onClose,
 }: {
-  projectRef: string;
+  projectRef: string | null;
   panel: SidePanelState;
   onClose: () => void;
 }) {

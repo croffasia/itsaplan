@@ -31,11 +31,16 @@ import { useFavoriteInitiativesQuery } from '@/services/initiatives.service';
 import { useViewsQuery } from '@/services/views.service';
 import { workSectionsAfter, type WorkAnchor } from '@/utils/settingsSections';
 import { viewIcon } from '@/utils/viewIcons';
-import { SidebarGroup, SidebarGroupContent, SidebarMenu } from '@/components/ui/sidebar';
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+} from '@/components/ui/sidebar';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 import SidebarNavSubmenu from '@/components/layout/SidebarNavSubmenu';
 
-// The top sidebar group. An entry appears only when its project feature is on and
+// The project's sidebar group. An entry appears only when its project feature is on and
 // the user may read the section; a 'work' section follows the entry it names.
 export default function SidebarWorkNav({
   projectKey,
@@ -52,7 +57,7 @@ export default function SidebarWorkNav({
   const sectionText = useSettingsSectionText();
   const workSections = useWorkSections().filter((s) => can(s.resource, s.viewAction ?? 'read'));
   const disabled = !projectKey;
-  const { data: inboxUnread } = useInboxUnread(projectKey, projectId);
+  const { data: inboxUnread } = useInboxUnread(projectId == null ? [] : [projectId]);
   const { data: views } = useViewsQuery(projectKey);
   const favorites = views?.filter((v) => v.favorite) ?? [];
   const canReadInitiatives = features.initiatives && can('initiatives', 'read');
@@ -135,6 +140,7 @@ export default function SidebarWorkNav({
 
   return (
     <SidebarGroup>
+      <SidebarGroupLabel>{t('project')}</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
           <SidebarNavItem

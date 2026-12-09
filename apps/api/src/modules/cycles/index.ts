@@ -4,7 +4,7 @@ import { noContent } from '#shared/http';
 import { guards, entityGuard, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { assertPermission, readableProjectIds, requireUser } from '#shared/access';
-import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
+import { boundProjectIds, isMcpRequest, noteWorkedProjects } from '#shared/mcp-request';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
@@ -156,11 +156,10 @@ export const cycleRoutes = new Elysia({
       const ids = await readableProjectIds(requireUser(user).id, [['cycles', 'read']], {
         mcpOnly: isMcpRequest(request.headers),
       });
-      const bound = boundProjectId(request.headers);
-      return listCyclesInProjects(
-        ids.filter((id) => bound == null || id === bound),
-        query.status === 'planned',
-      );
+      const bound = boundProjectIds(request.headers);
+      const listed = ids.filter((id) => bound == null || bound.includes(id));
+      noteWorkedProjects(request.headers, listed);
+      return listCyclesInProjects(listed, query.status === 'planned');
     },
     {
       query: listCyclesQuery,
@@ -170,7 +169,7 @@ export const cycleRoutes = new Elysia({
         description:
           'List the cycles of all projects where you can read cycles, oldest first. Each cycle ' +
           'names its project. For one project, use ' +
-          "list_cycles. In an agent run, lists only the run's project.",
+          'list_cycles. In an agent run, lists only the projects the run works in.',
         ...requiresPermission(['cycles', 'read']),
         ...mcpTool('list_cycles_all_projects'),
       },

@@ -8,6 +8,7 @@ import {
   projectMember,
   team,
   teamMember,
+  workspace,
   agentSkillLink,
   agentToolLink,
   agentFieldTrigger,
@@ -22,8 +23,8 @@ import { integrationKind } from '../integrations/catalog';
 import { encryptSecret, decryptSecret } from '@repo/crypto';
 import { alwaysOnKeys, normalizeToolKeys, toolMeta } from './runtime/tools/catalog';
 import { listAgentMemberFieldIds } from '#modules/custom-fields/service';
-import { runsTeam, type TeamStanding } from '#modules/teams/service';
-import type { TeamMembership } from '#shared/access';
+import { runsTeam, teamIdsWithPermission, type TeamStanding } from '#modules/teams/service';
+import { getTeamAccess, readableProjectIds, type TeamMembership } from '#shared/access';
 import { projectRefSql } from '#modules/teams/ref';
 import { getDefaultRoleId } from '#modules/roles/service';
 import { deleteAccount } from '#shared/account-deletion';
@@ -344,6 +345,109 @@ function visibleToUser(userId: string) {
   );
 }
 
+// The agents of these teams the team's agent list shows the person (agentScopeOf): every
+// agent of a team they run, and elsewhere the ones visibleToUser lets through.
+async function seenBy(userId: string, teamIds: number[]) {
+  const access = await Promise.all(teamIds.map((id) => getTeamAccess(id, userId)));
+  const runTeamIds = teamIds.filter((_, i) => runsTeam(access[i]?.role ?? null));
+  return runTeamIds.length > 0
+    ? or(inArray(aiAgent.teamId, runTeamIds), visibleToUser(userId))
+    : visibleToUser(userId);
+}
+
+// An agent a person chats with from the home page, outside any project: the projects
+// listed are those where the person may chat with agents, which are the ones that chat
+// works in. Its team and workspace group the picker.
+export type HomeChatAgentRow = AiAgentRow & {
+  teamName: string;
+  workspaceId: number;
+  workspaceName: string;
+};
+
+// The agents the chat of each project where the person may chat with agents offers them,
+// with chat on or not: the chat offers only those with chat on, and keeps the transcripts
+// of the others. Locked workspaces are left out.
+export async function listHomeChatAgents(userId: string): Promise<HomeChatAgentRow[]> {
+  const readable = await readableProjectIds(userId, [['ai_agents', 'read']]);
+  if (readable.length === 0) return [];
+  const inReadable = db
+    .select({ userId: projectMember.userId })
+    .from(projectMember)
+    .where(inArray(projectMember.projectId, readable));
+  const teamIds = await db
+    .selectDistinct({ id: project.teamId })
+    .from(project)
+    .where(inArray(project.id, readable));
+  const seen = await seenBy(
+    userId,
+    teamIds.map((row) => row.id),
+  );
+  const rows = (
+    await agentQuery()
+      .where(and(inArray(aiAgent.userId, inReadable), seen))
+      .orderBy(user.name)
+  )
+    .map(mapAgent)
+    .map((agent) => ({
+      ...agent,
+      projects: agent.projects.filter((p) => readable.includes(p.id)),
+    }));
+  if (rows.length === 0) return [];
+  const teams = await db
+    .select({
+      id: team.id,
+      name: team.name,
+      workspaceId: workspace.id,
+      workspaceName: workspace.name,
+    })
+    .from(team)
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
+    .where(inArray(team.id, [...new Set(rows.map((agent) => agent.teamId))]));
+  const byId = new Map(teams.map((row) => [row.id, row]));
+  return rows.flatMap((agent) => {
+    const agentTeam = byId.get(agent.teamId);
+    if (!agentTeam) return [];
+    return [
+      {
+        ...agent,
+        teamName: agentTeam.name,
+        workspaceId: agentTeam.workspaceId,
+        workspaceName: agentTeam.workspaceName,
+      },
+    ];
+  });
+}
+
+// What the home page offers the person: the chat, where they may chat with agents in a
+// project, and the teams they may create an agent in.
+export async function homeChatAccess(userId: string) {
+  const [readable, createTeamIds] = await Promise.all([
+    readableProjectIds(userId, [['ai_agents', 'read']]),
+    teamIdsWithPermission(userId, 'ai_agents', 'create'),
+  ]);
+  return { chat: readable.length > 0, createTeamIds };
+}
+
+// The agent a home-page chat addresses and the projects that chat works in: those of the
+// agent where the person may chat with agents, when listHomeChatAgents lists it. None
+// reads as a missing agent.
+export async function homeChatScope(
+  agentId: number,
+  userId: string,
+): Promise<{ agent: AiAgentRow; projectIds: number[] }> {
+  const [readable, [owner]] = await Promise.all([
+    readableProjectIds(userId, [['ai_agents', 'read']]),
+    db.select({ teamId: aiAgent.teamId }).from(aiAgent).where(eq(aiAgent.id, agentId)),
+  ]);
+  const rows = owner
+    ? await agentQuery().where(and(eq(aiAgent.id, agentId), await seenBy(userId, [owner.teamId])))
+    : [];
+  const agent = rows[0] ? mapAgent(rows[0]) : null;
+  const projectIds = (agent?.projects ?? []).map((p) => p.id).filter((id) => readable.includes(id));
+  if (!agent || projectIds.length === 0) throw new HttpError(404, 'Agent not found');
+  return { agent, projectIds };
+}
+
 export async function listProjectAgents(projectId: number) {
   const rows = await db
     .select({ id: aiAgent.id, name: user.name, kind: aiAgent.kind, model: aiAgent.model })
@@ -395,7 +499,16 @@ export async function getAgentById(
 // together with the project it is to work in, and membership is what allows it: an
 // agent detached from a project stops running there, whatever was queued for it.
 export async function getAgentInProject(id: number, projectId: number): Promise<AiAgentRow | null> {
-  const rows = await agentQuery().where(and(eq(aiAgent.id, id), inProject(projectId)));
+  return getAgentInProjects(id, [projectId]);
+}
+
+// The same for a run in several projects: the agent works in each of them, or null.
+export async function getAgentInProjects(
+  id: number,
+  projectIds: number[],
+): Promise<AiAgentRow | null> {
+  if (projectIds.length === 0) return null;
+  const rows = await agentQuery().where(and(eq(aiAgent.id, id), ...projectIds.map(inProject)));
   return rows[0] ? mapAgent(rows[0]) : null;
 }
 

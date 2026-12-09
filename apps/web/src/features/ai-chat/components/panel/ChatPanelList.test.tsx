@@ -49,6 +49,7 @@ const session = (id: string, over: Partial<ChatSession> = {}): ChatSession => ({
   agentId: 1,
   threadId: null,
   title: null,
+  prompt: null,
   running: false,
   hasMessages: true,
   shownAt: 0,

@@ -849,6 +849,12 @@
   border-width: 0;
 }
 
+/* A command item greys every icon in it that sets no colour, the tick of a checkbox too, which
+   then fades into the checked box. The tick keeps the box's own colour. */
+[data-slot='command-item'] [data-slot='checkbox-indicator'] svg {
+  color: currentColor;
+}
+
 /* Dialogs and sheets cover a far larger area, so they carry a wider, deeper cast
    than a menu. */
 [data-slot='dialog-content'],

@@ -1555,6 +1555,20 @@
       "when": 1796647935876,
       "tag": "0221_git_connection_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1796740578083,
+      "tag": "0222_team_slug_home",
+      "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1796741380851,
+      "tag": "0223_start_page_home",
+      "breakpoints": true
     }
   ]
 }

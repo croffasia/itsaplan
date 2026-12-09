@@ -13,7 +13,7 @@ export function ChatPanelRename({
   thread,
   onDone,
 }: {
-  projectKey: string;
+  projectKey: string | null;
   thread: AiChatThread;
   onDone: () => void;
 }) {

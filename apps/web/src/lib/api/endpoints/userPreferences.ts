@@ -7,14 +7,15 @@ import type { CustomTheme } from '@/utils/customTheme';
 // The signed-in user's interface preferences, held per account so they apply on
 // every device. timezone is an IANA zone name the app renders stored UTC timestamps
 // in; issueOpenMode decides whether a clicked issue opens in the side panel or on
-// its own page; startPage is the section the app root lands on; showChatByDefault opens
-// the side panel on the AI chat in a project the user has not opened or closed it in yet;
-// lastProjectId is the project the app root reopens (null until the user has opened one).
+// its own page; startPage is where the app root lands: the home page or a section of the
+// project the user was in last; showChatByDefault opens the side panel on the AI chat in a
+// project the user has not opened or closed it in yet; lastProjectId is that last project
+// (null until the user has opened one).
 export type ThemePreference = 'light' | 'dark' | 'system';
 
 export type IssueOpenMode = 'panel' | 'page';
 
-export type StartPage = 'inbox' | 'dashboard' | 'work-items' | 'initiatives';
+export type StartPage = 'home' | 'inbox' | 'dashboard' | 'work-items' | 'initiatives';
 
 export type AgentRunsView = 'full' | 'compact';
 

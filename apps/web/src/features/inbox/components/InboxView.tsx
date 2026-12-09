@@ -1,17 +1,18 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { Notification } from '@/lib/api/endpoints/notifications';
 import { cn } from '@/lib/utils';
+import { useShell } from '@/context/shellContext';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { revScope } from '@/utils/revScopes';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useProjectsQuery } from '@/services/projects.service';
 import InboxToolbar from './InboxToolbar';
 import InboxList from './InboxList';
-import InboxDetail from './InboxDetail';
+import InboxDetailPane from './InboxDetailPane';
 import { useInboxFilters } from '../hooks/useInboxFilters';
 import {
   useNotificationsQuery,
@@ -20,37 +21,85 @@ import {
   useDeleteNotification,
   useMarkAllRead,
   useDeleteNotifications,
-} from '../services/notifications.service';
+} from '@/services/notifications.service';
 
-export default function InboxView({ project }: { project: ProjectDetail }) {
-  const t = useTranslations('inbox');
-  const projectKey = project.project.ref;
-  const projectId = project.project.id;
+// The inbox of one project, or `across` all projects with a scope filter, where null stands
+// for every project, each notification under the path of its project in `paths`. In the inbox
+// of all projects the selected issue or document opens in the Shell's project, so selecting a
+// notification focuses the Shell on its project.
+export default function InboxView({
+  filterKey,
+  projectIds,
+  across,
+}: {
+  filterKey: string;
+  projectIds: number[] | null;
+  across?: { filter: ReactNode; paths: Map<number, string[]> };
+}) {
+  const all = across != null;
+  const { focusProject } = useShell();
+  const projects = useProjectsQuery().data;
+  const router = useRouter();
+  const pathname = usePathname();
+  const opening = Number(useSearchParams().get('notification')) || null;
 
-  const { filters, changeFilters } = useInboxFilters(projectKey);
+  const { filters, changeFilters } = useInboxFilters(filterKey);
   const [selected, setSelected] = useState<Notification | null>(null);
   const isMobile = useIsMobile();
 
-  const query = useNotificationsQuery(projectKey, projectId, filters);
-  const unreadQuery = useInboxUnread(projectKey, projectId);
-  const setRead = useSetNotificationRead(projectKey);
-  const snooze = useSnoozeNotification(projectKey);
-  const deleteOne = useDeleteNotification(projectKey);
-  const markAllRead = useMarkAllRead(projectKey, projectId);
-  const deleteNotifications = useDeleteNotifications(projectKey, projectId);
+  const query = useNotificationsQuery(projectIds, filters);
+  const unreadQuery = useInboxUnread(projectIds);
+  const { mutate: setRead } = useSetNotificationRead();
+  const snooze = useSnoozeNotification();
+  const deleteOne = useDeleteNotification();
+  const markAllRead = useMarkAllRead(projectIds);
+  const deleteNotifications = useDeleteNotifications(projectIds);
 
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
 
   // The unread count refreshes itself through useInboxUnread; this covers the list.
-  useLiveRefresh({
-    scope: revScope.inbox(projectId),
-    targets: [['notifications', projectKey]],
-  });
+  useLiveRefresh({ scope: revScope.inbox(projectIds), targets: [['notifications']] });
 
-  const onSelect = (n: Notification) => {
-    setSelected(n);
-    if (n.readAt == null) setRead.mutate({ id: n.id, read: true });
-  };
+  // Leaving the inbox of all projects leaves no project behind.
+  useEffect(() => {
+    if (all) return () => focusProject(null);
+  }, [all, focusProject]);
+
+  const onSelect = useCallback(
+    (n: Notification) => {
+      setSelected(n);
+      if (all) focusProject(projects?.find((one) => one.id === n.projectId)?.ref ?? null);
+      if (n.readAt == null) setRead({ id: n.id, read: true });
+    },
+    [all, focusProject, projects, setRead],
+  );
+
+  // A notification the home page opens here (?notification=) is selected once the list holds
+  // it, the pages read on until one does. The parameter is dropped once it is selected, or
+  // when the list ends without it.
+  const { hasNextPage, isFetching, fetchNextPage } = query;
+  useEffect(() => {
+    if (opening == null || isFetching) return;
+    const n = items.find((one) => one.id === opening);
+    if (!n && hasNextPage) {
+      void fetchNextPage();
+      return;
+    }
+    if (n && all && !projects) return;
+    if (n) onSelect(n);
+    router.replace(pathname, { scroll: false });
+  }, [
+    opening,
+    isFetching,
+    items,
+    hasNextPage,
+    fetchNextPage,
+    all,
+    projects,
+    onSelect,
+    router,
+    pathname,
+  ]);
 
   const onDelete = (n: Notification) => {
     if (selected?.id === n.id) setSelected(null);
@@ -66,6 +115,7 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
         )}
       >
         <InboxToolbar
+          scopeFilter={across?.filter ?? null}
           unread={unreadQuery.data ?? 0}
           filters={filters}
           onFiltersChange={changeFilters}
@@ -77,10 +127,11 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
         />
         <InboxList
           items={items}
+          paths={across?.paths ?? null}
           isLoading={query.isLoading}
           selectedId={selected?.id ?? null}
           onSelect={onSelect}
-          onToggleRead={(n, read) => setRead.mutate({ id: n.id, read })}
+          onToggleRead={(n, read) => setRead({ id: n.id, read })}
           onSnooze={(n, until) => snooze.mutate({ id: n.id, until })}
           onDelete={onDelete}
           hasNextPage={query.hasNextPage}
@@ -89,22 +140,11 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
         />
       </div>
 
-      {selected ? (
-        <InboxDetail
-          // A document is keyed by the notification: whether its comments open is read
-          // when it mounts.
-          key={selected.documentId != null ? `notification-${selected.id}` : selected.issueId}
-          project={project}
-          notification={selected}
-          isMobile={isMobile}
-          onBack={() => setSelected(null)}
-          onDeleted={() => setSelected(null)}
-        />
-      ) : (
-        <div className="hidden flex-1 items-center justify-center text-sm text-muted-foreground md:flex">
-          {t('selectNotification')}
-        </div>
-      )}
+      <InboxDetailPane
+        notification={selected}
+        isMobile={isMobile}
+        onClose={() => setSelected(null)}
+      />
     </div>
   );
 }

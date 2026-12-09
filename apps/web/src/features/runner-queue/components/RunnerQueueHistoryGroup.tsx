@@ -27,7 +27,7 @@ export default function RunnerQueueHistoryGroup({
   acrossProjects,
 }: {
   runs: RunnerQueueRun[];
-  path: string;
+  path?: string;
   selectedId: number | null;
   acrossProjects: boolean;
 }) {

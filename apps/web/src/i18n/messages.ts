@@ -10,6 +10,7 @@ import display from '../../messages/en/display.json';
 import documents from '../../messages/en/documents.json';
 import filters from '../../messages/en/filters.json';
 import god from '../../messages/en/god.json';
+import home from '../../messages/en/home.json';
 import inbox from '../../messages/en/inbox.json';
 import initiatives from '../../messages/en/initiatives.json';
 import invite from '../../messages/en/invite.json';
@@ -75,6 +76,7 @@ const coreMessages = {
   updates,
   whatsNew,
   onboarding,
+  home,
 };
 
 const NAMESPACES = Object.keys(coreMessages) as (keyof typeof coreMessages)[];

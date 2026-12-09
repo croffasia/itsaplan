@@ -145,6 +145,27 @@ describe('agent build extension', () => {
     expect(toolsSent()).not.toContain('no_such_tool');
   });
 
+  it('tells a chat on the home page it works across projects and gives it their tools', async () => {
+    const { owner, agent } = await setup();
+    const ask = async (acrossProjects: boolean) => {
+      for await (const _event of streamAgent(agent.id, [agent.projects[0].id], 'hello', {
+        callerUserId: owner.userId,
+        acrossProjects,
+      }));
+    };
+
+    await ask(true);
+    expect(systemSent()).toContain("You work across the person's projects");
+    expect(systemSent()).not.toContain('Marketing');
+    expect(toolsSent()).toEqual(
+      expect.arrayContaining(['list_projects', 'list_issues_all_projects']),
+    );
+
+    await ask(false);
+    expect(systemSent()).toContain('You work in the project "Marketing", key MKT.');
+    expect(toolsSent()).not.toContain('list_projects');
+  });
+
   it('hands a chat answer to the extension without a run', async () => {
     const { owner, agent } = await setup();
     const seen: Omit<AgentWork, 'routeTools'>[] = [];
@@ -153,7 +174,7 @@ describe('agent build extension', () => {
       return config;
     });
 
-    for await (const _event of streamAgent(agent.id, agent.projects[0].id, 'hello', {
+    for await (const _event of streamAgent(agent.id, [agent.projects[0].id], 'hello', {
       callerUserId: owner.userId,
     }));
 

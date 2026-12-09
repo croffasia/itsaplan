@@ -462,9 +462,9 @@ function buildSystemPrompt(agent: RunnerAgent, requester: Person): string {
   return (
     projectsPreamble(agent.projects) +
     chatModePreamble() +
+    peoplePreamble({ requester }) +
     chartPreamble() +
     attachmentPreamble() +
-    peoplePreamble({ requester }) +
     (instructions ? `## Instructions\n${instructions}\n` : '')
   );
 }

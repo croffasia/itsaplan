@@ -9,7 +9,7 @@ import {
   RepositoryCommentResponse,
 } from '#modules/git/model';
 import { AgentTraceDetailResponse } from '#modules/agents/core/model';
-import { instantQuery, isoDate } from '#shared/schemas';
+import { instantQuery, isoDate, idListQuery } from '#shared/schemas';
 
 // Ceiling of every markdown text written on an issue: the description, a comment
 // and a custom field value. Each of them is scanned for mentions.
@@ -770,6 +770,9 @@ export const listAllIssuesQuery = t.Composite([
           "'backlog,unstarted,started' lists open issues.",
       }),
     ),
+    projectIds: idListQuery(
+      'Comma-separated project ids. Lists only those of them you can read; none when empty.',
+    ),
   }),
 ]);
 
@@ -998,3 +1001,20 @@ export const IssueAgentRunTraceResponse = t.Nullable(
     attempts: t.Number({ description: 'How many attempts of the run recorded a trace.' }),
   }),
 );
+
+export const homeCountsQuery = t.Object({
+  projectIds: idListQuery(
+    'Comma-separated project ids. Empty counts in no project; absent counts in every ' +
+      'project you can read.',
+  ),
+  dueTo: t.String({
+    format: 'date',
+    description: "The last day 'For you' covers: your open issues due on or before it.",
+  }),
+});
+
+export const HomeCountsResponse = t.Object({
+  forYou: t.Integer(),
+  myIssues: t.Integer(),
+  invites: t.Integer(),
+});

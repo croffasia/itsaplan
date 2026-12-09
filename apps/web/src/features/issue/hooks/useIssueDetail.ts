@@ -4,11 +4,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
-import type {
-  IssueDetail as IssueDetailRow,
-  IssueFieldValueInput,
-  IssuePatch,
-} from '@/lib/api/endpoints/issues';
+import type { IssueRelations, IssueFieldValueInput, IssuePatch } from '@/lib/api/endpoints/issues';
 import { useIssueQuery, useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { revScope } from '@/utils/revScopes';
@@ -29,7 +25,7 @@ import { fieldDefsForType } from '../utils/fieldDefs';
 export function useIssueDetail(
   project: ProjectDetail,
   issueId: number,
-  onIssueLoaded?: (issue: IssueDetailRow) => void,
+  onIssueLoaded?: (issue: IssueRelations) => void,
 ) {
   const t = useTranslations('issue.attachments');
   const issueQuery = useIssueQuery(issueId);

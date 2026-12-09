@@ -62,7 +62,7 @@ export type PendingMessage = { id: string; text: string };
 // transcript, marked stopped. An internal agent's run is bound to the stream, so
 // dropping it is the stop; an external one is answered on the operator's machine and is
 // stopped through the API, which its runner reads on its next report.
-export function useAgentChat(projectKey: string, agentId: number, external: boolean) {
+export function useAgentChat(projectKey: string | null, agentId: number, external: boolean) {
   const t = useTranslations('common.agentChat');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<ChatStatus>('ready');

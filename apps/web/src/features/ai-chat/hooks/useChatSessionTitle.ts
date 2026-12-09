@@ -6,7 +6,7 @@ import type { ChatSession } from './useChatSessions';
 
 // What a session is called: its title in the loaded history, the one it was opened by where
 // the history has not reached it, and a new chat while it has no thread.
-export function useChatSessionTitle(projectKey: string): (session: ChatSession) => string {
+export function useChatSessionTitle(projectKey: string | null): (session: ChatSession) => string {
   const t = useTranslations('aiChat');
   const threads = useLoadedChatThreads(projectKey);
 

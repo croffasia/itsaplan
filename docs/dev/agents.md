@@ -5,7 +5,8 @@ Paths are relative to `apps/api/src`. `runtime/` means `modules/agents/core/runt
 ## Ownership and access
 
 Agents, skills, configured tools and integration credentials belong to a team. Every project of the
-team uses them. An agent's chat, schedules and runs happen in one project.
+team uses them. An agent's schedules and runs happen in one project. A chat happens in one project,
+or across projects from the home page: see [Chat across projects](#chat-across-projects).
 
 ### What an agent is
 
@@ -42,6 +43,33 @@ team uses them. An agent's chat, schedules and runs happen in one project.
 - Some actions change an agent in every project it works in: editing or deleting it, rotating its
   key, its invocation, and setting its tools or skills. They also need a team owner or manager, or
   a member of every project the agent works in.
+
+## Chat across projects
+
+A person chats with an agent from the home page as well as from a project. A chat from the home
+page works in several projects at once.
+
+### Which agents and projects
+
+- The home page lists an agent when the person sees it in one of their projects: see
+  [Who sees and manages an agent](#who-sees-and-manages-an-agent).
+- An agent with chat turned off is not listed.
+- An external agent that works only for its owner is listed for its owner only.
+- The chat works in the agent's projects where the person has `ai_agents` `read`. Archived projects
+  and the projects of a locked workspace are left out.
+
+### What the agent gets
+
+- The agent's prompt names no project. The agent reads its projects with `list_projects`.
+- The chat adds four tools: `list_projects`, `list_issues_all_projects`,
+  `search_issues_all_projects` and `list_cycles_all_projects`.
+- Every tool call of the chat reaches only the chat's projects. A call to another project gets 403.
+- `list_projects` lists only the chat's projects.
+
+### Limitations
+
+- An external agent's chat prompt names every project the agent works in, in a project chat and in
+  a chat from the home page.
 
 ## Tools and credentials
 
@@ -146,6 +174,11 @@ or for every team of a workspace. The api reads these figures from the run trace
 - A workspace's own price for a model comes before the built-in price table.
 - The api works out the cost when a dashboard is read. A changed price also changes the cost of
   past calls whose traces are still stored.
+- An answer of a chat across projects counts toward the projects its tool calls worked in, split
+  equally between them.
+- A tool call that lists across projects counts as work in every project it read.
+- An answer that worked in no project counts toward no project.
+- The figures of a team and of a workspace count every answer whole.
 - The built-in price table is a file inside the `@mastra/observability` package, outside its
   public exports. If a Mastra upgrade moves the file, every call loses its built-in price. The api
   then logs `[agent-analytics] model prices unavailable`.

@@ -202,51 +202,65 @@ function frameDocumentMention(run: RunForPrompt): string {
   return lines.join('\n');
 }
 
-// A leading system-instruction block naming the project the agent works in. Grounds
-// every run — the test chat, the issue-triggered runs, and the ones a runner executes
-// — so the agent knows which project its tools act on and how issue keys are formed.
+// A project's description is written by its members, so it is quoted apart from the rules
+// and handed over as background.
+function described(description: string): string[] {
+  const text = description.trim().slice(0, PROJECT_DESCRIPTION_LIMIT).replace(/"{3,}/g, '"');
+  return text ? ['"""', text, '"""'] : [];
+}
+
+// A project's name on one line: a line break in it could open a section of its own.
+const oneLine = (name: string) => name.replace(/\s+/g, ' ').trim();
+
+// The block naming the project the agent works in, for every run held in one project: the
+// chat in a project, the issue-triggered runs and the ones a runner executes.
 export function projectPreamble(project: {
   key: string;
   name: string;
   description: string;
 }): string {
-  const description = project.description.trim().slice(0, PROJECT_DESCRIPTION_LIMIT);
+  const about = described(project.description);
   return [
-    '## Current project',
-    `You are working in the project "${project.name}" (key ${project.key}). All your`,
-    `work-item tools act on this project only, and its issues are addressed by keys`,
-    `like ${project.key}-123.`,
-    ...(description ? ['', description] : []),
+    '## Where you work',
+    `You work in the project "${oneLine(project.name)}", key ${project.key}. Your tools act in ` +
+      'this project.',
+    ...(about.length > 0
+      ? ['Background on the project, from the description its members wrote:', ...about]
+      : []),
     '',
     '',
   ].join('\n');
 }
 
-// The projects an agent works in, for a path with no single one of its own: a chat is
-// held with the agent, not inside a project, so it names every project the agent
-// reaches and the key each is addressed by.
+// The projects an agent works in. An external agent's chat is held with the agent rather than
+// inside a project, so it names every project the agent reaches.
 export function projectsPreamble(
   projects: { key: string; name: string; description: string }[],
 ): string {
-  if (projects.length === 0) {
-    return [
-      '## Projects',
-      'You work in no project yet. Your work-item tools reach nothing until someone',
-      'attaches you to one.',
-      '',
-      '',
-    ].join('\n');
-  }
   if (projects.length === 1) return projectPreamble(projects[0]);
+  const lines =
+    projects.length === 0
+      ? ['You work in no project yet. Your tools reach a project once someone attaches you to one.']
+      : [
+          'You work in these projects. A tool that acts in one project takes its key. Under a ' +
+            'project is the description its members wrote, as background.',
+          ...projects.flatMap((p) => [
+            `- "${oneLine(p.name)}", key ${p.key}`,
+            ...described(p.description),
+          ]),
+        ];
+  return ['## Where you work', ...lines, '', ''].join('\n');
+}
+
+// The block of a chat on the home page. It names no project, so it stays short however many
+// there are: the agent reads them with list_projects (ACROSS_PROJECT_TOOLS).
+export function acrossProjectsPreamble(): string {
   return [
-    '## Projects',
-    'You work in these projects. A work-item tool takes the key of the one to act in,',
-    'and its issues are addressed by keys like KEY-123.',
-    '',
-    ...projects.map((p) => {
-      const description = p.description.trim().slice(0, PROJECT_DESCRIPTION_LIMIT);
-      return `- ${p.key} — "${p.name}"${description ? `: ${description}` : ''}`;
-    }),
+    '## Where you work',
+    "You work across the person's projects, from their home page. list_projects gives the " +
+      'projects and their keys; a tool that acts in one project takes its key. For a question ' +
+      'that spans projects, use list_issues_all_projects, search_issues_all_projects and ' +
+      'list_cycles_all_projects.',
     '',
     '',
   ].join('\n');
@@ -257,15 +271,12 @@ export function projectsPreamble(
 export function chartPreamble(): string {
   return [
     '## Charts',
-    'When the person asks for a chart or a graph, build it with the create_chart tool',
-    'instead of drawing one as text. Put the spec it answers with into your reply as a',
-    'fenced block tagged chart, where the chart belongs in the text:',
-    '',
+    'When the person asks for a chart, call create_chart and put the spec it returns in your ' +
+      'reply as a fenced block tagged chart, at the place the chart belongs. The app draws the ' +
+      'block, so it holds the spec alone:',
     '```chart',
     '{"type":"bar","x":"week","series":[{"key":"created"}],"data":[{"week":"W10","created":8}]}',
     '```',
-    '',
-    'The block holds the spec and nothing else — the app draws it as the chart.',
     '',
     '',
   ].join('\n');
@@ -276,8 +287,8 @@ export function chartPreamble(): string {
 export function attachmentPreamble(): string {
   return [
     '## Attached files',
-    'A [file: "name" (attachment id: …)] marker in the person\'s message means they attached',
-    'that file. Read it with the read_chat_attachment tool.',
+    'A [file: "name" (attachment id: …)] marker in a message is a file the person attached. ' +
+      'Read it with read_chat_attachment.',
     '',
     '',
   ].join('\n');

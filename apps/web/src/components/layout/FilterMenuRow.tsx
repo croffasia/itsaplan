@@ -42,7 +42,9 @@ export default function FilterMenuRow({
         </span>
       )}
       {option.icon}
-      <span className="flex-1 truncate">{option.label}</span>
+      <span dir="auto" className="flex-1 truncate">
+        {option.label}
+      </span>
       {count !== undefined && (
         <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
       )}

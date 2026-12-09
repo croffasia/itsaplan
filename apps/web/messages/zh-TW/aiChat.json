@@ -28,5 +28,9 @@
   "noModel": "未設定模型",
   "copySession": "複製工作階段 ID",
   "sessionLabel": "本機工作階段 ID",
-  "sessionHint": "代理執行器在自己機器上保留的工作階段。在那裡恢復它，可檢視包含工具呼叫的完整記錄。"
+  "sessionHint": "代理執行器在自己機器上保留的工作階段。在那裡恢復它，可檢視包含工具呼叫的完整記錄。",
+  "createIn": "在以下團隊建立代理",
+  "findTeam": "尋找團隊",
+  "emptyDescriptionHome": "與你某個專案的代理對話：內部代理，或透過執行器連線的外部代理。",
+  "emptyDescriptionHomeMember": "與你某個專案的代理對話。那裡還沒有代理：請團隊擁有者或經理新增一個。"
 }

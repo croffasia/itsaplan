@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { IssueRef } from '@/lib/api/endpoints/issues';
 import type { ShellRoute } from '@/hooks/useShellRoute';
+import { useHomeNavSections } from '@/hooks/useHomeNavSections';
 import { useSettingsSectionText } from '@/hooks/useSectionLabels';
 import { useProjectSections } from '@/hooks/useSettingsNavGroups';
 import CycleBreadcrumb from '@/components/layout/CycleBreadcrumb';
@@ -25,12 +26,17 @@ export default function ShellHeaderTitle({
   const t = useTranslations('nav');
   const sectionText = useSettingsSectionText();
   const sections = useProjectSections();
+  const homeSections = useHomeNavSections().sections;
 
   // The label on the pages that are not an issue, initiative or cycle detail. An
   // /agents/:section route names its section.
   function pageLabel(): string {
     const { sub, section, aiTeamSection } = route;
     const known = (slug: string) => sections.some((s) => s.slug === slug);
+    if (route.home) {
+      if (sub === 'api') return t('api');
+      return homeSections.find((s) => s.slug === sub)?.label ?? t('home');
+    }
     if (section) return known(section) ? sectionText(section).label : t('projectSettings');
     if (sub === 'members') return t('members');
     if (sub === 'dashboards') return t('dashboards');
@@ -41,7 +47,6 @@ export default function ShellHeaderTitle({
       return sectionText(sub).label;
     }
     if (sub === 'agents') return t('aiAgents');
-    if (sub === 'api') return t('api');
     return projectName;
   }
 

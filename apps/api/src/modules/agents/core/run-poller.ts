@@ -89,7 +89,7 @@ async function processRun(run: ClaimedRun): Promise<void> {
       }
       return;
     }
-    const result = await runAgent(run.agentId, run.projectId, framePrompt(run), {
+    const result = await runAgent(run.agentId, [run.projectId], framePrompt(run), {
       callerUserId: run.agentUserId,
       threadId: run.threadId,
       continuesThread: run.continuesThread,

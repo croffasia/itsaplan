@@ -55,7 +55,7 @@ async function renderButton({
         <SyncProvider>
           <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ nav }}>
             <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
-              <AgentsButton open={false} onToggle={() => {}} />
+              <AgentsButton open={false} home={false} onToggle={() => {}} />
             </ShellCtx.Provider>
           </NextIntlClientProvider>
         </SyncProvider>

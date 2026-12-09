@@ -86,8 +86,8 @@ async function renderPanel({ open = true, tab }: { open?: boolean; tab: SidePane
                   projectKey="eng.RUN"
                   panel={panel}
                   onClose={() => {}}
-                  newChatAgentId={null}
-                  onNewChatHandled={() => {}}
+                  chatRequest={null}
+                  onChatRequestHandled={() => {}}
                   runId={null}
                   onOpenRun={() => {}}
                 />

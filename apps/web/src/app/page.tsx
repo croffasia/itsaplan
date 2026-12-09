@@ -10,21 +10,21 @@ import { useProjectsQuery } from '@/services/projects.service';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { useAccountPreferencesQuery } from '@/services/preferences.service';
-import { startPagePath, projectPath } from '@/utils/paths';
+import { homePath, startPagePath, projectPath } from '@/utils/paths';
 import NewProjectModal from '@/components/layout/NewProjectModal';
 import NewTeamModal from '@/features/teams/components/NewTeamModal';
 import ProjectSwitcherHiddenState from '@/components/layout/ProjectSwitcherHiddenState';
 import StartEmpty from '@/components/layout/StartEmpty';
 import InviteStart from '@/features/invite/components/InviteStart';
 
-// The index route: reopen the last-used project if it still exists, otherwise the
-// first visible favorite or project, on the user's preferred start page. Waits for the
-// project list and, when the client has a session, the preferences before deciding so
-// it does not flash the wrong destination, and says so when a list it needs cannot be
-// read. With no projects at all, an account that owns or manages a team is offered to
-// create the first one there. An account that may create a team in a workspace, its own
-// first, is offered to; one with no team and nowhere to create one gets `NoTeamStart`,
-// and a team member is told who adds them to a project.
+// The index route opens the user's start page: the home page, or a section of the
+// last-used project if it still exists, otherwise of the first visible favorite or
+// project. Waits for the project list and, when the client has a session, the
+// preferences before deciding so it does not flash the wrong destination, and says so
+// when a list it needs cannot be read. With no projects at all, an account that owns or
+// manages a team is offered to create the first one there. An account that may create a
+// team in a workspace, its own first, is offered to; one with no team and nowhere to
+// create one gets `NoTeamStart`, and a team member is told who adds them to a project.
 export default function Home() {
   const t = useTranslations('shell');
   const tCommon = useTranslations('common');
@@ -43,9 +43,14 @@ export default function Home() {
     if (projects == null || projects.length === 0 || !prefsSettled) return;
     const visible = projects.filter((project) => !project.isHidden);
     if (visible.length === 0) return;
+    const startPage = prefs?.startPage ?? 'home';
+    if (startPage === 'home') {
+      router.replace(homePath);
+      return;
+    }
     const last = visible.find((p) => p.id === prefs?.lastProjectId);
     const target = last?.ref ?? visible.find((p) => p.isFavorite)?.ref ?? visible[0]?.ref;
-    if (target) router.replace(startPagePath(target, prefs?.startPage ?? 'work-items'));
+    if (target) router.replace(startPagePath(target, startPage));
   }, [projects, prefs, prefsSettled, router]);
 
   if (projects && projects.length > 0 && projects.every((project) => project.isHidden)) {

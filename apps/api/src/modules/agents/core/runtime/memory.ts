@@ -49,9 +49,10 @@ function getReadMemory(): Memory {
 // What a thread is bound to, written when it is created. `kind` separates a UI
 // conversation from an autonomous run thread; `issueId` and `scheduleId` are set for
 // an issue run and a scheduled run.
+// `projectId` is null for a chat across several projects.
 type ThreadMeta = {
   agentId: number;
-  projectId: number;
+  projectId: number | null;
   kind: 'chat' | 'run';
   issueId?: number;
   scheduleId?: number;

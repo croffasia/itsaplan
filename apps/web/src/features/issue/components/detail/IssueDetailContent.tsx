@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Direction } from 'radix-ui';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { IssueDetail as IssueDetailRow } from '@/lib/api/endpoints/issues';
+import type { IssueRelations } from '@/lib/api/endpoints/issues';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import { usePermissions } from '@/hooks/usePermissions';
 import { usePersistedWidth } from '@/hooks/usePersistedWidth';
@@ -52,7 +52,7 @@ export default function IssueDetailContent({
 }: {
   project: ProjectDetail;
   issueId: number;
-  onIssueLoaded?: (issue: IssueDetailRow) => void;
+  onIssueLoaded?: (issue: IssueRelations) => void;
   // Called after the issue is deleted, so the surrounding chrome can leave the
   // now-gone issue (close the panel / return to the project).
   onDeleted?: () => void;

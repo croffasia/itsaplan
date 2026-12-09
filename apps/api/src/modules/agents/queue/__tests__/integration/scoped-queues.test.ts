@@ -12,8 +12,8 @@ import { claimDueRuns, enqueueAgentRun } from '../../../core/run-queue';
 
 type Api = ReturnType<typeof authedApi>;
 
-// Queues a run of a new internal agent on an issue of the project.
-async function queueRun(api: Api, projectKey: string, title: string) {
+// Queues a run of a new internal agent on an issue of the project, for `initiatorId` when set.
+async function queueRun(api: Api, projectKey: string, title: string, initiatorId?: string) {
   const agent = (
     await createAgent(api, projectKey, { name: title, username: title, kind: 'internal' })
   ).data!.agent;
@@ -24,6 +24,7 @@ async function queueRun(api: Api, projectKey: string, title: string) {
     projectId: agent.projects[0].id,
     issueId: issue.id,
     sourceActivityId: null,
+    requestedByUserId: initiatorId,
     prompt: title,
   });
 }
@@ -65,6 +66,27 @@ describe('team and workspace run queues', () => {
     // The owner started no run and the agents are members too: only the owner is listed.
     const initiators = (await workspaceRuns.initiators.options.get()).data!;
     expect(initiators.map((person) => person.id)).toEqual([ownerId]);
+  });
+
+  it('offers the projects and initiators of every queue the caller reads, for its filter', async () => {
+    const { api, ownerId } = await setup();
+    const elsewhere = authedApi((await signUpTestUser()).cookie);
+    await createProject(elsewhere, { key: 'OUT', name: 'Out' });
+    await queueRun(elsewhere, 'OUT', 'outside');
+
+    const runs = api['agent-runs'];
+    const projects = (await runs.projects.options.get()).data!;
+    expect(projects.map((project) => project.name).sort()).toEqual(['One', 'Two']);
+    // Over every workspace the members are left out: only whoever started a run is offered.
+    const initiators = async (query?: { projectIds: string }) =>
+      (await runs.initiators.options.get({ query: query ?? {} })).data!.map((person) => person.id);
+    expect(await initiators()).toEqual([]);
+    await queueRun(api, 'TWO', 'mine', ownerId);
+    expect(await initiators()).toEqual([ownerId]);
+    const idOf = (name: string) => String(projects.find((project) => project.name === name)!.id);
+    expect(await initiators({ projectIds: idOf('One') })).toEqual([]);
+    expect(await initiators({ projectIds: `${idOf('One')},${idOf('Two')}` })).toEqual([ownerId]);
+    expect((await runs.initiators.options.get({ query: { projectIds: '0' } })).status).toBe(400);
   });
 
   it('counts the runs in flight over the whole workspace from either', async () => {

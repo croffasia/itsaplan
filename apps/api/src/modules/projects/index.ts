@@ -6,7 +6,7 @@ import { HttpError } from '#shared/lib';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { getProjectAccess, getTeamAccess, requireUser } from '#shared/access';
-import { isMcpRequest } from '#shared/mcp-request';
+import { boundProjectIds, isMcpRequest } from '#shared/mcp-request';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { listAssigneeCandidates } from '#modules/members/service';
 import { listColumns } from '#modules/columns/service';
@@ -65,6 +65,8 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
         q: query.q,
         sort: query.sort,
         teamId: query.teamId,
+        // An agent's run lists the projects it works in, not every one the agent reaches.
+        ids: boundProjectIds(request.headers) ?? undefined,
       }),
     {
       query: listProjectsQuery,

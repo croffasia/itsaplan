@@ -18,6 +18,7 @@
       "status": "Quando un'issue entra in uno stato"
     },
     "moreTypes": "Disponibile in It's a Plan Pro",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "Task (facoltativo)",
     "issueTaskPlaceholder": "Scrivi i criteri di accettazione nella descrizione dell'issue.",
     "issueTaskHint": "L'agente riceve l'issue e ciò che le è successo. Aggiungi cosa farne.",
@@ -59,6 +60,10 @@
     "runHistory": "Storico esecuzioni",
     "moreActions": "Altre azioni",
     "runNow": "Esegui ora",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "Termina le esecuzioni in sospeso ({count})",
     "cancelRun": "Termina questa esecuzione",
     "stopAllPending": "Ferma tutte quelle in sospeso",

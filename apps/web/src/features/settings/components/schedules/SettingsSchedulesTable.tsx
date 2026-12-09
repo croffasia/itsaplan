@@ -9,7 +9,7 @@ interface SettingsSchedulesTableProps {
   columns: Column[];
   runningId: number | null;
   onToggle: (schedule: AgentSchedule) => void;
-  onRun: (scheduleId: number) => void;
+  onRun: (schedule: AgentSchedule) => void;
   onCancelPending: (scheduleId: number) => void;
   onHistory: (schedule: AgentSchedule) => void;
   onEdit: (scheduleId: number) => void;
@@ -63,7 +63,7 @@ export function SettingsSchedulesTable({
             columnName={columns.find((column) => column.id === schedule.columnId)?.name ?? null}
             running={runningId === schedule.id}
             onToggle={() => onToggle(schedule)}
-            onRun={() => onRun(schedule.id)}
+            onRun={() => onRun(schedule)}
             onCancelPending={() => onCancelPending(schedule.id)}
             onHistory={() => onHistory(schedule)}
             onEdit={() => onEdit(schedule.id)}

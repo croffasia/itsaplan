@@ -299,6 +299,89 @@ describe('agent schedules', () => {
     });
   });
 
+  it('runs a paused schedule on demand and keeps it paused', async () => {
+    const { asOwner } = await setup();
+    const agentId = await makeAgent(asOwner);
+    const created = await createSchedule(asOwner, agentId);
+    const schedule = schedules(asOwner)({ scheduleId: created.data!.id });
+    await schedule.patch({ status: 'paused' });
+
+    const run = await schedule.run.post();
+    expect(run.status).toBe(202);
+    expect((await schedule.runs.get()).data?.[0]).toMatchObject({
+      id: run.data!.runId,
+      trigger: 'manual',
+    });
+    expect((await schedules(asOwner).get()).data?.items[0].status).toBe('paused');
+  });
+
+  it('runs a state schedule on demand on the issue given, and only with one', async () => {
+    const { asOwner } = await setup();
+    const agentId = await makeAgent(asOwner);
+    const columns = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns;
+    const created = await schedules(asOwner).post({
+      agentId,
+      name: 'Review',
+      type: 'status',
+      columnId: columns[1]!.id,
+    });
+    const schedule = schedules(asOwner)({ scheduleId: created.data!.id });
+    const issue = (
+      await asOwner.projects({ projectKey: 'MKT' }).issues.post({
+        columnId: columns[0]!.id,
+        title: 'Checkout fails',
+      })
+    ).data!;
+
+    expect((await schedule.run.post()).status).toBe(400);
+    expect((await schedule.run.post({ issueId: issue.id + 1000 })).status).toBe(400);
+    const run = await schedule.run.post({ issueId: issue.id });
+    expect(run.status).toBe(202);
+    const [listed] = (await schedule.runs.get()).data!;
+    expect(listed).toMatchObject({ id: run.data!.runId, trigger: 'manual' });
+    expect(listed.prompt).toContain('Run by hand on work item MKT-1: "Checkout fails".');
+
+    const cron = await createSchedule(asOwner, agentId);
+    const onIssue = await schedules(asOwner)({ scheduleId: cron.data!.id }).run.post({
+      issueId: issue.id,
+    });
+    expect(onIssue.status).toBe(400);
+  });
+
+  it('changes the type, clearing the old fields and ending the runs it queued', async () => {
+    const { asOwner } = await setup();
+    const agentId = await makeAgent(asOwner);
+    const columnId = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns[1]!.id;
+    const created = await createSchedule(asOwner, agentId);
+    const schedule = schedules(asOwner)({ scheduleId: created.data!.id });
+    await schedule.run.post();
+
+    expect((await schedule.patch({ type: 'status' })).status).toBe(400);
+    expect((await schedule.patch({ type: 'nope', columnId })).status).toBe(400);
+    const toStatus = await schedule.patch({ type: 'status', columnId, delaySec: 60 });
+    expect(toStatus.status).toBe(200);
+    expect(toStatus.data).toMatchObject({
+      type: 'status',
+      columnId,
+      delaySec: 60,
+      cron: null,
+      nextRunAt: null,
+      prompt: 'Triage the new issues.',
+      pendingRuns: 0,
+    });
+
+    expect((await schedule.patch({ type: 'cron', prompt: 'Sum up.' })).status).toBe(400);
+    const toCron = await schedule.patch({ type: 'cron', cron: '0 8 * * *' });
+    expect(toCron.data).toMatchObject({
+      type: 'cron',
+      cron: '0 8 * * *',
+      columnId: null,
+      delaySec: 0,
+      prompt: 'Triage the new issues.',
+    });
+    expect(toCron.data!.nextRunAt).not.toBeNull();
+  });
+
   it('shows the token counts of each run of a schedule', async () => {
     const { asOwner } = await setup();
     const { agentId, asRunner } = await createRunnerAgent(asOwner);

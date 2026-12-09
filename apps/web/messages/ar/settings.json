@@ -18,6 +18,7 @@
       "status": "لما مهمة تدخل حالة"
     },
     "moreTypes": "متاح في It's a Plan Pro",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "المهمة (اختياري)",
     "issueTaskPlaceholder": "اكتب معايير القبول في وصف المهمة.",
     "issueTaskHint": "الوكيل بيستلم المهمة واللي حصل لها. ضيف المطلوب يعمله بيها.",
@@ -59,6 +60,10 @@
     "runHistory": "سجل التشغيل",
     "moreActions": "إجراءات أخرى",
     "runNow": "تشغيل الآن",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "إنهاء التشغيلات المعلّقة ({count})",
     "cancelRun": "إنهاء هذا التشغيل",
     "stopAllPending": "إيقاف كل المعلّق",

@@ -75,7 +75,7 @@ export function SettingsScheduleDialog({
       name: name.trim(),
       prompt: prompt.trim(),
       status: initial?.status ?? 'active',
-      ...(initial ? {} : { type }),
+      ...(initial && initial.type === type ? {} : { type }),
     };
     if (isCron) {
       if (parsedSchedule.ok) await onSave({ ...value, cron: parsedSchedule.cron });
@@ -143,7 +143,11 @@ export function SettingsScheduleDialog({
           <SettingsScheduleRunnerHint agentId={selectedAgent.id} />
         )}
 
-        {!initial && <SettingsScheduleTypeField value={type} onChange={setType} />}
+        <SettingsScheduleTypeField
+          value={type}
+          onChange={setType}
+          hint={initial && initial.type !== type ? t('typeChangeHint') : undefined}
+        />
 
         <SettingsScheduleTaskField optional={!isCron} value={prompt} onChange={setPrompt} />
 

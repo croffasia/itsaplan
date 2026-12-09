@@ -18,6 +18,7 @@
       "status": "Коли задача потрапляє в статус"
     },
     "moreTypes": "Доступно в It's a Plan Pro",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "Задача (необов'язково)",
     "issueTaskPlaceholder": "Опиши критерії приймання в описі задачі.",
     "issueTaskHint": "Агент отримує задачу і те, що з нею сталося. Додай, що з нею зробити.",
@@ -59,6 +60,10 @@
     "runHistory": "Історія запусків",
     "moreActions": "Інші дії",
     "runNow": "Запустити зараз",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "Завершити запуски в очікуванні ({count})",
     "cancelRun": "Завершити запуск",
     "stopAllPending": "Зупинити всі в очікуванні",

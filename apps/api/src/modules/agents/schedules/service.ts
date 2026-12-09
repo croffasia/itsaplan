@@ -1,4 +1,13 @@
-import { db, agentRun, agentSchedule, aiAgent, projectColumn, user } from '@repo/db';
+import {
+  db,
+  agentRun,
+  agentSchedule,
+  aiAgent,
+  issue,
+  project,
+  projectColumn,
+  user,
+} from '@repo/db';
 import { and, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
 import { HttpError, iso, rethrowDuplicate } from '#shared/lib';
 import { getTeamLimits } from '#shared/limits';
@@ -166,7 +175,7 @@ async function assertScheduleInterval(teamId: number, cron: string): Promise<voi
 }
 
 // What starts the schedule's runs, as its columns store it.
-interface ScheduleTrigger {
+export interface ScheduleTrigger {
   prompt: string;
   cron: string | null;
   nextRunAt: Date | null;
@@ -229,6 +238,21 @@ export async function scheduleTriggerFields(
   return out;
 }
 
+// The trigger of a schedule moved to another type: every field the new type requires, given
+// or kept from the schedule, and the fields of the old type cleared.
+export async function changedScheduleTrigger(
+  project: { id: number; teamId: number },
+  type: AgentScheduleType,
+  current: { prompt: string; delaySec: number },
+  input: ScheduleTriggerInput,
+): Promise<ScheduleTrigger> {
+  return newScheduleTrigger(project, type, {
+    ...input,
+    prompt: input.prompt ?? (current.prompt || undefined),
+    delaySec: type === 'cron' ? undefined : (input.delaySec ?? current.delaySec),
+  });
+}
+
 // The trigger of a new schedule: the fields its type requires, with the rest left empty.
 export async function newScheduleTrigger(
   project: { id: number; teamId: number },
@@ -289,6 +313,7 @@ export async function updateAgentSchedule(
   projectId: number,
   scheduleId: number,
   patch: Partial<ScheduleTrigger> & {
+    type?: AgentScheduleType;
     agentId?: number;
     name?: string;
     options?: ScheduleOptions;
@@ -313,6 +338,10 @@ export async function updateAgentSchedule(
     .set({ ...patch, updatedAt: new Date() })
     .where(eq(agentSchedule.id, scheduleId))
     .catch((err) => rethrowDuplicate(err, 'schedule for this agent'));
+  // What the old type queued is not what the schedule asks for now.
+  if (patch.type !== undefined && patch.type !== current.type) {
+    await cancelPendingScheduleRuns(projectId, scheduleId, actorUserId);
+  }
   return getAgentSchedule(projectId, scheduleId, actorUserId);
 }
 
@@ -330,17 +359,54 @@ export async function deleteAgentSchedule(
   return true;
 }
 
+// A paused schedule runs too: a person asked for this run. A schedule of an issue type runs
+// on the issue given, as if its event had just happened to it.
 export async function enqueueManualScheduleRun(
   projectId: number,
   scheduleId: number,
   actorUserId: string,
+  issueId?: number,
 ): Promise<number | null> {
   const schedule = await getAgentSchedule(projectId, scheduleId, actorUserId);
   if (!schedule) return null;
-  if (schedule.type !== 'cron') {
-    throw new HttpError(400, 'Only a cron schedule runs on demand');
+  if (!schedule.supported) throw new HttpError(409, 'This schedule does not run here');
+  if (schedule.type === 'cron') {
+    if (issueId !== undefined) throw new HttpError(400, 'A cron schedule runs on no issue');
+  } else if (issueId === undefined) {
+    throw new HttpError(400, 'Select the issue to run the schedule on');
   }
   await assertTriggerable(schedule.agentId, actorUserId);
+  if (issueId !== undefined) {
+    const [row] = await db
+      .select({
+        identifier: sql<string>`${project.key} || '-' || ${issue.sequenceNumber}`,
+        title: issue.title,
+      })
+      .from(issue)
+      .innerJoin(project, eq(project.id, issue.projectId))
+      .where(and(eq(issue.id, issueId), eq(issue.projectId, projectId)));
+    if (!row) throw new HttpError(400, 'Select an issue of this project');
+    const lead = `Run by hand on work item ${row.identifier}: "${row.title}".`;
+    const { startedByUserId, parentRunId } = await runOrigin(actorUserId);
+    const [run] = await db
+      .insert(agentRun)
+      .values({
+        agentId: schedule.agentId,
+        projectId,
+        issueId,
+        scheduleId,
+        trigger: 'manual',
+        threadId: runThreadId({ agentId: schedule.agentId, issueId }),
+        startedByUserId,
+        parentRunId,
+        rootRunId: rootRunOf(parentRunId),
+        prompt: schedule.prompt
+          ? `${lead}\n\n${schedule.prompt}`
+          : `${lead} Review it and take the appropriate next step.`,
+      })
+      .returning({ id: agentRun.id });
+    return run.id;
+  }
   const { startedByUserId, parentRunId } = await runOrigin(actorUserId);
   const [run] = await db
     .insert(agentRun)

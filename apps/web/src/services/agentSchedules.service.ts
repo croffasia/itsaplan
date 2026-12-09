@@ -87,8 +87,9 @@ export function useCancelAgentScheduleRuns(projectKey: string) {
 export function useRunAgentSchedule(projectKey: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => runAgentSchedule(projectKey, id),
-    onSuccess: (_data, id) => {
+    mutationFn: ({ id, issueId }: { id: number; issueId?: number }) =>
+      runAgentSchedule(projectKey, id, issueId),
+    onSuccess: (_data, { id }) => {
       void qc.invalidateQueries({ queryKey: qk.agentSchedules(projectKey) });
       void qc.invalidateQueries({ queryKey: qk.agentScheduleRuns(projectKey, id) });
     },

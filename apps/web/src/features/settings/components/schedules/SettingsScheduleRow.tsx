@@ -167,14 +167,14 @@ export function SettingsScheduleRow({
                 <TooltipContent>{t('moreActions')}</TooltipContent>
               </Tooltip>
               <DropdownMenuContent align="end">
-                {canEdit && schedule.type === 'cron' && (
+                {canEdit && (
                   <DropdownMenuItem
                     className="min-h-11 sm:min-h-8"
                     disabled={running}
                     onSelect={onRun}
                   >
                     {running ? <RotateCw className="animate-spin" /> : <Zap />}
-                    {t('runNow')}
+                    {schedule.type === 'cron' ? t('runNow') : t('runOnIssue')}
                   </DropdownMenuItem>
                 )}
                 {can('edit') && schedule.canTrigger && schedule.pendingRuns > 0 && (

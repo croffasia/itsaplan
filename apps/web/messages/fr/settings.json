@@ -18,6 +18,7 @@
       "status": "Quand un ticket entre dans un état"
     },
     "moreTypes": "Disponible dans It's a Plan Pro",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "Tâche (facultatif)",
     "issueTaskPlaceholder": "Rédige les critères d'acceptation dans la description du ticket.",
     "issueTaskHint": "L'agent reçoit le ticket et ce qui lui est arrivé. Ajoute ce qu'il doit en faire.",
@@ -59,6 +60,10 @@
     "runHistory": "Historique des exécutions",
     "moreActions": "Plus d'actions",
     "runNow": "Exécuter maintenant",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "Arrêter les exécutions en attente ({count})",
     "cancelRun": "Arrêter cette exécution",
     "stopAllPending": "Tout arrêter",

@@ -18,6 +18,7 @@
       "status": "이슈가 특정 상태로 변경될 때"
     },
     "moreTypes": "It's a Plan Pro에서 사용 가능",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "작업 (선택 사항)",
     "issueTaskPlaceholder": "승인 기준을 이슈 설명에 작성하세요.",
     "issueTaskHint": "AI 에이전트는 이슈와 해당 이슈에 발생한 변경 사항을 전달받습니다. 수행할 작업을 추가로 입력하세요.",
@@ -59,6 +60,10 @@
     "runHistory": "실행 기록",
     "moreActions": "더 보기",
     "runNow": "지금 실행",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "대기 중인 실행 종료 ({count})",
     "cancelRun": "이 실행 종료",
     "stopAllPending": "대기 중인 실행 모두 중지",

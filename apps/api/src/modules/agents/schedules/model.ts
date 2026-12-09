@@ -76,7 +76,18 @@ export const createScheduleBody = t.Object({
   status: t.Optional(scheduleStatus),
 });
 
-export const updateScheduleBody = t.Partial(t.Omit(createScheduleBody, ['type']));
+export const updateScheduleBody = t.Partial(createScheduleBody);
+
+export const runScheduleBody = t.Optional(
+  t.Object({
+    issueId: t.Optional(
+      t.Number({
+        description:
+          "Issue id the run works on. Required for every type but 'cron', which takes none.",
+      }),
+    ),
+  }),
+);
 
 // A schedule DTO (AgentScheduleRow from the service).
 export const AgentScheduleResponse = t.Object({

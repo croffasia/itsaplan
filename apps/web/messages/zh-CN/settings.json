@@ -18,6 +18,7 @@
       "status": "工作项进入某状态时"
     },
     "moreTypes": "在 It's a Plan Pro 中可用",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "任务（可选）",
     "issueTaskPlaceholder": "在工作项描述中写下验收标准。",
     "issueTaskHint": "代理会收到该工作项及其发生的变化。可补充要对它做什么。",
@@ -59,6 +60,10 @@
     "runHistory": "运行记录",
     "moreActions": "更多操作",
     "runNow": "立即运行",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "结束待处理的运行（{count}）",
     "cancelRun": "结束此次运行",
     "stopAllPending": "停止全部待处理",

@@ -18,6 +18,7 @@
       "status": "وقتی تسک وارد یک وضعیت می‌شود"
     },
     "moreTypes": "در It's a Plan Pro موجود است",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "وظیفه (اختیاری)",
     "issueTaskPlaceholder": "معیارهای پذیرش را در توضیحات تسک بنویس.",
     "issueTaskHint": "ایجنت تسک و اتفاقی که برایش افتاده را دریافت می‌کند. اضافه کن که با آن چه کار کند.",
@@ -59,6 +60,10 @@
     "runHistory": "تاریخچه اجرا",
     "moreActions": "اقدامات بیشتر",
     "runNow": "اجرای فوری",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "پایان اجراهای در انتظار ({count})",
     "cancelRun": "پایان این اجرا",
     "stopAllPending": "توقف همه در انتظارها",

@@ -18,6 +18,7 @@
       "status": "When an issue enters a state"
     },
     "moreTypes": "Available in It's a Plan Pro",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "Task (optional)",
     "issueTaskPlaceholder": "Write the acceptance criteria into the issue description.",
     "issueTaskHint": "The agent gets the issue and what happened to it. Add what to do with it.",
@@ -59,6 +60,10 @@
     "runHistory": "Run history",
     "moreActions": "More actions",
     "runNow": "Run now",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "End pending runs ({count})",
     "cancelRun": "End this run",
     "stopAllPending": "Stop all pending",

@@ -94,9 +94,11 @@ export const updateAgentSchedule = (
 export const deleteAgentSchedule = (projectKey: string, scheduleId: number) =>
   request<void>(`/projects/${projectKey}/agent-schedules/${scheduleId}`, { method: 'DELETE' });
 
-export const runAgentSchedule = (projectKey: string, scheduleId: number) =>
+// A schedule of any type but 'cron' runs on the issue given.
+export const runAgentSchedule = (projectKey: string, scheduleId: number, issueId?: number) =>
   request<{ runId: number }>(`/projects/${projectKey}/agent-schedules/${scheduleId}/run`, {
     method: 'POST',
+    body: JSON.stringify(issueId === undefined ? {} : { issueId }),
   });
 
 export const listAgentScheduleRuns = (projectKey: string, scheduleId: number) =>

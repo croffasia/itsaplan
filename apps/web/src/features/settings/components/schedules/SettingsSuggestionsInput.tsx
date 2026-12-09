@@ -104,7 +104,8 @@ export function SettingsSuggestionsInput({
               }
             }}
           />
-          <InputGroupAddon align="inline-end">
+          {/* The default negative margin pushes the addon past the border, so a scroll box around it scrolls sideways. */}
+          <InputGroupAddon align="inline-end" className="pr-1 has-[>button]:mr-0">
             <InputGroupButton
               type="button"
               size="icon-xs"

@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { AgentSchedule, AgentScheduleInput } from '@/lib/api/endpoints/agentSchedules';
+import { toast } from 'sonner';
 import { ScheduleDialog } from '@/cloud';
+import IssuePickerDialog from '@/components/common/overlay/IssuePickerDialog';
 import { aiAgentsPath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/page/EmptyState';
@@ -50,6 +52,8 @@ export default function SettingsSchedules({
   const [editing, setEditing] = useState<number | 'new' | null>(null);
   const [deleting, setDeleting] = useState<AgentSchedule | null>(null);
   const [history, setHistory] = useState<AgentSchedule | null>(null);
+  // A schedule that runs on issues asks which one before a run by hand.
+  const [runOnIssue, setRunOnIssue] = useState<AgentSchedule | null>(null);
 
   // The "New schedule" button lives in the page header; opening is signalled here.
   useEffect(() => {
@@ -111,14 +115,18 @@ export default function SettingsSchedules({
           <SettingsSchedulesTable
             schedules={schedules}
             columns={project.columns}
-            runningId={runSchedule.isPending ? (runSchedule.variables ?? null) : null}
+            runningId={runSchedule.isPending ? (runSchedule.variables?.id ?? null) : null}
             onToggle={(schedule) =>
               updateSchedule.mutate({
                 id: schedule.id,
                 patch: { status: schedule.status === 'active' ? 'paused' : 'active' },
               })
             }
-            onRun={(scheduleId) => runSchedule.mutate(scheduleId)}
+            onRun={(schedule) =>
+              schedule.type === 'cron'
+                ? runSchedule.mutate({ id: schedule.id })
+                : setRunOnIssue(schedule)
+            }
             onCancelPending={(scheduleId) => cancelPendingRuns.mutate({ scheduleId })}
             onHistory={setHistory}
             onEdit={setEditing}
@@ -138,6 +146,22 @@ export default function SettingsSchedules({
           saving={saving}
           onSave={saveSchedule}
           onClose={() => setEditing(null)}
+        />
+      )}
+
+      {runOnIssue && (
+        <IssuePickerDialog
+          projectKey={projectKey}
+          title={t('runOnIssueTitle')}
+          prompt={t('runOnIssuePrompt')}
+          onPick={(hit) => {
+            setRunOnIssue(null);
+            runSchedule.mutate(
+              { id: runOnIssue.id, issueId: hit.id },
+              { onSuccess: () => toast.success(t('runQueued', { issue: hit.identifier })) },
+            );
+          }}
+          onClose={() => setRunOnIssue(null)}
         />
       )}
 

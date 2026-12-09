@@ -18,6 +18,7 @@
       "status": "Bir iş belirli bir duruma girdiğinde"
     },
     "moreTypes": "It's a Plan Pro'da mevcut",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "Görev (isteğe bağlı)",
     "issueTaskPlaceholder": "Kabul kriterlerini işin açıklamasına yazın.",
     "issueTaskHint": "Ajan işi ve işe ne olduğunu alır. Ne yapması gerektiğini ekleyin.",
@@ -59,6 +60,10 @@
     "runHistory": "Çalışma geçmişi",
     "moreActions": "Diğer işlemler",
     "runNow": "Şimdi çalıştır",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "Bekleyen çalıştırmaları sonlandır ({count})",
     "cancelRun": "Bu çalıştırmayı sonlandır",
     "stopAllPending": "Bekleyenlerin tümünü durdur",

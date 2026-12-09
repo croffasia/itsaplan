@@ -17,6 +17,7 @@ import {
   QueuedRunResponse,
   ScheduleRunListResponse,
   createScheduleBody,
+  runScheduleBody,
   scheduleParams,
   scheduleRunParams,
   updateScheduleBody,
@@ -25,6 +26,7 @@ import {
   cancelPendingScheduleRuns,
   createAgentSchedule,
   deleteAgentSchedule,
+  changedScheduleTrigger,
   enqueueManualScheduleRun,
   getAgentSchedule,
   listAgentSchedules,
@@ -32,6 +34,7 @@ import {
   newScheduleTrigger,
   requiredText,
   scheduleTriggerFields,
+  type ScheduleTrigger,
   updateAgentSchedule,
 } from './service';
 
@@ -112,18 +115,23 @@ export const agentScheduleRoutes = new Elysia({
           'This schedule was set up with Cloud or Pro and does not run here; it can only be deleted',
         );
       }
-      const trigger = await scheduleTriggerFields(project, current.type, body);
+      const retype = body.type !== undefined && body.type !== current.type ? body.type : null;
+      if (retype && !isScheduleType(retype)) throw new HttpError(400, 'Unknown schedule type');
+      const type = retype ?? current.type;
+      const trigger: Partial<ScheduleTrigger> = retype
+        ? await changedScheduleTrigger(project, retype, current, body)
+        : await scheduleTriggerFields(project, type, body);
       // A resumed cron schedule runs next from now, not from when it was paused.
       const resuming = body.status === 'active' && current.status === 'paused';
       if (resuming && trigger.nextRunAt === undefined && current.cron !== null) {
         trigger.nextRunAt = nextCronRun(current.cron);
       }
       const options =
-        body.options === undefined
+        body.options === undefined && !retype
           ? undefined
           : await checkScheduleOptions({
-              type: current.type,
-              options: body.options,
+              type,
+              options: body.options ?? current.options,
               projectId: project.id,
             });
       let row;
@@ -132,6 +140,7 @@ export const agentScheduleRoutes = new Elysia({
           project.id,
           params.scheduleId,
           {
+            ...(retype ? { type: retype } : {}),
             ...(body.agentId !== undefined ? { agentId: body.agentId } : {}),
             ...(body.name !== undefined ? { name: requiredText(body.name, 'Name') } : {}),
             ...trigger,
@@ -154,8 +163,9 @@ export const agentScheduleRoutes = new Elysia({
       detail: {
         summary: 'Update an agent schedule',
         description:
-          "Update a schedule's agent, task, cron, column, options or status. Its type cannot " +
-          'change. A schedule this instance does not support returns 409.',
+          "Update a schedule's type, agent, task, cron, column, options or status. A new type " +
+          'takes the fields it requires, clears those of the old one and ends the runs the old ' +
+          'one queued that have not started. A schedule this instance does not support returns 409.',
         ...mcpTool('update_agent_schedule'),
       },
     },
@@ -181,11 +191,12 @@ export const agentScheduleRoutes = new Elysia({
   )
   .post(
     '/projects/:projectKey/agent-schedules/:scheduleId/run',
-    async ({ project, params, set, user }) => {
+    async ({ project, params, body, set, user }) => {
       const runId = await enqueueManualScheduleRun(
         project.id,
         params.scheduleId,
         requireUser(user).id,
+        body?.issueId,
       );
       if (runId == null) throw new HttpError(404, 'Schedule not found');
       set.status = 202;
@@ -193,14 +204,15 @@ export const agentScheduleRoutes = new Elysia({
     },
     {
       params: scheduleParams,
+      body: runScheduleBody,
       permission: ['agent_schedules', 'edit'],
-      response: { 202: QueuedRunResponse, ...commonErrors },
+      response: { 202: QueuedRunResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Run an agent schedule now',
         description:
-          'Queue a run of the schedule now and return its run id. Read the result with ' +
-          "list_agent_schedule_runs. Only a 'cron' schedule can run on demand. Other runs work " +
-          'on the issue that started them.',
+          'Queue a run of the schedule now, paused or not, and return its run id. Read the ' +
+          "result with list_agent_schedule_runs. A 'cron' schedule runs on no issue; every other " +
+          'type takes issueId and runs on it as if its event had just happened.',
         ...mcpTool('run_agent_schedule'),
       },
     },

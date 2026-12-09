@@ -18,6 +18,7 @@
       "status": "Saat issue masuk ke status"
     },
     "moreTypes": "Tersedia di It's a Plan Pro",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "Tugas (opsional)",
     "issueTaskPlaceholder": "Tulis kriteria penerimaan di deskripsi issue.",
     "issueTaskHint": "Agen menerima issue dan apa yang terjadi padanya. Tambahkan apa yang harus dilakukan.",
@@ -59,6 +60,10 @@
     "runHistory": "Riwayat eksekusi",
     "moreActions": "Tindakan lainnya",
     "runNow": "Jalankan sekarang",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "Akhiri eksekusi tertunda ({count})",
     "cancelRun": "Akhiri eksekusi ini",
     "stopAllPending": "Hentikan semua yang tertunda",

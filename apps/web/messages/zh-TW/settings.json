@@ -18,6 +18,7 @@
       "status": "工作項目進入某狀態時"
     },
     "moreTypes": "在 It's a Plan Pro 中可用",
+    "typeChangeHint": "Changing it ends the runs that have not started yet.",
     "taskOptional": "任務（可選）",
     "issueTaskPlaceholder": "在工作項目描述中寫下驗收標準。",
     "issueTaskHint": "代理會收到該工作項目及其發生的變化。可補充要對它做什麼。",
@@ -59,6 +60,10 @@
     "runHistory": "執行記錄",
     "moreActions": "更多操作",
     "runNow": "立即執行",
+    "runOnIssue": "Run on an issue…",
+    "runOnIssueTitle": "Run on an issue",
+    "runOnIssuePrompt": "Search the issue to run the schedule on",
+    "runQueued": "Run queued on {issue}",
     "cancelPending": "結束待處理的執行（{count}）",
     "cancelRun": "結束此次執行",
     "stopAllPending": "停止全部待處理",

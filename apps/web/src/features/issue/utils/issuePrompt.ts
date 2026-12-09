@@ -4,14 +4,30 @@ import { issuePath } from '@/utils/paths';
 
 type BranchUser = { name?: string | null; email?: string | null; username?: string | null };
 
-// A git-branch-safe handle from the current user: the username, else the email
-// local part ("poluosmak.a@gmail.com" -> "poluosmaka"), else the name. Empty when
-// there is no user, which drops the branch prefix.
-function userHandle(transliterate: (text: string) => string, user?: BranchUser): string {
-  const base = user?.username || (user?.email ? user.email.split('@')[0] : (user?.name ?? ''));
-  return transliterate(base)
+// Usernames allow letters, digits, dots and underscores, and git accepts those in a
+// branch name except a leading dot, "..", and a ".lock" ending.
+function isGitSafeUsername(username: string): boolean {
+  return (
+    /^[a-z0-9._]+$/.test(username) && !/^\.|\.\./.test(username) && !username.endsWith('.lock')
+  );
+}
+
+function alphanumeric(transliterate: (text: string) => string, text: string): string {
+  return transliterate(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '');
+}
+
+// A git-branch-safe handle from the current user: the username as typed when git
+// accepts it (else its letters and digits), else the email local part
+// ("poluosmak.a@gmail.com" -> "poluosmaka"), else the name. Empty when there is no
+// user, which drops the branch prefix.
+function userHandle(transliterate: (text: string) => string, user?: BranchUser): string {
+  const username = user?.username?.toLowerCase() ?? '';
+  if (isGitSafeUsername(username)) return username;
+  const fromUsername = alphanumeric(transliterate, username);
+  if (fromUsername) return fromUsername;
+  return alphanumeric(transliterate, user?.email ? user.email.split('@')[0] : (user?.name ?? ''));
 }
 
 function titleSlug(transliterate: (text: string) => string, title: string): string {

@@ -30,6 +30,30 @@ describe('buildIssueBranchName', () => {
     );
   });
 
+  it('keeps the username punctuation git allows in a branch name', async () => {
+    const issue = { identifier: 'AB-1', title: 'Add InboxPage' };
+    for (const username of ['ian_paschal', 'ian.paschal', 'ian.', '___']) {
+      assert.equal(
+        await buildIssueBranchName(issue, { email: 'projects@example.com', username }),
+        `${username}/ab-1-add-inboxpage`,
+      );
+    }
+  });
+
+  it('strips a username git would reject as a branch prefix', async () => {
+    const issue = { identifier: 'AB-1', title: 'Add InboxPage' };
+    for (const username of ['.ian', 'ian..p', 'ian.lock']) {
+      assert.equal(
+        await buildIssueBranchName(issue, { email: 'projects@example.com', username }),
+        `${username.replace(/[^a-z0-9]+/g, '')}/ab-1-add-inboxpage`,
+      );
+    }
+    assert.equal(
+      await buildIssueBranchName(issue, { email: 'projects@example.com', username: '...' }),
+      'projects/ab-1-add-inboxpage',
+    );
+  });
+
   it('transliterates a title in another script', async () => {
     assert.equal(
       await buildIssueBranchName(

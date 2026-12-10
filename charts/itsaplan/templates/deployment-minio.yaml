@@ -57,12 +57,12 @@ spec:
             - name: RUSTFS_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "itsaplan.fullname" . }}
+                  name: {{ include "itsaplan.secretName" . }}
                   key: S3_ACCESS_KEY_ID
             - name: RUSTFS_SECRET_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "itsaplan.fullname" . }}
+                  name: {{ include "itsaplan.secretName" . }}
                   key: S3_SECRET_ACCESS_KEY
           readinessProbe:
             httpGet:

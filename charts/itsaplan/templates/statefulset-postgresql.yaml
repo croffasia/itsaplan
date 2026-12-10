@@ -53,7 +53,7 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "itsaplan.fullname" . }}
+                  name: {{ include "itsaplan.secretName" . }}
                   key: POSTGRES_PASSWORD
             - name: POSTGRES_DB
               value: {{ .Values.postgresql.database | quote }}

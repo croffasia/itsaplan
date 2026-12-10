@@ -56,7 +56,7 @@ spec:
             - configMapRef:
                 name: {{ include "itsaplan.fullname" . }}
             - secretRef:
-                name: {{ include "itsaplan.fullname" . }}
+                name: {{ include "itsaplan.secretName" . }}
           {{- with .Values.worker.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

@@ -174,8 +174,30 @@ secrets:
 
 ## Secrets in production
 
-The chart creates a Kubernetes Secret with plaintext `stringData`. For production, store secrets externally (Sealed
-Secrets, External Secrets Operator, SOPS, etc.) and inject them via a values override or a secret store CSI driver.
+By default the chart creates a Kubernetes Secret from `secrets.*` as plaintext `stringData`, so the values end up in
+a values file or in the GitOps app spec. For production, create the Secret outside the chart (Sealed Secrets, External
+Secrets Operator, `kubectl create secret`, ...) and name it in `existingSecret`:
+
+```yaml
+existingSecret: itsaplan-secrets
+```
+
+The chart then renders no Secret of its own, every pod and init container reads the named one, and `secrets.*` and
+`externalDatabase.url` are ignored. The Secret holds these keys:
+
+| Key                          | When                                                                  |
+|------------------------------|-----------------------------------------------------------------------|
+| `DATABASE_URL`               | always, e.g. `postgres://itsaplan:<password>@<release>-itsaplan-postgresql:5432/itsaplan` with the built-in PostgreSQL |
+| `BETTER_AUTH_SECRET`         | always                                                                |
+| `APP_ENCRYPTION_KEY`         | always                                                                |
+| `POSTGRES_PASSWORD`          | with the built-in PostgreSQL; the same password as in `DATABASE_URL` |
+| `S3_ACCESS_KEY_ID`           | always; with the built-in RustFS it is also its root user            |
+| `S3_SECRET_ACCESS_KEY`       | always; with the built-in RustFS it is also its root password        |
+| `WEB_PUSH_VAPID_PRIVATE_KEY` | to turn on Web Push                                                   |
+
+The chart cannot see the contents of a Secret it does not render, so changing one does not restart the pods. Restart
+them after a rotation (`kubectl rollout restart deployment -l app.kubernetes.io/instance=<release>`), or use a tool
+such as Reloader.
 
 ## Upgrading
 
@@ -184,7 +206,8 @@ helm upgrade itsaplan charts/itsaplan -f values.yaml
 ```
 
 Config and secret changes trigger a rolling restart automatically (the deployments carry a checksum annotation on the
-ConfigMap and Secret).
+ConfigMap and Secret). With `existingSecret`, a change to that Secret does not; see
+[Secrets in production](#secrets-in-production).
 
 ## Disabling the Telegram bot
 

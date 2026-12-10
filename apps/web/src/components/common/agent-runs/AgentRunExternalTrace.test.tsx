@@ -7,12 +7,24 @@ import { SyncProvider } from '@/context/syncContext';
 import { qk } from '@/services/queryKeys';
 import issue from '../../../../messages/en/issue.json';
 import common from '../../../../messages/en/common.json';
+import type { ExternalRunTrace } from '@/lib/api/endpoints/agents';
 import AgentRunExternalTrace from './AgentRunExternalTrace';
 
 type Run = Parameters<typeof AgentRunExternalTrace>[0]['run'];
 const received: Run = { id: 1, status: 'success', receivedAt: '2026-01-01T00:00:00Z' };
+const textEvents: ExternalRunTrace['events'] = [
+  {
+    receivedAt: '2026-01-01T00:00:00Z',
+    event: { type: 'TEXT_MESSAGE_CONTENT', delta: 'Private trace <script>alert(1)</script>' },
+  },
+];
 
-function markup(denied = false, run: Run = received, traced = true) {
+function markup(
+  denied = false,
+  run: Run = received,
+  traced = true,
+  events: ExternalRunTrace['events'] = textEvents,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -26,15 +38,7 @@ function markup(denied = false, run: Run = received, traced = true) {
           sessionId: '0199a213-81c0-7800-8aa1-bbab2a035a53',
           sessionUrl: 'codex://threads/0199a213-81c0-7800-8aa1-bbab2a035a53',
           truncated: true,
-          events: [
-            {
-              receivedAt: '2026-01-01T00:00:00Z',
-              event: {
-                type: 'TEXT_MESSAGE_CONTENT',
-                delta: 'Private trace <script>alert(1)</script>',
-              },
-            },
-          ],
+          events,
         }
       : null,
   );
@@ -62,6 +66,19 @@ it('renders the local session link and truncation notice while sanitizing event 
   assert.match(html, /recording limit/);
   assert.match(html, /Private trace/);
   assert.doesNotMatch(html, /<script|alert\(1\)/);
+});
+
+it('renders reasoning as a step of its own', () => {
+  const at = '2026-01-01T00:00:00Z';
+  const html = markup(false, received, true, [
+    { receivedAt: at, event: { type: 'THINKING_TEXT_MESSAGE_START', messageId: 'm1' } },
+    {
+      receivedAt: at,
+      event: { type: 'THINKING_TEXT_MESSAGE_CONTENT', delta: 'Check the file first.' },
+    },
+    { receivedAt: at, event: { type: 'THINKING_TEXT_MESSAGE_END', messageId: 'm1' } },
+  ]);
+  assert.match(html, /Thinking/);
 });
 
 it('hides cached external events and session links when access is denied', () => {

@@ -88,6 +88,7 @@ export async function getRunnerAgent(userId: string): Promise<RunnerAgent | null
 
 export interface RunnerRun {
   traceEvents: boolean;
+  thinkingEvents: boolean;
   id: number;
   trigger: AgentRunTrigger;
   // The task as the agent should read it: the trigger text framed with what started
@@ -108,7 +109,7 @@ export interface RunnerRun {
 
 // The claim's raw row, before framing. The extra people columns exist only to build
 // the prompts and are not handed to the runner.
-type ClaimedRow = Omit<RunnerRun, 'systemPrompt' | 'traceEvents'> & {
+type ClaimedRow = Omit<RunnerRun, 'systemPrompt' | 'traceEvents' | 'thinkingEvents'> & {
   // The project the run works in, which is what its system prompt names.
   projectId: number;
   projectKey: string;
@@ -279,6 +280,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
   };
   const result = {
     traceEvents: true,
+    thinkingEvents: true,
     id: row.id,
     trigger: row.trigger,
     prompt: framePrompt(forPrompt),

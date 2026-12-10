@@ -19,10 +19,10 @@ import { normalizeSavedDisplay } from '@/utils/viewSettings';
 import { useOptimisticReorder } from '@/services/optimisticReorder';
 import { qk } from '@/services/queryKeys';
 
-// Coerces a view's jsonb blobs (opaque on the server) into the client shapes,
-// filling defaults for a missing/partial display or filter set. Applied by the
-// views query and after a create/update so consumers always get client shapes.
-export function normalizeView(v: View): View {
+// Coerces a view's or a board's jsonb blobs (opaque on the server) into the client
+// shapes, filling defaults for a missing/partial display or filter set. Applied by the
+// query and after a create/update so consumers always get client shapes.
+export function normalizeView<T extends Pick<View, 'filters' | 'display'>>(v: T): T {
   const { conditions, match } = (v.filters as FilterSet | undefined) ?? {};
   return {
     ...v,

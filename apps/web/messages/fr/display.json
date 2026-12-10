@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "Aucun regroupement",
     "status": "État",
+    "statusType": "Type d'état",
     "assignee": "Responsable",
     "delegate": "Délégué",
     "priority": "Priorité",
     "type": "Type",
     "initiative": "Initiative",
-    "cycle": "Cycle"
+    "cycle": "Cycle",
+    "project": "Projet"
   },
   "properties": {
     "source": "Source",
@@ -47,7 +49,8 @@
     "dueDate": "Échéance",
     "created": "Date de création",
     "updated": "Date de mise à jour",
-    "statusAge": "Temps dans l'état"
+    "statusAge": "Temps dans l'état",
+    "project": "Projet"
   },
   "stateTypes": {
     "backlog": "Backlog",

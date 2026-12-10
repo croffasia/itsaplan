@@ -4,12 +4,14 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import type { GroupLabels } from '@/utils/project';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
+import { byKey } from '@/utils/messageKey';
 
 // The names buildGroups needs beyond the project's own entities: the "No …" group
 // of each nullable grouping field, and the priority values.
 export function useGroupLabels(): GroupLabels {
   const t = useTranslations('workItems.groups');
   const priority = usePriorityLabel();
+  const stateType = useTranslations('display.stateTypes');
   return useMemo(
     () => ({
       noAssignee: t('noAssignee'),
@@ -20,7 +22,8 @@ export function useGroupLabels(): GroupLabels {
       noCycle: t('noCycle'),
       noMember: t('noMember'),
       priority,
+      stateType: byKey(stateType),
     }),
-    [t, priority],
+    [t, priority, stateType],
   );
 }

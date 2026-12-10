@@ -41,7 +41,8 @@
     "startDate": "Start",
     "dueDate": "Due",
     "created": "Created",
-    "updated": "Updated"
+    "updated": "Updated",
+    "project": "Project"
   },
   "calendar": {
     "previousMonth": "Previous month",
@@ -128,5 +129,38 @@
     "noInitiative": "No initiative",
     "noCycle": "No cycle",
     "noMember": "No value"
+  },
+  "boardDrop": {
+    "otherProject": "This issue is in {project} and cannot move to {name}.",
+    "noColumn": "{project} has no column “{name}”.",
+    "noType": "{project} has no issue type “{name}”.",
+    "noCycle": "Cycle “{name}” is not in {project}.",
+    "noInitiative": "Initiative “{name}” is not in {project}.",
+    "noMember": "{name} is not a member of {project}.",
+    "moved": "Moved as {identifier}"
+  },
+  "boards": {
+    "title": "Boards",
+    "newBoard": "New board",
+    "emptyTitle": "No boards yet",
+    "emptyDescription": "A board shows the work items of several teams and projects in one place.",
+    "options": "Board options",
+    "pin": "Pin to sidebar",
+    "unpin": "Unpin from sidebar",
+    "edit": "Edit filters and display",
+    "settings": "Board settings",
+    "delete": "Delete board",
+    "deleteTitle": "Delete board?",
+    "deleteText": "“{name}” is deleted for everyone who sees it. Its issues stay in their projects.",
+    "deleted": "Board deleted",
+    "saved": "Board saved",
+    "created": "Board created",
+    "name": "Name",
+    "namePlaceholder": "Mobile release",
+    "workspace": "Workspace",
+    "onlyMe": "Only me",
+    "sources": "Teams and projects",
+    "wholeTeam": "all projects, new ones too",
+    "create": "Create board"
   }
 }

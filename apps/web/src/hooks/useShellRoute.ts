@@ -18,7 +18,9 @@ export type ShellRoute = {
   routeIssueSeq: number | null;
   routeInitiativeId: number | null;
   routeCycleId: number | null;
-  // The work items routes, where the layout and selection commands apply.
+  // The board a /home/boards/:boardId page shows.
+  boardId: number | null;
+  // The work items routes and a board, where the layout and selection commands apply.
   onBoard: boolean;
 };
 
@@ -47,6 +49,8 @@ export function useShellRoute(): ShellRoute {
   else if (issue) sub = 'issue';
   else sub = segs[2] ?? null;
 
+  const boardId = home && sub === 'boards' ? numericSegment(segs[2]) : null;
+
   return {
     home,
     projectKey,
@@ -59,6 +63,7 @@ export function useShellRoute(): ShellRoute {
     // and a record when it is a number.
     routeInitiativeId: sub === 'initiatives' ? numericSegment(segs[3]) : null,
     routeCycleId: sub === 'cycles' ? numericSegment(segs[3]) : null,
-    onBoard: !home && (sub == null || sub === 'view'),
+    boardId,
+    onBoard: boardId != null || (!home && (sub == null || sub === 'view')),
   };
 }

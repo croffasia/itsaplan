@@ -41,7 +41,8 @@
     "startDate": "Début",
     "dueDate": "Échéance",
     "created": "Créé le",
-    "updated": "Mis à jour le"
+    "updated": "Mis à jour le",
+    "project": "Projet"
   },
   "calendar": {
     "previousMonth": "Mois précédent",
@@ -128,5 +129,38 @@
     "noInitiative": "Aucune initiative",
     "noCycle": "Aucun cycle",
     "noMember": "Aucune valeur"
+  },
+  "boardDrop": {
+    "otherProject": "Ce ticket est dans {project} et ne peut pas passer dans {name}.",
+    "noColumn": "{project} n’a pas de colonne « {name} ».",
+    "noType": "{project} n’a pas de type « {name} ».",
+    "noCycle": "Le cycle « {name} » n’est pas dans {project}.",
+    "noInitiative": "L’initiative « {name} » n’est pas dans {project}.",
+    "noMember": "{name} n’est pas membre de {project}.",
+    "moved": "Déplacé sous {identifier}"
+  },
+  "boards": {
+    "title": "Tableaux",
+    "newBoard": "Nouveau tableau",
+    "emptyTitle": "Aucun tableau pour l’instant",
+    "emptyDescription": "Un tableau montre les tickets de plusieurs équipes et projets au même endroit.",
+    "options": "Options du tableau",
+    "pin": "Épingler dans la barre latérale",
+    "unpin": "Retirer de la barre latérale",
+    "edit": "Modifier les filtres et l’affichage",
+    "settings": "Paramètres du tableau",
+    "delete": "Supprimer le tableau",
+    "deleteTitle": "Supprimer le tableau ?",
+    "deleteText": "« {name} » est supprimé pour tous ceux qui le voient. Ses tickets restent dans leurs projets.",
+    "deleted": "Tableau supprimé",
+    "saved": "Tableau enregistré",
+    "created": "Tableau créé",
+    "name": "Nom",
+    "namePlaceholder": "Version mobile",
+    "workspace": "Espace de travail",
+    "onlyMe": "Moi uniquement",
+    "sources": "Équipes et projets",
+    "wholeTeam": "tous les projets, y compris les nouveaux",
+    "create": "Créer le tableau"
   }
 }

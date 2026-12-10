@@ -196,14 +196,18 @@ export async function checklistsByIssue(issueIds: number[]): Promise<Map<number,
   return byIssue;
 }
 
-// Puts each of the board's issues together with its checklists, so the board knows
-// before a move whether the project's rule on closed checklists would refuse it.
-export async function attachChecklists<T extends { id: number }>(
-  issues: T[],
-): Promise<(T & { checklists: ChecklistRow[] })[]> {
-  const byIssue = await checklistsByIssue(issues.map((i) => i.id));
-  return issues.map((row) => ({ ...row, checklists: byIssue.get(row.id) ?? [] }));
-}
+// The issue's checklists with their items, in the order checklistsByIssue gives, as a
+// column of a query over issue. The board reads them to know before a move whether the
+// project's rule on closed checklists would refuse it.
+export const checklists = sql<ChecklistRow[]>`(
+  SELECT coalesce(json_agg(json_build_object(
+           'id', c.id, 'title', c.title, 'position', c.position,
+           'items', (SELECT coalesce(json_agg(json_build_object(
+                              'id', i.id, 'content', i.content, 'done', i.done, 'position', i.position)
+                            ORDER BY i.position, i.id), '[]')
+                       FROM ${issueChecklistItem} i WHERE i.checklist_id = c.id))
+         ORDER BY c.position, c.id), '[]')
+    FROM ${issueChecklist} c WHERE c.issue_id = ${issue}.id)`;
 
 // Ticks the given items of the listed issues' checklists. An item outside them is
 // refused, so a caller cannot reach another issue's checklist through this.

@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
 import { EMPTY_FILTER_SET } from '@/utils/filters';
-import { assignableMembers, buildGroups, newIssueInput, type GroupLabels } from './project';
+import {
+  assignableMembers,
+  buildGroups,
+  columnOfStateType,
+  newIssueInput,
+  type GroupLabels,
+} from './project';
 
 const me = { kind: 'member', userId: 'me', name: 'Me', canAssign: true } as Assignee;
 const activePeer = { kind: 'member', userId: 'peer', name: 'Peer', canAssign: true } as Assignee;
@@ -35,6 +41,7 @@ const labels: GroupLabels = {
   noCycle: 'No cycle',
   noMember: 'Not set',
   priority: (v) => v,
+  stateType: (v) => v,
 };
 
 describe('assignableMembers', () => {
@@ -71,6 +78,37 @@ describe('newIssueInput', () => {
   it('assigns nobody when the user is not a member', () => {
     assert.equal(newIssueInput(project, {}, 'guest').assigneeUserId, null);
     assert.equal(newIssueInput(project, {}, null).assigneeUserId, null);
+  });
+});
+
+describe('grouping by state type', () => {
+  const typed = {
+    ...project,
+    columns: [
+      { id: 10, stateType: 'unstarted' },
+      { id: 11, stateType: 'started' },
+      { id: 12, stateType: 'started' },
+    ],
+  } as unknown as ProjectDetail;
+
+  it('makes one group per state type the project has, holding its columns', () => {
+    assert.deepEqual(
+      buildGroups(typed, 'statusType', labels, EMPTY_FILTER_SET).map((g) => [g.key, g.values]),
+      [
+        ['st-unstarted', ['unstarted', 10]],
+        ['st-started', ['started', 11, 12]],
+      ],
+    );
+  });
+
+  it('keeps an issue in its column of the type and gives any other the first one', () => {
+    assert.equal(columnOfStateType(typed.columns, 12, 'started'), 12);
+    assert.equal(columnOfStateType(typed.columns, 10, 'started'), 11);
+    assert.equal(columnOfStateType(typed.columns, 10, 'completed'), undefined);
+  });
+
+  it('starts a new issue in the first column of the type', () => {
+    assert.equal(newIssueInput(typed, { stateType: 'started' }, null).columnId, 11);
   });
 });
 

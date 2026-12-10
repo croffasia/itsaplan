@@ -70,14 +70,14 @@ or on the request body is checked in the handler or the service.
 - **Entity-by-id routes** (`PATCH /issues/:issueId`): define a local macro with
   `entityGuard(resource, notFound, resolveProjectId, feature?)` and set it in the route options
   (`workItem: "edit"`). It injects `projectId` and runs `assertPermission` and
-  `assertProjectReachable`.
+  `assertReachable`.
 - **A handler that checks a permission itself** spreads `requiresPermission([...])` into its
   `detail`, so the MCP tool table still reports the requirement: `GET /issues/:issueId`, and
   `PATCH` and `DELETE /views/:viewId`.
 - **A route that resolves the project itself** runs one of two checks on it.
-  `assertProjectReachable` covers the run binding, the MCP toggle, the optional section and writes
-  to an archived project. `assertMcpAllowed` covers only the run binding and the MCP toggle, so a
-  route that writes and uses it also calls `assertWritable`, as `moveTarget` does.
+  `assertReachable` covers the run binding, the MCP toggle, the optional section and writes to an
+  archived project. `assertMcpAllowed` covers only the run binding and the MCP toggle, so a route
+  that writes and uses it also calls `assertWritable`.
 - **`POST /issues/:issueId/move`** checks the target project in the `moveTarget` macro, which reads
   `projectId` from the body and asserts `work_items` `create`. `GET
 /projects/:projectKey/issues/:sequenceNumber` asserts the read permission on the issue's project

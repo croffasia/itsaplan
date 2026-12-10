@@ -26,6 +26,7 @@ import { importRoutes } from './modules/imports';
 import { importExportRoutes } from './modules/import-export';
 import { avatarRoutes } from './modules/avatars';
 import { viewRoutes } from './modules/views';
+import { boardRoutes } from './modules/boards';
 import { shareRoutes } from './modules/share';
 import { actionRoutes } from './modules/actions';
 import { webhookRoutes } from './modules/webhooks';
@@ -101,6 +102,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(importExportRoutes)
   .use(avatarRoutes)
   .use(viewRoutes)
+  .use(boardRoutes)
   .use(shareRoutes)
   .use(actionRoutes)
   .use(webhookRoutes)

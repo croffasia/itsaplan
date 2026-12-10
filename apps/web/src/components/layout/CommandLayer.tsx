@@ -86,7 +86,9 @@ export default function CommandLayer({
         onOpenChange={onOpenChange}
         sections={sections}
         currentProjectKey={currentProjectKey}
-        currentProjectId={project?.project.id ?? null}
+        // Home's project (a board's merged one, or the focused issue's) is not the open
+        // project: the palette then searches every project.
+        currentProjectId={currentProjectKey !== null ? (project?.project.id ?? null) : null}
         onOpenIssue={onOpenIssue}
       />
       {issue.dialogs}

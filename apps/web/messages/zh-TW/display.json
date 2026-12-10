@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "不分組",
     "status": "狀態",
+    "statusType": "狀態類型",
     "assignee": "負責人",
     "delegate": "執行代理",
     "priority": "優先順序",
     "type": "類型",
     "initiative": "計畫",
-    "cycle": "週期"
+    "cycle": "週期",
+    "project": "專案"
   },
   "properties": {
     "source": "來源",
@@ -47,7 +49,8 @@
     "dueDate": "截止日期",
     "created": "建立時間",
     "updated": "更新時間",
-    "statusAge": "處於目前狀態的時間"
+    "statusAge": "處於目前狀態的時間",
+    "project": "專案"
   },
   "stateTypes": {
     "backlog": "待辦事項",

@@ -146,7 +146,9 @@
     "submit": "Buat issue",
     "template": "Templat",
     "applyTemplate": "Terapkan templat…",
-    "noTemplates": "Tidak ada templat."
+    "noTemplates": "Tidak ada templat.",
+    "pickProject": "Pilih proyek",
+    "noProject": "Proyek tidak ditemukan"
   },
   "addBar": {
     "subtask": "Subtugas",

@@ -83,5 +83,7 @@
     "teamEmptyReadOnlyHint": "Hanya pemilik dan manajer tim yang dapat membuat proyek.",
     "createProject": "Buat proyek",
     "hiddenTag": "Disembunyikan"
-  }
+  },
+  "boards": "Papan",
+  "allBoards": "Semua papan"
 }

@@ -41,7 +41,8 @@
     "startDate": "Başlangıç",
     "dueDate": "Bitiş",
     "created": "Oluşturulma",
-    "updated": "Güncellenme"
+    "updated": "Güncellenme",
+    "project": "Proje"
   },
   "calendar": {
     "previousMonth": "Önceki ay",
@@ -128,5 +129,38 @@
     "noInitiative": "Girişim yok",
     "noCycle": "Döngü yok",
     "noMember": "Değer yok"
+  },
+  "boardDrop": {
+    "otherProject": "Bu iş maddesi {project} içinde, {name} projesine taşınamaz.",
+    "noColumn": "{project} içinde “{name}” sütunu yok.",
+    "noType": "{project} içinde “{name}” türü yok.",
+    "noCycle": "“{name}” döngüsü {project} içinde değil.",
+    "noInitiative": "“{name}” girişimi {project} içinde değil.",
+    "noMember": "{name}, {project} üyesi değil.",
+    "moved": "{identifier} olarak taşındı"
+  },
+  "boards": {
+    "title": "Panolar",
+    "newBoard": "Yeni pano",
+    "emptyTitle": "Henüz pano yok",
+    "emptyDescription": "Pano, birkaç ekibin ve projenin iş maddelerini tek yerde gösterir.",
+    "options": "Pano seçenekleri",
+    "pin": "Kenar çubuğuna sabitle",
+    "unpin": "Kenar çubuğundan kaldır",
+    "edit": "Filtreleri ve görünümü düzenle",
+    "settings": "Pano ayarları",
+    "delete": "Panoyu sil",
+    "deleteTitle": "Pano silinsin mi?",
+    "deleteText": "“{name}” onu gören herkes için silinir. İş maddeleri projelerinde kalır.",
+    "deleted": "Pano silindi",
+    "saved": "Pano kaydedildi",
+    "created": "Pano oluşturuldu",
+    "name": "Ad",
+    "namePlaceholder": "Mobil sürüm",
+    "workspace": "Çalışma alanı",
+    "onlyMe": "Yalnızca ben",
+    "sources": "Ekipler ve projeler",
+    "wholeTeam": "tüm projeler, yenileri de",
+    "create": "Pano oluştur"
   }
 }

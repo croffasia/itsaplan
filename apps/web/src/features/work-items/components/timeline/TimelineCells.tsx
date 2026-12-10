@@ -1,6 +1,8 @@
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue, IssuePatch } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
+import { projectOfIssue } from '@/utils/mergedProjects';
+import IssueProjectProvider from '@/context/IssueProjectProvider';
 import { useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import { columnKey, type TableColumn } from '../../utils/table';
 import { type TimelineColumn } from '../../utils/timeline';
@@ -24,40 +26,46 @@ export function TimelineCells({
   columns: TimelineColumn[];
   readOnly: boolean;
 }) {
-  const updateIssue = useUpdateIssue(project.project.ref);
-  const setFieldValue = useSetFieldValue(project.project.ref);
+  // On a board the cells edit the issue in its own project.
+  const own = projectOfIssue(project, issue.projectId);
+  const updateIssue = useUpdateIssue(own.project.ref);
+  const setFieldValue = useSetFieldValue(own.project.ref);
   const patch = (fields: IssuePatch) => updateIssue.mutate({ id: issue.id, patch: fields });
 
-  return columns.map(({ column, width }) => (
-    <div
-      key={columnKey(column)}
-      className="grid shrink-0 items-center overflow-hidden px-1.5"
-      style={{ width }}
-    >
-      {column.kind === 'builtin' ? (
-        <EditableBuiltinCell
-          column={column.col}
-          issue={issue}
-          project={project}
-          readOnly={readOnly}
-          onPatch={patch}
+  return (
+    <IssueProjectProvider project={own}>
+      {columns.map(({ column, width }) => (
+        <div
+          key={columnKey(column)}
+          className="grid shrink-0 items-center overflow-hidden px-1.5"
+          style={{ width }}
         >
-          <BuiltinValue column={column.col} issue={issue} maps={maps} />
-        </EditableBuiltinCell>
-      ) : (
-        <EditableCustomCell
-          field={column.field}
-          issue={issue}
-          project={project}
-          maps={maps}
-          readOnly={readOnly}
-          onChange={(value) =>
-            setFieldValue.mutate({ issueId: issue.id, fieldId: column.field.id, value })
-          }
-        />
-      )}
-    </div>
-  ));
+          {column.kind === 'builtin' ? (
+            <EditableBuiltinCell
+              column={column.col}
+              issue={issue}
+              project={own}
+              readOnly={readOnly}
+              onPatch={patch}
+            >
+              <BuiltinValue column={column.col} issue={issue} maps={maps} />
+            </EditableBuiltinCell>
+          ) : (
+            <EditableCustomCell
+              field={column.field}
+              issue={issue}
+              project={own}
+              maps={maps}
+              readOnly={readOnly}
+              onChange={(value) =>
+                setFieldValue.mutate({ issueId: issue.id, fieldId: column.field.id, value })
+              }
+            />
+          )}
+        </div>
+      ))}
+    </IssueProjectProvider>
+  );
 }
 
 // A built-in value as the Table shows it, except that the assignee and the

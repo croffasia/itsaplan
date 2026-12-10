@@ -146,7 +146,9 @@
     "submit": "İş oluştur",
     "template": "Şablon",
     "applyTemplate": "Şablon uygula…",
-    "noTemplates": "Şablon yok."
+    "noTemplates": "Şablon yok.",
+    "pickProject": "Bir proje seçin",
+    "noProject": "Proje bulunamadı"
   },
   "addBar": {
     "subtask": "Alt iş",

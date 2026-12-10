@@ -3,6 +3,7 @@ import { workspaceScim as isScimPerWorkspace } from '@repo/auth';
 import { authContext } from './auth-context';
 import {
   requireProjectAccess,
+  resolveProjectAccess,
   requireProjectPermission,
   requireProjectOwner,
   requireProjectAdmin,
@@ -87,8 +88,8 @@ export function entityGuard(
     async resolve({ params, user, request }: EntityGuardCtx) {
       const projectId = await resolveProjectId(params as Record<string, string>, user);
       if (projectId == null) throw new HttpError(404, notFound);
-      await assertPermission(projectId, user, resource, action);
-      await assertProjectReachable(projectId, request, feature);
+      const project = await assertPermission(projectId, user, resource, action);
+      assertReachable(project, request, feature);
       await check?.(projectId);
       return { projectId };
     },
@@ -97,20 +98,14 @@ export function entityGuard(
 
 // What a route that resolved its project by an object's id checks on it: the section
 // it belongs to, the run binding and the MCP toggle (see assertMcpAllowed), and that an
-// archived project is not written to. The project is read once, and only when a check
-// needs it.
-export async function assertProjectReachable(
-  projectId: number,
+// archived project is not written to.
+export function assertReachable(
+  project: ProjectRow,
   request: Request,
   feature?: ProjectFeature,
-): Promise<void> {
-  const mcp = isMcpRequest(request.headers);
-  const reads = request.method === 'GET' || request.method === 'HEAD';
-  const project = feature || mcp || !reads ? await getProjectById(projectId) : null;
-  if (project && feature) assertFeatureEnabled(project, feature);
-  assertBoundProject(projectId, request.headers);
-  if (!project) return;
-  assertMcpEnabled(project, mcp);
+): void {
+  if (feature) assertFeatureEnabled(project, feature);
+  assertCarried(project, request.headers);
   assertWritable(project, request.method);
 }
 
@@ -181,14 +176,18 @@ async function assertTeamMcpAllowed(params: unknown, headers: Headers): Promise<
 // A guard that denies throws an HttpError, which the planner onError maps to the
 // JSON error response.
 export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
-  // Bare membership: any member of the project may proceed.
+  // Bare membership: any member of the project may proceed. `held` is the caller's
+  // access to the project and to its team, read in the same query.
   projectMember(_enabled: boolean) {
     return {
       async resolve({ params, user, request }) {
-        const project = await requireProjectAccess((params as ProjectKeyParams).projectKey, user);
+        const { project, ...held } = await resolveProjectAccess(
+          (params as ProjectKeyParams).projectKey,
+          user,
+        );
         assertCarried(project, request.headers);
         assertWritable(project, request.method);
-        return { project };
+        return { project, held };
       },
     };
   },

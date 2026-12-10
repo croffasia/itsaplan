@@ -83,5 +83,7 @@
     "teamEmptyReadOnlyHint": "只有團隊的所有者和管理者可以新建專案。",
     "createProject": "新建專案",
     "hiddenTag": "已隱藏"
-  }
+  },
+  "boards": "看板",
+  "allBoards": "全部看板"
 }

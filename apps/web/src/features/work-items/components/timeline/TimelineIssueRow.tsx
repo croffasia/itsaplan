@@ -1,11 +1,10 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
+import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { cn } from '@/lib/utils';
 import IssueContextMenu from '@/features/issue/components/actions/IssueContextMenu';
-import { type TimelineDragMode } from '../../hooks/useTimelineDrag';
 import { useSelectableIssue } from '../../hooks/useSelectableIssue';
 import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
 import { ROW_H, type Span, type TimelineColumn } from '../../utils/timeline';
@@ -26,33 +25,32 @@ export function TimelineIssueRow({
   issue,
   maps,
   span,
-  rect,
   color,
-  active,
   indented,
   labelW,
   columns,
+  dayW,
   trackWidth,
+  spanToRect,
   dayLines,
   todayInRange,
   todayLeft,
   readOnly,
   selectable,
-  onBeginDrag,
   onOpen,
 }: {
   project: ProjectDetail;
   issue: BoardIssue;
   maps: Maps;
   span: Span;
-  rect: { left: number; width: number };
   color: string;
-  active: boolean;
   // Rows under a sub-section are indented to sit below their sub-header.
   indented: boolean;
   labelW: number;
   columns: TimelineColumn[];
+  dayW: number;
   trackWidth: number;
+  spanToRect: (start: Date, end: Date) => { left: number; width: number };
   dayLines: { backgroundImage: string };
   todayInRange: boolean;
   todayLeft: number;
@@ -60,7 +58,6 @@ export function TimelineIssueRow({
   // issue.
   readOnly?: boolean;
   selectable: boolean;
-  onBeginDrag: (e: React.PointerEvent, issue: Issue, mode: TimelineDragMode) => void;
   onOpen: (id: number) => void;
 }) {
   const isPhone = useIsPhone();
@@ -142,13 +139,13 @@ export function TimelineIssueRow({
           />
         )}
         <TimelineBar
+          project={project}
           issue={issue}
           span={span}
-          rect={rect}
           color={color}
-          active={active}
+          dayW={dayW}
+          spanToRect={spanToRect}
           readOnly={readOnly}
-          onBeginDrag={onBeginDrag}
           onOpen={onOpen}
         />
       </div>

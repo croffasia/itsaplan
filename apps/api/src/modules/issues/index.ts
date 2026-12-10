@@ -8,14 +8,13 @@ import {
   guards,
   entityGuard,
   assertMcpAllowed,
-  assertProjectReachable,
+  assertReachable,
   requiresPermission,
 } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import {
   assertPermission,
   assertProjectOwner,
-  assertWritable,
   readableProjectIds,
   requireUser,
 } from '#shared/access';
@@ -35,7 +34,6 @@ import {
   listIssuesInProjects,
   ISSUE_STATE_TYPES,
   type IssueStateType,
-  listIssues,
   listArchivedIssues,
   getIssue,
   getIssueBySequence,
@@ -72,9 +70,8 @@ import {
 } from './activity';
 import { addReaction, removeReaction } from './reactions';
 import { listStatusTimeline } from './status-history';
-import { addIssueLink, attachBoardLinks, listIssueLinks, removeIssueLink } from './links';
+import { addIssueLink, listIssueLinks, removeIssueLink } from './links';
 import {
-  attachSubtaskCounts,
   disposeSubtasksOf,
   getParentRef,
   listAncestors,
@@ -95,6 +92,7 @@ import {
 } from './worklogs';
 import { listIssueCycles } from './cycle-history';
 import { moveIssue } from './move';
+import { boardIssues } from './board';
 import type { AutomationMove } from './automation';
 import { attachIssueSources } from './sources';
 import {
@@ -108,7 +106,6 @@ import { listDevelopmentRepositories, listManagedBranches } from '#modules/git/c
 import { getLinkedRepositoryIssue } from '#modules/git/issue-sync';
 import { DevelopmentLinkResponse, DevelopmentRepositoryResponse } from '#modules/git/model';
 import {
-  attachChecklists,
   createChecklist,
   createChecklistItem,
   createChecklistItems,
@@ -345,10 +342,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         async resolve({ params, user, request }) {
           const entry = await getWorklogRef(Number((params as { worklogId: string }).worklogId));
           if (!entry) throw new HttpError(404, 'Time entry not found');
-          await assertPermission(entry.projectId, user, 'work_items', 'edit');
+          const project = await assertPermission(entry.projectId, user, 'work_items', 'edit');
           if (entry.userId !== requireUser(user).id)
             await assertProjectOwner(entry.projectId, user);
-          await assertProjectReachable(entry.projectId, request);
+          assertReachable(project, request);
           return { projectId: entry.projectId };
         },
       };
@@ -358,11 +355,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     moveTarget(_enabled: boolean) {
       return {
         async resolve({ body, user, request }) {
-          const target = await getProjectById((body as { projectId: number }).projectId);
-          if (!target) throw new HttpError(404, 'Project not found');
-          await assertPermission(target.id, user, 'work_items', 'create');
-          await assertMcpAllowed(target.id, request.headers);
-          assertWritable(target, request.method);
+          const targetId = (body as { projectId: number }).projectId;
+          if (!(await getProjectById(targetId))) throw new HttpError(404, 'Project not found');
+          const target = await assertPermission(targetId, user, 'work_items', 'create');
+          assertReachable(target, request);
           return { target };
         },
       };
@@ -375,10 +371,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         async resolve({ params, user, request }) {
           const entry = await getCommentRef(Number((params as { commentId: string }).commentId));
           if (!entry) throw new HttpError(404, 'Comment not found');
-          await assertPermission(entry.projectId, user, 'work_items', 'edit');
+          const project = await assertPermission(entry.projectId, user, 'work_items', 'edit');
           if (entry.actorUserId !== requireUser(user).id)
             await assertProjectOwner(entry.projectId, user);
-          await assertProjectReachable(entry.projectId, request);
+          assertReachable(project, request);
           return { projectId: entry.projectId };
         },
       };
@@ -661,23 +657,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // (GET /projects/:projectKey) and refetches it when the board scope of
   // GET /sync/rev moves. Web-only (not an MCP tool): agents use list_issues /
   // search_issues, and read an issue's relations with the issue itself.
-  .get(
-    '/projects/:projectKey/issues/board',
-    async ({ project }) => ({
-      issues: await attachChecklists(
-        await attachSubtaskCounts(
-          await attachBoardLinks(await listIssues(project), project.id),
-          project.id,
-        ),
-      ),
-    }),
-    {
-      params: projectKeyParams,
-      permission: ['work_items', 'read'],
-      response: { 200: BoardResponse, ...accessErrors },
-      detail: { summary: 'Get board issues' },
-    },
-  )
+  .get('/projects/:projectKey/issues/board', async ({ project }) => boardIssues(project), {
+    params: projectKeyParams,
+    permission: ['work_items', 'read'],
+    response: { 200: BoardResponse, ...accessErrors },
+    detail: { summary: 'Get board issues' },
+  })
 
   // Every issue under the listed ones, archived ones included, so the delete, archive
   // and move confirmations can show what the action takes along. Web-only.

@@ -2555,6 +2555,79 @@ export const projectViewPreference = pgTable(
   (t) => [primaryKey({ columns: [t.viewId, t.userId] })],
 );
 
+// A board shows the work items of several projects of one workspace, listed under Home. It
+// holds the projects of its teams, those created later too, and the projects picked one by
+// one. filters and display are the UI's jsonb blobs, as on a saved view. A private board is
+// its owner's; any other belongs to the workspace.
+export const board = pgTable(
+  'board',
+  {
+    id: serial('id').primaryKey(),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    icon: text('icon'),
+    filters: jsonb('filters').notNull().default({}),
+    display: jsonb('display').notNull().default({}),
+    position: doublePrecision('position').notNull().default(0),
+    isPrivate: boolean('is_private').notNull().default(false),
+    ownerUserId: text('owner_user_id').references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('board_workspace_idx').on(t.workspaceId, t.position),
+    index('board_owner_idx').on(t.ownerUserId),
+    check('board_private_owner_check', sql`${t.isPrivate} = (${t.ownerUserId} is not null)`),
+  ],
+);
+
+export const boardTeam = pgTable(
+  'board_team',
+  {
+    boardId: integer('board_id')
+      .notNull()
+      .references(() => board.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.boardId, t.teamId] }),
+    index('board_team_team_idx').on(t.teamId),
+  ],
+);
+
+export const boardProject = pgTable(
+  'board_project',
+  {
+    boardId: integer('board_id')
+      .notNull()
+      .references(() => board.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.boardId, t.projectId] }),
+    index('board_project_project_idx').on(t.projectId),
+  ],
+);
+
+// The boards a user pinned: listed under Boards in their sidebar.
+export const boardFavorite = pgTable(
+  'board_favorite',
+  {
+    boardId: integer('board_id')
+      .notNull()
+      .references(() => board.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.boardId, t.userId] })],
+);
+
 // Saved dashboards (the analytics tabs of a project). layout is a jsonb blob
 // owned by the UI: an ordered list of widget entries, each carrying its type,
 // width, title, and widget-specific config. The server stores and returns it

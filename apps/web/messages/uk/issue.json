@@ -146,7 +146,9 @@
     "submit": "Створити задачу",
     "template": "Шаблон",
     "applyTemplate": "Застосувати шаблон…",
-    "noTemplates": "Шаблонів немає."
+    "noTemplates": "Шаблонів немає.",
+    "pickProject": "Виберіть проєкт",
+    "noProject": "Проєкт не знайдено"
   },
   "addBar": {
     "subtask": "Підзадача",

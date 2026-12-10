@@ -83,5 +83,7 @@
     "teamEmptyReadOnlyHint": "فقط مالکان و مدیران تیم می‌توانند پروژه بسازند.",
     "createProject": "ساخت پروژه",
     "hiddenTag": "مخفی"
-  }
+  },
+  "boards": "بردها",
+  "allBoards": "همه بردها"
 }

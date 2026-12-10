@@ -146,7 +146,9 @@
     "submit": "新建工作項目",
     "template": "範本",
     "applyTemplate": "套用範本…",
-    "noTemplates": "沒有範本。"
+    "noTemplates": "沒有範本。",
+    "pickProject": "選擇專案",
+    "noProject": "找不到專案"
   },
   "addBar": {
     "subtask": "子任務",

@@ -213,6 +213,7 @@ export const app = new Elysia()
                 description: "Current user's avatar image (upload and raw bytes)",
               },
               { name: 'Views', description: 'Saved work items views' },
+              { name: 'Boards', description: 'Work items of several projects on one board' },
               { name: 'Share', description: 'Public read-only sharing of issues and views' },
               { name: 'Actions', description: 'Project automation actions' },
               { name: 'Webhooks', description: 'Outgoing webhook subscriptions' },

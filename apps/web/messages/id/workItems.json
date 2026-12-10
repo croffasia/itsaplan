@@ -41,7 +41,8 @@
     "startDate": "Mulai",
     "dueDate": "Tenggat",
     "created": "Dibuat",
-    "updated": "Diperbarui"
+    "updated": "Diperbarui",
+    "project": "Proyek"
   },
   "calendar": {
     "previousMonth": "Bulan sebelumnya",
@@ -128,5 +129,38 @@
     "noInitiative": "Tanpa inisiatif",
     "noCycle": "Tanpa cycle",
     "noMember": "Tanpa nilai"
+  },
+  "boardDrop": {
+    "otherProject": "Item ini ada di {project} dan tidak bisa dipindah ke {name}.",
+    "noColumn": "{project} tidak punya kolom “{name}”.",
+    "noType": "{project} tidak punya tipe “{name}”.",
+    "noCycle": "Siklus “{name}” tidak ada di {project}.",
+    "noInitiative": "Inisiatif “{name}” tidak ada di {project}.",
+    "noMember": "{name} bukan anggota {project}.",
+    "moved": "Dipindahkan sebagai {identifier}"
+  },
+  "boards": {
+    "title": "Papan",
+    "newBoard": "Papan baru",
+    "emptyTitle": "Belum ada papan",
+    "emptyDescription": "Papan menampilkan item pekerjaan dari beberapa tim dan proyek di satu tempat.",
+    "options": "Opsi papan",
+    "pin": "Sematkan di bilah samping",
+    "unpin": "Lepas dari bilah samping",
+    "edit": "Ubah filter dan tampilan",
+    "settings": "Pengaturan papan",
+    "delete": "Hapus papan",
+    "deleteTitle": "Hapus papan?",
+    "deleteText": "“{name}” dihapus untuk semua yang melihatnya. Item tetap ada di proyeknya.",
+    "deleted": "Papan dihapus",
+    "saved": "Papan disimpan",
+    "created": "Papan dibuat",
+    "name": "Nama",
+    "namePlaceholder": "Rilis seluler",
+    "workspace": "Workspace",
+    "onlyMe": "Hanya saya",
+    "sources": "Tim dan proyek",
+    "wholeTeam": "semua proyek, termasuk yang baru",
+    "create": "Buat papan"
   }
 }

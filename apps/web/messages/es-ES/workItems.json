@@ -41,7 +41,8 @@
     "startDate": "Inicio",
     "dueDate": "Vencimiento",
     "created": "Creada",
-    "updated": "Actualizada"
+    "updated": "Actualizada",
+    "project": "Proyecto"
   },
   "calendar": {
     "previousMonth": "Mes anterior",
@@ -128,5 +129,38 @@
     "noInitiative": "Sin iniciativa",
     "noCycle": "Sin ciclo",
     "noMember": "Sin valor"
+  },
+  "boardDrop": {
+    "otherProject": "Este elemento está en {project} y no puede pasar a {name}.",
+    "noColumn": "{project} no tiene la columna «{name}».",
+    "noType": "{project} no tiene el tipo «{name}».",
+    "noCycle": "El ciclo «{name}» no está en {project}.",
+    "noInitiative": "La iniciativa «{name}» no está en {project}.",
+    "noMember": "{name} no es miembro de {project}.",
+    "moved": "Movido como {identifier}"
+  },
+  "boards": {
+    "title": "Tableros",
+    "newBoard": "Nuevo tablero",
+    "emptyTitle": "Aún no hay tableros",
+    "emptyDescription": "Un tablero muestra los elementos de trabajo de varios equipos y proyectos en un solo lugar.",
+    "options": "Opciones del tablero",
+    "pin": "Fijar en la barra lateral",
+    "unpin": "Quitar de la barra lateral",
+    "edit": "Editar filtros y vista",
+    "settings": "Ajustes del tablero",
+    "delete": "Eliminar tablero",
+    "deleteTitle": "¿Eliminar el tablero?",
+    "deleteText": "«{name}» se elimina para todos los que lo ven. Sus elementos se quedan en sus proyectos.",
+    "deleted": "Tablero eliminado",
+    "saved": "Tablero guardado",
+    "created": "Tablero creado",
+    "name": "Nombre",
+    "namePlaceholder": "Lanzamiento móvil",
+    "workspace": "Espacio de trabajo",
+    "onlyMe": "Solo yo",
+    "sources": "Equipos y proyectos",
+    "wholeTeam": "todos los proyectos, también los nuevos",
+    "create": "Crear tablero"
   }
 }

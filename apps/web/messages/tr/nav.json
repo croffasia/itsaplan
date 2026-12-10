@@ -83,5 +83,7 @@
     "teamEmptyReadOnlyHint": "Yalnızca takımın sahipleri ve yöneticileri proje oluşturabilir.",
     "createProject": "Proje oluştur",
     "hiddenTag": "Gizli"
-  }
+  },
+  "boards": "Panolar",
+  "allBoards": "Tüm panolar"
 }

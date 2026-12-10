@@ -38,11 +38,15 @@ export const DRAGGABLE_FOCUS =
 
 // Item drop targets sit inside their container target, so the pointer is always
 // over both. Prefer the item so hovering one inserts at it, while hovering the
-// empty container area falls through to the container (append).
-export function preferPrefix(prefix: string): CollisionDetection {
+// empty container area falls through to the container (append). Of several
+// prefixes the first one hit wins.
+export function preferPrefix(...prefixes: string[]): CollisionDetection {
   return (args) => {
     const hits = pointerWithin(args);
-    const item = hits.find((h) => String(h.id).startsWith(prefix));
-    return item ? [item] : hits;
+    for (const prefix of prefixes) {
+      const item = hits.find((h) => String(h.id).startsWith(prefix));
+      if (item) return [item];
+    }
+    return hits;
   };
 }

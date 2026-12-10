@@ -202,3 +202,7 @@ export const inviteLink = (origin: string, token: string) => `${origin}/invite/$
 
 // God mode: instance administration, outside the project shell (see GOD_SECTIONS).
 export const godPath = (section: string) => `/god/${section}`;
+
+// The boards, each of them the work items of several projects.
+export const boardsPath = `${homePath}/boards`;
+export const boardPath = (boardId: number) => `${boardsPath}/${boardId}`;

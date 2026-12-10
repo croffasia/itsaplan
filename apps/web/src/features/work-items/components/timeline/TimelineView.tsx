@@ -7,6 +7,7 @@ import {
   type GroupAssign,
   type WorkItemsViewProps,
 } from '@/utils/project';
+import { canOnIssue } from '@/utils/mergedProjects';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useElementWidth } from '@/hooks/useElementWidth';
@@ -14,7 +15,6 @@ import { usePersistedWidth } from '@/hooks/usePersistedWidth';
 import { LABEL_MAX_W, LABEL_MIN_W, LABEL_NARROW_W, LABEL_W } from '@/utils/timelineTrack';
 import { TimelineHeader } from '@/components/common/timeline/TimelineHeader';
 import { TimelineLabelResizer } from '@/components/common/timeline/TimelineLabelResizer';
-import { useTimelineDrag } from '../../hooks/useTimelineDrag';
 import { useIssueReorder } from '../../hooks/useIssueReorder';
 import { useQuickCreate } from '../../hooks/useQuickCreate';
 import { wipAllows, wipStateFor } from '../../utils/wipLimit';
@@ -82,7 +82,6 @@ export default function TimelineView({
   );
   const maps = buildMaps(project);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { preview, beginDrag } = useTimelineDrag({ project, dayW: DAY_W, onOpenIssue });
   const reorder = useIssueReorder({
     project,
     sort: settings.sort,
@@ -168,6 +167,7 @@ export default function TimelineView({
           dayLines={dayLines}
           todayInRange={todayInRange}
           todayLeft={todayLeft}
+          defaults={groupDefaults(row.assign)}
           onAdd={async (title) => {
             await quickCreate({ ...newIssueDefaults, ...groupDefaults(row.assign), title });
           }}
@@ -176,12 +176,11 @@ export default function TimelineView({
     }
 
     const { issue, span } = row;
-    const active = preview?.issueId === issue.id;
-    const rect = spanToRect(active ? preview!.start : span.start, active ? preview!.end : span.end);
+    const rowReadOnly = barsReadOnly || !canOnIssue(project, issue, 'edit');
     return (
       <TimelineIssueBlock
         issueId={issue.id}
-        disabled={!reorder.manualOrder}
+        disabled={!reorder.manualOrder || rowReadOnly}
         onDrop={(ids) => reorder.moveIssues(ids, row.assign, row.bucket, row.index)}
       >
         <TimelineIssueRow
@@ -189,19 +188,18 @@ export default function TimelineView({
           issue={issue}
           maps={maps}
           span={span}
-          rect={rect}
           color={issueColor(issue, maps)}
-          active={active}
           indented={subgrouped}
           labelW={labelW}
           columns={columns}
+          dayW={DAY_W}
           trackWidth={trackWidth}
+          spanToRect={spanToRect}
           dayLines={dayLines}
           todayInRange={todayInRange}
           todayLeft={todayLeft}
-          readOnly={barsReadOnly}
+          readOnly={rowReadOnly}
           selectable={!readOnly}
-          onBeginDrag={beginDrag}
           onOpen={onOpenIssue}
         />
         <TimelineSubtaskRows
@@ -211,7 +209,7 @@ export default function TimelineView({
           maps={maps}
           labelW={labelW}
           columns={columns}
-          readOnly={barsReadOnly}
+          readOnly={rowReadOnly}
           trackWidth={trackWidth}
           dayLines={dayLines}
           todayInRange={todayInRange}
@@ -226,7 +224,7 @@ export default function TimelineView({
           maps={maps}
           labelW={labelW}
           columns={columns}
-          readOnly={barsReadOnly}
+          readOnly={rowReadOnly}
           trackWidth={trackWidth}
           dayLines={dayLines}
           todayInRange={todayInRange}
@@ -244,7 +242,6 @@ export default function TimelineView({
         sensors={reorder.sensors}
         collisionDetection={reorder.collisionDetection}
         onDragStart={reorder.onDragStart}
-        onDragCancel={reorder.onDragCancel}
         onDragEnd={reorder.onDragEnd}
       >
         <div ref={scrollRef} className="h-full overflow-auto">
@@ -263,7 +260,7 @@ export default function TimelineView({
           </div>
         </div>
 
-        <IssueDragOverlay issue={reorder.activeIssue} count={reorder.activeCount} />
+        <IssueDragOverlay issues={project.issues} />
       </DndContext>
     </BulkSelection>
   );

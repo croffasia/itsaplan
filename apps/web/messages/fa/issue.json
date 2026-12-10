@@ -146,7 +146,9 @@
     "submit": "ایجاد تسک",
     "template": "قالب",
     "applyTemplate": "اعمال قالب…",
-    "noTemplates": "قالبی نیست."
+    "noTemplates": "قالبی نیست.",
+    "pickProject": "یک پروژه انتخاب کنید",
+    "noProject": "پروژه‌ای پیدا نشد"
   },
   "addBar": {
     "subtask": "زیرتسک",

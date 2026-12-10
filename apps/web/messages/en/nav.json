@@ -83,5 +83,7 @@
     "teamEmptyReadOnlyHint": "Only the team's owners and managers can create projects.",
     "createProject": "Create project",
     "hiddenTag": "Hidden"
-  }
+  },
+  "boards": "Boards",
+  "allBoards": "All boards"
 }

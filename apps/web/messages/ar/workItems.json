@@ -34,7 +34,8 @@
     "startDate": "البدء",
     "dueDate": "الاستحقاق",
     "created": "الإنشاء",
-    "updated": "التحديث"
+    "updated": "التحديث",
+    "project": "المشروع"
   },
   "calendar": {
     "previousMonth": "الشهر السابق",
@@ -128,5 +129,38 @@
     "count": "{count} / {max}",
     "filteredCount": "{shown} من {total} / {max}",
     "filteredTooltip": "{shown} ظاهرة بالفلاتر الحالية. الحدّ {max} بيتحسب على كل المهام اللي في العمود وعددها {total}، مش الظاهر بس."
+  },
+  "boardDrop": {
+    "otherProject": "هذا العنصر في {project} ولا يمكن نقله إلى {name}.",
+    "noColumn": "لا يحتوي {project} على العمود «{name}».",
+    "noType": "لا يحتوي {project} على النوع «{name}».",
+    "noCycle": "الدورة «{name}» ليست في {project}.",
+    "noInitiative": "المبادرة «{name}» ليست في {project}.",
+    "noMember": "{name} ليس عضوًا في {project}.",
+    "moved": "نُقل باسم {identifier}"
+  },
+  "boards": {
+    "title": "اللوحات",
+    "newBoard": "لوحة جديدة",
+    "emptyTitle": "لا توجد لوحات بعد",
+    "emptyDescription": "تعرض اللوحة عناصر العمل من عدة فرق ومشاريع في مكان واحد.",
+    "options": "خيارات اللوحة",
+    "pin": "تثبيت في الشريط الجانبي",
+    "unpin": "إلغاء التثبيت من الشريط الجانبي",
+    "edit": "تعديل المرشحات والعرض",
+    "settings": "إعدادات اللوحة",
+    "delete": "حذف اللوحة",
+    "deleteTitle": "حذف اللوحة؟",
+    "deleteText": "تُحذف «{name}» لدى كل من يراها. تبقى العناصر في مشاريعها.",
+    "deleted": "حُذفت اللوحة",
+    "saved": "حُفظت اللوحة",
+    "created": "أُنشئت اللوحة",
+    "name": "الاسم",
+    "namePlaceholder": "إصدار الجوال",
+    "workspace": "مساحة العمل",
+    "onlyMe": "أنا فقط",
+    "sources": "الفرق والمشاريع",
+    "wholeTeam": "كل المشاريع، والجديدة أيضًا",
+    "create": "إنشاء اللوحة"
   }
 }

@@ -20,14 +20,20 @@ import {
 const MATCHING = 'matching';
 
 // Moves the issue, with its subtasks on every level, to another project of the same
-// team and opens it under its new identifier.
+// team and opens it under its new identifier, or hands it to `onMoved` where the screen
+// stays (a board). `fixedTarget` is the project and column a board drop picked: the
+// project is then shown, not asked.
 export default function MoveIssueDialog({
   project,
   issue,
+  fixedTarget,
+  onMoved,
   onClose,
 }: {
   project: ProjectDetail;
   issue: Issue;
+  fixedTarget?: { ref: string; name: string; columnId?: number };
+  onMoved?: (moved: Issue) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('issue.actions');
@@ -36,10 +42,12 @@ export default function MoveIssueDialog({
   const targets = (projects ?? []).filter(
     (p) => p.teamId === project.project.teamId && p.id !== project.project.id && !p.archivedAt,
   );
-  const [targetRef, setTargetRef] = useState<string | null>(null);
-  const [column, setColumn] = useState(MATCHING);
-  const target = targets.find((p) => p.ref === targetRef);
+  const [targetRef, setTargetRef] = useState(fixedTarget?.ref ?? null);
+  const [column, setColumn] = useState(
+    fixedTarget?.columnId != null ? String(fixedTarget.columnId) : MATCHING,
+  );
   const { data: targetDetail } = useProjectQuery(targetRef);
+  const target = targets.find((p) => p.ref === targetRef) ?? targetDetail?.project;
   const moveIssue = useMoveIssue(project.project.ref);
   const subtree = useIssueSubtreeQuery(project.project.ref, [issue.id]).data ?? [];
 
@@ -57,7 +65,8 @@ export default function MoveIssueDialog({
           columnId: column === MATCHING ? undefined : Number(column),
         });
         onClose();
-        router.push(issuePath(target.ref, moved.sequenceNumber));
+        if (onMoved) onMoved(moved);
+        else router.push(issuePath(target.ref, moved.sequenceNumber));
       }}
       onClose={onClose}
     >
@@ -70,24 +79,28 @@ export default function MoveIssueDialog({
       )}
       <div className="space-y-1.5">
         <Label>{t('moveProject')}</Label>
-        <Select
-          value={targetRef ?? ''}
-          onValueChange={(ref) => {
-            setTargetRef(ref);
-            setColumn(MATCHING);
-          }}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={t('moveChooseProject')} />
-          </SelectTrigger>
-          <SelectContent>
-            {targets.map((p) => (
-              <SelectItem key={p.id} value={p.ref}>
-                {p.name} ({p.key})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {fixedTarget ? (
+          <p className="text-sm">{fixedTarget.name}</p>
+        ) : (
+          <Select
+            value={targetRef ?? ''}
+            onValueChange={(ref) => {
+              setTargetRef(ref);
+              setColumn(MATCHING);
+            }}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder={t('moveChooseProject')} />
+            </SelectTrigger>
+            <SelectContent>
+              {targets.map((p) => (
+                <SelectItem key={p.id} value={p.ref}>
+                  {p.name} ({p.key})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
       <div className="space-y-1.5">
         <Label>{t('moveColumn')}</Label>

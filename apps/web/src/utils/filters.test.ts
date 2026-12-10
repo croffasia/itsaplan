@@ -72,6 +72,18 @@ describe('filter sets', () => {
     assert.equal(toggleConditionValue(pair, toAda.id, 'ada').match, undefined);
   });
 
+  it('narrows the results when a new filter follows the only readable stored condition', () => {
+    const restored = toFilterSet({
+      match: 'any',
+      conditions: [inTodo, { ...toAda, field: 'unknown' }],
+    });
+    const { filters } = withFieldValue(restored, 'assignee', 'ada');
+    assert.deepEqual(
+      applyFilters(issues, filters, project).map((i) => i.id),
+      [1],
+    );
+  });
+
   it('requires only the conditions of the sets that match all', () => {
     const set: FilterSet = {
       match: 'any',

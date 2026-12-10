@@ -144,7 +144,8 @@ export function toFilterSet(raw: unknown): FilterSet {
   const set = raw as { conditions?: unknown; match?: unknown } | null | undefined;
   if (!Array.isArray(set?.conditions)) return EMPTY_FILTER_SET;
   const conditions = set.conditions.filter(isFilterCondition);
-  return set.match === 'any' ? { conditions, match: 'any' } : { conditions };
+  if (set.match === 'any' && conditions.length > 1) return { conditions, match: 'any' };
+  return { conditions };
 }
 
 // The set without its conditions on a custom field missing from `fields`. A stored

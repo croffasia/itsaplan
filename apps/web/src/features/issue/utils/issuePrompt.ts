@@ -2,17 +2,32 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { issuePath } from '@/utils/paths';
 
-// A git-branch-safe handle from the current user: "poluosmak.a@gmail.com" ->
-// "poluosmaka". Empty when there is no user, which drops the branch prefix.
-function userHandle(
-  transliterate: (text: string) => string,
-  name?: string | null,
-  email?: string | null,
-): string {
-  const base = email ? email.split('@')[0] : (name ?? '');
-  return transliterate(base)
+type BranchUser = { name?: string | null; email?: string | null; username?: string | null };
+
+// Usernames allow letters, digits, dots and underscores, and git accepts those in a
+// branch name except a leading dot, "..", and a ".lock" ending.
+function isGitSafeUsername(username: string): boolean {
+  return (
+    /^[a-z0-9._]+$/.test(username) && !/^\.|\.\./.test(username) && !username.endsWith('.lock')
+  );
+}
+
+function alphanumeric(transliterate: (text: string) => string, text: string): string {
+  return transliterate(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '');
+}
+
+// A git-branch-safe handle from the current user: the username as typed when git
+// accepts it (else its letters and digits), else the email local part
+// ("poluosmak.a@gmail.com" -> "poluosmaka"), else the name. Empty when there is no
+// user, which drops the branch prefix.
+function userHandle(transliterate: (text: string) => string, user?: BranchUser): string {
+  const username = user?.username?.toLowerCase() ?? '';
+  if (isGitSafeUsername(username)) return username;
+  const fromUsername = alphanumeric(transliterate, username);
+  if (fromUsername) return fromUsername;
+  return alphanumeric(transliterate, user?.email ? user.email.split('@')[0] : (user?.name ?? ''));
 }
 
 function titleSlug(transliterate: (text: string) => string, title: string): string {
@@ -26,12 +41,12 @@ function titleSlug(transliterate: (text: string) => string, title: string): stri
 
 export async function buildIssueBranchName(
   issue: Pick<Issue, 'identifier' | 'title'>,
-  user?: { name?: string | null; email?: string | null },
+  user?: BranchUser,
 ): Promise<string> {
   // Every project page renders the copy actions, so the large transliteration tables
   // load on the first copy instead of with the page.
   const { transliterate } = await import('@/utils/transliterate');
-  const handle = userHandle(transliterate, user?.name, user?.email);
+  const handle = userHandle(transliterate, user);
   const slug = titleSlug(transliterate, issue.title);
   const id = issue.identifier.toLowerCase();
   return `${handle ? `${handle}/` : ''}${slug ? `${id}-${slug}` : id}`;
@@ -45,7 +60,7 @@ export async function buildIssueBranchName(
 export async function buildIssuePrompt(
   issue: Issue,
   project: ProjectDetail,
-  user?: { name?: string | null; email?: string | null },
+  user?: BranchUser,
 ): Promise<string> {
   const status = project.columns.find((c) => c.id === issue.columnId)?.name;
   const type =

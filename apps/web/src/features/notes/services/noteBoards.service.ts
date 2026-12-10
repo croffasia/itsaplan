@@ -118,13 +118,12 @@ export function useDeleteNoteBoard(projectKey: string | null) {
 // Persist the canvas without invalidating: the editor holds the live canvas, so a
 // refetch would clobber unsaved edits. The saved canvas is written back into the
 // board's cache so a later remount reads the current state.
-export function useSaveNoteCanvas(projectKey: string | null) {
+export function useSaveNoteCanvas(projectKey: string, boardId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ boardId, canvas }: { boardId: number; canvas: NoteCanvas }) =>
-      updateNoteBoard(projectKey!, boardId, { canvas }),
+    scope: { id: `note-canvas-${projectKey}-${boardId}` },
+    mutationFn: (canvas: NoteCanvas) => updateNoteBoard(projectKey, boardId, { canvas }),
     onSuccess: (updated) => {
-      if (!projectKey) return;
       qc.setQueryData<NoteBoard>(qk.noteBoard(projectKey, updated.id), updated);
     },
   });

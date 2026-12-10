@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { formatDateTime } from '@/utils/dates';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { EMPTY_FILTER_SET, applyFilters, isActiveFilterSet, type FilterSet } from '@/utils/filters';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,6 +57,7 @@ export default function ActivityFeedWidget({
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards.activityFeed');
+  const ws = useWorkspaceSlug();
   const filters: FilterSet = config.filters ?? EMPTY_FILTER_SET;
   const action = config.action ?? null;
   const limit = config.limit ?? 20;
@@ -114,7 +116,7 @@ export default function ActivityFeedWidget({
                 <ActorSourceIcon source={a.actorSource} className="ms-1 inline align-[-1px]" />
               )}{' '}
               <span className="text-muted-foreground">{verb(a.kind, a.action)}</span>{' '}
-              <Link href={issuePath(projectKey, a.issueSequence)} className="hover:underline">
+              <Link href={issuePath(ws, projectKey, a.issueSequence)} className="hover:underline">
                 {projectKey}-{a.issueSequence}
               </Link>
               <span className="ml-1 text-xs text-muted-foreground/70">

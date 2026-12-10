@@ -82,7 +82,9 @@
     "teamEmptyHint": "新建此团队的第一个项目。",
     "teamEmptyReadOnlyHint": "只有团队的所有者和管理者可以新建项目。",
     "createProject": "新建项目",
-    "hiddenTag": "已隐藏"
+    "hiddenTag": "已隐藏",
+    "workspaceHome": "工作区主页",
+    "unread": "{count} 条未读"
   },
   "boards": "看板",
   "allBoards": "全部看板"

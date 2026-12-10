@@ -3,6 +3,10 @@ import {
   aiAgent,
   createWorkspace,
   db,
+  freeSlug,
+  isReservedSlug,
+  slugStem,
+  slugTaken,
   project,
   team,
   teamMember,
@@ -25,8 +29,9 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { transliterate } from 'transliteration';
 import { requireUser, type AuthUser } from '#shared/access';
-import { HttpError } from '#shared/lib';
+import { HttpError, pgErrorCode } from '#shared/lib';
 import { getLimits, getOwnedWorkspaceLimit, tightestLimit } from '#shared/limits';
 import {
   assertWorkspaceOpen,
@@ -173,6 +178,13 @@ export async function assertMayCreateTeam(workspaceId: number, userId: string): 
   await assertWorkspaceOpen(workspaceId);
 }
 
+// Whether the workspace is one of those the person sees (listWorkspaces).
+export async function seesWorkspace(workspaceId: number, userId: string): Promise<boolean> {
+  return (
+    (await getWorkspaceRole(workspaceId, userId)) !== null || inWorkspaceTeam(workspaceId, userId)
+  );
+}
+
 async function inWorkspaceTeam(workspaceId: number, userId: string): Promise<boolean> {
   const [row] = await db
     .select({ id: user.id })
@@ -187,6 +199,7 @@ export async function listWorkspaces(userId: string) {
     .select({
       id: workspace.id,
       name: workspace.name,
+      slug: workspace.slug,
       color: workspace.color,
       teamCreation: workspace.teamCreation,
       role: workspaceManager.role,
@@ -228,6 +241,7 @@ export async function getWorkspace(workspaceId: number, role: WorkspaceRole) {
     .select({
       id: workspace.id,
       name: workspace.name,
+      slug: workspace.slug,
       managerCount: db.$count(workspaceManager, eq(workspaceManager.workspaceId, workspace.id)),
       color: workspace.color,
       teamCreation: workspace.teamCreation,
@@ -389,21 +403,23 @@ export async function createOwnWorkspace(current: AuthUser, name: string): Promi
       throw new HttpError(403, 'Only the instance owner can create workspaces');
     }
     if (reason === 'limit') throw new HttpError(409, 'You already own a workspace');
-    return createWorkspace(tx, name, current.id);
+    const slug = await freeSlug(tx, slugStem(transliterate(name)) || 'workspace');
+    return withSlugConflict(() => createWorkspace(tx, name, current.id, slug));
   });
   forgetWorkspaceLocks();
   return id;
 }
 
-// A manager renames and recolours it and turns sharing on or off; who creates teams, how
-// many agents run at once and which teams may share are the owner's to decide, so an admin
-// cannot let themselves create teams. Sharing has nothing to set while the instance has it
-// off.
+// A manager renames and recolours it and turns sharing on or off; its slug, who creates
+// teams, how many agents run at once and which teams may share are the owner's to decide, so
+// an admin cannot let themselves create teams. Sharing has nothing to set while the instance
+// has it off.
 export async function updateWorkspace(
   workspaceId: number,
   role: WorkspaceRole,
   patch: {
     name?: string;
+    slug?: string;
     color?: string | null;
     teamCreation?: TeamCreation;
     maxConcurrentRuns?: number;
@@ -415,6 +431,10 @@ export async function updateWorkspace(
   const { sharingTeamIds, ...columns } = patch;
   if (patch.teamCreation !== undefined && role !== 'owner') {
     throw new HttpError(403, 'Only the workspace owner decides who creates teams');
+  }
+  if (patch.slug !== undefined) {
+    if (role !== 'owner') throw new HttpError(403, 'Only the workspace owner changes its slug');
+    await assertSlugFree(patch.slug, workspaceId);
   }
   if (patch.maxConcurrentRuns !== undefined) {
     if (role !== 'owner') {
@@ -436,17 +456,40 @@ export async function updateWorkspace(
     throw new HttpError(403, 'Sharing is turned off for this instance');
   }
   if (sharingTeamIds) await assertTeamsOfWorkspace(workspaceId, sharingTeamIds);
-  await db.transaction(async (tx) => {
-    if (Object.keys(columns).length > 0) {
-      await tx.update(workspace).set(columns).where(eq(workspace.id, workspaceId));
-    }
-    if (sharingTeamIds) {
-      await tx
-        .update(team)
-        .set({ sharingSelected: inArray(team.id, sharingTeamIds) })
-        .where(eq(team.workspaceId, workspaceId));
-    }
-  });
+  await withSlugConflict(() =>
+    db.transaction(async (tx) => {
+      if (Object.keys(columns).length > 0) {
+        await tx.update(workspace).set(columns).where(eq(workspace.id, workspaceId));
+      }
+      if (sharingTeamIds) {
+        await tx
+          .update(team)
+          .set({ sharingSelected: inArray(team.id, sharingTeamIds) })
+          .where(eq(team.workspaceId, workspaceId));
+      }
+    }),
+  );
+}
+
+async function assertSlugFree(slug: string, workspaceId: number): Promise<void> {
+  if (isReservedSlug(slug)) {
+    throw new HttpError(400, `'${slug}' is reserved and cannot be a workspace slug`);
+  }
+  if (await slugTaken(db, slug, { workspaceId })) {
+    throw new HttpError(409, 'Another team or workspace already uses this slug');
+  }
+}
+
+// The slug is the only unique column of team and of workspace, so a unique violation on
+// either names it.
+export async function withSlugConflict<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (err) {
+    if (pgErrorCode(err) === '23505')
+      throw new HttpError(409, 'Another team or workspace already uses this slug');
+    throw err;
+  }
 }
 
 async function assertTeamsOfWorkspace(workspaceId: number, teamIds: number[]): Promise<void> {

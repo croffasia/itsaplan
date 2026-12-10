@@ -21,7 +21,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!data || workspace || !teams) return;
     const first = teams.find((team) => team.workspaceId === workspaceId);
-    router.replace(first ? teamPath(first.ref) : manageTeamsPath());
+    router.replace(first ? teamPath(first.workspaceSlug, first.ref) : manageTeamsPath());
   }, [data, workspace, teams, workspaceId, router]);
 
   return (

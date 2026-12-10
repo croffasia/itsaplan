@@ -6,6 +6,7 @@ import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Initiative } from '@/lib/api/endpoints/initiatives';
 import { initiativesPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useDeleteInitiative } from '@/services/initiatives.service';
 import {
@@ -30,6 +31,7 @@ export default function InitiativeActions({
   const { can } = usePermissions();
   const del = useDeleteInitiative(projectKey);
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const [editing, setEditing] = useState(false);
 
   const canEdit = can('initiatives', 'edit');
@@ -38,7 +40,7 @@ export default function InitiativeActions({
 
   const remove = async () => {
     await del.mutateAsync(initiative.id);
-    router.push(initiativesPath(projectKey));
+    router.push(initiativesPath(ws, projectKey));
   };
 
   return (

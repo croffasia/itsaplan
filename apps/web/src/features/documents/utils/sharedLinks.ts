@@ -9,7 +9,8 @@ import { shareDocumentPath } from '@/utils/paths';
 
 export const LOCKED_LINK_CLASS = 'share-link-locked';
 
-const DOCUMENT_PATH = /^\/[^/]+\/[^/]+\/docs\/([1-9]\d*)\/?$/;
+// /acme/ops/PG/docs/11, and the legacy team-first /ops/PG/docs/11.
+const DOCUMENT_PATH = /^(?:\/[^/]+)?\/[^/]+\/[^/]+\/docs\/([1-9]\d*)\/?$/;
 // Routes that already work without a session.
 const PUBLIC_PREFIXES = ['/share/', '/media/'];
 

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { rotateScimToken, setScimSettings } from '@repo/auth';
-import { createWorkspace, db, team } from '@repo/db';
+import { createWorkspace, db, freeSlug, team } from '@repo/db';
 import { scimApi, type Api } from '#tests/helpers/app';
 import { addUser, type Actor } from '#modules/god/__tests__/helpers';
 
@@ -41,7 +41,7 @@ export async function setupOtherWorkspace(
   owner: Actor,
   teamIds: number[] = [],
 ): Promise<WorkspaceScimSetup> {
-  const workspaceId = await createWorkspace(db, 'Other', owner.id);
+  const workspaceId = await createWorkspace(db, 'Other', owner.id, await freeSlug(db, 'other'));
   for (const teamId of teamIds) {
     await db.update(team).set({ workspaceId }).where(eq(team.id, teamId));
   }

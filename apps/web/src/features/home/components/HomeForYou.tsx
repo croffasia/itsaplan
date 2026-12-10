@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { toDateStr } from '@/utils/dates';
 import { coversProjects } from '@/utils/homeScope';
 import { issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useNotificationsQuery, useSetNotificationRead } from '@/services/notifications.service';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { useDueText } from '../hooks/useDueText';
@@ -30,6 +31,7 @@ export default function HomeForYou({
   onOpenIssue: (projectRef: string, issueId: number) => void;
 }) {
   const t = useTranslations('home.forYou');
+  const ws = useWorkspaceSlug();
   const tEvent = useTranslations('inbox.event');
   const dueText = useDueText();
   const markRead = useSetNotificationRead();
@@ -62,7 +64,7 @@ export default function HomeForYou({
       .map(({ issue, due }) => (
         <HomeIssueRow
           key={issue.id}
-          {...homeIssueRow(issue)}
+          {...homeIssueRow(ws, issue)}
           meta={dueText(due, issue.dueDate, true)}
           danger={due === 'overdue'}
           wide
@@ -77,7 +79,7 @@ export default function HomeForYou({
         ...mentions.map(({ latest: n, ids }) => (
           <HomeIssueRow
             key={`mention:${n.issueId}`}
-            href={issuePath(refs.get(n.projectId)!, n.issueSeq!)}
+            href={issuePath(ws, refs.get(n.projectId)!, n.issueSeq!)}
             stateType={n.issueStateType ?? 'unstarted'}
             color="currentColor"
             identifier={`${n.projectKey}-${n.issueSeq}`}

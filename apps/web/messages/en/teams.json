@@ -810,6 +810,8 @@
       "description": "The workspace that owns your teams.",
       "workspace": "Workspace",
       "workspaceHint": "The name everyone sees for this workspace.",
+      "slugHint": "Links to the workspace start with it. Lowercase letters, numbers and hyphens.",
+      "slugOwnerOnly": "Only the owner changes the URL.",
       "role": "Your role",
       "saved": "Workspace saved",
       "color": "Color",

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { documentsPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 const separator = (
   <ChevronRight
@@ -20,6 +21,7 @@ export default function DocumentsCrumbs({
   current?: string;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const { project } = useShell();
   const currentClass = 'truncate px-1.5 py-0.5 font-medium';
 
@@ -39,7 +41,7 @@ export default function DocumentsCrumbs({
       {current ? (
         <>
           <Link
-            href={documentsPath(projectKey)}
+            href={documentsPath(ws, projectKey)}
             className="rounded-sm px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:hidden"
           >
             {t('title')}

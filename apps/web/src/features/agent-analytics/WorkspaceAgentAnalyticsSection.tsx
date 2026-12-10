@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AgentAnalyticsExtras } from '@/cloud';
 import { useWorkspaceAgentAnalyticsQuery } from '@/services/agentAnalytics.service';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { workspacePath } from '@/utils/paths';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import FilterChips from '@/components/common/filters/FilterChips';
@@ -17,6 +18,7 @@ import { DEFAULT_DAYS, usePeriodFilter } from './hooks/usePeriodFilter';
 // owner and its admins read it, over every project.
 export default function WorkspaceAgentAnalyticsSection({ workspaceId }: { workspaceId: number }) {
   const t = useTranslations('teams.workspace.agentUsage');
+  const ws = useWorkspaceSlug();
   const [days, setDays] = useState(DEFAULT_DAYS);
   const { data } = useWorkspaceAgentAnalyticsQuery(workspaceId, days);
   const filters = [usePeriodFilter(days)];
@@ -36,11 +38,7 @@ export default function WorkspaceAgentAnalyticsSection({ workspaceId }: { worksp
       {data ? (
         <div className="space-y-6">
           <FilterChips sections={filters} onChange={onFilterChange} />
-          <AgentAnalyticsPanels
-            data={data}
-            byTeam
-            pricesHref={workspacePath(workspaceId, 'model-prices')}
-          />
+          <AgentAnalyticsPanels data={data} byTeam pricesHref={workspacePath(ws, 'model-prices')} />
           <AgentAnalyticsExtras scope={{ workspaceId }} days={days} />
         </div>
       ) : (

@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/sidebar';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 import SidebarNavSubmenu from '@/components/layout/SidebarNavSubmenu';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 // The project's sidebar group. An entry appears only when its project feature is on and
 // the user may read the section; a 'work' section follows the entry it names.
@@ -51,6 +52,7 @@ export default function SidebarWorkNav({
 }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
+  const ws = useWorkspaceSlug();
   const routeSub = useShellRoute().sub;
   const { can } = usePermissions();
   const features = useProjectFeatures();
@@ -67,8 +69,8 @@ export default function SidebarWorkNav({
   // that is not one of the other top-level destinations.
   const onWorkItems =
     !!projectKey &&
-    (pathname === projectPath(projectKey) ||
-      pathname.startsWith(`${projectPath(projectKey)}/view`) ||
+    (pathname === projectPath(ws, projectKey) ||
+      pathname.startsWith(`${projectPath(ws, projectKey)}/view`) ||
       routeSub === 'issue');
 
   // With favorites, Work items becomes a sub-list: the unfiltered board plus one
@@ -78,27 +80,28 @@ export default function SidebarWorkNav({
       ? [
           {
             key: 'all',
-            href: projectPath(projectKey),
+            href: projectPath(ws, projectKey),
             icon: SquareKanban,
             label: t('allWorkItems'),
             // Also the entry for a saved view that is not a favorite: it has no
             // row of its own, and the group would otherwise show nothing active.
-            active: onWorkItems && !favorites.some((v) => pathname === viewPath(projectKey, v.id)),
+            active:
+              onWorkItems && !favorites.some((v) => pathname === viewPath(ws, projectKey, v.id)),
           },
           ...favorites.map((v) => ({
             key: String(v.id),
-            href: viewPath(projectKey, v.id),
+            href: viewPath(ws, projectKey, v.id),
             icon: viewIcon(v.icon),
             label: v.name,
-            active: pathname === viewPath(projectKey, v.id),
+            active: pathname === viewPath(ws, projectKey, v.id),
           })),
         ]
       : null;
 
-  const onInitiatives = !!projectKey && pathname.startsWith(initiativesPath(projectKey));
+  const onInitiatives = !!projectKey && pathname.startsWith(initiativesPath(ws, projectKey));
   const isFavoriteInitiativeActive = (id: number) => {
     if (!projectKey) return false;
-    const base = initiativePath(projectKey, id);
+    const base = initiativePath(ws, projectKey, id);
     return pathname === base || pathname.startsWith(`${base}/`);
   };
 
@@ -109,7 +112,7 @@ export default function SidebarWorkNav({
       ? [
           {
             key: 'all',
-            href: initiativesPath(projectKey),
+            href: initiativesPath(ws, projectKey),
             icon: Target,
             label: t('allInitiatives'),
             active:
@@ -117,7 +120,7 @@ export default function SidebarWorkNav({
           },
           ...favoriteInitiatives.map((i) => ({
             key: String(i.id),
-            href: initiativePath(projectKey, i.id),
+            href: initiativePath(ws, projectKey, i.id),
             icon: Target,
             label: i.title,
             active: isFavoriteInitiativeActive(i.id),
@@ -129,7 +132,7 @@ export default function SidebarWorkNav({
     workSectionsAfter(workSections, anchor).map((s) => (
       <SidebarNavItem
         key={s.slug}
-        href={projectKey ? workSectionPath(projectKey, s.slug) : '#'}
+        href={projectKey ? workSectionPath(ws, projectKey, s.slug) : '#'}
         icon={s.icon}
         label={sectionText(s.slug).label}
         active={routeSub === s.slug}
@@ -144,7 +147,7 @@ export default function SidebarWorkNav({
       <SidebarGroupContent>
         <SidebarMenu>
           <SidebarNavItem
-            href={projectKey ? inboxPath(projectKey) : '#'}
+            href={projectKey ? inboxPath(ws, projectKey) : '#'}
             icon={Inbox}
             label={t('inbox')}
             active={pathname.endsWith('/inbox')}
@@ -154,7 +157,7 @@ export default function SidebarWorkNav({
           {after('inbox')}
           {features.dashboards && can('dashboards', 'read') && (
             <SidebarNavItem
-              href={projectKey ? dashboardsPath(projectKey) : '#'}
+              href={projectKey ? dashboardsPath(ws, projectKey) : '#'}
               icon={LayoutDashboard}
               label={t('dashboards')}
               active={pathname.includes('/dashboard')}
@@ -170,7 +173,7 @@ export default function SidebarWorkNav({
             />
           ) : (
             <SidebarNavItem
-              href={projectKey ? projectPath(projectKey) : '#'}
+              href={projectKey ? projectPath(ws, projectKey) : '#'}
               icon={SquareKanban}
               label={t('workItems')}
               active={onWorkItems}
@@ -187,7 +190,7 @@ export default function SidebarWorkNav({
               />
             ) : (
               <SidebarNavItem
-                href={projectKey ? initiativesPath(projectKey) : '#'}
+                href={projectKey ? initiativesPath(ws, projectKey) : '#'}
                 icon={Target}
                 label={t('initiatives')}
                 active={onInitiatives}
@@ -197,7 +200,7 @@ export default function SidebarWorkNav({
           {after('initiatives')}
           {features.cycles && can('cycles', 'read') && (
             <SidebarNavItem
-              href={projectKey ? cyclesPath(projectKey) : '#'}
+              href={projectKey ? cyclesPath(ws, projectKey) : '#'}
               icon={RefreshCw}
               label={t('cycles')}
               active={pathname.includes('/cycles')}
@@ -207,7 +210,7 @@ export default function SidebarWorkNav({
           {after('cycles')}
           {features.documents && can('documents', 'read') && (
             <SidebarNavItem
-              href={projectKey ? documentsPath(projectKey) : '#'}
+              href={projectKey ? documentsPath(ws, projectKey) : '#'}
               icon={BookOpenText}
               label={t('documents')}
               active={pathname.includes('/docs')}
@@ -217,7 +220,7 @@ export default function SidebarWorkNav({
           {after('documents')}
           {features.notes && can('note_boards', 'read') && (
             <SidebarNavItem
-              href={projectKey ? notesPath(projectKey) : '#'}
+              href={projectKey ? notesPath(ws, projectKey) : '#'}
               icon={StickyNote}
               label={t('notes')}
               active={pathname.includes('/notes')}

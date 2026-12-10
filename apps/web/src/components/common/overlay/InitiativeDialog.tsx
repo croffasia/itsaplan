@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { Initiative, InitiativeStatus } from '@/lib/api/endpoints/initiatives';
 import { initiativePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { parseDate } from '@/utils/dates';
 import { assignableMembers } from '@/utils/project';
 import { useCreateInitiative, useUpdateInitiative } from '@/services/initiatives.service';
@@ -48,6 +49,7 @@ export default function InitiativeDialog({
   const create = useCreateInitiative(projectKey);
   const update = useUpdateInitiative(projectKey);
   const router = useRouter();
+  const ws = useWorkspaceSlug();
 
   const saving = create.isPending || update.isPending;
   const busyLabel = initiative ? tCommon('saving') : t('form.creating');
@@ -85,7 +87,7 @@ export default function InitiativeDialog({
     const created = await create.mutateAsync(fields);
     onClose();
     if (onCreated) onCreated(created.id);
-    else router.push(initiativePath(projectKey, created.id));
+    else router.push(initiativePath(ws, projectKey, created.id));
   };
 
   return (

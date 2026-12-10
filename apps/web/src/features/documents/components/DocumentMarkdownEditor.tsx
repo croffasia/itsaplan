@@ -30,6 +30,7 @@ import DocumentSelectionAlign from './DocumentSelectionAlign';
 import { SlashCommand } from '@/lib/tiptap-slash-command';
 import { Mention, type MentionOptions } from '@/lib/tiptap-mention';
 import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandidates';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useSession } from '@/lib/auth-client';
 
 const lowlight = createLowlight(common);
@@ -130,6 +131,9 @@ export default function DocumentMarkdownEditor({
   const [focused, setFocused] = useState(false);
   const issueRefsRef = useRef(issueRefs);
   issueRefsRef.current = issueRefs;
+  const ws = useWorkspaceSlug();
+  const wsRef = useRef(ws);
+  wsRef.current = ws;
   const openIssueRefRef = useRef(router.push);
   openIssueRefRef.current = (href: string) => router.push(href);
   const mentionCandidates = useMentionCandidates(
@@ -182,6 +186,7 @@ export default function DocumentMarkdownEditor({
       },
     ).concat(
       IssueRef.configure({
+        ws: () => wsRef.current,
         refs: () => issueRefsRef.current.refs,
         open: (href) => openIssueRefRef.current(href),
         rich: () => issueRefsRef.current.resolve && (!editableRef.current || !focusedRef.current),

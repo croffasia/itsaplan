@@ -56,6 +56,9 @@ export const workspace = pgTable(
   {
     id: serial('id').primaryKey(),
     name: text('name').notNull(),
+    // The first segment of the web app's paths (/acme/ops/MKT). No team has the same one:
+    // see slugTaken.
+    slug: text('slug').notNull().unique(),
     // The tile colour in the workspace rails, as #rrggbb; null keeps the neutral tile.
     color: text('color'),
     // Who creates teams in it: the owner alone, the owner and admins (managers), or
@@ -115,8 +118,8 @@ export const team = pgTable(
       .notNull()
       .references(() => workspace.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    // The team's segment in web URLs (/acme/MKT). Null until an owner sets one; the
-    // team id stands in for it until then.
+    // The team's segment in web URLs (/acme/ops/MKT), after its workspace's. Null until an
+    // owner sets one; the team id stands in for it until then.
     slug: text('slug').unique(),
     // Whether the team is reachable through the MCP server at all. Off closes both the
     // team's own resources (agents, skills, tools, roles, integrations) and every
@@ -357,6 +360,11 @@ export const userPreference = pgTable(
     // (app_setting key 'hotkeys') and then the built-in ones.
     hotkeys: jsonb('hotkeys').$type<Record<string, string>>(),
     lastProjectId: integer('last_project_id').references(() => project.id, {
+      onDelete: 'set null',
+    }),
+    // The workspace the user was in last, which the web app opens where a path names no
+    // workspace.
+    lastWorkspaceId: integer('last_workspace_id').references(() => workspace.id, {
       onDelete: 'set null',
     }),
     // The release whose "what's new" screen this user has closed. Null until they

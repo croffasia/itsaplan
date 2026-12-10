@@ -33,6 +33,7 @@ export const PREFERENCE_DEFAULTS: AccountPreferences = {
   showcaseSeen: false,
   unsentCommentNoticeHidden: false,
   lastProjectId: null,
+  lastWorkspaceId: null,
   hotkeys: {},
 };
 

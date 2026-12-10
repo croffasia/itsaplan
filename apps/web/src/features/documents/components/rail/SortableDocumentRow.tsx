@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { cn } from '@/lib/utils';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import DocumentIconButton from '../DocumentIconButton';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 
@@ -44,6 +45,7 @@ export default function SortableDocumentRow({
   onCreate: () => void;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const sortable = useSortable({ id: document.id, disabled: !draggable });
   const title = document.title.trim() || t('untitled');
 
@@ -90,7 +92,7 @@ export default function SortableDocumentRow({
 
         <Link
           ref={sortable.setActivatorNodeRef}
-          href={documentPath(projectKey, document.id)}
+          href={documentPath(ws, projectKey, document.id)}
           draggable={false}
           aria-describedby={draggable ? sortable.attributes['aria-describedby'] : undefined}
           className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm pe-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"

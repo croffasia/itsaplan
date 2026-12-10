@@ -18,6 +18,8 @@ export interface Project {
   teamName: string;
   // The team's slug, or its id while it has none.
   teamRef: string;
+  // The workspace's slug: the project's pages sit under it.
+  workspaceSlug: string;
   key: string;
   // "<teamRef>.<key>": how the API and the app's paths name the project. The key
   // alone is unique only within the team.

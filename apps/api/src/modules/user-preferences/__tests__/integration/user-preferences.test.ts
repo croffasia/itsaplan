@@ -44,6 +44,7 @@ describe('user preferences', () => {
       showcaseSeen: false,
       unsentCommentNoticeHidden: false,
       lastProjectId: null,
+      lastWorkspaceId: null,
       hotkeys: {},
     });
   });
@@ -114,6 +115,7 @@ describe('user preferences', () => {
       showcaseSeen: true,
       unsentCommentNoticeHidden: true,
       lastProjectId: null,
+      lastWorkspaceId: null,
       hotkeys: { 'issue.new': 'i' },
     });
   });
@@ -275,6 +277,21 @@ describe('user preferences', () => {
     });
 
     expect(res.status).toBe(403);
+  });
+
+  it('remembers a workspace the user sees and rejects one they do not', async () => {
+    const owner = await signUpTestUser();
+    const outsider = await signUpTestUser();
+
+    const own = await authedApi(outsider.cookie).account.preferences.patch({
+      lastWorkspaceId: outsider.workspaceId!,
+    });
+    expect(own.status).toBe(200);
+    expect(own.data).toMatchObject({ lastWorkspaceId: outsider.workspaceId });
+    const other = await authedApi(outsider.cookie).account.preferences.patch({
+      lastWorkspaceId: owner.workspaceId!,
+    });
+    expect(other.status).toBe(403);
   });
 
   it('rejects a request without a session', async () => {

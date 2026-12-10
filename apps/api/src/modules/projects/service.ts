@@ -17,6 +17,7 @@ import {
   projectSetting,
   team,
   teamMember,
+  workspace,
   workspaceManager,
   type DbExecutor,
 } from '@repo/db';
@@ -64,6 +65,8 @@ export interface ProjectRow {
   teamName: string;
   // The team's segment in web URLs: its slug, or its id while it has none.
   teamRef: string;
+  // The workspace's segment in web URLs, before teamRef.
+  workspaceSlug: string;
   key: string;
   // How a URL names the project: "<teamRef>.<key>". See getProjectByRef.
   ref: string;
@@ -125,14 +128,17 @@ type ProjectWithTeam = typeof project.$inferSelect & {
   teamSlug: string | null;
   teamMcpEnabled: boolean;
   workspaceId: number;
+  workspaceSlug: string;
 };
 
+// Selected over project joined to its team and the team's workspace.
 const projectWithTeam = {
   ...getTableColumns(project),
   teamName: team.name,
   teamSlug: team.slug,
   teamMcpEnabled: team.mcpEnabled,
   workspaceId: team.workspaceId,
+  workspaceSlug: workspace.slug,
 };
 
 // A blocked section reads as off whatever the project has stored, so masking here is
@@ -147,6 +153,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     teamId: row.teamId,
     teamName: row.teamName,
     teamRef: teamRef({ id: row.teamId, slug: row.teamSlug }),
+    workspaceSlug: row.workspaceSlug,
     key: row.key,
     ref: projectRef({ id: row.teamId, slug: row.teamSlug }, row.key),
     name: row.name,
@@ -290,6 +297,7 @@ async function readProjects(
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(projectMember, callerMember)
     .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .leftJoin(latestActivity, eq(latestActivity.projectId, project.id))
@@ -366,6 +374,7 @@ function selectWithCaller(userId: string, where: SQL | undefined) {
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(
       projectMember,
       and(eq(projectMember.projectId, project.id), eq(projectMember.userId, userId)),
@@ -447,6 +456,7 @@ export async function getProjectsByIds(ids: number[]): Promise<ProjectRow[]> {
     .select(projectWithTeam)
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(inArray(project.id, ids))
     .orderBy(project.id);
   return Promise.all(rows.map(mapProject));
@@ -474,8 +484,10 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
       mcpEnabled: team.mcpEnabled,
       defaultAgentIds: team.defaultAgentIds,
       workspaceId: team.workspaceId,
+      workspaceSlug: workspace.slug,
     })
     .from(team)
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(eq(team.id, teamId));
   if (!row) throw new HttpError(404, 'Team not found');
   // The creator joins the team with the project (joinTeamAsCreator).
@@ -501,6 +513,7 @@ export interface TargetTeam {
   mcpEnabled: boolean;
   defaultAgentIds: number[];
   workspaceId: number;
+  workspaceSlug: string;
 }
 
 // Every new project starts with one column per state type, so it's usable (has
@@ -659,6 +672,7 @@ export async function createProject(
       teamSlug: ownerTeam.slug,
       teamMcpEnabled: ownerTeam.mcpEnabled,
       workspaceId: ownerTeam.workspaceId,
+      workspaceSlug: ownerTeam.workspaceSlug,
     });
   });
 }

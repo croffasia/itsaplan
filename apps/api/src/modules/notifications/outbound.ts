@@ -8,6 +8,7 @@ import {
   projectDocument,
   team,
   user,
+  workspace,
   emailSource,
   getProjectEmailConfig,
   getWebPushConfig,
@@ -25,7 +26,7 @@ import { getSlackUserIds } from '#modules/slack/service';
 import { getDiscordUserIds } from '#modules/discord/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
-import { commentUrl, documentUrl, issueUrl, teamRef } from '#modules/teams/ref';
+import { commentUrl, documentUrl, issueUrl, webTeamPath } from '#modules/teams/ref';
 import type { NotificationType, NewNotificationRow } from './service';
 
 // Outbound notification delivery: turns the inbox notification rows produced by an
@@ -260,13 +261,17 @@ interface Messages {
 // that is gone. A comment's event links to the comment.
 async function composeMessages(
   notifications: InsertedNotification[],
-  projectRow: { key: string; teamId: number; teamSlug: string | null },
+  projectRow: { key: string; teamId: number; teamSlug: string | null; workspaceSlug: string },
   actorName: string | null,
   commentId: number | null,
 ): Promise<Messages | null> {
   const actor = actorName ?? 'Someone';
   const first = notifications[0];
-  const ref = teamRef({ id: projectRow.teamId, slug: projectRow.teamSlug });
+  const teamPath = webTeamPath({
+    id: projectRow.teamId,
+    slug: projectRow.teamSlug,
+    workspaceSlug: projectRow.workspaceSlug,
+  });
   if (first.documentId != null) {
     const documentId = first.documentId;
     const [documentRow] = await db
@@ -275,7 +280,7 @@ async function composeMessages(
       .where(eq(projectDocument.id, documentId));
     if (!documentRow) return null;
     const title = documentRow.title.trim();
-    const url = documentUrl(ref, projectRow.key, documentId);
+    const url = documentUrl(teamPath, projectRow.key, documentId);
     const [commentRow] =
       first.documentCommentId != null
         ? await db
@@ -310,8 +315,8 @@ async function composeMessages(
   const issueKey = issueRef(projectRow.key, issueRow.seq);
   const url =
     commentId != null
-      ? commentUrl(ref, projectRow.key, issueRow.seq, commentId)
-      : issueUrl(ref, projectRow.key, issueRow.seq);
+      ? commentUrl(teamPath, projectRow.key, issueRow.seq, commentId)
+      : issueUrl(teamPath, projectRow.key, issueRow.seq);
   // One issue event, so every 'state_changed' row points at the same activity row.
   const statusActivityId =
     notifications.find((n) => n.type === 'state_changed')?.sourceActivityId ?? null;
@@ -393,9 +398,11 @@ export async function enqueueOutbound(
       teamId: project.teamId,
       teamSlug: team.slug,
       workspaceId: team.workspaceId,
+      workspaceSlug: workspace.slug,
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(eq(project.id, projectId));
   if (!projectRow) return;
 

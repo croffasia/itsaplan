@@ -4,6 +4,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { NextIntlClientProvider } from 'next-intl';
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
+import { qk } from '@/services/queryKeys';
 import { useHomeScope, type HomeScopeState } from './useHomeScope';
 
 const replacedGlobals = [
@@ -38,16 +41,21 @@ beforeEach(async () => {
   setGlobal('localStorage', dom.window.localStorage);
   setGlobal('CustomEvent', dom.window.CustomEvent);
   setGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  // The workspaces, teams and projects never arrive, so the scope is kept as picked.
+  // The teams and projects never arrive, so the scope is kept as picked.
   setGlobal('fetch', () => new Promise(() => {}));
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(qk.workspaces, [{ id: 3, slug: 'acme', name: 'Acme', locked: false }]);
   root = createRoot(dom.window.document.getElementById('root')!);
   await act(async () =>
     root.render(
-      <QueryClientProvider client={client}>
-        <Probe name="page" />
-        <Probe name="panel" />
-      </QueryClientProvider>,
+      <PathParamsContext.Provider value={{ workspaceSlug: 'acme' }}>
+        <NextIntlClientProvider locale="en" messages={{}} timeZone="UTC">
+          <QueryClientProvider client={client}>
+            <Probe name="page" />
+            <Probe name="panel" />
+          </QueryClientProvider>
+        </NextIntlClientProvider>
+      </PathParamsContext.Provider>,
     ),
   );
 });
@@ -63,11 +71,11 @@ afterEach(() => {
 
 describe('useHomeScope', () => {
   it('moves every reader in the window to a scope picked in one of them', () => {
-    act(() => seen.page.toggle('workspaceIds', 7));
-    assert.deepEqual(seen.panel.scope.workspaceIds, [7]);
-    assert.deepEqual(JSON.parse(localStorage.getItem('home:u1:scope')!).workspaceIds, [7]);
+    act(() => seen.page.toggle('teamIds', 7));
+    assert.deepEqual(seen.panel.scope.teamIds, [7]);
+    assert.deepEqual(JSON.parse(localStorage.getItem('home:u1:scope:3')!).teamIds, [7]);
 
     act(() => seen.panel.clear());
-    assert.deepEqual(seen.page.scope.workspaceIds, []);
+    assert.deepEqual(seen.page.scope.teamIds, []);
   });
 });

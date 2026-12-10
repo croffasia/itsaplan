@@ -1,12 +1,5 @@
 import { createHash, randomInt } from 'node:crypto';
-import {
-  TEAM_SLUG_PATTERN,
-  createWorkspace,
-  db,
-  insertOwnedTeam,
-  isReservedSlug,
-  type DbExecutor,
-} from '@repo/db';
+import { createWorkspace, db, freeSlug, insertOwnedTeam, slugStem } from '@repo/db';
 import { and, eq, gt, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { createAuthMiddleware, APIError } from 'better-auth/api';
@@ -539,10 +532,12 @@ export async function ensurePersonalWorkspace(account: {
       .limit(1);
     if (owned || agent) return;
     const local = person.email.split('@')[0]!;
+    const stem = slugStem(local) || 'team';
     const workspaceId = await createWorkspace(
       tx,
       (person.name.trim() || local).slice(0, 60),
       userId,
+      await freeSlug(tx, stem),
     );
     const [inTeam] = await tx
       .select({ n: sql`1` })
@@ -550,35 +545,9 @@ export async function ensurePersonalWorkspace(account: {
       .where(eq(schema.teamMember.userId, userId))
       .limit(1);
     if (inTeam || invited) return;
-    const slug = await freeTeamSlug(tx, local);
-    await insertOwnedTeam(tx, workspaceId, local.slice(0, 60), userId, slug);
+    await insertOwnedTeam(tx, workspaceId, local.slice(0, 60), userId, await freeSlug(tx, stem));
   });
   settled.add(userId);
-}
-
-// The slug of a first team, made from the local part of an address the way the web app
-// suggests one from a name. One that is too short, reserved or taken gets a random
-// suffix, and the check repeats until the slug is free. The stem is cut to 36 characters
-// so a dash and the suffix fit in the 40 a slug may have.
-async function freeTeamSlug(executor: DbExecutor, local: string): Promise<string> {
-  const stem =
-    local
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^[^a-z]+/, '')
-      .slice(0, 36)
-      .replace(/-+$/, '') || 'team';
-  const valid = new RegExp(TEAM_SLUG_PATTERN);
-  let candidate = stem;
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const free =
-      valid.test(candidate) &&
-      !isReservedSlug(candidate) &&
-      (await executor.$count(schema.team, eq(schema.team.slug, candidate))) === 0;
-    if (free) break;
-    candidate = `${stem}-${randomSuffix()}`;
-  }
-  return candidate;
 }
 
 // A new account has already seen the release it signed up on, so the "what's new" screen

@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { Settings2, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { WorkspaceRailActions } from '@/cloud';
+import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
-import { manageTeamsPath, teamPath, workspacePath } from '@/utils/paths';
+import { homePath, manageTeamsPath, teamPath, workspacePath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import type { ProjectSwitcherScope } from './ProjectSwitcher';
 import ProjectSwitcherNavScopes from './ProjectSwitcherNavScopes';
@@ -12,6 +13,8 @@ import ProjectSwitcherNavWorkspace from './ProjectSwitcherNavWorkspace';
 
 export default function ProjectSwitcherNav({
   workspaces,
+  currentWorkspace,
+  projects,
   workspace,
   teams,
   currentTeam,
@@ -21,6 +24,8 @@ export default function ProjectSwitcherNav({
   onClose,
 }: {
   workspaces: WorkspaceSummary[];
+  currentWorkspace?: WorkspaceSummary;
+  projects: Project[];
   workspace?: WorkspaceSummary;
   teams: Team[];
   currentTeam?: Team;
@@ -31,8 +36,19 @@ export default function ProjectSwitcherNav({
 }) {
   const t = useTranslations('nav');
   const scopes = (
-    <ProjectSwitcherNavScopes teams={teams} scope={scope} onScopeChange={onScopeChange} />
+    <ProjectSwitcherNavScopes
+      homeHref={workspace && homePath(workspace.slug)}
+      onOpenHome={onClose}
+      teams={teams}
+      scope={scope}
+      onScopeChange={onScopeChange}
+    />
   );
+  // The sidebar counts the unread of the workspace the page is in, so its row shows none.
+  const unreadIds = (entry: WorkspaceSummary) =>
+    entry.id === currentWorkspace?.id
+      ? undefined
+      : projects.filter((project) => project.workspaceSlug === entry.slug).map((p) => p.id);
 
   return (
     <nav
@@ -56,6 +72,7 @@ export default function ProjectSwitcherNav({
                       <ProjectSwitcherNavWorkspace
                         workspace={entry}
                         active
+                        unreadProjectIds={unreadIds(entry)}
                         onPick={() => onPickWorkspace(entry.id)}
                       />
                     </div>
@@ -67,6 +84,7 @@ export default function ProjectSwitcherNav({
                   key={entry.id}
                   workspace={entry}
                   active={false}
+                  unreadProjectIds={unreadIds(entry)}
                   onPick={() => onPickWorkspace(entry.id)}
                 />
               ),
@@ -81,7 +99,11 @@ export default function ProjectSwitcherNav({
         <div className="flex flex-col gap-0.5 border-t pt-2">
           <Button asChild variant="ghost" size="sm" className="justify-start font-normal">
             <Link
-              href={currentTeam ? teamPath(currentTeam.ref) : manageTeamsPath()}
+              href={
+                currentTeam && workspace
+                  ? teamPath(workspace.slug, currentTeam.ref)
+                  : manageTeamsPath()
+              }
               onClick={onClose}
             >
               <Users />
@@ -90,7 +112,7 @@ export default function ProjectSwitcherNav({
           </Button>
           {workspace?.role && (
             <Button asChild variant="ghost" size="sm" className="justify-start font-normal">
-              <Link href={workspacePath(workspace.id, 'info')} onClick={onClose}>
+              <Link href={workspacePath(workspace.slug, 'info')} onClick={onClose}>
                 <Settings2 />
                 {t('projectPicker.workspaceSettings')}
               </Link>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, beforeEach } from 'bun:test';
 import { setWorkspaceScim } from '@repo/auth';
-import { createWorkspace, db, notificationDelivery, team, teamMember } from '@repo/db';
+import { createWorkspace, db, freeSlug, notificationDelivery, team, teamMember } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { app, authedApi, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { resetDb } from '#tests/helpers/db';
@@ -631,7 +631,9 @@ describe('SCIM users', () => {
       const [outsiderTeam] = await teamsOf(outsider);
       await db
         .update(team)
-        .set({ workspaceId: await createWorkspace(db, 'Other', outsider.id) })
+        .set({
+          workspaceId: await createWorkspace(db, 'Other', outsider.id, await freeSlug(db, 'other')),
+        })
         .where(eq(team.id, outsiderTeam!.id));
 
       expect((await scim.scim.v2.Users({ id: outsider.id }).get()).status).toBe(200);

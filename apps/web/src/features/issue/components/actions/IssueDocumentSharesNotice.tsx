@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { IssueDocumentShare } from '@/lib/api/endpoints/share';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { documentPath } from '@/utils/paths';
 
 // The shared documents whose links also show this issue, in the issue's share dialog.
@@ -14,6 +15,7 @@ export default function IssueDocumentSharesNotice({
 }) {
   const t = useTranslations('common.share');
   const format = useFormatter();
+  const ws = useWorkspaceSlug();
   if (shares.length === 0) return null;
 
   return (
@@ -24,7 +26,7 @@ export default function IssueDocumentSharesNotice({
         {shares.map((share) => (
           <li key={share.documentId} className="flex items-center justify-between gap-3 text-sm">
             <Link
-              href={documentPath(projectRef, share.documentId)}
+              href={documentPath(ws, projectRef, share.documentId)}
               className="flex min-w-0 items-center gap-1.5 hover:underline"
             >
               <FileText className="size-3.5 shrink-0 text-muted-foreground" />

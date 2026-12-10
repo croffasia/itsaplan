@@ -6,6 +6,7 @@ import { useShell } from '@/context/shellContext';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { revScope } from '@/utils/revScopes';
 import { initiativePath, type InitiativeTab } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { qk } from '@/services/queryKeys';
 import { useInitiativeQuery } from '@/services/initiatives.service';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -30,6 +31,7 @@ export default function InitiativeDetailPage({
   const t = useTranslations('initiatives');
   const { project } = useShell();
   const router = useRouter();
+  const ws = useWorkspaceSlug();
 
   const query = useInitiativeQuery(initiativeId);
   const projectKey = project?.project.ref ?? '';
@@ -67,7 +69,7 @@ export default function InitiativeDetailPage({
           <Tabs
             value={tab}
             onValueChange={(value) =>
-              router.push(initiativePath(projectKey, initiative.id, value as InitiativeTab))
+              router.push(initiativePath(ws, projectKey, initiative.id, value as InitiativeTab))
             }
             className="flex min-h-0 flex-1 flex-col"
           >

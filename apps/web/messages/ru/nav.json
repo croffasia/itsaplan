@@ -82,7 +82,9 @@
     "teamEmptyHint": "Создайте первый проект этой команды.",
     "teamEmptyReadOnlyHint": "Создавать проекты могут только владельцы и менеджеры команды.",
     "createProject": "Создать проект",
-    "hiddenTag": "Скрыт"
+    "hiddenTag": "Скрыт",
+    "workspaceHome": "Главная воркспейса",
+    "unread": "{count} непрочитанных"
   },
   "boards": "Доски",
   "allBoards": "Все доски"

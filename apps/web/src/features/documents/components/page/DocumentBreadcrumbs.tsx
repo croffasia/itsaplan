@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { Skeleton } from '@/components/ui/skeleton';
 import { documentPath, documentsArchivePath, documentsPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { documentChildren } from '../../utils/documentTree';
 import DocumentBreadcrumbMenu from './DocumentBreadcrumbMenu';
 
@@ -37,6 +38,7 @@ export default function DocumentBreadcrumbs({
   onCreate: (parentId: number | null, isPrivate: boolean) => void;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const archived = document?.archivedAt != null;
   const activeIds = new Set([
     ...ancestors.map((page) => page.id),
@@ -61,7 +63,7 @@ export default function DocumentBreadcrumbs({
       )}
       {archived ? (
         <Link
-          href={documentsArchivePath(projectKey)}
+          href={documentsArchivePath(ws, projectKey)}
           className="shrink-0 rounded-sm px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:hidden"
         >
           {t('archivedPages')}
@@ -71,7 +73,7 @@ export default function DocumentBreadcrumbs({
           <DocumentBreadcrumbMenu
             projectKey={projectKey}
             label={t('title')}
-            href={documentsPath(projectKey)}
+            href={documentsPath(ws, projectKey)}
             pages={documentChildren(null, documents).filter(
               (page) => page.visibility !== 'private',
             )}
@@ -97,7 +99,7 @@ export default function DocumentBreadcrumbs({
                   <DocumentBreadcrumbMenu
                     projectKey={projectKey}
                     label={ancestor.title.trim() || t('untitled')}
-                    href={documentPath(projectKey, ancestor.id)}
+                    href={documentPath(ws, projectKey, ancestor.id)}
                     pages={documentChildren(ancestor.id, documents)}
                     activeIds={activeIds}
                     createLabel={t('addSubpage')}
@@ -112,7 +114,7 @@ export default function DocumentBreadcrumbs({
               </Fragment>
             ))}
           <Link
-            href={documentPath(projectKey, document.id)}
+            href={documentPath(ws, projectKey, document.id)}
             aria-current="page"
             className="min-w-0 truncate rounded-sm px-1.5 py-0.5 font-medium text-foreground transition-colors hover:bg-accent"
             dir="auto"

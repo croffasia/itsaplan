@@ -810,6 +810,8 @@
       "description": "Workspace yang memiliki tim Anda.",
       "workspace": "Workspace",
       "workspaceHint": "Nama yang dilihat semua orang.",
+      "slugHint": "Tautan ke workspace diawali dengannya. Huruf kecil, angka, dan tanda hubung.",
+      "slugOwnerOnly": "Hanya pemilik yang mengubah URL.",
       "role": "Peran Anda",
       "saved": "Workspace disimpan",
       "color": "Warna",

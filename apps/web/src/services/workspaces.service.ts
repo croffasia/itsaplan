@@ -14,6 +14,7 @@ import {
   setWorkspaceScimGroupMappings,
   updateWorkspace,
   type WorkspacePatch,
+  type WorkspaceSummary,
   updateWorkspaceScim,
   getWorkspaceSlackSettings,
   updateWorkspaceSlackSettings,
@@ -39,9 +40,23 @@ export function useUpdateWorkspace(workspaceId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (patch: WorkspacePatch) => updateWorkspace(workspaceId, patch),
-    onSuccess: (workspace) => {
+    onSuccess: (workspace, patch) => {
       qc.setQueryData(qk.workspace(workspaceId), workspace);
+      // At once, so a page moved to a new slug finds the workspace before the list is read again.
+      qc.setQueryData<WorkspaceSummary[]>(qk.workspaces, (list) =>
+        list?.map((one) =>
+          one.id === workspaceId
+            ? { ...one, slug: workspace.slug, name: workspace.name, color: workspace.color }
+            : one,
+        ),
+      );
       void qc.invalidateQueries({ queryKey: qk.workspaces });
+      // Teams and projects carry the slug in their links. Read again even where no page
+      // shows them now, so the next page that does gets no link to the old slug.
+      if (patch.slug) {
+        void qc.invalidateQueries({ queryKey: qk.teams, refetchType: 'all' });
+        void qc.invalidateQueries({ queryKey: qk.projects, refetchType: 'all' });
+      }
     },
   });
 }

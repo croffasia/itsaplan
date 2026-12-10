@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { Label } from '@/components/ui/label';
-import { TEAM_SLUG_PATTERN, suggestTeamSlug } from '../utils/teamSlug';
+import { SLUG_PATTERN, suggestTeamSlug } from '../utils/teamSlug';
 
 // Creates a team with the current user as its owner. Name and URL slug only: everything
 // else a team carries (its members, its projects) is added afterwards. `onCreated` is where
@@ -32,7 +32,7 @@ export default function NewTeamModal({
   // An empty field is reported only after a submit, not while the form is being filled.
   const [submitted, setSubmitted] = useState(false);
 
-  const slugValid = TEAM_SLUG_PATTERN.test(slug);
+  const slugValid = SLUG_PATTERN.test(slug);
   const nameError = submitted && name.trim() === '';
   const slugError = (submitted || slug !== '') && !slugValid;
   // The modal opens on a click, so it never renders on the server.

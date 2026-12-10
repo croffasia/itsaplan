@@ -17,6 +17,7 @@ import type { InitiativeFeedItem } from '@/lib/api/endpoints/initiatives';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { formatDate } from '@/utils/dates';
 import { issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { STATUS_META } from '@/utils/initiativeMeta';
 
@@ -49,6 +50,7 @@ export default function InitiativeFeedRow({
 }) {
   const t = useTranslations('initiatives.feed');
   const tStatus = useTranslations('initiatives.status');
+  const ws = useWorkspaceSlug();
   const priorityLabel = usePriorityLabel();
   const relativeTime = useRelativeTime();
 
@@ -115,7 +117,7 @@ export default function InitiativeFeedRow({
           <>
             {' '}
             <Link
-              href={issuePath(projectKey, Number(item.issueIdentifier.split('-').pop()))}
+              href={issuePath(ws, projectKey, Number(item.issueIdentifier.split('-').pop()))}
               className="text-foreground/70 hover:text-foreground"
             >
               {item.issueIdentifier}

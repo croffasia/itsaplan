@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/api/core/client';
 import { usePermissions } from '@/hooks/usePermissions';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { notePath, notesPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { qk } from '@/services/queryKeys';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -40,6 +41,7 @@ export default function NotesPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const projectKey = useShellRoute().projectKey ?? '';
+  const ws = useWorkspaceSlug();
   const t = useTranslations('notes');
   const { can } = usePermissions();
 
@@ -84,9 +86,9 @@ export default function NotesPage() {
     if (isError && error instanceof ApiError && error.status === 404 && activeBoardId != null) {
       removeMru(activeBoardId);
       void qc.invalidateQueries({ queryKey: [...qk.noteBoardsForProject(projectKey), 'search'] });
-      router.replace(notesPath(projectKey));
+      router.replace(notesPath(ws, projectKey));
     }
-  }, [isError, error, activeBoardId, removeMru, qc, router, projectKey]);
+  }, [isError, error, activeBoardId, removeMru, qc, router, ws, projectKey]);
 
   if (!project || seedQuery.isLoading) {
     return (
@@ -107,14 +109,14 @@ export default function NotesPage() {
 
   async function create(name: string, visibility: NewBoardVisibility) {
     const board = await createBoard.mutateAsync({ name, visibility });
-    router.push(notePath(projectKey, board.id));
+    router.push(notePath(ws, projectKey, board.id));
   }
 
   function remove(boardId: number) {
     deleteBoard.mutate(boardId, {
       onSuccess: () => {
         removeMru(boardId);
-        if (boardId === activeBoardId) router.push(notesPath(projectKey));
+        if (boardId === activeBoardId) router.push(notesPath(ws, projectKey));
       },
     });
   }
@@ -140,7 +142,7 @@ export default function NotesPage() {
         projectKey={projectKey}
         tabs={tabs}
         activeBoardId={activeBoardId}
-        onSelect={(id) => router.push(notePath(projectKey, id))}
+        onSelect={(id) => router.push(notePath(ws, projectKey, id))}
         onCreate={create}
         onRename={(id, name) => renameBoard.mutate({ boardId: id, name })}
         onDelete={remove}

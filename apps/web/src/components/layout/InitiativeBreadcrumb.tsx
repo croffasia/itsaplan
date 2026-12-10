@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { initiativesPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useInitiativeQuery } from '@/services/initiatives.service';
 
 // The header title on an initiative page: Initiatives › initiative name.
@@ -15,11 +16,12 @@ export default function InitiativeBreadcrumb({
   initiativeId: number;
 }) {
   const t = useTranslations('nav');
+  const ws = useWorkspaceSlug();
   const title = useInitiativeQuery(initiativeId).data?.title;
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <Link
-        href={projectKey ? initiativesPath(projectKey) : '/'}
+        href={projectKey ? initiativesPath(ws, projectKey) : '/'}
         className="truncate text-muted-foreground hover:text-foreground"
       >
         {t('initiatives')}

@@ -5,6 +5,7 @@ import { type LucideIcon } from 'lucide-react';
 import { useProjectSettingsSections } from '@/cloud';
 import { ShellCtx } from '@/context/shellContext';
 import { settingsPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { byKey } from '@/utils/messageKey';
 import { ROUTED_GROUPS, SETTINGS_SECTIONS, type SettingsSection } from '@/utils/settingsSections';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -58,6 +59,7 @@ export function useSettingsNavGroups(
   const groupLabel = byKey(useTranslations('nav.groups'));
   const sectionText = useSettingsSectionText();
   const pathname = usePathname();
+  const ws = useWorkspaceSlug();
   const { can } = usePermissions(project);
   const sections = useProjectSections(project).filter(
     (s) => !ROUTED_GROUPS.includes(s.group) && can(s.resource, s.viewAction ?? 'read'),
@@ -70,7 +72,7 @@ export function useSettingsNavGroups(
       .filter((s) => s.group === group)
       .map((s) => ({
         key: s.slug,
-        href: projectKey ? settingsPath(projectKey, s.slug) : '#',
+        href: projectKey ? settingsPath(ws, projectKey, s.slug) : '#',
         icon: s.icon,
         label: sectionText(s.slug).label,
         active: pathname.endsWith(`/settings/${s.slug}`),

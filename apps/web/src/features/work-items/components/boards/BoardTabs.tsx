@@ -6,11 +6,12 @@ import type { Board } from '@/lib/api/endpoints/boards';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { boardPath } from '@/utils/paths';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { canManageBoard } from '../../utils/boards';
 import BoardDialog from './BoardDialog';
 import BoardTab from './BoardTab';
 
-// The tab row of Home › Boards.
+// The tab row of Home › Boards: the boards of the current workspace.
 export default function BoardTabs({
   activeBoardId,
   onEdit,
@@ -24,7 +25,8 @@ export default function BoardTabs({
 }) {
   const t = useTranslations('workItems.boards');
   const router = useRouter();
-  const boards = useBoardsQuery().data ?? [];
+  const workspace = useCurrentWorkspace();
+  const boards = useBoardsQuery().data?.filter((b) => b.workspaceId === workspace?.id) ?? [];
   const workspaces = useWorkspacesQuery().data ?? [];
   const [creating, setCreating] = useState(false);
 
@@ -37,7 +39,7 @@ export default function BoardTabs({
             board={board}
             active={board.id === activeBoardId}
             canManage={canManageBoard(board, workspaces)}
-            onSelect={() => router.push(boardPath(board.id))}
+            onSelect={() => workspace && router.push(boardPath(workspace.slug, board.id))}
             onEdit={() => onEdit(board)}
           />
         ))}

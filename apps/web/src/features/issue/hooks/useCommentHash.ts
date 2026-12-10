@@ -8,7 +8,7 @@ function hashCommentId(): number | null {
   return match ? Number(match[1]) : null;
 }
 
-// The comment the address points at (/acme/issue/MKT-42#comment-7), or null. The hash is
+// The comment the address points at (/acme/ops/issue/MKT-42#comment-7), or null. The hash is
 // read after each navigation: the issue page stays mounted from one issue to the next,
 // and Next writes the new address after it renders. A comment already brought into view
 // in this history entry gives null, so a reload or Back keeps the reader's own scroll

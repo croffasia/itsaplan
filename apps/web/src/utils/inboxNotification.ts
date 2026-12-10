@@ -1,5 +1,6 @@
 import type { useTranslations } from 'next-intl';
 import type { Notification } from '@/lib/api/endpoints/notifications';
+import type { Project } from '@/lib/api/endpoints/projects';
 import { commentPath, documentPath, issuePath } from '@/utils/paths';
 
 type EventMessages = ReturnType<typeof useTranslations<'inbox.event'>>;
@@ -21,12 +22,15 @@ export function notificationEventText(n: Notification, te: EventMessages): strin
     : te('stateChangedPlain', { who });
 }
 
-// Where a notification leads: its document, its comment, or its issue. `ref` is the
-// project's "<teamRef>.<key>", which the notification row does not carry.
-export function notificationPath(n: Notification, ref: string): string | null {
-  if (n.documentId != null) return documentPath(ref, n.documentId);
+// Where a notification leads: its document, its comment, or its issue. `project` is the
+// notification's own, whose ref and workspace the notification row does not carry.
+export function notificationPath(
+  n: Notification,
+  { workspaceSlug: ws, ref }: Pick<Project, 'workspaceSlug' | 'ref'>,
+): string | null {
+  if (n.documentId != null) return documentPath(ws, ref, n.documentId);
   if (n.issueSeq == null) return null;
   return n.issueCommentId != null
-    ? commentPath(ref, n.issueSeq, n.issueCommentId)
-    : issuePath(ref, n.issueSeq);
+    ? commentPath(ws, ref, n.issueSeq, n.issueCommentId)
+    : issuePath(ws, ref, n.issueSeq);
 }

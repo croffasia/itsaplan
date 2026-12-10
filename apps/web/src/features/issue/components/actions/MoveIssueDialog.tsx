@@ -66,7 +66,7 @@ export default function MoveIssueDialog({
         });
         onClose();
         if (onMoved) onMoved(moved);
-        else router.push(issuePath(target.ref, moved.sequenceNumber));
+        else router.push(issuePath(target.workspaceSlug, target.ref, moved.sequenceNumber));
       }}
       onClose={onClose}
     >

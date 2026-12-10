@@ -3,6 +3,7 @@ import { usePathname } from 'next/navigation';
 import { House } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { homePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { SidebarGroup, SidebarGroupContent, SidebarMenu } from '@/components/ui/sidebar';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 
@@ -11,16 +12,17 @@ import SidebarNavItem from '@/components/layout/SidebarNavItem';
 export default function SidebarHomeNav({ children }: { children?: ReactNode }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
+  const home = homePath(useWorkspaceSlug());
 
   return (
     <SidebarGroup>
       <SidebarGroupContent>
         <SidebarMenu>
           <SidebarNavItem
-            href={homePath}
+            href={home}
             icon={House}
             label={t('home')}
-            active={pathname === homePath}
+            active={pathname === home}
             disabled={false}
           />
           {children}

@@ -1,14 +1,14 @@
 import { useParams, usePathname } from 'next/navigation';
-import { homePath, parseIssueIdentifier, projectRefOf } from '@/utils/paths';
+import { parseIssueIdentifier, projectRefOf } from '@/utils/paths';
 
 export type ShellRoute = {
-  // The /home pages, which belong to no project: the home page and the inbox of all
-  // projects.
+  // The workspace's home pages (/<ws>, /<ws>/-/…), which belong to no project: the home
+  // page and the places under it, such as the inbox of the workspace's projects.
   home: boolean;
   // The routed project's ref, "<teamRef>.<key>" — what the API takes as {projectKey}.
   projectKey: string | null;
   // The segment after the project key: 'view', 'settings', 'issue', 'members', …
-  // null on the project root. On a /home page, the segment after it.
+  // null on the project root. On a home page, the segment after '-'.
   sub: string | null;
   activeViewId: number | null;
   section: string | null;
@@ -18,7 +18,7 @@ export type ShellRoute = {
   routeIssueSeq: number | null;
   routeInitiativeId: number | null;
   routeCycleId: number | null;
-  // The board a /home/boards/:boardId page shows.
+  // The board a /<ws>/-/boards/:boardId page shows.
   boardId: number | null;
   // The work items routes and a board, where the layout and selection commands apply.
   onBoard: boolean;
@@ -30,7 +30,7 @@ const numericSegment = (value: string | undefined) =>
 // The parts of the current route the Shell renders from. The open view, settings
 // section and issue live in deeper segments than this layout, so they are read
 // from the pathname rather than useParams. An issue is routed under its team
-// (/acme/issue/MKT-42), so its project comes from the identifier.
+// (/acme/ops/issue/MKT-42), so its project comes from the identifier.
 export function useShellRoute(): ShellRoute {
   const params = useParams<{ teamRef?: string; projectKey?: string; identifier?: string }>();
   const pathname = usePathname();
@@ -42,8 +42,10 @@ export function useShellRoute(): ShellRoute {
   const key = issue?.key ?? (params.projectKey ? decodeURIComponent(params.projectKey) : null);
   const projectKey = teamRef && key ? projectRefOf(teamRef, key) : null;
 
-  const segs = pathname.split('/').filter(Boolean); // [team, key, sub?, id?, tab?]
-  const home = segs[0] === homePath.slice(1);
+  // [team, key, sub?, id?, tab?], or nothing (the home page), or ['-', sub, id?], after the
+  // workspace.
+  const segs = pathname.split('/').filter(Boolean).slice(1);
+  const home = segs.length === 0 || segs[0] === '-';
   let sub: string | null;
   if (home) sub = segs[1] ?? null;
   else if (issue) sub = 'issue';

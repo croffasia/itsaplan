@@ -140,6 +140,7 @@ export const ProjectResponse = t.Object({
   teamId: t.Number(),
   teamName: t.String(),
   teamRef: t.String({ description: "The team's slug, or its id while it has none." }),
+  workspaceSlug: t.String({ description: "The workspace's slug: web URLs start with it." }),
   key: t.String(),
   ref: t.String({
     description: "'<teamRef>.<key>': how routes containing {projectKey} name this project.",

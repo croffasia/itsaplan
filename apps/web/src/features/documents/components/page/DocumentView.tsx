@@ -8,6 +8,7 @@ import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { ApiError } from '@/lib/api/core/client';
 import { qk } from '@/services/queryKeys';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { revScope } from '@/utils/revScopes';
 import {
   useCreateDocument,
@@ -42,6 +43,7 @@ export default function DocumentView({
   onDeleted: () => void;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const router = useRouter();
   const { project } = useShell();
   const { can, isOwner } = usePermissions();
@@ -69,7 +71,7 @@ export default function DocumentView({
     try {
       const created = await createDocument.mutateAsync({ parentId, isPrivate });
       onCreated?.();
-      router.push(documentPath(projectKey, created.id));
+      router.push(documentPath(ws, projectKey, created.id));
     } catch {
       // Mutation errors are reported by the shared query client.
     }
@@ -113,7 +115,7 @@ export default function DocumentView({
         title: t('copyTitle', { title: title.trim() || t('untitled') }),
         parentId: document.parentId,
       });
-      router.push(documentPath(projectKey, copy.id));
+      router.push(documentPath(ws, projectKey, copy.id));
     } catch {
       // Mutation errors are reported by the shared query client.
     }

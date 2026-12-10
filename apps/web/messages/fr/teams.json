@@ -810,6 +810,8 @@
       "description": "L'espace de travail auquel appartiennent vos équipes.",
       "workspace": "Espace de travail",
       "workspaceHint": "Le nom que tout le monde voit.",
+      "slugHint": "Les liens vers l’espace de travail commencent par lui. Lettres minuscules, chiffres et tirets.",
+      "slugOwnerOnly": "Seul le propriétaire modifie l'URL.",
       "role": "Votre rôle",
       "saved": "Espace de travail enregistré",
       "color": "Couleur",

@@ -30,6 +30,7 @@ import EditorTableMenu from './EditorTableMenu';
 import EditorLinkPreview from './EditorLinkPreview';
 import EditorMentionCard from './EditorMentionCard';
 import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandidates';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import { useTranslations } from 'next-intl';
 
@@ -109,6 +110,9 @@ export default function MarkdownEditor({
   mentionNamesRef.current = mentionNames;
   const issueRefsRef = useRef(issueRefs);
   issueRefsRef.current = issueRefs;
+  const ws = useWorkspaceSlug();
+  const wsRef = useRef(ws);
+  wsRef.current = ws;
   const openIssueRefRef = useRef(router.push);
   openIssueRefRef.current = (href: string) => router.push(href);
   const selfHandle = session?.user.username ?? '';
@@ -188,6 +192,7 @@ export default function MarkdownEditor({
       }),
       // Paints KEY-123 as a link without writing the link into the markdown.
       IssueRef.configure({
+        ws: () => wsRef.current,
         refs: () => issueRefsRef.current.refs,
         open: (href) => openIssueRefRef.current(href),
         rich: () => issueRefsRef.current.resolve && (!editableRef.current || !focusedRef.current),

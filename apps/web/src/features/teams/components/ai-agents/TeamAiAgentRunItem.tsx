@@ -16,6 +16,7 @@ function runSubject(r: AgentRun, t: ReturnType<typeof useTranslations<'teams.age
   }
   if (r.issueId == null) {
     if (r.trigger === 'api') return t('apiTask');
+    if (r.trigger === 'chat_channel') return t('chatTask');
     return r.trigger === 'manual' ? t('manualTask') : t('scheduledTask');
   }
   if (!r.issueIdentifier) return `#${r.issueId}`;

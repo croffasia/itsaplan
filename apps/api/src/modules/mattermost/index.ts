@@ -7,10 +7,13 @@ import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { workspaceParams } from '#modules/workspaces/model';
+import { agentBotList, dropWorkspaceBots, syncWorkspaceAgents } from './agent-bots';
 import {
   InstanceMattermostResponse,
+  MattermostAgentBotsResponse,
   MattermostChannelResponse,
   MattermostConnectionBody,
+  WorkspaceMattermostBody,
   MattermostLinkBody,
   MattermostLinkPatch,
   MattermostLinkResponse,
@@ -63,14 +66,17 @@ export const mattermostRoutes = new Elysia({
 
   .put(
     '/workspaces/:workspaceId/mattermost',
-    ({ standing, body }) => {
+    async ({ standing, body }) => {
       assertEdition();
-      return setMattermostConnection(standing.workspaceId, body);
+      const settings = await setMattermostConnection(standing.workspaceId, body);
+      await dropWorkspaceBots(standing.workspaceId, settings.connection!.serverUrl);
+      await syncWorkspaceAgents(standing.workspaceId);
+      return settings;
     },
     {
       workspaceOwner: true,
       params: workspaceParams,
-      body: MattermostConnectionBody,
+      body: WorkspaceMattermostBody,
       response: { 200: MattermostSettingsResponse, ...commonErrors },
       detail: {
         summary: 'Connect a Mattermost server',
@@ -85,6 +91,7 @@ export const mattermostRoutes = new Elysia({
     '/workspaces/:workspaceId/mattermost',
     async ({ standing }) => {
       assertEdition();
+      await dropWorkspaceBots(standing.workspaceId);
       await deleteMattermostConnection(standing.workspaceId);
       return noContent();
     },
@@ -95,6 +102,43 @@ export const mattermostRoutes = new Elysia({
       detail: {
         summary: 'Disconnect the Mattermost server',
         description: 'Deletes the token and every channel link.',
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/mattermost/agents',
+    async ({ standing }) => {
+      assertEdition();
+      return { bots: await agentBotList(standing.workspaceId), failed: [] };
+    },
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      response: { 200: MattermostAgentBotsResponse, ...accessErrors },
+      detail: {
+        summary: 'List the Mattermost bots of the agents',
+        description: 'Each internal agent of the workspace with the username of its bot.',
+      },
+    },
+  )
+
+  .post(
+    '/workspaces/:workspaceId/mattermost/agents/sync',
+    async ({ standing }) => {
+      assertEdition();
+      const failed = await syncWorkspaceAgents(standing.workspaceId);
+      return { bots: await agentBotList(standing.workspaceId), failed };
+    },
+    {
+      workspaceOwner: true,
+      params: workspaceParams,
+      response: { 200: MattermostAgentBotsResponse, ...commonErrors },
+      detail: {
+        summary: 'Make the Mattermost bots of the agents',
+        description:
+          'Makes a bot for each agent that has none and renames the others to their agent. ' +
+          'Needs the create_bot and create_user_access_token permissions on the server.',
       },
     },
   )

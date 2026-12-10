@@ -226,6 +226,7 @@
       "field": "lancée sur un champ de",
       "manual": "lancée manuellement",
       "api": "lancée via l'API",
+      "chat_channel": "ran from a chat channel",
       "schedule": "lancée par planification",
       "status": "lancée sur changement d'état de",
       "event": "lancée sur un événement de"

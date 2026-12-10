@@ -718,6 +718,7 @@
     "endOfHistory": "Daha eski çalıştırma yok",
     "manualTask": "Manuel görev",
     "apiTask": "API görevi",
+    "chatTask": "Chat message",
     "scheduledTask": "Zamanlanmış görev",
     "documentTask": "Belge yorumu",
     "failed": "Başarısız",

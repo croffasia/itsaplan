@@ -547,6 +547,7 @@
       "schedule": "Розклад",
       "manual": "Вручну",
       "api": "API",
+      "chat_channel": "Chat channel",
       "status": "Зміна статусу",
       "event": "Подія"
     },

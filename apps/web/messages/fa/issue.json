@@ -547,6 +547,7 @@
       "schedule": "زمان‌بندی",
       "manual": "دستی",
       "api": "API",
+      "chat_channel": "Chat channel",
       "status": "تغییر وضعیت",
       "event": "رویداد"
     },

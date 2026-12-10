@@ -36,6 +36,7 @@ export interface MattermostSettings {
     serverUrl: string;
     botUsername: string;
     matchByEmail: boolean;
+    adminUsername: string | null;
     updatedAt: string;
   } | null;
   instance: { serverUrl: string; botUsername: string } | null;
@@ -69,7 +70,12 @@ function useInvalidate(workspaceId: number) {
 export function useConnectMattermost(workspaceId: number) {
   const invalidate = useInvalidate(workspaceId);
   return useMutation({
-    mutationFn: (body: { serverUrl: string; token?: string; matchByEmail: boolean }) =>
+    mutationFn: (body: {
+      serverUrl: string;
+      token?: string;
+      adminToken?: string | null;
+      matchByEmail: boolean;
+    }) =>
       request<MattermostSettings>(base(workspaceId), {
         method: 'PUT',
         body: JSON.stringify(body),
@@ -152,5 +158,26 @@ export function useDeleteInstanceMattermost() {
   return useMutation({
     mutationFn: () => request<void>('/god/mattermost', { method: 'DELETE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['god', 'mattermost'] }),
+  });
+}
+
+export interface MattermostAgentBots {
+  bots: { agentId: number; agentName: string; botUsername: string | null }[];
+  failed: { agent: string; error: string }[];
+}
+
+export function useMattermostAgents(workspaceId: number) {
+  return useQuery({
+    queryKey: [...key(workspaceId), 'agents'],
+    queryFn: () => request<MattermostAgentBots>(`${base(workspaceId)}/agents`),
+  });
+}
+
+export function useSyncMattermostAgents(workspaceId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      request<MattermostAgentBots>(`${base(workspaceId)}/agents/sync`, { method: 'POST' }),
+    onSuccess: (data) => qc.setQueryData([...key(workspaceId), 'agents'], data),
   });
 }

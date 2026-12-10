@@ -718,6 +718,7 @@
     "endOfHistory": "Более ранних запусков нет",
     "manualTask": "Ручная задача",
     "apiTask": "Задача через API",
+    "chatTask": "Chat message",
     "scheduledTask": "Задача по расписанию",
     "documentTask": "Комментарий в документе",
     "failed": "Сбой",

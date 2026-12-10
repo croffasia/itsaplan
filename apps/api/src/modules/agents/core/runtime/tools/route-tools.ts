@@ -29,6 +29,26 @@ import { actFor, type AgentWork } from '../../run-initiator';
 // granted (catalog.ts, stored in ai_agent.tools) and what its team role permits.
 // A tool it holds but its role forbids returns the route's normal 403.
 
+// What an extension of the api may refuse before a tool call reaches its route, such as a
+// call the person the run is for may not make themselves. A reason is handed to the model
+// as the call's error. A self-hosted instance refuses nothing.
+export interface ToolCall {
+  tool: string;
+  permission?: Permission;
+  projectId: number;
+  work: AgentWork;
+}
+
+type ToolCallRefusal = (call: ToolCall) => Promise<string | null>;
+
+const refuseNoCall: ToolCallRefusal = async () => null;
+
+let toolCallRefusal = refuseNoCall;
+
+export function setToolCallRefusal(next = refuseNoCall): void {
+  toolCallRefusal = next;
+}
+
 // Mastra accepts a JSON Schema wrapped in the ai-sdk schema protocol: an object
 // carrying Symbol.for("vercel.ai.schema") alongside the raw schema. The symbol comes
 // from the global registry, which is what lets an object built here be recognised by
@@ -152,6 +172,13 @@ function buildOne(
       const args: Record<string, unknown> = { ...input };
       for (const name of hidden) delete args[name];
       if (bindsProject) args.projectKey = project.ref;
+      const refused = await toolCallRefusal({
+        tool: route.name,
+        permission: route.permission,
+        projectId: project.id,
+        work,
+      });
+      if (refused) return { error: refused };
       const { text, isError } = await actFor(work, () =>
         dispatchTool(
           getMcpApp(),

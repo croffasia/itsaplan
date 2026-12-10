@@ -21,6 +21,7 @@ import { getCredentialById } from '../integrations/service';
 import { integrationKind } from '../integrations/catalog';
 import { encryptSecret, decryptSecret } from '@repo/crypto';
 import { alwaysOnKeys, normalizeToolKeys, toolMeta } from './runtime/tools/catalog';
+import { emitAgentChange } from './lifecycle';
 import { deleteThreadsWhere } from './runtime/memory';
 import { listAgentMemberFieldIds } from '#modules/custom-fields/service';
 import { runsTeam, type TeamStanding } from '#modules/teams/service';
@@ -789,6 +790,7 @@ export async function createAgent(
   const apiKey = await issueKey(userId);
   if (isInternal) await storeAgentKey(agentId, apiKey);
   const agent = (await getAgentById(agentId, teamId))!;
+  await emitAgentChange({ type: 'saved', agentId, teamId });
   return { agent, apiKey: isInternal ? null : apiKey };
 }
 
@@ -985,6 +987,7 @@ export async function updateAgent(
     await setFieldTriggers(id, projectIds, patch.fieldTriggers);
   }
   if (invocationUrl) await ensureInvocationSecret(id);
+  await emitAgentChange({ type: 'saved', agentId: id, teamId });
 
   return getAgentById(id, teamId);
 }
@@ -1009,6 +1012,7 @@ export async function regenerateKey(id: number, teamId: number): Promise<string 
 export async function deleteAgent(id: number, teamId: number): Promise<boolean> {
   const agent = await getAgentById(id, teamId);
   if (!agent) return false;
+  await emitAgentChange({ type: 'deleting', agentId: id, teamId });
   await deleteThreadsWhere({ agentId: id });
   await db.delete(apikey).where(eq(apikey.referenceId, agent.userId));
   await deleteAccount(agent.userId);

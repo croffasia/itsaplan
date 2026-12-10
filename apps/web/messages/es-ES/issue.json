@@ -547,6 +547,7 @@
       "schedule": "Programación",
       "manual": "Manual",
       "api": "API",
+      "chat_channel": "Chat channel",
       "status": "Cambio de estado",
       "event": "Evento"
     },

@@ -547,6 +547,7 @@
       "schedule": "Расписание",
       "manual": "Вручную",
       "api": "API",
+      "chat_channel": "Chat channel",
       "status": "Смена статуса",
       "event": "Событие"
     },

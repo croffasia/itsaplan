@@ -718,6 +718,7 @@
     "endOfHistory": "لا توجد تشغيلات أقدم",
     "manualTask": "مهمة يدوية",
     "apiTask": "مهمة عبر API",
+    "chatTask": "Chat message",
     "scheduledTask": "مهمة مجدولة",
     "documentTask": "تعليق في مستند",
     "failed": "فشل",

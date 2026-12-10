@@ -35,6 +35,8 @@ export interface MattermostConnection {
   server: MattermostServer;
   botUserId: string;
   matchByEmail: boolean;
+  // The person's token that makes the agents' bots, null when the workspace has none.
+  admin: MattermostServer | null;
 }
 
 // The server god mode sets in app_secret. A workspace with no server of its own posts
@@ -62,7 +64,18 @@ async function ownConnection(workspaceId: number): Promise<MattermostConnection 
     server: { serverUrl: row.serverUrl, token: decryptSecret(row) },
     botUserId: row.botUserId,
     matchByEmail: row.matchByEmail,
+    admin: adminOf(row),
   };
+}
+
+function adminOf(row: typeof workspaceMattermost.$inferSelect): MattermostServer | null {
+  if (!row.adminCiphertext || !row.adminIv || !row.adminAuthTag) return null;
+  const token = decryptSecret({
+    ciphertext: row.adminCiphertext,
+    iv: row.adminIv,
+    authTag: row.adminAuthTag,
+  });
+  return { serverUrl: row.serverUrl, token };
 }
 
 // The workspace's own server, or the instance's.
@@ -75,6 +88,7 @@ export async function connectionOf(workspaceId: number): Promise<MattermostConne
     server: { serverUrl: instance.serverUrl, token: instance.token },
     botUserId: instance.botUserId,
     matchByEmail: instance.matchByEmail,
+    admin: null,
   };
 }
 
@@ -118,6 +132,7 @@ export async function getMattermostSettings(workspaceId: number) {
         serverUrl: workspaceMattermost.serverUrl,
         botUsername: workspaceMattermost.botUsername,
         matchByEmail: workspaceMattermost.matchByEmail,
+        adminUsername: workspaceMattermost.adminUsername,
         updatedAt: workspaceMattermost.updatedAt,
       })
       .from(workspaceMattermost)
@@ -158,22 +173,56 @@ async function verifyBot(
   return { token: kept, botUserId: me.id, botUsername: me.username };
 }
 
+// The person whose token makes the agents' bots. Undefined keeps the stored token while the
+// server stays the same, null removes it.
+async function verifyAdmin(
+  serverUrl: string,
+  token: string | null | undefined,
+  stored: MattermostConnection | null,
+) {
+  if (token === null) return null;
+  if (token === undefined) {
+    const kept = stored?.server.serverUrl === serverUrl ? stored.admin : null;
+    if (!kept) return null;
+    const me = await getMe(kept).catch(asHttpError);
+    return { token: kept.token, username: me.username };
+  }
+  const me = await getMe({ serverUrl, token }).catch(asHttpError);
+  if (me.is_bot)
+    throw new HttpError(400, 'The admin token belongs to a bot: Mattermost lets no bot make bots');
+  return { token, username: me.username };
+}
+
+function adminColumns(admin: { token: string; username: string } | null) {
+  if (!admin)
+    return { adminUsername: null, adminCiphertext: null, adminIv: null, adminAuthTag: null };
+  const { ciphertext, iv, authTag } = encryptSecret(admin.token);
+  return {
+    adminUsername: admin.username,
+    adminCiphertext: ciphertext,
+    adminIv: iv,
+    adminAuthTag: authTag,
+  };
+}
+
 // Channel ids belong to one server: a link to another server's channel posts nowhere. So a
 // workspace that changes the server it posts through loses its links.
 export async function setMattermostConnection(
   workspaceId: number,
-  body: { serverUrl: string; token?: string; matchByEmail: boolean },
+  body: { serverUrl: string; token?: string; adminToken?: string | null; matchByEmail: boolean },
 ) {
   const serverUrl = parseServerUrl(body.serverUrl);
   const own = await ownConnection(workspaceId);
   const used = own ?? (await connectionOf(workspaceId));
   const bot = await verifyBot(serverUrl, body.token, own?.server ?? null);
+  const admin = await verifyAdmin(serverUrl, body.adminToken, own);
   const values = {
     serverUrl,
     botUserId: bot.botUserId,
     botUsername: bot.botUsername,
     ...encryptSecret(bot.token),
     matchByEmail: body.matchByEmail,
+    ...adminColumns(admin),
     updatedAt: new Date(),
   };
   await db.transaction(async (tx) => {

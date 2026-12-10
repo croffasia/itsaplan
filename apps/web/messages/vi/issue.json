@@ -547,6 +547,7 @@
       "schedule": "Lịch chạy",
       "manual": "Thủ công",
       "api": "API",
+      "chat_channel": "Kênh chat",
       "status": "Đổi trạng thái",
       "event": "Sự kiện"
     },

@@ -48,6 +48,26 @@ export const cloudMessages = {
       saved: 'Events saved',
       unlink: 'Remove link',
       unlinked: 'Link removed',
+      agents: 'Agents',
+      agentsHint:
+        'Each internal agent has a bot account on your server. Mention it as @username in any channel it is in, or send it a direct message. It works for the person who wrote, with what both of them may do, and only for people matched by email address.',
+      agentsNeedsMatch:
+        'Turn on "Mention people by email address" so the agents know who writes to them.',
+      agentsPermission:
+        'The admin token needs the system admin role, or the create_bot and create_user_access_token permissions.',
+      agentsNeedAdmin: 'Add an admin token so the agents get their bot accounts.',
+      adminToken: 'Admin access token',
+      adminTokenKept: 'Saved, of {user}. Enter a new token to replace it.',
+      adminTokenHint:
+        'Mattermost lets only a person make bots, never a bot. Paste the personal access token of a system admin (Profile → Security → Personal Access Tokens). It is used only to make and update the agents’ bot accounts.',
+      adminSaved: 'Admin token saved',
+      adminRemove: 'Remove',
+      adminRemoved: 'Admin token removed',
+      noBot: 'No bot',
+      noAgents: 'This workspace has no internal agent.',
+      syncAgents: 'Make missing bots',
+      synced: 'Agent bots updated',
+      syncFailed: '{agent}: {error}',
     },
     auditLog: {
       search: 'Search by action, person, place or IP',

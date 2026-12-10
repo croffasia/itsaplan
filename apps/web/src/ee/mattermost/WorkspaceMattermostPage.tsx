@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useWorkspaceQuery } from '@/services/workspaces.service';
+import MattermostAgents from './MattermostAgents';
 import MattermostConnectionForm from './MattermostConnectionForm';
 import MattermostLinkAdd from './MattermostLinkAdd';
 import MattermostLinkRow from './MattermostLinkRow';
@@ -59,6 +60,13 @@ export default function WorkspaceMattermostPage({ workspaceId }: { workspaceId: 
               )}
               <MattermostLinkAdd workspaceId={workspaceId} projects={data.projects} />
             </section>
+          )}
+          {data.connection && (
+            <MattermostAgents
+              workspaceId={workspaceId}
+              owner={owner}
+              connection={data.connection}
+            />
           )}
         </div>
       )}

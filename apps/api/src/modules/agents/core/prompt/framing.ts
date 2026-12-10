@@ -54,6 +54,13 @@ export function runModePreamble(
       'watching it and no one will answer questions. Complete the task with your tools,',
       'making reasonable assumptions; never ask for clarification or wait for input.',
     );
+  } else if (run.trigger === 'chat_channel') {
+    lines.push(
+      'A person wrote to you in a chat channel and reads your answer there. Your final answer',
+      'is posted as your reply, so write it for them: short, in Markdown, in the language they',
+      'wrote in. Do what they asked with your tools. Ask a question only when you cannot go on',
+      'without the answer; they reply in the same thread.',
+    );
   } else if (run.trigger === 'api') {
     lines.push(
       'This run was sent to you through the API, by a person or a program that reads the',
@@ -79,6 +86,7 @@ export function framePrompt(run: RunForPrompt): string {
   if (run.trigger === 'schedule' || run.trigger === 'manual' || run.trigger === 'api' || onNone) {
     return `Carry out the following task:\n\n${run.prompt}`;
   }
+  if (run.trigger === 'chat_channel') return run.prompt;
   if (run.documentId != null) return frameDocumentMention(run);
   if (run.trigger === 'status' || run.trigger === 'event' || run.trigger === 'field') {
     return frameIssueTask(run);

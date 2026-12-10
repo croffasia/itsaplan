@@ -226,6 +226,7 @@
       "field": "avviata da un campo di",
       "manual": "avviata manualmente",
       "api": "avviata tramite API",
+      "chat_channel": "ran from a chat channel",
       "schedule": "avviata su pianificazione",
       "status": "avviata dal cambio di stato di",
       "event": "avviata da un evento di"

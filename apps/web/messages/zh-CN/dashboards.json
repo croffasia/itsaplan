@@ -226,6 +226,7 @@
       "field": "因以下工作项的字段而运行：",
       "manual": "手动运行",
       "api": "通过 API 运行",
+      "chat_channel": "ran from a chat channel",
       "schedule": "按定时任务运行",
       "status": "因以下工作项的状态变更而运行：",
       "event": "因以下工作项的事件而运行："

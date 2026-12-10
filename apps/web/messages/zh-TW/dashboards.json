@@ -226,6 +226,7 @@
       "field": "因以下工作項目的欄位而執行：",
       "manual": "手動執行",
       "api": "透過 API 執行",
+      "chat_channel": "ran from a chat channel",
       "schedule": "按排程執行",
       "status": "因以下工作項目的狀態變更而執行：",
       "event": "因以下工作項目的事件而執行："

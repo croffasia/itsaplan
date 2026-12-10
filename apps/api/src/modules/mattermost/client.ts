@@ -35,17 +35,23 @@ export function normalizeServerUrl(raw: string): string {
 async function call<T>(
   server: MattermostServer,
   path: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; form?: { type: string; data: Buffer } } = {},
 ): Promise<T> {
   let res: Response;
+  const multipart = init.form && multipartImage(init.form);
   try {
     res = await pinnedFetch(`${server.serverUrl}/api/v4${path}`, {
       method: init.method ?? 'GET',
       headers: {
         authorization: `Bearer ${server.token}`,
         ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(multipart ? { 'content-type': multipart.contentType } : {}),
       },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body: multipart
+        ? multipart.body
+        : init.body === undefined
+          ? undefined
+          : JSON.stringify(init.body),
       timeoutMs: TIMEOUT_MS,
       maxBytes: MAX_BYTES,
     });
@@ -91,6 +97,7 @@ interface MattermostChannel {
   team_id: string;
   display_name: string;
   name: string;
+  // 'O' public, 'P' private, 'D' direct, 'G' group.
   type: string;
 }
 
@@ -143,4 +150,154 @@ export async function userByEmail(
       return null;
     throw error;
   }
+}
+
+// A profile image upload: pinnedFetch sends a Buffer, so the multipart body is built here.
+function multipartImage(image: { type: string; data: Buffer }) {
+  const boundary = `----zuna${crypto.randomUUID().replace(/-/g, '')}`;
+  const head = Buffer.from(
+    `--${boundary}\r\nContent-Disposition: form-data; name="image"; filename="avatar"\r\n` +
+      `Content-Type: ${image.type}\r\n\r\n`,
+  );
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
+  return {
+    contentType: `multipart/form-data; boundary=${boundary}`,
+    body: Buffer.concat([head, image.data, tail]),
+  };
+}
+
+export interface MattermostBot {
+  user_id: string;
+  username: string;
+  display_name: string;
+  delete_at: number;
+}
+
+// Creating a bot needs the create_bot permission, a token for it create_user_access_token:
+// a system admin holds both.
+export function createBot(
+  server: MattermostServer,
+  bot: { username: string; displayName: string; description: string },
+) {
+  return call<MattermostBot>(server, '/bots', {
+    method: 'POST',
+    body: { username: bot.username, display_name: bot.displayName, description: bot.description },
+  });
+}
+
+export function patchBot(
+  server: MattermostServer,
+  botUserId: string,
+  bot: { username: string; displayName: string },
+) {
+  return call<MattermostBot>(server, `/bots/${botUserId}`, {
+    method: 'PUT',
+    body: { username: bot.username, display_name: bot.displayName },
+  });
+}
+
+export function disableBot(server: MattermostServer, botUserId: string) {
+  return call<MattermostBot>(server, `/bots/${botUserId}/disable`, { method: 'POST' });
+}
+
+export function enableBot(server: MattermostServer, botUserId: string) {
+  return call<MattermostBot>(server, `/bots/${botUserId}/enable`, { method: 'POST' });
+}
+
+export function createUserToken(server: MattermostServer, userId: string, description: string) {
+  return call<{ token: string }>(server, `/users/${userId}/tokens`, {
+    method: 'POST',
+    body: { description },
+  });
+}
+
+export function setProfileImage(
+  server: MattermostServer,
+  userId: string,
+  image: { type: string; data: Buffer },
+) {
+  return call<unknown>(server, `/users/${userId}/image`, { method: 'POST', form: image });
+}
+
+// The account with this username, or null.
+export async function userByUsername(
+  server: MattermostServer,
+  username: string,
+): Promise<MattermostUser | null> {
+  try {
+    return await call<MattermostUser>(server, `/users/username/${encodeURIComponent(username)}`);
+  } catch (error) {
+    if (error instanceof MattermostError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function getUser(server: MattermostServer, userId: string) {
+  return call<MattermostUser>(server, `/users/${userId}`);
+}
+
+export async function listTeams(server: MattermostServer, userId: string) {
+  return call<MattermostTeam[]>(server, `/users/${userId}/teams`);
+}
+
+export function addTeamMember(server: MattermostServer, teamId: string, userId: string) {
+  return call<unknown>(server, `/teams/${teamId}/members`, {
+    method: 'POST',
+    body: { team_id: teamId, user_id: userId },
+  });
+}
+
+export function addChannelMember(server: MattermostServer, channelId: string, userId: string) {
+  return call<unknown>(server, `/channels/${channelId}/members`, {
+    method: 'POST',
+    body: { user_id: userId },
+  });
+}
+
+export interface MattermostPost {
+  id: string;
+  channel_id: string;
+  root_id: string;
+  user_id: string;
+  message: string;
+  create_at: number;
+}
+
+export function reply(
+  server: MattermostServer,
+  post: { channelId: string; rootId: string; message: string },
+) {
+  return call<MattermostPost>(server, '/posts', {
+    method: 'POST',
+    body: { channel_id: post.channelId, root_id: post.rootId, message: post.message },
+  });
+}
+
+export function patchPost(server: MattermostServer, postId: string, message: string) {
+  return call<MattermostPost>(server, `/posts/${postId}/patch`, {
+    method: 'PUT',
+    body: { message },
+  });
+}
+
+// The posts of a thread, oldest first.
+export async function getThread(server: MattermostServer, rootId: string) {
+  const thread = await call<{ order: string[]; posts: Record<string, MattermostPost> }>(
+    server,
+    `/posts/${rootId}/thread`,
+  );
+  return Object.values(thread.posts).sort((a, b) => a.create_at - b.create_at);
+}
+
+// Every channel the caller is in, across its teams.
+export const myChannels = (server: MattermostServer) =>
+  call<MattermostChannel[]>(server, '/users/me/channels');
+
+// The posts of a channel made or changed after `since` (ms), oldest first.
+export async function postsSince(server: MattermostServer, channelId: string, since: number) {
+  const page = await call<{ posts: Record<string, MattermostPost & { type?: string }> }>(
+    server,
+    `/channels/${channelId}/posts?since=${since}`,
+  );
+  return Object.values(page.posts).sort((a, b) => a.create_at - b.create_at);
 }

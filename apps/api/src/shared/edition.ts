@@ -3,6 +3,9 @@ import { setPersonalWorkspaces } from '@repo/auth';
 import { extendAuth } from '@repo/auth/extensions';
 import { signInObserver } from '@repo/auth/sign-in-observer';
 import { installEventSchedules } from '#modules/event-schedules/install';
+import { agentBotById, installAgentBots } from '#modules/mattermost/agent-bots';
+import { installAgentChat } from '#modules/mattermost/agent-chat';
+import { startAgentListener } from '#modules/mattermost/agent-listener';
 import { installMattermostPosts } from '#modules/mattermost/post';
 import { pruneAuditEvents } from '#modules/audit-log/service';
 import { auditTracker, recordSignIn } from '#modules/audit-log/record';
@@ -34,6 +37,8 @@ export function applyEdition(): void {
   setRunRefusal(budgetRefusal);
   installWorkflowTriggers();
   installMattermostPosts();
+  installAgentBots();
+  installAgentChat(agentBotById);
   installEventSchedules();
   setRequestTracker(auditTracker);
   extendAuth({ plugins: [signInObserver(recordSignIn)] });
@@ -47,6 +52,7 @@ export function applyEdition(): void {
 export function startEditionJobs(): void {
   if (!editionOn()) return;
   startWorkflowSchedules();
+  startAgentListener();
   // Hourly is enough: retention is set in days.
   setInterval(() => {
     pruneAuditEvents().catch((error: unknown) =>

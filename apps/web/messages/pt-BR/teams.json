@@ -718,6 +718,7 @@
     "endOfHistory": "Não há execuções mais antigas",
     "manualTask": "Tarefa manual",
     "apiTask": "Tarefa via API",
+    "chatTask": "Chat message",
     "scheduledTask": "Tarefa agendada",
     "documentTask": "Comentário em um documento",
     "failed": "Com falha",

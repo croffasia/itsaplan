@@ -83,7 +83,7 @@ the upstream README; each feature is written here from scratch.
 
 - [x] Mattermost connection: the workspace owner connects a Mattermost server with a bot's access token, stored encrypted. The owner and admins link projects to the channels the bot is in. An assignee is mentioned by the Mattermost account with the same email address only when the owner turns matching on. God mode sets an instance server that every workspace without its own posts through
 - [x] Issue notifications to a linked channel: each link picks its events from the webhook events (created, status changed, assigned, commented, …). Posts are sent after the request and are not retried
-- [ ] Agents in chat channels: `@agent` in a channel or thread gives an internal agent a task, with the agent's actions and tools, such as create an issue from the thread, sum up the thread, read an issue and change it. The agent answers in the thread and acts as the person who asked, with that person's rights in the linked project; a person with no matching account is refused
+- [x] Agents in chat channels (Mattermost): each internal agent is a bot; `@agent` in a channel or thread, or a direct message, gives it a task in the project the message names, the only one it shares with the person, or the one they pick when asked. The agent answers in the thread and does only what both it and the person who asked may do; a person with no matching account is refused
 - [ ] The same agent chat for Slack and Discord, on top of the core's connections there
 
 ## Requests

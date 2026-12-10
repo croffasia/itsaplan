@@ -718,6 +718,7 @@
     "endOfHistory": "Tidak ada eksekusi yang lebih lama",
     "manualTask": "Tugas manual",
     "apiTask": "Tugas lewat API",
+    "chatTask": "Chat message",
     "scheduledTask": "Tugas terjadwal",
     "documentTask": "Komentar di dokumen",
     "failed": "Gagal",

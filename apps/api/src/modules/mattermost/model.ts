@@ -40,6 +40,21 @@ export const MattermostConnectionBody = t.Object({
   }),
 });
 
+export const WorkspaceMattermostBody = t.Object({
+  ...MattermostConnectionBody.properties,
+  adminToken: t.Optional(
+    t.Nullable(
+      t.String({
+        minLength: 1,
+        maxLength: 200,
+        description:
+          "A system admin's access token, used only to make the agents' bot accounts. Left out " +
+          'keeps the stored one while the server stays the same; null removes it.',
+      }),
+    ),
+  ),
+});
+
 export const MattermostLinkBody = t.Object({
   projectId: t.Integer({ minimum: 1 }),
   channelId: t.String({ minLength: 1, maxLength: 64 }),
@@ -66,6 +81,7 @@ export const MattermostSettingsResponse = t.Object({
       serverUrl: t.String(),
       botUsername: t.String(),
       matchByEmail: t.Boolean(),
+      adminUsername: t.Nullable(t.String()),
       updatedAt: t.String(),
     }),
   ),
@@ -86,3 +102,10 @@ export const InstanceMattermostResponse = t.Nullable(
     updatedAt: t.String(),
   }),
 );
+
+export const MattermostAgentBotsResponse = t.Object({
+  bots: t.Array(
+    t.Object({ agentId: t.Number(), agentName: t.String(), botUsername: t.Nullable(t.String()) }),
+  ),
+  failed: t.Array(t.Object({ agent: t.String(), error: t.String() })),
+});

@@ -718,6 +718,7 @@
     "endOfHistory": "Nessuna esecuzione precedente",
     "manualTask": "Task manuale",
     "apiTask": "Task API",
+    "chatTask": "Chat message",
     "scheduledTask": "Task pianificato",
     "documentTask": "Commento a documento",
     "failed": "Fallita",

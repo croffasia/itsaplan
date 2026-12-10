@@ -718,6 +718,7 @@
     "endOfHistory": "Không còn lượt chạy cũ hơn",
     "manualTask": "Việc thủ công",
     "apiTask": "Việc qua API",
+    "chatTask": "Tin nhắn chat",
     "scheduledTask": "Việc theo lịch",
     "documentTask": "Bình luận tài liệu",
     "failed": "Thất bại",

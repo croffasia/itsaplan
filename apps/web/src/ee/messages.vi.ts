@@ -47,6 +47,26 @@ export const cloudMessagesVi: typeof cloudMessages = {
       saved: 'Đã lưu sự kiện',
       unlink: 'Gỡ liên kết',
       unlinked: 'Đã gỡ liên kết',
+      agents: 'Agent',
+      agentsHint:
+        'Mỗi agent nội bộ có một tài khoản bot trên máy chủ của bạn. Nhắc đến nó bằng @username trong kênh có nó, hoặc nhắn tin riêng. Agent làm việc cho người đã nhắn, với những quyền mà cả hai cùng có, và chỉ cho người được khớp theo địa chỉ email.',
+      agentsNeedsMatch:
+        'Hãy bật "Nhắc đến người theo địa chỉ email" để agent biết ai đang nhắn cho nó.',
+      agentsPermission:
+        'Token quản trị cần vai trò system admin, hoặc quyền create_bot và create_user_access_token.',
+      agentsNeedAdmin: 'Hãy thêm token quản trị để các agent có tài khoản bot.',
+      adminToken: 'Token truy cập quản trị',
+      adminTokenKept: 'Đã lưu, của {user}. Nhập token mới để thay thế.',
+      adminTokenHint:
+        'Mattermost chỉ cho người dùng tạo bot, không cho bot. Dán token truy cập cá nhân của một system admin (Profile → Security → Personal Access Tokens). Token chỉ dùng để tạo và cập nhật tài khoản bot của các agent.',
+      adminSaved: 'Đã lưu token quản trị',
+      adminRemove: 'Gỡ',
+      adminRemoved: 'Đã gỡ token quản trị',
+      noBot: 'Chưa có bot',
+      noAgents: 'Workspace này chưa có agent nội bộ.',
+      syncAgents: 'Tạo bot còn thiếu',
+      synced: 'Đã cập nhật bot của agent',
+      syncFailed: '{agent}: {error}',
     },
     auditLog: {
       search: 'Tìm theo hành động, người, nơi hoặc IP',

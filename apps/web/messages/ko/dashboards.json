@@ -226,6 +226,7 @@
       "field": "필드에서 실행됨:",
       "manual": "수동으로 실행됨",
       "api": "API로 실행됨",
+      "chat_channel": "ran from a chat channel",
       "schedule": "예약 일정으로 실행됨",
       "status": "상태 변경으로 실행됨:",
       "event": "이벤트로 실행됨:"

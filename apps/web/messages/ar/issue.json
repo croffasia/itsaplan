@@ -547,6 +547,7 @@
       "schedule": "جدولة",
       "manual": "يدوي",
       "api": "API",
+      "chat_channel": "Chat channel",
       "status": "تغيير الحالة",
       "event": "حدث"
     },

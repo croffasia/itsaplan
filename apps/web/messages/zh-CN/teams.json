@@ -718,6 +718,7 @@
     "endOfHistory": "没有更早的运行记录",
     "manualTask": "手动任务",
     "apiTask": "API 任务",
+    "chatTask": "Chat message",
     "scheduledTask": "定时任务",
     "documentTask": "文档评论",
     "failed": "失败",

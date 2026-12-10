@@ -226,6 +226,7 @@
       "field": "ran on a field of",
       "manual": "ran manually",
       "api": "ran through the API",
+      "chat_channel": "ran from a chat channel",
       "schedule": "ran on schedule",
       "status": "ran on state change of",
       "event": "ran on an event of"

@@ -26,6 +26,7 @@ export const agentRunTrigger = t.Union([
   t.Literal('status'),
   t.Literal('event'),
   t.Literal('api'),
+  t.Literal('chat_channel'),
 ]);
 
 export type AgentRunTrigger = typeof agentRunTrigger.static;

@@ -547,6 +547,7 @@
       "schedule": "Jadwal",
       "manual": "Manual",
       "api": "API",
+      "chat_channel": "Chat channel",
       "status": "Perubahan status",
       "event": "Peristiwa"
     },

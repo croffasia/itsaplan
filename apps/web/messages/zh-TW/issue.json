@@ -547,6 +547,7 @@
       "schedule": "排程",
       "manual": "手動",
       "api": "API",
+      "chat_channel": "Chat channel",
       "status": "狀態變更",
       "event": "事件"
     },

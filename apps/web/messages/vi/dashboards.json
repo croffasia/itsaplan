@@ -226,6 +226,7 @@
       "field": "chạy theo một trường của",
       "manual": "chạy thủ công",
       "api": "chạy qua API",
+      "chat_channel": "chạy từ kênh chat",
       "schedule": "chạy theo lịch",
       "status": "chạy khi đổi trạng thái của",
       "event": "chạy theo một sự kiện của"

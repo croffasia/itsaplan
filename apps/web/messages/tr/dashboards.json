@@ -226,6 +226,7 @@
       "field": "alan değişikliği üzerine çalıştı:",
       "manual": "manuel çalıştırıldı",
       "api": "API ile çalıştırıldı",
+      "chat_channel": "ran from a chat channel",
       "schedule": "zamanlamaya göre çalıştı",
       "status": "durum değişikliği üzerine çalıştı:",
       "event": "olay üzerine çalıştı:"

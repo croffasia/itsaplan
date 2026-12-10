@@ -59,7 +59,7 @@ spec:
             - configMapRef:
                 name: {{ include "itsaplan.fullname" . }}
             - secretRef:
-                name: {{ include "itsaplan.fullname" . }}
+                name: {{ include "itsaplan.secretName" . }}
           readinessProbe:
             httpGet:
               path: {{ .Values.web.healthcheck.path }}

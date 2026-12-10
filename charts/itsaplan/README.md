@@ -23,7 +23,8 @@ helm install itsaplan charts/itsaplan \
 ```
 
 This deploys the full stack with the built-in PostgreSQL and RustFS. For production, use a values file instead of `--set`
-flags and store secrets externally (Sealed Secrets, External Secrets Operator, etc.).
+flags, create the Secret outside the chart (Sealed Secrets, External Secrets Operator, etc.), and set `existingSecret`
+to its name. See [Secrets in production](../../docs/helm.md#secrets-in-production).
 
 ## What gets deployed
 
@@ -299,6 +300,7 @@ god mode, under **License**.
 
 | Key                              | Description                               | Default |
 |----------------------------------|-------------------------------------------|---------|
+| `existingSecret`                 | Secret to read instead of `secrets.*`     | `""`    |
 | `secrets.postgresPassword`       | PostgreSQL password                       | `""`    |
 | `secrets.betterAuthSecret`       | better-auth secret                        | `""`    |
 | `secrets.appEncryptionKey`       | AES encryption key for secrets at rest    | `""`    |

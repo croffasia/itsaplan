@@ -11,8 +11,6 @@ import { createRole } from '#tests/helpers/roles';
 interface Member {
   api: Api;
   userId: string;
-  email: string;
-  cookie: string;
 }
 
 async function setup() {
@@ -23,17 +21,13 @@ async function setup() {
   return { asOwner, columnId: view.columns[0].id, view };
 }
 
-async function invite(asOwner: Api, user: { email: string; cookie: string }, roleId?: number) {
-  const sent = await asOwner
-    .projects({ projectKey: 'MKT' })
-    .invites.post({ email: user.email, role: 'member', roleId });
-  await authedApi(user.cookie).invites({ token: sent.data!.token }).accept.post();
-}
-
 async function addMember(asOwner: Api, roleId?: number): Promise<Member> {
   const u = await signUpTestUser();
-  await invite(asOwner, u, roleId);
-  return { api: authedApi(u.cookie), userId: u.userId, email: u.email, cookie: u.cookie };
+  const sent = await asOwner
+    .projects({ projectKey: 'MKT' })
+    .invites.post({ email: u.email, role: 'member', roleId });
+  await authedApi(u.cookie).invites({ token: sent.data!.token }).accept.post();
+  return { api: authedApi(u.cookie), userId: u.userId };
 }
 
 async function createIssue(client: Api, columnId: number, title = 'Task', projectKey = 'MKT') {
@@ -69,16 +63,24 @@ describe('favorite issues', () => {
     expect(list.data).toEqual([
       {
         id: runbook.id,
-        sequenceNumber: 1,
-        identifier: 'OPS-1',
+        sequenceNumber: runbook.sequenceNumber,
+        identifier: runbook.identifier,
         title: 'Runbook',
         archived: false,
         column: { stateType: ops.columns[0].stateType, color: ops.columns[0].color },
         projectId: ops.project.id,
         projectRef: ops.project.ref,
       },
-      expect.objectContaining({ id: second.id, identifier: 'MKT-2', projectRef: view.project.ref }),
-      expect.objectContaining({ id: first.id, identifier: 'MKT-1', projectRef: view.project.ref }),
+      expect.objectContaining({
+        id: second.id,
+        identifier: second.identifier,
+        projectRef: view.project.ref,
+      }),
+      expect.objectContaining({
+        id: first.id,
+        identifier: first.identifier,
+        projectRef: view.project.ref,
+      }),
     ]);
 
     expect((await asOwner.issues({ issueId: second.id }).favorite.delete()).status).toBe(204);
@@ -120,6 +122,10 @@ describe('favorite issues', () => {
 
     await add(asOwner, d.id);
     expect(await favoriteIds(asOwner)).toEqual([c.id, a.id, b.id, d.id]);
+
+    // The favorites the list leaves out follow the listed ones, in their order so far.
+    const partial = await asOwner.issues.favorites.reorder.put({ orderedIds: [b.id, d.id] });
+    expect(partial.data!.map((i) => i.id)).toEqual([b.id, d.id, c.id, a.id]);
   });
 
   it('needs only work_items:read to add an issue and is refused without it', async () => {
@@ -162,7 +168,9 @@ describe('favorite issues', () => {
     await asOwner.projects({ projectKey: 'MKT' }).members({ userId: member.userId }).delete();
     expect(await favoriteIds(member.api)).toEqual([]);
 
-    await invite(asOwner, member);
+    await asOwner
+      .projects({ projectKey: 'MKT' })
+      .members.post({ userId: member.userId, role: 'member' });
     expect(await favoriteIds(member.api)).toEqual([id]);
   });
 

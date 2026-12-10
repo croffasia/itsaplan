@@ -821,7 +821,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       detail: {
         summary: 'Reorder favorite issues',
         description:
-          'Set the order of your favorite issues: orderedIds lists issue ids from the top. ' +
+          'Set the order of your favorite issues: orderedIds lists issue ids from the top, ' +
+          'and the favorites it leaves out follow in their order so far. ' +
           'An id that is not among your favorites is skipped.',
       },
     },

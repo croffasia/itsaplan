@@ -1,4 +1,4 @@
-import { db, issue, issueFavorite, project, projectColumn, team } from '@repo/db';
+import { db, issue, issueFavorite, project, projectColumn, team, user } from '@repo/db';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { projectRefSql } from '#modules/teams/ref';
 
@@ -77,12 +77,28 @@ export async function removeFavoriteIssue(issueId: number, userId: string): Prom
     .where(and(eq(issueFavorite.issueId, issueId), eq(issueFavorite.userId, userId)));
 }
 
-// Sets the caller's order: each listed favorite takes its index in orderedIds, in one
-// transaction. An id that is not among the caller's favorites is skipped, and a favorite
-// the list leaves out, such as one of a project closed to the caller, keeps its place.
+// Sets the caller's order, in one transaction: the listed favorites first, in the order
+// given, then the ones the list leaves out, such as those of a project closed to the
+// caller, in their order so far. An id that is not among the caller's favorites is
+// skipped.
 export async function reorderFavoriteIssues(userId: string, orderedIds: number[]): Promise<void> {
   await db.transaction(async (tx) => {
-    for (const [position, issueId] of [...new Set(orderedIds)].entries()) {
+    // Two reorders of one user at once would each lock the favorites in their own order.
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for('update');
+    const current = await tx
+      .select({ issueId: issueFavorite.issueId, position: issueFavorite.position })
+      .from(issueFavorite)
+      .where(eq(issueFavorite.userId, userId))
+      .orderBy(
+        asc(issueFavorite.position),
+        asc(issueFavorite.createdAt),
+        asc(issueFavorite.issueId),
+      );
+    const saved = new Map(current.map((row) => [row.issueId, row.position]));
+    const listed = new Set(orderedIds.filter((id) => saved.has(id)));
+    const order = [...listed, ...current.map((row) => row.issueId).filter((id) => !listed.has(id))];
+    for (const [position, issueId] of order.entries()) {
+      if (saved.get(issueId) === position) continue;
       await tx
         .update(issueFavorite)
         .set({ position })

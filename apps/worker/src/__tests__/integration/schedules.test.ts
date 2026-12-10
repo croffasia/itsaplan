@@ -28,7 +28,7 @@ describe('enqueueDueSchedules', () => {
   it('queues a due schedule of an active project and skips one of an archived project', async () => {
     const [ws] = await db
       .insert(workspace)
-      .values({ name: 'Schedulers' })
+      .values({ name: 'Schedulers', slug: `schedulers-${crypto.randomUUID()}` })
       .returning({ id: workspace.id });
     const [teamRow] = await db
       .insert(team)

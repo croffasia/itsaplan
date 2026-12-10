@@ -1,8 +1,18 @@
-import { db, issue, issueType, label, project, projectColumn, team, user } from '@repo/db';
+import {
+  db,
+  issue,
+  issueType,
+  label,
+  project,
+  projectColumn,
+  team,
+  user,
+  workspace,
+} from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { emitWebhookEvents } from '#modules/webhooks/emit';
 import type { WebhookEventType } from '#modules/webhooks/service';
-import { commentUrl, issueUrl, teamRef } from '#modules/teams/ref';
+import { commentUrl, issueUrl, webTeamPath } from '#modules/teams/ref';
 import type { ActivityActor, FeedItemRow } from './activity';
 import type { IssueRow } from './service';
 
@@ -22,15 +32,27 @@ async function projectUrls(
 ): Promise<Map<number, (seq: number) => string | null>> {
   const rows = await byIds(projectIds, (ids) =>
     db
-      .select({ id: project.id, key: project.key, teamId: team.id, teamSlug: team.slug })
+      .select({
+        id: project.id,
+        key: project.key,
+        teamId: team.id,
+        teamSlug: team.slug,
+        workspaceSlug: workspace.slug,
+      })
       .from(project)
       .innerJoin(team, eq(team.id, project.teamId))
+      .innerJoin(workspace, eq(workspace.id, team.workspaceId))
       .where(inArray(project.id, ids)),
   );
   return new Map(
     rows.map((r) => [
       r.id,
-      (seq: number) => issueUrl(teamRef({ id: r.teamId, slug: r.teamSlug }), r.key, seq) ?? null,
+      (seq: number) =>
+        issueUrl(
+          webTeamPath({ id: r.teamId, slug: r.teamSlug, workspaceSlug: r.workspaceSlug }),
+          r.key,
+          seq,
+        ) ?? null,
     ]),
   );
 }
@@ -128,22 +150,28 @@ export async function emitCommentEvent(
           key: project.key,
           teamId: team.id,
           teamSlug: team.slug,
+          workspaceSlug: workspace.slug,
         })
         .from(issue)
         .innerJoin(project, eq(project.id, issue.projectId))
         .innerJoin(team, eq(team.id, project.teamId))
+        .innerJoin(workspace, eq(workspace.id, team.workspaceId))
         .where(eq(issue.id, comment.issueId));
       if (!row) return [{ ...comment, url: null, issue: null }];
-      const ref = teamRef({ id: row.teamId, slug: row.teamSlug });
+      const teamPath = webTeamPath({
+        id: row.teamId,
+        slug: row.teamSlug,
+        workspaceSlug: row.workspaceSlug,
+      });
       return [
         {
           ...comment,
-          url: commentUrl(ref, row.key, row.seq, comment.id) ?? null,
+          url: commentUrl(teamPath, row.key, row.seq, comment.id) ?? null,
           issue: {
             id: comment.issueId,
             identifier: `${row.key}-${row.seq}`,
             title: row.title,
-            url: issueUrl(ref, row.key, row.seq) ?? null,
+            url: issueUrl(teamPath, row.key, row.seq) ?? null,
           },
         },
       ];

@@ -810,6 +810,8 @@
       "description": "你的團隊所屬的工作區。",
       "workspace": "工作區",
       "workspaceHint": "所有人都能看到的名稱。",
+      "slugHint": "工作區的連結以它開頭。小寫字母、數字和連字號。",
+      "slugOwnerOnly": "只有擁有者可以變更 URL。",
       "role": "你的角色",
       "saved": "工作區已儲存",
       "color": "顏色",

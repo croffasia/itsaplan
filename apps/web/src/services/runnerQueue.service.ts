@@ -16,6 +16,8 @@ import {
   getRunsInFlight,
   type RunnerQueueFilter,
 } from '@/lib/api/endpoints/runnerQueue';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useWorkspaceProjectIds } from '@/hooks/useWorkspaceProjectIds';
 import { qk } from './queryKeys';
 
 // How many runs the history shows at first and adds with each "load older".
@@ -31,18 +33,21 @@ export function useRunsInFlightQuery(api: string, enabled: boolean) {
 }
 
 // How many runs work now, internal and external: in the project, or with no project the
-// caller's across every project.
+// caller's across the current workspace's projects. A workspace with no project asks nothing.
 export function useRunningRunsQuery(projectRef: string | null, enabled: boolean) {
+  const workspaceIds = useWorkspaceProjectIds(useCurrentWorkspace()?.slug ?? '');
+  const projectIds = projectRef ? undefined : workspaceIds;
   return useQuery({
-    queryKey: qk.runningRuns(projectRef),
+    queryKey: projectIds ? [...qk.runningRuns(projectRef), projectIds] : qk.runningRuns(projectRef),
     queryFn: () =>
       getRunnerQueue(projectRef ? `/projects/${projectRef}` : '', {
         page: 1,
         pageSize: 1,
         state: 'active',
+        projectIds,
       }),
     select: (page) => page.running,
-    enabled,
+    enabled: enabled && (projectRef !== null || (projectIds?.length ?? 0) > 0),
   });
 }
 

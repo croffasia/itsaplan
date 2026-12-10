@@ -9,6 +9,8 @@ import { REFRESH_DECORATIONS } from './refreshDecorations';
 import IssueRefChip from './IssueRefChip';
 
 type IssueRefOptions = {
+  // The workspace the links open in.
+  ws: () => string;
   // Project refs of one team: an identifier names a project by its key within the team.
   refs: () => readonly string[];
   open: (href: string) => void;
@@ -23,7 +25,7 @@ export const IssueRef = Extension.create<IssueRefOptions>({
   name: 'issueRef',
 
   addOptions() {
-    return { refs: () => [], open: () => undefined, rich: () => false };
+    return { ws: () => '', refs: () => [], open: () => undefined, rich: () => false };
   },
 
   addProseMirrorPlugins() {
@@ -50,7 +52,7 @@ export const IssueRef = Extension.create<IssueRefOptions>({
           }
           const to = from + part.key.length + 1 + String(part.sequence).length;
           const projectRef = refByKey.get(part.key)!;
-          const href = issuePath(projectRef, part.sequence);
+          const href = issuePath(options.ws(), projectRef, part.sequence);
           if (rich) {
             decorations.push(
               Decoration.inline(from, to, { class: 'issue-ref-source', 'aria-hidden': 'true' }),

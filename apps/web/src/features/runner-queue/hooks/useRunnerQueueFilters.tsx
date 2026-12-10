@@ -13,8 +13,8 @@ import { pickedHomeScopeOptions } from '@/utils/homeScopeOptions';
 import HomeScopeMenu from '@/components/common/home-scope/HomeScopeMenu';
 
 // The run list's filters: by state, by initiator, the reader first, and, in a team's or a
-// workspace's list, by project. The caller's own list, over every workspace, is narrowed by
-// the home page's scope instead, the same value the home page shows its work from.
+// workspace's list, by project. The caller's own list on the home page is narrowed by the
+// home page's scope instead, the projects of the current workspace it shows its work from.
 export function useRunnerQueueFilters(scope: RunnerQueueScope) {
   const t = useTranslations('issue.agentRuns');
   const self = useSession().data?.user;

@@ -810,6 +810,8 @@
       "description": "Il workspace che possiede le tue squadre.",
       "workspace": "Workspace",
       "workspaceHint": "Il nome che tutti vedono per questo workspace.",
+      "slugHint": "I link al workspace iniziano con questo. Lettere minuscole, numeri e trattini.",
+      "slugOwnerOnly": "Solo il proprietario cambia l'URL.",
       "role": "Il tuo ruolo",
       "saved": "Workspace salvato",
       "color": "Colore",

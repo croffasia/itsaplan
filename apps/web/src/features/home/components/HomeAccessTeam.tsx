@@ -29,7 +29,7 @@ export default function HomeAccessTeam({ team, projects }: { team: Team; project
             {projects.map((project) => (
               <li key={project.id}>
                 <Link
-                  href={projectPath(project.ref)}
+                  href={projectPath(project.workspaceSlug, project.ref)}
                   className={`${HOME_ACCESS_ACTION} gap-3 ps-14`}
                 >
                   <span

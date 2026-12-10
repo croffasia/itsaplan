@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { ShellCtx, type ShellContext } from '@/context/shellContext';
@@ -115,27 +116,29 @@ async function renderPanel({
   const { default: RunnerQueuePanel } = await import('./RunnerQueuePanel');
   await act(async () =>
     root.render(
-      <QueryClientProvider client={client}>
-        <SyncProvider>
-          <NextIntlClientProvider
-            locale="en"
-            timeZone="UTC"
-            messages={{ aiChat, common, documents, issue, teams }}
-          >
-            <RelativeTimeProvider>
-              <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
-                <RunnerQueuePanel
-                  projectRef="eng.RUN"
-                  wide={wide}
-                  room={room}
-                  runId={runId}
-                  onOpenRun={(id) => opened.push(id)}
-                />
-              </ShellCtx.Provider>
-            </RelativeTimeProvider>
-          </NextIntlClientProvider>
-        </SyncProvider>
-      </QueryClientProvider>,
+      <PathParamsContext.Provider value={{ workspaceSlug: 'one' }}>
+        <QueryClientProvider client={client}>
+          <SyncProvider>
+            <NextIntlClientProvider
+              locale="en"
+              timeZone="UTC"
+              messages={{ aiChat, common, documents, issue, teams }}
+            >
+              <RelativeTimeProvider>
+                <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
+                  <RunnerQueuePanel
+                    projectRef="eng.RUN"
+                    wide={wide}
+                    room={room}
+                    runId={runId}
+                    onOpenRun={(id) => opened.push(id)}
+                  />
+                </ShellCtx.Provider>
+              </RelativeTimeProvider>
+            </NextIntlClientProvider>
+          </SyncProvider>
+        </QueryClientProvider>
+      </PathParamsContext.Provider>,
     ),
   );
   await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
@@ -223,7 +226,7 @@ describe('RunnerQueuePanel', () => {
 
   it('opens a run on a plain click and leaves a click for a new tab to the link', async () => {
     const opened = await renderPanel({ teamRole: 'member' });
-    assert.equal(row().getAttribute('href'), '/eng/RUN/agents/queue/7');
+    assert.equal(row().getAttribute('href'), '/one/eng/RUN/agents/queue/7');
     const click = (init: MouseEventInit) =>
       new dom.window.MouseEvent('click', { bubbles: true, cancelable: true, ...init });
 

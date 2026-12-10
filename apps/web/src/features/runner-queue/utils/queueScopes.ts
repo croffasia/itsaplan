@@ -1,24 +1,31 @@
 import type { RunnerQueuePageScope, RunnerQueueScope } from '@/lib/api/endpoints/runnerQueue';
 import { runnerQueuePath, teamSectionPath, workspacePath } from '@/utils/paths';
 
-export const projectQueueScope = (projectRef: string): RunnerQueuePageScope => ({
+export const projectQueueScope = (ws: string, projectRef: string): RunnerQueuePageScope => ({
   api: `/projects/${projectRef}`,
-  path: runnerQueuePath(projectRef),
+  path: runnerQueuePath(ws, projectRef),
 });
 
-export const teamQueueScope = (team: { id: number; ref: string }): RunnerQueuePageScope => ({
+export const teamQueueScope = (
+  ws: string,
+  team: { id: number; ref: string },
+): RunnerQueuePageScope => ({
   api: `/teams/${team.id}`,
-  path: teamSectionPath(team.ref, 'queue'),
+  path: teamSectionPath(ws, team.ref, 'queue'),
   acrossProjects: true,
 });
 
-export const workspaceQueueScope = (workspaceId: number): RunnerQueuePageScope => ({
-  api: `/workspaces/${workspaceId}`,
-  path: workspacePath(workspaceId, 'queue'),
+export const workspaceQueueScope = (workspace: {
+  id: number;
+  slug: string;
+}): RunnerQueuePageScope => ({
+  api: `/workspaces/${workspace.id}`,
+  path: workspacePath(workspace.slug, 'queue'),
   acrossProjects: true,
 });
 
-// The home page's queue: every project where the caller may read agents.
+// The home page's queue: the projects where the caller may read agents, narrowed to the
+// current workspace by the home page's scope (useRunnerQueueFilters).
 export const callerQueueScope: RunnerQueueScope = {
   api: '',
   acrossProjects: true,

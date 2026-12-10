@@ -9,6 +9,7 @@ import type {
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/usePermissions';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useDocumentsRailView } from '../../hooks/useDocumentsRailView';
 import { compareDocuments, documentGroup, documentMatchesFilters } from '../../utils/documentList';
 import DocumentTree from './DocumentTree';
@@ -35,6 +36,7 @@ export default function DocumentsRailPages({
   onCreate: (input: NewProjectDocumentInput) => void;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const { can } = usePermissions();
   const view = useDocumentsRailView(projectKey);
   const now = Date.now();
@@ -105,7 +107,7 @@ export default function DocumentsRailPages({
           {favorites.map((document) => (
             <DocumentsRailLink
               key={document.id}
-              href={documentPath(projectKey, document.id)}
+              href={documentPath(ws, projectKey, document.id)}
               active={document.id === activeId}
               icon={<DocumentsRailIcon icon={document.icon} />}
               title={document.title.trim() || t('untitled')}

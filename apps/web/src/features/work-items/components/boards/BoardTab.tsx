@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import type { Board } from '@/lib/api/endpoints/boards';
 import { useDeleteBoard, useSetBoardFavorite } from '@/services/boards.service';
 import { boardsPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
@@ -32,6 +33,7 @@ export default function BoardTab({
 }) {
   const t = useTranslations('workItems.boards');
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<'settings' | 'delete' | null>(null);
   const setFavorite = useSetBoardFavorite();
@@ -103,7 +105,7 @@ export default function BoardTab({
           onConfirm={async () => {
             await deleteBoard.mutateAsync(board.id);
             toast.success(t('deleted'));
-            router.push(boardsPath);
+            router.push(boardsPath(ws));
           }}
           onClose={() => setDialog(null)}
         >

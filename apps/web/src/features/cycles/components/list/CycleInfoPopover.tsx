@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ArrowRight, Info } from 'lucide-react';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { cyclePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { colorDot } from '@/components/common/fields/colorDot';
 import ProgressBar from '@/components/common/ProgressBar';
@@ -23,6 +24,7 @@ export default function CycleInfoPopover({
   projectKey: string;
 }) {
   const t = useTranslations('cycles');
+  const ws = useWorkspaceSlug();
   const status = CYCLE_STATUS_META[cycle.status];
 
   return (
@@ -68,7 +70,7 @@ export default function CycleInfoPopover({
         </div>
 
         <Link
-          href={cyclePath(projectKey, cycle.id)}
+          href={cyclePath(ws, projectKey, cycle.id)}
           className="flex items-center justify-between border-t border-border px-3.5 py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           {t('openCycle')}

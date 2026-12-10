@@ -12,13 +12,17 @@ export async function teamWorkspaceId(teamId: number, executor: DbExecutor): Pro
 }
 
 // A workspace with `ownerId` as its owner. Run it in a transaction so neither row is
-// written without the other.
+// written without the other. The caller picks a free slug (freeSlug).
 export async function createWorkspace(
   executor: DbExecutor,
   name: string,
   ownerId: string,
+  slug: string,
 ): Promise<number> {
-  const [row] = await executor.insert(workspace).values({ name }).returning({ id: workspace.id });
+  const [row] = await executor
+    .insert(workspace)
+    .values({ name, slug })
+    .returning({ id: workspace.id });
   await executor
     .insert(workspaceManager)
     .values({ workspaceId: row!.id, userId: ownerId, role: 'owner' });

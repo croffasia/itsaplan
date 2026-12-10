@@ -3,6 +3,7 @@
 import { FileText, Info, LayoutGrid, SquareCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { documentPath, issuePath, viewPath } from '@/utils/paths';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
@@ -17,6 +18,7 @@ import { useProjectSharesQuery } from './services/shares.service';
 export default function PublicSharesPage() {
   const t = useTranslations('common.share');
   const { project } = useShell();
+  const ws = useWorkspaceSlug();
   const projectRef = project?.project.ref ?? '';
   const query = useProjectSharesQuery(projectRef);
   const shares = query.data;
@@ -57,7 +59,7 @@ export default function PublicSharesPage() {
             rows={shares.documents.map((row) => ({
               id: row.id,
               label: row.title,
-              href: documentPath(projectRef, row.id),
+              href: documentPath(ws, projectRef, row.id),
               details: [
                 ...(row.includeChildren ? [t('includeSubpages')] : []),
                 ...(row.includeIssues ? [t('includeIssues')] : []),
@@ -74,7 +76,7 @@ export default function PublicSharesPage() {
             rows={shares.issues.map((row) => ({
               id: row.id,
               label: `${key}-${row.sequence} ${row.title}`,
-              href: issuePath(projectRef, row.sequence),
+              href: issuePath(ws, projectRef, row.sequence),
               details: row.extended ? [t('fullDetails')] : [],
               expiresAt: row.expiresAt,
             }))}
@@ -88,7 +90,7 @@ export default function PublicSharesPage() {
             rows={shares.views.map((row) => ({
               id: row.id,
               label: row.name,
-              href: viewPath(projectRef, row.id),
+              href: viewPath(ws, projectRef, row.id),
               details: row.extended ? [t('fullDetails')] : [],
               expiresAt: row.expiresAt,
             }))}

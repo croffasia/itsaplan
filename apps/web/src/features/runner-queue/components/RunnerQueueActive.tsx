@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun, RunnerQueueScope } from '@/lib/api/endpoints/runnerQueue';
 import { useRunsInFlightQuery } from '@/services/runnerQueue.service';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { runPath } from '../utils/runPath';
 import RunnerQueueActiveCard from './RunnerQueueActiveCard';
 import RunnerQueueOfflineNotice from './RunnerQueueOfflineNotice';
@@ -16,6 +17,7 @@ export default function RunnerQueueActive({
   selectedId: number | null;
 }) {
   const t = useTranslations('issue.agentRuns');
+  const ws = useWorkspaceSlug();
   const inFlight = useRunsInFlightQuery(scope.api, !scope.acrossWorkspaces).data;
   if (runs.length === 0) return null;
 
@@ -37,7 +39,7 @@ export default function RunnerQueueActive({
           <RunnerQueueActiveCard
             key={run.id}
             run={run}
-            href={runPath(run, scope.path)}
+            href={runPath(ws, run, scope.path)}
             selected={run.id === selectedId}
             acrossProjects={scope.acrossProjects ?? false}
           />

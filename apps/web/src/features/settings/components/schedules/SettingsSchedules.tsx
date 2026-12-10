@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { AgentSchedule, AgentScheduleInput } from '@/lib/api/endpoints/agentSchedules';
 import { ScheduleDialog } from '@/cloud';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { aiAgentsPath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/page/EmptyState';
@@ -36,6 +37,7 @@ export default function SettingsSchedules({
   const t = useTranslations('settings.schedules');
   const projectKey = project.project.ref;
   const can = useSettingsCan();
+  const ws = useWorkspaceSlug();
   const paging = usePaging();
   const schedulesQuery = useAgentSchedules(projectKey, paging.params);
   const agentsQuery = useAgentDirectory();
@@ -81,7 +83,7 @@ export default function SettingsSchedules({
       <EmptyState title={t('noAgents')} description={t('noAgentsHint')}>
         {can('edit') && (
           <Button size="sm" asChild>
-            <Link href={aiAgentsPath(projectKey)}>{t('createAgent')}</Link>
+            <Link href={aiAgentsPath(ws, projectKey)}>{t('createAgent')}</Link>
           </Button>
         )}
       </EmptyState>

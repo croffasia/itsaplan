@@ -78,6 +78,7 @@ export const InviteViewResponse = t.Object({
   token: t.String(),
   teamName: t.String(),
   teamRef: t.String(),
+  workspaceSlug: t.String({ description: 'The slug of the workspace the team is in' }),
   projectKey: t.Nullable(t.String()),
   projectName: t.Nullable(t.String()),
   email: t.String(),
@@ -95,6 +96,7 @@ export const InviteViewResponse = t.Object({
 export const AcceptInviteResponse = t.Object({
   teamName: t.String(),
   teamRef: t.String(),
+  workspaceSlug: t.String({ description: 'The slug of the workspace the team is in' }),
   projectKey: t.Nullable(t.String()),
   projectName: t.Nullable(t.String()),
   role: t.Nullable(projectRole),

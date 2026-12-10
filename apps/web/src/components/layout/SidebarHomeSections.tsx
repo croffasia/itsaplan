@@ -1,7 +1,8 @@
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useHomeNavSections } from '@/hooks/useHomeNavSections';
-import { homePath } from '@/utils/paths';
+import { homeSectionPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -12,11 +13,12 @@ import SidebarNavItem from '@/components/layout/SidebarNavItem';
 import SidebarBoardsNav from '@/components/layout/SidebarBoardsNav';
 import SidebarHomeNav from '@/components/layout/SidebarHomeNav';
 
-// The home page's sidebar: Home with the places under it that cover every project (the
-// inboxes, and what an edition adds), then the boards in a group of their own.
+// The home page's sidebar: Home with the places under it that cover the workspace's projects
+// (the inboxes, and what an edition adds), then the boards in a group of their own.
 export default function SidebarHomeSections() {
   const t = useTranslations('nav');
   const pathname = usePathname();
+  const ws = useWorkspaceSlug();
   const { sections } = useHomeNavSections();
   const boards = sections.find((section) => section.slug === 'boards');
 
@@ -26,7 +28,7 @@ export default function SidebarHomeSections() {
         {sections
           .filter((section) => section !== boards)
           .map(({ slug, label, icon, badge }) => {
-            const href = `${homePath}/${slug}`;
+            const href = homeSectionPath(ws, slug);
             return (
               <SidebarNavItem
                 key={slug}

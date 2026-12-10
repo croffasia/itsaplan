@@ -82,7 +82,9 @@
     "teamEmptyHint": "Buat proyek pertama di tim ini.",
     "teamEmptyReadOnlyHint": "Hanya pemilik dan manajer tim yang dapat membuat proyek.",
     "createProject": "Buat proyek",
-    "hiddenTag": "Disembunyikan"
+    "hiddenTag": "Disembunyikan",
+    "workspaceHome": "Beranda workspace",
+    "unread": "{count} belum dibaca"
   },
   "boards": "Papan",
   "allBoards": "Semua papan"

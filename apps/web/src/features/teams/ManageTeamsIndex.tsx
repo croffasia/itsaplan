@@ -21,7 +21,7 @@ export default function ManageTeamsIndex() {
   const canCreate = workspaces?.some((workspace) => workspace.canCreateTeam);
 
   useEffect(() => {
-    if (first) router.replace(teamPath(first.ref));
+    if (first) router.replace(teamPath(first.workspaceSlug, first.ref));
   }, [first, router]);
 
   return (

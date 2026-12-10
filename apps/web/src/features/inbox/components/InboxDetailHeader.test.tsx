@@ -4,6 +4,7 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import documents from '../../../../messages/en/documents.json';
 import inbox from '../../../../messages/en/inbox.json';
 import issue from '../../../../messages/en/issue.json';
@@ -31,16 +32,18 @@ function render({
 } = {}) {
   act(() =>
     root.render(
-      <NextIntlClientProvider locale="en" messages={{ documents, inbox, issue }} timeZone="UTC">
-        <InboxDetailHeader
-          projectKey={projectKey}
-          notification={{ issueSeq, issueCommentId, documentId, documentTitle }}
-          isMobile={isMobile}
-          onBack={() => {
-            backCalls += 1;
-          }}
-        />
-      </NextIntlClientProvider>,
+      <PathParamsContext.Provider value={{ workspaceSlug: 'one' }}>
+        <NextIntlClientProvider locale="en" messages={{ documents, inbox, issue }} timeZone="UTC">
+          <InboxDetailHeader
+            projectKey={projectKey}
+            notification={{ issueSeq, issueCommentId, documentId, documentTitle }}
+            isMobile={isMobile}
+            onBack={() => {
+              backCalls += 1;
+            }}
+          />
+        </NextIntlClientProvider>
+      </PathParamsContext.Provider>,
     ),
   );
 }
@@ -80,7 +83,7 @@ describe('InboxDetailHeader', () => {
     render();
     const link = document.querySelector('a');
     assert.ok(link);
-    assert.equal(link.getAttribute('href'), '/acme/issue/TEST-42');
+    assert.equal(link.getAttribute('href'), '/one/acme/issue/TEST-42');
     assert.equal(link.getAttribute('aria-label'), issue.openAsPage);
     assert.equal(link.getAttribute('title'), issue.openAsPage);
     assert.equal(link.tabIndex, 0);
@@ -96,13 +99,13 @@ describe('InboxDetailHeader', () => {
     assert.equal(back.textContent, inbox.backToList);
     act(() => back.click());
     assert.equal(backCalls, 1);
-    assert.equal(document.querySelector('a')?.getAttribute('href'), '/acme/issue/TEST-42');
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/acme/issue/TEST-42');
   });
 
   it('updates the destination when another notification is selected', () => {
     render();
     render({ issueSeq: 73 });
-    assert.equal(document.querySelector('a')?.getAttribute('href'), '/acme/issue/TEST-73');
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/acme/issue/TEST-73');
     assert.ok(document.querySelector('#root')?.textContent?.includes('TEST-73'));
     assert.equal(backCalls, 0);
   });
@@ -111,19 +114,19 @@ describe('InboxDetailHeader', () => {
     render({ issueCommentId: 7 });
     assert.equal(
       document.querySelector('a')?.getAttribute('href'),
-      '/acme/issue/TEST-42#comment-7',
+      '/one/acme/issue/TEST-42#comment-7',
     );
     assert.ok(document.querySelector('#root')?.textContent?.includes('TEST-42'));
   });
 
   it('uses the canonical route builder for project keys', () => {
     render({ projectKey: '12.R&D', issueSeq: 9 });
-    assert.equal(document.querySelector('a')?.getAttribute('href'), '/12/issue/R%26D-9');
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/12/issue/R%26D-9');
   });
 
   it('names a document by its title and links to its page', () => {
     render({ issueSeq: null, documentId: 12, documentTitle: 'Plan' });
-    assert.equal(document.querySelector('a')?.getAttribute('href'), '/acme/TEST/docs/12');
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/acme/TEST/docs/12');
     assert.ok(document.querySelector('#root')?.textContent?.includes('Plan'));
     render({ issueSeq: null, documentId: 12, documentTitle: ' ' });
     assert.ok(document.querySelector('#root')?.textContent?.includes(documents.untitled));

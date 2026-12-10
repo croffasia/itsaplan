@@ -6,6 +6,7 @@ import { useShell } from '@/context/shellContext';
 import type { InitiativeCounts } from '@/lib/api/endpoints/initiatives';
 import { useInitiativeCountsQuery } from '@/services/initiatives.service';
 import { initiativesTabPath, type InitiativesTab } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { readInitiativeTabOrder } from './hooks/useInitiativeTabOrder';
 import { tabCount } from './utils/tabs';
 
@@ -26,13 +27,14 @@ function firstTabWithInitiatives(counts: InitiativeCounts | undefined): Initiati
 export default function InitiativesRedirect() {
   const { project } = useShell();
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const projectKey = project?.project.ref ?? null;
   const { data: counts, isError } = useInitiativeCountsQuery(projectKey);
 
   useEffect(() => {
     if (!projectKey || (!counts && !isError)) return;
-    router.replace(initiativesTabPath(projectKey, firstTabWithInitiatives(counts)));
-  }, [projectKey, counts, isError, router]);
+    router.replace(initiativesTabPath(ws, projectKey, firstTabWithInitiatives(counts)));
+  }, [ws, projectKey, counts, isError, router]);
 
   return null;
 }

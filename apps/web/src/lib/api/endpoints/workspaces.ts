@@ -8,6 +8,8 @@ export type WorkspaceRole = 'owner' | 'admin';
 export interface WorkspaceSummary {
   id: number;
   name: string;
+  // Its segment in web paths: /acme/ops/MKT.
+  slug: string;
   role: WorkspaceRole | null;
   color: string | null;
   canCreateTeam: boolean;
@@ -26,6 +28,7 @@ export type TeamCreation = 'owner' | 'managers' | 'members';
 export interface Workspace {
   id: number;
   name: string;
+  slug: string;
   role: WorkspaceRole;
   managerCount: number;
   color: string | null;
@@ -41,6 +44,7 @@ export interface Workspace {
 
 export interface WorkspacePatch {
   name?: string;
+  slug?: string;
   color?: string | null;
   teamCreation?: TeamCreation;
   maxConcurrentRuns?: number;

@@ -11,6 +11,7 @@ import type {
 } from '@/lib/api/endpoints/documents';
 import { copyText } from '@/utils/clipboard';
 import { documentPath, shareUrl } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { Button } from '@/components/ui/button';
 import DocumentAccessOptions from './DocumentAccessOptions';
 import DocumentAccessReadOnly from './DocumentAccessReadOnly';
@@ -39,6 +40,7 @@ export default function DocumentAccessPanel({
   onChange: (isPrivate: boolean, memberIds?: string[]) => void;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const tShare = useTranslations('common.share');
   // What the options show, which is not always the saved state: "Specific people" only
   // opens the picker, and nothing is saved until someone is added.
@@ -70,7 +72,7 @@ export default function DocumentAccessPanel({
   }
 
   async function copyLink() {
-    if (await copyText(shareUrl(documentPath(projectKey, document.id))))
+    if (await copyText(shareUrl(documentPath(ws, projectKey, document.id))))
       toast.success(t('access.linkCopied'));
     else toast.error(tShare('copyFailed'));
   }

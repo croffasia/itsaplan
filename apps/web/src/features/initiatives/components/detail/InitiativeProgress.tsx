@@ -77,7 +77,12 @@ export default function InitiativeProgress({
             board={{
               storeKey: INITIATIVE_BOARD_STORE_KEY,
               id: initiative.id,
-              path: initiativePath(projectKey, initiative.id, 'issues'),
+              path: initiativePath(
+                project.project.workspaceSlug,
+                projectKey,
+                initiative.id,
+                'issues',
+              ),
             }}
           />
           {activity}

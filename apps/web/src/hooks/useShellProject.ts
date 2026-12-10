@@ -7,6 +7,7 @@ import {
 } from '@/services/projects.service';
 import { useViewsQuery } from '@/services/views.service';
 import { useBoardsQuery, useUpdateBoard } from '@/services/boards.service';
+import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { useCycleOptionsQuery } from '@/services/cycles.service';
 import { ApiError } from '@/lib/api/core/client';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -17,6 +18,7 @@ import { BOARD_SETTINGS } from '@/utils/viewSettings';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useViewEditor } from '@/hooks/useViewEditor';
 import { useMergedProject } from '@/hooks/useMergedProject';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 function errorMessage(error: unknown): string | null {
   if (!error) return null;
@@ -30,13 +32,15 @@ const NO_FIELDS: never[] = [];
 // saved views and the view editor, plus the load/error flags the Shell renders
 // from. Kept out of the Shell so it stays a composition of chrome and overlays. On a
 // board (`boardId`) the project is its projects merged, and the editor's tabs are the
-// boards.
+// workspace's boards. A board of another workspace opens under that workspace.
 export function useShellProject(
   projectKey: string | null,
   activeViewId: number | null,
   boardId: number | null,
 ) {
   const router = useRouter();
+  const ws = useWorkspaceSlug();
+  const workspaces = useWorkspacesQuery().data;
 
   const projectsQuery = useProjectsQuery();
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
@@ -53,17 +57,28 @@ export function useShellProject(
   // one only needs a lane while its issues name it.
   const cyclesQuery = useCycleOptionsQuery(scaffold?.project.cyclesEnabled ? projectKey : null);
   const boardsQuery = useBoardsQuery(boardId != null);
-  const boards = useMemo(() => boardsQuery.data ?? [], [boardsQuery.data]);
-  const board = boardId != null ? (boards.find((b) => b.id === boardId) ?? null) : null;
+  const workspaceId = workspaces?.find((workspace) => workspace.slug === ws)?.id;
+  const boards = useMemo(
+    () => (boardsQuery.data ?? []).filter((b) => b.workspaceId === workspaceId),
+    [boardsQuery.data, workspaceId],
+  );
+  const routedBoard =
+    boardId != null ? (boardsQuery.data?.find((b) => b.id === boardId) ?? null) : null;
+  const board = routedBoard?.workspaceId === workspaceId ? routedBoard : null;
   const merged = useMergedProject(board, projects);
+  const boardWorkspace =
+    routedBoard && !board
+      ? workspaces?.find((workspace) => workspace.id === routedBoard.workspaceId)
+      : undefined;
   // An address naming a board the caller does not see (deleted, or someone else's private
   // board) goes to the boards page once a fetch has answered: the list may predate a board
   // just made.
   const missingBoard =
-    boardId != null && boardsQuery.data !== undefined && !boardsQuery.isFetching && !board;
+    boardId != null && boardsQuery.data !== undefined && !boardsQuery.isFetching && !routedBoard;
   useEffect(() => {
-    if (missingBoard) router.replace(boardsPath);
-  }, [missingBoard, router]);
+    if (boardWorkspace && boardId != null) router.replace(boardPath(boardWorkspace.slug, boardId));
+    else if (missingBoard) router.replace(boardsPath(ws));
+  }, [boardWorkspace, boardId, missingBoard, ws, router]);
   const updateBoard = useUpdateBoard();
 
   const single = useMemo(
@@ -89,7 +104,7 @@ export function useShellProject(
     projectKey,
     views,
     activeViewId,
-    (id) => projectKey && router.push(viewPath(projectKey, id)),
+    (id) => projectKey && router.push(viewPath(ws, projectKey, id)),
     isMember && can('views', 'read'),
     scaffold?.customFields ?? null,
   );
@@ -98,7 +113,7 @@ export function useShellProject(
     'boards',
     boards,
     boardId,
-    (id) => id != null && router.push(boardPath(id)),
+    (id) => id != null && router.push(boardPath(ws, id)),
     false,
     NO_FIELDS,
     (id, patch) => updateBoard.mutateAsync({ id, patch }),
@@ -124,9 +139,9 @@ export function useShellProject(
       setChecked({ viewId: activeViewId, at: Date.now() });
       void refetchViews();
     } else if (viewsUpdatedAt >= checked.at) {
-      router.replace(viewPath(projectKey, null));
+      router.replace(viewPath(ws, projectKey, null));
     }
-  }, [missingView, projectKey, activeViewId, checked, refetchViews, viewsUpdatedAt, router]);
+  }, [missingView, projectKey, activeViewId, checked, refetchViews, viewsUpdatedAt, ws, router]);
 
   // The project with the active filters applied to its issues: the active view's
   // own conditions plus any ad-hoc ones. Subtasks are then left out of every

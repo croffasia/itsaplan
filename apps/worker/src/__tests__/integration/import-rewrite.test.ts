@@ -24,7 +24,7 @@ interface LinearJob {
 async function makeLinearJob(teamKey: string): Promise<LinearJob> {
   const [ws] = await db
     .insert(workspace)
-    .values({ name: 'Importers' })
+    .values({ name: 'Importers', slug: `importers-${crypto.randomUUID()}` })
     .returning({ id: workspace.id });
   const [teamRow] = await db
     .insert(team)

@@ -35,8 +35,8 @@ export type ShellContext = {
   onCreateAgent: ((teamId: number) => void) | null;
   // Opens the side panel on the agent runs: on one of them, or on the list.
   onOpenRuns: (runId: number | null) => void;
-  // On a /home page, loads a project as `project`, or none for null: the inbox of all
-  // projects opens a notification in it.
+  // On a home page, loads a project as `project`, or none for null: the inbox of the
+  // workspace's projects opens a notification in it.
   focusProject: (ref: string | null) => void;
 };
 

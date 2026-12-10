@@ -11,20 +11,22 @@ import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { useAccountPreferencesQuery } from '@/services/preferences.service';
 import { homePath, startPagePath, projectPath } from '@/utils/paths';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import NewProjectModal from '@/components/layout/NewProjectModal';
 import NewTeamModal from '@/features/teams/components/NewTeamModal';
 import ProjectSwitcherHiddenState from '@/components/layout/ProjectSwitcherHiddenState';
 import StartEmpty from '@/components/layout/StartEmpty';
 import InviteStart from '@/features/invite/components/InviteStart';
 
-// The index route opens the user's start page: the home page, or a section of the
-// last-used project if it still exists, otherwise of the first visible favorite or
-// project. Waits for the project list and, when the client has a session, the
-// preferences before deciding so it does not flash the wrong destination, and says so
-// when a list it needs cannot be read. With no projects at all, an account that owns or
-// manages a team is offered to create the first one there. An account that may create a
-// team in a workspace, its own first, is offered to; one with no team and nowhere to
-// create one gets `NoTeamStart`, and a team member is told who adds them to a project.
+// The index route opens the user's start page: the home page of the workspace they were
+// in last (useCurrentWorkspace), or a section of the last-used project if it still
+// exists, otherwise of the first visible favorite or project. Waits for the project list
+// and, when the client has a session, the preferences before deciding so it does not
+// flash the wrong destination, and says so when a list it needs cannot be read. With no
+// projects at all, an account that owns or manages a team is offered to create the first
+// one there. An account that may create a team in a workspace, its own first, is offered
+// to; one with no team and nowhere to create one gets `NoTeamStart`, and a team member is
+// told who adds them to a project.
 export default function Home() {
   const t = useTranslations('shell');
   const tCommon = useTranslations('common');
@@ -34,6 +36,7 @@ export default function Home() {
   const { data: projects, isError: projectsFailed } = useProjectsQuery();
   const { data: session, isPending: sessionPending } = useSession();
   const { data: prefs, isPending: prefsPending } = useAccountPreferencesQuery();
+  const currentWorkspace = useCurrentWorkspace();
   // The preferences are read only once the client has the session. Without one (its
   // request failed or came back empty) they never load, so the default start page is used.
   const prefsSettled = session ? !prefsPending : !sessionPending;
@@ -45,13 +48,13 @@ export default function Home() {
     if (visible.length === 0) return;
     const startPage = prefs?.startPage ?? 'home';
     if (startPage === 'home') {
-      router.replace(homePath);
+      if (currentWorkspace) router.replace(homePath(currentWorkspace.slug));
       return;
     }
     const last = visible.find((p) => p.id === prefs?.lastProjectId);
-    const target = last?.ref ?? visible.find((p) => p.isFavorite)?.ref ?? visible[0]?.ref;
-    if (target) router.replace(startPagePath(target, startPage));
-  }, [projects, prefs, prefsSettled, router]);
+    const target = last ?? visible.find((p) => p.isFavorite) ?? visible[0];
+    if (target) router.replace(startPagePath(target.workspaceSlug, target.ref, startPage));
+  }, [projects, prefs, prefsSettled, currentWorkspace, router]);
 
   if (projects && projects.length > 0 && projects.every((project) => project.isHidden)) {
     return <ProjectSwitcherHiddenState projects={projects} />;
@@ -105,9 +108,9 @@ export default function Home() {
             <NewProjectModal
               teamId={managedTeam.id}
               onClose={() => setCreating(false)}
-              onCreated={(key) => {
+              onCreated={(created) => {
                 setCreating(false);
-                router.push(projectPath(key));
+                router.push(projectPath(created.workspaceSlug, created.ref));
               }}
             />
           )}

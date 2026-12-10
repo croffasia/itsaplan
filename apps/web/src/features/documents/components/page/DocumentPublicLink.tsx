@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import {
   useDisableDocumentShare,
   useDocumentsSharedWithSubpages,
@@ -35,6 +36,7 @@ export default function DocumentPublicLink({
   onClose: () => void;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const enable = useEnableDocumentShare(projectKey, document.id);
   const disable = useDisableDocumentShare(projectKey, document.id);
   const on = document.shareToken !== null;
@@ -82,7 +84,7 @@ export default function DocumentPublicLink({
                 title: via.title || t('untitled'),
                 page: (chunks) => (
                   <Link
-                    href={documentPath(projectKey, via.id)}
+                    href={documentPath(ws, projectKey, via.id)}
                     dir="auto"
                     className="font-medium text-foreground underline-offset-4 hover:underline"
                     onClick={onClose}

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { usePlannedCyclesQuery } from '@/services/cycles.service';
 import { cyclesViewPath, type CyclesView } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { rememberCyclesView } from './utils/cyclesView';
 import { useCompletedCycles } from './hooks/useCompletedCycles';
 import CyclesList from './components/list/CyclesList';
@@ -26,6 +27,7 @@ export default function CyclesPage({ view }: { view: CyclesView }) {
   const { project } = useShell();
   const { can } = usePermissions();
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const [creating, setCreating] = useState(false);
 
   const projectKey = project?.project.ref ?? null;
@@ -38,7 +40,7 @@ export default function CyclesPage({ view }: { view: CyclesView }) {
 
   const changeView = (next: CyclesView) => {
     rememberCyclesView(projectKey, next);
-    router.push(cyclesViewPath(projectKey, next));
+    router.push(cyclesViewPath(ws, projectKey, next));
   };
 
   return (

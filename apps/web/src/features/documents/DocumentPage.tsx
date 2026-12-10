@@ -9,6 +9,7 @@ import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { ApiError } from '@/lib/api/core/client';
 import { documentsArchivePath, documentsPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import DocumentView from './components/page/DocumentView';
 import { useDocumentsSearch } from './hooks/useDocumentsSearch';
 import { useDocumentQuery } from './services/documents.service';
@@ -17,6 +18,7 @@ import { useDocumentQuery } from './services/documents.service';
 export default function DocumentPage() {
   const t = useTranslations('documents');
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const { project } = useShell();
   const projectKey = useShellRoute().projectKey ?? '';
   const raw = Number(useParams<{ documentId: string }>().documentId);
@@ -37,8 +39,8 @@ export default function DocumentPage() {
   }, [documentId, visit]);
 
   useEffect(() => {
-    if (notFound) router.replace(documentsPath(projectKey));
-  }, [notFound, projectKey, router]);
+    if (notFound) router.replace(documentsPath(ws, projectKey));
+  }, [notFound, ws, projectKey, router]);
 
   if (documentId === null) return null;
   return (
@@ -46,9 +48,9 @@ export default function DocumentPage() {
       key={documentId}
       projectKey={projectKey}
       documentId={documentId}
-      onBack={() => router.push(documentsArchivePath(projectKey))}
+      onBack={() => router.push(documentsArchivePath(ws, projectKey))}
       onCreated={() => setSearch('')}
-      onDeleted={() => router.push(documentsArchivePath(projectKey))}
+      onDeleted={() => router.push(documentsArchivePath(ws, projectKey))}
     />
   );
 }

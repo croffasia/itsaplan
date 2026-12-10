@@ -51,7 +51,7 @@ import {
 async function makeProject(): Promise<{ projectId: number; columnId: number; userId: string }> {
   const [ws] = await db
     .insert(workspace)
-    .values({ name: 'Importers' })
+    .values({ name: 'Importers', slug: `importers-${crypto.randomUUID()}` })
     .returning({ id: workspace.id });
   const [teamRow] = await db
     .insert(team)

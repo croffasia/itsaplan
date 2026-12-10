@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useIssueRefs } from '@/context/issueRefs';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { issuePath, splitProjectRef } from '@/utils/paths';
 import SourceMark from '@/components/common/git/SourceMark';
 import type { ResolvedLinkPreview } from './resolveLinkPreview';
@@ -16,7 +17,8 @@ export default function IssueRefChip({
   sequence: number;
 }) {
   const { shared } = useIssueRefs();
-  const path = issuePath(projectRef, sequence);
+  const ws = useWorkspaceSlug();
+  const path = issuePath(ws, projectRef, sequence);
   const { data, isError } = useLinkPreviewQuery(
     shared ? undefined : new URL(path, window.location.origin).href,
   );

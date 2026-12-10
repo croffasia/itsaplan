@@ -16,5 +16,6 @@
   "toggleRuns": "Показать или скрыть запуски агентов",
   "board": "Доска",
   "commands": "Команды",
-  "switchProject": "Сменить проект"
+  "switchProject": "Сменить проект",
+  "switchWorkspace": "Сменить воркспейс"
 }

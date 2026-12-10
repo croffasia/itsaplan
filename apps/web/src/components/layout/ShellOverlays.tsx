@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { issuePath, projectPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { createTargets, localDefaults, projectOfIssue } from '@/utils/mergedProjects';
 import type { NewIssueDefaults } from '@/utils/project';
 import { viewerCan } from '@/utils/permissions';
@@ -41,6 +42,7 @@ export default function ShellOverlays({
   overlays: ReturnType<typeof useOverlays>;
 }) {
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   // On a board a new issue goes to the project picked in its dialog, until then the one its
   // group names, else the first of its choices.
   const [pickedProjectId, setPickedProjectId] = useState<number | null>(null);
@@ -70,9 +72,9 @@ export default function ShellOverlays({
         <NewProjectModal
           teamId={newProjectTeamId}
           onClose={() => overlays.setShowNewProject(false)}
-          onCreated={(key) => {
+          onCreated={(created) => {
             overlays.setShowNewProject(false);
-            router.push(projectPath(key));
+            router.push(projectPath(created.workspaceSlug, created.ref));
           }}
         />
       )}
@@ -115,7 +117,7 @@ export default function ShellOverlays({
               // Prefer the number the panel loaded; fall back to the board issue.
               const n = seq ?? openIssue?.sequenceNumber ?? null;
               const ref = project?.merged ? issueProject.project.ref : projectKey;
-              if (ref && n != null) router.push(issuePath(ref, n));
+              if (ref && n != null) router.push(issuePath(ws, ref, n));
               overlays.setOpenIssueId(null);
             }}
           />

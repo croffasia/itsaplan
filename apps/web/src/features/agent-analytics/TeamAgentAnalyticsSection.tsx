@@ -28,7 +28,7 @@ export default function TeamAgentAnalyticsSection({ teamId }: { teamId: number }
   const runsTeam = team?.role === 'owner' || team?.role === 'manager';
   // The prices are the workspace's, set by its owner and its admins.
   const workspace = useWorkspacesQuery().data?.find((entry) => entry.id === team?.workspaceId);
-  const pricesHref = workspace?.role ? workspacePath(workspace.id, 'model-prices') : null;
+  const pricesHref = workspace?.role ? workspacePath(workspace.slug, 'model-prices') : null;
   const canRead = runsTeam || permissions?.agent_usage.read === true;
   const [days, setDays] = useState(DEFAULT_DAYS);
   const [projectIds, setProjectIds] = useState<number[]>([]);

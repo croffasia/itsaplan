@@ -5,6 +5,7 @@ import type { IssueDocumentLink } from '@/lib/api/endpoints/documents';
 import ArchivedBadge from '@/components/common/ArchivedBadge';
 import { Button } from '@/components/ui/button';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { cn } from '@/lib/utils';
 
 // The Docs pages linked to one owner — a work item or an initiative — with the
@@ -35,6 +36,7 @@ export default function DocumentLinkList({
   className?: string;
 }) {
   const t = useTranslations(namespace);
+  const ws = useWorkspaceSlug();
 
   if (links.isLoading) {
     return (
@@ -80,7 +82,7 @@ export default function DocumentLinkList({
           className="group flex min-h-9 items-center gap-2.5 rounded-md px-2 hover:bg-accent/50"
         >
           <Link
-            href={documentPath(projectKey, link.documentId)}
+            href={documentPath(ws, projectKey, link.documentId)}
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <span className="grid size-4 shrink-0 place-items-center text-sm leading-none text-muted-foreground/70">

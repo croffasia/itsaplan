@@ -9,6 +9,7 @@ import { homeIssueRow } from '../utils/homeIssueRow';
 import HomeEmpty from './HomeEmpty';
 import HomeIssueRow from './HomeIssueRow';
 import HomeListGroup from './HomeListGroup';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 const GROUPS: HomeDue[] = ['overdue', 'today', 'thisWeek', 'later', 'none'];
 
@@ -23,6 +24,7 @@ export default function HomeMyIssues({
   onOpenIssue: (projectRef: string, issueId: number) => void;
 }) {
   const t = useTranslations('home.myIssues');
+  const ws = useWorkspaceSlug();
   const dueText = useDueText();
   const query = useMyOpenIssuesQuery(userId, projectIds);
 
@@ -49,7 +51,7 @@ export default function HomeMyIssues({
             rows={rows.map(({ issue, due }) => (
               <HomeIssueRow
                 key={issue.id}
-                {...homeIssueRow(issue)}
+                {...homeIssueRow(ws, issue)}
                 meta={dueText(due, issue.dueDate)}
                 danger={due === 'overdue'}
                 onOpenPanel={() => onOpenIssue(issue.projectRef, issue.id)}

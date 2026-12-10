@@ -48,6 +48,8 @@ async function renderButton({
     permissions: { ai_agents: { read: readsAgents } },
   };
   client.setQueryData(qk.runningRuns('eng.RUN'), { running });
+  client.setQueryData(qk.projects, []);
+  client.setQueryData(qk.workspaces, []);
   const { default: AgentsButton } = await import('./AgentsButton');
   await act(async () =>
     root.render(

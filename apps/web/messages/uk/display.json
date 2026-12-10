@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "Без групування",
     "status": "Статус",
+    "statusType": "Тип статусу",
     "assignee": "Виконавець",
     "delegate": "Делегат",
     "priority": "Пріоритет",
     "type": "Тип",
     "initiative": "Ініціатива",
-    "cycle": "Цикл"
+    "cycle": "Цикл",
+    "project": "Проєкт"
   },
   "properties": {
     "source": "Джерело",
@@ -47,7 +49,8 @@
     "dueDate": "Дедлайн",
     "created": "Створено",
     "updated": "Оновлено",
-    "statusAge": "Час у статусі"
+    "statusAge": "Час у статусі",
+    "project": "Проєкт"
   },
   "stateTypes": {
     "backlog": "Беклог",

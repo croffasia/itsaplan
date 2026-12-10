@@ -146,7 +146,9 @@
     "submit": "Crear ticket",
     "template": "Plantilla",
     "applyTemplate": "Aplicar la plantilla…",
-    "noTemplates": "Sin plantillas."
+    "noTemplates": "Sin plantillas.",
+    "pickProject": "Elige un proyecto",
+    "noProject": "No se encontró ningún proyecto"
   },
   "addBar": {
     "subtask": "Subtarea",

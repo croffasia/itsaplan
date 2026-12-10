@@ -129,8 +129,10 @@ export interface ProjectScaffold {
 // The scaffold composed with its issues and the project's unfinished cycles, as
 // the Shell assembles it and passes it down. Downstream reads project.issues off
 // this composite. `plannedCycles` is empty while the Cycles section is off and on a
-// public share (whose bundle carries no cycle list).
-export type ProjectDetail = ProjectScaffold & BoardIssues & { plannedCycles: CycleOption[] };
+// public share (whose bundle carries no cycle list). `merged` holds the projects a board
+// shows as one (see utils/mergedProjects).
+export type ProjectDetail = ProjectScaffold &
+  BoardIssues & { plannedCycles: CycleOption[]; merged?: { projects: ProjectDetail[] } };
 
 // The instance upload limits. Readable by any signed-in user, because the upload UI
 // states them before a file is picked; only god mode can change them.
@@ -184,3 +186,8 @@ export const getProject = (projectKey: string, signal?: AbortSignal) =>
 // The board's issues and their relations.
 export const getBoardIssues = (projectKey: string) =>
   request<BoardIssues>(`/projects/${projectKey}/issues/board`);
+
+// The setup, board issues and planned cycles of several projects in one call, for a board.
+// A project the caller may not read work items in is left out.
+export const getProjectsWorkItems = (ids: number[]) =>
+  request<ProjectDetail[]>(`/projects/work-items?ids=${ids.join(',')}`);

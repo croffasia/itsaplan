@@ -387,7 +387,7 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
   for (const row of visible)
     if (row.parentId !== null)
       subtaskCounts.set(row.parentId, (subtaskCounts.get(row.parentId) ?? 0) + 1);
-  const cards = await attachBoardLinks(visible, project.id);
+  const cards = await attachBoardLinks(visible, [project.id]);
   return {
     project: scaffold,
     // The filters stay on the server: they can name assignees, labels and custom

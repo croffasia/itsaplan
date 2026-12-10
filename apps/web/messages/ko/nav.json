@@ -83,5 +83,7 @@
     "teamEmptyReadOnlyHint": "팀 소유자와 관리자만 프로젝트를 생성할 수 있습니다.",
     "createProject": "프로젝트 생성",
     "hiddenTag": "숨김"
-  }
+  },
+  "boards": "보드",
+  "allBoards": "모든 보드"
 }

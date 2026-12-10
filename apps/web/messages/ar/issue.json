@@ -146,7 +146,9 @@
     "submit": "إنشاء مهمة",
     "template": "قالب",
     "applyTemplate": "تطبيق قالب…",
-    "noTemplates": "لا توجد قوالب."
+    "noTemplates": "لا توجد قوالب.",
+    "pickProject": "اختر مشروعًا",
+    "noProject": "لم يُعثر على مشروع"
   },
   "addBar": {
     "subtask": "مهمة فرعية",

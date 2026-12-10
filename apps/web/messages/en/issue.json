@@ -146,7 +146,9 @@
     "submit": "Create issue",
     "template": "Template",
     "applyTemplate": "Apply template…",
-    "noTemplates": "No templates."
+    "noTemplates": "No templates.",
+    "pickProject": "Pick a project",
+    "noProject": "No project found"
   },
   "addBar": {
     "subtask": "Subtask",

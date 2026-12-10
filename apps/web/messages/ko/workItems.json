@@ -41,7 +41,8 @@
     "startDate": "시작일",
     "dueDate": "마감일",
     "created": "생성일",
-    "updated": "업데이트일"
+    "updated": "업데이트일",
+    "project": "프로젝트"
   },
   "calendar": {
     "previousMonth": "이전 달",
@@ -128,5 +129,38 @@
     "noInitiative": "이니셔티브 없음",
     "noCycle": "사이클 없음",
     "noMember": "값 없음"
+  },
+  "boardDrop": {
+    "otherProject": "이 작업은 {project}에 있어 {name}(으)로 옮길 수 없습니다.",
+    "noColumn": "{project}에 “{name}” 열이 없습니다.",
+    "noType": "{project}에 “{name}” 유형이 없습니다.",
+    "noCycle": "“{name}” 사이클이 {project}에 없습니다.",
+    "noInitiative": "“{name}” 이니셔티브가 {project}에 없습니다.",
+    "noMember": "{name}님은 {project}의 멤버가 아닙니다.",
+    "moved": "{identifier}(으)로 이동했습니다"
+  },
+  "boards": {
+    "title": "보드",
+    "newBoard": "새 보드",
+    "emptyTitle": "아직 보드가 없습니다",
+    "emptyDescription": "보드는 여러 팀과 프로젝트의 작업을 한곳에 보여 줍니다.",
+    "options": "보드 옵션",
+    "pin": "사이드바에 고정",
+    "unpin": "사이드바에서 고정 해제",
+    "edit": "필터와 표시 편집",
+    "settings": "보드 설정",
+    "delete": "보드 삭제",
+    "deleteTitle": "보드를 삭제할까요?",
+    "deleteText": "“{name}” 보드가 이를 보는 모든 사람에게서 삭제됩니다. 작업은 각 프로젝트에 남습니다.",
+    "deleted": "보드를 삭제했습니다",
+    "saved": "보드를 저장했습니다",
+    "created": "보드를 만들었습니다",
+    "name": "이름",
+    "namePlaceholder": "모바일 릴리스",
+    "workspace": "워크스페이스",
+    "onlyMe": "나만",
+    "sources": "팀과 프로젝트",
+    "wholeTeam": "모든 프로젝트, 새 프로젝트 포함",
+    "create": "보드 만들기"
   }
 }

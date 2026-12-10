@@ -22,12 +22,14 @@ import DisplayToggleRow from '@/components/layout/DisplayToggleRow';
 const GROUP_FIELDS: BuiltinGroupField[] = [
   'none',
   'status',
+  'statusType',
   'assignee',
   'delegate',
   'priority',
   'type',
   'initiative',
   'cycle',
+  'project',
 ];
 
 // The Timeline lays its issues out by date, so instead of an ordering it offers the

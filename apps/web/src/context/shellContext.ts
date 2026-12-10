@@ -25,6 +25,8 @@ export type ShellContext = {
   // What the work items board's filters put on a new issue. onAddIssue applies
   // them already.
   newIssueDefaults: NewIssueDefaults;
+  // A board that holds no project the person may read, which leaves `project` null.
+  emptyBoardId: number | null;
   // Opens the side panel on a new conversation with the agent. With a prompt (the home
   // page's ask box) the panel stands over the whole page and sends it.
   onChatWithAgent: (agentId: number, prompt?: string) => void;

@@ -40,6 +40,18 @@ export function instantParam(name: string, value: string | undefined): Date | un
   return at;
 }
 
+// The items grouped by `key`, each group in the order of the items.
+export function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
+  const out = new Map<K, T[]>();
+  for (const item of items) {
+    const k = key(item);
+    const group = out.get(k);
+    if (group) group.push(item);
+    else out.set(k, [item]);
+  }
+  return out;
+}
+
 // numeric columns come back as strings; coerce to a JS number.
 export const num = (value: unknown): number => (value == null ? 0 : Number(value));
 

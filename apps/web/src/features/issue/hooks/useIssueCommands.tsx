@@ -41,6 +41,7 @@ import { buildIssuePrompt } from '../utils/issuePrompt';
 import { writeClipboardText } from '../utils/clipboard';
 import { delegatableAgents } from '../utils/delegates';
 import { assignableMembers } from '@/utils/project';
+import { projectOfIssue } from '@/utils/mergedProjects';
 
 // The palette commands for the issue the user is looking at — the issue page or
 // the open detail panel. They are the context menu's actions in command form and
@@ -48,11 +49,10 @@ import { assignableMembers } from '@/utils/project';
 // returned separately: the palette closes when a command runs, so they must be
 // rendered by the host that outlives it.
 export function useIssueCommands(
-  project: ProjectDetail | null,
+  shellProject: ProjectDetail | null,
   issueId: number | null,
   onDeleted?: () => void,
 ): { section: CommandSection | null; dialogs: ReactNode } {
-  const { can } = usePermissions();
   const t = useTranslations('issue.commands');
   const tPriority = useTranslations('common.priority');
   const format = useFormatter();
@@ -60,9 +60,12 @@ export function useIssueCommands(
   const presetLabel = useDueDatePresetLabel();
   const { onOpenIssue } = useShell();
   const { data: session } = useSession();
-  const projectKey = project?.project.ref ?? null;
   const issueQuery = useIssueQuery(issueId);
   const issue = issueQuery.data ?? null;
+  // On a board the commands act in the issue's own project.
+  const project = shellProject && issue ? projectOfIssue(shellProject, issue.projectId) : null;
+  const projectKey = project?.project.ref ?? null;
+  const { can } = usePermissions(project);
   const updateIssue = useUpdateIssue(projectKey);
   const { archive, dialog: archiveDialog } = useArchiveAction(project, onDeleted);
   const restoreIssue = useRestoreIssue(projectKey);

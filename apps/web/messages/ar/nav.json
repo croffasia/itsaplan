@@ -83,5 +83,7 @@
     "teamEmptyReadOnlyHint": "يمكن لمالكي الفريق ومديريه فقط إنشاء المشاريع.",
     "createProject": "إنشاء مشروع",
     "hiddenTag": "مخفي"
-  }
+  },
+  "boards": "اللوحات",
+  "allBoards": "كل اللوحات"
 }

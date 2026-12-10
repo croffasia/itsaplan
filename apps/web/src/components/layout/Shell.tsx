@@ -22,6 +22,7 @@ import { useDesktopNotifications } from '@/hooks/useDesktopNotifications';
 import { useProjectRouteSync } from '@/hooks/useProjectRouteSync';
 import { projectPath, issuePath } from '@/utils/paths';
 import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
+import { projectOfIssue } from '@/utils/mergedProjects';
 import { IssueRefsProvider } from '@/context/issueRefs';
 import {
   IssueOpenerCtx,
@@ -81,7 +82,8 @@ export default function Shell({
     forbidden,
     locked,
     projectAnswered,
-  } = useShellProject(projectKey, route.activeViewId);
+    emptyBoardId,
+  } = useShellProject(projectKey, route.activeViewId, route.boardId);
   const routedProject = route.home ? null : project;
   useAppBadge();
   useDesktopNotifications();
@@ -205,12 +207,15 @@ export default function Shell({
   const { setOpenIssueId } = overlays;
   const openIssue = useCallback(
     (id: number, mode: IssueOpenMode = issueOpenMode) => {
-      if (mode === 'page' && projectKey) {
-        const seq = project?.issues.find((i) => i.id === id)?.sequenceNumber;
-        if (seq != null) {
-          router.push(issuePath(projectKey, seq));
-          return;
-        }
+      // On a board the page is the issue's own project's.
+      const issue = project?.issues.find((i) => i.id === id);
+      const ref =
+        project?.merged && issue
+          ? projectOfIssue(project, issue.projectId).project.ref
+          : projectKey;
+      if (mode === 'page' && ref && issue) {
+        router.push(issuePath(ref, issue.sequenceNumber));
+        return;
       }
       // The issue the panel already shows closes it, so the card that opened the
       // panel is the one that puts it away.
@@ -228,6 +233,7 @@ export default function Shell({
     onOpenIssue: openIssue,
     onAddIssue: addIssue,
     newIssueDefaults: filterDefaults,
+    emptyBoardId,
     onChatWithAgent: (agentId: number, prompt?: string) => {
       setChatRequest({ agentId, prompt: prompt ?? null });
       sidePanel.show('chat');

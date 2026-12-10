@@ -161,6 +161,7 @@ export default function TableView({
           <TableQuickAdd
             indented={subgrouped}
             gridTemplate={gridTemplate}
+            defaults={groupDefaults(item.assign)}
             onAdd={async (title) => {
               await quickCreate({ ...newIssueDefaults, ...groupDefaults(item.assign), title });
             }}
@@ -178,7 +179,6 @@ export default function TableView({
         sensors={reorder.sensors}
         collisionDetection={reorder.collisionDetection}
         onDragStart={reorder.onDragStart}
-        onDragCancel={reorder.onDragCancel}
         onDragEnd={reorder.onDragEnd}
       >
         <div ref={scrollRef} className="h-full overflow-y-auto">
@@ -217,7 +217,7 @@ export default function TableView({
           </div>
         </div>
 
-        <IssueDragOverlay issue={reorder.activeIssue} count={reorder.activeCount} />
+        <IssueDragOverlay issues={project.issues} />
       </DndContext>
     </BulkSelection>
   );

@@ -24,7 +24,7 @@ import {
   parentLinkProblem,
   type DbExecutor,
 } from '@repo/db';
-import { alias } from 'drizzle-orm/pg-core';
+import { alias, type SelectedFields } from 'drizzle-orm/pg-core';
 import {
   and,
   eq,
@@ -40,7 +40,6 @@ import {
   or,
   sql,
   type SQL,
-  type SQLWrapper,
 } from 'drizzle-orm';
 import type { IssueQuery } from '#modules/agents/core/issue-query';
 import { iso, num, numOrNull, shareLive, HttpError, withoutNul } from '#shared/lib';
@@ -68,7 +67,6 @@ import {
   type IssueSnapshot,
 } from './activity';
 import { autoWatchIssue } from './watchers';
-import { attachLoggedMinutes } from './worklogs';
 import { checklistGateBreach, tickChecklistItems } from './checklists';
 import { recordCycleChange } from './cycle-history';
 import { recordStatusChange } from './status-history';
@@ -93,7 +91,7 @@ import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { applySubtaskAutomation, type AutomationMove } from './automation';
 import { pushLinkedIssueState } from '#modules/git/issue-sync';
-import { attachIssueSources } from './sources';
+import { attachExtensionSources, repositorySource } from './sources';
 import { findIssueHits, matchContext, snippetOf } from './search';
 import { assertWipLimit, columnAutoAssignee, wipLimitBreach } from '#modules/columns/service';
 
@@ -123,11 +121,9 @@ export interface IssueRow {
   typeId: number | null;
   // The initiative this issue is linked to, expanded to id + title for rendering
   // and status for ordering the lanes of a board grouped by initiative, or null.
-  // Filled by attachGroupings; mapIssue alone leaves it null.
   initiative: { id: number; title: string; status: string } | null;
   // The cycle this issue is planned into, expanded to id + name for rendering and
-  // status for filtering by the running or the upcoming ones, or null. Filled by
-  // attachGroupings; mapIssue alone leaves it null.
+  // status for filtering by the running or the upcoming ones, or null.
   cycle: { id: number; name: string; status: CycleStatus } | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
@@ -142,8 +138,7 @@ export interface IssueRow {
   estimatePoints: number | null;
   estimateMinutes: number | null;
   // The time logged against the issue: the sum of its worklog entries, 0 when
-  // nothing was logged. Carried here so a board reads it without a request per
-  // issue. Populated by attachLoggedMinutes; mapIssue alone leaves it at 0.
+  // nothing was logged.
   loggedMinutes: number;
   startDate: string | null;
   dueDate: string | null;
@@ -153,13 +148,11 @@ export interface IssueRow {
   // When the issue was archived (hidden from the board but kept), or null when it
   // is active. Set by the archive action or the worker's auto-archive sweep.
   archivedAt: string | null;
-  // When the issue entered its current column: the newest status-change activity,
-  // or createdAt when it has never changed column. Lets the board show how long an
-  // issue has sat in its current state. Populated by listIssues/getIssue; mapIssue
-  // alone leaves it at createdAt.
+  // When the issue entered its current column, or createdAt when it has never changed
+  // column. Lets the board show how long an issue has sat in its current state.
   statusSince: string;
   // Unguessable token for the public read-only share link, or null when the issue
-  // is not shared. Populated by mapIssue from the row.
+  // is not shared.
   shareToken: string | null;
   // Whether that link exposes the issue in full (assignees, labels, custom fields,
   // activity) or only its title, description, state, type, priority, dates,
@@ -171,14 +164,37 @@ export interface IssueRow {
   labelIds: number[];
   // Custom field values set on this issue, one entry per field that has a scalar
   // value or selected options (unset fields are omitted). Included so the planner
-  // UI can filter by custom fields without a per-issue fetch. Only listIssues
-  // populates this; mapIssue alone leaves it empty.
+  // UI can filter by custom fields without a per-issue fetch. Only the lists fill
+  // it; a single issue carries it empty.
   fieldValues: IssueFieldValueEntry[];
-  // Set by attachIssueSources; mapIssue alone leaves it null.
   source: string | null;
 }
 
-function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow {
+// The columns of one issue row with everything set on it, as selectIssueRows reads them.
+interface IssueRowParts {
+  issue: typeof issue.$inferSelect;
+  projectKey: string;
+  initiative: { id: number; title: string; status: string } | null;
+  cycle: {
+    id: number;
+    name: string;
+    startDate: string;
+    endDate: string;
+    completedAt: Date | null;
+  } | null;
+  labelIds: number[];
+  statusSince: Date;
+  loggedMinutes: number;
+  source: string | null;
+  fieldValues?: StoredFieldValue[];
+}
+
+export function toIssueRow({
+  issue: row,
+  projectKey,
+  cycle: planned,
+  ...r
+}: IssueRowParts): IssueRow {
   const shared = row.shareToken !== null && shareLive(row.shareExpiresAt);
   return {
     id: row.id,
@@ -186,8 +202,12 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     sequenceNumber: row.sequenceNumber,
     identifier: `${projectKey}-${row.sequenceNumber}`,
     typeId: row.typeId,
-    initiative: null,
-    cycle: null,
+    initiative: r.initiative,
+    cycle: planned && {
+      id: planned.id,
+      name: planned.name,
+      status: cycleStatus(planned.startDate, planned.endDate, planned.completedAt),
+    },
     assigneeUserId: row.assigneeUserId,
     delegateUserId: row.delegateUserId,
     createdByUserId: row.createdByUserId,
@@ -198,34 +218,21 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     priority: row.priority,
     estimatePoints: numOrNull(row.estimatePoints),
     estimateMinutes: row.estimateMinutes,
-    loggedMinutes: 0,
+    loggedMinutes: r.loggedMinutes,
     startDate: row.startDate,
     dueDate: row.dueDate,
     position: num(row.position),
     createdAt: iso(row.createdAt),
     updatedAt: iso(row.updatedAt),
     archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
-    statusSince: iso(row.createdAt),
+    statusSince: iso(r.statusSince),
     shareToken: shared ? row.shareToken : null,
     shareExtended: shared && row.shareExtended,
     shareExpiresAt: shared && row.shareExpiresAt ? iso(row.shareExpiresAt) : null,
-    labelIds: [],
-    fieldValues: [],
-    source: null,
+    labelIds: r.labelIds,
+    fieldValues: r.fieldValues ? toFieldValues(r.fieldValues) : [],
+    source: r.source,
   };
-}
-
-// Sets each issue's statusSince to when it entered the column it is in now, leaving
-// the createdAt default (set by mapIssue) for an issue with no open stretch. One
-// query for the whole set. Mutates the passed issues in place.
-async function attachStatusSince(issues: IssueRow[], ids: number[] | SQLWrapper): Promise<void> {
-  if (issues.length === 0) return;
-  const rows = await db
-    .select({ issueId: issueStatus.issueId, enteredAt: issueStatus.enteredAt })
-    .from(issueStatus)
-    .where(and(inArray(issueStatus.issueId, ids), isNull(issueStatus.leftAt)));
-  const byIssue = new Map(rows.map((r) => [r.issueId, iso(r.enteredAt)]));
-  for (const i of issues) i.statusSince = byIssue.get(i.id) ?? i.statusSince;
 }
 
 // The subset of issue columns the change log diffs.
@@ -249,29 +256,29 @@ function snapshot(row: IssueRow): IssueSnapshot {
 }
 
 export async function listIssues(project: ProjectRow): Promise<IssueRow[]> {
-  const rows = await db
-    .select()
-    .from(issue)
-    .where(and(eq(issue.projectId, project.id), isNull(issue.archivedAt)))
-    // Cards share a position after a move between columns; id keeps them in one order,
-    // the same one list_issues gives for sort=position.
-    .orderBy(issue.columnId, issue.position, issue.id);
-  const issues = rows.map((row) => mapIssue(row, project.key));
-  await attachDetails(issues, { fieldValues: true, ids: projectIssueIds(project.id, false) });
-  return issues;
+  const rows = await activeIssueRows([project.id], { fieldValues });
+  return attachExtensionSources(rows.map(toIssueRow));
+}
+
+// The active issues of several projects, each project's in its board order, with `extra`
+// columns read in the same query.
+export function activeIssueRows<T extends SelectedFields>(projectIds: number[], extra: T) {
+  return (
+    selectIssueRows(extra)
+      .where(and(inArray(issue.projectId, projectIds), isNull(issue.archivedAt)))
+      // Cards share a position after a move between columns; id keeps them in one order,
+      // the same one list_issues gives for sort=position.
+      .orderBy(issue.columnId, issue.position, issue.id)
+  );
 }
 
 // The project's archived issues, newest archived first. The archive view lists
-// these so an owner can restore one. Same per-issue enrichment as the board.
+// these so an owner can restore one. Same per-issue data as the board.
 export async function listArchivedIssues(project: ProjectRow): Promise<IssueRow[]> {
-  const rows = await db
-    .select()
-    .from(issue)
+  const rows = await selectIssueRows({ fieldValues })
     .where(and(eq(issue.projectId, project.id), isNotNull(issue.archivedAt)))
     .orderBy(sql`${issue.archivedAt} desc`);
-  const issues = rows.map((row) => mapIssue(row, project.key));
-  await attachDetails(issues, { fieldValues: true, ids: projectIssueIds(project.id, true) });
-  return issues;
+  return attachExtensionSources(rows.map(toIssueRow));
 }
 
 // A light issue result for search and list: the fields the command palette and the
@@ -322,12 +329,84 @@ const completedAt = sql<Date | null>`(
               AND p.state_type IS DISTINCT FROM 'completed'
               AND (p.entered_at, p.id) > (s.entered_at, s.id)))`.mapWith(issueStatus.enteredAt);
 
-// The same values attachStatusSince and attachLoggedMinutes give a full IssueRow.
 const statusSince = sql<Date>`coalesce(
   (SELECT s.entered_at FROM ${issueStatus} s WHERE s.issue_id = ${issue}.id AND s.left_at IS NULL),
   ${issue}.created_at)`.mapWith(issueStatus.enteredAt);
 const loggedMinutes = sql<number>`(
   SELECT coalesce(sum(w.minutes), 0)::int FROM ${issueWorklog} w WHERE w.issue_id = ${issue}.id)`;
+const labelIds = sql<number[]>`array(
+  SELECT l.label_id FROM ${issueLabel} l WHERE l.issue_id = ${issue}.id)`;
+
+// The issue_field_* rows of the issue, one entry per field that has any; toFieldValues
+// shapes them.
+interface StoredFieldValue {
+  fieldId: number;
+  valueText: string | null;
+  valueNumber: number | null;
+  valueBool: boolean | null;
+  valueDate: string | null;
+  valueDatetime: string | null;
+  valueDatetimeEnd: string | null;
+  valueUserId: string | null;
+  optionIds: number[];
+  userIds: string[];
+}
+
+export const fieldValues = sql<StoredFieldValue[]>`(
+  SELECT coalesce(json_agg(json_build_object(
+           'fieldId', f.field_id,
+           'valueText', v.value_text, 'valueNumber', v.value_number, 'valueBool', v.value_bool,
+           'valueDate', v.value_date, 'valueDatetime', v.value_datetime,
+           'valueDatetimeEnd', v.value_datetime_end, 'valueUserId', v.value_user_id,
+           'optionIds', array(SELECT o.option_id FROM ${issueFieldOption} o
+                               WHERE o.issue_id = ${issue}.id AND o.field_id = f.field_id),
+           'userIds', array(SELECT m.user_id FROM ${issueFieldMember} m
+                             WHERE m.issue_id = ${issue}.id AND m.field_id = f.field_id))), '[]')
+    FROM (SELECT field_id FROM ${issueFieldValue} WHERE issue_id = ${issue}.id
+          UNION SELECT field_id FROM ${issueFieldOption} WHERE issue_id = ${issue}.id
+          UNION SELECT field_id FROM ${issueFieldMember} WHERE issue_id = ${issue}.id) f
+    LEFT JOIN ${issueFieldValue} v ON v.issue_id = ${issue}.id AND v.field_id = f.field_id)`;
+
+// json_agg leaves a timestamp as text, so the datetimes are parsed back here.
+function toFieldValues(rows: StoredFieldValue[]): IssueFieldValueEntry[] {
+  return rows.map(({ fieldId, valueDatetime, valueDatetimeEnd, optionIds, userIds, ...v }) => ({
+    fieldId,
+    value: pickScalarValue({ ...v, valueDatetime: valueDatetime ? new Date(valueDatetime) : null }),
+    valueEnd: valueDatetimeEnd ? iso(new Date(valueDatetimeEnd)) : null,
+    optionIds,
+    ...(userIds.length > 0 ? { userIds } : {}),
+  }));
+}
+
+// An issue with everything set on it. Each subquery reads the outer issue row, so a list
+// of issues is one query whatever it holds.
+const issueRowColumns = {
+  issue,
+  projectKey: projectTable.key,
+  initiative: { id: initiative.id, title: initiative.title, status: initiative.status },
+  cycle: {
+    id: cycle.id,
+    name: cycle.name,
+    startDate: cycle.startDate,
+    endDate: cycle.endDate,
+    completedAt: cycle.completedAt,
+  },
+  labelIds,
+  statusSince,
+  loggedMinutes,
+  source: repositorySource,
+};
+
+// Issues as toIssueRow reads them, plus `extra` columns of the same query.
+function selectIssueRows<T extends SelectedFields>(extra: T) {
+  return db
+    .select({ ...issueRowColumns, ...extra })
+    .from(issue)
+    .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
+    .leftJoin(initiative, eq(initiative.id, issue.initiativeId))
+    .leftJoin(cycle, eq(cycle.id, issue.cycleId));
+}
+
 const parentSequenceNumber = sql<number | null>`(
   SELECT p.sequence_number FROM ${issue} p WHERE p.id = ${issue}.parent_id)`;
 const parentTitle = sql<string | null>`(
@@ -391,14 +470,14 @@ const hitColumns = {
   completedAt,
   parentSequenceNumber,
   parentTitle,
+  labelIds,
+  source: repositorySource,
 };
 
 type HitRow = Omit<
   IssueSearchHit,
   | 'identifier'
   | 'parent'
-  | 'source'
-  | 'labelIds'
   | 'archived'
   | 'createdAt'
   | 'updatedAt'
@@ -445,14 +524,12 @@ function toHit(
             title: parentTitle,
           }
         : null,
-    labelIds: [],
     archived: archivedAt !== null,
     createdAt: iso(createdAt),
     updatedAt: iso(updatedAt),
     statusSince: iso(statusSince),
     completedAt: completedAt ? iso(completedAt) : null,
     estimatePoints: numOrNull(estimatePoints),
-    source: null,
     snippet: matchContext ? snippetOf(matchContext) : null,
   };
 }
@@ -519,8 +596,7 @@ export async function searchIssues(
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
     .where(inArray(issue.id, ids));
   const hits = inOrderOf(ids, rows).map((r) => toHit(r, project.key));
-  await Promise.all([attachLabels(hits), attachIssueSources(hits)]);
-  return hits;
+  return attachExtensionSources(hits);
 }
 
 // The filtered list (list_issues): every field set applies as an exact filter. Active
@@ -605,8 +681,7 @@ export async function filterIssues(
   const rows = await (filters.limit !== undefined ? base.limit(filters.limit) : base);
 
   const hits = rows.map((r) => toHit(r, project.key));
-  await Promise.all([attachLabels(hits), attachIssueSources(hits)]);
-  return hits;
+  return attachExtensionSources(hits);
 }
 
 export interface CrossProjectIssueHit extends IssueSearchHit {
@@ -657,8 +732,7 @@ export async function searchIssuesInProjects(
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
     .where(inArray(issue.id, ids));
   const hits = inOrderOf(ids, rows).map(toCrossProjectHit);
-  await Promise.all([attachLabels(hits), attachIssueSources(hits)]);
-  return hits;
+  return attachExtensionSources(hits);
 }
 
 export const ISSUE_STATE_TYPES = [
@@ -724,8 +798,7 @@ export async function listIssuesInProjects(
     .orderBy(...listOrder(filters, recentFirst))
     .limit(filters.limit);
   const hits = rows.map(toCrossProjectHit);
-  await Promise.all([attachLabels(hits), attachIssueSources(hits)]);
-  return hits;
+  return attachExtensionSources(hits);
 }
 
 // Archives an issue: sets archived_at so it drops off the board and lists, keeping
@@ -770,173 +843,8 @@ export async function restoreIssue(
   return restored;
 }
 
-// Expands what an issue is planned under — its initiative and its cycle — to
-// { id, title, status } / { id, name, status } in place. Both hang off the same issue rows, so one
-// query carries them; an issue linked to neither keeps the nulls mapIssue set.
-// Rendering those names on a board card needs no separate scaffold lookup this way.
-async function attachGroupings(issues: IssueRow[], ids: number[] | SQLWrapper): Promise<void> {
-  if (issues.length === 0) return;
-  const rows = await db
-    .select({
-      issueId: issue.id,
-      initiativeId: initiative.id,
-      initiativeTitle: initiative.title,
-      initiativeStatus: initiative.status,
-      cycleId: cycle.id,
-      cycleName: cycle.name,
-      cycleStart: cycle.startDate,
-      cycleEnd: cycle.endDate,
-      cycleCompletedAt: cycle.completedAt,
-    })
-    .from(issue)
-    .leftJoin(initiative, eq(initiative.id, issue.initiativeId))
-    .leftJoin(cycle, eq(cycle.id, issue.cycleId))
-    .where(
-      and(inArray(issue.id, ids), or(isNotNull(issue.initiativeId), isNotNull(issue.cycleId))),
-    );
-  const byIssue = new Map(rows.map((r) => [r.issueId, r]));
-  for (const i of issues) {
-    const r = byIssue.get(i.id);
-    i.initiative =
-      r && r.initiativeId != null
-        ? { id: r.initiativeId, title: r.initiativeTitle!, status: r.initiativeStatus! }
-        : null;
-    i.cycle =
-      r && r.cycleId != null
-        ? {
-            id: r.cycleId,
-            name: r.cycleName!,
-            status: cycleStatus(r.cycleStart!, r.cycleEnd!, r.cycleCompletedAt),
-          }
-        : null;
-  }
-}
-
-// The ids of a project's active or archived issues, as a subquery. A whole board
-// selects its rows by it rather than by a parameter per issue.
-function projectIssueIds(projectId: number, archived: boolean): SQLWrapper {
-  return db
-    .select({ id: issue.id })
-    .from(issue)
-    .where(
-      and(
-        eq(issue.projectId, projectId),
-        archived ? isNotNull(issue.archivedAt) : isNull(issue.archivedAt),
-      ),
-    );
-}
-
-// Fills in what an issue row leaves out: its labels, when it entered its column, its
-// initiative and cycle, the time logged on it, where it came from, and its field values
-// when asked for.
-// The reads do not depend on each other, so they run at once. `ids` selects the same
-// issues as the list does.
-async function attachDetails(
-  issues: IssueRow[],
-  opts: { fieldValues?: boolean; ids?: SQLWrapper } = {},
-) {
-  const ids = opts.ids ?? issues.map((i) => i.id);
-  await Promise.all([
-    attachLabels(issues, ids),
-    opts.fieldValues ? attachFieldValues(issues, ids) : undefined,
-    attachStatusSince(issues, ids),
-    attachGroupings(issues, ids),
-    attachLoggedMinutes(issues, ids),
-    attachIssueSources(issues, ids),
-  ]);
-}
-
-// Loads every issue's label ids and merges them onto the issues in place. Generic
-// so it also enriches the lighter IssueSearchHit rows, which carry id + labelIds.
-async function attachLabels<T extends { id: number; labelIds: number[] }>(
-  issues: T[],
-  ids: number[] | SQLWrapper = issues.map((i) => i.id),
-): Promise<void> {
-  if (issues.length === 0) return;
-  const rows = await db
-    .select({ issueId: issueLabel.issueId, labelId: issueLabel.labelId })
-    .from(issueLabel)
-    .where(inArray(issueLabel.issueId, ids));
-  const byIssue = new Map<number, number[]>();
-  for (const r of rows) {
-    let list = byIssue.get(r.issueId);
-    if (!list) byIssue.set(r.issueId, (list = []));
-    list.push(r.labelId);
-  }
-  for (const i of issues) i.labelIds = byIssue.get(i.id) ?? [];
-}
-
-// Loads every issue's custom field values in two queries (scalar values and
-// selected option ids) and merges them onto the issues. A field with no scalar
-// value and no options is omitted, so unset fields add nothing to the payload.
-// Mutates the passed issues in place.
-async function attachFieldValues(
-  issues: IssueRow[],
-  issueIds: number[] | SQLWrapper,
-): Promise<void> {
-  if (issues.length === 0) return;
-  const [scalarRows, optionRows, memberRows] = await Promise.all([
-    db
-      .select({
-        issueId: issueFieldValue.issueId,
-        fieldId: issueFieldValue.fieldId,
-        valueText: issueFieldValue.valueText,
-        valueNumber: issueFieldValue.valueNumber,
-        valueBool: issueFieldValue.valueBool,
-        valueDate: issueFieldValue.valueDate,
-        valueDatetime: issueFieldValue.valueDatetime,
-        valueDatetimeEnd: issueFieldValue.valueDatetimeEnd,
-        valueUserId: issueFieldValue.valueUserId,
-      })
-      .from(issueFieldValue)
-      .where(inArray(issueFieldValue.issueId, issueIds)),
-    db
-      .select({
-        issueId: issueFieldOption.issueId,
-        fieldId: issueFieldOption.fieldId,
-        optionId: issueFieldOption.optionId,
-      })
-      .from(issueFieldOption)
-      .where(inArray(issueFieldOption.issueId, issueIds)),
-    db
-      .select({
-        issueId: issueFieldMember.issueId,
-        fieldId: issueFieldMember.fieldId,
-        userId: issueFieldMember.userId,
-      })
-      .from(issueFieldMember)
-      .where(inArray(issueFieldMember.issueId, issueIds)),
-  ]);
-
-  // issueId -> fieldId -> entry, built up from both queries then flushed onto
-  // each issue. Keyed maps keep the merge O(rows) rather than O(issues*rows).
-  const byIssue = new Map<number, Map<number, IssueFieldValueEntry>>();
-  const entryFor = (issueId: number, fieldId: number): IssueFieldValueEntry => {
-    let fields = byIssue.get(issueId);
-    if (!fields) byIssue.set(issueId, (fields = new Map()));
-    let entry = fields.get(fieldId);
-    if (!entry)
-      fields.set(fieldId, (entry = { fieldId, value: null, valueEnd: null, optionIds: [] }));
-    return entry;
-  };
-
-  for (const row of scalarRows) {
-    const entry = entryFor(row.issueId, row.fieldId);
-    entry.value = pickScalarValue(row);
-    entry.valueEnd = row.valueDatetimeEnd ? iso(row.valueDatetimeEnd) : null;
-  }
-  for (const row of optionRows) entryFor(row.issueId, row.fieldId).optionIds.push(row.optionId);
-  for (const row of memberRows)
-    (entryFor(row.issueId, row.fieldId).userIds ??= []).push(row.userId);
-
-  for (const i of issues) {
-    const fields = byIssue.get(i.id);
-    if (fields) i.fieldValues = [...fields.values()];
-  }
-}
-
-// The snapshot columns of an issue, without the label and project-key joins a
-// full load does. Used as the "before" state for the change-log diff, which
+// The snapshot columns of an issue, without the labels and project key a full
+// load reads. Used as the "before" state for the change-log diff, which
 // needs only these columns, plus the project id the update's scope checks run
 // against.
 async function loadSnapshot(
@@ -976,14 +884,8 @@ export async function getIssue(id: number): Promise<IssueRow | null> {
 // — which is what makes it worth using for the writes that touch two issues.
 export async function getIssues(ids: number[]): Promise<IssueRow[]> {
   if (ids.length === 0) return [];
-  const rows = await db
-    .select({ issue, projectKey: projectTable.key })
-    .from(issue)
-    .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
-    .where(inArray(issue.id, ids));
-  const issues = rows.map((row) => mapIssue(row.issue, row.projectKey));
-  await attachDetails(issues);
-  return issues;
+  const rows = await selectIssueRows({}).where(inArray(issue.id, ids));
+  return attachExtensionSources(rows.map(toIssueRow));
 }
 
 // Loads an issue by its project-scoped sequence number (the human number in a URL
@@ -995,31 +897,26 @@ export async function getIssueBySequence(
   projectId: number,
   sequenceNumber: number,
 ): Promise<IssueRow | null> {
-  const rows = await db
-    .select({ issue, projectKey: projectTable.key })
-    .from(issue)
-    .innerJoin(projectTable, eq(projectTable.id, issue.projectId))
-    .where(
-      or(
-        and(eq(issue.projectId, projectId), eq(issue.sequenceNumber, sequenceNumber)),
-        exists(
-          db
-            .select({ id: issueKeyAlias.issueId })
-            .from(issueKeyAlias)
-            .where(
-              and(
-                eq(issueKeyAlias.issueId, issue.id),
-                eq(issueKeyAlias.projectId, projectId),
-                eq(issueKeyAlias.sequenceNumber, sequenceNumber),
-              ),
+  const rows = await selectIssueRows({}).where(
+    or(
+      and(eq(issue.projectId, projectId), eq(issue.sequenceNumber, sequenceNumber)),
+      exists(
+        db
+          .select({ id: issueKeyAlias.issueId })
+          .from(issueKeyAlias)
+          .where(
+            and(
+              eq(issueKeyAlias.issueId, issue.id),
+              eq(issueKeyAlias.projectId, projectId),
+              eq(issueKeyAlias.sequenceNumber, sequenceNumber),
             ),
-        ),
+          ),
       ),
-    );
+    ),
+  );
   if (!rows[0]) return null;
-  const mapped = mapIssue(rows[0].issue, rows[0].projectKey);
-  await attachDetails([mapped]);
-  return mapped;
+  const [found] = await attachExtensionSources([toIssueRow(rows[0])]);
+  return found;
 }
 
 // The project an issue belongs to, or null if the issue does not exist. Used by
@@ -1887,7 +1784,7 @@ export interface IssueFieldValueRow {
 
 function pickScalarValue(row: {
   valueText: string | null;
-  valueNumber: string | null;
+  valueNumber: string | number | null;
   valueBool: boolean | null;
   valueDate: string | null;
   valueDatetime: Date | null;

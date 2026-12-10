@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/sidebar';
 import ProjectSwitcher from '@/components/layout/ProjectSwitcher';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
-import SidebarHomeNav from '@/components/layout/SidebarHomeNav';
+import SidebarHomeSections from '@/components/layout/SidebarHomeSections';
 import SidebarMainNav from '@/components/layout/SidebarMainNav';
 import SidebarSettingsNav from '@/components/layout/SidebarSettingsNav';
 import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
@@ -70,7 +70,7 @@ export default function AppSidebar({
   const side = useSidebarSide();
 
   let nav: ReactNode;
-  if (home) nav = <SidebarHomeNav sections />;
+  if (home) nav = <SidebarHomeSections />;
   else if (settingsMode) nav = <SidebarSettingsNav projectKey={currentProjectKey} />;
   else nav = <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />;
 

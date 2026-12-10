@@ -41,7 +41,8 @@
     "startDate": "Начало",
     "dueDate": "Дедлайн",
     "created": "Создано",
-    "updated": "Обновлено"
+    "updated": "Обновлено",
+    "project": "Проект"
   },
   "calendar": {
     "previousMonth": "Предыдущий месяц",
@@ -128,5 +129,38 @@
     "noInitiative": "Без инициативы",
     "noCycle": "Без цикла",
     "noMember": "Не задано"
+  },
+  "boardDrop": {
+    "otherProject": "Задача в проекте {project}, её нельзя перенести в {name}.",
+    "noColumn": "В проекте {project} нет колонки «{name}».",
+    "noType": "В проекте {project} нет типа «{name}».",
+    "noCycle": "Цикла «{name}» нет в проекте {project}.",
+    "noInitiative": "Инициативы «{name}» нет в проекте {project}.",
+    "noMember": "{name} не участник проекта {project}.",
+    "moved": "Перенесена как {identifier}"
+  },
+  "boards": {
+    "title": "Доски",
+    "newBoard": "Новая доска",
+    "emptyTitle": "Досок пока нет",
+    "emptyDescription": "Доска показывает задачи нескольких команд и проектов в одном месте.",
+    "options": "Настройки доски",
+    "pin": "Закрепить в меню",
+    "unpin": "Открепить из меню",
+    "edit": "Изменить фильтры и вид",
+    "settings": "Настройки доски",
+    "delete": "Удалить доску",
+    "deleteTitle": "Удалить доску?",
+    "deleteText": "Доска «{name}» удалится у всех, кто её видит. Задачи останутся в своих проектах.",
+    "deleted": "Доска удалена",
+    "saved": "Доска сохранена",
+    "created": "Доска создана",
+    "name": "Название",
+    "namePlaceholder": "Релиз мобильного приложения",
+    "workspace": "Воркспейс",
+    "onlyMe": "Только я",
+    "sources": "Команды и проекты",
+    "wholeTeam": "все проекты, и новые тоже",
+    "create": "Создать доску"
   }
 }

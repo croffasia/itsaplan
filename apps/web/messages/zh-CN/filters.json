@@ -50,7 +50,8 @@
     "dueDate": "截止日期",
     "startDate": "开始日期",
     "created": "创建时间",
-    "updated": "更新时间"
+    "updated": "更新时间",
+    "project": "项目"
   },
   "unset": {
     "assignee": "无负责人",

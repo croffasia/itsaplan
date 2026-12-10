@@ -146,7 +146,9 @@
     "submit": "Créer le ticket",
     "template": "Modèle",
     "applyTemplate": "Appliquer un modèle…",
-    "noTemplates": "Aucun modèle."
+    "noTemplates": "Aucun modèle.",
+    "pickProject": "Choisir un projet",
+    "noProject": "Aucun projet trouvé"
   },
   "addBar": {
     "subtask": "Sous-tâche",

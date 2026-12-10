@@ -15,7 +15,7 @@ export const PINNED_COLUMN =
 export const SHOW_ON_COLUMN_HOVER =
   'opacity-0 group-hover/column:opacity-100 group-focus-within/column:opacity-100 pointer-coarse:opacity-100';
 
-export const boardCollision = preferPrefix('card:');
+export const boardCollision = preferPrefix('zone:', 'card:');
 
 // Collapsed swimlanes are a per-project, per-swimlane-field client-only preference,
 // persisted in localStorage so it survives reloads without touching the server.

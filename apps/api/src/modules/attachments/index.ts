@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
-import { assertMcpAllowed, assertProjectReachable, entityGuard } from '#shared/guards';
+import { assertMcpAllowed, assertReachable, entityGuard } from '#shared/guards';
 import { assertPermission } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { inLockedWorkspace } from '#shared/workspace-locks';
@@ -96,8 +96,8 @@ export const attachmentRoutes = new Elysia({
         const row = await getInitiativeAttachment(id);
         const projectId = await getInitiativeAttachmentProjectId(id);
         if (!row || projectId == null) throw new HttpError(404, 'Attachment not found');
-        await assertPermission(projectId, user, 'initiatives', 'read');
-        await assertProjectReachable(projectId, request, 'initiatives');
+        const project = await assertPermission(projectId, user, 'initiatives', 'read');
+        assertReachable(project, request, 'initiatives');
         const dto = { ...attachmentDto(row), url: `/initiative-attachments/${id}/raw` };
         return { viewed: { row, dto } };
       },

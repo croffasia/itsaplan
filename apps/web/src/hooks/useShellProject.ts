@@ -6,23 +6,36 @@ import {
   useProjectsQuery,
 } from '@/services/projects.service';
 import { useViewsQuery } from '@/services/views.service';
+import { useBoardsQuery, useUpdateBoard } from '@/services/boards.service';
 import { useCycleOptionsQuery } from '@/services/cycles.service';
 import { ApiError } from '@/lib/api/core/client';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { applyFilters } from '@/utils/filters';
 import { withoutShownSubtasks } from '@/utils/subtasks';
-import { viewPath } from '@/utils/paths';
+import { boardPath, boardsPath, viewPath } from '@/utils/paths';
+import { BOARD_SETTINGS } from '@/utils/viewSettings';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useViewEditor } from '@/hooks/useViewEditor';
+import { useMergedProject } from '@/hooks/useMergedProject';
 
 function errorMessage(error: unknown): string | null {
   if (!error) return null;
   return error instanceof Error ? error.message : String(error);
 }
 
+// The same empty list on every render: the editor's field effect runs when it changes.
+const NO_FIELDS: never[] = [];
+
 // The project state behind the Shell: the project list, the composed project, the
 // saved views and the view editor, plus the load/error flags the Shell renders
-// from. Kept out of the Shell so it stays a composition of chrome and overlays.
-export function useShellProject(projectKey: string | null, activeViewId: number | null) {
+// from. Kept out of the Shell so it stays a composition of chrome and overlays. On a
+// board (`boardId`) the project is its projects merged, and the editor's tabs are the
+// boards.
+export function useShellProject(
+  projectKey: string | null,
+  activeViewId: number | null,
+  boardId: number | null,
+) {
   const router = useRouter();
 
   const projectsQuery = useProjectsQuery();
@@ -39,7 +52,21 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
   // whole list is not loaded: it grows with every finished cycle, and a finished
   // one only needs a lane while its issues name it.
   const cyclesQuery = useCycleOptionsQuery(scaffold?.project.cyclesEnabled ? projectKey : null);
-  const project = useMemo(
+  const boardsQuery = useBoardsQuery(boardId != null);
+  const boards = useMemo(() => boardsQuery.data ?? [], [boardsQuery.data]);
+  const board = boardId != null ? (boards.find((b) => b.id === boardId) ?? null) : null;
+  const merged = useMergedProject(board, projects);
+  // An address naming a board the caller does not see (deleted, or someone else's private
+  // board) goes to the boards page once a fetch has answered: the list may predate a board
+  // just made.
+  const missingBoard =
+    boardId != null && boardsQuery.data !== undefined && !boardsQuery.isFetching && !board;
+  useEffect(() => {
+    if (missingBoard) router.replace(boardsPath);
+  }, [missingBoard, router]);
+  const updateBoard = useUpdateBoard();
+
+  const single = useMemo(
     () =>
       scaffold
         ? {
@@ -50,6 +77,7 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
         : null,
     [scaffold, boardIssuesQuery.data, cyclesQuery.data],
   );
+  const project: ProjectDetail | null = boardId != null ? merged.project : single;
 
   const viewsQuery = useViewsQuery(projectKey);
   const views = useMemo(() => viewsQuery.data ?? [], [viewsQuery.data]);
@@ -57,7 +85,7 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
   // Saved-views, layout, display and filter editing for the current project. The
   // active view is the route param; selecting a view navigates.
   const { can, isMember } = usePermissions(project);
-  const editor = useViewEditor(
+  const viewEditor = useViewEditor(
     projectKey,
     views,
     activeViewId,
@@ -65,6 +93,18 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
     isMember && can('views', 'read'),
     scaffold?.customFields ?? null,
   );
+  // A board keeps no custom field, so the merged project's empty list is known at once.
+  const boardEditor = useViewEditor(
+    'boards',
+    boards,
+    boardId,
+    (id) => id != null && router.push(boardPath(id)),
+    false,
+    NO_FIELDS,
+    (id, patch) => updateBoard.mutateAsync({ id, patch }),
+    BOARD_SETTINGS,
+  );
+  const editor = boardId != null ? boardEditor : viewEditor;
 
   // An address naming a view the caller cannot see (deleted, or someone else's
   // private view) falls back to All instead of waiting for it, once a fetch started
@@ -116,6 +156,7 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
   const failure = projectQuery.error ?? projectQuery.failureReason;
   const roleDenied = (e: unknown) => (e instanceof ApiError && e.status === 403 ? null : e);
   const error =
+    (boardId != null ? merged.error : null) ??
     projectsQuery.error ??
     projectQuery.error ??
     roleDenied(boardIssuesQuery.error) ??
@@ -140,5 +181,6 @@ export function useShellProject(projectKey: string | null, activeViewId: number 
     // workspace's projects out, and the route sync waits for this answer before it leaves.
     locked: failure instanceof ApiError && failure.code === 'WORKSPACE_LOCKED',
     projectAnswered: projectQuery.data !== undefined || failure != null,
+    emptyBoardId: boardId != null && merged.empty ? boardId : null,
   };
 }

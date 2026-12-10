@@ -280,8 +280,16 @@ export async function projectSharingEnabled(projectId: number): Promise<boolean>
     .innerJoin(team, eq(team.id, project.teamId))
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(eq(project.id, projectId));
-  if (!row || (await lockedWorkspaceIds()).has(row.workspaceId)) return false;
-  return row.enabled && (!row.teamsOnly || row.selected);
+  return row ? sharingAllowed(row, await lockedWorkspaceIds()) : false;
+}
+
+// The workspace and team side of projectSharingEnabled, for a caller that read the row and the
+// instance setting itself.
+export function sharingAllowed(
+  row: { workspaceId: number; enabled: boolean; teamsOnly: boolean; selected: boolean },
+  locked: Set<number>,
+): boolean {
+  return !locked.has(row.workspaceId) && row.enabled && (!row.teamsOnly || row.selected);
 }
 
 // Whether a team of the workspace has a project or an AI agent: people's work, which a

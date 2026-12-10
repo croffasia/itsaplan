@@ -27,6 +27,7 @@ const features = (overrides: Partial<ProjectFeatureSet> = {}): ProjectFeatureSet
   pointsEstimate: true,
   timeEstimate: true,
   timeLogging: false,
+  projects: false,
   ...overrides,
 });
 

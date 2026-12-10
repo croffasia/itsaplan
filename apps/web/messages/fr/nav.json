@@ -83,5 +83,7 @@
     "teamEmptyReadOnlyHint": "Seuls les propriétaires et les responsables de l'équipe peuvent créer des projets.",
     "createProject": "Créer un projet",
     "hiddenTag": "Masqué"
-  }
+  },
+  "boards": "Tableaux",
+  "allBoards": "Tous les tableaux"
 }

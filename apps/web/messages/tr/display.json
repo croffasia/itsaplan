@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "Gruplama yok",
     "status": "Durum",
+    "statusType": "Durum türü",
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",
-    "cycle": "Döngü"
+    "cycle": "Döngü",
+    "project": "Proje"
   },
   "properties": {
     "source": "Kaynak",
@@ -47,7 +49,8 @@
     "dueDate": "Bitiş tarihi",
     "created": "Oluşturulma",
     "updated": "Güncellenme",
-    "statusAge": "Durumda geçen süre"
+    "statusAge": "Durumda geçen süre",
+    "project": "Proje"
   },
   "stateTypes": {
     "backlog": "İş Havuzu (Backlog)",

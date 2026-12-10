@@ -53,6 +53,7 @@ export const BUILTIN_FILTER_FIELDS = [
   'initiative',
   'cycle',
   'labels',
+  'project',
   'dueDate',
   'startDate',
   'created',

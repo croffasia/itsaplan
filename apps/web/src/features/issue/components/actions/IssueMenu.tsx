@@ -11,6 +11,8 @@ import {
   PanelRight,
   RefreshCw,
   SquareArrowOutUpRight,
+  Star,
+  StarOff,
   Tag,
   Target,
   Trash2,
@@ -23,7 +25,12 @@ import { getIssue, type Issue, type IssuePatch } from '@/lib/api/endpoints/issue
 import { matchedActions } from '@/utils/actions';
 import { actionIcon } from '@/utils/actionIcons';
 import { useQuickActionsQuery } from '@/services/actions.service';
-import { useRestoreIssue, useUpdateIssue } from '@/services/issues.service';
+import {
+  useFavoriteIssuesQuery,
+  useRestoreIssue,
+  useSetIssueFavorite,
+  useUpdateIssue,
+} from '@/services/issues.service';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { STATUS_META } from '@/utils/initiativeMeta';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
@@ -73,6 +80,7 @@ export default function IssueMenu({
   const t = useTranslations('issue.menu');
   const format = useFormatter();
   const tCommon = useTranslations('common');
+  const tFavorite = useTranslations('issue.favorite');
   const { can } = usePermissions();
   const { data: session } = useSession();
   const canEdit = can('work_items', 'edit');
@@ -80,6 +88,8 @@ export default function IssueMenu({
   const updateIssue = useUpdateIssue(project.project.ref);
   const { archive, dialog: archiveDialog } = useArchiveAction(project, onDeleted);
   const restoreIssue = useRestoreIssue(project.project.ref);
+  const favorites = useFavoriteIssuesQuery(open).data;
+  const setFavorite = useSetIssueFavorite();
   const actionsQuery = useQuickActionsQuery(project.project.ref);
   const priorityLabel = usePriorityLabel();
   const presetLabel = useDueDatePresetLabel();
@@ -135,6 +145,7 @@ export default function IssueMenu({
   const members = assignableMembers(project.assignees);
   const agents = delegatableAgents(project.assignees, session?.user.id ?? null);
   const initiatives = initiativesQuery.data ?? [];
+  const favorite = favorites?.some((i) => i.id === issue.id) ?? false;
 
   return (
     <>
@@ -373,6 +384,16 @@ export default function IssueMenu({
         )}
 
         {canEdit && <ContextMenuSeparator />}
+
+        {/* A favorite is the user's own, so reading the issue is enough. */}
+        {favorites && (
+          <ContextMenuItem
+            onSelect={() => setFavorite.mutate({ id: issue.id, favorite: !favorite })}
+          >
+            {favorite ? <StarOff /> : <Star />}
+            {favorite ? tFavorite('remove') : tFavorite('add')}
+          </ContextMenuItem>
+        )}
 
         <ContextMenuSub onOpenChange={openCopySubmenu}>
           <ContextMenuSubTrigger>

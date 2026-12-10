@@ -7,6 +7,13 @@
   "allWorkItems": "Все задачи",
   "initiatives": "Инициативы",
   "allInitiatives": "Все инициативы",
+  "favorites": {
+    "title": "Избранное",
+    "moreActions": "Другие действия с {name}",
+    "moveUp": "Переместить выше",
+    "moveDown": "Переместить ниже",
+    "remove": "Убрать из избранного"
+  },
   "cycles": "Циклы",
   "notes": "Заметки",
   "documents": "Документы",

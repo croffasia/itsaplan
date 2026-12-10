@@ -7,6 +7,13 @@
   "allWorkItems": "全部工作项",
   "initiatives": "计划",
   "allInitiatives": "所有计划",
+  "favorites": {
+    "title": "收藏",
+    "moreActions": "{name} 的更多操作",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "remove": "从收藏中移除"
+  },
   "cycles": "周期",
   "notes": "便签",
   "documents": "文档",

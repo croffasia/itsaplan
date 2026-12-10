@@ -507,6 +507,10 @@
     "remove": "Retirer {name} des abonnés",
     "watchingCount": "{count, plural, =0 {Aucun abonné} one {# abonné} other {# abonnés}}"
   },
+  "favorite": {
+    "add": "Ajouter aux favoris",
+    "remove": "Retirer des favoris"
+  },
   "effects": {
     "cleared": "Effacé",
     "noAssignee": "Aucun responsable",

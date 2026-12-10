@@ -1583,6 +1583,13 @@
       "when": 1796926313404,
       "tag": "0225_workspace_slug",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796973245835,
+      "tag": "0226_issue_favorite",
+      "breakpoints": true
     }
   ]
 }

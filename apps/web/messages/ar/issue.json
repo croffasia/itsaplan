@@ -507,6 +507,10 @@
     "remove": "إزالة {name} من المتابعين",
     "watchingCount": "{count} متابع"
   },
+  "favorite": {
+    "add": "إضافة إلى المفضلة",
+    "remove": "إزالة من المفضلة"
+  },
   "effects": {
     "cleared": "تم المسح",
     "noAssignee": "بلا مسؤول",

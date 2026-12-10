@@ -507,6 +507,10 @@
     "remove": "Remover {name} dos observadores",
     "watchingCount": "{count, plural, =0 {Nenhum observador} one {# observador} other {# observadores}}"
   },
+  "favorite": {
+    "add": "Adicionar aos favoritos",
+    "remove": "Remover dos favoritos"
+  },
   "effects": {
     "cleared": "Limpo",
     "noAssignee": "Sem responsável",

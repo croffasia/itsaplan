@@ -7,6 +7,13 @@
   "allWorkItems": "همه تسک‌ها",
   "initiatives": "ابتکارها",
   "allInitiatives": "همه ابتکارها",
+  "favorites": {
+    "title": "موردعلاقه‌ها",
+    "moreActions": "اقدامات بیشتر برای {name}",
+    "moveUp": "انتقال به بالا",
+    "moveDown": "انتقال به پایین",
+    "remove": "حذف از موردعلاقه‌ها"
+  },
   "cycles": "سیکل‌ها",
   "notes": "یادداشت‌ها",
   "documents": "مستندات",

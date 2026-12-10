@@ -88,6 +88,9 @@ export const qk = {
   projectsWorkItems: (projectIds: number[]) => ['projectsWorkItems', projectIds.join(',')] as const,
   // The boards the caller sees, of every workspace.
   boards: ['boards'] as const,
+  // The signed-in user's favorite issues across projects. Not under a project's board
+  // prefix: the sidebar refreshes it from the boards of the projects it lists.
+  favoriteIssues: ['favoriteIssues'] as const,
   // A project's archived issues.
   archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
   // Command-palette issue search: a project, the search term, and whether the other

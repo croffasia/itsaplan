@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { setEmailSettings } from '@repo/auth';
-import { setExtraEmailTemplates } from '@repo/mailer';
+import { LOCALES, setExtraEmailTemplates } from '@repo/mailer';
 import { resetDb } from '#tests/helpers/db';
 import { addUser, setup, type Actor } from '../helpers';
 
@@ -54,7 +54,7 @@ describe('god email templates', () => {
       hasLink: true,
       edits: {},
     });
-    expect(Object.keys(assigned.defaults)).toHaveLength(14);
+    expect(Object.keys(assigned.defaults).sort()).toEqual([...LOCALES].sort());
     expect(assigned.defaults.ru!.subject).toBe('{ref}: назначена на вас');
     expect(res.data!.layout).toEqual(res.data!.defaultLayout);
     expect(res.data!.canSend).toBe(false);

@@ -27,7 +27,7 @@ export default function IssueBreadcrumbProject({ href, name }: { href: string; n
           {name}
         </Link>
       </TooltipTrigger>
-      <TooltipContent dir="auto" className="max-w-sm">
+      <TooltipContent dir="auto" className="max-w-sm wrap-anywhere">
         {name}
       </TooltipContent>
     </Tooltip>

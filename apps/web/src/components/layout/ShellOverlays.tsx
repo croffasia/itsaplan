@@ -33,11 +33,13 @@ function creatable(project: ProjectDetail, defaults: NewIssueDefaults | undefine
 export default function ShellOverlays({
   project,
   projectKey,
+  home,
   newProjectTeamId,
   overlays,
 }: {
   project: ProjectDetail | null;
   projectKey: string | null;
+  home: boolean;
   newProjectTeamId: number | undefined;
   overlays: ReturnType<typeof useOverlays>;
 }) {
@@ -111,8 +113,9 @@ export default function ShellOverlays({
         <IssueProjectProvider project={issueProject}>
           <IssueDetail
             project={issueProject}
-            // A board's own project goes without saying; one across projects names the issue's.
-            showProject={project?.merged != null}
+            // A project's own pages need not name it; the home pages span projects, so the panel
+            // names the issue's.
+            showProject={home}
             issueId={overlays.openIssueId}
             onClose={() => overlays.setOpenIssueId(null)}
             onExpand={(seq) => {

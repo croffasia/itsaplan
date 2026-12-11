@@ -51,7 +51,7 @@ export default function IssueBreadcrumb({
                   {ancestor.identifier}
                 </Link>
               </TooltipTrigger>
-              <TooltipContent dir="auto" className="max-w-sm">
+              <TooltipContent dir="auto" className="max-w-sm wrap-anywhere">
                 {ancestor.title}
               </TooltipContent>
             </Tooltip>

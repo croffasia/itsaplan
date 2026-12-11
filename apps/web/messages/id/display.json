@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "Semua",
-    "open": "Hanya yang terbuka"
+    "open": "Hanya yang terbuka",
+    "parentStatus": "Status sama dengan induk"
   },
   "weekStart": {
     "6": "Sabtu",

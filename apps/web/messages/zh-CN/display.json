@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "全部",
-    "open": "仅未完成"
+    "open": "仅未完成",
+    "parentStatus": "与父工作项同状态"
   },
   "weekStart": {
     "6": "周六",

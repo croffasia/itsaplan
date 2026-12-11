@@ -507,6 +507,10 @@
     "remove": "Rimuovi {name} dai watcher",
     "watchingCount": "{count, plural, =0 {Nessun watcher} one {# watcher} other {# watcher}}"
   },
+  "favorite": {
+    "add": "Aggiungi ai preferiti",
+    "remove": "Rimuovi dai preferiti"
+  },
   "effects": {
     "cleared": "Rimosso",
     "noAssignee": "Nessun assegnatario",

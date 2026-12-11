@@ -62,7 +62,7 @@ export default function BoardLayout({
         issues={allIssues}
         enabled={subtasksEnabled && settings.showSubtasks}
         collapsed={settings.collapseSubtasks}
-        hideClosed={settings.subtaskFilter === 'open'}
+        filter={settings.subtaskFilter}
       >
         {renderLayout()}
       </SubtasksProvider>

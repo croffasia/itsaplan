@@ -7,6 +7,13 @@
   "allWorkItems": "모든 작업",
   "initiatives": "이니셔티브",
   "allInitiatives": "모든 이니셔티브",
+  "favorites": {
+    "title": "즐겨찾기",
+    "moreActions": "{name} 추가 작업",
+    "moveUp": "위로 이동",
+    "moveDown": "아래로 이동",
+    "remove": "즐겨찾기에서 제거"
+  },
   "cycles": "사이클",
   "notes": "노트",
   "documents": "문서",

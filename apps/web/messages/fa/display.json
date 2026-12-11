@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "همه",
-    "open": "فقط باز"
+    "open": "فقط باز",
+    "parentStatus": "همان وضعیت والد"
   },
   "weekStart": {
     "6": "شنبه",

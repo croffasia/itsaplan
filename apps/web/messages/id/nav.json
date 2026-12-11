@@ -7,6 +7,13 @@
   "allWorkItems": "Semua item pekerjaan",
   "initiatives": "Inisiatif",
   "allInitiatives": "Semua inisiatif",
+  "favorites": {
+    "title": "Favorit",
+    "moreActions": "Tindakan lain untuk {name}",
+    "moveUp": "Pindahkan ke atas",
+    "moveDown": "Pindahkan ke bawah",
+    "remove": "Hapus dari favorit"
+  },
   "cycles": "Cycle",
   "notes": "Catatan",
   "documents": "Dokumen",

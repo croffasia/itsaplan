@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "Tutte",
-    "open": "Solo aperte"
+    "open": "Solo aperte",
+    "parentStatus": "Stesso stato del genitore"
   },
   "weekStart": {
     "6": "Sabato",

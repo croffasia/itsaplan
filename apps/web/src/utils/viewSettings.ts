@@ -147,10 +147,10 @@ export const WEEK_STARTS: WeekStart[] = [6, 0, 1];
 export type CalendarMode = 'month' | 'byDay' | 'byWeek';
 export const CALENDAR_MODES: CalendarMode[] = ['month', 'byDay', 'byWeek'];
 
-// Which subtasks a parent lists: every one, or only those neither done nor canceled.
-// The done/total count still counts every one.
-export type SubtaskFilter = 'all' | 'open';
-export const SUBTASK_FILTERS: SubtaskFilter[] = ['all', 'open'];
+// Which subtasks a parent lists: every one, only those neither done nor canceled, or
+// only those in the parent's own column. The done/total count still counts every one.
+export type SubtaskFilter = 'all' | 'open' | 'parentStatus';
+export const SUBTASK_FILTERS: SubtaskFilter[] = ['all', 'open', 'parentStatus'];
 export const CALENDAR_MAX_DAYS = 7;
 export const CALENDAR_MAX_WEEKS = 4;
 

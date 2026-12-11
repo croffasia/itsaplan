@@ -507,6 +507,10 @@
     "remove": "從關注者中移除 {name}",
     "watchingCount": "{count} 位關注者"
   },
+  "favorite": {
+    "add": "新增到收藏",
+    "remove": "從收藏中移除"
+  },
   "effects": {
     "cleared": "已清除",
     "noAssignee": "無負責人",

@@ -7,6 +7,13 @@
   "allWorkItems": "كل عناصر العمل (work items)",
   "initiatives": "المبادرات (initiatives)",
   "allInitiatives": "كل المبادرات",
+  "favorites": {
+    "title": "المفضّلة",
+    "moreActions": "إجراءات أخرى لـ {name}",
+    "moveUp": "نقل لأعلى",
+    "moveDown": "نقل لأسفل",
+    "remove": "إزالة من المفضلة"
+  },
   "cycles": "الدورات (cycles)",
   "notes": "الملاحظات",
   "documents": "المستندات",

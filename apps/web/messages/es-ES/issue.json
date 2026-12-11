@@ -507,6 +507,10 @@
     "remove": "Quitar a {name} de los seguidores",
     "watchingCount": "{count, plural, =0 {Sin seguidores} one {# seguidor} other {# seguidores}}"
   },
+  "favorite": {
+    "add": "Añadir a favoritos",
+    "remove": "Quitar de favoritos"
+  },
   "effects": {
     "cleared": "Vacío",
     "noAssignee": "Sin asignar",

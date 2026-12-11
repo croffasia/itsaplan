@@ -2132,6 +2132,27 @@ export const issueWatcher = pgTable(
   (t) => [primaryKey({ columns: [t.issueId, t.userId] })],
 );
 
+// The issues a user added to their favorites. Favorites are personal: they list the
+// issue in the Favorites group of that user's sidebar, across projects. position is the
+// user's own order: a new favorite goes last, and the user can drag it elsewhere.
+export const issueFavorite = pgTable(
+  'issue_favorite',
+  {
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.issueId, t.userId] }),
+    index('issue_favorite_user_idx').on(t.userId, t.position),
+  ],
+);
+
 export const issueFieldValue = pgTable(
   'issue_field_value',
   {

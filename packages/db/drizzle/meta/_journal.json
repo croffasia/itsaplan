@@ -1587,29 +1587,36 @@
     {
       "idx": 226,
       "version": "7",
-      "when": 1796953765003,
-      "tag": "0226_document_move_rev",
+      "when": 1796973245835,
+      "tag": "0226_issue_favorite",
       "breakpoints": true
     },
     {
       "idx": 227,
       "version": "7",
-      "when": 1796961497092,
-      "tag": "0227_inbox_move_rev",
+      "when": 1797005312968,
+      "tag": "0227_document_move_rev",
       "breakpoints": true
     },
     {
       "idx": 228,
       "version": "7",
-      "when": 1796989088156,
-      "tag": "0228_document_access_from_parent",
+      "when": 1797005313894,
+      "tag": "0228_inbox_move_rev",
       "breakpoints": true
     },
     {
       "idx": 229,
       "version": "7",
-      "when": 1796996105448,
-      "tag": "0229_document_comments_sort",
+      "when": 1797005314769,
+      "tag": "0229_document_access_from_parent",
+      "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1797005315686,
+      "tag": "0230_document_comments_sort",
       "breakpoints": true
     }
   ]

@@ -355,6 +355,7 @@ export default function Shell({
             <ShellOverlays
               project={project}
               projectKey={projectKey}
+              home={route.home}
               newProjectTeamId={newProjectTeamId}
               overlays={overlays}
             />

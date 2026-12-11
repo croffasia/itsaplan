@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { Team } from '@/lib/api/endpoints/teams';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import TeamMark from '@/components/common/TeamMark';
 import type { ProjectSwitcherScope } from './ProjectSwitcher';
 
 // What the open workspace holds: its home page, then the lists of its projects.
@@ -61,7 +62,7 @@ export default function ProjectSwitcherNavScopes({
         </Button>
       )}
       {item('recent', t('recent'), <Clock />)}
-      {teams.map((team) => item(team.id, team.name))}
+      {teams.map((team) => item(team.id, team.name, <TeamMark name={team.name} small />))}
       {item('hidden', t('hidden'), <EyeOff />)}
     </div>
   );

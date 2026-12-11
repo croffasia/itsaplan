@@ -49,6 +49,8 @@ export function applyOptimisticDocumentMove(
   });
 }
 
+// A source from another tree is not in `ordered`: `after` says on which side of the target it
+// was dropped.
 export function projectedDocumentMove({
   source,
   target,
@@ -56,6 +58,7 @@ export function projectedDocumentMove({
   ordered,
   byParent,
   byId,
+  after = false,
 }: {
   source: ProjectDocumentSummary;
   target: ProjectDocumentSummary;
@@ -63,28 +66,28 @@ export function projectedDocumentMove({
   ordered: ProjectDocumentSummary[];
   byParent: Map<number | null, ProjectDocumentSummary[]>;
   byId: Map<number, ProjectDocumentSummary>;
+  after?: boolean;
 }): DocumentPlacement | null {
   if (source.id === target.id) return null;
 
   const descendants = descendantIds(source.id, byParent);
-  let parentId = target.parentId;
+  let parentId = listedParentId(target, byId);
   let anchor = target;
   let placeAfterAnchor = false;
 
   if (deltaX > 24) {
     if (descendants.has(target.id)) return null;
     parentId = target.id;
-  } else if (deltaX < -24 && target.parentId !== null) {
-    const parent = byId.get(target.parentId);
-    if (!parent) return null;
-    parentId = parent.parentId;
+  } else if (deltaX < -24 && parentId !== null) {
+    const parent = byId.get(parentId)!;
+    parentId = listedParentId(parent, byId);
     anchor = parent;
     placeAfterAnchor = true;
   } else {
     const sourceIndex = ordered.findIndex((document) => document.id === source.id);
     const targetIndex = ordered.findIndex((document) => document.id === target.id);
-    if (sourceIndex < 0 || targetIndex < 0) return null;
-    placeAfterAnchor = sourceIndex < targetIndex;
+    if (targetIndex < 0) return null;
+    placeAfterAnchor = sourceIndex < 0 ? after : sourceIndex < targetIndex;
   }
 
   if (parentId === source.id || (parentId !== null && descendants.has(parentId))) return null;
@@ -133,12 +136,20 @@ export function adjacentDocumentMove({
   byParent: Map<number | null, ProjectDocumentSummary[]>;
   byId: Map<number, ProjectDocumentSummary>;
 }): DocumentPlacement | null {
-  const siblings = [...(byParent.get(source.parentId) ?? [])].sort((a, b) =>
+  const siblings = [...(byParent.get(listedParentId(source, byId)) ?? [])].sort((a, b) =>
     compareDocuments(a, b, 'position', 'asc'),
   );
   const target = documentStepTarget(source, direction, siblings);
   if (!target) return null;
   return projectedDocumentMove({ source, target, deltaX: 0, ordered, byParent, byId });
+}
+
+// A page whose parent is not in the tree is listed at its top level.
+function listedParentId(
+  document: ProjectDocumentSummary,
+  byId: Map<number, ProjectDocumentSummary>,
+): number | null {
+  return document.parentId !== null && byId.has(document.parentId) ? document.parentId : null;
 }
 
 export interface DocumentMoveParent {
@@ -232,6 +243,21 @@ function insertionIndexFromAnchors(
   return 0;
 }
 
+// The pages under a page, at any depth.
+export function documentSubpages(
+  documentId: number,
+  documents: ProjectDocumentSummary[],
+): ProjectDocumentSummary[] {
+  const byParent = new Map<number | null, ProjectDocumentSummary[]>();
+  for (const document of documents) {
+    const siblings = byParent.get(document.parentId) ?? [];
+    siblings.push(document);
+    byParent.set(document.parentId, siblings);
+  }
+  const ids = descendantIds(documentId, byParent);
+  return documents.filter((document) => ids.has(document.id));
+}
+
 function descendantIds(
   documentId: number,
   byParent: Map<number | null, ProjectDocumentSummary[]>,
@@ -265,4 +291,15 @@ function positionForRequest(
 
 function comparePosition(left: ProjectDocumentSummary, right: ProjectDocumentSummary): number {
   return left.position - right.position || left.id - right.id;
+}
+
+const PROJECT_DROP = 'project:';
+
+// The drop target of a project's row in the rail, where a page lands at its top level.
+export const projectDropId = (projectRef: string) => `${PROJECT_DROP}${projectRef}`;
+
+export function projectDropRef(id: string | number): string | null {
+  return typeof id === 'string' && id.startsWith(PROJECT_DROP)
+    ? id.slice(PROJECT_DROP.length)
+    : null;
 }

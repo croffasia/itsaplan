@@ -75,6 +75,8 @@ const projectDocument: ProjectDocument = {
   shareExpiresAt: null,
   shareIncludeChildren: false,
   shareIncludeIssues: false,
+  hasSubpages: false,
+  accessFromParent: false,
 };
 
 let dom: JSDOM;

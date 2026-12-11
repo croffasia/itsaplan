@@ -1,9 +1,13 @@
 import {
+  agentRun,
   db,
   documentAsset,
   documentComment,
+  notification,
   project,
   projectDocument,
+  projectDocumentInitiative,
+  projectDocumentIssue,
   projectDocumentMember,
   projectDocumentPreference,
   projectDocumentRevision,
@@ -15,17 +19,24 @@ import {
   asc,
   desc,
   eq,
+  exists,
   ilike,
   inArray,
   isNotNull,
   isNull,
+  notExists,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm';
+import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
   TEXT_ALIGNMENTS,
+  documentBlockMarkdown,
   isAllowedImageStyle,
   isBlockId,
+  isDocumentBlockKind,
+  isDocumentBlockRef,
   isHexColor,
   isMentionHandle,
   isSafeDocumentImageSource,
@@ -33,8 +44,25 @@ import {
 } from '@repo/editor';
 import { HttpError, iso, likePattern, shareLive, withoutNul } from '#shared/lib';
 import { documentMentionHandles, fanOutTextMentions } from './mentions';
-import { documentVisibleTo, sharedMemberIds } from './access';
+import {
+  applyAccessToSubpages,
+  documentVisibleTo,
+  listDocumentAccessCandidates,
+  parentAccess,
+  revokedDocumentShare,
+  sameMembers,
+  sharedMemberIds,
+} from './access';
+import {
+  documentBlockKey,
+  readDocumentBlocks,
+  type DocumentBlockReader,
+  type DocumentBlockText,
+} from './blocks';
 import { queryWords, typoMatch } from '#shared/search';
+import { projectAccesses } from '#shared/access';
+import { hasPermission } from '#shared/permissions';
+import { getProjectsByIds } from '#modules/projects/service';
 import {
   assertAttachmentStorageCapacity,
   assertAttachmentFileAllowed,
@@ -116,7 +144,12 @@ export interface DocumentRow extends DocumentSummaryRow {
   shareExpiresAt: string | null;
   shareIncludeChildren: boolean;
   shareIncludeIssues: boolean;
+  // Both count pages hidden from the caller: a change of access reaches them too.
+  hasSubpages: boolean;
+  accessFromParent: boolean;
 }
+
+type DocumentRowColumns = Omit<DocumentRow, 'hasSubpages' | 'accessFromParent'>;
 
 export interface DocumentRevisionSummaryRow {
   id: number;
@@ -151,15 +184,6 @@ export interface DocumentAssetRow {
   createdAt: string;
 }
 
-// The columns that revoke a page's share link. A private page has no public link, so
-// making a page private writes them too.
-export const revokedDocumentShare = {
-  shareToken: null,
-  shareExpiresAt: null,
-  shareIncludeChildren: false,
-  shareIncludeIssues: false,
-};
-
 function visibilityOf(isPrivate: boolean, hasMembers: boolean): DocumentVisibility {
   if (!isPrivate) return 'public';
   return hasMembers ? 'restricted' : 'private';
@@ -169,7 +193,7 @@ function mapDocument(
   row: typeof projectDocument.$inferSelect,
   isFavorite = false,
   memberIds: string[] = [],
-): DocumentRow {
+): DocumentRowColumns {
   const { archivedByAncestorId: _archivedByAncestorId, ...publicRow } = row;
   const shared = row.shareToken !== null && shareLive(row.shareExpiresAt);
   // A pin is kept while its page is private or archived, and shows again in its place once the
@@ -298,25 +322,6 @@ function revisionSummaryOf(
   return summary;
 }
 
-async function favoriteDocumentIds(
-  executor: Executor,
-  userId: string,
-  documentIds: number[],
-): Promise<Set<number>> {
-  if (documentIds.length === 0) return new Set();
-  const rows = await executor
-    .select({ documentId: projectDocumentPreference.documentId })
-    .from(projectDocumentPreference)
-    .where(
-      and(
-        eq(projectDocumentPreference.userId, userId),
-        eq(projectDocumentPreference.isFavorite, true),
-        inArray(projectDocumentPreference.documentId, documentIds),
-      ),
-    );
-  return new Set(rows.map((row) => row.documentId));
-}
-
 async function memberIdsOf(executor: Executor, documentId: number): Promise<string[]> {
   const rows = await executor
     .select({ userId: projectDocumentMember.userId })
@@ -341,14 +346,75 @@ async function replaceMembers(
   }
 }
 
+// The projects among projectIds whose pages the user reads, with Docs turned on. One the user
+// cannot reach is left out, as is an archived one.
+export async function documentProjects(userId: string, projectIds: number[]) {
+  const accesses = await projectAccesses(userId, { projectIds: [...new Set(projectIds)] });
+  const readable = [...accesses]
+    .filter(([, access]) => hasPermission(access.permissions, 'documents', 'read'))
+    .map(([id]) => id);
+  const projects =
+    readable.length === 0
+      ? []
+      : (await getProjectsByIds(readable)).filter((p) => p.documentsEnabled);
+  return { accesses, projects };
+}
+
+// A page's summary columns: everything but its text, and whether it is shared with chosen people.
+const {
+  content: _content,
+  contentJson: _contentJson,
+  ...pageColumns
+} = getTableColumns(projectDocument);
+const summaryColumns = {
+  ...pageColumns,
+  hasMembers: sql<boolean>`${exists(
+    db
+      .select({ one: sql`1` })
+      .from(projectDocumentMember)
+      .where(eq(projectDocumentMember.documentId, projectDocument.id)),
+  )}`,
+};
+
+type SummarySource = Omit<typeof projectDocument.$inferSelect, 'content' | 'contentJson'> & {
+  hasMembers: boolean;
+};
+
+// The user's favorites among the pages of these projects, read beside the pages themselves.
+async function favoriteIdsIn(projectIds: number[], userId: string): Promise<Set<number>> {
+  const rows = await db
+    .select({ id: projectDocumentPreference.documentId })
+    .from(projectDocumentPreference)
+    .innerJoin(projectDocument, eq(projectDocument.id, projectDocumentPreference.documentId))
+    .where(
+      and(
+        eq(projectDocumentPreference.userId, userId),
+        eq(projectDocumentPreference.isFavorite, true),
+        inArray(projectDocument.projectId, projectIds),
+      ),
+    );
+  return new Set(rows.map((row) => row.id));
+}
+
+// The summaries of pages read together. A parent outside them reads as none, as for a page whose
+// parent the user cannot see.
+function summariesOf(rows: SummarySource[], favorites: ReadonlySet<number>): DocumentSummaryRow[] {
+  const loaded = new Set(rows.map((row) => row.id));
+  return rows.map(({ hasMembers, ...row }) => ({
+    ...summaryOf({ ...row, content: '', contentJson: null }, favorites.has(row.id), hasMembers),
+    parentId: row.parentId !== null && loaded.has(row.parentId) ? row.parentId : null,
+  }));
+}
+
 export async function listDocuments(
-  projectId: number,
+  projectIds: number[],
   userId: string,
   options: { q?: string; archived?: boolean } = {},
 ): Promise<DocumentSummaryRow[]> {
+  if (projectIds.length === 0) return [];
   const term = withoutNul(options.q?.trim());
   const conditions = [
-    eq(projectDocument.projectId, projectId),
+    inArray(projectDocument.projectId, projectIds),
     documentVisibleTo(userId),
     options.archived ? isNotNull(projectDocument.archivedAt) : isNull(projectDocument.archivedAt),
   ];
@@ -368,35 +434,89 @@ export async function listDocuments(
       ),
     );
   }
-  const {
-    content: _content,
-    contentJson: _contentJson,
-    ...columns
-  } = getTableColumns(projectDocument);
-  const rows = await db
-    .select(columns)
-    .from(projectDocument)
-    .where(and(...conditions))
-    .orderBy(asc(projectDocument.position), asc(projectDocument.id));
-  const visibleIds = new Set(rows.map((row) => row.id));
-  const ids = rows.map((row) => row.id);
-  const favorites = await favoriteDocumentIds(db, userId, ids);
-  const shared =
-    ids.length === 0
+  const [rows, favorites] = await Promise.all([
+    db
+      .select(summaryColumns)
+      .from(projectDocument)
+      .where(and(...conditions))
+      .orderBy(asc(projectDocument.position), asc(projectDocument.id)),
+    favoriteIdsIn(projectIds, userId),
+  ]);
+  return summariesOf(rows, favorites);
+}
+
+const HOME_UPDATED_LIMIT = 8;
+
+// What the Docs of a workspace's Home show before a project's tree is opened: the pinned pages
+// with the pages right under them, the user's favorites, the pages they opened (openedIds), the
+// pages of all the projects updated last, and every page above them, so each one shows where it
+// sits. One query per level of the tree.
+export async function listHomeDocuments(
+  projectIds: number[],
+  userId: string,
+  openedIds: number[],
+): Promise<DocumentSummaryRow[]> {
+  if (projectIds.length === 0) return [];
+  const live = and(
+    inArray(projectDocument.projectId, projectIds),
+    documentVisibleTo(userId),
+    isNull(projectDocument.archivedAt),
+  );
+  const [updated, favorites, pinnedPages] = await Promise.all([
+    db
+      .select({ id: projectDocument.id })
+      .from(projectDocument)
+      .where(live)
+      .orderBy(desc(projectDocument.updatedAt), desc(projectDocument.id))
+      .limit(HOME_UPDATED_LIMIT),
+    favoriteIdsIn(projectIds, userId),
+    db
+      .select({ id: projectDocument.id })
+      .from(projectDocument)
+      .where(and(live, eq(projectDocument.isPinned, true))),
+  ]);
+  const pinnedChildren =
+    pinnedPages.length === 0
       ? []
       : await db
-          .selectDistinct({ documentId: projectDocumentMember.documentId })
-          .from(projectDocumentMember)
-          .where(inArray(projectDocumentMember.documentId, ids));
-  const withMembers = new Set(shared.map((row) => row.documentId));
-  return rows.map((row) => ({
-    ...summaryOf(
-      { ...row, content: '', contentJson: null },
-      favorites.has(row.id),
-      withMembers.has(row.id),
+          .select({ id: projectDocument.id })
+          .from(projectDocument)
+          .where(
+            and(
+              live,
+              inArray(
+                projectDocument.parentId,
+                pinnedPages.map((row) => row.id),
+              ),
+            ),
+          );
+  const listed = [
+    ...new Set(
+      [...updated, ...pinnedPages, ...pinnedChildren]
+        .map((row) => row.id)
+        .concat([...favorites], openedIds),
     ),
-    parentId: row.parentId !== null && visibleIds.has(row.parentId) ? row.parentId : null,
-  }));
+  ];
+  if (listed.length === 0) return [];
+  // The listed pages with their ancestors, up to the first one the caller cannot see. `union`
+  // drops pages already reached, so the walk ends.
+  const rows: SummarySource[] = await db
+    .select(summaryColumns)
+    .from(projectDocument)
+    .where(
+      sql`${projectDocument.id} in (
+        with recursive listed as (
+          select ${projectDocument.id}, ${projectDocument.parentId} from ${projectDocument}
+          where ${inArray(projectDocument.id, listed)} and ${live}
+          union
+          select ${projectDocument.id}, ${projectDocument.parentId} from ${projectDocument}
+          join listed on ${projectDocument.id} = listed.parent_id
+          where ${live}
+        )
+        select id from listed
+      )`,
+    );
+  return summariesOf(rows, favorites);
 }
 
 async function selectDocument(
@@ -423,9 +543,81 @@ export async function getDocument(
   documentId: number,
   userId: string,
 ): Promise<DocumentRow | null> {
-  const row = await selectDocument(db, projectId, documentId, userId);
-  if (!row) return null;
-  return mapDocumentForUser(db, row, userId);
+  const [found] = await db
+    .select({ ...getTableColumns(projectDocument), ...readerColumns(userId) })
+    .from(projectDocument)
+    .where(
+      and(
+        eq(projectDocument.id, documentId),
+        eq(projectDocument.projectId, projectId),
+        documentVisibleTo(userId),
+      ),
+    );
+  if (!found) return null;
+  const { isFavorite, visibleParentId, memberIds, hasSubpages, accessFromParent, ...row } = found;
+  return expandDocumentBlocks(
+    mapForReader(row, { isFavorite, visibleParentId, memberIds, hasSubpages, accessFromParent }),
+    { projectId, documentId, userId },
+  );
+}
+
+const BLOCK_ELEMENT =
+  /<div data-document-block="([a-z][a-z0-9-]{0,31})" data-ref="([A-Za-z0-9_-]{1,64})">[\s\S]*?<\/div>/g;
+
+// The page with the text of its extensions' blocks, for a reader outside the editor. The Markdown
+// keeps each block's element around its text, so the page written back keeps the block. With
+// `json`, the editor JSON gets each block's content in its place, for the reader of a shared link,
+// who has nothing to draw a block with; a block without valid content is left out there.
+export async function expandDocumentBlocks<
+  T extends { content: string; contentJson: Record<string, unknown> | null },
+>(page: T, reader: DocumentBlockReader, json = false): Promise<T> {
+  const blocks = new Map<string, { kind: string; ref: string }>();
+  for (const [, kind, ref] of page.content.matchAll(BLOCK_ELEMENT))
+    blocks.set(documentBlockKey(kind!, ref!), { kind: kind!, ref: ref! });
+  if (json && page.contentJson) {
+    const visit = (node: unknown) => {
+      if (!isRecord(node)) return;
+      const attrs = isRecord(node.attrs) ? node.attrs : {};
+      if (
+        node.type === 'documentBlock' &&
+        isDocumentBlockKind(attrs.kind) &&
+        isDocumentBlockRef(attrs.ref)
+      )
+        blocks.set(documentBlockKey(attrs.kind, attrs.ref), { kind: attrs.kind, ref: attrs.ref });
+      if (Array.isArray(node.content)) node.content.forEach(visit);
+    };
+    visit(page.contentJson);
+  }
+  if (blocks.size === 0) return page;
+  const texts = await readDocumentBlocks([...blocks.values()], reader);
+  const content = page.content.replace(BLOCK_ELEMENT, (_match, kind: string, ref: string) =>
+    documentBlockMarkdown(kind, ref, texts.get(documentBlockKey(kind, ref))?.markdown),
+  );
+  if (!json || !page.contentJson) return { ...page, content };
+  return { ...page, content, contentJson: withBlockContent(page.contentJson, texts) };
+}
+
+function withBlockContent(
+  node: Record<string, unknown>,
+  texts: Map<string, DocumentBlockText>,
+): Record<string, unknown> {
+  if (!Array.isArray(node.content)) return node;
+  return {
+    ...node,
+    content: node.content.flatMap((child: unknown) => {
+      if (!isRecord(child)) return [];
+      if (child.type !== 'documentBlock') return [withBlockContent(child, texts)];
+      const attrs = isRecord(child.attrs) ? child.attrs : {};
+      const nodes = texts.get(documentBlockKey(String(attrs.kind), String(attrs.ref)))?.json;
+      if (!nodes?.length) return [];
+      try {
+        assertValidDocumentContentJson({ type: 'doc', content: nodes });
+        return nodes;
+      } catch {
+        return [];
+      }
+    }),
+  };
 }
 
 export async function listDocumentAssets(
@@ -559,35 +751,102 @@ export async function deleteDocumentAsset(
   });
 }
 
+const parentPage = alias(projectDocument, 'parent');
+const childPage = alias(projectDocument, 'child');
+
+// Selects page `parentId` of `projectId` only while the user may see it.
+function visibleParent(
+  userId: string,
+  parentId: AnyPgColumn | number,
+  projectId: AnyPgColumn | number,
+) {
+  return db
+    .select({ id: parentPage.id })
+    .from(parentPage)
+    .where(
+      and(
+        eq(parentPage.id, parentId),
+        eq(parentPage.projectId, projectId),
+        documentVisibleTo(userId, parentPage),
+      ),
+    );
+}
+
+// What a page shows the caller beyond its row, read in the query of the page itself. A parent the
+// caller cannot see reads as none.
+function readerColumns(userId: string) {
+  const preference = projectDocumentPreference;
+  const member = projectDocumentMember;
+  return {
+    isFavorite: sql<boolean>`${exists(
+      db
+        .select({ one: sql`1` })
+        .from(preference)
+        .where(
+          and(
+            eq(preference.documentId, projectDocument.id),
+            eq(preference.userId, userId),
+            eq(preference.isFavorite, true),
+          ),
+        ),
+    )}`,
+    visibleParentId: sql<number | null>`${visibleParent(
+      userId,
+      projectDocument.parentId,
+      projectDocument.projectId,
+    )}`,
+    memberIds: sql<string[]>`coalesce(${db
+      .select({ ids: sql`array_agg(${member.userId} order by ${member.userId})` })
+      .from(member)
+      .where(eq(member.documentId, projectDocument.id))}, '{}')`,
+    hasSubpages: sql<boolean>`${exists(
+      db
+        .select({ one: sql`1` })
+        .from(childPage)
+        .where(eq(childPage.parentId, projectDocument.id)),
+    )}`,
+    accessFromParent: sql<boolean>`${exists(
+      db
+        .select({ one: sql`1` })
+        .from(parentPage)
+        .where(and(eq(parentPage.id, projectDocument.parentId), eq(parentPage.isPrivate, true))),
+    )}`,
+  };
+}
+
+type ReaderFields = {
+  isFavorite: boolean;
+  visibleParentId: number | null;
+  memberIds: string[];
+  hasSubpages: boolean;
+  accessFromParent: boolean;
+};
+
+function mapForReader(
+  row: typeof projectDocument.$inferSelect,
+  { isFavorite, visibleParentId, memberIds, hasSubpages, accessFromParent }: ReaderFields,
+): DocumentRow {
+  return {
+    ...mapDocument(
+      { ...row, parentId: visibleParentId },
+      isFavorite,
+      row.isPrivate ? memberIds : [],
+    ),
+    hasSubpages,
+    accessFromParent,
+  };
+}
+
 async function mapDocumentForUser(
   executor: Executor,
   row: typeof projectDocument.$inferSelect,
   userId: string,
 ): Promise<DocumentRow> {
-  const favorites = await favoriteDocumentIds(executor, userId, [row.id]);
-  const parentId = await visibleDocumentParentId(executor, row.projectId, row.parentId, userId);
-  const memberIds = row.isPrivate ? await memberIdsOf(executor, row.id) : [];
-  return mapDocument({ ...row, parentId }, favorites.has(row.id), memberIds);
-}
-
-async function visibleDocumentParentId(
-  executor: Executor,
-  projectId: number,
-  parentId: number | null,
-  userId: string,
-): Promise<number | null> {
-  if (parentId === null) return null;
-  const [parent] = await executor
-    .select({ id: projectDocument.id })
+  const [reader] = await executor
+    .select(readerColumns(userId))
     .from(projectDocument)
-    .where(
-      and(
-        eq(projectDocument.id, parentId),
-        eq(projectDocument.projectId, projectId),
-        documentVisibleTo(userId),
-      ),
-    );
-  return parent?.id ?? null;
+    .where(eq(projectDocument.id, row.id));
+  return mapForReader(row, reader!);
 }
 
 async function assertValidParent(
@@ -663,10 +922,17 @@ function safeDocumentPosition(
   return occupied.some((sibling) => sibling.position === candidate) ? null : candidate;
 }
 
+type SiblingRow = { id: number; position: number };
+
+function listOrder(left: SiblingRow, right: SiblingRow): number {
+  return left.position - right.position || left.id - right.id;
+}
+
 async function planDocumentMove(
   executor: Executor,
   projectId: number,
   documentId: number,
+  userId: string,
   parentId: number | null,
   previousSiblingId: number | null,
   nextSiblingId: number | null,
@@ -690,18 +956,43 @@ async function planDocumentMove(
       .orderBy(asc(projectDocument.position), asc(projectDocument.id))
   ).filter((sibling) => sibling.id !== documentId);
 
-  const previousIndex =
-    previousSiblingId === null
-      ? -1
-      : siblings.findIndex((sibling) => sibling.id === previousSiblingId);
-  const nextIndex =
-    nextSiblingId === null
-      ? siblings.length
-      : siblings.findIndex((sibling) => sibling.id === nextSiblingId);
+  // Besides a sibling, an anchor of a move to the top level may be a page listed to the caller
+  // there: Private pages and the project's pages are two trees, and a page whose parent the
+  // caller cannot see in its tree shows at that tree's top level, in position order.
+  const anchorRow = async (anchorId: number) => {
+    const sibling = siblings.find((candidate) => candidate.id === anchorId);
+    if (sibling || parentId !== null) return sibling ?? null;
+    const [listed] = await executor
+      .select({ id: projectDocument.id, position: projectDocument.position })
+      .from(projectDocument)
+      .where(
+        and(
+          eq(projectDocument.id, anchorId),
+          eq(projectDocument.projectId, projectId),
+          isNull(projectDocument.archivedAt),
+          documentVisibleTo(userId),
+          notExists(
+            executor
+              .select({ id: parentPage.id })
+              .from(parentPage)
+              .where(
+                and(
+                  eq(parentPage.id, projectDocument.parentId),
+                  eq(parentPage.isPrivate, projectDocument.isPrivate),
+                  documentVisibleTo(userId, parentPage),
+                ),
+              ),
+          ),
+        ),
+      );
+    return listed ?? null;
+  };
+  const previous = previousSiblingId === null ? null : await anchorRow(previousSiblingId);
+  const next = nextSiblingId === null ? null : await anchorRow(nextSiblingId);
   if (
-    (previousSiblingId !== null && previousIndex < 0) ||
-    (nextSiblingId !== null && nextIndex < 0) ||
-    (previousSiblingId !== null && nextSiblingId !== null && previousIndex >= nextIndex)
+    (previousSiblingId !== null && !previous) ||
+    (nextSiblingId !== null && !next) ||
+    (previous && next && listOrder(previous, next) >= 0)
   ) {
     throw new HttpError(409, 'Document order changed elsewhere. Reload it before moving.');
   }
@@ -709,11 +1000,17 @@ async function planDocumentMove(
   // Private siblings invisible to this caller may sit between two visible
   // anchors. Preserve their relative order and place the moved page immediately
   // after the previous anchor (or immediately before the next one at the start).
-  const insertionIndex =
-    previousSiblingId !== null ? previousIndex + 1 : nextSiblingId !== null ? nextIndex : 0;
+  const indexOf = (found: (sibling: SiblingRow) => boolean) => {
+    const index = siblings.findIndex(found);
+    return index < 0 ? siblings.length : index;
+  };
+  let insertionIndex = 0;
+  if (previous) insertionIndex = indexOf((sibling) => listOrder(sibling, previous) > 0);
+  else if (next) insertionIndex = indexOf((sibling) => listOrder(sibling, next) >= 0);
+  const following = siblings[insertionIndex];
   const candidate = safeDocumentPosition(
-    siblings[insertionIndex - 1],
-    siblings[insertionIndex],
+    previous ?? siblings[insertionIndex - 1],
+    next && (!following || listOrder(next, following) < 0) ? next : following,
     siblings,
   );
   if (candidate !== null) return { position: candidate, siblingPositions: [] };
@@ -726,23 +1023,37 @@ async function planDocumentMove(
   };
 }
 
-// Who a private subpage starts shared with: everyone who sees its private parent,
-// the subpage's own owner left out.
-async function parentAudience(
+// Position normalization is implementation detail, not user-visible page history. The
+// setting stays on for the rest of the transaction, so this runs last. The Docs sync trigger
+// of the moved page still fires, so every client refetches the normalized sibling order, while
+// sibling versions remain stable.
+async function applySiblingPositions(
   executor: Executor,
   projectId: number,
-  parentId: number,
-  ownerUserId: string,
-): Promise<string[]> {
-  const [parent] = await executor
-    .select({ isPrivate: projectDocument.isPrivate, ownerUserId: projectDocument.ownerUserId })
-    .from(projectDocument)
-    .where(eq(projectDocument.id, parentId));
-  if (!parent?.isPrivate) return [];
-  const audience = [parent.ownerUserId, ...(await memberIdsOf(executor, parentId))].filter(
-    (userId): userId is string => userId !== null,
+  documentId: number,
+  plan: DocumentMovePlan,
+): Promise<void> {
+  const normalized = plan.siblingPositions.filter((sibling) => sibling.id !== documentId);
+  if (normalized.length === 0) return;
+  await executor.execute(sql`select set_config('app.document_rebalance', 'true', true)`);
+  const cases = sql.join(
+    normalized.map((sibling) => sql`when ${sibling.id} then ${sibling.position}::double precision`),
+    sql` `,
   );
-  return sharedMemberIds(projectId, ownerUserId, audience, audience);
+  await executor
+    .update(projectDocument)
+    .set({
+      position: sql`case ${projectDocument.id} ${cases} else ${projectDocument.position} end`,
+    })
+    .where(
+      and(
+        eq(projectDocument.projectId, projectId),
+        inArray(
+          projectDocument.id,
+          normalized.map((sibling) => sibling.id),
+        ),
+      ),
+    );
 }
 
 export async function createDocument(input: {
@@ -766,6 +1077,7 @@ export async function createDocument(input: {
       sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${input.projectId})`,
     );
     await assertValidParent(tx, input.projectId, null, parentId, input.userId);
+    const inherited = await parentAccess(tx, parentId, input.userId);
     const [row] = await tx
       .insert(projectDocument)
       .values({
@@ -777,20 +1089,14 @@ export async function createDocument(input: {
         icon: input.icon,
         metadata: input.metadata ?? {},
         fullWidth: input.fullWidth ?? false,
-        isPrivate: input.isPrivate ?? false,
+        isPrivate: inherited !== null || (input.isPrivate ?? false),
         position: await nextPosition(tx, input.projectId, parentId),
         ownerUserId: input.userId,
         createdByUserId: input.userId,
         updatedByUserId: input.userId,
       })
       .returning();
-    if (row.isPrivate && parentId !== null) {
-      await replaceMembers(
-        tx,
-        row.id,
-        await parentAudience(tx, input.projectId, parentId, input.userId),
-      );
-    }
+    if (inherited) await replaceMembers(tx, row.id, inherited);
     return mapDocumentForUser(tx, row, input.userId);
   });
   await fanOutTextMentions({
@@ -845,6 +1151,7 @@ const DOCUMENT_NODE_TYPES = new Set([
   'tableCell',
   'taskList',
   'taskItem',
+  'documentBlock',
 ]);
 const DOCUMENT_MARK_TYPES = new Set([
   'bold',
@@ -1012,6 +1319,12 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
       assertAllowedAttributes(attrs, ['language'], 'A code block');
       assertOptionalBoundedString(attrs.language, 100, 'Code-block language');
       return;
+    case 'documentBlock':
+      assertAllowedAttributes(attrs, ['kind', 'ref'], 'A block');
+      if (!isDocumentBlockKind(attrs.kind) || !isDocumentBlockRef(attrs.ref)) {
+        throw new HttpError(400, 'A block must name its kind and its ref.');
+      }
+      return;
     case 'mention':
       assertAllowedAttributes(attrs, ['username'], 'A mention');
       if (!isMentionHandle(attrs.username)) {
@@ -1098,6 +1411,53 @@ function assertValidMetadata(value: Record<string, unknown> | undefined): void {
   assertJsonByteSize(value, MAX_DOCUMENT_METADATA_BYTES, 'metadata');
 }
 
+// The access a page takes when it moves under `parentId`, or null when it keeps its own. Moving a
+// public page under a private one closes it, which anyone who may move it can do. A private page
+// that would open to other people this way moves only by its owner's hand.
+async function parentMoveAccess(
+  executor: Executor,
+  page: { id: number; isPrivate: boolean; ownerUserId: string | null },
+  parentId: number | null,
+  userId: string,
+): Promise<{ members: string[]; closes: boolean } | null> {
+  const members = await parentAccess(executor, parentId, page.ownerUserId);
+  if (members === null) return null;
+  if (!page.isPrivate) return { members, closes: true };
+  if (sameMembers(members, await memberIdsOf(executor, page.id))) return null;
+  if (page.ownerUserId !== userId) {
+    throw new HttpError(403, 'Only the page owner can move it under a page with other access.');
+  }
+  return { members, closes: false };
+}
+
+// A private page below a public one keeps the access its owner chose, and the pages below it take
+// that access. Closing the public page under a private parent passes the parent's audience down
+// to such a page. Only the closed page's owner may do that to one someone else owns: anyone else
+// would open it to people its owner did not choose, themselves included.
+async function assertClosesOnlyOwnSubpages(
+  executor: Executor,
+  page: { id: number; ownerUserId: string | null },
+  userId: string,
+): Promise<void> {
+  if (page.ownerUserId === userId) return;
+  const [foreign] = await executor.execute(sql`
+    with recursive below as (
+      select id, is_private, owner_user_id from ${projectDocument} where parent_id = ${page.id}
+      union all
+      select child.id, child.is_private, child.owner_user_id
+      from ${projectDocument} child join below parent on child.parent_id = parent.id
+      where not parent.is_private
+    )
+    select 1 from below where is_private and owner_user_id is distinct from ${userId} limit 1
+  `);
+  if (foreign) {
+    throw new HttpError(
+      403,
+      "Only the page owner can move it under a private page: someone else's private page is below it.",
+    );
+  }
+}
+
 export async function updateDocument(
   projectId: number,
   documentId: number,
@@ -1142,11 +1502,17 @@ export async function updateDocument(
     if (input.parentId !== undefined) {
       await assertValidParent(tx, projectId, documentId, input.parentId, userId);
     }
+    const access =
+      input.parentId === undefined || input.parentId === current.parentId
+        ? null
+        : await parentMoveAccess(tx, current, input.parentId, userId);
+    if (access?.closes) await assertClosesOnlyOwnSubpages(tx, current, userId);
     const movePlan = anchoredMove
       ? await planDocumentMove(
           tx,
           projectId,
           documentId,
+          userId,
           input.parentId!,
           input.previousSiblingId ?? null,
           input.nextSiblingId ?? null,
@@ -1167,6 +1533,7 @@ export async function updateDocument(
         ...(input.fullWidth !== undefined ? { fullWidth: input.fullWidth } : {}),
         ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
         ...(input.position !== undefined ? { position: movePlan?.position ?? input.position } : {}),
+        ...(access?.closes ? { isPrivate: true, ...revokedDocumentShare } : {}),
         updatedByUserId: userId,
         updatedAt: sql`now()`,
         version: sql`${projectDocument.version} + 1`,
@@ -1186,37 +1553,13 @@ export async function updateDocument(
       await tx
         .update(documentComment)
         .set({ orphaned: true })
-        .where(eq(documentComment.documentId, documentId));
+        .where(and(eq(documentComment.documentId, documentId), isNotNull(documentComment.from)));
     }
-    if (movePlan) {
-      // Position normalization is implementation detail, not user-visible page
-      // history. The Docs sync trigger still fires so every client refetches the
-      // normalized sibling order, while sibling versions remain stable.
-      const normalized = movePlan.siblingPositions.filter((sibling) => sibling.id !== documentId);
-      if (normalized.length > 0) {
-        await tx.execute(sql`select set_config('app.document_rebalance', 'true', true)`);
-        const cases = sql.join(
-          normalized.map(
-            (sibling) => sql`when ${sibling.id} then ${sibling.position}::double precision`,
-          ),
-          sql` `,
-        );
-        await tx
-          .update(projectDocument)
-          .set({
-            position: sql`case ${projectDocument.id} ${cases} else ${projectDocument.position} end`,
-          })
-          .where(
-            and(
-              eq(projectDocument.projectId, projectId),
-              inArray(
-                projectDocument.id,
-                normalized.map((sibling) => sibling.id),
-              ),
-            ),
-          );
-      }
+    if (access) {
+      await replaceMembers(tx, documentId, access.members);
+      await applyAccessToSubpages(tx, projectId, documentId, current.isPrivate);
     }
+    if (movePlan) await applySiblingPositions(tx, projectId, documentId, movePlan);
     return mapDocumentForUser(tx, row, userId);
   });
   if (document && (input.content !== undefined || input.contentJson !== undefined)) {
@@ -1267,6 +1610,12 @@ export async function setDocumentAccess(
     if (!current) return null;
     assertExpectedVersion(current, version);
     assertActive(current);
+    if ((await parentAccess(tx, current.parentId, current.ownerUserId)) !== null) {
+      throw new HttpError(
+        409,
+        'This page opens to everyone who opens its parent page. Change the parent page instead.',
+      );
+    }
     const shared = await memberIdsOf(tx, documentId);
     let members: string[] | undefined;
     if (!isPrivate) members = [];
@@ -1294,6 +1643,7 @@ export async function setDocumentAccess(
     // After the versioned update, which holds the page's row: two requests at once
     // cannot both write the list.
     if (members) await replaceMembers(tx, documentId, members);
+    await applyAccessToSubpages(tx, projectId, documentId, current.isPrivate);
     return mapDocumentForUser(tx, row, userId);
   });
 }
@@ -1340,6 +1690,9 @@ export async function transferDocumentOwnership(
     if (!row) {
       throw new HttpError(409, 'This document changed elsewhere. Reload it before continuing.');
     }
+    const inherited = await parentAccess(tx, row.parentId, ownerUserId);
+    if (inherited) await replaceMembers(tx, documentId, inherited);
+    if (row.isPrivate) await applyAccessToSubpages(tx, projectId, documentId, true);
     return mapDocumentForUser(tx, row, userId);
   });
 }
@@ -1378,28 +1731,35 @@ export async function setDocumentLocked(
   });
 }
 
+// A page and the subpages that go with it: the caller's own, and with `withPublic` the public ones
+// and those that take a private page's access from it. A page only shared with the caller stays.
 async function documentSubtreeIds(
   executor: Executor,
   projectId: number,
   documentId: number,
   userId: string,
+  withPublic: boolean,
 ): Promise<number[]> {
   const rows = await executor
-    .select({ id: projectDocument.id, parentId: projectDocument.parentId })
+    .select({
+      id: projectDocument.id,
+      parentId: projectDocument.parentId,
+      isPrivate: projectDocument.isPrivate,
+      ownerUserId: projectDocument.ownerUserId,
+    })
     .from(projectDocument)
-    .where(
-      and(
-        eq(projectDocument.projectId, projectId),
-        // A page shared with the caller is not theirs to archive along with its parent.
-        or(eq(projectDocument.isPrivate, false), eq(projectDocument.ownerUserId, userId)),
-      ),
-    );
+    .where(eq(projectDocument.projectId, projectId));
+  const privateIds = new Set(rows.filter((row) => row.isPrivate).map((row) => row.id));
   const ids = new Set<number>([documentId]);
   let changed = true;
   while (changed) {
     changed = false;
     for (const row of rows) {
-      if (row.parentId !== null && ids.has(row.parentId) && !ids.has(row.id)) {
+      if (row.parentId === null || !ids.has(row.parentId) || ids.has(row.id)) continue;
+      const goes =
+        row.ownerUserId === userId ||
+        (withPublic && (!row.isPrivate || privateIds.has(row.parentId)));
+      if (goes) {
         ids.add(row.id);
         changed = true;
       }
@@ -1428,7 +1788,7 @@ export async function archiveDocument(
     assertExpectedVersion(current, version);
     assertActive(current);
     assertUnlocked(current);
-    const ids = await documentSubtreeIds(tx, projectId, documentId, userId);
+    const ids = await documentSubtreeIds(tx, projectId, documentId, userId, true);
     const [row] = await tx
       .update(projectDocument)
       .set({
@@ -1469,6 +1829,172 @@ export async function archiveDocument(
   });
 }
 
+// Moves a page with its subpages to another project. Links to work items and initiatives stay
+// inside one project, and pins are ordered per project, so both are dropped. The public link is
+// revoked: the new project's sharing settings and issues never applied to it. A private page
+// stays shared only with people who may read Docs in the new project, and one placed under a
+// private page takes that page's access. A subpage the caller may not move by itself stays in the
+// old project, at the top level. The page leaves every member of the old project, so it takes the
+// rights an archive takes.
+export async function moveDocumentToProject(input: {
+  projectId: number;
+  documentId: number;
+  userId: string;
+  isProjectOwner: boolean;
+  targetId: number;
+  parentId: number | null;
+  previousSiblingId: number | null;
+  nextSiblingId: number | null;
+  version: number;
+}): Promise<{ document: DocumentRow; canceledRunIds: number[] } | null> {
+  const { projectId, documentId, userId, targetId } = input;
+  if (targetId === projectId) throw new HttpError(400, 'The document is already in this project');
+  return db.transaction(async (tx) => {
+    const visible = await selectDocument(tx, projectId, documentId, userId);
+    if (!visible) return null;
+    await lockDocumentActors(tx, [userId, visible.ownerUserId]);
+    for (const id of [projectId, targetId].sort((a, b) => a - b)) {
+      await tx.execute(sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${id})`);
+    }
+    // Locked before the first write bumps the Docs revision, which a save of the page waits for
+    // while it holds this row.
+    await tx.execute(
+      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${projectDocument.projectId} = ${projectId} for update`,
+    );
+    const current = await ownedDocument(tx, projectId, documentId, userId, input.isProjectOwner);
+    if (!current) return null;
+    assertExpectedVersion(current, input.version);
+    assertActive(current);
+    assertUnlocked(current);
+    await assertValidParent(tx, targetId, documentId, input.parentId, userId);
+    const access = await parentMoveAccess(tx, current, input.parentId, userId);
+    const plan = await planDocumentMove(
+      tx,
+      targetId,
+      documentId,
+      userId,
+      input.parentId,
+      input.previousSiblingId,
+      input.nextSiblingId,
+    );
+    // Only a project owner may move someone else's page, as only one may archive it.
+    const ids = await documentSubtreeIds(tx, projectId, documentId, userId, input.isProjectOwner);
+
+    const leftBehind = await tx
+      .select({ id: projectDocument.id })
+      .from(projectDocument)
+      .where(
+        and(
+          eq(projectDocument.projectId, projectId),
+          inArray(projectDocument.parentId, ids),
+          notInArray(projectDocument.id, ids),
+        ),
+      );
+    const topPosition = await nextPosition(tx, projectId, null);
+    for (const [index, page] of leftBehind.entries()) {
+      await tx
+        .update(projectDocument)
+        .set({
+          parentId: null,
+          position: topPosition + index * 1024,
+          updatedByUserId: userId,
+          updatedAt: sql`now()`,
+          version: sql`${projectDocument.version} + 1`,
+        })
+        .where(eq(projectDocument.id, page.id));
+    }
+
+    await tx.delete(projectDocumentIssue).where(inArray(projectDocumentIssue.documentId, ids));
+    await tx
+      .delete(projectDocumentInitiative)
+      .where(inArray(projectDocumentInitiative.documentId, ids));
+    const readers = (await listDocumentAccessCandidates(targetId))
+      .filter((candidate) => candidate.canAccess)
+      .map((candidate) => candidate.userId);
+    await tx
+      .delete(projectDocumentMember)
+      .where(
+        and(
+          inArray(projectDocumentMember.documentId, ids),
+          readers.length > 0 ? notInArray(projectDocumentMember.userId, readers) : undefined,
+        ),
+      );
+    const canceledRuns = await tx
+      .update(agentRun)
+      .set({ status: 'canceled', executionStartedAt: null, finishedAt: sql`now()` })
+      .where(and(inArray(agentRun.documentId, ids), eq(agentRun.status, 'pending')))
+      .returning({ id: agentRun.id });
+
+    const movedColumns = {
+      projectId: targetId,
+      isPinned: false,
+      pinPosition: null,
+      ...revokedDocumentShare,
+    };
+
+    const [row] = await tx
+      .update(projectDocument)
+      .set({
+        ...movedColumns,
+        ...(access?.closes ? { isPrivate: true } : {}),
+        parentId: input.parentId,
+        position: plan.position,
+        updatedByUserId: userId,
+        updatedAt: sql`now()`,
+        version: sql`${projectDocument.version} + 1`,
+      })
+      .where(and(eq(projectDocument.id, documentId), eq(projectDocument.version, input.version)))
+      .returning();
+    if (!row) {
+      throw new HttpError(409, 'This document changed elsewhere. Reload it before continuing.');
+    }
+
+    // A subpage only changes project: rebalance mode keeps that out of its history. The update
+    // of the page above already told both projects' Docs.
+    const descendantIds = ids.filter((id) => id !== documentId);
+    if (descendantIds.length > 0) {
+      await tx.execute(sql`select set_config('app.document_rebalance', 'true', true)`);
+      await tx
+        .update(projectDocument)
+        .set(movedColumns)
+        .where(inArray(projectDocument.id, descendantIds));
+    }
+    // Last, so the inbox revisions are taken after the Docs ones. The inbox reaches a notification
+    // through its project's members, so one goes only to those who may read pages there.
+    await tx
+      .delete(notification)
+      .where(
+        and(
+          inArray(notification.documentId, ids),
+          readers.length > 0 ? notInArray(notification.userId, readers) : undefined,
+        ),
+      );
+    await tx
+      .update(notification)
+      .set({ projectId: targetId })
+      .where(inArray(notification.documentId, ids));
+    if (access) await replaceMembers(tx, documentId, access.members);
+    await applyAccessToSubpages(tx, targetId, documentId, current.isPrivate);
+    await applySiblingPositions(tx, targetId, documentId, plan);
+    return {
+      document: await mapDocumentForUser(tx, row, userId),
+      canceledRunIds: canceledRuns.map((run) => run.id),
+    };
+  });
+}
+
+// The project that holds a page now, for a link that names the project it was in.
+export async function visibleDocumentProjectId(
+  documentId: number,
+  userId: string,
+): Promise<number | null> {
+  const [row] = await db
+    .select({ projectId: projectDocument.projectId })
+    .from(projectDocument)
+    .where(and(eq(projectDocument.id, documentId), documentVisibleTo(userId)));
+  return row?.projectId ?? null;
+}
+
 export async function restoreDocument(
   projectId: number,
   documentId: number,
@@ -1491,7 +2017,7 @@ export async function restoreDocument(
       throw new HttpError(409, 'This document is not archived.');
     }
     const archiveBatchId = current.archivedByAncestorId ?? documentId;
-    const ids = await documentSubtreeIds(tx, projectId, documentId, userId);
+    const ids = await documentSubtreeIds(tx, projectId, documentId, userId, true);
     let detachFromParent = false;
     if (current.parentId !== null) {
       const [parent] = await tx
@@ -1574,6 +2100,7 @@ export async function duplicateDocument(input: {
       if (input.parentId !== undefined) {
         await assertValidParent(tx, input.projectId, null, parentId, input.userId);
       }
+      const inherited = await parentAccess(tx, parentId, input.userId);
       const [row] = await tx
         .insert(projectDocument)
         .values({
@@ -1585,13 +2112,14 @@ export async function duplicateDocument(input: {
           icon: source.icon,
           metadata: source.metadata,
           fullWidth: source.fullWidth,
-          isPrivate: source.isPrivate,
+          isPrivate: inherited !== null || source.isPrivate,
           position: await nextPosition(tx, input.projectId, parentId),
           ownerUserId: input.userId,
           createdByUserId: input.userId,
           updatedByUserId: input.userId,
         })
         .returning();
+      if (inherited) await replaceMembers(tx, row.id, inherited);
       const assets = await tx
         .select()
         .from(documentAsset)
@@ -1838,8 +2366,9 @@ export async function getDocumentRevision(
       ),
     );
   if (!row) return null;
-  const parentId = await visibleDocumentParentId(db, projectId, row.parentId, userId);
-  return mapRevision({ ...row, parentId });
+  const [parent] =
+    row.parentId === null ? [] : await visibleParent(userId, row.parentId, projectId);
+  return mapRevision({ ...row, parentId: parent?.id ?? null });
 }
 
 async function usableRevisionParent(
@@ -1904,6 +2433,10 @@ export async function restoreDocumentRevision(
       revision.parentId,
       userId,
     );
+    const access =
+      parentId === current.parentId ? null : await parentMoveAccess(tx, current, parentId, userId);
+    if (access?.closes) await assertClosesOnlyOwnSubpages(tx, current, userId);
+    const closes = revision.isPrivate || access?.closes === true;
     const [row] = await tx
       .update(projectDocument)
       .set({
@@ -1918,7 +2451,7 @@ export async function restoreDocumentRevision(
         // A historical secret may never be restored into a public current row.
         // Restoring a public snapshot into a private page keeps the safer current
         // access level instead of unexpectedly publishing it.
-        ...(revision.isPrivate ? { isPrivate: true, ...revokedDocumentShare } : {}),
+        ...(closes ? { isPrivate: true, ...revokedDocumentShare } : {}),
         updatedByUserId: userId,
         updatedAt: sql`now()`,
         version: sql`${projectDocument.version} + 1`,
@@ -1931,7 +2464,9 @@ export async function restoreDocumentRevision(
     await tx
       .update(documentComment)
       .set({ orphaned: true })
-      .where(eq(documentComment.documentId, documentId));
+      .where(and(eq(documentComment.documentId, documentId), isNotNull(documentComment.from)));
+    if (access) await replaceMembers(tx, documentId, access.members);
+    await applyAccessToSubpages(tx, projectId, documentId, current.isPrivate);
     return mapDocumentForUser(tx, row, userId);
   });
 }

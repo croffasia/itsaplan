@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { documentAncestors, documentBranchIds, documentChildren } from './documentTree';
+import {
+  documentAncestors,
+  documentBranchIds,
+  documentChildren,
+  privateTreeIds,
+} from './documentTree';
 
 function document(id: number, parentId: number | null, title: string): ProjectDocumentSummary {
   return {
@@ -65,7 +70,7 @@ describe('documentChildren', () => {
 });
 
 describe('documentBranchIds', () => {
-  it('lists each page that has a subpage in the same tree', () => {
+  it('lists each page that has a visible subpage', () => {
     const root = document(1, null, 'Root');
     const section = document(2, 1, 'Section');
     const leaf = document(3, 2, 'Leaf');
@@ -75,7 +80,23 @@ describe('documentBranchIds', () => {
 
     assert.deepEqual(
       documentBranchIds([root, section, leaf, sibling, orphan, privatePage]),
-      [1, 2],
+      [1, 2, 3],
+    );
+  });
+});
+
+describe('privateTreeIds', () => {
+  it('keeps a private page under its shared parent and puts the rest by their top page', () => {
+    const shared = document(1, null, 'Shared');
+    const restricted = { ...document(2, 1, 'Restricted'), isPrivate: true };
+    const follower = { ...document(3, 2, 'Follower'), isPrivate: true };
+    const draft = { ...document(4, null, 'Draft'), isPrivate: true };
+    const note = { ...document(5, 4, 'Note'), isPrivate: true };
+    const loose = { ...document(6, 99, 'Loose'), isPrivate: true };
+
+    assert.deepEqual(
+      [...privateTreeIds([shared, restricted, follower, draft, note, loose])],
+      [4, 5, 6],
     );
   });
 });

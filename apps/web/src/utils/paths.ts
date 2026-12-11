@@ -55,6 +55,10 @@ export const documentPath = (ws: string, ref: string, documentId: number) =>
 export const documentsArchivePath = (ws: string, ref: string) =>
   `${documentsPath(ws, ref)}/archive`;
 
+// A place an edition adds to Docs (see DocumentPlace).
+export const documentsPlacePath = (ws: string, ref: string, slug: string) =>
+  `${documentsPath(ws, ref)}/-/${encodeURIComponent(slug)}`;
+
 export const settingsPath = (ws: string, ref: string, section: string) =>
   `${projectPath(ws, ref)}/settings/${section}`;
 
@@ -222,3 +226,13 @@ export const godPath = (section: string) => `/god/${section}`;
 // The boards, each of them the work items of several projects of the workspace.
 export const boardsPath = (ws: string) => homeSectionPath(ws, 'boards');
 export const boardPath = (ws: string, boardId: number) => `${boardsPath(ws)}/${boardId}`;
+
+// The Docs of every project of the workspace, under its Home, those of one team, and a page
+// of one of them there.
+export const homeDocumentsPath = (ws: string) => homeSectionPath(ws, 'docs');
+export const homeDocumentsPlacePath = (ws: string, slug: string) =>
+  `${homeDocumentsPath(ws)}/-/${encodeURIComponent(slug)}`;
+export const homeTeamDocumentsPath = (ws: string, teamRef: string) =>
+  `${homeDocumentsPath(ws)}/team/${encodeURIComponent(teamRef)}`;
+export const homeDocumentPath = (ws: string, ref: string, documentId: number) =>
+  `${homeDocumentsPath(ws)}/${encodeURIComponent(ref)}/${documentId}`;

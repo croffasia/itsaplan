@@ -337,30 +337,39 @@ describe('god users', () => {
       expect(remaining.data?.projects[0]).toMatchObject({ projectKey: 'MKT', ownerCount: 1 });
     });
 
-    it('removes private documents while public documents remain recoverable', async () => {
+    it("removes private documents while public pages and other people's subpages remain", async () => {
       const { god } = await setup();
       const alice = await addUser({ email: 'alice@example.com' });
       await createProject(alice.api, { key: 'MKT', name: 'Marketing' });
       await joinProject(alice, god, 'MKT', 'owner');
       const pages = alice.api.projects({ projectKey: 'MKT' }).documents;
+      const documents = god.api.projects({ projectKey: 'MKT' }).documents;
       const shared = (await pages.post({ title: 'Shared handbook' })).data!;
       const privatePage = (await pages.post({ title: 'Private draft', isPrivate: true })).data!;
-      const publicChild = (await pages.post({ title: 'Published child', parentId: privatePage.id }))
+      await pages({ documentId: privatePage.id }).access.post({
+        version: 1,
+        isPrivate: true,
+        memberIds: [god.id],
+      });
+      const ownChild = (await pages.post({ title: 'Own child', parentId: privatePage.id })).data!;
+      const otherChild = (await documents.post({ title: 'Other child', parentId: privatePage.id }))
         .data!;
 
       expect((await god.api.god.users({ userId: alice.id }).delete()).status).toBe(204);
 
-      const documents = god.api.projects({ projectKey: 'MKT' }).documents;
       const surviving = await documents({ documentId: shared.id }).get();
       expect(surviving.data).toMatchObject({ ownerUserId: null, isPrivate: false, version: 2 });
       expect((await documents({ documentId: privatePage.id }).get()).status).toBe(404);
-      expect((await documents({ documentId: publicChild.id }).get()).data).toMatchObject({
-        ownerUserId: null,
+      expect((await documents({ documentId: ownChild.id }).get()).status).toBe(404);
+      expect((await documents({ documentId: otherChild.id }).get()).data).toMatchObject({
+        ownerUserId: god.id,
         parentId: null,
+        isPrivate: true,
+        memberIds: [],
         version: 2,
       });
       expect(
-        (await documents({ documentId: publicChild.id }).revisions.get()).data?.map(
+        (await documents({ documentId: otherChild.id }).revisions.get()).data?.map(
           (revision) => revision.version,
         ),
       ).toEqual([2, 1]);

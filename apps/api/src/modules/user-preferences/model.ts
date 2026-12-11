@@ -26,6 +26,7 @@ const StartPage = t.Union([
 const AgentRunsView = t.Union([t.Literal('full'), t.Literal('compact')]);
 const IssueStatsView = t.Union([t.Literal('compact'), t.Literal('timeline')]);
 const IssueActivityView = t.Union([t.Literal('flat'), t.Literal('grouped')]);
+const DocumentCommentsSort = t.Union([t.Literal('position'), t.Literal('created')]);
 
 export const PreferenceResponse = t.Object({
   timezone: t.String(),
@@ -40,6 +41,7 @@ export const PreferenceResponse = t.Object({
   issueStatsOpen: t.Boolean(),
   issueStatsView: IssueStatsView,
   issueActivityView: IssueActivityView,
+  documentCommentsSort: DocumentCommentsSort,
   autoWatch: t.Boolean(),
   onboardingSeen: t.Boolean(),
   showcaseSeen: t.Boolean(),
@@ -62,6 +64,7 @@ export const PreferencePatch = t.Object({
   issueStatsOpen: t.Optional(t.Boolean()),
   issueStatsView: t.Optional(IssueStatsView),
   issueActivityView: t.Optional(IssueActivityView),
+  documentCommentsSort: t.Optional(DocumentCommentsSort),
   autoWatch: t.Optional(t.Boolean()),
   onboardingSeen: t.Optional(t.Boolean()),
   showcaseSeen: t.Optional(t.Boolean()),

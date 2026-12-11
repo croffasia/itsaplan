@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/react';
 import { ListPlus, MessageSquarePlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePermissions } from '@/hooks/usePermissions';
+import type { DocumentAction } from '@/utils/documentExtensions';
 import { useDocumentIssueFromSelection } from '../hooks/useDocumentIssueFromSelection';
 import DocumentSelectionDivider from './DocumentSelectionDivider';
 
@@ -15,11 +16,13 @@ export default function DocumentSelectionActions({
   editor,
   projectKey,
   documentId,
+  actions,
   onComment,
 }: {
   editor: Editor;
   projectKey: string;
   documentId: number;
+  actions: DocumentAction[];
   onComment: (selection: DocumentSelection) => void;
 }) {
   const t = useTranslations('documents');
@@ -67,6 +70,18 @@ export default function DocumentSelectionActions({
             {t('workItem.create')}
           </button>
         )}
+        {actions.map((action) => (
+          <button
+            key={action.key}
+            type="button"
+            className={ACTION}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => action.run(editor)}
+          >
+            <action.icon />
+            {action.label}
+          </button>
+        ))}
       </div>
     </>
   );

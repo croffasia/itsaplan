@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Copy, Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import { useDocumentActions } from '@/cloud';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,13 +68,24 @@ export default function DocumentOptionsMenu({
   const [exportOpen, setExportOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const archived = document.archivedAt !== null;
+  const actions = useDocumentActions({ projectKey, documentId: document.id }).filter((action) =>
+    action.places.includes('page'),
+  );
 
   const readItems = (
-    <DocumentReadMenuItems
-      content={content}
-      onExport={() => setExportOpen(true)}
-      onOpenHistory={onOpenHistory}
-    />
+    <>
+      <DocumentReadMenuItems
+        content={content}
+        onExport={() => setExportOpen(true)}
+        onOpenHistory={onOpenHistory}
+      />
+      {actions.map((action) => (
+        <DropdownMenuItem key={action.key} onSelect={() => action.run(null)}>
+          <action.icon />
+          {action.label}
+        </DropdownMenuItem>
+      ))}
+    </>
   );
   const copyItem = canCreate && (
     <DropdownMenuItem disabled={busy} onSelect={onDuplicate}>

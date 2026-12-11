@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Check, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocumentRevisionSummary } from '@/lib/api/endpoints/documents';
 import { Button } from '@/components/ui/button';
@@ -63,7 +63,7 @@ export default function DocumentHistoryList({
   }
 
   return (
-    <ol aria-label={t('versionHistory')}>
+    <ol aria-label={t('versionHistory')} className="flex flex-col gap-0.5">
       {revisions.data.map((revision) => {
         const current = revision.version === version;
         const selected = selectedId === revision.id;
@@ -76,38 +76,23 @@ export default function DocumentHistoryList({
             <button
               type="button"
               className={cn(
-                'group flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-start transition-colors outline-none hover:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
-                selected && 'bg-accent text-accent-foreground',
+                'flex w-full flex-col gap-0.5 rounded-lg px-3 py-2 text-start transition-colors outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60',
+                selected && 'bg-accent text-accent-foreground hover:bg-accent',
               )}
               aria-current={selected ? 'true' : undefined}
               disabled={disabled}
               onClick={() => onSelect(revision.id)}
             >
-              <span
-                className={cn(
-                  'mt-1.5 size-2 shrink-0 rounded-full border border-muted-foreground/40',
-                  selected && 'border-primary bg-primary',
-                )}
-                aria-hidden
-              />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">
-                    {current
-                      ? t('currentVersion', { version: revision.version })
-                      : t('savedVersion', { version: revision.version })}
+              <span className="flex items-center gap-2 text-[13px] font-medium">
+                {t('savedVersion', { version: revision.version })}
+                {current && (
+                  <span className="ms-auto text-xs font-normal text-muted-foreground">
+                    {t('currentVersion')}
                   </span>
-                  {current && <Check className="size-3.5 text-primary" aria-hidden />}
-                </span>
-                <span className="mt-1 block truncate text-xs text-muted-foreground" dir="auto">
-                  {revision.title.trim() || t('untitled')}
-                </span>
-                <span className="mt-1 block truncate text-[11px] text-muted-foreground">
-                  {t('versionBy', {
-                    name: author,
-                    time: relativeTime(revision.createdAt),
-                  })}
-                </span>
+                )}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {t('versionBy', { name: author, time: relativeTime(revision.createdAt) })}
               </span>
             </button>
           </li>

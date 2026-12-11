@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useDocumentOutline } from '../../hooks/useDocumentOutline';
 import DocumentMarkdownEditor from '../DocumentMarkdownEditor';
+import DocumentEmptyPageActions from './DocumentEmptyPageActions';
 import DocumentOutline from './DocumentOutline';
 import DocumentPageTitle from './DocumentPageTitle';
 import { type DocumentSelection } from '../DocumentSelectionActions';
@@ -137,6 +138,13 @@ export default function DocumentEditorCanvas({
               onBlur={onContentBlur}
               onUploadImage={editable ? onUploadImage : undefined}
             />
+            {editable && editor && (
+              <DocumentEmptyPageActions
+                editor={editor}
+                projectKey={projectKey}
+                documentId={document.id}
+              />
+            )}
             {subpages}
           </article>
           {showOutline && (

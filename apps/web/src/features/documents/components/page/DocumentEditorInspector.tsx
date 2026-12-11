@@ -5,10 +5,10 @@ import type { Editor } from '@tiptap/react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import type { DocumentPlacement } from '../../utils/documentMove';
+import DocumentDetailsAccessGroup from './DocumentDetailsAccessGroup';
 import DocumentDetailsAssets from './DocumentDetailsAssets';
 import DocumentDetailsHistory from './DocumentDetailsHistory';
-import DocumentDetailsProperties from './DocumentDetailsProperties';
-import DocumentDetailsSection from './DocumentDetailsSection';
+import DocumentDetailsInfoGroup from './DocumentDetailsInfoGroup';
 import DocumentDetailsWorkItems from './DocumentDetailsWorkItems';
 import DocumentMoveDialog from '../DocumentMoveDialog';
 import DocumentSidePanel from './DocumentSidePanel';
@@ -59,17 +59,15 @@ export default function DocumentEditorInspector({
   return (
     <DocumentSidePanel label={t('details')} closeLabel={t('closeDetails')} onClose={onClose}>
       <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-4 pt-1 pb-8">
-        <DocumentDetailsSection id="props" title={t('inspector.properties')}>
-          <DocumentDetailsProperties
-            projectKey={projectKey}
-            document={document}
-            parent={ancestors.at(-1) ?? null}
-            wordCount={wordCount}
-            onTransferOwner={onTransferOwner}
-            onOpenAccess={onOpenAccess}
-            onMove={onMove && (() => setMoveOpen(true))}
-          />
-        </DocumentDetailsSection>
+        <DocumentDetailsAccessGroup
+          projectKey={projectKey}
+          document={document}
+          parent={ancestors.at(-1) ?? null}
+          onTransferOwner={onTransferOwner}
+          onOpenAccess={onOpenAccess}
+          onMove={onMove && (() => setMoveOpen(true))}
+        />
+        <DocumentDetailsInfoGroup document={document} wordCount={wordCount} />
         {canReadWorkItems && (
           <DocumentDetailsWorkItems
             projectKey={projectKey}

@@ -359,6 +359,7 @@ export default function DocumentEditor({
         open={historyOpen}
         projectKey={projectKey}
         documentId={document.id}
+        title={title}
         version={version}
         initialRevisionId={historyRevisionId}
         authorNames={authorNames}

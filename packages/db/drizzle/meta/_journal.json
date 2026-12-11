@@ -1583,6 +1583,34 @@
       "when": 1796926313404,
       "tag": "0225_workspace_slug",
       "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796953765003,
+      "tag": "0226_document_move_rev",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1796961497092,
+      "tag": "0227_inbox_move_rev",
+      "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1796989088156,
+      "tag": "0228_document_access_from_parent",
+      "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1796996105448,
+      "tag": "0229_document_comments_sort",
+      "breakpoints": true
     }
   ]
 }

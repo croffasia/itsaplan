@@ -21,6 +21,10 @@ export function useDocumentComments(projectKey: string, documentId: number, vers
       }),
     onSuccess: refresh,
   });
+  const commentOnPage = useMutation({
+    mutationFn: (body: string) => addDocumentComment(projectKey, documentId, { body, version }),
+    onSuccess: refresh,
+  });
   const reply = useMutation({
     mutationFn: (input: { parentId: string; body: string }) =>
       addDocumentComment(projectKey, documentId, { ...input, version }),
@@ -31,5 +35,5 @@ export function useDocumentComments(projectKey: string, documentId: number, vers
       updateDocumentComment(projectKey, documentId, id, input),
     onSuccess: refresh,
   });
-  return { query, start, reply, update };
+  return { query, start, commentOnPage, reply, update };
 }

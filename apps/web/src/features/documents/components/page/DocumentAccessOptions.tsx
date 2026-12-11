@@ -46,21 +46,26 @@ export default function DocumentAccessOptions({
       onSelect={onPick}
     />
   );
+  const restricted = option('restricted', t('access.specificPeople'));
 
   return (
     <>
       <div role="radiogroup" aria-label={t('access.whoCanOpen')} className="flex flex-col">
         {option('public', t('access.everyoneIn', { project: project?.project.name ?? '' }))}
-        {option('restricted', t('access.specificPeople'))}
-        {mode === 'restricted' && pending === null && (
-          <DocumentAccessPeople
-            projectKey={projectKey}
-            memberIds={memberIds}
-            disabled={disabled}
-            open={pickerOpen}
-            onOpenChange={onPickerOpenChange}
-            onChange={onMembersChange}
-          />
+        {mode === 'restricted' && pending === null ? (
+          <div className="-mx-1.5 rounded-md bg-muted/60 px-1.5 pb-1.5">
+            {restricted}
+            <DocumentAccessPeople
+              projectKey={projectKey}
+              memberIds={memberIds}
+              disabled={disabled}
+              open={pickerOpen}
+              onOpenChange={onPickerOpenChange}
+              onChange={onMembersChange}
+            />
+          </div>
+        ) : (
+          restricted
         )}
         {option('private', t('access.onlyYou'))}
       </div>

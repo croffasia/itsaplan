@@ -23,6 +23,8 @@ export type IssueStatsView = 'compact' | 'timeline';
 
 export type IssueActivityView = 'flat' | 'grouped';
 
+export type DocumentCommentsSort = 'position' | 'created';
+
 export interface AccountPreferences {
   timezone: string;
   // The interface language. Mirrored into the NEXT_LOCALE cookie, which is what the
@@ -44,6 +46,9 @@ export interface AccountPreferences {
   issueStatsOpen: boolean;
   issueStatsView: IssueStatsView;
   issueActivityView: IssueActivityView;
+  // The order of the threads in the comments panel of every page: where their text is in
+  // the page, or when they were started, oldest first.
+  documentCommentsSort: DocumentCommentsSort;
   // Whether the user is subscribed to the issues they create, are assigned, comment
   // on or are mentioned in. Off means they only ever subscribe by hand.
   autoWatch: boolean;

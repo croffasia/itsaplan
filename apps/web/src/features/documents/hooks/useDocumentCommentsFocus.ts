@@ -9,7 +9,8 @@ export type DocumentCommentsTab = 'open' | 'resolved';
 // Which tab of the comments panel shows and which thread is in view. A new selection to
 // comment on, or a thread activated from the page or a link, brings its tab forward and
 // scrolls the thread into view. `activeId` and `linkedId` may name a reply: its thread
-// is meant. The linked thread's text is scrolled into view once, then onLinkShown runs.
+// is meant. The linked thread's text, if it has any, is scrolled into view once, then
+// onLinkShown runs.
 export function useDocumentCommentsFocus({
   editor,
   comments,
@@ -60,6 +61,11 @@ export function useDocumentCommentsFocus({
   const linked = threadOf(linkedId);
   useEffect(() => {
     if (!linked) return;
+    // A thread on the whole page, or on text that is gone, has nothing to scroll to.
+    if (linked.orphaned || linked.from === null) {
+      onLinkShown();
+      return;
+    }
     // The next frame, so the page has drawn the marks this data brought.
     const frame = requestAnimationFrame(() => {
       if (jumpToComment(editor, linked)) onLinkShown();

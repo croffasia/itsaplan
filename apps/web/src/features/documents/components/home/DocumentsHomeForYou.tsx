@@ -5,19 +5,24 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import Avatar from '@/components/common/Avatar';
 import { useRelativeTime } from '@/context/relativeTimeContext';
+import type { DocumentThreadForYou } from '@/lib/api/endpoints/documents';
 import { commentPreview } from '@/utils/commentPreview';
-import { documentPath } from '@/utils/paths';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { useDocumentThreadsForYouQuery } from '../../services/documents.service';
+import { useDocumentLinks } from '../../context/documentLinks';
+import DocumentsProjectKey from '../DocumentsProjectKey';
 
 const strong = (chunks: ReactNode) => <bdi className="font-medium text-foreground">{chunks}</bdi>;
 
-// Open comment threads that wait for the viewer. Hidden while there are none.
-export default function DocumentsHomeForYou({ projectKey }: { projectKey: string }) {
+// Open comment threads that wait for the viewer, newest first. Hidden while there are none.
+export default function DocumentsHomeForYou({
+  threads,
+  refOf,
+}: {
+  threads: DocumentThreadForYou[];
+  refOf: (projectId: number) => string;
+}) {
   const t = useTranslations('documents');
-  const ws = useWorkspaceSlug();
+  const links = useDocumentLinks();
   const relativeTime = useRelativeTime();
-  const threads = useDocumentThreadsForYouQuery(projectKey).data ?? [];
   if (threads.length === 0) return null;
 
   return (
@@ -36,10 +41,11 @@ export default function DocumentsHomeForYou({ projectKey }: { projectKey: string
             page: thread.documentTitle.trim() || t('untitled'),
             b: strong,
           };
+          const projectKey = refOf(thread.projectId);
           return (
             <li key={thread.threadId}>
               <Link
-                href={`${documentPath(ws, projectKey, thread.documentId)}?comment=${thread.threadId}`}
+                href={`${links.page(projectKey, thread.documentId)}?comment=${thread.threadId}`}
                 className="flex min-w-0 items-start gap-3 rounded-md px-2 py-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Avatar name={name} image={thread.authorImage} className="size-6" />
@@ -53,6 +59,7 @@ export default function DocumentsHomeForYou({ projectKey }: { projectKey: string
                     {commentPreview(thread.body)}
                   </span>
                 </span>
+                {links.inHome && <DocumentsProjectKey projectKey={projectKey} className="pt-0.5" />}
                 <time
                   dateTime={thread.createdAt}
                   className="w-22 shrink-0 text-end text-[13px] text-muted-foreground tabular-nums"

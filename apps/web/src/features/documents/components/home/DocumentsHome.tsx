@@ -2,7 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
+import { useRecentDocuments } from '@/hooks/useDocumentNavigation';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import { useDocumentThreadsForYouQuery } from '../../services/documents.service';
 import DocumentTopBar from '../DocumentTopBar';
 import DocumentsCrumbs from '../DocumentsCrumbs';
 import DocumentsHomeEmpty from './DocumentsHomeEmpty';
@@ -31,6 +33,9 @@ export default function DocumentsHome({
 }) {
   const t = useTranslations('documents');
   const projectName = useShell().project?.project.name ?? '';
+  const threads = useDocumentThreadsForYouQuery(projectKey).data ?? [];
+  const { visits } = useRecentDocuments(projectKey);
+  const refOf = () => projectKey;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -56,9 +61,9 @@ export default function DocumentsHome({
                 subtitle={t('home.pageCount', { count: documents.length, project: projectName })}
                 actions={canCreate ? { creating, onCreate, onUpload } : undefined}
               />
-              <DocumentsHomeForYou projectKey={projectKey} />
+              <DocumentsHomeForYou threads={threads} refOf={refOf} />
               <DocumentsHomePinned projectKey={projectKey} documents={documents} />
-              <DocumentsHomeRecent projectKey={projectKey} documents={documents} />
+              <DocumentsHomeRecent documents={documents} visits={visits} refOf={refOf} />
             </>
           )}
         </div>

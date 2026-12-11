@@ -9,11 +9,20 @@ export async function addProjectMember(
   projectKey: string,
   roleId?: number,
 ): Promise<Api> {
-  const user = await signUpTestUser();
+  return (await joinProject(asOwner, projectKey, { roleId })).api;
+}
+
+// addProjectMember, also returning the user it signed up.
+export async function joinProject(
+  asOwner: Api,
+  projectKey: string,
+  { roleId, name }: { roleId?: number; name?: string } = {},
+) {
+  const user = await signUpTestUser({ name });
   const invite = await asOwner
     .projects({ projectKey })
     .invites.post({ email: user.email, role: 'member', roleId });
   const api = authedApi(user.cookie);
   await api.invites({ token: invite.data!.token }).accept.post();
-  return api;
+  return { ...user, api };
 }

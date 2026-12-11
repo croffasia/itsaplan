@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "Tümü",
-    "open": "Yalnızca açık"
+    "open": "Yalnızca açık",
+    "parentStatus": "Ana İş ile aynı durum"
   },
   "weekStart": {
     "6": "Cumartesi",

@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "Todas",
-    "open": "Solo abiertas"
+    "open": "Solo abiertas",
+    "parentStatus": "Mismo estado que el padre"
   },
   "weekStart": {
     "6": "Sábado",

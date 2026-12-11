@@ -71,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "전체",
-    "open": "열린 항목만"
+    "open": "열린 항목만",
+    "parentStatus": "상위 이슈와 같은 상태"
   },
   "weekStart": {
     "6": "토요일",

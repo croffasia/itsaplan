@@ -7,6 +7,13 @@
   "allWorkItems": "Tutti gli elementi di lavoro",
   "initiatives": "Iniziative",
   "allInitiatives": "Tutte le iniziative",
+  "favorites": {
+    "title": "Preferiti",
+    "moreActions": "Altre azioni per {name}",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù",
+    "remove": "Rimuovi dai preferiti"
+  },
   "cycles": "Cicli",
   "notes": "Note",
   "documents": "Documenti",

@@ -507,6 +507,10 @@
     "remove": "{name} kişisini takipçilerden çıkar",
     "watchingCount": "{count, plural, =0 {Takipçi yok} one {# takipçi} other {# takipçi}}"
   },
+  "favorite": {
+    "add": "Favorilere ekle",
+    "remove": "Favorilerden çıkar"
+  },
   "effects": {
     "cleared": "Temizlendi",
     "noAssignee": "Sorumlu atanmamış",

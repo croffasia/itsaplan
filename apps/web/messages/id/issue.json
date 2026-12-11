@@ -507,6 +507,10 @@
     "remove": "Hapus {name} dari daftar pengikut",
     "watchingCount": "{count, plural, =0 {Tidak ada pengikut} one {# pengikut} other {# pengikut}}"
   },
+  "favorite": {
+    "add": "Tambah ke favorit",
+    "remove": "Hapus dari favorit"
+  },
   "effects": {
     "cleared": "Dikosongkan",
     "noAssignee": "Tanpa penerima tugas",

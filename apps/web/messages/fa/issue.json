@@ -507,6 +507,10 @@
     "remove": "حذف {name} از دنبال‌کنندگان",
     "watchingCount": "{count, plural, =0 {دنبال‌کننده‌ای نیست} one {# دنبال‌کننده} other {# دنبال‌کننده}}"
   },
+  "favorite": {
+    "add": "افزودن به موردعلاقه‌ها",
+    "remove": "حذف از موردعلاقه‌ها"
+  },
   "effects": {
     "cleared": "پاک شد",
     "noAssignee": "بدون مسئول",

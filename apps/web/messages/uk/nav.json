@@ -7,6 +7,13 @@
   "allWorkItems": "Усі задачі",
   "initiatives": "Ініціативи",
   "allInitiatives": "Усі ініціативи",
+  "favorites": {
+    "title": "Обране",
+    "moreActions": "Інші дії з {name}",
+    "moveUp": "Перемістити вище",
+    "moveDown": "Перемістити нижче",
+    "remove": "Прибрати з обраного"
+  },
   "cycles": "Цикли",
   "notes": "Нотатки",
   "documents": "Документи",

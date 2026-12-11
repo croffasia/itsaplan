@@ -23,6 +23,9 @@ import {
 } from '@/components/ui/sidebar';
 import ProjectSwitcher from '@/components/layout/ProjectSwitcher';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
+import SidebarFavoritesNav from '@/components/layout/SidebarFavoritesNav';
+import SidebarHomeBoards from '@/components/layout/SidebarHomeBoards';
+import SidebarHomeNav from '@/components/layout/SidebarHomeNav';
 import SidebarHomeSections from '@/components/layout/SidebarHomeSections';
 import SidebarMainNav from '@/components/layout/SidebarMainNav';
 import SidebarSettingsNav from '@/components/layout/SidebarSettingsNav';
@@ -71,10 +74,22 @@ export default function AppSidebar({
   const onMcp = pathname.endsWith('/mcp');
   const side = useSidebarSide();
 
+  // The favorites keep one place in the tree for the home page and a project, so going from
+  // one to the other does not mount the group again.
   let nav: ReactNode;
-  if (home) nav = <SidebarHomeSections />;
-  else if (settingsMode) nav = <SidebarSettingsNav projectKey={currentProjectKey} />;
-  else nav = <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />;
+  if (!home && settingsMode) nav = <SidebarSettingsNav projectKey={currentProjectKey} />;
+  else
+    nav = (
+      <>
+        {home ? <SidebarHomeSections /> : <SidebarHomeNav />}
+        <SidebarFavoritesNav />
+        {home ? (
+          <SidebarHomeBoards />
+        ) : (
+          <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />
+        )}
+      </>
+    );
 
   return (
     <Sidebar collapsible="icon" side={side}>

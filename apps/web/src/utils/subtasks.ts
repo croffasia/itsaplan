@@ -1,5 +1,6 @@
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { BoardIssue, SubtaskDisposition, SubtaskMode } from '@/lib/api/endpoints/issues';
+import type { SubtaskFilter } from '@/utils/viewSettings';
 
 // The deepest level a subtask can sit on; an issue there cannot have subtasks.
 // Mirrors MAX_SUBTASK_DEPTH in @repo/db, which the API enforces.
@@ -107,6 +108,21 @@ export function openSubtasks<T extends { columnId: number }>(
     const stateType = columnById.get(subtask.columnId)?.stateType;
     return stateType !== 'completed' && stateType !== 'canceled';
   });
+}
+
+// parentStatus compares columns, not state types, so two columns of one state type,
+// such as In Progress and Code Review, stay apart.
+export function listedSubtasks<T extends { columnId: number }>(
+  subtasks: T[],
+  filter: SubtaskFilter,
+  parentColumnId: number | undefined,
+  columnById: Map<number, Column>,
+): T[] {
+  if (filter === 'open') return openSubtasks(subtasks, columnById);
+  if (filter === 'parentStatus') {
+    return subtasks.filter((subtask) => subtask.columnId === parentColumnId);
+  }
+  return subtasks;
 }
 
 // Whether an issue may take subtasks: one more level has to stay within the limit.

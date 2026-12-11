@@ -308,7 +308,7 @@ export default function WorkItemsPage() {
             issues={project.issues}
             enabled={settings.showSubtasks}
             collapsed={settings.collapseSubtasks}
-            hideClosed={settings.subtaskFilter === 'open'}
+            filter={settings.subtaskFilter}
           >
             <MoveToProjectProvider project={project} filters={editor.effectiveFilters}>
               {renderView()}

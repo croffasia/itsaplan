@@ -63,6 +63,10 @@ describe('normalizeSavedDisplay', () => {
       assert.equal(normalizeSavedDisplay({ layout }).subtaskFilter, 'open');
       assert.equal(normalizeSavedDisplay({ layout, subtaskFilter: 'done' }).subtaskFilter, 'open');
       assert.equal(normalizeSavedDisplay({ layout, subtaskFilter: 'all' }).subtaskFilter, 'all');
+      assert.equal(
+        normalizeSavedDisplay({ layout, subtaskFilter: 'parentStatus' }).subtaskFilter,
+        'parentStatus',
+      );
     }
   });
 });

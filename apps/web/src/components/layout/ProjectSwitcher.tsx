@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useSession } from '@/lib/auth-client';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { qk } from '@/services/queryKeys';
@@ -38,6 +39,7 @@ export default function ProjectSwitcher({
   const preferences = useProjectSwitcherPreferences(session?.user.id);
   const recent = useRecentProjects(session?.user.id);
   const current = projects.find((project) => project.ref === currentProjectKey);
+  const currentWorkspace = useCurrentWorkspace();
   const [open, setOpen] = useState(false);
   const [pickedWorkspaceId, setPickedWorkspaceId] = useState<number | null>(null);
   const [scope, setScope] = useState<ProjectSwitcherScope>('recent');
@@ -49,13 +51,12 @@ export default function ProjectSwitcher({
     if (currentId !== undefined) record(currentId);
   }, [currentId, record]);
 
-  // A project reaches its workspace through its team, so nothing is narrowed until the
-  // teams have loaded. With no open project (the home page) the list opens on the
-  // workspace of the project opened last.
-  const anchor = current ?? projects.find((project) => project.id === recent.ids[0]);
-  const currentWorkspaceId = teams.find((team) => team.id === anchor?.teamId)?.workspaceId;
+  // The list opens on the workspace the page is in; another one picked in the list only
+  // shows its projects. A project reaches its workspace through its team, so nothing is
+  // narrowed until the teams have loaded.
   const workspace = teamsQuery.data
-    ? (workspaces.find((entry) => entry.id === (pickedWorkspaceId ?? currentWorkspaceId)) ??
+    ? (workspaces.find((entry) => entry.id === pickedWorkspaceId) ??
+      currentWorkspace ??
       workspaces[0])
     : undefined;
   const workspaceTeams = workspace
@@ -78,10 +79,18 @@ export default function ProjectSwitcher({
           }}
         >
           <PopoverTrigger asChild>
-            <ProjectSwitcherTrigger current={current} projects={projects} />
+            <ProjectSwitcherTrigger
+              current={current}
+              workspace={currentWorkspace}
+              projects={projects.filter(
+                (project) => project.workspaceSlug === currentWorkspace?.slug,
+              )}
+            />
           </PopoverTrigger>
           <ProjectSwitcherMenu
             workspaces={workspaces}
+            currentWorkspace={currentWorkspace}
+            projects={projects}
             workspace={workspace}
             teams={workspaceTeams}
             currentTeam={currentTeam}
@@ -109,9 +118,9 @@ export default function ProjectSwitcher({
           <NewProjectModal
             teamId={newProjectTeamId}
             onClose={() => setNewProjectTeamId(null)}
-            onCreated={(key) => {
+            onCreated={(created) => {
               setNewProjectTeamId(null);
-              onSelectProject(key);
+              onSelectProject(created.ref);
             }}
           />
         )}

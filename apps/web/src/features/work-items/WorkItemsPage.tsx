@@ -6,9 +6,9 @@ import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
-import { useLiveRefresh } from '@/hooks/useLiveRefresh';
-import { revScope } from '@/utils/revScopes';
-import { qk } from '@/services/queryKeys';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useBoardsQuery } from '@/services/boards.service';
+import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { buildGroups, groupIssues } from '@/utils/project';
 import { countIssuesByColumn } from './utils/wipLimit';
 import {
@@ -27,20 +27,26 @@ import FilterMenuButton from '@/components/layout/FilterMenuButton';
 import DisplayPopover from '@/components/layout/DisplayPopover';
 import { IssueLinksProvider } from './context/useIssueLinks';
 import { SubtasksProvider } from './context/useSubtasks';
+import { MoveToProjectProvider } from './context/useMoveToProject';
 import KanbanBoard from './components/kanban/KanbanBoard';
 import TableView from './components/table/TableView';
 import TimelineView from './components/timeline/TimelineView';
 import CalendarView from './components/calendar/CalendarView';
 import { WorkItemsEmpty } from './components/shared/WorkItemsEmpty';
+import { WorkItemsLiveRefresh } from './components/shared/WorkItemsLiveRefresh';
+import BoardEmpty from './components/boards/BoardEmpty';
+import BoardTabs from './components/boards/BoardTabs';
+import { canManageBoard } from './utils/boards';
 
 interface TimelineCollapseState {
   scope: string;
   groups: Set<string>;
 }
 
-// The work items page (the index and /view/:viewId child routes of the Shell).
-// It renders the saved-view tabs, the inline edit bar and the selected layout;
-// the project data and the view editor come from the Shell through React context.
+// The work items page (the index and /view/:viewId child routes of the Shell, and a board
+// in Home › Boards). It renders the saved-view or board tabs, the inline edit bar and the
+// selected layout; the project data and the view editor come from the Shell through React
+// context. A board's project is the merge of its projects (`project.merged`).
 export default function WorkItemsPage() {
   const t = useTranslations('workItems');
   const tViews = useTranslations('views');
@@ -54,6 +60,7 @@ export default function WorkItemsPage() {
     onOpenIssue,
     onAddIssue,
     newIssueDefaults,
+    emptyBoardId,
   } = useShell();
   const { can, isMember } = usePermissions();
   const groupLabels = useGroupLabels();
@@ -63,13 +70,11 @@ export default function WorkItemsPage() {
     groups: new Set(),
   });
 
-  // Live board: refetch the issues when anything on the board changes, so another
-  // user's create/move/edit shows without a manual reload.
   const projectKey = project?.project.ref ?? '';
-  useLiveRefresh({
-    scope: project ? revScope.board(project.project.id) : null,
-    targets: [qk.boardIssues(projectKey)],
-  });
+  const boardId = project?.merged ? -project.project.id : null;
+  const board = useBoardsQuery(boardId != null).data?.find((b) => b.id === boardId);
+  const workspaces = useWorkspacesQuery().data ?? [];
+  useDocumentTitle(board?.name ?? null);
 
   // With an optional section off, its property and grouping are left out of what
   // the layouts and the Display panel work with, and put back on the way out so the
@@ -84,14 +89,20 @@ export default function WorkItemsPage() {
   // issue in it rather than the ones the active filters leave on screen.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
 
-  if (!project || !filteredProject) return null;
+  if (!project || !filteredProject) {
+    return emptyBoardId != null ? (
+      <BoardEmpty boardId={emptyBoardId} onEdit={editor.beginEditView} />
+    ) : null;
+  }
 
   // Saving persists the view: a project's view is a views edit, a private view is its
   // owner's to save, and anyone may save a new one, private unless they may create the
   // project's views. Only a member of the project keeps private views. Filtering/display stay available to everyone (transient,
   // client-side); only persisting is gated.
   const canCreateProjectView = can('views', 'create');
-  const canSaveView = !editor.activeView || editor.activeView.isPrivate || can('views', 'edit');
+  const canSaveView = board
+    ? canManageBoard(board, workspaces)
+    : !editor.activeView || editor.activeView.isPrivate || can('views', 'edit');
 
   const changeSettings = (next: ViewSettings) =>
     editor.changeSettings(restoreHiddenSections(next, editor.settings, features));
@@ -185,32 +196,47 @@ export default function WorkItemsPage() {
     issueTypes: project.issueTypes,
   };
 
+  const filterControl = (
+    <FilterMenuButton
+      filters={editor.filters}
+      onChange={editor.changeFilters}
+      project={project}
+      customFields={customFields}
+    />
+  );
+  const displayControl = <DisplayPopover {...displayProps} />;
+
   return (
     <>
-      <ViewTabs
-        views={views}
-        projectKey={project.project.ref}
-        activeViewId={editor.activeViewId}
-        onSelect={editor.selectView}
-        onNewView={editor.beginNewView}
-        onEdit={editor.beginEditView}
-        onDelete={(v) => void editor.deleteView(v)}
-        onDuplicate={(v) => editor.beginDuplicate(v, tViews('copyName', { name: v.name }))}
-        onArrangeRow={editor.arrangeTabRow}
-        onHide={(v) => void editor.hideView(v)}
-        onShow={editor.showView}
-        onResetRow={editor.resetTabRow}
-        onPinProjectOrder={editor.pinProjectOrder}
-        filterControl={
-          <FilterMenuButton
-            filters={editor.filters}
-            onChange={editor.changeFilters}
-            project={project}
-            customFields={customFields}
-          />
-        }
-        displayControl={<DisplayPopover {...displayProps} />}
-      />
+      {(project.merged?.projects ?? [project]).map((p) => (
+        <WorkItemsLiveRefresh key={p.project.id} project={p} />
+      ))}
+      {boardId != null ? (
+        <BoardTabs
+          activeBoardId={boardId}
+          onEdit={editor.beginEditView}
+          filterControl={filterControl}
+          displayControl={displayControl}
+        />
+      ) : (
+        <ViewTabs
+          views={views}
+          projectKey={project.project.ref}
+          activeViewId={editor.activeViewId}
+          onSelect={editor.selectView}
+          onNewView={editor.beginNewView}
+          onEdit={editor.beginEditView}
+          onDelete={(v) => void editor.deleteView(v)}
+          onDuplicate={(v) => editor.beginDuplicate(v, tViews('copyName', { name: v.name }))}
+          onArrangeRow={editor.arrangeTabRow}
+          onHide={(v) => void editor.hideView(v)}
+          onShow={editor.showView}
+          onResetRow={editor.resetTabRow}
+          onPinProjectOrder={editor.pinProjectOrder}
+          filterControl={filterControl}
+          displayControl={displayControl}
+        />
+      )}
 
       {/* The filter row applies to the current screen only; it never writes to a
           view. The edit bar above it (icon picker + name input + Cancel/Save)
@@ -284,7 +310,9 @@ export default function WorkItemsPage() {
             collapsed={settings.collapseSubtasks}
             hideClosed={settings.subtaskFilter === 'open'}
           >
-            {renderView()}
+            <MoveToProjectProvider project={project} filters={editor.effectiveFilters}>
+              {renderView()}
+            </MoveToProjectProvider>
           </SubtasksProvider>
         </IssueLinksProvider>
       </div>

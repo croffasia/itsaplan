@@ -10,6 +10,7 @@ import type {
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { documentsPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useDocumentsRailView } from '../../hooks/useDocumentsRailView';
 import DocumentsRailEmpty from './DocumentsRailEmpty';
 import DocumentsRailIcon from '../DocumentsRailIcon';
@@ -47,6 +48,7 @@ export default function DocumentsRailBody({
   onCreate: (input: NewProjectDocumentInput) => void;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const { scroll, setView } = useDocumentsRailView(projectKey);
   const scroller = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
@@ -101,7 +103,7 @@ export default function DocumentsRailBody({
     return (
       <>
         <DocumentsRailLink
-          href={documentsPath(projectKey)}
+          href={documentsPath(ws, projectKey)}
           active={homeActive}
           icon={<DocumentsRailIcon icon={null} fallback={<House className="size-3.5" />} />}
           title={t('homeView')}

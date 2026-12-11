@@ -146,7 +146,9 @@
     "submit": "Crear ticket",
     "template": "Plantilla",
     "applyTemplate": "Aplicar la plantilla…",
-    "noTemplates": "Sin plantillas."
+    "noTemplates": "Sin plantillas.",
+    "pickProject": "Elige un proyecto",
+    "noProject": "No se encontró ningún proyecto"
   },
   "addBar": {
     "subtask": "Subtarea",
@@ -572,6 +574,7 @@
     "toolTime": "herramientas {duration}",
     "stepErrors": "{count, plural, one {# error} other {# errores}}",
     "modelCall": "Llamada al modelo",
+    "thinking": "Razonamiento",
     "runsCount": "{count, plural, one {# ejecución} other {# ejecuciones}}",
     "noResultYet": "El resultado aparece cuando el agente responde.",
     "noResult": "La ejecución terminó sin respuesta.",

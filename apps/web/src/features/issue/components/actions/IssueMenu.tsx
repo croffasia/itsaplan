@@ -125,7 +125,9 @@ export default function IssueMenu({
 
   const copyShortLink = () => copyText(`${window.location.origin}/${issue.identifier}`);
   const copyFullUrl = () =>
-    copyText(`${window.location.origin}${issuePath(project.project.ref, issue.sequenceNumber)}`);
+    copyText(
+      `${window.location.origin}${issuePath(project.project.workspaceSlug, project.project.ref, issue.sequenceNumber)}`,
+    );
 
   const currentColumn = project.columns.find((c) => c.id === issue.columnId);
   const currentPriority =

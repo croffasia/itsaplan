@@ -6,6 +6,8 @@ import { CustomFieldResponse } from '#modules/custom-fields/model';
 import { IssueTemplateResponse } from '#modules/issue-templates/model';
 import { IssueTypeResponse } from '#modules/issue-types/model';
 import { LabelGroupResponse, LabelResponse } from '#modules/labels/model';
+import { BoardResponse } from '#modules/issues/model';
+import { CycleOptionListResponse } from '#modules/cycles/model';
 import { PermissionMatrixSchema } from '#shared/permissions';
 import { AccessViaSchema } from '#shared/workspace-roles';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
@@ -138,6 +140,7 @@ export const ProjectResponse = t.Object({
   teamId: t.Number(),
   teamName: t.String(),
   teamRef: t.String({ description: "The team's slug, or its id while it has none." }),
+  workspaceSlug: t.String({ description: "The workspace's slug: web URLs start with it." }),
   key: t.String(),
   ref: t.String({
     description: "'<teamRef>.<key>': how routes containing {projectKey} name this project.",
@@ -248,6 +251,18 @@ export const ProjectBoardResponse = t.Object({
       'is refused.',
   }),
 });
+
+export const projectWorkItemsQuery = t.Object({
+  ids: t.String({ pattern: '^\\d+(,\\d+)*$', description: 'Comma-separated project ids.' }),
+});
+
+export const ProjectWorkItemsResponse = t.Array(
+  t.Object({
+    ...ProjectBoardResponse.properties,
+    issues: BoardResponse.properties.issues,
+    plannedCycles: CycleOptionListResponse,
+  }),
+);
 
 // Which optional sections the project shows (ProjectFeatures from the service).
 export const FeaturesResponse = t.Object({

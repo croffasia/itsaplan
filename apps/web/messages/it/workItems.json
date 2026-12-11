@@ -41,7 +41,8 @@
     "startDate": "Inizio",
     "dueDate": "Scadenza",
     "created": "Creata",
-    "updated": "Aggiornata"
+    "updated": "Aggiornata",
+    "project": "Progetto"
   },
   "calendar": {
     "previousMonth": "Mese precedente",
@@ -128,5 +129,38 @@
     "noInitiative": "Nessuna iniziativa",
     "noCycle": "Nessun ciclo",
     "noMember": "Nessun valore"
+  },
+  "boardDrop": {
+    "otherProject": "Questo elemento è in {project} e non può passare a {name}.",
+    "noColumn": "{project} non ha la colonna «{name}».",
+    "noType": "{project} non ha il tipo «{name}».",
+    "noCycle": "Il ciclo «{name}» non è in {project}.",
+    "noInitiative": "L’iniziativa «{name}» non è in {project}.",
+    "noMember": "{name} non è membro di {project}.",
+    "moved": "Spostato come {identifier}"
+  },
+  "boards": {
+    "title": "Board",
+    "newBoard": "Nuova board",
+    "emptyTitle": "Ancora nessuna board",
+    "emptyDescription": "Una board mostra gli elementi di lavoro di più team e progetti in un unico posto.",
+    "options": "Opzioni della board",
+    "pin": "Fissa nella barra laterale",
+    "unpin": "Togli dalla barra laterale",
+    "edit": "Modifica filtri e visualizzazione",
+    "settings": "Impostazioni della board",
+    "delete": "Elimina board",
+    "deleteTitle": "Eliminare la board?",
+    "deleteText": "«{name}» viene eliminata per tutti quelli che la vedono. I suoi elementi restano nei loro progetti.",
+    "deleted": "Board eliminata",
+    "saved": "Board salvata",
+    "created": "Board creata",
+    "name": "Nome",
+    "namePlaceholder": "Rilascio mobile",
+    "workspace": "Workspace",
+    "onlyMe": "Solo io",
+    "sources": "Team e progetti",
+    "wholeTeam": "tutti i progetti, anche quelli nuovi",
+    "create": "Crea board"
   }
 }

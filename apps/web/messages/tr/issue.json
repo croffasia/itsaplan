@@ -146,7 +146,9 @@
     "submit": "İş oluştur",
     "template": "Şablon",
     "applyTemplate": "Şablon uygula…",
-    "noTemplates": "Şablon yok."
+    "noTemplates": "Şablon yok.",
+    "pickProject": "Bir proje seçin",
+    "noProject": "Proje bulunamadı"
   },
   "addBar": {
     "subtask": "Alt iş",
@@ -572,6 +574,7 @@
     "toolTime": "araçlar {duration}",
     "stepErrors": "{count, plural, other {# hata}}",
     "modelCall": "Model çağrısı",
+    "thinking": "Düşünme",
     "runsCount": "{count, plural, other {# çalıştırma}}",
     "noResultYet": "Sonuç, ajan yanıt verdiğinde görünür.",
     "noResult": "Çalıştırma yanıt olmadan sona erdi.",

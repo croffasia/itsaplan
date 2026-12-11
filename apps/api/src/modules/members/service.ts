@@ -313,6 +313,35 @@ export async function listAssigneeCandidates(projectId: number): Promise<Assigne
         and(eq(projectMember.userId, aiAgent.userId), eq(projectMember.projectId, projectId)),
       ),
   ]);
+  return toAssigneeCandidates(memberRows, agentRows);
+}
+
+interface CandidateUser {
+  userId: string;
+  name: string;
+  email: string;
+  image: string | null;
+  active: boolean | null;
+}
+
+// One project's people and agents as assignee candidates, in name order. listAssigneeCandidates
+// and the project scaffold read the rows their own way.
+export function toAssigneeCandidates(
+  memberRows: (CandidateUser & {
+    username: string | null;
+    role: string;
+    // The member's role matrix as stored; toMemberContext normalizes it.
+    permissions: unknown;
+    description: string | null;
+  })[],
+  agentRows: (CandidateUser & {
+    username: string;
+    agentKind: string;
+    ownerUserId: string | null;
+    runnerScope: string;
+    triggerOnMention: boolean;
+  })[],
+): AssigneeCandidate[] {
   const members: AssigneeCandidate[] = memberRows.map((r) => {
     const context = toMemberContext(r.role as MemberRole, r.permissions);
     return {

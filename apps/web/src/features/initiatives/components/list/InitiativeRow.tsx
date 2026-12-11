@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { Assignee } from '@/lib/api/endpoints/projects';
 import type { Initiative } from '@/lib/api/endpoints/initiatives';
 import { initiativePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { formatShortDate } from '@/utils/dates';
 import { AssigneeAvatar } from '@/features/issue/components/shared/IssueBadges';
 import { PriorityIcon } from '@/features/issue/components/shared/IssueIcons';
@@ -31,8 +32,9 @@ export default function InitiativeRow({
   const t = useTranslations('initiatives');
   const priorityLabel = usePriorityLabel();
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const setFavorite = useSetInitiativeFavorite(projectKey);
-  const href = initiativePath(projectKey, initiative.id);
+  const href = initiativePath(ws, projectKey, initiative.id);
 
   return (
     <TableRow className="group/item cursor-pointer" onClick={() => router.push(href)}>

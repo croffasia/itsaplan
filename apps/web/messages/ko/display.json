@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "그룹화 없음",
     "status": "상태",
+    "statusType": "상태 유형",
     "assignee": "담당자",
     "delegate": "위임 대상",
     "priority": "우선순위",
     "type": "유형",
     "initiative": "이니셔티브",
-    "cycle": "사이클"
+    "cycle": "사이클",
+    "project": "프로젝트"
   },
   "properties": {
     "source": "출처",
@@ -47,7 +49,8 @@
     "dueDate": "마감일",
     "created": "생성일",
     "updated": "업데이트일",
-    "statusAge": "현재 상태 유지 시간"
+    "statusAge": "현재 상태 유지 시간",
+    "project": "프로젝트"
   },
   "stateTypes": {
     "backlog": "백로그",

@@ -47,7 +47,7 @@ import type { CanonicalComment, CanonicalInitiative, CanonicalIssue } from '../.
 async function makeCreateJob(): Promise<ClaimedImportJob> {
   const [ws] = await db
     .insert(workspace)
-    .values({ name: 'Importers' })
+    .values({ name: 'Importers', slug: `importers-${crypto.randomUUID()}` })
     .returning({ id: workspace.id });
   const [teamRow] = await db
     .insert(team)

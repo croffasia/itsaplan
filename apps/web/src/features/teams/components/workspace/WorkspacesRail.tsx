@@ -35,7 +35,9 @@ export default function WorkspacesRail({
     >
       {workspaces.map((workspace) => {
         const team = teams.find((entry) => entry.workspaceId === workspace.id);
-        const href = workspace.role ? workspacePath(workspace.id) : team && teamPath(team.ref);
+        const href = workspace.role
+          ? workspacePath(workspace.slug)
+          : team && teamPath(team.workspaceSlug, team.ref);
         if (!href) return null;
         const active = workspace.id === activeId;
         return (

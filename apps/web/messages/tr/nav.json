@@ -82,6 +82,10 @@
     "teamEmptyHint": "Bu takımın ilk projesini oluşturun.",
     "teamEmptyReadOnlyHint": "Yalnızca takımın sahipleri ve yöneticileri proje oluşturabilir.",
     "createProject": "Proje oluştur",
-    "hiddenTag": "Gizli"
-  }
+    "hiddenTag": "Gizli",
+    "workspaceHome": "Çalışma alanı ana sayfası",
+    "unread": "{count} okunmamış"
+  },
+  "boards": "Panolar",
+  "allBoards": "Tüm panolar"
 }

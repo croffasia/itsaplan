@@ -56,6 +56,9 @@ export const workspace = pgTable(
   {
     id: serial('id').primaryKey(),
     name: text('name').notNull(),
+    // The first segment of the web app's paths (/acme/ops/MKT). No team has the same one:
+    // see slugTaken.
+    slug: text('slug').notNull().unique(),
     // The tile colour in the workspace rails, as #rrggbb; null keeps the neutral tile.
     color: text('color'),
     // Who creates teams in it: the owner alone, the owner and admins (managers), or
@@ -115,8 +118,8 @@ export const team = pgTable(
       .notNull()
       .references(() => workspace.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    // The team's segment in web URLs (/acme/MKT). Null until an owner sets one; the
-    // team id stands in for it until then.
+    // The team's segment in web URLs (/acme/ops/MKT), after its workspace's. Null until an
+    // owner sets one; the team id stands in for it until then.
     slug: text('slug').unique(),
     // Whether the team is reachable through the MCP server at all. Off closes both the
     // team's own resources (agents, skills, tools, roles, integrations) and every
@@ -357,6 +360,11 @@ export const userPreference = pgTable(
     // (app_setting key 'hotkeys') and then the built-in ones.
     hotkeys: jsonb('hotkeys').$type<Record<string, string>>(),
     lastProjectId: integer('last_project_id').references(() => project.id, {
+      onDelete: 'set null',
+    }),
+    // The workspace the user was in last, which the web app opens where a path names no
+    // workspace.
+    lastWorkspaceId: integer('last_workspace_id').references(() => workspace.id, {
       onDelete: 'set null',
     }),
     // The release whose "what's new" screen this user has closed. Null until they
@@ -2553,6 +2561,79 @@ export const projectViewPreference = pgTable(
     isHidden: boolean('is_hidden').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.viewId, t.userId] })],
+);
+
+// A board shows the work items of several projects of one workspace, listed under Home. It
+// holds the projects of its teams, those created later too, and the projects picked one by
+// one. filters and display are the UI's jsonb blobs, as on a saved view. A private board is
+// its owner's; any other belongs to the workspace.
+export const board = pgTable(
+  'board',
+  {
+    id: serial('id').primaryKey(),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    icon: text('icon'),
+    filters: jsonb('filters').notNull().default({}),
+    display: jsonb('display').notNull().default({}),
+    position: doublePrecision('position').notNull().default(0),
+    isPrivate: boolean('is_private').notNull().default(false),
+    ownerUserId: text('owner_user_id').references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('board_workspace_idx').on(t.workspaceId, t.position),
+    index('board_owner_idx').on(t.ownerUserId),
+    check('board_private_owner_check', sql`${t.isPrivate} = (${t.ownerUserId} is not null)`),
+  ],
+);
+
+export const boardTeam = pgTable(
+  'board_team',
+  {
+    boardId: integer('board_id')
+      .notNull()
+      .references(() => board.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.boardId, t.teamId] }),
+    index('board_team_team_idx').on(t.teamId),
+  ],
+);
+
+export const boardProject = pgTable(
+  'board_project',
+  {
+    boardId: integer('board_id')
+      .notNull()
+      .references(() => board.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.boardId, t.projectId] }),
+    index('board_project_project_idx').on(t.projectId),
+  ],
+);
+
+// The boards a user pinned: listed under Boards in their sidebar.
+export const boardFavorite = pgTable(
+  'board_favorite',
+  {
+    boardId: integer('board_id')
+      .notNull()
+      .references(() => board.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.boardId, t.userId] })],
 );
 
 // Saved dashboards (the analytics tabs of a project). layout is a jsonb blob

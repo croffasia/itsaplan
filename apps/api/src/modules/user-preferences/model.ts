@@ -45,6 +45,7 @@ export const PreferenceResponse = t.Object({
   showcaseSeen: t.Boolean(),
   unsentCommentNoticeHidden: t.Boolean(),
   lastProjectId: t.Nullable(t.Number()),
+  lastWorkspaceId: t.Nullable(t.Number()),
   hotkeys: HotkeyCombosSchema,
 });
 
@@ -66,5 +67,6 @@ export const PreferencePatch = t.Object({
   showcaseSeen: t.Optional(t.Boolean()),
   unsentCommentNoticeHidden: t.Optional(t.Boolean()),
   lastProjectId: t.Optional(t.Nullable(t.Number())),
+  lastWorkspaceId: t.Optional(t.Nullable(t.Number())),
   hotkeys: t.Optional(HotkeyCombosSchema),
 });

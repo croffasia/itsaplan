@@ -81,7 +81,7 @@ export default function IssueRefRow({
       <Link
         {...historyScrollRestorationLinkProps}
         {...historyScrollRestorationAnchorProps(scrollAnchorKey)}
-        href={issuePath(project.project.ref, issue.sequenceNumber)}
+        href={issuePath(project.project.workspaceSlug, project.project.ref, issue.sequenceNumber)}
         className={labelClass}
       >
         {label}

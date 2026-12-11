@@ -77,6 +77,9 @@ export interface UserPreferenceDto {
   // The project the user was in last, or null before they opened one. The app root
   // reopens it; a deleted project clears it through the FK.
   lastProjectId: number | null;
+  // The workspace the user was in last, or null before they opened one. The web app opens
+  // it where a path names no workspace; a deleted workspace clears it through the FK.
+  lastWorkspaceId: number | null;
   // The keyboard shortcuts this user rebound, as { commandId: combo }. Only the
   // changed ones are stored; the rest come from the instance settings and then the
   // web app's built-in bindings.
@@ -104,6 +107,7 @@ export function defaults(locale: Locale = DEFAULT_LOCALE): UserPreferenceDto {
     showcaseSeen: false,
     unsentCommentNoticeHidden: false,
     lastProjectId: null,
+    lastWorkspaceId: null,
     hotkeys: {},
   };
 }
@@ -137,6 +141,7 @@ function toDto(row: {
   showcaseSeen: boolean;
   unsentCommentNoticeHidden: boolean;
   lastProjectId: number | null;
+  lastWorkspaceId: number | null;
   hotkeys: Record<string, string> | null;
 }): UserPreferenceDto {
   return {
@@ -157,6 +162,7 @@ function toDto(row: {
     showcaseSeen: row.showcaseSeen,
     unsentCommentNoticeHidden: row.unsentCommentNoticeHidden,
     lastProjectId: row.lastProjectId,
+    lastWorkspaceId: row.lastWorkspaceId,
     hotkeys: row.hotkeys ?? {},
   };
 }
@@ -185,6 +191,7 @@ export async function getPreferences(
       showcaseSeen: userPreference.showcaseSeen,
       unsentCommentNoticeHidden: userPreference.unsentCommentNoticeHidden,
       lastProjectId: userPreference.lastProjectId,
+      lastWorkspaceId: userPreference.lastWorkspaceId,
       hotkeys: userPreference.hotkeys,
     })
     .from(userPreference)

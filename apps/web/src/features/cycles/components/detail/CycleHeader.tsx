@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { cyclePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { behindPace, paceShare } from '@/utils/cyclePace';
 import { colorDot } from '@/components/common/fields/colorDot';
 import ProgressBar from '@/components/common/ProgressBar';
@@ -29,6 +30,7 @@ export default function CycleHeader({
   linkProgress: boolean;
 }) {
   const t = useTranslations('cycles');
+  const ws = useWorkspaceSlug();
   const status = CYCLE_STATUS_META[cycle.status];
   const [transferring, setTransferring] = useState<{ landOnProgress?: boolean } | null>(null);
   const { progress } = cycle;
@@ -60,7 +62,7 @@ export default function CycleHeader({
       <div className="flex items-center gap-3">
         {linkProgress ? (
           <Link
-            href={cyclePath(projectKey, cycle.id, 'progress')}
+            href={cyclePath(ws, projectKey, cycle.id, 'progress')}
             title={t('openProgress')}
             className="rounded-sm"
           >

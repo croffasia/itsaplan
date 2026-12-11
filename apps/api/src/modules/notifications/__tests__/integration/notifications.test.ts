@@ -350,7 +350,7 @@ describe('notifications', () => {
       .select({ payload: notificationDelivery.payload })
       .from(notificationDelivery)
       .orderBy(asc(notificationDelivery.id));
-    const issueLink = `${process.env.APP_URL}/${project.teamRef}/issue/${issue.identifier}`;
+    const issueLink = `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`;
     expect(queued.map((row) => row.payload.url)).toEqual([
       `${issueLink}#comment-${comment.id}`,
       issueLink,
@@ -613,7 +613,7 @@ describe('push notifications', () => {
       expect(row.payload).toEqual({
         title: `${issue.identifier} Task`,
         text: `Assigned by ${assigned!.actorName}`,
-        url: `${process.env.APP_URL}/${project.teamRef}/issue/${issue.identifier}`,
+        url: `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`,
         tag: `inbox-${assigned!.id}`,
       });
     }
@@ -766,7 +766,7 @@ describe('slack notifications', () => {
 
     const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
     const actor = inbox.find((n) => n.type === 'assigned')!.actorName;
-    const url = `${process.env.APP_URL}/${project.teamRef}/issue/${issue.identifier}`;
+    const url = `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`;
     expect(await queuedSlack()).toEqual([
       {
         recipient: 'U-MEMBER',
@@ -904,7 +904,7 @@ describe('discord notifications', () => {
 
     const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
     const actor = inbox.find((n) => n.type === 'assigned')!.actorName;
-    const url = `${process.env.APP_URL}/${project.teamRef}/issue/${issue.identifier}`;
+    const url = `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`;
     const ref = issue.identifier.replace('-', '\\-');
     expect(await queuedDiscord()).toEqual([
       {

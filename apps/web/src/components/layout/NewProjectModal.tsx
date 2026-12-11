@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { Project } from '@/lib/api/endpoints/projects';
 import { useCreateProject } from '@/services/projects.service';
 import { useTeamsQuery, useTeamProjectDefaultsQuery } from '@/services/teams.service';
 import { useAiAgentsQuery } from '@/services/aiAgents.service';
@@ -30,7 +31,7 @@ export default function NewProjectModal({
   copyFrom,
 }: {
   onClose: () => void;
-  onCreated: (projectKey: string) => void;
+  onCreated: (project: Project) => void;
   teamId: number;
   copyFrom?: { id: number; name: string; description: string };
 }) {
@@ -94,7 +95,7 @@ export default function NewProjectModal({
     };
     createProject.mutate(
       { teamId, copyFromId: copyFrom?.id, input },
-      { onSuccess: (project) => onCreated(project.ref) },
+      { onSuccess: (project) => onCreated(project) },
     );
   }
 

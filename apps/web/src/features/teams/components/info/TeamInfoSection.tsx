@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { Team } from '@/lib/api/endpoints/teams';
-import { cn } from '@/lib/utils';
 import { formatDate } from '@/utils/dates';
 import { teamPath } from '@/utils/paths';
 import { useUpdateTeam, useTeam } from '@/services/teams.service';
@@ -17,10 +16,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import TeamSlugField from '../TeamSlugField';
 import TeamDeleteSection from './TeamDeleteSection';
 import TeamLeadsSection from './TeamLeadsSection';
 import TeamLeaveDialog from './TeamLeaveDialog';
-import { TEAM_SLUG_PATTERN } from '../../utils/teamSlug';
+import { SLUG_PATTERN } from '../../utils/teamSlug';
 
 // Leaving is offered only where the API allows it: the last owner has nobody to hand
 // the team over to, and a membership a provisioned group granted ends at the identity
@@ -52,7 +52,7 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
   const isOwner = team.role === 'owner';
   const trimmed = name.trim();
   const slugValue = slug.trim();
-  const slugValid = TEAM_SLUG_PATTERN.test(slugValue);
+  const slugValid = SLUG_PATTERN.test(slugValue);
   const slugError = slugValue !== '' && !slugValid;
   const changed = trimmed !== team.name || slugValue !== team.slug;
   const canSave = trimmed !== '' && slugValid && changed && !updateTeam.isPending;
@@ -63,7 +63,7 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
     setSlugDraft(null);
     toast.success(t('saved'));
     // The path names the team by its old slug, which no longer finds it.
-    if (updated.ref !== team?.ref) router.replace(teamPath(updated.ref));
+    if (updated.ref !== team?.ref) router.replace(teamPath(updated.workspaceSlug, updated.ref));
   }
 
   return (
@@ -87,27 +87,14 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
                   <Label htmlFor="team-name">{tCommon('name')}</Label>
                   <Input id="team-name" value={name} onChange={(e) => setDraft(e.target.value)} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="team-slug">{t('slug')}</Label>
-                  <Input
-                    id="team-slug"
-                    value={slug}
-                    placeholder="acme"
-                    dir="ltr"
-                    aria-invalid={slugError}
-                    aria-describedby="team-slug-hint"
-                    onChange={(e) => setSlugDraft(e.target.value.toLowerCase())}
-                  />
-                  <p
-                    id="team-slug-hint"
-                    className={cn(
-                      'text-xs',
-                      slugError ? 'text-destructive' : 'text-muted-foreground',
-                    )}
-                  >
-                    {slugError ? t('slugInvalid') : t('slugHint')}
-                  </p>
-                </div>
+                <TeamSlugField
+                  id="team-slug"
+                  value={slug}
+                  placeholder="acme"
+                  invalid={slugError}
+                  hint={t('slugHint')}
+                  onChange={setSlugDraft}
+                />
               </>
             ) : (
               <>

@@ -5,16 +5,12 @@ import { paginate } from '#shared/pagination';
 import { HttpError } from '#shared/lib';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
-import { getProjectAccess, getTeamAccess, requireUser } from '#shared/access';
+import { projectAccesses, requireUser, teamAccesses } from '#shared/access';
+import { hasPermission } from '#shared/permissions';
 import { boundProjectIds, isMcpRequest } from '#shared/mcp-request';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { listAssigneeCandidates } from '#modules/members/service';
-import { listColumns } from '#modules/columns/service';
-import { listIssueTypes } from '#modules/issue-types/service';
-import { listLabels, listLabelGroups } from '#modules/labels/service';
-import { listCustomFields } from '#modules/custom-fields/service';
-import { listIssueTemplates } from '#modules/issue-templates/service';
-import { projectSharingEnabled } from '#modules/workspaces/service';
+import { boardIssuesByProject } from '#modules/issues/board';
+import { plannedCyclesByProject } from '#modules/cycles/service';
 import {
   AutoArchiveResponse,
   ChecklistSettingsResponse,
@@ -24,9 +20,11 @@ import {
   ProjectResponse,
   ProjectSearchPageResponse,
   ProjectSettingsResponse,
+  ProjectWorkItemsResponse,
   SubtaskAutomationResponse,
   copyProjectBody,
   listProjectsQuery,
+  projectWorkItemsQuery,
   searchProjectsQuery,
   updateAutoArchiveBody,
   updateChecklistSettingsBody,
@@ -37,6 +35,7 @@ import {
 } from './model';
 import {
   listProjects,
+  getProjectsByIds,
   searchProjects,
   updateProject,
   deleteProject,
@@ -50,6 +49,7 @@ import {
   setChecklistSettings,
 } from './service';
 import { copyProject } from './copy';
+import { projectScaffolds } from './scaffold';
 import { projectPreferences } from './preferences';
 
 export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Projects'] } })
@@ -135,59 +135,56 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
     },
   )
 
-  // Full project view: columns, issue types, labels, issues, and the caller's own
-  // effective access (role + resolved permission matrix) — everything the work
-  // items UI needs in one call. Assignee options come from the project's members
-  // and AI agents, fetched separately. The web app gates its UI off `viewer`; the
-  // API still enforces the same matrix on every request.
+  // The work items of several projects in one call, for a board: each project's setup, its
+  // board issues and the cycles it plans into, read in one query per kind for all of them. A
+  // project the caller may not read work items in, or an archived one, is left out. Web-only.
+  .get(
+    '/projects/work-items',
+    async ({ user, query }) => {
+      const userId = requireUser(user).id;
+      const accesses = await projectAccesses(userId, {
+        projectIds: [...new Set(query.ids.split(',').map(Number))],
+      });
+      const ids = [...accesses]
+        .filter(([, access]) => hasPermission(access.permissions, 'work_items', 'read'))
+        .map(([id]) => id);
+      if (ids.length === 0) return [];
+      const projects = await getProjectsByIds(ids);
+      const [scaffold, issues, cycles, teams] = await Promise.all([
+        projectScaffolds(projects),
+        boardIssuesByProject(projects),
+        plannedCyclesByProject(projects.filter((p) => p.cyclesEnabled).map((p) => p.id)),
+        teamAccesses([...new Set(projects.map((p) => p.teamId))], userId),
+      ]);
+      return projects.map((project) => ({
+        ...scaffold(project, accesses.get(project.id)!, teams.get(project.teamId) ?? null),
+        issues: issues.get(project.id) ?? [],
+        plannedCycles: (cycles.get(project.id) ?? []).map((c) => ({
+          id: c.id,
+          name: c.name,
+          status: c.status,
+        })),
+      }));
+    },
+    {
+      query: projectWorkItemsQuery,
+      response: { 200: ProjectWorkItemsResponse, ...errors(400, 401) },
+      detail: { summary: 'Get the work items of several projects' },
+    },
+  )
+
+  // The project's setup (columns, issue types, labels, assignees, custom fields,
+  // templates) and the caller's own effective access (role + resolved permission
+  // matrix). The issues come from the board route. The web app gates its UI off
+  // `viewer`; the API still enforces the same matrix on every request.
   //
   // Open to any project member: the payload is the project's own naming (columns,
   // types, labels, fields) plus the caller's own access, not the work items
   // themselves. A role without work item access still needs it to open any page.
   .get(
     '/projects/:projectKey',
-    async ({ project, user }) => {
-      const userId = requireUser(user).id;
-      const [
-        columns,
-        issueTypes,
-        labels,
-        labelGroups,
-        assignees,
-        customFields,
-        issueTemplates,
-        viewer,
-        teamAccess,
-        sharingEnabled,
-      ] = await Promise.all([
-        listColumns(project.id),
-        listIssueTypes(project.id),
-        listLabels(project.id),
-        listLabelGroups(project.id),
-        listAssigneeCandidates(project.id),
-        listCustomFields(project.id, { allTypes: true }),
-        listIssueTemplates(project.id),
-        getProjectAccess(project.id, userId),
-        getTeamAccess(project.teamId, userId),
-        projectSharingEnabled(project.id),
-      ]);
-      // The permission guard already asserted access, so it always exists here; guard
-      // against a race (access revoked mid-request).
-      if (!viewer) throw new HttpError(403, 'You do not have access to this project');
-      return {
-        project,
-        columns,
-        issueTypes,
-        labels,
-        labelGroups,
-        assignees,
-        customFields,
-        issueTemplates,
-        viewer: { role: viewer.role, teamRole: teamAccess?.role ?? null, via: viewer.via },
-        permissions: viewer.permissions,
-        sharingEnabled,
-      };
-    },
+    async ({ project, held }) =>
+      (await projectScaffolds([project]))(project, held.access, held.teamAccess),
     {
       projectMember: true,
       response: { 200: ProjectBoardResponse, ...accessErrors },

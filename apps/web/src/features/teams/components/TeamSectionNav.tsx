@@ -73,7 +73,7 @@ export default function TeamSectionNav({
       label,
       icon,
       badge: count === undefined ? undefined : String(count),
-      href: teamSectionPath(team.ref, id),
+      href: teamSectionPath(team.workspaceSlug, team.ref, id),
     };
   }
 

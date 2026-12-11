@@ -1569,6 +1569,20 @@
       "when": 1796741380851,
       "tag": "0223_start_page_home",
       "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1796860628221,
+      "tag": "0224_boards",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1796926313404,
+      "tag": "0225_workspace_slug",
+      "breakpoints": true
     }
   ]
 }

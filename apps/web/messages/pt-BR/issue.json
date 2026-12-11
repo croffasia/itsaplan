@@ -146,7 +146,9 @@
     "submit": "Criar issue",
     "template": "Modelo",
     "applyTemplate": "Aplicar modelo…",
-    "noTemplates": "Sem modelos."
+    "noTemplates": "Sem modelos.",
+    "pickProject": "Escolha um projeto",
+    "noProject": "Nenhum projeto encontrado"
   },
   "addBar": {
     "subtask": "Subtarefa",
@@ -572,6 +574,7 @@
     "toolTime": "ferramentas {duration}",
     "stepErrors": "{count, plural, one {# erro} other {# erros}}",
     "modelCall": "Chamada de modelo",
+    "thinking": "Raciocínio",
     "runsCount": "{count, plural, one {# execução} other {# execuções}}",
     "noResultYet": "O resultado aparece quando o agente responder.",
     "noResult": "A execução terminou sem resposta.",

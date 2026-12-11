@@ -1,5 +1,4 @@
 import { memo, useCallback, useRef } from 'react';
-import { useDroppable } from '@dnd-kit/core';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useIconHover } from '@animateicons/react';
 import { ChevronsRightLeftIcon } from '@animateicons/react/lucide/chevrons-right-left-icon';
@@ -19,10 +18,11 @@ import { GroupDot } from '../shared/GroupDot';
 import { HeaderIconButton } from '../shared/HeaderIconButton';
 import { BoardCard } from './BoardCard';
 import { CardDropSlot } from './CardDropSlot';
-import { DropLine } from '../shared/DropLine';
 import { SelectAllToggle } from '../shared/SelectAllToggle';
-import { useIsOverContainer } from '../../hooks/useIsOverContainer';
-import { useIncomingCount } from '../../hooks/useIncomingCount';
+import { useClosedToDrag } from '../../hooks/useClosedToDrag';
+import { useNearScreen } from '../../hooks/useNearScreen';
+import { BoardColumnDropArea } from './BoardColumnDropArea';
+import { BoardColumnZones } from './BoardColumnZones';
 import { COLUMN_WIDTH, PINNED_COLUMN, SHOW_ON_COLUMN_HOVER } from '../../utils/kanban';
 import { wipAllows, wipFullColor, WIP_FULL_TINT, type WipState } from '../../utils/wipLimit';
 import { WipCount } from './WipCount';
@@ -36,9 +36,14 @@ const ADD_BUTTON_HEIGHT = 36;
 // One flat-board column: a fixed header plus a vertically scrollable, virtualized
 // list of its cards. The DOM holds only the cards in the viewport and near it, so
 // a column with a large backlog stays fast. Card heights vary, so the virtualizer
-// measures each rendered card instead of assuming a fixed size.
+// measures each rendered card instead of assuming a fixed size. A column that is more
+// than two columns off screen holds no card at all: a board of many projects has dozens
+// of columns in its row, and each would hold a screen of cards otherwise.
 // Memoized: the board renders again whenever the page does, as when the issue panel
-// opens or closes, and a column whose props did not change is skipped.
+// opens or closes, and a column whose props did not change is skipped. The column
+// calls no dnd-kit hook that follows the drag: the drop target and the project zones
+// are components of their own (BoardColumnDropArea, BoardColumnZones), so dragging a
+// card over the board renders those and not every column with its cards.
 export const BoardColumn = memo(function BoardColumn({
   project,
   group,
@@ -95,27 +100,21 @@ export const BoardColumn = memo(function BoardColumn({
   const canCreateIssue = canCreate && !readOnly && group.assign != null && wipAllows(wip, 1);
   const addHover = useIconHover();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
+  const nearScreen = useNearScreen(columnRef, COLUMN_WIDTH * 2);
   // A column with a full hard limit accepts no card from another column. It is not
   // a drop target during such a drag. Cards already in the column still reorder
   // within it, because that adds no card to the column.
-  const incoming = useIncomingCount(group, boardIssues);
-  const closed = incoming > 0 && !wipAllows(wip, incoming);
-  // The scroll area is the append drop target. Merge its ref with the ref of the
-  // virtualizer's scroll element.
-  const columnId = `col:${group.key}`;
-  const { setNodeRef: dropRef, isOver } = useDroppable({
-    id: columnId,
-    disabled: closed,
-    data: { onDrop: (ids: number[]) => onMoveIssue(ids, group, issues.length) },
-  });
-  const mergedRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      scrollRef.current = el;
-      dropRef(el);
-    },
-    [dropRef],
-  );
-  const isOverColumn = useIsOverContainer(columnId, issues);
+  const closed = useClosedToDrag(group, boardIssues, wip);
+  const setScrollElement = useCallback((element: HTMLDivElement | null) => {
+    scrollRef.current = element;
+  }, []);
+  const append = (ids: number[]) => onMoveIssue(ids, group, issues.length);
+  // The own zone of a split column covers the column's cards, so a card dropped back on it
+  // keeps its place instead of going to the end.
+  const dropOnOwnZone = (ids: number[]) => {
+    if (!ids.every((id) => issues.some((issue) => issue.id === id))) append(ids);
+  };
 
   const virtualizer = useVirtualizer({
     count: issues.length,
@@ -131,6 +130,7 @@ export const BoardColumn = memo(function BoardColumn({
 
   return (
     <div
+      ref={columnRef}
       className={cn(
         'group/column flex h-full shrink-0 flex-col rounded-md bg-kanban-column p-2',
         pinned && PINNED_COLUMN,
@@ -182,21 +182,17 @@ export const BoardColumn = memo(function BoardColumn({
         </div>
       </div>
 
-      <div
-        ref={mergedRef}
-        className={cn(
-          'min-h-0 flex-1 overflow-y-auto rounded-md',
-          isOverColumn && 'bg-kanban-column-raised',
-        )}
-      >
-        <div
-          style={{
-            height: cardsHeight + (canCreateIssue ? ADD_BUTTON_GAP + ADD_BUTTON_HEIGHT : 0),
-            position: 'relative',
-            width: '100%',
-          }}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <BoardColumnDropArea
+          id={`col:${group.key}`}
+          disabled={closed}
+          issues={issues}
+          onDrop={append}
+          onScrollElement={setScrollElement}
+          height={cardsHeight + (canCreateIssue ? ADD_BUTTON_GAP + ADD_BUTTON_HEIGHT : 0)}
+          endLineTop={manualOrder && issues.length > 0 ? cardsHeight + 3 : null}
         >
-          {virtualizer.getVirtualItems().map((vi) => {
+          {(nearScreen ? virtualizer.getVirtualItems() : []).map((vi) => {
             const issue = issues[vi.index];
             return (
               <div
@@ -229,9 +225,6 @@ export const BoardColumn = memo(function BoardColumn({
               </div>
             );
           })}
-          {isOver && manualOrder && issues.length > 0 && (
-            <DropLine style={{ top: cardsHeight + 3 }} />
-          )}
           {canCreateIssue && (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -249,7 +242,15 @@ export const BoardColumn = memo(function BoardColumn({
               <TooltipContent>{t('newIssue')}</TooltipContent>
             </Tooltip>
           )}
-        </div>
+        </BoardColumnDropArea>
+        {project.merged && (
+          <BoardColumnZones
+            project={project}
+            group={group}
+            shown={nearScreen}
+            onDropOwn={dropOnOwnZone}
+          />
+        )}
       </div>
     </div>
   );

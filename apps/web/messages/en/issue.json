@@ -146,7 +146,9 @@
     "submit": "Create issue",
     "template": "Template",
     "applyTemplate": "Apply template…",
-    "noTemplates": "No templates."
+    "noTemplates": "No templates.",
+    "pickProject": "Pick a project",
+    "noProject": "No project found"
   },
   "addBar": {
     "subtask": "Subtask",
@@ -572,6 +574,7 @@
     "toolTime": "tools {duration}",
     "stepErrors": "{count, plural, one {# error} other {# errors}}",
     "modelCall": "Model call",
+    "thinking": "Thinking",
     "runsCount": "{count, plural, one {# run} other {# runs}}",
     "noResultYet": "The result appears when the agent answers.",
     "noResult": "The run ended without an answer.",

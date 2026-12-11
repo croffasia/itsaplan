@@ -16,5 +16,6 @@
   "toggleRuns": "إظهار تشغيلات الوكلاء أو إخفاؤها",
   "board": "اللوحة",
   "commands": "الأوامر",
-  "switchProject": "تبديل المشروع"
+  "switchProject": "تبديل المشروع",
+  "switchWorkspace": "تبديل مساحة العمل"
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useProjectsQuery } from '@/services/projects.service';
 import { useTeamsQuery } from '@/services/teams.service';
-import { useWorkspacesQuery } from '@/services/workspaces.service';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import {
   EMPTY_HOME_SCOPE,
   homeScopeProjectIds,
@@ -36,20 +36,30 @@ function write(key: string, value: HomeScope) {
 
 export type HomeScopeState = ReturnType<typeof useHomeScope>;
 
-// The workspaces, teams and projects the home page and the lists of all projects show, one
-// value kept per user in this browser. `loaded` turns true once the stored ones are read and
-// the workspaces, teams and projects have arrived, so the lists do not load first for every
-// project. `projectIds` is null for every project.
+// The teams and projects of the current workspace that its home page and the lists of its
+// projects show, one value kept per user and workspace in this browser. Nothing picked
+// stands for every project of the workspace. `loaded` turns true once the stored value is
+// read and the workspace, its teams and its projects have arrived, so the lists do not load
+// first for the wrong projects. `projectIds` is null until then.
 export function useHomeScope(userId: string) {
-  const scopeKey = `home:${userId}:scope`;
+  const workspace = useCurrentWorkspace();
+  const scopeKey = `home:${userId}:scope:${workspace?.id ?? ''}`;
   const [scope, setScope] = useState<HomeScope>(EMPTY_HOME_SCOPE);
   const [ready, setReady] = useState(false);
-  const workspaces = useWorkspacesQuery().data;
-  const teams = useTeamsQuery().data;
-  const projects = useProjectsQuery().data;
+  const teamsData = useTeamsQuery().data;
+  const projectsData = useProjectsQuery().data;
+  const workspaces = useMemo(() => (workspace ? [workspace] : undefined), [workspace]);
+  const teams = useMemo(
+    () => workspace && teamsData?.filter((team) => team.workspaceId === workspace.id),
+    [workspace, teamsData],
+  );
+  const projects = useMemo(
+    () => workspace && projectsData?.filter((project) => project.workspaceSlug === workspace.slug),
+    [workspace, projectsData],
+  );
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !workspace) return;
     setScope(read(scopeKey));
     setReady(true);
     const follow = (e: Event) => {
@@ -58,7 +68,7 @@ export function useHomeScope(userId: string) {
     };
     window.addEventListener(CHANGED, follow);
     return () => window.removeEventListener(CHANGED, follow);
-  }, [scopeKey, userId]);
+  }, [scopeKey, userId, workspace]);
 
   const save = (next: HomeScope) => {
     write(scopeKey, next);
@@ -96,7 +106,9 @@ export function useHomeScope(userId: string) {
     refs,
     paths,
     loaded,
-    projectIds: loaded ? homeScopeProjectIds(current, projects, teams) : null,
+    projectIds: loaded
+      ? (homeScopeProjectIds(current, projects, teams) ?? projects.map((project) => project.id))
+      : null,
     toggle: (kind: HomeScopeKind, id: number) =>
       save(toggleHomeScope(current, kind, id, projects ?? [], teams ?? [])),
     clear: () => save(EMPTY_HOME_SCOPE),

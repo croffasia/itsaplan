@@ -82,6 +82,10 @@
     "teamEmptyHint": "Crie o primeiro projeto deste time.",
     "teamEmptyReadOnlyHint": "Só os donos e gerentes do time podem criar projetos.",
     "createProject": "Criar projeto",
-    "hiddenTag": "Oculto"
-  }
+    "hiddenTag": "Oculto",
+    "workspaceHome": "Início do workspace",
+    "unread": "{count} não lidas"
+  },
+  "boards": "Quadros",
+  "allBoards": "Todos os quadros"
 }

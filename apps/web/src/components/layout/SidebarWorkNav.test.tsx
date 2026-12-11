@@ -75,7 +75,9 @@ async function renderSidebar(pathname: string, favorites: InitiativeOption[]) {
       <QueryClientProvider client={qc}>
         <NextIntlClientProvider locale="en" messages={{ nav, common }} timeZone="UTC">
           <PathnameContext.Provider value={pathname}>
-            <PathParamsContext.Provider value={{ teamRef: 'eng', projectKey: 'P01' }}>
+            <PathParamsContext.Provider
+              value={{ workspaceSlug: 'acme', teamRef: 'eng', projectKey: 'P01' }}
+            >
               <SyncProvider>
                 <ShellCtx.Provider value={ownerShell}>
                   <SidebarProvider>
@@ -165,17 +167,19 @@ afterEach(async () => {
 
 describe('SidebarWorkNav favorite initiatives', () => {
   it('renders a plain Initiatives link when there are no favorite initiatives', async () => {
-    await renderSidebar('/eng/P01/initiatives/active', []);
+    await renderSidebar('/acme/eng/P01/initiatives/active', []);
     const links = [...document.querySelectorAll<HTMLAnchorElement>('a')].map((a) => ({
       href: a.getAttribute('href'),
       text: a.textContent?.trim(),
     }));
-    assert.ok(links.some((l) => l.href === '/eng/P01/initiatives' && l.text === nav.initiatives));
+    assert.ok(
+      links.some((l) => l.href === '/acme/eng/P01/initiatives' && l.text === nav.initiatives),
+    );
     assert.ok(!links.some((l) => l.text === nav.allInitiatives));
   });
 
   it('lists favorite initiatives under Initiatives and marks the open sub-route active', async () => {
-    await renderSidebar('/eng/P01/initiatives/7/progress', [
+    await renderSidebar('/acme/eng/P01/initiatives/7/progress', [
       { id: 7, title: 'Q3 Launch', status: 'active' },
       { id: 12, title: 'Billing v2', status: 'planned' },
     ]);
@@ -187,14 +191,14 @@ describe('SidebarWorkNav favorite initiatives', () => {
       active: a.getAttribute('data-active') === 'true',
     }));
     assert.deepEqual(subLinks, [
-      { href: '/eng/P01/initiatives', text: nav.allInitiatives, active: false },
-      { href: '/eng/P01/initiatives/7', text: 'Q3 Launch', active: true },
-      { href: '/eng/P01/initiatives/12', text: 'Billing v2', active: false },
+      { href: '/acme/eng/P01/initiatives', text: nav.allInitiatives, active: false },
+      { href: '/acme/eng/P01/initiatives/7', text: 'Q3 Launch', active: true },
+      { href: '/acme/eng/P01/initiatives/12', text: 'Billing v2', active: false },
     ]);
   });
 
   it('keeps All initiatives active on a non-favorite initiative whose id shares a prefix', async () => {
-    await renderSidebar('/eng/P01/initiatives/70', [
+    await renderSidebar('/acme/eng/P01/initiatives/70', [
       { id: 7, title: 'Q3 Launch', status: 'active' },
     ]);
     const subLinks = [
@@ -204,8 +208,8 @@ describe('SidebarWorkNav favorite initiatives', () => {
       active: a.getAttribute('data-active') === 'true',
     }));
     assert.deepEqual(subLinks, [
-      { href: '/eng/P01/initiatives', active: true },
-      { href: '/eng/P01/initiatives/7', active: false },
+      { href: '/acme/eng/P01/initiatives', active: true },
+      { href: '/acme/eng/P01/initiatives/7', active: false },
     ]);
   });
 });

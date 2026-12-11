@@ -81,9 +81,9 @@ export default function TeamProjectsSection({ teamId }: { teamId: number }) {
         <NewProjectModal
           teamId={teamId}
           onClose={() => setCreating(false)}
-          onCreated={(key) => {
+          onCreated={(created) => {
             setCreating(false);
-            router.push(projectPath(key));
+            router.push(projectPath(created.workspaceSlug, created.ref));
           }}
         />
       )}

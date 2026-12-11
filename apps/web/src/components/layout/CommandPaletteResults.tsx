@@ -2,7 +2,9 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useIssueSearchQuery, useOtherProjectIssueSearch } from '@/services/issues.service';
+import { useProjectsQuery } from '@/services/projects.service';
 import { issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { ISSUE_PREFIX } from '@/utils/commandFilter';
 import CommandPaletteDocuments from './CommandPaletteDocuments';
 import CommandPaletteInitiatives from './CommandPaletteInitiatives';
@@ -34,6 +36,8 @@ export default function CommandPaletteResults({
 }) {
   const t = useTranslations('palette');
   const router = useRouter();
+  const ws = useWorkspaceSlug();
+  const projects = useProjectsQuery().data;
   // Debounced from the first keystroke, so a burst of keystrokes sends one request,
   // not one for its first character and one for the rest.
   const term = useDebouncedValue(query, 250, '').trim();
@@ -83,7 +87,8 @@ export default function CommandPaletteResults({
           fetching={!hasProject && !others.answered}
           onOpenIssue={(hit) => {
             onClose();
-            router.push(issuePath(hit.projectRef, hit.sequenceNumber));
+            const slug = projects?.find((p) => p.ref === hit.projectRef)?.workspaceSlug ?? ws;
+            router.push(issuePath(slug, hit.projectRef, hit.sequenceNumber));
           }}
         />
       )}

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { useAgentCreateTeams } from '@/hooks/useAgentCreateTeams';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { aiAgentsPath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/page/EmptyState';
@@ -16,6 +17,7 @@ import AgentCreateButton from '@/components/common/agent-chat/AgentCreateButton'
 export function ChatPanelEmpty({ projectKey }: { projectKey: string | null }) {
   const t = useTranslations('aiChat');
   const { can } = usePermissions();
+  const ws = useWorkspaceSlug();
   const { onCreateAgent } = useShell();
   const teams = useAgentCreateTeams(projectKey == null);
 
@@ -37,7 +39,7 @@ export function ChatPanelEmpty({ projectKey }: { projectKey: string | null }) {
       <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
         {can('ai_agents', 'edit') && (
           <Button asChild size="sm">
-            <Link href={aiAgentsPath(projectKey)}>{t('createAgent')}</Link>
+            <Link href={aiAgentsPath(ws, projectKey)}>{t('createAgent')}</Link>
           </Button>
         )}
       </EmptyState>

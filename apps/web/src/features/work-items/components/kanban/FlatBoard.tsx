@@ -143,7 +143,6 @@ export default function FlatBoard({
       sensors={dnd.sensors}
       collisionDetection={boardCollision}
       onDragStart={dnd.onDragStart}
-      onDragCancel={dnd.onDragCancel}
       onDragEnd={dnd.onDragEnd}
     >
       <div
@@ -227,13 +226,7 @@ export default function FlatBoard({
         )}
       </div>
 
-      <CardOverlay
-        activeId={dnd.activeId}
-        count={dnd.activeCount}
-        issues={project.issues}
-        maps={maps}
-        properties={settings.properties}
-      />
+      <CardOverlay issues={project.issues} maps={maps} properties={settings.properties} />
     </DndContext>
   );
 }

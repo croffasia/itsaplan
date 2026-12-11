@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { cyclePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useElementWidth } from '@/hooks/useElementWidth';
 import { usePersistedWidth } from '@/hooks/usePersistedWidth';
@@ -27,6 +28,7 @@ export default function CyclesTimeline({
   projectKey: string;
 }) {
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const { can } = usePermissions();
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrolledToToday = useRef(false);
@@ -34,7 +36,7 @@ export default function CyclesTimeline({
   // fills the viewport instead of leaving empty space on the right.
   const viewportW = useElementWidth(scrollRef);
 
-  const openCycle = (id: number) => router.push(cyclePath(projectKey, id));
+  const openCycle = (id: number) => router.push(cyclePath(ws, projectKey, id));
   const canEdit = can('cycles', 'edit');
   const { width: labelWidth, setWidth: setLabelWidth } = usePersistedWidth(
     cycleLabelWidthKey(projectKey),

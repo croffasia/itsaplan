@@ -82,6 +82,10 @@
     "teamEmptyHint": "Crea el primer proyecto de este equipo.",
     "teamEmptyReadOnlyHint": "Solo los propietarios y administradores del equipo pueden crear proyectos.",
     "createProject": "Crear proyecto",
-    "hiddenTag": "Oculto"
-  }
+    "hiddenTag": "Oculto",
+    "workspaceHome": "Inicio del espacio de trabajo",
+    "unread": "{count} sin leer"
+  },
+  "boards": "Tableros",
+  "allBoards": "Todos los tableros"
 }

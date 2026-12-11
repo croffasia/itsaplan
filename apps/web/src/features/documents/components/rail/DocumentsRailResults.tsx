@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { Button } from '@/components/ui/button';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import DocumentsRailEmpty from './DocumentsRailEmpty';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 import DocumentsRailLink from './DocumentsRailLink';
@@ -28,6 +29,7 @@ export default function DocumentsRailResults({
   onCreate: (title: string) => void;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
 
   if (!results) {
     return <p className="py-4 ps-6.5 pe-3 text-[13px] text-muted-foreground">{t('searching')}</p>;
@@ -64,7 +66,7 @@ export default function DocumentsRailResults({
       {results.map((result) => (
         <DocumentsRailLink
           key={result.id}
-          href={documentPath(projectKey, result.id)}
+          href={documentPath(ws, projectKey, result.id)}
           active={result.id === activeId}
           icon={<DocumentsRailIcon icon={result.icon} />}
           title={result.title.trim() || t('untitled')}

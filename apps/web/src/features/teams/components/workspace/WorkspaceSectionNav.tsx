@@ -34,7 +34,7 @@ export default function WorkspaceSectionNav({ workspace }: { workspace: Workspac
         label,
         icon,
         badge,
-        href: workspacePath(workspace.id, id),
+        href: workspacePath(workspace.slug, id),
       }));
   const overview = items('overview');
   const settings = items('settings');
@@ -43,7 +43,7 @@ export default function WorkspaceSectionNav({ workspace }: { workspace: Workspac
   const active = activeNavItem(entries, pathname);
   const activeId = active?.id ?? null;
   // The workspace's own path opens the first entry of the menu.
-  const shown = active ?? (pathname === workspacePath(workspace.id) ? entries[0] : undefined);
+  const shown = active ?? (pathname === workspacePath(workspace.slug) ? entries[0] : undefined);
   useDocumentTitle(titlePath(workspace.name, shown?.label));
   // Null until the user opens or closes the group themselves; until then it follows
   // whichever section is open.

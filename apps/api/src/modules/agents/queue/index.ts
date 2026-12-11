@@ -1,4 +1,4 @@
-import { assertProjectReachable, guards, requiresPermission } from '#shared/guards';
+import { assertReachable, guards, requiresPermission } from '#shared/guards';
 import { HttpError } from '#shared/lib';
 import { externalTraceQuery, ExternalTraceResponse, runParams } from '../runner/model';
 import { visibleRun, readRunTrace } from '../runner/run-events';
@@ -94,9 +94,9 @@ export const runnerQueueRoutes = new Elysia({
           const run = await visibleRun(Number((params as { runId: string }).runId), viewer.id);
           if (!run) throw new HttpError(404, 'Run not found');
           const { projectId } = run;
-          await assertPermission(projectId, viewer, 'ai_agents', 'read');
+          const project = await assertPermission(projectId, viewer, 'ai_agents', 'read');
           if (part !== 'answer') await assertManagesRun(run, viewer.id);
-          await assertProjectReachable(projectId, request);
+          assertReachable(project, request);
           return { projectId, agentId: run.agentId, issueId: run.issueId };
         },
       };

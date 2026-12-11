@@ -2,6 +2,8 @@ import { useContext, useState, type ReactNode } from 'react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { IssueOpenerCtx } from '@/context/shellContext';
+import IssueProjectProvider from '@/context/IssueProjectProvider';
+import { projectOfIssue } from '@/utils/mergedProjects';
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import IssueMenu from './IssueMenu';
 
@@ -26,6 +28,8 @@ export default function IssueContextMenu({
   const [everOpened, setEverOpened] = useState(false);
 
   if (!openIssue) return <>{children}</>;
+  // On a board the menu acts in the issue's own project.
+  const own = projectOfIssue(project, issue.projectId);
 
   return (
     <ContextMenu
@@ -36,13 +40,15 @@ export default function IssueContextMenu({
     >
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       {everOpened && (
-        <IssueMenu
-          project={project}
-          issue={issue}
-          open={open}
-          onDeleted={onDeleted}
-          onOpenIssue={openIssue}
-        />
+        <IssueProjectProvider project={own}>
+          <IssueMenu
+            project={own}
+            issue={issue}
+            open={open}
+            onDeleted={onDeleted}
+            onOpenIssue={openIssue}
+          />
+        </IssueProjectProvider>
       )}
     </ContextMenu>
   );

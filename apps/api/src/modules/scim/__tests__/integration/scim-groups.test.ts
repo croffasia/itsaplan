@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, beforeEach } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { setWorkspaceScim } from '@repo/auth';
-import { createWorkspace, db, team } from '@repo/db';
+import { createWorkspace, db, freeSlug, team } from '@repo/db';
 import { resetDb } from '#tests/helpers/db';
 import { addUser } from '#modules/god/__tests__/helpers';
 import { patchOps, scimUserBody, setupOtherWorkspace, setupScim } from '../helpers';
@@ -242,7 +242,9 @@ describe('SCIM groups', () => {
       const [outsiderTeam] = (await outsider.api.teams.get()).data!;
       await db
         .update(team)
-        .set({ workspaceId: await createWorkspace(db, 'Other', outsider.id) })
+        .set({
+          workspaceId: await createWorkspace(db, 'Other', outsider.id, await freeSlug(db, 'other')),
+        })
         .where(eq(team.id, outsiderTeam!.id));
 
       const res = await scim.scim.v2.Groups.post(groupBody({ members: [{ value: outsider.id }] }));

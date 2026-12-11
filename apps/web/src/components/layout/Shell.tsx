@@ -21,7 +21,9 @@ import { useAppBadge } from '@/hooks/useAppBadge';
 import { useDesktopNotifications } from '@/hooks/useDesktopNotifications';
 import { useProjectRouteSync } from '@/hooks/useProjectRouteSync';
 import { projectPath, issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
+import { projectOfIssue } from '@/utils/mergedProjects';
 import { IssueRefsProvider } from '@/context/issueRefs';
 import {
   IssueOpenerCtx,
@@ -42,13 +44,14 @@ import ShellOverlays from '@/components/layout/ShellOverlays';
 import { useTranslations } from 'next-intl';
 import { ShellNotice } from '@/cloud';
 
-// The layout for /:team/:projectKey and its children (the work items view and the
-// settings pages), and for the /home pages, which have no project. It owns the project
-// data, the view editor and the project-level overlays, renders the sidebar + header
-// chrome, and passes the project state to the active child through React context (see
-// lib/shellContext). On a /home page the project is the one a page focuses: the inbox of
-// all projects opens a notification in it. The chrome that belongs to the routed project
-// (its agents panel, new issue, settings, the stored last project) stays off there.
+// The layout for /:workspace/:team/:projectKey and its children (the work items view and
+// the settings pages), and for the workspace's home pages, which have no project. It owns
+// the project data, the view editor and the project-level overlays, renders the sidebar +
+// header chrome, and passes the project state to the active child through React context
+// (see lib/shellContext). On a home page the project is the one a page focuses: the inbox
+// of the workspace's projects opens a notification in it. The chrome that belongs to the
+// routed project (its agents panel, new issue, settings, the stored last project) stays off
+// there.
 // `createAgentSheet` is the team's agent editor, which the home page's route gives: the
 // shared layer does not import a feature.
 export default function Shell({
@@ -62,6 +65,7 @@ export default function Shell({
 }) {
   const t = useTranslations('nav');
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const route = useShellRoute();
   const { projectKey: routeProjectKey, routeIssueSeq } = route;
   const [focusedProjectKey, setFocusedProjectKey] = useState<string | null>(null);
@@ -81,7 +85,8 @@ export default function Shell({
     forbidden,
     locked,
     projectAnswered,
-  } = useShellProject(projectKey, route.activeViewId);
+    emptyBoardId,
+  } = useShellProject(projectKey, route.activeViewId, route.boardId);
   const routedProject = route.home ? null : project;
   useAppBadge();
   useDesktopNotifications();
@@ -167,6 +172,12 @@ export default function Shell({
 
   const openNewIssue = () => addIssue({});
 
+  // A project of another workspace opens under that workspace.
+  const openProject = (ref: string) => {
+    const target = projects.find((p) => p.ref === ref);
+    router.push(projectPath(target?.workspaceSlug ?? ws, ref));
+  };
+
   // The issue the palette builds its issue commands for: the open detail panel
   // takes precedence over the issue page behind it.
   const currentIssueId = overlays.openIssueId ?? issueQuery.data?.id ?? null;
@@ -174,7 +185,8 @@ export default function Shell({
   // issue page it was run from.
   const onIssueDeleted = () => {
     if (overlays.openIssueId != null) overlays.setOpenIssueId(null);
-    else if (routeProjectKey && routeIssueSeq != null) router.push(projectPath(routeProjectKey));
+    else if (routeProjectKey && routeIssueSeq != null)
+      router.push(projectPath(ws, routeProjectKey));
   };
 
   useKeyboardShortcuts({
@@ -205,18 +217,21 @@ export default function Shell({
   const { setOpenIssueId } = overlays;
   const openIssue = useCallback(
     (id: number, mode: IssueOpenMode = issueOpenMode) => {
-      if (mode === 'page' && projectKey) {
-        const seq = project?.issues.find((i) => i.id === id)?.sequenceNumber;
-        if (seq != null) {
-          router.push(issuePath(projectKey, seq));
-          return;
-        }
+      // On a board the page is the issue's own project's.
+      const issue = project?.issues.find((i) => i.id === id);
+      const ref =
+        project?.merged && issue
+          ? projectOfIssue(project, issue.projectId).project.ref
+          : projectKey;
+      if (mode === 'page' && ref && issue) {
+        router.push(issuePath(ws, ref, issue.sequenceNumber));
+        return;
       }
       // The issue the panel already shows closes it, so the card that opened the
       // panel is the one that puts it away.
       setOpenIssueId((current) => (current === id ? null : id));
     },
-    [issueOpenMode, projectKey, project, router, setOpenIssueId],
+    [issueOpenMode, projectKey, project, ws, router, setOpenIssueId],
   );
 
   const context: ShellContext = {
@@ -228,6 +243,7 @@ export default function Shell({
     onOpenIssue: openIssue,
     onAddIssue: addIssue,
     newIssueDefaults: filterDefaults,
+    emptyBoardId,
     onChatWithAgent: (agentId: number, prompt?: string) => {
       setChatRequest({ agentId, prompt: prompt ?? null });
       sidePanel.show('chat');
@@ -250,7 +266,7 @@ export default function Shell({
             home={route.home}
             projects={projects}
             currentProjectKey={routeProjectKey}
-            onSelectProject={(key) => router.push(projectPath(key))}
+            onSelectProject={openProject}
           />
           <SidebarInset className="min-w-0">
             <AppHeader
@@ -326,8 +342,10 @@ export default function Shell({
             onSelectAll={() => window.dispatchEvent(new Event('board:select-all'))}
             onNewInitiative={() => overlays.setShowNewInitiative(true)}
             onNewProject={openNewProject}
-            onSelectProject={(key) => router.push(projectPath(key))}
-            onOpenIssue={(seq) => routeProjectKey && router.push(issuePath(routeProjectKey, seq))}
+            onSelectProject={openProject}
+            onOpenIssue={(seq) =>
+              routeProjectKey && router.push(issuePath(ws, routeProjectKey, seq))
+            }
             onIssueDeleted={onIssueDeleted}
             onToggleChat={() => togglePanel('chat')}
             onToggleRuns={() => togglePanel('runs')}

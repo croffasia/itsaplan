@@ -146,7 +146,9 @@
     "submit": "이슈 생성",
     "template": "템플릿",
     "applyTemplate": "템플릿 적용…",
-    "noTemplates": "템플릿이 없습니다."
+    "noTemplates": "템플릿이 없습니다.",
+    "pickProject": "프로젝트 선택",
+    "noProject": "프로젝트를 찾을 수 없습니다"
   },
   "addBar": {
     "subtask": "하위 이슈",
@@ -572,6 +574,7 @@
     "toolTime": "도구 {duration}",
     "stepErrors": "{count, plural, other {오류 #개}}",
     "modelCall": "모델 호출",
+    "thinking": "사고 과정",
     "runsCount": "{count, plural, other {#회 실행}}",
     "noResultYet": "에이전트가 응답하면 결과가 표시됩니다.",
     "noResult": "응답 없이 실행이 종료되었습니다.",

@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "بلا تجميع",
     "status": "الحالة",
+    "statusType": "نوع الحالة",
     "assignee": "المسؤول",
     "delegate": "المفوَّض",
     "priority": "الأولوية",
     "type": "النوع",
     "initiative": "المبادرة",
-    "cycle": "الدورة"
+    "cycle": "الدورة",
+    "project": "المشروع"
   },
   "properties": {
     "source": "المصدر",
@@ -47,7 +49,8 @@
     "dueDate": "تاريخ الاستحقاق",
     "created": "الإنشاء",
     "updated": "التحديث",
-    "statusAge": "المدة في الحالة"
+    "statusAge": "المدة في الحالة",
+    "project": "المشروع"
   },
   "stateTypes": {
     "backlog": "قائمة الانتظار",

@@ -1,35 +1,28 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { useDndSensors } from '@/lib/dnd';
 import { draggedIds, type DropData } from '../utils/dnd';
 
-// Drag-and-drop state shared by the board layouts and the table and timeline rows
-// (useIssueReorder). It owns which card or row is being dragged, for the drag
-// overlay. The move itself is carried by the drop target's data (see DropData);
-// onDragEnd just invokes it with the dragged issue ids — the item alone, or the
-// whole selection when the item is part of it. In a read-only share the layout
-// keeps its DndContext but gets inert sensors, so no drag can ever start (see
-// useDndSensors).
+// Drag-and-drop wiring shared by the board layouts and the table and timeline rows
+// (useIssueReorder). The move itself is carried by the drop target's data (see
+// DropData); onDragEnd just invokes it with the dragged issue ids — the item alone,
+// or the whole selection when the item is part of it. It holds no state: the drag
+// overlay reads the dragged item itself (useActiveDrag), so the start and the end of
+// a drag do not render the layout again. In a read-only share the layout keeps its
+// DndContext but gets inert sensors, so no drag can ever start (see useDndSensors).
 export function useBoardDnd(readOnly = false) {
-  // The grabbed item and how many issues move with it, for the drag overlay.
-  const [active, setActive] = useState<{ id: number; count: number } | null>(null);
+  // The issues the drag carries, kept from its start. By its end the grabbed card may have
+  // scrolled out of a virtualized list and unmounted, and dnd-kit then holds no data of it.
+  const carried = useRef<number[]>([]);
   const sensors = useDndSensors(readOnly);
 
-  const onDragStart = (e: DragStartEvent) =>
-    setActive({ id: Number(e.active.id), count: draggedIds(e.active).length });
-  const onDragCancel = () => setActive(null);
+  const onDragStart = (e: DragStartEvent) => {
+    carried.current = draggedIds(e.active);
+  };
   const onDragEnd = (e: DragEndEvent) => {
-    setActive(null);
     const data = e.over?.data.current as DropData | undefined;
-    data?.onDrop(draggedIds(e.active));
+    data?.onDrop(carried.current);
   };
 
-  return {
-    sensors,
-    activeId: active?.id ?? null,
-    activeCount: active?.count ?? 0,
-    onDragStart,
-    onDragCancel,
-    onDragEnd,
-  };
+  return { sensors, onDragStart, onDragEnd };
 }

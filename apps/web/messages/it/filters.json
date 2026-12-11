@@ -50,7 +50,8 @@
     "dueDate": "Data di scadenza",
     "startDate": "Data di inizio",
     "created": "Creato",
-    "updated": "Aggiornato"
+    "updated": "Aggiornato",
+    "project": "Progetto"
   },
   "unset": {
     "assignee": "Nessun assegnatario",

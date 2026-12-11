@@ -27,7 +27,7 @@ import { deliverNotification } from '../../notification-send';
 async function makeProject(): Promise<{ teamId: number; projectId: number }> {
   const [ws] = await db
     .insert(workspace)
-    .values({ name: 'Senders' })
+    .values({ name: 'Senders', slug: `senders-${crypto.randomUUID()}` })
     .returning({ id: workspace.id });
   const [row] = await db
     .insert(team)

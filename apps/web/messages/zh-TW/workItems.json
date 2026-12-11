@@ -41,7 +41,8 @@
     "startDate": "開始",
     "dueDate": "截止",
     "created": "建立時間",
-    "updated": "更新時間"
+    "updated": "更新時間",
+    "project": "專案"
   },
   "calendar": {
     "previousMonth": "上個月",
@@ -128,5 +129,38 @@
     "noInitiative": "無計畫",
     "noCycle": "無週期",
     "noMember": "無值"
+  },
+  "boardDrop": {
+    "otherProject": "此工作項目屬於 {project}，無法移到 {name}。",
+    "noColumn": "{project} 沒有「{name}」欄。",
+    "noType": "{project} 沒有「{name}」類型。",
+    "noCycle": "週期「{name}」不在 {project} 中。",
+    "noInitiative": "計畫「{name}」不在 {project} 中。",
+    "noMember": "{name} 不是 {project} 的成員。",
+    "moved": "已移動為 {identifier}"
+  },
+  "boards": {
+    "title": "看板",
+    "newBoard": "新增看板",
+    "emptyTitle": "還沒有看板",
+    "emptyDescription": "看板在一處顯示多個團隊和專案的工作項目。",
+    "options": "看板選項",
+    "pin": "固定到側邊欄",
+    "unpin": "從側邊欄取消固定",
+    "edit": "編輯篩選與顯示",
+    "settings": "看板設定",
+    "delete": "刪除看板",
+    "deleteTitle": "刪除看板？",
+    "deleteText": "「{name}」將對所有能看到它的人刪除。工作項目會留在各自的專案中。",
+    "deleted": "看板已刪除",
+    "saved": "看板已儲存",
+    "created": "看板已建立",
+    "name": "名稱",
+    "namePlaceholder": "行動版發布",
+    "workspace": "工作區",
+    "onlyMe": "僅自己",
+    "sources": "團隊與專案",
+    "wholeTeam": "所有專案，包含新專案",
+    "create": "建立看板"
   }
 }

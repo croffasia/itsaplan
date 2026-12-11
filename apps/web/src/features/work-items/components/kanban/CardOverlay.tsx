@@ -2,27 +2,28 @@ import { DragOverlay } from '@dnd-kit/core';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import type { PropertyKey } from '@/utils/viewSettings';
+import { useActiveDrag } from '../../hooks/useActiveDrag';
+import { draggedIds } from '../../utils/dnd';
 import { DragCountBadge } from '../shared/DragCountBadge';
 import { IssueCardBody } from './IssueCardBody';
 
 // The drag preview shown under the cursor while a card is dragged. Slightly
 // transparent, so it does not hide the drop line or the cards it would land
 // between. It previews the grabbed card; when the drag carries a whole selection,
-// a badge says how many issues move with it.
+// a badge says how many issues move with it. It reads the dragged card itself, so
+// the board around it does not render again when a drag starts or ends.
 export function CardOverlay({
-  activeId,
-  count,
   issues,
   maps,
   properties,
 }: {
-  activeId: number | null;
-  count: number;
   issues: BoardIssue[];
   maps: Maps;
   properties: PropertyKey[];
 }) {
-  const issue = activeId != null ? (issues.find((i) => i.id === activeId) ?? null) : null;
+  const active = useActiveDrag();
+  const issue = active ? issues.find((i) => i.id === Number(active.id)) : null;
+  const count = draggedIds(active).length;
   // Offsets of the blank cards drawn behind the previewed one, farthest first so
   // every step stays visible under the one in front of it.
   const depths = Array.from({ length: Math.min(count - 1, 3) }, (_, n) => n + 1).reverse();

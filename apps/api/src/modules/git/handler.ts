@@ -138,7 +138,7 @@ export async function handleGitEvent(
       .map((item) => {
         const identifier = `${projectKey}-${item.sequenceNumber}`;
         return appUrl
-          ? `- [${identifier}](${appUrl}${issueWebPath(project.teamRef, project.key, item.sequenceNumber)})`
+          ? `- [${identifier}](${appUrl}${issueWebPath(`${project.workspaceSlug}/${project.teamRef}`, project.key, item.sequenceNumber)})`
           : `- ${identifier}`;
       });
     try {

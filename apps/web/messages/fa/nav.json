@@ -82,6 +82,10 @@
     "teamEmptyHint": "نخستین پروژهٔ این تیم را بسازید.",
     "teamEmptyReadOnlyHint": "فقط مالکان و مدیران تیم می‌توانند پروژه بسازند.",
     "createProject": "ساخت پروژه",
-    "hiddenTag": "مخفی"
-  }
+    "hiddenTag": "مخفی",
+    "workspaceHome": "خانهٔ فضای کار",
+    "unread": "{count} خوانده‌نشده"
+  },
+  "boards": "بردها",
+  "allBoards": "همه بردها"
 }

@@ -234,7 +234,8 @@ beforeEach(() => {
     requests.push(path);
     if (path.startsWith('/sync/rev')) return json({ revs: { 'inbox:all': String(rev) } });
     if (path === LATEST_PATH) return json({ items, nextCursor: null });
-    if (path === '/projects') return json([{ id: 3, key: 'MKT', ref: 'acme.MKT' }]);
+    if (path === '/projects')
+      return json([{ id: 3, key: 'MKT', ref: 'acme.MKT', workspaceSlug: 'one' }]);
     return json({});
   });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -266,7 +267,7 @@ describe('useDesktopNotifications', () => {
     assert.equal(shown[0].options.body, 'Ada mentioned you');
     assert.equal(shown[0].options.tag, 'inbox-2');
     shown[0].onclick?.();
-    assert.deepEqual(pushed, ['/acme/issue/MKT-7#comment-5']);
+    assert.deepEqual(pushed, ['/one/acme/issue/MKT-7#comment-5']);
     assert.equal(shown[0].closed, true);
   });
 

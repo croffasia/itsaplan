@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { cn } from '@/lib/utils';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { DocumentHomeCard } from '../../utils/documentHome';
 
 const CHILD_LIMIT = 4;
@@ -25,13 +26,14 @@ export default function DocumentsHomeCard({
   menu: ReactNode;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const relativeTime = useRelativeTime();
   const { page, children } = card;
   const sortable = useSortable({ id: page.id, disabled: !draggable });
   // A key pressed on a link or on the menu keeps its own meaning, so a card is dragged only by
   // a pointer. From the keyboard, its menu moves it.
   const { onKeyDown: _keyboard, ...pointerListeners } = sortable.listeners ?? {};
-  const href = documentPath(projectKey, page.id);
+  const href = documentPath(ws, projectKey, page.id);
   const focus = 'outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
@@ -73,7 +75,7 @@ export default function DocumentsHomeCard({
           {children.slice(0, CHILD_LIMIT).map((child) => (
             <li key={child.id}>
               <Link
-                href={documentPath(projectKey, child.id)}
+                href={documentPath(ws, projectKey, child.id)}
                 className={`flex h-8 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${focus}`}
               >
                 <span

@@ -7,7 +7,7 @@ import { useHomeScope } from '@/hooks/useHomeScope';
 import HomeScopeFilter from '@/components/common/home-scope/HomeScopeFilter';
 import InboxView from './components/InboxView';
 
-// The inbox of all projects (/home/inbox): the notifications of the workspaces, teams and
+// The inbox of the workspace's projects (/acme/-/inbox): the notifications of the teams and
 // projects the home page's scope picks.
 export default function InboxAllPage() {
   const t = useTranslations('nav');

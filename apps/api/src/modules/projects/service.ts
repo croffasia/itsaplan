@@ -17,6 +17,8 @@ import {
   projectSetting,
   team,
   teamMember,
+  workspace,
+  workspaceManager,
   type DbExecutor,
 } from '@repo/db';
 import {
@@ -40,9 +42,9 @@ import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
 import { PROJECT_FEATURES, featureLabel, type ProjectFeature } from '#shared/features';
 import { getLimits, getTeamLimits } from '#shared/limits';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
-import { projectAccess, type AccessVia } from '#shared/workspace-roles';
+import { projectAccess, workspaceRoleGrant, type AccessVia } from '#shared/workspace-roles';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
-import { projectGrants, workspaceGrants } from '#modules/workspaces/service';
+import { projectGrants } from '#modules/workspaces/service';
 import { assertSeatFree } from '#modules/teams/service';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { getProjectDefaults } from '#modules/settings/service';
@@ -63,6 +65,8 @@ export interface ProjectRow {
   teamName: string;
   // The team's segment in web URLs: its slug, or its id while it has none.
   teamRef: string;
+  // The workspace's segment in web URLs, before teamRef.
+  workspaceSlug: string;
   key: string;
   // How a URL names the project: "<teamRef>.<key>". See getProjectByRef.
   ref: string;
@@ -124,14 +128,17 @@ type ProjectWithTeam = typeof project.$inferSelect & {
   teamSlug: string | null;
   teamMcpEnabled: boolean;
   workspaceId: number;
+  workspaceSlug: string;
 };
 
+// Selected over project joined to its team and the team's workspace.
 const projectWithTeam = {
   ...getTableColumns(project),
   teamName: team.name,
   teamSlug: team.slug,
   teamMcpEnabled: team.mcpEnabled,
   workspaceId: team.workspaceId,
+  workspaceSlug: workspace.slug,
 };
 
 // A blocked section reads as off whatever the project has stored, so masking here is
@@ -146,6 +153,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     teamId: row.teamId,
     teamName: row.teamName,
     teamRef: teamRef({ id: row.teamId, slug: row.teamSlug }),
+    workspaceSlug: row.workspaceSlug,
     key: row.key,
     ref: projectRef({ id: row.teamId, slug: row.teamSlug }, row.key),
     name: row.name,
@@ -289,6 +297,7 @@ async function readProjects(
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(projectMember, callerMember)
     .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .leftJoin(latestActivity, eq(latestActivity.projectId, project.id))
@@ -335,66 +344,122 @@ async function readProjects(
 // still names a project as long as only one project with that key is in the
 // caller's teams, and is refused with 409 once there are several.
 export async function getProjectByRef(ref: string, userId: string): Promise<ProjectRow | null> {
+  return (await findProjectByRef(ref, userId))?.project ?? null;
+}
+
+// The caller's own rows behind their access to a project: their membership and its role
+// matrix, their rank in the team, their role in the workspace. shared/access reads what
+// they hold from them.
+export interface ProjectCaller {
+  memberRole: string | null;
+  rolePermissions: unknown;
+  teamRank: string | null;
+  workspaceRole: string | null;
+}
+
+export interface ProjectWithCaller {
+  project: ProjectRow;
+  workspaceId: number;
+  caller: ProjectCaller;
+}
+
+function selectWithCaller(userId: string, where: SQL | undefined) {
+  return db
+    .select({
+      ...projectWithTeam,
+      memberRole: projectMember.role,
+      rolePermissions: teamRole.permissions,
+      teamRank: teamMember.role,
+      workspaceRole: workspaceManager.role,
+    })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
+    .leftJoin(
+      projectMember,
+      and(eq(projectMember.projectId, project.id), eq(projectMember.userId, userId)),
+    )
+    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
+    .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
+    .leftJoin(
+      workspaceManager,
+      and(eq(workspaceManager.workspaceId, team.workspaceId), eq(workspaceManager.userId, userId)),
+    )
+    .where(where);
+}
+
+async function withCaller(
+  row: Awaited<ReturnType<typeof selectWithCaller>>[number],
+): Promise<ProjectWithCaller> {
+  const { memberRole, rolePermissions, teamRank, workspaceRole, ...rest } = row;
+  return {
+    project: await mapProject(rest),
+    workspaceId: row.workspaceId,
+    caller: { memberRole, rolePermissions, teamRank, workspaceRole },
+  };
+}
+
+// getProjectById with the caller's rows read in the same query.
+export async function findProjectById(
+  projectId: number,
+  userId: string,
+): Promise<ProjectWithCaller | null> {
+  const [row] = await selectWithCaller(userId, eq(project.id, projectId));
+  return row ? withCaller(row) : null;
+}
+
+// getProjectByRef with the caller's rows read in the same query, so an access check
+// needs no query of its own.
+export async function findProjectByRef(
+  ref: string,
+  userId: string,
+): Promise<ProjectWithCaller | null> {
   const dot = ref.indexOf('.');
+  let byRef: SQL | undefined = eq(project.key, ref);
   if (dot >= 0) {
     const teamPart = ref.slice(0, dot);
     const byTeam = /^\d{1,9}$/.test(teamPart)
       ? eq(team.id, Number(teamPart))
       : eq(team.slug, teamPart);
-    const [row] = await db
-      .select(projectWithTeam)
-      .from(project)
-      .innerJoin(team, eq(team.id, project.teamId))
-      .where(and(byTeam, eq(project.key, ref.slice(dot + 1))));
-    return row ? mapProject(row) : null;
+    byRef = and(byTeam, eq(project.key, ref.slice(dot + 1)));
   }
+  const rows = await selectWithCaller(userId, byRef);
 
-  const rows = await db
-    .select(projectWithTeam)
-    .from(project)
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(eq(project.key, ref));
-  if (rows.length <= 1) return rows[0] ? mapProject(rows[0]) : null;
-
-  const [teamIds, grants] = await Promise.all([
-    db
-      .select({ teamId: teamMember.teamId })
-      .from(teamMember)
-      .where(
-        and(
-          eq(teamMember.userId, userId),
-          inArray(
-            teamMember.teamId,
-            rows.map((r) => r.teamId),
-          ),
-        ),
-      ),
-    workspaceGrants(userId),
-  ]);
-  let mine = rows.filter((r) => teamIds.some((m) => m.teamId === r.teamId) || grants.has(r.teamId));
-  // A project in a locked workspace makes the key ambiguous only while no open one is left.
-  if (mine.length > 1) {
-    const locked = await lockedWorkspaceIds();
-    const open = mine.filter((r) => !locked.has(r.workspaceId));
-    if (open.length > 0) mine = open;
-  }
-  if (mine.length === 0) return null;
-  if (mine.length > 1) {
-    throw new HttpError(
-      409,
-      `Several of your teams have a project '${ref}'. Name it with its team, as '<team>.${ref}'.`,
+  let mine = rows;
+  if (rows.length > 1) {
+    mine = rows.filter(
+      (r) =>
+        r.teamRank !== null || (r.workspaceRole !== null && workspaceRoleGrant(r.workspaceRole)),
     );
+    // A project in a locked workspace makes the key ambiguous only while no open one is left.
+    if (mine.length > 1) {
+      const locked = await lockedWorkspaceIds();
+      const open = mine.filter((r) => !locked.has(r.workspaceId));
+      if (open.length > 0) mine = open;
+    }
+    if (mine.length > 1) {
+      throw new HttpError(
+        409,
+        `Several of your teams have a project '${ref}'. Name it with its team, as '<team>.${ref}'.`,
+      );
+    }
   }
-  return mapProject(mine[0]);
+  return mine[0] ? withCaller(mine[0]) : null;
 }
 
 export async function getProjectById(id: number): Promise<ProjectRow | null> {
+  return (await getProjectsByIds([id]))[0] ?? null;
+}
+
+export async function getProjectsByIds(ids: number[]): Promise<ProjectRow[]> {
   const rows = await db
     .select(projectWithTeam)
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(eq(project.id, id));
-  return rows[0] ? mapProject(rows[0]) : null;
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
+    .where(inArray(project.id, ids))
+    .orderBy(project.id);
+  return Promise.all(rows.map(mapProject));
 }
 
 // The team that owns a project, for the resources the team holds on behalf of all of
@@ -419,8 +484,10 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
       mcpEnabled: team.mcpEnabled,
       defaultAgentIds: team.defaultAgentIds,
       workspaceId: team.workspaceId,
+      workspaceSlug: workspace.slug,
     })
     .from(team)
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(eq(team.id, teamId));
   if (!row) throw new HttpError(404, 'Team not found');
   // The creator joins the team with the project (joinTeamAsCreator).
@@ -446,6 +513,7 @@ export interface TargetTeam {
   mcpEnabled: boolean;
   defaultAgentIds: number[];
   workspaceId: number;
+  workspaceSlug: string;
 }
 
 // Every new project starts with one column per state type, so it's usable (has
@@ -604,6 +672,7 @@ export async function createProject(
       teamSlug: ownerTeam.slug,
       teamMcpEnabled: ownerTeam.mcpEnabled,
       workspaceId: ownerTeam.workspaceId,
+      workspaceSlug: ownerTeam.workspaceSlug,
     });
   });
 }

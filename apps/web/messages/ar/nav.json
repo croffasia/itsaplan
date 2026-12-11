@@ -82,6 +82,10 @@
     "teamEmptyHint": "أنشئ أول مشروع في هذا الفريق.",
     "teamEmptyReadOnlyHint": "يمكن لمالكي الفريق ومديريه فقط إنشاء المشاريع.",
     "createProject": "إنشاء مشروع",
-    "hiddenTag": "مخفي"
-  }
+    "hiddenTag": "مخفي",
+    "workspaceHome": "الصفحة الرئيسية لمساحة العمل",
+    "unread": "{count} غير مقروءة"
+  },
+  "boards": "اللوحات",
+  "allBoards": "كل اللوحات"
 }

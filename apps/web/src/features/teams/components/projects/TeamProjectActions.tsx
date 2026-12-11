@@ -116,9 +116,9 @@ export default function TeamProjectActions({
           teamId={teamId}
           copyFrom={project}
           onClose={() => setCopying(false)}
-          onCreated={(key) => {
+          onCreated={(created) => {
             setCopying(false);
-            router.push(projectPath(key));
+            router.push(projectPath(created.workspaceSlug, created.ref));
           }}
         />
       )}

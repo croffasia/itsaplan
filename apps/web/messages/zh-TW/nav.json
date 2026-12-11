@@ -82,6 +82,10 @@
     "teamEmptyHint": "新建此團隊的第一個專案。",
     "teamEmptyReadOnlyHint": "只有團隊的所有者和管理者可以新建專案。",
     "createProject": "新建專案",
-    "hiddenTag": "已隱藏"
-  }
+    "hiddenTag": "已隱藏",
+    "workspaceHome": "工作區首頁",
+    "unread": "{count} 則未讀"
+  },
+  "boards": "看板",
+  "allBoards": "全部看板"
 }

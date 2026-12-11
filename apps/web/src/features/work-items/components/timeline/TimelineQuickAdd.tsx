@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useIconHover } from '@animateicons/react';
 import { PlusIcon } from '@animateicons/react/lucide/plus-icon';
 import { useTranslations } from 'next-intl';
+import type { NewIssueDefaults } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import { ADD_H } from '../../utils/timeline';
 import { QuickAddInput } from '../shared/QuickAddInput';
@@ -15,6 +16,7 @@ export function TimelineQuickAdd({
   dayLines,
   todayInRange,
   todayLeft,
+  defaults,
   onAdd,
 }: {
   indented: boolean;
@@ -23,6 +25,8 @@ export function TimelineQuickAdd({
   dayLines: { backgroundImage: string };
   todayInRange: boolean;
   todayLeft: number;
+  // What the section puts on a new issue.
+  defaults: NewIssueDefaults;
   onAdd: (title: string) => Promise<void>;
 }) {
   const t = useTranslations('workItems');
@@ -39,7 +43,12 @@ export function TimelineQuickAdd({
         style={{ width: labelW }}
       >
         {open ? (
-          <QuickAddInput onAdd={onAdd} onClose={() => setOpen(false)} className="h-6 md:text-sm" />
+          <QuickAddInput
+            onAdd={onAdd}
+            onClose={() => setOpen(false)}
+            className="h-6 md:text-sm"
+            defaults={defaults}
+          />
         ) : (
           <button
             type="button"

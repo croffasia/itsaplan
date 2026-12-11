@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { cyclePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import ProgressBar from '@/components/common/ProgressBar';
 import CycleActions from '../CycleActions';
 import CycleRange from '../CycleRange';
@@ -23,7 +24,8 @@ export default function CycleTableRow({
 }) {
   const t = useTranslations('cycles');
   const router = useRouter();
-  const href = cyclePath(projectKey, cycle.id);
+  const ws = useWorkspaceSlug();
+  const href = cyclePath(ws, projectKey, cycle.id);
 
   return (
     <div

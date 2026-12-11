@@ -20,6 +20,7 @@ import {
 // here — the source's mark and the identifier render inside the title cell.
 export type TableColumn = Exclude<DisplayProperty, 'source' | 'id'>;
 export const COLUMN_META: Record<TableColumn, { width: string }> = {
+  project: { width: 'minmax(120px,180px)' },
   status: { width: '130px' },
   statusAge: { width: '88px' },
   priority: { width: '88px' },

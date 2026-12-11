@@ -23,7 +23,7 @@ export default function IssueDetail({
   issueId: number;
   onClose: () => void;
   // Passed the issue's project-scoped number so the host can open the page URL
-  // (/acme/issue/MKT-42); null while the issue is still loading.
+  // (/acme/ops/issue/MKT-42); null while the issue is still loading.
   onExpand: (sequenceNumber: number | null) => void;
 }) {
   const t = useTranslations('issue');

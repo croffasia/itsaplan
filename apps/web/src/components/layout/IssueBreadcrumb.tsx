@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { IssueRef } from '@/lib/api/endpoints/issues';
 import { issuePath, projectPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import IssueSavedNote from '@/components/common/IssueSavedNote';
 
 // The header title on an issue page: project name › issue identifier, with the
@@ -26,10 +27,11 @@ export default function IssueBreadcrumb({
   issueId: number | null;
   ancestors: IssueRef[];
 }) {
+  const ws = useWorkspaceSlug();
   return (
     <span className="flex min-w-0 items-center gap-1.5 overflow-x-clip">
       <Link
-        href={projectKey ? projectPath(projectKey) : '/'}
+        href={projectKey ? projectPath(ws, projectKey) : '/'}
         className="truncate text-muted-foreground hover:text-foreground"
       >
         {projectName}
@@ -39,7 +41,7 @@ export default function IssueBreadcrumb({
           <Fragment key={ancestor.id}>
             <ChevronRight className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
             <Link
-              href={issuePath(projectKey, ancestor.sequenceNumber)}
+              href={issuePath(ws, projectKey, ancestor.sequenceNumber)}
               title={ancestor.title}
               className="max-w-64 truncate text-muted-foreground hover:text-foreground"
             >

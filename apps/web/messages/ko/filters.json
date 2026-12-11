@@ -50,7 +50,8 @@
     "dueDate": "마감일",
     "startDate": "시작일",
     "created": "생성일",
-    "updated": "업데이트일"
+    "updated": "업데이트일",
+    "project": "프로젝트"
   },
   "unset": {
     "assignee": "담당자 없음",

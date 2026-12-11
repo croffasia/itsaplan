@@ -4,6 +4,7 @@ import { useHomeAsideTabs } from '@/cloud';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
 import type { HomeAsideTabProps } from '@/utils/homeAsideTabs';
 import { homeInboxPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import HomeAsideLink from './HomeAsideLink';
 import HomeTabCount from './HomeTabCount';
@@ -13,6 +14,7 @@ import HomeInbox from './HomeInbox';
 // tabs an edition adds. The tab opened last is kept per user in this browser.
 export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { userId: string }) {
   const t = useTranslations('home.inbox');
+  const ws = useWorkspaceSlug();
   const unread = useInboxUnread(props.projectIds).data;
   const tabs = useHomeAsideTabs(
     [
@@ -20,7 +22,7 @@ export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { us
         id: 'inbox',
         label: t('title'),
         badge: unread,
-        link: { href: homeInboxPath, label: t('open') },
+        link: { href: homeInboxPath(ws), label: t('open') },
         Component: HomeInbox,
       },
     ],

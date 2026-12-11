@@ -810,6 +810,8 @@
       "description": "O workspace ao qual suas equipes pertencem.",
       "workspace": "Workspace",
       "workspaceHint": "O nome que todos veem.",
+      "slugHint": "Os links do workspace começam com ele. Letras minúsculas, números e hífens.",
+      "slugOwnerOnly": "Só o proprietário muda a URL.",
       "role": "Sua função",
       "saved": "Workspace salvo",
       "color": "Cor",

@@ -83,6 +83,11 @@ export const qk = {
   // issues, not the scaffold.
   boardIssues: (projectKey: string) => ['boardIssues', projectKey] as const,
   anyBoardIssues: ['boardIssues'] as const,
+  // The projects of a board, loaded in one call that fills the project, boardIssues and
+  // cycleOptions keys of each of them.
+  projectsWorkItems: (projectIds: number[]) => ['projectsWorkItems', projectIds.join(',')] as const,
+  // The boards the caller sees, of every workspace.
+  boards: ['boards'] as const,
   // A project's archived issues.
   archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
   // Command-palette issue search: a project, the search term, and whether the other

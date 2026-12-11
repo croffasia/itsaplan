@@ -146,7 +146,9 @@
     "submit": "Buat issue",
     "template": "Templat",
     "applyTemplate": "Terapkan templat…",
-    "noTemplates": "Tidak ada templat."
+    "noTemplates": "Tidak ada templat.",
+    "pickProject": "Pilih proyek",
+    "noProject": "Proyek tidak ditemukan"
   },
   "addBar": {
     "subtask": "Subtugas",
@@ -572,6 +574,7 @@
     "toolTime": "alat {duration}",
     "stepErrors": "{count, plural, other {# kesalahan}}",
     "modelCall": "Panggilan model",
+    "thinking": "Proses berpikir",
     "runsCount": "{count, plural, other {# eksekusi}}",
     "noResultYet": "Hasil muncul saat agen menjawab.",
     "noResult": "Eksekusi berakhir tanpa jawaban.",

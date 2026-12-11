@@ -2,7 +2,9 @@ import { useRouter } from 'next/navigation';
 import { Target } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useInitiativeSearchQuery } from '@/services/initiatives.service';
+import { useProjectsQuery } from '@/services/projects.service';
 import { initiativePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { INITIATIVE_PREFIX } from '@/utils/commandFilter';
 import { CommandGroup, CommandItem, CommandSeparator } from '@/components/ui/command';
 
@@ -26,6 +28,8 @@ export default function CommandPaletteInitiatives({
 }) {
   const t = useTranslations('palette');
   const router = useRouter();
+  const ws = useWorkspaceSlug();
+  const projects = useProjectsQuery().data;
   const search = useInitiativeSearchQuery(query, projectId, { enabled });
   const hits = [...(search.data ?? [])].sort(
     (a, b) => Number(b.projectId === currentProjectId) - Number(a.projectId === currentProjectId),
@@ -41,7 +45,8 @@ export default function CommandPaletteInitiatives({
             value={`${INITIATIVE_PREFIX}${i}`}
             onSelect={() => {
               onClose();
-              router.push(initiativePath(hit.projectRef, hit.id));
+              const slug = projects?.find((p) => p.ref === hit.projectRef)?.workspaceSlug ?? ws;
+              router.push(initiativePath(slug, hit.projectRef, hit.id));
             }}
           >
             <Target />

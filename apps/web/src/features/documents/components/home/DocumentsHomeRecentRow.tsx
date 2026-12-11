@@ -8,6 +8,7 @@ import { useShell } from '@/context/shellContext';
 import { useSession } from '@/lib/auth-client';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { DocumentHomeRecentItem } from '../../utils/documentHome';
 import { documentAncestors } from '../../utils/documentTree';
 import DocumentsRailIcon from '../DocumentsRailIcon';
@@ -24,6 +25,7 @@ export default function DocumentsHomeRecentRow({
   showAuthor: boolean;
 }) {
   const t = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const relativeTime = useRelativeTime();
   const { project } = useShell();
   const userId = useSession().data?.user.id;
@@ -39,7 +41,7 @@ export default function DocumentsHomeRecentRow({
 
   return (
     <Link
-      href={documentPath(projectKey, document.id)}
+      href={documentPath(ws, projectKey, document.id)}
       className="flex h-10 min-w-0 items-center gap-3 rounded-md px-2 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
       <DocumentsRailIcon icon={document.icon} />

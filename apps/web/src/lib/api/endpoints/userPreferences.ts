@@ -55,6 +55,8 @@ export interface AccountPreferences {
   // until they connect their account on the repository host.
   unsentCommentNoticeHidden: boolean;
   lastProjectId: number | null;
+  // The workspace the user was in last; the pages whose path names no workspace open it.
+  lastWorkspaceId: number | null;
   // The keyboard shortcuts this user rebound, as { commandId: combo }. Only the
   // changed ones; the rest come from the instance settings, then the built-in
   // bindings (see lib/hotkeys).

@@ -41,7 +41,7 @@ export default function DocumentEditorHeader({
   favoriteBusy: boolean;
   access: Omit<
     ComponentProps<typeof DocumentAccessButton>,
-    'projectKey' | 'document' | 'ancestors'
+    'projectKey' | 'document' | 'ancestors' | 'hasSubpages'
   >;
   menu: Omit<ComponentProps<typeof DocumentOptionsMenu>, 'projectKey' | 'document' | 'canCreate'>;
   commentsOpen: boolean;
@@ -90,6 +90,9 @@ export default function DocumentEditorHeader({
           projectKey={projectKey}
           document={document}
           ancestors={ancestors}
+          hasSubpages={
+            document.hasSubpages || documents.some((page) => page.parentId === document.id)
+          }
           {...access}
         />
         <span className="mx-1.5 h-4 w-px bg-border max-md:hidden" aria-hidden />

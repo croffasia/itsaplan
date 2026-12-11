@@ -7,9 +7,8 @@ import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { SidebarGroup, SidebarGroupContent, SidebarMenu } from '@/components/ui/sidebar';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 
-// The way to the home page, with the items listed right under it. A project's sidebar shows
-// only the link, above its own sections.
-export default function SidebarHomeNav({ children }: { children?: ReactNode }) {
+// The way to the home page, with the items listed right under it.
+export default function SidebarHomeNav({ children }: { children: ReactNode }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
   const home = homePath(useWorkspaceSlug());

@@ -139,8 +139,18 @@ export const qk = {
   documents: (projectKey: string, q = '', archived = false) =>
     ['documents', projectKey, 'list', archived ? 'archived' : 'active', q] as const,
   documentListsForProject: (projectKey: string) => ['documents', projectKey, 'list'] as const,
+  documentLocation: (documentId: number) => ['documentLocation', documentId] as const,
   // Under the lists, so the Docs live refresh and every page write refresh it too.
   documentsForYou: (projectKey: string) => ['documents', projectKey, 'list', 'forYou'] as const,
+  // Under the lists too. One projectsDocuments call fills it and forYou for each of its projects.
+  documentsHome: (projectKey: string, opened: number[]) =>
+    ['documents', projectKey, 'list', 'home', opened.join(',')] as const,
+  projectsDocuments: (projectIds: number[]) => ['projectsDocuments', projectIds.join(',')] as const,
+  // A search across projects is under no project's lists, so a page write refreshes every one
+  // through this prefix.
+  projectsDocumentsSearches: () => ['projectsDocumentsSearch'] as const,
+  projectsDocumentsSearch: (projectIds: number[], q: string) =>
+    ['projectsDocumentsSearch', projectIds.join(','), q] as const,
   documentAccessCandidates: (projectKey: string) =>
     ['documents', projectKey, 'accessCandidates'] as const,
   projectShares: (projectKey: string) => ['project-shares', projectKey] as const,

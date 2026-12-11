@@ -24,7 +24,7 @@ import {
   SubtaskAutomationResponse,
   copyProjectBody,
   listProjectsQuery,
-  projectWorkItemsQuery,
+  projectIdsQuery,
   searchProjectsQuery,
   updateAutoArchiveBody,
   updateChecklistSettingsBody,
@@ -167,7 +167,7 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       }));
     },
     {
-      query: projectWorkItemsQuery,
+      query: projectIdsQuery,
       response: { 200: ProjectWorkItemsResponse, ...errors(400, 401) },
       detail: { summary: 'Get the work items of several projects' },
     },

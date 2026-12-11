@@ -8,9 +8,9 @@ import { FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { cn } from '@/lib/utils';
-import { documentPath } from '@/utils/paths';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useDocumentLinks } from '../../context/documentLinks';
 import type { DocumentHomeCard } from '../../utils/documentHome';
+import DocumentsProjectKey from '../DocumentsProjectKey';
 
 const CHILD_LIMIT = 4;
 
@@ -26,14 +26,14 @@ export default function DocumentsHomeCard({
   menu: ReactNode;
 }) {
   const t = useTranslations('documents');
-  const ws = useWorkspaceSlug();
+  const links = useDocumentLinks();
   const relativeTime = useRelativeTime();
   const { page, children } = card;
   const sortable = useSortable({ id: page.id, disabled: !draggable });
   // A key pressed on a link or on the menu keeps its own meaning, so a card is dragged only by
   // a pointer. From the keyboard, its menu moves it.
   const { onKeyDown: _keyboard, ...pointerListeners } = sortable.listeners ?? {};
-  const href = documentPath(ws, projectKey, page.id);
+  const href = links.page(projectKey, page.id);
   const focus = 'outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
@@ -64,8 +64,11 @@ export default function DocumentsHomeCard({
           <span className="block truncate text-[15px] font-semibold tracking-[-0.01em]" dir="auto">
             {page.title.trim() || t('untitled')}
           </span>
-          <span className="block text-xs text-muted-foreground">
-            {t('home.pinnedMeta', { count: children.length, time: relativeTime(card.updatedAt) })}
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            {links.inHome && <DocumentsProjectKey projectKey={projectKey} />}
+            <span className="truncate">
+              {t('home.pinnedMeta', { count: children.length, time: relativeTime(card.updatedAt) })}
+            </span>
           </span>
         </span>
       </Link>
@@ -75,7 +78,7 @@ export default function DocumentsHomeCard({
           {children.slice(0, CHILD_LIMIT).map((child) => (
             <li key={child.id}>
               <Link
-                href={documentPath(ws, projectKey, child.id)}
+                href={links.page(projectKey, child.id)}
                 className={`flex h-8 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${focus}`}
               >
                 <span

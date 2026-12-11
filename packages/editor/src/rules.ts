@@ -15,10 +15,17 @@ export const DOCUMENT_BLOCK_TYPES = [
   'table',
   'horizontalRule',
   'image',
+  'documentBlock',
 ];
 
 export const isBlockId = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
+
+// A block an extension draws is named by the extension's kind and its own ref there.
+export const isDocumentBlockKind = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(value);
+
+export const isDocumentBlockRef = isBlockId;
 
 // A mention is @handle: a member's username, or an agent's. A handle holds letters,
 // digits and . _ -, and never ends on . or -, so a mention that closes a sentence keeps

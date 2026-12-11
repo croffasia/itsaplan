@@ -6,29 +6,40 @@ import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { useRecentDocuments } from '@/hooks/useDocumentNavigation';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useShellRoute } from '@/hooks/useShellRoute';
 import { ApiError } from '@/lib/api/core/client';
-import { documentsArchivePath, documentsPath } from '@/utils/paths';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import DocumentView from './components/page/DocumentView';
+import { useDocumentLinks } from './context/documentLinks';
+import { useDocumentsProjectKey } from './hooks/useDocumentsProjectKey';
 import { useDocumentsSearch } from './hooks/useDocumentsSearch';
-import { useDocumentQuery } from './services/documents.service';
+import { useDocumentLocationQuery, useDocumentQuery } from './services/documents.service';
 
-// One page beside the Docs rail. A missing page, or an id that is not one, returns to Docs home.
+// One page beside the Docs rail. A page that moved to another project opens there, so a link made
+// before the move still works. A missing page, or an id that is not one, returns to Docs home.
 export default function DocumentPage() {
   const t = useTranslations('documents');
   const router = useRouter();
-  const ws = useWorkspaceSlug();
   const { project } = useShell();
-  const projectKey = useShellRoute().projectKey ?? '';
+  const projectKey = useDocumentsProjectKey();
+  const links = useDocumentLinks();
+  const docsHome = links.home(projectKey);
   const raw = Number(useParams<{ documentId: string }>().documentId);
   const documentId = Number.isSafeInteger(raw) && raw > 0 ? raw : null;
   const [, setSearch] = useDocumentsSearch(projectKey);
   const { visit } = useRecentDocuments(projectKey);
   const documentQuery = useDocumentQuery(projectKey, documentId);
+  const missing = documentQuery.error instanceof ApiError && documentQuery.error.status === 404;
+  const location = useDocumentLocationQuery(documentId ?? 0, documentId !== null && missing);
+  // A location cached from an earlier visit is acted on only after this project lost the page
+  // and the location was read again.
+  const located = !location.isFetching;
+  const movedTo = missing && located ? location.data?.projectRef : undefined;
+  const movedPath =
+    documentId !== null && movedTo && movedTo !== projectKey
+      ? links.page(movedTo, documentId)
+      : null;
   const notFound =
     documentId === null ||
-    (documentQuery.error instanceof ApiError && documentQuery.error.status === 404);
+    (missing && located && (location.isError || (location.isSuccess && !movedPath)));
   const document = documentQuery.isError ? undefined : documentQuery.data;
   useDocumentTitle(
     titlePath(project?.project.name, document && (document.title.trim() || t('untitled'))),
@@ -39,18 +50,22 @@ export default function DocumentPage() {
   }, [documentId, visit]);
 
   useEffect(() => {
-    if (notFound) router.replace(documentsPath(ws, projectKey));
-  }, [notFound, ws, projectKey, router]);
+    if (movedPath) router.replace(movedPath);
+    else if (notFound) router.replace(docsHome);
+  }, [movedPath, notFound, docsHome, router]);
 
-  if (documentId === null) return null;
+  // While the page is looked up in other projects, the "not found" error would flash first.
+  if (documentId === null || movedPath || (missing && (location.isPending || !located))) {
+    return null;
+  }
   return (
     <DocumentView
       key={documentId}
       projectKey={projectKey}
       documentId={documentId}
-      onBack={() => router.push(documentsArchivePath(ws, projectKey))}
+      onBack={() => router.push(links.archived(projectKey))}
       onCreated={() => setSearch('')}
-      onDeleted={() => router.push(documentsArchivePath(ws, projectKey))}
+      onDeleted={() => router.push(links.archived(projectKey))}
     />
   );
 }

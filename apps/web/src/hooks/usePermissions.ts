@@ -1,7 +1,7 @@
 import { useCallback, useContext } from 'react';
 import { ShellCtx } from '@/context/shellContext';
 import type { PermissionAction, PermissionResource } from '@/lib/api/endpoints/roles';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 
 // The current user's effective access in the active project, read from the payload
 // the Shell loads (project.viewer). Owners bypass the matrix (can everything); a
@@ -13,9 +13,10 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 // matches the route guard permission: ['work_items', 'edit'].
 //
 // The project is read from the Shell context. Pass `source` where the context is
-// not readable yet (the Shell itself, which renders the provider). Without either
-// one every check is false: no project loaded means no permissions.
-export function usePermissions(source?: ProjectDetail | null) {
+// not readable yet (the Shell itself, which renders the provider), or where the
+// screen shows another project than the Shell's (the Docs of a workspace's Home).
+// Without either one every check is false: no project loaded means no permissions.
+export function usePermissions(source?: Pick<ProjectScaffold, 'viewer' | 'permissions'> | null) {
   const ctx = useContext(ShellCtx);
   const project = source ?? ctx?.project ?? null;
   const viewer = project?.viewer ?? null;

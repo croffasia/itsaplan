@@ -5,8 +5,7 @@ import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import Avatar from '@/components/common/Avatar';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { formatShortDate } from '@/utils/dates';
-import { documentPath } from '@/utils/paths';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useDocumentLinks } from '../../context/documentLinks';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 import DocumentsArchiveRowMenu from './DocumentsArchiveRowMenu';
 
@@ -34,14 +33,14 @@ export default function DocumentsArchiveRow({
   onDelete: () => void;
 }) {
   const t = useTranslations('documents');
-  const ws = useWorkspaceSlug();
+  const links = useDocumentLinks();
   const title = document.title.trim() || t('untitled');
 
   return (
     <TableRow>
       <TableCell className={CELL}>
         <Link
-          href={documentPath(ws, projectKey, document.id)}
+          href={links.page(projectKey, document.id)}
           className="flex min-w-0 items-center gap-2.5 rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/60"
         >
           <DocumentsRailIcon icon={document.icon} />

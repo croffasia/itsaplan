@@ -9,6 +9,8 @@ import {
   type ProjectDocumentRevisionSummary,
   type ProjectDocumentSummary,
   listDocumentThreadsForYou,
+  listProjectsDocuments,
+  searchProjectsDocuments,
   getDocument,
   listDocumentComments,
   listDocumentIssueLinks,
@@ -25,6 +27,8 @@ import {
   listDocumentAccessCandidates,
   setDocumentLocked,
   archiveDocument,
+  getDocumentLocation,
+  moveDocumentToProject,
   restoreDocument,
   setDocumentFavorite,
   setDocumentPinned,
@@ -44,7 +48,7 @@ import {
 } from '@/lib/api/endpoints/share';
 import { qk } from '@/services/queryKeys';
 import { applyDocumentPinOrder, documentPinPlacement } from '../utils/documentHome';
-import { applyOptimisticDocumentMove } from '../utils/documentMove';
+import { applyOptimisticDocumentMove, type DocumentPlacement } from '../utils/documentMove';
 
 function summaryOf(document: ProjectDocument): ProjectDocumentSummary {
   const { content: _content, contentJson: _contentJson, ...summary } = document;
@@ -53,14 +57,63 @@ function summaryOf(document: ProjectDocument): ProjectDocumentSummary {
 
 function invalidateLists(qc: ReturnType<typeof useQueryClient>, projectKey: string) {
   void qc.invalidateQueries({ queryKey: qk.documentListsForProject(projectKey) });
+  void qc.invalidateQueries({ queryKey: qk.projectsDocumentsSearches() });
 }
 
-export function useDocumentThreadsForYouQuery(projectKey: string | null) {
+export const documentThreadsForYouQuery = (projectKey: string) => ({
+  queryKey: qk.documentsForYou(projectKey),
+  queryFn: () => listDocumentThreadsForYou(projectKey),
+  staleTime: 30_000,
+});
+
+export function useDocumentThreadsForYouQuery(projectKey: string) {
+  return useQuery(documentThreadsForYouQuery(projectKey));
+}
+
+// A project's pages for the Docs of a workspace's Home, given the pages the user opened there.
+export const documentsHomeQuery = (project: { id: number; ref: string }, opened: number[]) => ({
+  queryKey: qk.documentsHome(project.ref, opened),
+  queryFn: async () => (await listProjectsDocuments([project.id], opened))[0]?.documents ?? [],
+  staleTime: 30_000,
+});
+
+// What the Docs of a workspace's Home show for several projects, in one request. It fills each
+// project's own Home pages and forYou keys, so a write or a live refresh refetches one project
+// and optimistic updates reach them. Answers with the projects it loaded and the caller's access.
+export function useProjectsDocumentsQuery(
+  projects: { id: number; ref: string; opened: number[] }[],
+  enabled: boolean,
+) {
+  const queryClient = useQueryClient();
+  const ids = projects.map((project) => project.id);
   return useQuery({
-    queryKey: qk.documentsForYou(projectKey ?? ''),
-    queryFn: () => listDocumentThreadsForYou(projectKey!),
-    enabled: projectKey != null,
+    queryKey: qk.projectsDocuments(ids),
+    queryFn: async () => {
+      if (ids.length === 0) return [];
+      const byId = new Map(projects.map((project) => [project.id, project]));
+      const loaded = await listProjectsDocuments(
+        ids,
+        projects.flatMap((project) => project.opened),
+      );
+      return loaded.flatMap(({ projectId, viewer, permissions, documents, forYou }) => {
+        const project = byId.get(projectId);
+        if (!project) return [];
+        queryClient.setQueryData(documentsHomeQuery(project, project.opened).queryKey, documents);
+        queryClient.setQueryData(documentThreadsForYouQuery(project.ref).queryKey, forYou);
+        return [{ id: projectId, ref: project.ref, viewer, permissions }];
+      });
+    },
+    enabled,
     staleTime: 30_000,
+  });
+}
+
+// The live pages of several projects whose title or text matches q.
+export function useProjectsDocumentsSearchQuery(projectIds: number[], q: string) {
+  return useQuery({
+    queryKey: qk.projectsDocumentsSearch(projectIds, q),
+    queryFn: () => searchProjectsDocuments(projectIds, q),
+    enabled: projectIds.length > 0 && q.length > 0,
   });
 }
 
@@ -552,6 +605,48 @@ export function useMoveDocument(projectKey: string | null) {
       // rollback above.
       if (projectKey && !error) invalidateLists(qc, projectKey);
     },
+  });
+}
+
+export function useMoveDocumentToProject(projectKey: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      documentId,
+      version,
+      target,
+      placement,
+    }: {
+      documentId: number;
+      version: number;
+      target: { id: number; ref: string };
+      placement: DocumentPlacement;
+    }) =>
+      moveDocumentToProject(projectKey, documentId, {
+        version,
+        projectId: target.id,
+        parentId: placement.parentId,
+        previousSiblingId: placement.previousSiblingId,
+        nextSiblingId: placement.nextSiblingId,
+      }),
+    onSuccess: (document, { target }) => {
+      qc.removeQueries({ queryKey: qk.document(projectKey, document.id) });
+      qc.setQueryData<ProjectDocument>(qk.document(target.ref, document.id), document);
+      invalidateLists(qc, projectKey);
+      invalidateLists(qc, target.ref);
+    },
+  });
+}
+
+// The project a page is in now, read when a link to it names a project the page has left. Read
+// afresh each time: the page may have moved again since.
+export function useDocumentLocationQuery(documentId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: qk.documentLocation(documentId),
+    queryFn: () => getDocumentLocation(documentId),
+    enabled,
+    retry: false,
+    staleTime: 0,
   });
 }
 

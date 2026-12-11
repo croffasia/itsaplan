@@ -1,15 +1,20 @@
 'use client';
 
-import { Check, CircleCheck } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { DocumentComment } from '@/lib/api/endpoints/documents';
 import { Button } from '@/components/ui/button';
-import { useRelativeTime } from '@/context/relativeTimeContext';
 import { cn } from '@/lib/utils';
 import DocumentCommentMessage from './DocumentCommentMessage';
 import DocumentCommentReply from './DocumentCommentReply';
+import DocumentCommentResolved from './DocumentCommentResolved';
+import DocumentCommentThreadHead from './DocumentCommentThreadHead';
+
+const linkClass = '-my-1 ms-8 h-7 self-start px-2 text-muted-foreground';
 
 // One discussion: the quoted text, its messages, and a reply box or who resolved it.
+// Only the active thread shows every message and its reply box. Another folds a long
+// discussion to its first and last messages, and shows Reply unless a reply is typed into it.
 export default function DocumentCommentThread({
   projectKey,
   comment,
@@ -42,97 +47,102 @@ export default function DocumentCommentThread({
   onEdit: (id: string, body: string) => Promise<void>;
 }) {
   const t = useTranslations('documents.comments');
-  const relativeTime = useRelativeTime();
+  const [expanded, setExpanded] = useState(false);
+  const [reply, setReply] = useState('');
+  const [replying, setReplying] = useState(false);
+  if (replying && !active) setReplying(false);
   const resolved = comment.resolvedAt !== null;
+  const messages = [comment, ...replies];
+  const hidden = active || expanded || messages.length < 4 ? 0 : messages.length - 2;
+  const message = (item: DocumentComment) => (
+    <DocumentCommentMessage
+      key={item.id}
+      projectKey={projectKey}
+      comment={item}
+      image={item.authorId ? (images.get(item.authorId) ?? null) : null}
+      canEdit={canComment && item.authorId !== null && item.authorId === userId}
+      busy={busy}
+      onSave={(body) => onEdit(item.id, body)}
+    />
+  );
+
+  let footer: ReactNode = null;
+  if (resolved) {
+    footer = (
+      <DocumentCommentResolved
+        comment={comment}
+        canComment={canComment}
+        busy={busy}
+        onReopen={onReopen}
+      />
+    );
+  } else if (canComment && (active || reply)) {
+    footer = (
+      <DocumentCommentReply
+        projectKey={projectKey}
+        documentId={comment.documentId}
+        value={reply}
+        placeholder={t('replyPlaceholder')}
+        autoFocus={replying}
+        busy={busy}
+        onValueChange={setReply}
+        className="ms-10"
+        onReply={onReply}
+      />
+    );
+  } else if (canComment) {
+    footer = (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className={linkClass}
+        onClick={() => {
+          setReplying(true);
+          onActivate();
+        }}
+      >
+        {t('reply')}
+      </Button>
+    );
+  }
 
   return (
     <article
       id={`document-comment-${comment.id}`}
       className={cn(
-        'scroll-mt-2 rounded-xl p-3 transition-colors',
-        active ? 'bg-card shadow-[var(--tile-shadow)]' : 'hover:bg-muted/45',
+        'group/thread flex scroll-mt-2 flex-col gap-4 px-4 py-4 transition-colors',
+        active ? 'bg-card' : 'hover:bg-muted/30',
       )}
       onMouseEnter={() => onHover(true)}
       onMouseLeave={() => onHover(false)}
     >
-      <div className="mb-3 flex items-start gap-1.5">
-        <button
-          type="button"
-          dir="auto"
-          title={comment.orphaned ? t('textRemoved') : t('showInPage')}
-          className={cn(
-            'line-clamp-2 min-w-0 flex-1 rounded-md px-2.5 py-1 text-start text-[13px] leading-[1.45] text-muted-foreground transition-colors hover:text-foreground',
-            comment.orphaned
-              ? 'bg-muted line-through decoration-input'
-              : 'bg-[color-mix(in_oklab,var(--warning)_15%,transparent)]',
-          )}
-          onClick={onActivate}
-        >
-          {comment.quote}
-        </button>
-        {!resolved && canComment && (
+      <DocumentCommentThreadHead
+        comment={comment}
+        active={active}
+        canResolve={!resolved && canComment}
+        busy={busy}
+        onActivate={onActivate}
+        onResolve={onResolve}
+      />
+      {hidden > 0 ? (
+        <>
+          {message(messages[0])}
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground"
-            aria-label={t('resolve')}
-            title={t('resolve')}
-            disabled={busy}
-            onClick={onResolve}
+            size="sm"
+            className={linkClass}
+            onClick={() => setExpanded(true)}
           >
-            <Check />
+            {t('moreReplies', { count: hidden })}
           </Button>
-        )}
-      </div>
-      {comment.orphaned && (
-        <p className="-mt-1.5 mb-3 text-xs text-muted-foreground italic">{t('textRemoved')}</p>
-      )}
-      {[comment, ...replies].map((item) => (
-        <DocumentCommentMessage
-          key={item.id}
-          projectKey={projectKey}
-          comment={item}
-          image={item.authorId ? (images.get(item.authorId) ?? null) : null}
-          canEdit={canComment && item.authorId !== null && item.authorId === userId}
-          busy={busy}
-          onSave={(body) => onEdit(item.id, body)}
-        />
-      ))}
-      {resolved ? (
-        <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <CircleCheck className="size-3.5 shrink-0" />
-          <span className="min-w-0 truncate">
-            {comment.resolvedByName
-              ? t('resolvedBy', {
-                  name: comment.resolvedByName,
-                  time: relativeTime(comment.resolvedAt!),
-                })
-              : t('resolvedAt', { time: relativeTime(comment.resolvedAt!) })}
-          </span>
-          {canComment && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="ms-auto h-7 text-muted-foreground"
-              disabled={busy}
-              onClick={onReopen}
-            >
-              {t('reopen')}
-            </Button>
-          )}
-        </div>
+          {message(messages.at(-1)!)}
+        </>
       ) : (
-        canComment && (
-          <DocumentCommentReply
-            projectKey={projectKey}
-            documentId={comment.documentId}
-            busy={busy}
-            onReply={onReply}
-          />
-        )
+        messages.map(message)
       )}
+      {footer}
     </article>
   );
 }

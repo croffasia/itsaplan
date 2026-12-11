@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import Avatar from '@/components/common/Avatar';
+import TeamMark from '@/components/common/TeamMark';
 import { workspaceInitial, workspaceTileStyle } from '@/components/layout/utils/workspaceTile';
 import type { HomeScopeOption } from '@/utils/homeScopeOptions';
 
@@ -32,13 +32,7 @@ export default function HomeScopeMark({
     );
   }
   if (option.kind === 'teamIds') {
-    return (
-      <Avatar
-        name={option.label}
-        aria-hidden
-        className={cn(small && 'size-4 text-[8px]', className)}
-      />
-    );
+    return <TeamMark name={option.label} small={small} className={className} />;
   }
   if (tile) {
     return (

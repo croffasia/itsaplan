@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSession } from '@/lib/auth-client';
@@ -24,7 +26,11 @@ export default function DocumentTree({
   sortBy,
   sortDirection,
   reorderEnabled,
+  privateTree,
+  access,
+  locate,
   onCreate,
+  onLocated,
 }: {
   projectKey: string;
   label: string;
@@ -33,14 +39,21 @@ export default function DocumentTree({
   sortBy: DocumentSort;
   sortDirection: 'asc' | 'desc';
   reorderEnabled: boolean;
+  privateTree: boolean;
+  // The caller's access to the project, where it is not the Shell's project.
+  access?: Pick<ProjectScaffold, 'viewer' | 'permissions'>;
+  // Scroll to the open page once its branches are expanded, then report it through onLocated.
+  locate?: boolean;
   onCreate: (parentId: number, isPrivate: boolean) => void;
+  onLocated?: () => void;
 }) {
-  const { can, isOwner } = usePermissions();
+  const { can, isOwner } = usePermissions(access);
   const userId = useSession().data?.user.id ?? null;
   const isPhone = useIsPhone();
   const actions = useDocumentTreeActions(projectKey, activeId);
   const { expanded, expand, toggle } = useDocumentTreeExpanded(projectKey);
-  useDocumentTreeReveal(activeId, documents, expand);
+  useDocumentTreeReveal(activeId, documents, expand, locate);
+  const tree = useRef<HTMLUListElement>(null);
   const { byId, byParent, ordered } = useDocumentTreeLayout(documents, sortBy, sortDirection);
   const shared = useSharedDocumentIds(projectKey).data;
   const canEdit = can('documents', 'edit');
@@ -63,10 +76,22 @@ export default function DocumentTree({
   };
   collectVisible(null);
 
+  useEffect(() => {
+    if (!locate || activeId === null || !visibleIds.includes(activeId)) return;
+    tree.current
+      ?.querySelector('[role=treeitem][aria-selected=true]')
+      ?.scrollIntoView({ block: 'center' });
+    onLocated?.();
+  });
+
   function renderRows(parentId: number | null, depth: number) {
     const siblings = byParent.get(parentId) ?? [];
     return (
-      <ul role={depth === 0 ? 'tree' : 'group'} aria-label={depth === 0 ? label : undefined}>
+      <ul
+        ref={depth === 0 ? tree : undefined}
+        role={depth === 0 ? 'tree' : 'group'}
+        aria-label={depth === 0 ? label : undefined}
+      >
         {siblings.map((item) => {
           const children = byParent.get(item.id) ?? [];
           const isExpanded = expanded.has(item.id);
@@ -77,6 +102,7 @@ export default function DocumentTree({
               key={item.id}
               projectKey={projectKey}
               document={item}
+              privateTree={privateTree}
               depth={depth}
               active={activeId === item.id}
               shared={shared?.has(item.id) ?? false}
@@ -116,10 +142,12 @@ export default function DocumentTree({
 
   return (
     <DocumentTreeDnd
+      projectKey={projectKey}
       byId={byId}
       byParent={byParent}
       ordered={ordered}
       visibleIds={visibleIds}
+      privateTree={privateTree}
       enabled={draggable}
       onReorder={(source, placement) => {
         if (placement.parentId !== null) expand([placement.parentId]);

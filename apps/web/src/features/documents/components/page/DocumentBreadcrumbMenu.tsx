@@ -11,8 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { documentPath } from '@/utils/paths';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useDocumentLinks } from '../../context/documentLinks';
 
 // One breadcrumb: a link to the page and a menu of the pages under it.
 export default function DocumentBreadcrumbMenu({
@@ -34,7 +33,7 @@ export default function DocumentBreadcrumbMenu({
   onCreate?: () => void;
 }) {
   const t = useTranslations('documents');
-  const ws = useWorkspaceSlug();
+  const links = useDocumentLinks();
 
   return (
     <span className="flex min-w-0 items-center">
@@ -64,7 +63,7 @@ export default function DocumentBreadcrumbMenu({
           {pages.length > 0 && <DropdownMenuSeparator />}
           {pages.map((page) => (
             <DropdownMenuItem key={page.id} asChild>
-              <Link href={documentPath(ws, projectKey, page.id)}>
+              <Link href={links.page(projectKey, page.id)}>
                 <span
                   className="grid size-5 shrink-0 place-items-center text-[15px] leading-none text-muted-foreground"
                   aria-hidden

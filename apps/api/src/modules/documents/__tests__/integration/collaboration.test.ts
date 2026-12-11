@@ -435,6 +435,42 @@ describe('collaborative documents', () => {
     ).toBe(200);
     expect((await doc.comments.get()).data![0].resolvedAt).not.toBeNull();
   });
+  it('keeps a thread on the whole document through edits and replaced content', async () => {
+    const { doc, session } = await setup();
+    const version = (await doc.get()).data!.version;
+    const page = await doc.comments.post({ body: 'Looks good overall' });
+    expect(page.status).toBe(201);
+    const anchored = await doc.comments.post({
+      body: 'Please clarify',
+      quote: 'Hello',
+      from: 1,
+      to: 6,
+      version,
+    });
+    expect((await doc.comments.post({ body: 'Half', quote: 'Hello', version })).status).toBe(400);
+    await doc.steps.post({
+      epoch: session.epoch,
+      version: 0,
+      clientId: 'alice',
+      steps: [insert(1, 'A')],
+      content: 'AHello world',
+    });
+    const current = (await doc.get()).data!;
+    expect((await doc.patch({ version: current.version, content: 'Replacement' })).status).toBe(
+      200,
+    );
+
+    const threads = (await doc.comments.get()).data!;
+    expect(threads.find((thread) => thread.id === page.data!.id)).toMatchObject({
+      quote: '',
+      from: null,
+      to: null,
+      orphaned: false,
+    });
+    expect(threads.find((thread) => thread.id === anchored.data!.id)).toMatchObject({
+      orphaned: true,
+    });
+  });
   it('ends the session when the text is written outside the editor', async () => {
     const { doc, id, session } = await setup();
     await db

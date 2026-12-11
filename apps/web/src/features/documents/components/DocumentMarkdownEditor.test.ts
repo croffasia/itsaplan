@@ -410,6 +410,7 @@ describe('DocumentMarkdownEditor schema attrs', () => {
       horizontalRule: ['blockId'],
       hardBreak: [],
       mention: ['username'],
+      documentBlock: ['blockId', 'kind', 'ref'],
       codeBlock: ['blockId', 'language'],
       image: ['alt', 'blockId', 'src', 'style', 'title', 'width'],
       table: ['blockId'],

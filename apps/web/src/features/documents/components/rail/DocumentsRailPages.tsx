@@ -8,10 +8,10 @@ import type {
 } from '@/lib/api/endpoints/documents';
 import { Button } from '@/components/ui/button';
 import { usePermissions } from '@/hooks/usePermissions';
-import { documentPath } from '@/utils/paths';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useDocumentLinks } from '../../context/documentLinks';
 import { useDocumentsRailView } from '../../hooks/useDocumentsRailView';
-import { compareDocuments, documentGroup, documentMatchesFilters } from '../../utils/documentList';
+import { compareDocuments, documentMatchesFilters } from '../../utils/documentList';
+import { privateTreeIds } from '../../utils/documentTree';
 import DocumentTree from './DocumentTree';
 import DocumentsRailEmpty from './DocumentsRailEmpty';
 import DocumentsRailGroup from './DocumentsRailGroup';
@@ -36,7 +36,7 @@ export default function DocumentsRailPages({
   onCreate: (input: NewProjectDocumentInput) => void;
 }) {
   const t = useTranslations('documents');
-  const ws = useWorkspaceSlug();
+  const links = useDocumentLinks();
   const { can } = usePermissions();
   const view = useDocumentsRailView(projectKey);
   const now = Date.now();
@@ -67,9 +67,10 @@ export default function DocumentsRailPages({
     .filter((document) => document.isFavorite)
     .sort((a, b) => compareDocuments(a, b, view.sort, view.direction));
   const reorder = can('documents', 'edit') && view.sort === 'position' && view.filterCount === 0;
+  const privateIds = privateTreeIds(shown);
   const tree = (label: string, isPrivate: boolean) => {
-    const group = documentGroup(shown.filter((document) => document.isPrivate === isPrivate));
-    if (group.documents.length === 0 && isPrivate && view.filterCount > 0) return null;
+    const group = shown.filter((document) => privateIds.has(document.id) === isPrivate);
+    if (group.length === 0 && isPrivate && view.filterCount > 0) return null;
     return (
       <DocumentsRailGroup
         label={label}
@@ -84,15 +85,16 @@ export default function DocumentsRailPages({
             : undefined
         }
       >
-        {group.documents.length > 0 && (
+        {group.length > 0 && (
           <DocumentTree
             projectKey={projectKey}
             label={label}
-            documents={group.documents}
+            documents={group}
             activeId={activeId}
             sortBy={view.sort}
             sortDirection={view.direction}
-            reorderEnabled={reorder && group.reorderSafe}
+            reorderEnabled={reorder}
+            privateTree={isPrivate}
             onCreate={(parentId, isPrivate) => onCreate({ parentId, isPrivate })}
           />
         )}
@@ -107,7 +109,7 @@ export default function DocumentsRailPages({
           {favorites.map((document) => (
             <DocumentsRailLink
               key={document.id}
-              href={documentPath(ws, projectKey, document.id)}
+              href={links.page(projectKey, document.id)}
               active={document.id === activeId}
               icon={<DocumentsRailIcon icon={document.icon} />}
               title={document.title.trim() || t('untitled')}

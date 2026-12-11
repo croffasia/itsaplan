@@ -35,7 +35,6 @@ export default function DocumentDetailsWorkItems({
     <DocumentDetailsSection
       id="work"
       title={t('linkWorkItem.tab')}
-      count={linkedIds.size}
       action={
         canLink && (
           <Button

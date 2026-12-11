@@ -64,8 +64,8 @@ export const runTurn = sql`NOT EXISTS (
       OR (o.next_attempt_at <= now() AND o.id < q.id))
 )`;
 
-// A run started in a document reads as missing to a viewer the document is now private
-// from, as the run of an issue that moved to another project does.
+// A run started in a document reads as missing once the document moved to another project or
+// is private from the viewer, as the run of an issue that moved to another project does.
 export function runDocumentVisibleTo(viewerId: string) {
   return or(
     isNull(agentRun.documentId),
@@ -73,7 +73,13 @@ export function runDocumentVisibleTo(viewerId: string) {
       db
         .select({ id: projectDocument.id })
         .from(projectDocument)
-        .where(and(eq(projectDocument.id, agentRun.documentId), documentVisibleTo(viewerId))),
+        .where(
+          and(
+            eq(projectDocument.id, agentRun.documentId),
+            eq(projectDocument.projectId, agentRun.projectId),
+            documentVisibleTo(viewerId),
+          ),
+        ),
     ),
   );
 }

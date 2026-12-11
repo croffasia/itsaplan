@@ -23,23 +23,6 @@ export function documentMatchesFilters(
   return age >= 0 && age <= RANGE_DAYS[range] * DAY_MS;
 }
 
-// A page whose parent is not in the list shows at the top level. A drop in such a list would
-// place the page among the wrong siblings, so the list also says whether every parent is in it.
-export function documentGroup(documents: ProjectDocumentSummary[]): {
-  documents: ProjectDocumentSummary[];
-  reorderSafe: boolean;
-} {
-  const ids = new Set(documents.map((document) => document.id));
-  const orphan = (document: ProjectDocumentSummary) =>
-    document.parentId !== null && !ids.has(document.parentId);
-  return {
-    documents: documents.map((document) =>
-      orphan(document) ? { ...document, parentId: null } : document,
-    ),
-    reorderSafe: !documents.some(orphan),
-  };
-}
-
 export function compareDocuments(
   a: ProjectDocumentSummary,
   b: ProjectDocumentSummary,

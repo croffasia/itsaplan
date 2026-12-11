@@ -340,6 +340,7 @@ export const userPreference = pgTable(
     issueStatsOpen: boolean('issue_stats_open').notNull().default(true),
     issueStatsView: text('issue_stats_view').notNull().default('compact'),
     issueActivityView: text('issue_activity_view').notNull().default('flat'),
+    documentCommentsSort: text('document_comments_sort').notNull().default('position'),
     autoWatch: boolean('auto_watch').notNull().default(true),
     palette: text('palette').notNull().default('default'),
     customTheme: jsonb('custom_theme').$type<{
@@ -388,6 +389,10 @@ export const userPreference = pgTable(
     check(
       'user_preference_issue_activity_view_check',
       sql`${t.issueActivityView} IN ('flat', 'grouped')`,
+    ),
+    check(
+      'user_preference_document_comments_sort_check',
+      sql`${t.documentCommentsSort} IN ('position', 'created')`,
     ),
   ],
 );

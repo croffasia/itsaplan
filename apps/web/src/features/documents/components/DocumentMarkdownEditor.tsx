@@ -22,12 +22,15 @@ import { openLinkOnModifierClick } from '@/components/common/editor/modifierClic
 import { pasteMarkdown } from '@/components/common/editor/pasteMarkdown';
 import { useDocumentAnchor } from '../hooks/useDocumentAnchor';
 import { DocumentBlockId } from '../extensions/documentBlockId';
+import { DocumentBlockNode } from '../extensions/documentBlockNode';
 import { DocumentImageUpload, trackImageUpload } from '../extensions/documentImageUpload';
 import { DocumentResizableImage } from '../extensions/documentResizableImage';
 import DocumentBlockMenu from './DocumentBlockMenu';
 import DocumentSelectionActions, { type DocumentSelection } from './DocumentSelectionActions';
 import DocumentSelectionAlign from './DocumentSelectionAlign';
-import { SlashCommand } from '@/lib/tiptap-slash-command';
+import { SlashCommand, type SlashItem } from '@/lib/tiptap-slash-command';
+import { useDocumentActions } from '@/cloud';
+import type { DocumentAction } from '@/utils/documentExtensions';
 import { Mention, type MentionOptions } from '@/lib/tiptap-mention';
 import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandidates';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
@@ -57,11 +60,16 @@ type EditorValue = { markdown: string; json: JSONContent };
 
 // Without `mentions` the mention node is still known, so a page that holds one parses,
 // but typing "@" offers nobody.
-export function documentEditorExtensions(labels: EditorLabels, mentions?: MentionOptions) {
+export function documentEditorExtensions(
+  labels: EditorLabels,
+  mentions?: MentionOptions,
+  slashItems?: () => SlashItem[],
+) {
   return [
     ...documentExtensions({
       blockId: DocumentBlockId,
       codeBlock: CodeBlockLowlight.configure({ lowlight }),
+      documentBlock: DocumentBlockNode,
       image: DocumentResizableImage,
       mention: mentions ? Mention.configure(mentions) : Mention,
     }),
@@ -78,9 +86,21 @@ export function documentEditorExtensions(labels: EditorLabels, mentions?: Mentio
       tableLabel: labels.tableLabel,
       blocks: labels.blocks,
       image: labels.image,
+      extraItems: slashItems,
     }),
     Markdown.configure({ html: true, linkify: true, breaks: true }),
   ];
+}
+
+function slashItem(action: DocumentAction): SlashItem {
+  return {
+    title: action.label,
+    icon: action.icon,
+    run: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).run();
+      action.run(editor);
+    },
+  };
 }
 
 function editorValue(editor: Editor): EditorValue {
@@ -148,6 +168,9 @@ export default function DocumentMarkdownEditor({
   const selfHandle = session?.user.username ?? '';
   const selfHandleRef = useRef(selfHandle);
   selfHandleRef.current = selfHandle;
+  const actions = useDocumentActions(projectKey && documentId ? { projectKey, documentId } : null);
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -184,6 +207,7 @@ export default function DocumentMarkdownEditor({
         self: () => selfHandleRef.current,
         name: (handle) => mentionNamesRef.current.get(handle),
       },
+      () => actionsRef.current.filter((action) => action.places.includes('slash')).map(slashItem),
     ).concat(
       IssueRef.configure({
         ws: () => wsRef.current,
@@ -308,6 +332,7 @@ export default function DocumentMarkdownEditor({
               editor={editor}
               projectKey={projectKey}
               documentId={documentId}
+              actions={actions.filter((action) => action.places.includes('selection'))}
               onComment={onComment}
             />
           )}

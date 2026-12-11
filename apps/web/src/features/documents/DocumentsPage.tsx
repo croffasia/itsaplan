@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState, type ReactNode } from 'react';
-import { usePathname, useSelectedLayoutSegment } from 'next/navigation';
+import { usePathname, useSelectedLayoutSegments } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -24,9 +24,11 @@ export default function DocumentsPage({ children }: { children: ReactNode }) {
   const { can } = usePermissions();
   const projectKey = useShellRoute().projectKey ?? '';
   const pathname = usePathname();
-  // The segment after /docs: none on home, `archive`, or a page id.
-  const segment = useSelectedLayoutSegment();
-  const view = segment === null ? 'home' : segment === 'archive' ? 'archive' : 'page';
+  // The segments after /docs: none on home, `archive`, `-/<place>`, or a page id.
+  const segments = useSelectedLayoutSegments();
+  const segment = segments[0] ?? null;
+  const view = docsView(segment);
+  const activePlace = view === 'place' ? (segments[1] ?? null) : null;
   const pageId = Number(segment);
   const activeId = view === 'page' && Number.isSafeInteger(pageId) ? pageId : null;
   const canRead = can('documents', 'read');
@@ -64,6 +66,7 @@ export default function DocumentsPage({ children }: { children: ReactNode }) {
         <DocumentsRail
           projectKey={projectKey}
           view={view}
+          activePlace={activePlace}
           activeId={activeId}
           canRead={canRead}
           open={railOpen}
@@ -73,7 +76,7 @@ export default function DocumentsPage({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
           {!canRead ? (
             <DocumentsState projectKey={projectKey} kind="noAccess" />
-          ) : live.isLoadingError && view !== 'page' ? (
+          ) : live.isLoadingError && (view === 'home' || view === 'archive') ? (
             <DocumentsState
               projectKey={projectKey}
               kind="failed"
@@ -86,4 +89,11 @@ export default function DocumentsPage({ children }: { children: ReactNode }) {
       </div>
     </DocumentsRailProvider>
   );
+}
+
+function docsView(segment: string | null): 'home' | 'archive' | 'place' | 'page' {
+  if (segment === null) return 'home';
+  if (segment === 'archive') return 'archive';
+  if (segment === '-') return 'place';
+  return 'page';
 }

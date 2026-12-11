@@ -44,6 +44,19 @@ const cell = (type: string, align: string | null, content: JSONContent[]) => ({
 });
 
 describe('document Markdown', () => {
+  it("writes an extension's block as an empty element between blocks", () => {
+    expect(
+      markdown({
+        type: 'doc',
+        content: [
+          paragraph([{ type: 'text', text: 'before' }]),
+          { type: 'documentBlock', attrs: { kind: 'template', ref: 'a1' } },
+          paragraph([{ type: 'text', text: 'after' }]),
+        ],
+      }),
+    ).toBe('before\n\n<div data-document-block="template" data-ref="a1"></div>\n\nafter');
+  });
+
   it('keeps a mention that fills a table cell and the column alignment', () => {
     expect(
       markdown({

@@ -15,11 +15,13 @@ import { useTranslations } from 'next-intl';
 // same issue as a full page; the shared body lives in IssueDetailContent.
 export default function IssueDetail({
   project,
+  showProject,
   issueId,
   onClose,
   onExpand,
 }: {
   project: ProjectDetail;
+  showProject: boolean;
   issueId: number;
   onClose: () => void;
   // Passed the issue's project-scoped number so the host can open the page URL
@@ -55,6 +57,7 @@ export default function IssueDetail({
             <IssueBreadcrumb
               projectKey={project.project.ref}
               projectName={project.project.name}
+              showProject={showProject}
               identifier={issue?.identifier ?? null}
               issueId={issueId}
               ancestors={issue?.ancestors ?? []}

@@ -111,6 +111,8 @@ export default function ShellOverlays({
         <IssueProjectProvider project={issueProject}>
           <IssueDetail
             project={issueProject}
+            // A board's own project goes without saying; one across projects names the issue's.
+            showProject={project?.merged != null}
             issueId={overlays.openIssueId}
             onClose={() => overlays.setOpenIssueId(null)}
             onExpand={(seq) => {

@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useSyncSubscribe } from '@/context/syncContext';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
+import { useWorkspaceProjectIds } from '@/hooks/useWorkspaceProjectIds';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { FavoriteIssue } from '@/lib/api/endpoints/issues';
 import { useDndSensors } from '@/lib/dnd';
@@ -29,9 +30,9 @@ import {
 import SidebarFavoriteRow from '@/components/layout/SidebarFavoriteRow';
 import SidebarNavSubmenuMenu from '@/components/layout/SidebarNavSubmenuMenu';
 
-// The Favorites group under Home: the issues the user added to their favorites, from every
-// project they can read, in their own order. Collapsed to icons, the sidebar has no room for
-// the list, so it becomes one dropdown, as SidebarNavSubmenu does.
+// The Favorites group under the workspace's Home: the issues the user added to their
+// favorites from the workspace's projects, in their own order. Collapsed to icons, the
+// sidebar has no room for the list, so it becomes one dropdown, as SidebarNavSubmenu does.
 export default function SidebarFavoritesNav() {
   const t = useTranslations('nav.favorites');
   const pathname = usePathname();
@@ -40,15 +41,19 @@ export default function SidebarFavoritesNav() {
   const isPhone = useIsPhone();
   const sensors = useDndSensors();
   const { open, toggle } = usePersistedOpen('sidebar-favorites-open');
-  const { data: issues = [] } = useFavoriteIssuesQuery();
+  const favorites = useFavoriteIssuesQuery().data;
+  const workspaceProjectIds = useWorkspaceProjectIds(ws);
+  // Like the pinned boards, only the favorites of the workspace the page is in.
+  const issues = favorites?.filter((issue) => workspaceProjectIds?.includes(issue.projectId)) ?? [];
   const reorder = useReorderFavoriteIssues();
   const setFavorite = useSetIssueFavorite();
   const pathOf = (issue: FavoriteIssue) => issuePath(ws, issue.projectRef, issue.sequenceNumber);
 
   // A teammate renaming, moving or closing a favorite shows here: the list is refetched when
-  // the board of a project it holds changes.
+  // the board of a project it holds changes. One list holds the favorites of every workspace,
+  // so the boards of all of them are watched, and another workspace opens up to date.
   const subscribe = useSyncSubscribe();
-  const projectIds = [...new Set(issues.map((issue) => issue.projectId))]
+  const projectIds = [...new Set((favorites ?? []).map((issue) => issue.projectId))]
     .sort((a, b) => a - b)
     .join();
   useEffect(() => {

@@ -4,10 +4,14 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
-import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
+import {
+  PathnameContext,
+  PathParamsContext,
+} from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { JSDOM } from 'jsdom';
 import type { StateType } from '@/lib/api/endpoints/columns';
 import type { FavoriteIssue } from '@/lib/api/endpoints/issues';
+import type { Project } from '@/lib/api/endpoints/projects';
 import { qk } from '@/services/queryKeys';
 import nav from '../../../messages/en/nav.json';
 import common from '../../../messages/en/common.json';
@@ -61,13 +65,21 @@ function favorite(
     title,
     archived: false,
     column: { stateType, color: '#999999' },
-    projectId: projectRef === 'eng.P01' ? 1 : 2,
+    projectId: projectRef === 'eng.P01' ? 1 : projectRef === 'ops.OPS' ? 2 : 3,
     projectRef,
   };
 }
 
 const release = favorite(10, 'eng.P01', 12, 'Release 2.4 regression');
 const keys = favorite(20, 'ops.OPS', 3, 'Rotate keys', 'started');
+const launch = favorite(30, 'lab.LAB', 5, 'Beta launch');
+
+// The page is in the acme workspace; the lab project is in another one.
+const projects = [
+  { id: 1, ref: 'eng.P01', workspaceSlug: 'acme' },
+  { id: 2, ref: 'ops.OPS', workspaceSlug: 'acme' },
+  { id: 3, ref: 'lab.LAB', workspaceSlug: 'beta' },
+] as Project[];
 
 async function renderFavorites(
   issues: FavoriteIssue[],
@@ -77,6 +89,7 @@ async function renderFavorites(
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(qk.favoriteIssues, issues);
+  client.setQueryData(qk.projects, projects);
   // Imported once the DOM is in place: Radix picks its layout effect when first loaded.
   const { default: SidebarFavoritesNav } = await import('./SidebarFavoritesNav');
   const { SidebarProvider } = await import('@/components/ui/sidebar');
@@ -85,13 +98,15 @@ async function renderFavorites(
     root.render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="en" messages={{ nav, common }} timeZone="UTC">
-          <PathnameContext.Provider value={pathname}>
-            <SyncProvider>
-              <SidebarProvider defaultOpen={open}>
-                <SidebarFavoritesNav />
-              </SidebarProvider>
-            </SyncProvider>
-          </PathnameContext.Provider>
+          <PathParamsContext.Provider value={{ workspaceSlug: 'acme' }}>
+            <PathnameContext.Provider value={pathname}>
+              <SyncProvider>
+                <SidebarProvider defaultOpen={open}>
+                  <SidebarFavoritesNav />
+                </SidebarProvider>
+              </SyncProvider>
+            </PathnameContext.Provider>
+          </PathParamsContext.Provider>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),
@@ -220,17 +235,35 @@ describe('SidebarFavoritesNav', () => {
     assert.equal(document.querySelector('#root')!.textContent, '');
   });
 
-  it('lists the favorites of every project in their order, linked to each issue page', async () => {
+  it('lists the favorites in their order, linked to each issue page in the workspace', async () => {
     await renderFavorites([keys, release]);
     assert.ok(document.body.textContent?.includes(nav.favorites.title));
     assert.deepEqual(links(), [
-      { href: '/ops/issue/OPS-3', text: 'Rotate keys', active: false },
-      { href: '/eng/issue/P01-12', text: 'Release 2.4 regression', active: false },
+      { href: '/acme/ops/issue/OPS-3', text: 'Rotate keys', active: false },
+      { href: '/acme/eng/issue/P01-12', text: 'Release 2.4 regression', active: false },
     ]);
   });
 
+  it('leaves out the favorites of another workspace and orders the rest among themselves', async () => {
+    await renderFavorites([keys, launch, release]);
+    assert.deepEqual(
+      links().map((link) => link.text),
+      ['Rotate keys', 'Release 2.4 regression'],
+    );
+
+    const items = await openRowMenu(keys.title);
+    await act(async () => items.get(nav.favorites.moveDown)!.click());
+    const write = requests.find((request) => request.method === 'PUT')!;
+    assert.deepEqual(write.body, { orderedIds: [release.id, keys.id] });
+  });
+
+  it('renders nothing when all favorites are in another workspace', async () => {
+    await renderFavorites([launch]);
+    assert.equal(document.querySelector('#root')!.textContent, '');
+  });
+
   it('marks the open issue active', async () => {
-    await renderFavorites([release, keys], { pathname: '/ops/issue/OPS-3' });
+    await renderFavorites([release, keys], { pathname: '/acme/ops/issue/OPS-3' });
     assert.deepEqual(
       links().map((link) => link.active),
       [false, true],
@@ -264,7 +297,7 @@ describe('SidebarFavoritesNav', () => {
 
   it('removes a favorite from its right-click menu', async () => {
     await renderFavorites([release, keys]);
-    const link = document.querySelector<HTMLAnchorElement>('a[href="/ops/issue/OPS-3"]')!;
+    const link = document.querySelector<HTMLAnchorElement>('a[href="/acme/ops/issue/OPS-3"]')!;
     await act(async () => {
       link.dispatchEvent(
         new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 8, clientY: 8 }),

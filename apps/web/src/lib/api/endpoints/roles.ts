@@ -8,6 +8,7 @@ export type PermissionAction = 'create' | 'edit' | 'read' | 'delete';
 export type PermissionResource =
   | 'work_items'
   | 'initiatives'
+  | 'global_initiatives'
   | 'cycles'
   | 'dashboards'
   | 'documents'

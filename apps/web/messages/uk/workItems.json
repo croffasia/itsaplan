@@ -135,7 +135,6 @@
     "noColumn": "У проєкті {project} немає колонки «{name}».",
     "noType": "У проєкті {project} немає типу «{name}».",
     "noCycle": "Циклу «{name}» немає в проєкті {project}.",
-    "noInitiative": "Ініціативи «{name}» немає в проєкті {project}.",
     "noMember": "{name} не учасник проєкту {project}.",
     "moved": "Перенесено як {identifier}"
   },

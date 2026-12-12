@@ -51,9 +51,6 @@ describe('buildTimeline', () => {
       showEmptyGroups: true,
       collapsedGroups: new Set(),
       canAddTo: () => canAdd,
-      viewportW: 0,
-      labelW: 0,
-      dayW: 32,
     }).rows.filter((row) => row.kind === 'add');
 
   it('ends each section with an add row, including the ungrouped one', () => {

@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "عناصر العمل (work items)",
     "initiatives": "المبادرات (initiatives)",
+    "global_initiatives": "المبادرات العامة",
     "cycles": "الدورات (cycles)",
     "dashboards": "لوحات المعلومات",
     "documents": "المستندات",

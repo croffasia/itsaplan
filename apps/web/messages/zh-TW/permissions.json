@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "工作項目",
     "initiatives": "計畫",
+    "global_initiatives": "全域計畫",
     "cycles": "週期",
     "dashboards": "儀表板",
     "documents": "文件",

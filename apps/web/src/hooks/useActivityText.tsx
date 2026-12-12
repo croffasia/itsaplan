@@ -33,7 +33,10 @@ export function useActivityText() {
   const linkPhrase = (subject: string | null) =>
     isLinkRelation(subject) ? phrase(subject) : t('linkedTo');
 
-  return function describeActivity(a: FeedItem): { line: ReactNode; popover?: string } {
+  return function describeActivity(a: Pick<FeedItem, 'action' | 'payload'>): {
+    line: ReactNode;
+    popover?: string;
+  } {
     const subject = a.payload.subject?.value ?? null;
     const from = a.payload.from?.value ?? null;
     const to = a.payload.to?.value ?? null;
@@ -80,6 +83,13 @@ export function useActivityText() {
         if (!to) return { line: rich('cycleRemoved', { cycle: from ?? '' }) };
         return {
           line: from ? rich('cycleMoved', { from, to }) : rich('cycleSet', { cycle: to }),
+        };
+      case 'initiative':
+        if (!to) return { line: rich('initiativeRemoved', { initiative: from ?? '' }) };
+        return {
+          line: from
+            ? rich('initiativeMoved', { from, to })
+            : rich('initiativeSet', { initiative: to }),
         };
       case 'estimate': {
         // The value arrives formatted, unlike a date or a priority.

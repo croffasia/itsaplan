@@ -135,7 +135,6 @@
     "noColumn": "لا يحتوي {project} على العمود «{name}».",
     "noType": "لا يحتوي {project} على النوع «{name}».",
     "noCycle": "الدورة «{name}» ليست في {project}.",
-    "noInitiative": "المبادرة «{name}» ليست في {project}.",
     "noMember": "{name} ليس عضوًا في {project}.",
     "moved": "نُقل باسم {identifier}"
   },

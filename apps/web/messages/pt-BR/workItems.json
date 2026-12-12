@@ -135,7 +135,6 @@
     "noColumn": "{project} não tem a coluna “{name}”.",
     "noType": "{project} não tem o tipo “{name}”.",
     "noCycle": "O ciclo “{name}” não está em {project}.",
-    "noInitiative": "A iniciativa “{name}” não está em {project}.",
     "noMember": "{name} não é membro de {project}.",
     "moved": "Movido como {identifier}"
   },

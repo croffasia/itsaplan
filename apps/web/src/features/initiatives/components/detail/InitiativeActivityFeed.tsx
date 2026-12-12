@@ -8,13 +8,7 @@ import InitiativeFeedRow from './InitiativeFeedRow';
 
 // The initiative's activity: its own events plus its linked issues' activity, one
 // feed paged newest first.
-export default function InitiativeActivityFeed({
-  initiativeId,
-  projectKey,
-}: {
-  initiativeId: number;
-  projectKey: string;
-}) {
+export default function InitiativeActivityFeed({ initiativeId }: { initiativeId: number }) {
   const t = useTranslations('initiatives');
   const feed = useInitiativeFeedQuery(initiativeId);
 
@@ -30,7 +24,7 @@ export default function InitiativeActivityFeed({
     <>
       <ul className="flex flex-col gap-2.5">
         {items.map((item) => (
-          <InitiativeFeedRow key={item.id} item={item} projectKey={projectKey} />
+          <InitiativeFeedRow key={item.id} item={item} />
         ))}
       </ul>
       {feed.hasNextPage && (

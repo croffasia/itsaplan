@@ -1,52 +1,42 @@
-// Initiative health is not stored — it is computed on the fly from the
-// initiative's issue progress against its timeline. The idea: compare how much
-// work is done (share of completed issues) with how much of the timeline has
-// elapsed. Being ahead of, or level with, the schedule is on_track; falling
-// behind is at_risk, then off_track.
+import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+
+// Initiative health is not stored: it compares how much work is done (the share of
+// completed issues) with how much of the timeline has elapsed. Ahead of, or level with,
+// the schedule is on_track; falling behind is at_risk, then off_track. It is null when
+// there is nothing to judge: no open work, or no target date. Computed in SQL, so a list
+// filters by it and pages.
 
 export type Health = 'on_track' | 'at_risk' | 'off_track';
 
-// gap = progress - elapsed (both 0..1). A gap at or above `atRisk` is on_track;
-// between `offTrack` and `atRisk` is at_risk; below `offTrack` is off_track.
-const HEALTH_THRESHOLDS = {
-  atRisk: -0.1,
-  offTrack: -0.25,
-} as const;
+// gap = progress - elapsed (both 0..1). A gap at or above AT_RISK is on_track; between
+// OFF_TRACK and AT_RISK is at_risk; below OFF_TRACK is off_track.
+const AT_RISK = -0.1;
+const OFF_TRACK = -0.25;
 
-export interface HealthInput {
-  completed: number; // issues in a 'completed' state
-  total: number; // all issues linked to the initiative
-  canceled: number; // issues in a 'canceled' state (excluded from progress)
-  startDate: string | null; // 'YYYY-MM-DD'; falls back to createdAt
-  targetDate: string | null; // 'YYYY-MM-DD'
-  createdAt: string; // ISO timestamp
-  now?: Date; // injectable for tests; defaults to the current time
+export interface HealthInputs {
+  total: SQLWrapper;
+  completed: SQLWrapper;
+  canceled: SQLWrapper;
+  startDate: SQLWrapper;
+  targetDate: SQLWrapper;
+  createdAt: SQLWrapper;
 }
 
-function clamp01(v: number): number {
-  return Math.min(1, Math.max(0, v));
-}
-
-// Returns null when there is nothing meaningful to judge: no active work
-// (denominator zero) or no target date to measure progress against.
-export function computeHealth(input: HealthInput): Health | null {
-  const denom = input.total - input.canceled;
-  if (denom <= 0) return null; // no active issues yet
-  const progress = clamp01(input.completed / denom);
-  if (progress >= 1) return 'on_track'; // everything closed
-
-  if (!input.targetDate) return null; // no timeline to judge against
-  const now = input.now ?? new Date();
-  const target = new Date(input.targetDate);
-  // Target reached and not everything is done → behind schedule.
-  if (now.getTime() >= target.getTime()) return 'off_track';
-
-  const start = input.startDate ? new Date(input.startDate) : new Date(input.createdAt);
-  const span = target.getTime() - start.getTime();
-  const elapsed = span <= 0 ? 1 : clamp01((now.getTime() - start.getTime()) / span);
-
-  const gap = progress - elapsed;
-  if (gap >= HEALTH_THRESHOLDS.atRisk) return 'on_track';
-  if (gap >= HEALTH_THRESHOLDS.offTrack) return 'at_risk';
-  return 'off_track';
+export function healthSql(c: HealthInputs): SQL<Health | null> {
+  // Canceled issues leave the denominator. A date is the start of its day in UTC, and
+  // the timeline starts at creation when it has no start date.
+  const open = sql`(${c.total} - ${c.canceled})`;
+  const start = sql`coalesce(${c.startDate}::timestamp at time zone 'UTC', ${c.createdAt})`;
+  const target = sql`(${c.targetDate}::timestamp at time zone 'UTC')`;
+  const elapsed = sql`case when ${target} <= ${start} then 1
+    else least(1, greatest(0, extract(epoch from now() - ${start}) / extract(epoch from ${target} - ${start}))) end`;
+  const gap = sql`(${c.completed}::float8 / ${open} - ${elapsed})`;
+  return sql<Health | null>`case
+    when ${open} <= 0 then null
+    when ${c.completed} >= ${open} then 'on_track'
+    when ${c.targetDate} is null then null
+    when now() >= ${target} then 'off_track'
+    when ${gap} >= ${AT_RISK} then 'on_track'
+    when ${gap} >= ${OFF_TRACK} then 'at_risk'
+    else 'off_track' end`;
 }

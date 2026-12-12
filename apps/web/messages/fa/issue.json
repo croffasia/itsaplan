@@ -132,7 +132,7 @@
     "moveChooseProject": "انتخاب یک پروژه",
     "moveColumn": "وضعیت",
     "moveColumnMatching": "وضعیت منطبق",
-    "moveCarriedOver": "نوع، برچسب‌ها و فیلدهای سفارشی در جایی که پروژه مقصد موردی با همان نام داشته باشد حفظ می‌شوند. سیکل، ابتکار و لینک‌های تسک‌های این پروژه حذف می‌شوند.",
+    "moveCarriedOver": "نوع، برچسب‌ها و فیلدهای سفارشی در جایی که پروژه مقصد موردی با همان نام داشته باشد حفظ می‌شوند. سیکل و لینک‌های تسک‌های این پروژه حذف می‌شوند. ابتکار باقی می‌ماند.",
     "deleteQuestion": "حذف {issue}؟",
     "archiveQuestion": "بایگانی {issue}؟"
   },
@@ -358,6 +358,9 @@
     "cycleRemoved": "از سیکل <v>{cycle}</v> حذف شد",
     "cycleMoved": "از سیکل <v>{from}</v> به <v>{to}</v> منتقل شد",
     "cycleSet": "در سیکل <v>{cycle}</v> برنامه‌ریزی شد",
+    "initiativeRemoved": "از ابتکار <v>{initiative}</v> حذف شد",
+    "initiativeMoved": "از ابتکار <v>{from}</v> به <v>{to}</v> منتقل شد",
+    "initiativeSet": "به ابتکار <v>{initiative}</v> افزوده شد",
     "startDateSet": "تاریخ شروع را روی <v>{date}</v> تنظیم کرد",
     "startDateRemoved": "تاریخ شروع را حذف کرد",
     "dueDateSet": "تاریخ سررسید را روی <v>{date}</v> تنظیم کرد",

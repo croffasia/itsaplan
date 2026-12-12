@@ -135,7 +135,6 @@
     "noColumn": "{project} tidak punya kolom “{name}”.",
     "noType": "{project} tidak punya tipe “{name}”.",
     "noCycle": "Siklus “{name}” tidak ada di {project}.",
-    "noInitiative": "Inisiatif “{name}” tidak ada di {project}.",
     "noMember": "{name} bukan anggota {project}.",
     "moved": "Dipindahkan sebagai {identifier}"
   },

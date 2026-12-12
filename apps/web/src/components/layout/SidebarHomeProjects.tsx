@@ -12,8 +12,8 @@ import {
 import SidebarBoardsNav from '@/components/layout/SidebarBoardsNav';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 
-// The home page's places over several projects, the boards, the Docs and the notes, in a group
-// of their own below the favorites.
+// The home page's places over several projects, the boards, the initiatives, the Docs and the
+// notes, in a group of their own below the favorites.
 export default function SidebarHomeProjects() {
   const t = useTranslations('nav');
   const pathname = usePathname();

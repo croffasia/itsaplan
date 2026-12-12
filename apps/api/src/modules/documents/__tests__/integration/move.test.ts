@@ -100,7 +100,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     expect(order).toEqual(['Runbook', 'Deploy', 'FAQ']);
   });
 
-  it('drops links to work items and initiatives, the pin and the public link', async () => {
+  it('drops links to work items, the pin and the public link, and keeps its initiatives', async () => {
     const { asOwner, mkt, ops, docs, deploy } = await setup();
     const project = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
     const issue = (
@@ -129,7 +129,8 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     expect(res.data).toMatchObject({ isPinned: false });
     expect((await api.share.document({ token }).get()).status).toBe(404);
     expect((await api.share.document({ token: stepsToken }).get()).status).toBe(404);
-    // Moved back, the page has no link left to come back to.
+    // Moved back, the page has no work item link left to come back to. An initiative
+    // belongs to the workspace, so its link stays.
     const back = await docs(
       asOwner,
       'OPS',
@@ -140,7 +141,9 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     });
     expect(back.status).toBe(200);
     expect((await page.issues.get()).data).toEqual([]);
-    expect((await page.initiatives.get()).data).toEqual([]);
+    expect((await page.initiatives.get()).data?.map((i) => i.initiativeId)).toEqual([
+      initiative.id,
+    ]);
   });
 
   it('keeps a private page shared only with those who may read Docs in the new project', async () => {

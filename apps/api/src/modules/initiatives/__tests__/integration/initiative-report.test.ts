@@ -85,7 +85,7 @@ describe('initiative report', () => {
     expect(found.labels).toEqual([
       { labelId: label.id, total: count(2, 8), completed: count(1, 5) },
     ]);
-    expect(found.waiting.map((w) => w.title)).toEqual(['Task']);
+    expect(found.waiting.map((w) => [w.projectKey, w.title])).toEqual([['MKT', 'Task']]);
     expect(found.workload.map((w) => [w.userId, w.points, w.usualPoints])).toEqual([
       [owner.userId, 8, null],
       [null, 2, null],
@@ -198,7 +198,7 @@ describe('initiative report', () => {
     const { asOwner } = await setup();
     const launch = await createInitiative(asOwner);
     const outsider = authedApi((await signUpTestUser()).cookie);
-    expect((await outsider.initiatives({ initiativeId: launch.id }).report.get()).status).toBe(403);
+    expect((await outsider.initiatives({ initiativeId: launch.id }).report.get()).status).toBe(404);
   });
 
   // The report names issues and their assignees, so initiative read is not enough.

@@ -24,7 +24,7 @@ import {
   LabelBadge,
   PILL,
   PriorityBadge,
-} from '@/features/issue/components/shared/IssueBadges';
+} from '@/components/common/IssueBadges';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import StateIcon from '@/components/common/StateIcon';

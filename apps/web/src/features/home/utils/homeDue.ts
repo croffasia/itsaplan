@@ -1,3 +1,4 @@
+import type { Initiative } from '@/lib/api/endpoints/initiatives';
 import { addDays, localeWeekStart, parseDate, toDateStr } from '@/utils/dates';
 
 export type HomeDue = 'overdue' | 'today' | 'thisWeek' | 'later' | 'none';
@@ -14,4 +15,17 @@ export function homeDue(dueDate: string | null, today: string, weekEnd: string):
   if (dueDate < today) return 'overdue';
   if (dueDate === today) return 'today';
   return dueDate <= weekEnd ? 'thisWeek' : 'later';
+}
+
+// The group of Home's Initiatives tab an initiative the user owns goes in: waiting for them
+// once its target date has passed or it is off track, else the day or week of its target date.
+export function homeInitiativeGroup(
+  initiative: Pick<Initiative, 'targetDate' | 'health'>,
+  today: string,
+  weekEnd: string,
+): 'waiting' | 'today' | 'thisWeek' | null {
+  const due = homeDue(initiative.targetDate, today, weekEnd);
+  if (due === 'overdue' || initiative.health === 'off_track') return 'waiting';
+  if (due === 'today' || due === 'thisWeek') return due;
+  return null;
 }

@@ -1,0 +1,96 @@
+import {
+  INITIATIVE_GROUPINGS,
+  INITIATIVE_SORTS,
+  type InitiativeGrouping,
+  type InitiativeSort,
+} from '@/lib/api/endpoints/initiatives';
+import { TIMELINE_SCALES, type TimelineScale } from '@/utils/viewSettings';
+
+export const INITIATIVE_COLUMNS = [
+  'team',
+  'priority',
+  'owner',
+  'dates',
+  'progress',
+  'health',
+  'labels',
+] as const;
+
+export type InitiativeColumn = (typeof INITIATIVE_COLUMNS)[number];
+
+export const INITIATIVE_TIMELINE_FIELDS = ['team', 'priority', 'owner', 'health'] as const;
+
+export type InitiativeTimelineField = (typeof INITIATIVE_TIMELINE_FIELDS)[number];
+
+// How a list of initiatives shows them: its groups and their order, the columns of the
+// table, what a timeline row shows beside its bar, and the timeline's zoom.
+export interface InitiativesDisplay {
+  grouping: InitiativeGrouping;
+  sort: { field: InitiativeSort; dir: 'asc' | 'desc' };
+  emptyGroups: boolean;
+  columns: InitiativeColumn[];
+  timelineFields: InitiativeTimelineField[];
+  scale: TimelineScale;
+}
+
+export const DEFAULT_INITIATIVES_DISPLAY: InitiativesDisplay = {
+  grouping: 'status',
+  sort: { field: 'createdAt', dir: 'asc' },
+  emptyGroups: false,
+  columns: ['team', 'priority', 'owner', 'dates', 'progress', 'health'],
+  timelineFields: ['team', 'health'],
+  scale: 'month',
+};
+
+// The last display the user chose is remembered per project, or per workspace under Home,
+// in this browser.
+const storageKey = (place: string) => `initiatives-display:${place}`;
+
+const oneOf = <T extends string>(values: readonly T[], value: unknown, fallback: T): T =>
+  values.includes(value as T) ? (value as T) : fallback;
+
+const someOf = <T extends string>(values: readonly T[], value: unknown, fallback: T[]): T[] =>
+  Array.isArray(value) ? values.filter((v) => value.includes(v)) : fallback;
+
+// Displays stored by an earlier version name the lead team 'project'.
+function led(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(led);
+  return value === 'project' ? 'team' : value;
+}
+
+// A stored value this version does not know falls back to the default, field by field.
+export function readInitiativesDisplay(place: string): InitiativesDisplay {
+  const fallback = DEFAULT_INITIATIVES_DISPLAY;
+  let stored: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(storageKey(place)) ?? '{}');
+    if (parsed && typeof parsed === 'object') stored = parsed as Record<string, unknown>;
+  } catch {
+    // The defaults, when browser storage is unavailable or holds something else.
+  }
+  const sort = (stored.sort ?? {}) as Record<string, unknown>;
+  return {
+    grouping: oneOf(INITIATIVE_GROUPINGS, led(stored.grouping), fallback.grouping),
+    sort: {
+      field: oneOf(INITIATIVE_SORTS, sort.field, fallback.sort.field),
+      dir: sort.dir === 'desc' ? 'desc' : 'asc',
+    },
+    emptyGroups:
+      typeof stored.emptyGroups === 'boolean' ? stored.emptyGroups : fallback.emptyGroups,
+    columns: someOf(INITIATIVE_COLUMNS, led(stored.columns), fallback.columns),
+    timelineFields: someOf(
+      INITIATIVE_TIMELINE_FIELDS,
+      led(stored.timelineFields),
+      fallback.timelineFields,
+    ),
+    scale: oneOf(TIMELINE_SCALES, stored.scale, fallback.scale),
+  };
+}
+
+export function rememberInitiativesDisplay(place: string, display: InitiativesDisplay) {
+  try {
+    localStorage.setItem(storageKey(place), JSON.stringify(display));
+  } catch {
+    // The list still changes for this session.
+  }
+}

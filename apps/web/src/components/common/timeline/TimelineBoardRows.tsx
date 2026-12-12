@@ -1,39 +1,28 @@
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { ADD_H, GROUP_H, ROW_H, SUBGROUP_H, type TimelineRow } from '../../utils/timeline';
 import { TimelineRowSlot } from './TimelineRowSlot';
 
-const ROW_HEIGHT: Record<TimelineRow['kind'], number> = {
-  group: GROUP_H,
-  subgroup: SUBGROUP_H,
-  issue: ROW_H,
-  add: ADD_H,
-};
-
-function rowKey(row: TimelineRow): string {
-  if (row.kind === 'group') return `g-${row.group.key}`;
-  if (row.kind === 'subgroup') return `s-${row.groupKey}`;
-  if (row.kind === 'add') return `a-${row.key}`;
-  return `i-${row.issue.id}`;
-}
-
 // Only the rows in and near the viewport are rendered: a project with thousands of
-// issues otherwise renders every row on each change. An issue's block grows with its
-// subtask and link rows, so each rendered row is measured.
-export function TimelineRows({
+// issues otherwise renders every row on each change. A row can grow past its height,
+// as an issue does with its subtask and link rows, so each rendered row is measured.
+export function TimelineBoardRows<R>({
   rows,
+  rowKey,
+  rowHeight,
   scrollRef,
   renderRow,
 }: {
-  rows: TimelineRow[];
+  rows: R[];
+  rowKey: (row: R) => string;
+  rowHeight: (row: R) => number;
   scrollRef: RefObject<HTMLDivElement | null>;
-  renderRow: (row: TimelineRow) => ReactNode;
+  renderRow: (row: R) => ReactNode;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => ROW_HEIGHT[rows[index].kind],
+    estimateSize: (index) => rowHeight(rows[index]),
     overscan: 10,
     // A scroll step renders in a normal React update, not in flushSync inside the
     // scroll event, which blocks every scroll event on a slow CPU.
@@ -54,7 +43,10 @@ export function TimelineRows({
           className="absolute top-0 left-0 w-full"
           style={{ transform: `translateY(${vi.start - scrollMargin}px)` }}
         >
-          <TimelineRowSlot row={rows[vi.index]} renderRow={renderRow} />
+          <TimelineRowSlot
+            row={rows[vi.index]}
+            renderRow={renderRow as (row: unknown) => ReactNode}
+          />
         </div>
       ))}
     </div>

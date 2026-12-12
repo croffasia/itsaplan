@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "Item pekerjaan",
     "initiatives": "Inisiatif",
+    "global_initiatives": "Inisiatif global",
     "cycles": "Cycle",
     "dashboards": "Dasbor",
     "documents": "Dokumen",

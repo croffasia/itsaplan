@@ -119,7 +119,8 @@
     "subtasks": "하위 이슈",
     "cardProperties": "카드 속성",
     "columns": "열",
-    "dates": "날짜"
+    "dates": "날짜",
+    "properties": "속성"
   },
   "layoutCommand": "{layout} 보기"
 }

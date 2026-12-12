@@ -18,6 +18,7 @@ import {
   linkDocumentIssue,
   unlinkDocumentIssue,
   listInitiativeDocumentLinks,
+  listInitiativeDocumentLinksAcross,
   linkDocumentInitiative,
   unlinkDocumentInitiative,
   createDocument,
@@ -192,6 +193,14 @@ export function useInitiativeDocumentLinksQuery(
     queryKey: qk.initiativeDocumentLinks(projectKey ?? '', initiativeId ?? 0),
     queryFn: () => listInitiativeDocumentLinks(projectKey!, initiativeId!),
     enabled: enabled && projectKey != null && initiativeId != null,
+  });
+}
+
+export function useInitiativeDocumentLinksAcrossQuery(initiativeId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: qk.initiativeDocumentLinksAcross(initiativeId),
+    queryFn: () => listInitiativeDocumentLinksAcross(initiativeId),
+    enabled,
   });
 }
 

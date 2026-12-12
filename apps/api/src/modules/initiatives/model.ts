@@ -17,27 +17,142 @@ const InitiativeStatus = t.Union([
 
 export const initiativeParams = t.Object({ initiativeId: t.Numeric() });
 
-export const listInitiativesQuery = t.Object({
+export const workspaceInitiativesParams = t.Object({ workspaceId: t.Numeric() });
+
+const filterQueryFields = {
   status: t.Optional(
     t.String({
       description: 'Comma-separated: proposed, planned, active, completed, canceled. Omit for all.',
     }),
   ),
   search: t.Optional(t.String({ description: 'Matches the title.' })),
+  owner: t.Optional(
+    t.String({ description: 'Comma-separated owner user ids; "none" for no owner.' }),
+  ),
+  priority: t.Optional(
+    t.String({ description: 'Comma-separated: urgent, high, medium, low, none.' }),
+  ),
+  label: t.Optional(t.String({ description: 'Comma-separated label ids: any of them.' })),
+  health: t.Optional(
+    t.String({ description: 'Comma-separated: on_track, at_risk, off_track, none.' }),
+  ),
+  team: t.Optional(
+    t.String({
+      pattern: '^(none|\\d+)(,(none|\\d+))*$',
+      description: 'Comma-separated ids of the lead teams; "none" for the global initiatives.',
+    }),
+  ),
   sort: t.Optional(
     t.Union(
-      [t.Literal('title'), t.Literal('priority'), t.Literal('targetDate'), t.Literal('owner')],
+      [
+        t.Literal('title'),
+        t.Literal('priority'),
+        t.Literal('targetDate'),
+        t.Literal('startDate'),
+        t.Literal('owner'),
+        t.Literal('createdAt'),
+        t.Literal('updatedAt'),
+      ],
       { description: 'Omit for the manual order.' },
     ),
   ),
   dir: t.Optional(t.Union([t.Literal('asc'), t.Literal('desc')], { description: 'Default asc.' })),
+};
+
+// Home's lists name the projects of its scope; without them they read every initiative of
+// the workspace you see.
+const homeQueryFields = {
+  ids: t.Optional(
+    t.String({
+      description:
+        'Comma-separated project ids. Narrows the list to the initiatives their teams lead ' +
+        'and those holding their issues.',
+    }),
+  ),
+};
+
+export const listInitiativesQuery = t.Object({ ...filterQueryFields, ...pageQueryFields });
+
+const groupQueryFields = {
+  group: t.Optional(
+    t.Union(
+      [
+        t.Literal('status'),
+        t.Literal('priority'),
+        t.Literal('owner'),
+        t.Literal('team'),
+        t.Literal('none'),
+      ],
+      { description: 'What the initiatives are grouped by. Default status.' },
+    ),
+  ),
+  pageSize: pageQueryFields.pageSize,
+};
+
+export const initiativeGroupsQuery = t.Object({
+  ...filterQueryFields,
+  ...groupQueryFields,
+});
+
+export const listHomeInitiativesQuery = t.Object({
+  ...filterQueryFields,
+  ...homeQueryFields,
   ...pageQueryFields,
+});
+
+export const homeInitiativeGroupsQuery = t.Object({
+  ...filterQueryFields,
+  ...homeQueryFields,
+  ...groupQueryFields,
+});
+
+export const awaitingInitiativesQuery = t.Object({
+  dueTo: t.String({
+    format: 'date',
+    description: 'The last day covered: your open initiatives with a target date on or before it.',
+  }),
+});
+
+export const ownerOptionsQuery = t.Object({
+  search: t.Optional(t.String({ description: 'Matches the name.' })),
+});
+
+export const initiativeLabelOptionsQuery = t.Object({
+  teamId: t.Optional(t.Numeric({ description: 'The lead team of a new initiative.' })),
+  initiativeId: t.Optional(
+    t.Numeric({ description: 'The initiative, for its lead team and the projects of its issues.' }),
+  ),
+});
+
+export const InitiativeLabelOptionsResponse = t.Object({
+  labels: t.Array(
+    t.Object({
+      id: t.Number(),
+      projectId: t.Number(),
+      groupId: t.Nullable(t.Number()),
+      name: t.String(),
+      color: t.String(),
+    }),
+  ),
+  groups: t.Array(
+    t.Object({ id: t.Number(), projectId: t.Number(), name: t.String(), color: t.String() }),
+  ),
 });
 
 export const initiativeOptionsQuery = t.Object({
   search: t.Optional(t.String({ description: 'Match by title.' })),
   include: t.Optional(
     t.Numeric({ description: 'Keep this initiative in the list even when it is closed.' }),
+  ),
+});
+
+export const linkableInitiativesQuery = t.Object({
+  search: t.Optional(t.String({ maxLength: 200, description: 'Matches the title.' })),
+  projectId: t.Optional(
+    t.Numeric({
+      description:
+        "The issue's project. Without a search, the list keeps to the project's initiatives.",
+    }),
   ),
 });
 
@@ -54,9 +169,8 @@ export const InitiativeSearchHitListResponse = t.Array(
   t.Object({
     id: t.Number(),
     title: t.String(),
-    projectId: t.Number(),
-    projectRef: t.String(),
-    projectKey: t.String(),
+    workspaceId: t.Number(),
+    teamId: t.Nullable(t.Number({ description: 'The lead team; null for a global initiative.' })),
   }),
 );
 
@@ -65,16 +179,33 @@ export const initiativeFeedQuery = t.Object({
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
 });
 
+const InitiativeTeamResponse = t.Object({ id: t.Number(), name: t.String(), ref: t.String() });
+
+const InitiativeProjectResponse = t.Object({
+  id: t.Number(),
+  key: t.String(),
+  ref: t.String(),
+  name: t.String(),
+});
+
 // InitiativeRow from the service. progress is derived issue counts; health is
 // computed on the fly (on_track/at_risk/off_track, or null when there is nothing
 // to judge).
 export const InitiativeResponse = t.Object({
   id: t.Number(),
-  projectId: t.Number(),
+  workspaceId: t.Number(),
+  teamId: t.Nullable(
+    t.Number({ description: 'The lead team; null for a global initiative of the workspace.' }),
+  ),
+  team: t.Nullable(InitiativeTeamResponse),
+  projects: t.Array(InitiativeProjectResponse, {
+    description: 'The projects holding its issues that you see.',
+  }),
   title: t.String(),
   description: t.String(),
   status: t.String(),
   ownerUserId: t.Nullable(t.String()),
+  owner: t.Nullable(t.Object({ id: t.String(), name: t.String(), image: t.Nullable(t.String()) })),
   priority: t.Nullable(t.String()),
   startDate: t.Nullable(t.String()),
   targetDate: t.Nullable(t.String()),
@@ -82,24 +213,66 @@ export const InitiativeResponse = t.Object({
   createdAt: t.String(),
   updatedAt: t.String(),
   labelIds: t.Array(t.Number()),
-  progress: t.Object({ completed: t.Number(), canceled: t.Number(), total: t.Number() }),
+  labels: t.Array(t.Object({ id: t.Number(), name: t.String(), color: t.String() }), {
+    description: 'Its labels, by name.',
+  }),
+  progress: t.Object(
+    { completed: t.Number(), canceled: t.Number(), total: t.Number() },
+    { description: 'Of the issues you see.' },
+  ),
   health: t.Nullable(t.String()),
   favorite: t.Boolean(),
+  editable: t.Boolean({ description: 'Whether you may change it.' }),
+  deletable: t.Boolean({ description: 'Whether you may delete it.' }),
 });
 
 export const InitiativePageResponse = pageResponse(InitiativeResponse);
 
-export const InitiativeOptionListResponse = t.Array(
-  t.Object({ id: t.Number(), title: t.String(), status: t.String() }),
+export const InitiativeListResponse = t.Array(InitiativeResponse);
+
+export const InitiativeGroupListResponse = t.Array(
+  t.Object({
+    key: t.String({
+      description:
+        'The status, priority, owner user id or team id the group holds; "none" for ' +
+        'an initiative without one, a global one when grouped by team; "all" without ' +
+        'grouping.',
+    }),
+    items: t.Array(InitiativeResponse),
+    total: t.Number({ description: 'Every initiative of the group the filter matches.' }),
+  }),
 );
 
-export const InitiativeCountsResponse = t.Object({
-  total: t.Number(),
-  proposed: t.Number(),
-  planned: t.Number(),
-  active: t.Number(),
-  completed: t.Number(),
-  canceled: t.Number(),
+export const InitiativeOptionListResponse = t.Array(
+  t.Object({
+    id: t.Number(),
+    title: t.String(),
+    status: t.String(),
+    teamId: t.Nullable(t.Number({ description: 'The lead team; null for a global initiative.' })),
+  }),
+);
+
+export const LinkableInitiativeListResponse = t.Array(
+  t.Object({
+    id: t.Number(),
+    title: t.String(),
+    status: t.String(),
+    team: t.Nullable(InitiativeTeamResponse),
+  }),
+);
+
+export const InitiativeOwnerOptionListResponse = t.Array(
+  t.Object({ userId: t.String(), name: t.String(), image: t.Nullable(t.String()) }),
+);
+
+export const InitiativePermissionsResponse = t.Object({
+  read: t.Boolean(),
+  create: t.Boolean({ description: 'On the global initiatives, as are edit and delete.' }),
+  edit: t.Boolean(),
+  delete: t.Boolean(),
+  createTeams: t.Array(t.Number(), {
+    description: 'The teams of the workspace you create initiatives for, by id.',
+  }),
 });
 
 // InitiativeFeedItemRow from activity.ts: one timeline entry, from the initiative
@@ -116,6 +289,7 @@ const FeedItemResponse = t.Object({
   createdAt: t.String(),
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),
+  projectRef: t.Nullable(t.String({ description: "The issue's project." })),
 });
 
 export const FeedPageResponse = t.Object({
@@ -123,18 +297,37 @@ export const FeedPageResponse = t.Object({
   nextCursor: t.Nullable(t.Object({ ts: t.String(), id: t.Number() })),
 });
 
-export const createInitiativeBody = t.Object({
+const initiativeFields = {
   title: t.String({ minLength: 1 }),
   description: t.Optional(t.String()),
   status: t.Optional(InitiativeStatus),
-  ownerUserId: t.Optional(t.Nullable(t.String({ description: 'Project member user id.' }))),
+  ownerUserId: t.Optional(t.Nullable(t.String({ description: 'A person of the workspace.' }))),
   priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
   startDate: t.Optional(t.Nullable(isoDate())),
   targetDate: t.Optional(t.Nullable(isoDate())),
-  labelIds: t.Optional(t.Array(t.Integer(), { description: 'Label ids from get_project.labels.' })),
+  labelIds: t.Optional(
+    t.Array(t.Integer(), {
+      description:
+        'Label ids from get_project.labels of a project of its lead team or of a project ' +
+        'holding its issues.',
+    }),
+  ),
+};
+
+export const createInitiativeBody = t.Object(initiativeFields);
+
+export const createWorkspaceInitiativeBody = t.Object({
+  ...initiativeFields,
+  teamId: t.Optional(
+    t.Nullable(
+      t.Integer({
+        description: 'The lead team, a team of the workspace; null for a global initiative.',
+      }),
+    ),
+  ),
 });
 
-export const updateInitiativeBody = t.Partial(createInitiativeBody);
+export const updateInitiativeBody = t.Partial(createWorkspaceInitiativeBody);
 
 const Assignee = t.Nullable(t.String({ description: 'The assignee, null for no assignee.' }));
 
@@ -155,6 +348,7 @@ export const InitiativeReportResponse = t.Object({
   waiting: t.Array(
     t.Object({
       id: t.Integer(),
+      projectKey: t.String(),
       sequenceNumber: t.Integer(),
       title: t.String(),
       columnId: t.Integer(),

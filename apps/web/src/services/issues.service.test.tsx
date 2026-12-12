@@ -137,6 +137,9 @@ it('sends the confirmed effect when applying a saved issue action', async () => 
   const patch = { priority: 'high', assigneeUserId: null };
   await act(async () => {
     await update({ id: 3, patch, action: { id: 9, extensions: { ping: {} }, inputs: {} } });
+    // react-query hands the settled mutation to its observers on a timer. Run it here, while
+    // the test's window exists: afterEach removes it, and a late render then throws.
+    await new Promise((resolve) => setTimeout(resolve, 20));
   });
   assert.ok(request);
   assert.equal(request.method, 'POST');

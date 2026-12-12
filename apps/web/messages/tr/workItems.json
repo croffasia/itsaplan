@@ -135,7 +135,6 @@
     "noColumn": "{project} içinde “{name}” sütunu yok.",
     "noType": "{project} içinde “{name}” türü yok.",
     "noCycle": "“{name}” döngüsü {project} içinde değil.",
-    "noInitiative": "“{name}” girişimi {project} içinde değil.",
     "noMember": "{name}, {project} üyesi değil.",
     "moved": "{identifier} olarak taşındı"
   },

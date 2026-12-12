@@ -1,5 +1,6 @@
 import type { FeedFilter, FeedOrder } from '@/lib/api/endpoints/activity';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
+import type { WorkItemsSelect } from '@/lib/api/endpoints/projects';
 
 const scimKey = (workspaceId: number | null) =>
   workspaceId === null ? (['god', 'scim'] as const) : (['workspace', workspaceId, 'scim'] as const);
@@ -83,9 +84,9 @@ export const qk = {
   // issues, not the scaffold.
   boardIssues: (projectKey: string) => ['boardIssues', projectKey] as const,
   anyBoardIssues: ['boardIssues'] as const,
-  // The projects of a board, loaded in one call that fills the project, boardIssues and
-  // cycleOptions keys of each of them.
-  projectsWorkItems: (projectIds: number[]) => ['projectsWorkItems', projectIds.join(',')] as const,
+  // Projects loaded in one call that fills the project, boardIssues and cycleOptions keys of
+  // each of them.
+  projectsWorkItems: (select: WorkItemsSelect) => ['projectsWorkItems', select] as const,
   // The boards the caller sees, of every workspace.
   boards: ['boards'] as const,
   // The signed-in user's favorite issues across projects. Not under a project's board
@@ -181,6 +182,9 @@ export const qk = {
     ['documents', projectKey, 'issue', issueId] as const,
   initiativeDocumentLinks: (projectKey: string, initiativeId: number) =>
     ['documents', projectKey, 'initiative', initiativeId] as const,
+  // The same across the projects, under Home.
+  initiativeDocumentLinksAcross: (initiativeId: number) =>
+    ['documents', 'across', 'initiative', initiativeId] as const,
   // Note boards (the notes canvases): one board with its canvas, and who it can be shared with.
   noteBoard: (projectKey: string, boardId: number) =>
     ['noteBoards', projectKey, 'board', boardId] as const,
@@ -333,17 +337,31 @@ export const qk = {
   timeline: (id: number) => ['feed', id, 'timeline'] as const,
   timelineItems: (id: number, from: string, to: string | null) =>
     ['feed', id, 'timelineItems', from, to] as const,
-  // Initiatives: a project's list (params narrow, sort and page it), the per-status
-  // tab counts, one initiative, and one initiative's activity feed.
-  initiatives: (projectKey: string, params: unknown) =>
-    ['initiatives', projectKey, params] as const,
-  initiativesForProject: (projectKey: string) => ['initiatives', projectKey] as const,
-  // The linkable initiatives behind the issue picker, narrowed by the typed search.
+  // Initiatives: the lists of a project or a Home scope (params narrow, group and page them),
+  // under one prefix that a change to an initiative is written through, one initiative, and one
+  // initiative's activity feed.
+  initiatives: (scopeKey: string, params: unknown) =>
+    ['initiatives', 'list', scopeKey, params] as const,
+  initiativeLists: ['initiatives', 'list'] as const,
+  // A project's open initiatives, as filter and chart options, narrowed by the typed search.
   initiativeOptions: (projectKey: string, params: Record<string, unknown>) =>
     ['initiatives', projectKey, 'options', params] as const,
+  // The initiatives the issue picker offers, in a project or across the workspace.
+  linkableInitiatives: (workspaceId: number, params: Record<string, unknown>) =>
+    ['initiatives', 'workspace', workspaceId, 'linkable', params] as const,
+  // The labels an initiative, or a new one of a team, may take.
+  initiativeLabelOptions: (workspaceId: number, params: Record<string, unknown>) =>
+    ['initiatives', 'workspace', workspaceId, 'labels', params] as const,
   // The caller's favorite initiatives in a project, listed under Initiatives in the sidebar.
   favoriteInitiatives: (projectKey: string) => ['initiatives', projectKey, 'favorites'] as const,
-  initiativeCounts: (projectKey: string) => ['initiativeCounts', projectKey] as const,
+  // The viewer's initiatives that Home's Initiatives tab lists, by the last day it covers.
+  awaitingInitiatives: (workspaceId: number, dueTo: string) =>
+    ['initiatives', 'workspace', workspaceId, 'awaiting', dueTo] as const,
+  // What the viewer may do with a workspace's initiatives, and who may own one.
+  initiativePermissions: (workspaceId: number) =>
+    ['initiatives', 'workspace', workspaceId, 'permissions'] as const,
+  initiativeOwnerOptions: (workspaceId: number) =>
+    ['initiatives', 'workspace', workspaceId, 'owners'] as const,
   // Command-palette initiative search; a null projectId searches every project.
   initiativeSearch: (q: string, projectId: number | null) =>
     ['initiativeSearch', q, projectId] as const,

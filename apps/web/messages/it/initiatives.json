@@ -1,6 +1,8 @@
 {
   "title": "Iniziative",
   "newInitiative": "Nuova iniziativa",
+  "workspaceSubtitle": "Le iniziative che puoi vedere in {workspace}",
+  "projectSubtitle": "Le iniziative di {project}",
   "notFound": "Iniziativa non trovata.",
   "options": "Opzioni iniziativa",
   "addFavorite": "Aggiungi ai preferiti",
@@ -14,32 +16,52 @@
   "noActivity": "Nessuna attività ancora.",
   "emptyTitle": "Nessuna iniziativa ancora",
   "emptyDescription": "Un'iniziativa raggruppa issue correlate sotto un unico obiettivo.",
-  "emptyTabDescription": "Le iniziative passano tra le schede man mano che cambia lo stato.",
-  "emptyTab": {
-    "active": "Nessuna iniziativa attiva",
-    "planned": "Nessuna iniziativa pianificata",
-    "proposed": "Nessuna iniziativa proposta",
-    "completed": "Nessuna iniziativa completata"
+  "emptyFilteredTitle": "Nessuna iniziativa corrisponde",
+  "emptyFilteredDescription": "Cambia o pulisci i filtri per vederne altre.",
+  "showMore": "Mostra altro",
+  "global": {
+    "chip": "Globale",
+    "tooltipTitle": "Iniziativa globale",
+    "tooltipProjects": "Contiene issue di {projects}.",
+    "tooltipNoProjects": "Non contiene ancora issue."
   },
-  "tabs": {
-    "active": "Attive",
-    "planned": "Pianificate",
-    "proposed": "Proposte",
-    "completed": "Completate",
-    "all": "Tutte le iniziative"
+  "dates": {
+    "from": "Dal {date}",
+    "target": "Data obiettivo",
+    "start": "Data di inizio",
+    "late": "{days, plural, one {# giorno di ritardo} other {# giorni di ritardo}}"
+  },
+  "team": {
+    "label": "Team responsabile",
+    "find": "Cerca un team",
+    "empty": "Nessun team trovato.",
+    "globalHint": "Tutto lo spazio di lavoro",
+    "globalTooltip": "La vede tutto lo spazio di lavoro. Possono modificarla i ruoli con il permesso «Iniziative globali».",
+    "hint": "Il team responsabile vede e modifica questa iniziativa."
   },
   "detailTabs": {
     "overview": "Panoramica",
     "progress": "Avanzamento",
     "issues": "Issue"
   },
+  "issuesEmpty": {
+    "title": "Nessuna issue ancora",
+    "description": "Aggiungi le issue che fanno avanzare questa iniziativa.",
+    "add": "Aggiungi issue",
+    "pickTitle": "Aggiungi una issue all'iniziativa",
+    "prompt": "Cerca issue da aggiungere…",
+    "addExisting": "Aggiungi attività esistente"
+  },
   "columns": {
     "name": "Nome",
     "priority": "Priorità",
     "owner": "Proprietario",
-    "target": "Obiettivo",
     "progress": "Avanzamento",
-    "health": "Salute"
+    "health": "Salute",
+    "team": "Team",
+    "dates": "Date",
+    "status": "Stato",
+    "labels": "Etichette"
   },
   "status": {
     "proposed": "Proposta",
@@ -85,49 +107,36 @@
     "create": "Crea iniziativa",
     "creating": "Creazione…",
     "editTitle": "Modifica iniziativa",
-    "save": "Salva modifiche"
-  },
-  "pagination": {
-    "range": "{from}–{to} di {total}",
-    "previous": "Pagina precedente",
-    "next": "Pagina successiva"
+    "save": "Salva modifiche",
+    "name": "Nome",
+    "description": "Descrizione"
   },
   "select": {
     "label": "Iniziativa",
     "search": "Collega a un'iniziativa…",
     "empty": "Nessuna iniziativa.",
     "none": "Nessuna iniziativa",
-    "create": "Crea iniziativa"
+    "create": "Crea iniziativa",
+    "recent": "Recenti",
+    "noMatches": "Nessuna iniziativa trovata."
   },
   "feed": {
     "system": "Sistema",
     "createdInitiative": "ha creato l'iniziativa",
-    "createdIssue": "ha creato l'issue",
     "renamed": "ha rinominato in “{title}”",
     "descriptionUpdated": "ha aggiornato la descrizione",
     "descriptionCleared": "ha cancellato la descrizione",
     "statusSet": "ha impostato lo stato su {status}",
-    "statusMoved": "ha spostato da {from} a {to}",
     "prioritySet": "ha impostato la priorità su {priority}",
     "priorityRemoved": "ha rimosso la priorità",
     "ownerSet": "ha impostato il proprietario su {name}",
     "ownerRemoved": "ha rimosso il proprietario {name}",
-    "assigneeSet": "ha assegnato a {name}",
-    "assigneeRemoved": "ha rimosso l'assegnatario {name}",
-    "delegateSet": "ha delegato a {name}",
-    "delegateRemoved": "ha rimosso il delegato {name}",
     "targetDateSet": "ha impostato la data obiettivo su {date}",
     "targetDateRemoved": "ha rimosso la data obiettivo",
     "startDateSet": "ha impostato la data di inizio su {date}",
     "startDateRemoved": "ha rimosso la data di inizio",
-    "dueDateSet": "ha impostato la data di scadenza su {date}",
-    "dueDateRemoved": "ha rimosso la data di scadenza",
-    "labelAdded": "ha aggiunto l'etichetta {label}",
-    "labelRemoved": "ha rimosso l'etichetta {label}",
-    "typeSet": "ha impostato il tipo su {type}",
-    "typeRemoved": "ha rimosso il tipo",
-    "linked": "ha collegato a {name}",
-    "unlinked": "ha scollegato dall'iniziativa"
+    "teamSet": "ha impostato il team responsabile su {team}",
+    "teamRemoved": "ha reso globale l’iniziativa"
   },
   "attachments": {
     "title": "Allegati",
@@ -174,5 +183,6 @@
     "emptyTitle": "Ancora nessuna issue",
     "emptyDescription": "Collega delle issue a questa iniziativa per vedere come procede.",
     "inProgress": "In corso · {count}"
-  }
+  },
+  "searchPlaceholder": "Cerca iniziative…"
 }

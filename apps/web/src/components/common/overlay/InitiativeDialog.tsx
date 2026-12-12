@@ -1,14 +1,25 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import type { Initiative, InitiativeStatus } from '@/lib/api/endpoints/initiatives';
-import { initiativePath } from '@/utils/paths';
+import type {
+  Initiative,
+  InitiativeStatus,
+  InitiativeTarget,
+} from '@/lib/api/endpoints/initiatives';
+import { initiativeLink } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useInitiativeLeadTeams, type LeadTeam } from '@/hooks/useInitiativeLeadTeams';
 import { parseDate } from '@/utils/dates';
-import { assignableMembers } from '@/utils/project';
-import { useCreateInitiative, useUpdateInitiative } from '@/services/initiatives.service';
+import {
+  useCreateInitiative,
+  useInitiativeLabelOptionsQuery,
+  useInitiativeOwnerOptionsQuery,
+  useUpdateInitiative,
+} from '@/services/initiatives.service';
 import { useProjectQuery } from '@/services/projects.service';
 import Modal, { useModalFullscreen } from './Modal';
+import InitiativeDialogTeam from './InitiativeDialogTeam';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
 import DatePill from '@/components/common/fields/DatePill';
 import LabelsSelect from '@/components/common/fields/LabelsSelect';
@@ -16,26 +27,52 @@ import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import InitiativeStatusSelect from '@/components/common/fields/InitiativeStatusSelect';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-// An initiative's fields, laid out as the new-issue dialog is: title, description,
-// then the properties as pills. With `initiative` it edits that one, otherwise it
-// creates one and — without onCreated — navigates to it.
+function createTarget(
+  home: boolean,
+  workspaceId: number | null,
+  projectKey: string | null,
+): InitiativeTarget | null {
+  if (home) return workspaceId != null ? { workspaceId } : null;
+  return projectKey ? { projectKey } : null;
+}
+
+// An initiative's fields, laid out as the new-issue dialog is: name, description, then the
+// properties as pills. With `initiative` it edits that one, otherwise it creates one and,
+// without onCreated, opens it. A new one made in the project `projectKey` is led by that
+// project's team; one made under Home (`home`) by the team picked in the title, which starts at
+// `home.team`, or by none for a global one. Editing, the title changes its lead team.
 export default function InitiativeDialog({
   projectKey,
+  home,
   initiative,
   onClose,
   onCreated,
 }: {
-  projectKey: string;
+  projectKey: string | null;
+  home?: { team: LeadTeam | null };
   initiative?: Initiative;
   onClose: () => void;
-  onCreated?: (id: number) => void;
+  onCreated?: (created: { id: number; title: string }) => void;
 }) {
   const t = useTranslations('initiatives');
   const tCommon = useTranslations('common');
-  // Already in the cache: the Shell loads it for the project the dialog opens in.
-  const { data: project } = useProjectQuery(projectKey);
+  const workspace = useCurrentWorkspace();
+  const workspaceId = initiative?.workspaceId ?? workspace?.id ?? null;
+  const picksTeam = !!initiative || !!home;
+  // Already in the cache when the Shell has the project open.
+  const { data: project } = useProjectQuery(picksTeam ? null : projectKey);
+  const [team, setTeam] = useState<LeadTeam | null>(initiative?.team ?? home?.team ?? null);
+  const leadTeams = useInitiativeLeadTeams(workspaceId, initiative?.team ?? null);
+  const teamId = picksTeam ? (team?.id ?? null) : (project?.project.teamId ?? null);
+  const owners = useInitiativeOwnerOptionsQuery(workspaceId).data;
+  const labelOptions = useInitiativeLabelOptionsQuery(
+    workspaceId,
+    initiative ? { initiativeId: initiative.id } : { teamId },
+  ).data;
   const titleRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState(initiative?.title ?? '');
   const [description, setDescription] = useState(initiative?.description ?? '');
@@ -46,7 +83,7 @@ export default function InitiativeDialog({
   const [targetDate, setTargetDate] = useState<string | null>(initiative?.targetDate ?? null);
   const [labelIds, setLabelIds] = useState<number[]>(initiative?.labelIds ?? []);
   const { fullscreen, onToggleFullscreen } = useModalFullscreen();
-  const create = useCreateInitiative(projectKey);
+  const create = useCreateInitiative(createTarget(!!home, workspaceId, projectKey));
   const update = useUpdateInitiative(projectKey);
   const router = useRouter();
   const ws = useWorkspaceSlug();
@@ -60,6 +97,21 @@ export default function InitiativeDialog({
   // other. Equal dates are allowed.
   const latestStart = parseDate(targetDate);
   const earliestTarget = parseDate(startDate);
+
+  // The owner is anyone in the workspace; the one it has stays named when they are no longer
+  // offered.
+  const people =
+    owners &&
+    (initiative?.owner && !owners.some((o) => o.userId === initiative.owner!.id)
+      ? [...owners, { userId: initiative.owner.id, ...initiative.owner }]
+      : owners);
+
+  // A new initiative takes the labels of its team's projects, so they go with the team left
+  // behind; an existing one keeps the labels it has.
+  const changeTeam = (next: LeadTeam | null) => {
+    setTeam(next);
+    if (!initiative) setLabelIds([]);
+  };
 
   const toggleLabel = (labelId: number) =>
     setLabelIds((ids) =>
@@ -80,20 +132,46 @@ export default function InitiativeDialog({
       labelIds,
     };
     if (initiative) {
-      await update.mutateAsync({ id: initiative.id, patch: fields });
+      const moved = teamId !== initiative.teamId;
+      await update.mutateAsync({
+        id: initiative.id,
+        patch: moved ? { ...fields, teamId } : fields,
+      });
       onClose();
       return;
     }
-    const created = await create.mutateAsync(fields);
+    const created = await create.mutateAsync(home ? { ...fields, teamId } : fields);
     onClose();
-    if (onCreated) onCreated(created.id);
-    else router.push(initiativePath(ws, projectKey, created.id));
+    if (onCreated) onCreated(created);
+    else router.push(initiativeLink(ws, created.id, home ? null : projectKey));
   };
+
+  // A project's team is named once the project loads: a null value reads as "Global".
+  let scope: ReactNode = null;
+  if (picksTeam) {
+    scope = (
+      <InitiativeDialogTeam
+        value={team}
+        teams={leadTeams.teams}
+        global={leadTeams.global}
+        onChange={changeTeam}
+      />
+    );
+  } else if (project) {
+    scope = (
+      <InitiativeDialogTeam
+        value={{ id: project.project.teamId, name: project.project.teamName }}
+        teams={[]}
+        global={false}
+        onChange={() => undefined}
+      />
+    );
+  }
 
   return (
     <Modal
       title={initiative ? t('form.editTitle') : t('newInitiative')}
-      scope={projectKey}
+      scope={scope}
       onClose={onClose}
       onOpenAutoFocus={(event) => {
         event.preventDefault();
@@ -103,34 +181,47 @@ export default function InitiativeDialog({
       fullscreen={fullscreen}
       onToggleFullscreen={onToggleFullscreen}
     >
-      <div className={cn('flex min-h-0 flex-col', fullscreen && 'flex-1 overflow-hidden')}>
-        <input
-          ref={titleRef}
-          // `auto` once there is something to read, so a title keeps the script it
-          // was typed in.
-          dir={title ? 'auto' : undefined}
-          className="w-full bg-transparent text-lg font-semibold outline-none placeholder:text-muted-foreground"
-          placeholder={t('form.titlePlaceholder')}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <div className={cn('flex min-h-0 flex-col overflow-hidden', fullscreen && 'flex-1')}>
+      <form
+        className={cn('flex min-h-0 flex-col gap-4', fullscreen && 'flex-1 overflow-hidden')}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="initiative-name">{t('form.name')}</Label>
+          <Input
+            ref={titleRef}
+            id="initiative-name"
+            // `auto` once there is something to read, so a name keeps the script it
+            // was typed in.
+            dir={title ? 'auto' : undefined}
+            placeholder={t('form.titlePlaceholder')}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </div>
+        <div className={cn('flex min-h-0 flex-col gap-2', fullscreen && 'flex-1')}>
+          <Label>{t('form.description')}</Label>
           <MarkdownEditor
             // In fullscreen the editor claims the leftover height; in compact it
             // grows with its content and scrolls once the dialog runs out of room.
-            className={cn('mt-3 overflow-y-auto', fullscreen ? 'min-h-48 flex-1' : 'min-h-24')}
+            className={cn(
+              'overflow-y-auto rounded-md border border-input px-3 py-2 dark:bg-input/30',
+              fullscreen ? 'min-h-48 flex-1' : 'min-h-24',
+            )}
             defaultValue={initiative?.description ?? ''}
             placeholder={t('form.descriptionPlaceholder')}
             onChange={setDescription}
           />
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <InitiativeStatusSelect value={status} onChange={setStatus} />
 
-          {project && (assignableMembers(project.assignees).length > 0 || ownerUserId != null) && (
+          {people && (
             <AssigneeSelect
-              assignees={project.assignees}
+              people={people}
               value={ownerUserId}
               onChange={setOwnerUserId}
               placeholder={t('noOwner')}
@@ -153,25 +244,25 @@ export default function InitiativeDialog({
             disabled={earliestTarget ? { before: earliestTarget } : undefined}
           />
 
-          {project && project.labels.length > 0 && (
+          {labelOptions && labelOptions.labels.length > 0 && (
             <LabelsSelect
-              labels={project.labels}
-              groups={project.labelGroups}
+              labels={labelOptions.labels}
+              groups={labelOptions.groups}
               value={labelIds}
               onToggle={toggleLabel}
             />
           )}
         </div>
 
-        <div className="mt-6 flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+        <div className="mt-2 flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>
             {tCommon('cancel')}
           </Button>
-          <Button disabled={!title.trim() || saving} onClick={() => void submit()}>
+          <Button type="submit" disabled={!title.trim() || saving}>
             {submitLabel}
           </Button>
         </div>
-      </div>
+      </form>
     </Modal>
   );
 }

@@ -119,7 +119,8 @@
     "subtasks": "子任務",
     "cardProperties": "卡片屬性",
     "columns": "欄",
-    "dates": "日期"
+    "dates": "日期",
+    "properties": "屬性"
   },
   "layoutCommand": "{layout}版面"
 }

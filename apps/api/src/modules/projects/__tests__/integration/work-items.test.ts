@@ -3,6 +3,7 @@ import { authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
+import { createRole } from '#tests/helpers/roles';
 
 async function setup() {
   const owner = await signUpTestUser();
@@ -68,6 +69,68 @@ describe('work items of several projects', () => {
 
     expect(res.status).toBe(200);
     expect(res.data!.map((one) => one.project.id)).toEqual([mkt.id]);
+  });
+
+  it('answers a project opened by its address as the project route does', async () => {
+    const { asOwner, task } = await setup();
+    const own = asOwner.projects({ projectKey: 'MKT' });
+    const ref = (await own.get()).data!.project.ref;
+
+    const res = await asOwner.projects['work-items'].get({ query: { refs: ref } });
+
+    expect(res.status).toBe(200);
+    const [{ issues, plannedCycles: _, ...scaffold }] = res.data!;
+    expect(scaffold).toEqual((await own.get()).data! as typeof scaffold);
+    expect(issues.map((issue) => issue.id)).toEqual([task.id]);
+  });
+
+  it('refuses an address the caller cannot open, as the project route does', async () => {
+    const { asOwner } = await setup();
+    const asMember = await addProjectMember(asOwner, 'MKT');
+    const ops = (await asOwner.projects({ projectKey: 'OPS' }).get()).data!.project.ref;
+
+    const unknown = await asOwner.projects['work-items'].get({ query: { refs: 'nope.NOPE' } });
+    const outside = await asMember.projects['work-items'].get({ query: { refs: ops } });
+
+    expect(unknown.status).toBe(404);
+    expect(outside.status).toBe(403);
+  });
+
+  it('gives a role without work items the setup of a project opened by address', async () => {
+    const { asOwner, mkt } = await setup();
+    const role = await createRole(asOwner, 'MKT', { name: 'Nothing', permissions: {} });
+    const asMember = await addProjectMember(asOwner, 'MKT', role.data!.id);
+    const ref = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.project.ref;
+
+    const byRef = await asMember.projects['work-items'].get({ query: { refs: ref } });
+    const byId = await asMember.projects['work-items'].get({ query: { ids: String(mkt.id) } });
+
+    expect(byRef.status).toBe(200);
+    expect(byRef.data!.map((one) => [one.project.id, one.issues])).toEqual([[mkt.id, []]]);
+    expect(byId.data).toEqual([]);
+  });
+
+  it('serves an archived project opened by address and leaves it off a board', async () => {
+    const { asOwner, mkt } = await setup();
+    const ref = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.project.ref;
+    await asOwner.teams({ teamId: mkt.teamId }).projects({ projectId: mkt.id }).archive.post();
+
+    const byRef = await asOwner.projects['work-items'].get({ query: { refs: ref } });
+    const byId = await asOwner.projects['work-items'].get({ query: { ids: String(mkt.id) } });
+
+    expect(byRef.data!.map((one) => one.project.id)).toEqual([mkt.id]);
+    expect(byId.data).toEqual([]);
+  });
+
+  it('takes ids or refs, not both or neither', async () => {
+    const { asOwner, mkt } = await setup();
+    const both = await asOwner.projects['work-items'].get({
+      query: { ids: String(mkt.id), refs: 'x.MKT' },
+    });
+    const neither = await asOwner.projects['work-items'].get({ query: {} });
+
+    expect(both.status).toBe(400);
+    expect(neither.status).toBe(400);
   });
 
   it('refuses a list that is not of ids', async () => {

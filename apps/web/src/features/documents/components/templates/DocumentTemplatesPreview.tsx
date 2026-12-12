@@ -4,6 +4,7 @@ import { FileText, SquareDashedText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SectionPreviewBanner } from '@/cloud';
 import { useShellRoute } from '@/hooks/useShellRoute';
+import PageHeader from '@/components/common/page/PageHeader';
 import DocumentTopBar from '../DocumentTopBar';
 import DocumentsCrumbs from '../DocumentsCrumbs';
 import DocumentTemplatesPreviewGroup from './DocumentTemplatesPreviewGroup';
@@ -21,15 +22,10 @@ export default function DocumentTemplatesPreview() {
       </DocumentTopBar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="slide-in-from-bottom-1.5 flex animate-in flex-col gap-10 px-4 pt-4 pb-24 fade-in-0 max-md:gap-8 sm:px-6 sm:pt-6 lg:px-7 lg:pt-7">
-          <header className="flex flex-col gap-4">
-            <div>
-              <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.025em]">
-                {t('title')}
-              </h1>
-              <p className="mt-1 text-sm text-muted-foreground">{t('description')}</p>
-            </div>
+          <div className="flex flex-col gap-4">
+            <PageHeader className="mb-0" title={t('title')} description={t('description')} />
             <SectionPreviewBanner feature="document-templates" />
-          </header>
+          </div>
           <DocumentTemplatesPreviewGroup
             title={t('pages')}
             plans={t('pagesPlans')}

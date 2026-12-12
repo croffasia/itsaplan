@@ -286,6 +286,8 @@ describe('SidebarFavoritesNav', () => {
     assert.equal(items.get(nav.favorites.moveUp)!.getAttribute('aria-disabled'), 'true');
 
     await act(async () => items.get(nav.favorites.moveDown)!.click());
+    // The query cache notifies its observers on a timer, after the click's own work.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
     assert.deepEqual(
       links().map((link) => link.text),
       ['Rotate keys', 'Release 2.4 regression'],

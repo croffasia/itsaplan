@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import { formatShortDate } from '@/utils/dates';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { cn } from '@/lib/utils';
-import Avatar from '@/components/common/Avatar';
+import Avatar from './Avatar';
 import { PriorityIcon } from './IssueIcons';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';

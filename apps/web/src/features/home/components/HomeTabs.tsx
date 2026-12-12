@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useOpenHomeIssue } from '../hooks/useOpenHomeIssue';
-import { useHomeCountsQuery } from '../services/home.service';
+import { useAwaitingInitiativesQuery, useHomeCountsQuery } from '../services/home.service';
 import { weekEndOf } from '../utils/homeDue';
 import HomeForYou from './HomeForYou';
+import HomeInitiatives from './HomeInitiatives';
 import HomeInvites from './HomeInvites';
 import HomeMyIssues from './HomeMyIssues';
 import HomeTabCount from './HomeTabCount';
@@ -21,8 +23,11 @@ export default function HomeTabs({
   refs: Map<number, string>;
 }) {
   const t = useTranslations('home.tabs');
+  const tNav = useTranslations('nav');
   const [tab, setTab] = useState('forYou');
-  const counts = useHomeCountsQuery(projectIds, weekEndOf(new Date())).data;
+  const weekEnd = weekEndOf(new Date());
+  const counts = useHomeCountsQuery(projectIds, weekEnd).data;
+  const awaiting = useAwaitingInitiativesQuery(useCurrentWorkspace()?.id, weekEnd).data;
   const openIssue = useOpenHomeIssue();
 
   return (
@@ -37,6 +42,10 @@ export default function HomeTabs({
             {t('myIssues')}
             <HomeTabCount count={counts?.myIssues} />
           </TabsTrigger>
+          <TabsTrigger value="initiatives">
+            {tNav('initiatives')}
+            <HomeTabCount count={awaiting?.length} />
+          </TabsTrigger>
           <TabsTrigger value="invites">
             {t('invites')}
             <HomeTabCount count={counts?.invites} />
@@ -48,6 +57,9 @@ export default function HomeTabs({
       </TabsContent>
       <TabsContent value="myIssues">
         <HomeMyIssues userId={user.id} projectIds={projectIds} onOpenIssue={openIssue} />
+      </TabsContent>
+      <TabsContent value="initiatives">
+        <HomeInitiatives />
       </TabsContent>
       <TabsContent value="invites">
         <HomeInvites user={user} />

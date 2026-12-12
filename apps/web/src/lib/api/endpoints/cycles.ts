@@ -146,6 +146,7 @@ export interface CycleReport {
   // The open issues longest in their started column, empty unless the cycle is active.
   waiting: {
     id: number;
+    projectKey: string;
     sequenceNumber: number;
     title: string;
     columnId: number;

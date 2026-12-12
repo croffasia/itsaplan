@@ -34,11 +34,7 @@ export default function CycleTableRow({
       style={{ gridTemplateColumns: gridTemplate }}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <Link
-          href={href}
-          onClick={(e) => e.stopPropagation()}
-          className="truncate font-medium hover:underline"
-        >
+        <Link href={href} onClick={(e) => e.stopPropagation()} className="truncate font-medium">
           {cycle.name}
         </Link>
         {cycle.goal && <span className="truncate text-xs text-muted-foreground">{cycle.goal}</span>}

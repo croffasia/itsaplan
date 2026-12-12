@@ -119,7 +119,8 @@
     "subtasks": "Alt işler",
     "cardProperties": "Kart özellikleri",
     "columns": "Sütunlar",
-    "dates": "Tarihler"
+    "dates": "Tarihler",
+    "properties": "Özellikler"
   },
   "layoutCommand": "{layout} düzeni"
 }

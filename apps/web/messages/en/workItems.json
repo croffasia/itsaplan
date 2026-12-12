@@ -135,7 +135,6 @@
     "noColumn": "{project} has no column “{name}”.",
     "noType": "{project} has no issue type “{name}”.",
     "noCycle": "Cycle “{name}” is not in {project}.",
-    "noInitiative": "Initiative “{name}” is not in {project}.",
     "noMember": "{name} is not a member of {project}.",
     "moved": "Moved as {identifier}"
   },

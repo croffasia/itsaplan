@@ -3,6 +3,7 @@ import { db, projectColumn, projectSetting } from '@repo/db';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
 import { HttpError } from '#shared/lib';
+import { stateTypeOrder } from '#modules/columns/service';
 import { getProjectSetting } from '#shared/project-settings';
 
 // The shared secret a project hands to its repository host.
@@ -275,6 +276,17 @@ export async function firstColumnId(projectId: number, stateType?: string): Prom
     .orderBy(asc(projectColumn.position))
     .limit(1);
   return rows[0]?.id ?? null;
+}
+
+// The given columns as the board shows them, left to right: by state type, then by position.
+export async function columnsInBoardOrder(
+  columnIds: number[],
+): Promise<{ id: number; stateType: string }[]> {
+  return db
+    .select({ id: projectColumn.id, stateType: projectColumn.stateType })
+    .from(projectColumn)
+    .where(inArray(projectColumn.id, columnIds))
+    .orderBy(stateTypeOrder(projectColumn.stateType), asc(projectColumn.position));
 }
 
 // The stateType of each existing column among the given ids. A deleted column is

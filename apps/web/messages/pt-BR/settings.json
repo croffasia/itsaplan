@@ -562,7 +562,7 @@
     "onMergeHint": "Vale para “Fixes”, “Closes” e outras palavras de fechamento, em merges na branch padrão.",
     "onMergeNone": "Primeiro estado concluído",
     "onOpen": "Na abertura",
-    "onOpenHint": "Só move issues que ainda não foram iniciadas.",
+    "onOpenHint": "Só move issues para a frente no quadro.",
     "onOpenNone": "Sem ação",
     "changeState": "Alterar estado…",
     "noState": "Sem estado.",

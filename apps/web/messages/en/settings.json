@@ -562,7 +562,7 @@
     "onMergeHint": "Applies to “Fixes”, “Closes” and other closing words, on merges into the default branch.",
     "onMergeNone": "First completed state",
     "onOpen": "When opened",
-    "onOpenHint": "Moves only issues that haven't started yet.",
+    "onOpenHint": "Moves issues only forward on the board.",
     "onOpenNone": "No action",
     "changeState": "Change state…",
     "noState": "No state.",

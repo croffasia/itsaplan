@@ -562,7 +562,7 @@
     "onMergeHint": "“Fixes”, “Closes” 등 닫기 키워드에 적용되며, 기본 브랜치로 병합될 때만 동작합니다.",
     "onMergeNone": "첫 번째 완료 상태",
     "onOpen": "열릴 때",
-    "onOpenHint": "아직 시작되지 않은 이슈만 이동합니다.",
+    "onOpenHint": "보드에서 이슈를 앞으로만 이동합니다.",
     "onOpenNone": "동작 없음",
     "changeState": "상태 변경…",
     "noState": "상태 없음",

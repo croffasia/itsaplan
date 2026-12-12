@@ -562,7 +562,7 @@
     "onMergeHint": "適用於「Fixes」「Closes」等關閉關鍵詞，僅限合併到預設分支。",
     "onMergeNone": "第一個已完成狀態",
     "onOpen": "開啟時",
-    "onOpenHint": "只移動尚未開始的工作項目。",
+    "onOpenHint": "只在看板上向前移動工作項目。",
     "onOpenNone": "不執行操作",
     "changeState": "更改狀態…",
     "noState": "無狀態。",

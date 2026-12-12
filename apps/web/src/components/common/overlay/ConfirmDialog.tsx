@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import Modal from './Modal';
 import { Button } from '@/components/ui/button';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/utils';
 
 // A modal whose confirm button owns the busy state and the try/catch around the action.
 export default function ConfirmDialog({
@@ -38,10 +39,10 @@ export default function ConfirmDialog({
   }
 
   return (
-    <Modal title={title} onClose={onClose} wide={wide}>
-      <div className="space-y-4">
+    <Modal title={title} onClose={onClose} wide={wide} hideClose className="gap-2">
+      <div className="flex flex-col">
         {children}
-        <div className="flex justify-end gap-2">
+        <div className={cn('flex justify-end gap-2', children ? 'mt-6' : 'mt-4')}>
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {t('cancel')}
           </Button>

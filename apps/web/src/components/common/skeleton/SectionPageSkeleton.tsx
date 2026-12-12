@@ -8,7 +8,7 @@ export default function SectionPageSkeleton({ rows }: { rows?: number }) {
   return (
     <PageSkeleton
       rows={rows}
-      className={cn('mx-0 px-4 pt-5 pb-4 sm:px-6 lg:px-8', SECTION_COLUMN_CLASS)}
+      className={cn('mx-0 p-4 sm:px-6 sm:pt-6 lg:px-7 lg:pt-7', SECTION_COLUMN_CLASS)}
     />
   );
 }

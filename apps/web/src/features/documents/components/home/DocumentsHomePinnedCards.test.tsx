@@ -132,6 +132,13 @@ async function openMenu(title: string): Promise<Map<string, HTMLElement>> {
   );
 }
 
+// Lets the order the move put in the cache reach the list, as it does in the app before the
+// server answers. Within one act the cache's change and its rollback would reach the list in
+// one render, with no new order in between to end the order shown since the drop.
+async function showCachedOrder() {
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+}
+
 // Lets the answered request, its rollback or refetch, and the render after them run.
 async function settle() {
   await act(async () => {
@@ -238,6 +245,7 @@ describe('DocumentsHomePinnedCards', () => {
         body: { isPinned: true, afterId: 2, beforeId: 3 },
       },
     ]);
+    await showCachedOrder();
     answerPin(200, [page(1, 'A', 2048), page(2, 'B', 1024), page(3, 'C', 3072)]);
     await settle();
     assert.deepEqual(order(), ['B', 'A', 'C']);
@@ -252,6 +260,7 @@ describe('DocumentsHomePinnedCards', () => {
     await act(async () => items.get(documents.moveUp)!.click());
     assert.deepEqual(order(), ['A', 'C', 'B']);
     assert.deepEqual(pinRequests[0]?.body, { isPinned: true, afterId: 1, beforeId: 2 });
+    await showCachedOrder();
 
     answerPin(503, null);
     await settle();

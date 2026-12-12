@@ -1,5 +1,65 @@
 # Changelog
 
+## [1.16.0](https://github.com/croffasia/itsaplan/compare/v1.15.0...v1.16.0) (2026-12-12)
+
+
+### Features
+
+* boards over several teams and projects in Home ([#1144](https://github.com/croffasia/itsaplan/issues/1144)) ([d522d60](https://github.com/croffasia/itsaplan/commit/d522d60a7ce656f05b36c5f93a8ec69a419b414a))
+* dialogs for document actions and workspace files in pages ([#1165](https://github.com/croffasia/itsaplan/issues/1165)) ([d68b0e2](https://github.com/croffasia/itsaplan/commit/d68b0e242d1a6b295e0d719ab8222373c47a74b7))
+* docs in Home and moving pages between projects ([#1160](https://github.com/croffasia/itsaplan/issues/1160)) ([42e7022](https://github.com/croffasia/itsaplan/commit/42e702234b042fe1037d6acc32c41f09e54cb911))
+* favorite issues and list them at the top of the sidebar ([#1153](https://github.com/croffasia/itsaplan/issues/1153)) ([758e0c9](https://github.com/croffasia/itsaplan/commit/758e0c99504d4f40a170f803c63e5adbefe96f74))
+* **helm:** read credentials from an existing Secret (existingSecret) ([#1145](https://github.com/croffasia/itsaplan/issues/1145)) ([0451149](https://github.com/croffasia/itsaplan/commit/0451149aa5f47291f8c1a137ab3d5da2c404ce1d))
+* home page across workspaces, teams and projects ([#1131](https://github.com/croffasia/itsaplan/issues/1131)) ([022b0ce](https://github.com/croffasia/itsaplan/commit/022b0ce1fa5c2f94652c22169c0060708c7c63a0))
+* notes in Home and canvas lists in projects ([#1161](https://github.com/croffasia/itsaplan/issues/1161)) ([cb53768](https://github.com/croffasia/itsaplan/commit/cb53768047986c442a7ef3c7ee50c026931d7845))
+* show thinking steps for external agent runs ([#1124](https://github.com/croffasia/itsaplan/issues/1124)) ([cbffa58](https://github.com/croffasia/itsaplan/commit/cbffa58f92ea32f1b8e75319846ec2da999a0d0c))
+* **web:** a preview of document templates in the Docs rail ([#1166](https://github.com/croffasia/itsaplan/issues/1166)) ([6feb4c3](https://github.com/croffasia/itsaplan/commit/6feb4c3cd60254efde11c6742714588f8be94077))
+* **web:** list only the subtasks in the parent's column under a card or row ([#1159](https://github.com/croffasia/itsaplan/issues/1159)) ([ea99f35](https://github.com/croffasia/itsaplan/commit/ea99f35fba0cdf78a76ef014ee62494582e11b2e))
+* workspace slugs in links and a Home per workspace ([#1151](https://github.com/croffasia/itsaplan/issues/1151)) ([14640a3](https://github.com/croffasia/itsaplan/commit/14640a386a89550085b1fcb353b2138f58e93d76))
+
+
+### Improvements
+
+* **web:** close the onboarding dialog without the fly-to-mark animation ([#1119](https://github.com/croffasia/itsaplan/issues/1119)) ([e538008](https://github.com/croffasia/itsaplan/commit/e538008858dca4413f4ab4849d57ac028e690334))
+* **web:** show parent issue titles as tooltips in the breadcrumb ([#1141](https://github.com/croffasia/itsaplan/issues/1141)) ([a19b60a](https://github.com/croffasia/itsaplan/commit/a19b60a3b0e42f2428fe7b766b7fd129bfb857ff))
+
+
+### Bug Fixes
+
+* **api:** keep deletes and agents working on a database with a self-signed certificate ([#1122](https://github.com/croffasia/itsaplan/issues/1122)) ([6b84c95](https://github.com/croffasia/itsaplan/commit/6b84c95c30fad7f370e0961bf25ab370d4d2a91b))
+* default OpenAI agents to gpt-6.1-terra and keep built-in model prices in the repository ([#1135](https://github.com/croffasia/itsaplan/issues/1135)) ([6d33b93](https://github.com/croffasia/itsaplan/commit/6d33b9308773c9dd9c250a8e29fb5aaf6f5468ec))
+* move started issues forward when a pull request opens ([#1162](https://github.com/croffasia/itsaplan/issues/1162)) ([31e207a](https://github.com/croffasia/itsaplan/commit/31e207a5e8be1ffcb458101f429a478890ced51d))
+* **web:** clear match any when restoring a lone filter ([#1148](https://github.com/croffasia/itsaplan/issues/1148)) ([b1d9b10](https://github.com/croffasia/itsaplan/commit/b1d9b10a12db85150f46dfb5f2675ea45201c884))
+* **web:** let Home and End move the cursor in search inputs ([#1140](https://github.com/croffasia/itsaplan/issues/1140)) ([790d506](https://github.com/croffasia/itsaplan/commit/790d506256efd0f052f73c5d14eb207c2e660503))
+* **web:** preserve note board edits made during autosave ([#1150](https://github.com/croffasia/itsaplan/issues/1150)) ([85e4bd6](https://github.com/croffasia/itsaplan/commit/85e4bd648ede76b667a93d5a0f366c2d2f13360d))
+* **web:** use the account username in the copied branch name ([#1132](https://github.com/croffasia/itsaplan/issues/1132)) ([505b324](https://github.com/croffasia/itsaplan/commit/505b3240fd8e9d11927466e6642bdf740cca10a3))
+
+
+### Performance
+
+* **api:** leave issue descriptions out of the board payload ([#1126](https://github.com/croffasia/itsaplan/issues/1126)) ([cd6ffb3](https://github.com/croffasia/itsaplan/commit/cd6ffb3482bea82e5c92f008a8dc6e24887c14dd))
+* load the release notes only when the release history opens ([#1134](https://github.com/croffasia/itsaplan/issues/1134)) ([f22653f](https://github.com/croffasia/itsaplan/commit/f22653fb2b9c15b0367bd0527e475cb837b3214c))
+
+
+### Refactoring
+
+* **web:** let a list an edition adds under Home keep its own scope ([#1164](https://github.com/croffasia/itsaplan/issues/1164)) ([6e201c7](https://github.com/croffasia/itsaplan/commit/6e201c78f1a1ad4496fa403318160ed57dd08b91))
+
+
+### Documentation
+
+* add the Cloud plans to the README ([#1120](https://github.com/croffasia/itsaplan/issues/1120)) ([bd590a7](https://github.com/croffasia/itsaplan/commit/bd590a7a7fea2a69786ca13390804654fbc94afe))
+
+
+### Build
+
+* override unzipper to 0.12.4 for GHSA-2756-j7rr-9464 ([#1116](https://github.com/croffasia/itsaplan/issues/1116)) ([c7914b1](https://github.com/croffasia/itsaplan/commit/c7914b1783270afa6b229da47df0a69de72d62b3))
+
+
+### Tests
+
+* **web:** show the cached order before a pinned move is answered ([#1163](https://github.com/croffasia/itsaplan/issues/1163)) ([d101ef0](https://github.com/croffasia/itsaplan/commit/d101ef09257da799693c1886f8bc4b21b0dff2ba))
+
 ## [1.15.0](https://github.com/croffasia/itsaplan/compare/v1.14.0...v1.15.0) (2026-12-07)
 
 

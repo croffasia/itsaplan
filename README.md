@@ -217,8 +217,8 @@ needed. Run it again later to restart the instance; the data stays.
 
 This repository ships an agent-agnostic plugin marketplace so coding agents can install
 skills for local development, issue workflows, MCP usage, and the contribution checks
-kept in [`.agents/skills/`](.agents/skills/) (also linked from
-[`plugins/itsaplan/skills/`](plugins/itsaplan/skills/) for plugin installs).
+kept in [`.agents/skills/`](.agents/skills/). Codex installs the three setup, issue,
+and MCP skills from the plugin’s [Codex bundle](plugins/itsaplan/codex-skills/).
 
 Primary manifest: [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json)
 (plugin source `./plugins/itsaplan`). Add the repo as a marketplace, then install

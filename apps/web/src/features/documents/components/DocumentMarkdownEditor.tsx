@@ -31,6 +31,7 @@ import DocumentSelectionAlign from './DocumentSelectionAlign';
 import { SlashCommand, type SlashItem } from '@/lib/tiptap-slash-command';
 import { useDocumentActions } from '@/cloud';
 import type { DocumentAction } from '@/utils/documentExtensions';
+import { useDocumentActionDialog } from '../hooks/useDocumentActionDialog';
 import { Mention, type MentionOptions } from '@/lib/tiptap-mention';
 import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandidates';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
@@ -92,13 +93,13 @@ export function documentEditorExtensions(
   ];
 }
 
-function slashItem(action: DocumentAction): SlashItem {
+function slashItem(action: DocumentAction, run: (editor: Editor) => void): SlashItem {
   return {
     title: action.label,
     icon: action.icon,
     run: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).run();
-      action.run(editor);
+      run(editor);
     },
   };
 }
@@ -134,7 +135,7 @@ export default function DocumentMarkdownEditor({
   onReady: (editor: Editor | null) => void;
   onChange: (value: EditorValue) => void;
   onBlur: (value: EditorValue) => void;
-  onUploadImage?: (file: File) => Promise<{ url: string; filename: string }>;
+  onUploadImage?: UploadDocumentImage;
 }) {
   const t = useTranslations('documents.toolbar');
   const router = useRouter();
@@ -171,6 +172,9 @@ export default function DocumentMarkdownEditor({
   const actions = useDocumentActions(projectKey && documentId ? { projectKey, documentId } : null);
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
+  const actionDialog = useDocumentActionDialog();
+  const runActionRef = useRef(actionDialog.run);
+  runActionRef.current = actionDialog.run;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -207,7 +211,10 @@ export default function DocumentMarkdownEditor({
         self: () => selfHandleRef.current,
         name: (handle) => mentionNamesRef.current.get(handle),
       },
-      () => actionsRef.current.filter((action) => action.places.includes('slash')).map(slashItem),
+      () =>
+        actionsRef.current
+          .filter((action) => action.places.includes('slash'))
+          .map((action) => slashItem(action, (current) => runActionRef.current(action, current))),
     ).concat(
       IssueRef.configure({
         ws: () => wsRef.current,
@@ -333,6 +340,7 @@ export default function DocumentMarkdownEditor({
               projectKey={projectKey}
               documentId={documentId}
               actions={actions.filter((action) => action.places.includes('selection'))}
+              onAction={(action) => actionDialog.run(action, editor)}
               onComment={onComment}
             />
           )}
@@ -362,6 +370,7 @@ export default function DocumentMarkdownEditor({
           }}
         />
       )}
+      {actionDialog.dialog}
     </div>
   );
 }
@@ -395,10 +404,12 @@ export function firstImageFile(files: ArrayLike<File> | null | undefined): File 
   return Array.from(files ?? []).find((file) => file.type.startsWith('image/')) ?? null;
 }
 
+export type UploadDocumentImage = (file: File) => Promise<{ url: string; filename: string }>;
+
 export async function uploadAndInsertImage(
   editor: Editor,
   file: File,
-  upload: (file: File) => Promise<{ url: string; filename: string }>,
+  upload: UploadDocumentImage,
   position: number,
   isEditable: () => boolean = () => editor.isEditable,
 ): Promise<boolean> {

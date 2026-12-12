@@ -24,16 +24,26 @@ export interface DocumentPlaces {
 }
 
 // Where an action shows: the page's menu, the menu of selected text, the "/" menu, or the page
-// while it is empty and open for editing. `run` gets the page's editor; the page's menu has none.
+// while it is empty and open for editing. `run` and `Dialog` get the page's editor, null until it
+// is ready.
 export type DocumentActionPlace = 'page' | 'selection' | 'slash' | 'empty';
 
-export interface DocumentAction {
+export interface DocumentActionDialogProps {
+  editor: Editor | null;
+  onClose: () => void;
+}
+
+// An action either runs at once or, with `Dialog`, opens it over the page, where it stays after
+// the menu the action was picked from closes.
+export type DocumentAction = {
   key: string;
   label: string;
   icon: LucideIcon;
   places: DocumentActionPlace[];
-  run: (editor: Editor | null) => void;
-}
+} & (
+  | { run: (editor: Editor | null) => void; Dialog?: never }
+  | { Dialog: ComponentType<DocumentActionDialogProps>; run?: never }
+);
 
 export interface DocumentActionContext {
   projectKey: string;

@@ -465,7 +465,7 @@
   },
   "workspace": {
     "subtitle": "Сторінки всіх проєктів, доступних вам у {workspace}",
-    "teamSubtitle": "Сторінки проєктів {team}, доступних вам",
+    "teamSubtitle": "Сторінки проєктів <name>{team}</name>, доступних вам",
     "newPageIn": "Нова сторінка в",
     "uploadTo": "Завантажити в",
     "searchProjects": "Пошук проєктів",

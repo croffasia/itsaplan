@@ -6,9 +6,11 @@ import DocumentsWorkspaceProjectItem from './DocumentsWorkspaceProjectItem';
 
 export default function DocumentsWorkspaceNewPageItem({
   project,
+  title,
   onPicked,
 }: {
   project: Project;
+  title?: string;
   onPicked: () => void;
 }) {
   const { create, creating } = useDocumentCreate(project.ref);
@@ -17,7 +19,7 @@ export default function DocumentsWorkspaceNewPageItem({
       project={project}
       disabled={creating}
       onSelect={() => {
-        void create({ parentId: null, isPrivate: false });
+        void create({ parentId: null, isPrivate: false, title });
         onPicked();
       }}
     />

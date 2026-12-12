@@ -16,7 +16,6 @@ import DocumentExportDialog from './DocumentExportDialog';
 import DocumentIconButton from '../DocumentIconButton';
 import DocumentMoveDialog from '../DocumentMoveDialog';
 import DocumentOptionsActiveItems from './DocumentOptionsActiveItems';
-import DocumentPinItem from './DocumentPinItem';
 import DocumentOptionsArchivedItems from './DocumentOptionsArchivedItems';
 import DocumentReadMenuItems from './DocumentReadMenuItems';
 
@@ -123,7 +122,6 @@ export default function DocumentOptionsMenu({
               canManageLifecycle={canManageLifecycle}
               busy={busy}
               copyItem={copyItem}
-              pinItem={canEdit && <DocumentPinItem projectKey={projectKey} document={document} />}
               readItems={readItems}
               onStickyToolbarChange={onStickyToolbarChange}
               onCreateChild={onCreateChild}

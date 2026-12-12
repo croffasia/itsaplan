@@ -64,7 +64,7 @@ export default function DocumentsArchivePage() {
         <DocumentsCrumbs projectKey={projectKey} current={t('archivedPages')} />
       </DocumentTopBar>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="slide-in-from-bottom-1.5 flex animate-in flex-col gap-10 px-[clamp(16px,2.5vw,32px)] pt-8 pb-24 fade-in-0 max-md:gap-8 max-md:pt-6">
+        <div className="slide-in-from-bottom-1.5 flex animate-in flex-col gap-10 px-4 pt-4 pb-24 fade-in-0 max-md:gap-8 sm:px-6 sm:pt-6 lg:px-7 lg:pt-7">
           <header>
             <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.025em]">
               {t('archivedPages')}

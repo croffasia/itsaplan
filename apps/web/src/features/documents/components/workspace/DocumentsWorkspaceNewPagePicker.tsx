@@ -20,20 +20,25 @@ import DocumentsWorkspaceProjectItem from './DocumentsWorkspaceProjectItem';
 const RECENT_LIMIT = 5;
 
 // The projects a new page can go to: the recently opened ones first, then the rest by team.
-// The footer switches the same list between a blank page and a Markdown file.
+// The footer switches the same list between a page and a Markdown file. The page is blank or
+// named `title`.
 export default function DocumentsWorkspaceNewPagePicker({
   creatable,
   recent,
+  title,
+  startUploading = false,
   onPicked,
   onUpload,
 }: {
   creatable: Project[];
   recent: number[];
+  title?: string;
+  startUploading?: boolean;
   onPicked: () => void;
   onUpload: (project: Project) => void;
 }) {
   const t = useTranslations('documents');
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploading] = useState(startUploading);
   // Visits from other tabs reorder the list; it keeps the order it opened with, so a row does not
   // move under the pointer.
   const [opened] = useState(recent);
@@ -53,7 +58,12 @@ export default function DocumentsWorkspaceNewPagePicker({
         onSelect={() => onUpload(project)}
       />
     ) : (
-      <DocumentsWorkspaceNewPageItem key={project.id} project={project} onPicked={onPicked} />
+      <DocumentsWorkspaceNewPageItem
+        key={project.id}
+        project={project}
+        title={title}
+        onPicked={onPicked}
+      />
     );
 
   // The footer stays outside Command, whose Enter would pick the highlighted project instead.

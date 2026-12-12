@@ -234,5 +234,7 @@ export const homeDocumentsPlacePath = (ws: string, slug: string) =>
   `${homeDocumentsPath(ws)}/-/${encodeURIComponent(slug)}`;
 export const homeTeamDocumentsPath = (ws: string, teamRef: string) =>
   `${homeDocumentsPath(ws)}/team/${encodeURIComponent(teamRef)}`;
+export const homeProjectDocumentsPath = (ws: string, ref: string) =>
+  `${homeDocumentsPath(ws)}/${encodeURIComponent(ref)}`;
 export const homeDocumentPath = (ws: string, ref: string, documentId: number) =>
-  `${homeDocumentsPath(ws)}/${encodeURIComponent(ref)}/${documentId}`;
+  `${homeProjectDocumentsPath(ws, ref)}/${documentId}`;

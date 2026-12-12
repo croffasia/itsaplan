@@ -9,6 +9,7 @@ import DocumentCommentsButton from './DocumentCommentsButton';
 import DocumentFavoriteButton from './DocumentFavoriteButton';
 import DocumentIconButton from '../DocumentIconButton';
 import DocumentOptionsMenu from './DocumentOptionsMenu';
+import DocumentPinButton from './DocumentPinButton';
 import DocumentSaveStatus from './DocumentSaveStatus';
 import DocumentTopBar from '../DocumentTopBar';
 
@@ -79,6 +80,9 @@ export default function DocumentEditorHeader({
           open={commentsOpen}
           onToggle={onCommentsToggle}
         />
+        {!archived && menu.canEdit && (
+          <DocumentPinButton projectKey={projectKey} document={document} />
+        )}
         {!archived && (
           <DocumentFavoriteButton
             favorite={document.isFavorite}

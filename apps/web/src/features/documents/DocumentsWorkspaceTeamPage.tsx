@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useTeamsQuery } from '@/services/teams.service';
+import DocumentsTeamLabel from './components/DocumentsTeamLabel';
 import DocumentsWorkspaceHome from './components/workspace/DocumentsWorkspaceHome';
 import { useDocumentsOfWorkspace } from './hooks/useDocumentsOfWorkspace';
 
@@ -22,7 +23,10 @@ export default function DocumentsWorkspaceTeamPage() {
   return (
     <DocumentsWorkspaceHome
       teamName={teamName}
-      subtitle={t('workspace.teamSubtitle', { team: teamName })}
+      subtitle={t.rich('workspace.teamSubtitle', {
+        team: teamName,
+        name: (chunks) => <DocumentsTeamLabel name={teamName}>{chunks}</DocumentsTeamLabel>,
+      })}
       docs={docs}
     />
   );

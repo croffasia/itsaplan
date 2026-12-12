@@ -465,7 +465,7 @@
   },
   "workspace": {
     "subtitle": "Halaman dari setiap proyek yang dapat Anda buka di {workspace}",
-    "teamSubtitle": "Halaman dari proyek {team} yang dapat Anda buka",
+    "teamSubtitle": "Halaman dari proyek <name>{team}</name> yang dapat Anda buka",
     "newPageIn": "Halaman baru di",
     "uploadTo": "Unggah ke",
     "searchProjects": "Cari proyek",

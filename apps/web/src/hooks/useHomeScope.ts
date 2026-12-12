@@ -36,14 +36,13 @@ function write(key: string, value: HomeScope) {
 
 export type HomeScopeState = ReturnType<typeof useHomeScope>;
 
-export type HomeScopeList = 'inbox' | 'runs' | 'notes';
-
 // The teams and projects of the current workspace that one list under its Home shows, kept per
 // user, workspace and list in this browser. Nothing picked stands for every project of the
 // workspace. `loaded` turns true once the stored value is read and the workspace, its teams and
 // its projects have arrived, so the list does not load first for the wrong projects.
-// `projectIds` is null until then.
-export function useHomeScope(userId: string, list: HomeScopeList) {
+// `projectIds` is null until then. `list` names the list, such as `inbox`; a list an edition
+// adds under Home names its own.
+export function useHomeScope(userId: string, list: string) {
   const { workspace, workspaces, teams, projects, options, refs, paths } = useHomeProjects();
   const scopeKey = `home:${userId}:${list}-scope:${workspace?.id ?? ''}`;
   const [scope, setScope] = useState<HomeScope>(EMPTY_HOME_SCOPE);

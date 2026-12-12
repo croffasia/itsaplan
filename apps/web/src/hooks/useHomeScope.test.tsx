@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { qk } from '@/services/queryKeys';
-import { useHomeScope, type HomeScopeList, type HomeScopeState } from './useHomeScope';
+import { useHomeScope, type HomeScopeState } from './useHomeScope';
 
 const replacedGlobals = [
   'window',
@@ -24,7 +24,7 @@ let client: QueryClient;
 let saved: Map<string, PropertyDescriptor | undefined>;
 const seen: Record<string, HomeScopeState> = {};
 
-function Probe({ name, list }: { name: string; list: HomeScopeList }) {
+function Probe({ name, list }: { name: string; list: string }) {
   seen[name] = useHomeScope('u1', list);
   return null;
 }

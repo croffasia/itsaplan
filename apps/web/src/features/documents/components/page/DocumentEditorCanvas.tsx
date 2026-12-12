@@ -6,7 +6,7 @@ import type { ProjectDocument } from '@/lib/api/endpoints/documents';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useDocumentOutline } from '../../hooks/useDocumentOutline';
-import DocumentMarkdownEditor from '../DocumentMarkdownEditor';
+import DocumentMarkdownEditor, { type UploadDocumentImage } from '../DocumentMarkdownEditor';
 import DocumentEmptyPageActions from './DocumentEmptyPageActions';
 import DocumentOutline from './DocumentOutline';
 import DocumentPageTitle from './DocumentPageTitle';
@@ -66,7 +66,7 @@ export default function DocumentEditorCanvas({
     json: NonNullable<ProjectDocument['contentJson']>;
   }) => void;
   onContentBlur: () => void;
-  onUploadImage: (file: File) => Promise<{ url: string; filename: string }>;
+  onUploadImage: UploadDocumentImage;
 }) {
   const t = useTranslations('documents');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -85,9 +85,8 @@ export default function DocumentEditorCanvas({
     >
       <DocumentToolbar
         editor={editable ? editor : null}
-        projectKey={projectKey}
-        documentId={document.id}
-        canUpload={editable}
+        page={{ projectKey, documentId: document.id }}
+        onUploadImage={editable ? onUploadImage : undefined}
         onComment={onComment}
       />
     </div>

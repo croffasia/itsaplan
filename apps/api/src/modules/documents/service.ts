@@ -1250,7 +1250,7 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
       if (!isSafeDocumentImageSource(attrs.src))
         throw new HttpError(
           400,
-          'An image src must be an http or https URL or a Docs asset path, up to 4096 characters with no spaces.',
+          'An image src must be an http or https URL, a Docs asset path or a workspace file path, up to 4096 characters with no spaces.',
         );
       assertOptionalBoundedString(attrs.alt, 1_000, 'Image alt');
       assertOptionalBoundedString(attrs.title, 1_000, 'Image title');

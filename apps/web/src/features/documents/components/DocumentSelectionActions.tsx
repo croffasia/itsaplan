@@ -17,12 +17,14 @@ export default function DocumentSelectionActions({
   projectKey,
   documentId,
   actions,
+  onAction,
   onComment,
 }: {
   editor: Editor;
   projectKey: string;
   documentId: number;
   actions: DocumentAction[];
+  onAction: (action: DocumentAction) => void;
   onComment: (selection: DocumentSelection) => void;
 }) {
   const t = useTranslations('documents');
@@ -76,7 +78,7 @@ export default function DocumentSelectionActions({
             type="button"
             className={ACTION}
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => action.run(editor)}
+            onClick={() => onAction(action)}
           >
             <action.icon />
             {action.label}

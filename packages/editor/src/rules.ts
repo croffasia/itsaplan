@@ -70,9 +70,12 @@ export function isSafeLinkHref(value: unknown): value is string {
 
 const DOCUMENT_ASSET_PATH =
   /^\/(?:protected-media\/)?projects\/[A-Za-z0-9._~%+-]+\/documents\/[1-9]\d*\/assets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/raw$/i;
+const WORKSPACE_FILE_PATH =
+  /^\/protected-media\/workspaces\/[1-9]\d*\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/raw$/i;
 
-// A page shows images from the web and its own uploads. Any other path would be read
-// from the web origin of whoever opens the page.
+// A page shows images from the web, its own uploads and the files its workspace keeps,
+// such as those of a document template. Any other path would be read from the web origin
+// of whoever opens the page.
 export function isSafeDocumentImageSource(value: unknown): value is string {
   if (
     typeof value !== 'string' ||
@@ -81,7 +84,7 @@ export function isSafeDocumentImageSource(value: unknown): value is string {
     hasUnsafeUrlCharacter(value)
   )
     return false;
-  return DOCUMENT_ASSET_PATH.test(value) || isWebUrl(value);
+  return DOCUMENT_ASSET_PATH.test(value) || WORKSPACE_FILE_PATH.test(value) || isWebUrl(value);
 }
 
 export const isHexColor = (value: unknown): value is string =>

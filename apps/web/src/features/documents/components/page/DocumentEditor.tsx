@@ -191,6 +191,7 @@ export default function DocumentEditor({
             title,
             content: () => editor?.storage.markdown.getMarkdown() ?? content,
             richHtml: () => editor?.getHTML() ?? '',
+            editor,
             stickyToolbar,
             canEdit,
             canManage,

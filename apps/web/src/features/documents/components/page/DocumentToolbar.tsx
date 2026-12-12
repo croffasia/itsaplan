@@ -6,6 +6,8 @@ import { MessageSquarePlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import DocumentBlockTypeMenu from './DocumentBlockTypeMenu';
+import type { DocumentImagePage } from './DocumentImageMenu';
+import type { UploadDocumentImage } from '../DocumentMarkdownEditor';
 import type { DocumentSelection } from '../DocumentSelectionActions';
 import DocumentToolbarAlign from './DocumentToolbarAlign';
 import DocumentToolbarBlocks from './DocumentToolbarBlocks';
@@ -17,18 +19,18 @@ import DocumentToolbarText from './DocumentToolbarText';
 const BAR =
   'flex h-12 min-w-0 shrink-0 [scrollbar-width:none] items-center overflow-x-auto ps-[calc(clamp(1rem,3vw,2.5rem)-0.5rem)] pe-3 [&::-webkit-scrollbar]:hidden';
 
+// Without `page` the image menu offers no images uploaded before, without `onUploadImage` no
+// upload, and without `onComment` the toolbar has no comment button.
 export default function DocumentToolbar({
   editor,
-  projectKey,
-  documentId,
-  canUpload,
+  page,
+  onUploadImage,
   onComment,
 }: {
   editor: Editor | null;
-  projectKey: string;
-  documentId: number;
-  canUpload: boolean;
-  onComment: (selection: DocumentSelection) => void;
+  page?: DocumentImagePage;
+  onUploadImage?: UploadDocumentImage;
+  onComment?: (selection: DocumentSelection) => void;
 }) {
   const t = useTranslations('documents.toolbar');
   const [, renderSelection] = useState(0);
@@ -59,26 +61,23 @@ export default function DocumentToolbar({
         <DocumentBlockTypeMenu editor={editor} />
       </DocumentToolbarGroup>
       <DocumentToolbarText editor={editor} />
-      <DocumentToolbarBlocks
-        editor={editor}
-        projectKey={projectKey}
-        documentId={documentId}
-        canUpload={canUpload}
-      />
+      <DocumentToolbarBlocks editor={editor} page={page} onUploadImage={onUploadImage} />
       <DocumentToolbarAlign editor={editor} />
       <DocumentToolbarHistory editor={editor} />
-      <DocumentToolbarGroup end>
-        <DocumentToolbarButton
-          label={t('commentSelection')}
-          disabled={editor.state.selection.empty}
-          onClick={() => {
-            const { from, to } = editor.state.selection;
-            onComment({ from, to, quote: editor.state.doc.textBetween(from, to, '\n') });
-          }}
-        >
-          <MessageSquarePlus />
-        </DocumentToolbarButton>
-      </DocumentToolbarGroup>
+      {onComment && (
+        <DocumentToolbarGroup end>
+          <DocumentToolbarButton
+            label={t('commentSelection')}
+            disabled={editor.state.selection.empty}
+            onClick={() => {
+              const { from, to } = editor.state.selection;
+              onComment({ from, to, quote: editor.state.doc.textBetween(from, to, '\n') });
+            }}
+          >
+            <MessageSquarePlus />
+          </DocumentToolbarButton>
+        </DocumentToolbarGroup>
+      )}
     </div>
   );
 }

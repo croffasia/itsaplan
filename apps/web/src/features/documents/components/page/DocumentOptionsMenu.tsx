@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { Editor } from '@tiptap/react';
 import { Copy, Ellipsis } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
@@ -18,6 +19,7 @@ import DocumentMoveDialog from '../DocumentMoveDialog';
 import DocumentOptionsActiveItems from './DocumentOptionsActiveItems';
 import DocumentOptionsArchivedItems from './DocumentOptionsArchivedItems';
 import DocumentReadMenuItems from './DocumentReadMenuItems';
+import { useDocumentActionDialog } from '../../hooks/useDocumentActionDialog';
 
 export default function DocumentOptionsMenu({
   projectKey,
@@ -25,6 +27,7 @@ export default function DocumentOptionsMenu({
   title,
   content,
   richHtml,
+  editor,
   stickyToolbar,
   canEdit,
   canCreate,
@@ -46,6 +49,8 @@ export default function DocumentOptionsMenu({
   title: string;
   content: () => string;
   richHtml: () => string;
+  // The page's editor, which an action's dialog reads the page from as it is, unsaved edits too.
+  editor: Editor | null;
   stickyToolbar: boolean;
   // The role may edit Docs; the page itself may still be locked or archived.
   canEdit: boolean;
@@ -70,6 +75,7 @@ export default function DocumentOptionsMenu({
   const actions = useDocumentActions({ projectKey, documentId: document.id }).filter((action) =>
     action.places.includes('page'),
   );
+  const actionDialog = useDocumentActionDialog();
 
   const readItems = (
     <>
@@ -79,7 +85,7 @@ export default function DocumentOptionsMenu({
         onOpenHistory={onOpenHistory}
       />
       {actions.map((action) => (
-        <DropdownMenuItem key={action.key} onSelect={() => action.run(null)}>
+        <DropdownMenuItem key={action.key} onSelect={() => actionDialog.run(action, editor)}>
           <action.icon />
           {action.label}
         </DropdownMenuItem>
@@ -152,6 +158,7 @@ export default function DocumentOptionsMenu({
           onClose={() => setMoveOpen(false)}
         />
       )}
+      {actionDialog.dialog}
     </>
   );
 }

@@ -36,8 +36,8 @@ import { useTranslations } from 'next-intl';
 import { useRecentIssues } from '@/hooks/useRecentIssues';
 import { IssueTitleExtras } from '@/cloud';
 
-// The body of a issue — title, description, markdown custom fields, the
-// Properties, the add bar, the sections that have something in them, and the
+// The body of an issue — title, the Properties, description, markdown custom
+// fields, the add bar, the sections that have something in them, and the
 // activity feed. Shared by the side panel (IssueDetail) and the full-page view
 // (IssueViewPage); each supplies its own surrounding chrome (close button /
 // breadcrumbs). Without work_items edit every part of it renders as a static value.
@@ -164,7 +164,13 @@ export default function IssueDetailContent({
         <IssueRepositoryIssueLink issue={issue.repositoryIssue} className="mt-1" />
       )}
       <IssueTitleExtras project={project} issue={issue} />
+    </>
+  );
 
+  // Separate from the heading, so a single column can show the Properties between the
+  // two, with the state, priority, people and due date in view as the issue opens.
+  const body = (
+    <>
       {(canEdit || issue.description.trim() !== '') && (
         <MarkdownEditor
           className="issue-description mt-4"
@@ -325,7 +331,7 @@ export default function IssueDetailContent({
     // the two do not overlap.
     // Below xl there is no room for two columns, so the same two blocks are shown
     // inside the content column instead — the actions above the title, Properties
-    // under the description.
+    // under it.
     return (
       <>
         <div className="max-w-3xl xl:me-(--issue-properties-w)" style={propertiesWidthVar}>
@@ -333,8 +339,9 @@ export default function IssueDetailContent({
             {actions}
           </div>
           {heading}
-          {renderAddBar('mt-5')}
           <div className="xl:hidden">{renderProperties()}</div>
+          {body}
+          {renderAddBar('mt-5')}
           {sections}
           {activity}
         </div>
@@ -364,8 +371,9 @@ export default function IssueDetailContent({
           <div className="min-w-0 flex-1">
             <div className="@3xl:hidden">{actions}</div>
             {heading}
-            {renderAddBar('mt-5')}
             <div className="@3xl:hidden">{renderProperties()}</div>
+            {body}
+            {renderAddBar('mt-5')}
             {sections}
             {activity}
           </div>
@@ -391,7 +399,6 @@ export default function IssueDetailContent({
   return (
     <div>
       {heading}
-      {renderAddBar('mt-5')}
       <IssuePanelProperties
         key={issue.id}
         project={project}
@@ -405,6 +412,8 @@ export default function IssueDetailContent({
         watchers={issue.watchers}
         readOnly={!canEdit}
       />
+      {body}
+      {renderAddBar('mt-5')}
       {sections}
       {activity}
     </div>

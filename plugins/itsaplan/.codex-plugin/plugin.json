@@ -1,0 +1,47 @@
+{
+  "name": "itsaplan",
+  "version": "0.1.0",
+  "description": "Teaches coding agents to install, develop, and operate It's a Plan, work issues through its MCP server and API, and use the external agent runner.",
+  "author": {
+    "name": "croffasia",
+    "url": "https://itsaplan.dev"
+  },
+  "homepage": "https://itsaplan.dev",
+  "repository": "https://github.com/croffasia/itsaplan",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "itsaplan",
+    "issue-tracker",
+    "project-management",
+    "mcp",
+    "agents",
+    "self-hosted",
+    "bun",
+    "coding-agents"
+  ],
+  "skills": "./codex-skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "It's a Plan",
+    "shortDescription": "Issue tracking and AI agents for It's a Plan",
+    "longDescription": "It's a Plan is a self-hosted, open-source project tracker where people and AI agents ship together. This plugin packages the setup, issue, and MCP skills and connects to the instance MCP server so an assistant can read and change issues through the same API the product uses.\n\nUse it to set up local development or a deploy, run the Bun monorepo (api, web, worker, bot), drive issues and planning workflows over MCP or the REST API. External agents on your machine use @itsaplan/runner with the same MCP endpoint.\n\nSet ITSAPLAN_API_URL to your instance API origin and ITSAPLAN_API_KEY to a personal or external-agent API key before enabling the bundled MCP server.",
+    "developerName": "croffasia",
+    "category": "Productivity",
+    "capabilities": [
+      "Issue tracking over MCP",
+      "Local development setup",
+      "External agent runner"
+    ],
+    "websiteURL": "https://itsaplan.dev",
+    "privacyPolicyURL": "https://itsaplan.dev/privacy",
+    "termsOfServiceURL": "https://itsaplan.dev/terms",
+    "defaultPrompt": [
+      "Set up It's a Plan for local development and open the web app",
+      "Connect to my It's a Plan MCP server and list my projects",
+      "Find issue ENG-42, move it to started, and summarize what is left"
+    ],
+    "brandColor": "#08090a",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg"
+  }
+}

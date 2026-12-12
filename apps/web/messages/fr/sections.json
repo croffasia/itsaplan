@@ -268,6 +268,28 @@
       "logoHint": "Affiché sur le portail et sur les formulaires à la place du nom du portail. Un seul logo sert aux deux thèmes.",
       "light": "Thème clair",
       "dark": "Thème sombre"
+    },
+    "documentTemplates": {
+      "title": "Modèles",
+      "description": "Les modèles de page et les blocs dont chaque projet de l’espace de travail peut partir. Seuls le propriétaire et les admins de l’espace de travail voient cette page.",
+      "pages": "Modèles de page",
+      "pagesPlans": "Dans It's a Plan Pro avec les offres Team et Pro, et avec toutes les offres d'It's a Plan Cloud.",
+      "blocks": "Blocs",
+      "blocksPlans": "Dans It's a Plan Pro avec l'offre Pro, et avec l'offre Business d'It's a Plan Cloud.",
+      "columns": {
+        "name": "Nom",
+        "offeredIn": "Proposé dans",
+        "updatedBy": "Modifié par",
+        "updated": "Modifié"
+      },
+      "samples": {
+        "meeting": "Compte rendu de réunion",
+        "brief": "Note de cadrage",
+        "postmortem": "Post-mortem d'incident",
+        "decision": "Fiche de décision",
+        "risks": "Risques et parades",
+        "checklist": "Checklist de mise en production"
+      }
     }
   }
 }

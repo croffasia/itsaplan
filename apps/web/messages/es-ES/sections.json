@@ -268,6 +268,28 @@
       "logoHint": "Se muestra en el portal y en los formularios en lugar del nombre del portal. Un logotipo sirve para ambos temas.",
       "light": "Tema claro",
       "dark": "Tema oscuro"
+    },
+    "documentTemplates": {
+      "title": "Plantillas",
+      "description": "Plantillas de página y bloques de los que puede partir cualquier proyecto del espacio de trabajo. Solo el propietario y los administradores del espacio de trabajo ven esta página.",
+      "pages": "Plantillas de página",
+      "pagesPlans": "En It's a Plan Pro con los planes Team y Pro, y en cualquier plan de It's a Plan Cloud.",
+      "blocks": "Bloques",
+      "blocksPlans": "En It's a Plan Pro con el plan Pro, y en el plan Business de It's a Plan Cloud.",
+      "columns": {
+        "name": "Nombre",
+        "offeredIn": "Disponible en",
+        "updatedBy": "Modificado por",
+        "updated": "Modificado"
+      },
+      "samples": {
+        "meeting": "Notas de reunión",
+        "brief": "Resumen del proyecto",
+        "postmortem": "Análisis posterior al incidente",
+        "decision": "Registro de decisión",
+        "risks": "Riesgos y mitigaciones",
+        "checklist": "Lista de verificación del lanzamiento"
+      }
     }
   }
 }

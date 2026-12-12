@@ -268,6 +268,28 @@
       "logoHint": "在门户和表单上代替门户名称显示。一个标志可用于两种主题。",
       "light": "浅色主题",
       "dark": "深色主题"
+    },
+    "documentTemplates": {
+      "title": "模板",
+      "description": "工作区中每个项目都可以使用的页面模板和区块。只有工作区的所有者和管理员能看到此页面。",
+      "pages": "页面模板",
+      "pagesPlans": "It's a Plan Pro 的 Team 和 Pro 方案，以及 It's a Plan Cloud 的所有方案中可用。",
+      "blocks": "区块",
+      "blocksPlans": "It's a Plan Pro 的 Pro 方案，以及 It's a Plan Cloud 的 Business 方案中可用。",
+      "columns": {
+        "name": "名称",
+        "offeredIn": "可用范围",
+        "updatedBy": "修改人",
+        "updated": "修改时间"
+      },
+      "samples": {
+        "meeting": "会议记录",
+        "brief": "项目简介",
+        "postmortem": "事故复盘",
+        "decision": "决策记录",
+        "risks": "风险与应对措施",
+        "checklist": "发布检查清单"
+      }
     }
   }
 }

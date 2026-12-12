@@ -72,7 +72,12 @@ export interface RoleUsage {
 export interface PermissionCatalogResource {
   key: PermissionResource;
   actions: PermissionAction[];
+  // Set on a resource a build adds: where it is listed, and what a role that holds nothing of
+  // it yet holds.
+  after?: PermissionResource;
+  before?: PermissionResource;
   from?: PermissionResource;
+  grants?: PermissionAction[];
 }
 
 export interface PermissionCatalog {

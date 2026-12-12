@@ -163,6 +163,13 @@
       "Antarctica": "Антарктида",
       "Other": "Інше"
     },
+    "timeFormat": "Формат часу",
+    "timeFormatDescription": "«Як у системі» слідує мові та регіону вашого браузера.",
+    "timeFormatOptions": {
+      "system": "Як у системі ({time})",
+      "12h": "12-годинний ({time})",
+      "24h": "24-годинний ({time})"
+    },
     "issueOpenMode": "Відкривати задачі в",
     "issueOpenModeOptions": {
       "panel": "Бічній панелі",

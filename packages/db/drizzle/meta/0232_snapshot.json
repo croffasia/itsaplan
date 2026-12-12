@@ -1,6 +1,6 @@
 {
-  "id": "a58792d8-5190-4c63-97fe-42fe0fabc6f5",
-  "prevId": "12fbdc1f-34e7-4552-9190-bbc2638fcc12",
+  "id": "12fbdc1f-34e7-4552-9190-bbc2638fcc12",
+  "prevId": "c5226597-3be2-4119-9b90-58c45506d94c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6345,12 +6345,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "team_id": {
-          "name": "team_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "project_id": {
           "name": "project_id",
           "type": "integer",
@@ -6445,29 +6439,8 @@
           "method": "btree",
           "with": {}
         },
-        "initiative_team_idx": {
-          "name": "initiative_team_idx",
-          "columns": [
-            {
-              "expression": "team_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "initiative_workspace_idx": {
-          "name": "initiative_workspace_idx",
+        "initiative_global_idx": {
+          "name": "initiative_global_idx",
           "columns": [
             {
               "expression": "workspace_id",
@@ -6483,6 +6456,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"initiative\".\"project_id\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -6500,19 +6474,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "initiative_team_id_team_id_fk": {
-          "name": "initiative_team_id_team_id_fk",
-          "tableFrom": "initiative",
-          "tableTo": "team",
-          "columnsFrom": [
-            "team_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "initiative_project_id_project_id_fk": {
@@ -14156,6 +14117,13 @@
           "notNull": true,
           "default": "'UTC'"
         },
+        "time_format": {
+          "name": "time_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'system'"
+        },
         "locale": {
           "name": "locale",
           "type": "text",
@@ -14355,6 +14323,10 @@
         "user_preference_theme_check": {
           "name": "user_preference_theme_check",
           "value": "\"user_preference\".\"theme\" IN ('light', 'dark', 'system')"
+        },
+        "user_preference_time_format_check": {
+          "name": "user_preference_time_format_check",
+          "value": "\"user_preference\".\"time_format\" IN ('system', '12h', '24h')"
         },
         "user_preference_issue_open_mode_check": {
           "name": "user_preference_issue_open_mode_check",

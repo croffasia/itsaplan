@@ -1,5 +1,5 @@
 {
-  "id": "12fbdc1f-34e7-4552-9190-bbc2638fcc12",
+  "id": "c5226597-3be2-4119-9b90-58c45506d94c",
   "prevId": "2fa7581e-0a20-4bfa-b8b6-85bea7ef662e",
   "version": "7",
   "dialect": "postgresql",
@@ -6339,17 +6339,11 @@
           "primaryKey": true,
           "notNull": true
         },
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "project_id": {
           "name": "project_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "title": {
           "name": "title",
@@ -6438,44 +6432,9 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "initiative_global_idx": {
-          "name": "initiative_global_idx",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"initiative\".\"project_id\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
-        "initiative_workspace_id_workspace_id_fk": {
-          "name": "initiative_workspace_id_workspace_id_fk",
-          "tableFrom": "initiative",
-          "tableTo": "workspace",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "initiative_project_id_project_id_fk": {
           "name": "initiative_project_id_project_id_fk",
           "tableFrom": "initiative",
@@ -12868,7 +12827,7 @@
           "name": "project_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "rev": {
           "name": "rev",
@@ -14117,6 +14076,13 @@
           "notNull": true,
           "default": "'UTC'"
         },
+        "time_format": {
+          "name": "time_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'system'"
+        },
         "locale": {
           "name": "locale",
           "type": "text",
@@ -14316,6 +14282,10 @@
         "user_preference_theme_check": {
           "name": "user_preference_theme_check",
           "value": "\"user_preference\".\"theme\" IN ('light', 'dark', 'system')"
+        },
+        "user_preference_time_format_check": {
+          "name": "user_preference_time_format_check",
+          "value": "\"user_preference\".\"time_format\" IN ('system', '12h', '24h')"
         },
         "user_preference_issue_open_mode_check": {
           "name": "user_preference_issue_open_mode_check",

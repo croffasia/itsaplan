@@ -1,6 +1,6 @@
 {
-  "id": "6d964ba2-c576-4939-ba76-14fb947f0fde",
-  "prevId": "a58792d8-5190-4c63-97fe-42fe0fabc6f5",
+  "id": "a58792d8-5190-4c63-97fe-42fe0fabc6f5",
+  "prevId": "12fbdc1f-34e7-4552-9190-bbc2638fcc12",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6351,6 +6351,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "project_id": {
+          "name": "project_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "title": {
           "name": "title",
           "type": "text",
@@ -6418,6 +6424,27 @@
         }
       },
       "indexes": {
+        "initiative_project_idx": {
+          "name": "initiative_project_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "initiative_team_idx": {
           "name": "initiative_team_idx",
           "columns": [
@@ -6486,6 +6513,19 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "initiative_project_id_project_id_fk": {
+          "name": "initiative_project_id_project_id_fk",
+          "tableFrom": "initiative",
+          "tableTo": "project",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "initiative_owner_user_id_user_id_fk": {
@@ -14116,6 +14156,13 @@
           "notNull": true,
           "default": "'UTC'"
         },
+        "time_format": {
+          "name": "time_format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'system'"
+        },
         "locale": {
           "name": "locale",
           "type": "text",
@@ -14315,6 +14362,10 @@
         "user_preference_theme_check": {
           "name": "user_preference_theme_check",
           "value": "\"user_preference\".\"theme\" IN ('light', 'dark', 'system')"
+        },
+        "user_preference_time_format_check": {
+          "name": "user_preference_time_format_check",
+          "value": "\"user_preference\".\"time_format\" IN ('system', '12h', '24h')"
         },
         "user_preference_issue_open_mode_check": {
           "name": "user_preference_issue_open_mode_check",

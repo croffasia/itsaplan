@@ -163,6 +163,13 @@
       "Antarctica": "Antarktika",
       "Other": "Lainnya"
     },
+    "timeFormat": "Format waktu",
+    "timeFormatDescription": "Sesuaikan sistem mengikuti bahasa dan wilayah browser Anda.",
+    "timeFormatOptions": {
+      "system": "Sesuaikan sistem ({time})",
+      "12h": "12 jam ({time})",
+      "24h": "24 jam ({time})"
+    },
     "issueOpenMode": "Buka issue di",
     "issueOpenModeOptions": {
       "panel": "Panel samping",

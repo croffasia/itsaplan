@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useAccountPreferencesQuery } from '@/services/preferences.service';
-import { getIntlLocale } from '@/utils/dates';
+import { getIntlLocale, hourOptions } from '@/utils/dates';
 import { cn } from '@/lib/utils';
 
 const STORAGE_KEY = 'home:clock-zone';
@@ -51,7 +51,7 @@ export default function HomeClock() {
     <div className="flex flex-col items-end gap-1">
       <span dir="ltr" className="text-2xl font-semibold tracking-tight tabular-nums">
         {now.toLocaleTimeString(getIntlLocale(), {
-          hour: 'numeric',
+          ...hourOptions(),
           minute: '2-digit',
           timeZone: zone === 'utc' ? 'UTC' : own,
         })}

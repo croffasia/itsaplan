@@ -163,6 +163,13 @@
       "Antarctica": "南極洲",
       "Other": "其他"
     },
+    "timeFormat": "時間格式",
+    "timeFormatDescription": "「跟隨系統」會使用瀏覽器的語言和地區設定。",
+    "timeFormatOptions": {
+      "system": "跟隨系統（{time}）",
+      "12h": "12 小時制（{time}）",
+      "24h": "24 小時制（{time}）"
+    },
     "issueOpenMode": "工作項目開啟方式",
     "issueOpenModeOptions": {
       "panel": "側邊面板",

@@ -163,6 +163,13 @@
       "Antarctica": "جنوبگان",
       "Other": "سایر"
     },
+    "timeFormat": "قالب زمان",
+    "timeFormatDescription": "هماهنگ با سیستم از زبان و منطقهٔ مرورگر شما پیروی می‌کند.",
+    "timeFormatOptions": {
+      "system": "هماهنگ با سیستم ({time})",
+      "12h": "۱۲ ساعته ({time})",
+      "24h": "۲۴ ساعته ({time})"
+    },
     "issueOpenMode": "باز کردن تسک‌ها در",
     "issueOpenModeOptions": {
       "panel": "پنل کناری",

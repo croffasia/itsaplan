@@ -28,6 +28,7 @@ describe('user preferences', () => {
     expect(res.status).toBe(200);
     expect(res.data).toEqual({
       timezone: 'UTC',
+      timeFormat: 'system',
       locale: 'en',
       theme: 'system',
       palette: 'default',
@@ -79,6 +80,7 @@ describe('user preferences', () => {
 
     const res = await client.account.preferences.patch({
       timezone: 'Europe/Berlin',
+      timeFormat: '24h',
       locale: 'uk',
       theme: 'dark',
       palette: 'nord',
@@ -101,6 +103,7 @@ describe('user preferences', () => {
     const stored = await client.account.preferences.get();
     expect(stored.data).toEqual({
       timezone: 'Europe/Berlin',
+      timeFormat: '24h',
       locale: 'uk',
       theme: 'dark',
       palette: 'nord',
@@ -202,6 +205,16 @@ describe('user preferences', () => {
 
     const res = await authedApi(u.cookie).account.preferences.patch({
       theme: 'sepia' as 'dark',
+    });
+
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects an unknown time format', async () => {
+    const u = await signUpTestUser();
+
+    const res = await authedApi(u.cookie).account.preferences.patch({
+      timeFormat: '36h' as '24h',
     });
 
     expect(res.status).toBe(400);

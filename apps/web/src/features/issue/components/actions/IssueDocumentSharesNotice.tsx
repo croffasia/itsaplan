@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { FileText } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { IssueDocumentShare } from '@/lib/api/endpoints/share';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { documentPath } from '@/utils/paths';
+import { formatDateTime } from '@/utils/dates';
 
 // The shared documents whose links also show this issue, in the issue's share dialog.
 export default function IssueDocumentSharesNotice({
@@ -14,7 +15,6 @@ export default function IssueDocumentSharesNotice({
   shares: IssueDocumentShare[];
 }) {
   const t = useTranslations('common.share');
-  const format = useFormatter();
   const ws = useWorkspaceSlug();
   if (shares.length === 0) return null;
 
@@ -37,10 +37,7 @@ export default function IssueDocumentSharesNotice({
             <span className="shrink-0 text-xs text-muted-foreground">
               {share.expiresAt
                 ? t('expiresOn', {
-                    date: format.dateTime(new Date(share.expiresAt), {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }),
+                    date: formatDateTime(share.expiresAt),
                   })
                 : t('neverExpires')}
             </span>

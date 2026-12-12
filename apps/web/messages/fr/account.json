@@ -163,6 +163,13 @@
       "Antarctica": "Antarctique",
       "Other": "Autre"
     },
+    "timeFormat": "Format de l'heure",
+    "timeFormatDescription": "Suivre le système reprend la langue et la région de votre navigateur.",
+    "timeFormatOptions": {
+      "system": "Suivre le système ({time})",
+      "12h": "12 heures ({time})",
+      "24h": "24 heures ({time})"
+    },
     "issueOpenMode": "Ouvrir les tickets dans",
     "issueOpenModeOptions": {
       "panel": "Un panneau latéral",

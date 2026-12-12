@@ -18,7 +18,8 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { formatDateTime } from '@/utils/dates';
 
 const EXPIRY_PRESETS = [1, 3, 7] as const;
 
@@ -70,7 +71,6 @@ export default function ShareDialog({
   notice?: ReactNode;
 }) {
   const t = useTranslations('common.share');
-  const format = useFormatter();
   const [current, setCurrent] = useState<string | null>(token);
   const [expiry, setExpiry] = useState<string | null>(expiresAt);
   const [expiryOpen, setExpiryOpen] = useState(false);
@@ -127,7 +127,7 @@ export default function ShareDialog({
 
   const expiryLabel = expiry
     ? t('expiresOn', {
-        date: format.dateTime(new Date(expiry), { dateStyle: 'medium', timeStyle: 'short' }),
+        date: formatDateTime(expiry),
       })
     : t('neverExpires');
 

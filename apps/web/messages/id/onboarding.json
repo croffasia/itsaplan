@@ -28,8 +28,8 @@
       "body": "Simpan spesifikasi dan keputusan di dokumen. Tautkan ke issue dan inisiatif, diskusikan di komentar, dan pulihkan revisi sebelumnya mana pun."
     },
     "notes": {
-      "title": "Buat sketsa ide di papan",
-      "body": "Papan catatan adalah kanvas bebas untuk catatan tempel. Simpan papan untuk diri sendiri atau bagikan ke proyek."
+      "title": "Buat sketsa ide di kanvas",
+      "body": "Kanvas adalah ruang bebas untuk catatan tempel. Simpan kanvas untuk diri sendiri atau bagikan ke proyek."
     },
     "agents": {
       "title": "Serahkan pekerjaan ke agen AI",

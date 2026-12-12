@@ -25,7 +25,7 @@
     "actions": "액션",
     "webhooks": "웹훅",
     "repositories": "저장소",
-    "note_boards": "노트 보드",
+    "note_boards": "노트 캔버스",
     "import_export": "가져오기/내보내기",
     "danger_zone": "위험 영역"
   },

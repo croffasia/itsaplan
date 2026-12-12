@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { Circle } from '@uiw/react-color';
-import { Palette } from 'lucide-react';
+import { useIconHover } from '@animateicons/react';
+import { PaletteIcon } from '@animateicons/react/lucide/palette-icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { STICKER_PALETTE, stickerColorValue } from '../utils/stickerColors';
 
@@ -17,6 +18,7 @@ export default function StickerColorPicker({
   onChange: (hex: string) => void;
 }) {
   const t = useTranslations('notes');
+  const { ref, triggerProps } = useIconHover();
   return (
     // Modal so an outside click on the React Flow canvas (which captures pointer
     // events) dismisses the picker instead of being swallowed by the canvas.
@@ -24,9 +26,10 @@ export default function StickerColorPicker({
       <PopoverTrigger
         aria-label={t('backgroundColor')}
         title={t('backgroundColor')}
-        className="nodrag flex size-7 cursor-pointer items-center justify-center rounded text-black/50 hover:bg-black/10 hover:text-black/80 [&_svg]:size-3.5"
+        {...triggerProps}
+        className="nodrag flex size-7 cursor-pointer items-center justify-center rounded text-black/50 hover:bg-black/10 hover:text-black/80"
       >
-        <Palette />
+        <PaletteIcon ref={ref} size={14} />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto">
         <p className="mb-2 text-sm font-medium">{t('backgroundColors')}</p>

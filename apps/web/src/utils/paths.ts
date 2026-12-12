@@ -238,3 +238,8 @@ export const homeProjectDocumentsPath = (ws: string, ref: string) =>
   `${homeDocumentsPath(ws)}/${encodeURIComponent(ref)}`;
 export const homeDocumentPath = (ws: string, ref: string, documentId: number) =>
   `${homeProjectDocumentsPath(ws, ref)}/${documentId}`;
+
+// The note boards of every project of the workspace, under its Home, and one of them there.
+export const homeNotesPath = (ws: string) => homeSectionPath(ws, 'notes');
+export const homeNotePath = (ws: string, ref: string, boardId: number) =>
+  `${homeNotesPath(ws)}/${encodeURIComponent(ref)}/${boardId}`;

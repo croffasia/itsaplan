@@ -268,6 +268,28 @@
       "logoHint": "Aparece no portal e nos formulários no lugar do nome do portal. Um logotipo serve para os dois temas.",
       "light": "Tema claro",
       "dark": "Tema escuro"
+    },
+    "documentTemplates": {
+      "title": "Modelos",
+      "description": "Modelos de página e blocos que todo projeto do workspace pode usar como ponto de partida. Só o dono e os administradores do workspace veem esta página.",
+      "pages": "Modelos de página",
+      "pagesPlans": "No It's a Plan Pro nos planos Team e Pro, e no It's a Plan Cloud em qualquer plano.",
+      "blocks": "Blocos",
+      "blocksPlans": "No It's a Plan Pro no plano Pro, e no It's a Plan Cloud no plano Business.",
+      "columns": {
+        "name": "Nome",
+        "offeredIn": "Disponível em",
+        "updatedBy": "Alterado por",
+        "updated": "Alterado em"
+      },
+      "samples": {
+        "meeting": "Ata de reunião",
+        "brief": "Resumo do projeto",
+        "postmortem": "Análise pós-incidente",
+        "decision": "Registro de decisão",
+        "risks": "Riscos e mitigações",
+        "checklist": "Checklist de lançamento"
+      }
     }
   }
 }

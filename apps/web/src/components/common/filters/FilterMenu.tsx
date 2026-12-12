@@ -32,7 +32,7 @@ export interface FilterSection {
   // Set on a section that always holds one value, such as a period: its values are a
   // choice of one, and it is in use only while it holds another value.
   defaultValue?: string;
-  // A picker of its own in place of the list, such as the tree of the home page's scope.
+  // A picker of its own in place of the list, such as the teams and projects tree of a list under Home.
   // `options` then holds only the picked values, which the chips name.
   picker?: ReactNode;
 }

@@ -562,7 +562,7 @@
     "onMergeHint": "S'applique à « Fixes », « Closes » et aux autres mots de fermeture, lors d'une fusion dans la branche par défaut.",
     "onMergeNone": "Premier état terminé",
     "onOpen": "À l'ouverture",
-    "onOpenHint": "Ne déplace que les tickets pas encore démarrés.",
+    "onOpenHint": "Ne déplace les tickets que vers l’avant sur le tableau.",
     "onOpenNone": "Aucune action",
     "changeState": "Changer l'état…",
     "noState": "Aucun état.",

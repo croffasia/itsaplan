@@ -562,7 +562,7 @@
     "onMergeHint": "Se aplica a «Fixes», «Closes» y otras palabras de cierre, al integrar en la rama por defecto.",
     "onMergeNone": "Primer estado completado",
     "onOpen": "Al abrirse",
-    "onOpenHint": "Solo mueve los tickets que aún no se han empezado.",
+    "onOpenHint": "Solo mueve los tickets hacia delante en el tablero.",
     "onOpenNone": "Ninguna acción",
     "changeState": "Cambiar el estado…",
     "noState": "Sin estado.",

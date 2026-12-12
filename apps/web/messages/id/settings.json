@@ -562,7 +562,7 @@
     "onMergeHint": "Berlaku untuk “Fixes”, “Closes”, dan kata penutup lain, saat digabungkan ke branch default.",
     "onMergeNone": "Status selesai pertama",
     "onOpen": "Saat dibuka",
-    "onOpenHint": "Hanya memindahkan issue yang belum dimulai.",
+    "onOpenHint": "Hanya memindahkan issue maju di papan.",
     "onOpenNone": "Tidak ada tindakan",
     "changeState": "Ubah status…",
     "noState": "Tidak ada status.",

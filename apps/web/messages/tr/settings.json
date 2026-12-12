@@ -562,7 +562,7 @@
     "onMergeHint": "“Fixes”, “Closes” ve diğer kapatma sözcükleri için, varsayılan dala birleştirmelerde geçerlidir.",
     "onMergeNone": "İlk tamamlandı durumu",
     "onOpen": "Açıldığında",
-    "onOpenHint": "Yalnızca henüz başlanmamış işleri taşır.",
+    "onOpenHint": "İşleri panoda yalnızca ileri taşır.",
     "onOpenNone": "İşlem yapma",
     "changeState": "Durumu değiştir…",
     "noState": "Durum yok.",

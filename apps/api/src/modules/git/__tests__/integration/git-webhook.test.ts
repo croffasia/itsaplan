@@ -770,6 +770,57 @@ describe('Repository webhook', () => {
     expect((await issueState(asOwner, issue.id)).columnId).toBe(started.id);
   });
 
+  it('moves a started issue to a column further right on PR open', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const started = columns.find((c) => c.stateType === 'started')!;
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const review = (await project.columns.post({ name: 'In review', stateType: 'started' })).data!;
+    await project.settings.git.patch({ onOpenColumnId: review.id });
+    const issue = (await createIssue(asOwner, started.id)).data!;
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'opened', merged: false, body: `Fixes MKT-${issue.sequenceNumber}` }),
+    );
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(review.id);
+  });
+
+  it('does not move an issue back to a target left of it on the board', async () => {
+    const { asOwner, webhookId, secret } = await setupProject();
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const review = (await project.columns.post({ name: 'In review', stateType: 'started' })).data!;
+    // Added after "In review", so its position is higher, but the board shows it left of every
+    // started column.
+    const ready = (await project.columns.post({ name: 'Ready', stateType: 'unstarted' })).data!;
+    await project.settings.git.patch({ onOpenColumnId: ready.id });
+    const issue = (await createIssue(asOwner, review.id)).data!;
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'opened', merged: false, body: `Fixes MKT-${issue.sequenceNumber}` }),
+    );
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(review.id);
+  });
+
+  it('does not move a closed issue on PR open', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const done = columns.find((c) => c.stateType === 'completed')!;
+    const canceled = columns.find((c) => c.stateType === 'canceled')!;
+    await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.patch({ onOpenColumnId: canceled.id });
+    const issue = (await createIssue(asOwner, done.id)).data!;
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'opened', merged: false, body: `Fixes MKT-${issue.sequenceNumber}` }),
+    );
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(done.id);
+  });
+
   it('denies the repository settings to a member without repositories edit', async () => {
     const { asOwner } = await setupProject();
     // A custom role with no permissions, assigned to an invited member.

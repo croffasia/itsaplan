@@ -7,7 +7,7 @@ import { HttpError, rethrowDuplicate } from '#shared/lib';
 import {
   PERMISSION_RESOURCES,
   PERMISSION_ACTIONS,
-  extendedFrom,
+  permissionExtension,
   resourceActions,
 } from '#shared/permissions';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -48,11 +48,17 @@ export const roleRoutes = new Elysia({ name: 'roles', detail: { tags: ['Roles'] 
   .get(
     '/permission-catalog',
     () => ({
-      resources: PERMISSION_RESOURCES.map((key) => ({
-        key,
-        actions: [...resourceActions(key)],
-        from: extendedFrom(key),
-      })),
+      resources: PERMISSION_RESOURCES.map((key) => {
+        const extension = permissionExtension(key);
+        return {
+          key,
+          actions: [...resourceActions(key)],
+          after: extension?.after,
+          before: extension?.before,
+          from: extension?.from,
+          grants: extension?.grants && [...extension.grants],
+        };
+      }),
       actions: [...PERMISSION_ACTIONS],
     }),
     {

@@ -62,7 +62,27 @@ export const PermissionCatalogResponse = t.Object({
     t.Object({
       key: t.String(),
       actions: t.Array(t.String()),
-      from: t.Optional(t.String({ description: 'The resource it was split out of, if any.' })),
+      after: t.Optional(
+        t.String({ description: 'For a resource a build adds: the one it is listed right after.' }),
+      ),
+      before: t.Optional(
+        t.String({
+          description: 'For a resource a build adds: the one it is listed right before.',
+        }),
+      ),
+      from: t.Optional(
+        t.String({
+          description:
+            'For a resource a build adds: a role that holds nothing of it yet holds what it ' +
+            'holds of this resource.',
+        }),
+      ),
+      grants: t.Optional(
+        t.Array(t.String(), {
+          description:
+            'For a resource a build adds: the actions a role that holds nothing of it yet holds.',
+        }),
+      ),
     }),
   ),
   actions: t.Array(t.String()),

@@ -12,7 +12,7 @@ export {
   permissionGaps,
   hasPermission,
   resourceActions,
-  extendedFrom,
+  permissionExtension,
   setPermissionExtensions,
 } from '@repo/db';
 export type {

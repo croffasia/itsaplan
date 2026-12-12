@@ -1,7 +1,7 @@
 import { Unlink } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { DevelopmentLink } from '@/lib/api/endpoints/git';
-import { calendarSystem } from '@/utils/dates';
+import { formatDateTime } from '@/utils/dates';
 import { developmentLinkState } from '../../utils/development';
 import IssueDevelopmentChecks from './IssueDevelopmentChecks';
 import IssueDevelopmentCiStatus from './IssueDevelopmentCiStatus';
@@ -23,7 +23,6 @@ export default function IssueDevelopmentLinkRow({
   canEdit: boolean;
 }) {
   const t = useTranslations('issue.development');
-  const format = useFormatter();
   const removeLink = useRemoveIssueDevelopmentLink(issueId);
   const state = developmentLinkState(link);
   const ciStatus = link.checkStatus ?? link.pipelineStatus;
@@ -32,13 +31,7 @@ export default function IssueDevelopmentLinkRow({
     link.kind === 'pull_request' && (link.sourceBranch || link.targetBranch)
       ? `${link.sourceBranch ?? '?'} → ${link.targetBranch}`
       : null;
-  const updated = t('updated', {
-    date: format.dateTime(new Date(link.updatedAt), {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      calendar: calendarSystem(),
-    }),
-  });
+  const updated = t('updated', { date: formatDateTime(link.updatedAt) });
   const hint = [branches, updated].filter(Boolean).join('\n');
 
   return (

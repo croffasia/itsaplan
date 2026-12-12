@@ -163,6 +163,13 @@
       "Antarctica": "Antártida",
       "Other": "Otra"
     },
+    "timeFormat": "Formato de hora",
+    "timeFormatDescription": "Igualar al sistema sigue el idioma y la región de tu navegador.",
+    "timeFormatOptions": {
+      "system": "Igualar al sistema ({time})",
+      "12h": "12 horas ({time})",
+      "24h": "24 horas ({time})"
+    },
     "issueOpenMode": "Abrir tickets en",
     "issueOpenModeOptions": {
       "panel": "Panel lateral",

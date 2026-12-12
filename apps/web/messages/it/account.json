@@ -163,6 +163,13 @@
       "Antarctica": "Antartide",
       "Other": "Altri"
     },
+    "timeFormat": "Formato dell'ora",
+    "timeFormatDescription": "Come il sistema segue la lingua e la regione del tuo browser.",
+    "timeFormatOptions": {
+      "system": "Come il sistema ({time})",
+      "12h": "12 ore ({time})",
+      "24h": "24 ore ({time})"
+    },
     "issueOpenMode": "Apri le issue in",
     "issueOpenModeOptions": {
       "panel": "Pannello laterale",

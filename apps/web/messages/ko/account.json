@@ -163,6 +163,13 @@
       "Antarctica": "남극",
       "Other": "기타"
     },
+    "timeFormat": "시간 형식",
+    "timeFormatDescription": "시스템 설정을 선택하면 브라우저의 언어와 지역 설정을 따릅니다.",
+    "timeFormatOptions": {
+      "system": "시스템 설정 ({time})",
+      "12h": "12시간제 ({time})",
+      "24h": "24시간제 ({time})"
+    },
     "issueOpenMode": "이슈 열기 방식",
     "issueOpenModeOptions": {
       "panel": "사이드 패널",

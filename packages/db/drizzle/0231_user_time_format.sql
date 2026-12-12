@@ -1,0 +1,2 @@
+ALTER TABLE "user_preference" ADD COLUMN "time_format" text DEFAULT 'system' NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_preference" ADD CONSTRAINT "user_preference_time_format_check" CHECK ("user_preference"."time_format" IN ('system', '12h', '24h'));

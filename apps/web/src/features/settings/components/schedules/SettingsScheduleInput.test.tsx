@@ -4,7 +4,7 @@ import { act, useState } from 'react';
 import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
-import { setDisplayTimezone } from '@/utils/dates';
+import { setDisplayTimeFormat, setDisplayTimezone } from '@/utils/dates';
 import settings from '../../../../../messages/en/settings.json';
 
 // Dubai keeps one offset all year, UTC+4, so these do not depend on the date they run.
@@ -107,6 +107,7 @@ beforeEach(async () => {
     value: { apiUrl: 'https://example.test', privacyUrl: '', termsUrl: '' },
   });
   setDisplayTimezone(ZONE);
+  setDisplayTimeFormat('12h');
   const { createRoot } = await import('react-dom/client');
   root = createRoot(document.querySelector('#root')!);
 });
@@ -114,6 +115,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount());
   setDisplayTimezone('');
+  setDisplayTimeFormat('system');
   dom.window.close();
   for (const [name, descriptor] of originals) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
@@ -129,6 +131,13 @@ describe('SettingsScheduleInput', () => {
 
     assert.equal(clock('UTC').getAttribute('aria-selected'), 'true');
     assert.equal(line(), 'Runs: At 7:00 AM UTC');
+  });
+
+  it('writes the times on the clock the user picked', async () => {
+    setDisplayTimeFormat('24h');
+    await render('0 7 * * *');
+
+    assert.equal(line(), 'Runs: At 07:00 UTC');
   });
 
   it('describes a cron on the user clock under the input, which stays as it is', async () => {

@@ -163,6 +163,13 @@
       "Antarctica": "Antártica",
       "Other": "Outro"
     },
+    "timeFormat": "Formato de hora",
+    "timeFormatDescription": "Seguir sistema acompanha o idioma e a região do seu navegador.",
+    "timeFormatOptions": {
+      "system": "Seguir sistema ({time})",
+      "12h": "12 horas ({time})",
+      "24h": "24 horas ({time})"
+    },
     "issueOpenMode": "Abrir issues em",
     "issueOpenModeOptions": {
       "panel": "Painel lateral",

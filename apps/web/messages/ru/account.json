@@ -163,6 +163,13 @@
       "Antarctica": "Антарктида",
       "Other": "Другое"
     },
+    "timeFormat": "Формат времени",
+    "timeFormatDescription": "«Как в системе» следует языку и региону вашего браузера.",
+    "timeFormatOptions": {
+      "system": "Как в системе ({time})",
+      "12h": "12-часовой ({time})",
+      "24h": "24-часовой ({time})"
+    },
     "issueOpenMode": "Открывать задачи в",
     "issueOpenModeOptions": {
       "panel": "Боковой панели",

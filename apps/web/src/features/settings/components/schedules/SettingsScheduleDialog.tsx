@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { delaySecFromMinutes } from '@/utils/runDelay';
-import { parseScheduleInput } from '../../utils/cronSchedule';
+import { nineOClock, parseScheduleInput } from '../../utils/cronSchedule';
 import { SettingsScheduleField } from './SettingsScheduleField';
 import { SettingsScheduleInput } from './SettingsScheduleInput';
 import { SettingsScheduleRunnerHint } from './SettingsScheduleRunnerHint';
@@ -50,7 +50,9 @@ export function SettingsScheduleDialog({
   const [name, setName] = useState(initial?.name ?? '');
   const [type, setType] = useState<AgentScheduleType>(initial?.type ?? 'cron');
   const [prompt, setPrompt] = useState(initial?.prompt ?? '');
-  const [scheduleInput, setScheduleInput] = useState(initial?.cron ?? 'Every day at 9:00 AM');
+  const [scheduleInput, setScheduleInput] = useState(
+    initial?.cron ?? `Every day at ${nineOClock()}`,
+  );
   const [columnId, setColumnId] = useState(String(initial?.columnId ?? columns[0]?.id ?? ''));
   const [delayMin, setDelayMin] = useState(String(Math.round((initial?.delaySec ?? 0) / 60)));
   const selectedAgent = agents.find((a) => String(a.id) === agentId) ?? null;

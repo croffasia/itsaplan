@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { ShareState } from '@/lib/api/endpoints/share';
 import { Button } from '@/components/ui/button';
 import DatePill from '@/components/common/fields/DatePill';
-import { toDateStr } from '@/utils/dates';
+import { formatDateTime, toDateStr } from '@/utils/dates';
 
 type Choice = 'never' | '1' | '3' | '7' | 'date';
 
@@ -29,7 +29,6 @@ export default function DocumentPublicLinkExpiry({
   onChange: (expiresAt: string | null) => Promise<ShareState>;
 }) {
   const t = useTranslations('documents');
-  const format = useFormatter();
   // The API keeps the expiry, not the preset that set it: a preset stays pressed while the
   // expiry it saved is the current one.
   const [preset, setPreset] = useState<{ choice: Choice; expiresAt: string | null } | null>(null);
@@ -63,10 +62,7 @@ export default function DocumentPublicLinkExpiry({
         {expiresAt && (
           <span className="block text-xs leading-[1.45] text-muted-foreground">
             {t('publicLink.worksThrough', {
-              date: format.dateTime(new Date(expiresAt), {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              }),
+              date: formatDateTime(expiresAt),
             })}
           </span>
         )}

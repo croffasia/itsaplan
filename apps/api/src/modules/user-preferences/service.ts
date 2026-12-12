@@ -6,11 +6,12 @@ import { HttpError } from '#shared/lib';
 // A user's own interface preferences, held per account so the same choices apply on
 // every device. One row per user; absent means nothing was changed yet and the
 // request's browser-localized defaults apply, so a read never fails. Timestamps stay
-// UTC everywhere in the API — `timezone` only tells the web app which zone to render them in.
+// UTC everywhere in the API — `timezone` and `timeFormat` only tell the web app how to render them.
 
 // The zone a user reads timestamps in until they choose one.
 export const DEFAULT_TIMEZONE = 'UTC';
 
+export const TIME_FORMATS = ['system', '12h', '24h'] as const;
 export const THEMES = ['light', 'dark', 'system'] as const;
 export const PALETTES = [
   'default',
@@ -29,6 +30,7 @@ export const ISSUE_STATS_VIEWS = ['compact', 'timeline'] as const;
 export const ISSUE_ACTIVITY_VIEWS = ['flat', 'grouped'] as const;
 export const DOCUMENT_COMMENTS_SORTS = ['position', 'created'] as const;
 
+export type TimeFormat = (typeof TIME_FORMATS)[number];
 export type Theme = (typeof THEMES)[number];
 export type Palette = (typeof PALETTES)[number];
 export interface CustomTheme {
@@ -46,6 +48,8 @@ export type DocumentCommentsSort = (typeof DOCUMENT_COMMENTS_SORTS)[number];
 
 export interface UserPreferenceDto {
   timezone: string;
+  // The clock the web app writes times on. 'system' follows the browser's convention.
+  timeFormat: TimeFormat;
   // The interface language, also used for this user's emails and bot messages.
   locale: Locale;
   theme: Theme;
@@ -96,6 +100,7 @@ export type UserPreferencePatch = Partial<UserPreferenceDto>;
 export function defaults(locale: Locale = DEFAULT_LOCALE): UserPreferenceDto {
   return {
     timezone: DEFAULT_TIMEZONE,
+    timeFormat: 'system',
     locale,
     theme: 'system',
     palette: 'default',
@@ -131,6 +136,7 @@ export function isValidTimezone(value: string): boolean {
 
 function toDto(row: {
   timezone: string;
+  timeFormat: string;
   locale: string;
   theme: string;
   palette: string;
@@ -153,6 +159,7 @@ function toDto(row: {
 }): UserPreferenceDto {
   return {
     timezone: row.timezone,
+    timeFormat: row.timeFormat as TimeFormat,
     locale: row.locale as Locale,
     theme: row.theme as Theme,
     palette: row.palette as Palette,
@@ -183,6 +190,7 @@ export async function getPreferences(
   const rows = await db
     .select({
       timezone: userPreference.timezone,
+      timeFormat: userPreference.timeFormat,
       locale: userPreference.locale,
       theme: userPreference.theme,
       palette: userPreference.palette,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { setDisplayTimezone } from '@/utils/dates';
+import { setDisplayTimeFormat, setDisplayTimezone } from '@/utils/dates';
 import { cronInDisplayZone, describeCronInDisplayZone } from './cronZone';
 
 const winter = new Date('2026-11-05T12:00:30Z');
@@ -11,7 +11,10 @@ function inZone(zone: string, cron: string, at = winter) {
   return cronInDisplayZone(cron, at);
 }
 
-afterEach(() => setDisplayTimezone(''));
+afterEach(() => {
+  setDisplayTimezone('');
+  setDisplayTimeFormat('system');
+});
 
 describe('cronInDisplayZone', () => {
   it('moves a time of day by the offset the zone has then', () => {
@@ -93,8 +96,16 @@ describe('cronInDisplayZone', () => {
 describe('describeCronInDisplayZone', () => {
   it('describes the cron in the display zone', () => {
     setDisplayTimezone('Asia/Dubai');
+    setDisplayTimeFormat('12h');
     assert.equal(describeCronInDisplayZone('0 7 * * *'), 'At 11:00 AM');
     assert.equal(describeCronInDisplayZone('*/15 * * * *'), 'Every 15 minutes');
+  });
+
+  it('writes the times on the 24-hour clock when the user picked it', () => {
+    setDisplayTimezone('Asia/Dubai');
+    setDisplayTimeFormat('24h');
+    assert.equal(describeCronInDisplayZone('0 5 * * *'), 'At 09:00');
+    assert.equal(describeCronInDisplayZone('30 14 * * *'), 'At 18:30');
   });
 
   it('is null when the cron cannot be moved', () => {

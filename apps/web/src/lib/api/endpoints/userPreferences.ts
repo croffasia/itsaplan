@@ -13,6 +13,9 @@ import type { CustomTheme } from '@/utils/customTheme';
 // (null until the user has opened one).
 export type ThemePreference = 'light' | 'dark' | 'system';
 
+// The clock times are written on. 'system' follows the browser's convention.
+export type TimeFormat = 'system' | '12h' | '24h';
+
 export type IssueOpenMode = 'panel' | 'page';
 
 export type StartPage = 'home' | 'inbox' | 'dashboard' | 'work-items' | 'initiatives';
@@ -27,6 +30,7 @@ export type DocumentCommentsSort = 'position' | 'created';
 
 export interface AccountPreferences {
   timezone: string;
+  timeFormat: TimeFormat;
   // The interface language. Mirrored into the NEXT_LOCALE cookie, which is what the
   // server renders with; also the language of this user's emails and bot messages.
   locale: Locale;

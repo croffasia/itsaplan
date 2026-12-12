@@ -1,15 +1,8 @@
-import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { useDocumentLinks } from '../context/documentLinks';
-
-const separator = (
-  <ChevronRight
-    className="size-3.5 shrink-0 text-muted-foreground/60 max-md:hidden rtl:rotate-180"
-    aria-hidden
-  />
-);
+import DocumentCrumbSeparator from './DocumentCrumbSeparator';
 
 // Project › Docs › the screen. A narrow screen keeps only the screen's own name.
 export default function DocumentsCrumbs({
@@ -34,7 +27,7 @@ export default function DocumentsCrumbs({
           >
             {project.project.name}
           </span>
-          {separator}
+          <DocumentCrumbSeparator />
         </>
       )}
       {current ? (
@@ -45,7 +38,7 @@ export default function DocumentsCrumbs({
           >
             {t('title')}
           </Link>
-          {separator}
+          <DocumentCrumbSeparator />
           <span className={currentClass} aria-current="page">
             {current}
           </span>

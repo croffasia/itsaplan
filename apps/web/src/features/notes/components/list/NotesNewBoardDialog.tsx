@@ -1,0 +1,49 @@
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import type { Project } from '@/lib/api/endpoints/projects';
+import { useCreateNoteBoard } from '../../services/noteBoards.service';
+import { noteBoardPath } from '../../utils/noteBoardPath';
+import NoteBoardNameDialog from '../NoteBoardNameDialog';
+import NotesProjectPick from './NotesProjectPick';
+
+// A new board in one of the projects where the user may create boards; under Home the project is
+// a field of the dialog. It stays open until the board exists, then opens it.
+export default function NotesNewBoardDialog({
+  home,
+  projects,
+  initial,
+  onClose,
+}: {
+  home: boolean;
+  projects: Project[];
+  initial: Project;
+  onClose: () => void;
+}) {
+  const t = useTranslations('notes');
+  const router = useRouter();
+  const ws = useWorkspaceSlug();
+  const [picked, setPicked] = useState(initial);
+  const create = useCreateNoteBoard(picked.ref);
+
+  return (
+    <NoteBoardNameDialog
+      title={t('newBoard')}
+      description={t('newBoardDescription')}
+      initial=""
+      createIn={picked.name}
+      project={
+        home && <NotesProjectPick projects={projects} picked={picked} onChange={setPicked} />
+      }
+      pending={create.isPending}
+      onClose={onClose}
+      onSubmit={(name, visibility) =>
+        create.mutate(
+          { name, visibility },
+          { onSuccess: (board) => router.push(noteBoardPath(ws, home, picked.ref, board.id)) },
+        )
+      }
+    />
+  );
+}

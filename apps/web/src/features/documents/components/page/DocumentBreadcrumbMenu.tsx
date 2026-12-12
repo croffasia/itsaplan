@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Check, ChevronDown, FileText, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
@@ -13,11 +14,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useDocumentLinks } from '../../context/documentLinks';
 
-// One breadcrumb: a link to the page and a menu of the pages under it.
+// One breadcrumb: a link to the page and a menu of the pages under it. With `plainHref` a plain
+// click goes there, and `href` is only what a new tab opens.
 export default function DocumentBreadcrumbMenu({
   projectKey,
   label,
   href,
+  plainHref,
   pages,
   activeIds,
   createLabel,
@@ -26,6 +29,7 @@ export default function DocumentBreadcrumbMenu({
   projectKey: string;
   label: string;
   href: string;
+  plainHref?: string;
   pages: ProjectDocumentSummary[];
   // The open page and its ancestors: the menu marks the one on the current path.
   activeIds: Set<number>;
@@ -34,11 +38,20 @@ export default function DocumentBreadcrumbMenu({
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
+  const router = useRouter();
 
   return (
     <span className="flex min-w-0 items-center">
       <Link
         href={href}
+        onNavigate={
+          plainHref
+            ? (e) => {
+                e.preventDefault();
+                router.push(plainHref);
+              }
+            : undefined
+        }
         className="max-w-56 truncate rounded-sm px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         dir="auto"
       >
@@ -53,7 +66,7 @@ export default function DocumentBreadcrumbMenu({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-60">
           <DropdownMenuItem asChild>
-            <Link href={href}>
+            <Link href={plainHref ?? href}>
               <ArrowUpRight />
               <span className="min-w-0 flex-1 truncate" dir="auto">
                 {t('openPage', { title: label })}

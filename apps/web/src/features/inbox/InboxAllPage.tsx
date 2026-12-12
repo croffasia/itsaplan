@@ -8,12 +8,12 @@ import HomeScopeFilter from '@/components/common/home-scope/HomeScopeFilter';
 import InboxView from './components/InboxView';
 
 // The inbox of the workspace's projects (/acme/-/inbox): the notifications of the teams and
-// projects the home page's scope picks.
+// projects its own filter picks.
 export default function InboxAllPage() {
   const t = useTranslations('nav');
   useDocumentTitle(t('allInbox'));
   const { data: session } = useSession();
-  const scope = useHomeScope(session?.user.id ?? '');
+  const scope = useHomeScope(session?.user.id ?? '', 'inbox');
 
   if (!scope.loaded) return null;
   return (

@@ -24,8 +24,8 @@ export const workspaceQueueScope = (workspace: {
   acrossProjects: true,
 });
 
-// The home page's queue: the projects where the caller may read agents, narrowed to the
-// current workspace by the home page's scope (useRunnerQueueFilters).
+// The queue under Home: the projects where the caller may read agents, narrowed to the teams and
+// projects of the current workspace picked in it (useRunnerQueueFilters).
 export const callerQueueScope: RunnerQueueScope = {
   api: '',
   acrossProjects: true,

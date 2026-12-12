@@ -465,7 +465,7 @@
   },
   "workspace": {
     "subtitle": "你在 {workspace} 中可開啟的所有專案的頁面",
-    "teamSubtitle": "你可開啟的 {team} 專案的頁面",
+    "teamSubtitle": "你可開啟的 <name>{team}</name> 專案的頁面",
     "newPageIn": "在以下專案中新建頁面",
     "uploadTo": "上傳到",
     "searchProjects": "搜尋專案",

@@ -1,11 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PageParams } from '@/lib/api/core/paging';
 import {
   type NewNoteBoardInput,
   type NoteBoard,
+  type NoteBoardListFilters,
   type NoteBoardVisibility,
   type NoteCanvas,
-  listNoteBoards,
-  getNoteBoard,
+  listNoteBoardCreatorOptions,
+  listNoteBoardProjectOptions,
+  listProjectsNoteBoards,
   listNoteBoardAccessCandidates,
   createNoteBoard,
   updateNoteBoard,
@@ -13,33 +16,43 @@ import {
 } from '@/lib/api/endpoints/noteBoards';
 import { qk } from '@/services/queryKeys';
 
-// Invalidate every switcher/search list (but not open boards' canvases): renaming,
-// creating, deleting, or changing a board's visibility all reorder or refilter the
-// list. Scoped to the 'search' subtree so it never re-fetches (and clobbers) the
-// canvas of a board being edited.
-function invalidateSearch(qc: ReturnType<typeof useQueryClient>, projectKey: string) {
-  void qc.invalidateQueries({ queryKey: [...qk.noteBoardsForProject(projectKey), 'search'] });
+// Refetch the Notes lists, never an open board's canvas: a refetch of the canvas would clobber
+// the edits being made on it.
+function invalidateLists(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: qk.projectsNoteBoardsAll() });
 }
 
-// The board switcher list: every board the caller can see, most recently updated
-// first, narrowed by name on the server. The switcher is a select, so it holds them
-// all rather than a window.
-export function useNoteBoardSearch(projectKey: string | null, q: string) {
+// One page of a Notes list. The page shown stays until the next one arrives, so a search or a
+// page change does not flash the skeleton.
+export function useProjectsNoteBoardsQuery(
+  projectIds: number[],
+  params: PageParams,
+  filters: NoteBoardListFilters,
+  enabled: boolean,
+) {
   return useQuery({
-    queryKey: qk.noteBoardsSearch(projectKey ?? '', q),
-    queryFn: () => listNoteBoards(projectKey!, { q: q || undefined }),
-    enabled: projectKey != null,
+    queryKey: qk.projectsNoteBoards(projectIds, { ...params, ...filters }),
+    queryFn: () => listProjectsNoteBoards(projectIds, params, filters),
+    enabled: enabled && projectIds.length > 0,
+    placeholderData: keepPreviousData,
   });
 }
 
-// One board with its canvas. Always refetched when opened so the canvas reflects
-// the latest server state, even after edits on another device.
-export function useNoteBoardQuery(projectKey: string | null, boardId: number | null) {
+// Everyone who created a board in these projects, for the list's "Created by" filter.
+export function useNoteBoardCreatorOptions(projectIds: number[], enabled: boolean) {
   return useQuery({
-    queryKey: qk.noteBoard(projectKey ?? '', boardId ?? 0),
-    queryFn: () => getNoteBoard(projectKey!, boardId!),
-    enabled: projectKey != null && boardId != null,
-    refetchOnMount: 'always',
+    queryKey: qk.noteBoardCreatorOptions(projectIds),
+    queryFn: () => listNoteBoardCreatorOptions(projectIds),
+    enabled: enabled && projectIds.length > 0,
+  });
+}
+
+// The projects among these where the user may create a board.
+export function useNoteBoardProjectOptions(projectIds: number[], enabled: boolean) {
+  return useQuery({
+    queryKey: qk.noteBoardProjectOptions(projectIds),
+    queryFn: () => listNoteBoardProjectOptions(projectIds),
+    enabled: enabled && projectIds.length > 0,
   });
 }
 
@@ -58,15 +71,12 @@ export function useCreateNoteBoard(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: NewNoteBoardInput) => createNoteBoard(projectKey!, input),
-    onSuccess: () => {
-      if (projectKey) invalidateSearch(qc, projectKey);
-    },
+    onSuccess: () => invalidateLists(qc),
   });
 }
 
-// Renaming changes the tab/switcher list, so invalidate the search lists and write
-// the new name into the open board's cache. Canvas autosave uses useSaveNoteCanvas
-// instead, which must not refetch mid-edit.
+// Renaming changes the lists, so refetch them, and write the new name into the open board's
+// cache.
 export function useRenameNoteBoard(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -75,14 +85,13 @@ export function useRenameNoteBoard(projectKey: string | null) {
     onSuccess: (updated) => {
       if (!projectKey) return;
       qc.setQueryData<NoteBoard>(qk.noteBoard(projectKey, updated.id), updated);
-      invalidateSearch(qc, projectKey);
+      invalidateLists(qc);
     },
   });
 }
 
 // Change who sees a board: public, private, or restricted to the members in
-// memberIds. Changes both the board's icon and which list section it falls under,
-// so refresh the lists.
+// memberIds. The Notes lists show and filter by it, so refetch them.
 export function useSetNoteBoardVisibility(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -98,7 +107,7 @@ export function useSetNoteBoardVisibility(projectKey: string | null) {
     onSuccess: (updated) => {
       if (!projectKey) return;
       qc.setQueryData<NoteBoard>(qk.noteBoard(projectKey, updated.id), updated);
-      invalidateSearch(qc, projectKey);
+      invalidateLists(qc);
     },
   });
 }
@@ -110,12 +119,12 @@ export function useDeleteNoteBoard(projectKey: string | null) {
     onSuccess: (_res, boardId) => {
       if (!projectKey) return;
       qc.removeQueries({ queryKey: qk.noteBoard(projectKey, boardId) });
-      invalidateSearch(qc, projectKey);
+      invalidateLists(qc);
     },
   });
 }
 
-// Persist the canvas without invalidating: the editor holds the live canvas, so a
+// Persist the canvas without refetching the board: the editor holds the live canvas, so a
 // refetch would clobber unsaved edits. The saved canvas is written back into the
 // board's cache so a later remount reads the current state.
 export function useSaveNoteCanvas(projectKey: string, boardId: number) {
@@ -125,6 +134,8 @@ export function useSaveNoteCanvas(projectKey: string, boardId: number) {
     mutationFn: (canvas: NoteCanvas) => updateNoteBoard(projectKey, boardId, { canvas }),
     onSuccess: (updated) => {
       qc.setQueryData<NoteBoard>(qk.noteBoard(projectKey, updated.id), updated);
+      // The Notes lists order by the time a board was updated.
+      invalidateLists(qc);
     },
   });
 }

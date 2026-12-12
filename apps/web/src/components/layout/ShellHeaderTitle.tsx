@@ -6,10 +6,12 @@ import { useSettingsSectionText } from '@/hooks/useSectionLabels';
 import { useProjectSections } from '@/hooks/useSettingsNavGroups';
 import CycleBreadcrumb from '@/components/layout/CycleBreadcrumb';
 import InitiativeBreadcrumb from '@/components/layout/InitiativeBreadcrumb';
+import NoteBoardBreadcrumb from '@/components/layout/NoteBoardBreadcrumb';
+import NoteBoardProjectBreadcrumb from '@/components/layout/NoteBoardProjectBreadcrumb';
 import IssueBreadcrumb from '@/components/layout/IssueBreadcrumb';
 
-// The header title: a breadcrumb on an issue, initiative or cycle page, otherwise
-// the page's own label.
+// The header title: a breadcrumb on an issue, initiative, cycle or note board page,
+// otherwise the page's own label.
 export default function ShellHeaderTitle({
   route,
   projectName,
@@ -28,8 +30,7 @@ export default function ShellHeaderTitle({
   const sections = useProjectSections();
   const homeSections = useHomeNavSections().sections;
 
-  // The label on the pages that are not an issue, initiative or cycle detail. An
-  // /agents/:section route names its section.
+  // The label on the pages that have no breadcrumb. An /agents/:section route names its section.
   function pageLabel(): string {
     const { sub, section, aiTeamSection } = route;
     const known = (slug: string) => sections.some((s) => s.slug === slug);
@@ -64,6 +65,19 @@ export default function ShellHeaderTitle({
   if (route.routeInitiativeId != null) {
     return (
       <InitiativeBreadcrumb projectKey={route.projectKey} initiativeId={route.routeInitiativeId} />
+    );
+  }
+  if (route.noteBoard) {
+    return route.home ? (
+      <NoteBoardBreadcrumb
+        projectRef={route.noteBoard.projectRef}
+        boardId={route.noteBoard.boardId}
+      />
+    ) : (
+      <NoteBoardProjectBreadcrumb
+        projectRef={route.noteBoard.projectRef}
+        boardId={route.noteBoard.boardId}
+      />
     );
   }
   if (route.routeCycleId != null) {

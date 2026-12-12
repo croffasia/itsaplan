@@ -1,10 +1,11 @@
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Initiative, InitiativeSort } from '@/lib/api/endpoints/initiatives';
 import type { InitiativesTab } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableHeader, TableRow } from '@/components/ui/table';
+import SortableTableHead from '@/components/common/SortableTableHead';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import InitiativeRow from './InitiativeRow';
@@ -80,26 +81,14 @@ export default function InitiativesList({
         </colgroup>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            {COLUMNS.map((col) => (
-              <TableHead key={col.key} className="px-3 text-xs font-medium text-muted-foreground">
-                {col.sort ? (
-                  <button
-                    type="button"
-                    onClick={() => onSort(col.sort!)}
-                    className="inline-flex items-center gap-1 hover:text-foreground"
-                  >
-                    {t(`columns.${col.key}`)}
-                    {sort === col.sort &&
-                      (dir === 'desc' ? (
-                        <ChevronDown className="size-3.5" />
-                      ) : (
-                        <ChevronUp className="size-3.5" />
-                      ))}
-                  </button>
-                ) : (
-                  t(`columns.${col.key}`)
-                )}
-              </TableHead>
+            {COLUMNS.map(({ key, sort: by }) => (
+              <SortableTableHead
+                key={key}
+                label={t(`columns.${key}`)}
+                sorted={by !== undefined && by === sort}
+                dir={dir}
+                onSort={by && (() => onSort(by))}
+              />
             ))}
           </TableRow>
         </TableHeader>

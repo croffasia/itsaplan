@@ -1,23 +1,19 @@
 import Link from 'next/link';
 import { Fragment } from 'react';
-import { ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { Skeleton } from '@/components/ui/skeleton';
-import { documentsArchivePath } from '@/utils/paths';
+import { documentsArchivePath, documentsPath, homeProjectDocumentsPath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { useDocumentLinks } from '../../context/documentLinks';
+import { useDocumentLinks, useHomeDocumentProjects } from '../../context/documentLinks';
 import { documentChildren } from '../../utils/documentTree';
+import DocumentCrumbSeparator from '../DocumentCrumbSeparator';
 import DocumentBreadcrumbMenu from './DocumentBreadcrumbMenu';
+import DocumentBreadcrumbPlace from './DocumentBreadcrumbPlace';
 
-const separator = (
-  <ChevronRight
-    className="size-3.5 shrink-0 text-muted-foreground/60 max-md:hidden rtl:rotate-180"
-    aria-hidden
-  />
-);
-
-// A narrow screen keeps only the open page: the Docs rail shows where it sits.
+// Project › Docs › pages inside a project. Under Home: Docs › team › project › pages, the project
+// leading to its Docs home there, or to its Docs inside the project in a new tab. A narrow screen
+// keeps only the open page: the Docs rail shows where it sits.
 export default function DocumentBreadcrumbs({
   projectKey,
   projectName,
@@ -41,6 +37,9 @@ export default function DocumentBreadcrumbs({
   const t = useTranslations('documents');
   const ws = useWorkspaceSlug();
   const links = useDocumentLinks();
+  const homeProject = useHomeDocumentProjects().find(
+    ({ project }) => project.ref === projectKey,
+  )?.project;
   const archived = document?.archivedAt != null;
   const activeIds = new Set([
     ...ancestors.map((page) => page.id),
@@ -52,31 +51,18 @@ export default function DocumentBreadcrumbs({
       className="flex min-w-0 flex-1 items-center gap-0.5 overflow-hidden text-[13px]"
       aria-label={t('breadcrumb')}
     >
-      {projectName && (
-        <>
-          <span
-            className="max-w-40 truncate px-1.5 py-0.5 text-muted-foreground max-md:hidden"
-            dir="auto"
-          >
-            {projectName}
-          </span>
-          {separator}
-        </>
-      )}
-      {/* Home has no Archived list, so this crumb leads to the project's own there too. */}
-      {archived ? (
-        <Link
-          href={documentsArchivePath(ws, projectKey)}
-          className="shrink-0 rounded-sm px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:hidden"
-        >
-          {t('archivedPages')}
-        </Link>
-      ) : (
+      <DocumentBreadcrumbPlace
+        projectKey={projectKey}
+        projectName={projectName}
+        homeProject={homeProject}
+      />
+      {(homeProject || !archived) && (
         <span className="contents max-md:hidden">
           <DocumentBreadcrumbMenu
             projectKey={projectKey}
-            label={t('title')}
-            href={links.home(projectKey)}
+            label={homeProject ? homeProject.name : t('title')}
+            href={homeProject ? documentsPath(ws, projectKey) : links.home(projectKey)}
+            plainHref={homeProject ? homeProjectDocumentsPath(ws, projectKey) : undefined}
             pages={documentChildren(null, documents).filter(
               (page) => page.visibility !== 'private',
             )}
@@ -86,15 +72,27 @@ export default function DocumentBreadcrumbs({
           />
         </span>
       )}
+      {/* Home has no Archived list, so this crumb leads to the project's own there too. */}
+      {archived && (
+        <>
+          {homeProject && <DocumentCrumbSeparator />}
+          <Link
+            href={documentsArchivePath(ws, projectKey)}
+            className="shrink-0 rounded-sm px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:hidden"
+          >
+            {t('archivedPages')}
+          </Link>
+        </>
+      )}
       {loading && (
         <>
-          {separator}
+          <DocumentCrumbSeparator />
           <Skeleton className="h-3.5 w-30" />
         </>
       )}
       {document && (
         <>
-          {separator}
+          <DocumentCrumbSeparator />
           {!archived &&
             ancestors.map((ancestor) => (
               <Fragment key={ancestor.id}>
@@ -113,7 +111,7 @@ export default function DocumentBreadcrumbs({
                     }
                   />
                 </span>
-                {separator}
+                <DocumentCrumbSeparator />
               </Fragment>
             ))}
           <Link

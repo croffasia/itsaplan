@@ -10,8 +10,8 @@ import HomeAsideLink from './HomeAsideLink';
 import HomeTabCount from './HomeTabCount';
 import HomeInbox from './HomeInbox';
 
-// The column beside the home page's lists: the inbox with the unread count of the scope, and the
-// tabs an edition adds. The tab opened last is kept per user in this browser.
+// The column beside the home page's lists: the inbox with the unread count of the workspace's
+// projects, and the tabs an edition adds. The tab opened last is kept per user in this browser.
 export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { userId: string }) {
   const t = useTranslations('home.inbox');
   const ws = useWorkspaceSlug();

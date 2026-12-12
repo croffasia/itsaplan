@@ -137,7 +137,7 @@
       "dashboards": "Grafici e metriche su dashboard salvate.",
       "initiatives": "Gruppi di issue tracciati come un unico pezzo di lavoro.",
       "cycles": "Periodi di lavoro a tempo definito nei quali le issue sono pianificate.",
-      "notes": "Bacheche libere di post-it.",
+      "notes": "Tele libere di post-it.",
       "subtasks": "Issue scomposte in sotto-task sotto una issue genitore.",
       "checklists": "Elenchi di step tracciati dentro un'issue.",
       "issueStats": "Quanto tempo un'issue ha passato in ogni stato.",

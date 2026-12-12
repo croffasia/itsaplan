@@ -465,7 +465,7 @@
   },
   "workspace": {
     "subtitle": "{workspace}에서 열 수 있는 모든 프로젝트의 페이지",
-    "teamSubtitle": "열 수 있는 {team} 프로젝트의 페이지",
+    "teamSubtitle": "열 수 있는 <name>{team}</name> 프로젝트의 페이지",
     "newPageIn": "새 페이지를 추가할 프로젝트",
     "uploadTo": "업로드할 위치",
     "searchProjects": "프로젝트 검색",

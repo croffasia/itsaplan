@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useProjectsQuery } from '@/services/projects.service';
-import { useTeamsQuery } from '@/services/teams.service';
-import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useHomeProjects } from '@/hooks/useHomeProjects';
 import {
   EMPTY_HOME_SCOPE,
   homeScopeProjectIds,
@@ -11,16 +9,18 @@ import {
   type HomeScope,
   type HomeScopeKind,
 } from '@/utils/homeScope';
-import { homeScopeOptions, projectPaths } from '@/utils/homeScopeOptions';
 
-// Tells every reader of the scope in this window about a change made by another one, such as
-// the agent runs panel beside the home page.
+// Tells every other reader of the same list's scope in this window about a change, so two views
+// of one list never show different projects.
 const CHANGED = 'home-scope-changed';
 type Changed = CustomEvent<{ key: string; scope: HomeScope }>;
 
-function read(key: string): HomeScope {
+// A list with no scope of its own starts from the one scope all of Home's lists shared in earlier
+// versions, so an upgrade keeps what the user picked.
+function read(key: string, sharedKey: string): HomeScope {
   try {
-    return parseHomeScope(JSON.parse(localStorage.getItem(key) ?? 'null'));
+    const stored = localStorage.getItem(key) ?? localStorage.getItem(sharedKey);
+    return parseHomeScope(JSON.parse(stored ?? 'null'));
   } catch {
     return EMPTY_HOME_SCOPE;
   }
@@ -36,31 +36,22 @@ function write(key: string, value: HomeScope) {
 
 export type HomeScopeState = ReturnType<typeof useHomeScope>;
 
-// The teams and projects of the current workspace that its home page and the lists of its
-// projects show, one value kept per user and workspace in this browser. Nothing picked
-// stands for every project of the workspace. `loaded` turns true once the stored value is
-// read and the workspace, its teams and its projects have arrived, so the lists do not load
-// first for the wrong projects. `projectIds` is null until then.
-export function useHomeScope(userId: string) {
-  const workspace = useCurrentWorkspace();
-  const scopeKey = `home:${userId}:scope:${workspace?.id ?? ''}`;
+export type HomeScopeList = 'inbox' | 'runs' | 'notes';
+
+// The teams and projects of the current workspace that one list under its Home shows, kept per
+// user, workspace and list in this browser. Nothing picked stands for every project of the
+// workspace. `loaded` turns true once the stored value is read and the workspace, its teams and
+// its projects have arrived, so the list does not load first for the wrong projects.
+// `projectIds` is null until then.
+export function useHomeScope(userId: string, list: HomeScopeList) {
+  const { workspace, workspaces, teams, projects, options, refs, paths } = useHomeProjects();
+  const scopeKey = `home:${userId}:${list}-scope:${workspace?.id ?? ''}`;
   const [scope, setScope] = useState<HomeScope>(EMPTY_HOME_SCOPE);
   const [ready, setReady] = useState(false);
-  const teamsData = useTeamsQuery().data;
-  const projectsData = useProjectsQuery().data;
-  const workspaces = useMemo(() => (workspace ? [workspace] : undefined), [workspace]);
-  const teams = useMemo(
-    () => workspace && teamsData?.filter((team) => team.workspaceId === workspace.id),
-    [workspace, teamsData],
-  );
-  const projects = useMemo(
-    () => workspace && projectsData?.filter((project) => project.workspaceSlug === workspace.slug),
-    [workspace, projectsData],
-  );
 
   useEffect(() => {
     if (!userId || !workspace) return;
-    setScope(read(scopeKey));
+    setScope(read(scopeKey, `home:${userId}:scope:${workspace.id}`));
     setReady(true);
     const follow = (e: Event) => {
       const { key, scope: next } = (e as Changed).detail;
@@ -75,18 +66,6 @@ export function useHomeScope(userId: string) {
     window.dispatchEvent(new CustomEvent(CHANGED, { detail: { key: scopeKey, scope: next } }));
   };
 
-  const options = useMemo(
-    () => homeScopeOptions(workspaces ?? [], teams ?? [], projects ?? []),
-    [workspaces, teams, projects],
-  );
-  const refs = useMemo(
-    () => new Map((projects ?? []).map((project) => [project.id, project.ref])),
-    [projects],
-  );
-  const paths = useMemo(
-    () => projectPaths(workspaces ?? [], teams ?? [], projects ?? []),
-    [workspaces, teams, projects],
-  );
   const loaded = ready && !!workspaces && !!teams && !!projects;
   const current = useMemo(
     () =>
@@ -111,6 +90,7 @@ export function useHomeScope(userId: string) {
       : null,
     toggle: (kind: HomeScopeKind, id: number) =>
       save(toggleHomeScope(current, kind, id, projects ?? [], teams ?? [])),
+    only: (kind: HomeScopeKind, id: number) => save({ ...EMPTY_HOME_SCOPE, [kind]: [id] }),
     clear: () => save(EMPTY_HOME_SCOPE),
   };
 }

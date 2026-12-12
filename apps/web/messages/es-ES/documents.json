@@ -465,7 +465,7 @@
   },
   "workspace": {
     "subtitle": "Páginas de todos los proyectos que puedes abrir en {workspace}",
-    "teamSubtitle": "Páginas de los proyectos de {team} que puedes abrir",
+    "teamSubtitle": "Páginas de los proyectos de <name>{team}</name> que puedes abrir",
     "newPageIn": "Nueva página en",
     "uploadTo": "Subir a",
     "searchProjects": "Buscar proyectos",

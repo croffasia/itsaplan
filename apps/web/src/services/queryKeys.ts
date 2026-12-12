@@ -181,16 +181,20 @@ export const qk = {
     ['documents', projectKey, 'issue', issueId] as const,
   initiativeDocumentLinks: (projectKey: string, initiativeId: number) =>
     ['documents', projectKey, 'initiative', initiativeId] as const,
-  // Note boards (the notes canvases). `noteBoardsForProject` is the invalidation
-  // base for every list/search variant; `noteBoardsSearch` is one paged switcher
-  // query (scoped by search text); `noteBoard` is a single board with its canvas.
-  noteBoardsForProject: (projectKey: string) => ['noteBoards', projectKey] as const,
-  noteBoardsSearch: (projectKey: string, q: string) =>
-    ['noteBoards', projectKey, 'search', q] as const,
+  // Note boards (the notes canvases): one board with its canvas, and who it can be shared with.
   noteBoard: (projectKey: string, boardId: number) =>
     ['noteBoards', projectKey, 'board', boardId] as const,
   noteBoardAccessCandidates: (projectKey: string) =>
     ['noteBoards', projectKey, 'accessCandidates'] as const,
+  // The Notes lists. Under no project, so a board write refreshes every one through the prefix.
+  projectsNoteBoardsAll: () => ['projectsNoteBoards'] as const,
+  // One page of the boards of these projects, scoped by the window and the filters it was read with.
+  projectsNoteBoards: (projectIds: number[], params: unknown) =>
+    ['projectsNoteBoards', 'list', projectIds.join(','), params] as const,
+  noteBoardCreatorOptions: (projectIds: number[]) =>
+    ['projectsNoteBoards', 'creators', projectIds.join(',')] as const,
+  noteBoardProjectOptions: (projectIds: number[]) =>
+    ['projectsNoteBoards', 'projects', projectIds.join(',')] as const,
   agentAnalytics: (teamId: number, days: number, projectIds: number[]) =>
     ['agentAnalytics', teamId, days, projectIds] as const,
   workspaceAgentAnalytics: (workspaceId: number, days: number) =>

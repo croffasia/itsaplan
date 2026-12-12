@@ -1,13 +1,15 @@
 'use client';
 
 import { usePermissions } from '@/hooks/usePermissions';
-import { useShellRoute } from '@/hooks/useShellRoute';
 import DocumentsHome from './components/home/DocumentsHome';
 import { useDocumentCreate } from './hooks/useDocumentCreate';
+import { useDocumentsProjectKey } from './hooks/useDocumentsProjectKey';
 import { useDocumentsQuery } from '@/services/documents.service';
 
+// Docs home of one project: inside the project, or under the workspace's Home beside the trees of
+// all its projects.
 export default function DocumentsHomePage() {
-  const projectKey = useShellRoute().projectKey ?? '';
+  const projectKey = useDocumentsProjectKey();
   const { can } = usePermissions();
   const documents = useDocumentsQuery(projectKey);
   const { create, upload, creating } = useDocumentCreate(projectKey);

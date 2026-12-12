@@ -20,6 +20,9 @@ export type ShellRoute = {
   routeCycleId: number | null;
   // The board a /<ws>/-/boards/:boardId page shows.
   boardId: number | null;
+  // The note board a Notes page shows, under Home (/<ws>/-/notes/:projectRef/:boardId) or in its
+  // project (…/notes/:boardId), with its project's ref.
+  noteBoard: { projectRef: string; boardId: number } | null;
   // The work items routes and a board, where the layout and selection commands apply.
   onBoard: boolean;
 };
@@ -52,6 +55,7 @@ export function useShellRoute(): ShellRoute {
   else sub = segs[2] ?? null;
 
   const boardId = home && sub === 'boards' ? numericSegment(segs[2]) : null;
+  const noteBoardId = sub === 'notes' ? numericSegment(segs[3]) : null;
 
   return {
     home,
@@ -66,6 +70,13 @@ export function useShellRoute(): ShellRoute {
     routeInitiativeId: sub === 'initiatives' ? numericSegment(segs[3]) : null,
     routeCycleId: sub === 'cycles' ? numericSegment(segs[3]) : null,
     boardId,
+    noteBoard:
+      noteBoardId != null
+        ? {
+            projectRef: home ? decodeURIComponent(segs[2]) : (projectKey ?? ''),
+            boardId: noteBoardId,
+          }
+        : null,
     onBoard: boardId != null || (!home && (sub == null || sub === 'view')),
   };
 }

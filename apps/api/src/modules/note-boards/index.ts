@@ -4,26 +4,40 @@ import { guards } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { getProjectAccess, requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
+import { paginate } from '#shared/pagination';
+import { hasPermission } from '#shared/permissions';
 import { mcpTool } from '#mcp/generate';
-import { accessErrors, commonErrors } from '#shared/responses';
+import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { listAccessCandidates } from '#modules/members/service';
+import { projectIdsQuery } from '#modules/projects/model';
 import {
   NoteBoardAccessCandidateListResponse,
   NoteBoardResponse,
   NoteBoardSummaryListResponse,
+  NoteBoardListPageResponse,
+  NoteBoardCreatorOptionsResponse,
+  NoteBoardProjectOptionsResponse,
   createNoteBoardBody,
   listNoteBoardsQuery,
+  noteBoardListQuery,
   noteBoardParams,
   updateNoteBoardBody,
 } from './model';
 import {
   listNoteBoards,
+  listNoteBoardCreatorOptions,
+  listOpenNoteProjects,
+  noteBoardAccesses,
+  pageNoteBoards,
+  type NoteBoardVisibility,
   createNoteBoard,
   getNoteBoard,
   updateNoteBoard,
   deleteNoteBoard,
   type NoteBoardRow,
 } from './service';
+
+const idsOf = (ids: string) => ids.split(',').map(Number);
 
 // A public board is open to any member; a private one to its owner and the members
 // granted access. Anything else is a 404 so a private board's existence does not
@@ -75,6 +89,60 @@ export const noteBoardRoutes = new Elysia({
 })
   .use(authContext)
   .use(guards)
+  // The Notes lists of a workspace's Home and of a project read the boards of the projects they
+  // name: those with notes on whose notes the caller reads, the others left out. Web-only.
+  .get(
+    '/projects/note-boards',
+    async ({ user, query }) => {
+      const userId = requireUser(user).id;
+      const accesses = await noteBoardAccesses(userId, idsOf(query.ids));
+      const sort = query.sort ?? 'updated';
+      return paginate(query, (window) =>
+        pageNoteBoards(userId, accesses, {
+          search: query.search,
+          visibility: query.visibility?.split(',') as NoteBoardVisibility[] | undefined,
+          createdBy: query.createdBy?.split(',').filter(Boolean),
+          sort,
+          dir: query.dir ?? (sort === 'updated' ? 'desc' : 'asc'),
+          ...window,
+        }),
+      );
+    },
+    {
+      query: noteBoardListQuery,
+      response: { 200: NoteBoardListPageResponse, ...errors(400, 401) },
+      detail: { summary: 'List the note boards of several projects' },
+    },
+  )
+  .get(
+    '/projects/note-boards/creators/options',
+    async ({ user, query }) => {
+      const userId = requireUser(user).id;
+      const accesses = await noteBoardAccesses(userId, idsOf(query.ids));
+      return listNoteBoardCreatorOptions(userId, [...accesses.keys()]);
+    },
+    {
+      query: projectIdsQuery,
+      response: { 200: NoteBoardCreatorOptionsResponse, ...errors(400, 401) },
+      detail: { summary: 'List who created the note boards of several projects' },
+    },
+  )
+  .get(
+    '/projects/note-boards/projects/options',
+    async ({ user, query }) => {
+      const accesses = await noteBoardAccesses(requireUser(user).id, idsOf(query.ids));
+      return listOpenNoteProjects(
+        [...accesses]
+          .filter(([, access]) => hasPermission(access.permissions, 'note_boards', 'create'))
+          .map(([id]) => id),
+      );
+    },
+    {
+      query: projectIdsQuery,
+      response: { 200: NoteBoardProjectOptionsResponse, ...errors(400, 401) },
+      detail: { summary: 'List the projects a note board can be created in' },
+    },
+  )
   .get(
     '/projects/:projectKey/note-boards',
     ({ project, user, query }) => listNoteBoards(project.id, requireUser(user).id, { q: query.q }),

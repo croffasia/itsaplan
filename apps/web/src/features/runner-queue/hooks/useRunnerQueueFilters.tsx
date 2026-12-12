@@ -13,8 +13,8 @@ import { pickedHomeScopeOptions } from '@/utils/homeScopeOptions';
 import HomeScopeMenu from '@/components/common/home-scope/HomeScopeMenu';
 
 // The run list's filters: by state, by initiator, the reader first, and, in a team's or a
-// workspace's list, by project. The caller's own list on the home page is narrowed by the
-// home page's scope instead, the projects of the current workspace it shows its work from.
+// workspace's list, by project. The caller's own list under Home is narrowed instead by the
+// teams and projects of the current workspace picked in it, kept in the browser.
 export function useRunnerQueueFilters(scope: RunnerQueueScope) {
   const t = useTranslations('issue.agentRuns');
   const self = useSession().data?.user;
@@ -22,7 +22,7 @@ export function useRunnerQueueFilters(scope: RunnerQueueScope) {
   const [initiatorIds, setInitiatorIds] = useState<string[]>([]);
   const [picked, setPicked] = useState<number[]>([]);
   const home = scope.acrossWorkspaces ?? false;
-  const space = useHomeScope(home ? (self?.id ?? '') : '');
+  const space = useHomeScope(home ? (self?.id ?? '') : '', 'runs');
   // Until the scope is read the list waits, so it does not load first for every project.
   const ready = !home || space.loaded;
   const spaceIds = home ? space.projectIds : null;

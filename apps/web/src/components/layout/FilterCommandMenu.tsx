@@ -20,23 +20,26 @@ import FilterValuesMenu from '@/components/layout/FilterValuesMenu';
 // opens on the fields; picking one shows its values in place, a calendar for a date
 // or a field to type in. Values ticked there join the field's first "is" condition,
 // or start one. A value picked from the search over every field, a day or a typed
-// value adds its condition and closes the menu.
+// value adds its condition and closes the menu. `omit` names the fields it does not offer, in
+// the list or the search, as where a screen already splits its issues by one of them.
 export default function FilterCommandMenu({
   filters,
   onChange,
   project,
   customFields,
   onClose,
+  omit,
 }: {
   filters: FilterSet;
   onChange: (filters: FilterSet) => void;
   project: ProjectDetail;
   customFields: CustomField[];
   onClose: () => void;
+  omit?: readonly string[];
 }) {
   const { fieldSpecs } = useFilterFields(project.project.ref);
   const countOf = useFilterCounts(project);
-  const specs = fieldSpecs(project, customFields);
+  const specs = fieldSpecs(project, customFields).filter((s) => !omit?.includes(s.field));
   const [fieldKey, setFieldKey] = useState<string | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
   const spec = specs.find((s) => s.field === fieldKey);

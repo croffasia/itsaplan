@@ -26,19 +26,22 @@ import FilterConditionPill from '@/components/layout/FilterConditionPill';
 // clears every condition. With two or more conditions it leads with whether an issue
 // must match all of them or any one. Filters apply to whichever layout is active;
 // empty/half-built conditions are ignored. A form's field gives its own `addButton` and
-// keeps the clear button for what the pills cannot remove one by one.
+// keeps the clear button for what the pills cannot remove one by one. The add menu does not
+// offer the fields `omit` names; a condition already on one keeps its pill, to be removed.
 export default function FilterBar({
   filters,
   onChange,
   project,
   customFields,
   addButton,
+  omit,
 }: {
   filters: FilterSet;
   onChange: (filters: FilterSet) => void;
   project: ProjectDetail;
   customFields: CustomField[];
   addButton?: ReactElement;
+  omit?: readonly string[];
 }) {
   const t = useTranslations('filters');
   const tCommon = useTranslations('common');
@@ -121,6 +124,7 @@ export default function FilterBar({
             project={project}
             customFields={customFields}
             onClose={() => setAddOpen(false)}
+            omit={omit}
           />
         </PopoverContent>
       </Popover>

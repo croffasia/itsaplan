@@ -1,7 +1,7 @@
 {
   "name": "itsaplan",
   "version": "0.1.0",
-  "description": "Teaches coding agents to install, develop, and operate It's a Plan, work issues through its MCP server and API, and follow the repo's contribution skills.",
+  "description": "Teaches coding agents to install, develop, and operate It's a Plan, work issues through its MCP server and API, and use the external agent runner.",
   "author": {
     "name": "croffasia",
     "url": "https://itsaplan.dev"
@@ -19,19 +19,18 @@
     "bun",
     "coding-agents"
   ],
-  "skills": "./skills/",
+  "skills": "./codex-skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "It's a Plan",
     "shortDescription": "Issue tracking and AI agents for It's a Plan",
-    "longDescription": "It's a Plan is a self-hosted, open-source project tracker where people and AI agents ship together. This plugin packages the repository's agent skills and connects to the instance MCP server so an assistant can read and change issues through the same API the product uses.\n\nUse it to set up local development or a deploy, run the Bun monorepo (api, web, worker, bot), drive issues and planning workflows over MCP or the REST API, and follow the contribution skills tidy, code-review, security-audit, and tech-docs. External agents on your machine use @itsaplan/runner with the same MCP endpoint.\n\nSet ITSAPLAN_API_URL to your instance API origin and ITSAPLAN_API_KEY to a personal or external-agent API key before enabling the bundled MCP server.",
+    "longDescription": "It's a Plan is a self-hosted, open-source project tracker where people and AI agents ship together. This plugin packages the setup, issue, and MCP skills and connects to the instance MCP server so an assistant can read and change issues through the same API the product uses.\n\nUse it to set up local development or a deploy, run the Bun monorepo (api, web, worker, bot), drive issues and planning workflows over MCP or the REST API. External agents on your machine use @itsaplan/runner with the same MCP endpoint.\n\nSet ITSAPLAN_API_URL to your instance API origin and ITSAPLAN_API_KEY to a personal or external-agent API key before enabling the bundled MCP server.",
     "developerName": "croffasia",
     "category": "Productivity",
     "capabilities": [
       "Issue tracking over MCP",
       "Local development setup",
-      "External agent runner",
-      "Contribution review skills"
+      "External agent runner"
     ],
     "websiteURL": "https://itsaplan.dev",
     "privacyPolicyURL": "https://itsaplan.dev/privacy",

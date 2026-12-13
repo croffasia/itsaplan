@@ -84,7 +84,7 @@ beforeEach(async () => {
       <AppRouterContext.Provider value={router as never}>
         <QueryClientProvider client={client}>
           <NextIntlClientProvider locale="en" messages={{ invite: messages }} timeZone="UTC">
-            <InviteActions token={token} projectKey={null} />
+            <InviteActions token={token} projectHref={null} />
           </NextIntlClientProvider>
         </QueryClientProvider>
       </AppRouterContext.Provider>,

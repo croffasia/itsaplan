@@ -163,6 +163,13 @@
       "Antarctica": "Antarktika",
       "Other": "Diğer"
     },
+    "timeFormat": "Saat biçimi",
+    "timeFormatDescription": "Sistemle eşle seçeneği tarayıcınızın dilini ve bölgesini takip eder.",
+    "timeFormatOptions": {
+      "system": "Sistemle eşle ({time})",
+      "12h": "12 saat ({time})",
+      "24h": "24 saat ({time})"
+    },
     "issueOpenMode": "İşleri şurada aç:",
     "issueOpenModeOptions": {
       "panel": "Yan panel",

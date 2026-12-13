@@ -55,6 +55,8 @@ export default function PopoverPick({
   open: openProp,
   onOpenChange,
   defaultOpen = false,
+  onCloseAutoFocus,
+  footer,
 }: {
   trigger: ReactNode;
   inputPlaceholder: string;
@@ -78,6 +80,10 @@ export default function PopoverPick({
   onOpenChange?: (open: boolean) => void;
   // Opens the list on mount, for a field the person has just added.
   defaultOpen?: boolean;
+  // Where the focus goes once the list has closed, for a host that keeps typing elsewhere.
+  onCloseAutoFocus?: (event: Event) => void;
+  // A note under the list, such as what the choice decides.
+  footer?: ReactNode;
 }) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
   const open = openProp ?? ownOpen;
@@ -118,7 +124,11 @@ export default function PopoverPick({
   return (
     <Popover modal={modal} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className={cn('p-0', contentClassName)} align={align}>
+      <PopoverContent
+        className={cn('p-0', contentClassName)}
+        align={align}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <Command>
           <CommandInput placeholder={inputPlaceholder} />
           <CommandList>
@@ -134,6 +144,7 @@ export default function PopoverPick({
             )}
           </CommandList>
         </Command>
+        {footer && <p className="border-t px-3 py-2 text-xs text-muted-foreground">{footer}</p>}
       </PopoverContent>
     </Popover>
   );

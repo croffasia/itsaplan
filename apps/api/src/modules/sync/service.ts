@@ -1,5 +1,6 @@
-import { db, project, projectMember, teamRole, revision } from '@repo/db';
+import { db, initiative, project, projectMember, teamRole, revision } from '@repo/db';
 import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { seesInitiativeOf } from '#modules/initiatives/access';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
 import { reachedProjectIds } from '#shared/access';
 import { hasPermission, type PermissionResource } from '#shared/permissions';
@@ -112,6 +113,35 @@ export async function readRevs(
       if (!access || !hasPermission(access.permissions, resource, 'read')) continue;
     }
     out[row.scope] = String(row.rev);
+  }
+  Object.assign(out, await initiativeRevs(wanted, userId));
+  return out;
+}
+
+// An initiative's marker has no project: whoever sees the initiative reads it.
+async function initiativeRevs(
+  wanted: ScopeRead[],
+  userId: string,
+): Promise<Record<string, string>> {
+  const ids = wanted.flatMap((w) => {
+    const match = /^initiative:(\d+)$/.exec(w.key);
+    return match ? [Number(match[1])] : [];
+  });
+  if (ids.length === 0) return {};
+  const rows = await db
+    .select({
+      scope: revision.scope,
+      rev: revision.rev,
+      id: initiative.id,
+      workspaceId: initiative.workspaceId,
+      teamId: initiative.teamId,
+    })
+    .from(initiative)
+    .innerJoin(revision, eq(revision.scope, sql`'initiative:' || ${initiative.id}`))
+    .where(inArray(initiative.id, ids));
+  const out: Record<string, string> = {};
+  for (const row of rows) {
+    if (await seesInitiativeOf(row, userId)) out[row.scope] = String(row.rev);
   }
   return out;
 }

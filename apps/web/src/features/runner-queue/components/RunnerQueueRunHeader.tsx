@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { cn } from '@/lib/utils';
 import { useRelativeTime } from '@/context/relativeTimeContext';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { issuePath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { outcomeDetail } from '../utils/outcomeDetail';
@@ -33,11 +34,13 @@ export default function RunnerQueueRunHeader({
 }) {
   const t = useTranslations('issue.agentRuns');
   const relativeTime = useRelativeTime();
+  const ws = useWorkspaceSlug();
   const [StateIcon, tone] = OUTCOME[run.executionState];
   const Icon = run.executionState === 'queued' && run.runnerState === 'push' ? Send : StateIcon;
   const detail = outcomeDetail(run, t, relativeTime);
   const issueKey = runIssueKey(run);
-  const href = run.sequenceNumber == null ? null : issuePath(run.projectRef, run.sequenceNumber);
+  const href =
+    run.sequenceNumber == null ? null : issuePath(ws, run.projectRef, run.sequenceNumber);
   const hasSubtitle = href !== null || !!run.scheduleName;
 
   return (
@@ -89,7 +92,7 @@ export default function RunnerQueueRunHeader({
           )}
         </div>
         <span className="flex items-center gap-1.5">
-          {listPath && <RunnerQueueCopyLink path={runPath(run, listPath)} />}
+          {listPath && <RunnerQueueCopyLink path={runPath(ws, run, listPath)} />}
           <RunnerQueueRunStopButton run={run} />
           {href && (
             <Button asChild variant="secondary" size="sm">

@@ -1,6 +1,7 @@
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { aiAgentsPath, aiTeamPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { AI_AGENTS_SECTION, aiTeamEntries, type AiTeamEntry } from '@/utils/settingsSections';
 import { useAiTeamSections } from '@/hooks/useSettingsNavGroups';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -21,6 +22,7 @@ export default function SidebarAiTeamNav({ projectKey }: { projectKey: string | 
   const t = useTranslations('nav');
   const sectionText = useSettingsSectionText();
   const pathname = usePathname();
+  const ws = useWorkspaceSlug();
   const { aiTeamSection } = useShellRoute();
   const { can } = usePermissions();
   const disabled = !projectKey;
@@ -28,7 +30,7 @@ export default function SidebarAiTeamNav({ projectKey }: { projectKey: string | 
   const sections = useAiTeamSections().filter((s) => can(s.resource, 'read'));
   const showAgents = can(AI_AGENTS_SECTION.resource, 'read');
   if (sections.length === 0 && !showAgents) return null;
-  const href = (slug: string) => (projectKey ? aiTeamPath(projectKey, slug) : '#');
+  const href = (slug: string) => (projectKey ? aiTeamPath(ws, projectKey, slug) : '#');
   const sectionItem = (s: (typeof sections)[number]) => (
     <SidebarNavItem
       key={s.slug}
@@ -69,7 +71,7 @@ export default function SidebarAiTeamNav({ projectKey }: { projectKey: string | 
           {entries.map(entryItem)}
           {showAgents && (
             <SidebarNavItem
-              href={projectKey ? aiAgentsPath(projectKey) : '#'}
+              href={projectKey ? aiAgentsPath(ws, projectKey) : '#'}
               icon={AI_AGENTS_SECTION.icon}
               label={sectionText(AI_AGENTS_SECTION.slug).label}
               active={pathname.endsWith('/agents')}

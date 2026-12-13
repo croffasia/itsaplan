@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { GitProviderConnection } from '@/lib/api/endpoints/git';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { teamSectionPath } from '@/utils/paths';
 import { GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,8 @@ export default function GitConnectRepositoryButton({
   onPick: (connection: GitProviderConnection) => void;
 }) {
   const t = useTranslations('settings.git');
-  const accountsPath = teamSectionPath(teamRef, 'git');
+  const ws = useWorkspaceSlug();
+  const accountsPath = teamSectionPath(ws, teamRef, 'git');
 
   if (connections.length === 0)
     return canManageTeam ? (

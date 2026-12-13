@@ -10,7 +10,6 @@ import AttachmentViewer from '@/components/common/attachments/AttachmentViewer';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
-import { usePermissions } from '@/hooks/usePermissions';
 import { useStorageSettingsQuery } from '@/services/storage.service';
 import { formatSize } from '@/utils/fileSize';
 import { attachmentAccept, attachmentError, attachmentLimitHint } from '@/utils/uploadLimits';
@@ -23,11 +22,15 @@ import {
 // The initiative's files, beside its description: upload, look at, download and
 // delete. A row list rather than the issue panel's card grid, because it sits in
 // the narrow column next to the description.
-export default function InitiativeAttachments({ initiativeId }: { initiativeId: number }) {
+export default function InitiativeAttachments({
+  initiativeId,
+  canEdit,
+}: {
+  initiativeId: number;
+  canEdit: boolean;
+}) {
   const t = useTranslations('initiatives.attachments');
   const tCommon = useTranslations('common');
-  const { can } = usePermissions();
-  const canEdit = can('initiatives', 'edit');
   const items = useInitiativeAttachmentsQuery(initiativeId).data ?? [];
   const upload = useUploadInitiativeAttachment(initiativeId);
   const remove = useDeleteInitiativeAttachment(initiativeId);

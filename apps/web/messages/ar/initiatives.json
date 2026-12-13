@@ -1,6 +1,8 @@
 {
   "title": "المبادرات",
   "newInitiative": "مبادرة جديدة",
+  "workspaceSubtitle": "المبادرات التي يمكنك رؤيتها في {workspace}",
+  "projectSubtitle": "مبادرات {project}",
   "notFound": "لم يتم العثور على المبادرة.",
   "options": "خيارات المبادرة",
   "addFavorite": "إضافة إلى المفضلة",
@@ -14,32 +16,52 @@
   "noActivity": "لا يوجد نشاط بعد.",
   "emptyTitle": "لا توجد مبادرات بعد",
   "emptyDescription": "المبادرة بتجمّع المهام المرتبطة ببعضها تحت هدف واحد.",
-  "emptyTabDescription": "المبادرات بتتنقل بين علامات التبويب لوحدها لما حالتها تتغير.",
-  "emptyTab": {
-    "active": "لا توجد مبادرات نشطة",
-    "planned": "لا توجد مبادرات مخطّطة",
-    "proposed": "لا توجد مبادرات مقترحة",
-    "completed": "لا توجد مبادرات مكتملة"
+  "emptyFilteredTitle": "لا توجد مبادرات مطابقة",
+  "emptyFilteredDescription": "غيّر عوامل التصفية أو امسحها لعرض المزيد.",
+  "showMore": "عرض المزيد",
+  "global": {
+    "chip": "عامة",
+    "tooltipTitle": "مبادرة عامة",
+    "tooltipProjects": "تضم مهام من {projects}.",
+    "tooltipNoProjects": "لا تضم مهام بعد."
   },
-  "tabs": {
-    "active": "نشطة",
-    "planned": "مخطّطة",
-    "proposed": "مقترحة",
-    "completed": "مكتملة",
-    "all": "كل المبادرات"
+  "dates": {
+    "from": "من {date}",
+    "target": "التاريخ المستهدف",
+    "start": "تاريخ البدء",
+    "late": "{days, plural, one {متأخرة يومًا واحدًا} two {متأخرة يومين} few {متأخرة # أيام} other {متأخرة # يومًا}}"
+  },
+  "team": {
+    "label": "الفريق المسؤول",
+    "find": "ابحث عن فريق",
+    "empty": "لم يُعثر على فرق.",
+    "globalHint": "مساحة العمل كلها",
+    "globalTooltip": "تراها مساحة العمل كلها. يمكن للأدوار التي تملك صلاحية «المبادرات العامة» تغييرها.",
+    "hint": "يرى الفريق المسؤول هذه المبادرة ويعدّلها."
   },
   "detailTabs": {
     "overview": "نظرة عامة",
     "progress": "التقدم",
     "issues": "المهام"
   },
+  "issuesEmpty": {
+    "title": "لا توجد مهام بعد",
+    "description": "أضف المهام التي تدفع هذه المبادرة إلى الأمام.",
+    "add": "إضافة مهمة",
+    "pickTitle": "إضافة مهمة إلى المبادرة",
+    "prompt": "ابحث عن مهام لإضافتها…",
+    "addExisting": "إضافة مهمة موجودة"
+  },
   "columns": {
     "name": "الاسم",
     "priority": "الأولوية",
     "owner": "المالك",
-    "target": "المستهدف",
     "progress": "التقدّم",
-    "health": "الحالة الصحية"
+    "health": "الحالة الصحية",
+    "team": "الفريق",
+    "dates": "التواريخ",
+    "status": "الحالة",
+    "labels": "التصنيفات"
   },
   "status": {
     "proposed": "مقترحة",
@@ -85,49 +107,36 @@
     "create": "إنشاء مبادرة",
     "creating": "جارٍ الإنشاء…",
     "editTitle": "تعديل المبادرة",
-    "save": "حفظ التغييرات"
-  },
-  "pagination": {
-    "range": "{from}–{to} من {total}",
-    "previous": "الصفحة السابقة",
-    "next": "الصفحة التالية"
+    "save": "حفظ التغييرات",
+    "name": "الاسم",
+    "description": "الوصف"
   },
   "select": {
     "label": "المبادرة",
     "search": "الربط بمبادرة…",
     "empty": "لا توجد مبادرات.",
     "none": "بلا مبادرة",
-    "create": "إنشاء مبادرة"
+    "create": "إنشاء مبادرة",
+    "recent": "الأحدث",
+    "noMatches": "لم يُعثر على مبادرات."
   },
   "feed": {
     "system": "النظام",
     "createdInitiative": "أنشأ المبادرة",
-    "createdIssue": "أنشأ المهمة",
     "renamed": "أعاد التسمية إلى “{title}”",
     "descriptionUpdated": "حدّث الوصف",
     "descriptionCleared": "مسح الوصف",
     "statusSet": "عيّن الحالة إلى {status}",
-    "statusMoved": "نقل من {from} إلى {to}",
     "prioritySet": "عيّن الأولوية إلى {priority}",
     "priorityRemoved": "أزال الأولوية",
     "ownerSet": "عيّن المالك إلى {name}",
     "ownerRemoved": "أزال المالك {name}",
-    "assigneeSet": "أسند إلى {name}",
-    "assigneeRemoved": "أزال المسؤول {name}",
-    "delegateSet": "فوّض إلى {name}",
-    "delegateRemoved": "أزال المفوَّض {name}",
     "targetDateSet": "عيّن التاريخ المستهدف إلى {date}",
     "targetDateRemoved": "أزال التاريخ المستهدف",
     "startDateSet": "عيّن تاريخ البدء إلى {date}",
     "startDateRemoved": "أزال تاريخ البدء",
-    "dueDateSet": "عيّن تاريخ الاستحقاق إلى {date}",
-    "dueDateRemoved": "أزال تاريخ الاستحقاق",
-    "labelAdded": "أضاف الوسم {label}",
-    "labelRemoved": "أزال الوسم {label}",
-    "typeSet": "عيّن النوع إلى {type}",
-    "typeRemoved": "أزال النوع",
-    "linked": "ربط بـ {name}",
-    "unlinked": "ألغى الربط بالمبادرة"
+    "teamSet": "عيّن الفريق المسؤول {team}",
+    "teamRemoved": "جعل المبادرة عامة"
   },
   "attachments": {
     "title": "المرفقات",
@@ -174,5 +183,6 @@
     "emptyTitle": "لا توجد مهام بعد",
     "emptyDescription": "اربط مهام بهذه المبادرة لترى سير العمل فيها.",
     "inProgress": "قيد التنفيذ · {count}"
-  }
+  },
+  "searchPlaceholder": "ابحث في المبادرات…"
 }

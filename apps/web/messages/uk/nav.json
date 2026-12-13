@@ -7,6 +7,13 @@
   "allWorkItems": "Усі задачі",
   "initiatives": "Ініціативи",
   "allInitiatives": "Усі ініціативи",
+  "favorites": {
+    "title": "Обране",
+    "moreActions": "Інші дії з {name}",
+    "moveUp": "Перемістити вище",
+    "moveDown": "Перемістити нижче",
+    "remove": "Прибрати з обраного"
+  },
   "cycles": "Цикли",
   "notes": "Нотатки",
   "documents": "Документи",
@@ -82,6 +89,10 @@
     "teamEmptyHint": "Створіть перший проєкт цієї команди.",
     "teamEmptyReadOnlyHint": "Створювати проєкти можуть лише власники та менеджери команди.",
     "createProject": "Створити проєкт",
-    "hiddenTag": "Прихований"
-  }
+    "hiddenTag": "Прихований",
+    "workspaceHome": "Головна воркспейсу",
+    "unread": "{count} непрочитаних"
+  },
+  "boards": "Дошки",
+  "allBoards": "Усі дошки"
 }

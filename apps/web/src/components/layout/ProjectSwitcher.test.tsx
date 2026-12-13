@@ -43,6 +43,7 @@ const projects: Project[] = Array.from({ length: 20 }, (_, index) => ({
   teamId: 1,
   teamName: 'Engineering',
   teamRef: 'eng',
+  workspaceSlug: 'alpha',
   key: `P${String(index + 1).padStart(2, '0')}`,
   ref: `eng.P${String(index + 1).padStart(2, '0')}`,
   name: `Project ${index + 1}`,
@@ -71,6 +72,7 @@ function team(id: number, workspaceId: number): Team {
   return {
     id,
     workspaceId,
+    workspaceSlug: workspaceId === 1 ? 'alpha' : 'beta',
     name: `Team ${id}`,
     slug: null,
     ref: String(id),
@@ -156,22 +158,25 @@ async function render(mobile = true, items = projects) {
   const { Sidebar, SidebarProvider, SidebarTrigger } = await import('@/components/ui/sidebar');
   const { default: ProjectSwitcher } = await import('./ProjectSwitcher');
   const { RelativeTimeProvider } = await import('@/context/relativeTimeContext');
+  const { SyncProvider } = await import('@/context/syncContext');
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="en" messages={{ nav, common, teams }} timeZone="UTC">
-          <RelativeTimeProvider>
-            <SidebarProvider>
-              <SidebarTrigger />
-              <Sidebar>
-                <ProjectSwitcher
-                  projects={items}
-                  currentProjectKey="eng.P01"
-                  onSelectProject={(key) => selections.push(key)}
-                />
-              </Sidebar>
-            </SidebarProvider>
-          </RelativeTimeProvider>
+          <SyncProvider>
+            <RelativeTimeProvider>
+              <SidebarProvider>
+                <SidebarTrigger />
+                <Sidebar>
+                  <ProjectSwitcher
+                    projects={items}
+                    currentProjectKey="eng.P01"
+                    onSelectProject={(key) => selections.push(key)}
+                  />
+                </Sidebar>
+              </SidebarProvider>
+            </RelativeTimeProvider>
+          </SyncProvider>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),
@@ -345,10 +350,17 @@ describe('ProjectSwitcher', () => {
   it('lists the projects of the workspace picked in the list', async () => {
     client.setQueryData(qk.teams, [team(1, 1), team(2, 2)]);
     client.setQueryData(qk.workspaces, [
-      { id: 1, name: 'Alpha', role: 'owner', color: null },
-      { id: 2, name: 'Beta', role: null, color: null },
+      { id: 1, slug: 'alpha', name: 'Alpha', role: 'owner', color: null, locked: false },
+      { id: 2, slug: 'beta', name: 'Beta', role: null, color: null, locked: false },
     ]);
-    const other = { ...projects[0]!, id: 21, teamId: 2, key: 'B01', ref: '2.B01' };
+    const other = {
+      ...projects[0]!,
+      id: 21,
+      teamId: 2,
+      workspaceSlug: 'beta',
+      key: 'B01',
+      ref: '2.B01',
+    };
     await render(false, [...projects, other]);
     assert.ok(document.querySelector('[data-value="project-1"]'));
     assert.equal(document.querySelector('[data-value="project-21"]'), null);
@@ -359,7 +371,9 @@ describe('ProjectSwitcher', () => {
 
   it("shows a team's visible projects when the team is picked", async () => {
     client.setQueryData(qk.teams, [team(1, 1), team(2, 1)]);
-    client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
+    client.setQueryData(qk.workspaces, [
+      { id: 1, slug: 'alpha', name: 'Alpha', role: 'owner', color: null, locked: false },
+    ]);
     const other = { ...projects[0]!, id: 21, teamId: 2, key: 'B01', ref: '1.B01' };
     await render(false, [...projects, other]);
     await clickButton('Team 2');
@@ -371,7 +385,9 @@ describe('ProjectSwitcher', () => {
 
   it('offers to create a project in an empty team only to its owners and managers', async () => {
     client.setQueryData(qk.teams, [team(1, 1), team(2, 1), { ...team(3, 1), role: 'member' }]);
-    client.setQueryData(qk.workspaces, [{ id: 1, name: 'Alpha', role: 'owner', color: null }]);
+    client.setQueryData(qk.workspaces, [
+      { id: 1, slug: 'alpha', name: 'Alpha', role: 'owner', color: null, locked: false },
+    ]);
     await render(false);
     const list = () => element('[data-slot="command-list"]').textContent ?? '';
     await clickButton('Team 2');

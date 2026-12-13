@@ -17,6 +17,7 @@ import { qk } from '@/services/queryKeys';
 
 export const PREFERENCE_DEFAULTS: AccountPreferences = {
   timezone: 'UTC',
+  timeFormat: 'system',
   locale: 'en',
   theme: 'system',
   palette: 'default',
@@ -28,11 +29,13 @@ export const PREFERENCE_DEFAULTS: AccountPreferences = {
   issueStatsOpen: true,
   issueStatsView: 'compact',
   issueActivityView: 'flat',
+  documentCommentsSort: 'position',
   autoWatch: true,
   onboardingSeen: false,
   showcaseSeen: false,
   unsentCommentNoticeHidden: false,
   lastProjectId: null,
+  lastWorkspaceId: null,
   hotkeys: {},
 };
 

@@ -22,7 +22,10 @@ export interface IssueTemplateRow {
   labelIds: number[];
 }
 
-function mapTemplate(row: typeof issueTemplate.$inferSelect, labelIds: number[]): IssueTemplateRow {
+export function mapTemplate(
+  row: typeof issueTemplate.$inferSelect,
+  labelIds: number[],
+): IssueTemplateRow {
   return {
     id: row.id,
     name: row.name,

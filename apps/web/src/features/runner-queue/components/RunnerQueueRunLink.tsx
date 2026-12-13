@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { runPath } from '../utils/runPath';
 import RunnerQueueLink from './RunnerQueueLink';
 
@@ -18,15 +19,16 @@ export default function RunnerQueueRunLink({
   listPath?: string;
   children: ReactNode;
 }) {
+  const ws = useWorkspaceSlug();
   if (target.projectRef !== projectRef) {
     return (
-      <Link href={runPath(target)} className={CLASS_NAME}>
+      <Link href={runPath(ws, target)} className={CLASS_NAME}>
         {children}
       </Link>
     );
   }
   return (
-    <RunnerQueueLink runId={target.id} href={runPath(target, listPath)} className={CLASS_NAME}>
+    <RunnerQueueLink runId={target.id} href={runPath(ws, target, listPath)} className={CLASS_NAME}>
       {children}
     </RunnerQueueLink>
   );

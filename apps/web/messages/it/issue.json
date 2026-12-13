@@ -132,7 +132,7 @@
     "moveChooseProject": "Scegli un progetto",
     "moveColumn": "Stato",
     "moveColumnMatching": "Stato corrispondente",
-    "moveCarriedOver": "Tipo, etichette e campi personalizzati vengono mantenuti se il progetto di destinazione ne ha uno con lo stesso nome. Ciclo, iniziativa e link a issue di questo progetto vengono rimossi.",
+    "moveCarriedOver": "Tipo, etichette e campi personalizzati vengono mantenuti se il progetto di destinazione ne ha uno con lo stesso nome. Ciclo e link a issue di questo progetto vengono rimossi. L'iniziativa resta.",
     "deleteQuestion": "Elimino {issue}?",
     "archiveQuestion": "Archivio {issue}?"
   },
@@ -146,7 +146,9 @@
     "submit": "Crea issue",
     "template": "Modello",
     "applyTemplate": "Applica modello…",
-    "noTemplates": "Nessun modello."
+    "noTemplates": "Nessun modello.",
+    "pickProject": "Scegli un progetto",
+    "noProject": "Nessun progetto trovato"
   },
   "addBar": {
     "subtask": "Sotto-task",
@@ -356,6 +358,9 @@
     "cycleRemoved": "rimossa dal ciclo <v>{cycle}</v>",
     "cycleMoved": "spostata dal ciclo <v>{from}</v> al ciclo <v>{to}</v>",
     "cycleSet": "pianificata nel ciclo <v>{cycle}</v>",
+    "initiativeRemoved": "rimossa dall'iniziativa <v>{initiative}</v>",
+    "initiativeMoved": "spostata dall'iniziativa <v>{from}</v> all'iniziativa <v>{to}</v>",
+    "initiativeSet": "aggiunta all'iniziativa <v>{initiative}</v>",
     "startDateSet": "data di inizio impostata su <v>{date}</v>",
     "startDateRemoved": "data di inizio rimossa",
     "dueDateSet": "scadenza impostata su <v>{date}</v>",
@@ -505,6 +510,10 @@
     "remove": "Rimuovi {name} dai watcher",
     "watchingCount": "{count, plural, =0 {Nessun watcher} one {# watcher} other {# watcher}}"
   },
+  "favorite": {
+    "add": "Aggiungi ai preferiti",
+    "remove": "Rimuovi dai preferiti"
+  },
   "effects": {
     "cleared": "Rimosso",
     "noAssignee": "Nessun assegnatario",
@@ -572,6 +581,7 @@
     "toolTime": "strumenti {duration}",
     "stepErrors": "{count, plural, one {# errore} other {# errori}}",
     "modelCall": "Chiamata modello",
+    "thinking": "Ragionamento",
     "runsCount": "{count, plural, one {# esecuzione} other {# esecuzioni}}",
     "noResultYet": "Il risultato appare quando l'agente risponde.",
     "noResult": "L'esecuzione è terminata senza risposta.",

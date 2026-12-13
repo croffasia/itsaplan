@@ -4,6 +4,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
+import { canOnIssue } from '@/utils/mergedProjects';
 import { cn } from '@/lib/utils';
 import IssueContextMenu from '@/features/issue/components/actions/IssueContextMenu';
 import { useSelectableIssue } from '../../hooks/useSelectableIssue';
@@ -38,7 +39,7 @@ export const CalendarIssueCard = memo(function CalendarIssueCard({
   const { attributes, listeners, setNodeRef, active } = useDraggable({
     id: issue.id,
     data: { issueIds: dragIds },
-    disabled: useIsPhone() || !can('work_items', 'edit'),
+    disabled: useIsPhone() || !can('work_items', 'edit') || !canOnIssue(project, issue, 'edit'),
   });
   const isDragging = draggedIds(active).includes(issue.id);
   return (

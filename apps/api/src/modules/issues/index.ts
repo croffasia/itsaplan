@@ -8,14 +8,13 @@ import {
   guards,
   entityGuard,
   assertMcpAllowed,
-  assertProjectReachable,
+  assertReachable,
   requiresPermission,
 } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import {
   assertPermission,
   assertProjectOwner,
-  assertWritable,
   readableProjectIds,
   requireUser,
 } from '#shared/access';
@@ -35,7 +34,6 @@ import {
   listIssuesInProjects,
   ISSUE_STATE_TYPES,
   type IssueStateType,
-  listIssues,
   listArchivedIssues,
   getIssue,
   getIssueBySequence,
@@ -72,9 +70,8 @@ import {
 } from './activity';
 import { addReaction, removeReaction } from './reactions';
 import { listStatusTimeline } from './status-history';
-import { addIssueLink, attachBoardLinks, listIssueLinks, removeIssueLink } from './links';
+import { addIssueLink, listIssueLinks, removeIssueLink } from './links';
 import {
-  attachSubtaskCounts,
   disposeSubtasksOf,
   getParentRef,
   listAncestors,
@@ -87,6 +84,12 @@ import {
 } from './subtasks';
 import { isEligibleIssueWatcher, listIssueWatchers, setIssueWatching } from './watchers';
 import {
+  addFavoriteIssue,
+  listFavoriteIssues,
+  removeFavoriteIssue,
+  reorderFavoriteIssues,
+} from './favorites';
+import {
   createWorklog,
   deleteWorklog,
   getWorklogRef,
@@ -95,6 +98,7 @@ import {
 } from './worklogs';
 import { listIssueCycles } from './cycle-history';
 import { moveIssue } from './move';
+import { boardIssues } from './board';
 import type { AutomationMove } from './automation';
 import { attachIssueSources } from './sources';
 import {
@@ -108,7 +112,6 @@ import { listDevelopmentRepositories, listManagedBranches } from '#modules/git/c
 import { getLinkedRepositoryIssue } from '#modules/git/issue-sync';
 import { DevelopmentLinkResponse, DevelopmentRepositoryResponse } from '#modules/git/model';
 import {
-  attachChecklists,
   createChecklist,
   createChecklistItem,
   createChecklistItems,
@@ -140,6 +143,7 @@ import {
   IssueResponse,
   UpdatedIssueResponse,
   IssueLinkResponse,
+  FavoriteIssueResponse,
   IssueWatcherResponse,
   issueWatcherParams,
   ChecklistItemResponse,
@@ -345,10 +349,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         async resolve({ params, user, request }) {
           const entry = await getWorklogRef(Number((params as { worklogId: string }).worklogId));
           if (!entry) throw new HttpError(404, 'Time entry not found');
-          await assertPermission(entry.projectId, user, 'work_items', 'edit');
+          const project = await assertPermission(entry.projectId, user, 'work_items', 'edit');
           if (entry.userId !== requireUser(user).id)
             await assertProjectOwner(entry.projectId, user);
-          await assertProjectReachable(entry.projectId, request);
+          assertReachable(project, request);
           return { projectId: entry.projectId };
         },
       };
@@ -358,11 +362,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     moveTarget(_enabled: boolean) {
       return {
         async resolve({ body, user, request }) {
-          const target = await getProjectById((body as { projectId: number }).projectId);
-          if (!target) throw new HttpError(404, 'Project not found');
-          await assertPermission(target.id, user, 'work_items', 'create');
-          await assertMcpAllowed(target.id, request.headers);
-          assertWritable(target, request.method);
+          const targetId = (body as { projectId: number }).projectId;
+          if (!(await getProjectById(targetId))) throw new HttpError(404, 'Project not found');
+          const target = await assertPermission(targetId, user, 'work_items', 'create');
+          assertReachable(target, request);
           return { target };
         },
       };
@@ -375,10 +378,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         async resolve({ params, user, request }) {
           const entry = await getCommentRef(Number((params as { commentId: string }).commentId));
           if (!entry) throw new HttpError(404, 'Comment not found');
-          await assertPermission(entry.projectId, user, 'work_items', 'edit');
+          const project = await assertPermission(entry.projectId, user, 'work_items', 'edit');
           if (entry.actorUserId !== requireUser(user).id)
             await assertProjectOwner(entry.projectId, user);
-          await assertProjectReachable(entry.projectId, request);
+          assertReachable(project, request);
           return { projectId: entry.projectId };
         },
       };
@@ -391,9 +394,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   })
   .post(
     '/projects/:projectKey/issues',
-    async ({ project, body, user, set }) => {
+    async ({ project, body, user, set, request }) => {
       set.status = 201;
-      return createIssue(project, body, requireUser(user).id);
+      return createIssue(project, body, requireUser(user).id, { headers: request.headers });
     },
     {
       body: createIssueBody,
@@ -417,12 +420,13 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // Applies one patch to every listed issue.
   .patch(
     '/projects/:projectKey/issues/bulk',
-    async ({ project, body, user }) => {
+    async ({ project, body, user, request }) => {
       const updated = await bulkUpdateIssues(
         project.id,
         issueSelection(project.key, body),
         body.patch,
         requireUser(user).id,
+        request.headers,
       );
       return { updated };
     },
@@ -661,23 +665,12 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // (GET /projects/:projectKey) and refetches it when the board scope of
   // GET /sync/rev moves. Web-only (not an MCP tool): agents use list_issues /
   // search_issues, and read an issue's relations with the issue itself.
-  .get(
-    '/projects/:projectKey/issues/board',
-    async ({ project }) => ({
-      issues: await attachChecklists(
-        await attachSubtaskCounts(
-          await attachBoardLinks(await listIssues(project), project.id),
-          project.id,
-        ),
-      ),
-    }),
-    {
-      params: projectKeyParams,
-      permission: ['work_items', 'read'],
-      response: { 200: BoardResponse, ...accessErrors },
-      detail: { summary: 'Get board issues' },
-    },
-  )
+  .get('/projects/:projectKey/issues/board', async ({ project }) => boardIssues(project), {
+    params: projectKeyParams,
+    permission: ['work_items', 'read'],
+    response: { 200: BoardResponse, ...accessErrors },
+    detail: { summary: 'Get board issues' },
+  })
 
   // Every issue under the listed ones, archived ones included, so the delete, archive
   // and move confirmations can show what the action takes along. Web-only.
@@ -792,6 +785,46 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'searches only the projects the run works in.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpCompactTool('search_issues_all_projects', crossProjectIssueHitCompact),
+      },
+    },
+  )
+
+  // The caller's favorites in every project they may read work items in, in their own
+  // order: the Favorites group of the sidebar. Before /issues/:issueId, like search.
+  .get(
+    '/issues/favorites',
+    async ({ user, request }) => {
+      const userId = requireUser(user).id;
+      return listFavoriteIssues(await crossProjectScope(userId, request), userId);
+    },
+    {
+      response: { 200: t.Array(FavoriteIssueResponse), ...errors(401) },
+      detail: {
+        summary: 'List favorite issues',
+        description:
+          'List your favorite issues across the projects you can read, in your own order.',
+        ...requiresPermission(['work_items', 'read']),
+      },
+    },
+  )
+
+  // The order is the caller's own, so arranging it needs no permission in a project.
+  .put(
+    '/issues/favorites/reorder',
+    async ({ user, body, request }) => {
+      const userId = requireUser(user).id;
+      await reorderFavoriteIssues(userId, body.orderedIds);
+      return listFavoriteIssues(await crossProjectScope(userId, request), userId);
+    },
+    {
+      body: OrderedIdsSchema,
+      response: { 200: t.Array(FavoriteIssueResponse), ...errors(400, 401) },
+      detail: {
+        summary: 'Reorder favorite issues',
+        description:
+          'Set the order of your favorite issues: orderedIds lists issue ids from the top, ' +
+          'and the favorites it leaves out follow in their order so far. ' +
+          'An id that is not among your favorites is skipped.',
       },
     },
   )
@@ -943,13 +976,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // a column (position).
   .patch(
     '/issues/:issueId',
-    async ({ params, body, user, projectId }) => {
+    async ({ params, body, user, projectId, request }) => {
       const actorUserId = requireUser(user).id;
       const issueId = params.issueId;
       const { labelIds, ...patch } = body;
       const movedByAutomation: AutomationMove[] = [];
       const issue = await updateIssue(issueId, patch, actorUserId, {
         automationMoves: movedByAutomation,
+        headers: request.headers,
       });
       if (!issue) throw new HttpError(404, 'Issue not found');
       if (labelIds) {
@@ -992,8 +1026,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // the next number there; the old identifier keeps resolving to it.
   .post(
     '/issues/:issueId/move',
-    async ({ params, body, target, user }) =>
-      moveIssue(params.issueId, target, body.columnId, requireUser(user).id),
+    async ({ params, body, target, user, request }) =>
+      moveIssue(params.issueId, target, body.columnId, requireUser(user).id, request.headers),
     {
       params: issueParams,
       body: moveIssueBody,
@@ -1005,8 +1039,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'Move an issue and its subtasks to another project in the same team. Each moved issue ' +
           'gets a new number. Its old identifier still resolves. Column, type, labels and custom ' +
-          'fields are matched by name. Cycle, initiative ' +
-          'and links to issues that stay behind are dropped.',
+          'fields are matched by name. The initiative stays. Cycle and links to issues that ' +
+          'stay behind are dropped.',
         ...mcpCompactTool('move_issue', issueWriteCompact),
       },
     },
@@ -1624,6 +1658,40 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'Delete a time entry. Your own entry needs work_items edit. Only a project owner can ' +
           "delete another member's entry.",
         ...mcpTool('delete_worklog'),
+      },
+    },
+  )
+
+  .put(
+    '/issues/:issueId/favorite',
+    async ({ params, user }) => {
+      await addFavoriteIssue(params.issueId, requireUser(user).id);
+      return noContent();
+    },
+    {
+      params: issueParams,
+      workItem: 'read',
+      response: { 204: t.Void(), ...commonErrors },
+      detail: {
+        summary: 'Add an issue to favorites',
+        description: 'Add an issue to your favorites. A new favorite goes last.',
+      },
+    },
+  )
+
+  .delete(
+    '/issues/:issueId/favorite',
+    async ({ params, user }) => {
+      await removeFavoriteIssue(params.issueId, requireUser(user).id);
+      return noContent();
+    },
+    {
+      params: issueParams,
+      workItem: 'read',
+      response: { 204: t.Void(), ...commonErrors },
+      detail: {
+        summary: 'Remove an issue from favorites',
+        description: 'Remove an issue from your favorites.',
       },
     },
   )

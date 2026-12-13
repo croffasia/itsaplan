@@ -2,23 +2,23 @@ import { useIconHover } from '@animateicons/react';
 import { ArrowDownNarrowWideIcon } from '@animateicons/react/lucide/arrow-down-narrow-wide-icon';
 import { ArrowUpNarrowWideIcon } from '@animateicons/react/lucide/arrow-up-narrow-wide-icon';
 import { useTranslations } from 'next-intl';
-import { byKey } from '@/utils/messageKey';
-import { SORT_FIELDS, type SortField } from '@/utils/viewTypes';
-import type { ViewSettings } from '@/utils/viewSettings';
 import { Button } from '@/components/ui/button';
 import DisplaySettingsRow from '@/components/layout/DisplaySettingsRow';
 import DisplaySettingsSelect from '@/components/layout/DisplaySettingsSelect';
 
+type Sort<F extends string> = { field: F; dir: 'asc' | 'desc' };
+
 // A manual order has no direction, so the direction button shows only for a sort field.
-export default function DisplayOrderingRow({
+export default function DisplayOrderingRow<F extends string>({
   sort,
+  options,
   onChange,
 }: {
-  sort: ViewSettings['sort'];
-  onChange: (sort: ViewSettings['sort']) => void;
+  sort: Sort<F>;
+  options: { value: F; label: string }[];
+  onChange: (sort: Sort<F>) => void;
 }) {
   const t = useTranslations('display.rows');
-  const sortLabel = byKey(useTranslations('display.sortFields'));
   const direction = sort.dir === 'asc' ? t('ascending') : t('descending');
   const DirectionIcon = sort.dir === 'asc' ? ArrowUpNarrowWideIcon : ArrowDownNarrowWideIcon;
   const { ref, triggerProps } = useIconHover();
@@ -40,8 +40,8 @@ export default function DisplayOrderingRow({
       )}
       <DisplaySettingsSelect
         value={sort.field}
-        onChange={(v) => onChange({ ...sort, field: v as SortField })}
-        options={SORT_FIELDS.map((value) => ({ value, label: sortLabel(value) }))}
+        onChange={(v) => onChange({ ...sort, field: v as F })}
+        options={options}
       />
     </DisplaySettingsRow>
   );

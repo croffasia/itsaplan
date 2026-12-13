@@ -6,12 +6,12 @@ import type { Column, StateType } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueType } from '@/lib/api/endpoints/issueTypes';
 import type { Label } from '@/lib/api/endpoints/labels';
-import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { Assignee, Project, ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { InitiativeRef, Issue, IssuePatch, NewIssueInput } from '@/lib/api/endpoints/issues';
 import type { CycleOption } from '@/lib/api/endpoints/cycles';
 import type { InitiativeOption } from '@/lib/api/endpoints/initiatives';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
-import { PRIORITY_ORDER, PRIORITY_RANK } from '@/utils/fieldOptions';
+import { PRIORITY_ORDER, PRIORITY_RANK, STATE_TYPES } from '@/utils/fieldOptions';
 import {
   hasValue,
   isEffectiveCondition,
@@ -23,6 +23,7 @@ import {
   type FilterValue,
 } from '@/utils/filters';
 import { compareByGroupOrder } from '@/utils/initiativeMeta';
+import { firstsOfName, projectLabel, sameName } from '@/utils/mergedProjects';
 import {
   customFieldId,
   isCustomFieldKey,
@@ -62,6 +63,10 @@ export type NewIssueDefaults = Partial<
   // Member custom fields the dialog opens with, set once the issue exists (they
   // are not part of the create payload).
   fieldValues?: { fieldId: number; userId: string }[];
+  // On a board: the project the issue is created in.
+  projectId?: number;
+  // From a state type group: the issue starts in the project's first column of that type.
+  stateType?: StateType;
 };
 
 // The project members a picker offers as an issue assignee: real people whose
@@ -71,11 +76,11 @@ export function assignableMembers(assignees: Assignee[]): Assignee[] {
   return assignees.filter((a) => a.kind === 'member' && a.canAssign);
 }
 
-// A new issue from its defaults. What they leave out gets the first column, the
-// default type, and the creating user as the assignee when they are a member. A
-// default cycle that is not among the planned ones has finished, and nothing new
-// is planned into it; a default assignee whose account is deactivated is dropped
-// the same way.
+// A new issue from its defaults. What they leave out gets the first column, or the first
+// of the state type they name, the default type, and the creating user as the assignee
+// when they are a member. A default cycle that is not among the planned ones has finished,
+// and nothing new is planned into it; a default assignee whose account is deactivated is
+// dropped the same way.
 export function newIssueInput(
   project: ProjectDetail,
   defaults: NewIssueDefaults,
@@ -89,10 +94,13 @@ export function newIssueInput(
     assignableMembers(project.assignees).some((a) => a.userId === candidateAssignee)
       ? candidateAssignee
       : null;
+  const ofType = defaults.stateType
+    ? project.columns.find((c) => c.stateType === defaults.stateType)
+    : undefined;
   return {
     title: defaults.title ?? '',
     description: defaults.description,
-    columnId: defaults.columnId ?? project.columns[0]?.id ?? 0,
+    columnId: defaults.columnId ?? (ofType ?? project.columns[0])?.id ?? 0,
     typeId:
       defaults.typeId === undefined
         ? (project.issueTypes.find((t) => t.isDefault)?.id ?? null)
@@ -163,6 +171,7 @@ export function defaultsFromFilters(
     delegateUserId: pinnedText('delegate'),
     priority: pinnedText('priority'),
     labelIds: labelId != null ? [labelId] : undefined,
+    projectId: pinnedId('project') ?? undefined,
   };
   // The dialog reads an explicit undefined as "no assignee" / "no type".
   return Object.fromEntries(Object.entries(defaults).filter(([, v]) => v !== undefined));
@@ -210,6 +219,8 @@ export interface Maps {
   labelById: Map<number, Label>;
   assigneeById: Map<string, Assignee>;
   columnById: Map<number, Column>;
+  // The projects of a board, for the Project property. Empty on one project.
+  projectById: Map<number, Project>;
 }
 
 export function buildMaps(project: ProjectDetail): Maps {
@@ -218,6 +229,7 @@ export function buildMaps(project: ProjectDetail): Maps {
     labelById: new Map(project.labels.map((l) => [l.id, l])),
     assigneeById: new Map(project.assignees.map((a) => [a.userId, a])),
     columnById: new Map(project.columns.map((c) => [c.id, c])),
+    projectById: new Map((project.merged?.projects ?? []).map((p) => [p.project.id, p.project])),
   };
 }
 
@@ -324,6 +336,23 @@ export function groupByColumn(columnIds: number[], issues: Issue[]): Map<number,
 export interface GroupAssign {
   patch: IssuePatch;
   fields: { fieldId: number; userId: string | null }[];
+  // On a board: the project the group stands for.
+  projectId?: number;
+  // A state type group: the column depends on the issue's project (see columnOfStateType).
+  stateType?: StateType;
+}
+
+// The column a drop into a state type group gives an issue: the one it is in when that is
+// of the type already, else the first of the type among its project's `columns`.
+export function columnOfStateType(
+  columns: Column[],
+  current: number,
+  stateType: StateType,
+): number | undefined {
+  const held = columns.find((c) => c.id === current);
+  return held?.stateType === stateType
+    ? current
+    : columns.find((c) => c.stateType === stateType)?.id;
 }
 
 // The assign of a built-in grouping: a patch alone, no custom field to write.
@@ -341,7 +370,8 @@ export interface IssueGroup {
   assign: GroupAssign | null;
   // What a filter condition on the grouping field matches this group by: the
   // field's value, plus the status an initiative or a cycle is in. Read by
-  // buildGroups to drop the groups an active filter makes unreachable.
+  // buildGroups to drop the groups an active filter makes unreachable, and by
+  // groupIssues to place each issue in the group that holds its value.
   values: FilterValue[];
 }
 
@@ -358,6 +388,7 @@ export interface GroupLabels {
   // The "No value" group of a member custom field, which has no name of its own.
   noMember: string;
   priority: (value: string) => string;
+  stateType: (value: StateType) => string;
 }
 
 // The groups for a project under the chosen grouping field, in display order.
@@ -378,13 +409,35 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
   if (isCustomFieldKey(group)) return memberGroups(project, group, labels);
   switch (group) {
     case 'status':
-      return project.columns.map((c) => ({
+      return sameNameGroups(project.columns, sameName(project)?.columns).map(([c, ids]) => ({
         key: `c${c.id}`,
         name: c.name,
         color: c.color,
         stateType: c.stateType,
         assign: patchOnly({ columnId: c.id }),
-        values: [c.id],
+        values: ids,
+      }));
+    case 'statusType':
+      return STATE_TYPES.flatMap((type) => {
+        const ids = project.columns.filter((c) => c.stateType === type).map((c) => c.id);
+        if (ids.length === 0) return [];
+        return [
+          {
+            key: `st-${type}`,
+            name: labels.stateType(type),
+            stateType: type,
+            assign: { patch: {}, fields: [], stateType: type },
+            // The type for a State type filter, the columns for the issues in them.
+            values: [type, ...ids],
+          },
+        ];
+      });
+    case 'project':
+      return (project.merged?.projects ?? []).map(({ project: p }) => ({
+        key: `pr${p.id}`,
+        name: projectLabel(p),
+        assign: { patch: {}, fields: [], projectId: p.id },
+        values: [p.id],
       }));
     case 'assignee': {
       // Active members get a lane an issue can be dropped into or created in. A
@@ -446,12 +499,12 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
       ];
     case 'type':
       return [
-        ...project.issueTypes.map((t) => ({
+        ...sameNameGroups(project.issueTypes, sameName(project)?.types).map(([t, ids]) => ({
           key: `t${t.id}`,
           name: t.name,
           color: t.color,
           assign: patchOnly({ typeId: t.id }),
-          values: [t.id],
+          values: ids,
         })),
         { key: 't-none', name: labels.noType, assign: patchOnly({ typeId: null }), values: [null] },
       ];
@@ -524,6 +577,19 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
   }
 }
 
+// One group per entry, or on a board one per name, with the ids of every entry of that
+// name.
+function sameNameGroups<T extends { id: number }>(
+  items: T[],
+  same: Map<number, number> | undefined,
+): [T, number[]][] {
+  if (!same) return items.map((item) => [item, [item.id]]);
+  return firstsOfName(items, same).map((first) => [
+    first,
+    items.filter((item) => same.get(item.id) === first.id).map((item) => item.id),
+  ]);
+}
+
 // The groups of a member custom field: the people and agents its scope offers, then
 // the issues that hold none. A grouping naming a field the project no longer has
 // keeps only that last group, which then holds every issue.
@@ -556,53 +622,76 @@ function memberGroups(
 // which groups exist. Operators that read a date or a text never apply to a
 // grouping field, so they leave the groups alone.
 function allowedGroups(groups: IssueGroup[], group: GroupField, filters: FilterSet): IssueGroup[] {
-  const conditions = requiredConditions(filters).filter(
-    (c) => c.field === group && isEffectiveCondition(c),
-  );
+  const conditions = fieldConditions(group, filters);
   if (conditions.length === 0) return groups;
-  return groups.filter((g) => conditions.every((c) => groupMatches(g, c)));
+  return groups.filter((g) => conditions.every((c) => valuesMatch(g.values, c)));
 }
 
-function groupMatches(group: IssueGroup, cond: FilterCondition): boolean {
+// The board's projects its filters leave reachable. An issue moved to any other would
+// drop off the board, the way a drop into a group the filters exclude would.
+export function reachableProjects(project: ProjectDetail, filters: FilterSet): ProjectDetail[] {
+  const conditions = fieldConditions('project', filters);
+  return (project.merged?.projects ?? []).filter((p) =>
+    conditions.every((c) => valuesMatch([p.project.id], c)),
+  );
+}
+
+const fieldConditions = (field: string, filters: FilterSet) =>
+  requiredConditions(filters).filter((c) => c.field === field && isEffectiveCondition(c));
+
+function valuesMatch(values: FilterValue[], cond: FilterCondition): boolean {
   switch (cond.op) {
     case 'is':
-      return group.values.some((v) => cond.values.includes(v));
+      return values.some((v) => cond.values.includes(v));
     case 'is_not':
-      return !group.values.some((v) => cond.values.includes(v));
+      return !values.some((v) => cond.values.includes(v));
     case 'is_set':
-      return hasValue(group.values);
+      return hasValue(values);
     case 'is_not_set':
-      return !hasValue(group.values);
+      return !hasValue(values);
     default:
       return true;
   }
 }
 
-// The group key a issue belongs to under the chosen field — matches a key from
-// buildGroups(project, group).
-export function groupKeyOf(issue: Issue, group: GroupField): string {
-  if (isCustomFieldKey(group)) {
-    const fieldId = customFieldId(group);
-    return memberGroupKey(fieldId, memberFieldValue(issue, fieldId));
-  }
+// The value an issue holds for a grouping field, as a group lists it in `values`.
+function groupValueOf(issue: Issue, group: GroupField): FilterValue {
+  if (isCustomFieldKey(group)) return memberFieldValue(issue, customFieldId(group));
   switch (group) {
     case 'status':
-      return `c${issue.columnId}`;
+    case 'statusType':
+      return issue.columnId;
     case 'assignee':
-      return issue.assigneeUserId != null ? `a${issue.assigneeUserId}` : 'a-none';
+      return issue.assigneeUserId;
     case 'delegate':
-      return issue.delegateUserId != null ? `d${issue.delegateUserId}` : 'd-none';
+      return issue.delegateUserId;
     case 'priority':
-      return issue.priority ? `p${issue.priority}` : 'p-none';
+      return issue.priority || null;
     case 'type':
-      return issue.typeId != null ? `t${issue.typeId}` : 't-none';
+      return issue.typeId;
     case 'initiative':
-      return issue.initiative != null ? `i${issue.initiative.id}` : 'i-none';
+      return issue.initiative?.id ?? null;
     case 'cycle':
-      return issue.cycle != null ? `y${issue.cycle.id}` : 'y-none';
+      return issue.cycle?.id ?? null;
+    case 'project':
+      return issue.projectId;
     case 'none':
-      return 'all';
+      return null;
   }
+}
+
+// The key of the group each issue falls in, under the chosen field: the group whose
+// `values` hold the issue's value. On a board a column or a type group holds every one of
+// its name.
+function groupKeyFinder(
+  groups: IssueGroup[],
+  group: GroupField,
+): (issue: Issue) => string | undefined {
+  if (group === 'none') return () => groups[0]?.key;
+  const keys = new Map<FilterValue, string>();
+  for (const g of groups)
+    for (const value of g.values) if (!keys.has(value)) keys.set(value, g.key);
+  return (issue) => keys.get(groupValueOf(issue, group));
 }
 
 // Issues bucketed by group key, preserving order. The map always has an (empty)
@@ -616,7 +705,11 @@ export function groupIssues<T extends Issue>(
 ): Map<string, T[]> {
   const byGroup = new Map<string, T[]>();
   for (const g of groups) byGroup.set(g.key, []);
-  for (const issue of issues) byGroup.get(groupKeyOf(issue, group))?.push(issue);
+  const keyOf = groupKeyFinder(groups, group);
+  for (const issue of issues) {
+    const key = keyOf(issue);
+    if (key) byGroup.get(key)?.push(issue);
+  }
   return byGroup;
 }
 
@@ -637,8 +730,12 @@ export function nestIssues<T extends Issue>(
     for (const g of groups) inner.set(g.key, []);
     out.set(sg.key, inner);
   }
+  const subKeyOf = groupKeyFinder(subgroups, subgroup);
+  const keyOf = groupKeyFinder(groups, group);
   for (const issue of issues) {
-    out.get(groupKeyOf(issue, subgroup))?.get(groupKeyOf(issue, group))?.push(issue);
+    const subKey = subKeyOf(issue);
+    const key = keyOf(issue);
+    if (subKey && key) out.get(subKey)?.get(key)?.push(issue);
   }
   return out;
 }
@@ -659,6 +756,8 @@ export function groupDefaults(assign: GroupAssign | null): NewIssueDefaults {
     fieldValues: (assign?.fields ?? []).flatMap((f) =>
       f.userId != null ? [{ fieldId: f.fieldId, userId: f.userId }] : [],
     ),
+    ...(assign?.projectId != null && { projectId: assign.projectId }),
+    ...(assign?.stateType != null && { stateType: assign.stateType }),
   };
 }
 
@@ -669,5 +768,10 @@ export function groupDefaults(assign: GroupAssign | null): NewIssueDefaults {
 export function mergeAssign(a: GroupAssign | null, b: GroupAssign | null): GroupAssign | null {
   if (!a) return b;
   if (!b) return a;
-  return { patch: { ...a.patch, ...b.patch }, fields: [...a.fields, ...b.fields] };
+  return {
+    patch: { ...a.patch, ...b.patch },
+    fields: [...a.fields, ...b.fields],
+    projectId: b.projectId ?? a.projectId,
+    stateType: b.stateType ?? a.stateType,
+  };
 }

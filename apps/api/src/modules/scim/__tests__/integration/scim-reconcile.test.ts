@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach, beforeEach } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 import { setWorkspaceScim } from '@repo/auth';
-import { createWorkspace, db, team } from '@repo/db';
+import { createWorkspace, db, freeSlug, team } from '@repo/db';
 import { resetDb } from '#tests/helpers/db';
 import { addUser, joinProject, type Actor } from '#modules/god/__tests__/helpers';
 import { createRole, teamIdOf } from '#tests/helpers/roles';
@@ -465,7 +465,9 @@ describe('SCIM group reconciliation', () => {
     const project = await createProject(outsider, 'Sales', 'SAL');
     await db
       .update(team)
-      .set({ workspaceId: await createWorkspace(db, 'Other', outsider.id) })
+      .set({
+        workspaceId: await createWorkspace(db, 'Other', outsider.id, await freeSlug(db, 'other')),
+      })
       .where(eq(team.id, project.teamId));
     const groupId = await provisionGroup(setup, 'Engineering', []);
 
@@ -529,7 +531,12 @@ describe('SCIM group reconciliation', () => {
       const setup = await setupScim();
       const outsider = await addUser({ email: 'outsider@example.com' });
       const project = await createProject(outsider, 'Sales', 'SAL');
-      const workspaceId = await createWorkspace(db, 'Other', outsider.id);
+      const workspaceId = await createWorkspace(
+        db,
+        'Other',
+        outsider.id,
+        await freeSlug(db, 'other'),
+      );
       await db.update(team).set({ workspaceId }).where(eq(team.id, project.teamId));
       const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
       const groupId = await provisionGroup(setup, 'Engineering', [ada.data!.id]);
@@ -555,7 +562,12 @@ describe('SCIM group reconciliation', () => {
       const setup = await setupScim();
       const outsider = await addUser({ email: 'outsider@example.com' });
       const project = await createProject(outsider, 'Sales', 'SAL');
-      const workspaceId = await createWorkspace(db, 'Other', outsider.id);
+      const workspaceId = await createWorkspace(
+        db,
+        'Other',
+        outsider.id,
+        await freeSlug(db, 'other'),
+      );
       await db.update(team).set({ workspaceId }).where(eq(team.id, project.teamId));
       const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
       const groupId = await provisionGroup(setup, 'Engineering', [ada.data!.id]);
@@ -583,7 +595,12 @@ describe('SCIM group reconciliation', () => {
       const sales = await createProject(outsider, 'Sales', 'SAL');
       const support = await createProject(outsider, 'Support', 'SUP');
       const marketing = await createProject(setup.god, 'Marketing', 'MKT');
-      const workspaceId = await createWorkspace(db, 'Other', outsider.id);
+      const workspaceId = await createWorkspace(
+        db,
+        'Other',
+        outsider.id,
+        await freeSlug(db, 'other'),
+      );
       await db
         .update(team)
         .set({ workspaceId })

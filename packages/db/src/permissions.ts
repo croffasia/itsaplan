@@ -6,6 +6,7 @@
 const CORE_RESOURCES = [
   'work_items',
   'initiatives',
+  'global_initiatives',
   'cycles',
   'dashboards',
   'documents',
@@ -47,51 +48,82 @@ export type Permissions = Record<PermissionResource, ResourcePermissions>;
 // Resources that do not carry the whole CRUD set: the danger zone is the project's
 // settings page and its deletion, the workflow config is read and written, an invite
 // is created and revoked but never edited, the repository settings are shown only to
-// whoever may change them, and what the agents spent is only read. A resource left out
-// here supports every action. Unsupported cells stay present and false, so a caller
-// reads any cell without a lookup.
+// whoever may change them, and what the agents spent is only read. Everyone in a
+// workspace reads its global initiatives, so a role only grants changing them. A resource
+// left out here supports every action. Unsupported cells stay present and false, so a
+// caller reads any cell without a lookup.
 const RESOURCE_ACTIONS: Partial<Record<PermissionResource, readonly PermissionAction[]>> = {
   danger_zone: ['read', 'delete'],
+  global_initiatives: ['create', 'edit', 'delete'],
   workflow_config: ['read', 'edit'],
   repositories: ['edit'],
   agent_usage: ['read'],
   members_invite: ['read', 'create', 'delete'],
 };
 
-// A resource a build splits out of one the core has.
-export interface PermissionExtension {
+// A resource a build adds to the matrix. It is listed right after `after`, or right before
+// `before`, in the matrix and in that resource's group of the role editor; resources placed
+// at the same one keep the order of the list. It supports `actions`, every action when unset.
+// A role that holds nothing of it yet, as one saved before it existed, holds what it holds of
+// `from`, or the actions in `grants`, or nothing.
+export type PermissionExtension = {
   resource: string;
-  // It is listed after this resource, supports the same actions unless `actions` says
-  // otherwise, and a role saved before it existed holds here what it holds there.
-  from: PermissionResource;
   actions?: readonly PermissionAction[];
-}
+} & (
+  { after: PermissionResource; before?: never } | { before: PermissionResource; after?: never }
+) &
+  (
+    | { from?: PermissionResource; grants?: never }
+    | { grants: readonly PermissionAction[]; from?: never }
+  );
 
 const extensions = new Map<string, PermissionExtension>();
 
 // For a build that extends the matrix: called at startup, before any request. Called with
 // no argument it puts the core's matrix back, which is how a test undoes one.
 export function setPermissionExtensions(list: PermissionExtension[] = []): void {
+  for (const extension of list) assertExtension(extension);
   extensions.clear();
-  PERMISSION_RESOURCES.splice(0, PERMISSION_RESOURCES.length, ...CORE_RESOURCES);
-  // In reverse, since each goes right after `from`: the list keeps its order.
-  for (const extension of [...list].reverse()) {
-    extensions.set(extension.resource, extension);
-    PERMISSION_RESOURCES.splice(
-      PERMISSION_RESOURCES.indexOf(extension.from) + 1,
-      0,
-      extension.resource as PermissionResource,
-    );
+  const placed = (side: 'after' | 'before', resource: PermissionResource) =>
+    list.filter((one) => one[side] === resource).map((one) => one.resource as PermissionResource);
+  PERMISSION_RESOURCES.splice(
+    0,
+    PERMISSION_RESOURCES.length,
+    ...CORE_RESOURCES.flatMap((resource) => [
+      ...placed('before', resource),
+      resource,
+      ...placed('after', resource),
+    ]),
+  );
+  for (const extension of list) extensions.set(extension.resource, extension);
+}
+
+function assertExtension(extension: PermissionExtension): void {
+  const at = extension.after ?? extension.before;
+  if (!(CORE_RESOURCES as readonly string[]).includes(at)) {
+    throw new Error(`${extension.resource} is placed by ${at}, which the core matrix lacks`);
+  }
+  // A role holds an action only with every supported one before it.
+  const supported = extension.actions ?? PERMISSION_ACTIONS;
+  const grants = extension.grants ?? [];
+  if (!supported.slice(0, grants.length).every((action) => grants.includes(action))) {
+    throw new Error(`${extension.resource} grants ${grants.join(', ')} out of granting order`);
   }
 }
 
-export function extendedFrom(resource: PermissionResource): PermissionResource | undefined {
-  return extensions.get(resource)?.from;
+export function permissionExtension(resource: PermissionResource): PermissionExtension | undefined {
+  return extensions.get(resource);
 }
 
 export function resourceActions(resource: PermissionResource): readonly PermissionAction[] {
+  return extensions.get(resource)?.actions ?? RESOURCE_ACTIONS[resource] ?? PERMISSION_ACTIONS;
+}
+
+// What a role that holds nothing of an added resource yet holds of it.
+function heldBefore(resource: PermissionResource, src: Record<string, unknown>): unknown {
   const extension = extensions.get(resource);
-  return extension?.actions ?? RESOURCE_ACTIONS[extension?.from ?? resource] ?? PERMISSION_ACTIONS;
+  if (extension?.from) return src[extension.from];
+  return extension?.grants && Object.fromEntries(extension.grants.map((action) => [action, true]));
 }
 
 function allowAll(resource: PermissionResource): ResourcePermissions {
@@ -152,10 +184,10 @@ function normalizeResource(resource: PermissionResource, entry: unknown): Resour
 export function normalizePermissions(input: unknown): Permissions {
   const src = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
   return Object.fromEntries(
-    PERMISSION_RESOURCES.map((resource) => {
-      const from = extendedFrom(resource);
-      return [resource, normalizeResource(resource, src[resource] ?? (from && src[from]))];
-    }),
+    PERMISSION_RESOURCES.map((resource) => [
+      resource,
+      normalizeResource(resource, src[resource] ?? heldBefore(resource, src)),
+    ]),
   ) as Permissions;
 }
 

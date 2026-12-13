@@ -30,7 +30,8 @@ import {
 } from '#modules/issues/links';
 import { getParentRef, listSubtasks, type IssueRef } from '#modules/issues/subtasks';
 import { applyFilters } from '#modules/views/filters';
-import { revokedDocumentShare, rewriteAssetUrls } from '#modules/documents/service';
+import { revokedDocumentShare } from '#modules/documents/access';
+import { expandDocumentBlocks, rewriteAssetUrls } from '#modules/documents/service';
 import { projectSharingEnabled } from '#modules/workspaces/service';
 
 // Public read-only sharing: an issue, a saved view or a document carries an unguessable
@@ -387,7 +388,7 @@ export async function getSharedView(token: string): Promise<SharedViewBundle | n
   for (const row of visible)
     if (row.parentId !== null)
       subtaskCounts.set(row.parentId, (subtaskCounts.get(row.parentId) ?? 0) + 1);
-  const cards = await attachBoardLinks(visible, project.id);
+  const cards = await attachBoardLinks(visible, [project.id]);
   return {
     project: scaffold,
     // The filters stay on the server: they can name assignees, labels and custom
@@ -612,9 +613,14 @@ export async function getSharedDocument(
   if (!shared) return null;
   const id = documentId ?? shared.pages[0].id;
   if (!shared.pages.some((page) => page.id === id)) return null;
-  const [row] = await db.select().from(projectDocument).where(eq(projectDocument.id, id));
-  if (!row) return null;
+  const [stored] = await db.select().from(projectDocument).where(eq(projectDocument.id, id));
+  if (!stored) return null;
   const { project } = shared;
+  const row = await expandDocumentBlocks(
+    stored,
+    { projectId: project.id, documentId: id, userId: null },
+    true,
+  );
   // Asset URLs need a session. The page reads them through the token instead, from
   // the web's public /media route.
   const assetUrl = (_match: string, _prefix: string | undefined, publicId: string) =>

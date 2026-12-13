@@ -16,5 +16,6 @@
   "toggleRuns": "نمایش یا پنهان کردن اجراهای ایجنت",
   "board": "برد",
   "commands": "دستورها",
-  "switchProject": "تغییر پروژه"
+  "switchProject": "تغییر پروژه",
+  "switchWorkspace": "تغییر فضای کار"
 }

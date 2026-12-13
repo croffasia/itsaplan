@@ -1,11 +1,9 @@
 import type { Cycle } from '@/lib/api/endpoints/cycles';
-import { buildDayTrack, type DayTrack } from '@/utils/timelineTrack';
+import { TIMELINE_GROUP_H, TIMELINE_ROW_H } from '@/utils/timelineTrack';
 import { cycleSpan, type CycleSpan } from '@/utils/cycleDates';
 import { groupCycles, type CycleGroup } from './cycleGroups';
 
 export const CYCLE_DAY_W = 12; // px per day: a two-week cycle is a legible bar
-export const CYCLE_ROW_H = 40;
-export const CYCLE_GROUP_H = 30;
 
 // The dragged label-column width is a client-only preference, kept per project.
 export function cycleLabelWidthKey(projectKey: string): string {
@@ -17,21 +15,15 @@ export function cycleLabelWidthKey(projectKey: string): string {
 export type CycleTimelineItem =
   { kind: 'group'; group: CycleGroup } | { kind: 'cycle'; cycle: Cycle; span: CycleSpan };
 
-export interface CycleTimelineModel extends DayTrack {
-  rows: CycleTimelineItem[];
-}
+export const cycleRowKey = (row: CycleTimelineItem) =>
+  row.kind === 'group' ? `g-${row.group.status}` : `c-${row.cycle.id}`;
+export const cycleRowHeight = (row: CycleTimelineItem) =>
+  row.kind === 'group' ? TIMELINE_GROUP_H : TIMELINE_ROW_H;
 
-export function buildCycleTimeline({
-  cycles,
-  viewportW,
-  labelW,
-  dayW,
-}: {
-  cycles: Cycle[];
-  viewportW: number;
-  labelW: number;
-  dayW: number;
-}): CycleTimelineModel {
+export function buildCycleTimeline(cycles: Cycle[]): {
+  rows: CycleTimelineItem[];
+  range: { min: Date | null; max: Date | null };
+} {
   const rows: CycleTimelineItem[] = [];
   let min: Date | null = null;
   let max: Date | null = null;
@@ -46,5 +38,5 @@ export function buildCycleTimeline({
     }
   }
 
-  return { rows, ...buildDayTrack({ min, max, viewportW, labelW, dayW }) };
+  return { rows, range: { min, max } };
 }

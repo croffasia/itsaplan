@@ -14,7 +14,6 @@ export default function DocumentOptionsActiveItems({
   canManageLifecycle,
   busy,
   copyItem,
-  pinItem,
   readItems,
   onStickyToolbarChange,
   onCreateChild,
@@ -30,7 +29,6 @@ export default function DocumentOptionsActiveItems({
   canManageLifecycle: boolean;
   busy: boolean;
   copyItem: ReactNode;
-  pinItem: ReactNode;
   readItems: ReactNode;
   onStickyToolbarChange: (value: boolean) => void;
   onCreateChild: () => void;
@@ -65,7 +63,6 @@ export default function DocumentOptionsActiveItems({
           {t('moveTo')}
         </DropdownMenuItem>
       )}
-      {pinItem}
       {(canCreate || canEdit) && <DropdownMenuSeparator />}
       {readItems}
       {canManage && (

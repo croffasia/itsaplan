@@ -50,7 +50,8 @@
     "dueDate": "Due date",
     "startDate": "Start date",
     "created": "Created",
-    "updated": "Updated"
+    "updated": "Updated",
+    "project": "Project"
   },
   "unset": {
     "assignee": "No assignee",

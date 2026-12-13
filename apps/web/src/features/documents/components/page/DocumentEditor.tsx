@@ -191,6 +191,7 @@ export default function DocumentEditor({
             title,
             content: () => editor?.storage.markdown.getMarkdown() ?? content,
             richHtml: () => editor?.getHTML() ?? '',
+            editor,
             stickyToolbar,
             canEdit,
             canManage,
@@ -359,6 +360,7 @@ export default function DocumentEditor({
         open={historyOpen}
         projectKey={projectKey}
         documentId={document.id}
+        title={title}
         version={version}
         initialRevisionId={historyRevisionId}
         authorNames={authorNames}

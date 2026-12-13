@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { TEAM_SLUG_PATTERN } from '@repo/db';
+import { SLUG_PATTERN } from '@repo/db';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { PermissionMatrixSchema } from '#shared/permissions';
 import { AccessViaSchema } from '#shared/workspace-roles';
@@ -22,10 +22,10 @@ export const setTeamMemberRoleBody = t.Object({
 const teamName = t.String({ minLength: 1, maxLength: 60 });
 
 const teamSlug = t.String({
-  pattern: TEAM_SLUG_PATTERN,
+  pattern: SLUG_PATTERN,
   description:
     "The team's segment in web URLs: lower-case letters, digits and hyphens, " +
-    'starting with a letter, 2 to 40 characters.',
+    'starting with a letter, 2 to 40 characters. No other team or workspace may have it.',
 });
 
 export const createTeamBody = t.Object({
@@ -41,6 +41,7 @@ export const updateTeamBody = t.Partial(t.Object({ name: teamName, slug: teamSlu
 export const TeamResponse = t.Object({
   id: t.Number(),
   workspaceId: t.Number(),
+  workspaceSlug: t.String({ description: 'The slug of the workspace that holds the team.' }),
   name: t.String(),
   slug: t.Nullable(t.String()),
   ref: t.String({ description: 'How web URLs name the team: its slug, or its id without one.' }),

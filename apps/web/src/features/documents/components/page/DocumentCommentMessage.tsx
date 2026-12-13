@@ -32,11 +32,11 @@ export default function DocumentCommentMessage({
   const name = comment.authorName ?? t('unknownAuthor');
 
   return (
-    <div className="group/msg relative flex gap-2.5 not-last:pb-3.5 not-last:before:absolute not-last:before:start-[11.5px] not-last:before:top-[30px] not-last:before:bottom-1 not-last:before:w-px not-last:before:bg-border">
-      <Avatar name={name} image={image} className="size-6" />
+    <div className="group/msg flex gap-3">
+      <Avatar name={name} image={image} className="size-7" />
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-1.5 text-xs text-muted-foreground">
-          <span className="truncate text-[13px] font-medium text-foreground" dir="auto">
+        <div className="flex items-baseline gap-2 text-xs text-muted-foreground">
+          <span className="truncate text-[13px] font-semibold text-foreground" dir="auto">
             {name}
           </span>
           <time dateTime={comment.createdAt} className="shrink-0">
@@ -98,7 +98,7 @@ export default function DocumentCommentMessage({
         ) : (
           <MarkdownEditor
             key={comment.body}
-            className="mt-0.5 text-sm leading-[1.55] break-words"
+            className="mt-1 text-sm leading-[1.6] break-words"
             defaultValue={comment.body}
             editable={false}
           />

@@ -38,7 +38,12 @@ export default function DisplaySettingsBody({
           <DisplayCalendarRows settings={settings} customFields={customFields} onChange={set} />
         ) : (
           <>
-            {view === 'timeline' && <DisplayTimelineRows settings={settings} onChange={set} />}
+            {view === 'timeline' && (
+              <DisplayTimelineRows
+                scale={settings.timelineScale}
+                onChange={(timelineScale) => set({ timelineScale })}
+              />
+            )}
             <DisplayGroupingRows
               view={view}
               settings={settings}

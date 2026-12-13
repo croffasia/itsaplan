@@ -162,6 +162,19 @@ export const IssueRefResponse = t.Object({
   source: IssueSource,
 });
 
+// FavoriteIssue from favorites.ts: an issue in the caller's Favorites, with its state and
+// the project its page is in.
+export const FavoriteIssueResponse = t.Object({
+  id: t.Number(),
+  sequenceNumber: t.Number(),
+  identifier: t.String(),
+  title: t.String(),
+  archived: t.Boolean(),
+  column: t.Object({ stateType: t.String(), color: t.String() }),
+  projectId: t.Number(),
+  projectRef: t.String(),
+});
+
 export const AutomationMoveResponse = t.Object({
   id: t.Number(),
   identifier: t.String(),

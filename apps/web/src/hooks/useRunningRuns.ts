@@ -6,7 +6,7 @@ import { qk } from '@/services/queryKeys';
 import { revScope } from '@/utils/revScopes';
 
 // How many agent runs work in the project now, kept live. On the home page (`home`, no
-// project) the runs of every project where the user may read agents.
+// project) the runs of the workspace's projects where the user may read agents.
 export function useRunningRuns(project: ProjectDetail | null, home: boolean): number {
   const { can } = usePermissions(project);
   const ref = project?.project.ref ?? null;

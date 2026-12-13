@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "工作项",
     "initiatives": "计划",
+    "global_initiatives": "全局计划",
     "cycles": "周期",
     "dashboards": "仪表盘",
     "documents": "文档",
@@ -25,7 +26,7 @@
     "actions": "操作",
     "webhooks": "Webhook",
     "repositories": "代码仓库",
-    "note_boards": "便签板",
+    "note_boards": "便签画布",
     "import_export": "导入/导出",
     "danger_zone": "危险操作"
   },

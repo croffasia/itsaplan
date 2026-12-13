@@ -16,5 +16,6 @@
   "toggleRuns": "显示或隐藏代理运行",
   "board": "看板",
   "commands": "命令",
-  "switchProject": "切换项目"
+  "switchProject": "切换项目",
+  "switchWorkspace": "切换工作区"
 }

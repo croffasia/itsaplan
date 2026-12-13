@@ -50,6 +50,9 @@ function parse<T extends object>(raw: string, fallback: T): T {
   }
 }
 
+const navKey = (userId: string, projectKey: string, section: string) =>
+  `docs-nav:${userId}:${projectKey}:${section}`;
+
 export function useDocumentNavigation<T extends object>(
   projectKey: string | null,
   section: string,
@@ -57,8 +60,7 @@ export function useDocumentNavigation<T extends object>(
   storage: StorageKind = 'session',
 ) {
   const { data: session } = useSession();
-  const key =
-    session?.user.id && projectKey ? `docs-nav:${session.user.id}:${projectKey}:${section}` : null;
+  const key = session?.user.id && projectKey ? navKey(session.user.id, projectKey, section) : null;
   const getSnapshot = useCallback(() => read(key, storage), [key, storage]);
   const raw = useSyncExternalStore(subscribe, getSnapshot, empty);
   const value = useMemo(() => parse(raw, fallback), [raw, fallback]);
@@ -103,4 +105,29 @@ export function useRecentDocuments(projectKey: string | null) {
   );
   const visits = useMemo(() => visitsOf(recent).filter((item) => item.at > 0), [recent]);
   return { ids: recent.ids, visits, visit };
+}
+
+// The pages the user opened in each of the projects, newest first. A stored value holds no line
+// break, so one snapshot carries all of them, in the order of projectKeys.
+export function useRecentDocumentVisits(projectKeys: string[]): Map<string, DocumentVisit[]> {
+  const userId = useSession().data?.user.id;
+  const refs = userId ? projectKeys.join('\n') : '';
+  const getSnapshot = useCallback(
+    () =>
+      refs
+        .split('\n')
+        .map((ref) => (ref && userId ? read(navKey(userId, ref, 'recent'), 'local') : ''))
+        .join('\n'),
+    [refs, userId],
+  );
+  const raw = useSyncExternalStore(subscribe, getSnapshot, empty);
+  return useMemo(() => {
+    const values = raw.split('\n');
+    return new Map(
+      (refs ? refs.split('\n') : []).map((ref, index) => [
+        ref,
+        visitsOf(parse(values[index] ?? '', recentDefault)).filter((item) => item.at > 0),
+      ]),
+    );
+  }, [raw, refs]);
 }

@@ -3,6 +3,7 @@ import { useDraggable } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
+import { canOnIssue } from '@/utils/mergedProjects';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { cn } from '@/lib/utils';
 import type { PropertyKey } from '@/utils/viewSettings';
@@ -45,7 +46,7 @@ export const BoardCard = memo(function BoardCard({
     data: { issueIds: dragIds },
     // Drag is disabled on phones, and without work_items edit (moving a card is an
     // issue edit).
-    disabled: useIsPhone() || !canEdit,
+    disabled: useIsPhone() || !canEdit || !canOnIssue(project, issue, 'edit'),
   });
   // Every card that moves with the drag dims, not just the grabbed one.
   const isDragging = draggedIds(active).includes(issue.id);

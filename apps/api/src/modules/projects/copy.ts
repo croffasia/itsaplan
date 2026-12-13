@@ -639,6 +639,7 @@ export async function insertSnapshotProject(
     teamSlug: team.slug,
     teamMcpEnabled: team.mcpEnabled,
     workspaceId: team.workspaceId,
+    workspaceSlug: team.workspaceSlug,
   });
   return { project: created, maps };
 }

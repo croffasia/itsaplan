@@ -11,6 +11,8 @@ import {
   webhook,
   webhookDelivery,
   initiative,
+  project,
+  team,
   type ActivityPayload,
 } from '@repo/db';
 import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
@@ -407,8 +409,9 @@ export interface BurnupParams {
 // scope line — the chart is a history of the project, not of the events. An issue
 // archived unfinished leaves the scope from the day it was archived, as a canceled
 // one does; an archived finished one stays completed.
-export async function getBurnup(projectId: number, params: BurnupParams): Promise<BurnupDto> {
-  const targetDate = await initiativeTargetDate(projectId, params.initiativeId);
+// `projectIds` are the projects charted: one, or those of an initiative its reader sees.
+export async function getBurnup(projectIds: number[], params: BurnupParams): Promise<BurnupDto> {
+  const targetDate = await initiativeTargetDate(projectIds, params.initiativeId);
   const initiativeFilter =
     params.initiativeId == null ? sql`` : sql`AND i.initiative_id = ${params.initiativeId}::int`;
   // Each stretch adds one on the first day it covers and takes it away on the day it ends,
@@ -425,7 +428,7 @@ export async function getBurnup(projectId: number, params: BurnupParams): Promis
         FROM issue_status s
         JOIN issue i ON i.id = s.issue_id
        CROSS JOIN bounds b
-       WHERE i.project_id = ${projectId} ${initiativeFilter}
+       WHERE ${inArray(sql`i.project_id`, projectIds)} ${initiativeFilter}
          AND s.state_type IS DISTINCT FROM 'canceled'
          AND s.entered_at < b.last + 1
          AND (s.left_at IS NULL OR s.left_at >= b.first + 1)
@@ -461,17 +464,22 @@ export async function getBurnup(projectId: number, params: BurnupParams): Promis
 }
 
 // The initiative's target date, so the chart can draw it; null when the whole
-// project is charted. An initiative from another project is a 404, not an empty
-// chart, so a wrong id does not read as an initiative with no issues.
+// project is charted. An initiative of another workspace is a 404, not an empty chart,
+// so a wrong id does not read as an initiative with no issues.
 async function initiativeTargetDate(
-  projectId: number,
+  projectIds: number[],
   initiativeId: number | null,
 ): Promise<string | null> {
   if (initiativeId == null) return null;
+  const workspaces = db
+    .select({ id: team.workspaceId })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(inArray(project.id, projectIds));
   const [row] = await db
     .select({ targetDate: initiative.targetDate })
     .from(initiative)
-    .where(and(eq(initiative.id, initiativeId), eq(initiative.projectId, projectId)))
+    .where(and(eq(initiative.id, initiativeId), inArray(initiative.workspaceId, workspaces)))
     .limit(1);
   if (!row) throw new HttpError(404, 'Initiative not found');
   return row.targetDate;

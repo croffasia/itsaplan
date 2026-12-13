@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "작업",
     "initiatives": "이니셔티브",
+    "global_initiatives": "글로벌 이니셔티브",
     "cycles": "사이클",
     "dashboards": "대시보드",
     "documents": "문서",
@@ -25,7 +26,7 @@
     "actions": "액션",
     "webhooks": "웹훅",
     "repositories": "저장소",
-    "note_boards": "노트 보드",
+    "note_boards": "노트 캔버스",
     "import_export": "가져오기/내보내기",
     "danger_zone": "위험 영역"
   },

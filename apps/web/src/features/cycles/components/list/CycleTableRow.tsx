@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { cyclePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import ProgressBar from '@/components/common/ProgressBar';
 import CycleActions from '../CycleActions';
 import CycleRange from '../CycleRange';
@@ -23,7 +24,8 @@ export default function CycleTableRow({
 }) {
   const t = useTranslations('cycles');
   const router = useRouter();
-  const href = cyclePath(projectKey, cycle.id);
+  const ws = useWorkspaceSlug();
+  const href = cyclePath(ws, projectKey, cycle.id);
 
   return (
     <div
@@ -32,11 +34,7 @@ export default function CycleTableRow({
       style={{ gridTemplateColumns: gridTemplate }}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <Link
-          href={href}
-          onClick={(e) => e.stopPropagation()}
-          className="truncate font-medium hover:underline"
-        >
+        <Link href={href} onClick={(e) => e.stopPropagation()} className="truncate font-medium">
           {cycle.name}
         </Link>
         {cycle.goal && <span className="truncate text-xs text-muted-foreground">{cycle.goal}</span>}

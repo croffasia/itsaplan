@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { formatDateTime } from '@/utils/dates';
 import { issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { AgentRunFeedItem } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Badge } from '@/components/ui/badge';
@@ -35,6 +36,7 @@ export default function AgentRunsWidget({
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards.agentRuns');
+  const ws = useWorkspaceSlug();
   const status = config.runStatus ?? null;
   const limit = config.limit ?? 20;
   const { data, isLoading } = useAgentRunsQuery(projectKey, { status, limit });
@@ -66,7 +68,7 @@ export default function AgentRunsWidget({
               <span className="text-foreground/80">{r.agentName}</span>{' '}
               <span className="text-muted-foreground">{t(`trigger.${r.trigger}`)}</span>{' '}
               {r.issueId != null && r.issueSequence != null && (
-                <Link href={issuePath(projectKey, r.issueSequence)} className="hover:underline">
+                <Link href={issuePath(ws, projectKey, r.issueSequence)} className="hover:underline">
                   {projectKey}-{r.issueSequence}
                 </Link>
               )}

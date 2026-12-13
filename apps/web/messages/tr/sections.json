@@ -268,6 +268,28 @@
       "logoHint": "Portalda ve formlarda portalın adı yerine gösterilir. Tek logo iki temada da kullanılır.",
       "light": "Açık tema",
       "dark": "Koyu tema"
+    },
+    "documentTemplates": {
+      "title": "Şablonlar",
+      "description": "Çalışma alanındaki her projenin başlangıç olarak kullanabileceği sayfa şablonları ve bloklar. Bu sayfayı yalnızca çalışma alanının sahibi ve yöneticileri görür.",
+      "pages": "Sayfa şablonları",
+      "pagesPlans": "It's a Plan Pro'da Team ve Pro planlarında, It's a Plan Cloud'da her planda.",
+      "blocks": "Bloklar",
+      "blocksPlans": "It's a Plan Pro'da Pro planında, It's a Plan Cloud'da Business planında.",
+      "columns": {
+        "name": "Ad",
+        "offeredIn": "Sunulduğu yer",
+        "updatedBy": "Değiştiren",
+        "updated": "Son değişiklik"
+      },
+      "samples": {
+        "meeting": "Toplantı notları",
+        "brief": "Proje özeti",
+        "postmortem": "Olay sonrası analiz",
+        "decision": "Karar kaydı",
+        "risks": "Riskler ve önlemler",
+        "checklist": "Sürüm kontrol listesi"
+      }
     }
   }
 }

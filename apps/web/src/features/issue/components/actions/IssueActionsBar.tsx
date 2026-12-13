@@ -39,6 +39,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import ShareDialog from '@/components/common/share/ShareDialog';
 import MoveIssueDialog from './MoveIssueDialog';
 import IssueDocumentSharesNotice from './IssueDocumentSharesNotice';
+import IssueFavoriteButton from './IssueFavoriteButton';
 import { useTranslations } from 'next-intl';
 
 // The issue detail Actions: the manual actions whose condition matches this
@@ -124,6 +125,7 @@ export default function IssueActionsBar({
 
   const buttons = (
     <div className={variant === 'header' ? 'flex items-center gap-0.5' : 'flex flex-wrap gap-1.5'}>
+      <IssueFavoriteButton issueId={issue.id} size={btnSize} />
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

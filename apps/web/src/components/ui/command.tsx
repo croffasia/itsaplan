@@ -70,6 +70,7 @@ function CommandDialog({
 
 function CommandInput({
   className,
+  onKeyDown,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
@@ -82,6 +83,12 @@ function CommandInput({
           className,
         )}
         {...props}
+        onKeyDown={(e) => {
+          onKeyDown?.(e);
+          // cmdk's root turns Home and End into a jump to the first and last item and
+          // cancels the key, which keeps the cursor from the start and end of the typed text.
+          if (e.key === 'Home' || e.key === 'End') e.stopPropagation();
+        }}
       />
     </div>
   );

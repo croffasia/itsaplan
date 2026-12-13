@@ -62,6 +62,12 @@ const nodes: Record<string, NodeSpec> = {
       style: { default: null },
     },
   },
+  documentBlock: {
+    group: 'block',
+    atom: true,
+    draggable: true,
+    attrs: { ...block, kind: { default: '' }, ref: { default: '' } },
+  },
   table: { group: 'block', content: 'tableRow+', isolating: true, attrs: block },
   tableRow: { content: '(tableCell | tableHeader)*' },
   tableCell: { content: 'block+', isolating: true, attrs: cell },

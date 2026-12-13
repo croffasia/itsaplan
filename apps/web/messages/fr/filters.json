@@ -50,7 +50,8 @@
     "dueDate": "Échéance",
     "startDate": "Date de début",
     "created": "Créé le",
-    "updated": "Mis à jour le"
+    "updated": "Mis à jour le",
+    "project": "Projet"
   },
   "unset": {
     "assignee": "Aucun responsable",

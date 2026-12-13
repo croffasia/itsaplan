@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useAccountPreferences, useUpdateAccountPreferences } from '@/services/preferences.service';
 import ListColumn from '@/components/common/page/ListColumn';
 import RunnerQueueList from './components/RunnerQueueList';
@@ -16,10 +17,10 @@ const RUN_MAX_W = 660;
 const RUN_MIN_W = 400;
 
 // The project's agent runs in the side panel, or on the home page (no project) the runs of
-// every project where the user may read agents: the list, and the open run to the side of the
-// panel, over the page, which leaves it `room`. A run stands in place of the list instead
-// when the account prefers the compact view or there is no room for both. In full screen,
-// `wide`, the list is a column and the run takes the rest of the screen.
+// the workspace's projects where the user may read agents: the list, and the open run to the
+// side of the panel, over the page, which leaves it `room`. A run stands in place of the list
+// instead when the account prefers the compact view or there is no room for both. In full
+// screen, `wide`, the list is a column and the run takes the rest of the screen.
 export default function RunnerQueuePanel({
   projectRef,
   wide,
@@ -34,7 +35,8 @@ export default function RunnerQueuePanel({
   onOpenRun: (runId: number | null) => void;
 }) {
   const t = useTranslations('issue.agentRuns');
-  const scope = projectRef ? projectQueueScope(projectRef) : callerQueueScope;
+  const ws = useWorkspaceSlug();
+  const scope = projectRef ? projectQueueScope(ws, projectRef) : callerQueueScope;
   const { agentRunsView } = useAccountPreferences();
   const updatePreferences = useUpdateAccountPreferences();
   const fits = !useIsMobile() && room >= RUN_MIN_W;

@@ -132,7 +132,7 @@
     "moveChooseProject": "انتخاب یک پروژه",
     "moveColumn": "وضعیت",
     "moveColumnMatching": "وضعیت منطبق",
-    "moveCarriedOver": "نوع، برچسب‌ها و فیلدهای سفارشی در جایی که پروژه مقصد موردی با همان نام داشته باشد حفظ می‌شوند. سیکل، ابتکار و لینک‌های تسک‌های این پروژه حذف می‌شوند.",
+    "moveCarriedOver": "نوع، برچسب‌ها و فیلدهای سفارشی در جایی که پروژه مقصد موردی با همان نام داشته باشد حفظ می‌شوند. سیکل و لینک‌های تسک‌های این پروژه حذف می‌شوند. ابتکار باقی می‌ماند.",
     "deleteQuestion": "حذف {issue}؟",
     "archiveQuestion": "بایگانی {issue}؟"
   },
@@ -146,7 +146,9 @@
     "submit": "ایجاد تسک",
     "template": "قالب",
     "applyTemplate": "اعمال قالب…",
-    "noTemplates": "قالبی نیست."
+    "noTemplates": "قالبی نیست.",
+    "pickProject": "یک پروژه انتخاب کنید",
+    "noProject": "پروژه‌ای پیدا نشد"
   },
   "addBar": {
     "subtask": "زیرتسک",
@@ -356,6 +358,9 @@
     "cycleRemoved": "از سیکل <v>{cycle}</v> حذف شد",
     "cycleMoved": "از سیکل <v>{from}</v> به <v>{to}</v> منتقل شد",
     "cycleSet": "در سیکل <v>{cycle}</v> برنامه‌ریزی شد",
+    "initiativeRemoved": "از ابتکار <v>{initiative}</v> حذف شد",
+    "initiativeMoved": "از ابتکار <v>{from}</v> به <v>{to}</v> منتقل شد",
+    "initiativeSet": "به ابتکار <v>{initiative}</v> افزوده شد",
     "startDateSet": "تاریخ شروع را روی <v>{date}</v> تنظیم کرد",
     "startDateRemoved": "تاریخ شروع را حذف کرد",
     "dueDateSet": "تاریخ سررسید را روی <v>{date}</v> تنظیم کرد",
@@ -505,6 +510,10 @@
     "remove": "حذف {name} از دنبال‌کنندگان",
     "watchingCount": "{count, plural, =0 {دنبال‌کننده‌ای نیست} one {# دنبال‌کننده} other {# دنبال‌کننده}}"
   },
+  "favorite": {
+    "add": "افزودن به موردعلاقه‌ها",
+    "remove": "حذف از موردعلاقه‌ها"
+  },
   "effects": {
     "cleared": "پاک شد",
     "noAssignee": "بدون مسئول",
@@ -572,6 +581,7 @@
     "toolTime": "ابزارها {duration}",
     "stepErrors": "{count, plural, one {# خطا} other {# خطا}}",
     "modelCall": "فراخوانی مدل",
+    "thinking": "تفکر",
     "runsCount": "{count, plural, one {# اجرا} other {# اجرا}}",
     "noResultYet": "نتیجه وقتی ایجنت پاسخ دهد نمایش داده می‌شود.",
     "noResult": "اجرا بدون پاسخ پایان یافت.",

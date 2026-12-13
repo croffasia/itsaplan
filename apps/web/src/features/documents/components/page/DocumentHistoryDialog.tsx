@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { History } from 'lucide-react';
 import { type ProjectDocument, getDocumentRevision } from '@/lib/api/endpoints/documents';
 import {
   Dialog,
@@ -23,6 +22,7 @@ export default function DocumentHistoryDialog({
   open,
   projectKey,
   documentId,
+  title,
   version,
   initialRevisionId,
   authorNames,
@@ -33,6 +33,7 @@ export default function DocumentHistoryDialog({
   open: boolean;
   projectKey: string;
   documentId: number;
+  title: string;
   version: number;
   initialRevisionId: number | null;
   authorNames: Record<string, string>;
@@ -135,15 +136,14 @@ export default function DocumentHistoryDialog({
         }}
       >
         <DialogHeader className="border-b px-5 py-4 pe-12 text-start">
-          <DialogTitle className="flex items-center gap-2">
-            <History className="size-4 text-muted-foreground" />
-            {t('versionHistory')}
-          </DialogTitle>
-          <DialogDescription>{t('versionHistoryDescription')}</DialogDescription>
+          <DialogTitle>{t('versionHistory')}</DialogTitle>
+          <DialogDescription className="truncate" dir="auto">
+            {title.trim() || t('untitled')}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="grid min-h-72 overflow-hidden md:grid-cols-[19rem_minmax(0,1fr)]">
-          <aside className="max-h-[min(72vh,640px)] overflow-y-auto border-b bg-muted/15 p-2 md:border-e md:border-b-0">
+        <div className="grid min-h-72 overflow-hidden md:grid-cols-[16rem_minmax(0,1fr)]">
+          <aside className="max-h-[min(72vh,640px)] overflow-y-auto bg-muted/40 p-2">
             <DocumentHistoryList
               revisions={revisions}
               version={version}
@@ -161,6 +161,7 @@ export default function DocumentHistoryDialog({
             <DocumentHistoryPreview
               revision={selectedRevision}
               version={version}
+              authorNames={authorNames}
               canRestore={canRestore}
               restoringRevisionId={restoringRevisionId}
               restoreFailed={restoreFailed}

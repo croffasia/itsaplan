@@ -7,6 +7,13 @@
   "allWorkItems": "All work items",
   "initiatives": "Initiatives",
   "allInitiatives": "All initiatives",
+  "favorites": {
+    "title": "Favorites",
+    "moreActions": "More actions for {name}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove from favorites"
+  },
   "cycles": "Cycles",
   "notes": "Notes",
   "documents": "Docs",
@@ -82,6 +89,10 @@
     "teamEmptyHint": "Create the first project in this team.",
     "teamEmptyReadOnlyHint": "Only the team's owners and managers can create projects.",
     "createProject": "Create project",
-    "hiddenTag": "Hidden"
-  }
+    "hiddenTag": "Hidden",
+    "workspaceHome": "Workspace home",
+    "unread": "{count} unread"
+  },
+  "boards": "Boards",
+  "allBoards": "All boards"
 }

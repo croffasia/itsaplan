@@ -6,51 +6,54 @@ import { ImagePlus, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useDocumentAssetsQuery, useUploadDocumentAsset } from '../../services/documents.service';
+import { useDocumentAssetsQuery } from '../../services/documents.service';
 import {
   firstImageFile,
   insertDocumentImage,
   uploadAndInsertImage,
+  type UploadDocumentImage,
 } from '../DocumentMarkdownEditor';
 import DocumentImageLibrary from './DocumentImageLibrary';
 import DocumentToolbarButton from './DocumentToolbarButton';
 
+// The page whose uploaded images the menu offers again.
+export type DocumentImagePage = { projectKey: string; documentId: number };
+
 export default function DocumentImageMenu({
   editor,
-  projectKey,
-  documentId,
-  canUpload,
+  page,
+  onUploadImage,
 }: {
   editor: Editor;
-  projectKey: string;
-  documentId: number;
-  canUpload: boolean;
+  page?: DocumentImagePage;
+  onUploadImage?: UploadDocumentImage;
 }) {
   const t = useTranslations('documents.toolbar');
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
-  const editableRef = useRef(canUpload);
-  editableRef.current = canUpload;
-  const assets = useDocumentAssetsQuery(open ? projectKey : null, open ? documentId : null);
-  const upload = useUploadDocumentAsset(projectKey, documentId);
+  const canUpload = Boolean(onUploadImage);
+  const canUploadRef = useRef(canUpload);
+  canUploadRef.current = canUpload;
+  const library = open ? page : undefined;
+  const assets = useDocumentAssetsQuery(library?.projectKey ?? null, library?.documentId ?? null);
   const images = assets.data?.filter((asset) => asset.contentType.startsWith('image/')) ?? [];
 
   const insert = (source: string, alt?: string) => {
-    if (!insertDocumentImage(editor, editableRef.current, source, alt)) return;
+    if (!insertDocumentImage(editor, editor.isEditable, source, alt)) return;
     setUrl('');
     setOpen(false);
   };
 
   const chooseFile = (file: File | null) => {
-    if (!file || !editableRef.current) return;
+    if (!file || !onUploadImage) return;
     setOpen(false);
     void uploadAndInsertImage(
       editor,
       file,
-      (image) => upload.mutateAsync(image),
+      onUploadImage,
       editor.state.selection.from,
-      () => editableRef.current,
+      () => canUploadRef.current,
     );
   };
 
@@ -92,14 +95,18 @@ export default function DocumentImageMenu({
           </>
         )}
 
-        <p className="px-1 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
-          {t('imageLibrary')}
-        </p>
-        <DocumentImageLibrary
-          loading={assets.isLoading}
-          images={images}
-          onInsert={(asset) => insert(asset.url, asset.filename)}
-        />
+        {page && (
+          <>
+            <p className="px-1 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
+              {t('imageLibrary')}
+            </p>
+            <DocumentImageLibrary
+              loading={assets.isLoading}
+              images={images}
+              onInsert={(asset) => insert(asset.url, asset.filename)}
+            />
+          </>
+        )}
 
         <p className="px-1 pt-1.5 pb-1 text-xs font-medium text-muted-foreground">
           {t('externalImage')}

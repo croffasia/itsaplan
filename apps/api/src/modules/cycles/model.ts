@@ -133,6 +133,7 @@ export const CycleReportResponse = t.Object({
   waiting: t.Array(
     t.Object({
       id: t.Integer(),
+      projectKey: t.String(),
       sequenceNumber: t.Integer(),
       title: t.String(),
       columnId: t.Integer(),

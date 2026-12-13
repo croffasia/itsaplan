@@ -296,33 +296,36 @@ it('reports a long plain text answer whole, leaving the cut to the instance', as
   }
 });
 
-it('warns about an unavailable final trace without replacing the command outcome', async () => {
-  const original = globalThis.fetch;
-  const warning = spyOn(console, 'error').mockImplementation(() => {});
-  const reports: Record<string, unknown>[] = [];
-  let finalAttempts = 0;
-  globalThis.fetch = (async (input, init) => {
-    const body = JSON.parse(String(init?.body));
-    if (String(input).endsWith('/events') && isFinalBatch(body)) {
-      finalAttempts++;
-      return new Response('Temporary failure', { status: 503 });
+// 400 is a batch an older replica cannot read while an upgrade rolls out.
+for (const status of [503, 400]) {
+  it(`warns about a final trace answered ${status} without replacing the command outcome`, async () => {
+    const original = globalThis.fetch;
+    const warning = spyOn(console, 'error').mockImplementation(() => {});
+    const reports: Record<string, unknown>[] = [];
+    let finalAttempts = 0;
+    globalThis.fetch = (async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (String(input).endsWith('/events') && isFinalBatch(body)) {
+        finalAttempts++;
+        return new Response('Refused', { status });
+      }
+      if (String(input).endsWith('/result')) reports.push(body);
+      return Response.json({ nextOffset: 100, truncated: false });
+    }) as typeof fetch;
+    try {
+      await handleRun(shortTaskConfig, new Client(shortTaskConfig), () => {}, shortRun);
+      expect(finalAttempts).toBe(2);
+      expect(reports).toEqual([
+        expect.objectContaining({ status: 'success', output: 'Done', attempt: 2 }),
+      ]);
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(warning.mock.calls[0]?.[0]).toContain('trace upload failed');
+    } finally {
+      globalThis.fetch = original;
+      warning.mockRestore();
     }
-    if (String(input).endsWith('/result')) reports.push(body);
-    return Response.json({ nextOffset: 100, truncated: false });
-  }) as typeof fetch;
-  try {
-    await handleRun(shortTaskConfig, new Client(shortTaskConfig), () => {}, shortRun);
-    expect(finalAttempts).toBe(2);
-    expect(reports).toEqual([
-      expect.objectContaining({ status: 'success', output: 'Done', attempt: 2 }),
-    ]);
-    expect(warning).toHaveBeenCalledTimes(1);
-    expect(warning.mock.calls[0]?.[0]).toContain('trace upload failed');
-  } finally {
-    globalThis.fetch = original;
-    warning.mockRestore();
-  }
-});
+  });
+}
 
 it('keeps a run whose stored batch was answered as a failure', async () => {
   const original = globalThis.fetch;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { View } from '@/lib/api/endpoints/views';
+import type { View, ViewPatch } from '@/lib/api/endpoints/views';
 import type { WorkItemsView } from '@/utils/viewTypes';
 import {
   normalizeView,
@@ -107,6 +107,11 @@ function screenFilters(base: FilterSet | null | undefined, extra: FilterSet): Fi
   return foldsExactly(base, extra) ? mergeFilters(base, extra) : { ...extra, and: base! };
 }
 
+// What the editor reads of a saved tab: a project's view or a board.
+type EditableTab = Pick<View, 'id' | 'name' | 'icon' | 'filters' | 'display' | 'isPrivate'> & {
+  hidden?: boolean;
+};
+
 // A saved view's display snapshot is the current layout plus that layout's
 // settings.
 function toDisplay(view: WorkItemsView, settings: ViewSettings): SavedViewDisplay {
@@ -134,13 +139,19 @@ function toDisplay(view: WorkItemsView, settings: ViewSettings): SavedViewDispla
 // changed, and Save writes that set back to the view.
 //
 // `customFields` are the project's custom fields, or null until they are known.
+//
+// The boards under Home are edited the same way: `projectKey` then only names where the
+// ad-hoc filters are stored, the tabs are the boards, `updateTab` saves one, and
+// `layoutDefaults` is what a layout it switches to starts with over that layout's defaults.
 export function useViewEditor(
   projectKey: string | null,
-  views: View[],
+  views: EditableTab[],
   activeViewId: number | null,
   onSelectView: (id: number | null) => void,
   keepsPrivateViews: boolean,
   customFields: readonly { id: number }[] | null = null,
+  updateTab?: (id: number, patch: ViewPatch) => Promise<unknown>,
+  layoutDefaults?: Partial<ViewSettings>,
 ) {
   const [view, setView] = useState<WorkItemsView>(loadView);
   const [settings, setSettings] = useState<ViewSettings>(() => defaultViewSettings(loadView()));
@@ -240,7 +251,7 @@ export function useViewEditor(
 
   // Enters edit mode, seeding the name and icon inputs from the given view (or
   // blank for a new/All-tab draft).
-  function beginEdit(from: View | null) {
+  function beginEdit(from: EditableTab | null) {
     setEditing(true);
     setDraftName(from?.name ?? '');
     setDraftIcon(from?.icon ?? null);
@@ -271,7 +282,7 @@ export function useViewEditor(
     } else {
       // A saved view or a draft: the layout change is live only; start the new
       // layout from its defaults.
-      setSettings(defaultViewSettings(next));
+      setSettings({ ...defaultViewSettings(next), ...layoutDefaults });
     }
   }
 
@@ -305,10 +316,9 @@ export function useViewEditor(
     const name = draftName.trim();
     const display = toDisplay(view, settings);
     if (activeView) {
-      await updateView.mutateAsync({
-        id: activeView.id,
-        input: { name: name || activeView.name, icon: draftIcon, filters, display },
-      });
+      const patch = { name: name || activeView.name, icon: draftIcon, filters, display };
+      if (updateTab) await updateTab(activeView.id, patch);
+      else await updateView.mutateAsync({ id: activeView.id, input: patch });
       if (adHocFolded.current) storeFilters(projectKey, activeView.id, EMPTY_FILTER_SET);
       setFilters(adHocFolded.current ? EMPTY_FILTER_SET : loadFilters(projectKey, activeView.id));
       setEditing(false);
@@ -328,7 +338,7 @@ export function useViewEditor(
   // Edit from a tab's menu: select the view (keeping the edit bar open across the
   // navigation) and show its own conditions in the filter row, with any ad-hoc
   // ones folded in so Save keeps what is on screen.
-  function beginEditView(target: View) {
+  function beginEditView(target: EditableTab) {
     if (activeViewId !== target.id) {
       openEditNext.current = true;
       onSelectView(target.id); // the load effect fills the filter row for the edit
@@ -340,7 +350,7 @@ export function useViewEditor(
 
   // A new-view draft seeded with the target as it is stored (its own conditions and
   // display, not what is on screen beyond them), saved from the edit bar like any new view.
-  function beginDuplicate(target: View, name: string) {
+  function beginDuplicate(target: EditableTab, name: string) {
     setFilters(editRow(target.filters, EMPTY_FILTER_SET));
     setView(target.display.layout);
     const { layout: _layout, ...s } = target.display;
@@ -354,7 +364,7 @@ export function useViewEditor(
     setDraftName(name);
   }
 
-  async function deleteView(target: View) {
+  async function deleteView(target: EditableTab) {
     await deleteViewMutation.mutateAsync(target.id);
     if (activeViewId === target.id) onSelectView(null);
   }
@@ -364,12 +374,12 @@ export function useViewEditor(
     arrangeTabRowMutation.mutate(orderedIds);
   }
 
-  async function hideView(target: View) {
+  async function hideView(target: EditableTab) {
     await setViewHiddenMutation.mutateAsync({ id: target.id, hidden: true });
     if (activeViewId === target.id) onSelectView(null);
   }
 
-  function showView(target: View) {
+  function showView(target: EditableTab) {
     setViewHiddenMutation.mutate({ id: target.id, hidden: false });
   }
 

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { documentPath } from '@/utils/paths';
+import { useDocumentLinks } from '../../context/documentLinks';
 import {
   useDisableDocumentShare,
   useDocumentsSharedWithSubpages,
@@ -35,6 +35,7 @@ export default function DocumentPublicLink({
   onClose: () => void;
 }) {
   const t = useTranslations('documents');
+  const links = useDocumentLinks();
   const enable = useEnableDocumentShare(projectKey, document.id);
   const disable = useDisableDocumentShare(projectKey, document.id);
   const on = document.shareToken !== null;
@@ -46,6 +47,9 @@ export default function DocumentPublicLink({
   const via =
     !on && sharedWithSubpages ? sharedThroughAncestor(ancestors, sharedWithSubpages) : null;
   const busy = enable.isPending || disable.isPending;
+  let badge: string | null = null;
+  if (!available) badge = t('publicLink.off');
+  else if (on) badge = t('publicLink.on');
 
   function setShared(next: boolean) {
     if (next) {
@@ -59,10 +63,7 @@ export default function DocumentPublicLink({
   }
 
   return (
-    <DocumentAccessSection
-      label={t('publicLink.title')}
-      badge={on && available ? t('publicLink.on') : null}
-    >
+    <DocumentAccessSection label={t('publicLink.title')} badge={badge}>
       {!sharingEnabled ? (
         <p className={NOTE}>{t('publicLink.turnedOff')}</p>
       ) : projectPagesOnly ? (
@@ -82,7 +83,7 @@ export default function DocumentPublicLink({
                 title: via.title || t('untitled'),
                 page: (chunks) => (
                   <Link
-                    href={documentPath(projectKey, via.id)}
+                    href={links.page(projectKey, via.id)}
                     dir="auto"
                     className="font-medium text-foreground underline-offset-4 hover:underline"
                     onClick={onClose}

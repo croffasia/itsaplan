@@ -13,6 +13,7 @@ import {
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { cyclePath, cyclesPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { usePermissions } from '@/hooks/usePermissions';
 import { unfinishedCount } from '@/utils/progress';
 import {
@@ -51,6 +52,7 @@ export default function CycleActions({
   const tCommon = useTranslations('common');
   const { can } = usePermissions();
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const [editing, setEditing] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [startingNext, setStartingNext] = useState(false);
@@ -131,7 +133,7 @@ export default function CycleActions({
           onFinished={() => {
             const landOnProgress = can('work_items', 'read');
             if (unfinished > 0) onTransfer(cycle, landOnProgress);
-            else if (landOnProgress) router.push(cyclePath(projectKey, cycle.id, 'progress'));
+            else if (landOnProgress) router.push(cyclePath(ws, projectKey, cycle.id, 'progress'));
           }}
         />
       )}
@@ -148,7 +150,7 @@ export default function CycleActions({
           cycle={cycle}
           projectKey={projectKey}
           onClose={() => setDeleting(false)}
-          onDeleted={() => router.push(cyclesPath(projectKey))}
+          onDeleted={() => router.push(cyclesPath(ws, projectKey))}
         />
       )}
     </>

@@ -50,7 +50,8 @@
     "dueDate": "Tenggat waktu",
     "startDate": "Tanggal mulai",
     "created": "Dibuat",
-    "updated": "Diperbarui"
+    "updated": "Diperbarui",
+    "project": "Proyek"
   },
   "unset": {
     "assignee": "Tanpa penerima tugas",

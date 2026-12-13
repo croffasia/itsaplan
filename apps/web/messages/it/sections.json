@@ -268,6 +268,28 @@
       "logoHint": "Mostrato sul portale e sui moduli al posto del nome del portale. Un solo logo serve per entrambi i temi.",
       "light": "Tema chiaro",
       "dark": "Tema scuro"
+    },
+    "documentTemplates": {
+      "title": "Modelli",
+      "description": "Modelli di pagina e blocchi da cui può partire ogni progetto del workspace. Solo il proprietario e gli admin del workspace vedono questa pagina.",
+      "pages": "Modelli di pagina",
+      "pagesPlans": "In It's a Plan Pro con i piani Team e Pro, e in It's a Plan Cloud con qualsiasi piano.",
+      "blocks": "Blocchi",
+      "blocksPlans": "In It's a Plan Pro con il piano Pro, e in It's a Plan Cloud con il piano Business.",
+      "columns": {
+        "name": "Nome",
+        "offeredIn": "Disponibile in",
+        "updatedBy": "Modificato da",
+        "updated": "Modificato"
+      },
+      "samples": {
+        "meeting": "Note della riunione",
+        "brief": "Brief di progetto",
+        "postmortem": "Postmortem dell'incidente",
+        "decision": "Registro delle decisioni",
+        "risks": "Rischi e mitigazioni",
+        "checklist": "Checklist di rilascio"
+      }
     }
   }
 }

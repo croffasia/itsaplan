@@ -15,15 +15,17 @@ import { useTranslations } from 'next-intl';
 // same issue as a full page; the shared body lives in IssueDetailContent.
 export default function IssueDetail({
   project,
+  showProject,
   issueId,
   onClose,
   onExpand,
 }: {
   project: ProjectDetail;
+  showProject: boolean;
   issueId: number;
   onClose: () => void;
   // Passed the issue's project-scoped number so the host can open the page URL
-  // (/acme/issue/MKT-42); null while the issue is still loading.
+  // (/acme/ops/issue/MKT-42); null while the issue is still loading.
   onExpand: (sequenceNumber: number | null) => void;
 }) {
   const t = useTranslations('issue');
@@ -55,6 +57,7 @@ export default function IssueDetail({
             <IssueBreadcrumb
               projectKey={project.project.ref}
               projectName={project.project.name}
+              showProject={showProject}
               identifier={issue?.identifier ?? null}
               issueId={issueId}
               ancestors={issue?.ancestors ?? []}

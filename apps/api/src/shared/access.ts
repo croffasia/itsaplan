@@ -1,32 +1,31 @@
-import { db, project, projectMember, team, teamRole } from '@repo/db';
+import { db, project, projectMember, team, teamMember, teamRole, workspaceManager } from '@repo/db';
 import { and, eq, inArray, isNull, notInArray, type SQLWrapper } from 'drizzle-orm';
 import { HttpError } from './lib';
 import { getMcpOAuthToken } from './mcp-request';
 import {
+  findProjectById,
+  findProjectByRef,
   getProjectById,
-  getProjectByRef,
   projectFeatures,
+  type ProjectCaller,
   type ProjectRow,
+  type ProjectWithCaller,
 } from '#modules/projects/service';
 import { featureLabel, type ProjectFeature } from './features';
 import {
-  assertProjectOpen,
   assertTeamOpen,
-  isProjectLocked,
-  isTeamLocked,
   lockedWorkspaceIds,
-  projectLockReason,
   workspaceLockedError,
+  workspaceLockReason,
 } from './workspace-locks';
 import {
-  getMemberContext,
   getProjectPermissions,
   getTeamPermissions,
   toMemberContext,
   type MemberRole,
 } from '#modules/members/service';
 import { getTeamMembership, runsTeam, type TeamStanding } from '#modules/teams/service';
-import { projectGrant, projectGrants, workspaceGrant } from '#modules/workspaces/service';
+import { projectGrants, workspaceGrant } from '#modules/workspaces/service';
 import {
   hasPermission,
   emptyPermissions,
@@ -39,7 +38,9 @@ import {
 import {
   mergePermissions,
   projectAccess,
+  projectGrantOf,
   teamAccess,
+  workspaceRoleGrant,
   type ProjectAccess,
   type TeamAccess,
   type ProjectGrant,
@@ -86,36 +87,54 @@ export function requireGod(user: AuthUser | undefined | null): AuthUser {
 }
 
 // What the person holds in a project: their membership, raised to what their rank in its
-// team and their role in the workspace grant (see workspace-roles.ts). Every access check
-// below reads it. Nobody holds anything in a project of a locked workspace.
+// team and their role in the workspace grant (see workspace-roles.ts). Nobody holds
+// anything in a project of a locked workspace.
 export async function getProjectAccess(
   projectId: number,
   userId: string,
 ): Promise<ProjectAccess | null> {
-  const [access, locked] = await Promise.all([
-    heldProjectAccess(projectId, userId),
-    isProjectLocked(projectId),
-  ]);
-  return locked ? null : access;
+  return (await heldIn(projectId, userId))?.project ?? null;
 }
 
 // The same for a team: their standing in it, raised to the workspace grant.
 export async function getTeamAccess(teamId: number, userId: string): Promise<TeamAccess | null> {
-  const [access, locked] = await Promise.all([
-    heldTeamAccess(teamId, userId),
-    isTeamLocked(teamId),
-  ]);
-  return locked ? null : access;
+  return (await teamAccesses([teamId], userId)).get(teamId) ?? null;
 }
 
-// What the person would hold were the workspace open: a refusal names the lock only to
-// someone who would have access, so nobody else learns a locked workspace is there.
-async function heldProjectAccess(projectId: number, userId: string) {
-  const [member, grant] = await Promise.all([
-    getMemberContext(projectId, userId),
-    projectGrant(projectId, userId),
+// The caller's access in several teams, in one query. A team the caller has no access to,
+// or one in a locked workspace, is left out.
+export async function teamAccesses(
+  teamIds: number[],
+  userId: string,
+): Promise<Map<number, TeamAccess>> {
+  const [rows, locked] = await Promise.all([
+    db
+      .select({
+        id: team.id,
+        workspaceId: team.workspaceId,
+        standing: teamMember.role,
+        workspaceRole: workspaceManager.role,
+      })
+      .from(team)
+      .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
+      .leftJoin(
+        workspaceManager,
+        and(
+          eq(workspaceManager.workspaceId, team.workspaceId),
+          eq(workspaceManager.userId, userId),
+        ),
+      )
+      .where(inArray(team.id, teamIds)),
+    lockedWorkspaceIds(),
   ]);
-  return projectAccess(member, grant);
+  const out = new Map<number, TeamAccess>();
+  for (const row of rows) {
+    if (locked.has(row.workspaceId)) continue;
+    const grant = row.workspaceRole ? workspaceRoleGrant(row.workspaceRole) : null;
+    const access = teamAccess(row.standing as TeamStanding | null, grant);
+    if (access) out.set(row.id, access);
+  }
+  return out;
 }
 
 async function heldTeamAccess(teamId: number, userId: string) {
@@ -126,32 +145,96 @@ async function heldTeamAccess(teamId: number, userId: string) {
   return teamAccess(standing, grant);
 }
 
-// Resolves the :projectKey path param (see getProjectByRef), throwing 404 for an
-// unknown project and 403 WORKSPACE_LOCKED to someone with access to one in a locked
-// workspace.
-async function requireProject(projectKey: string, userId: string): Promise<ProjectRow> {
-  const project = await getProjectByRef(projectKey, userId);
-  if (!project) throw new HttpError(404, `Project '${projectKey}' not found`);
-  const lockReason = await projectLockReason(project.id);
-  if (lockReason !== null && (await heldProjectAccess(project.id, userId))) {
-    throw workspaceLockedError(lockReason);
-  }
-  return project;
+// What the caller holds in a project and in its team, from the rows findProjectByRef or
+// findProjectById read.
+function heldFrom(caller: ProjectCaller) {
+  const member = caller.memberRole
+    ? toMemberContext(caller.memberRole as MemberRole, caller.rolePermissions)
+    : null;
+  const grant = caller.workspaceRole ? workspaceRoleGrant(caller.workspaceRole) : null;
+  const rank = caller.teamRank as TeamStanding | null;
+  return {
+    project: projectAccess(member, projectGrantOf(rank, grant)),
+    team: teamAccess(rank, grant),
+  };
 }
 
-// Resolves the :projectKey path param to a project the user may access. Throws
-// 404 for an unknown project and 403 when the user has no access to it. Wrapped by
-// the projectMember and projectOwner guards.
+// heldFrom for a project id, or null for an unknown project or one in a locked workspace.
+async function heldIn(projectId: number, userId: string) {
+  const found = await findProjectById(projectId, userId);
+  if (!found || (await workspaceLockReason(found.workspaceId)) !== null) return null;
+  return heldFrom(found.caller);
+}
+
+// A project a route resolved, with the caller's access to it and to its team. Both are null
+// in a locked workspace.
+export interface ResolvedProject {
+  project: ProjectRow;
+  access: ProjectAccess | null;
+  teamAccess: TeamAccess | null;
+}
+
+// Resolves the :projectKey path param (see getProjectByRef) in one query, throwing 404 for
+// an unknown project and 403 WORKSPACE_LOCKED to someone with access to one in a locked
+// workspace.
+async function requireProject(projectKey: string, userId: string): Promise<ResolvedProject> {
+  const found = await findProjectByRef(projectKey, userId);
+  if (!found) throw new HttpError(404, `Project '${projectKey}' not found`);
+  return heldOpen(found);
+}
+
+// The caller's access once the workspace lock is applied. The refusal names the lock only to
+// someone who would have access, so nobody else learns a locked workspace is there.
+async function heldOpen(found: ProjectWithCaller): Promise<ResolvedProject> {
+  const held = heldFrom(found.caller);
+  const lockReason = await workspaceLockReason(found.workspaceId);
+  if (lockReason === null) {
+    return { project: found.project, access: held.project, teamAccess: held.team };
+  }
+  if (held.project) throw workspaceLockedError(lockReason);
+  return { project: found.project, access: null, teamAccess: null };
+}
+
+// The project an object's id led to, with the caller's access to it, in one query. 403 for an
+// unknown project, as for one the caller cannot reach.
+async function requireProjectById(projectId: number, userId: string): Promise<ResolvedProject> {
+  const found = await findProjectById(projectId, userId);
+  if (!found) throw new HttpError(403, 'You do not have access to this project');
+  return heldOpen(found);
+}
+
+// The access check of assertPermission on an access already read.
+function assertHeldPermission(
+  access: ProjectAccess | null,
+  resource: PermissionResource,
+  action: PermissionAction,
+): void {
+  if (!access) throw new HttpError(403, 'You do not have access to this project');
+  if (access.role === 'owner') return;
+  if (!hasPermission(access.permissions, resource, action)) {
+    throw new HttpError(403, `You do not have permission to ${action} ${resourceLabel(resource)}`);
+  }
+}
+
+// Resolves the :projectKey path param to a project the user may access, with that access.
+// Throws 404 for an unknown project and 403 when the user has no access to it.
+export async function resolveProjectAccess(
+  projectKey: string,
+  user: AuthUser | undefined | null,
+): Promise<ResolvedProject & { access: ProjectAccess }> {
+  const resolved = await requireProject(projectKey, requireUser(user).id);
+  const { access } = resolved;
+  if (!access) throw new HttpError(403, 'You do not have access to this project');
+  return { ...resolved, access };
+}
+
+// resolveProjectAccess for a caller that needs only the project. Wrapped by the feature
+// guard.
 export async function requireProjectAccess(
   projectKey: string,
   user: AuthUser | undefined | null,
 ): Promise<ProjectRow> {
-  const current = requireUser(user);
-  const project = await requireProject(projectKey, current.id);
-  if (!(await getProjectAccess(project.id, current.id))) {
-    throw new HttpError(403, 'You do not have access to this project');
-  }
-  return project;
+  return (await resolveProjectAccess(projectKey, user)).project;
 }
 
 // Resolves the :projectKey path param to a project and asserts the user is an
@@ -161,11 +244,15 @@ export async function requireProjectOwner(
   projectKey: string,
   user: AuthUser | undefined | null,
 ): Promise<ProjectRow> {
-  const current = requireUser(user);
-  const project = await requireProject(projectKey, current.id);
-  await assertProjectOwner(project.id, current);
+  const { project, access } = await resolveProjectAccess(projectKey, user);
+  if (access.role !== 'owner') throw new HttpError(403, 'Only a project owner can do this');
   return project;
 }
+
+const ADMIN_ONLY = 'Only a project owner or a team owner or manager can do this';
+
+const administers = (access: ProjectAccess | null, team: TeamAccess | null) =>
+  access?.role === 'owner' || runsTeam(team?.role ?? null);
 
 // Resolves the :projectKey path param to a project the caller administers: an owner
 // of the project, or an owner or manager of the team that owns it. That is the
@@ -176,10 +263,9 @@ export async function requireProjectAdmin(
   projectKey: string,
   user: AuthUser | undefined | null,
 ): Promise<ProjectRow> {
-  const current = requireUser(user);
-  const project = await requireProject(projectKey, current.id);
-  await assertProjectAdmin(project, current);
-  return project;
+  const { project, access, teamAccess } = await requireProject(projectKey, requireUser(user).id);
+  if (administers(access, teamAccess)) return project;
+  throw new HttpError(403, ADMIN_ONLY);
 }
 
 // The same rule for a handler that already holds the project row: an owner of the
@@ -190,10 +276,9 @@ export async function assertProjectAdmin(
   project: ProjectRow,
   user: AuthUser | undefined | null,
 ): Promise<void> {
-  const current = requireUser(user);
-  if ((await getProjectAccess(project.id, current.id))?.role === 'owner') return;
-  if (runsTeam((await getTeamAccess(project.teamId, current.id))?.role ?? null)) return;
-  throw new HttpError(403, 'Only a project owner or a team owner or manager can do this');
+  const held = await heldIn(project.id, requireUser(user).id);
+  if (held && administers(held.project, held.team)) return;
+  throw new HttpError(403, ADMIN_ONLY);
 }
 
 // Caps what a member may hand out: the permissions of a role they assign (adding a
@@ -207,11 +292,9 @@ export async function mayGrantPermissions(
   user: AuthUser | undefined | null,
   target: Permissions,
 ): Promise<boolean> {
-  const current = requireUser(user);
-  if (runsTeam((await getTeamAccess(project.teamId, current.id))?.role ?? null)) return true;
-  const access = await getProjectAccess(project.id, current.id);
-  if (access?.role === 'owner') return true;
-  const granter = access?.permissions ?? emptyPermissions();
+  const held = await heldIn(project.id, requireUser(user).id);
+  if (held && administers(held.project, held.team)) return true;
+  const granter = held?.project?.permissions ?? emptyPermissions();
   for (const resource of PERMISSION_RESOURCES) {
     for (const action of resourceActions(resource)) {
       if (hasPermission(target, resource, action) && !hasPermission(granter, resource, action)) {
@@ -242,9 +325,8 @@ export async function requireTeamRunsProject(
   projectKey: string,
   user: AuthUser | undefined | null,
 ): Promise<ProjectRow> {
-  const current = requireUser(user);
-  const project = await requireProject(projectKey, current.id);
-  if (!runsTeam((await getTeamAccess(project.teamId, current.id))?.role ?? null))
+  const { project, teamAccess } = await requireProject(projectKey, requireUser(user).id);
+  if (!runsTeam(teamAccess?.role ?? null))
     throw new HttpError(403, 'Only a team owner or manager can do this');
   return project;
 }
@@ -259,10 +341,8 @@ export async function requireMemberAdmin(
   resource: PermissionResource,
   action: PermissionAction,
 ): Promise<ProjectRow> {
-  const current = requireUser(user);
-  const project = await requireProject(projectKey, current.id);
-  if (runsTeam((await getTeamAccess(project.teamId, current.id))?.role ?? null)) return project;
-  await assertPermission(project.id, current, resource, action);
+  const { project, access, teamAccess } = await requireProject(projectKey, requireUser(user).id);
+  if (!runsTeam(teamAccess?.role ?? null)) assertHeldPermission(access, resource, action);
   return project;
 }
 
@@ -341,24 +421,18 @@ function resourceLabel(resource: PermissionResource): string {
 }
 
 // Asserts the user has access to the project and it grants the given action on the
-// given resource. Owners bypass the matrix (always allowed). Throws 403 for anyone
-// without access and for access that lacks the permission. The
-// underlying permission check behind the permission guard and the feature-local
-// entity guards.
+// given resource, returning the project. Owners bypass the matrix (always allowed). Throws
+// 403 for anyone without access and for access that lacks the permission. The permission
+// check behind the feature-local entity guards.
 export async function assertPermission(
   projectId: number,
   user: AuthUser | undefined | null,
   resource: PermissionResource,
   action: PermissionAction,
-): Promise<void> {
-  const current = requireUser(user);
-  const ctx = await heldProjectAccess(projectId, current.id);
-  if (!ctx) throw new HttpError(403, 'You do not have access to this project');
-  await assertProjectOpen(projectId);
-  if (ctx.role === 'owner') return;
-  if (!hasPermission(ctx.permissions, resource, action)) {
-    throw new HttpError(403, `You do not have permission to ${action} ${resourceLabel(resource)}`);
-  }
+): Promise<ProjectRow> {
+  const { project, access } = await requireProjectById(projectId, requireUser(user).id);
+  assertHeldPermission(access, resource, action);
+  return project;
 }
 
 // Asserts the user is an owner of the project, addressed by id — the parallel of
@@ -368,10 +442,8 @@ export async function assertProjectOwner(
   projectId: number,
   user: AuthUser | undefined | null,
 ): Promise<void> {
-  const current = requireUser(user);
-  const access = await heldProjectAccess(projectId, current.id);
+  const { access } = await requireProjectById(projectId, requireUser(user).id);
   if (!access) throw new HttpError(403, 'You do not have access to this project');
-  await assertProjectOpen(projectId);
   if (access.role !== 'owner') throw new HttpError(403, 'Only a project owner can do this');
 }
 
@@ -399,9 +471,8 @@ export async function requireProjectPermission(
   resource: PermissionResource,
   action: PermissionAction,
 ): Promise<ProjectRow> {
-  const current = requireUser(user);
-  const project = await requireProject(projectKey, current.id);
-  await assertPermission(project.id, current, resource, action);
+  const { project, access } = await requireProject(projectKey, requireUser(user).id);
+  assertHeldPermission(access, resource, action);
   return project;
 }
 
@@ -484,18 +555,18 @@ export function reachedProjectIds(userId: string, grantedTeams: number[]): SQLWr
   );
 }
 
-// Every project the user reaches, as a member or by a grant, where their access holds each
-// permission, outside locked workspaces. mcpOnly keeps the projects open to MCP clients. A
-// caller that already read the user's grants passes them.
-export async function readableProjectIds(
+// The access the user holds in every project they reach, as a member or by a grant,
+// outside locked workspaces. mcpOnly keeps the projects open to MCP clients, `projectIds`
+// the ones named. A caller that already read the user's grants passes them.
+export async function projectAccesses(
   userId: string,
-  required: [PermissionResource, PermissionAction][],
   opts: {
     mcpOnly?: boolean;
     includeArchived?: boolean;
     grants?: Map<number, ProjectGrant>;
+    projectIds?: number[];
   } = {},
-): Promise<number[]> {
+): Promise<Map<number, ProjectAccess>> {
   const [grants, locked] = await Promise.all([
     opts.grants ?? projectGrants(userId),
     lockedWorkspaceIds(),
@@ -518,19 +589,31 @@ export async function readableProjectIds(
       and(
         opts.includeArchived ? undefined : isNull(project.archivedAt),
         opts.mcpOnly ? and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true)) : undefined,
+        opts.projectIds ? inArray(project.id, opts.projectIds) : undefined,
         inArray(project.id, reachedProjectIds(userId, [...grants.keys()])),
         locked.size > 0 ? notInArray(team.workspaceId, [...locked]) : undefined,
       ),
     );
-  return rows
-    .filter((row) => {
-      const member = row.role ? toMemberContext(row.role as MemberRole, row.permissions) : null;
-      const access = projectAccess(member, grants.get(row.teamId) ?? null);
-      return (
-        access &&
-        required.every(([resource, action]) => hasPermission(access.permissions, resource, action))
-      );
-    })
-    .map((row) => row.id)
+  const out = new Map<number, ProjectAccess>();
+  for (const row of rows) {
+    const member = row.role ? toMemberContext(row.role as MemberRole, row.permissions) : null;
+    const access = projectAccess(member, grants.get(row.teamId) ?? null);
+    if (access) out.set(row.id, access);
+  }
+  return out;
+}
+
+// The projects of projectAccesses where the access holds each permission, by id.
+export async function readableProjectIds(
+  userId: string,
+  required: [PermissionResource, PermissionAction][],
+  opts: Parameters<typeof projectAccesses>[1] = {},
+): Promise<number[]> {
+  const accesses = await projectAccesses(userId, opts);
+  return [...accesses]
+    .filter(([, access]) =>
+      required.every(([resource, action]) => hasPermission(access.permissions, resource, action)),
+    )
+    .map(([id]) => id)
     .sort((a, b) => a - b);
 }

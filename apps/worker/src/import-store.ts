@@ -32,9 +32,12 @@ import {
   mimeAllowed,
   MB,
   projectStoredBytes,
+  initiativeStoredBytes,
   lockAttachmentStorage,
+  lockWorkspaceStorage,
   lockIssueTree,
   parentLinkProblem,
+  team,
 } from '@repo/db';
 import { and, eq, gt, inArray, isNull, isNotNull, or, sql, type Column } from 'drizzle-orm';
 import { decryptSecret, type EncryptedSecret } from '@repo/crypto';
@@ -43,6 +46,7 @@ import {
   deleteObject,
   safeAttachmentFilename,
   attachmentObjectKey,
+  workspaceAttachmentObjectKey,
 } from '@repo/storage';
 import type {
   CanonicalState,
@@ -665,12 +669,18 @@ export async function createLocalInitiativeAndRecord(
   input: NewLocalInitiative,
 ): Promise<number> {
   return db.transaction(async (tx) => {
+    const [target] = await tx
+      .select({ teamId: project.teamId, workspaceId: team.workspaceId })
+      .from(project)
+      .innerJoin(team, eq(team.id, project.teamId))
+      .where(eq(project.id, input.projectId));
+    const { teamId, workspaceId } = target!;
     const [existing] = await tx
       .select({ id: initiative.id })
       .from(initiative)
       .where(
         and(
-          eq(initiative.projectId, input.projectId),
+          eq(initiative.teamId, teamId),
           sql`lower(btrim(${initiative.title})) = lower(btrim(${item.title}))`,
           notMappedByJob(jobId, 'initiative', initiative.id),
         ),
@@ -682,7 +692,8 @@ export async function createLocalInitiativeAndRecord(
       const [row] = await tx
         .insert(initiative)
         .values({
-          projectId: input.projectId,
+          workspaceId,
+          teamId,
           title: item.title || '(untitled)',
           description: item.descriptionMarkdown,
           status: item.status,
@@ -690,7 +701,7 @@ export async function createLocalInitiativeAndRecord(
           priority: item.priority,
           startDate: item.startDate,
           targetDate: item.targetDate,
-          position: sql<number>`(select coalesce(max(${initiative.position}), 0) + 1000 from ${initiative} where ${eq(initiative.projectId, input.projectId)})`,
+          position: sql<number>`(select coalesce(max(${initiative.position}), 0) + 1000 from ${initiative} where ${eq(initiative.workspaceId, workspaceId)})`,
           createdAt: sourceTimestamp(item.createdAt),
           updatedAt: sourceTimestamp(item.updatedAt),
         })
@@ -1340,7 +1351,7 @@ export async function importedAttachmentPaths(
 
 // Reuse-before-duplicate, the same shape as the other entities: an attachment
 // already on this issue with the same filename is reused rather than re-uploaded
-// on a second import run. Size, mime type, and project quota are all checked
+// on a second import run. Size, mime type, and storage quota are all checked
 // against the instance's own settings before the upload, so a file that cannot
 // be stored never reaches the object store at all; the quota is checked once
 // more inside the lock, right before the insert, the same two-step api's own
@@ -1386,33 +1397,45 @@ export async function createLocalAttachmentAndRecord(
       `"${filename}" is type "${input.contentType}", not accepted on this instance`,
     );
   }
-  if (limits.projectQuotaMb > 0) {
-    const used = await projectStoredBytes(input.projectId);
+  // An initiative's files belong to no project: those of its workspace share one quota of
+  // a project's size, as the api's upload route counts them.
+  let workspaceId: number | null = null;
+  let key: string;
+  if (onIssue) {
+    key = attachmentObjectKey(input.projectId, 'attachments', input.issueId, filename);
+  } else {
+    const [owner] = await db
+      .select({ workspaceId: initiative.workspaceId })
+      .from(initiative)
+      .where(eq(initiative.id, input.initiativeId));
+    if (!owner) throw new AttachmentRejectedError(`the initiative of "${filename}" was deleted`);
+    workspaceId = owner.workspaceId;
+    key = workspaceAttachmentObjectKey(workspaceId, 'initiatives', input.initiativeId, filename);
+  }
+  const assertQuota = async (executor: ImportDbExecutor = db) => {
+    if (limits.projectQuotaMb === 0) return;
+    const used =
+      workspaceId == null
+        ? await projectStoredBytes(input.projectId, executor)
+        : await initiativeStoredBytes(workspaceId, executor);
     if (used + input.bytes.length > limits.projectQuotaMb * MB) {
       throw new AttachmentRejectedError(
-        `the project has used its ${limits.projectQuotaMb} MB storage quota`,
+        workspaceId == null
+          ? `the project has used its ${limits.projectQuotaMb} MB storage quota`
+          : `the initiatives of the workspace have used their ${limits.projectQuotaMb} MB storage quota`,
       );
     }
-  }
-
-  const key = onIssue
-    ? attachmentObjectKey(input.projectId, 'attachments', input.issueId, filename)
-    : attachmentObjectKey(input.projectId, 'initiatives', input.initiativeId, filename);
+  };
+  await assertQuota();
   await putObject(key, input.bytes, input.contentType);
 
   try {
     return await db.transaction(async (tx) => {
-      await lockAttachmentStorage(tx, input.projectId);
-      if (limits.projectQuotaMb > 0) {
-        // Re-checked against the lock: the check above ran before the upload,
-        // outside any lock, so a concurrent write could have landed since.
-        const used = await projectStoredBytes(input.projectId, tx);
-        if (used + input.bytes.length > limits.projectQuotaMb * MB) {
-          throw new AttachmentRejectedError(
-            `the project has used its ${limits.projectQuotaMb} MB storage quota`,
-          );
-        }
-      }
+      if (workspaceId == null) await lockAttachmentStorage(tx, input.projectId);
+      else await lockWorkspaceStorage(tx, workspaceId);
+      // Re-checked against the lock: the check above ran before the upload, outside any
+      // lock, so a concurrent write could have landed since.
+      await assertQuota(tx);
       const file = {
         s3Key: key,
         filename,

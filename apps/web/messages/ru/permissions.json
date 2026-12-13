@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "Задачи",
     "initiatives": "Инициативы",
+    "global_initiatives": "Глобальные инициативы",
     "cycles": "Циклы",
     "dashboards": "Дашборды",
     "documents": "Документы",
@@ -25,7 +26,7 @@
     "actions": "Действия",
     "webhooks": "Вебхуки",
     "repositories": "Репозитории",
-    "note_boards": "Доски заметок",
+    "note_boards": "Холсты заметок",
     "import_export": "Импорт/Экспорт",
     "danger_zone": "Опасная зона"
   },

@@ -7,7 +7,7 @@ const TITLE =
   'min-w-0 flex-1 text-[clamp(30px,4cqi,40px)] leading-[1.12] font-semibold tracking-[-0.035em] text-balance';
 
 // `canEdit` picks the editing controls; `editable` is false while the editing session is
-// not ready yet.
+// not ready yet. Without `onIconChange` the title has no icon.
 export default function DocumentPageTitle({
   ref,
   title,
@@ -28,7 +28,7 @@ export default function DocumentPageTitle({
   onChange: (title: string) => void;
   onSave: () => void;
   onSubmit: () => void;
-  onIconChange: (icon: string | null) => void;
+  onIconChange?: (icon: string | null) => void;
   children: ReactNode;
 }) {
   const t = useTranslations('documents');
@@ -36,7 +36,9 @@ export default function DocumentPageTitle({
   return (
     <header className="group/title relative mb-8 flex flex-col gap-3">
       <div className="flex items-center gap-2.5">
-        <DocumentIconPicker icon={icon} editable={canEdit} onChange={onIconChange} />
+        {onIconChange && (
+          <DocumentIconPicker icon={icon} editable={canEdit} onChange={onIconChange} />
+        )}
         {canEdit ? (
           <textarea
             ref={ref}

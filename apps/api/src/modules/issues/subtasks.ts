@@ -107,24 +107,11 @@ export async function getParentRef(parentId: number | null): Promise<IssueRef | 
   return (await refsWhere(eq(issue.id, parentId)))[0] ?? null;
 }
 
-// Puts each of the board's issues together with how many subtasks it has, archived
-// ones included. The board itself lists only active issues, so it cannot count them
-// from its own payload — and it has to know about the archived ones too, since they
-// are what a delete or an archive asks about.
-export async function attachSubtaskCounts<T extends { id: number }>(
-  issues: T[],
-  projectId: number,
-): Promise<(T & { subtaskCount: number })[]> {
-  const parent = alias(issue, 'parent_issue');
-  const rows = await db
-    .select({ parentId: issue.parentId, count: sql<number>`count(*)::int` })
-    .from(issue)
-    .innerJoin(parent, eq(parent.id, issue.parentId))
-    .where(eq(parent.projectId, projectId))
-    .groupBy(issue.parentId);
-  const byParent = new Map(rows.map((row) => [row.parentId, row.count]));
-  return issues.map((row) => ({ ...row, subtaskCount: byParent.get(row.id) ?? 0 }));
-}
+// How many subtasks an issue has, archived ones included, as a column of a query over issue.
+// The board lists only active issues, so it cannot count them from its own payload, and a
+// delete or an archive asks about the archived ones too.
+export const subtaskCount = sql<number>`(
+  SELECT count(*)::int FROM ${issue} c WHERE c.parent_id = ${issue}.id)`;
 
 // Brings back the archived subtasks of a restored issue, and theirs under them, so
 // a restore is the reverse of the cascading archive that took them with it. A

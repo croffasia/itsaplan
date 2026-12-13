@@ -9,6 +9,7 @@ import { useCycleQuery } from '@/services/cycles.service';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cyclePath, type CycleTab } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import CycleHeader from './components/detail/CycleHeader';
 import CycleIssuesBoard from './components/detail/CycleIssuesBoard';
 import CycleProgress from './components/detail/CycleProgress';
@@ -21,6 +22,7 @@ export default function CycleDetailPage({ cycleId, tab }: { cycleId: number; tab
   const t = useTranslations('cycles');
   const { project } = useShell();
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const canReport = usePermissions().can('work_items', 'read');
   const shown: CycleTab = canReport ? tab : 'issues';
   const projectKey = project?.project.ref ?? null;
@@ -47,7 +49,9 @@ export default function CycleDetailPage({ cycleId, tab }: { cycleId: number; tab
       />
       <Tabs
         value={shown}
-        onValueChange={(value) => router.push(cyclePath(projectKey, cycle.id, value as CycleTab))}
+        onValueChange={(value) =>
+          router.push(cyclePath(ws, projectKey, cycle.id, value as CycleTab))
+        }
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <TabsList variant="line" className="px-6">

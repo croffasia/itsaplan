@@ -268,6 +268,28 @@
       "logoHint": "يظهر في البوابة والنماذج بدل اسم البوابة. شعار واحد يكفي للسمتين.",
       "light": "السمة الفاتحة",
       "dark": "السمة الداكنة"
+    },
+    "documentTemplates": {
+      "title": "القوالب",
+      "description": "قوالب الصفحات والكتل التي يمكن لكل مشروع في مساحة العمل البدء منها. لا يرى هذه الصفحة إلا مالك مساحة العمل ومشرفوها.",
+      "pages": "قوالب الصفحات",
+      "pagesPlans": "في It's a Plan Pro ضمن خطتي Team وPro، وفي It's a Plan Cloud ضمن أي خطة.",
+      "blocks": "الكتل",
+      "blocksPlans": "في It's a Plan Pro ضمن خطة Pro، وفي It's a Plan Cloud ضمن خطة Business.",
+      "columns": {
+        "name": "الاسم",
+        "offeredIn": "متاح في",
+        "updatedBy": "عدّله",
+        "updated": "آخر تعديل"
+      },
+      "samples": {
+        "meeting": "ملاحظات اجتماع",
+        "brief": "ملخص مشروع",
+        "postmortem": "مراجعة ما بعد الحادث",
+        "decision": "سجل قرار",
+        "risks": "المخاطر وسبل الحد منها",
+        "checklist": "قائمة تحقّق الإطلاق"
+      }
     }
   }
 }

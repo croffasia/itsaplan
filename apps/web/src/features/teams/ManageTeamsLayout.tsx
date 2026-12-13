@@ -73,7 +73,7 @@ export default function ManageTeamsLayout({ children }: { children: ReactNode })
         <NewTeamModal
           workspaceId={workspace.id}
           onClose={() => setCreating(false)}
-          onCreated={(team) => router.push(teamPath(team.ref))}
+          onCreated={(team) => router.push(teamPath(team.workspaceSlug, team.ref))}
         />
       )}
     </TeamsPageView>

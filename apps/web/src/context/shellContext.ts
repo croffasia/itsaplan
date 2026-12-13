@@ -25,6 +25,8 @@ export type ShellContext = {
   // What the work items board's filters put on a new issue. onAddIssue applies
   // them already.
   newIssueDefaults: NewIssueDefaults;
+  // A board that holds no project the person may read, which leaves `project` null.
+  emptyBoardId: number | null;
   // Opens the side panel on a new conversation with the agent. With a prompt (the home
   // page's ask box) the panel stands over the whole page and sends it.
   onChatWithAgent: (agentId: number, prompt?: string) => void;
@@ -33,8 +35,8 @@ export type ShellContext = {
   onCreateAgent: ((teamId: number) => void) | null;
   // Opens the side panel on the agent runs: on one of them, or on the list.
   onOpenRuns: (runId: number | null) => void;
-  // On a /home page, loads a project as `project`, or none for null: the inbox of all
-  // projects opens a notification in it.
+  // On a home page, loads a project as `project`, or none for null: the inbox of the
+  // workspace's projects opens a notification in it.
   focusProject: (ref: string | null) => void;
 };
 

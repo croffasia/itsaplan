@@ -28,7 +28,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import WorkspaceDeleteSection from './WorkspaceDeleteSection';
+import TeamSlugField from '../TeamSlugField';
 import WorkspaceSharingSection from './WorkspaceSharingSection';
+import { SLUG_PATTERN } from '../../utils/teamSlug';
 
 const TEAM_CREATION: TeamCreation[] = ['owner', 'managers', 'members'];
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -37,10 +39,12 @@ const MAX_RUN_LIMIT = 1000;
 
 export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: number }) {
   const t = useTranslations('teams.workspace');
+  const tTeam = useTranslations('teams.info');
   const tCommon = useTranslations('common');
   const workspace = useWorkspaceQuery(workspaceId).data;
   const update = useUpdateWorkspace(workspaceId);
   const [name, setName] = useState<string | null>(null);
+  const [slug, setSlug] = useState<string | null>(null);
   // An empty field clears the colour back to the neutral tile.
   const [color, setColor] = useState<string | null>(null);
   const [teamCreation, setTeamCreation] = useState<TeamCreation | null>(null);
@@ -50,6 +54,8 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
 
   const isOwner = workspace.role === 'owner';
   const nextName = (name ?? workspace.name).trim();
+  const nextSlug = (slug ?? workspace.slug).trim();
+  const slugValid = SLUG_PATTERN.test(nextSlug);
   const nextColor = color === null ? workspace.color : color.trim() || null;
   const nextTeamCreation = teamCreation ?? workspace.teamCreation;
   const cap = workspace.maxConcurrentRunsCap;
@@ -64,17 +70,21 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
   else if (cap > 0) runLimitHint = t('runLimit.descriptionCapped', { max: cap });
   const patch: WorkspacePatch = {
     ...(nextName !== workspace.name && { name: nextName }),
+    ...(nextSlug !== workspace.slug && { slug: nextSlug }),
     ...(nextColor !== workspace.color && { color: nextColor }),
     ...(nextTeamCreation !== workspace.teamCreation && { teamCreation: nextTeamCreation }),
     ...(runLimitValid &&
       nextRunLimit !== workspace.maxConcurrentRuns && { maxConcurrentRuns: nextRunLimit }),
   };
-  const valid = nextName !== '' && (nextColor === null || HEX.test(nextColor)) && runLimitValid;
+  const valid =
+    nextName !== '' && slugValid && (nextColor === null || HEX.test(nextColor)) && runLimitValid;
   const canSave = valid && Object.keys(patch).length > 0 && !update.isPending;
 
   async function save() {
+    // WorkspaceRoute moves the page to a new slug.
     await update.mutateAsync(patch);
     setName(null);
+    setSlug(null);
     setColor(null);
     setTeamCreation(null);
     setRunLimit(null);
@@ -103,6 +113,25 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
+            {isOwner ? (
+              <TeamSlugField
+                id="workspace-slug"
+                value={slug ?? workspace.slug}
+                invalid={!slugValid}
+                hint={t('info.slugHint')}
+                onChange={setSlug}
+              />
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-4">
+                  <Label>{tTeam('slug')}</Label>
+                  <span dir="ltr" className="text-sm text-muted-foreground">
+                    {workspace.slug}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">{t('info.slugOwnerOnly')}</p>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-4">
               <Label>{t('info.color')}</Label>
               <div className="flex items-center gap-3">

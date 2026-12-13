@@ -20,7 +20,7 @@ export default function CycleBreakdown({
       board={{
         storeKey: CYCLE_BOARD_STORE_KEY,
         id: cycle.id,
-        path: cyclePath(project.project.ref, cycle.id),
+        path: cyclePath(project.project.workspaceSlug, project.project.ref, cycle.id),
       }}
     />
   );

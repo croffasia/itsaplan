@@ -3,6 +3,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import type { CycleCount } from '@/lib/api/endpoints/cycles';
 import { formatShortDate } from '@/utils/dates';
 import { cyclePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { VelocityCycle } from '@/utils/cycleVelocity';
 
 // The last finished cycles, newest first, in issues, with the story points planned and
@@ -17,6 +18,7 @@ export default function CycleVelocityTable({
   projectKey: string;
 }) {
   const t = useTranslations('cycles.velocity');
+  const ws = useWorkspaceSlug();
   const format = useFormatter();
   const value = (count: CycleCount) => format.number(count.issues);
   const points = (count: CycleCount) => format.number(count.points, { maximumFractionDigits: 1 });
@@ -44,7 +46,7 @@ export default function CycleVelocityTable({
         {[...cycles].reverse().map((cycle) => (
           <Link
             key={cycle.id}
-            href={cyclePath(projectKey, cycle.id, 'progress')}
+            href={cyclePath(ws, projectKey, cycle.id, 'progress')}
             className="grid h-10 items-center gap-3 border-b text-sm tabular-nums hover:bg-accent/40"
             style={{ gridTemplateColumns: grid }}
           >

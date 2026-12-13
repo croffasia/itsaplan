@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { formatShortDate } from '@/utils/dates';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { EMPTY_FILTER_SET, applyFilters, isActiveFilterSet, type FilterSet } from '@/utils/filters';
@@ -25,6 +26,7 @@ export default function RecentIssuesWidget({
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards.recentIssues');
+  const ws = useWorkspaceSlug();
   const priorityLabel = usePriorityLabel();
   const { project } = useShell();
   const sort = config.sort ?? 'created';
@@ -69,7 +71,7 @@ export default function RecentIssuesWidget({
             return (
               <li key={issue.id}>
                 <Link
-                  href={issuePath(projectKey, issue.sequenceNumber)}
+                  href={issuePath(ws, projectKey, issue.sequenceNumber)}
                   className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
                 >
                   <span

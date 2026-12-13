@@ -1,4 +1,6 @@
 import { request, uploadFile } from '@/lib/api/core/client';
+import type { ProjectViewer } from '@/lib/api/endpoints/projects';
+import type { Permissions } from '@/lib/api/endpoints/roles';
 
 function withDocumentAssetUrl(asset: DocumentAsset): DocumentAsset {
   const match = asset.url.match(
@@ -60,6 +62,9 @@ export interface ProjectDocument extends ProjectDocumentSummary {
   shareExpiresAt: string | null;
   shareIncludeChildren: boolean;
   shareIncludeIssues: boolean;
+  // Both count pages hidden from the reader: a change of access reaches them too.
+  hasSubpages: boolean;
+  accessFromParent: boolean;
 }
 
 export interface DocumentIssueLink {
@@ -167,6 +172,12 @@ export const unlinkDocumentIssue = (projectKey: string, documentId: number, issu
     method: 'DELETE',
   });
 
+// The pages linked to an initiative in every project where the user reads Docs.
+export const listInitiativeDocumentLinksAcross = (initiativeId: number) =>
+  request<(IssueDocumentLink & { projectRef: string })[]>(
+    `/documents/for-initiative/${initiativeId}`,
+  );
+
 export const listInitiativeDocumentLinks = (projectKey: string, initiativeId: number) =>
   request<IssueDocumentLink[]>(`/projects/${projectKey}/documents/for-initiative/${initiativeId}`);
 
@@ -249,6 +260,26 @@ export const archiveDocument = (projectKey: string, documentId: number, version:
     method: 'POST',
     body: JSON.stringify({ version }),
   });
+
+export const moveDocumentToProject = (
+  projectKey: string,
+  documentId: number,
+  input: {
+    version: number;
+    projectId: number;
+    parentId: number | null;
+    previousSiblingId: number | null;
+    nextSiblingId: number | null;
+  },
+) =>
+  request<ProjectDocument>(`/projects/${projectKey}/documents/${documentId}/move`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+
+// The project that holds a page now, for a link made before the page moved.
+export const getDocumentLocation = (documentId: number) =>
+  request<{ projectRef: string }>(`/documents/${documentId}/location`);
 
 export const restoreDocument = (projectKey: string, documentId: number, version: number) =>
   request<ProjectDocument>(`/projects/${projectKey}/documents/${documentId}/restore`, {
@@ -426,6 +457,7 @@ export const updateDocumentComment = (
 // when that message mentions the caller.
 export interface DocumentThreadForYou {
   threadId: string;
+  projectId: number;
   documentId: number;
   documentTitle: string;
   documentIcon: string | null;
@@ -439,3 +471,24 @@ export interface DocumentThreadForYou {
 
 export const listDocumentThreadsForYou = (projectKey: string) =>
   request<DocumentThreadForYou[]>(`/projects/${encodeURIComponent(projectKey)}/documents/for-you`);
+
+// What the Docs of a workspace's Home show for a project before its tree is opened. `documents`
+// holds the pinned pages with the pages right under them, the favorites, the opened pages and the
+// pages updated last, with the pages above them.
+export interface ProjectDocuments {
+  projectId: number;
+  viewer: ProjectViewer;
+  permissions: Permissions;
+  documents: ProjectDocumentSummary[];
+  forYou: DocumentThreadForYou[];
+}
+
+export const listProjectsDocuments = (ids: number[], opened: number[]) =>
+  request<ProjectDocuments[]>(
+    `/projects/documents?ids=${ids.join(',')}${opened.length > 0 ? `&opened=${opened.join(',')}` : ''}`,
+  );
+
+export const searchProjectsDocuments = (ids: number[], q: string) =>
+  request<ProjectDocumentSummary[]>(
+    `/projects/documents/search?ids=${ids.join(',')}&q=${encodeURIComponent(q)}`,
+  );

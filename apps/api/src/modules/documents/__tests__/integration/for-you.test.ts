@@ -75,6 +75,7 @@ describe('GET /projects/:projectKey/documents/for-you', () => {
     expect(await forYou(member)).toEqual([
       {
         threadId,
+        projectId: expect.any(Number),
         documentId,
         documentTitle: 'Plan',
         documentIcon: '📘',

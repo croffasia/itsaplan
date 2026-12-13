@@ -16,5 +16,6 @@
   "toggleRuns": "Mostrar u ocultar las ejecuciones de agentes",
   "board": "Tablero",
   "commands": "Comandos",
-  "switchProject": "Cambiar de proyecto"
+  "switchProject": "Cambiar de proyecto",
+  "switchWorkspace": "Cambiar de espacio de trabajo"
 }

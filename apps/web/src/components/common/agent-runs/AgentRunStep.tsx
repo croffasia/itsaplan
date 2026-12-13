@@ -8,6 +8,7 @@ import type { TracePart } from './externalTraceParts';
 import { STEP_ROW, UNDER_NAME } from './agentRunStepRow';
 import AgentRunStepTime from './AgentRunStepTime';
 import AgentRunTextStep from './AgentRunTextStep';
+import AgentRunThinkingStep from './AgentRunThinkingStep';
 
 // An MCP tool reaches the agent as `mcp__<server>__<tool>`; the server adds nothing here.
 function toolLabel(name: string): string {
@@ -42,6 +43,7 @@ export default function AgentRunStep({
 }) {
   const t = useTranslations('common.agentChat');
   const tRuns = useTranslations('issue.agentRuns');
+  if (part.type === 'thinking') return <AgentRunThinkingStep part={part} start={start} />;
   if (part.type === 'text') return <AgentRunTextStep part={part} start={start} answer={answer} />;
   const offset = Date.parse(part.receivedAt) - start;
   const Icon = stepIcon(part);

@@ -53,6 +53,7 @@ const samples = [
   '<p style="text-align: center">centered</p>\n\n<h2 style="text-align: right">right</h2>\n\n<span style="color: rgb(255, 0, 0)">red</span> <mark data-color="#ff0">hi</mark>',
   '<table><tr><th colspan="2">merged</th></tr><tr><td>a</td><td>b</td></tr></table>\n\n<div>raw <b>html</b></div>',
   '<a href="javascript:alert(1)">bad</a> <a href="https://ok.y" target="_top">ok</a> <script>x</script>',
+  '<div data-document-block="template" data-ref="12"></div>\n\nafter\n\n<div data-document-block="template" data-ref="13">\n\n# inner\n\ntext\n\n</div>\n\n<div data-document-block="Bad" data-ref="1"></div>',
 ];
 
 describe('markdownToDocumentJson', () => {

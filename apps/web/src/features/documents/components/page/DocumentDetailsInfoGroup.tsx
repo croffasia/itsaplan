@@ -12,13 +12,9 @@ const WORDS_PER_MINUTE = 200;
 export default function DocumentDetailsInfoGroup({
   document,
   wordCount,
-  open,
-  onToggle,
 }: {
   document: ProjectDocument;
   wordCount: number;
-  open: boolean;
-  onToggle: () => void;
 }) {
   const t = useTranslations('documents');
   const relativeTime = useRelativeTime();
@@ -33,10 +29,8 @@ export default function DocumentDetailsInfoGroup({
 
   return (
     <DocumentDetailsGroup
+      id="info"
       label={t('info')}
-      open={open}
-      spaced
-      onToggle={onToggle}
       rows={[
         [
           t('createdAt'),

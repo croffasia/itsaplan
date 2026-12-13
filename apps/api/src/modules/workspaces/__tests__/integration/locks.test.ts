@@ -71,8 +71,15 @@ describe('workspace locks', () => {
     await signUpTestUser({ name: 'Root' });
     const person = await signUpTestUser();
     const personApi = authedApi(person.cookie);
-    await extraWorkspace(person, 'user', 'EXT');
+    const extra = await extraWorkspace(person, 'user', 'EXT');
     setOwnedWorkspaceLimit(0);
+    const initiativeId = (
+      await personApi.workspaces({ workspaceId: extra.workspaceId }).initiatives.post({
+        title: 'Global plan',
+      })
+    ).data!.id;
+    const initiative = personApi.initiatives({ initiativeId });
+    expect((await initiative.get()).status).toBe(200);
     const project = personApi.projects({ projectKey: 'EXT' });
     const columnId = (await project.get()).data!.columns[0]!.id;
     const issueId = (await project.issues.post({ columnId, title: 'Hidden thing' })).data!.id;
@@ -86,6 +93,7 @@ describe('workspace locks', () => {
     expect(await search()).toBe(1);
 
     setOwnedWorkspaceLimit(1);
+    expect((await initiative.get()).status).toBe(404);
     expect((await api.share.issue({ token }).get()).status).toBe(404);
     expect((await api.attachments({ publicId }).raw.get()).status).toBe(404);
     expect(await search()).toBe(0);

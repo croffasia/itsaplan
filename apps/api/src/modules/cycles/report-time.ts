@@ -14,6 +14,7 @@ export interface ColumnTimes {
 
 export interface WaitingIssue {
   id: number;
+  projectKey: string;
   sequenceNumber: number;
   title: string;
   columnId: number;
@@ -61,7 +62,10 @@ async function rows<T>(query: SQL): Promise<T[]> {
 // the measured issues, divided by their count, so the columns add up to the cycle time less
 // any time back in a column that is not started. An issue moved in from another project
 // keeps its stretches there, so only the project's columns are listed.
-export async function columnTimes(projectId: number, scope: CycleScope): Promise<ColumnTimes> {
+export async function columnTimes(
+  projectId: number | null,
+  scope: CycleScope,
+): Promise<ColumnTimes> {
   const [row] = await rows<ColumnTimes>(sql`
     WITH history AS (
       SELECT id, issue_id, column_id, state_type, entered_at, left_at
@@ -113,11 +117,12 @@ export async function columnTimes(projectId: number, scope: CycleScope): Promise
 
 function waitingIssues(scope: CycleScope): Promise<WaitingIssue[]> {
   return rows<WaitingIssue>(sql`
-    SELECT i.id, i.sequence_number AS "sequenceNumber", i.title,
+    SELECT i.id, p.key AS "projectKey", i.sequence_number AS "sequenceNumber", i.title,
            pc.id AS "columnId", pc.name AS "columnName",
            (extract(epoch FROM ${ts(scope.at)} - s.entered_at) / 86400)::float8 AS days
       FROM issue_status s
       JOIN issue i ON i.id = s.issue_id
+      JOIN project p ON p.id = i.project_id
       JOIN project_column pc ON pc.id = s.column_id
      WHERE ${among(sql`s.issue_id`, scope.issueIds)}
        AND s.left_at IS NULL AND s.state_type = 'started'
@@ -155,9 +160,10 @@ const average = (values: number[]) =>
   values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
 
 // `past` are the scopes of the finished cycles before this one, newest first; an
-// initiative has none.
+// initiative has none. A null project reads the cycle time alone, for issues of several
+// projects whose columns differ.
 export async function cycleTimes(
-  projectId: number,
+  projectId: number | null,
   scope: CycleScope,
   past: CycleScope[],
   active: boolean,

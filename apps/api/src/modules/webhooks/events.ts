@@ -75,7 +75,7 @@ const issue = {
   labelIds: [9],
   fieldValues: [],
   source: null,
-  url: 'https://plan.example.com/acme/issue/WEB-142',
+  url: 'https://plan.example.com/acme/web/issue/WEB-142',
   state: { id: 28, name: 'Todo', type: 'unstarted' },
   assignee: { id: 'Jf8mQ2vX0bN7sLk1', name: 'Maya Chen' },
   delegate: null,
@@ -98,12 +98,12 @@ const comment = {
   editedAt: null,
   reactions: [],
   repositoryComment: null,
-  url: 'https://plan.example.com/acme/issue/WEB-142#comment-90312',
+  url: 'https://plan.example.com/acme/web/issue/WEB-142#comment-90312',
   issue: {
     id: 4821,
     identifier: 'WEB-142',
     title: 'Checkout fails on Safari 17',
-    url: 'https://plan.example.com/acme/issue/WEB-142',
+    url: 'https://plan.example.com/acme/web/issue/WEB-142',
   },
 };
 

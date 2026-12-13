@@ -73,7 +73,6 @@ export default function DocumentDetailsAssets({
     <DocumentDetailsSection
       id="assets"
       title={t('assets')}
-      count={items.length}
       className={cn(
         draggedFiles !== null &&
           'rounded-md outline-2 outline-offset-4 outline-ring outline-dashed',

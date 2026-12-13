@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { projectPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import {
   SidebarGroup,
@@ -15,6 +16,7 @@ import SidebarNavItem from '@/components/layout/SidebarNavItem';
 // every item reachable directly, no collapsing.
 export default function SidebarSettingsNav({ projectKey }: { projectKey: string | null }) {
   const t = useTranslations('nav');
+  const ws = useWorkspaceSlug();
   const disabled = !projectKey;
   const { groups } = useSettingsNavGroups(projectKey);
 
@@ -24,7 +26,7 @@ export default function SidebarSettingsNav({ projectKey }: { projectKey: string 
         <SidebarGroupContent>
           <SidebarMenu>
             <SidebarNavItem
-              href={projectKey ? projectPath(projectKey) : '#'}
+              href={projectKey ? projectPath(ws, projectKey) : '#'}
               icon={ArrowLeft}
               label={t('backToProject')}
               active={false}

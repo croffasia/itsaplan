@@ -22,6 +22,7 @@ describe('sharedLinkTarget', () => {
       pageId: 11,
     });
     assert.deepEqual(sharedLinkTarget('/team/PG/docs/12/', origin, pageIds), { pageId: 12 });
+    assert.deepEqual(sharedLinkTarget('/acme/team/PG/docs/12', origin, pageIds), { pageId: 12 });
     assert.deepEqual(sharedLinkTarget('/team/PG/docs/12#block-1', origin, pageIds), {
       pageId: 12,
     });

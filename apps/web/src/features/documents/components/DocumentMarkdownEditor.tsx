@@ -22,14 +22,19 @@ import { openLinkOnModifierClick } from '@/components/common/editor/modifierClic
 import { pasteMarkdown } from '@/components/common/editor/pasteMarkdown';
 import { useDocumentAnchor } from '../hooks/useDocumentAnchor';
 import { DocumentBlockId } from '../extensions/documentBlockId';
+import { DocumentBlockNode } from '../extensions/documentBlockNode';
 import { DocumentImageUpload, trackImageUpload } from '../extensions/documentImageUpload';
 import { DocumentResizableImage } from '../extensions/documentResizableImage';
 import DocumentBlockMenu from './DocumentBlockMenu';
 import DocumentSelectionActions, { type DocumentSelection } from './DocumentSelectionActions';
 import DocumentSelectionAlign from './DocumentSelectionAlign';
-import { SlashCommand } from '@/lib/tiptap-slash-command';
+import { SlashCommand, type SlashItem } from '@/lib/tiptap-slash-command';
+import { useDocumentActions } from '@/cloud';
+import type { DocumentAction } from '@/utils/documentExtensions';
+import { useDocumentActionDialog } from '../hooks/useDocumentActionDialog';
 import { Mention, type MentionOptions } from '@/lib/tiptap-mention';
 import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandidates';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useSession } from '@/lib/auth-client';
 
 const lowlight = createLowlight(common);
@@ -56,11 +61,16 @@ type EditorValue = { markdown: string; json: JSONContent };
 
 // Without `mentions` the mention node is still known, so a page that holds one parses,
 // but typing "@" offers nobody.
-export function documentEditorExtensions(labels: EditorLabels, mentions?: MentionOptions) {
+export function documentEditorExtensions(
+  labels: EditorLabels,
+  mentions?: MentionOptions,
+  slashItems?: () => SlashItem[],
+) {
   return [
     ...documentExtensions({
       blockId: DocumentBlockId,
       codeBlock: CodeBlockLowlight.configure({ lowlight }),
+      documentBlock: DocumentBlockNode,
       image: DocumentResizableImage,
       mention: mentions ? Mention.configure(mentions) : Mention,
     }),
@@ -77,9 +87,21 @@ export function documentEditorExtensions(labels: EditorLabels, mentions?: Mentio
       tableLabel: labels.tableLabel,
       blocks: labels.blocks,
       image: labels.image,
+      extraItems: slashItems,
     }),
     Markdown.configure({ html: true, linkify: true, breaks: true }),
   ];
+}
+
+function slashItem(action: DocumentAction, run: (editor: Editor) => void): SlashItem {
+  return {
+    title: action.label,
+    icon: action.icon,
+    run: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).run();
+      run(editor);
+    },
+  };
 }
 
 function editorValue(editor: Editor): EditorValue {
@@ -113,7 +135,7 @@ export default function DocumentMarkdownEditor({
   onReady: (editor: Editor | null) => void;
   onChange: (value: EditorValue) => void;
   onBlur: (value: EditorValue) => void;
-  onUploadImage?: (file: File) => Promise<{ url: string; filename: string }>;
+  onUploadImage?: UploadDocumentImage;
 }) {
   const t = useTranslations('documents.toolbar');
   const router = useRouter();
@@ -130,6 +152,9 @@ export default function DocumentMarkdownEditor({
   const [focused, setFocused] = useState(false);
   const issueRefsRef = useRef(issueRefs);
   issueRefsRef.current = issueRefs;
+  const ws = useWorkspaceSlug();
+  const wsRef = useRef(ws);
+  wsRef.current = ws;
   const openIssueRefRef = useRef(router.push);
   openIssueRefRef.current = (href: string) => router.push(href);
   const mentionCandidates = useMentionCandidates(
@@ -144,6 +169,12 @@ export default function DocumentMarkdownEditor({
   const selfHandle = session?.user.username ?? '';
   const selfHandleRef = useRef(selfHandle);
   selfHandleRef.current = selfHandle;
+  const actions = useDocumentActions(projectKey && documentId ? { projectKey, documentId } : null);
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
+  const actionDialog = useDocumentActionDialog();
+  const runActionRef = useRef(actionDialog.run);
+  runActionRef.current = actionDialog.run;
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -180,8 +211,13 @@ export default function DocumentMarkdownEditor({
         self: () => selfHandleRef.current,
         name: (handle) => mentionNamesRef.current.get(handle),
       },
+      () =>
+        actionsRef.current
+          .filter((action) => action.places.includes('slash'))
+          .map((action) => slashItem(action, (current) => runActionRef.current(action, current))),
     ).concat(
       IssueRef.configure({
+        ws: () => wsRef.current,
         refs: () => issueRefsRef.current.refs,
         open: (href) => openIssueRefRef.current(href),
         rich: () => issueRefsRef.current.resolve && (!editableRef.current || !focusedRef.current),
@@ -303,6 +339,8 @@ export default function DocumentMarkdownEditor({
               editor={editor}
               projectKey={projectKey}
               documentId={documentId}
+              actions={actions.filter((action) => action.places.includes('selection'))}
+              onAction={(action) => actionDialog.run(action, editor)}
               onComment={onComment}
             />
           )}
@@ -332,6 +370,7 @@ export default function DocumentMarkdownEditor({
           }}
         />
       )}
+      {actionDialog.dialog}
     </div>
   );
 }
@@ -365,10 +404,12 @@ export function firstImageFile(files: ArrayLike<File> | null | undefined): File 
   return Array.from(files ?? []).find((file) => file.type.startsWith('image/')) ?? null;
 }
 
+export type UploadDocumentImage = (file: File) => Promise<{ url: string; filename: string }>;
+
 export async function uploadAndInsertImage(
   editor: Editor,
   file: File,
-  upload: (file: File) => Promise<{ url: string; filename: string }>,
+  upload: UploadDocumentImage,
   position: number,
   isEditable: () => boolean = () => editor.isEditable,
 ): Promise<boolean> {

@@ -20,9 +20,10 @@ export function internalLinkTarget(url: URL): InternalLinkTarget | null {
   }
   if (parts.some((part) => /[/\\?#\p{Cc}]/u.test(part))) return null;
   // The paths from before keys were per team — /KEY-42, /issue/:id, /project/KEY/…
-  // — name the project by its bare key, which the API still resolves.
+  // — name the project by its bare key, which the API still resolves. A key is upper case
+  // and a workspace's slug is not, so /acme-12 is that workspace's Home.
   if (parts.length === 1) {
-    const match = /^(.+)-(\d+)$/.exec(parts[0]!);
+    const match = /^([A-Z].*)-(\d+)$/.exec(parts[0]!);
     const id = positiveId(match?.[2]);
     return match && id ? { kind: 'issue', projectKey: match[1]!, id } : null;
   }
@@ -32,7 +33,10 @@ export function internalLinkTarget(url: URL): InternalLinkTarget | null {
   }
   if (parts[0] === 'project') return projectTarget(parts[1], parts.slice(2));
 
-  const [teamRef, second, ...rest] = parts;
+  // A path starts with the workspace's slug, /acme/ops/MKT/…. A legacy team-first path,
+  // /ops/MKT/…, has 'issue' or a key second, which no team slug is.
+  const teamFirst = parts[1] === 'issue' || /^[A-Z]/.test(parts[1] ?? '');
+  const [teamRef, second, ...rest] = teamFirst ? parts : parts.slice(1);
   if (!teamRef || !second) return null;
   if (second === 'issue' && rest.length === 1) {
     const issue = parseIssueIdentifier(rest[0]!);

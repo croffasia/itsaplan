@@ -163,6 +163,13 @@
       "Antarctica": "Antarctica",
       "Other": "Other"
     },
+    "timeFormat": "Time format",
+    "timeFormatDescription": "Match system follows your browser's language and region.",
+    "timeFormatOptions": {
+      "system": "Match system ({time})",
+      "12h": "12-hour ({time})",
+      "24h": "24-hour ({time})"
+    },
     "issueOpenMode": "Open issues in",
     "issueOpenModeOptions": {
       "panel": "Side panel",

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { documentPath, issuePath, splitProjectRef } from '@/utils/paths';
 import Avatar from '@/components/common/Avatar';
 import { runIssueKey } from '../utils/runIssueKey';
@@ -15,6 +16,7 @@ import RunnerQueueStateIcon from '../components/RunnerQueueStateIcon';
 export function useRunFacts(run: RunnerQueueRun): RunFact[] {
   const t = useTranslations('issue.agentRuns');
   const tDocuments = useTranslations('documents');
+  const ws = useWorkspaceSlug();
   const issueKey = runIssueKey(run);
   const facts: RunFact[] = [
     [
@@ -46,7 +48,7 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
       'workItem',
       <Link
         key="issue"
-        href={issuePath(run.projectRef, run.sequenceNumber)}
+        href={issuePath(ws, run.projectRef, run.sequenceNumber)}
         target="_blank"
         rel="noopener noreferrer"
         className="underline-offset-2 hover:underline"
@@ -59,7 +61,7 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
       'document',
       <Link
         key="document"
-        href={documentPath(run.projectRef, run.document.id)}
+        href={documentPath(ws, run.projectRef, run.document.id)}
         target="_blank"
         rel="noopener noreferrer"
         className="underline-offset-2 hover:underline"

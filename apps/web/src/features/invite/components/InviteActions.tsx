@@ -19,10 +19,10 @@ import InviteNotice from './InviteNotice';
 // declined state.
 export default function InviteActions({
   token,
-  projectKey,
+  projectHref,
 }: {
   token: string;
-  projectKey: string | null;
+  projectHref: string | null;
 }) {
   const t = useTranslations('invite');
   const router = useRouter();
@@ -45,7 +45,9 @@ export default function InviteActions({
         qc.invalidateQueries({ queryKey: qk.receivedInvites }),
       ]);
       router.push(
-        result.projectKey ? projectPath(projectRefOf(result.teamRef, result.projectKey)) : '/',
+        result.projectKey
+          ? projectPath(result.workspaceSlug, projectRefOf(result.teamRef, result.projectKey))
+          : '/',
       );
       router.refresh();
     } catch (err) {
@@ -74,7 +76,7 @@ export default function InviteActions({
     return (
       <InviteNotice message={t('alreadyMember')}>
         <Button asChild variant="outline">
-          <Link href={projectKey ? projectPath(projectKey) : '/'}>{t('goToProject')}</Link>
+          <Link href={projectHref ?? '/'}>{t('goToProject')}</Link>
         </Button>
       </InviteNotice>
     );

@@ -268,6 +268,28 @@
       "logoHint": "포털과 양식에서 포털 이름 대신 표시됩니다. 로고 하나로 두 테마에 모두 쓸 수 있습니다.",
       "light": "라이트 테마",
       "dark": "다크 테마"
+    },
+    "documentTemplates": {
+      "title": "템플릿",
+      "description": "워크스페이스의 모든 프로젝트가 시작점으로 쓸 수 있는 페이지 템플릿과 블록입니다. 워크스페이스 소유자와 관리자만 이 페이지를 볼 수 있습니다.",
+      "pages": "페이지 템플릿",
+      "pagesPlans": "It's a Plan Pro에서는 Team과 Pro 플랜, It's a Plan Cloud에서는 모든 플랜에 포함됩니다.",
+      "blocks": "블록",
+      "blocksPlans": "It's a Plan Pro에서는 Pro 플랜, It's a Plan Cloud에서는 Business 플랜에 포함됩니다.",
+      "columns": {
+        "name": "이름",
+        "offeredIn": "사용 범위",
+        "updatedBy": "수정한 사람",
+        "updated": "수정일"
+      },
+      "samples": {
+        "meeting": "회의록",
+        "brief": "프로젝트 개요",
+        "postmortem": "장애 사후 분석",
+        "decision": "결정 기록",
+        "risks": "위험 요소와 완화 방안",
+        "checklist": "릴리스 체크리스트"
+      }
     }
   }
 }

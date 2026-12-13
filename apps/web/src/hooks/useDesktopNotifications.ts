@@ -259,8 +259,8 @@ export function useDesktopNotifications() {
     if (fresh.length === 0 || inFront() || anotherTabInFront()) return;
     const show = () => {
       for (const n of fresh) {
-        const ref = projects?.find((p) => p.id === n.projectId)?.ref;
-        const path = ref ? notificationPath(n, ref) : null;
+        const project = projects?.find((p) => p.id === n.projectId);
+        const path = project ? notificationPath(n, project) : null;
         try {
           const shown = new Notification(notificationSubject(n, tDocuments('untitled')), {
             body: notificationEventText(n, te),

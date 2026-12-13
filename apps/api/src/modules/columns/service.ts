@@ -7,7 +7,7 @@ import {
   issueFieldValue,
   issueFieldOption,
 } from '@repo/db';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql, type SQLWrapper } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { assertAssignableMember, getAssignmentEligibility } from '#modules/members/service';
 import { recordActivityForIssues, statusSide } from '#modules/issues/activity';
@@ -36,7 +36,7 @@ export interface ColumnRow {
   autoAssignUserId: string | null;
 }
 
-function mapColumn(row: typeof projectColumn.$inferSelect): ColumnRow {
+export function mapColumn(row: typeof projectColumn.$inferSelect): ColumnRow {
   return {
     id: row.id,
     projectId: row.projectId,
@@ -114,7 +114,8 @@ export async function assertWipLimit(columnId: number, incoming = 1): Promise<vo
 
 // The work items view's left-to-right order: sorting by state type before position
 // keeps a newly added column next to the others of its type rather than at the end.
-const STATE_TYPE_ORDER = sql`CASE ${projectColumn.stateType}
+// Takes the column so db.query can pass its aliased one.
+export const stateTypeOrder = (stateType: SQLWrapper) => sql`CASE ${stateType}
     WHEN 'backlog' THEN 0
     WHEN 'unstarted' THEN 1
     WHEN 'started' THEN 2
@@ -128,7 +129,7 @@ export async function listColumns(projectId: number): Promise<ColumnRow[]> {
     .select()
     .from(projectColumn)
     .where(eq(projectColumn.projectId, projectId))
-    .orderBy(STATE_TYPE_ORDER, projectColumn.position);
+    .orderBy(stateTypeOrder(projectColumn.stateType), projectColumn.position);
   return rows.map(mapColumn);
 }
 

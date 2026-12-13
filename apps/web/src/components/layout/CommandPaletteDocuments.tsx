@@ -6,6 +6,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useRecentDocuments } from '@/hooks/useDocumentNavigation';
 import { documentPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { DOCUMENT_PREFIX } from '@/utils/commandFilter';
 import { CommandGroup, CommandItem, CommandSeparator } from '@/components/ui/command';
 
@@ -25,6 +26,7 @@ export default function CommandPaletteDocuments({
 }) {
   const t = useTranslations('documents');
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const { can } = usePermissions();
   const features = useProjectFeatures();
   const recent = useRecentDocuments(projectKey);
@@ -59,7 +61,7 @@ export default function CommandPaletteDocuments({
             onSelect={() => {
               recent.visit(item.id);
               onClose();
-              router.push(documentPath(projectKey, item.id));
+              router.push(documentPath(ws, projectKey, item.id));
             }}
           >
             <FileText />

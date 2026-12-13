@@ -85,7 +85,7 @@ Enforced through macros in the route options.
 - **Team-owned resources** (agents, skills, tools, integrations) are under `:teamId` with the
   `teamPermission` guard. Runs, schedules and a chat in one project stay under `:projectKey`. A
   chat across projects is under `/ai-agents/:agentId` with the `homeChat` guard.
-- A route that resolves the project itself calls `assertProjectReachable`, as `entityGuard` does.
+- A route that resolves the project itself calls `assertReachable` on it, as `entityGuard` does.
   `assertMcpAllowed` alone neither refuses a write to an archived project nor checks the section.
 - A handler that checks a permission itself spreads `requiresPermission([...])` into its `detail`,
   so the MCP tool table still reports what it requires.

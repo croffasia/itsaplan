@@ -28,6 +28,7 @@ export async function runTask(
       if (await client.runEvents(run, offset, events, sessionId)) stop.abort();
       offset += events.length;
     },
+    run.thinkingEvents === true,
   );
   const usage = new UsageReader(config.outputFormat);
   const timer = setInterval(() => {
@@ -89,9 +90,14 @@ export async function runTask(
   }
 }
 
+// A 400 is a batch this instance cannot read, such as reasoning sent to an older replica
+// while an upgrade rolls out. Another replica may read it, and the command's result does not
+// depend on its transcript.
 function isTransientEventError(error: unknown): boolean {
   if (error instanceof RequestError) {
-    return error.status === 408 || error.status === 429 || error.status >= 500;
+    return (
+      error.status === 400 || error.status === 408 || error.status === 429 || error.status >= 500
+    );
   }
   return (
     error instanceof TypeError ||

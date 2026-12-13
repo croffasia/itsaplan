@@ -50,13 +50,18 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Pill } from '@/components/common/fields/Pill';
 import InitiativeSelect from '../fields/InitiativeSelect';
+import type { PickedInitiative } from '../fields/IssueInitiativePicker';
+import { useInitiativeQuery } from '@/services/initiatives.service';
 import CycleSelect from '../fields/CycleSelect';
+import NewIssueProjectPick from './NewIssueProjectPick';
 import { useTranslations } from 'next-intl';
 
 export default function NewIssueModal({
   project,
   defaults,
   crumb,
+  projectChoices,
+  onProjectChange,
   onClose,
   onCreated,
 }: {
@@ -65,6 +70,10 @@ export default function NewIssueModal({
   // What the issue is being created for, named in the header after the title
   // ("Subtask of ISS-12", "Blocked by ISS-12").
   crumb?: string;
+  // On a board: the projects the issue can be created in. Picking another one opens the
+  // dialog again for that project.
+  projectChoices?: ProjectDetail[];
+  onProjectChange?: (projectId: number) => void;
   onClose: () => void;
   onCreated: (created: Issue) => void;
 }) {
@@ -76,7 +85,13 @@ export default function NewIssueModal({
   const [description, setDescription] = useState(initial.description ?? '');
   const [columnId, setColumnId] = useState(initial.columnId);
   const [typeId, setTypeId] = useState<number | null>(initial.typeId ?? null);
-  const [initiativeId, setInitiativeId] = useState<number | null>(initial.initiativeId ?? null);
+  // Undefined while the initiative is still the one the issue was opened with, named once its
+  // title loads.
+  const [pickedInitiative, setPickedInitiative] = useState<PickedInitiative | null>();
+  const presetId = pickedInitiative === undefined ? (initial.initiativeId ?? null) : null;
+  const preset = useInitiativeQuery(presetId).data;
+  let initiative = pickedInitiative ?? null;
+  if (presetId != null) initiative = { id: presetId, title: preset?.title ?? '…' };
   const [cycle, setCycle] = useState<CycleRef | null>(
     () => project.plannedCycles.find((c) => c.id === initial.cycleId) ?? null,
   );
@@ -237,7 +252,7 @@ export default function NewIssueModal({
           columnId,
           parentId: defaults.parentId ?? null,
           typeId,
-          initiativeId,
+          initiativeId: initiative?.id ?? null,
           cycleId: cycle?.id ?? null,
           assigneeUserId,
           delegateUserId,
@@ -320,7 +335,17 @@ export default function NewIssueModal({
           />
         )
       }
-      scope={project.project.ref}
+      scope={
+        projectChoices && onProjectChange && projectChoices.length > 1 ? (
+          <NewIssueProjectPick
+            project={project}
+            choices={projectChoices}
+            onChange={onProjectChange}
+          />
+        ) : (
+          project.project.ref
+        )
+      }
       onClose={onClose}
       // The template pill comes before the title in the DOM, so the title has to
       // claim the focus itself.
@@ -403,11 +428,7 @@ export default function NewIssueModal({
           )}
 
           {project.project.initiativesEnabled && (
-            <InitiativeSelect
-              projectKey={project.project.ref}
-              value={initiativeId}
-              onChange={setInitiativeId}
-            />
+            <InitiativeSelect project={project} value={initiative} onChange={setPickedInitiative} />
           )}
 
           {project.project.cyclesEnabled && (

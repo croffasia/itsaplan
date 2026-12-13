@@ -205,16 +205,21 @@ describe('sync', () => {
       expect(await rev(asOwner, `board:${projectId}`)).not.toBe(linked);
     });
 
-    it('moves when an initiative or a cycle changes', async () => {
-      const { asOwner, projectId } = await setup();
+    it('moves when an initiative holding its issues or a cycle changes', async () => {
+      const { asOwner, projectId, columnId } = await setup();
       const board = `board:${projectId}`;
-      const before = await rev(asOwner, board);
-
       const initiative = (
         await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Q3' })
       ).data!;
+      const empty = await rev(asOwner, board);
+      await asOwner.initiatives({ initiativeId: initiative.id }).patch({ title: 'Q3 plan' });
+      expect(await rev(asOwner, board)).toBe(empty);
+
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Task', initiativeId: initiative.id });
       const afterInitiative = await rev(asOwner, board);
-      expect(afterInitiative).not.toBe(before);
+      expect(afterInitiative).not.toBe(empty);
 
       await asOwner.initiatives({ initiativeId: initiative.id }).patch({ title: 'Q4' });
       const afterRename = await rev(asOwner, board);

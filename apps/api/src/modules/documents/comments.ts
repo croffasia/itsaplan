@@ -11,7 +11,8 @@ import { fanOutCommentMentions } from './mentions';
 
 // The open threads that wait for the user: on a live page they can open, the last message is
 // someone else's, and the thread mentions the user or the user wrote in it. Newest first.
-export async function listDocumentThreadsForUser(projectId: number, userId: string) {
+export async function listDocumentThreadsForUser(projectIds: number[], userId: string) {
+  if (projectIds.length === 0) return [];
   const [me] = await db.select({ username: user.username }).from(user).where(eq(user.id, userId));
   const handle = me?.username?.toLowerCase() ?? null;
   const root = alias(documentComment, 'root');
@@ -23,7 +24,7 @@ export async function listDocumentThreadsForUser(projectId: number, userId: stri
     .innerJoin(projectDocument, eq(projectDocument.id, documentComment.documentId))
     .where(
       and(
-        eq(projectDocument.projectId, projectId),
+        inArray(projectDocument.projectId, projectIds),
         isNull(projectDocument.archivedAt),
         documentVisibleTo(userId),
         isNull(root.resolvedAt),
@@ -45,6 +46,7 @@ export async function listDocumentThreadsForUser(projectId: number, userId: stri
       createdAt: documentComment.createdAt,
       authorName: user.name,
       authorImage: user.image,
+      projectId: projectDocument.projectId,
       documentId: projectDocument.id,
       documentTitle: projectDocument.title,
       documentIcon: projectDocument.icon,
@@ -68,6 +70,7 @@ export async function listDocumentThreadsForUser(projectId: number, userId: stri
       return [
         {
           threadId,
+          projectId: last.projectId,
           documentId: last.documentId,
           documentTitle: last.documentTitle,
           documentIcon: last.documentIcon,
@@ -142,7 +145,7 @@ export async function addDocumentComment(
         .orderBy(desc(documentComment.createdAt), desc(documentComment.id))
         .limit(1);
       answeredUserId = previous?.authorId ?? null;
-    } else {
+    } else if (input.quote !== undefined || input.from !== undefined || input.to !== undefined) {
       if (input.version === undefined)
         throw new HttpError(400, 'A new thread needs the document version');
       if (document.version !== input.version)
@@ -169,9 +172,9 @@ export async function addDocumentComment(
         authorId: userId,
         body: input.body.trim(),
         parentId: input.parentId ?? null,
-        quote: input.parentId ? '' : input.quote,
-        from: input.parentId ? null : input.from,
-        to: input.parentId ? null : input.to,
+        quote: input.parentId ? '' : (input.quote ?? ''),
+        from: input.parentId ? null : (input.from ?? null),
+        to: input.parentId ? null : (input.to ?? null),
       })
       .returning({ id: documentComment.id, body: documentComment.body });
     return { comment: comment!, answeredUserId };

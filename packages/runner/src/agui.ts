@@ -15,7 +15,12 @@ export type AgUiEvent =
   | { type: 'TOOL_CALL_START'; toolCallId: string; toolCallName: string; parentMessageId: string }
   | { type: 'TOOL_CALL_ARGS'; toolCallId: string; delta: string }
   | { type: 'TOOL_CALL_END'; toolCallId: string }
-  | { type: 'TOOL_CALL_RESULT'; messageId: string; toolCallId: string; content: string };
+  | { type: 'TOOL_CALL_RESULT'; messageId: string; toolCallId: string; content: string }
+  // What the model reasoned. A run's transcript shows it as a step of its own, never as
+  // the answer, so `answer()` and the usage counts stay what they were.
+  | { type: 'THINKING_TEXT_MESSAGE_START'; messageId: string }
+  | { type: 'THINKING_TEXT_MESSAGE_CONTENT'; messageId: string; delta: string }
+  | { type: 'THINKING_TEXT_MESSAGE_END'; messageId: string };
 
 // What one model call of the answer read and wrote, normalised across the commands: the
 // tokens read include the ones read from cache, which several of them report apart. It
@@ -69,21 +74,32 @@ export class AnswerStream {
   // Whether the command reported partial text of its own. Its final message repeats
   // that text, and emitting both would say everything twice.
   private sawPartialText = false;
+  // The same for reasoning, within one model call: Claude Code repeats its thinking deltas
+  // as a thinking block, often before any text arrives, and pi's thinking_end repeats them.
+  private sawPartialThinking = false;
   private sawAnyText = false;
   // The text since the last tool call, and the last such stretch that held any. A run
   // reports the stretch the agent ended on as its output: what it wrote before a tool
   // call is narration on the way to it.
   private segment = '';
   private lastSegment = '';
+  // Reasoning, held apart from the text so it never becomes the answer. A block gets an id
+  // of its own as its first delta arrives.
+  private thinking = '';
+  private thinkingId: string | null = null;
+  private thinkingBlocks = 0;
   // The flush in flight, so the next one waits for it instead of racing it.
   private sending: Promise<void> = Promise.resolve();
   private readonly usage: UsageReader;
 
+  // `sendsThinking` is off for a chat answer, which shows no reasoning, and for an instance
+  // too old to accept the reasoning events, which refuses the whole batch that holds one.
   constructor(
     private readonly format: OutputFormat,
     private readonly threadId: string,
     private readonly runId: string,
     private readonly send: (events: AgUiEvent[]) => Promise<void>,
+    private readonly sendsThinking = false,
   ) {
     this.usage = new UsageReader(format);
     this.messageId = `msg-${runId}`;
@@ -125,6 +141,7 @@ export class AnswerStream {
   }
 
   private async sendQueued(): Promise<void> {
+    this.drainThinking();
     this.drainText();
     while (this.unsent.length > 0 || this.queued.length > 0) {
       if (this.unsent.length === 0) this.unsent = this.queued.splice(0, BATCH_LIMIT);
@@ -150,6 +167,7 @@ export class AnswerStream {
       this.readLine(this.line);
       this.line = '';
     }
+    this.closeThinking();
     this.drainText();
     if (this.started) this.queued.push({ type: 'TEXT_MESSAGE_END', messageId: this.messageId });
     this.started = false;
@@ -157,6 +175,7 @@ export class AnswerStream {
 
   private appendText(text: string): void {
     if (!text) return;
+    if (this.thinkingId) this.closeThinking();
     this.sawAnyText = true;
     this.text += text;
     this.segment += text;
@@ -179,6 +198,40 @@ export class AnswerStream {
       this.text = this.text.slice(end);
       this.queued.push({ type: 'TEXT_MESSAGE_CONTENT', messageId: this.messageId, delta });
     }
+  }
+
+  private appendThinking(text: string): void {
+    if (!text || !this.sendsThinking) return;
+    if (!this.thinkingId) {
+      // Text said before the reasoning goes out first, whether a flush came between or not.
+      this.drainText();
+      this.thinkingBlocks += 1;
+      this.thinkingId = `${this.messageId}-thinking-${this.thinkingBlocks}`;
+      this.queued.push({ type: 'THINKING_TEXT_MESSAGE_START', messageId: this.thinkingId });
+    }
+    this.thinking += text;
+    if (this.thinking.length >= FLUSH_CHARS) this.drainThinking();
+  }
+
+  private drainThinking(): void {
+    if (!this.thinkingId) return;
+    while (this.thinking.length > 0) {
+      const end = splitsSurrogatePair(this.thinking, DELTA_LIMIT) ? DELTA_LIMIT - 1 : DELTA_LIMIT;
+      const delta = this.thinking.slice(0, end);
+      this.thinking = this.thinking.slice(end);
+      this.queued.push({
+        type: 'THINKING_TEXT_MESSAGE_CONTENT',
+        messageId: this.thinkingId,
+        delta,
+      });
+    }
+  }
+
+  private closeThinking(): void {
+    if (!this.thinkingId) return;
+    this.drainThinking();
+    this.queued.push({ type: 'THINKING_TEXT_MESSAGE_END', messageId: this.thinkingId });
+    this.thinkingId = null;
   }
 
   // Anything unrecognised is ignored: these formats carry more than a chat needs, and a
@@ -271,7 +324,16 @@ export class AnswerStream {
     switch (message.type) {
       case 'message_update': {
         const event = message.assistantMessageEvent;
-        if (event?.type === 'text_delta' && event.delta) {
+        if (event?.type === 'thinking_delta' && event.delta) {
+          // pi's separator between summary parts is no reasoning of its own.
+          if (event.delta.trim()) this.sawPartialThinking = true;
+          this.appendThinking(event.delta);
+        } else if (event?.type === 'thinking_end') {
+          // A provider can send its reasoning summary only here, with no delta before it.
+          if (!this.sawPartialThinking && event.content) this.appendThinking(event.content);
+          this.sawPartialThinking = false;
+          this.closeThinking();
+        } else if (event?.type === 'text_delta' && event.delta) {
           this.sawPartialText = true;
           this.appendText(event.delta);
         }
@@ -474,8 +536,17 @@ export class AnswerStream {
 
   private readPartial(event: StreamEvent | undefined): void {
     if (!event) return;
+    // Claude Code repeats a message's blocks before that message stops, so the next model
+    // call starts unseen: it may fall back to a reply with no deltas.
+    if (event.type === 'message_stop') {
+      this.sawPartialThinking = false;
+      this.closeThinking();
+    }
     if (event.type !== 'content_block_delta') return;
-    if (event.delta?.type === 'text_delta' && event.delta.text) {
+    if (event.delta?.type === 'thinking_delta' && event.delta.thinking) {
+      this.sawPartialThinking = true;
+      this.appendThinking(event.delta.thinking);
+    } else if (event.delta?.type === 'text_delta' && event.delta.text) {
       this.sawPartialText = true;
       this.appendText(event.delta.text);
     }
@@ -483,6 +554,9 @@ export class AnswerStream {
 
   private readAssistant(content: ContentBlock[]): void {
     for (const block of content) {
+      if (block.type === 'thinking' && block.thinking && !this.sawPartialThinking) {
+        this.appendThinking(block.thinking);
+      }
       if (block.type === 'text' && block.text && !this.sawPartialText) {
         this.appendText(block.text);
       }
@@ -502,6 +576,7 @@ export class AnswerStream {
   // The text so far is drained first, so a tool call lands between the words said before
   // it and the words said after it.
   private pushToolCall(toolCallId: string, toolCallName: string, args: string): void {
+    this.closeThinking();
     this.drainText();
     this.closeSegment();
     this.queued.push(
@@ -820,7 +895,7 @@ interface PiJsonLine {
     input_tokens?: number;
     output_tokens?: number;
   };
-  assistantMessageEvent?: { type?: string; delta?: string };
+  assistantMessageEvent?: { type?: string; delta?: string; content?: string };
   toolCallId?: string;
   toolName?: string;
   args?: unknown;
@@ -846,7 +921,7 @@ interface MastraLine {
 
 interface StreamEvent {
   type?: string;
-  delta?: { type?: string; text?: string };
+  delta?: { type?: string; text?: string; thinking?: string };
   usage?: ClaudeUsage;
   message?: { usage?: ClaudeUsage };
 }
@@ -854,6 +929,7 @@ interface StreamEvent {
 interface ContentBlock {
   type?: string;
   text?: string;
+  thinking?: string;
   id?: string;
   name?: string;
   input?: unknown;

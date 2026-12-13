@@ -132,7 +132,7 @@
     "moveChooseProject": "选择项目",
     "moveColumn": "状态",
     "moveColumnMatching": "匹配的状态",
-    "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期、计划以及与本项目事项的关联会被移除。",
+    "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期以及与本项目事项的关联会被移除。计划会保留。",
     "deleteQuestion": "删除 {issue}？",
     "archiveQuestion": "归档 {issue}？"
   },
@@ -146,7 +146,9 @@
     "submit": "新建工作项",
     "template": "模板",
     "applyTemplate": "套用模板…",
-    "noTemplates": "没有模板。"
+    "noTemplates": "没有模板。",
+    "pickProject": "选择项目",
+    "noProject": "未找到项目"
   },
   "addBar": {
     "subtask": "子任务",
@@ -356,6 +358,9 @@
     "cycleRemoved": "从周期 <v>{cycle}</v> 中移除",
     "cycleMoved": "从周期 <v>{from}</v> 移至 <v>{to}</v>",
     "cycleSet": "安排到周期 <v>{cycle}</v>",
+    "initiativeRemoved": "从计划 <v>{initiative}</v> 中移除",
+    "initiativeMoved": "从计划 <v>{from}</v> 移至 <v>{to}</v>",
+    "initiativeSet": "添加到计划 <v>{initiative}</v>",
     "startDateSet": "将开始日期设为 <v>{date}</v>",
     "startDateRemoved": "移除了开始日期",
     "dueDateSet": "将截止日期设为 <v>{date}</v>",
@@ -505,6 +510,10 @@
     "remove": "从关注者中移除 {name}",
     "watchingCount": "{count} 位关注者"
   },
+  "favorite": {
+    "add": "添加到收藏",
+    "remove": "从收藏中移除"
+  },
   "effects": {
     "cleared": "已清除",
     "noAssignee": "无负责人",
@@ -572,6 +581,7 @@
     "toolTime": "工具 {duration}",
     "stepErrors": "{count, plural, other {# 个错误}}",
     "modelCall": "模型调用",
+    "thinking": "思考",
     "runsCount": "{count, plural, other {# 次运行}}",
     "noResultYet": "代理回答后会显示结果。",
     "noResult": "运行已结束，但没有回答。",

@@ -105,7 +105,7 @@ let restoreSession: () => void;
 let changes: FilterSet[];
 let closed: number;
 
-function MenuProbe({ initial }: { initial: FilterSet }) {
+function MenuProbe({ initial, omit }: { initial: FilterSet; omit?: string[] }) {
   const [set, setSet] = useState(initial);
   return (
     <FilterCommandMenu
@@ -117,19 +117,20 @@ function MenuProbe({ initial }: { initial: FilterSet }) {
       project={project}
       customFields={[notes]}
       onClose={() => closed++}
+      omit={omit}
     />
   );
 }
 
 let FilterCommandMenu: typeof import('./FilterCommandMenu').default;
 
-async function render(initial: FilterSet = { conditions: [] }) {
+async function render(initial: FilterSet = { conditions: [] }, omit?: string[]) {
   FilterCommandMenu = (await import('./FilterCommandMenu')).default;
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient()}>
         <NextIntlClientProvider locale="en" messages={{ common, display, filters }} timeZone="UTC">
-          <MenuProbe initial={initial} />
+          <MenuProbe initial={initial} omit={omit} />
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),
@@ -236,6 +237,16 @@ describe('FilterCommandMenu', () => {
     await act(async () => row('Bianca Active').click());
     assert.deepEqual(lastConditions(), [{ field: 'assignee', op: 'is', values: ['peer'] }]);
     assert.equal(closed, 1);
+  });
+
+  it('leaves out the fields it omits, from the list and the search', async () => {
+    await render({ conditions: [] }, ['status', 'statusType']);
+    assert.ok(texts().includes(filters.fields.assignee));
+    assert.ok(!texts().includes(filters.fields.status));
+    assert.ok(!texts().includes(filters.fields.statusType));
+
+    await type('todo');
+    assert.deepEqual(texts(), []);
   });
 
   it("lists a person field's values with Me and no value first, counted, ticked into one condition", async () => {

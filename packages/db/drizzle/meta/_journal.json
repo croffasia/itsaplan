@@ -1569,6 +1569,83 @@
       "when": 1796741380851,
       "tag": "0223_start_page_home",
       "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1796860628221,
+      "tag": "0224_boards",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1796926313404,
+      "tag": "0225_workspace_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796973245835,
+      "tag": "0226_issue_favorite",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1797005312968,
+      "tag": "0227_document_move_rev",
+      "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1797005313894,
+      "tag": "0228_inbox_move_rev",
+      "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1797005314769,
+      "tag": "0229_document_access_from_parent",
+      "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1797005315686,
+      "tag": "0230_document_comments_sort",
+      "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1797040000000,
+      "tag": "0231_user_time_format",
+      "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1797047182094,
+      "tag": "0232_global_initiatives",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1797090655009,
+      "tag": "0233_initiative_lead_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1797090701731,
+      "tag": "0234_drop_initiative_project",
+      "breakpoints": true
     }
   ]
 }

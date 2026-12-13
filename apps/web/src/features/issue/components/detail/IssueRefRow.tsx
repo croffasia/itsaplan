@@ -12,7 +12,7 @@ import {
   historyScrollRestorationLinkProps,
 } from '@/hooks/useHistoryScrollRestoration';
 import StateIcon from '@/components/common/StateIcon';
-import { AssigneeAvatar } from '../shared/IssueBadges';
+import { AssigneeAvatar } from '@/components/common/IssueBadges';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 
@@ -81,7 +81,7 @@ export default function IssueRefRow({
       <Link
         {...historyScrollRestorationLinkProps}
         {...historyScrollRestorationAnchorProps(scrollAnchorKey)}
-        href={issuePath(project.project.ref, issue.sequenceNumber)}
+        href={issuePath(project.project.workspaceSlug, project.project.ref, issue.sequenceNumber)}
         className={labelClass}
       >
         {label}

@@ -8,6 +8,7 @@ import type { Project } from '@/lib/api/endpoints/projects';
 import { SidebarFooterAction } from '@/cloud';
 import { useSession } from '@/lib/auth-client';
 import { apiDocsPath, mcpServerPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
 import { useApiDocsVisibilityQuery } from '@/services/apiDocs.service';
@@ -22,7 +23,9 @@ import {
 } from '@/components/ui/sidebar';
 import ProjectSwitcher from '@/components/layout/ProjectSwitcher';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
-import SidebarHomeNav from '@/components/layout/SidebarHomeNav';
+import SidebarFavoritesNav from '@/components/layout/SidebarFavoritesNav';
+import SidebarHomeProjects from '@/components/layout/SidebarHomeProjects';
+import SidebarHomeSections from '@/components/layout/SidebarHomeSections';
 import SidebarMainNav from '@/components/layout/SidebarMainNav';
 import SidebarSettingsNav from '@/components/layout/SidebarSettingsNav';
 import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
@@ -47,6 +50,7 @@ export default function AppSidebar({
   onSelectProject: (key: string) => void;
 }) {
   const t = useTranslations('nav');
+  const ws = useWorkspaceSlug();
   const pathname = usePathname();
   const disabled = !currentProjectKey;
   const projectId = projects.find((p) => p.ref === currentProjectKey)?.id ?? null;
@@ -69,10 +73,22 @@ export default function AppSidebar({
   const onMcp = pathname.endsWith('/mcp');
   const side = useSidebarSide();
 
+  // The favorites keep one place in the tree for the home page and a project, so going from
+  // one to the other does not mount the group again.
   let nav: ReactNode;
-  if (home) nav = <SidebarHomeNav sections />;
-  else if (settingsMode) nav = <SidebarSettingsNav projectKey={currentProjectKey} />;
-  else nav = <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />;
+  if (!home && settingsMode) nav = <SidebarSettingsNav projectKey={currentProjectKey} />;
+  else
+    nav = (
+      <>
+        {home && <SidebarHomeSections />}
+        <SidebarFavoritesNav />
+        {home ? (
+          <SidebarHomeProjects />
+        ) : (
+          <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />
+        )}
+      </>
+    );
 
   return (
     <Sidebar collapsible="icon" side={side}>
@@ -92,7 +108,7 @@ export default function AppSidebar({
             <SidebarMenu>
               {!home && (
                 <SidebarNavItem
-                  href={currentProjectKey ? mcpServerPath(currentProjectKey) : '#'}
+                  href={currentProjectKey ? mcpServerPath(ws, currentProjectKey) : '#'}
                   icon={Server}
                   label={t('mcpServer')}
                   active={onMcp}
@@ -110,10 +126,10 @@ export default function AppSidebar({
               )}
               {home && showApiDocs && (
                 <SidebarNavItem
-                  href={apiDocsPath}
+                  href={apiDocsPath(ws)}
                   icon={Braces}
                   label={t('apiDocs')}
-                  active={pathname === apiDocsPath}
+                  active={pathname === apiDocsPath(ws)}
                   disabled={false}
                 />
               )}

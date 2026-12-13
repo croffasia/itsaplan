@@ -39,7 +39,7 @@ export default function DocumentsRailHeader({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className="flex h-12 shrink-0 items-center gap-1.5 ps-4 pe-2">
+        <div className="flex h-12 shrink-0 items-center gap-1.5 ps-4 pe-3">
           <h2 className="text-sm font-semibold tracking-[-0.01em]">{t('title')}</h2>
           {count !== null && (
             <span className="text-xs text-muted-foreground tabular-nums">{count}</span>

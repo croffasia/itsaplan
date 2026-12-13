@@ -58,6 +58,7 @@ describe('workspaces', () => {
         {
           id: workspaceId,
           name: 'Root',
+          slug: expect.any(String),
           role: 'owner',
           color: null,
           canCreateTeam: true,
@@ -68,6 +69,7 @@ describe('workspaces', () => {
         {
           id: workspaceId,
           name: 'Root',
+          slug: expect.any(String),
           role: null,
           color: null,
           canCreateTeam: false,
@@ -117,6 +119,26 @@ describe('workspaces', () => {
       expect(
         (await ownerApi.workspaces({ workspaceId }).patch({ name: 'a'.repeat(60) })).status,
       ).toBe(200);
+    });
+
+    it('leaves the slug to the owner, and refuses an invalid, reserved or taken one', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      const admin = await addPerson(ownerApi, teamId);
+      await makeAdmin(ownerApi, workspaceId, admin);
+      await ownerApi.teams.post({ name: 'Ops', slug: 'ops', workspaceId });
+      const patch = (api: typeof ownerApi, slug: string) =>
+        api.workspaces({ workspaceId }).patch({ slug });
+
+      expect((await patch(authedApi(admin.cookie), 'acme')).status).toBe(403);
+      expect((await patch(ownerApi, 'Acme')).status).toBe(400);
+      expect((await patch(ownerApi, 'settings')).status).toBe(400);
+      expect((await patch(ownerApi, 'ops')).status).toBe(409);
+      const res = await patch(ownerApi, 'acme');
+      expect(res.status).toBe(200);
+      expect(res.data).toMatchObject({ slug: 'acme' });
+      expect((await ownerApi.teams.post({ name: 'Acme', slug: 'acme', workspaceId })).status).toBe(
+        409,
+      );
     });
   });
 
@@ -376,6 +398,7 @@ describe('workspaces', () => {
         {
           id: workspaceId,
           name: 'Root',
+          slug: expect.any(String),
           role: 'owner',
           color: null,
           canCreateTeam: true,
@@ -388,11 +411,13 @@ describe('workspaces', () => {
       await setup();
       const person = await signUpTestUser({ email: 'jane.doe@example.com' });
 
+      // Teams and workspaces share one namespace of slugs, so the team takes a suffix.
       expect((await authedApi(person.cookie).teams.get()).data).toEqual([
         expect.objectContaining({
           workspaceId: person.workspaceId,
+          workspaceSlug: 'jane-doe',
           name: 'jane.doe',
-          slug: 'jane-doe',
+          slug: expect.stringMatching(/^jane-doe-\d{3}$/),
           role: 'owner',
         }),
       ]);

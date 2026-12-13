@@ -53,7 +53,7 @@ export interface CustomFieldRow {
   options: CustomFieldOptionRow[];
 }
 
-function mapField(
+export function mapField(
   row: typeof customField.$inferSelect,
   options: CustomFieldOptionRow[],
 ): CustomFieldRow {
@@ -69,6 +69,10 @@ function mapField(
   };
 }
 
+export function mapOption(row: typeof customFieldOption.$inferSelect): CustomFieldOptionRow {
+  return { id: row.id, value: row.value, color: row.color, position: row.position };
+}
+
 // Loads the options for the given field ids, grouped by field, each list ordered
 // by position. Returns an empty map for no ids.
 async function optionsByField(fieldIds: number[]): Promise<Map<number, CustomFieldOptionRow[]>> {
@@ -82,7 +86,7 @@ async function optionsByField(fieldIds: number[]): Promise<Map<number, CustomFie
   for (const o of rows) {
     let list = byField.get(o.fieldId);
     if (!list) byField.set(o.fieldId, (list = []));
-    list.push({ id: o.id, value: o.value, color: o.color, position: o.position });
+    list.push(mapOption(o));
   }
   return byField;
 }

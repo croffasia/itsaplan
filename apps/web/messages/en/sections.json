@@ -268,6 +268,28 @@
       "logoHint": "Shown on the portal and on the forms in place of the portal's name. One logo serves both themes.",
       "light": "Light theme",
       "dark": "Dark theme"
+    },
+    "documentTemplates": {
+      "title": "Templates",
+      "description": "Page templates and blocks every project of the workspace can start from. Only the workspace's owner and admins see this page.",
+      "pages": "Page templates",
+      "pagesPlans": "In It's a Plan Pro on the Team and Pro plans, and on every plan of It's a Plan Cloud.",
+      "blocks": "Blocks",
+      "blocksPlans": "In It's a Plan Pro on the Pro plan, and on the Business plan of It's a Plan Cloud.",
+      "columns": {
+        "name": "Name",
+        "offeredIn": "Offered in",
+        "updatedBy": "Changed by",
+        "updated": "Changed"
+      },
+      "samples": {
+        "meeting": "Meeting notes",
+        "brief": "Project brief",
+        "postmortem": "Incident postmortem",
+        "decision": "Decision record",
+        "risks": "Risks and mitigations",
+        "checklist": "Release checklist"
+      }
     }
   }
 }

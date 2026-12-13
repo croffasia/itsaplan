@@ -163,6 +163,13 @@
       "Antarctica": "القارة القطبية الجنوبية",
       "Other": "أخرى"
     },
+    "timeFormat": "تنسيق الوقت",
+    "timeFormatDescription": "مطابقة النظام يتبع لغة المتصفح ومنطقته.",
+    "timeFormatOptions": {
+      "system": "مطابقة النظام ({time})",
+      "12h": "12 ساعة ({time})",
+      "24h": "24 ساعة ({time})"
+    },
     "issueOpenMode": "فتح المهام في",
     "issueOpenModeOptions": {
       "panel": "لوحة جانبية",

@@ -27,13 +27,10 @@ export function useIssueReorder({
   return {
     sensors: dnd.sensors,
     collisionDetection: rowCollision,
-    activeIssue: project.issues.find((i) => i.id === dnd.activeId) ?? null,
-    activeCount: dnd.activeCount,
     // A drop between two rows only holds when the view is ordered manually.
     manualOrder: sort.field === 'manual',
     moveIssues: useMoveIssues(project, sort, columnCounts),
     onDragStart: dnd.onDragStart,
-    onDragCancel: dnd.onDragCancel,
     onDragEnd: dnd.onDragEnd,
   };
 }

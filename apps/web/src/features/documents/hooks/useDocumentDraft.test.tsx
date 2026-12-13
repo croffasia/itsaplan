@@ -62,6 +62,8 @@ function projectDocument(version: number, content: string): ProjectDocument {
     shareExpiresAt: null,
     shareIncludeChildren: false,
     shareIncludeIssues: false,
+    hasSubpages: false,
+    accessFromParent: false,
   };
 }
 

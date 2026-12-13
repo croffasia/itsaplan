@@ -5,6 +5,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
+import * as navigation from 'next/navigation';
 import * as auth from '@/lib/auth-client';
 import type { SharedDocumentIssue } from '@/lib/api/endpoints/share';
 import { IssueRefsProvider } from '@/context/issueRefs';
@@ -18,6 +19,7 @@ let dom: JSDOM;
 let root: Root;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let restoreSession: () => void;
+let restoreParams: () => void;
 let originalFetch: typeof fetch;
 let requests: string[];
 let IssueRefChip: (typeof import('./IssueRefChip'))['default'];
@@ -52,6 +54,9 @@ beforeEach(async () => {
     error: null,
   } as ReturnType<typeof auth.useSession>);
   restoreSession = () => session.mockRestore();
+  // Rendered outside the app router, which supplies the route's params.
+  const params = spyOn(navigation, 'useParams').mockReturnValue({});
+  restoreParams = () => params.mockRestore();
   originalFetch = globalThis.fetch;
   requests = [];
   globalThis.fetch = (async (input) => {
@@ -64,6 +69,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   restoreSession();
+  restoreParams();
   globalThis.fetch = originalFetch;
   dom.window.close();
   for (const [key, descriptor] of originals) {

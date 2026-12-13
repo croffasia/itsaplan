@@ -7,6 +7,13 @@
   "allWorkItems": "Semua item pekerjaan",
   "initiatives": "Inisiatif",
   "allInitiatives": "Semua inisiatif",
+  "favorites": {
+    "title": "Favorit",
+    "moreActions": "Tindakan lain untuk {name}",
+    "moveUp": "Pindahkan ke atas",
+    "moveDown": "Pindahkan ke bawah",
+    "remove": "Hapus dari favorit"
+  },
   "cycles": "Cycle",
   "notes": "Catatan",
   "documents": "Dokumen",
@@ -82,6 +89,10 @@
     "teamEmptyHint": "Buat proyek pertama di tim ini.",
     "teamEmptyReadOnlyHint": "Hanya pemilik dan manajer tim yang dapat membuat proyek.",
     "createProject": "Buat proyek",
-    "hiddenTag": "Disembunyikan"
-  }
+    "hiddenTag": "Disembunyikan",
+    "workspaceHome": "Beranda workspace",
+    "unread": "{count} belum dibaca"
+  },
+  "boards": "Papan",
+  "allBoards": "Semua papan"
 }

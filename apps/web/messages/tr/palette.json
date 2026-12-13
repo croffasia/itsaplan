@@ -16,5 +16,6 @@
   "toggleRuns": "Ajan çalıştırmalarını göster veya gizle",
   "board": "Pano",
   "commands": "Komutlar",
-  "switchProject": "Projeyi değiştir"
+  "switchProject": "Projeyi değiştir",
+  "switchWorkspace": "Çalışma alanı değiştir"
 }

@@ -50,7 +50,8 @@
     "dueDate": "Дедлайн",
     "startDate": "Дата начала",
     "created": "Создано",
-    "updated": "Обновлено"
+    "updated": "Обновлено",
+    "project": "Проект"
   },
   "unset": {
     "assignee": "Без исполнителя",

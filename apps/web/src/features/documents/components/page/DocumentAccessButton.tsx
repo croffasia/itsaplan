@@ -14,6 +14,7 @@ export default function DocumentAccessButton({
   projectKey,
   document,
   ancestors,
+  hasSubpages,
   canChange,
   canShare,
   sharingEnabled,
@@ -25,6 +26,7 @@ export default function DocumentAccessButton({
   projectKey: string;
   document: ProjectDocument;
   ancestors: ProjectDocumentSummary[];
+  hasSubpages: boolean;
   canChange: boolean;
   canShare: boolean;
   sharingEnabled: boolean;
@@ -57,6 +59,7 @@ export default function DocumentAccessButton({
           projectKey={projectKey}
           document={document}
           ancestors={ancestors}
+          hasSubpages={hasSubpages}
           canChange={canChange}
           canShare={canShare}
           sharingEnabled={sharingEnabled}

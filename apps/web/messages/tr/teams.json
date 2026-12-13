@@ -639,7 +639,7 @@
       "initiatives": "Girişimler",
       "cycles": "Döngüler",
       "documents": "Belgeler",
-      "notes": "Not panoları",
+      "notes": "Not tuvalleri",
       "project": "Proje"
     },
     "loadingActions": "Eylemler yükleniyor…",
@@ -810,6 +810,8 @@
       "description": "Takımlarınızın bağlı olduğu çalışma alanı.",
       "workspace": "Çalışma alanı",
       "workspaceHint": "Herkesin bu çalışma alanı için gördüğü ad.",
+      "slugHint": "Çalışma alanının bağlantıları bununla başlar. Küçük harf, rakam ve kısa çizgi.",
+      "slugOwnerOnly": "URL'yi yalnızca sahip değiştirir.",
       "role": "Rolünüz",
       "saved": "Çalışma alanı kaydedildi",
       "color": "Renk",

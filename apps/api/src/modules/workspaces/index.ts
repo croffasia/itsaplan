@@ -90,13 +90,13 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       workspaceManager: true,
       params: workspaceParams,
       body: updateWorkspaceBody,
-      response: { 200: WorkspaceResponse, ...errors(400, 401, 403, 404) },
+      response: { 200: WorkspaceResponse, ...errors(400, 401, 403, 404, 409) },
       detail: {
         summary: 'Update a workspace',
         description:
-          'Rename or recolour a workspace you manage, or turn sharing on or off. Who creates ' +
-          'teams in it, how many of its agents run at once and which teams may share are set ' +
-          'by its owner only.',
+          'Rename or recolour a workspace you manage, or turn sharing on or off. Its slug, who ' +
+          'creates teams in it, how many of its agents run at once and which teams may share ' +
+          'are set by its owner only.',
       },
     },
   )

@@ -75,7 +75,10 @@ describe('readActivity', () => {
   it('counts the use of the last 24 hours, and people over 7 and 30 days', async () => {
     const before = await readActivity();
 
-    const [ws] = await db.insert(workspace).values({ name: 'Activity' }).returning();
+    const [ws] = await db
+      .insert(workspace)
+      .values({ name: 'Activity', slug: `activity-${crypto.randomUUID()}` })
+      .returning();
     const [busyTeam] = await db
       .insert(team)
       .values({ workspaceId: ws!.id, name: 'Busy' })

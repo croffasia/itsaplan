@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "بدون گروه‌بندی",
     "status": "وضعیت",
+    "statusType": "نوع وضعیت",
     "assignee": "مسئول",
     "delegate": "نماینده",
     "priority": "اولویت",
     "type": "نوع",
     "initiative": "ابتکار",
-    "cycle": "سیکل"
+    "cycle": "سیکل",
+    "project": "پروژه"
   },
   "properties": {
     "source": "منبع",
@@ -47,7 +49,8 @@
     "dueDate": "تاریخ سررسید",
     "created": "ایجاد شده",
     "updated": "به‌روزرسانی شده",
-    "statusAge": "زمان در وضعیت"
+    "statusAge": "زمان در وضعیت",
+    "project": "پروژه"
   },
   "stateTypes": {
     "backlog": "بک‌لاگ",
@@ -68,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "همه",
-    "open": "فقط باز"
+    "open": "فقط باز",
+    "parentStatus": "همان وضعیت والد"
   },
   "weekStart": {
     "6": "شنبه",
@@ -115,7 +119,8 @@
     "subtasks": "زیرتسک‌ها",
     "cardProperties": "ویژگی‌های کارت",
     "columns": "ستون‌ها",
-    "dates": "تاریخ‌ها"
+    "dates": "تاریخ‌ها",
+    "properties": "ویژگی‌ها"
   },
   "layoutCommand": "چیدمان {layout}"
 }

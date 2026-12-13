@@ -4,6 +4,7 @@ import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { useShell } from '@/context/shellContext';
 import { useProjectAgents } from '@/hooks/useProjectAgents';
 import { Button } from '@/components/ui/button';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { runPath } from '../../utils/runPath';
 import RunnerQueueCopyLink from '../RunnerQueueCopyLink';
 import type { RunPlacement } from './RunnerQueuePanelRun';
@@ -29,6 +30,7 @@ export default function RunnerQueuePanelBar({
 }) {
   const t = useTranslations('issue.agentRuns');
   const tCommon = useTranslations('common');
+  const ws = useWorkspaceSlug();
   const { onChatWithAgent } = useShell();
   const agent = useProjectAgents().data?.find((one) => one.id === run?.agentId && one.chatEnabled);
   const beside = placement === 'beside';
@@ -50,7 +52,7 @@ export default function RunnerQueuePanelBar({
       <span className="mx-1 min-w-0 flex-1 truncate text-[13px] text-muted-foreground tabular-nums">
         {t('runNumber', { id: runId })}
       </span>
-      {run && <RunnerQueueCopyLink path={runPath(run)} className={BUTTON} />}
+      {run && <RunnerQueueCopyLink path={runPath(ws, run)} className={BUTTON} />}
       {agent && (
         <Button
           variant="ghost"

@@ -40,8 +40,10 @@ export default function HomeInviteRow({ invite }: { invite: ReceivedInvite }) {
 
   const onAccept = () =>
     accept.mutate(invite.token, {
-      onSuccess: ({ teamRef, projectKey }) => {
-        const href = projectKey ? projectPath(projectRefOf(teamRef, projectKey)) : '/';
+      onSuccess: ({ teamRef, workspaceSlug, projectKey }) => {
+        const href = projectKey
+          ? projectPath(workspaceSlug, projectRefOf(teamRef, projectKey))
+          : '/';
         toast.success(t('joined', { name }), {
           action: { label: t('open'), onClick: () => router.push(href) },
         });

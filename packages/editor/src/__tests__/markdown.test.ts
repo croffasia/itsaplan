@@ -41,6 +41,26 @@ const json = (markdown: string) =>
   JSON.parse(JSON.stringify(markdownToDocumentJson(markdown, window)));
 
 describe('markdownToDocumentJson', () => {
+  it("reads an extension's block, empty or expanded, and skips the text inside it", () => {
+    const block = (ref: string) => ({
+      type: 'documentBlock',
+      attrs: { blockId: null, kind: 'template', ref },
+    });
+    expect(
+      json(
+        '<div data-document-block="template" data-ref="a1"></div>\n\n<div data-document-block="template" data-ref="b2">\n\n## Inside\n\nold text\n\n</div>\n\nafter',
+      ),
+    ).toEqual({ type: 'doc', content: [block('a1'), block('b2'), p([text('after')])] });
+  });
+
+  it('drops a block whose kind or ref is not a name', () => {
+    expect(
+      json(
+        '<div data-document-block="Bad Kind" data-ref="1"></div>\n\n<div data-document-block="ok" data-ref="a b"></div>\n\nafter',
+      ),
+    ).toEqual({ type: 'doc', content: [p([text('after')])] });
+  });
+
   it('keeps safe links and leaves an unsafe one as text', () => {
     expect(
       json(

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Column, StateType } from '@/lib/api/endpoints/columns';
-import { openSubtasks, removalRole, subtreeRows } from './subtasks';
+import type { SubtaskFilter } from '@/utils/viewSettings';
+import { listedSubtasks, openSubtasks, removalRole, subtreeRows } from './subtasks';
 
 const rows = (issues: { id: number; parentId: number }[], rootIds: number[]) =>
   subtreeRows(issues, rootIds).map(({ issue, depth }) => [issue.id, depth]);
@@ -59,4 +60,29 @@ describe('openSubtasks', () => {
     const subtasks = [1, 2, 3, 4].map((columnId) => ({ columnId }));
     assert.deepEqual(openSubtasks(subtasks, columnById), [{ columnId: 1 }, { columnId: 4 }]);
   });
+});
+
+describe('listedSubtasks', () => {
+  // Two columns of one state type, as In Progress and Code Review are.
+  const columns = (['started', 'started', 'completed'] as StateType[]).map(
+    (stateType, i) => ({ id: i + 1, stateType }) as Column,
+  );
+  const columnById = new Map(columns.map((column) => [column.id, column]));
+  const subtasks = [1, 2, 3].map((columnId) => ({ columnId }));
+  const cases: [SubtaskFilter, number | undefined, number[]][] = [
+    ['all', 1, [1, 2, 3]],
+    ['open', 1, [1, 2]],
+    ['parentStatus', 1, [1]],
+    ['parentStatus', 2, [2]],
+    ['parentStatus', 3, [3]],
+    ['parentStatus', undefined, []],
+  ];
+  for (const [filter, parentColumnId, listed] of cases) {
+    it(`lists columns ${listed.join(', ') || 'none'} for ${filter} under column ${parentColumnId}`, () => {
+      const columnIds = listedSubtasks(subtasks, filter, parentColumnId, columnById).map(
+        (subtask) => subtask.columnId,
+      );
+      assert.deepEqual(columnIds, listed);
+    });
+  }
 });

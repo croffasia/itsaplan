@@ -55,6 +55,8 @@ export type SlashCommandOptions = {
     quote: string;
     divider: string;
   };
+  // Items an edition adds. The editor is built once, so they are read each time the menu opens.
+  extraItems?: () => SlashItem[];
 };
 
 export function buildSlashItems(options: SlashCommandOptions): SlashItem[] {
@@ -153,7 +155,7 @@ export function buildSlashItems(options: SlashCommandOptions): SlashItem[] {
       },
     });
   }
-  return items;
+  return items.concat(options.extraItems?.() ?? []);
 }
 
 // Typing "/" opens a list of blocks to insert — how they are reached with nothing

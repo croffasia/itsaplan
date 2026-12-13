@@ -1,16 +1,31 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import type { ProjectDocument } from '@/lib/api/endpoints/documents';
+import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSession } from '@/lib/auth-client';
 import Avatar from '@/components/common/Avatar';
+import { useDocumentLinks } from '../../context/documentLinks';
 import { DOCUMENT_ACCESS_ICON } from '../../utils/documentAccess';
+import DocumentsRailIcon from '../DocumentsRailIcon';
 
-// Who can open the page, for someone who may not change it.
-export default function DocumentAccessReadOnly({ document }: { document: ProjectDocument }) {
+// Who can open the page, for someone who may not change it or when it takes its parent's access.
+export default function DocumentAccessReadOnly({
+  projectKey,
+  document,
+  inheritedFrom,
+  onClose,
+}: {
+  projectKey: string;
+  document: ProjectDocument;
+  inheritedFrom: ProjectDocumentSummary | null;
+  onClose: () => void;
+}) {
   const t = useTranslations('documents');
+  const links = useDocumentLinks();
   const { data: session } = useSession();
   const { project } = useShell();
   const { can } = usePermissions();
@@ -32,19 +47,41 @@ export default function DocumentAccessReadOnly({ document }: { document: Project
           .map((userId) => assignees.find((a) => a.userId === userId))
           .filter((person) => person != null)
       : [];
-  let note: string;
-  if (!can('documents', 'edit')) note = t('access.roleCannotChange');
+  let note: string | null;
+  if (inheritedFrom) note = null;
+  else if (document.accessFromParent) note = t('access.fromHiddenParent');
+  else if (!can('documents', 'edit')) note = t('access.roleCannotChange');
   else if (owner) note = t('access.ownerCanChange', { name: owner.name });
   else note = t('access.pageOwnerCanChange');
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-          <Icon className="size-4" />
-        </span>
+      <div className="flex items-center gap-2.5">
+        <Icon className="size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
       </div>
+      {inheritedFrom && (
+        <Link
+          href={links.page(projectKey, inheritedFrom.id)}
+          className="mt-2 flex min-h-9 items-center gap-2 rounded-md bg-muted/60 px-2.5 text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          onClick={onClose}
+        >
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-muted-foreground">
+            {t.rich('access.fromParent', {
+              title: inheritedFrom.title || t('untitled'),
+              page: (chunks) => (
+                <span className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+                  <DocumentsRailIcon icon={inheritedFrom.icon} />
+                  <span className="truncate" dir="auto">
+                    {chunks}
+                  </span>
+                </span>
+              ),
+            })}
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:rotate-180" />
+        </Link>
+      )}
       {people.length > 0 && (
         <ul className="mt-1 max-h-60 overflow-y-auto overscroll-contain">
           {people.map((person) => (
@@ -66,7 +103,7 @@ export default function DocumentAccessReadOnly({ document }: { document: Project
           ))}
         </ul>
       )}
-      <p className="mt-2.5 text-[13px] leading-[1.45] text-muted-foreground">{note}</p>
+      {note && <p className="mt-2.5 text-[13px] leading-[1.45] text-muted-foreground">{note}</p>}
     </>
   );
 }

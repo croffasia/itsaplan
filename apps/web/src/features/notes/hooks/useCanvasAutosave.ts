@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Edge } from '@xyflow/react';
 import { useSaveNoteCanvas } from '../services/noteBoards.service';
 import type { StickerNodeType } from '../components/StickerNode';
@@ -22,53 +22,37 @@ export function useCanvasAutosave(
   edges: Edge[],
   enabled: boolean,
 ): SaveStatus {
-  const save = useSaveNoteCanvas(projectKey);
+  const save = useSaveNoteCanvas(projectKey, boardId);
   const saveRef = useRef(save);
   saveRef.current = save;
 
   const serialized = useMemo(() => JSON.stringify(toCanvas(nodes, edges)), [nodes, edges]);
 
-  // The last canvas that was loaded or saved. A save fires only when the current
-  // canvas differs from it — so opening a board does not save (the effect running
-  // twice under StrictMode, or React Flow's post-mount node normalization, both
-  // leave the serialized canvas unchanged and are ignored).
-  const savedSnapshot = useRef(serialized);
-  const [status, setStatus] = useState<SaveStatus>('saved');
-
-  // The latest canvas, read by the unmount flush below.
-  const latest = useRef({ serialized, boardId, enabled });
-  latest.current = { serialized, boardId, enabled };
+  // A revert must follow an in-flight write even if it restores the initially loaded canvas.
+  const submitted = useRef(serialized);
+  const latest = useRef({ serialized, enabled });
+  latest.current = { serialized, enabled };
 
   useEffect(() => {
-    if (!enabled || serialized === savedSnapshot.current) return;
-    setStatus('unsaved');
+    if (!enabled || (serialized === submitted.current && !saveRef.current.isError)) return;
     const timer = setTimeout(() => {
-      setStatus('saving');
-      saveRef.current.mutate(
-        { boardId, canvas: JSON.parse(serialized) },
-        {
-          onSuccess: () => {
-            savedSnapshot.current = serialized;
-            setStatus('saved');
-          },
-          onError: () => setStatus('error'),
-        },
-      );
+      submitted.current = serialized;
+      saveRef.current.mutate(JSON.parse(serialized));
     }, AUTOSAVE_DELAY);
     return () => clearTimeout(timer);
-  }, [serialized, boardId, enabled]);
+  }, [serialized, enabled]);
 
-  // Flush a still-pending edit on unmount (switching board, or leaving the page)
-  // so a change made inside the debounce window is not dropped. The debounce
-  // effect above clears its timer on unmount, so without this the save never fires.
   useEffect(() => {
     return () => {
-      const { serialized, boardId, enabled } = latest.current;
-      if (enabled && serialized !== savedSnapshot.current) {
-        saveRef.current.mutate({ boardId, canvas: JSON.parse(serialized) });
+      const { serialized, enabled } = latest.current;
+      if (enabled && (serialized !== submitted.current || saveRef.current.isError)) {
+        submitted.current = serialized;
+        saveRef.current.mutate(JSON.parse(serialized));
       }
     };
   }, []);
 
-  return status;
+  if (serialized !== submitted.current) return 'unsaved';
+  if (save.isPending) return 'saving';
+  return save.isError ? 'error' : 'saved';
 }

@@ -50,7 +50,8 @@
     "dueDate": "Fecha de vencimiento",
     "startDate": "Fecha de inicio",
     "created": "Creada",
-    "updated": "Actualizada"
+    "updated": "Actualizada",
+    "project": "Proyecto"
   },
   "unset": {
     "assignee": "Sin asignar",

@@ -16,5 +16,6 @@
   "toggleRuns": "에이전트 실행 표시 또는 숨기기",
   "board": "보드",
   "commands": "명령",
-  "switchProject": "프로젝트 전환"
+  "switchProject": "프로젝트 전환",
+  "switchWorkspace": "워크스페이스 전환"
 }

@@ -450,7 +450,7 @@ async function loadProjectFacts(projectIds: number[]): Promise<(id: number) => P
     countByOwner(projectMember, projectMember.projectId, projectIds),
     countByOwner(issue, issue.projectId, projectIds, isNull(issue.archivedAt)),
     countByOwner(issue, issue.projectId, projectIds, isNotNull(issue.archivedAt)),
-    countByOwner(initiative, initiative.projectId, projectIds),
+    countByTeamOfProject(initiative, initiative.teamId, projectIds),
     countByOwner(projectDashboard, projectDashboard.projectId, projectIds),
     countByOwner(projectView, projectView.projectId, projectIds),
     // An agent belongs to a team and works in the projects it is a member of, so the

@@ -1,8 +1,18 @@
 import { documentCollaborationRoutes } from './collaboration-routes';
 import { Elysia, t } from 'elysia';
 import { authContext } from '#shared/auth-context';
-import { assertPermission, getProjectAccess, requireUser } from '#shared/access';
-import { guards } from '#shared/guards';
+import {
+  assertPermission,
+  getProjectAccess,
+  readableProjectIds,
+  requireUser,
+  teamAccesses,
+} from '#shared/access';
+import { getLimits } from '#shared/limits';
+import { getInitiativeOwner, seesInitiativeOf } from '#modules/initiatives/access';
+import { assertReachable, entityGuard, guards } from '#shared/guards';
+import { getProjectById } from '#modules/projects/service';
+import { emitRunsCanceled } from '#modules/agents/core/run-finished';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
@@ -52,10 +62,18 @@ import {
   linkDocumentIssueBody,
   documentInitiativeParams,
   initiativeDocumentsParams,
+  initiativeDocumentsAcrossParams,
+  InitiativeDocumentLinkListResponse,
   linkDocumentInitiativeBody,
   listDocumentsQuery,
+  ProjectsDocumentsResponse,
+  projectsDocumentsQuery,
+  projectsDocumentsSearchQuery,
   updateDocumentBody,
   updateDocumentPreferenceBody,
+  documentIdParams,
+  DocumentLocationResponse,
+  moveDocumentToProjectBody,
   uploadDocumentAssetBody,
   ViewDocumentAssetResponse,
 } from './model';
@@ -65,6 +83,7 @@ import {
   createDocument,
   deleteDocument,
   deleteDocumentAsset,
+  documentProjects,
   duplicateDocument,
   exportDocument,
   getDocument,
@@ -73,6 +92,8 @@ import {
   listDocumentRevisions,
   listDocumentAssets,
   listDocuments,
+  listHomeDocuments,
+  moveDocumentToProject,
   restoreDocument,
   restoreDocumentRevision,
   setDocumentAccess,
@@ -82,6 +103,7 @@ import {
   storeDocumentAsset,
   transferDocumentOwnership,
   updateDocument,
+  visibleDocumentProjectId,
   type DocumentAssetRow,
   documentAssetPath,
 } from './service';
@@ -91,11 +113,13 @@ import {
   listDocumentInitiativeLinks,
   listDocumentIssueLinks,
   listInitiativeDocumentLinks,
+  listInitiativeDocumentLinksAcross,
   listIssueDocumentLinks,
   removeDocumentInitiativeLink,
   removeDocumentIssueLink,
 } from './links';
 import { listDocumentAccessCandidates } from './access';
+import { listDocumentThreadsForUser } from './comments';
 
 function documentAssetDto(
   project: { teamId: number; key: string },
@@ -131,11 +155,88 @@ export const documentRoutes = new Elysia({
 })
   .use(authContext)
   .use(guards)
+  .macro({
+    // The project a page moves to, which the caller may add pages to.
+    documentMoveTarget(_enabled: boolean) {
+      return {
+        async resolve({ body, user, request }) {
+          const target = await getProjectById((body as { projectId: number }).projectId);
+          if (!target) throw new HttpError(404, 'Project not found');
+          await assertPermission(target.id, user, 'documents', 'create');
+          assertReachable(target, request, 'documents');
+          return { target };
+        },
+      };
+    },
+    document: entityGuard(
+      'documents',
+      'Document not found',
+      (p, user) => visibleDocumentProjectId(Number(p.documentId), requireUser(user).id),
+      'documents',
+    ),
+  })
   .use(documentCollaborationRoutes)
+  // What the Docs of a workspace's Home show before a project's tree is opened, for several
+  // projects, read in one query per kind for all of them: the caller's access, the threads that
+  // wait for them, and the pages listHomeDocuments picks. Web-only.
+  .get(
+    '/projects/documents',
+    async ({ user, query }) => {
+      const userId = requireUser(user).id;
+      const { accesses, projects } = await documentProjects(
+        userId,
+        query.ids.split(',').map(Number),
+      );
+      const ids = projects.map((p) => p.id);
+      const opened = query.opened ? query.opened.split(',').map(Number) : [];
+      const [documents, threads, teams] = await Promise.all([
+        listHomeDocuments(ids, userId, opened),
+        listDocumentThreadsForUser(ids, userId),
+        teamAccesses([...new Set(projects.map((p) => p.teamId))], userId),
+      ]);
+      return projects.map((project) => {
+        const access = accesses.get(project.id)!;
+        return {
+          projectId: project.id,
+          viewer: {
+            role: access.role,
+            teamRole: teams.get(project.teamId)?.role ?? null,
+            via: access.via,
+          },
+          permissions: access.permissions,
+          documents: documents.filter((document) => document.projectId === project.id),
+          forYou: threads.filter((thread) => thread.projectId === project.id),
+        };
+      });
+    },
+    {
+      query: projectsDocumentsQuery,
+      response: { 200: ProjectsDocumentsResponse, ...errors(400, 401) },
+      detail: { summary: 'List the pages of several projects' },
+    },
+  )
+  // The live pages of several projects whose title or text matches q, in one query. Web-only.
+  .get(
+    '/projects/documents/search',
+    async ({ user, query }) => {
+      const userId = requireUser(user).id;
+      const { projects } = await documentProjects(userId, query.ids.split(',').map(Number));
+      return listDocuments(
+        projects.map((p) => p.id),
+        userId,
+        { q: query.q },
+      );
+    },
+    {
+      query: projectsDocumentsSearchQuery,
+      response: { 200: DocumentSummaryListResponse, ...errors(400, 401) },
+      detail: { summary: 'Search the pages of several projects' },
+    },
+  )
   .get(
     '/projects/:projectKey/documents',
     async ({ project, query, user }) =>
-      listDocuments(project.id, requireUser(user).id, {
+      listDocuments([project.id], requireUser(user).id, {
         q: query.q,
         archived: query.archived === 'true',
       }),
@@ -290,10 +391,15 @@ export const documentRoutes = new Elysia({
   )
   .get(
     '/projects/:projectKey/documents/for-initiative/:initiativeId',
-    async ({ project, params, user }) => {
+    async ({ project, params, user, request }) => {
       const current = requireUser(user);
       await assertPermission(project.id, current, 'documents', 'read');
-      const links = await listInitiativeDocumentLinks(project.id, params.initiativeId, current.id);
+      const links = await listInitiativeDocumentLinks(
+        project.id,
+        params.initiativeId,
+        current.id,
+        request.headers,
+      );
       if (!links) throw new HttpError(404, 'Initiative not found');
       return links;
     },
@@ -310,11 +416,42 @@ export const documentRoutes = new Elysia({
     },
   )
   .get(
+    '/documents/for-initiative/:initiativeId',
+    async ({ params, user, request }) => {
+      const current = requireUser(user);
+      const owner = await getInitiativeOwner(params.initiativeId);
+      if (!owner || !(await seesInitiativeOf(owner, current.id, request.headers))) {
+        throw new HttpError(404, 'Initiative not found');
+      }
+      if ((await getLimits(owner.workspaceId)).blockedFeatures.includes('documents')) return [];
+      const projectIds = await readableProjectIds(current.id, [
+        ['documents', 'read'],
+        ['initiatives', 'read'],
+      ]);
+      return listInitiativeDocumentLinksAcross(owner.id, projectIds, current.id);
+    },
+    {
+      params: initiativeDocumentsAcrossParams,
+      response: { 200: InitiativeDocumentLinkListResponse, ...accessErrors },
+      detail: {
+        summary: 'List Docs linked to an initiative in every project',
+        description:
+          'List the documents linked to an initiative in the projects where you read Docs, ' +
+          'each with its project.',
+      },
+    },
+  )
+  .get(
     '/projects/:projectKey/documents/:documentId/initiatives',
-    async ({ project, params, user }) => {
+    async ({ project, params, user, request }) => {
       const current = requireUser(user);
       await assertPermission(project.id, current, 'initiatives', 'read');
-      const links = await listDocumentInitiativeLinks(project.id, params.documentId, current.id);
+      const links = await listDocumentInitiativeLinks(
+        project.id,
+        params.documentId,
+        current.id,
+        request.headers,
+      );
       if (!links) throw new HttpError(404, 'Document not found');
       return links;
     },
@@ -332,7 +469,7 @@ export const documentRoutes = new Elysia({
   )
   .post(
     '/projects/:projectKey/documents/:documentId/initiatives',
-    async ({ project, params, body, user, set }) => {
+    async ({ project, params, body, user, set, request }) => {
       const current = requireUser(user);
       await assertPermission(project.id, current, 'initiatives', 'edit');
       const link = await addDocumentInitiativeLink({
@@ -340,6 +477,7 @@ export const documentRoutes = new Elysia({
         documentId: params.documentId,
         initiativeId: body.initiativeId,
         userId: current.id,
+        headers: request.headers,
       });
       set.status = 201;
       return link;
@@ -353,8 +491,9 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Link a document to an initiative',
         description:
-          'Link an active document to an initiative in ' +
-          'the same project. You need edit access to both.',
+          'Link an active document to an initiative of its workspace: one its team leads, one ' +
+          'holding issues of its project, or another one you see. You need edit access to ' +
+          "documents and initiatives in the document's project.",
         ...mcpTool('link_document_initiative'),
       },
     },
@@ -507,19 +646,18 @@ export const documentRoutes = new Elysia({
   )
   .get(
     '/projects/:projectKey/documents/:documentId/assets/:publicId/view',
-    async ({ project, params, user }) => {
-      const asset = await getDocumentAsset(
-        project.id,
-        params.documentId,
-        params.publicId,
-        requireUser(user).id,
-      );
-      if (!asset) throw new HttpError(404, 'Asset not found');
+    async ({ projectId, params, user }) => {
+      const [asset, project] = await Promise.all([
+        getDocumentAsset(projectId, params.documentId, params.publicId, requireUser(user).id),
+        getProjectById(projectId),
+      ]);
+      if (!asset || !project) throw new HttpError(404, 'Asset not found');
       return viewFile(asset, documentAssetDto(project, params.documentId, asset));
     },
     {
-      permission: ['documents', 'read'],
-      feature: 'documents',
+      // The URL names the project the page was in when the file was added. The page may have
+      // moved since, so its access is checked where it is now.
+      document: 'read',
       params: documentAssetParams,
       response: { 200: ViewDocumentAssetResponse, ...commonErrors, ...errors(502) },
       detail: {
@@ -534,9 +672,9 @@ export const documentRoutes = new Elysia({
   )
   .get(
     '/projects/:projectKey/documents/:documentId/assets/:publicId/raw',
-    async ({ project, params, query, request, user }) => {
+    async ({ projectId, params, query, request, user }) => {
       const asset = await getDocumentAsset(
-        project.id,
+        projectId,
         params.documentId,
         params.publicId,
         requireUser(user).id,
@@ -551,8 +689,8 @@ export const documentRoutes = new Elysia({
       });
     },
     {
-      permission: ['documents', 'read'],
-      feature: 'documents',
+      // As the view above: by where the page is now.
+      document: 'read',
       params: documentAssetParams,
       query: rawAttachmentQuery,
       response: { ...commonErrors },
@@ -682,7 +820,7 @@ export const documentRoutes = new Elysia({
         summary: 'Create a document',
         description:
           'Create a public or private Markdown document, optionally under a parent document. ' +
-          'A private document created under a private parent starts shared with the people ' +
+          'A document created under a private parent is private and shared with the people ' +
           'who see that parent.',
         ...mcpTool('create_document'),
       },
@@ -710,7 +848,9 @@ export const documentRoutes = new Elysia({
         summary: 'Update a document',
         description:
           "Update a document's Markdown, appearance, parent or position. Send the last version " +
-          'you read. A stale version or a locked document returns 409.',
+          'you read. A stale version or a locked document returns 409. A document moved under a ' +
+          'private document takes its access; a private one that would open to other people ' +
+          'this way moves only by its owner (403).',
         ...mcpTool('update_document'),
       },
     },
@@ -745,7 +885,8 @@ export const documentRoutes = new Elysia({
           'Make a document public to the project or private to you. A private document can be ' +
           'shared with chosen members: send their user ids in memberIds. Only its owner can do ' +
           'this. A project owner must first claim an orphaned ' +
-          'public document with transfer_document_ownership.',
+          'public document with transfer_document_ownership. Subpages of a private document ' +
+          'take its access and follow its changes; their own access cannot be changed (409).',
         ...mcpTool('set_document_access'),
       },
     },
@@ -860,6 +1001,63 @@ export const documentRoutes = new Elysia({
         summary: 'Archive a document tree',
         description: `Archive a document and its descendants. Content and history are kept. ${OWNER_ONLY}`,
         ...mcpTool('archive_document'),
+      },
+    },
+  )
+  .post(
+    '/projects/:projectKey/documents/:documentId/move',
+    async ({ project, target, user, params, body }) => {
+      if (target.workspaceSlug !== project.workspaceSlug) {
+        throw new HttpError(400, 'A document can only move to a project of the same workspace');
+      }
+      const userId = requireUser(user).id;
+      const moved = await moveDocumentToProject({
+        projectId: project.id,
+        documentId: params.documentId,
+        userId,
+        isProjectOwner: await isProjectOwner(project.id, userId),
+        targetId: target.id,
+        parentId: body.parentId,
+        previousSiblingId: body.previousSiblingId ?? null,
+        nextSiblingId: body.nextSiblingId ?? null,
+        version: body.version,
+      });
+      if (!moved) throw new HttpError(404, 'Document not found');
+      await emitRunsCanceled(moved.canceledRunIds, userId);
+      return moved.document;
+    },
+    {
+      permission: ['documents', 'delete'],
+      feature: 'documents',
+      documentMoveTarget: true,
+      params: documentParams,
+      body: moveDocumentToProjectBody,
+      response: { 200: DocumentResponse, ...commonErrors, ...errors(409) },
+      detail: {
+        summary: 'Move a document to another project',
+        description:
+          'Move a document and its subpages to another project of the same workspace, where you ' +
+          'may create documents. Send the last version you read. Links to work items, the pin ' +
+          'and the public link are removed; links to initiatives stay. A private document stays ' +
+          'shared only with members of the new project who may read Docs. A subpage you may not ' +
+          `move by itself stays in this project, at the top level. ${OWNER_ONLY}`,
+      },
+    },
+  )
+  .get(
+    '/documents/:documentId/location',
+    async ({ projectId }) => {
+      const located = await getProjectById(projectId);
+      if (!located) throw new HttpError(404, 'Document not found');
+      return { projectRef: located.ref };
+    },
+    {
+      document: 'read',
+      params: documentIdParams,
+      response: { 200: DocumentLocationResponse, ...accessErrors },
+      detail: {
+        summary: 'Find the project of a document',
+        description: 'The project that holds a document now, for a link to it made before a move.',
       },
     },
   )

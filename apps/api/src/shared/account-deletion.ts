@@ -1,5 +1,5 @@
 import { aiAgent, db, documentAsset, projectDocument, user } from '@repo/db';
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { releaseWorkspaces } from '#modules/teams/service';
@@ -53,7 +53,11 @@ export async function deleteAccount(userId: string): Promise<boolean> {
     // optimistic version and immutable checkpoint instead of silently rewriting
     // the latest revision when a private parent or owner disappears.
     const privateDocumentIds = privateDocuments.map((document) => document.id);
-    const affectedPublicDocuments = await tx
+    const ownPublic = and(
+      eq(projectDocument.isPrivate, false),
+      eq(projectDocument.ownerUserId, userId),
+    );
+    const survivingDocuments = await tx
       .select({
         id: projectDocument.id,
         ownerUserId: projectDocument.ownerUserId,
@@ -61,19 +65,19 @@ export async function deleteAccount(userId: string): Promise<boolean> {
       })
       .from(projectDocument)
       .where(
-        and(
-          eq(projectDocument.isPrivate, false),
-          privateDocumentIds.length > 0
-            ? or(
-                eq(projectDocument.ownerUserId, userId),
+        privateDocumentIds.length > 0
+          ? or(
+              ownPublic,
+              and(
                 inArray(projectDocument.parentId, privateDocumentIds),
-              )
-            : eq(projectDocument.ownerUserId, userId),
-        ),
+                notInArray(projectDocument.id, privateDocumentIds),
+              ),
+            )
+          : ownPublic,
       )
       .orderBy(asc(projectDocument.id))
       .for('update');
-    for (const document of affectedPublicDocuments) {
+    for (const document of survivingDocuments) {
       await tx
         .update(projectDocument)
         .set({

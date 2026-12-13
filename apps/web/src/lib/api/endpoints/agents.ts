@@ -315,6 +315,7 @@ export interface ExternalRunEvent {
   type: string;
   toolCallId?: string;
   toolCallName?: string;
+  messageId?: string;
   delta?: string;
   content?: string;
   message?: string;

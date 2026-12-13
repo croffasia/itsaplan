@@ -13,8 +13,9 @@ import {
 export interface Team {
   id: number;
   workspaceId: number;
+  workspaceSlug: string;
   name: string;
-  // The team's segment in the app's paths (/acme/MKT). Null until an owner sets one.
+  // The team's segment in the app's paths (/acme/ops/MKT). Null until an owner sets one.
   slug: string | null;
   // The slug, or the id while there is none: what the paths carry.
   ref: string;

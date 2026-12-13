@@ -92,6 +92,7 @@ export interface InviteView {
   token: string;
   teamName: string;
   teamRef: string;
+  workspaceSlug: string;
   projectKey: string | null;
   projectName: string | null;
   email: string;
@@ -115,6 +116,7 @@ export interface InviteView {
 export interface AcceptedInvite {
   teamName: string;
   teamRef: string;
+  workspaceSlug: string;
   projectKey: string | null;
   projectName: string | null;
   role: MemberRole | null;
@@ -425,6 +427,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
       teamId: team.id,
       teamName: team.name,
       teamSlug: team.slug,
+      workspaceSlug: workspace.slug,
       projectKey: project.key,
       projectName: project.name,
       email: teamInvite.email,
@@ -437,6 +440,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
     })
     .from(teamInvite)
     .innerJoin(team, eq(team.id, teamInvite.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(project, eq(project.id, teamInvite.projectId))
     .leftJoin(teamRole, eq(teamRole.id, teamInvite.roleId))
     .where(eq(teamInvite.token, token));
@@ -448,6 +452,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
     token: r.token,
     teamName: r.teamName,
     teamRef: teamRef({ id: r.teamId, slug: r.teamSlug }),
+    workspaceSlug: r.workspaceSlug,
     projectKey: r.projectKey,
     projectName: r.projectName,
     email: r.email,
@@ -589,8 +594,9 @@ export async function acceptInvite(
       .where(eq(teamInvite.id, invite.id));
 
     const [joinedTeam] = await tx
-      .select({ id: team.id, name: team.name, slug: team.slug })
+      .select({ id: team.id, name: team.name, slug: team.slug, workspaceSlug: workspace.slug })
       .from(team)
+      .innerJoin(workspace, eq(workspace.id, team.workspaceId))
       .where(eq(team.id, invite.teamId));
     const [joinedProject] = invite.projectId
       ? await tx
@@ -601,6 +607,7 @@ export async function acceptInvite(
     return {
       teamName: joinedTeam.name,
       teamRef: teamRef(joinedTeam),
+      workspaceSlug: joinedTeam.workspaceSlug,
       projectKey: joinedProject?.key ?? null,
       projectName: joinedProject?.name ?? null,
       role: invite.projectRole as MemberRole | null,

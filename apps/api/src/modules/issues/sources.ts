@@ -1,10 +1,8 @@
-import type { SQLWrapper } from 'drizzle-orm';
-import { repositoryHosts } from '#modules/git/issue-sync';
+import { db, gitIssueLink, gitManagedRepository, gitProviderConnection, issue } from '@repo/db';
+import { inArray, sql } from 'drizzle-orm';
 
 // The issues of a set that came from a source an extension of the api adds, with its key.
-export type IssueSourceResolver = (
-  ids: number[] | SQLWrapper,
-) => Promise<{ issueId: number; source: string }[]>;
+export type IssueSourceResolver = (ids: number[]) => Promise<{ issueId: number; source: string }[]>;
 
 let extension: IssueSourceResolver | null = null;
 
@@ -16,21 +14,45 @@ export function setIssueSources(next: IssueSourceResolver | null = null): void {
   extension = next;
 }
 
-// The source of each issue of the set that came from somewhere, one query per resolver.
-export async function issueSources(ids: number[] | SQLWrapper): Promise<Map<number, string>> {
-  const byIssue = new Map<number, string>();
-  if (Array.isArray(ids) && ids.length === 0) return byIssue;
-  const [added, hosts] = await Promise.all([extension ? extension(ids) : [], repositoryHosts(ids)]);
-  for (const row of [...added, ...hosts]) byIssue.set(row.issueId, row.source);
-  return byIssue;
+// The host of the repository issue the outer query's issue is synced with, as a column of
+// that query. A link to a repository of another project does not count. Columns are written
+// as `alias.column` and `${issue}.id`, never `${table.column}`: drizzle drops the table name
+// from a column of a one-table select.
+export const repositorySource = sql<string | null>`(
+  SELECT c.provider FROM ${gitIssueLink} l
+    JOIN ${gitManagedRepository} r ON r.id = l.repository_id
+    JOIN ${gitProviderConnection} c ON c.id = r.connection_id
+   WHERE l.issue_id = ${issue}.id AND r.project_id = ${issue}.project_id)`;
+
+// Sets the source an extension adds on each issue that has none from a repository. Mutates
+// the passed issues in place.
+export async function attachExtensionSources<T extends { id: number; source: string | null }>(
+  issues: T[],
+): Promise<T[]> {
+  const open = issues.filter((item) => item.source === null);
+  if (!extension || open.length === 0) return issues;
+  const rows = await extension(open.map((item) => item.id));
+  const byIssue = new Map(rows.map((row) => [row.issueId, row.source]));
+  for (const item of open) item.source = byIssue.get(item.id) ?? null;
+  return issues;
+}
+
+// The source of each issue of the set that came from somewhere.
+export async function issueSources(ids: number[]): Promise<Map<number, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({ id: issue.id, source: repositorySource })
+    .from(issue)
+    .where(inArray(issue.id, ids));
+  await attachExtensionSources(rows);
+  return new Map(rows.flatMap((row) => (row.source === null ? [] : [[row.id, row.source]])));
 }
 
 // Sets each issue's source. Mutates the passed issues in place.
 export async function attachIssueSources<T extends { id: number; source: string | null }>(
   issues: T[],
-  ids: number[] | SQLWrapper = issues.map((item) => item.id),
 ): Promise<void> {
   if (issues.length === 0) return;
-  const byIssue = await issueSources(ids);
+  const byIssue = await issueSources(issues.map((item) => item.id));
   for (const item of issues) item.source = byIssue.get(item.id) ?? null;
 }

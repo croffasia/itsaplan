@@ -143,7 +143,6 @@ export default function SwimlaneBoard({
       sensors={dnd.sensors}
       collisionDetection={boardCollision}
       onDragStart={dnd.onDragStart}
-      onDragCancel={dnd.onDragCancel}
       onDragEnd={dnd.onDragEnd}
     >
       {/* A click on the board background (not a card or control) clears the
@@ -232,13 +231,7 @@ export default function SwimlaneBoard({
         </div>
       </div>
 
-      <CardOverlay
-        activeId={dnd.activeId}
-        count={dnd.activeCount}
-        issues={project.issues}
-        maps={maps}
-        properties={settings.properties}
-      />
+      <CardOverlay issues={project.issues} maps={maps} properties={settings.properties} />
     </DndContext>
   );
 }

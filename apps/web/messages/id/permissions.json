@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "Item pekerjaan",
     "initiatives": "Inisiatif",
+    "global_initiatives": "Inisiatif global",
     "cycles": "Cycle",
     "dashboards": "Dasbor",
     "documents": "Dokumen",
@@ -25,7 +26,7 @@
     "actions": "Tindakan",
     "webhooks": "Webhook",
     "repositories": "Repositori",
-    "note_boards": "Papan catatan",
+    "note_boards": "Kanvas catatan",
     "import_export": "Impor/Ekspor",
     "danger_zone": "Zona bahaya"
   },

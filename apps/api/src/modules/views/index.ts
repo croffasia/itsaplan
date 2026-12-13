@@ -1,6 +1,6 @@
 import { Elysia, t } from 'elysia';
 import { noContent } from '#shared/http';
-import { guards, entityGuard, requiresPermission, assertProjectReachable } from '#shared/guards';
+import { guards, entityGuard, requiresPermission, assertReachable } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
 import { assertPermission, getProjectAccess, requireUser, type AuthUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
@@ -43,8 +43,13 @@ async function resolveView(
 ): Promise<ViewRow> {
   const view = await getView(viewId, requireUser(user).id);
   if (!view) throw new HttpError(404, 'View not found');
-  await assertPermission(view.projectId, user, 'views', view.isPrivate ? 'read' : action);
-  await assertProjectReachable(view.projectId, request);
+  const project = await assertPermission(
+    view.projectId,
+    user,
+    'views',
+    view.isPrivate ? 'read' : action,
+  );
+  assertReachable(project, request);
   return view;
 }
 

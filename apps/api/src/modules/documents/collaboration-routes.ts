@@ -33,7 +33,7 @@ export const documentCollaborationRoutes = new Elysia({
   .use(guards)
   .get(
     '/projects/:projectKey/documents/for-you',
-    ({ project, user }) => listDocumentThreadsForUser(project.id, requireUser(user).id),
+    ({ project, user }) => listDocumentThreadsForUser([project.id], requireUser(user).id),
     {
       permission: ['documents', 'read'],
       feature: 'documents',
@@ -104,7 +104,8 @@ export const documentCollaborationRoutes = new Elysia({
         description:
           "List a document's comments, oldest first. A reply has the id of its thread's first " +
           'comment in `parentId`. `quote` is the text the ' +
-          'thread is about. `resolvedAt` is set on a resolved thread.',
+          'thread is about, empty for a thread on the whole document. `resolvedAt` is set on a ' +
+          'resolved thread.',
         ...mcpTool('list_document_comments'),
       },
     },
@@ -122,10 +123,10 @@ export const documentCollaborationRoutes = new Elysia({
       body: documentCommentBody,
       response: { 201: t.Object({ id: t.String() }), ...commonErrors, ...errors(409) },
       detail: {
-        summary: 'Comment on selected document text or reply',
+        summary: 'Comment on a document, its selected text, or reply',
         description:
-          'Add a comment to a document. A new thread needs ' +
-          'the selected text: quote, from, to and version.',
+          'Add a comment to a document. A new thread on selected text needs quote, from, to ' +
+          'and version; a new thread without them is about the whole document.',
         ...mcpTool('add_document_comment'),
       },
     },

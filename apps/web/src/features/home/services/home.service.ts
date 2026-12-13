@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { listAwaitingInitiatives } from '@/lib/api/endpoints/initiatives';
 import { getHomeCounts, listAllIssues, type AllIssuesQuery } from '@/lib/api/endpoints/issues';
 import { qk } from '@/services/queryKeys';
 import { coversProjects } from '@/utils/homeScope';
@@ -43,5 +44,15 @@ export function useHomeCountsQuery(projectIds: number[] | null, dueTo: string) {
   return useQuery({
     queryKey: qk.homeCounts(projectIds, dueTo),
     queryFn: () => getHomeCounts(projectIds, dueTo),
+  });
+}
+
+// The user's open initiatives in the workspace that are off track or due by `dueTo`, the
+// soonest target first.
+export function useAwaitingInitiativesQuery(workspaceId: number | undefined, dueTo: string) {
+  return useQuery({
+    queryKey: qk.awaitingInitiatives(workspaceId ?? 0, dueTo),
+    queryFn: () => listAwaitingInitiatives(workspaceId!, dueTo),
+    enabled: workspaceId !== undefined,
   });
 }

@@ -8,6 +8,7 @@ import type { Cycle } from '@/lib/api/endpoints/cycles';
 import { ApiError } from '@/lib/api/core/client';
 import { formatShortDate } from '@/utils/dates';
 import { cyclePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -39,6 +40,7 @@ export default function TransferIssuesDialog({
 }) {
   const t = useTranslations('cycles.transfer');
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const tCommon = useTranslations('common');
   const [target, setTarget] = useState<string>(NO_CYCLE);
   const transfer = useTransferCycleIssues(projectKey);
@@ -46,7 +48,7 @@ export default function TransferIssuesDialog({
 
   const close = () => {
     onClose();
-    if (landOnProgress) router.push(cyclePath(projectKey, cycle.id, 'progress'));
+    if (landOnProgress) router.push(cyclePath(ws, projectKey, cycle.id, 'progress'));
   };
 
   const submit = async () => {

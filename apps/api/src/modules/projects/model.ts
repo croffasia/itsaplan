@@ -6,6 +6,8 @@ import { CustomFieldResponse } from '#modules/custom-fields/model';
 import { IssueTemplateResponse } from '#modules/issue-templates/model';
 import { IssueTypeResponse } from '#modules/issue-types/model';
 import { LabelGroupResponse, LabelResponse } from '#modules/labels/model';
+import { BoardResponse } from '#modules/issues/model';
+import { CycleOptionListResponse } from '#modules/cycles/model';
 import { PermissionMatrixSchema } from '#shared/permissions';
 import { AccessViaSchema } from '#shared/workspace-roles';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
@@ -138,6 +140,7 @@ export const ProjectResponse = t.Object({
   teamId: t.Number(),
   teamName: t.String(),
   teamRef: t.String({ description: "The team's slug, or its id while it has none." }),
+  workspaceSlug: t.String({ description: "The workspace's slug: web URLs start with it." }),
   key: t.String(),
   ref: t.String({
     description: "'<teamRef>.<key>': how routes containing {projectKey} name this project.",
@@ -212,7 +215,7 @@ const AssigneeCandidateResponse = t.Object({
 
 // The caller's own role in a project (from MemberContext in members/service). The
 // resolved permission matrix is a sibling `permissions` key on the board payload.
-const ViewerResponse = t.Object({
+export const ViewerResponse = t.Object({
   role: t.Union([t.Literal('owner'), t.Literal('member')]),
   // The caller's standing in the team that owns the project, null when they are not
   // a member of it. An owner or manager of the team governs the project's settings
@@ -248,6 +251,34 @@ export const ProjectBoardResponse = t.Object({
       'is refused.',
   }),
 });
+
+export const projectIdsQuery = t.Object({
+  ids: t.String({ pattern: '^\\d+(,\\d+)*$', description: 'Comma-separated project ids.' }),
+});
+
+// Either list, not both.
+export const projectWorkItemsQuery = t.Object({
+  ids: t.Optional(
+    t.String({
+      pattern: '^\\d+(,\\d+)*$',
+      description: "Comma-separated ids of a board's projects.",
+    }),
+  ),
+  refs: t.Optional(
+    t.String({
+      minLength: 1,
+      description: 'Comma-separated project refs (`<team>.<KEY>`) of projects opened by address.',
+    }),
+  ),
+});
+
+export const ProjectWorkItemsResponse = t.Array(
+  t.Object({
+    ...ProjectBoardResponse.properties,
+    issues: BoardResponse.properties.issues,
+    plannedCycles: CycleOptionListResponse,
+  }),
+);
 
 // Which optional sections the project shows (ProjectFeatures from the service).
 export const FeaturesResponse = t.Object({

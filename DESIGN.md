@@ -79,6 +79,11 @@ a divider shows on every surface.
   Radius scales with element size; keep `padding ≥ radius`.
 - **Spacing:** 8pt grid (4 as half-step). Proximity encodes relationship: inside a group
   < between groups < between sections.
+- **Page padding:** a content page in the app shell (a table or list, a settings section, the
+  home page, the Docs home) pads its column equally on the sides and at the top: 16px on a
+  phone, 24px from `sm`, 28px from `lg`. `SectionPageView` applies it; the home page and the
+  Docs home set the same classes. Work item views, boards, note canvases and an open Docs page
+  are the exception: they keep their own layout.
 
 ## Principles
 

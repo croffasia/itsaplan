@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "不分组",
     "status": "状态",
+    "statusType": "状态类型",
     "assignee": "负责人",
     "delegate": "执行代理",
     "priority": "优先级",
     "type": "类型",
     "initiative": "计划",
-    "cycle": "周期"
+    "cycle": "周期",
+    "project": "项目"
   },
   "properties": {
     "source": "来源",
@@ -47,7 +49,8 @@
     "dueDate": "截止日期",
     "created": "创建时间",
     "updated": "更新时间",
-    "statusAge": "处于当前状态的时间"
+    "statusAge": "处于当前状态的时间",
+    "project": "项目"
   },
   "stateTypes": {
     "backlog": "待办池",
@@ -68,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "全部",
-    "open": "仅未完成"
+    "open": "仅未完成",
+    "parentStatus": "与父工作项同状态"
   },
   "weekStart": {
     "6": "周六",
@@ -115,7 +119,8 @@
     "subtasks": "子任务",
     "cardProperties": "卡片属性",
     "columns": "列",
-    "dates": "日期"
+    "dates": "日期",
+    "properties": "属性"
   },
   "layoutCommand": "{layout}布局"
 }

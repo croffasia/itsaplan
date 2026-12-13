@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { Notification } from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
 import { commentPath, documentPath, issuePath, splitProjectRef } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 export default function InboxDetailHeader({
   projectKey,
@@ -19,18 +20,19 @@ export default function InboxDetailHeader({
   onBack: () => void;
 }) {
   const t = useTranslations('inbox');
+  const ws = useWorkspaceSlug();
   const tIssue = useTranslations('issue');
   const tDocuments = useTranslations('documents');
   const openLabel = tIssue('openAsPage');
   const issueHref =
     n.issueCommentId != null
-      ? commentPath(projectKey, n.issueSeq!, n.issueCommentId)
-      : issuePath(projectKey, n.issueSeq!);
+      ? commentPath(ws, projectKey, n.issueSeq!, n.issueCommentId)
+      : issuePath(ws, projectKey, n.issueSeq!);
   const { label, href } =
     n.documentId != null
       ? {
           label: n.documentTitle?.trim() || tDocuments('untitled'),
-          href: documentPath(projectKey, n.documentId),
+          href: documentPath(ws, projectKey, n.documentId),
         }
       : {
           label: `${splitProjectRef(projectKey).key}-${n.issueSeq}`,

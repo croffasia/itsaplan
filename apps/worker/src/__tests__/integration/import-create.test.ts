@@ -47,7 +47,7 @@ import type { CanonicalComment, CanonicalInitiative, CanonicalIssue } from '../.
 async function makeCreateJob(): Promise<ClaimedImportJob> {
   const [ws] = await db
     .insert(workspace)
-    .values({ name: 'Importers' })
+    .values({ name: 'Importers', slug: `importers-${crypto.randomUUID()}` })
     .returning({ id: workspace.id });
   const [teamRow] = await db
     .insert(team)
@@ -382,7 +382,12 @@ describe('runCreate', () => {
     expect(Number(created!.estimatePoints)).toBe(5);
     expect(created!.estimateMinutes).toBe(90);
 
-    const made = await db.select().from(initiative).where(eq(initiative.projectId, job.projectId));
+    const made = await db
+      .select()
+      .from(initiative)
+      .innerJoin(project, eq(project.teamId, initiative.teamId))
+      .where(eq(project.id, job.projectId))
+      .then((rows) => rows.map((row) => row.initiative));
     expect(made).toHaveLength(1);
     expect(created!.initiativeId).toBe(made[0]!.id);
     expect(made[0]).toMatchObject({

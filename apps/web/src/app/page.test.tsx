@@ -6,6 +6,7 @@ import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import { JSDOM } from 'jsdom';
 import { homePath, projectPath } from '@/utils/paths';
 import common from '../../messages/en/common.json';
@@ -22,8 +23,21 @@ const { spyOn } = createRequire(import.meta.url)('bun:test') as {
   };
 };
 
-const project = { id: 1, ref: 'acme.SUP', isHidden: false, isFavorite: false };
-const lastProject = { id: 2, ref: 'acme.OPS', isHidden: false, isFavorite: false };
+const project = {
+  id: 1,
+  ref: 'ops.SUP',
+  workspaceSlug: 'acme',
+  isHidden: false,
+  isFavorite: false,
+};
+const lastProject = {
+  id: 2,
+  ref: 'ops.OPS',
+  workspaceSlug: 'acme',
+  isHidden: false,
+  isFavorite: false,
+};
+const workspace = { id: 1, slug: 'acme', locked: false };
 const globals = [
   'window',
   'document',
@@ -49,7 +63,8 @@ beforeEach(async () => {
   Object.assign(dom.window, { __ITSAPLAN_ENV__: { apiUrl: 'http://api.test' } });
   replaced = [];
   session = null;
-  answer = (path) => Response.json(path === '/projects' ? [project] : []);
+  answer = (path) =>
+    Response.json(path === '/projects' ? [project] : path === '/workspaces' ? [workspace] : []);
   Object.defineProperties(globalThis, {
     window: { configurable: true, value: dom.window },
     document: { configurable: true, value: dom.window.document },
@@ -95,11 +110,13 @@ async function renderHome() {
   await act(async () => {
     root.render(
       <AppRouterContext.Provider value={router as never}>
-        <QueryClientProvider client={client}>
-          <NextIntlClientProvider locale="en" messages={{ common, shell }} timeZone="UTC">
-            <Home />
-          </NextIntlClientProvider>
-        </QueryClientProvider>
+        <PathParamsContext.Provider value={{}}>
+          <QueryClientProvider client={client}>
+            <NextIntlClientProvider locale="en" messages={{ common, shell }} timeZone="UTC">
+              <Home />
+            </NextIntlClientProvider>
+          </QueryClientProvider>
+        </PathParamsContext.Provider>
       </AppRouterContext.Provider>,
     );
   });
@@ -115,12 +132,12 @@ it('reopens the last-used project on the start page section from the preferences
     if (path === '/projects') return Response.json([project, lastProject]);
     if (path === '/account/preferences')
       return Response.json({ startPage: 'work-items', lastProjectId: lastProject.id });
-    return Response.json([]);
+    return Response.json(path === '/workspaces' ? [workspace] : []);
   };
 
   await renderHome();
 
-  assert.deepEqual(replaced, [projectPath(lastProject.ref)]);
+  assert.deepEqual(replaced, [projectPath('acme', lastProject.ref)]);
 });
 
 it('opens the home page when it is the start page', async () => {
@@ -129,19 +146,19 @@ it('opens the home page when it is the start page', async () => {
     if (path === '/projects') return Response.json([project, lastProject]);
     if (path === '/account/preferences')
       return Response.json({ startPage: 'home', lastProjectId: lastProject.id });
-    return Response.json([]);
+    return Response.json(path === '/workspaces' ? [workspace] : []);
   };
 
   await renderHome();
 
-  assert.deepEqual(replaced, [homePath]);
+  assert.deepEqual(replaced, [homePath('acme')]);
 });
 
 // better-auth reports no session when its session request failed or came back empty.
 it('opens the home page when the client has no session to read the preferences with', async () => {
   await renderHome();
 
-  assert.deepEqual(replaced, [homePath]);
+  assert.deepEqual(replaced, [homePath('acme')]);
 });
 
 it('says the projects could not be loaded instead of loading forever', async () => {

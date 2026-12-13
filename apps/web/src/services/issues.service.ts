@@ -23,6 +23,7 @@ import {
   type NewIssueInput,
   type BoardIssue,
   type BoardIssues,
+  type FavoriteIssue,
   type SubtaskDisposition,
   getIssue,
   listIssueAgentRuns,
@@ -46,7 +47,11 @@ import {
   bulkArchiveIssues,
   bulkDeleteIssues,
   createIssue,
+  listFavoriteIssues,
+  reorderFavoriteIssues,
+  setIssueFavorite,
 } from '@/lib/api/endpoints/issues';
+import { useOptimisticReorder } from '@/services/optimisticReorder';
 import { qk } from '@/services/queryKeys';
 
 // Deleting or archiving one issue. `subtasks` says what happens to the subtasks
@@ -242,7 +247,8 @@ export const issueUpdateMutationKey = ['issue-update'] as const;
 // Updating an issue (drag/drop move, or an inline field edit). When `projectKey` is
 // given the project detail is patched optimistically so the change shows before the
 // request resolves, then reconciled on settle. Issue detail, comments and
-// activity are invalidated too, since an edit produces new activity events.
+// activity are invalidated too, since an edit produces new activity events. A call
+// passes its own `projectKey` where the issues come from several projects (a board).
 export function useUpdateIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -256,6 +262,7 @@ export function useUpdateIssue(projectKey: string | null) {
       id: number;
       patch: IssuePatch;
       action?: { id: number; extensions: ActionBlocks; inputs: ActionInputs };
+      projectKey?: string;
     }) =>
       action === undefined
         ? updateIssue(id, patch)
@@ -264,9 +271,9 @@ export function useUpdateIssue(projectKey: string | null) {
             extensions: action.extensions,
             inputs: action.inputs,
           }),
-    onMutate: async ({ id, patch }) => {
-      if (!projectKey) return {};
-      const key = qk.boardIssues(projectKey);
+    onMutate: async ({ id, patch, projectKey: own = projectKey }) => {
+      if (!own) return {};
+      const key = qk.boardIssues(own);
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<BoardIssues>(key);
       if (prev) {
@@ -280,27 +287,35 @@ export function useUpdateIssue(projectKey: string | null) {
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev && ctx.key) qc.setQueryData(ctx.key, ctx.prev);
     },
-    onSettled: (_data, _err, { id }) => {
-      if (projectKey) void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
+    onSettled: (_data, _err, { id, projectKey: own = projectKey }) => {
+      if (own) void qc.invalidateQueries({ queryKey: qk.boardIssues(own) });
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, own);
     },
   });
 }
 
 // An issue write changes its initiative's progress/health and activity, and the
 // initiatives list shows that progress. The same holds for the cycle it is planned
-// into, and for the home page's lists across projects. The mutations do not know those
-// ids, so they invalidate by prefix; only active queries refetch.
-function invalidateGroupings(qc: ReturnType<typeof useQueryClient>) {
+// into, for the home page's lists across projects, and for the favorites in the sidebar.
+// The mutations do not know those ids, so they invalidate by prefix; only active queries
+// refetch. A cycle belongs to the issue's project, so only the cycle lists of the
+// projects written to are refetched: a board keeps those of every project it shows.
+function invalidateGroupings(
+  qc: ReturnType<typeof useQueryClient>,
+  ...projectKeys: (string | null)[]
+) {
   void qc.invalidateQueries({ queryKey: ['homeIssues'] });
   void qc.invalidateQueries({ queryKey: ['homeCounts'] });
+  void qc.invalidateQueries({ queryKey: qk.favoriteIssues });
   void qc.invalidateQueries({ queryKey: qk.anyInitiative });
   void qc.invalidateQueries({ queryKey: qk.anyInitiativeFeed });
   void qc.invalidateQueries({ queryKey: qk.anyInitiatives });
   void qc.invalidateQueries({ queryKey: qk.anyCycle });
-  void qc.invalidateQueries({ queryKey: qk.anyCycles });
+  const written = projectKeys.filter((key): key is string => !!key);
+  if (written.length === 0) void qc.invalidateQueries({ queryKey: qk.anyCycles });
+  for (const key of written) void qc.invalidateQueries({ queryKey: qk.cycles(key) });
 }
 
 interface IssueMove {
@@ -319,7 +334,7 @@ export function useMoveIssue(projectKey: string) {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(target.ref) });
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey, target.ref);
     },
   });
 }
@@ -346,7 +361,7 @@ export function useDeleteIssue(projectKey: string | null) {
       qc.removeQueries({ queryKey: qk.issue(id) });
       qc.removeQueries({ queryKey: qk.feed(id) });
       qc.removeQueries({ queryKey: qk.attachments(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -369,7 +384,7 @@ export function useArchiveIssue(projectKey: string | null) {
       }
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -387,9 +402,28 @@ export function useRestoreIssue(projectKey: string | null) {
       }
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
+}
+
+export function useFavoriteIssuesQuery(enabled = true) {
+  return useQuery({ queryKey: qk.favoriteIssues, queryFn: listFavoriteIssues, enabled });
+}
+
+export function useSetIssueFavorite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, favorite }: { id: number; favorite: boolean }) =>
+      setIssueFavorite(id, favorite),
+    // Returned, so the mutation stays pending until the list the star reads is fresh:
+    // a second click before that would repeat the first one.
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.favoriteIssues }),
+  });
+}
+
+export function useReorderFavoriteIssues() {
+  return useOptimisticReorder<FavoriteIssue>(qk.favoriteIssues, reorderFavoriteIssues);
 }
 
 // The issue's field values with one field's entry replaced by what is being sent.
@@ -484,7 +518,7 @@ export function useBulkUpdateIssues(projectKey: string) {
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -501,7 +535,7 @@ export function useCompleteIssues(projectKey: string) {
         void qc.invalidateQueries({ queryKey: qk.issue(id) });
         void qc.invalidateQueries({ queryKey: qk.feed(id) });
       }
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -531,7 +565,7 @@ export function useBulkAddLabels(projectKey: string) {
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -558,7 +592,7 @@ function useBulkRemoval(
         qc.removeQueries({ queryKey: qk.issue(id) });
         qc.removeQueries({ queryKey: qk.feed(id) });
       }
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -580,7 +614,7 @@ export function useCreateIssue() {
       createIssue(projectKey, input),
     onSuccess: (_data, { projectKey }) => {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }

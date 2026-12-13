@@ -7,6 +7,7 @@ import { linkDocumentIssue } from '@/lib/api/endpoints/documents';
 import { useShell } from '@/context/shellContext';
 import { qk } from '@/services/queryKeys';
 import { documentPath, issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 // Opens the new work item dialog with the selected text. The created work item is linked
 // to the page, and its key replaces the selection. The modal keeps the editor from
@@ -22,6 +23,7 @@ export function useDocumentIssueFromSelection({
   documentId: number;
 }) {
   const t = useTranslations('documents.workItem');
+  const ws = useWorkspaceSlug();
   const qc = useQueryClient();
   const { onAddIssue } = useShell();
 
@@ -42,7 +44,7 @@ export function useDocumentIssueFromSelection({
               {
                 type: 'link',
                 attrs: {
-                  href: issuePath(projectKey, issue.sequenceNumber),
+                  href: issuePath(ws, projectKey, issue.sequenceNumber),
                   class: 'document-issue-link',
                 },
               },
@@ -62,7 +64,7 @@ export function useDocumentIssueFromSelection({
   };
 
   return (quote: string) => {
-    const pageUrl = new URL(documentPath(projectKey, documentId), window.location.origin);
+    const pageUrl = new URL(documentPath(ws, projectKey, documentId), window.location.origin);
     onAddIssue(
       {
         title: quote.replace(/\s+/g, ' ').trim().slice(0, 255),

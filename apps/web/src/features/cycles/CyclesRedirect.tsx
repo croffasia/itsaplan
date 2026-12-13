@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useShell } from '@/context/shellContext';
 import { cyclesViewPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { readCyclesView } from './utils/cyclesView';
 
 // What the cycles list path opens: the layout last used in this project. The
@@ -15,12 +16,13 @@ import { readCyclesView } from './utils/cyclesView';
 export default function CyclesRedirect() {
   const { project } = useShell();
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const projectKey = project?.project.ref ?? null;
 
   useEffect(() => {
     if (!projectKey) return;
-    router.replace(cyclesViewPath(projectKey, readCyclesView(projectKey)));
-  }, [projectKey, router]);
+    router.replace(cyclesViewPath(ws, projectKey, readCyclesView(projectKey)));
+  }, [ws, projectKey, router]);
 
   return null;
 }

@@ -5,6 +5,7 @@ import {
   db,
   insertOwnedTeam,
   isReservedSlug,
+  slugTaken,
   teamWorkspaceId,
   integrationCredential,
   issue,
@@ -21,7 +22,7 @@ import {
   workspaceManager,
 } from '@repo/db';
 import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
-import { HttpError, iso, pgErrorCode } from '#shared/lib';
+import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
 import { getLimits } from '#shared/limits';
 import { forgetWorkspaceLocks, lockedWorkspaceIds } from '#shared/workspace-locks';
@@ -53,6 +54,7 @@ import {
   workspaceGrant,
   workspaceGrants,
   workspaceHoldsWork,
+  withSlugConflict,
 } from '#modules/workspaces/service';
 import {
   mergePermissions,
@@ -79,6 +81,7 @@ export function runsTeam(standing: TeamStanding | null): boolean {
 export interface TeamRow {
   id: number;
   workspaceId: number;
+  workspaceSlug: string;
   name: string;
   slug: string | null;
   // How web URLs name the team: the slug, or the id while it has none.
@@ -239,6 +242,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
     .select({
       id: team.id,
       workspaceId: team.workspaceId,
+      workspaceSlug: workspace.slug,
       name: team.name,
       slug: team.slug,
       mcpEnabled: team.mcpEnabled,
@@ -248,6 +252,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       createdAt: team.createdAt,
     })
     .from(team)
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
     .where(
       and(
@@ -335,6 +340,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
     return {
       id: row.id,
       workspaceId: row.workspaceId,
+      workspaceSlug: row.workspaceSlug,
       name: row.name,
       slug: row.slug,
       ref: teamRef(row),
@@ -833,13 +839,18 @@ export async function createTeam(
   if (maxTeams > 0 && (await db.$count(team, eq(team.workspaceId, workspaceId))) >= maxTeams) {
     throw new HttpError(409, `The workspace already has ${maxTeams} teams`);
   }
-  assertSlugAllowed(slug);
+  await assertSlugFree(slug);
   return withSlugConflict(() =>
     db.transaction(async (tx) => {
       const { team: row, membership } = await insertOwnedTeam(tx, workspaceId, name, ownerId, slug);
+      const [space] = await tx
+        .select({ slug: workspace.slug })
+        .from(workspace)
+        .where(eq(workspace.id, workspaceId));
       return {
         id: row.id,
         workspaceId: row.workspaceId,
+        workspaceSlug: space.slug,
         name: row.name,
         slug: row.slug,
         ref: teamRef(row),
@@ -862,20 +873,13 @@ export async function createTeam(
   );
 }
 
-function assertSlugAllowed(slug: string | undefined): void {
-  if (slug && isReservedSlug(slug)) {
+async function assertSlugFree(slug: string | undefined, teamId?: number): Promise<void> {
+  if (!slug) return;
+  if (isReservedSlug(slug)) {
     throw new HttpError(400, `'${slug}' is reserved and cannot be a team slug`);
   }
-}
-
-// slug is the only unique column of team, so a unique violation names it.
-async function withSlugConflict<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write();
-  } catch (err) {
-    if (pgErrorCode(err) === '23505')
-      throw new HttpError(409, 'Another team already uses this slug');
-    throw err;
+  if (await slugTaken(db, slug, { teamId })) {
+    throw new HttpError(409, 'Another team or workspace already uses this slug');
   }
 }
 
@@ -884,7 +888,7 @@ export async function updateTeam(
   changes: { name?: string; slug?: string },
   userId: string,
 ): Promise<TeamRow> {
-  assertSlugAllowed(changes.slug);
+  await assertSlugFree(changes.slug, teamId);
   if (changes.slug === undefined) {
     const [current] = await db.select({ slug: team.slug }).from(team).where(eq(team.id, teamId));
     if (current?.slug === null) {

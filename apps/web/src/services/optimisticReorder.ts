@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 
-// Reorder mutation for a project's ordered lists (views, dashboards, actions).
+// Reorder mutation for an ordered list: a project's views, dashboards and actions, or the
+// signed-in user's favorite issues.
 // Optimistically reorders the cached list so the drag lands immediately, rolls
 // back on error, and refetches on settle to reconcile with the server's
 // renumbered positions. Items the order leaves out follow it in their cached order.

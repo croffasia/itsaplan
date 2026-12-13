@@ -11,6 +11,11 @@ export const RunnerRunResponse = t.Object({
   systemPrompt: t.String(),
   attempts: t.Number(),
   traceEvents: t.Boolean(),
+  thinkingEvents: t.Boolean({
+    description:
+      'Always true. The server accepts THINKING_TEXT_MESSAGE_* events in the run transcript; ' +
+      'an older one omits the field and refuses the whole batch that holds one.',
+  }),
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),
   sessionId: t.Nullable(

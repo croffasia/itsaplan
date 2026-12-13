@@ -155,7 +155,3 @@ export async function assertWorkspaceOpen(workspaceId: number): Promise<void> {
 export async function assertTeamOpen(teamId: number): Promise<void> {
   throwIfLocked(await teamLockReason(teamId));
 }
-
-export async function assertProjectOpen(projectId: number): Promise<void> {
-  throwIfLocked(await projectLockReason(projectId));
-}

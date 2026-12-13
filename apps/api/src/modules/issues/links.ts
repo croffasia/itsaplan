@@ -1,5 +1,5 @@
 import { db, issue, issueLink, project as projectTable } from '@repo/db';
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { HttpError } from '#shared/lib';
 import { recordActivityEntries, rowSide, textSide, type ActivityInput } from './activity';
@@ -118,13 +118,35 @@ export interface BoardIssueLink {
   issueId: number;
 }
 
+// An active issue's relations as a column of a query over issue. A relation whose other end
+// is archived is left out, as in attachBoardLinks. The other end is in the issue's own
+// project: addIssueLink enforces it.
+export const boardLinks = sql<
+  { id: number; kind: IssueLinkKind; issueId: number; inverse: boolean }[]
+>`(
+  SELECT coalesce(json_agg(json_build_object(
+           'id', l.id, 'kind', l.kind, 'issueId', o.id, 'inverse', l.target_issue_id = ${issue}.id)), '[]')
+    FROM ${issueLink} l
+    JOIN ${issue} o ON o.id = CASE WHEN l.source_issue_id = ${issue}.id
+                                   THEN l.target_issue_id ELSE l.source_issue_id END
+   WHERE (l.source_issue_id = ${issue}.id OR l.target_issue_id = ${issue}.id)
+     AND o.archived_at IS NULL)`;
+
+export function toBoardLinks(rows: (typeof boardLinks)['_']['type']): BoardIssueLink[] {
+  return rows.map(({ id, kind, issueId, inverse }) => ({
+    id,
+    relation: inverse ? INVERSE_KIND[kind] : kind,
+    issueId,
+  }));
+}
+
 // Puts each of the board's issues together with its relations. A relation whose
 // other end is archived is left out — the board does not list that issue, so
 // nothing there could name it — which also keeps an issue's relations from
 // growing as it ages into an archive full of finished work.
 export async function attachBoardLinks<T extends { id: number }>(
   issues: T[],
-  projectId: number,
+  projectIds: number[],
 ): Promise<(T & { links: BoardIssueLink[] })[]> {
   const source = alias(issue, 'source_issue');
   const target = alias(issue, 'target_issue');
@@ -141,7 +163,11 @@ export async function attachBoardLinks<T extends { id: number }>(
     .innerJoin(source, eq(source.id, issueLink.sourceIssueId))
     .innerJoin(target, eq(target.id, issueLink.targetIssueId))
     .where(
-      and(eq(source.projectId, projectId), isNull(source.archivedAt), isNull(target.archivedAt)),
+      and(
+        inArray(source.projectId, projectIds),
+        isNull(source.archivedAt),
+        isNull(target.archivedAt),
+      ),
     );
 
   const byIssue = new Map<number, BoardIssueLink[]>();

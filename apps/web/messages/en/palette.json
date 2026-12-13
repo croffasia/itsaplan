@@ -16,5 +16,6 @@
   "toggleRuns": "Show or hide the agent runs",
   "board": "Board",
   "commands": "Commands",
-  "switchProject": "Switch project"
+  "switchProject": "Switch project",
+  "switchWorkspace": "Switch workspace"
 }

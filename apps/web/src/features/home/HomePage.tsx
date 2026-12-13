@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSession } from '@/lib/auth-client';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useHomeScope } from '@/hooks/useHomeScope';
+import { useHomeProjects } from '@/hooks/useHomeProjects';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
+import { useWorkspaceProjectIds } from '@/hooks/useWorkspaceProjectIds';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { formatLongDate, toZonedParts } from '@/utils/dates';
 import { revScope } from '@/utils/revScopes';
-import HomeScopeFilter from '@/components/common/home-scope/HomeScopeFilter';
 import HomeAsk from './components/HomeAsk';
+import HomeClock from './components/HomeClock';
 import HomeAside from './components/HomeAside';
 import HomeTabs from './components/HomeTabs';
 
@@ -19,9 +21,9 @@ function dayPart(hour: number): 'morning' | 'afternoon' | 'evening' {
   return 'evening';
 }
 
-// The page the app opens on. It belongs to no project: it lists the user's work across
-// the workspaces, teams and projects they pick, with their unread notifications beside
-// it, and asks an agent about any of them.
+// The page the app opens on. It belongs to no project: it lists the user's work across every
+// project of the workspace, with their unread notifications beside it, and asks an agent about
+// any of them. The teams and projects picked on a list under Home do not apply here.
 export default function HomePage() {
   const t = useTranslations('home');
   const tNav = useTranslations('nav');
@@ -35,7 +37,9 @@ export default function HomePage() {
     targets: [['notifications'], ['homeCounts'], ['homeIssues']],
   });
 
-  const scope = useHomeScope(session?.user.id ?? '');
+  const { loaded, refs, paths } = useHomeProjects();
+  const projectIds = useWorkspaceProjectIds(useWorkspaceSlug());
+  const ready = loaded && projectIds !== undefined;
 
   if (!now || !session) return null;
   const { user } = session;
@@ -46,7 +50,7 @@ export default function HomePage() {
     // The grid follows the page's own width: the agents panel beside it narrows the page
     // without changing the window.
     <div className="@container min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-10 px-6 pt-12 pb-20 lg:px-10">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-10 px-4 pt-4 pb-20 sm:px-6 sm:pt-6 lg:px-7 lg:pt-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 dir="auto" className="text-3xl font-semibold tracking-tight">
@@ -54,18 +58,14 @@ export default function HomePage() {
             </h1>
             <p className="text-sm text-muted-foreground">{formatLongDate(now)}</p>
           </div>
-          <HomeScopeFilter state={scope} />
+          <HomeClock />
         </div>
         <div className="grid items-start gap-10 @min-[75rem]:grid-cols-[minmax(0,1fr)_24rem] @min-[90rem]:grid-cols-[minmax(0,1fr)_28rem] @min-[90rem]:gap-12">
           <div className="flex min-w-0 flex-col gap-10">
             <HomeAsk />
-            {scope.loaded && (
-              <HomeTabs user={user} projectIds={scope.projectIds} refs={scope.refs} />
-            )}
+            {ready && <HomeTabs user={user} projectIds={projectIds} refs={refs} />}
           </div>
-          {scope.loaded && (
-            <HomeAside userId={user.id} projectIds={scope.projectIds} paths={scope.paths} />
-          )}
+          {ready && <HomeAside userId={user.id} projectIds={projectIds} paths={paths} />}
         </div>
       </div>
     </div>

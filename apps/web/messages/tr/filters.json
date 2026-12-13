@@ -50,7 +50,8 @@
     "dueDate": "Bitiş tarihi",
     "startDate": "Başlangıç tarihi",
     "created": "Oluşturulma",
-    "updated": "Güncellenme"
+    "updated": "Güncellenme",
+    "project": "Proje"
   },
   "unset": {
     "assignee": "Sorumlu atanmamış",

@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "Elementos de trabajo",
     "initiatives": "Iniciativas",
+    "global_initiatives": "Iniciativas globales",
     "cycles": "Ciclos",
     "dashboards": "Paneles",
     "documents": "Documentos",
@@ -25,7 +26,7 @@
     "actions": "Acciones",
     "webhooks": "Webhooks",
     "repositories": "Repositorios",
-    "note_boards": "Tableros de notas",
+    "note_boards": "Lienzos de notas",
     "import_export": "Importar/Exportar",
     "danger_zone": "Zona de riesgo"
   },

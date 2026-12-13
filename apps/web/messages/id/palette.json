@@ -16,5 +16,6 @@
   "toggleRuns": "Tampilkan atau sembunyikan eksekusi agen",
   "board": "Papan",
   "commands": "Perintah",
-  "switchProject": "Ganti proyek"
+  "switchProject": "Ganti proyek",
+  "switchWorkspace": "Ganti workspace"
 }

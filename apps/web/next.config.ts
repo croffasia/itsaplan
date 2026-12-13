@@ -55,6 +55,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['isomorphic-dompurify'],
   // Workspace packages export raw .ts.
   transpilePackages: ['@repo/editor'],
+  // The Babel build of the compiler: its Rust port in Turbopack is experimental in Next 16.
+  reactCompiler: true,
   // next dev otherwise appends a block of its own to apps/web/AGENTS.md on every
   // start, which leaves the working tree dirty for anyone running the dev server.
   agentRules: false,

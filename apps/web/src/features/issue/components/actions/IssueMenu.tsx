@@ -11,6 +11,8 @@ import {
   PanelRight,
   RefreshCw,
   SquareArrowOutUpRight,
+  Star,
+  StarOff,
   Tag,
   Target,
   Trash2,
@@ -23,9 +25,12 @@ import { getIssue, type Issue, type IssuePatch } from '@/lib/api/endpoints/issue
 import { matchedActions } from '@/utils/actions';
 import { actionIcon } from '@/utils/actionIcons';
 import { useQuickActionsQuery } from '@/services/actions.service';
-import { useRestoreIssue, useUpdateIssue } from '@/services/issues.service';
-import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
-import { STATUS_META } from '@/utils/initiativeMeta';
+import {
+  useFavoriteIssuesQuery,
+  useRestoreIssue,
+  useSetIssueFavorite,
+  useUpdateIssue,
+} from '@/services/issues.service';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { usePermissions } from '@/hooks/usePermissions';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
@@ -55,6 +60,7 @@ import {
   ContextMenuSubTrigger,
 } from '@/components/ui/context-menu';
 import SelectedCheck from './SelectedCheck';
+import IssueInitiativePicker from '../fields/IssueInitiativePicker';
 
 // The right-click menu's content and the dialogs it opens.
 export default function IssueMenu({
@@ -73,6 +79,7 @@ export default function IssueMenu({
   const t = useTranslations('issue.menu');
   const format = useFormatter();
   const tCommon = useTranslations('common');
+  const tFavorite = useTranslations('issue.favorite');
   const { can } = usePermissions();
   const { data: session } = useSession();
   const canEdit = can('work_items', 'edit');
@@ -80,17 +87,15 @@ export default function IssueMenu({
   const updateIssue = useUpdateIssue(project.project.ref);
   const { archive, dialog: archiveDialog } = useArchiveAction(project, onDeleted);
   const restoreIssue = useRestoreIssue(project.project.ref);
+  const favorites = useFavoriteIssuesQuery(open).data;
+  const setFavorite = useSetIssueFavorite();
   const actionsQuery = useQuickActionsQuery(project.project.ref);
   const priorityLabel = usePriorityLabel();
   const presetLabel = useDueDatePresetLabel();
   const [copyIssue, setCopyIssue] = useState<Issue | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingAction, setConfirmingAction] = useState<ActionDef | null>(null);
-  // Initiatives are not in the board scaffold, so they are fetched only while the
-  // menu is open.
-  const initiativesQuery = useInitiativeOptionsQuery(
-    open && project.project.initiativesEnabled ? project.project.ref : null,
-  );
+  const [pickingInitiative, setPickingInitiative] = useState(false);
 
   const actions = matchedActions(actionsQuery.data ?? [], project, issue);
 
@@ -125,14 +130,16 @@ export default function IssueMenu({
 
   const copyShortLink = () => copyText(`${window.location.origin}/${issue.identifier}`);
   const copyFullUrl = () =>
-    copyText(`${window.location.origin}${issuePath(project.project.ref, issue.sequenceNumber)}`);
+    copyText(
+      `${window.location.origin}${issuePath(project.project.workspaceSlug, project.project.ref, issue.sequenceNumber)}`,
+    );
 
   const currentColumn = project.columns.find((c) => c.id === issue.columnId);
   const currentPriority =
     PRIORITY_FIELDS.find((p) => p.value === (issue.priority ?? '')) ?? PRIORITY_FIELDS[0];
   const members = assignableMembers(project.assignees);
   const agents = delegatableAgents(project.assignees, session?.user.id ?? null);
-  const initiatives = initiativesQuery.data ?? [];
+  const favorite = favorites?.some((i) => i.id === issue.id) ?? false;
 
   return (
     <>
@@ -248,26 +255,12 @@ export default function IssueMenu({
             )}
 
             {project.project.initiativesEnabled && (
-              <ContextMenuSub>
-                <ContextMenuSubTrigger>
-                  {issue.initiative ? <Target /> : <CircleDashed />}
-                  {t('initiative')}
-                </ContextMenuSubTrigger>
-                <ContextMenuSubContent className="w-56">
-                  <ContextMenuItem onSelect={() => patch({ initiativeId: null })}>
-                    <CircleDashed />
-                    <span className="flex-1">{t('noInitiative')}</span>
-                    <SelectedCheck selected={issue.initiative == null} />
-                  </ContextMenuItem>
-                  {initiatives.map((it) => (
-                    <ContextMenuItem key={it.id} onSelect={() => patch({ initiativeId: it.id })}>
-                      {colorDot(STATUS_META[it.status].color)}
-                      <span className="flex-1 truncate">{it.title}</span>
-                      <SelectedCheck selected={it.id === issue.initiative?.id} />
-                    </ContextMenuItem>
-                  ))}
-                </ContextMenuSubContent>
-              </ContextMenuSub>
+              <ContextMenuItem onSelect={() => setPickingInitiative(true)}>
+                {issue.initiative ? <Target /> : <CircleDashed />}
+                <span className="flex-1 truncate" dir="auto">
+                  {issue.initiative?.title ?? t('initiative')}
+                </span>
+              </ContextMenuItem>
             )}
 
             {project.project.cyclesEnabled && (
@@ -372,6 +365,16 @@ export default function IssueMenu({
 
         {canEdit && <ContextMenuSeparator />}
 
+        {/* A favorite is the user's own, so reading the issue is enough. */}
+        {favorites && (
+          <ContextMenuItem
+            onSelect={() => setFavorite.mutate({ id: issue.id, favorite: !favorite })}
+          >
+            {favorite ? <StarOff /> : <Star />}
+            {favorite ? tFavorite('remove') : tFavorite('add')}
+          </ContextMenuItem>
+        )}
+
         <ContextMenuSub onOpenChange={openCopySubmenu}>
           <ContextMenuSubTrigger>
             <ClipboardCopy />
@@ -450,6 +453,14 @@ export default function IssueMenu({
       )}
 
       {archiveDialog}
+      {pickingInitiative && (
+        <IssueInitiativePicker
+          project={project}
+          value={issue.initiative?.id ?? null}
+          onPick={(picked) => patch({ initiativeId: picked?.id ?? null })}
+          onClose={() => setPickingInitiative(false)}
+        />
+      )}
     </>
   );
 }

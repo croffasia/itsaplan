@@ -132,7 +132,7 @@
     "moveChooseProject": "Choisir un projet",
     "moveColumn": "Statut",
     "moveColumnMatching": "Statut correspondant",
-    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle, l’initiative et les liens vers des tickets de ce projet sont supprimés.",
+    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle et les liens vers des tickets de ce projet sont supprimés. L’initiative est conservée.",
     "deleteQuestion": "Supprimer {issue} ?",
     "archiveQuestion": "Archiver {issue} ?"
   },
@@ -146,7 +146,9 @@
     "submit": "Créer le ticket",
     "template": "Modèle",
     "applyTemplate": "Appliquer un modèle…",
-    "noTemplates": "Aucun modèle."
+    "noTemplates": "Aucun modèle.",
+    "pickProject": "Choisir un projet",
+    "noProject": "Aucun projet trouvé"
   },
   "addBar": {
     "subtask": "Sous-tâche",
@@ -356,6 +358,9 @@
     "cycleRemoved": "a retiré du cycle <v>{cycle}</v>",
     "cycleMoved": "a déplacé du cycle <v>{from}</v> vers <v>{to}</v>",
     "cycleSet": "a planifié dans le cycle <v>{cycle}</v>",
+    "initiativeRemoved": "a retiré de l'initiative <v>{initiative}</v>",
+    "initiativeMoved": "a déplacé de l'initiative <v>{from}</v> vers <v>{to}</v>",
+    "initiativeSet": "a ajouté à l'initiative <v>{initiative}</v>",
     "startDateSet": "a défini la date de début au <v>{date}</v>",
     "startDateRemoved": "a retiré la date de début",
     "dueDateSet": "a défini l'échéance au <v>{date}</v>",
@@ -505,6 +510,10 @@
     "remove": "Retirer {name} des abonnés",
     "watchingCount": "{count, plural, =0 {Aucun abonné} one {# abonné} other {# abonnés}}"
   },
+  "favorite": {
+    "add": "Ajouter aux favoris",
+    "remove": "Retirer des favoris"
+  },
   "effects": {
     "cleared": "Effacé",
     "noAssignee": "Aucun responsable",
@@ -572,6 +581,7 @@
     "toolTime": "outils {duration}",
     "stepErrors": "{count, plural, one {# erreur} other {# erreurs}}",
     "modelCall": "Appel de modèle",
+    "thinking": "Réflexion",
     "runsCount": "{count, plural, one {# exécution} other {# exécutions}}",
     "noResultYet": "Le résultat apparaît quand l'agent répond.",
     "noResult": "L'exécution s'est terminée sans réponse.",

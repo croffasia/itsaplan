@@ -22,12 +22,14 @@
   "groupFields": {
     "none": "Без групування",
     "status": "Статус",
+    "statusType": "Тип статусу",
     "assignee": "Виконавець",
     "delegate": "Делегат",
     "priority": "Пріоритет",
     "type": "Тип",
     "initiative": "Ініціатива",
-    "cycle": "Цикл"
+    "cycle": "Цикл",
+    "project": "Проєкт"
   },
   "properties": {
     "source": "Джерело",
@@ -47,7 +49,8 @@
     "dueDate": "Дедлайн",
     "created": "Створено",
     "updated": "Оновлено",
-    "statusAge": "Час у статусі"
+    "statusAge": "Час у статусі",
+    "project": "Проєкт"
   },
   "stateTypes": {
     "backlog": "Беклог",
@@ -68,7 +71,8 @@
   },
   "subtaskFilters": {
     "all": "Усі",
-    "open": "Лише відкриті"
+    "open": "Лише відкриті",
+    "parentStatus": "У статусі батьківської задачі"
   },
   "weekStart": {
     "6": "Субота",
@@ -115,7 +119,8 @@
     "subtasks": "Підзадачі",
     "cardProperties": "Властивості картки",
     "columns": "Стовпці",
-    "dates": "Дати"
+    "dates": "Дати",
+    "properties": "Властивості"
   },
   "layoutCommand": "Розкладка «{layout}»"
 }

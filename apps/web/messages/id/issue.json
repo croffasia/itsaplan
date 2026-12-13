@@ -132,7 +132,7 @@
     "moveChooseProject": "Pilih proyek",
     "moveColumn": "Status",
     "moveColumnMatching": "Status yang sesuai",
-    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Siklus, inisiatif, dan tautan ke isu di proyek ini dihapus.",
+    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Siklus dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada.",
     "deleteQuestion": "Hapus {issue}?",
     "archiveQuestion": "Arsipkan {issue}?"
   },
@@ -146,7 +146,9 @@
     "submit": "Buat issue",
     "template": "Templat",
     "applyTemplate": "Terapkan templat…",
-    "noTemplates": "Tidak ada templat."
+    "noTemplates": "Tidak ada templat.",
+    "pickProject": "Pilih proyek",
+    "noProject": "Proyek tidak ditemukan"
   },
   "addBar": {
     "subtask": "Subtugas",
@@ -356,6 +358,9 @@
     "cycleRemoved": "menghapus dari cycle <v>{cycle}</v>",
     "cycleMoved": "memindahkan dari cycle <v>{from}</v> ke <v>{to}</v>",
     "cycleSet": "merencanakan ke dalam cycle <v>{cycle}</v>",
+    "initiativeRemoved": "menghapus dari inisiatif <v>{initiative}</v>",
+    "initiativeMoved": "memindahkan dari inisiatif <v>{from}</v> ke <v>{to}</v>",
+    "initiativeSet": "menambahkan ke inisiatif <v>{initiative}</v>",
     "startDateSet": "mengatur tanggal mulai ke <v>{date}</v>",
     "startDateRemoved": "menghapus tanggal mulai",
     "dueDateSet": "mengatur tenggat waktu ke <v>{date}</v>",
@@ -505,6 +510,10 @@
     "remove": "Hapus {name} dari daftar pengikut",
     "watchingCount": "{count, plural, =0 {Tidak ada pengikut} one {# pengikut} other {# pengikut}}"
   },
+  "favorite": {
+    "add": "Tambah ke favorit",
+    "remove": "Hapus dari favorit"
+  },
   "effects": {
     "cleared": "Dikosongkan",
     "noAssignee": "Tanpa penerima tugas",
@@ -572,6 +581,7 @@
     "toolTime": "alat {duration}",
     "stepErrors": "{count, plural, other {# kesalahan}}",
     "modelCall": "Panggilan model",
+    "thinking": "Proses berpikir",
     "runsCount": "{count, plural, other {# eksekusi}}",
     "noResultYet": "Hasil muncul saat agen menjawab.",
     "noResult": "Eksekusi berakhir tanpa jawaban.",

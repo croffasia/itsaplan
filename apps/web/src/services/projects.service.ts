@@ -12,15 +12,18 @@ import {
   type Project,
   type ProjectPreferencePatch,
   type ProjectSearchFilters,
+  type WorkItemsSelect,
   listProjects,
   searchProjects,
   getProject,
   getBoardIssues,
+  getProjectsWorkItems,
   updateProject,
   updateProjectPreferences,
 } from '@/lib/api/endpoints/projects';
 import { nextPageParam } from '@/lib/api/core/paging';
 import { qk } from '@/services/queryKeys';
+import { cycleOptionsQuery } from '@/services/cycles.service';
 
 export function useProjectsQuery(enabled = true) {
   return useQuery({ queryKey: qk.projects, queryFn: () => listProjects(), enabled });
@@ -55,22 +58,44 @@ export function useUpdateProjectPreferences() {
   });
 }
 
-// The board scaffold (columns, types, labels, custom fields, viewer). The issues
-// come from useBoardIssuesQuery; the Shell composes the two.
+export const projectQuery = (projectKey: string) => ({
+  queryKey: qk.project(projectKey),
+  queryFn: () => getProject(projectKey),
+});
+
+export const boardIssuesQuery = (projectKey: string) => ({
+  queryKey: qk.boardIssues(projectKey),
+  queryFn: () => getBoardIssues(projectKey),
+});
+
+// The board scaffold (columns, types, labels, custom fields, viewer), without the issues.
 export function useProjectQuery(projectKey: string | null) {
-  return useQuery({
-    queryKey: qk.project(projectKey ?? ''),
-    queryFn: () => getProject(projectKey!),
-    enabled: projectKey != null,
-  });
+  return useQuery({ ...projectQuery(projectKey ?? ''), enabled: projectKey != null });
 }
 
-// The board's issues plus its change marker, loaded alongside the scaffold.
-export function useBoardIssuesQuery(projectKey: string | null) {
+// The work items of several projects in one request. It fills each project's own scaffold,
+// issues and cycle options keys, so the projects share the cache, the optimistic updates and
+// the live refresh of the project pages. Answers with the projects it loaded.
+export function useProjectsWorkItemsQuery(select: WorkItemsSelect, enabled: boolean) {
+  const queryClient = useQueryClient();
   return useQuery({
-    queryKey: qk.boardIssues(projectKey ?? ''),
-    queryFn: () => getBoardIssues(projectKey!),
-    enabled: projectKey != null,
+    queryKey: qk.projectsWorkItems(select),
+    queryFn: async () => {
+      if (('ids' in select ? select.ids : select.refs).length === 0) return [];
+      const loaded = await getProjectsWorkItems(select);
+      for (const { issues, plannedCycles, ...scaffold } of loaded) {
+        const ref = scaffold.project.ref;
+        queryClient.setQueryData(projectQuery(ref).queryKey, scaffold);
+        queryClient.setQueryData(boardIssuesQuery(ref).queryKey, { issues });
+        if (scaffold.project.cyclesEnabled)
+          queryClient.setQueryData(cycleOptionsQuery(ref).queryKey, plannedCycles);
+      }
+      return loaded.map(({ project }) => ({
+        ref: project.ref,
+        cyclesEnabled: project.cyclesEnabled,
+      }));
+    },
+    enabled,
   });
 }
 

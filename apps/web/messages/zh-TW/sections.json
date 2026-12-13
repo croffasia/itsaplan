@@ -268,6 +268,28 @@
       "logoHint": "在入口網站和表單上代替入口網站名稱顯示。一個標誌可用於兩種主題。",
       "light": "淺色主題",
       "dark": "深色主題"
+    },
+    "documentTemplates": {
+      "title": "範本",
+      "description": "工作區中每個專案都能使用的頁面範本和區塊。只有工作區的所有者和管理員能看到此頁面。",
+      "pages": "頁面範本",
+      "pagesPlans": "It's a Plan Pro 的 Team 和 Pro 方案，以及 It's a Plan Cloud 的所有方案中可用。",
+      "blocks": "區塊",
+      "blocksPlans": "It's a Plan Pro 的 Pro 方案，以及 It's a Plan Cloud 的 Business 方案中可用。",
+      "columns": {
+        "name": "名稱",
+        "offeredIn": "可用範圍",
+        "updatedBy": "修改者",
+        "updated": "修改時間"
+      },
+      "samples": {
+        "meeting": "會議紀錄",
+        "brief": "專案簡介",
+        "postmortem": "事故檢討",
+        "decision": "決策紀錄",
+        "risks": "風險與因應措施",
+        "checklist": "發布檢查清單"
+      }
     }
   }
 }

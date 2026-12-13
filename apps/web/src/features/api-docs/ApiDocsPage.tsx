@@ -16,7 +16,7 @@ const ScalarReference = dynamic(() => import('./components/ScalarReference'), {
   loading: () => <PageSkeleton rows={8} />,
 });
 
-// The instance's API reference, at /home/api.
+// The instance's API reference, at /<ws>/-/api.
 export default function ApiDocsPage() {
   const t = useTranslations('nav');
   const { resolvedTheme } = useTheme();

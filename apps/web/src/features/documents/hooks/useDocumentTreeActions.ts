@@ -2,7 +2,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { documentsArchivePath } from '@/utils/paths';
+import { useDocumentLinks } from '../context/documentLinks';
 import {
   useArchiveDocument,
   useMoveDocument,
@@ -15,6 +15,7 @@ import { useDocumentPin } from './useDocumentPin';
 // the others toast.
 export function useDocumentTreeActions(projectKey: string, activeId: number | null) {
   const t = useTranslations('documents');
+  const links = useDocumentLinks();
   const router = useRouter();
   const move = useMoveDocument(projectKey);
   const favorite = useSetDocumentFavorite(projectKey);
@@ -50,7 +51,7 @@ export function useDocumentTreeActions(projectKey: string, activeId: number | nu
       archive.mutate(ref(document), {
         onSuccess: () => {
           toast.success(t('archivedPage', { title: name(document) }));
-          if (document.id === activeId) router.push(documentsArchivePath(projectKey));
+          if (document.id === activeId) router.push(links.archived(projectKey));
         },
       }),
   };

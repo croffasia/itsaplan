@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { cn } from '@/lib/utils';
-import { documentPath } from '@/utils/paths';
+import { useDocumentLinks } from '../../context/documentLinks';
 import DocumentIconButton from '../DocumentIconButton';
 
 const ROW =
@@ -23,6 +23,7 @@ export default function DocumentSubpages({
   onCreate?: () => void;
 }) {
   const t = useTranslations('documents');
+  const links = useDocumentLinks();
   const relativeTime = useRelativeTime();
   if (pages.length === 0 && !onCreate) return null;
 
@@ -55,7 +56,7 @@ export default function DocumentSubpages({
         )}
         {pages.map((page) => (
           <li key={page.id}>
-            <Link href={documentPath(projectKey, page.id)} className={ROW}>
+            <Link href={links.page(projectKey, page.id)} className={ROW}>
               <span
                 className="grid size-5 shrink-0 place-items-center text-[15px] leading-none text-muted-foreground"
                 aria-hidden

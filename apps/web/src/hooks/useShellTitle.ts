@@ -53,5 +53,6 @@ export function useShellTitle(
     return [];
   }
 
-  useDocumentTitle(titlePath(projectName, ...sectionParts()), 'section');
+  // A home page belongs to no project and names itself.
+  useDocumentTitle(route.home ? null : titlePath(projectName, ...sectionParts()), 'section');
 }

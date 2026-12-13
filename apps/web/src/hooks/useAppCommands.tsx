@@ -1,4 +1,6 @@
+import { useRouter } from 'next/navigation';
 import {
+  Building2,
   CirclePlay,
   LayoutGrid,
   ListChecks,
@@ -12,12 +14,16 @@ import { useTranslations } from 'next-intl';
 import { VIEWS, type WorkItemsView } from '@/utils/viewTypes';
 import { byKey } from '@/utils/messageKey';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useWorkspacesQuery } from '@/services/workspaces.service';
+import { homePath } from '@/utils/paths';
 import { useHotkeyFormatter } from '@/context/useHotkeys';
 import type { Command, CommandSection } from '@/utils/commands';
 
 // The commands that are not tied to one issue: the work items board controls
-// (shown only while the board is open) and the general project commands. The
-// handlers come from the Shell, which owns the overlays and the router.
+// (shown only while the board is open), the general project commands, the projects of
+// the current workspace and the workspaces to switch to, each opening on its home page.
+// The handlers come from the Shell, which owns the overlays.
 export function useAppCommands({
   hasProject,
   initiativesEnabled,
@@ -54,7 +60,11 @@ export function useAppCommands({
   board: CommandSection | null;
   general: CommandSection | null;
   projects: CommandSection | null;
+  workspaces: CommandSection | null;
 } {
+  const router = useRouter();
+  const workspace = useCurrentWorkspace();
+  const workspaces = useWorkspacesQuery().data ?? [];
   const t = useTranslations('display');
   const tPalette = useTranslations('palette');
   const layout = byKey(useTranslations('display.layouts'));
@@ -139,7 +149,7 @@ export function useAppCommands({
   }
 
   const projectItems: Command[] = projects
-    .filter((p) => !p.isHidden)
+    .filter((p) => !p.isHidden && p.workspaceSlug === workspace?.slug)
     .map((p) => ({
       id: `project.switch.${p.ref}`,
       label: p.name,
@@ -148,6 +158,21 @@ export function useAppCommands({
       checked: p.ref === currentProjectKey,
       run: () => onSelectProject(p.ref),
     }));
+
+  // A single workspace has nothing to switch to.
+  const workspaceItems: Command[] =
+    workspaces.length > 1
+      ? workspaces
+          .filter((w) => !w.locked)
+          .map((w) => ({
+            id: `workspace.switch.${w.id}`,
+            label: w.name,
+            icon: <Building2 />,
+            keywords: 'switch workspace home',
+            checked: w.id === workspace?.id,
+            run: () => router.push(homePath(w.slug)),
+          }))
+      : [];
 
   return {
     board:
@@ -159,6 +184,10 @@ export function useAppCommands({
     projects:
       projectItems.length > 0
         ? { id: 'projects', heading: tPalette('switchProject'), items: projectItems }
+        : null,
+    workspaces:
+      workspaceItems.length > 0
+        ? { id: 'workspaces', heading: tPalette('switchWorkspace'), items: workspaceItems }
         : null,
   };
 }

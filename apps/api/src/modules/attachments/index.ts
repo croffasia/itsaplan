@@ -1,7 +1,8 @@
 import { Elysia, t } from 'elysia';
 import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
-import { assertMcpAllowed, assertProjectReachable, entityGuard } from '#shared/guards';
+import { assertMcpAllowed, entityGuard } from '#shared/guards';
+import { assertInitiativeAction } from '#modules/initiatives/access';
 import { assertPermission } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { inLockedWorkspace } from '#shared/workspace-locks';
@@ -11,7 +12,7 @@ import { getIssueProjectId } from '#modules/issues/service';
 import { viewFile } from '#modules/chat-attachments/service';
 import {
   getInitiativeAttachment,
-  getInitiativeAttachmentProjectId,
+  getInitiativeAttachmentOwner,
 } from '#modules/initiatives/attachments';
 import {
   AttachmentResponse,
@@ -94,10 +95,9 @@ export const attachmentRoutes = new Elysia({
           return { viewed: { row: issueRow, dto: attachmentDto(issueRow) } };
         }
         const row = await getInitiativeAttachment(id);
-        const projectId = await getInitiativeAttachmentProjectId(id);
-        if (!row || projectId == null) throw new HttpError(404, 'Attachment not found');
-        await assertPermission(projectId, user, 'initiatives', 'read');
-        await assertProjectReachable(projectId, request, 'initiatives');
+        const owner = await getInitiativeAttachmentOwner(id);
+        if (!row || !owner) throw new HttpError(404, 'Attachment not found');
+        await assertInitiativeAction(owner, user, 'read', request, 'Attachment not found');
         const dto = { ...attachmentDto(row), url: `/initiative-attachments/${id}/raw` };
         return { viewed: { row, dto } };
       },

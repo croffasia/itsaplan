@@ -1,6 +1,6 @@
 import { db, cycle, issue, project, projectColumn, team } from '@repo/db';
 import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
-import { HttpError, iso } from '#shared/lib';
+import { groupBy, HttpError, iso } from '#shared/lib';
 import { projectRefSql } from '#modules/teams/ref';
 
 // Data access for cycles: a time-boxed period of work inside a project (a sprint).
@@ -122,10 +122,16 @@ export async function listCycles(projectId: number): Promise<CycleRow[]> {
 // is what the cycles page opens with: it stays the same size as a project ages,
 // while the finished ones only accumulate and are paged separately.
 export async function listPlannedCycles(projectId: number): Promise<CycleRow[]> {
+  return (await plannedCyclesByProject([projectId])).get(projectId) ?? [];
+}
+
+export async function plannedCyclesByProject(
+  projectIds: number[],
+): Promise<Map<number, CycleRow[]>> {
   const rows = await selectCycles(
-    and(eq(cycle.projectId, projectId), sql`not ${FINISHED}`),
+    and(inArray(cycle.projectId, projectIds), sql`not ${FINISHED}`),
   ).orderBy(asc(cycle.startDate), asc(cycle.id));
-  return rows.map(mapCycle);
+  return groupBy(rows.map(mapCycle), (row) => row.projectId);
 }
 
 export interface CrossProjectCycleRow extends CycleRow {

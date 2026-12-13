@@ -7,6 +7,13 @@
   "allWorkItems": "Tüm iş maddeleri",
   "initiatives": "Girişimler",
   "allInitiatives": "Tüm girişimler",
+  "favorites": {
+    "title": "Favoriler",
+    "moreActions": "{name} için diğer işlemler",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "remove": "Favorilerden çıkar"
+  },
   "cycles": "Döngüler",
   "notes": "Notlar",
   "documents": "Belgeler",
@@ -82,6 +89,10 @@
     "teamEmptyHint": "Bu takımın ilk projesini oluşturun.",
     "teamEmptyReadOnlyHint": "Yalnızca takımın sahipleri ve yöneticileri proje oluşturabilir.",
     "createProject": "Proje oluştur",
-    "hiddenTag": "Gizli"
-  }
+    "hiddenTag": "Gizli",
+    "workspaceHome": "Çalışma alanı ana sayfası",
+    "unread": "{count} okunmamış"
+  },
+  "boards": "Panolar",
+  "allBoards": "Tüm panolar"
 }

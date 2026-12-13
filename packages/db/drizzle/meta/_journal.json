@@ -1646,6 +1646,20 @@
       "when": 1797090701731,
       "tag": "0234_drop_initiative_project",
       "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1797158344934,
+      "tag": "0235_team_cycles",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1797162803433,
+      "tag": "0236_cycle_rollover",
+      "breakpoints": true
     }
   ]
 }

@@ -773,6 +773,18 @@ export const listAllIssuesQuery = t.Composite([
     cycleIds: t.Optional(
       t.String({ description: 'Comma-separated cycle ids. Matches issues in any of them.' }),
     ),
+    cycleEndFrom: t.Optional(
+      t.String({
+        format: 'date',
+        description: 'Matches issues in a running cycle that ends on or after this day.',
+      }),
+    ),
+    cycleEndTo: t.Optional(
+      t.String({
+        format: 'date',
+        description: 'Matches issues in a running cycle that ends on or before this day.',
+      }),
+    ),
     parentIds: t.Optional(
       t.String({ description: 'Comma-separated parent issue ids. Lists their subtasks.' }),
     ),
@@ -1024,6 +1036,15 @@ export const homeCountsQuery = t.Object({
     format: 'date',
     description: "The last day 'For you' covers: your open issues due on or before it.",
   }),
+  cycleEndFrom: t.Optional(
+    t.String({
+      format: 'date',
+      description:
+        "With cycleEndTo, 'For you' also covers your open issues in a running cycle " +
+        'that ends between the two days.',
+    }),
+  ),
+  cycleEndTo: t.Optional(t.String({ format: 'date' })),
 });
 
 export const HomeCountsResponse = t.Object({

@@ -204,14 +204,16 @@ interface RecordCursor {
 }
 
 export async function runCreate(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+  const cursor = job.cursor as Partial<RecordCursor>;
   await materializeStates(job, reader);
   await materializeLabels(job, reader);
-  await materializeCycles(job, reader);
+  // On the first tick only: under team cycles a cycle that matches no team cycle stays
+  // uncreated, and every later tick would ask the source for all cycles again.
+  if (cursor.lastRecordId == null) await materializeCycles(job, reader);
   await materializeCustomFields(job, reader);
   await materializeIssueTypes(job, reader);
   await materializeInitiatives(job, reader);
 
-  const cursor = job.cursor as Partial<RecordCursor>;
   const afterId = cursor.lastRecordId ?? 0;
   const pending = await listImportRecords(job.id, 'issue', afterId, ISSUES_PER_TICK);
   if (pending.length === 0) {
@@ -258,7 +260,7 @@ async function materializeLabels(job: ClaimedImportJob, reader: SourceReader): P
 }
 
 async function materializeCycles(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
-  const pending = await listUncreatedImportRecords(job.id, 'cycle', 0, 1000);
+  const pending = await uncreatedRecords(job.id, 'cycle');
   if (pending.length === 0) return;
   const cycles = new Map((await reader.listCycles()).map((c) => [c.sourceId, c]));
   for (const record of pending) {
@@ -281,7 +283,7 @@ async function materializeCustomFields(job: ClaimedImportJob, reader: SourceRead
 
 // Every record of the type not created yet, page after page: an issue that names one
 // is created after these, and never looks for it again.
-async function uncreatedRecords(jobId: number, entityType: 'issue_type' | 'initiative') {
+async function uncreatedRecords(jobId: number, entityType: 'cycle' | 'issue_type' | 'initiative') {
   const all = [];
   for (let afterId = 0; ;) {
     const page = await listUncreatedImportRecords(jobId, entityType, afterId, 1000);

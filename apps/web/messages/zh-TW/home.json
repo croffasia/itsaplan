@@ -29,7 +29,8 @@
     "today": "今天到期",
     "thisWeek": "本週到期",
     "mentioned": "{who} 提到了你",
-    "empty": "這裡沒有等待你處理的事項。"
+    "empty": "這裡沒有等待你處理的事項。",
+    "cycleEnds": "{when, select, today {週期今天結束} tomorrow {週期明天結束} other {週期即將結束}}"
   },
   "myIssues": {
     "overdue": "已逾期",
@@ -37,7 +38,8 @@
     "thisWeek": "本週",
     "later": "以後",
     "none": "無截止日期",
-    "empty": "這裡沒有指派給你的事項。"
+    "empty": "這裡沒有指派給你的事項。",
+    "cycle": "{cycle} · {left}"
   },
   "invites": {
     "invitedBy": "{name} 邀請你擔任 {role}",

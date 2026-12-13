@@ -21,6 +21,7 @@
   "subtasksDone": "已完成 {done}/{total} 個子任務",
   "wip": {
     "reached": "「{column}」已達到 {limit} 個工作項目的上限。",
+    "reachedIn": "{project} 的「{column}」已達到 {limit} 個工作項目的上限。",
     "tooltip": "在製品上限：{max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown}/{total} / {max}",

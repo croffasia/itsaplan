@@ -7,21 +7,18 @@
     "completed": "已結束"
   },
   "views": {
-    "table": "表格",
+    "cycles": "週期",
     "timeline": "時間軸",
     "velocity": "速率"
   },
   "columns": {
     "name": "名稱",
     "dates": "日期",
-    "length": "時長",
-    "issues": "工作項目",
-    "progress": "進度"
+    "progress": "進度",
+    "health": "進展狀態"
   },
   "emptyTitle": "暫無週期",
   "emptyDescription": "週期是團隊安排工作項目的固定時間段。",
-  "nothingPlannedTitle": "暫無週期計畫",
-  "nothingPlannedDescription": "時間軸顯示目前和即將開始的週期，已結束的週期顯示在表格中。",
   "options": "週期選項",
   "transferIssues": "轉移 {count} 個未完成的工作項目",
   "finishedEarly": "提前結束，原計畫至 {date}",
@@ -63,17 +60,11 @@
   },
   "delete": {
     "title": "刪除週期",
-    "description": "{cycle} 將被永久刪除。{count, plural, =0 {裡面沒有工作項目。} other {# 個工作項目會留在專案中，不屬於任何週期。}}"
+    "description": "{cycle} 將被永久刪除。{count, plural, =0 {裡面沒有工作項目。} other {# 個工作項目會保留，但不再屬於任何週期。}}"
   },
-  "details": "週期詳情",
-  "goal": "目標",
-  "noGoal": "未設定目標。",
-  "progress": "進度",
-  "openCycle": "開啟週期",
   "dragFailed": "無法移動週期",
   "notFound": "未找到週期。",
   "defaultName": "迭代 {n}",
-  "issuesDone": "已完成工作項目",
   "tabs": {
     "issues": "工作項目",
     "progress": "進度"
@@ -81,6 +72,9 @@
   "openProgress": "開啟進度",
   "behind": "落後 {count}",
   "daysLeft": "剩餘 {days} 天",
+  "startsIn": "{days} 天後",
+  "movedCount": "已移出 {count}",
+  "overCapacity": "超出容量",
   "report": {
     "scope": "範圍",
     "addedNote": "開始後 +{count}",
@@ -142,6 +136,29 @@
     "donePoints": "完成點數",
     "averageDone": "平均完成",
     "emptyTitle": "還沒有已結束的週期",
-    "emptyDescription": "有週期結束後，這裡會顯示每個週期規劃和完成了多少。"
+    "emptyDescription": "有週期結束後，這裡會顯示每個週期規劃和完成了多少。",
+    "everyOwner": "所有團隊和專案"
+  },
+  "hiddenIssues": "{count, plural, other {# 個事項位於你無法查看的專案中}}",
+  "teamMode": "此專案的週期由團隊在<link>工作區 › 週期</link>中管理。",
+  "homeSubtitle": "{workspace} 中的團隊週期和專案週期。",
+  "projectSubtitle": "{project} 的週期",
+  "capacity": {
+    "label": "工作量",
+    "unit": {
+      "minutes": "估時",
+      "points": "故事點",
+      "issues": "工作項目"
+    },
+    "over": "比平時多 {amount}",
+    "noUsual": "還沒有可比較的已完成週期。",
+    "usualNote": "~ 是最近 {count, plural, other {# 個週期}}的平均完成量。"
+  },
+  "place": {
+    "label": "團隊或專案",
+    "find": "尋找團隊或專案",
+    "empty": "找不到團隊或專案。",
+    "teams": "團隊",
+    "projects": "專案"
   }
 }

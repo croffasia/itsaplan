@@ -997,5 +997,35 @@
       "badge": "Verrouillé",
       "named": "{name} (verrouillé)"
     }
+  },
+  "cycles": {
+    "title": "Cycles",
+    "hint": "Comment les projets de l'équipe planifient le travail en cycles.",
+    "teamCycles": "Cycles d'équipe",
+    "teamCyclesOn": "Tous les projets de l'équipe planifient dans les mêmes cycles, créés dans Accueil › Cycles.",
+    "teamCyclesOff": "Chaque projet gère ses propres cycles.",
+    "managerOnly": "Les propriétaires et les managers de l'équipe et les administrateurs de l'espace le modifient.",
+    "on": "Activé",
+    "off": "Désactivé",
+    "pastKept": "Les cycles terminés restent tels quels.",
+    "switchOn": {
+      "title": "Passer aux cycles d'équipe",
+      "description": "Tous les projets de l'équipe planifieront dans les mêmes cycles. Ils se créent dans Accueil › Cycles, et les projets ne peuvent plus créer les leurs.",
+      "finishing": "{count, plural, one {# cycle de projet en cours se termine aujourd'hui.} other {# cycles de projet en cours se terminent aujourd'hui.}}",
+      "moving": "{count, plural, one {# ticket ouvert passe au premier cycle d'équipe.} other {# tickets ouverts passent au premier cycle d'équipe.}}",
+      "deleting": "{count, plural, one {# cycle de projet à venir est supprimé.} other {# cycles de projet à venir sont supprimés.}}",
+      "firstCycle": "Le premier cycle d'équipe",
+      "submit": "Passer aux cycles d'équipe",
+      "done": "L'équipe planifie en cycles d'équipe"
+    },
+    "switchOff": {
+      "title": "Passer aux cycles de projet",
+      "description": "Chaque projet de l'équipe gérera à nouveau ses propres cycles.",
+      "finishing": "{count, plural, one {Le cycle d'équipe en cours se termine aujourd'hui.} other {# cycles d'équipe en cours se terminent aujourd'hui.}}",
+      "moving": "{count, plural, one {# ticket ouvert reste sans cycle.} other {# tickets ouverts restent sans cycle.}}",
+      "deleting": "{count, plural, one {# cycle d'équipe à venir est supprimé.} other {# cycles d'équipe à venir sont supprimés.}}",
+      "submit": "Passer aux cycles de projet",
+      "done": "Chaque projet gère ses propres cycles"
+    }
   }
 }

@@ -114,7 +114,10 @@ export function mergeProjects(
     permissions: anyPermissions(details),
     sharingEnabled: false,
     issues: details.flatMap((d) => d.issues),
-    plannedCycles: details.flatMap((d) => d.plannedCycles),
+    // A team cycle is planned into by every project of its team: listed once.
+    plannedCycles: [
+      ...new Map(details.flatMap((d) => d.plannedCycles).map((c) => [c.id, c])).values(),
+    ],
     merged: { projects: details },
   };
 }

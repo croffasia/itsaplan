@@ -210,6 +210,10 @@ export interface WorkItemsViewProps {
   // multi-select are disabled, but opening an issue (onOpenIssue) still works.
   // Defaults to false (the normal authenticated board).
   readOnly?: boolean;
+  // The board shows one cycle's or initiative's issues. A column's cards are then only
+  // part of what its WIP limit counts, so its header counts the cards and shows no
+  // limit; a drop is still checked against it.
+  scoped?: boolean;
 }
 
 // Lookup maps over a project's reference data, built once per render and shared by

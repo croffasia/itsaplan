@@ -112,6 +112,7 @@ describe('cycle report', () => {
     expect(report.addedIssues).toEqual([
       {
         id: added.id,
+        projectKey: 'MKT',
         sequenceNumber: added.sequenceNumber,
         title: 'Late',
         stateType: 'unstarted',
@@ -222,6 +223,11 @@ describe('cycle report', () => {
       completed: report.summary.completed,
       movedOn: report.summary.movedOn,
     });
+
+    const groups = (await project(asOwner).cycles.groups.get({ query: {} })).data!;
+    expect(groups.find((g) => g.key === 'completed')!.items).toMatchObject([
+      { id: sprint.id, movedOn: 2 },
+    ]);
   });
 
   it('leaves out an issue moved to another project after the cycle ended', async () => {

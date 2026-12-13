@@ -6,7 +6,7 @@ import { positionsAt, sortIssues, type GroupAssign } from '@/utils/project';
 import type { Sort } from '@/utils/viewTypes';
 import { boardChecklistGate } from '../utils/checklistGate';
 import { issuesToMove } from '../utils/dnd';
-import { countEntering, wipAllows, wipStateFor } from '../utils/wipLimit';
+import { wipRefusal } from '../utils/wipLimit';
 import { useApplyAssign } from './useApplyAssign';
 import { useSortedOrderMessage } from './useSortedOrderMessage';
 import { useWipLimitMessage } from './useWipLimitMessage';
@@ -43,10 +43,9 @@ export function useMoveIssues(
     }
     // Measured against the whole column, not the group: moving an issue between two
     // swimlanes or sub-groups of the same column adds nothing to it.
-    const column = project.columns.find((c) => c.id === assign?.patch.columnId);
-    const wip = wipStateFor(assign, project.columns, columnCounts);
-    if (column && wip && !wipAllows(wip, countEntering(ids, shown, assign))) {
-      toast.info(wipLimitMessage(column.name, wip.limit));
+    const refusal = wipRefusal(project, assign, ids, shown, columnCounts);
+    if (refusal) {
+      toast.info(wipLimitMessage(refusal));
       return;
     }
     const positions = positionsAt(target, index, ids.length);

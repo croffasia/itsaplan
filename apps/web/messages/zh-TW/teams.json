@@ -997,5 +997,35 @@
       "badge": "已鎖定",
       "named": "{name}（已鎖定）"
     }
+  },
+  "cycles": {
+    "title": "週期",
+    "hint": "團隊的專案如何按週期規劃工作。",
+    "teamCycles": "團隊週期",
+    "teamCyclesOn": "團隊的所有專案使用同一組週期，在首頁 › 週期中建立。",
+    "teamCyclesOff": "每個專案管理自己的週期。",
+    "managerOnly": "由團隊擁有者和管理者以及工作區管理員變更。",
+    "on": "開啟",
+    "off": "關閉",
+    "pastKept": "已完成的週期保持不變。",
+    "switchOn": {
+      "title": "切換到團隊週期",
+      "description": "團隊的所有專案將使用同一組週期規劃。週期在首頁 › 週期中建立，專案不能再建立自己的週期。",
+      "finishing": "{count, plural, other {# 個進行中的專案週期今天結束。}}",
+      "moving": "{count, plural, other {# 個未完成事項移入第一個團隊週期。}}",
+      "deleting": "{count, plural, other {# 個即將開始的專案週期被刪除。}}",
+      "firstCycle": "第一個團隊週期",
+      "submit": "切換到團隊週期",
+      "done": "團隊現在使用團隊週期規劃"
+    },
+    "switchOff": {
+      "title": "切換到專案週期",
+      "description": "團隊的每個專案將重新管理自己的週期。",
+      "finishing": "{count, plural, one {進行中的團隊週期今天結束。} other {# 個進行中的團隊週期今天結束。}}",
+      "moving": "{count, plural, other {# 個未完成事項將不再屬於任何週期。}}",
+      "deleting": "{count, plural, other {# 個即將開始的團隊週期被刪除。}}",
+      "submit": "切換到專案週期",
+      "done": "每個專案管理自己的週期"
+    }
   }
 }

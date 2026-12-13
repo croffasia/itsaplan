@@ -3,25 +3,25 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight } from 'lucide-react';
-import type { Project } from '@/lib/api/endpoints/projects';
 import { useSession } from '@/lib/auth-client';
 import { useHomeScope } from '@/hooks/useHomeScope';
 
 const linkClass = 'shrink-0 text-muted-foreground hover:text-foreground';
 
-// The team › project crumbs of a page opened from a list under Home (`list`, at `listHref`).
-// Each leads to that list with its teams or projects filter set to it. The project's address is
-// `projectHref`, the same list inside the project, so a new tab opens it there.
+// The team › project crumbs of a page opened from a list under Home (`list`, at `listHref`), or
+// the team alone on a page of a team. Each leads to that list with its teams or projects filter
+// set to it. The project's `href` is the same list inside the project, so a new tab opens it
+// there.
 export default function HomeBreadcrumbPlace({
   list,
   listHref,
-  projectHref,
+  team,
   project,
 }: {
   list: string;
   listHref: string;
-  projectHref: string;
-  project: Pick<Project, 'id' | 'name' | 'teamId' | 'teamName'>;
+  team: { id: number; name: string };
+  project?: { id: number; name: string; href: string };
 }) {
   const router = useRouter();
   const { data: session } = useSession();
@@ -34,26 +34,30 @@ export default function HomeBreadcrumbPlace({
     <span className="contents max-md:hidden">
       <Link
         href={listHref}
-        onClick={() => scope.only('teamIds', project.teamId)}
+        onClick={() => scope.only('teamIds', team.id)}
         dir="auto"
         className={`${linkClass} max-w-40 truncate`}
       >
-        {project.teamName}
+        {team.name}
       </Link>
       {separator}
-      <Link
-        href={projectHref}
-        onNavigate={(e) => {
-          e.preventDefault();
-          scope.only('projectIds', project.id);
-          router.push(listHref);
-        }}
-        dir="auto"
-        className={`${linkClass} max-w-48 truncate`}
-      >
-        {project.name}
-      </Link>
-      {separator}
+      {project && (
+        <>
+          <Link
+            href={project.href}
+            onNavigate={(e) => {
+              e.preventDefault();
+              scope.only('projectIds', project.id);
+              router.push(listHref);
+            }}
+            dir="auto"
+            className={`${linkClass} max-w-48 truncate`}
+          >
+            {project.name}
+          </Link>
+          {separator}
+        </>
+      )}
     </span>
   );
 }

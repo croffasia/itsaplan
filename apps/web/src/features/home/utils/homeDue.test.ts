@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { homeDue, homeInitiativeGroup, weekEndOf } from './homeDue';
+import { cycleEndWindow, homeDue, homeInitiativeGroup, weekEndOf } from './homeDue';
 
 describe('homeDue', () => {
   const today = '2026-12-09';
@@ -38,5 +38,14 @@ describe('homeInitiativeGroup', () => {
     assert.equal(group('2026-12-13'), 'thisWeek');
     assert.equal(group('2026-12-14', 'on_track'), null);
     assert.equal(group(null), null);
+  });
+});
+
+describe('cycleEndWindow', () => {
+  it('waits on a cycle that ends today or tomorrow', () => {
+    assert.deepEqual(cycleEndWindow(new Date(2026, 11, 13, 15, 30)), {
+      from: '2026-12-13',
+      to: '2026-12-14',
+    });
   });
 });

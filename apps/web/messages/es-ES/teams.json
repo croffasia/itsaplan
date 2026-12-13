@@ -997,5 +997,35 @@
       "badge": "Bloqueado",
       "named": "{name} (bloqueado)"
     }
+  },
+  "cycles": {
+    "title": "Ciclos",
+    "hint": "Cómo planifican el trabajo en ciclos los proyectos del equipo.",
+    "teamCycles": "Ciclos de equipo",
+    "teamCyclesOn": "Todos los proyectos del equipo planifican en los mismos ciclos, creados en Inicio › Ciclos.",
+    "teamCyclesOff": "Cada proyecto lleva sus propios ciclos.",
+    "managerOnly": "Lo cambian los propietarios y los responsables del equipo y los administradores del espacio.",
+    "on": "Activado",
+    "off": "Desactivado",
+    "pastKept": "Los ciclos terminados se quedan como están.",
+    "switchOn": {
+      "title": "Pasar a ciclos de equipo",
+      "description": "Todos los proyectos del equipo planificarán en los mismos ciclos. Se crean en Inicio › Ciclos y los proyectos ya no pueden crear los suyos.",
+      "finishing": "{count, plural, one {# ciclo de proyecto en curso termina hoy.} other {# ciclos de proyecto en curso terminan hoy.}}",
+      "moving": "{count, plural, one {# tarea abierta pasa al primer ciclo de equipo.} other {# tareas abiertas pasan al primer ciclo de equipo.}}",
+      "deleting": "{count, plural, one {Se elimina # ciclo de proyecto próximo.} other {Se eliminan # ciclos de proyecto próximos.}}",
+      "firstCycle": "El primer ciclo de equipo",
+      "submit": "Pasar a ciclos de equipo",
+      "done": "El equipo planifica en ciclos de equipo"
+    },
+    "switchOff": {
+      "title": "Pasar a ciclos de proyecto",
+      "description": "Cada proyecto del equipo volverá a llevar sus propios ciclos.",
+      "finishing": "{count, plural, one {El ciclo de equipo en curso termina hoy.} other {# ciclos de equipo en curso terminan hoy.}}",
+      "moving": "{count, plural, one {# tarea abierta se queda sin ciclo.} other {# tareas abiertas se quedan sin ciclo.}}",
+      "deleting": "{count, plural, one {Se elimina # ciclo de equipo próximo.} other {Se eliminan # ciclos de equipo próximos.}}",
+      "submit": "Pasar a ciclos de proyecto",
+      "done": "Cada proyecto lleva sus propios ciclos"
+    }
   }
 }

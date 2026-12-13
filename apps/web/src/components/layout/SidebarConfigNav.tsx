@@ -1,4 +1,5 @@
 import { usePathname } from 'next/navigation';
+import { useShellRoute } from '@/hooks/useShellRoute';
 import { useTranslations } from 'next-intl';
 import { Globe, Users } from 'lucide-react';
 import { membersPath, publicSharesPath } from '@/utils/paths';
@@ -16,6 +17,7 @@ import SidebarNavItem from '@/components/layout/SidebarNavItem';
 export default function SidebarConfigNav({ projectKey }: { projectKey: string | null }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
+  const routeSub = useShellRoute().sub;
   const ws = useWorkspaceSlug();
   const disabled = !projectKey;
   const { can } = usePermissions();
@@ -30,7 +32,7 @@ export default function SidebarConfigNav({ projectKey }: { projectKey: string | 
               href={projectKey ? membersPath(ws, projectKey) : '#'}
               icon={Users}
               label={t('members')}
-              active={pathname.includes('/members')}
+              active={!!projectKey && routeSub === 'members'}
               disabled={disabled}
             />
           )}

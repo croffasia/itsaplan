@@ -4,9 +4,11 @@ import { eq } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { addProjectMember } from '#tests/helpers/members';
+import { createRole } from '#tests/helpers/roles';
 
 // The time parts of the cycle report: time in columns, waiting issues, workload and
-// logged time.
+// logged time; and the cycle's capacity, the same workload before it starts.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -260,7 +262,7 @@ describe('cycle report time parts', () => {
     expect(res.timeInColumns).toEqual({ cycleTimeDays: null, columns: [] });
   });
 
-  it('compares the workload with the usual of the last 3 finished cycles with work', async () => {
+  it('compares the workload with what the last 3 finished cycles with work completed', async () => {
     const { owner, asOwner, col } = await setup();
     const member = await joinMkt(asOwner);
     const past = [
@@ -304,7 +306,12 @@ describe('cycle report time parts', () => {
         estimateMinutes,
       });
       await onPastCycle(one.id, cycle);
+      const start = new Date(cycle.startDate as unknown as string).toISOString().slice(0, 10);
+      await stretches(one.id, [[col.done, 'completed', new Date(`${start}T02:00:00Z`)]]);
     }
+    // Left open at its end: not completed, so not counted.
+    const open = await createIssue(asOwner, col.todo, { ...mine, estimatePoints: 50 });
+    await onPastCycle(open.id, past[3]!);
 
     const res = await report(asOwner, sprint.id);
     expect(res.workload).toEqual([
@@ -370,5 +377,129 @@ describe('cycle report time parts', () => {
       ],
       total: { loggedMinutes: 170, estimateMinutes: 210 },
     });
+  });
+});
+
+describe('cycle capacity', () => {
+  beforeEach(resetDb);
+
+  // A past issue, completed from its cycle's first day unless `open`.
+  async function pastIssue(
+    asOwner: Api,
+    col: { todo: number; done: number },
+    cycle: { id: number; startDate: unknown },
+    body: Record<string, unknown>,
+    open = false,
+  ) {
+    const one = await createIssue(asOwner, open ? col.todo : col.done, body);
+    await onPastCycle(one.id, cycle);
+    if (!open) {
+      const start = new Date(cycle.startDate as string).toISOString().slice(0, 10);
+      await stretches(one.id, [[col.done, 'completed', new Date(`${start}T02:00:00Z`)]]);
+    }
+  }
+
+  it('sets what a cycle holds against what the finished cycles before it completed', async () => {
+    const { owner, asOwner, col } = await setup();
+    const member = await joinMkt(asOwner);
+    const first = await createCycle(asOwner, 'Cycle 1', day(-20), day(-14));
+    const second = await createCycle(asOwner, 'Cycle 2', day(-13), day(-7));
+    const next = await createCycle(asOwner, 'Cycle 3', day(1), day(14));
+    const mine = { assigneeUserId: owner.userId };
+    const theirs = { assigneeUserId: member.userId };
+
+    await pastIssue(asOwner, col, first, { ...mine, estimatePoints: 4, estimateMinutes: 60 });
+    await pastIssue(asOwner, col, first, { ...theirs, estimatePoints: 2, estimateMinutes: 30 });
+    await pastIssue(asOwner, col, first, { ...mine, estimatePoints: 10 }, true);
+    await pastIssue(asOwner, col, second, { ...mine, estimatePoints: 6, estimateMinutes: 120 });
+
+    const plan = { cycleId: next.id };
+    await createIssue(asOwner, col.todo, {
+      ...plan,
+      ...mine,
+      estimatePoints: 5,
+      estimateMinutes: 120,
+    });
+    await createIssue(asOwner, col.done, {
+      ...plan,
+      ...mine,
+      estimatePoints: 3,
+      estimateMinutes: 60,
+    });
+    await createIssue(asOwner, col.todo, { ...plan, ...theirs, estimatePoints: 2 });
+    await createIssue(asOwner, col.todo, { ...plan, estimatePoints: 1 });
+
+    const res = await asOwner.cycles({ cycleId: next.id }).capacity.get();
+    expect(res.status).toBe(200);
+    expect(res.data).toEqual({
+      cycles: 2,
+      planned: { issues: 4, points: 11, minutes: 180 },
+      usual: { issues: 1.5, points: 6, minutes: 105 },
+      people: [
+        {
+          userId: owner.userId,
+          planned: { issues: 2, points: 8, minutes: 180 },
+          usual: { issues: 1, points: 5, minutes: 90 },
+        },
+        {
+          userId: member.userId,
+          planned: { issues: 1, points: 2, minutes: 0 },
+          usual: { issues: 1, points: 2, minutes: 30 },
+        },
+        { userId: null, planned: { issues: 1, points: 1, minutes: 0 }, usual: null },
+      ],
+    });
+  });
+
+  it('marks the upcoming cycles in the list that hold more than usual', async () => {
+    const { asOwner, col } = await setup();
+    const first = await createCycle(asOwner, 'Cycle 1', day(-20), day(-14));
+    const heavy = await createCycle(asOwner, 'Cycle 2', day(1), day(7));
+    const light = await createCycle(asOwner, 'Cycle 3', day(8), day(14));
+    await pastIssue(asOwner, col, first, {});
+    await pastIssue(asOwner, col, first, {});
+    for (let i = 0; i < 3; i++) await createIssue(asOwner, col.todo, { cycleId: heavy.id });
+    await createIssue(asOwner, col.todo, { cycleId: light.id, estimatePoints: 8 });
+
+    const upcoming = async () =>
+      (await project(asOwner).cycles.groups.get({ query: {} }))
+        .data!.find((g) => g.key === 'upcoming')!
+        .items.map((c) => [c.name, c.overCapacity]);
+    expect(await upcoming()).toEqual([
+      ['Cycle 2', true],
+      ['Cycle 3', false],
+    ]);
+
+    // Once the project estimates in story points, the finished cycle completed none.
+    await project(asOwner).settings.estimates.patch({ time: false, points: true, logging: false });
+    expect(await upcoming()).toEqual([
+      ['Cycle 2', false],
+      ['Cycle 3', true],
+    ]);
+  });
+
+  it('has no usual before the first finished cycle', async () => {
+    const { owner, asOwner, col } = await setup();
+    const next = await createCycle(asOwner, 'Cycle 1', day(1), day(14));
+    await createIssue(asOwner, col.todo, { cycleId: next.id, assigneeUserId: owner.userId });
+
+    const res = await asOwner.cycles({ cycleId: next.id }).capacity.get();
+    expect(res.data).toMatchObject({
+      cycles: 0,
+      usual: null,
+      people: [{ userId: owner.userId, usual: null }],
+    });
+  });
+
+  // It names assignees, as the report does.
+  it('needs work item read', async () => {
+    const { asOwner } = await setup();
+    const next = await createCycle(asOwner, 'Cycle 1', day(1), day(14));
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Cycles only',
+      permissions: { cycles: { read: true } },
+    });
+    const asMember = await addProjectMember(asOwner, 'MKT', role.data!.id);
+    expect((await asMember.cycles({ cycleId: next.id }).capacity.get()).status).toBe(403);
   });
 });

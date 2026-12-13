@@ -5,6 +5,8 @@ import { resetDb } from '#tests/helpers/db';
 
 const today = new Date().toISOString().slice(0, 10);
 const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+const day = (offset: number) =>
+  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 async function setup() {
   const owner = await signUpTestUser();
@@ -52,6 +54,36 @@ describe('home counts', () => {
     expect(none.data).toEqual({ forYou: 0, myIssues: 0, invites: 0 });
     const before = await asOwner.me.home.counts.get({ query: { dueTo: '2000-01-01' } });
     expect(before.data).toEqual({ forYou: 2, myIssues: 2, invites: 0 });
+  });
+
+  it('counts the open issues in a cycle that ends between two days', async () => {
+    const { owner, asOwner, done, create } = await setup();
+    const cycles = asOwner.projects({ projectKey: 'MKT' }).cycles;
+    const ending = (await cycles.post({ name: 'Ending', startDate: day(0), endDate: day(1) }))
+      .data!;
+    const next = (await cycles.post({ name: 'Next', startDate: day(2), endDate: day(8) })).data!;
+    const mine = { assigneeUserId: owner.userId };
+    const due = await create(asOwner, { ...mine, cycleId: ending.id });
+    await create(asOwner, { ...mine, cycleId: ending.id, columnId: done.id });
+    await create(asOwner, { ...mine, cycleId: next.id });
+    await create(asOwner, { cycleId: ending.id });
+
+    const window = { cycleEndFrom: day(0), cycleEndTo: day(1) };
+    const counts = await asOwner.me.home.counts.get({ query: { dueTo: today, ...window } });
+    expect(counts.data).toEqual({ forYou: 1, myIssues: 2, invites: 0 });
+    const upcoming = { cycleEndFrom: day(0), cycleEndTo: day(8) };
+    const wide = await asOwner.me.home.counts.get({ query: { dueTo: today, ...upcoming } });
+    expect(wide.data!.forYou).toBe(1);
+    const without = await asOwner.me.home.counts.get({ query: { dueTo: today } });
+    expect(without.data!.forYou).toBe(0);
+    const listed = await asOwner.issues.get({
+      query: { assigneeUserId: owner.userId, stateTypes: 'backlog,unstarted,started', ...window },
+    });
+    expect(listed.data!.map((issue) => issue.id)).toEqual([due.id]);
+
+    await asOwner.cycles({ cycleId: ending.id }).finish.post();
+    const finished = await asOwner.me.home.counts.get({ query: { dueTo: today, ...window } });
+    expect(finished.data!.forYou).toBe(0);
   });
 
   it('counts the invitations of a verified email in no project', async () => {

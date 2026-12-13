@@ -2,20 +2,20 @@ import { notFound, redirect } from 'next/navigation';
 import RequireFeature from '@/components/common/permissions/RequireFeature';
 import CyclesPage from '@/features/cycles/CyclesPage';
 import CycleDetailPage from '@/features/cycles/CycleDetailPage';
-import { cyclesPath, isCyclesView, projectRefOf } from '@/utils/paths';
+import { cyclesPath, projectRefOf } from '@/utils/paths';
 
-// One layout of the cycles list (the grouped table, the day track or the velocity), or
-// one cycle on its Issues tab.
+// The Velocity tab of the cycles list, or one cycle on its Issues tab. Any other word, such
+// as `table` of earlier versions, leads back to the list.
 export default async function Page({
   params,
 }: {
   params: Promise<{ workspaceSlug: string; teamRef: string; projectKey: string; cycle: string }>;
 }) {
   const { workspaceSlug, teamRef, projectKey, cycle } = await params;
-  if (isCyclesView(cycle)) {
+  if (cycle === 'velocity') {
     return (
       <RequireFeature feature="cycles">
-        <CyclesPage view={cycle} />
+        <CyclesPage tab={cycle} />
       </RequireFeature>
     );
   }

@@ -21,6 +21,7 @@
   "subtasksDone": "{done} di {total} sotto-task completati",
   "wip": {
     "reached": "{column} ha raggiunto il limite di {limit} issue.",
+    "reachedIn": "{column} in {project} ha raggiunto il limite di {limit} issue.",
     "tooltip": "Limite in lavorazione: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} di {total} / {max}",

@@ -66,7 +66,7 @@ async function timeParts(projectId: number | null, scope: Scope): Promise<CycleT
   const at = new Date();
   const ids = (await issueIds(scope)).map((r) => r.issue_id);
   const range = { at, start: new Date(0), end: at, issueIds: ids };
-  return cycleTimes(projectId, range, [], projectId != null);
+  return cycleTimes(projectId, range, new Map(), projectId != null);
 }
 
 // Days from the initiative's start, or from its creation when it starts later, to today.

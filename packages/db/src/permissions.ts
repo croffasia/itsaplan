@@ -8,6 +8,7 @@ const CORE_RESOURCES = [
   'initiatives',
   'global_initiatives',
   'cycles',
+  'team_cycles',
   'dashboards',
   'documents',
   'views',
@@ -49,12 +50,14 @@ export type Permissions = Record<PermissionResource, ResourcePermissions>;
 // settings page and its deletion, the workflow config is read and written, an invite
 // is created and revoked but never edited, the repository settings are shown only to
 // whoever may change them, and what the agents spent is only read. Everyone in a
-// workspace reads its global initiatives, so a role only grants changing them. A resource
-// left out here supports every action. Unsupported cells stay present and false, so a
-// caller reads any cell without a lookup.
+// workspace reads its global initiatives, and whoever reads cycles in a project of a team
+// reads its team cycles, so a role only grants changing them. A resource left out here
+// supports every action. Unsupported cells stay present and false, so a caller reads any
+// cell without a lookup.
 const RESOURCE_ACTIONS: Partial<Record<PermissionResource, readonly PermissionAction[]>> = {
   danger_zone: ['read', 'delete'],
   global_initiatives: ['create', 'edit', 'delete'],
+  team_cycles: ['create', 'edit', 'delete'],
   workflow_config: ['read', 'edit'],
   repositories: ['edit'],
   agent_usage: ['read'],

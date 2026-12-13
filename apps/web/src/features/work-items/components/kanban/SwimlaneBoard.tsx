@@ -47,6 +47,7 @@ export default function SwimlaneBoard({
   settings,
   onOpenIssue,
   readOnly,
+  scoped,
 }: WorkItemsViewProps) {
   const groupLabels = useGroupLabels();
   const filtered = isActiveFilterSet(filters);
@@ -170,7 +171,7 @@ export default function SwimlaneBoard({
                     the swimlane cells, whose counts stay plain. */}
                 <WipCount
                   filteredCount={columnTotals.get(column.key) ?? 0}
-                  wip={wipOf(column)}
+                  wip={scoped ? null : wipOf(column)}
                   filtered={filtered}
                 />
                 {!readOnly && (

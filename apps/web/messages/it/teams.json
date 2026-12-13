@@ -997,5 +997,35 @@
       "badge": "Bloccato",
       "named": "{name} (bloccato)"
     }
+  },
+  "cycles": {
+    "title": "Cicli",
+    "hint": "Come i progetti della squadra pianificano il lavoro in cicli.",
+    "teamCycles": "Cicli di squadra",
+    "teamCyclesOn": "Tutti i progetti della squadra pianificano negli stessi cicli, creati in Home › Cicli.",
+    "teamCyclesOff": "Ogni progetto gestisce i propri cicli.",
+    "managerOnly": "Lo modificano i proprietari e i manager della squadra e gli admin del workspace.",
+    "on": "Attivo",
+    "off": "Disattivo",
+    "pastKept": "I cicli completati restano come sono.",
+    "switchOn": {
+      "title": "Passa ai cicli di squadra",
+      "description": "Tutti i progetti della squadra pianificheranno negli stessi cicli. Si creano in Home › Cicli e i progetti non possono più crearne di propri.",
+      "finishing": "{count, plural, one {# ciclo di progetto in corso termina oggi.} other {# cicli di progetto in corso terminano oggi.}}",
+      "moving": "{count, plural, one {# issue aperta passa al primo ciclo di squadra.} other {# issue aperte passano al primo ciclo di squadra.}}",
+      "deleting": "{count, plural, one {# ciclo di progetto imminente viene eliminato.} other {# cicli di progetto imminenti vengono eliminati.}}",
+      "firstCycle": "Il primo ciclo di squadra",
+      "submit": "Passa ai cicli di squadra",
+      "done": "La squadra pianifica in cicli di squadra"
+    },
+    "switchOff": {
+      "title": "Passa ai cicli di progetto",
+      "description": "Ogni progetto della squadra tornerà a gestire i propri cicli.",
+      "finishing": "{count, plural, one {Il ciclo di squadra in corso termina oggi.} other {# cicli di squadra in corso terminano oggi.}}",
+      "moving": "{count, plural, one {# issue aperta resta senza ciclo.} other {# issue aperte restano senza ciclo.}}",
+      "deleting": "{count, plural, one {# ciclo di squadra imminente viene eliminato.} other {# cicli di squadra imminenti vengono eliminati.}}",
+      "submit": "Passa ai cicli di progetto",
+      "done": "Ogni progetto gestisce i propri cicli"
+    }
   }
 }

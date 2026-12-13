@@ -10,6 +10,7 @@ export type PermissionResource =
   | 'initiatives'
   | 'global_initiatives'
   | 'cycles'
+  | 'team_cycles'
   | 'dashboards'
   | 'documents'
   | 'views'

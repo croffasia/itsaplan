@@ -16,7 +16,7 @@ import DatePill from '@/components/common/fields/DatePill';
 import LabelsSelect from '@/components/common/fields/LabelsSelect';
 import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import InitiativeStatusSelect from '@/components/common/fields/InitiativeStatusSelect';
-import HealthBadge from '../shared/HealthBadge';
+import HealthBadge from '@/components/common/HealthBadge';
 import HealthInfoPopover from '../shared/HealthInfoPopover';
 import InitiativeFavoriteButton from '../shared/InitiativeFavoriteButton';
 import InitiativeTeamPill from '../shared/InitiativeTeamPill';

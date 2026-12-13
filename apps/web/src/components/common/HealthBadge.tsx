@@ -3,7 +3,7 @@ import type { InitiativeHealth } from '@/lib/api/endpoints/initiatives';
 import { healthColor } from '@/utils/initiativeMeta';
 
 // A small health signal: a colored dot plus its label. null renders a muted
-// "No update". Used in the list column and the detail header.
+// "No update".
 export default function HealthBadge({ health }: { health: InitiativeHealth | null }) {
   const t = useTranslations('initiatives.health');
   return (

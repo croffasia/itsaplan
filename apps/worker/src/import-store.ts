@@ -728,22 +728,42 @@ export async function createLocalInitiativeAndRecord(
 
 // Same name-match-and-reuse reasoning as createLocalStateAndRecord: a cycle
 // has no unique constraint to upsert against, so an existing cycle of the
-// same name is reused rather than duplicated.
+// same name is reused rather than duplicated. While the project's team runs team cycles,
+// an import creates none: a team cycle is planned in Home for every project of the team,
+// so a source cycle joins the team's unfinished cycle of the same name, or its issues
+// stay off any cycle. Returns null then.
 export async function createLocalCycleAndRecord(
   jobId: number,
   sourceId: string,
   projectId: number,
   canonicalCycle: CanonicalCycle,
-): Promise<number> {
+): Promise<number | null> {
   return db.transaction(async (tx) => {
+    const [target] = await tx
+      .select({ teamId: team.id, teamCycles: team.teamCycles })
+      .from(project)
+      .innerJoin(team, eq(team.id, project.teamId))
+      .where(eq(project.id, projectId));
     const [existing] = await tx
       .select({ id: cycle.id })
       .from(cycle)
-      .where(and(eq(cycle.projectId, projectId), eq(cycle.name, canonicalCycle.name)));
+      .where(
+        and(
+          eq(cycle.name, canonicalCycle.name),
+          target!.teamCycles
+            ? and(
+                eq(cycle.teamId, target!.teamId),
+                isNull(cycle.completedAt),
+                sql`${cycle.endDate} >= (now() at time zone 'utc')::date`,
+              )
+            : eq(cycle.projectId, projectId),
+        ),
+      );
     if (existing) {
       await upsertImportRecordWith(tx, jobId, 'cycle', sourceId, 'cycle', existing.id);
       return existing.id;
     }
+    if (target!.teamCycles) return null;
     const [row] = await tx
       .insert(cycle)
       .values({

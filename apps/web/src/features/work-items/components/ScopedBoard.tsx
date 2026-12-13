@@ -43,6 +43,8 @@ export default function ScopedBoard({
     const issues = project.issues.filter((issue) => issue[field]?.id === id);
     return { ...project, issues: applyFilters(issues, board.filters, project) };
   }, [project, field, id, board.filters]);
+  // Across the board's projects: a column's limit counts the issues outside this scope too.
+  const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
 
   if (!project || !viewProject) return null;
 
@@ -79,9 +81,7 @@ export default function ScopedBoard({
         <BoardLayout
           project={viewProject}
           filters={board.filters}
-          // Counted across the whole project: a column's limit counts the issues outside this
-          // scope too.
-          columnCounts={countIssuesByColumn(project.issues)}
+          columnCounts={columnCounts}
           customFields={customFields}
           settings={board.settings}
           onSettingsChange={board.changeSettings}
@@ -91,6 +91,7 @@ export default function ScopedBoard({
           view={board.view}
           widthScope={widthScope}
           allIssues={project.issues}
+          scoped
         />
       </div>
     </div>

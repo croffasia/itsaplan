@@ -5,6 +5,7 @@ import { useViewsQuery } from '@/services/views.service';
 import { useBoardsQuery, useUpdateBoard } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { useInitiativeQuery } from '@/services/initiatives.service';
+import { useCycleQuery } from '@/services/cycles.service';
 import { ApiError } from '@/lib/api/core/client';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { applyFilters } from '@/utils/filters';
@@ -29,12 +30,14 @@ const NO_FIELDS: never[] = [];
 // from. Kept out of the Shell so it stays a composition of chrome and overlays. On a
 // board (`boardId`) the project is its projects merged, and the editor's tabs are the
 // workspace's boards. A board of another workspace opens under that workspace. On an
-// initiative under Home (`initiativeId`) it is the projects holding its issues, merged.
+// initiative under Home (`initiativeId`) it is the projects holding its issues, merged;
+// on a cycle under Home (`cycleId`), the projects of its team or its own project.
 export function useShellProject(
   projectKey: string | null,
   activeViewId: number | null,
   boardId: number | null,
   initiativeId: number | null,
+  cycleId: number | null,
 ) {
   const router = useRouter();
   const ws = useWorkspaceSlug();
@@ -70,7 +73,26 @@ export function useShellProject(
         : null,
     [initiative],
   );
-  const mergedSource = board ?? initiativeSource;
+  // Built from the cycle's fields, not the cycle: a refetch of its progress keeps the source.
+  const cycle = useCycleQuery(cycleId).data;
+  const loadedCycleId = cycle?.id ?? null;
+  const cycleName = cycle?.name ?? '';
+  const cycleTeamId = cycle?.teamId ?? null;
+  const cycleProjectId = cycle?.projectId ?? null;
+  const cycleSource = useMemo<MergedSource | null>(
+    () =>
+      loadedCycleId != null
+        ? {
+            id: loadedCycleId,
+            key: `cycle-${loadedCycleId}`,
+            name: cycleName,
+            teamIds: cycleTeamId != null ? [cycleTeamId] : [],
+            projectIds: cycleProjectId != null ? [cycleProjectId] : [],
+          }
+        : null,
+    [loadedCycleId, cycleName, cycleTeamId, cycleProjectId],
+  );
+  const mergedSource = board ?? initiativeSource ?? cycleSource;
   const merged = useMergedProject(mergedSource, projects);
   const boardWorkspace =
     routedBoard && !board

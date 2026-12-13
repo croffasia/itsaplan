@@ -31,6 +31,8 @@ export interface Project {
   // scoped to this project needs both.
   mcpEnabled: boolean;
   teamMcpEnabled: boolean;
+  // The team plans in team cycles: the project plans into those and creates none.
+  teamCycles: boolean;
   // The optional sections, toggled by an owner in Settings -> General. Read through
   // useProjectFeatures, which hides the navigation and the section itself.
   initiativesEnabled: boolean;

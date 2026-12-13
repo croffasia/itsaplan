@@ -100,6 +100,8 @@ export default function SidebarWorkNav({
       : null;
 
   const onInitiatives = !!projectKey && pathname.startsWith(initiativesPath(ws, projectKey));
+  // By the segment after the project key: a team's ref such as "cycles-qa" holds the same words.
+  const onSection = (sub: string) => !!projectKey && routeSub === sub;
   const isFavoriteInitiativeActive = (id: number) => {
     if (!projectKey) return false;
     const base = initiativePath(ws, projectKey, id);
@@ -161,7 +163,7 @@ export default function SidebarWorkNav({
               href={projectKey ? dashboardsPath(ws, projectKey) : '#'}
               icon={LayoutDashboard}
               label={t('dashboards')}
-              active={pathname.includes('/dashboard')}
+              active={onSection('dashboards')}
               disabled={disabled}
             />
           )}
@@ -204,7 +206,7 @@ export default function SidebarWorkNav({
               href={projectKey ? cyclesPath(ws, projectKey) : '#'}
               icon={RefreshCw}
               label={t('cycles')}
-              active={pathname.includes('/cycles')}
+              active={onSection('cycles')}
               disabled={disabled}
             />
           )}
@@ -214,7 +216,7 @@ export default function SidebarWorkNav({
               href={projectKey ? documentsPath(ws, projectKey) : '#'}
               icon={BookOpenText}
               label={t('documents')}
-              active={pathname.includes('/docs')}
+              active={onSection('docs')}
               disabled={disabled}
             />
           )}
@@ -224,7 +226,7 @@ export default function SidebarWorkNav({
               href={projectKey ? notesPath(ws, projectKey) : '#'}
               icon={StickyNote}
               label={t('notes')}
-              active={pathname.includes('/notes')}
+              active={onSection('notes')}
               disabled={disabled}
             />
           )}

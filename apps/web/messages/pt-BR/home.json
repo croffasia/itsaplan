@@ -29,7 +29,8 @@
     "today": "Vencem hoje",
     "thisWeek": "Vencem esta semana",
     "mentioned": "{who} mencionou você",
-    "empty": "Nada espera por você aqui."
+    "empty": "Nada espera por você aqui.",
+    "cycleEnds": "{when, select, today {O ciclo termina hoje} tomorrow {O ciclo termina amanhã} other {O ciclo termina em breve}}"
   },
   "myIssues": {
     "overdue": "Atrasadas",
@@ -37,7 +38,8 @@
     "thisWeek": "Esta semana",
     "later": "Mais tarde",
     "none": "Sem prazo",
-    "empty": "Nenhuma issue está atribuída a você aqui."
+    "empty": "Nenhuma issue está atribuída a você aqui.",
+    "cycle": "{cycle} · {left}"
   },
   "invites": {
     "invitedBy": "{name} convidou você como {role}",

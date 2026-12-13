@@ -70,7 +70,7 @@ export function useShellRoute(): ShellRoute {
     aiTeamSection: sub === 'agents' ? (segs[3] ?? null) : null,
     routeIssueSeq: issue?.sequenceNumber ?? null,
     routeInitiativeId,
-    routeCycleId: sub === 'cycles' ? numericSegment(segs[3]) : null,
+    routeCycleId: sub === 'cycles' ? numericSegment(segs[home ? 2 : 3]) : null,
     boardId,
     noteBoard:
       noteBoardId != null

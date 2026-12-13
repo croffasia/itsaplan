@@ -149,6 +149,11 @@ export const ProjectResponse = t.Object({
   description: t.String(),
   mcpEnabled: t.Boolean(),
   teamMcpEnabled: t.Boolean(),
+  teamCycles: t.Boolean({
+    description:
+      'Whether its team plans in team cycles: the project plans into those and has none of ' +
+      'its own.',
+  }),
   // The optional sections, toggled in Settings -> General. All on by default; a
   // disabled section is hidden in the web app and its rows are kept.
   initiativesEnabled: t.Boolean(),

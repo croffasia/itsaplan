@@ -7,21 +7,18 @@
     "completed": "Completato"
   },
   "views": {
-    "table": "Tabella",
+    "cycles": "Cicli",
     "timeline": "Timeline",
     "velocity": "Velocità"
   },
   "columns": {
     "name": "Nome",
     "dates": "Date",
-    "length": "Durata",
-    "issues": "Issue",
-    "progress": "Avanzamento"
+    "progress": "Avanzamento",
+    "health": "Salute"
   },
   "emptyTitle": "Nessun ciclo ancora",
   "emptyDescription": "Un ciclo è un periodo a tempo definito in cui il team pianifica le sue issue.",
-  "nothingPlannedTitle": "Niente pianificato",
-  "nothingPlannedDescription": "La timeline mostra cicli attivi e imminenti. I conclusi sono nella tabella.",
   "options": "Opzioni ciclo",
   "transferIssues": "{count, plural, one {Sposta # issue non completata} other {Sposta # issue non completate}}",
   "finishedEarly": "Concluso in anticipo, previsto per finire {date}",
@@ -63,17 +60,11 @@
   },
   "delete": {
     "title": "Elimina ciclo",
-    "description": "{cycle} viene eliminato per sempre. {count, plural, =0 {Non contiene issue.} one {# issue resta nel progetto, senza ciclo.} other {# issue restano nel progetto, senza ciclo.}}"
+    "description": "{cycle} viene eliminato per sempre. {count, plural, =0 {Non contiene issue.} one {# issue resta senza ciclo.} other {# issue restano senza ciclo.}}"
   },
-  "details": "Dettaglio ciclo",
-  "goal": "Obiettivo",
-  "noGoal": "Nessun obiettivo impostato.",
-  "progress": "Avanzamento",
-  "openCycle": "Apri ciclo",
   "dragFailed": "Impossibile spostare il ciclo",
   "notFound": "Ciclo non trovato.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Issue completate",
   "tabs": {
     "issues": "Issue",
     "progress": "Avanzamento"
@@ -81,6 +72,9 @@
   "openProgress": "Apri avanzamento",
   "behind": "{count} in ritardo",
   "daysLeft": "{days}g rimasti",
+  "startsIn": "tra {days}g",
+  "movedCount": "{count} spostate",
+  "overCapacity": "Oltre la capacità",
   "report": {
     "scope": "Ambito",
     "addedNote": "+{count} dopo l’inizio",
@@ -142,6 +136,29 @@
     "donePoints": "SP completati",
     "averageDone": "Media completata",
     "emptyTitle": "Ancora nessun ciclo concluso",
-    "emptyDescription": "La velocità mostra quanto ogni ciclo ha pianificato e completato, appena uno si conclude."
+    "emptyDescription": "La velocità mostra quanto ogni ciclo ha pianificato e completato, appena uno si conclude.",
+    "everyOwner": "Tutti i team e i progetti"
+  },
+  "hiddenIssues": "{count, plural, one {# issue in progetti che non vedi} other {# issue in progetti che non vedi}}",
+  "teamMode": "Il team gestisce i cicli di questo progetto in <link>Workspace › Cicli</link>.",
+  "homeSubtitle": "Cicli delle squadre e dei progetti in {workspace}.",
+  "projectSubtitle": "I cicli di {project}",
+  "capacity": {
+    "label": "Carico",
+    "unit": {
+      "minutes": "tempo stimato",
+      "points": "story point",
+      "issues": "issue"
+    },
+    "over": "{amount} oltre il solito",
+    "noUsual": "Ancora nessun ciclo finito con cui confrontare.",
+    "usualNote": "~ è la media completata {count, plural, one {nell’ultimo ciclo} other {negli ultimi # cicli}}."
+  },
+  "place": {
+    "label": "Team o progetto",
+    "find": "Trova un team o un progetto",
+    "empty": "Nessun team o progetto trovato.",
+    "teams": "Team",
+    "projects": "Progetti"
   }
 }

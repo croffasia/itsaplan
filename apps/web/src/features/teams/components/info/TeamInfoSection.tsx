@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import TeamSlugField from '../TeamSlugField';
+import TeamCyclesSection from './TeamCyclesSection';
 import TeamDeleteSection from './TeamDeleteSection';
 import TeamLeadsSection from './TeamLeadsSection';
 import TeamLeaveDialog from './TeamLeaveDialog';
@@ -32,7 +33,8 @@ function canLeave(team: Team): boolean {
 }
 
 // The team itself: the name and the URL slug its owner edits here, the caller's rank
-// in it, and leaving or deleting it. Everything it shows comes with the team list.
+// in it, how its projects plan in cycles, and leaving or deleting it. Everything it shows
+// comes with the team list.
 export default function TeamInfoSection({ teamId }: { teamId: number }) {
   const t = useTranslations('teams.info');
   const tSection = useTranslations('teams.sections.info');
@@ -124,6 +126,8 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
         </SettingsSection>
 
         <TeamLeadsSection teamId={teamId} />
+
+        <TeamCyclesSection team={team} />
 
         {canLeave(team) && (
           <SettingsSection

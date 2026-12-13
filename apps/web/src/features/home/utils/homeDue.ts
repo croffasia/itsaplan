@@ -9,6 +9,12 @@ export function weekEndOf(today: Date): string {
   return toDateStr(addDays(today, daysLeft - 1));
 }
 
+// The days a running cycle has to end in for its open issues to wait for the user: today or
+// tomorrow, "YYYY-MM-DD".
+export function cycleEndWindow(today: Date): { from: string; to: string } {
+  return { from: toDateStr(today), to: toDateStr(addDays(today, 1)) };
+}
+
 // Where a due date falls from `today`: both are "YYYY-MM-DD", so they compare as text.
 export function homeDue(dueDate: string | null, today: string, weekEnd: string): HomeDue {
   if (!dueDate || !parseDate(dueDate)) return 'none';

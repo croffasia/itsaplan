@@ -8,10 +8,10 @@ export default function CycleReportIssueRow({
   issue,
   detail,
 }: {
-  issue: Pick<CycleReportIssue, 'id' | 'sequenceNumber' | 'title'>;
+  issue: Pick<CycleReportIssue, 'id' | 'projectKey' | 'sequenceNumber' | 'title'>;
   detail: ReactNode;
 }) {
-  const { project, onOpenIssue } = useShell();
+  const { onOpenIssue } = useShell();
 
   return (
     <button
@@ -20,7 +20,7 @@ export default function CycleReportIssueRow({
       className="grid w-full grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 border-b py-2 text-start text-sm hover:bg-accent/40"
     >
       <span className="text-xs text-muted-foreground tabular-nums">
-        {project?.project.key}-{issue.sequenceNumber}
+        {issue.projectKey}-{issue.sequenceNumber}
       </span>
       <span dir="auto" className="truncate">
         {issue.title}

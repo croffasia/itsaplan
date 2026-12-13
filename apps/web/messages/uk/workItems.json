@@ -21,6 +21,7 @@
   "subtasksDone": "Виконано {done} з {total} підзадач",
   "wip": {
     "reached": "Статус «{column}» досяг межі в {limit} задач.",
+    "reachedIn": "Статус «{column}» у проєкті {project} досяг межі в {limit} задач.",
     "tooltip": "Ліміт задач у роботі: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} з {total} / {max}",

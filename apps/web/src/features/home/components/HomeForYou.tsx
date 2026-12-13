@@ -6,9 +6,12 @@ import { issuePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useNotificationsQuery, useSetNotificationRead } from '@/services/notifications.service';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
+import Avatar from '@/components/common/Avatar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useDueText } from '../hooks/useDueText';
-import { useMyDueIssuesQuery } from '../services/home.service';
-import { homeDue, weekEndOf } from '../utils/homeDue';
+import { useMyCycleEndingIssuesQuery, useMyDueIssuesQuery } from '../services/home.service';
+import { useRunningCycles } from '../hooks/useRunningCycles';
+import { cycleEndWindow, homeDue, weekEndOf } from '../utils/homeDue';
 import { homeIssueRow } from '../utils/homeIssueRow';
 import { homeMentions } from '../utils/homeMentions';
 import HomeEmpty from './HomeEmpty';
@@ -17,8 +20,9 @@ import HomeListGroup from './HomeListGroup';
 
 const MENTIONS = { types: ['mentioned' as const], includeRead: false };
 
-// What needs the user now. Waiting for them: their open issues past due, and the issues
-// they are mentioned in and have not read. Then their issues due today and this week.
+// What needs the user now. Waiting for them: their open issues past due or in a cycle that
+// ends today or tomorrow, and the issues they are mentioned in and have not read. Then their
+// issues due today and this week. An issue shows once, in the first of these it falls in.
 export default function HomeForYou({
   userId,
   projectIds,
@@ -33,12 +37,16 @@ export default function HomeForYou({
   const t = useTranslations('home.forYou');
   const ws = useWorkspaceSlug();
   const tEvent = useTranslations('inbox.event');
+  const tTypes = useTranslations('inbox.types');
   const dueText = useDueText();
   const markRead = useSetNotificationRead();
   const now = new Date();
   const today = toDateStr(now);
   const weekEnd = weekEndOf(now);
+  const cycleEnd = cycleEndWindow(now);
   const due = useMyDueIssuesQuery(userId, projectIds, weekEnd);
+  const ending = useMyCycleEndingIssuesQuery(userId, projectIds, cycleEnd);
+  const running = useRunningCycles();
   const unread = useNotificationsQuery(projectIds, MENTIONS);
   // The tab's count covers every unread mention, so the list reads them all.
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = unread;
@@ -46,18 +54,29 @@ export default function HomeForYou({
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  if (due.isPending || unread.isPending) {
+  if (due.isPending || ending.isPending || unread.isPending || running.isLoading) {
     if (!coversProjects(projectIds)) return <HomeEmpty text={t('empty')} />;
     return <ListSkeleton rows={5} />;
   }
-  const issues = (due.data ?? []).map((issue) => ({
+  const dated = (due.data ?? []).map((issue) => ({
     issue,
     due: homeDue(issue.dueDate, today, weekEnd),
   }));
+  const overdue = new Set(dated.filter((one) => one.due === 'overdue').map((one) => one.issue.id));
+  const inEndingCycle = (ending.data ?? []).filter((issue) => !overdue.has(issue.id));
+  const endingIds = new Set(inEndingCycle.map((issue) => issue.id));
+  const issues = dated.filter((one) => !endingIds.has(one.issue.id));
   const mentions = homeMentions(
     unread.data?.pages.flatMap((page) => page.items) ?? [],
-    new Set(issues.map(({ issue }) => issue.id)),
+    new Set([...issues.map(({ issue }) => issue.id), ...endingIds]),
   ).filter(({ latest }) => refs.has(latest.projectId));
+  // When the cycle ends, by its end date; one the running list does not hold ends soon.
+  const cycleEnds = (cycleId: number | null) => {
+    const endDate = cycleId == null ? undefined : running.cycles.get(cycleId)?.endDate;
+    if (endDate === cycleEnd.from) return 'today';
+    if (endDate === cycleEnd.to) return 'tomorrow';
+    return 'other';
+  };
   const dueRows = (group: 'overdue' | 'today' | 'thisWeek') =>
     issues
       .filter((one) => one.due === group)
@@ -76,6 +95,19 @@ export default function HomeForYou({
       key: 'waiting',
       rows: [
         ...dueRows('overdue'),
+        ...inEndingCycle.map((issue) => {
+          const when = cycleEnds(issue.cycleId);
+          return (
+            <HomeIssueRow
+              key={issue.id}
+              {...homeIssueRow(ws, issue)}
+              meta={t('cycleEnds', { when })}
+              danger={when === 'today'}
+              wide
+              onOpenPanel={() => onOpenIssue(issue.projectRef, issue.id)}
+            />
+          );
+        }),
         ...mentions.map(({ latest: n, ids }) => (
           <HomeIssueRow
             key={`mention:${n.issueId}`}
@@ -84,7 +116,19 @@ export default function HomeForYou({
             color="currentColor"
             identifier={`${n.projectKey}-${n.issueSeq}`}
             title={n.issueTitle ?? ''}
-            meta={t('mentioned', { who: n.actorName ?? tEvent('someone') })}
+            meta={
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="flex items-center justify-end gap-1.5">
+                    <Avatar name={n.actorName ?? tEvent('someone')} className="size-4 text-[8px]" />
+                    <span className="truncate">{tTypes('mentioned')}</span>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {t('mentioned', { who: n.actorName ?? tEvent('someone') })}
+                </TooltipContent>
+              </Tooltip>
+            }
             wide
             onOpen={() => ids.forEach((id) => markRead.mutate({ id, read: true }))}
             onOpenPanel={() => onOpenIssue(refs.get(n.projectId)!, n.issueId!)}

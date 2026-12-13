@@ -139,22 +139,20 @@ export const initiativePath = (
 
 export const cyclesPath = (ws: string, ref: string) => `${projectPath(ws, ref)}/cycles`;
 
-// Each layout of the cycles list is a route of its own, so a reload or a shared
-// link reopens the one the user was on. The list path itself holds no layout: it
-// redirects to the one remembered for the project (see CyclesRedirect).
-const CYCLES_VIEWS = ['table', 'timeline', 'velocity'] as const;
+// The cycles list has three tabs, each a route: the cycles at the list path, then their
+// timeline and the velocity of the finished ones under a word of their own. A project's
+// cycles have no timeline tab: it is drawn only under Home, across teams.
+export type CyclesTab = 'cycles' | 'timeline' | 'velocity';
+export type ProjectCyclesTab = Exclude<CyclesTab, 'timeline'>;
 
-export type CyclesView = (typeof CYCLES_VIEWS)[number];
+const cyclesTabSuffix = (tab: CyclesTab) => (tab === 'cycles' ? '' : `/${tab}`);
 
-export const isCyclesView = (value: string): value is CyclesView =>
-  (CYCLES_VIEWS as readonly string[]).includes(value);
-
-export const cyclesViewPath = (ws: string, ref: string, view: CyclesView) =>
-  `${cyclesPath(ws, ref)}/${view}`;
+export const cyclesTabPath = (ws: string, ref: string, tab: ProjectCyclesTab) =>
+  `${cyclesPath(ws, ref)}${cyclesTabSuffix(tab)}`;
 
 export type CycleTab = 'issues' | 'progress';
 
-// A layout is a word and a cycle is a number, so both sit directly under /cycles.
+// A tab is a word and a cycle is a number, so both sit directly under /cycles.
 // The cycle's tabs are routes of their own, the way the initiative's are.
 export const cyclePath = (ws: string, ref: string, cycleId: number, tab: CycleTab = 'issues') => {
   const base = `${cyclesPath(ws, ref)}/${cycleId}`;
@@ -244,6 +242,20 @@ export const homeProjectDocumentsPath = (ws: string, ref: string) =>
   `${homeDocumentsPath(ws)}/${encodeURIComponent(ref)}`;
 export const homeDocumentPath = (ws: string, ref: string, documentId: number) =>
   `${homeProjectDocumentsPath(ws, ref)}/${documentId}`;
+
+// The cycles of the workspace under Home, on one of the list's tabs, and one cycle there,
+// with its tabs as routes.
+export const homeCyclesPath = (ws: string) => homeSectionPath(ws, 'cycles');
+export const homeCyclesTabPath = (ws: string, tab: CyclesTab) =>
+  `${homeCyclesPath(ws)}${cyclesTabSuffix(tab)}`;
+export const homeCyclePath = (ws: string, cycleId: number, tab: CycleTab = 'issues') => {
+  const base = `${homeCyclesPath(ws)}/${cycleId}`;
+  return tab === 'issues' ? base : `${base}/${tab}`;
+};
+
+// The velocity of one team's team cycles, opened from the velocity of every team and project.
+export const homeTeamVelocityPath = (ws: string, teamRef: string) =>
+  `${homeCyclesTabPath(ws, 'velocity')}/${encodeURIComponent(teamRef)}`;
 
 // The initiatives of the workspace under its Home, in one of the list's layouts, and one
 // initiative there by its id.

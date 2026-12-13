@@ -21,6 +21,7 @@
   "subtasksDone": "{done} de {total} subtarefas concluídas",
   "wip": {
     "reached": "{column} está no limite de {limit} issues.",
+    "reachedIn": "{column} em {project} está no limite de {limit} issues.",
     "tooltip": "Limite de trabalho em andamento: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} de {total} / {max}",

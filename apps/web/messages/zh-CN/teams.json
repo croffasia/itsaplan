@@ -997,5 +997,35 @@
       "badge": "已锁定",
       "named": "{name}（已锁定）"
     }
+  },
+  "cycles": {
+    "title": "周期",
+    "hint": "团队的项目如何按周期规划工作。",
+    "teamCycles": "团队周期",
+    "teamCyclesOn": "团队的所有项目使用同一组周期，在首页 › 周期中创建。",
+    "teamCyclesOff": "每个项目管理自己的周期。",
+    "managerOnly": "由团队所有者和管理者以及工作区管理员更改。",
+    "on": "开启",
+    "off": "关闭",
+    "pastKept": "已完成的周期保持不变。",
+    "switchOn": {
+      "title": "切换到团队周期",
+      "description": "团队的所有项目将使用同一组周期规划。周期在首页 › 周期中创建，项目不能再创建自己的周期。",
+      "finishing": "{count, plural, other {# 个进行中的项目周期今天结束。}}",
+      "moving": "{count, plural, other {# 个未完成事项移入第一个团队周期。}}",
+      "deleting": "{count, plural, other {# 个即将开始的项目周期被删除。}}",
+      "firstCycle": "第一个团队周期",
+      "submit": "切换到团队周期",
+      "done": "团队现在使用团队周期规划"
+    },
+    "switchOff": {
+      "title": "切换到项目周期",
+      "description": "团队的每个项目将重新管理自己的周期。",
+      "finishing": "{count, plural, one {进行中的团队周期今天结束。} other {# 个进行中的团队周期今天结束。}}",
+      "moving": "{count, plural, other {# 个未完成事项将不再属于任何周期。}}",
+      "deleting": "{count, plural, other {# 个即将开始的团队周期被删除。}}",
+      "submit": "切换到项目周期",
+      "done": "每个项目管理自己的周期"
+    }
   }
 }

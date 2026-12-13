@@ -39,11 +39,36 @@ export function useMyDueIssuesQuery(userId: string, projectIds: number[] | null,
   });
 }
 
-// The counters of the home tabs, read at once while each tab reads its list when it opens.
-export function useHomeCountsQuery(projectIds: number[] | null, dueTo: string) {
+// The user's open issues in a running cycle that ends between the days of `cycleEnd`.
+export function useMyCycleEndingIssuesQuery(
+  userId: string,
+  projectIds: number[] | null,
+  cycleEnd: { from: string; to: string },
+) {
   return useQuery({
-    queryKey: qk.homeCounts(projectIds, dueTo),
-    queryFn: () => getHomeCounts(projectIds, dueTo),
+    queryKey: [...qk.homeIssues('cycleEnding', projectIds), cycleEnd.from, cycleEnd.to],
+    queryFn: () =>
+      listAllIssues({
+        assigneeUserId: userId,
+        stateTypes: OPEN,
+        cycleEndFrom: cycleEnd.from,
+        cycleEndTo: cycleEnd.to,
+        projectIds: projectIds ?? undefined,
+        limit: 500,
+      }),
+    enabled: coversProjects(projectIds),
+  });
+}
+
+// The counters of the home tabs, read at once while each tab reads its list when it opens.
+export function useHomeCountsQuery(
+  projectIds: number[] | null,
+  dueTo: string,
+  cycleEnd: { from: string; to: string },
+) {
+  return useQuery({
+    queryKey: qk.homeCounts(projectIds, dueTo, cycleEnd.to),
+    queryFn: () => getHomeCounts(projectIds, dueTo, cycleEnd),
   });
 }
 

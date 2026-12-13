@@ -1,25 +1,46 @@
-import { db, cycle, issue, project, projectColumn, team } from '@repo/db';
-import { and, asc, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
-import { groupBy, HttpError, iso } from '#shared/lib';
-import { projectRefSql } from '#modules/teams/ref';
+import { db, cycle, issue, project, projectColumn, team, type DbExecutor } from '@repo/db';
+import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { HttpError, iso } from '#shared/lib';
+import { projectRefSql, teamRef } from '#modules/teams/ref';
 
-// Data access for cycles: a time-boxed period of work inside a project (a sprint).
-// Issues link to a cycle through issue.cycle_id. The status is derived from the
-// dates, not stored, and progress is derived from the linked issues' state types.
-// The one thing that is stored is completed_at, set when a cycle is finished ahead
-// of its dates.
+// Data access for cycles: a time-boxed period of work (a sprint) of one project, or of a
+// team that runs team cycles, which take issues of any of its projects. Issues link to a
+// cycle through issue.cycle_id. The status is not stored: it is derived from the dates
+// and from completed_at, set when a cycle is finished ahead of its dates. Progress is
+// derived from the linked issues' state types.
 
 export type CycleStatus = 'upcoming' | 'active' | 'completed';
+
+export type CycleOwner = { projectId: number } | { teamId: number };
+
+// A cycle row's owner columns: exactly one of the two is set.
+export type OwnerRef = { projectId: number | null; teamId: number | null };
+
+export const ownedBy = (owner: CycleOwner): SQL =>
+  'teamId' in owner ? eq(cycle.teamId, owner.teamId) : eq(cycle.projectId, owner.projectId);
+
+// The cycles a project's issues plan into: its own and its team's. Only one of the two
+// kinds is unfinished at a time, as switching the team's mode closes the other
+// (team-mode.ts), so the finished ones of both are the project's history.
+export const ofProject = (p: { id: number; teamId: number }): SQL =>
+  or(eq(cycle.projectId, p.id), eq(cycle.teamId, p.teamId))!;
+
+export const ownerOf = (row: OwnerRef): CycleOwner =>
+  row.teamId != null ? { teamId: row.teamId } : { projectId: row.projectId! };
 
 export interface CycleProgress {
   completed: number;
   canceled: number;
   total: number;
+  // Issues of the projects the reader does not see, left out of the other counts.
+  hidden: number;
 }
 
 export interface CycleRow {
   id: number;
-  projectId: number;
+  // One of the two is set: the project, or the team of a team cycle.
+  projectId: number | null;
+  teamId: number | null;
   name: string;
   goal: string;
   startDate: string;
@@ -51,6 +72,7 @@ function toCycle(row: typeof cycle.$inferSelect, progress: CycleProgress): Cycle
   return {
     id: row.id,
     projectId: row.projectId,
+    teamId: row.teamId,
     name: row.name,
     goal: row.goal,
     startDate: row.startDate,
@@ -66,16 +88,21 @@ function toCycle(row: typeof cycle.$inferSelect, progress: CycleProgress): Cycle
 // Cycles with their issue counts in one query: the issues hang off each cycle
 // through left joins, so a cycle with none stays in the result with zero counts.
 // total counts the joined issues, not the rows — `count(*)` would read that empty
-// join row as one issue.
-function selectCycles(where: SQL | undefined) {
+// join row as one issue. `counted` keeps the counts to the issues of those projects, so
+// a team cycle shows each reader the progress of the projects they read; null counts
+// every one.
+function selectCycles(where: SQL | undefined, counted: number[] | null) {
+  const seen = counted == null ? sql`true` : inArray(issue.projectId, counted);
+  // An archived issue left unfinished is off the board and is not carried over, so it is
+  // not work the cycle still has to do; a finished one still counts.
+  const held = sql`(${issue.archivedAt} is null or ${projectColumn.stateType} in ('completed', 'canceled'))`;
   return db
     .select({
       row: cycle,
-      // An archived issue left unfinished is off the board and is not carried over,
-      // so it is not work the cycle still has to do; a finished one still counts.
-      total: sql<number>`count(${issue.id}) filter (where ${issue.archivedAt} is null or ${projectColumn.stateType} in ('completed', 'canceled'))`,
-      completed: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'completed')`,
-      canceled: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'canceled')`,
+      total: sql<number>`count(${issue.id}) filter (where ${held} and ${seen})`,
+      completed: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'completed' and ${seen})`,
+      canceled: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'canceled' and ${seen})`,
+      hidden: sql<number>`count(${issue.id}) filter (where ${held} and not ${seen})`,
     })
     .from(cycle)
     .leftJoin(issue, eq(issue.cycleId, cycle.id))
@@ -91,6 +118,7 @@ function mapCycle(r: CycleAggregate): CycleRow {
     total: Number(r.total),
     completed: Number(r.completed),
     canceled: Number(r.canceled),
+    hidden: Number(r.hidden),
   });
 }
 
@@ -109,111 +137,303 @@ const OCCUPIED_UNTIL = sql`coalesce((${cycle.completedAt} at time zone 'utc')::d
 // passed. The planned list and the archive split on exactly this.
 export const FINISHED = sql`(${cycle.completedAt} is not null or ${cycle.endDate} < ${TODAY})`;
 
-// Every cycle of a project, oldest first, so the list reads as a timeline.
-export async function listCycles(projectId: number): Promise<CycleRow[]> {
-  const rows = await selectCycles(eq(cycle.projectId, projectId)).orderBy(
-    asc(cycle.startDate),
-    asc(cycle.id),
-  );
+// Every cycle of `of` (ofProject or ownedBy), oldest first, so the list reads as a timeline.
+export async function listCycles(of: SQL, counted: number[] | null): Promise<CycleRow[]> {
+  const rows = await selectCycles(of, counted).orderBy(asc(cycle.startDate), asc(cycle.id));
   return rows.map(mapCycle);
 }
 
 // The cycles that have not finished yet — active and upcoming — oldest first. This
 // is what the cycles page opens with: it stays the same size as a project ages,
 // while the finished ones only accumulate and are paged separately.
-export async function listPlannedCycles(projectId: number): Promise<CycleRow[]> {
-  return (await plannedCyclesByProject([projectId])).get(projectId) ?? [];
+export async function listPlannedCycles(of: SQL, counted: number[] | null): Promise<CycleRow[]> {
+  const rows = await selectCycles(and(of, sql`not ${FINISHED}`), counted).orderBy(
+    asc(cycle.startDate),
+    asc(cycle.id),
+  );
+  return rows.map(mapCycle);
 }
 
+// The cycles each project plans into that have not finished (ofProject), by project.
+// Their progress counts every issue.
 export async function plannedCyclesByProject(
-  projectIds: number[],
+  projects: { id: number; teamId: number }[],
 ): Promise<Map<number, CycleRow[]>> {
+  if (projects.length === 0) return new Map();
   const rows = await selectCycles(
-    and(inArray(cycle.projectId, projectIds), sql`not ${FINISHED}`),
+    and(
+      or(
+        inArray(
+          cycle.projectId,
+          projects.map((p) => p.id),
+        ),
+        inArray(cycle.teamId, [...new Set(projects.map((p) => p.teamId))]),
+      ),
+      sql`not ${FINISHED}`,
+    ),
+    null,
   ).orderBy(asc(cycle.startDate), asc(cycle.id));
-  return groupBy(rows.map(mapCycle), (row) => row.projectId);
+  const cycles = rows.map(mapCycle);
+  return new Map(
+    projects.map((p) => [
+      p.id,
+      cycles.filter((c) => c.projectId === p.id || c.teamId === p.teamId),
+    ]),
+  );
 }
 
-export interface CrossProjectCycleRow extends CycleRow {
-  projectRef: string;
-  projectKey: string;
-  projectName: string;
+// What a person reaches of the cycles across projects: the projects whose own cycles they
+// read, the teams whose team cycles they read, and the projects whose issues count in the
+// progress they see. access.ts reads it from their roles.
+export interface CycleReach {
+  projects: number[];
+  teams: number[];
+  counted: number[];
+}
+
+// A cycle with its owner named. A project's names its project; a team cycle names none.
+export interface OwnedCycleRow extends CycleRow {
   teamName: string;
+  teamRef: string;
+  projectRef: string | null;
+  projectKey: string | null;
+  projectName: string | null;
 }
 
-// The cycles of the given projects that have cycles turned on, oldest first, each
-// with its project. planned keeps only the active and upcoming ones.
-export async function listCyclesInProjects(
-  projectIds: number[],
-  planned: boolean,
-): Promise<CrossProjectCycleRow[]> {
-  if (projectIds.length === 0) return [];
-  const projects = await db
-    .select({
-      id: project.id,
-      ref: projectRefSql,
-      key: project.key,
-      name: project.name,
-      teamName: team.name,
-    })
-    .from(project)
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(and(inArray(project.id, projectIds), eq(project.cyclesEnabled, true)));
-  if (projects.length === 0) return [];
-  const byId = new Map(projects.map((p) => [p.id, p]));
-  const rows = await selectCycles(
-    and(inArray(cycle.projectId, [...byId.keys()]), planned ? sql`not ${FINISHED}` : undefined),
-  ).orderBy(asc(cycle.startDate), asc(cycle.id));
-  return rows.map((r) => {
-    const p = byId.get(r.row.projectId)!;
+export interface CycleWindow {
+  limit: number;
+  offset: number;
+}
+
+export const reachedBy = (reach: Pick<CycleReach, 'projects' | 'teams'>): SQL =>
+  or(inArray(cycle.projectId, reach.projects), inArray(cycle.teamId, reach.teams))!;
+
+export type CycleOwnerName = Pick<
+  OwnedCycleRow,
+  'teamName' | 'teamRef' | 'projectRef' | 'projectKey' | 'projectName'
+>;
+
+// Names the owners of `rows`: a project cycle's project and its team, a team cycle's team.
+export async function ownerNames(rows: OwnerRef[]): Promise<(row: OwnerRef) => CycleOwnerName> {
+  const projectIds = [...new Set(rows.flatMap((r) => (r.projectId ? [r.projectId] : [])))];
+  const teamIds = [...new Set(rows.flatMap((r) => (r.teamId ? [r.teamId] : [])))];
+  const [projects, teams] = await Promise.all([
+    projectIds.length
+      ? db
+          .select({
+            id: project.id,
+            ref: projectRefSql,
+            key: project.key,
+            name: project.name,
+            teamId: team.id,
+            teamSlug: team.slug,
+            teamName: team.name,
+          })
+          .from(project)
+          .innerJoin(team, eq(team.id, project.teamId))
+          .where(inArray(project.id, projectIds))
+      : [],
+    teamIds.length
+      ? db
+          .select({ id: team.id, slug: team.slug, name: team.name })
+          .from(team)
+          .where(inArray(team.id, teamIds))
+      : [],
+  ]);
+  const projectById = new Map(projects.map((p) => [p.id, p]));
+  const teamById = new Map(teams.map((t) => [t.id, t]));
+  return (row) => {
+    const p = row.projectId != null ? projectById.get(row.projectId) : undefined;
+    const t = row.teamId != null ? teamById.get(row.teamId) : undefined;
+    const owner = p ? { id: p.teamId, slug: p.teamSlug, name: p.teamName } : t!;
     return {
-      ...mapCycle(r),
-      projectRef: p.ref,
-      projectKey: p.key,
-      projectName: p.name,
-      teamName: p.teamName,
+      teamName: owner.name,
+      teamRef: teamRef(owner),
+      projectRef: p?.ref ?? null,
+      projectKey: p?.key ?? null,
+      projectName: p?.name ?? null,
     };
-  });
+  };
 }
 
-export interface CyclePage {
-  items: CycleRow[];
+async function named(rows: CycleAggregate[]): Promise<OwnedCycleRow[]> {
+  const nameOf = await ownerNames(rows.map((r) => r.row));
+  return rows.map((r) => ({ ...mapCycle(r), ...nameOf(r.row) }));
+}
+
+// The cycles a reach covers, oldest first, each with its owner. planned keeps the ones
+// that have not finished.
+export async function listReachedCycles(
+  reach: CycleReach,
+  planned: boolean,
+): Promise<OwnedCycleRow[]> {
+  const rows = await selectCycles(
+    and(reachedBy(reach), planned ? sql`not ${FINISHED}` : undefined),
+    reach.counted,
+  ).orderBy(asc(cycle.startDate), asc(cycle.id));
+  return named(rows);
+}
+
+export interface CyclePage<T = CycleRow> {
+  items: T[];
   total: number;
 }
 
-// One page of the finished cycles, newest first — the archive, read back from the
-// most recent. `total` counts all of them, not just the page.
-export async function listCompletedCycles(
-  projectId: number,
-  { limit, offset }: { limit: number; offset: number },
-): Promise<CyclePage> {
-  const where = and(eq(cycle.projectId, projectId), FINISHED);
-  const rows = await selectCycles(where)
+async function completedPage(of: SQL, counted: number[] | null, window: CycleWindow) {
+  const where = and(of, FINISHED);
+  const rows = await selectCycles(where, counted)
     .orderBy(desc(cycle.startDate), desc(cycle.id))
-    .limit(limit)
-    .offset(offset);
+    .limit(window.limit)
+    .offset(window.offset);
   // Counted separately, not as a window over the page: a page past the end holds no
   // row to carry the count, and the archive still has to say how many there are.
-  const [counted] = await db
+  const [found] = await db
     .select({ total: sql<number>`count(*)` })
     .from(cycle)
     .where(where);
-  return { items: rows.map(mapCycle), total: Number(counted?.total ?? 0) };
+  return { rows, total: Number(found?.total ?? 0) };
 }
 
-export async function getCycle(id: number): Promise<CycleRow | null> {
-  const [row] = await selectCycles(eq(cycle.id, id));
+// One page of the finished cycles of `of`, newest first — the archive, read back from the
+// most recent. `total` counts all of them, not just the page.
+export async function listCompletedCycles(
+  of: SQL,
+  counted: number[] | null,
+  window: CycleWindow,
+): Promise<CyclePage> {
+  const { rows, total } = await completedPage(of, counted, window);
+  return { items: rows.map(mapCycle), total };
+}
+
+// One page of the finished cycles a reach covers, newest first, each with its owner.
+export async function listReachedCompletedCycles(
+  reach: CycleReach,
+  window: CycleWindow,
+): Promise<CyclePage<OwnedCycleRow>> {
+  const { rows, total } = await completedPage(reachedBy(reach), reach.counted, window);
+  return { items: await named(rows), total };
+}
+
+export interface CycleGroup<T = CycleRow> {
+  key: CycleStatus;
+  items: T[];
+  total: number;
+}
+
+// The rows a groups read returns: in each group those ranked after `offset`, up to `limit`.
+// `key` reads one group alone, to load more of it.
+export interface CycleGroupWindow extends CycleWindow {
+  key?: CycleStatus;
+}
+
+// cycleStatus in SQL, so a list can group by it.
+const STATUS = sql<CycleStatus>`case when ${FINISHED} then 'completed' when ${cycle.startDate} > ${TODAY} then 'upcoming' else 'active' end`;
+
+const STATUS_KEYS: CycleStatus[] = ['active', 'upcoming', 'completed'];
+
+// Each status in the order it is read: the running cycles by the one that ends first, the
+// upcoming ones by the one that starts first, the finished ones from the latest. Within one
+// status the other cases are null on every row, so they do not reorder it.
+const ROW_ORDER = sql`case ${STATUS} when 'active' then ${cycle.endDate} when 'upcoming' then ${cycle.startDate} end asc,
+  case when ${STATUS} = 'completed' then ${cycle.startDate} end desc,
+  case when ${STATUS} = 'completed' then ${cycle.id} end desc, ${cycle.id}`;
+
+// The cycles of `of` in status groups, in one ranked read, then their counts for the rows
+// returned.
+async function readCycleGroups(
+  of: SQL,
+  counted: number[] | null,
+  window: CycleGroupWindow,
+): Promise<CycleGroup<CycleAggregate>[]> {
+  const ranked = db
+    .select({
+      id: sql<number>`${cycle.id}`.as('ranked_id'),
+      key: sql<CycleStatus>`${STATUS}`.as('group_key'),
+      rank: sql<number>`row_number() over (partition by ${STATUS} order by ${ROW_ORDER})`.as(
+        'row_rank',
+      ),
+      total: sql<number>`count(*) over (partition by ${STATUS})`.mapWith(Number).as('group_total'),
+    })
+    .from(cycle)
+    .where(of)
+    .as('ranked');
+  const page = await db
+    .select({ id: ranked.id, key: ranked.key, total: ranked.total })
+    .from(ranked)
+    .where(
+      and(
+        gt(ranked.rank, window.offset),
+        lte(ranked.rank, window.offset + window.limit),
+        window.key != null ? eq(ranked.key, window.key) : undefined,
+      ),
+    )
+    .orderBy(ranked.rank);
+  const rows = page.length
+    ? await selectCycles(
+        inArray(
+          cycle.id,
+          page.map((r) => r.id),
+        ),
+        counted,
+      )
+    : [];
+  const byId = new Map(rows.map((r) => [r.row.id, r]));
+  const groups = new Map<CycleStatus, CycleGroup<CycleAggregate>>();
+  for (const { id, key, total } of page) {
+    let group = groups.get(key);
+    if (!group) {
+      group = { key, items: [], total };
+      groups.set(key, group);
+    }
+    group.items.push(byId.get(id)!);
+  }
+  // A list has its three groups, empty or not; a read of one group returns it only while it
+  // has rows.
+  if (window.key != null) return [...groups.values()];
+  return STATUS_KEYS.map((key) => groups.get(key) ?? { key, items: [], total: 0 });
+}
+
+// The cycles of `of` (ofProject or ownedBy) in status groups, each with how many it holds.
+export async function listCycleGroups(
+  of: SQL,
+  counted: number[] | null,
+  window: CycleGroupWindow,
+): Promise<CycleGroup[]> {
+  const groups = await readCycleGroups(of, counted, window);
+  return groups.map((group) => ({ ...group, items: group.items.map(mapCycle) }));
+}
+
+// The cycles a reach covers in status groups, each cycle with its owner.
+export async function listReachedCycleGroups(
+  reach: CycleReach,
+  window: CycleGroupWindow,
+): Promise<CycleGroup<OwnedCycleRow>[]> {
+  const groups = await readCycleGroups(reachedBy(reach), reach.counted, window);
+  const owned = new Map(
+    (await named(groups.flatMap((group) => group.items))).map((c) => [c.id, c]),
+  );
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.map((r) => owned.get(r.row.id)!),
+  }));
+}
+
+export async function getCycle(id: number, counted: number[] | null): Promise<CycleRow | null> {
+  const [row] = await selectCycles(eq(cycle.id, id), counted);
   return row ? mapCycle(row) : null;
 }
 
-// The project a cycle belongs to and the state its dates put it in, or null if it
-// does not exist. What the checks on a cycle referenced by its own id read.
-export async function getCycleRef(
-  id: number,
-): Promise<{ projectId: number; status: CycleStatus } | null> {
+export interface CycleRef extends OwnerRef {
+  status: CycleStatus;
+}
+
+// The owner of a cycle and the state its dates put it in, or null if it does not
+// exist. What the checks on a cycle referenced by its own id read.
+export async function getCycleRef(id: number): Promise<CycleRef | null> {
   const rows = await db
     .select({
       projectId: cycle.projectId,
+      teamId: cycle.teamId,
       startDate: cycle.startDate,
       endDate: cycle.endDate,
       completedAt: cycle.completedAt,
@@ -224,33 +444,30 @@ export async function getCycleRef(
   return row
     ? {
         projectId: row.projectId,
+        teamId: row.teamId,
         status: cycleStatus(row.startDate, row.endDate, row.completedAt),
       }
     : null;
 }
 
-// Used by the access check on routes that address a cycle by its own id.
-export async function getCycleProjectId(id: number): Promise<number | null> {
-  return (await getCycleRef(id))?.projectId ?? null;
-}
-
-// Cycles of one project may not overlap: that is what keeps at most one of them
-// active, so "the current cycle" is never ambiguous. excludeId skips the cycle being
-// updated. Throws 400 on an overlap, and on a range that ends before it starts (the
-// DB check would otherwise surface as a 500).
+// Cycles of one owner may not overlap: that is what keeps at most one of them active,
+// so "the current cycle" is never ambiguous. excludeId skips the cycle being updated.
+// Throws 400 on an overlap, and on a range that ends before it starts (the DB check
+// would otherwise surface as a 500).
 async function assertRange(
-  projectId: number,
+  owner: CycleOwner,
   startDate: string,
   endDate: string,
   excludeId?: number,
+  exec: DbExecutor = db,
 ): Promise<void> {
   if (endDate < startDate) throw new HttpError(400, 'Cycle end date must not precede its start');
   const conds = [
-    eq(cycle.projectId, projectId),
+    ownedBy(owner),
     sql`${cycle.startDate} <= ${endDate} and ${OCCUPIED_UNTIL} >= ${startDate}`,
   ];
   if (excludeId !== undefined) conds.push(ne(cycle.id, excludeId));
-  const rows = await db
+  const rows = await exec
     .select({ id: cycle.id })
     .from(cycle)
     .where(and(...conds))
@@ -265,12 +482,16 @@ export interface NewCycleInput {
   endDate: string;
 }
 
-export async function createCycle(projectId: number, input: NewCycleInput): Promise<CycleRow> {
-  await assertRange(projectId, input.startDate, input.endDate);
-  const [row] = await db
+export async function createCycle(
+  owner: CycleOwner,
+  input: NewCycleInput,
+  exec: DbExecutor = db,
+): Promise<CycleRow> {
+  await assertRange(owner, input.startDate, input.endDate, undefined, exec);
+  const [row] = await exec
     .insert(cycle)
     .values({
-      projectId,
+      ...owner,
       name: input.name,
       goal: input.goal ?? '',
       startDate: input.startDate,
@@ -278,7 +499,7 @@ export async function createCycle(projectId: number, input: NewCycleInput): Prom
     })
     .returning();
   // A cycle nothing can point at yet, so its progress needs no reading back.
-  return toCycle(row, { completed: 0, canceled: 0, total: 0 });
+  return toCycle(row, { completed: 0, canceled: 0, total: 0, hidden: 0 });
 }
 
 export interface CyclePatch {
@@ -299,10 +520,13 @@ function assertDatesMovable(status: CycleStatus, movesStart: boolean, movesEnd: 
     throw new HttpError(400, 'A running cycle keeps its start date');
 }
 
-// Addressed by its own id (the route's entity guard already resolved the owning
-// project and asserted permission). Returns null if the cycle does not exist, which
-// the route maps to a 404.
-export async function updateCycle(id: number, patch: CyclePatch): Promise<CycleRow | null> {
+// Addressed by its own id (the route's guard already resolved the owner and asserted
+// permission). Returns null if the cycle does not exist, which the route maps to a 404.
+export async function updateCycle(
+  id: number,
+  patch: CyclePatch,
+  counted: number[] | null,
+): Promise<CycleRow | null> {
   const [before] = await db.select().from(cycle).where(eq(cycle.id, id));
   if (!before) return null;
   const movesStart = patch.startDate !== undefined && patch.startDate !== before.startDate;
@@ -314,7 +538,7 @@ export async function updateCycle(id: number, patch: CyclePatch): Promise<CycleR
   );
   if (movesStart || movesEnd) {
     await assertRange(
-      before.projectId,
+      ownerOf(before),
       patch.startDate ?? before.startDate,
       patch.endDate ?? before.endDate,
       id,
@@ -330,7 +554,7 @@ export async function updateCycle(id: number, patch: CyclePatch): Promise<CycleR
     set.updatedAt = NOW;
     await db.update(cycle).set(set).where(eq(cycle.id, id));
   }
-  return getCycle(id);
+  return getCycle(id, counted);
 }
 
 // Linked issues keep existing (issue.cycle_id is set null by the FK).
@@ -358,38 +582,37 @@ async function markFinished(id: number): Promise<void> {
 // cycle_id, so the cycle keeps recording what it held; the transfer route moves the
 // unfinished ones out afterwards. Returns null if the cycle does not exist, which
 // the route maps to a 404.
-export async function finishCycle(id: number): Promise<CycleRow | null> {
+export async function finishCycle(id: number, counted: number[] | null): Promise<CycleRow | null> {
   const running = await loadRunning(id);
   if (!running) return null;
   await markFinished(id);
-  return getCycle(id);
+  return getCycle(id, counted);
 }
 
-// Finishes the running cycle and moves the project's next upcoming cycle to start
-// today; the caller carries the unfinished issues over. The started cycle keeps its
-// planned end date, so starting it early makes it longer. Returns null if the cycle
-// does not exist.
-export async function startNextCycle(id: number): Promise<CycleRow | null> {
+// Finishes the running cycle and moves its owner's next upcoming cycle to start today;
+// the caller carries the unfinished issues over. The started cycle keeps its planned
+// end date, so starting it early makes it longer. Returns null if the cycle does not
+// exist.
+export async function startNextCycle(
+  id: number,
+  counted: number[] | null,
+): Promise<CycleRow | null> {
   const running = await loadRunning(id);
   if (!running) return null;
   const [next] = await db
     .select({ id: cycle.id })
     .from(cycle)
     .where(
-      and(
-        eq(cycle.projectId, running.projectId),
-        isNull(cycle.completedAt),
-        sql`${cycle.startDate} > ${TODAY}`,
-      ),
+      and(ownedBy(ownerOf(running)), isNull(cycle.completedAt), sql`${cycle.startDate} > ${TODAY}`),
     )
     .orderBy(asc(cycle.startDate), asc(cycle.id))
     .limit(1);
-  if (!next) throw new HttpError(400, 'The project has no upcoming cycle to start');
+  if (!next) throw new HttpError(400, 'There is no upcoming cycle to start');
 
   await markFinished(id);
   await db
     .update(cycle)
     .set({ startDate: TODAY as unknown as string, updatedAt: NOW })
     .where(eq(cycle.id, next.id));
-  return getCycle(next.id);
+  return getCycle(next.id, counted);
 }

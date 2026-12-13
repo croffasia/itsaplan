@@ -44,6 +44,7 @@ export default function FlatBoard({
   onOpenIssue,
   onAddIssue,
   readOnly,
+  scoped,
 }: WorkItemsViewProps) {
   const t = useTranslations('workItems');
   const hiddenHeaderHover = useIconHover();
@@ -156,6 +157,7 @@ export default function FlatBoard({
               group={group}
               count={issuesByGroup.get(group.key)?.length ?? 0}
               wip={wipOf(group)}
+              showLimit={!scoped}
               pinned={group === pinnedGroup}
               onExpand={() => setCollapsed(group.key, false)}
               onTogglePin={() => togglePin(group.key)}
@@ -172,7 +174,9 @@ export default function FlatBoard({
               properties={settings.properties}
               manualOrder={manualOrder}
               wip={wipOf(group)}
+              showLimit={!scoped}
               filtered={filtered}
+              columnCounts={columnCounts}
               boardIssues={sorted}
               onMoveIssue={moveIssue}
               onOpenIssue={onOpenIssue}
@@ -208,7 +212,7 @@ export default function FlatBoard({
                     {group.name}
                     <WipCount
                       filteredCount={issuesByGroup.get(group.key)?.length ?? 0}
-                      wip={wipOf(group)}
+                      wip={scoped ? null : wipOf(group)}
                       filtered={filtered}
                     />
                   </div>

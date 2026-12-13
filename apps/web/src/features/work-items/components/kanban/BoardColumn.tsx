@@ -59,7 +59,9 @@ export const BoardColumn = memo(function BoardColumn({
   pinned,
   onTogglePin,
   wip,
+  showLimit,
   filtered,
+  columnCounts,
   boardIssues,
   canCreate,
   canEdit,
@@ -83,10 +85,16 @@ export const BoardColumn = memo(function BoardColumn({
   pinned: boolean;
   onTogglePin: (group: IssueGroup) => void;
   // The column's WIP limit. It is null when the column has no limit, and null when
-  // the board is not grouped by status. `filtered` says whether the cards shown are
-  // only part of the column.
+  // the board is not grouped by status or shows several projects. `showLimit` is false
+  // on a cycle's or an initiative's board, whose cards are only part of what the limit
+  // counts: the header then counts the cards. `filtered` says whether the cards shown
+  // are only part of the column.
   wip: WipState | null;
+  showLimit: boolean;
   filtered: boolean;
+  // Issues per column in the board's projects. A drop is checked against the limit of
+  // each card's own project's column.
+  columnCounts: Map<number, number>;
   // Every issue that the board holds. It tells which of a drag's cards are already
   // in this column when only some of them are on screen.
   boardIssues: BoardIssue[];
@@ -105,7 +113,7 @@ export const BoardColumn = memo(function BoardColumn({
   // A column with a full hard limit accepts no card from another column. It is not
   // a drop target during such a drag. Cards already in the column still reorder
   // within it, because that adds no card to the column.
-  const closed = useClosedToDrag(group, boardIssues, wip);
+  const closed = useClosedToDrag(project, group, boardIssues, columnCounts);
   const setScrollElement = useCallback((element: HTMLDivElement | null) => {
     scrollRef.current = element;
   }, []);
@@ -134,7 +142,7 @@ export const BoardColumn = memo(function BoardColumn({
       className={cn(
         'group/column flex h-full shrink-0 flex-col rounded-md bg-kanban-column p-2',
         pinned && PINNED_COLUMN,
-        wip?.full && WIP_FULL_TINT[wipFullColor(wip)],
+        showLimit && wip?.full && WIP_FULL_TINT[wipFullColor(wip)],
       )}
       style={{ width: COLUMN_WIDTH }}
     >
@@ -145,7 +153,11 @@ export const BoardColumn = memo(function BoardColumn({
         <div className="flex items-center gap-2 text-sm font-medium text-foreground">
           <GroupDot group={group} />
           {group.name}
-          <WipCount filteredCount={issues.length} wip={wip} filtered={filtered} />
+          <WipCount
+            filteredCount={issues.length}
+            wip={showLimit ? wip : null}
+            filtered={filtered}
+          />
         </div>
         <div className="flex items-center gap-1">
           {!readOnly && (
@@ -248,6 +260,8 @@ export const BoardColumn = memo(function BoardColumn({
             project={project}
             group={group}
             shown={nearScreen}
+            boardIssues={boardIssues}
+            columnCounts={columnCounts}
             onDropOwn={dropOnOwnZone}
           />
         )}

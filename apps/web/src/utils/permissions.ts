@@ -119,7 +119,14 @@ export interface PermissionGroup {
 const GROUP_DEFS: PermissionGroup[] = [
   {
     key: 'workItems',
-    resources: ['work_items', 'initiatives', 'global_initiatives', 'cycles', 'views'],
+    resources: [
+      'work_items',
+      'initiatives',
+      'global_initiatives',
+      'cycles',
+      'team_cycles',
+      'views',
+    ],
   },
   { key: 'dashboards', resources: ['dashboards'] },
   { key: 'documents', resources: ['documents'] },

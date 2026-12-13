@@ -1,78 +1,118 @@
+'use client';
+
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { CycleCount } from '@/lib/api/endpoints/cycles';
-import { formatShortDate } from '@/utils/dates';
-import { cyclePath } from '@/utils/paths';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { VelocityCycle } from '@/utils/cycleVelocity';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import CycleRange from '../CycleRange';
+
+const DATES_W = 240;
+const FIGURE_W = 110;
+const NAME_MIN_W = 200;
 
 // The last finished cycles, newest first, in issues, with the story points planned and
-// done when the project estimates in them. A row opens the cycle's summary.
+// done when the cycles are estimated in them. A row opens the cycle's summary at `href`.
 export default function CycleVelocityTable({
   cycles,
   withPoints,
-  projectKey,
+  href,
 }: {
   cycles: VelocityCycle[];
   withPoints: boolean;
-  projectKey: string;
+  href: (cycleId: number) => string;
 }) {
-  const t = useTranslations('cycles.velocity');
-  const ws = useWorkspaceSlug();
+  const t = useTranslations('cycles');
   const format = useFormatter();
+  const router = useRouter();
   const value = (count: CycleCount) => format.number(count.issues);
   const points = (count: CycleCount) => format.number(count.points, { maximumFractionDigits: 1 });
-  const grid = `minmax(200px,1fr) repeat(${withPoints ? 6 : 4}, 88px)`;
+  const figures = withPoints ? 6 : 4;
+  const cell = 'px-3 py-2.5 align-middle';
+  const figure = `${cell} text-end text-sm tabular-nums`;
+  const head = (label: string, end = true) => (
+    <TableHead
+      className={`px-3 text-xs font-medium text-muted-foreground ${end ? 'text-end' : ''}`}
+    >
+      {label}
+    </TableHead>
+  );
 
   return (
-    <div className="overflow-x-auto">
-      <div className={withPoints ? 'min-w-[800px]' : 'min-w-[600px]'}>
-        <div
-          className="grid gap-3 border-b py-2 text-xs font-medium text-muted-foreground"
-          style={{ gridTemplateColumns: grid }}
-        >
-          <span>{t('cycle')}</span>
-          <span className="text-end">{t('planned')}</span>
-          <span className="text-end">{t('added')}</span>
-          <span className="text-end">{t('done')}</span>
-          <span className="text-end">{t('movedOn')}</span>
+    <Table
+      className="table-fixed [&_tr>:first-child]:ps-(--page-x) [&_tr>:last-child]:pe-(--page-x)"
+      style={{ minWidth: NAME_MIN_W + DATES_W + figures * FIGURE_W }}
+    >
+      <colgroup>
+        <col />
+        <col style={{ width: DATES_W }} />
+        {Array.from({ length: figures }, (_, i) => (
+          <col key={i} style={{ width: FIGURE_W }} />
+        ))}
+      </colgroup>
+      <TableHeader>
+        <TableRow className="border-t hover:bg-transparent">
+          {head(t('velocity.cycle'), false)}
+          {head(t('columns.dates'), false)}
+          {head(t('velocity.planned'))}
+          {head(t('velocity.added'))}
+          {head(t('velocity.done'))}
+          {head(t('velocity.movedOn'))}
           {withPoints && (
             <>
-              <span className="text-end">{t('plannedPoints')}</span>
-              <span className="text-end">{t('donePoints')}</span>
+              {head(t('velocity.plannedPoints'))}
+              {head(t('velocity.donePoints'))}
             </>
           )}
-        </div>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {[...cycles].reverse().map((cycle) => (
-          <Link
+          <TableRow
             key={cycle.id}
-            href={cyclePath(ws, projectKey, cycle.id, 'progress')}
-            className="grid h-10 items-center gap-3 border-b text-sm tabular-nums hover:bg-accent/40"
-            style={{ gridTemplateColumns: grid }}
+            className="cursor-pointer"
+            onClick={() => router.push(href(cycle.id))}
           >
-            <span className="flex min-w-0 items-baseline gap-3 whitespace-nowrap">
-              <span dir="auto" className="truncate font-medium">
+            <TableCell className={cell}>
+              <Link
+                href={href(cycle.id)}
+                dir="auto"
+                onClick={(e) => e.stopPropagation()}
+                className="block truncate text-sm font-medium"
+              >
                 {cycle.name}
+              </Link>
+            </TableCell>
+            <TableCell className={`${cell} text-xs text-muted-foreground`}>
+              <span className="block truncate">
+                <CycleRange cycle={cycle} />
               </span>
-              <span className="text-xs text-muted-foreground">
-                {formatShortDate(cycle.startDate)} – {formatShortDate(cycle.endDate)}
-              </span>
-            </span>
-            <span className="text-end">{value(cycle.planned)}</span>
-            <span className="text-end text-muted-foreground">
+            </TableCell>
+            <TableCell className={figure}>{value(cycle.planned)}</TableCell>
+            <TableCell className={`${figure} text-muted-foreground`}>
               {cycle.added.issues > 0 ? `+${value(cycle.added)}` : value(cycle.added)}
-            </span>
-            <span className="text-end">{value(cycle.completed)}</span>
-            <span className="text-end text-muted-foreground">{value(cycle.movedOn)}</span>
+            </TableCell>
+            <TableCell className={figure}>{value(cycle.completed)}</TableCell>
+            <TableCell className={`${figure} text-muted-foreground`}>
+              {value(cycle.movedOn)}
+            </TableCell>
             {withPoints && (
               <>
-                <span className="text-end">{points(cycle.planned)}</span>
-                <span className="text-end">{points(cycle.completed)}</span>
+                <TableCell className={figure}>{points(cycle.planned)}</TableCell>
+                <TableCell className={figure}>{points(cycle.completed)}</TableCell>
               </>
             )}
-          </Link>
+          </TableRow>
         ))}
-      </div>
-    </div>
+      </TableBody>
+    </Table>
   );
 }

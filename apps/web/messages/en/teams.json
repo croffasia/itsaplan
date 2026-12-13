@@ -997,5 +997,35 @@
       "badge": "Locked",
       "named": "{name} (locked)"
     }
+  },
+  "cycles": {
+    "title": "Cycles",
+    "hint": "How the team's projects plan work in cycles.",
+    "teamCycles": "Team cycles",
+    "teamCyclesOn": "Every project of the team plans in the same cycles, created in Home › Cycles.",
+    "teamCyclesOff": "Each project runs its own cycles.",
+    "managerOnly": "Team owners, team managers and workspace admins change this.",
+    "on": "On",
+    "off": "Off",
+    "pastKept": "Finished cycles stay as they are.",
+    "switchOn": {
+      "title": "Switch to team cycles",
+      "description": "Every project of the team will plan in the same cycles. They are created in Home › Cycles, and projects can no longer create their own.",
+      "finishing": "{count, plural, one {# running project cycle finishes today.} other {# running project cycles finish today.}}",
+      "moving": "{count, plural, one {# open issue moves to the first team cycle.} other {# open issues move to the first team cycle.}}",
+      "deleting": "{count, plural, one {# upcoming project cycle is deleted.} other {# upcoming project cycles are deleted.}}",
+      "firstCycle": "The first team cycle",
+      "submit": "Switch to team cycles",
+      "done": "The team plans in team cycles"
+    },
+    "switchOff": {
+      "title": "Switch to project cycles",
+      "description": "Each project of the team will run its own cycles again.",
+      "finishing": "{count, plural, one {The running team cycle finishes today.} other {# running team cycles finish today.}}",
+      "moving": "{count, plural, one {# open issue is left without a cycle.} other {# open issues are left without a cycle.}}",
+      "deleting": "{count, plural, one {# upcoming team cycle is deleted.} other {# upcoming team cycles are deleted.}}",
+      "submit": "Switch to project cycles",
+      "done": "Each project runs its own cycles"
+    }
   }
 }

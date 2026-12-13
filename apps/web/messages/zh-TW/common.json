@@ -183,6 +183,7 @@
   "removeFilter": "移除「{filter}」篩選",
   "search": "搜尋",
   "nothingFound": "找不到結果",
+  "findProject": "尋找專案",
   "shownFilters": "顯示：",
   "copy": "複製",
   "copied": "已複製",

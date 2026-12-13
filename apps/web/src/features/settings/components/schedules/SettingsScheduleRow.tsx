@@ -12,6 +12,8 @@ import {
   Zap,
 } from 'lucide-react';
 import type { AgentSchedule } from '@/lib/api/endpoints/agentSchedules';
+import type { PermissionAction } from '@/lib/api/endpoints/roles';
+import type { Project } from '@/lib/api/endpoints/projects';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -25,14 +27,19 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import NeedsProLink from '@/components/common/NeedsProLink';
+import TeamMark from '@/components/common/TeamMark';
 import SettingsIconButton from '../SettingsIconButton';
-import { useSettingsCan } from '../../context/settingsPermission';
 import { formatUtc } from '../../utils/cronSchedule';
 import { SettingsScheduleWhen } from './SettingsScheduleWhen';
 import { useTranslations } from 'next-intl';
 
+// A schedule's row. Under Home (`home`) it names the schedule's team and project, and `can`
+// answers by the person's rights in that project.
 export function SettingsScheduleRow({
   schedule,
+  home,
+  project,
+  can,
   columnName,
   running,
   onToggle,
@@ -43,6 +50,9 @@ export function SettingsScheduleRow({
   onDelete,
 }: {
   schedule: AgentSchedule;
+  home: boolean;
+  project: Project | undefined;
+  can: (action: PermissionAction) => boolean;
   columnName: string | null;
   running: boolean;
   onToggle: () => void;
@@ -53,12 +63,11 @@ export function SettingsScheduleRow({
   onDelete: () => void;
 }) {
   const t = useTranslations('settings.schedules');
-  const can = useSettingsCan();
   // An unsupported schedule shows what it was set up to do and can be deleted, nothing more.
   const canEdit = can('edit') && schedule.supported;
   return (
     <TableRow className="group/item cursor-pointer" onClick={onHistory}>
-      <TableCell className="px-3 py-4 align-top whitespace-normal">
+      <TableCell className="px-3 py-3 whitespace-normal">
         <div className="flex min-w-0 items-start gap-2.5">
           <span
             className={cn(
@@ -100,7 +109,33 @@ export function SettingsScheduleRow({
           </div>
         </div>
       </TableCell>
-      <TableCell className="px-3 py-4 align-top whitespace-normal">
+      {home && (
+        <>
+          <TableCell className="px-3 py-3">
+            {project && (
+              <div className="flex min-w-0 items-center gap-2 text-sm">
+                <TeamMark name={project.teamName} small />
+                <span dir="auto" className="truncate">
+                  {project.teamName}
+                </span>
+              </div>
+            )}
+          </TableCell>
+          <TableCell className="px-3 py-3">
+            {project && (
+              <div className="flex min-w-0 items-center gap-2 text-sm">
+                <span dir="ltr" className="shrink-0 font-mono text-xs text-muted-foreground">
+                  {project.key}
+                </span>
+                <span dir="auto" className="truncate">
+                  {project.name}
+                </span>
+              </div>
+            )}
+          </TableCell>
+        </>
+      )}
+      <TableCell className="px-3 py-3 whitespace-normal">
         <SettingsScheduleWhen schedule={schedule} columnName={columnName} />
         {!schedule.supported && (
           <NeedsProLink
@@ -111,10 +146,10 @@ export function SettingsScheduleRow({
           />
         )}
       </TableCell>
-      <TableCell className="px-3 py-4 align-top text-sm whitespace-nowrap tabular-nums">
+      <TableCell className="px-3 py-3 text-sm whitespace-normal tabular-nums">
         <NextRun schedule={schedule} />
       </TableCell>
-      <TableCell className="px-3 py-4 align-top whitespace-normal">
+      <TableCell className="px-3 py-3 whitespace-normal">
         {schedule.lastRunStatus ? (
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
@@ -133,7 +168,7 @@ export function SettingsScheduleRow({
           <span className="text-xs text-muted-foreground">{t('noRunsShort')}</span>
         )}
       </TableCell>
-      <TableCell className="px-3 py-3 align-top">
+      <TableCell className="px-3 py-3">
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           {canEdit && (
             <SettingsIconButton

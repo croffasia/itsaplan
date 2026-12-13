@@ -2,7 +2,7 @@
 
 import { PanelBottom, PanelRight, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import PageHeader from '@/components/common/page/PageHeader';
+import SectionPageView from '@/components/common/page/SectionPageView';
 import { SECTION_PREVIEW_CONTENT_CLASS } from '@/components/common/page/SectionPreview';
 import { SectionPreviewBanner } from '@/cloud';
 import { useSettingsSectionText } from '@/hooks/useSectionLabels';
@@ -17,22 +17,21 @@ const DOTS = {
   backgroundSize: '16px 16px',
 };
 
-// The page fills the screen as the workflow editor does: under the header, a workflow on its
-// canvas across the page, and the run history docked at the bottom, open on the run under way.
+// The page fills the screen as the workflow editor does: under the header, laid out as every
+// section page's, a workflow on its canvas across the page, and the run history docked at the
+// bottom, open on the run under way.
 export default function SettingsWorkflowsPreview() {
   const text = useSettingsSectionText()('workflows');
   const t = useTranslations('sections.previews.workflows');
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="mx-auto w-full max-w-[1600px] px-4 pt-5 sm:px-6 lg:px-8">
-        <PageHeader
-          title={text.label}
-          description={text.description}
-          actions={<SectionPreviewBanner feature="workflows" />}
-          className="mb-5"
-        />
-      </div>
+    <SectionPageView
+      title={text.label}
+      description={text.description}
+      actions={<SectionPreviewBanner feature="workflows" />}
+      wide
+      bleed
+    >
       <div
         className={cn(SECTION_PREVIEW_CONTENT_CLASS, 'flex min-h-0 flex-1 flex-col')}
         aria-hidden
@@ -63,6 +62,6 @@ export default function SettingsWorkflowsPreview() {
           </div>
         </div>
       </div>
-    </div>
+    </SectionPageView>
   );
 }

@@ -87,6 +87,17 @@
     "empty": "暂无定时任务",
     "emptyHint": "选择代理、任务和运行频率。",
     "deleteMessage": "定时任务 <v>{name}</v> 及其运行记录将被删除。此操作无法撤销。",
+    "search": "按名称或任务查找",
+    "noMatch": "未找到定时任务",
+    "noMatchHint": "请尝试其他搜索或更改筛选条件。",
+    "filterType": "触发方式",
+    "filterStatus": "状态",
+    "home": {
+      "subtitle": "{workspace} 中你可打开的所有项目的代理定时任务。",
+      "emptyHint": "定时任务会为你某个项目中的代理运行任务。",
+      "team": "团队",
+      "project": "项目"
+    },
     "events": {
       "issue": {
         "created": "创建工作项",

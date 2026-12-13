@@ -24,7 +24,6 @@
   "workspaceSubtitle": "Полотна всіх проєктів, доступних вам у {workspace}",
   "projectSubtitle": "Полотна проєкту {project}",
   "workspaceEmptyDescription": "Полотно — це вільний простір для стікерів. Кожне полотно належить одному з ваших проєктів.",
-  "findProject": "Знайти проєкт",
   "noMatchesTitle": "Полотен не знайдено",
   "noMatchesDescription": "Змініть пошук або фільтри.",
   "columns": {

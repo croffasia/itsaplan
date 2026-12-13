@@ -38,6 +38,9 @@ export type ShellContext = {
   // On a home page, loads a project as `project`, or none for null: the inbox of the
   // workspace's projects opens a notification in it.
   focusProject: (ref: string | null) => void;
+  // Where a page puts its own breadcrumb in the header (ShellHeaderCrumbs): the element, and
+  // `claim`, held while the page shows one so the page's label gives way.
+  header: { slot: HTMLElement | null; claim: () => () => void };
 };
 
 // A conversation a page asked the agents panel to start.

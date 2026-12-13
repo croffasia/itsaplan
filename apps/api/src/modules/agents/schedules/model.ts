@@ -81,6 +81,7 @@ export const updateScheduleBody = t.Partial(t.Omit(createScheduleBody, ['type'])
 // A schedule DTO (AgentScheduleRow from the service).
 export const AgentScheduleResponse = t.Object({
   id: t.Number(),
+  projectId: t.Number(),
   agentId: t.Number(),
   agentName: t.String(),
   name: t.String(),
@@ -111,7 +112,56 @@ export const AgentScheduleResponse = t.Object({
 
 export const AgentSchedulePageResponse = pageResponse(AgentScheduleResponse);
 
-export const agentSchedulePageQuery = t.Object(pageQueryFields);
+// Comma-separated values; a schedule matches any value of a filter and every filter given.
+const listOf = (item: string, description: string) =>
+  t.Optional(t.String({ pattern: `^${item}(,${item})*$`, maxLength: 5000, description }));
+
+const scheduleFilterFields = {
+  search: t.Optional(
+    t.String({ maxLength: 200, description: "Text to find in the schedule's name or task." }),
+  ),
+  type: listOf(
+    '[A-Za-z0-9_.:-]{1,40}',
+    "Comma-separated types: 'cron', 'status', or a type this instance adds.",
+  ),
+  agentId: listOf('[1-9][0-9]{0,8}', 'Comma-separated agent ids from list_ai_agents.'),
+  status: listOf('(active|paused)', 'Comma-separated: active, paused.'),
+  ...pageQueryFields,
+};
+
+export const agentSchedulePageQuery = t.Object(scheduleFilterFields);
+
+export const workspaceSchedulesParams = t.Object({ workspaceId: t.Numeric() });
+
+const projectIdsField = {
+  projectIds: listOf(
+    '[1-9][0-9]{0,8}',
+    'Comma-separated project ids; every project of the workspace whose schedules you read when ' +
+      'left out. Projects you may not read them in are left out.',
+  ),
+};
+
+export const workspaceSchedulePageQuery = t.Object({
+  ...scheduleFilterFields,
+  ...projectIdsField,
+});
+
+export const workspaceScheduleOptionsQuery = t.Object(projectIdsField);
+
+// The agents of a list of schedules, which its `agentId` filter takes.
+export const ScheduleAgentOptionsResponse = t.Array(
+  t.Object({ id: t.Number(), name: t.String(), image: t.Nullable(t.String()) }),
+);
+
+// A project of the schedules under Home: its columns, which name a schedule's column, and what
+// the person may do to its schedules.
+export const ScheduleProjectOptionsResponse = t.Array(
+  t.Object({
+    id: t.Number(),
+    columns: t.Array(t.Object({ id: t.Number(), name: t.String() })),
+    can: t.Object({ create: t.Boolean(), edit: t.Boolean(), delete: t.Boolean() }),
+  }),
+);
 
 // One run of a schedule (ScheduleRunRow from the service), with the agent's answer in
 // `output` once the run has finished.

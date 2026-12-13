@@ -1,28 +1,47 @@
-import { BookOpenText, Inbox, RefreshCw, SquareKanban, StickyNote, Target } from 'lucide-react';
+import {
+  BookOpenText,
+  Clock3,
+  Inbox,
+  RefreshCw,
+  SquareKanban,
+  StickyNote,
+  Target,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useHomeSections } from '@/cloud';
-import type { HomeSections } from '@/utils/homeSections';
+import { HOME_FAVORITES, type HomeSections } from '@/utils/homeSections';
 import { useInboxUnread } from './useInboxUnread';
 import { useWorkspaceProjectIds } from './useWorkspaceProjectIds';
 import { useWorkspaceSlug } from './useWorkspaceSlug';
 
-// The places over several of the workspace's projects. The sidebar lists them in a group of their
-// own, below the favorites.
-export const HOME_PROJECT_PLACES = ['boards', 'initiatives', 'cycles', 'docs', 'notes'];
-
-// The places under the workspace's Home: the inbox of its projects with their unread count,
-// the boards, the initiatives, the cycles, the Docs and the notes over several of its projects,
-// and those an edition adds.
+// The menu under the workspace's Home: the inbox of its projects with their unread count at the
+// top, the favorites, then the boards, the initiatives, the cycles, the Docs and the notes over
+// several of its projects in a Projects group, the agent schedules in an AI Team group, and what
+// an edition adds.
 export function useHomeNavSections(): HomeSections {
   const t = useTranslations('nav');
+  const tSections = useTranslations('sections.settings');
   const projectIds = useWorkspaceProjectIds(useWorkspaceSlug());
   const { data: unread } = useInboxUnread(projectIds ?? []);
-  return useHomeSections([
-    { slug: 'inbox', label: t('allInbox'), icon: Inbox, badge: unread },
-    { slug: 'boards', label: t('boards'), icon: SquareKanban },
-    { slug: 'initiatives', label: t('initiatives'), icon: Target },
-    { slug: 'cycles', label: t('cycles'), icon: RefreshCw },
-    { slug: 'docs', label: t('documents'), icon: BookOpenText },
-    { slug: 'notes', label: t('notes'), icon: StickyNote },
-  ]);
+  return useHomeSections({
+    sections: [
+      { slug: 'inbox', label: t('allInbox'), icon: Inbox, badge: unread },
+      { slug: 'boards', label: t('boards'), icon: SquareKanban, group: 'projects' },
+      { slug: 'initiatives', label: t('initiatives'), icon: Target, group: 'projects' },
+      { slug: 'cycles', label: t('cycles'), icon: RefreshCw, group: 'projects' },
+      { slug: 'docs', label: t('documents'), icon: BookOpenText, group: 'projects' },
+      { slug: 'notes', label: t('notes'), icon: StickyNote, group: 'projects' },
+      {
+        slug: 'schedules',
+        label: tSections('schedules.label'),
+        icon: Clock3,
+        group: 'ai-team',
+      },
+    ],
+    groups: [
+      { key: HOME_FAVORITES, label: t('favorites.title') },
+      { key: 'projects', label: t('projects') },
+      { key: 'ai-team', label: t('aiTeam') },
+    ],
+  });
 }

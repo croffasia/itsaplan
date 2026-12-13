@@ -17,7 +17,7 @@ export default function NotesProjectPick({
   picked: Project;
   onChange: (project: Project) => void;
 }) {
-  const t = useTranslations('notes');
+  const t = useTranslations('common');
   const { ref, triggerProps } = useIconHover();
   const value = (
     <>

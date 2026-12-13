@@ -24,7 +24,6 @@
   "workspaceSubtitle": "Kanvas dari setiap proyek yang dapat Anda buka di {workspace}",
   "projectSubtitle": "Kanvas di {project}",
   "workspaceEmptyDescription": "Kanvas adalah ruang bebas untuk catatan tempel. Setiap kanvas milik salah satu proyek Anda.",
-  "findProject": "Cari proyek",
   "noMatchesTitle": "Kanvas tidak ditemukan",
   "noMatchesDescription": "Coba pencarian lain atau ubah filter.",
   "columns": {

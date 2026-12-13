@@ -87,6 +87,17 @@
     "empty": "暫無排程",
     "emptyHint": "選擇代理、任務和執行頻率。",
     "deleteMessage": "排程 <v>{name}</v> 及其執行記錄將被刪除。此操作無法復原。",
+    "search": "依名稱或任務尋找",
+    "noMatch": "找不到排程",
+    "noMatchHint": "請嘗試其他搜尋或變更篩選條件。",
+    "filterType": "觸發方式",
+    "filterStatus": "狀態",
+    "home": {
+      "subtitle": "{workspace} 中你可開啟的所有專案的代理排程。",
+      "emptyHint": "排程會為你某個專案中的代理執行任務。",
+      "team": "團隊",
+      "project": "專案"
+    },
     "events": {
       "issue": {
         "created": "建立工作項目",

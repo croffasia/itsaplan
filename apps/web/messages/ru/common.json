@@ -183,6 +183,7 @@
   "removeFilter": "Убрать фильтр «{filter}»",
   "search": "Поиск",
   "nothingFound": "Ничего не найдено",
+  "findProject": "Найти проект",
   "shownFilters": "Показаны:",
   "copy": "Скопировать",
   "copied": "Скопировано",

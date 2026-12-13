@@ -24,7 +24,6 @@
   "workspaceSubtitle": "Les canevas de tous les projets que vous pouvez ouvrir dans {workspace}",
   "projectSubtitle": "Les canevas de {project}",
   "workspaceEmptyDescription": "Un canevas est un espace libre pour des notes autocollantes. Chaque canevas appartient à l’un de vos projets.",
-  "findProject": "Trouver un projet",
   "noMatchesTitle": "Aucun canevas trouvé",
   "noMatchesDescription": "Essayez une autre recherche ou modifiez les filtres.",
   "columns": {

@@ -13,29 +13,31 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { useSettingsCan } from '../../context/settingsPermission';
 import { useScheduleTypeName } from '../../hooks/useScheduleTypeName';
 import { formatUtc, parseScheduleInput } from '../../utils/cronSchedule';
 import SettingsScheduleRunsList from './SettingsScheduleRunsList';
 import { useTranslations } from 'next-intl';
 
+// A schedule's runs, in a sheet over its list. `canEdit` is whether the person edits the schedules
+// of its project, which cancels its runs.
 export function SettingsScheduleRunsSheet({
   projectKey,
   schedule,
+  canEdit,
   columnName,
   onClose,
 }: {
   projectKey: string;
   schedule: AgentSchedule | null;
+  canEdit: boolean;
   columnName: string | null;
   onClose: () => void;
 }) {
   const t = useTranslations('settings.schedules');
   const tRun = useTranslations('issue.agentRuns');
-  const can = useSettingsCan();
   const query = useAgentScheduleRuns(projectKey, schedule?.id ?? null);
-  const cancelRuns = useCancelAgentScheduleRuns(projectKey);
-  const canCancel = can('edit') && schedule?.canTrigger === true;
+  const cancelRuns = useCancelAgentScheduleRuns();
+  const canCancel = canEdit && schedule?.canTrigger === true;
   const runs = query.isError ? [] : (query.data ?? []);
   const typeName = useScheduleTypeName();
   // A type the hosted build added, which starts when its trigger fires.
@@ -54,7 +56,7 @@ export function SettingsScheduleRunsSheet({
   else if (delayMin > 0) nextRun = t('startsAfter', { minutes: delayMin });
 
   function cancel(runId?: number) {
-    if (schedule) cancelRuns.mutate({ scheduleId: schedule.id, runId });
+    if (schedule) cancelRuns.mutate({ projectKey, scheduleId: schedule.id, runId });
   }
 
   return (

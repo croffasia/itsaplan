@@ -87,6 +87,17 @@
     "empty": "Henüz zamanlama yok",
     "emptyHint": "Bir ajan, bir görev ve ne sıklıkla çalışacağını seçin.",
     "deleteMessage": "<v>{name}</v> zamanlaması ve çalışma geçmişi kaldırılacaktır. Bu işlem geri alınamaz.",
+    "search": "Ada veya göreve göre bul",
+    "noMatch": "Zamanlama bulunamadı",
+    "noMatchHint": "Başka bir arama deneyin veya filtreleri değiştirin.",
+    "filterType": "Tetikleyici",
+    "filterStatus": "Durum",
+    "home": {
+      "subtitle": "{workspace} içinde açabildiğiniz tüm projelerin ajan zamanlamaları.",
+      "emptyHint": "Bir zamanlama, projelerinizden birinin ajanı için bir görev çalıştırır.",
+      "team": "Ekip",
+      "project": "Proje"
+    },
     "events": {
       "issue": {
         "created": "Bir iş oluşturulduğunda",

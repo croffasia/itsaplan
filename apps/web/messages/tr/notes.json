@@ -24,7 +24,6 @@
   "workspaceSubtitle": "{workspace} içinde açabildiğiniz tüm projelerin tuvalleri",
   "projectSubtitle": "{project} içindeki tuvaller",
   "workspaceEmptyDescription": "Tuval, yapışkan notlar için serbest bir alandır. Her tuval projelerinizden birine aittir.",
-  "findProject": "Proje bul",
   "noMatchesTitle": "Tuval bulunamadı",
   "noMatchesDescription": "Başka bir arama deneyin veya filtreleri değiştirin.",
   "columns": {

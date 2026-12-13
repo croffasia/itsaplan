@@ -24,7 +24,6 @@
   "workspaceSubtitle": "Canvases of every project you can open in {workspace}",
   "projectSubtitle": "Canvases of {project}",
   "workspaceEmptyDescription": "A canvas is a freeform space for sticky notes. Each canvas belongs to one of your projects.",
-  "findProject": "Find a project",
   "noMatchesTitle": "No canvases found",
   "noMatchesDescription": "Try another search or change the filters.",
   "columns": {

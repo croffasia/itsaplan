@@ -24,7 +24,6 @@
   "workspaceSubtitle": "{workspace}에서 열 수 있는 모든 프로젝트의 캔버스",
   "projectSubtitle": "{project}의 캔버스",
   "workspaceEmptyDescription": "캔버스는 스티키 노트를 자유롭게 배치할 수 있는 공간입니다. 각 캔버스는 내 프로젝트 중 하나에 속합니다.",
-  "findProject": "프로젝트 찾기",
   "noMatchesTitle": "캔버스를 찾을 수 없습니다",
   "noMatchesDescription": "다른 검색어를 사용하거나 필터를 변경하세요.",
   "columns": {

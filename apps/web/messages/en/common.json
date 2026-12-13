@@ -183,6 +183,7 @@
   "removeFilter": "Remove the {filter} filter",
   "search": "Search",
   "nothingFound": "Nothing found",
+  "findProject": "Find a project",
   "shownFilters": "Shown:",
   "copy": "Copy",
   "copied": "Copied",

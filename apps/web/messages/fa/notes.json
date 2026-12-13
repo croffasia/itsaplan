@@ -24,7 +24,6 @@
   "workspaceSubtitle": "بوم‌های همه پروژه‌هایی که می‌توانید در {workspace} باز کنید",
   "projectSubtitle": "بوم‌های {project}",
   "workspaceEmptyDescription": "بوم یک فضای آزاد برای یادداشت‌های چسبان است. هر بوم به یکی از پروژه‌های شما تعلق دارد.",
-  "findProject": "یافتن پروژه",
   "noMatchesTitle": "بومی پیدا نشد",
   "noMatchesDescription": "جست‌وجوی دیگری را امتحان کنید یا فیلترها را تغییر دهید.",
   "columns": {

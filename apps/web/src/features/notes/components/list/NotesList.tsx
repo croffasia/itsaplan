@@ -5,14 +5,14 @@ import { PlusIcon } from '@animateicons/react/lucide/plus-icon';
 import { XIcon } from '@animateicons/react/lucide/x-icon';
 import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
+import IconActionButton from '@/components/common/IconActionButton';
 import ListPager from '@/components/common/ListPager';
+import ListToolbar from '@/components/common/filters/ListToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import type { useNotesList } from '../../hooks/useNotesList';
-import NotesActionButton from '../NotesActionButton';
 import NotesListTable from './NotesListTable';
-import NotesListToolbar from './NotesListToolbar';
 import NotesNewBoardDialog from './NotesNewBoardDialog';
 
 // A Notes list, under Home or in a project: the boards in a table with the search and the
@@ -39,14 +39,14 @@ export default function NotesList({
   const [creating, setCreating] = useState(false);
 
   const newBoard = initial && (
-    <NotesActionButton
+    <IconActionButton
       icon={PlusIcon}
       size="sm"
       className="h-8 gap-1.5"
       onClick={() => setCreating(true)}
     >
       {t('newBoard')}
-    </NotesActionButton>
+    </IconActionButton>
   );
   const emptyState = (
     <EmptyState title={t('emptyTitle')} description={emptyDescription}>
@@ -74,7 +74,7 @@ export default function NotesList({
     if (empty) return emptyState;
     return (
       <EmptyState title={t('noMatchesTitle')} description={t('noMatchesDescription')}>
-        <NotesActionButton
+        <IconActionButton
           icon={XIcon}
           variant="ghost"
           size="sm"
@@ -82,7 +82,7 @@ export default function NotesList({
           onClick={list.clear}
         >
           {tCommon('clearFilters')}
-        </NotesActionButton>
+        </IconActionButton>
       </EmptyState>
     );
   }
@@ -96,9 +96,10 @@ export default function NotesList({
     if (empty && !list.narrowed) return emptyState;
     return (
       <div className="flex flex-1 flex-col gap-3">
-        <NotesListToolbar
+        <ListToolbar
           search={list.search}
           onSearch={list.setSearch}
+          placeholder={t('searchBoards')}
           sections={list.sections}
           onFilterChange={list.onFilterChange}
         />

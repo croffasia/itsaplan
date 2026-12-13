@@ -24,7 +24,6 @@
   "workspaceSubtitle": "你在 {workspace} 中可開啟的所有專案的畫布",
   "projectSubtitle": "{project} 的畫布",
   "workspaceEmptyDescription": "畫布是用於放置筆記的自由空間。每個畫布都屬於你的某個專案。",
-  "findProject": "尋找專案",
   "noMatchesTitle": "未找到畫布",
   "noMatchesDescription": "換個搜尋詞或調整篩選條件。",
   "columns": {

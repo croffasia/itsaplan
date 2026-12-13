@@ -24,7 +24,6 @@
   "workspaceSubtitle": "سبورات كل مشروع يمكنك فتحه في {workspace}",
   "projectSubtitle": "سبورات {project}",
   "workspaceEmptyDescription": "السبورة مساحة مفتوحة تحط عليها ملاحظات لاصقة. كل سبورة تتبع أحد مشاريعك.",
-  "findProject": "ابحث عن مشروع",
   "noMatchesTitle": "لا توجد سبورات",
   "noMatchesDescription": "جرّب بحثًا آخر أو غيّر عوامل التصفية.",
   "columns": {

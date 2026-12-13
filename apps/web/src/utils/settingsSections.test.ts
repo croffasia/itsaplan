@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { Bot } from 'lucide-react';
 import {
   aiTeamEntries,
+  formerSectionHref,
   workSectionsAfter,
   type SettingsSection,
   type WorkAnchor,
@@ -49,5 +50,36 @@ describe('workSectionsAfter', () => {
     assert.deepEqual(slugs('inbox'), ['requests', 'review']);
     assert.deepEqual(slugs('dashboards'), ['reports']);
     assert.deepEqual(slugs('notes'), []);
+  });
+});
+
+describe('formerSectionHref', () => {
+  const moved: SettingsSection = {
+    ...section('workflows'),
+    formerly: [{ slug: 'workflow-runs', query: { tab: 'runs' } }],
+  };
+  const href = (slug: string) => `/acme/t/MKT/agents/${slug}`;
+
+  it('opens the section that had the slug, with the query of the move and of the link', () => {
+    assert.equal(
+      formerSectionHref(
+        [section('schedules'), moved],
+        'workflow-runs',
+        new URLSearchParams('workflow=4&run=9'),
+        href,
+      ),
+      '/acme/t/MKT/agents/workflows?tab=runs&workflow=4&run=9',
+    );
+  });
+
+  it('keeps the query of the move over the same key in the link', () => {
+    assert.equal(
+      formerSectionHref([moved], 'workflow-runs', new URLSearchParams('tab=workflows'), href),
+      '/acme/t/MKT/agents/workflows?tab=runs',
+    );
+  });
+
+  it('finds nothing for a slug no section had', () => {
+    assert.equal(formerSectionHref([moved], 'queue', new URLSearchParams(), href), null);
   });
 });

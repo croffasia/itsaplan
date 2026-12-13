@@ -9,7 +9,7 @@ import type { NoteBoardVisibility } from '@/lib/api/endpoints/noteBoards';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import NoteBoardAccessList from './NoteBoardAccessList';
 import NoteBoardAccessPicker from './NoteBoardAccessPicker';
-import NotesActionButton from './NotesActionButton';
+import IconActionButton from '@/components/common/IconActionButton';
 import { ACCESS_ICON } from '@/components/common/access/accessVisibility';
 
 export default function NoteCanvasControls({
@@ -71,9 +71,9 @@ export default function NoteCanvasControls({
   return (
     <div className="absolute end-3 top-3 z-10 flex items-center gap-2">
       {canEdit && (
-        <NotesActionButton icon={PlusIcon} variant="secondary" size="sm" onClick={onAddNote}>
+        <IconActionButton icon={PlusIcon} variant="secondary" size="sm" onClick={onAddNote}>
           {t('addNote')}
-        </NotesActionButton>
+        </IconActionButton>
       )}
       {renderAccess()}
       <Tooltip>

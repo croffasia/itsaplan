@@ -22,7 +22,7 @@ export default function CycleVelocityStats({
 
   return (
     <CycleStatRow
-      inset="px-4"
+      inset="px-(--page-x)"
       stats={[
         {
           key: 'done',

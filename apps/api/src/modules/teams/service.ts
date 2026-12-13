@@ -89,6 +89,8 @@ export interface TeamRow {
   // Whether the team is reachable over MCP at all. Off closes its own resources and
   // every project it owns, whichever projects it covers.
   mcpEnabled: boolean;
+  // Whether the team plans in team cycles instead of cycles of each project.
+  teamCycles: boolean;
   // The caller's standing in the team, not a property of the team itself. An agent
   // reading its own team is 'agent', which runs nothing.
   role: TeamStanding;
@@ -246,6 +248,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       name: team.name,
       slug: team.slug,
       mcpEnabled: team.mcpEnabled,
+      teamCycles: team.teamCycles,
       role: teamMember.role,
       source: teamMember.source,
       joinedAt: teamMember.createdAt,
@@ -345,6 +348,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       slug: row.slug,
       ref: teamRef(row),
       mcpEnabled: row.mcpEnabled,
+      teamCycles: row.teamCycles,
       role: standing,
       via: access.via,
       source: (row.source as MemberSource | null) ?? 'invite',
@@ -855,6 +859,7 @@ export async function createTeam(
         slug: row.slug,
         ref: teamRef(row),
         mcpEnabled: row.mcpEnabled,
+        teamCycles: row.teamCycles,
         role: 'owner',
         via: 'member',
         source: 'invite',

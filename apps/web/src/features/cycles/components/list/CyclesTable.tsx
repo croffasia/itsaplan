@@ -1,103 +1,75 @@
 'use client';
 
-import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Cycle } from '@/lib/api/endpoints/cycles';
-import { usePersistedSet } from '@/hooks/usePersistedSet';
-import { groupCycles } from '../../utils/cycleGroups';
-import type { CompletedCycles } from '../../hooks/useCompletedCycles';
-import TransferIssuesDialog from '../TransferIssuesDialog';
-import CycleTableSection from './CycleTableSection';
-import CycleTableRow from './CycleTableRow';
-import CycleTableArchive from './CycleTableArchive';
+import type { Cycle, CycleGroup } from '@/lib/api/endpoints/cycles';
+import type { CyclesSource } from '@/services/cycles.service';
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { CycleGroupRows } from '../../hooks/useCycleGroupsRows';
+import CycleTableGroup from './CycleTableGroup';
 
-// The header row and every cycle row share this template, so the labels line up
-// with the cells below them.
-const GRID = 'minmax(200px,1fr) 200px 60px 56px 132px 32px';
+// Widths in px. The name column takes what the others leave.
+const DATES_W = 240;
+const PROGRESS_W = 180;
+const HEALTH_W = 150;
+const NAME_MIN_W = 280;
+const HOME_NAME_MIN_W = 420;
+// The row menu, plus the page padding the last column carries.
+const MENU_W = 'calc(2.5rem + var(--page-x))';
+const MENU_MIN_W = 68;
 
-// The project's cycles as one table: the planned ones grouped by the status their
-// dates put them in, then the archive of the finished ones. Each planned group folds
-// away, and which ones are folded is remembered per project.
-//
-// The transfer dialog is held here rather than in the row that asked for it: a cycle
-// finished from its menu moves to another group, and the row it was on is gone by
-// the time the dialog would open.
+// The cycles of a list in their status groups, laid out as the initiatives table. Under Home
+// each name has its team, and its project for a project's own cycle, before it.
 export default function CyclesTable({
-  cycles,
-  completed,
-  projectKey,
+  groups,
+  rows,
+  source,
+  onTransfer,
 }: {
-  cycles: Cycle[];
-  completed: CompletedCycles;
-  projectKey: string;
+  groups: CycleGroup[];
+  rows: CycleGroupRows[];
+  source: CyclesSource;
+  onTransfer: (cycle: Cycle, landOnProgress?: boolean) => void;
 }) {
-  const t = useTranslations('cycles');
-  const collapsed = usePersistedSet(`cycles-collapsed:${projectKey}`);
-  const [transferring, setTransferring] = useState<{
-    cycle: Cycle;
-    landOnProgress?: boolean;
-  } | null>(null);
+  const t = useTranslations('cycles.columns');
+  const home = !('projectKey' in source);
+  const nameMinW = home ? HOME_NAME_MIN_W : NAME_MIN_W;
+  const head = (label: string) => (
+    <TableHead className="px-3 text-xs font-medium text-muted-foreground">{label}</TableHead>
+  );
 
   return (
-    <div className="flex-1 overflow-auto">
-      <div className="min-w-[760px]">
-        <div
-          className="sticky top-0 z-10 grid items-center gap-3 border-b bg-background px-4 py-2 text-xs font-medium text-muted-foreground"
-          style={{ gridTemplateColumns: GRID }}
-        >
-          <span>{t('columns.name')}</span>
-          <span>{t('columns.dates')}</span>
-          <span>{t('columns.length')}</span>
-          <span>{t('columns.issues')}</span>
-          <span>{t('columns.progress')}</span>
-          <span />
-        </div>
-
-        {groupCycles(cycles).map((group) => {
-          const isCollapsed = collapsed.values.has(group.status);
-          return (
-            <Fragment key={group.status}>
-              <CycleTableSection
-                label={t(`status.${group.status}`)}
-                color={group.color}
-                count={group.cycles.length}
-                collapsed={isCollapsed}
-                onToggle={() => collapsed.toggle(group.status)}
-              />
-              {!isCollapsed &&
-                group.cycles.map((cycle) => (
-                  <CycleTableRow
-                    key={cycle.id}
-                    cycle={cycle}
-                    projectKey={projectKey}
-                    gridTemplate={GRID}
-                    onTransfer={(cycle, landOnProgress) =>
-                      setTransferring({ cycle, landOnProgress })
-                    }
-                  />
-                ))}
-            </Fragment>
-          );
-        })}
-
-        {completed.total > 0 && (
-          <CycleTableArchive
-            completed={completed}
-            projectKey={projectKey}
-            gridTemplate={GRID}
-            onTransfer={(cycle, landOnProgress) => setTransferring({ cycle, landOnProgress })}
+    <Table
+      className="table-fixed [&_tr>:first-child]:ps-(--page-x) [&_tr>:last-child]:pe-(--page-x)"
+      style={{ minWidth: nameMinW + DATES_W + PROGRESS_W + HEALTH_W + MENU_MIN_W }}
+    >
+      <colgroup>
+        <col />
+        <col style={{ width: DATES_W }} />
+        <col style={{ width: PROGRESS_W }} />
+        <col style={{ width: HEALTH_W }} />
+        <col style={{ width: MENU_W }} />
+      </colgroup>
+      <TableHeader>
+        <TableRow className="border-t hover:bg-transparent">
+          {head(t('name'))}
+          {head(t('dates'))}
+          {head(t('progress'))}
+          {head(t('health'))}
+          <TableHead />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {groups.map((group, i) => (
+          <CycleTableGroup
+            key={group.key}
+            group={group}
+            rows={rows[i]}
+            source={source}
+            home={home}
+            onTransfer={onTransfer}
           />
-        )}
-      </div>
-
-      {transferring && (
-        <TransferIssuesDialog
-          cycle={transferring.cycle}
-          projectKey={projectKey}
-          onClose={() => setTransferring(null)}
-          landOnProgress={transferring.landOnProgress}
-        />
-      )}
-    </div>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

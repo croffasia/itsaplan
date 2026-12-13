@@ -38,8 +38,8 @@ export default function NoteBoardBreadcrumb({
         <HomeBreadcrumbPlace
           list="notes"
           listHref={listHref}
-          projectHref={notesPath(ws, project.ref)}
-          project={project}
+          team={{ id: project.teamId, name: project.teamName }}
+          project={{ id: project.id, name: project.name, href: notesPath(ws, project.ref) }}
         />
       )}
       <span dir="auto" className="truncate font-medium" aria-current="page">

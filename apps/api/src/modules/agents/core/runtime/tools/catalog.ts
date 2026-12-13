@@ -657,6 +657,13 @@ export const ALWAYS_ON_ACTIONS: ToolMeta[] = [
     description: 'View how much the last finished cycles planned and finished.',
     always: true,
   },
+  {
+    key: 'get_cycle_capacity',
+    group: 'cycles',
+    label: 'Read cycle capacity',
+    description: 'View what a cycle holds against what the team and each person usually finish.',
+    always: true,
+  },
 ];
 
 const CORE_ACTIONS = [...AGENT_ACTIONS, ...ALWAYS_ON_ACTIONS];

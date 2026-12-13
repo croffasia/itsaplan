@@ -4,30 +4,37 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
-import { cyclePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import type { CyclesSource } from '@/services/cycles.service';
 import { behindPace, paceShare } from '@/utils/cyclePace';
+import { daysLeft } from '@/utils/cycleDates';
 import { colorDot } from '@/components/common/fields/colorDot';
 import ProgressBar from '@/components/common/ProgressBar';
 import CycleActions from '../CycleActions';
 import CycleRange from '../CycleRange';
+import CycleCapacity from './CycleCapacity';
 import TransferIssuesDialog from '../TransferIssuesDialog';
-import { daysLeft } from '../../utils/cycleDates';
+import { cycleHref } from '../../utils/cycleHref';
 
 // The cycle detail header: name, the status its dates put it in, the range, and how
 // much of it is done, which opens the Progress tab when `linkProgress`. A running
-// cycle's bar also marks where the pace puts it today, and says how far behind it is.
-// Editing happens in the overflow menu dialog, and the transfer dialog is held here,
-// the way the cycles table holds it.
+// cycle's bar also marks where the pace puts it today, and says how far behind it is. A
+// team cycle says how many of its issues are in projects the reader does not see. Until
+// it finishes, it shows its capacity to whoever reads its issues: the `project` whose
+// estimates it is counted in. Editing happens in the overflow menu dialog, and the
+// transfer dialog is held here, the way the cycles list holds it.
 export default function CycleHeader({
   cycle,
-  projectKey,
+  source,
   linkProgress,
+  project,
 }: {
   cycle: Cycle;
-  projectKey: string;
+  source: CyclesSource;
   linkProgress: boolean;
+  project: ProjectDetail | null;
 }) {
   const t = useTranslations('cycles');
   const ws = useWorkspaceSlug();
@@ -56,13 +63,23 @@ export default function CycleHeader({
           {cycle.status === 'active' && ` · ${t('daysLeft', { days: daysLeft(cycle) })}`}
         </span>
         {cycle.goal && (
-          <span className="max-w-md truncate text-xs text-muted-foreground">{cycle.goal}</span>
+          <span dir="auto" className="max-w-md truncate text-xs text-muted-foreground">
+            {cycle.goal}
+          </span>
+        )}
+        {progress.hidden > 0 && (
+          <span className="text-xs text-muted-foreground">
+            {t('hiddenIssues', { count: progress.hidden })}
+          </span>
         )}
       </div>
       <div className="flex items-center gap-3">
+        {project && cycle.status !== 'completed' && (
+          <CycleCapacity project={project} cycle={cycle} />
+        )}
         {linkProgress ? (
           <Link
-            href={cyclePath(ws, projectKey, cycle.id, 'progress')}
+            href={cycleHref(ws, source, cycle, 'progress')}
             title={t('openProgress')}
             className="rounded-sm"
           >
@@ -73,7 +90,7 @@ export default function CycleHeader({
         )}
         <CycleActions
           cycle={cycle}
-          projectKey={projectKey}
+          source={source}
           onTransfer={(_, landOnProgress) => setTransferring({ landOnProgress })}
         />
       </div>
@@ -81,7 +98,7 @@ export default function CycleHeader({
       {transferring && (
         <TransferIssuesDialog
           cycle={cycle}
-          projectKey={projectKey}
+          source={source}
           onClose={() => setTransferring(null)}
           landOnProgress={transferring.landOnProgress}
         />

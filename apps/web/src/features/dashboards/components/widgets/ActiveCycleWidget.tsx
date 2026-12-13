@@ -21,7 +21,7 @@ export default function ActiveCycleWidget({
 }) {
   const t = useTranslations('dashboards');
   const cyclesOn = projectFeatures(project.project).cycles;
-  const { data, isLoading } = usePlannedCyclesQuery(cyclesOn ? projectKey : null);
+  const { data, isLoading } = usePlannedCyclesQuery(cyclesOn && projectKey ? { projectKey } : null);
   if (isLoading) return <Skeleton className="h-[180px] w-full" />;
   const cycle = cyclesOn ? data?.find((c) => c.status === 'active') : undefined;
   if (!cycle) {

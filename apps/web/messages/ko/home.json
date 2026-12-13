@@ -29,7 +29,8 @@
     "today": "오늘 마감",
     "thisWeek": "이번 주 마감",
     "mentioned": "{who} 님이 나를 언급함",
-    "empty": "여기에는 처리할 항목이 없습니다."
+    "empty": "여기에는 처리할 항목이 없습니다.",
+    "cycleEnds": "{when, select, today {사이클 오늘 종료} tomorrow {사이클 내일 종료} other {사이클 곧 종료}}"
   },
   "myIssues": {
     "overdue": "기한 지남",
@@ -37,7 +38,8 @@
     "thisWeek": "이번 주",
     "later": "나중",
     "none": "마감일 없음",
-    "empty": "여기에는 나에게 할당된 이슈가 없습니다."
+    "empty": "여기에는 나에게 할당된 이슈가 없습니다.",
+    "cycle": "{cycle} · {left}"
   },
   "invites": {
     "invitedBy": "{name}님이 {role}(으)로 초대했습니다",

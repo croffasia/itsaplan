@@ -11,16 +11,14 @@ import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 export default function StartNextCycleDialog({
   cycle,
   next,
-  projectKey,
   onClose,
 }: {
   cycle: Cycle;
   next: Cycle;
-  projectKey: string;
   onClose: () => void;
 }) {
   const t = useTranslations('cycles.startNext');
-  const startNext = useStartNextCycle(projectKey);
+  const startNext = useStartNextCycle();
 
   return (
     <ConfirmDialog

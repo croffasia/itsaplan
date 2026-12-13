@@ -4,8 +4,8 @@ import type { Project } from '@/lib/api/endpoints/projects';
 import { mergeProjects } from '@/utils/mergedProjects';
 import { useProjectsWorkItems } from './useProjectsWorkItems';
 
-// What a merged project is made of: a board, or an initiative under Home over the projects that
-// hold its issues.
+// What a merged project is made of: a board, or an initiative or a cycle under Home over the
+// projects it plans into.
 export type MergedSource = Pick<Board, 'id' | 'name' | 'teamIds' | 'projectIds'> & {
   key?: string;
 };

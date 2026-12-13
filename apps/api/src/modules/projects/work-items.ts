@@ -39,7 +39,7 @@ export async function projectWorkItems(held: Held[], userId: string) {
   const [scaffold, issues, cycles, teams] = await Promise.all([
     projectScaffolds(projects),
     boardIssuesByProject(reading),
-    plannedCyclesByProject(reading.filter((p) => p.cyclesEnabled).map((p) => p.id)),
+    plannedCyclesByProject(reading.filter((p) => p.cyclesEnabled)),
     teamAccesses([...new Set(projects.map((p) => p.teamId))], userId),
   ]);
   return held.map(({ project, access }) => ({

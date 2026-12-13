@@ -29,7 +29,8 @@
     "today": "تستحق اليوم",
     "thisWeek": "تستحق هذا الأسبوع",
     "mentioned": "ذكرك {who}",
-    "empty": "لا شيء بانتظارك هنا."
+    "empty": "لا شيء بانتظارك هنا.",
+    "cycleEnds": "{when, select, today {تنتهي الدورة اليوم} tomorrow {تنتهي الدورة غدًا} other {تنتهي الدورة قريبًا}}"
   },
   "myIssues": {
     "overdue": "متأخرة",
@@ -37,7 +38,8 @@
     "thisWeek": "هذا الأسبوع",
     "later": "لاحقًا",
     "none": "بلا تاريخ استحقاق",
-    "empty": "لا توجد مهام مسندة إليك هنا."
+    "empty": "لا توجد مهام مسندة إليك هنا.",
+    "cycle": "{cycle} · {left}"
   },
   "invites": {
     "invitedBy": "دعاك {name} بصفة {role}",

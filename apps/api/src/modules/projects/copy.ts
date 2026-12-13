@@ -638,6 +638,7 @@ export async function insertSnapshotProject(
     teamName: team.name,
     teamSlug: team.slug,
     teamMcpEnabled: team.mcpEnabled,
+    teamCycles: team.teamCycles,
     workspaceId: team.workspaceId,
     workspaceSlug: team.workspaceSlug,
   });

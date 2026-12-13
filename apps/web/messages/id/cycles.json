@@ -7,21 +7,18 @@
     "completed": "Selesai"
   },
   "views": {
-    "table": "Tabel",
+    "cycles": "Cycle",
     "timeline": "Linimasa",
     "velocity": "Velocity"
   },
   "columns": {
     "name": "Nama",
     "dates": "Tanggal",
-    "length": "Durasi",
-    "issues": "Issue",
-    "progress": "Kemajuan"
+    "progress": "Kemajuan",
+    "health": "Kesehatan"
   },
   "emptyTitle": "Belum ada cycle",
   "emptyDescription": "Cycle adalah periode berbatas waktu tempat tim merencanakan issue yang akan dikerjakan.",
-  "nothingPlannedTitle": "Tidak ada yang direncanakan",
-  "nothingPlannedDescription": "Linimasa menampilkan cycle aktif dan mendatang. Cycle yang telah selesai ada di dalam tabel.",
   "options": "Opsi cycle",
   "transferIssues": "{count, plural, one {Pindahkan # issue belum selesai} other {Pindahkan # issue belum selesai}}",
   "finishedEarly": "Selesai lebih awal, direncanakan berakhir pada {date}",
@@ -63,17 +60,11 @@
   },
   "delete": {
     "title": "Hapus cycle",
-    "description": "{cycle} dihapus secara permanen. {count, plural, =0 {Tidak ada issue di dalamnya.} one {# issue tetap berada di proyek tanpa cycle.} other {# issue tetap berada di proyek tanpa cycle.}}"
+    "description": "{cycle} dihapus secara permanen. {count, plural, =0 {Tidak ada issue di dalamnya.} one {# issue tetap ada, tanpa cycle.} other {# issue tetap ada, tanpa cycle.}}"
   },
-  "details": "Detail cycle",
-  "goal": "Sasaran",
-  "noGoal": "Sasaran belum diatur.",
-  "progress": "Kemajuan",
-  "openCycle": "Buka cycle",
   "dragFailed": "Gagal memindahkan cycle",
   "notFound": "Cycle tidak ditemukan.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Issue selesai",
   "tabs": {
     "issues": "Issue",
     "progress": "Kemajuan"
@@ -81,6 +72,9 @@
   "openProgress": "Buka kemajuan",
   "behind": "{count} tertinggal",
   "daysLeft": "Tersisa {days} hari",
+  "startsIn": "{days} hari lagi",
+  "movedCount": "{count} dipindahkan",
+  "overCapacity": "Melebihi kapasitas",
   "report": {
     "scope": "Cakupan",
     "addedNote": "+{count} setelah mulai",
@@ -142,6 +136,29 @@
     "donePoints": "SP selesai",
     "averageDone": "Rata-rata selesai",
     "emptyTitle": "Belum ada siklus yang selesai",
-    "emptyDescription": "Velocity menunjukkan berapa yang direncanakan dan diselesaikan tiap siklus, setelah satu siklus berakhir."
+    "emptyDescription": "Velocity menunjukkan berapa yang direncanakan dan diselesaikan tiap siklus, setelah satu siklus berakhir.",
+    "everyOwner": "Semua tim dan proyek"
+  },
+  "hiddenIssues": "{count, plural, other {# isu di proyek yang tidak dapat Anda lihat}}",
+  "teamMode": "Tim mengelola cycle proyek ini di <link>Ruang kerja › Cycle</link>.",
+  "homeSubtitle": "Cycle tim dan proyek di {workspace}.",
+  "projectSubtitle": "Cycle di {project}",
+  "capacity": {
+    "label": "Beban kerja",
+    "unit": {
+      "minutes": "estimasi waktu",
+      "points": "story point",
+      "issues": "issue"
+    },
+    "over": "{amount} di atas biasanya",
+    "noUsual": "Belum ada siklus selesai untuk dibandingkan.",
+    "usualNote": "~ adalah rata-rata yang selesai dalam {count, plural, other {# siklus terakhir}}."
+  },
+  "place": {
+    "label": "Tim atau proyek",
+    "find": "Cari tim atau proyek",
+    "empty": "Tidak ada tim atau proyek yang ditemukan.",
+    "teams": "Tim",
+    "projects": "Proyek"
   }
 }

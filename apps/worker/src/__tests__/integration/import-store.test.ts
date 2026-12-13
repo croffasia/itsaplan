@@ -34,6 +34,7 @@ import {
   claimDueImportJobs,
   decryptImportCredential,
   createLocalStateAndRecord,
+  createLocalCycleAndRecord,
   createLocalIssueAndRecord,
   createLocalAttachmentAndRecord,
   importedAttachmentPaths,
@@ -345,6 +346,52 @@ describe('createLocalStateAndRecord', () => {
     expect(columnId).toBe(existing!.id);
     const [row] = await db.select().from(projectColumn).where(eq(projectColumn.id, columnId));
     expect(row?.stateType).toBe('completed');
+  });
+});
+
+describe('createLocalCycleAndRecord', () => {
+  const sprint = (name: string) => ({
+    sourceId: `plane-cycle-${randomUUID()}`,
+    name,
+    startDate: '2024-03-04',
+    endDate: '2024-03-15',
+  });
+
+  it('creates a cycle of the project, then reuses it by name', async () => {
+    const { projectId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const id = await createLocalCycleAndRecord(jobId, 'plane-cycle-1', projectId, sprint('S1'));
+    const again = await createLocalCycleAndRecord(jobId, 'plane-cycle-2', projectId, sprint('S1'));
+    expect(again).toBe(id);
+    const [row] = await db.select().from(cycle).where(eq(cycle.id, id!));
+    expect(row).toMatchObject({ projectId, teamId: null, name: 'S1' });
+  });
+
+  it("joins the team's unfinished cycle of the same name and creates none in team mode", async () => {
+    const { projectId, userId } = await makeProject();
+    const teamId = await projectTeamId(projectId);
+    await db.update(team).set({ teamCycles: true }).where(eq(team.id, teamId!));
+    const [running] = await db
+      .insert(cycle)
+      .values({ teamId, name: 'Now', startDate: '2024-01-01', endDate: '2999-12-31' })
+      .returning({ id: cycle.id });
+    await db
+      .insert(cycle)
+      .values({ teamId, name: 'Past', startDate: '2024-01-01', endDate: '2024-01-14' });
+    const jobId = await makeImportJob(projectId, userId);
+
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-3', projectId, sprint('Now'))).toBe(
+      running!.id,
+    );
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-4', projectId, sprint('Past'))).toBe(
+      null,
+    );
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-5', projectId, sprint('New'))).toBe(
+      null,
+    );
+    expect(await db.$count(cycle, eq(cycle.teamId, teamId!))).toBe(2);
+    expect(await db.$count(cycle, eq(cycle.projectId, projectId))).toBe(0);
+    expect(await findImportRecord(jobId, 'cycle', 'plane-cycle-5')).toBeNull();
   });
 });
 

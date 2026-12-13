@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
-import type { Cycle } from '@/lib/api/endpoints/cycles';
+import type { Cycle, NewCycleInput } from '@/lib/api/endpoints/cycles';
 import { ApiError } from '@/lib/api/core/client';
 import { addDays, daysBetween, parseDate, toDateStr } from '@/utils/dates';
 import Modal from '@/components/common/overlay/Modal';
@@ -12,27 +12,40 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useCreateCycle, useUpdateCycle } from '@/services/cycles.service';
-import type { CycleDefaults } from '../utils/cycleDefaults';
-import { busyRanges, endLimit } from '../utils/cycleRanges';
+import { useCreateCycle, useUpdateCycle, type CycleTarget } from '@/services/cycles.service';
+import type { CycleDefaults } from '@/utils/cycleDefaults';
+import { busyRanges, endLimit } from '@/utils/cycleRanges';
 import CycleLengthPicker from './CycleLengthPicker';
 import FixedDate from './FixedDate';
 
 // The fields of a cycle: name, goal, and the range. A new cycle opens already filled
 // in from `defaults`, so creating one takes a single click. The API rejects dates
-// that overlap another cycle; that message is shown as it comes back.
+// that overlap another cycle; that message is shown as it comes back. A new cycle goes
+// to `target`, unless `save` takes the fields instead: the switch to team cycles sends
+// its first cycle with the switch, under its own `title`, above the fields `children`
+// and with its own `submitLabel`.
 export default function CycleForm({
-  projectKey,
+  target,
   cycle,
   cycles,
   defaults,
+  scope,
+  title,
+  submitLabel,
+  save,
+  children,
   onClose,
 }: {
-  projectKey: string;
+  target?: CycleTarget;
   cycle?: Cycle;
-  // The project's cycles, which the new range has to fit around.
+  // The cycles of the same owner, which the new range has to fit around.
   cycles: Cycle[];
   defaults: CycleDefaults;
+  scope?: ReactNode;
+  title?: string;
+  submitLabel?: string;
+  save?: (input: NewCycleInput) => Promise<unknown>;
+  children?: ReactNode;
   onClose: () => void;
 }) {
   const t = useTranslations('cycles');
@@ -41,9 +54,22 @@ export default function CycleForm({
   const [goal, setGoal] = useState(cycle?.goal ?? '');
   const [startDate, setStartDate] = useState(cycle?.startDate ?? defaults.startDate);
   const [endDate, setEndDate] = useState(cycle?.endDate ?? defaults.endDate);
-  const create = useCreateCycle(projectKey);
-  const update = useUpdateCycle(projectKey);
-  const saving = create.isPending || update.isPending;
+  // A new cycle under Home moves with the team or project picked in the title: a field still
+  // holding the last one's default takes the new one's, one the person changed stays.
+  const owner = target && ('teamId' in target ? `team:${target.teamId}` : target.projectKey);
+  const [filled, setFilled] = useState({ owner, defaults });
+  if (!cycle && owner !== filled.owner) {
+    setFilled({ owner, defaults });
+    if (name === filled.defaults.name) setName(defaults.name);
+    if (startDate === filled.defaults.startDate && endDate === filled.defaults.endDate) {
+      setStartDate(defaults.startDate);
+      setEndDate(defaults.endDate);
+    }
+  }
+  const create = useCreateCycle();
+  const update = useUpdateCycle();
+  const [sending, setSending] = useState(false);
+  const saving = create.isPending || update.isPending || sending;
 
   const start = parseDate(startDate);
   const end = parseDate(endDate);
@@ -81,22 +107,29 @@ export default function CycleForm({
     const trimmed = name.trim();
     if (!trimmed) return;
     const input = { name: trimmed, goal: goal.trim(), startDate, endDate };
+    setSending(save != null);
     try {
-      if (cycle) await update.mutateAsync({ id: cycle.id, patch: input });
-      else await create.mutateAsync(input);
+      if (save) await save(input);
+      else if (cycle) await update.mutateAsync({ id: cycle.id, patch: input });
+      else if (target) await create.mutateAsync({ target, input });
       onClose();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t('form.saveFailed'));
+    } finally {
+      setSending(false);
     }
   };
 
+  const idleLabel = submitLabel ?? (cycle ? tCommon('save') : t('form.create'));
+
   return (
     <Modal
-      title={cycle ? t('form.editTitle') : t('form.newTitle')}
-      scope={projectKey}
+      title={title ?? (cycle ? t('form.editTitle') : t('form.newTitle'))}
+      scope={scope}
       onClose={onClose}
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
+        {children}
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="cycle-name">{t('form.name')}</Label>
           <Input
@@ -158,7 +191,7 @@ export default function CycleForm({
             {tCommon('cancel')}
           </Button>
           <Button disabled={!name.trim() || saving} onClick={() => void submit()}>
-            {saving ? tCommon('saving') : cycle ? tCommon('save') : t('form.create')}
+            {saving ? tCommon('saving') : idleLabel}
           </Button>
         </div>
       </div>

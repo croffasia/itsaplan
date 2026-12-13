@@ -22,6 +22,9 @@ export interface Team {
   // Whether the team is reachable over MCP at all, set in its MCP section. Off closes
   // its own resources and every project it owns.
   mcpEnabled: boolean;
+  // Whether the team plans in team cycles, which take issues of any of its projects,
+  // instead of cycles of each project.
+  teamCycles: boolean;
   // The caller's rank in the team. The API also answers an agent's own key, which reads
   // 'agent' there; an agent never opens this app, so a person's rank is what arrives.
   role: TeamRole;

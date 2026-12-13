@@ -19,13 +19,18 @@ export interface CycleDefaults {
 // Cycles are numbered rather than named, so the next one follows the last one:
 // "Sprint 12" gives "Sprint 13", and any prefix works the same way ("Q3 W4" →
 // "Q3 W5"). A last cycle whose name ends in no number, or no cycles at all, falls
-// back to `fallbackName`, which numbers them from the count.
+// back to `fallbackName`, which numbers them from the count. A scan rather than
+// /^(.*?)(\d+)\s*$/: that regex backtracks in time quadratic in the name's length, and
+// another member's long cycle name would freeze the page.
 function nextName(cycles: Cycle[], fallbackName: (n: number) => string): string {
-  const last = cycles[cycles.length - 1];
-  const numbered = last?.name.match(/^(.*?)(\d+)\s*$/);
-  if (numbered) return `${numbered[1]}${Number(numbered[2]) + 1}`;
-  return fallbackName(cycles.length + 1);
+  const name = cycles[cycles.length - 1]?.name.trimEnd() ?? '';
+  let digitsFrom = name.length;
+  while (digitsFrom > 0 && isDigit(name[digitsFrom - 1]!)) digitsFrom--;
+  if (digitsFrom === name.length) return fallbackName(cycles.length + 1);
+  return `${name.slice(0, digitsFrom)}${Number(name.slice(digitsFrom)) + 1}`;
 }
+
+const isDigit = (char: string) => char >= '0' && char <= '9';
 
 // The next Monday after `from`, never `from` itself — cycles are planned ahead, so
 // a new one starts on a week boundary that has not passed yet.

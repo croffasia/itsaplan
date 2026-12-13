@@ -57,12 +57,12 @@ export default function CycleProgress({
       .map(({ id, Component }) => <Component key={id} {...props} />);
 
   return (
-    <>
+    <div>
       <CycleProgressStats cycle={cycle} report={report} points={showsPoints(project, report)} />
       <div className="flex flex-wrap gap-12 p-8">
         <div className="flex min-w-0 flex-[2_1_560px] flex-col gap-10">{column('main')}</div>
         <aside className="flex min-w-0 flex-[1_1_280px] flex-col gap-10">{column('side')}</aside>
       </div>
-    </>
+    </div>
   );
 }

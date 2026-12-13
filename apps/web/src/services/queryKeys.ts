@@ -383,9 +383,24 @@ export const qk = {
   cycleOptions: (projectKey: string) => ['cycles', projectKey, 'options'] as const,
   completedCycles: (projectKey: string) => ['cycles', projectKey, 'completed'] as const,
   cycleVelocity: (projectKey: string) => ['cycles', projectKey, 'velocity'] as const,
+  teamCycleVelocity: (teamId: number) => ['cycles', 'team', teamId, 'velocity'] as const,
+  // The workspace's cycles under Home, narrowed to some projects or not (`ids` null).
+  homeCycles: (workspaceId: number, ids: number[] | null) =>
+    ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all'] as const,
+  plannedHomeCycles: (workspaceId: number, ids: number[] | null) =>
+    ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'planned'] as const,
+  completedHomeCycles: (workspaceId: number, ids: number[] | null) =>
+    ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'completed'] as const,
+  homeCycleVelocity: (workspaceId: number, ids: number[] | null) =>
+    ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'velocity'] as const,
+  // A list in groups, of a project (its key) or of Home (`workspace:<id>:<ids>`).
+  cycleGroups: (place: string, params: object) => ['cycles', 'groups', place, params] as const,
+  cyclePermissions: (workspaceId: number) => ['cycles', 'permissions', workspaceId] as const,
+  cycleMode: (teamId: number) => ['cycles', 'mode', teamId] as const,
   cycle: (id: number) => ['cycle', id] as const,
-  // Under the cycle's key, so what refreshes the cycle refreshes its report.
+  // Under the cycle's key, so what refreshes the cycle refreshes its report and capacity.
   cycleReport: (id: number) => ['cycle', id, 'report'] as const,
+  cycleCapacity: (id: number) => ['cycle', id, 'capacity'] as const,
   anyCycles: ['cycles'] as const,
   anyCycle: ['cycle'] as const,
   attachments: (id: number) => ['attachments', id] as const,
@@ -404,8 +419,8 @@ export const qk = {
   // The home page's lists over the projects of its scope: null stands for every project.
   homeIssues: (list: string, projectIds: number[] | null) =>
     ['homeIssues', list, projectIds] as const,
-  homeCounts: (projectIds: number[] | null, dueTo: string) =>
-    ['homeCounts', projectIds, dueTo] as const,
+  homeCounts: (projectIds: number[] | null, dueTo: string, cycleEndTo: string) =>
+    ['homeCounts', projectIds, dueTo, cycleEndTo] as const,
   // The newest notifications across every project, read or not (desktop notifications).
   notificationsLatest: ['notificationsLatest'] as const,
   // The signed-in user's WebAuthn passkeys (account security page).

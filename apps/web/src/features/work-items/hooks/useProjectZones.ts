@@ -4,6 +4,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { IssueGroup } from '@/utils/project';
 import { groupColumn, moveTargets, projectOfIssue } from '@/utils/mergedProjects';
 import { useMoveToProject } from '../context/useMoveToProject';
+import { draggedIds } from '../utils/dnd';
 import { useActiveDrag } from './useActiveDrag';
 
 export interface ProjectZone {
@@ -15,6 +16,8 @@ export interface ProjectZone {
 
 export interface ProjectZones {
   issue: BoardIssue;
+  // The issues the drag carries: the grabbed card, or the selection it is part of.
+  ids: number[];
   own: ProjectDetail;
   zones: ProjectZone[];
 }
@@ -41,11 +44,12 @@ export function useProjectZones(project: ProjectDetail, group: IssueGroup): Proj
     const ownColumn = groupColumn(project, own, assign);
     return {
       issue,
+      ids: draggedIds(active),
       own,
       zones: [
         ...(ownColumn != null ? [{ project: own, columnId: ownColumn, own: true }] : []),
         ...others.map(({ target, columnId }) => ({ project: target, columnId, own: false })),
       ],
     };
-  }, [project, assign, activeId, reachable]);
+  }, [project, assign, active, activeId, reachable]);
 }

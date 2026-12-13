@@ -128,6 +128,9 @@ export const team = pgTable(
     // Whether the workspace owner chose this team for sharing. Read only while
     // workspace.sharing_teams_only is on.
     sharingSelected: boolean('sharing_selected').notNull().default(false),
+    // Whether the team plans in team cycles, which span its projects, instead of each
+    // project keeping cycles of its own. The two kinds never run in one team at once.
+    teamCycles: boolean('team_cycles').notNull().default(false),
     defaultAgentIds: jsonb('default_agent_ids').$type<number[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1845,20 +1848,20 @@ export const initiativeFavorite = pgTable(
   ],
 );
 
-// A time-boxed period of work inside a project (a sprint). Issues point at it
-// through issue.cycle_id. The state of a cycle — upcoming, active, completed — is
-// not stored: it follows from start_date/end_date against the current date, so a
-// cycle never has to be started or closed by hand. completed_at is the one override:
-// a cycle finished ahead of its dates counts as completed from that moment on.
-// Cycles of one project may not overlap, which is what makes at most one of them
-// active; the API enforces that.
+// A time-boxed period of work (a sprint) of one project, or of a team that runs team
+// cycles (team.team_cycles), which take issues of any of its projects. Exactly one of
+// project_id and team_id is set. Issues point at it through issue.cycle_id. The state
+// of a cycle — upcoming, active, completed — is not stored: it follows from
+// start_date/end_date against the current date, so a cycle never has to be started or
+// closed by hand. completed_at is the one override: a cycle finished ahead of its dates
+// counts as completed from that moment on. Cycles of one owner may not overlap, which
+// is what makes at most one of them active; the API enforces that.
 export const cycle = pgTable(
   'cycle',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
-      .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     // What the team commits to in this cycle (the sprint goal). Empty when unset.
     goal: text('goal').notNull().default(''),
@@ -1868,12 +1871,17 @@ export const cycle = pgTable(
     // runs on its dates; once set it is never cleared, and end_date keeps the date
     // the cycle was planned to run until.
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    // When cycles/rollover.ts moved the cycle's unfinished issues on after it ended on its
+    // dates, also set when it had none.
+    rolledOverAt: timestamp('rolled_over_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check('cycle_dates_check', sql`${t.endDate} >= ${t.startDate}`),
+    check('cycle_owner_check', sql`(${t.projectId} IS NULL) <> (${t.teamId} IS NULL)`),
     index('cycle_project_idx').on(t.projectId, t.startDate),
+    index('cycle_team_idx').on(t.teamId, t.startDate),
   ],
 );
 
@@ -1893,8 +1901,8 @@ export const issue = pgTable(
     initiativeId: integer('initiative_id').references(() => initiative.id, {
       onDelete: 'set null',
     }),
-    // The cycle this issue is planned into (project-scoped). Nullable; deleting a
-    // cycle unlinks its issues rather than deleting them.
+    // The cycle this issue is planned into: one of its project, or of its team. Nullable;
+    // deleting a cycle unlinks its issues rather than deleting them.
     cycleId: integer('cycle_id').references(() => cycle.id, {
       onDelete: 'set null',
     }),

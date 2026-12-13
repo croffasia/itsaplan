@@ -10,6 +10,7 @@ function cycle(status: Cycle['status']): Cycle {
   return {
     id: 1,
     projectId: 1,
+    teamId: null,
     name: 'Cycle 1',
     goal: '',
     startDate: '2026-03-01',
@@ -18,7 +19,7 @@ function cycle(status: Cycle['status']): Cycle {
     status,
     createdAt: '',
     updatedAt: '',
-    progress: { completed: 0, canceled: 0, total: 0 },
+    progress: { completed: 0, canceled: 0, total: 0, hidden: 0 },
   };
 }
 

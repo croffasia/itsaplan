@@ -997,5 +997,35 @@
       "badge": "Terkunci",
       "named": "{name} (terkunci)"
     }
+  },
+  "cycles": {
+    "title": "Cycle",
+    "hint": "Cara proyek-proyek tim merencanakan pekerjaan dalam cycle.",
+    "teamCycles": "Cycle tim",
+    "teamCyclesOn": "Semua proyek tim merencanakan dalam cycle yang sama, yang dibuat di Beranda › Cycle.",
+    "teamCyclesOff": "Setiap proyek menjalankan cycle-nya sendiri.",
+    "managerOnly": "Pemilik dan manajer tim serta admin workspace yang mengubah ini.",
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "pastKept": "Cycle yang sudah selesai tetap seperti semula.",
+    "switchOn": {
+      "title": "Beralih ke cycle tim",
+      "description": "Semua proyek tim akan merencanakan dalam cycle yang sama. Cycle dibuat di Beranda › Cycle, dan proyek tidak dapat lagi membuat cycle sendiri.",
+      "finishing": "{count, plural, other {# cycle proyek yang berjalan selesai hari ini.}}",
+      "moving": "{count, plural, other {# isu terbuka pindah ke cycle tim pertama.}}",
+      "deleting": "{count, plural, other {# cycle proyek mendatang dihapus.}}",
+      "firstCycle": "Cycle tim pertama",
+      "submit": "Beralih ke cycle tim",
+      "done": "Tim merencanakan dengan cycle tim"
+    },
+    "switchOff": {
+      "title": "Beralih ke cycle proyek",
+      "description": "Setiap proyek tim akan kembali menjalankan cycle-nya sendiri.",
+      "finishing": "{count, plural, one {Cycle tim yang berjalan selesai hari ini.} other {# cycle tim yang berjalan selesai hari ini.}}",
+      "moving": "{count, plural, other {# isu terbuka tidak lagi punya cycle.}}",
+      "deleting": "{count, plural, other {# cycle tim mendatang dihapus.}}",
+      "submit": "Beralih ke cycle proyek",
+      "done": "Setiap proyek menjalankan cycle-nya sendiri"
+    }
   }
 }

@@ -4,7 +4,7 @@ import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useOpenHomeIssue } from '../hooks/useOpenHomeIssue';
 import { useAwaitingInitiativesQuery, useHomeCountsQuery } from '../services/home.service';
-import { weekEndOf } from '../utils/homeDue';
+import { cycleEndWindow, weekEndOf } from '../utils/homeDue';
 import HomeForYou from './HomeForYou';
 import HomeInitiatives from './HomeInitiatives';
 import HomeInvites from './HomeInvites';
@@ -25,8 +25,9 @@ export default function HomeTabs({
   const t = useTranslations('home.tabs');
   const tNav = useTranslations('nav');
   const [tab, setTab] = useState('forYou');
-  const weekEnd = weekEndOf(new Date());
-  const counts = useHomeCountsQuery(projectIds, weekEnd).data;
+  const now = new Date();
+  const weekEnd = weekEndOf(now);
+  const counts = useHomeCountsQuery(projectIds, weekEnd, cycleEndWindow(now)).data;
   const awaiting = useAwaitingInitiativesQuery(useCurrentWorkspace()?.id, weekEnd).data;
   const openIssue = useOpenHomeIssue();
 

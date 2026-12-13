@@ -7,21 +7,18 @@
     "completed": "Completed"
   },
   "views": {
-    "table": "Table",
+    "cycles": "Cycles",
     "timeline": "Timeline",
     "velocity": "Velocity"
   },
   "columns": {
     "name": "Name",
     "dates": "Dates",
-    "length": "Length",
-    "issues": "Issues",
-    "progress": "Progress"
+    "progress": "Progress",
+    "health": "Health"
   },
   "emptyTitle": "No cycles yet",
   "emptyDescription": "A cycle is a time-boxed period the team plans its issues into.",
-  "nothingPlannedTitle": "Nothing planned",
-  "nothingPlannedDescription": "The timeline shows active and upcoming cycles. Finished ones are in the table.",
   "options": "Cycle options",
   "transferIssues": "{count, plural, one {Move # unfinished issue} other {Move # unfinished issues}}",
   "finishedEarly": "Finished early, planned to end {date}",
@@ -63,17 +60,11 @@
   },
   "delete": {
     "title": "Delete cycle",
-    "description": "{cycle} is deleted for good. {count, plural, =0 {It holds no issues.} one {# issue stays in the project, without a cycle.} other {# issues stay in the project, without a cycle.}}"
+    "description": "{cycle} is deleted for good. {count, plural, =0 {It holds no issues.} one {# issue is left without a cycle.} other {# issues are left without a cycle.}}"
   },
-  "details": "Cycle details",
-  "goal": "Goal",
-  "noGoal": "No goal set.",
-  "progress": "Progress",
-  "openCycle": "Open cycle",
   "dragFailed": "Could not move the cycle",
   "notFound": "Cycle not found.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Issues done",
   "tabs": {
     "issues": "Issues",
     "progress": "Progress"
@@ -81,6 +72,9 @@
   "openProgress": "Open progress",
   "behind": "{count} behind",
   "daysLeft": "{days}d left",
+  "startsIn": "in {days}d",
+  "movedCount": "{count} moved",
+  "overCapacity": "Over capacity",
   "report": {
     "scope": "Scope",
     "addedNote": "+{count} after the start",
@@ -142,6 +136,29 @@
     "donePoints": "Done SP",
     "averageDone": "Average done",
     "emptyTitle": "No finished cycles yet",
-    "emptyDescription": "Velocity shows how much each cycle planned and finished, once one has ended."
+    "emptyDescription": "Velocity shows how much each cycle planned and finished, once one has ended.",
+    "everyOwner": "All teams and projects"
+  },
+  "hiddenIssues": "{count, plural, one {# issue in projects you cannot see} other {# issues in projects you cannot see}}",
+  "teamMode": "This project's cycles are managed by its team in <link>Workspace › Cycles</link>.",
+  "homeSubtitle": "Team and project cycles in {workspace}.",
+  "projectSubtitle": "Cycles of {project}",
+  "capacity": {
+    "label": "Workload",
+    "unit": {
+      "minutes": "estimated time",
+      "points": "story points",
+      "issues": "issues"
+    },
+    "over": "{amount} over the usual",
+    "noUsual": "No finished cycle to compare with yet.",
+    "usualNote": "~ is the average finished in the last {count, plural, one {cycle} other {# cycles}}."
+  },
+  "place": {
+    "label": "Team or project",
+    "find": "Find a team or project",
+    "empty": "No teams or projects found.",
+    "teams": "Teams",
+    "projects": "Projects"
   }
 }

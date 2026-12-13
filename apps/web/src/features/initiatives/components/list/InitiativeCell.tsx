@@ -5,7 +5,7 @@ import { AssigneeAvatar, LabelBadge } from '@/components/common/IssueBadges';
 import { PriorityIcon } from '@/components/common/IssueIcons';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import ProgressBar from '@/components/common/ProgressBar';
-import HealthBadge from '../shared/HealthBadge';
+import HealthBadge from '@/components/common/HealthBadge';
 import InitiativeGlobalChip from '../shared/InitiativeGlobalChip';
 import type { InitiativeColumn } from '../../utils/initiativesDisplay';
 import InitiativeDates from './InitiativeDates';

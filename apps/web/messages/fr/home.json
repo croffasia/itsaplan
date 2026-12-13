@@ -29,7 +29,8 @@
     "today": "Échéance aujourd'hui",
     "thisWeek": "Échéance cette semaine",
     "mentioned": "{who} vous a mentionné",
-    "empty": "Rien ne vous attend ici."
+    "empty": "Rien ne vous attend ici.",
+    "cycleEnds": "{when, select, today {Le cycle finit aujourd’hui} tomorrow {Le cycle finit demain} other {Le cycle finit bientôt}}"
   },
   "myIssues": {
     "overdue": "En retard",
@@ -37,7 +38,8 @@
     "thisWeek": "Cette semaine",
     "later": "Plus tard",
     "none": "Sans échéance",
-    "empty": "Aucun ticket ne vous est assigné ici."
+    "empty": "Aucun ticket ne vous est assigné ici.",
+    "cycle": "{cycle} · {left}"
   },
   "invites": {
     "invitedBy": "{name} vous a invité en tant que {role}",

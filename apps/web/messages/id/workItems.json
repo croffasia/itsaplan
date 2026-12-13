@@ -21,6 +21,7 @@
   "subtasksDone": "{done} dari {total} subtugas selesai",
   "wip": {
     "reached": "{column} telah mencapai batas {limit} issue.",
+    "reachedIn": "{column} di {project} telah mencapai batas {limit} issue.",
     "tooltip": "Batas pekerjaan yang sedang berlangsung: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} dari {total} / {max}",

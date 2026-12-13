@@ -1,43 +1,57 @@
 'use client';
 
-import { ChartColumn, GanttChart, Table2, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ChartColumn, ChartGanttIcon, RefreshCw, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { CyclesView } from '@/utils/paths';
+import type { CyclesTab } from '@/utils/paths';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-const TABS: { value: CyclesView; icon: LucideIcon }[] = [
-  { value: 'table', icon: Table2 },
-  { value: 'timeline', icon: GanttChart },
-  { value: 'velocity', icon: ChartColumn },
-];
+const ICONS: Record<CyclesTab, LucideIcon> = {
+  cycles: RefreshCw,
+  timeline: ChartGanttIcon,
+  velocity: ChartColumn,
+};
 
-// The cycles list layout switcher: the grouped table, the day track or the velocity.
-// The open layout comes from the route, so Radix drives no selection of its own and
-// each trigger navigates on click.
-export default function CyclesViewTabs({
-  view,
+// The cycles list tabs, with the open tab's own controls at the end of the row: the cycles
+// by status, the cycles on a timeline (under Home only), and the velocity of the finished
+// ones. The open one comes from the route, so Radix drives no selection of its own and each
+// trigger reports its click.
+export default function CyclesViewTabs<T extends CyclesTab>({
+  tabs,
+  tab,
   onSelect,
+  actions,
 }: {
-  view: CyclesView;
-  onSelect: (view: CyclesView) => void;
+  tabs: readonly T[];
+  tab: T;
+  onSelect: (tab: T) => void;
+  actions?: ReactNode;
 }) {
   const t = useTranslations('cycles.views');
 
   return (
-    <Tabs value={view}>
-      <TabsList variant="line" className="overflow-x-auto">
-        {TABS.map(({ value, icon: Icon }) => (
-          <TabsTrigger
-            key={value}
-            value={value}
-            className="shrink-0 gap-1.5"
-            onClick={() => onSelect(value)}
-          >
-            <Icon className="size-3.5" />
-            {t(value)}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <div className="flex min-w-0 items-center justify-between gap-2">
+      <Tabs value={tab} className="min-w-0">
+        <TabsList variant="line" className="w-auto overflow-x-auto border-b-0">
+          {tabs.map((value) => {
+            // Widened from T: the message key and the icon lookup do not type-check on T.
+            const key: CyclesTab = value;
+            const Icon = ICONS[key];
+            return (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="shrink-0 gap-1.5"
+                onClick={() => onSelect(value)}
+              >
+                <Icon className="size-3.5" />
+                {t(key)}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
+      {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+    </div>
   );
 }

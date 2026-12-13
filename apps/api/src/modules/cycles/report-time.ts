@@ -1,11 +1,11 @@
 import { db } from '@repo/db';
 import { sql, type SQL } from 'drizzle-orm';
-import type { CycleScope } from './report';
+import type { CycleScope, Measure } from './report';
 
 // The time parts of a cycle report and of an initiative report: how long completed issues
 // spent in each started column, the open issues waiting longest, story points and estimate
-// minutes per assignee against their usual, and the time logged against the estimate. Each
-// reads a scope its report computed once.
+// minutes per assignee against what they usually complete, and the time logged against
+// the estimate. Each reads a scope its report computed once.
 
 export interface ColumnTimes {
   cycleTimeDays: number | null;
@@ -156,35 +156,29 @@ function byAssignee(scope: CycleScope): Promise<AssigneeSums[]> {
 const unassignedLast = (a: { userId: string | null }, b: { userId: string | null }) =>
   Number(a.userId === null) - Number(b.userId === null);
 
-const average = (values: number[]) =>
-  values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length;
-
-// `past` are the scopes of the finished cycles before this one, newest first; an
-// initiative has none. A null project reads the cycle time alone, for issues of several
-// projects whose columns differ.
+// `usual` is what each person completed on average in the finished cycles before this
+// one; an initiative has none. A null project reads the cycle time alone, for issues of
+// several projects whose columns differ.
 export async function cycleTimes(
   projectId: number | null,
   scope: CycleScope,
-  past: CycleScope[],
+  usual: Map<string | null, Measure>,
   active: boolean,
 ): Promise<CycleTimes> {
-  const [timeInColumns, waiting, now, usual] = await Promise.all([
+  const [timeInColumns, waiting, now] = await Promise.all([
     columnTimes(projectId, scope),
     active ? waitingIssues(scope) : [],
     byAssignee(scope),
-    Promise.all(past.map(byAssignee)),
   ]);
 
-  // A person's usual is the average over the previous cycles in which they had issues, so a
-  // cycle they were away for or before they joined does not pull it down.
   const workload = now.map((sum): Workload => {
-    const had = usual.flatMap((sums) => sums.filter((s) => s.userId === sum.userId));
+    const theirs = sum.userId ? usual.get(sum.userId) : undefined;
     return {
       userId: sum.userId,
       points: sum.points,
       estimateMinutes: sum.estimateMinutes,
-      usualPoints: average(had.map((h) => h.points)),
-      usualEstimateMinutes: average(had.map((h) => h.estimateMinutes)),
+      usualPoints: theirs?.points ?? null,
+      usualEstimateMinutes: theirs?.minutes ?? null,
     };
   });
   workload.sort(

@@ -50,6 +50,11 @@ export const TeamResponse = t.Object({
       'Whether the team is reachable over MCP. Off closes its own resources and every ' +
       'project it owns.',
   }),
+  teamCycles: t.Boolean({
+    description:
+      'Whether the team plans in team cycles, which take issues of any of its projects, ' +
+      'instead of cycles of each project.',
+  }),
   role: t.Union(
     [t.Literal('owner'), t.Literal('manager'), t.Literal('member'), t.Literal('agent')],
     { description: 'Your standing in this team.' },

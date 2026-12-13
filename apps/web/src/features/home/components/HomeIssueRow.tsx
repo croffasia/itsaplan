@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import type { StateType } from '@/lib/api/endpoints/columns';
 import { cn } from '@/lib/utils';
@@ -23,7 +24,7 @@ export default function HomeIssueRow({
   color: string;
   identifier: string;
   title: string;
-  meta: string;
+  meta: ReactNode;
   danger?: boolean;
   wide?: boolean;
   onOpen?: () => void;

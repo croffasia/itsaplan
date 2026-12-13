@@ -997,5 +997,35 @@
       "badge": "Kilitli",
       "named": "{name} (kilitli)"
     }
+  },
+  "cycles": {
+    "title": "Döngüler",
+    "hint": "Takımın projelerinin işi döngülerle nasıl planladığı.",
+    "teamCycles": "Takım döngüleri",
+    "teamCyclesOn": "Takımın tüm projeleri, Ana sayfa › Döngüler bölümünde oluşturulan aynı döngülerle planlar.",
+    "teamCyclesOff": "Her proje kendi döngülerini yürütür.",
+    "managerOnly": "Bunu takım sahipleri ve yöneticileri ile çalışma alanı yöneticileri değiştirir.",
+    "on": "Açık",
+    "off": "Kapalı",
+    "pastKept": "Biten döngüler olduğu gibi kalır.",
+    "switchOn": {
+      "title": "Takım döngülerine geç",
+      "description": "Takımın tüm projeleri aynı döngülerle planlayacak. Döngüler Ana sayfa › Döngüler bölümünde oluşturulur ve projeler artık kendi döngülerini oluşturamaz.",
+      "finishing": "{count, plural, other {Süren # proje döngüsü bugün biter.}}",
+      "moving": "{count, plural, other {Açık # iş ilk takım döngüsüne taşınır.}}",
+      "deleting": "{count, plural, other {Gelecek # proje döngüsü silinir.}}",
+      "firstCycle": "İlk takım döngüsü",
+      "submit": "Takım döngülerine geç",
+      "done": "Takım, takım döngüleriyle planlıyor"
+    },
+    "switchOff": {
+      "title": "Proje döngülerine geç",
+      "description": "Takımın her projesi yeniden kendi döngülerini yürütecek.",
+      "finishing": "{count, plural, one {Süren takım döngüsü bugün biter.} other {Süren # takım döngüsü bugün biter.}}",
+      "moving": "{count, plural, other {Açık # iş döngüsüz kalır.}}",
+      "deleting": "{count, plural, other {Gelecek # takım döngüsü silinir.}}",
+      "submit": "Proje döngülerine geç",
+      "done": "Her proje kendi döngülerini yürütüyor"
+    }
   }
 }

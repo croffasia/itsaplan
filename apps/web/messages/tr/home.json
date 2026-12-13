@@ -29,7 +29,8 @@
     "today": "Bugün son gün",
     "thisWeek": "Bu hafta son gün",
     "mentioned": "{who} sizden bahsetti",
-    "empty": "Burada sizi bekleyen bir şey yok."
+    "empty": "Burada sizi bekleyen bir şey yok.",
+    "cycleEnds": "{when, select, today {Döngü bugün bitiyor} tomorrow {Döngü yarın bitiyor} other {Döngü yakında bitiyor}}"
   },
   "myIssues": {
     "overdue": "Gecikenler",
@@ -37,7 +38,8 @@
     "thisWeek": "Bu hafta",
     "later": "Daha sonra",
     "none": "Son tarihi yok",
-    "empty": "Burada size atanmış iş yok."
+    "empty": "Burada size atanmış iş yok.",
+    "cycle": "{cycle} · {left}"
   },
   "invites": {
     "invitedBy": "{name} sizi {role} olarak davet etti",

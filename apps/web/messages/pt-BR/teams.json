@@ -997,5 +997,35 @@
       "badge": "Bloqueado",
       "named": "{name} (bloqueado)"
     }
+  },
+  "cycles": {
+    "title": "Ciclos",
+    "hint": "Como os projetos do time planejam o trabalho em ciclos.",
+    "teamCycles": "Ciclos do time",
+    "teamCyclesOn": "Todos os projetos do time planejam nos mesmos ciclos, criados em Início › Ciclos.",
+    "teamCyclesOff": "Cada projeto tem seus próprios ciclos.",
+    "managerOnly": "Donos e gerentes do time e administradores do workspace alteram isso.",
+    "on": "Ativado",
+    "off": "Desativado",
+    "pastKept": "Ciclos concluídos continuam como estão.",
+    "switchOn": {
+      "title": "Mudar para ciclos do time",
+      "description": "Todos os projetos do time vão planejar nos mesmos ciclos. Eles são criados em Início › Ciclos, e os projetos não podem mais criar os seus.",
+      "finishing": "{count, plural, one {# ciclo de projeto em andamento termina hoje.} other {# ciclos de projeto em andamento terminam hoje.}}",
+      "moving": "{count, plural, one {# tarefa aberta vai para o primeiro ciclo do time.} other {# tarefas abertas vão para o primeiro ciclo do time.}}",
+      "deleting": "{count, plural, one {# ciclo de projeto futuro é excluído.} other {# ciclos de projeto futuros são excluídos.}}",
+      "firstCycle": "O primeiro ciclo do time",
+      "submit": "Mudar para ciclos do time",
+      "done": "O time planeja em ciclos do time"
+    },
+    "switchOff": {
+      "title": "Mudar para ciclos de projeto",
+      "description": "Cada projeto do time voltará a ter seus próprios ciclos.",
+      "finishing": "{count, plural, one {O ciclo do time em andamento termina hoje.} other {# ciclos do time em andamento terminam hoje.}}",
+      "moving": "{count, plural, one {# tarefa aberta fica sem ciclo.} other {# tarefas abertas ficam sem ciclo.}}",
+      "deleting": "{count, plural, one {# ciclo do time futuro é excluído.} other {# ciclos do time futuros são excluídos.}}",
+      "submit": "Mudar para ciclos de projeto",
+      "done": "Cada projeto tem seus próprios ciclos"
+    }
   }
 }

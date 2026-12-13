@@ -860,6 +860,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           updatedFrom: instantParam('updatedFrom', query.updatedFrom),
           updatedTo: instantParam('updatedTo', query.updatedTo),
           cycleIds: csvIds(query.cycleIds),
+          cycleEndFrom: str(query.cycleEndFrom),
+          cycleEndTo: str(query.cycleEndTo),
           parentIds: csvIds(query.parentIds),
           stateTypes: stateTypes?.length ? (stateTypes as IssueStateType[]) : undefined,
           sort: query.sort,
@@ -885,7 +887,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   )
 
   // The counters of the home page's tabs in one request, so each tab reads its list only when
-  // it opens. "For you" is the open issues due by dueTo and the unread mentions, an issue once.
+  // it opens. "For you" is the open issues due by dueTo, those in a cycle that ends between
+  // cycleEndFrom and cycleEndTo, and the unread mentions, an issue once.
   .get(
     '/me/home/counts',
     async ({ user, query, request }) => {
@@ -894,14 +897,22 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
       const picked = idList(query.projectIds);
       const projectIds = picked ? scope.filter((id) => picked.includes(id)) : scope;
       const mine = { assigneeUserId: account.id, stateTypes: OPEN_STATE_TYPES };
-      const [open, due, mentioned, invites] = await Promise.all([
+      const ending = query.cycleEndFrom && query.cycleEndTo;
+      const [open, due, inEndingCycle, mentioned, invites] = await Promise.all([
         issueIdsInProjects(projectIds, mine),
         issueIdsInProjects(projectIds, { ...mine, dueTo: query.dueTo }),
+        ending
+          ? issueIdsInProjects(projectIds, {
+              ...mine,
+              cycleEndFrom: query.cycleEndFrom,
+              cycleEndTo: query.cycleEndTo,
+            })
+          : [],
         unreadMentionIssueIds(account.id, projectIds),
         user?.emailVerified && user.email ? countReceivedInvites(user.email) : 0,
       ]);
       return {
-        forYou: new Set([...due, ...mentioned]).size,
+        forYou: new Set([...due, ...inEndingCycle, ...mentioned]).size,
         myIssues: open.length,
         invites,
       };
@@ -913,9 +924,10 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         ...requiresPermission(['work_items', 'read']),
         summary: 'Count the home page tabs',
         description:
-          'Count what the tabs of your home page list: your open issues due by dueTo and the ' +
-          'issues you are mentioned in and have not read, your open issues, and the ' +
-          'invitations waiting for you.',
+          'Count what the tabs of your home page list: your open issues due by dueTo or in a ' +
+          'cycle that ends between cycleEndFrom and cycleEndTo, and the issues you are ' +
+          'mentioned in and have not read; your open issues; and the invitations waiting for ' +
+          'you.',
       },
     },
   )

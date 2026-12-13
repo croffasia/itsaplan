@@ -74,6 +74,8 @@ export interface ProjectRow {
   // The team's own MCP switch, carried here because every MCP gate is a project
   // gate: a project is reachable only while both flags are on.
   teamMcpEnabled: boolean;
+  // The team plans in team cycles: the project plans into those and has none of its own.
+  teamCycles: boolean;
   initiativesEnabled: boolean;
   dashboardsEnabled: boolean;
   documentsEnabled: boolean;
@@ -125,6 +127,7 @@ type ProjectWithTeam = typeof project.$inferSelect & {
   teamName: string;
   teamSlug: string | null;
   teamMcpEnabled: boolean;
+  teamCycles: boolean;
   workspaceId: number;
   workspaceSlug: string;
 };
@@ -135,6 +138,7 @@ const projectWithTeam = {
   teamName: team.name,
   teamSlug: team.slug,
   teamMcpEnabled: team.mcpEnabled,
+  teamCycles: team.teamCycles,
   workspaceId: team.workspaceId,
   workspaceSlug: workspace.slug,
 };
@@ -158,6 +162,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     description: row.description,
     mcpEnabled: row.mcpEnabled,
     teamMcpEnabled: row.teamMcpEnabled,
+    teamCycles: row.teamCycles,
     initiativesEnabled: on('initiatives', row.initiativesEnabled),
     dashboardsEnabled: on('dashboards', row.dashboardsEnabled),
     documentsEnabled: on('documents', row.documentsEnabled),
@@ -480,6 +485,7 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
       name: team.name,
       slug: team.slug,
       mcpEnabled: team.mcpEnabled,
+      teamCycles: team.teamCycles,
       defaultAgentIds: team.defaultAgentIds,
       workspaceId: team.workspaceId,
       workspaceSlug: workspace.slug,
@@ -509,6 +515,7 @@ export interface TargetTeam {
   name: string;
   slug: string | null;
   mcpEnabled: boolean;
+  teamCycles: boolean;
   defaultAgentIds: number[];
   workspaceId: number;
   workspaceSlug: string;
@@ -669,6 +676,7 @@ export async function createProject(
       teamName: ownerTeam.name,
       teamSlug: ownerTeam.slug,
       teamMcpEnabled: ownerTeam.mcpEnabled,
+      teamCycles: ownerTeam.teamCycles,
       workspaceId: ownerTeam.workspaceId,
       workspaceSlug: ownerTeam.workspaceSlug,
     });

@@ -29,7 +29,8 @@
     "today": "Vencen hoy",
     "thisWeek": "Vencen esta semana",
     "mentioned": "{who} te mencionó",
-    "empty": "Aquí no hay nada pendiente para ti."
+    "empty": "Aquí no hay nada pendiente para ti.",
+    "cycleEnds": "{when, select, today {El ciclo termina hoy} tomorrow {El ciclo termina mañana} other {El ciclo termina pronto}}"
   },
   "myIssues": {
     "overdue": "Vencidas",
@@ -37,7 +38,8 @@
     "thisWeek": "Esta semana",
     "later": "Más adelante",
     "none": "Sin fecha de vencimiento",
-    "empty": "Aquí no tienes incidencias asignadas."
+    "empty": "Aquí no tienes incidencias asignadas.",
+    "cycle": "{cycle} · {left}"
   },
   "invites": {
     "invitedBy": "{name} te invitó como {role}",

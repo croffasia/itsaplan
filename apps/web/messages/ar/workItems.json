@@ -125,6 +125,7 @@
   },
   "wip": {
     "reached": "{column} وصل لحدّه الأقصى وهو {limit} مهمة.",
+    "reachedIn": "{column} في {project} وصل لحدّه الأقصى وهو {limit} مهمة.",
     "tooltip": "حدّ العمل الجاري: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} من {total} / {max}",

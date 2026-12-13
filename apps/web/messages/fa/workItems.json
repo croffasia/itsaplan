@@ -21,6 +21,7 @@
   "subtasksDone": "{done} از {total} زیرتسک انجام شد",
   "wip": {
     "reached": "{column} به محدودیت {limit} تسک رسیده است.",
+    "reachedIn": "{column} در {project} به محدودیت {limit} تسک رسیده است.",
     "tooltip": "محدودیت کار در جریان: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} از {total} / {max}",

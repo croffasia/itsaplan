@@ -21,6 +21,7 @@
   "subtasksDone": "{total} alt işten {done} tanesi tamamlandı",
   "wip": {
     "reached": "{column} sınırı olan {limit} iş sayısına ulaştı.",
+    "reachedIn": "{project} projesindeki {column} sınırı olan {limit} iş sayısına ulaştı.",
     "tooltip": "Devam eden iş (WIP) sınırı: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{total} işten {shown} gösteriliyor / {max}",

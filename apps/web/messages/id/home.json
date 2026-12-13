@@ -29,7 +29,8 @@
     "today": "Jatuh tempo hari ini",
     "thisWeek": "Jatuh tempo minggu ini",
     "mentioned": "{who} menyebut Anda",
-    "empty": "Tidak ada yang menunggu Anda di sini."
+    "empty": "Tidak ada yang menunggu Anda di sini.",
+    "cycleEnds": "{when, select, today {Cycle berakhir hari ini} tomorrow {Cycle berakhir besok} other {Cycle segera berakhir}}"
   },
   "myIssues": {
     "overdue": "Terlambat",
@@ -37,7 +38,8 @@
     "thisWeek": "Minggu ini",
     "later": "Nanti",
     "none": "Tanpa tenggat",
-    "empty": "Tidak ada issue yang ditugaskan kepada Anda di sini."
+    "empty": "Tidak ada issue yang ditugaskan kepada Anda di sini.",
+    "cycle": "{cycle} · {left}"
   },
   "invites": {
     "invitedBy": "{name} mengundang Anda sebagai {role}",

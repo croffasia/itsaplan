@@ -6,6 +6,7 @@
 const CORE_RESOURCES = [
   'work_items',
   'initiatives',
+  'global_initiatives',
   'cycles',
   'dashboards',
   'documents',
@@ -47,11 +48,13 @@ export type Permissions = Record<PermissionResource, ResourcePermissions>;
 // Resources that do not carry the whole CRUD set: the danger zone is the project's
 // settings page and its deletion, the workflow config is read and written, an invite
 // is created and revoked but never edited, the repository settings are shown only to
-// whoever may change them, and what the agents spent is only read. A resource left out
-// here supports every action. Unsupported cells stay present and false, so a caller
-// reads any cell without a lookup.
+// whoever may change them, and what the agents spent is only read. Everyone in a
+// workspace reads its global initiatives, so a role only grants changing them. A resource
+// left out here supports every action. Unsupported cells stay present and false, so a
+// caller reads any cell without a lookup.
 const RESOURCE_ACTIONS: Partial<Record<PermissionResource, readonly PermissionAction[]>> = {
   danger_zone: ['read', 'delete'],
+  global_initiatives: ['create', 'edit', 'delete'],
   workflow_config: ['read', 'edit'],
   repositories: ['edit'],
   agent_usage: ['read'],

@@ -5,12 +5,9 @@ import { paginate } from '#shared/pagination';
 import { HttpError } from '#shared/lib';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
-import { projectAccesses, requireUser, teamAccesses } from '#shared/access';
-import { hasPermission } from '#shared/permissions';
+import { requireUser } from '#shared/access';
 import { boundProjectIds, isMcpRequest } from '#shared/mcp-request';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { boardIssuesByProject } from '#modules/issues/board';
-import { plannedCyclesByProject } from '#modules/cycles/service';
 import {
   AutoArchiveResponse,
   ChecklistSettingsResponse,
@@ -24,7 +21,7 @@ import {
   SubtaskAutomationResponse,
   copyProjectBody,
   listProjectsQuery,
-  projectIdsQuery,
+  projectWorkItemsQuery,
   searchProjectsQuery,
   updateAutoArchiveBody,
   updateChecklistSettingsBody,
@@ -35,7 +32,6 @@ import {
 } from './model';
 import {
   listProjects,
-  getProjectsByIds,
   searchProjects,
   updateProject,
   deleteProject,
@@ -50,6 +46,7 @@ import {
 } from './service';
 import { copyProject } from './copy';
 import { projectScaffolds } from './scaffold';
+import { boardProjects, openedProjects, projectWorkItems } from './work-items';
 import { projectPreferences } from './preferences';
 
 export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Projects'] } })
@@ -135,40 +132,25 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
     },
   )
 
-  // The work items of several projects in one call, for a board: each project's setup, its
-  // board issues and the cycles it plans into, read in one query per kind for all of them. A
-  // project the caller may not read work items in, or an archived one, is left out. Web-only.
+  // The work items of several projects in one call: each project's setup, its board issues and
+  // the cycles it plans into. `ids` are a board's projects, `refs` projects opened by their
+  // address; work-items.ts says what each leaves out or refuses. Web-only.
   .get(
     '/projects/work-items',
     async ({ user, query }) => {
       const userId = requireUser(user).id;
-      const accesses = await projectAccesses(userId, {
-        projectIds: [...new Set(query.ids.split(',').map(Number))],
-      });
-      const ids = [...accesses]
-        .filter(([, access]) => hasPermission(access.permissions, 'work_items', 'read'))
-        .map(([id]) => id);
-      if (ids.length === 0) return [];
-      const projects = await getProjectsByIds(ids);
-      const [scaffold, issues, cycles, teams] = await Promise.all([
-        projectScaffolds(projects),
-        boardIssuesByProject(projects),
-        plannedCyclesByProject(projects.filter((p) => p.cyclesEnabled).map((p) => p.id)),
-        teamAccesses([...new Set(projects.map((p) => p.teamId))], userId),
-      ]);
-      return projects.map((project) => ({
-        ...scaffold(project, accesses.get(project.id)!, teams.get(project.teamId) ?? null),
-        issues: issues.get(project.id) ?? [],
-        plannedCycles: (cycles.get(project.id) ?? []).map((c) => ({
-          id: c.id,
-          name: c.name,
-          status: c.status,
-        })),
-      }));
+      if ((query.ids == null) === (query.refs == null)) {
+        throw new HttpError(400, 'Give either ids or refs');
+      }
+      const held =
+        query.refs != null
+          ? await openedProjects(query.refs.split(','), user)
+          : await boardProjects(query.ids!.split(',').map(Number), userId);
+      return held.length === 0 ? [] : projectWorkItems(held, userId);
     },
     {
-      query: projectIdsQuery,
-      response: { 200: ProjectWorkItemsResponse, ...errors(400, 401) },
+      query: projectWorkItemsQuery,
+      response: { 200: ProjectWorkItemsResponse, ...commonErrors },
       detail: { summary: 'Get the work items of several projects' },
     },
   )

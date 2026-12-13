@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "İş maddeleri",
     "initiatives": "Girişimler",
+    "global_initiatives": "Genel girişimler",
     "cycles": "Döngüler",
     "dashboards": "Panolar",
     "documents": "Belgeler",

@@ -56,6 +56,10 @@ export function useShellRoute(): ShellRoute {
 
   const boardId = home && sub === 'boards' ? numericSegment(segs[2]) : null;
   const noteBoardId = sub === 'notes' ? numericSegment(segs[3]) : null;
+  // The segment after 'initiatives' / 'cycles' is a list layout when it is a word and a record
+  // when it is a number.
+  let routeInitiativeId: number | null = null;
+  if (sub === 'initiatives') routeInitiativeId = numericSegment(segs[home ? 2 : 3]);
 
   return {
     home,
@@ -65,9 +69,7 @@ export function useShellRoute(): ShellRoute {
     section: sub === 'settings' ? (segs[3] ?? null) : null,
     aiTeamSection: sub === 'agents' ? (segs[3] ?? null) : null,
     routeIssueSeq: issue?.sequenceNumber ?? null,
-    // The segment after 'initiatives' / 'cycles' is a list tab when it is a word
-    // and a record when it is a number.
-    routeInitiativeId: sub === 'initiatives' ? numericSegment(segs[3]) : null,
+    routeInitiativeId,
     routeCycleId: sub === 'cycles' ? numericSegment(segs[3]) : null,
     boardId,
     noteBoard:

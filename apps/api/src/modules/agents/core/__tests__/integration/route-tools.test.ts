@@ -753,7 +753,7 @@ describe('internal agent route tools are bound to the run project', () => {
   // An agent that works in MKT and OPS, its tools built for a run in MKT, and an issue
   // of each project.
   async function crossProject(tools: string[]) {
-    const { asOwner, teamId } = await setup();
+    const { owner, asOwner, teamId } = await setup();
     await createProject(asOwner, { key: 'OPS', name: 'Operations' });
     const issueIn = async (projectKey: string, title: string) => {
       const view = await asOwner.projects({ projectKey }).get();
@@ -779,7 +779,7 @@ describe('internal agent route tools are bound to the run project', () => {
       initiator: null,
       runId: null,
     });
-    return { asOwner, tools: built, mktIssue, opsIssue };
+    return { owner, asOwner, tools: built, mktIssue, opsIssue };
   }
 
   const outside = { error: { error: 'Outside the projects this run works in' } };
@@ -836,26 +836,40 @@ describe('internal agent route tools are bound to the run project', () => {
     expect(read.data!.checklists[0].items).toEqual([]);
   });
 
-  it('refuses a cycle and an initiative of another project', async () => {
-    const { asOwner, tools } = await crossProject(['update_cycle', 'update_initiative']);
+  it('refuses a cycle of another project', async () => {
+    const { asOwner, tools } = await crossProject(['update_cycle']);
     const today = new Date().toISOString().slice(0, 10);
     const cycle = await asOwner
       .projects({ projectKey: 'OPS' })
       .cycles.post({ name: 'Sprint 1', startDate: today, endDate: today });
-    const initiative = await asOwner
-      .projects({ projectKey: 'OPS' })
-      .initiatives.post({ title: 'Uptime' });
 
     expect(await run(tools, 'get_cycle', { cycleId: cycle.data!.id })).toEqual(outside);
     expect(await run(tools, 'update_cycle', { cycleId: cycle.data!.id, name: 'x' })).toEqual(
       outside,
     );
-    expect(await run(tools, 'get_initiative', { initiativeId: initiative.data!.id })).toEqual(
-      outside,
-    );
+  });
+
+  // An initiative led by the team of the run's project is one of that project's; one led
+  // by another team is not.
+  it("reaches its team's initiatives and refuses another team's", async () => {
+    const { asOwner, owner, tools } = await crossProject(['update_initiative']);
+    const own = await asOwner.projects({ projectKey: 'OPS' }).initiatives.post({ title: 'Uptime' });
+    const design = (
+      await asOwner.teams.post({ name: 'Design', slug: 'design', workspaceId: owner.workspaceId! })
+    ).data!;
+    await asOwner.teams({ teamId: design.id }).projects.post({ key: 'DES', name: 'Design' });
+    const other = await asOwner
+      .projects({ projectKey: 'DES' })
+      .initiatives.post({ title: 'Brand' });
+    const notFound = { error: { error: 'Initiative not found' } };
+
+    expect(await run(tools, 'get_initiative', { initiativeId: own.data!.id })).toMatchObject({
+      title: 'Uptime',
+    });
+    expect(await run(tools, 'get_initiative', { initiativeId: other.data!.id })).toEqual(notFound);
     expect(
-      await run(tools, 'update_initiative', { initiativeId: initiative.data!.id, title: 'x' }),
-    ).toEqual(outside);
+      await run(tools, 'update_initiative', { initiativeId: other.data!.id, title: 'x' }),
+    ).toEqual(notFound);
   });
 
   it('refuses any request bound to another project, and ignores a malformed bound', async () => {

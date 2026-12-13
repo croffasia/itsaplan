@@ -256,6 +256,22 @@ export const projectIdsQuery = t.Object({
   ids: t.String({ pattern: '^\\d+(,\\d+)*$', description: 'Comma-separated project ids.' }),
 });
 
+// Either list, not both.
+export const projectWorkItemsQuery = t.Object({
+  ids: t.Optional(
+    t.String({
+      pattern: '^\\d+(,\\d+)*$',
+      description: "Comma-separated ids of a board's projects.",
+    }),
+  ),
+  refs: t.Optional(
+    t.String({
+      minLength: 1,
+      description: 'Comma-separated project refs (`<team>.<KEY>`) of projects opened by address.',
+    }),
+  ),
+});
+
 export const ProjectWorkItemsResponse = t.Array(
   t.Object({
     ...ProjectBoardResponse.properties,

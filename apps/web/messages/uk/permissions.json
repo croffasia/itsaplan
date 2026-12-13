@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "Задачі",
     "initiatives": "Ініціативи",
+    "global_initiatives": "Глобальні ініціативи",
     "cycles": "Цикли",
     "dashboards": "Дашборди",
     "documents": "Документи",

@@ -3,6 +3,8 @@ import {
   db,
   type DbExecutor,
   getStorageSettings,
+  initiativeStoredBytes,
+  lockWorkspaceStorage,
   mimeAllowed,
   MB,
   projectStoredBytes,
@@ -18,7 +20,11 @@ import { pinnedFetch, ResponseTooLargeError } from '#shared/net';
 // Re-exported so this stays the one place every attachment-owning module (issue,
 // chat, document, initiative) imports the key/filename helpers from — the
 // functions themselves live in @repo/storage so the worker can use them too.
-export { safeAttachmentFilename, attachmentObjectKey } from '@repo/storage';
+export {
+  safeAttachmentFilename,
+  attachmentObjectKey,
+  workspaceAttachmentObjectKey,
+} from '@repo/storage';
 // Same reasoning: the worker takes this same advisory lock (by the same
 // namespace constant) before it checks an imported attachment against the
 // project's quota, so the two processes actually contend on one lock rather
@@ -46,9 +52,47 @@ export async function assertAttachmentStorageCapacity(
   // checks the quota of a project its own transaction has not committed yet.
   const teamId = await projectTeamId(projectId, executor);
   if (teamId == null) throw new HttpError(404, 'Project not found');
-  const workspaceId = await teamWorkspaceId(teamId, executor);
+  await assertWorkspaceStorageCapacity(
+    await teamWorkspaceId(teamId, executor),
+    addedBytes,
+    replacedBytes,
+    executor,
+  );
+}
+
+// An initiative's file: the files of a workspace's initiatives share one quota of a
+// project's size, then the workspace's ceiling.
+export async function assertInitiativeStorageCapacity(
+  workspaceId: number,
+  addedBytes: number,
+  executor: DbExecutor = db,
+): Promise<void> {
+  const limits = await getStorageSettings();
+  if (limits.projectQuotaMb > 0) {
+    await lockWorkspaceStorage(executor, workspaceId);
+    const used = await initiativeStoredBytes(workspaceId, executor);
+    if (used + addedBytes > limits.projectQuotaMb * MB) {
+      throw new HttpError(
+        413,
+        `The initiatives of this workspace have used their ${limits.projectQuotaMb} MB storage quota. Delete attachments to free space.`,
+      );
+    }
+  }
+  await assertWorkspaceStorageCapacity(workspaceId, addedBytes, 0, executor);
+}
+
+// The workspace's own ceiling alone.
+async function assertWorkspaceStorageCapacity(
+  workspaceId: number,
+  addedBytes: number,
+  replacedBytes = 0,
+  executor: DbExecutor = db,
+): Promise<void> {
   const { maxStorageBytes } = await getLimits(workspaceId);
   if (maxStorageBytes > 0) {
+    // Inside a transaction the lock holds until it commits, so a concurrent upload to another
+    // project or an initiative of the workspace reads the total with this one counted.
+    await lockWorkspaceStorage(executor, workspaceId);
     const used = (await workspaceStoredBytes(workspaceId, executor)) - replacedBytes;
     if (used + addedBytes > maxStorageBytes) {
       throw new HttpError(

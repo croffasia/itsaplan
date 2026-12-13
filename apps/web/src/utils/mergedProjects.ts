@@ -68,15 +68,16 @@ function uniquePeople(details: ProjectDetail[]): Assignee[] {
 }
 
 // The projects as one board. Its `id` is the board's negated and its `key` names the
-// board, so the collapsed groups and column widths stored per project keep each board
-// apart. `ref` names no project: a call that needs one takes the issue's own project.
+// board (`board-<id>` unless given), so the collapsed groups and column widths stored per
+// project keep each board apart. `ref` names no project: a call that needs one takes the
+// issue's own project.
 // Custom fields stay out: a field belongs to one project and has no counterpart in the
 // others. A column stands for the columns of its name in several projects, so the board
 // checks no WIP limit and no closed checklists itself: the API refuses such a move in the
 // issue's project.
 export function mergeProjects(
   details: ProjectDetail[],
-  board: { id: number; name: string },
+  board: { id: number; name: string; key?: string },
 ): ProjectDetail | null {
   if (details.length === 0) return null;
   const flags = Object.fromEntries(
@@ -87,7 +88,7 @@ export function mergeProjects(
       ...details[0].project,
       ...flags,
       id: -board.id,
-      key: `board-${board.id}`,
+      key: board.key ?? `board-${board.id}`,
       ref: '',
       name: board.name,
       description: '',
@@ -269,17 +270,12 @@ export function dropMoveTarget(
   return moveTargets(project, own, assign, among)[0] ?? null;
 }
 
-// An initiative belongs to one project, and the board knows it only from the issues
-// linked to it.
-const holdsInitiative = (project: ProjectDetail, initiativeId: number) =>
-  project.issues.some((i) => i.initiative?.id === initiativeId);
-
 const canAssign = (project: ProjectDetail, userId: string) =>
   project.assignees.some((a) => a.userId === userId && a.canAssign);
 
 // What a new issue on the board takes into `target`: the column, type and labels of the
-// same names there. What `target` has no counterpart for is left to the dialog's own
-// defaults: a cycle, initiative or person of another project too.
+// same names there, and its initiative, which is of the whole workspace. A cycle or person
+// `target` has no counterpart for is left to the dialog's own defaults.
 export function localDefaults(
   project: ProjectDetail,
   target: ProjectDetail,
@@ -297,8 +293,6 @@ export function localDefaults(
   }
   if (out.cycleId != null && !target.plannedCycles.some((c) => c.id === out.cycleId))
     delete out.cycleId;
-  if (out.initiativeId != null && !holdsInitiative(target, out.initiativeId))
-    delete out.initiativeId;
   if (out.assigneeUserId != null && !canAssign(target, out.assigneeUserId))
     delete out.assigneeUserId;
   if (out.delegateUserId != null && !canAssign(target, out.delegateUserId))
@@ -308,7 +302,7 @@ export function localDefaults(
 
 // Why a drop on the board cannot be written, with the name the message shows.
 type DropRefusal = {
-  reason: 'otherProject' | 'noColumn' | 'noType' | 'noCycle' | 'noInitiative' | 'noMember';
+  reason: 'otherProject' | 'noColumn' | 'noType' | 'noCycle' | 'noMember';
   name: string;
 };
 
@@ -371,11 +365,6 @@ export function localDrop(
   if (patch.cycleId != null && !own.plannedCycles.some((c) => c.id === patch.cycleId)) {
     const name = project.plannedCycles.find((c) => c.id === patch.cycleId)?.name ?? '';
     return { refused: { reason: 'noCycle', name } };
-  }
-  if (patch.initiativeId != null && !holdsInitiative(own, patch.initiativeId)) {
-    const id = patch.initiativeId;
-    const name = project.issues.find((i) => i.initiative?.id === id)?.initiative?.title ?? '';
-    return { refused: { reason: 'noInitiative', name } };
   }
   for (const userId of [patch.assigneeUserId, patch.delegateUserId]) {
     if (userId != null && !canAssign(own, userId)) {

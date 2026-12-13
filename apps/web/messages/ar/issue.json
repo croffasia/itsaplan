@@ -132,7 +132,7 @@
     "moveChooseProject": "اختر مشروعًا",
     "moveColumn": "الحالة",
     "moveColumnMatching": "الحالة المطابقة",
-    "moveCarriedOver": "يُحتفظ بالنوع والتسميات والحقول المخصصة إذا كان في المشروع الهدف ما يحمل الاسم نفسه. تُزال الدورة والمبادرة والروابط إلى مهام هذا المشروع.",
+    "moveCarriedOver": "يُحتفظ بالنوع والتسميات والحقول المخصصة إذا كان في المشروع الهدف ما يحمل الاسم نفسه. تُزال الدورة والروابط إلى مهام هذا المشروع. تبقى المبادرة.",
     "deleteQuestion": "حذف {issue}؟",
     "archiveQuestion": "أرشفة {issue}؟"
   },
@@ -358,6 +358,9 @@
     "cycleRemoved": "أزالها من الدورة <v>{cycle}</v>",
     "cycleMoved": "نقلها من الدورة <v>{from}</v> إلى <v>{to}</v>",
     "cycleSet": "خطّط لها ضمن الدورة <v>{cycle}</v>",
+    "initiativeRemoved": "أزالها من المبادرة <v>{initiative}</v>",
+    "initiativeMoved": "نقلها من المبادرة <v>{from}</v> إلى <v>{to}</v>",
+    "initiativeSet": "أضافها إلى المبادرة <v>{initiative}</v>",
     "startDateSet": "عيّن تاريخ البدء إلى <v>{date}</v>",
     "startDateRemoved": "أزال تاريخ البدء",
     "dueDateSet": "عيّن تاريخ الاستحقاق إلى <v>{date}</v>",

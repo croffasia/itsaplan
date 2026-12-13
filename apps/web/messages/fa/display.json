@@ -119,7 +119,8 @@
     "subtasks": "زیرتسک‌ها",
     "cardProperties": "ویژگی‌های کارت",
     "columns": "ستون‌ها",
-    "dates": "تاریخ‌ها"
+    "dates": "تاریخ‌ها",
+    "properties": "ویژگی‌ها"
   },
   "layoutCommand": "چیدمان {layout}"
 }

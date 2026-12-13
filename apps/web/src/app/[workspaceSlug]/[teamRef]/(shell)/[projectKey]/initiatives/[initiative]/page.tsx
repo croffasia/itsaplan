@@ -1,10 +1,17 @@
 import { notFound, redirect } from 'next/navigation';
 import RequireFeature from '@/components/common/permissions/RequireFeature';
 import InitiativesPage from '@/features/initiatives/InitiativesPage';
+import InitiativesRedirect from '@/features/initiatives/InitiativesRedirect';
 import InitiativeDetailPage from '@/features/initiatives/InitiativeDetailPage';
-import { initiativesPath, isInitiativesTab, projectRefOf } from '@/utils/paths';
+import {
+  initiativesPath,
+  isInitiativesView,
+  isLegacyInitiativesTab,
+  projectRefOf,
+} from '@/utils/paths';
 
-// One status tab of the initiatives list ("All" included), or one initiative.
+// One layout of the initiatives list, or one initiative. The status tab of an older link opens
+// the remembered layout, `completed` with the finished statuses shown.
 export default async function Page({
   params,
 }: {
@@ -16,10 +23,19 @@ export default async function Page({
   }>;
 }) {
   const { workspaceSlug, teamRef, projectKey, initiative } = await params;
-  if (isInitiativesTab(initiative)) {
+  if (isInitiativesView(initiative)) {
     return (
       <RequireFeature feature="initiatives">
-        <InitiativesPage tab={initiative} />
+        <InitiativesPage view={initiative} />
+      </RequireFeature>
+    );
+  }
+  if (isLegacyInitiativesTab(initiative)) {
+    return (
+      <RequireFeature feature="initiatives">
+        <InitiativesRedirect
+          search={initiative === 'completed' ? '?status=completed,canceled' : ''}
+        />
       </RequireFeature>
     );
   }

@@ -318,12 +318,12 @@ export async function readActivity(): Promise<Activity> {
       WHERE u.last_seen_at > (now() AT TIME ZONE 'UTC') - interval '30 days'
         AND NOT EXISTS (SELECT 1 FROM ai_agent a WHERE a.user_id = u.id)
     ),
-    -- A null actor is the system, such as auto-archive, which is no sign of use.
+    -- A null actor is the system, such as auto-archive, which is no sign of use. An
+    -- initiative's own activity names no project.
     active_projects AS (
-      SELECT coalesce(i.project_id, n.project_id) AS project_id
+      SELECT i.project_id
       FROM issue_activity ia
-      LEFT JOIN issue i ON i.id = ia.issue_id
-      LEFT JOIN initiative n ON n.id = ia.initiative_id
+      JOIN issue i ON i.id = ia.issue_id
       WHERE ia.created_at > now() - interval '24 hours' AND ia.actor_user_id IS NOT NULL
       UNION
       SELECT project_id FROM project_document WHERE updated_at > now() - interval '24 hours'

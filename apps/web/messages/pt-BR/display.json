@@ -119,7 +119,8 @@
     "subtasks": "Subtarefas",
     "cardProperties": "Propriedades do card",
     "columns": "Colunas",
-    "dates": "Datas"
+    "dates": "Datas",
+    "properties": "Propriedades"
   },
   "layoutCommand": "Layout {layout}"
 }

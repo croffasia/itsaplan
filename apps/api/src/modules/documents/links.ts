@@ -2,14 +2,18 @@ import {
   db,
   initiative,
   issue,
+  project,
   projectDocument,
   projectDocumentInitiative,
   projectDocumentIssue,
+  team,
 } from '@repo/db';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray, type SQL } from 'drizzle-orm';
 import { documentVisibleTo } from './access';
 import { HttpError } from '#shared/lib';
 import { issueSources } from '#modules/issues/sources';
+import { reachableFromProject } from '#modules/initiatives/access';
+import { projectRefSql } from '#modules/teams/ref';
 
 export interface DocumentIssueLinkRow {
   issueId: number;
@@ -224,10 +228,24 @@ export async function removeDocumentIssueLink(input: {
   });
 }
 
+// A page links to the initiatives its project reaches for the person (reachableFromProject).
+async function linkableInitiative(
+  projectId: number,
+  initiativeId: number,
+  userId: string,
+  headers?: Headers,
+): Promise<SQL> {
+  return and(
+    eq(initiative.id, initiativeId),
+    await reachableFromProject(projectId, userId, headers),
+  )!;
+}
+
 export async function listDocumentInitiativeLinks(
   projectId: number,
   documentId: number,
   userId: string,
+  headers?: Headers,
 ): Promise<DocumentInitiativeLinkRow[] | null> {
   if (!(await visibleDocument(projectId, documentId, userId))) return null;
   const rows = await db
@@ -241,7 +259,7 @@ export async function listDocumentInitiativeLinks(
     .where(
       and(
         eq(projectDocumentInitiative.documentId, documentId),
-        eq(initiative.projectId, projectId),
+        await reachableFromProject(projectId, userId, headers),
       ),
     )
     .orderBy(asc(initiative.title), asc(initiative.id));
@@ -252,11 +270,12 @@ export async function listInitiativeDocumentLinks(
   projectId: number,
   initiativeId: number,
   userId: string,
+  headers?: Headers,
 ): Promise<IssueDocumentLinkRow[] | null> {
   const [target] = await db
     .select({ id: initiative.id })
     .from(initiative)
-    .where(and(eq(initiative.id, initiativeId), eq(initiative.projectId, projectId)))
+    .where(await linkableInitiative(projectId, initiativeId, userId, headers))
     .limit(1);
   if (!target) return null;
 
@@ -282,11 +301,51 @@ export async function listInitiativeDocumentLinks(
   return rows.map(documentLinkRow);
 }
 
+export interface InitiativeDocumentLinkRow extends IssueDocumentLinkRow {
+  projectRef: string;
+}
+
+// The Docs pages linked to an initiative in the projects `projectIds` that have Docs and
+// initiatives on, each with its project.
+export async function listInitiativeDocumentLinksAcross(
+  initiativeId: number,
+  projectIds: number[],
+  userId: string,
+): Promise<InitiativeDocumentLinkRow[]> {
+  if (projectIds.length === 0) return [];
+  const rows = await db
+    .select({
+      documentId: projectDocument.id,
+      title: projectDocument.title,
+      icon: projectDocument.icon,
+      isPrivate: projectDocument.isPrivate,
+      archivedAt: projectDocument.archivedAt,
+      createdAt: projectDocumentInitiative.createdAt,
+      projectRef: projectRefSql,
+    })
+    .from(projectDocumentInitiative)
+    .innerJoin(projectDocument, eq(projectDocument.id, projectDocumentInitiative.documentId))
+    .innerJoin(project, eq(project.id, projectDocument.projectId))
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(
+      and(
+        eq(projectDocumentInitiative.initiativeId, initiativeId),
+        inArray(projectDocument.projectId, projectIds),
+        eq(project.documentsEnabled, true),
+        eq(project.initiativesEnabled, true),
+        documentVisibleTo(userId),
+      ),
+    )
+    .orderBy(asc(projectDocument.title), asc(projectDocument.id));
+  return rows.map(({ projectRef, ...row }) => ({ ...documentLinkRow(row), projectRef }));
+}
+
 export async function addDocumentInitiativeLink(input: {
   projectId: number;
   documentId: number;
   initiativeId: number;
   userId: string;
+  headers?: Headers;
 }): Promise<IssueDocumentLinkRow> {
   return db.transaction(async (tx) => {
     const document = await visibleDocument(input.projectId, input.documentId, input.userId, tx);
@@ -297,7 +356,9 @@ export async function addDocumentInitiativeLink(input: {
     const [target] = await tx
       .select({ id: initiative.id })
       .from(initiative)
-      .where(and(eq(initiative.id, input.initiativeId), eq(initiative.projectId, input.projectId)))
+      .where(
+        await linkableInitiative(input.projectId, input.initiativeId, input.userId, input.headers),
+      )
       .limit(1);
     if (!target) throw new HttpError(404, 'Initiative not found');
 

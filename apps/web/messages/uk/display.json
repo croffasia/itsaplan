@@ -119,7 +119,8 @@
     "subtasks": "Підзадачі",
     "cardProperties": "Властивості картки",
     "columns": "Стовпці",
-    "dates": "Дати"
+    "dates": "Дати",
+    "properties": "Властивості"
   },
   "layoutCommand": "Розкладка «{layout}»"
 }

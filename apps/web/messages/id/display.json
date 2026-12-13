@@ -119,7 +119,8 @@
     "subtasks": "Subtugas",
     "cardProperties": "Properti kartu",
     "columns": "Kolom",
-    "dates": "Tanggal"
+    "dates": "Tanggal",
+    "properties": "Properti"
   },
   "layoutCommand": "Tata letak {layout}"
 }

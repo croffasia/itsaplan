@@ -394,9 +394,9 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   })
   .post(
     '/projects/:projectKey/issues',
-    async ({ project, body, user, set }) => {
+    async ({ project, body, user, set, request }) => {
       set.status = 201;
-      return createIssue(project, body, requireUser(user).id);
+      return createIssue(project, body, requireUser(user).id, { headers: request.headers });
     },
     {
       body: createIssueBody,
@@ -420,12 +420,13 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // Applies one patch to every listed issue.
   .patch(
     '/projects/:projectKey/issues/bulk',
-    async ({ project, body, user }) => {
+    async ({ project, body, user, request }) => {
       const updated = await bulkUpdateIssues(
         project.id,
         issueSelection(project.key, body),
         body.patch,
         requireUser(user).id,
+        request.headers,
       );
       return { updated };
     },
@@ -975,13 +976,14 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // a column (position).
   .patch(
     '/issues/:issueId',
-    async ({ params, body, user, projectId }) => {
+    async ({ params, body, user, projectId, request }) => {
       const actorUserId = requireUser(user).id;
       const issueId = params.issueId;
       const { labelIds, ...patch } = body;
       const movedByAutomation: AutomationMove[] = [];
       const issue = await updateIssue(issueId, patch, actorUserId, {
         automationMoves: movedByAutomation,
+        headers: request.headers,
       });
       if (!issue) throw new HttpError(404, 'Issue not found');
       if (labelIds) {
@@ -1024,8 +1026,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   // the next number there; the old identifier keeps resolving to it.
   .post(
     '/issues/:issueId/move',
-    async ({ params, body, target, user }) =>
-      moveIssue(params.issueId, target, body.columnId, requireUser(user).id),
+    async ({ params, body, target, user, request }) =>
+      moveIssue(params.issueId, target, body.columnId, requireUser(user).id, request.headers),
     {
       params: issueParams,
       body: moveIssueBody,
@@ -1037,8 +1039,8 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         description:
           'Move an issue and its subtasks to another project in the same team. Each moved issue ' +
           'gets a new number. Its old identifier still resolves. Column, type, labels and custom ' +
-          'fields are matched by name. Cycle, initiative ' +
-          'and links to issues that stay behind are dropped.',
+          'fields are matched by name. The initiative stays. Cycle and links to issues that ' +
+          'stay behind are dropped.',
         ...mcpCompactTool('move_issue', issueWriteCompact),
       },
     },

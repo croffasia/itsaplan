@@ -215,6 +215,8 @@ export const initiativeDocumentsParams = t.Object({
   initiativeId: t.Numeric(),
 });
 
+export const initiativeDocumentsAcrossParams = t.Object({ initiativeId: t.Numeric() });
+
 export const linkDocumentInitiativeBody = t.Object({
   initiativeId: t.Integer({ minimum: 1 }),
 });
@@ -241,6 +243,10 @@ export const IssueDocumentLinkResponse = t.Object({
 });
 
 export const IssueDocumentLinkListResponse = t.Array(IssueDocumentLinkResponse);
+
+export const InitiativeDocumentLinkListResponse = t.Array(
+  t.Object({ ...IssueDocumentLinkResponse.properties, projectRef: t.String() }),
+);
 
 export const DocumentInitiativeLinkListResponse = t.Array(
   t.Object({

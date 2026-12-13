@@ -12,6 +12,8 @@ import {
   projectDocumentPreference,
   projectDocumentRevision,
   projectMember,
+  projectWorkspaceId,
+  initiative,
 } from '@repo/db';
 import {
   getTableColumns,
@@ -1829,13 +1831,13 @@ export async function archiveDocument(
   });
 }
 
-// Moves a page with its subpages to another project. Links to work items and initiatives stay
-// inside one project, and pins are ordered per project, so both are dropped. The public link is
-// revoked: the new project's sharing settings and issues never applied to it. A private page
-// stays shared only with people who may read Docs in the new project, and one placed under a
-// private page takes that page's access. A subpage the caller may not move by itself stays in the
-// old project, at the top level. The page leaves every member of the old project, so it takes the
-// rights an archive takes.
+// Moves a page with its subpages to another project. Links to work items stay inside one
+// project, and pins are ordered per project, so both are dropped. A link to an initiative stays
+// while the page stays in its workspace. The public link is revoked: the new project's sharing
+// settings and issues never applied to it. A private page stays shared only with people who may
+// read Docs in the new project, and one placed under a private page takes that page's access. A
+// subpage the caller may not move by itself stays in the old project, at the top level. The page
+// leaves every member of the old project, so it takes the rights an archive takes.
 export async function moveDocumentToProject(input: {
   projectId: number;
   documentId: number;
@@ -1905,9 +1907,21 @@ export async function moveDocumentToProject(input: {
     }
 
     await tx.delete(projectDocumentIssue).where(inArray(projectDocumentIssue.documentId, ids));
+    const targetWorkspace = await projectWorkspaceId(targetId, tx);
     await tx
       .delete(projectDocumentInitiative)
-      .where(inArray(projectDocumentInitiative.documentId, ids));
+      .where(
+        and(
+          inArray(projectDocumentInitiative.documentId, ids),
+          notInArray(
+            projectDocumentInitiative.initiativeId,
+            tx
+              .select({ id: initiative.id })
+              .from(initiative)
+              .where(eq(initiative.workspaceId, targetWorkspace)),
+          ),
+        ),
+      );
     const readers = (await listDocumentAccessCandidates(targetId))
       .filter((candidate) => candidate.canAccess)
       .map((candidate) => candidate.userId);

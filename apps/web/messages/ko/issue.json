@@ -132,7 +132,7 @@
     "moveChooseProject": "프로젝트 선택",
     "moveColumn": "상태",
     "moveColumnMatching": "일치하는 상태",
-    "moveCarriedOver": "대상 프로젝트에 같은 이름의 유형, 라벨 또는 사용자 지정 필드가 있으면 해당 값이 유지됩니다. 사이클, 이니셔티브 및 현재 프로젝트의 이슈와 연결된 링크는 제거됩니다.",
+    "moveCarriedOver": "대상 프로젝트에 같은 이름의 유형, 라벨 또는 사용자 지정 필드가 있으면 해당 값이 유지됩니다. 사이클 및 현재 프로젝트의 이슈와 연결된 링크는 제거됩니다. 이니셔티브는 유지됩니다.",
     "deleteQuestion": "{issue} 이슈를 삭제하시겠습니까?",
     "archiveQuestion": "{issue} 이슈를 보관하시겠습니까?"
   },
@@ -358,6 +358,9 @@
     "cycleRemoved": "님이 <v>{cycle}</v> 사이클에서 제거하였습니다",
     "cycleMoved": "님이 <v>{from}</v> 사이클에서 <v>{to}</v> 사이클로 이동하였습니다",
     "cycleSet": "님이 <v>{cycle}</v> 사이클에 계획하였습니다",
+    "initiativeRemoved": "님이 <v>{initiative}</v> 이니셔티브에서 제거하였습니다",
+    "initiativeMoved": "님이 <v>{from}</v> 이니셔티브에서 <v>{to}</v> 이니셔티브로 이동하였습니다",
+    "initiativeSet": "님이 <v>{initiative}</v> 이니셔티브에 추가하였습니다",
     "startDateSet": "님이 시작일을 <v>{date}</v>(으)로 설정하였습니다",
     "startDateRemoved": "님이 시작일을 제거하였습니다",
     "dueDateSet": "님이 마감일을 <v>{date}</v>(으)로 설정하였습니다",

@@ -189,7 +189,16 @@ export const getProject = (projectKey: string, signal?: AbortSignal) =>
 export const getBoardIssues = (projectKey: string) =>
   request<BoardIssues>(`/projects/${projectKey}/issues/board`);
 
-// The setup, board issues and planned cycles of several projects in one call, for a board.
-// A project the caller may not read work items in is left out.
-export const getProjectsWorkItems = (ids: number[]) =>
-  request<ProjectDetail[]>(`/projects/work-items?ids=${ids.join(',')}`);
+// Which projects getProjectsWorkItems loads: a board's by id, or projects opened by their
+// address by ref. By id, a project the caller may not read work items in, or an archived one,
+// is left out. By ref, each answers as getProject does, and a role without work items gets the
+// setup with no issues.
+export type WorkItemsSelect = { ids: number[] } | { refs: string[] };
+
+// The setup, board issues and planned cycles of several projects in one call.
+export const getProjectsWorkItems = (select: WorkItemsSelect) =>
+  request<ProjectDetail[]>(
+    'ids' in select
+      ? `/projects/work-items?ids=${select.ids.join(',')}`
+      : `/projects/work-items?refs=${select.refs.map(encodeURIComponent).join(',')}`,
+  );

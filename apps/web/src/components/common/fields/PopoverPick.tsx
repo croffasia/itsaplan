@@ -56,6 +56,7 @@ export default function PopoverPick({
   onOpenChange,
   defaultOpen = false,
   onCloseAutoFocus,
+  footer,
 }: {
   trigger: ReactNode;
   inputPlaceholder: string;
@@ -81,6 +82,8 @@ export default function PopoverPick({
   defaultOpen?: boolean;
   // Where the focus goes once the list has closed, for a host that keeps typing elsewhere.
   onCloseAutoFocus?: (event: Event) => void;
+  // A note under the list, such as what the choice decides.
+  footer?: ReactNode;
 }) {
   const [ownOpen, setOwnOpen] = useState(defaultOpen);
   const open = openProp ?? ownOpen;
@@ -141,6 +144,7 @@ export default function PopoverPick({
             )}
           </CommandList>
         </Command>
+        {footer && <p className="border-t px-3 py-2 text-xs text-muted-foreground">{footer}</p>}
       </PopoverContent>
     </Popover>
   );

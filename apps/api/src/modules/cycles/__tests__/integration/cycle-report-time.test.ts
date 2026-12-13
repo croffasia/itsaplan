@@ -160,6 +160,7 @@ describe('cycle report time parts', () => {
       [doing.id, col.progress, 'In Progress'],
     ]);
     expect(res.waiting[0]).toMatchObject({
+      projectKey: 'MKT',
       sequenceNumber: reviewing.sequenceNumber,
       title: 'Task',
     });

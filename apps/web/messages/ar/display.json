@@ -119,7 +119,8 @@
     "subtasks": "المهام الفرعية",
     "cardProperties": "خصائص البطاقة",
     "columns": "الأعمدة",
-    "dates": "التواريخ"
+    "dates": "التواريخ",
+    "properties": "الخصائص"
   },
   "layoutCommand": "تخطيط {layout}"
 }

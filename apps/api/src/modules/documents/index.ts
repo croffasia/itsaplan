@@ -1,7 +1,15 @@
 import { documentCollaborationRoutes } from './collaboration-routes';
 import { Elysia, t } from 'elysia';
 import { authContext } from '#shared/auth-context';
-import { assertPermission, getProjectAccess, requireUser, teamAccesses } from '#shared/access';
+import {
+  assertPermission,
+  getProjectAccess,
+  readableProjectIds,
+  requireUser,
+  teamAccesses,
+} from '#shared/access';
+import { getLimits } from '#shared/limits';
+import { getInitiativeOwner, seesInitiativeOf } from '#modules/initiatives/access';
 import { assertReachable, entityGuard, guards } from '#shared/guards';
 import { getProjectById } from '#modules/projects/service';
 import { emitRunsCanceled } from '#modules/agents/core/run-finished';
@@ -54,6 +62,8 @@ import {
   linkDocumentIssueBody,
   documentInitiativeParams,
   initiativeDocumentsParams,
+  initiativeDocumentsAcrossParams,
+  InitiativeDocumentLinkListResponse,
   linkDocumentInitiativeBody,
   listDocumentsQuery,
   ProjectsDocumentsResponse,
@@ -103,6 +113,7 @@ import {
   listDocumentInitiativeLinks,
   listDocumentIssueLinks,
   listInitiativeDocumentLinks,
+  listInitiativeDocumentLinksAcross,
   listIssueDocumentLinks,
   removeDocumentInitiativeLink,
   removeDocumentIssueLink,
@@ -380,10 +391,15 @@ export const documentRoutes = new Elysia({
   )
   .get(
     '/projects/:projectKey/documents/for-initiative/:initiativeId',
-    async ({ project, params, user }) => {
+    async ({ project, params, user, request }) => {
       const current = requireUser(user);
       await assertPermission(project.id, current, 'documents', 'read');
-      const links = await listInitiativeDocumentLinks(project.id, params.initiativeId, current.id);
+      const links = await listInitiativeDocumentLinks(
+        project.id,
+        params.initiativeId,
+        current.id,
+        request.headers,
+      );
       if (!links) throw new HttpError(404, 'Initiative not found');
       return links;
     },
@@ -400,11 +416,42 @@ export const documentRoutes = new Elysia({
     },
   )
   .get(
+    '/documents/for-initiative/:initiativeId',
+    async ({ params, user, request }) => {
+      const current = requireUser(user);
+      const owner = await getInitiativeOwner(params.initiativeId);
+      if (!owner || !(await seesInitiativeOf(owner, current.id, request.headers))) {
+        throw new HttpError(404, 'Initiative not found');
+      }
+      if ((await getLimits(owner.workspaceId)).blockedFeatures.includes('documents')) return [];
+      const projectIds = await readableProjectIds(current.id, [
+        ['documents', 'read'],
+        ['initiatives', 'read'],
+      ]);
+      return listInitiativeDocumentLinksAcross(owner.id, projectIds, current.id);
+    },
+    {
+      params: initiativeDocumentsAcrossParams,
+      response: { 200: InitiativeDocumentLinkListResponse, ...accessErrors },
+      detail: {
+        summary: 'List Docs linked to an initiative in every project',
+        description:
+          'List the documents linked to an initiative in the projects where you read Docs, ' +
+          'each with its project.',
+      },
+    },
+  )
+  .get(
     '/projects/:projectKey/documents/:documentId/initiatives',
-    async ({ project, params, user }) => {
+    async ({ project, params, user, request }) => {
       const current = requireUser(user);
       await assertPermission(project.id, current, 'initiatives', 'read');
-      const links = await listDocumentInitiativeLinks(project.id, params.documentId, current.id);
+      const links = await listDocumentInitiativeLinks(
+        project.id,
+        params.documentId,
+        current.id,
+        request.headers,
+      );
       if (!links) throw new HttpError(404, 'Document not found');
       return links;
     },
@@ -422,7 +469,7 @@ export const documentRoutes = new Elysia({
   )
   .post(
     '/projects/:projectKey/documents/:documentId/initiatives',
-    async ({ project, params, body, user, set }) => {
+    async ({ project, params, body, user, set, request }) => {
       const current = requireUser(user);
       await assertPermission(project.id, current, 'initiatives', 'edit');
       const link = await addDocumentInitiativeLink({
@@ -430,6 +477,7 @@ export const documentRoutes = new Elysia({
         documentId: params.documentId,
         initiativeId: body.initiativeId,
         userId: current.id,
+        headers: request.headers,
       });
       set.status = 201;
       return link;
@@ -443,8 +491,9 @@ export const documentRoutes = new Elysia({
       detail: {
         summary: 'Link a document to an initiative',
         description:
-          'Link an active document to an initiative in ' +
-          'the same project. You need edit access to both.',
+          'Link an active document to an initiative of its workspace: one its team leads, one ' +
+          'holding issues of its project, or another one you see. You need edit access to ' +
+          "documents and initiatives in the document's project.",
         ...mcpTool('link_document_initiative'),
       },
     },
@@ -988,8 +1037,8 @@ export const documentRoutes = new Elysia({
         summary: 'Move a document to another project',
         description:
           'Move a document and its subpages to another project of the same workspace, where you ' +
-          'may create documents. Send the last version you read. Links to work items and ' +
-          'initiatives, the pin and the public link are removed. A private document stays ' +
+          'may create documents. Send the last version you read. Links to work items, the pin ' +
+          'and the public link are removed; links to initiatives stay. A private document stays ' +
           'shared only with members of the new project who may read Docs. A subpage you may not ' +
           `move by itself stays in this project, at the top level. ${OWNER_ONLY}`,
       },

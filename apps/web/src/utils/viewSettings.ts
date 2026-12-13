@@ -285,7 +285,7 @@ const GROUP_FIELDS: BuiltinGroupField[] = [
   'project',
 ];
 const DISPLAY_VALUES: string[] = DISPLAY_PROPERTIES;
-const TIMELINE_SCALES: TimelineScale[] = ['week', 'month', 'quarter'];
+export const TIMELINE_SCALES: TimelineScale[] = ['week', 'month', 'quarter'];
 
 const isGroupField = (value: unknown): value is GroupField =>
   typeof value === 'string' &&

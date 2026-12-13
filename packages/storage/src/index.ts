@@ -113,9 +113,24 @@ export function attachmentObjectKey(
   ownerId: number | null,
   filename: string,
 ): string {
+  return `projects/${projectId}/${namespace}/${ownedObjectName(ownerId, filename)}`;
+}
+
+// The same for an attachment of something that belongs to a workspace and no project:
+// an initiative.
+export function workspaceAttachmentObjectKey(
+  workspaceId: number,
+  namespace: 'initiatives',
+  ownerId: number,
+  filename: string,
+): string {
+  return `workspaces/${workspaceId}/${namespace}/${ownedObjectName(ownerId, filename)}`;
+}
+
+function ownedObjectName(ownerId: number | null, filename: string): string {
   const safeName = safeAttachmentFilename(filename)
     .replace(/[^\w.-]+/g, '_')
     .slice(-100);
   const ownerPath = ownerId === null ? '' : `${ownerId}/`;
-  return `projects/${projectId}/${namespace}/${ownerPath}${randomUUID()}-${safeName}`;
+  return `${ownerPath}${randomUUID()}-${safeName}`;
 }

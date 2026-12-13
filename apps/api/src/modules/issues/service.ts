@@ -78,7 +78,7 @@ import {
   getFieldTriggerAgent,
   isProjectAgent,
 } from '#modules/agents/core/service';
-import { getInitiativeProjectId } from '#modules/initiatives/service';
+import { reachesFromProject } from '#modules/initiatives/access';
 import { cycleStatus, getCycleRef, type CycleStatus } from '#modules/cycles/service';
 import {
   assertAssignmentEligibility,
@@ -963,17 +963,20 @@ async function assertDelegate(projectId: number, userId?: string | null): Promis
     throw new HttpError(400, 'Delegate must be an agent of this project');
 }
 
-// Enforces that a linked initiative belongs to the same project. Only checks when
-// set to a non-null value (clearing the link is always allowed). Throws 400
-// otherwise.
+// Enforces that a linked initiative is one the issue's project reaches for the person
+// linking it (reachableFromProject). Only checks when set to a non-null value (clearing
+// the link is always allowed). Throws 400 otherwise.
 async function assertInitiative(
   projectId: number,
   initiativeId: number | null | undefined,
+  actor: ActivityActor,
+  headers?: Headers,
 ): Promise<void> {
   if (initiativeId == null) return;
   await assertProjectFeature(projectId, 'initiatives');
-  if ((await getInitiativeProjectId(initiativeId)) !== projectId)
-    throw new HttpError(400, 'Initiative must belong to this project');
+  if (!(await reachesFromProject(projectId, initiativeId, actorId(actor), headers))) {
+    throw new HttpError(400, 'Initiative must be one of this workspace that you can see');
+  }
 }
 
 // Enforces that a linked cycle belongs to the same project and has not finished: a
@@ -1081,7 +1084,12 @@ export async function createIssue(
   project: ProjectRow,
   input: NewIssueInput,
   actor?: ActivityActor,
-  opts?: { skipUnavailableAssignee?: boolean; skipWipLimit?: boolean; skipStatusRuns?: boolean },
+  opts?: {
+    skipUnavailableAssignee?: boolean;
+    skipWipLimit?: boolean;
+    skipStatusRuns?: boolean;
+    headers?: Headers;
+  },
 ): Promise<IssueRow> {
   const actorUserId = actorId(actor);
   const requestedAssignee = await resolveIssueAssignee(
@@ -1091,7 +1099,7 @@ export async function createIssue(
     opts?.skipUnavailableAssignee,
   );
   await assertDelegate(project.id, input.delegateUserId);
-  await assertInitiative(project.id, input.initiativeId);
+  await assertInitiative(project.id, input.initiativeId, actor, opts?.headers);
   await assertCycle(project.id, input.cycleId);
   await assertColumn(project.id, input.columnId);
   if (!opts?.skipWipLimit) await assertWipLimit(input.columnId);
@@ -1334,6 +1342,7 @@ export async function updateIssue(
     skipAutoAssignee?: boolean;
     // Appended with every issue the subtask automations move because of this update.
     automationMoves?: AutomationMove[];
+    headers?: Headers;
   },
 ): Promise<IssueRow | null> {
   const before = await loadSnapshot(id);
@@ -1351,7 +1360,7 @@ export async function updateIssue(
     before.assigneeUserId,
   );
   await assertDelegate(before.projectId, patch.delegateUserId);
-  await assertInitiative(before.projectId, patch.initiativeId);
+  await assertInitiative(before.projectId, patch.initiativeId, actor, opts?.headers);
   await assertCycle(before.projectId, patch.cycleId, before.cycleId);
   await assertColumn(before.projectId, patch.columnId);
   const movedToColumnId =
@@ -1643,6 +1652,7 @@ export async function bulkUpdateIssues(
   selection: IssueSelection,
   patch: IssuePatch,
   actorUserId?: string | null,
+  headers?: Headers,
 ): Promise<number> {
   const valid = await issuesInProject(projectId, selection);
   // The whole batch is checked against the limit and the checklists before any of it
@@ -1676,7 +1686,7 @@ export async function bulkUpdateIssues(
   } else {
     assertAssignmentEligibility(eligibility);
   }
-  for (const id of valid) await updateIssue(id, patch, actorUserId);
+  for (const id of valid) await updateIssue(id, patch, actorUserId, { headers });
   return valid.length;
 }
 

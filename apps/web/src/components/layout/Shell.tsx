@@ -86,7 +86,12 @@ export default function Shell({
     locked,
     projectAnswered,
     emptyBoardId,
-  } = useShellProject(projectKey, route.activeViewId, route.boardId);
+  } = useShellProject(
+    projectKey,
+    route.activeViewId,
+    route.boardId,
+    route.home ? route.routeInitiativeId : null,
+  );
   const routedProject = route.home ? null : project;
   useAppBadge();
   useDesktopNotifications();

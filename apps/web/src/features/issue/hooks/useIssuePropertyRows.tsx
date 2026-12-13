@@ -225,9 +225,9 @@ export function useIssuePropertyRows({
               </ReadOnlyPill>
             ) : (
               <InitiativeSelect
-                projectKey={project.project.ref}
-                value={issue.initiative?.id ?? null}
-                onChange={(id) => onPatch({ initiativeId: id })}
+                project={project}
+                value={issue.initiative}
+                onChange={(picked) => onPatch({ initiativeId: picked?.id ?? null })}
                 defaultOpen={openKey === 'initiative'}
               />
             ),

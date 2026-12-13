@@ -132,7 +132,7 @@
     "moveChooseProject": "Bir proje seçin",
     "moveColumn": "Durum",
     "moveColumnMatching": "Eşleşen durum",
-    "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü, girişim ve bu projedeki işlerle olan bağlantılar kaldırılır.",
+    "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü ve bu projedeki işlerle olan bağlantılar kaldırılır. Girişim korunur.",
     "deleteQuestion": "{issue} silinsin mi?",
     "archiveQuestion": "{issue} arşivlensin mi?"
   },
@@ -358,6 +358,9 @@
     "cycleRemoved": "<v>{cycle}</v> döngüsünden çıkardı",
     "cycleMoved": "<v>{from}</v> döngüsünden <v>{to}</v> döngüsüne taşıdı",
     "cycleSet": "<v>{cycle}</v> döngüsüne planladı",
+    "initiativeRemoved": "<v>{initiative}</v> girişiminden çıkardı",
+    "initiativeMoved": "<v>{from}</v> girişiminden <v>{to}</v> girişimine taşıdı",
+    "initiativeSet": "<v>{initiative}</v> girişimine ekledi",
     "startDateSet": "başlangıç tarihini <v>{date}</v> yaptı",
     "startDateRemoved": "başlangıç tarihini kaldırdı",
     "dueDateSet": "bitiş tarihini <v>{date}</v> yaptı",

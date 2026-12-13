@@ -135,7 +135,6 @@
     "noColumn": "{project} ستون «{name}» ندارد.",
     "noType": "{project} نوع «{name}» ندارد.",
     "noCycle": "چرخه «{name}» در {project} نیست.",
-    "noInitiative": "ابتکار «{name}» در {project} نیست.",
     "noMember": "{name} عضو {project} نیست.",
     "moved": "با شناسه {identifier} منتقل شد"
   },

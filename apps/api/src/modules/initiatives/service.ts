@@ -5,24 +5,52 @@ import {
   initiativeLabel,
   issue,
   label,
+  labelGroup,
   project,
   projectColumn,
   team,
   user,
 } from '@repo/db';
-import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
-import { labelNames, rowSide } from '#modules/issues/activity';
-import { assertAssignableMember } from '#modules/members/service';
-import { projectRefSql } from '#modules/teams/ref';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  exists,
+  gt,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from 'drizzle-orm';
+import { rowSide } from '#modules/issues/activity';
+import { projectRefSql, teamRef } from '#modules/teams/ref';
+import { seesWorkspace } from '#modules/workspaces/service';
 import { HttpError, iso, likePattern, num, withoutNul } from '#shared/lib';
 import { getLimits } from '#shared/limits';
-import { computeHealth, type Health } from './health';
+import { healthSql, type Health } from './health';
+import {
+  NO_REACH,
+  holdingIssuesOf,
+  initiativeIssueProjects,
+  initiativeReach,
+  reachableFromProject,
+  reachesTeam,
+  visibleInitiatives,
+  type InitiativeReach,
+} from './access';
 import { recordActivity, logInitiativeUpdate, type InitiativeSnapshot } from './activity';
 
-// Data access for initiatives: a project-scoped grouping of issues. Issues link
-// to an initiative through issue.initiative_id. status is a fixed lifecycle enum;
-// progress and health are derived from the linked issues' states and are not
-// stored (see health.ts).
+// Data access for initiatives. An initiative belongs to its workspace, is led by one of its
+// teams or by none (a global one), and holds issues of any of its projects through
+// issue.initiative_id. status is a fixed lifecycle enum; progress and health are derived
+// from the linked issues' states and are not stored, and count only the issues the viewer
+// sees (initiativeIssueProjects). Who sees and changes one is in ./access.
 
 export interface InitiativeProgress {
   completed: number;
@@ -30,13 +58,31 @@ export interface InitiativeProgress {
   total: number;
 }
 
+export interface InitiativeProject {
+  id: number;
+  key: string;
+  ref: string;
+  name: string;
+}
+
+export interface InitiativeTeam {
+  id: number;
+  name: string;
+  ref: string;
+}
+
 export interface InitiativeRow {
   id: number;
-  projectId: number;
+  workspaceId: number;
+  teamId: number | null;
+  team: InitiativeTeam | null;
+  // The projects holding its issues that the viewer sees.
+  projects: InitiativeProject[];
   title: string;
   description: string;
   status: string;
   ownerUserId: string | null;
+  owner: { id: string; name: string; image: string | null } | null;
   priority: string | null;
   startDate: string | null;
   targetDate: string | null;
@@ -44,57 +90,102 @@ export interface InitiativeRow {
   createdAt: string;
   updatedAt: string;
   labelIds: number[];
+  labels: InitiativeLabel[];
   progress: InitiativeProgress;
   health: Health | null;
   favorite: boolean;
+  // Whether the viewer may change it, and delete it.
+  editable: boolean;
+  deletable: boolean;
 }
 
-// Issue counts per initiative, grouped by the linked issues' state type. Empty
-// entries (an initiative with no issues) are simply absent from the map.
-async function countsFor(initiativeIds: number[]): Promise<Map<number, InitiativeProgress>> {
-  const out = new Map<number, InitiativeProgress>();
-  if (initiativeIds.length === 0) return out;
-  const rows = await db
+const INITIATIVE_STATUSES = ['active', 'planned', 'proposed', 'completed', 'canceled'];
+
+// The statuses an issue can be linked to, and those a list shows unless asked for more.
+// A completed or canceled initiative is not offered, but stays listed through `include`
+// when an issue already links to it.
+const OPEN_STATUSES = ['active', 'planned', 'proposed'];
+
+// What a list reads: a project's initiatives, or Home's in one workspace. `visible` is the
+// viewer's initiativeIssueProjects of that workspace, `editing` and `deleting` their reach for
+// those actions.
+export interface InitiativeScope {
+  where: SQL;
+  visible: number[];
+  editing: InitiativeReach;
+  deleting: InitiativeReach;
+}
+
+// A project's initiatives: those its team leads and those holding its issues.
+function projectInitiatives(projectId: number, teamId: number): SQL {
+  return or(eq(initiative.teamId, teamId), holdingIssuesOf([projectId]))!;
+}
+
+// The issue counts each row's progress is read from, as a lateral subquery. An archived
+// issue left unfinished is off the board, so it is not work the initiative still has to
+// do; a finished one still counts.
+function progressOf(visible: number[]) {
+  return db
     .select({
-      initiativeId: issue.initiativeId,
-      // An archived issue left unfinished is off the board, so it is not work the
-      // initiative still has to do; a finished one still counts.
-      total: sql<number>`count(*) filter (where ${issue.archivedAt} is null or ${projectColumn.stateType} in ('completed', 'canceled'))`,
-      completed: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'completed')`,
-      canceled: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'canceled')`,
+      total:
+        sql<number>`count(*) filter (where ${issue.archivedAt} is null or ${projectColumn.stateType} in ('completed', 'canceled'))`
+          .mapWith(Number)
+          .as('total'),
+      completed: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'completed')`
+        .mapWith(Number)
+        .as('completed'),
+      canceled: sql<number>`count(*) filter (where ${projectColumn.stateType} = 'canceled')`
+        .mapWith(Number)
+        .as('canceled'),
     })
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(inArray(issue.initiativeId, initiativeIds))
-    .groupBy(issue.initiativeId);
-  for (const r of rows) {
-    if (r.initiativeId == null) continue;
-    out.set(r.initiativeId, {
-      total: Number(r.total),
-      completed: Number(r.completed),
-      canceled: Number(r.canceled),
-    });
-  }
-  return out;
+    .where(and(eq(issue.initiativeId, initiative.id), inArray(issue.projectId, visible)))
+    .as('progress');
 }
 
-// Label ids per initiative, in one query.
-async function labelsFor(initiativeIds: number[]): Promise<Map<number, number[]>> {
-  const out = new Map<number, number[]>();
+type Progress = ReturnType<typeof progressOf>;
+
+function healthOf(progress: Progress) {
+  return healthSql({
+    total: progress.total,
+    completed: progress.completed,
+    canceled: progress.canceled,
+    startDate: initiative.startDate,
+    targetDate: initiative.targetDate,
+    createdAt: initiative.createdAt,
+  });
+}
+
+export interface InitiativeLabel {
+  id: number;
+  name: string;
+  color: string;
+}
+
+// Labels come from several projects, so each row carries its name and color.
+async function labelsFor(initiativeIds: number[]): Promise<Map<number, InitiativeLabel[]>> {
+  const out = new Map<number, InitiativeLabel[]>();
   if (initiativeIds.length === 0) return out;
   const rows = await db
-    .select({ initiativeId: initiativeLabel.initiativeId, labelId: initiativeLabel.labelId })
+    .select({
+      initiativeId: initiativeLabel.initiativeId,
+      id: label.id,
+      name: label.name,
+      color: label.color,
+    })
     .from(initiativeLabel)
-    .where(inArray(initiativeLabel.initiativeId, initiativeIds));
-  for (const r of rows) {
-    const list = out.get(r.initiativeId);
-    if (list) list.push(r.labelId);
-    else out.set(r.initiativeId, [r.labelId]);
+    .innerJoin(label, eq(label.id, initiativeLabel.labelId))
+    .where(inArray(initiativeLabel.initiativeId, initiativeIds))
+    .orderBy(asc(label.name), asc(label.id));
+  for (const { initiativeId, ...one } of rows) {
+    const list = out.get(initiativeId);
+    if (list) list.push(one);
+    else out.set(initiativeId, [one]);
   }
   return out;
 }
 
-// Favorite initiative ids for one user, in one query.
 async function favoritesFor(initiativeIds: number[], userId?: string | null): Promise<Set<number>> {
   const out = new Set<number>();
   if (!userId || initiativeIds.length === 0) return out;
@@ -111,46 +202,53 @@ async function favoritesFor(initiativeIds: number[], userId?: string | null): Pr
   return out;
 }
 
-function mapInitiative(
-  row: typeof initiative.$inferSelect,
-  labelIds: number[],
-  progress: InitiativeProgress,
-  favorite: boolean,
-): InitiativeRow {
-  return {
-    id: row.id,
-    projectId: row.projectId,
-    title: row.title,
-    description: row.description,
-    status: row.status,
-    ownerUserId: row.ownerUserId,
-    priority: row.priority,
-    startDate: row.startDate,
-    targetDate: row.targetDate,
-    position: num(row.position),
-    createdAt: iso(row.createdAt),
-    updatedAt: iso(row.updatedAt),
-    labelIds,
-    progress,
-    health: computeHealth({
-      ...progress,
-      startDate: row.startDate,
-      targetDate: row.targetDate,
-      createdAt: iso(row.createdAt),
-    }),
-    favorite,
-  };
+const projectFields = {
+  id: project.id,
+  key: project.key,
+  ref: projectRefSql,
+  name: project.name,
+};
+
+// The visible projects holding each initiative's issues, by name.
+async function projectsFor(
+  initiativeIds: number[],
+  visible: number[],
+): Promise<Map<number, InitiativeProject[]>> {
+  const out = new Map<number, InitiativeProject[]>();
+  if (initiativeIds.length === 0 || visible.length === 0) return out;
+  const held = await db
+    .selectDistinct({ initiativeId: issue.initiativeId, ...projectFields })
+    .from(issue)
+    .innerJoin(project, eq(project.id, issue.projectId))
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(and(inArray(issue.initiativeId, initiativeIds), inArray(issue.projectId, visible)))
+    .orderBy(project.name);
+  for (const { initiativeId, ...p } of held) {
+    if (initiativeId == null) continue;
+    const list = out.get(initiativeId);
+    if (list) list.push(p);
+    else out.set(initiativeId, [p]);
+  }
+  return out;
 }
 
-const EMPTY_PROGRESS: InitiativeProgress = { completed: 0, canceled: 0, total: 0 };
+// Sortable columns. Progress and health are not: they are read per row.
+export type InitiativeSort =
+  'title' | 'priority' | 'targetDate' | 'startDate' | 'owner' | 'createdAt' | 'updatedAt';
 
-// Sortable columns. progress and health are derived per row after the query, so
-// they are not sortable at the database level.
-export type InitiativeSort = 'title' | 'priority' | 'targetDate' | 'owner';
-
-export interface ListInitiativesOpts {
+export interface InitiativeFilter {
   statuses?: string[];
   search?: string;
+  // 'none' matches an initiative without one, in each of these. In `teams`, the lead
+  // team ids, 'none' is a global initiative.
+  owners?: string[];
+  priorities?: string[];
+  teams?: string[];
+  labelIds?: number[];
+  healths?: string[];
+}
+
+export interface ListInitiativesOpts extends InitiativeFilter {
   sort?: InitiativeSort;
   dir?: 'asc' | 'desc';
   limit: number;
@@ -175,72 +273,417 @@ function orderExpr(sort: InitiativeSort) {
       return PRIORITY_ORDER;
     case 'targetDate':
       return initiative.targetDate;
+    case 'startDate':
+      return initiative.startDate;
     case 'owner':
-      // Sort by the owner's display name, not the opaque user id.
-      return sql`(select ${user.name} from ${user} where ${user.id} = ${initiative.ownerUserId})`;
+      return user.name;
+    case 'createdAt':
+      return initiative.createdAt;
+    case 'updatedAt':
+      return initiative.updatedAt;
   }
+}
+
+// Any of the values, where 'none' matches null.
+function withNone(values: string[] | undefined, column: SQLWrapper) {
+  if (!values?.length) return undefined;
+  const set = values.filter((v) => v !== 'none');
+  return or(
+    set.length ? inArray(sql`${column}`, set) : undefined,
+    values.includes('none') ? sql`${column} is null` : undefined,
+  );
+}
+
+function inTeams(values: string[] | undefined) {
+  if (!values?.length) return undefined;
+  const ids = values.filter((v) => v !== 'none').map(Number);
+  return or(
+    ids.length ? inArray(initiative.teamId, ids) : undefined,
+    values.includes('none') ? isNull(initiative.teamId) : undefined,
+  );
+}
+
+function filterWhere(filter: InitiativeFilter, progress: Progress): SQL | undefined {
+  const search = filter.search?.trim();
+  return and(
+    filter.statuses?.length ? inArray(initiative.status, filter.statuses) : undefined,
+    search ? ilike(initiative.title, likePattern(withoutNul(search))) : undefined,
+    withNone(filter.owners, initiative.ownerUserId),
+    withNone(filter.priorities, initiative.priority),
+    inTeams(filter.teams),
+    filter.labelIds?.length
+      ? exists(
+          db
+            .select({ one: sql`1` })
+            .from(initiativeLabel)
+            .where(
+              and(
+                eq(initiativeLabel.initiativeId, initiative.id),
+                inArray(initiativeLabel.labelId, filter.labelIds),
+              ),
+            ),
+        )
+      : undefined,
+    withNone(filter.healths, healthOf(progress)),
+  );
+}
+
+type ListOrder = Pick<ListInitiativesOpts, 'sort' | 'dir'>;
+
+// The value a grouping splits the list by, 'none' for an initiative without one.
+function groupValue(grouping: InitiativeGrouping): SQL<string> {
+  switch (grouping) {
+    case 'status':
+      return sql`${initiative.status}`;
+    case 'priority':
+      return sql`coalesce(${initiative.priority}, 'none')`;
+    case 'owner':
+      return sql`coalesce(${initiative.ownerUserId}, 'none')`;
+    case 'team':
+      return sql`coalesce(${initiative.teamId}::text, 'none')`;
+    case 'none':
+      return sql`'all'`;
+  }
+}
+
+// Owners by name, teams by name after the global initiatives. Status and priority groups
+// keep the fixed order of fixedGroupKeys.
+function groupOrder(grouping: InitiativeGrouping): SQL {
+  switch (grouping) {
+    case 'owner':
+      return sql`${user.name} asc nulls last, ${initiative.ownerUserId}`;
+    case 'team':
+      return sql`${team.name} asc nulls first, ${initiative.teamId}`;
+    default:
+      return sql`1`;
+  }
+}
+
+// A chosen sort orders by that column (nulls last); the default is the manual position. The
+// id breaks ties for a stable page order.
+function rowOrder({ sort, dir }: ListOrder): SQL {
+  if (!sort) return sql`${initiative.position} asc, ${initiative.id} desc`;
+  return sql`${orderExpr(sort)} ${dir === 'desc' ? sql`desc` : sql`asc`} nulls last, ${initiative.id} desc`;
+}
+
+// The rows of a list in groups, in one query: in each group those ranked after
+// `window.offset`, up to `window.limit`, or every row without a window, with the group's
+// total. Progress is counted for the rows returned only, unless a health filter needs it for
+// every row. A group with no row in the window is left out.
+async function readGroups(
+  scope: InitiativeScope,
+  grouping: InitiativeGrouping,
+  opts: InitiativeFilter & ListOrder,
+  window: { limit: number; offset: number } | null,
+  userId?: string | null,
+): Promise<InitiativeGroup[]> {
+  const value = groupValue(grouping);
+  const filtering = progressOf(scope.visible);
+  let ranked = db
+    .select({
+      id: sql<number>`${initiative.id}`.as('ranked_id'),
+      key: sql<string>`${value}`.as('group_key'),
+      groupRank: sql<number>`dense_rank() over (order by ${groupOrder(grouping)})`.as('group_rank'),
+      rank: sql<number>`row_number() over (partition by ${value} order by ${rowOrder(opts)})`.as(
+        'row_rank',
+      ),
+      total: sql<number>`count(*) over (partition by ${value})`.mapWith(Number).as('group_total'),
+    })
+    .from(initiative)
+    .leftJoin(user, eq(user.id, initiative.ownerUserId))
+    .leftJoin(team, eq(team.id, initiative.teamId))
+    .$dynamic();
+  if (opts.healths?.length) ranked = ranked.innerJoinLateral(filtering, sql`true`);
+  const page = ranked.where(and(scope.where, filterWhere(opts, filtering))).as('ranked');
+
+  const progress = progressOf(scope.visible);
+  const rows = await db
+    .select({
+      key: page.key,
+      groupTotal: page.total,
+      row: initiative,
+      ownerName: user.name,
+      ownerImage: user.image,
+      teamName: team.name,
+      teamSlug: team.slug,
+      total: progress.total,
+      completed: progress.completed,
+      canceled: progress.canceled,
+      health: healthOf(progress),
+    })
+    .from(page)
+    .innerJoin(initiative, eq(initiative.id, page.id))
+    .innerJoinLateral(progress, sql`true`)
+    .leftJoin(user, eq(user.id, initiative.ownerUserId))
+    .leftJoin(team, eq(team.id, initiative.teamId))
+    .where(
+      window
+        ? and(gt(page.rank, window.offset), lte(page.rank, window.offset + window.limit))
+        : undefined,
+    )
+    .orderBy(page.groupRank, page.key, page.rank);
+
+  const rowIds = rows.map((r) => r.row.id);
+  const [labels, favorites, projects] = await Promise.all([
+    labelsFor(rowIds),
+    favoritesFor(rowIds, userId),
+    projectsFor(rowIds, scope.visible),
+  ]);
+  const groups = new Map<string, InitiativeGroup>();
+  for (const {
+    key,
+    groupTotal,
+    row,
+    ownerName,
+    ownerImage,
+    teamName,
+    teamSlug,
+    health,
+    ...progressRow
+  } of rows) {
+    let group = groups.get(key);
+    if (!group) groups.set(key, (group = { key, items: [], total: groupTotal }));
+    group.items.push({
+      id: row.id,
+      workspaceId: row.workspaceId,
+      teamId: row.teamId,
+      team:
+        row.teamId != null && teamName != null
+          ? { id: row.teamId, name: teamName, ref: teamRef({ id: row.teamId, slug: teamSlug }) }
+          : null,
+      projects: projects.get(row.id) ?? [],
+      title: row.title,
+      description: row.description,
+      status: row.status,
+      ownerUserId: row.ownerUserId,
+      owner:
+        row.ownerUserId && ownerName != null
+          ? { id: row.ownerUserId, name: ownerName, image: ownerImage }
+          : null,
+      priority: row.priority,
+      startDate: row.startDate,
+      targetDate: row.targetDate,
+      position: num(row.position),
+      createdAt: iso(row.createdAt),
+      updatedAt: iso(row.updatedAt),
+      labelIds: (labels.get(row.id) ?? []).map((one) => one.id),
+      labels: labels.get(row.id) ?? [],
+      progress: progressRow,
+      health,
+      favorite: favorites.has(row.id),
+      editable: reachesTeam(scope.editing, row.teamId),
+      deletable: reachesTeam(scope.deleting, row.teamId),
+    });
+  }
+  return [...groups.values()];
+}
+
+async function countInitiatives(scope: InitiativeScope, filter: InitiativeFilter) {
+  const progress = progressOf(scope.visible);
+  let query = db.select({ total: count() }).from(initiative).$dynamic();
+  if (filter.healths?.length) query = query.innerJoinLateral(progress, sql`true`);
+  const [{ total }] = await query.where(and(scope.where, filterWhere(filter, progress)));
+  return total;
 }
 
 export async function listInitiatives(
-  projectId: number,
+  scope: InitiativeScope,
   opts: ListInitiativesOpts,
   userId?: string | null,
 ): Promise<InitiativeListPage> {
-  const conds = [eq(initiative.projectId, projectId)];
-  if (opts.statuses && opts.statuses.length) {
-    conds.push(inArray(initiative.status, opts.statuses));
+  const [group] = await readGroups(scope, 'none', opts, opts, userId);
+  if (group) return { items: group.items, total: group.total };
+  // A page past the end has no row to carry the total.
+  return { items: [], total: opts.offset > 0 ? await countInitiatives(scope, opts) : 0 };
+}
+
+export type InitiativeGrouping = 'status' | 'priority' | 'owner' | 'team' | 'none';
+
+export interface InitiativeGroup extends InitiativeListPage {
+  key: string;
+}
+
+const PRIORITY_KEYS = ['urgent', 'high', 'medium', 'low', 'none'];
+
+// The groups a list has even when they are empty, in their order: one per status listed,
+// one per priority the filter allows, and the single group of an ungrouped list.
+function fixedGroupKeys(
+  grouping: InitiativeGrouping,
+  filter: InitiativeFilter & { statuses: string[] },
+): string[] | null {
+  switch (grouping) {
+    case 'status':
+      return INITIATIVE_STATUSES.filter((s) => filter.statuses.includes(s));
+    case 'priority':
+      return PRIORITY_KEYS.filter(
+        (p) => !filter.priorities?.length || filter.priorities.includes(p),
+      );
+    case 'none':
+      return ['all'];
+    default:
+      return null;
   }
-  if (opts.search && opts.search.trim()) {
-    conds.push(ilike(initiative.title, `%${opts.search.trim()}%`));
-  }
-  const where = and(...conds);
+}
 
-  // A chosen sort orders by that column (nulls last); the default is the manual
-  // position. desc(id) breaks ties for a stable page order.
-  const orderBy = opts.sort
-    ? [
-        sql`${orderExpr(opts.sort)} ${opts.dir === 'desc' ? sql`desc` : sql`asc`} nulls last`,
-        desc(initiative.id),
-      ]
-    : [asc(initiative.position), desc(initiative.id)];
+// The first page of each group, for a list that shows its groups one under another and
+// loads more of one through listInitiatives, narrowed by the group's key. Lists the open
+// statuses unless the filter names others. A status or a priority list has a group for
+// each value, empty ones too; an owner or a team list only those with initiatives.
+export async function listInitiativeGroups(
+  scope: InitiativeScope,
+  grouping: InitiativeGrouping,
+  opts: Omit<ListInitiativesOpts, 'offset'>,
+  userId?: string | null,
+): Promise<InitiativeGroup[]> {
+  const listed = { ...opts, statuses: opts.statuses?.length ? opts.statuses : OPEN_STATUSES };
+  const groups = await readGroups(
+    scope,
+    grouping,
+    listed,
+    { limit: opts.limit, offset: 0 },
+    userId,
+  );
+  const keys = fixedGroupKeys(grouping, listed);
+  if (!keys) return groups;
+  const byKey = new Map(groups.map((group) => [group.key, group]));
+  return keys.map((key) => byKey.get(key) ?? { key, items: [], total: 0 });
+}
 
-  const q = db
-    .select()
-    .from(initiative)
-    .where(where)
-    .orderBy(...orderBy);
-  const rows = await q.limit(opts.limit).offset(opts.offset);
-
-  const [{ total }] = await db
-    .select({ total: sql<number>`count(*)` })
-    .from(initiative)
-    .where(where);
-
-  const ids = rows.map((r) => r.id);
-  const [counts, labels, favorites] = await Promise.all([
-    countsFor(ids),
-    labelsFor(ids),
-    favoritesFor(ids, userId),
+// The open initiatives `userId` owns in the scope that wait for them: those off track, and
+// those whose target date is on or before `dueTo`, past ones included. Soonest target first.
+export async function listInitiativesAwaitingOwner(
+  scope: InitiativeScope,
+  userId: string,
+  dueTo: string,
+): Promise<InitiativeRow[]> {
+  const owned = {
+    owners: [userId],
+    statuses: OPEN_STATUSES,
+    sort: 'targetDate' as const,
+    dir: 'asc' as const,
+  };
+  const dueBy = { ...scope, where: and(scope.where, lte(initiative.targetDate, dueTo))! };
+  const [offTrack, due] = await Promise.all([
+    readGroups(scope, 'none', { ...owned, healths: ['off_track'] }, null, userId),
+    readGroups(dueBy, 'none', owned, null, userId),
   ]);
+  const byId = new Map([...offTrack, ...due].flatMap((group) => group.items).map((i) => [i.id, i]));
+  // Off track takes a target date, so every row has one.
+  return [...byId.values()].sort(
+    (a, b) => (a.targetDate ?? '').localeCompare(b.targetDate ?? '') || a.id - b.id,
+  );
+}
+
+export async function projectPlace(
+  projectId: number,
+): Promise<{ teamId: number; workspaceId: number }> {
+  const [row] = await db
+    .select({ teamId: project.teamId, workspaceId: team.workspaceId })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(eq(project.id, projectId));
+  if (!row) throw new HttpError(404, 'Project not found');
+  return row;
+}
+
+// The scope of one project's lists, for the viewer.
+export async function projectScope(
+  projectId: number,
+  userId: string,
+  headers?: Headers,
+): Promise<InitiativeScope> {
+  const { teamId, workspaceId } = await projectPlace(projectId);
+  const [visible, editing, deleting] = await Promise.all([
+    initiativeIssueProjects(workspaceId, userId, headers),
+    initiativeReach(workspaceId, userId, 'edit', headers),
+    initiativeReach(workspaceId, userId, 'delete', headers),
+  ]);
+  return { where: projectInitiatives(projectId, teamId), visible, editing, deleting };
+}
+
+// The scope of Home's lists in one workspace, for the viewer: the initiatives they see, or
+// with `ids` those that the teams of these projects lead or that hold their issues.
+export async function homeScope(
+  workspaceId: number,
+  userId: string,
+  ids: number[] | null,
+  headers?: Headers,
+): Promise<InitiativeScope> {
+  if (!(await seesWorkspace(workspaceId, userId))) throw new HttpError(404, 'Workspace not found');
+  const [reach, visible, editing, deleting, teams] = await Promise.all([
+    initiativeReach(workspaceId, userId, 'read', headers),
+    initiativeIssueProjects(workspaceId, userId, headers),
+    initiativeReach(workspaceId, userId, 'edit', headers),
+    initiativeReach(workspaceId, userId, 'delete', headers),
+    ids?.length
+      ? db.selectDistinct({ id: project.teamId }).from(project).where(inArray(project.id, ids))
+      : [],
+  ]);
+  const held = ids
+    ? (or(
+        teams.length
+          ? inArray(
+              initiative.teamId,
+              teams.map((row) => row.id),
+            )
+          : undefined,
+        ids.length ? holdingIssuesOf(ids) : undefined,
+      ) ?? sql`false`)
+    : undefined;
   return {
-    items: rows.map((row) =>
-      mapInitiative(
-        row,
-        labels.get(row.id) ?? [],
-        counts.get(row.id) ?? EMPTY_PROGRESS,
-        favorites.has(row.id),
-      ),
-    ),
-    total: Number(total),
+    where: and(visibleInitiatives(workspaceId, reach), held)!,
+    visible,
+    editing,
+    deleting,
   };
 }
 
+// `headers` keep an agent's run to its projects, in the projects and progress it reads too.
+export async function getInitiative(
+  id: number,
+  userId?: string | null,
+  headers?: Headers,
+): Promise<InitiativeRow | null> {
+  const [found] = await db
+    .select({ workspaceId: initiative.workspaceId })
+    .from(initiative)
+    .where(eq(initiative.id, id));
+  if (!found) return null;
+  const [visible, editing, deleting] = userId
+    ? await Promise.all([
+        initiativeIssueProjects(found.workspaceId, userId, headers),
+        initiativeReach(found.workspaceId, userId, 'edit', headers),
+        initiativeReach(found.workspaceId, userId, 'delete', headers),
+      ])
+    : [[], NO_REACH, NO_REACH];
+  const page = await listInitiatives(
+    { where: eq(initiative.id, id), visible, editing, deleting },
+    { limit: 1, offset: 0 },
+    userId,
+  );
+  return page.items[0] ?? null;
+}
+
+export interface InitiativeOption {
+  id: number;
+  title: string;
+  status: string;
+  teamId: number | null;
+}
+
+const optionFields = {
+  id: initiative.id,
+  title: initiative.title,
+  status: initiative.status,
+  teamId: initiative.teamId,
+};
+
 export async function listFavoriteInitiatives(
-  projectId: number,
+  scope: InitiativeScope,
   userId: string,
 ): Promise<InitiativeOption[]> {
   return db
-    .select({ id: initiative.id, title: initiative.title, status: initiative.status })
+    .select(optionFields)
     .from(initiative)
     .innerJoin(
       initiativeFavorite,
@@ -249,7 +692,7 @@ export async function listFavoriteInitiatives(
         eq(initiativeFavorite.userId, userId),
       ),
     )
-    .where(eq(initiative.projectId, projectId))
+    .where(scope.where)
     .orderBy(asc(initiative.position), desc(initiative.id));
 }
 
@@ -268,159 +711,150 @@ export async function removeFavoriteInitiative(
     );
 }
 
-export interface InitiativeOption {
-  id: number;
-  title: string;
-  status: string;
-}
-
-// The statuses an issue can be linked to. A completed or canceled initiative is not
-// offered, but stays listed through `include` when an issue already links to it.
-const LINKABLE_STATUSES = ['proposed', 'planned', 'active'];
-
-// The initiatives as picker options: title and status only, without the progress and
-// health the list computes per row.
+// A project's initiatives as options for its filters and widgets: the open ones its team
+// leads or that hold its issues. Title and status only, without the progress and health
+// the list computes per row.
 export async function listInitiativeOptions(
   projectId: number,
   { search, include }: { search?: string; include?: number },
 ): Promise<InitiativeOption[]> {
+  const { teamId } = await projectPlace(projectId);
   const title = search?.trim();
-  const linkable = and(
-    inArray(initiative.status, LINKABLE_STATUSES),
-    title ? ilike(initiative.title, `%${title}%`) : undefined,
+  const open = and(
+    inArray(initiative.status, OPEN_STATUSES),
+    title ? ilike(initiative.title, likePattern(withoutNul(title))) : undefined,
   );
   // The included one is ordered first so the row cap can never drop it: it is what
   // labels the picker trigger.
   const order = [asc(initiative.position), desc(initiative.id)];
   if (include) order.unshift(desc(sql`${initiative.id} = ${include}`));
   return db
-    .select({ id: initiative.id, title: initiative.title, status: initiative.status })
+    .select(optionFields)
     .from(initiative)
     .where(
       and(
-        eq(initiative.projectId, projectId),
-        include ? or(linkable, eq(initiative.id, include)) : linkable,
+        projectInitiatives(projectId, teamId),
+        include ? or(open, eq(initiative.id, include)) : open,
       ),
     )
     .orderBy(...order)
     .limit(50);
 }
 
+export interface InitiativePick {
+  id: number;
+  title: string;
+  status: string;
+  team: InitiativeTeam | null;
+}
+
+const SUGGESTED_PICKS = 5;
+const SEARCHED_PICKS = 20;
+
+// When an initiative last moved: its own change or one of an issue it holds.
+const lastActivity = sql`greatest(${initiative.updatedAt}, (select max(${issue.updatedAt}) from ${issue} where ${issue.initiativeId} = ${initiative.id}))`;
+
+// The open initiatives an issue can join, most recently active first, for the picker on an
+// issue. Without a search, the 5 of the project (`projectId`) or of the workspace the
+// person sees; a search runs over every one the person reaches.
+export async function pickInitiatives(
+  workspaceId: number,
+  userId: string,
+  { projectId, search }: { projectId?: number; search?: string },
+  headers?: Headers,
+): Promise<InitiativePick[]> {
+  const title = search?.trim();
+  let where: SQL;
+  if (projectId != null) {
+    where = title
+      ? await reachableFromProject(projectId, userId, headers)
+      : projectInitiatives(projectId, (await projectPlace(projectId)).teamId);
+  } else {
+    where = visibleInitiatives(
+      workspaceId,
+      await initiativeReach(workspaceId, userId, 'read', headers),
+    );
+  }
+  const rows = await db
+    .select({ ...optionFields, teamName: team.name, teamSlug: team.slug })
+    .from(initiative)
+    .leftJoin(team, eq(team.id, initiative.teamId))
+    .where(
+      and(
+        eq(initiative.workspaceId, workspaceId),
+        where,
+        inArray(initiative.status, OPEN_STATUSES),
+        title ? ilike(initiative.title, likePattern(withoutNul(title))) : undefined,
+      ),
+    )
+    .orderBy(desc(lastActivity), desc(initiative.id))
+    .limit(title ? SEARCHED_PICKS : SUGGESTED_PICKS);
+  return rows.map(({ teamId, teamName, teamSlug, ...row }) => ({
+    ...row,
+    team:
+      teamId != null && teamName != null
+        ? { id: teamId, name: teamName, ref: teamRef({ id: teamId, slug: teamSlug }) }
+        : null,
+  }));
+}
+
 export interface InitiativeSearchHit {
   id: number;
   title: string;
-  projectId: number;
-  projectRef: string;
-  projectKey: string;
+  workspaceId: number;
+  teamId: number | null;
 }
 
-// The given projects that have initiatives on. A workspace whose limits block the
-// section reads as off whatever the project stored, as in mapProject.
-async function projectsWithInitiatives(projectIds: number[]): Promise<number[]> {
-  if (!projectIds.length) return [];
-  const rows = await db
-    .select({ id: project.id, workspaceId: team.workspaceId })
-    .from(project)
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(and(inArray(project.id, projectIds), eq(project.initiativesEnabled, true)));
-  const blocked = new Set<number>();
-  for (const workspaceId of new Set(rows.map((row) => row.workspaceId))) {
-    const { blockedFeatures } = await getLimits(workspaceId);
-    if (blockedFeatures.includes('initiatives')) blocked.add(workspaceId);
-  }
-  return rows.filter((row) => !blocked.has(row.workspaceId)).map((row) => row.id);
-}
-
-// Title search over the given projects that have initiatives on, the 20 most recently
-// updated first.
-export async function searchInitiativesInProjects(
+// Title search over the initiatives the person sees in the workspaces of these projects,
+// the 20 most recently updated first. Narrowed to one of the projects, archived ones
+// included, it searches that project's list while the project has initiatives on.
+export async function searchInitiatives(
+  userId: string,
   projectIds: number[],
   query: string,
+  narrowedTo?: number,
 ): Promise<InitiativeSearchHit[]> {
   const term = withoutNul(query.trim());
-  if (!term) return [];
-  const searched = await projectsWithInitiatives(projectIds);
-  if (!searched.length) return [];
+  if (!term || projectIds.length === 0) return [];
+  let scope: SQL | undefined;
+  if (narrowedTo != null) {
+    const [place] = await db
+      .select({
+        teamId: project.teamId,
+        workspaceId: team.workspaceId,
+        enabled: project.initiativesEnabled,
+      })
+      .from(project)
+      .innerJoin(team, eq(team.id, project.teamId))
+      .where(eq(project.id, narrowedTo));
+    if (!place?.enabled) return [];
+    if ((await getLimits(place.workspaceId)).blockedFeatures.includes('initiatives')) return [];
+    scope = projectInitiatives(narrowedTo, place.teamId);
+  } else {
+    const workspaces = await db
+      .selectDistinct({ id: team.workspaceId })
+      .from(project)
+      .innerJoin(team, eq(team.id, project.teamId))
+      .where(inArray(project.id, projectIds));
+    const seen = await Promise.all(
+      workspaces.map(async ({ id }) =>
+        visibleInitiatives(id, await initiativeReach(id, userId, 'read')),
+      ),
+    );
+    scope = or(...seen);
+  }
+  if (!scope) return [];
   return db
     .select({
       id: initiative.id,
       title: initiative.title,
-      projectId: initiative.projectId,
-      projectRef: projectRefSql,
-      projectKey: project.key,
+      workspaceId: initiative.workspaceId,
+      teamId: initiative.teamId,
     })
     .from(initiative)
-    .innerJoin(project, eq(project.id, initiative.projectId))
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(and(inArray(initiative.projectId, searched), ilike(initiative.title, likePattern(term))))
+    .where(and(scope, ilike(initiative.title, likePattern(term))))
     .orderBy(desc(initiative.updatedAt), desc(initiative.id))
     .limit(20);
-}
-
-export interface InitiativeStatusCounts {
-  total: number;
-  proposed: number;
-  planned: number;
-  active: number;
-  completed: number;
-  canceled: number;
-}
-
-// Per-status row counts for the whole project, for the list's status tabs. Kept
-// separate from listInitiatives so the tab counts stay correct under paging.
-export async function initiativeStatusCounts(projectId: number): Promise<InitiativeStatusCounts> {
-  const rows = await db
-    .select({ status: initiative.status, c: sql<number>`count(*)` })
-    .from(initiative)
-    .where(eq(initiative.projectId, projectId))
-    .groupBy(initiative.status);
-  const out: InitiativeStatusCounts = {
-    total: 0,
-    proposed: 0,
-    planned: 0,
-    active: 0,
-    completed: 0,
-    canceled: 0,
-  };
-  for (const r of rows) {
-    const n = Number(r.c);
-    out.total += n;
-    if (r.status === 'proposed') out.proposed = n;
-    else if (r.status === 'planned') out.planned = n;
-    else if (r.status === 'active') out.active = n;
-    else if (r.status === 'completed') out.completed = n;
-    else if (r.status === 'canceled') out.canceled = n;
-  }
-  return out;
-}
-
-export async function getInitiative(
-  id: number,
-  userId?: string | null,
-): Promise<InitiativeRow | null> {
-  const rows = await db.select().from(initiative).where(eq(initiative.id, id));
-  if (!rows[0]) return null;
-  const [counts, labels, favorites] = await Promise.all([
-    countsFor([id]),
-    labelsFor([id]),
-    favoritesFor([id], userId),
-  ]);
-  return mapInitiative(
-    rows[0],
-    labels.get(id) ?? [],
-    counts.get(id) ?? EMPTY_PROGRESS,
-    favorites.has(id),
-  );
-}
-
-// The project an initiative belongs to, or null if it does not exist. Used by the
-// access check on routes that address an initiative by its own id.
-export async function getInitiativeProjectId(id: number): Promise<number | null> {
-  const rows = await db
-    .select({ projectId: initiative.projectId })
-    .from(initiative)
-    .where(eq(initiative.id, id));
-  return rows[0]?.projectId ?? null;
 }
 
 export interface NewInitiativeInput {
@@ -434,15 +868,117 @@ export interface NewInitiativeInput {
   labelIds?: number[];
 }
 
-async function assertInitiativeLabels(projectId: number, labelIds?: number[]): Promise<void> {
+// The labels of the projects an initiative takes them from: those of its lead team and those
+// holding its issues.
+function labelSources(teamId: number | null, initiativeId: number | null): SQL | undefined {
+  return or(
+    teamId != null
+      ? inArray(
+          label.projectId,
+          db.select({ id: project.id }).from(project).where(eq(project.teamId, teamId)),
+        )
+      : undefined,
+    initiativeId != null
+      ? inArray(
+          label.projectId,
+          db
+            .select({ id: issue.projectId })
+            .from(issue)
+            .where(eq(issue.initiativeId, initiativeId)),
+        )
+      : undefined,
+  );
+}
+
+function heldLabels(initiativeId: number | null): SQL | undefined {
+  return initiativeId != null
+    ? inArray(
+        label.id,
+        db
+          .select({ id: initiativeLabel.labelId })
+          .from(initiativeLabel)
+          .where(eq(initiativeLabel.initiativeId, initiativeId)),
+      )
+    : undefined;
+}
+
+// The labels an initiative may take, of the projects the person reads issues in, with their
+// groups. The labels it has are listed too, so they stay valid after its team or issues change.
+export async function initiativeLabelOptions(
+  workspaceId: number,
+  userId: string,
+  place: { teamId: number | null; initiativeId: number | null },
+  headers?: Headers,
+): Promise<{ labels: LabelOption[]; groups: LabelGroupOption[] }> {
+  const readable = await initiativeIssueProjects(workspaceId, userId, headers);
+  const sources = labelSources(place.teamId, place.initiativeId);
+  const where = or(
+    sources && readable.length > 0 ? and(sources, inArray(label.projectId, readable)) : undefined,
+    heldLabels(place.initiativeId),
+  );
+  if (!where) return { labels: [], groups: [] };
+  const labels = await db
+    .select({
+      id: label.id,
+      projectId: label.projectId,
+      groupId: label.groupId,
+      name: label.name,
+      color: label.color,
+    })
+    .from(label)
+    .where(where)
+    .orderBy(asc(label.name), asc(label.id));
+  const groupIds = [
+    ...new Set(labels.flatMap((one) => (one.groupId == null ? [] : [one.groupId]))),
+  ];
+  const groups =
+    groupIds.length > 0
+      ? await db
+          .select({
+            id: labelGroup.id,
+            projectId: labelGroup.projectId,
+            name: labelGroup.name,
+            color: labelGroup.color,
+          })
+          .from(labelGroup)
+          .where(inArray(labelGroup.id, groupIds))
+          .orderBy(asc(labelGroup.name), asc(labelGroup.id))
+      : [];
+  return { labels, groups };
+}
+
+interface LabelOption {
+  id: number;
+  projectId: number;
+  groupId: number | null;
+  name: string;
+  color: string;
+}
+
+interface LabelGroupOption {
+  id: number;
+  projectId: number;
+  name: string;
+  color: string;
+}
+
+// An initiative takes the labels of its projects. The labels it has stay valid after its
+// team or issues change.
+async function assertInitiativeLabels(
+  place: { id: number | null; teamId: number | null },
+  labelIds?: number[],
+): Promise<void> {
   const ids = [...new Set(labelIds ?? [])];
   if (ids.length === 0) return;
-  const rows = await db
-    .select({ id: label.id })
-    .from(label)
-    .where(and(eq(label.projectId, projectId), inArray(label.id, ids)));
+  const own = or(labelSources(place.teamId, place.id), heldLabels(place.id));
+  const rows = own
+    ? await db
+        .select({ id: label.id })
+        .from(label)
+        .where(and(inArray(label.id, ids), own))
+    : [];
   if (rows.length !== ids.length) {
-    throw new HttpError(400, 'Initiative labels must belong to this project');
+    throw new HttpError(400, 'Initiative labels must belong to a project of the initiative');
   }
 }
 
@@ -453,32 +989,64 @@ function assertDateOrder(startDate?: string | null, targetDate?: string | null) 
     throw new HttpError(400, 'Target date must not precede the start date');
 }
 
-async function assertInitiativeReferences(
-  projectId: number,
-  input: { ownerUserId?: string | null; labelIds?: number[] },
+// An initiative's owner is an active person of its workspace. The one it has stays valid.
+async function assertInitiativeOwner(
+  workspaceId: number,
+  ownerUserId: string | null | undefined,
   currentOwnerUserId?: string | null,
 ): Promise<void> {
-  await Promise.all([
-    assertAssignableMember(projectId, input.ownerUserId, currentOwnerUserId, 'Initiative owner'),
-    assertInitiativeLabels(projectId, input.labelIds),
-  ]);
+  if (!ownerUserId || ownerUserId === currentOwnerUserId) return;
+  const [person] = await db
+    .select({ active: user.active })
+    .from(user)
+    .where(eq(user.id, ownerUserId));
+  if (person && !person.active) {
+    throw new HttpError(400, 'Initiative owner must be an active account');
+  }
+  if (!person || !(await seesWorkspace(workspaceId, ownerUserId))) {
+    throw new HttpError(400, 'Initiative owner must be a person of this workspace');
+  }
+}
+
+// A lead team is one of the initiative's workspace.
+async function assertTeamOfWorkspace(
+  workspaceId: number,
+  teamId: number | null | undefined,
+): Promise<void> {
+  if (teamId == null) return;
+  const [row] = await db
+    .select({ id: team.id })
+    .from(team)
+    .where(and(eq(team.id, teamId), eq(team.workspaceId, workspaceId)));
+  if (!row) throw new HttpError(400, 'The lead team must be a team of this workspace');
+}
+
+export interface InitiativePlace {
+  workspaceId: number;
+  teamId: number | null;
 }
 
 export async function createInitiative(
-  projectId: number,
+  place: InitiativePlace,
   input: NewInitiativeInput,
   actorUserId?: string | null,
+  headers?: Headers,
 ): Promise<InitiativeRow> {
-  await assertInitiativeReferences(projectId, input);
+  await Promise.all([
+    assertTeamOfWorkspace(place.workspaceId, place.teamId),
+    assertInitiativeOwner(place.workspaceId, input.ownerUserId),
+    assertInitiativeLabels({ id: null, teamId: place.teamId }, input.labelIds),
+  ]);
   assertDateOrder(input.startDate, input.targetDate);
   const [posRow] = await db
     .select({ pos: sql<number>`COALESCE(MAX(${initiative.position}), 0) + 1000` })
     .from(initiative)
-    .where(eq(initiative.projectId, projectId));
+    .where(eq(initiative.workspaceId, place.workspaceId));
   const [row] = await db
     .insert(initiative)
     .values({
-      projectId,
+      workspaceId: place.workspaceId,
+      teamId: place.teamId,
       title: input.title,
       description: input.description ?? '',
       status: input.status ?? 'planned',
@@ -490,25 +1058,16 @@ export async function createInitiative(
     })
     .returning({ id: initiative.id });
   await recordActivity(row.id, [{ action: 'created' }], actorUserId);
-  if (input.labelIds?.length)
-    await setInitiativeLabels(projectId, row.id, input.labelIds, actorUserId);
-  return (await getInitiative(row.id, actorUserId))!;
+  if (input.labelIds?.length) await setInitiativeLabels(row.id, input.labelIds, actorUserId);
+  return (await getInitiative(row.id, actorUserId, headers))!;
 }
 
-export interface InitiativePatch {
-  title?: string;
-  description?: string;
-  status?: string;
-  ownerUserId?: string | null;
-  priority?: string | null;
-  startDate?: string | null;
-  targetDate?: string | null;
-  labelIds?: number[];
-}
+export type InitiativePatch = Partial<NewInitiativeInput> & { teamId?: number | null };
 
 function snapshot(row: typeof initiative.$inferSelect): InitiativeSnapshot {
   return {
     id: row.id,
+    teamId: row.teamId,
     title: row.title,
     description: row.description,
     status: row.status,
@@ -519,18 +1078,24 @@ function snapshot(row: typeof initiative.$inferSelect): InitiativeSnapshot {
   };
 }
 
-// Addressed by its own id (the route's entity guard already resolved the owning
-// project and asserted permission). Returns null if the initiative does not
-// exist, which the route maps to a 404.
+// Addressed by its own id (the route's guard already checked access). Returns null if
+// the initiative does not exist, which the route maps to a 404.
 export async function updateInitiative(
   id: number,
   patch: InitiativePatch,
   actorUserId?: string | null,
+  headers?: Headers,
 ): Promise<InitiativeRow | null> {
-  const beforeRows = await db.select().from(initiative).where(eq(initiative.id, id));
-  const before = beforeRows[0];
+  const [before] = await db.select().from(initiative).where(eq(initiative.id, id));
   if (!before) return null;
-  await assertInitiativeReferences(before.projectId, patch, before.ownerUserId);
+  await Promise.all([
+    assertTeamOfWorkspace(before.workspaceId, patch.teamId),
+    assertInitiativeOwner(before.workspaceId, patch.ownerUserId, before.ownerUserId),
+    assertInitiativeLabels(
+      { id, teamId: patch.teamId !== undefined ? patch.teamId : before.teamId },
+      patch.labelIds,
+    ),
+  ]);
   // Each date is checked against the effective other one: a patch sets one date
   // and leaves the stored value of the other in force.
   assertDateOrder(
@@ -546,16 +1111,15 @@ export async function updateInitiative(
   if (patch.priority !== undefined) set.priority = patch.priority;
   if (patch.startDate !== undefined) set.startDate = patch.startDate;
   if (patch.targetDate !== undefined) set.targetDate = patch.targetDate;
+  if (patch.teamId !== undefined) set.teamId = patch.teamId;
 
   if (Object.keys(set).length > 0) {
     set.updatedAt = sql`now()` as unknown as Date;
     const [after] = await db.update(initiative).set(set).where(eq(initiative.id, id)).returning();
     await logInitiativeUpdate(snapshot(before), snapshot(after), actorUserId);
   }
-  if (patch.labelIds !== undefined) {
-    await setInitiativeLabels(before.projectId, id, patch.labelIds, actorUserId);
-  }
-  return getInitiative(id, actorUserId);
+  if (patch.labelIds !== undefined) await setInitiativeLabels(id, patch.labelIds, actorUserId);
+  return getInitiative(id, actorUserId, headers);
 }
 
 // Linked issues keep existing (issue.initiative_id is set null by the FK); the
@@ -567,7 +1131,6 @@ export async function deleteInitiative(id: number): Promise<void> {
 // Replaces the initiative's full label set (not an add/remove diff) and logs the
 // added/removed labels to the activity feed.
 async function setInitiativeLabels(
-  projectId: number,
   initiativeId: number,
   labelIds: number[],
   actorUserId?: string | null,
@@ -596,7 +1159,14 @@ async function setInitiativeLabels(
     .set({ updatedAt: sql`now()` })
     .where(eq(initiative.id, initiativeId));
 
-  const names = await labelNames(projectId, [...added, ...removed]);
+  const names = new Map(
+    (
+      await db
+        .select({ id: label.id, name: label.name })
+        .from(label)
+        .where(inArray(label.id, [...added, ...removed]))
+    ).map((row) => [row.id, row.name]),
+  );
   const events = [];
   for (const labelId of added)
     events.push({ action: 'label_add', to: rowSide(names.get(labelId), labelId) });

@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "작업",
     "initiatives": "이니셔티브",
+    "global_initiatives": "글로벌 이니셔티브",
     "cycles": "사이클",
     "dashboards": "대시보드",
     "documents": "문서",

@@ -20,6 +20,8 @@ import {
   setSetting,
   STORAGE_SETTING_KEY,
   type StorageSettings,
+  projectTeamId,
+  projectWorkspaceId,
 } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
@@ -554,7 +556,11 @@ describe('createLocalAttachmentAndRecord', () => {
     const jobId = await makeImportJob(projectId, userId);
     const [owner] = await db
       .insert(initiative)
-      .values({ projectId, title: 'Epic' })
+      .values({
+        workspaceId: await projectWorkspaceId(projectId),
+        teamId: await projectTeamId(projectId),
+        title: 'Epic',
+      })
       .returning({ id: initiative.id });
 
     const fileId = await createLocalAttachmentAndRecord(jobId, 'jira-attachment-1', {
@@ -685,6 +691,43 @@ describe('createLocalAttachmentAndRecord', () => {
       .from(issueAttachment)
       .where(eq(issueAttachment.issueId, issueId));
     expect(rows).toHaveLength(0);
+  });
+
+  it("checks an initiative's file against the quota of its workspace's initiatives", async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const issueId = await makeIssue(projectId, columnId);
+    const jobId = await makeImportJob(projectId, userId);
+    const [owner] = await db
+      .insert(initiative)
+      .values({ workspaceId: await projectWorkspaceId(projectId), title: 'Launch' })
+      .returning();
+    await createLocalAttachmentAndRecord(jobId, 'plane-attachment-5a', {
+      projectId,
+      issueId,
+      filename: 'issue.txt',
+      contentType: 'text/plain',
+      bytes: Buffer.alloc(8 * 1024),
+    });
+    await overrideSettings({ projectQuotaMb: 0.01 });
+
+    await expect(
+      createLocalAttachmentAndRecord(jobId, 'plane-attachment-5b', {
+        projectId,
+        initiativeId: owner!.id,
+        filename: 'brief.txt',
+        contentType: 'text/plain',
+        bytes: Buffer.alloc(9 * 1024),
+      }),
+    ).resolves.toBeNumber();
+    await expect(
+      createLocalAttachmentAndRecord(jobId, 'plane-attachment-5c', {
+        projectId,
+        initiativeId: owner!.id,
+        filename: 'plan.txt',
+        contentType: 'text/plain',
+        bytes: Buffer.alloc(2 * 1024),
+      }),
+    ).rejects.toBeInstanceOf(AttachmentRejectedError);
   });
 
   it('deletes the uploaded object when a concurrent write wins the quota race', async () => {

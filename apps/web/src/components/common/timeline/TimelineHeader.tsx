@@ -1,5 +1,6 @@
-import { type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { startOfDay } from 'date-fns';
+import { useStableCallback } from '@/hooks/useStableCallback';
 import { calendarSystem, dayOfMonth, daysBetween, localeWeekStart } from '@/utils/dates';
 import { type MonthLabel } from '@/utils/timelineTrack';
 import { cn } from '@/lib/utils';
@@ -13,6 +14,7 @@ export function TimelineHeader({
   months,
   days,
   corner,
+  scrollRef,
 }: {
   labelW: number;
   trackWidth: number;
@@ -21,12 +23,37 @@ export function TimelineHeader({
   days: Date[];
   // What the corner over the label column shows; empty when absent.
   corner?: ReactNode;
+  scrollRef: RefObject<HTMLDivElement | null>;
 }) {
   const today = startOfDay(new Date());
   // The Iranian weekend is Friday.
   const persian = calendarSystem() === 'persian';
   const weekStart = localeWeekStart();
   const todayIndex = days.findIndex((d) => daysBetween(today, d) === 0);
+
+  // The month whose last days are in view but whose name no longer fits beside the label
+  // column: the next month pushes its label back, and it would show cut off.
+  const monthLabels = useRef<(HTMLSpanElement | null)[]>([]);
+  const [pushedMonth, setPushedMonth] = useState(-1);
+  const findPushedMonth = useStableCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const scrolled = Math.abs(el.scrollLeft);
+    setPushedMonth(
+      months.findIndex((m, i) => {
+        const shown = m.left + m.width - scrolled;
+        return shown > 0 && shown < (monthLabels.current[i]?.offsetWidth ?? 0);
+      }),
+    );
+  });
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    findPushedMonth();
+    el.addEventListener('scroll', findPushedMonth, { passive: true });
+    return () => el.removeEventListener('scroll', findPushedMonth);
+  }, [scrollRef, findPushedMonth]);
+
   return (
     <div className="sticky top-0 z-20 flex border-b bg-background">
       <div
@@ -35,19 +62,32 @@ export function TimelineHeader({
       >
         {corner}
       </div>
-      <div className="relative" style={{ width: trackWidth, height: 44 }}>
-        <div className="relative h-5 border-b">
-          {months.map((m) => (
+      <div className="relative" style={{ width: trackWidth, height: 72 }}>
+        <div className="relative h-9 border-b">
+          {months.map((m, i) => (
             <div
               key={m.left}
-              className="absolute top-0 truncate px-1.5 text-[11px] leading-5 font-medium text-muted-foreground"
+              className="absolute top-0 h-full"
               style={{ insetInlineStart: m.left, width: m.width }}
             >
-              {m.label}
+              {/* Stays beside the label column while its month is in view, so a month that
+                  started off screen is not cut by the column. */}
+              <span
+                ref={(node) => {
+                  monthLabels.current[i] = node;
+                }}
+                className={cn(
+                  'sticky block w-fit max-w-full truncate px-4 text-xs leading-9 font-medium text-muted-foreground',
+                  i === pushedMonth && 'invisible',
+                )}
+                style={{ insetInlineStart: labelW }}
+              >
+                {m.label}
+              </span>
             </div>
           ))}
         </div>
-        <div className="relative flex h-6">
+        <div className="relative flex h-9">
           {/* Marks today at every scale, also where its day number is not shown. */}
           {todayIndex >= 0 && (
             <div
@@ -60,14 +100,15 @@ export function TimelineHeader({
             const weekday = d.getDay();
             const weekend = persian ? weekday === 5 : weekday === 0 || weekday === 6;
             const isToday = i === todayIndex;
-            // Every day when wide (week); only the first day of each week when medium
-            // (month); none when narrow (quarter) — the month labels above carry it.
-            const showNum = dayW >= 20 || (dayW >= 8 && weekday === weekStart);
+            // Every day when wide (week); otherwise the first day of each week. A number
+            // wider than its day is centred over it, so the first one would run into the
+            // label column and is left out.
+            const showNum = dayW >= 20 || (weekday === weekStart && i > 0);
             return (
               <div
                 key={i}
                 className={cn(
-                  'flex shrink-0 items-center justify-center text-[10px]',
+                  'flex shrink-0 items-center justify-center text-[11px]',
                   weekend ? 'text-muted-foreground/50' : 'text-muted-foreground',
                   isToday && 'font-semibold text-primary',
                 )}

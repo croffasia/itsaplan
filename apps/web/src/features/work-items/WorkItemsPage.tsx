@@ -1,15 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
-import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
-import { buildGroups, groupIssues } from '@/utils/project';
 import { countIssuesByColumn } from './utils/wipLimit';
 import {
   restoreHiddenSections,
@@ -25,28 +23,15 @@ import ViewIconPicker from '@/components/layout/ViewIconPicker';
 import FilterBar from '@/components/layout/FilterBar';
 import FilterMenuButton from '@/components/layout/FilterMenuButton';
 import DisplayPopover from '@/components/layout/DisplayPopover';
-import { IssueLinksProvider } from './context/useIssueLinks';
-import { SubtasksProvider } from './context/useSubtasks';
-import { MoveToProjectProvider } from './context/useMoveToProject';
-import KanbanBoard from './components/kanban/KanbanBoard';
-import TableView from './components/table/TableView';
-import TimelineView from './components/timeline/TimelineView';
-import CalendarView from './components/calendar/CalendarView';
-import { WorkItemsEmpty } from './components/shared/WorkItemsEmpty';
-import { WorkItemsLiveRefresh } from './components/shared/WorkItemsLiveRefresh';
+import BoardLayout from './components/BoardLayout';
 import BoardEmpty from './components/boards/BoardEmpty';
 import BoardTabs from './components/boards/BoardTabs';
 import { canManageBoard } from './utils/boards';
 
-interface TimelineCollapseState {
-  scope: string;
-  groups: Set<string>;
-}
-
 // The work items page (the index and /view/:viewId child routes of the Shell, and a board
 // in Home › Boards). It renders the saved-view or board tabs, the inline edit bar and the
-// selected layout; the project data and the view editor come from the Shell through React
-// context. A board's project is the merge of its projects (`project.merged`).
+// board; the project data and the view editor come from the Shell through React context. A
+// board's project is the merge of its projects (`project.merged`).
 export default function WorkItemsPage() {
   const t = useTranslations('workItems');
   const tViews = useTranslations('views');
@@ -63,14 +48,8 @@ export default function WorkItemsPage() {
     emptyBoardId,
   } = useShell();
   const { can, isMember } = usePermissions();
-  const groupLabels = useGroupLabels();
   const features = useProjectFeatures();
-  const [timelineCollapseState, setTimelineCollapseState] = useState<TimelineCollapseState>({
-    scope: '',
-    groups: new Set(),
-  });
 
-  const projectKey = project?.project.ref ?? '';
   const boardId = project?.merged ? -project.project.id : null;
   const board = useBoardsQuery(boardId != null).data?.find((b) => b.id === boardId);
   const workspaces = useWorkspacesQuery().data ?? [];
@@ -107,46 +86,6 @@ export default function WorkItemsPage() {
   const changeSettings = (next: ViewSettings) =>
     editor.changeSettings(restoreHiddenSections(next, editor.settings, features));
 
-  const timelineGroups = buildGroups(
-    filteredProject,
-    settings.group,
-    groupLabels,
-    editor.effectiveFilters,
-  );
-  const timelineIssuesByGroup = groupIssues(timelineGroups, filteredProject.issues, settings.group);
-  const visibleTimelineGroupKeys = timelineGroups
-    .filter(
-      (group) =>
-        settings.showEmptyGroups || (timelineIssuesByGroup.get(group.key)?.length ?? 0) > 0,
-    )
-    .map((group) => group.key);
-  const timelineCollapseScope = [
-    projectKey,
-    editor.activeViewId ?? 'all',
-    settings.group,
-    settings.subgroup,
-    settings.showEmptyGroups,
-    settings.timelineCollapseAll,
-  ].join(':');
-  const initialTimelineCollapsedGroups = settings.timelineCollapseAll
-    ? new Set(visibleTimelineGroupKeys)
-    : new Set<string>();
-  const collapsedTimelineGroups =
-    timelineCollapseState.scope === timelineCollapseScope
-      ? timelineCollapseState.groups
-      : initialTimelineCollapsedGroups;
-
-  const toggleTimelineGroup = (groupKey: string) => {
-    setTimelineCollapseState((current) => {
-      const groups = new Set(
-        current.scope === timelineCollapseScope ? current.groups : initialTimelineCollapsedGroups,
-      );
-      if (groups.has(groupKey)) groups.delete(groupKey);
-      else groups.add(groupKey);
-      return { scope: timelineCollapseScope, groups };
-    });
-  };
-
   const viewProps = {
     project: filteredProject,
     filters: editor.effectiveFilters,
@@ -158,34 +97,6 @@ export default function WorkItemsPage() {
     onAddIssue,
     newIssueDefaults,
   };
-
-  function renderView() {
-    switch (editor.view) {
-      case 'table':
-        return (
-          <TableView
-            {...viewProps}
-            widthScope={editor.activeViewId ? `view:${editor.activeViewId}` : 'all'}
-          />
-        );
-      case 'timeline':
-        if (viewProps.project.issues.length === 0) {
-          return <WorkItemsEmpty filters={editor.effectiveFilters} />;
-        }
-        return (
-          <TimelineView
-            {...viewProps}
-            collapsedGroups={collapsedTimelineGroups}
-            onToggleGroup={toggleTimelineGroup}
-            viewId={editor.activeViewId}
-          />
-        );
-      case 'calendar':
-        return <CalendarView {...viewProps} />;
-      default:
-        return <KanbanBoard {...viewProps} />;
-    }
-  }
 
   const displayProps = {
     view: editor.view,
@@ -208,9 +119,6 @@ export default function WorkItemsPage() {
 
   return (
     <>
-      {(project.merged?.projects ?? [project]).map((p) => (
-        <WorkItemsLiveRefresh key={p.project.id} project={p} />
-      ))}
       {boardId != null ? (
         <BoardTabs
           activeBoardId={boardId}
@@ -299,22 +207,13 @@ export default function WorkItemsPage() {
       )}
 
       <div className="relative flex-1 overflow-hidden">
-        <IssueLinksProvider
-          issues={project.issues}
-          columns={project.columns}
-          enabled={settings.showLinks}
-        >
-          <SubtasksProvider
-            issues={project.issues}
-            enabled={settings.showSubtasks}
-            collapsed={settings.collapseSubtasks}
-            filter={settings.subtaskFilter}
-          >
-            <MoveToProjectProvider project={project} filters={editor.effectiveFilters}>
-              {renderView()}
-            </MoveToProjectProvider>
-          </SubtasksProvider>
-        </IssueLinksProvider>
+        <BoardLayout
+          {...viewProps}
+          view={editor.view}
+          widthScope={editor.activeViewId ? `view:${editor.activeViewId}` : 'all'}
+          viewId={editor.activeViewId}
+          allIssues={project.issues}
+        />
       </div>
     </>
   );

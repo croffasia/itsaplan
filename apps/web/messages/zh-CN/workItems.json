@@ -135,7 +135,6 @@
     "noColumn": "{project} 没有“{name}”列。",
     "noType": "{project} 没有“{name}”类型。",
     "noCycle": "周期“{name}”不在 {project} 中。",
-    "noInitiative": "计划“{name}”不在 {project} 中。",
     "noMember": "{name} 不是 {project} 的成员。",
     "moved": "已移动为 {identifier}"
   },

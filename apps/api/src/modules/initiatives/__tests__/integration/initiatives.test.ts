@@ -5,7 +5,8 @@ import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
 
-// Initiatives are a project-scoped grouping of issues. Issues link to one through
+// An initiative groups issues of the projects of its workspace and is led by a team: one
+// created in a project by that project's team. Issues link to one through
 // issue.initiativeId. status is a fixed lifecycle enum; progress and health are
 // derived from the linked issues' states and are not stored. The activity feed
 // merges the initiative's own events with the activity of its linked issues.
@@ -107,12 +108,19 @@ describe('initiatives', () => {
       expect(res.status).toBe(201);
     });
 
-    it('rejects an owner and labels from another project before creating', async () => {
-      const { asOwner } = await setup();
+    it('rejects an owner outside the workspace and a label of another team', async () => {
+      const { asOwner, owner } = await setup();
       const outsider = await signUpTestUser({ name: 'Outsider' });
-      await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+      const design = (
+        await asOwner.teams.post({
+          name: 'Design',
+          slug: 'design',
+          workspaceId: owner.workspaceId!,
+        })
+      ).data!;
+      await asOwner.teams({ teamId: design.id }).projects.post({ key: 'DES', name: 'Design' });
       const foreignLabel = (
-        await asOwner.projects({ projectKey: 'OPS' }).labels.post({ name: 'ops' })
+        await asOwner.projects({ projectKey: 'DES' }).labels.post({ name: 'design' })
       ).data!;
 
       const badOwner = await createInitiative(asOwner, {
@@ -227,27 +235,6 @@ describe('initiatives', () => {
       });
       expect(second.data!.items.map((i) => i.title)).toEqual(['C']);
       expect(second.data!.total).toBe(3);
-    });
-  });
-
-  describe('counts', () => {
-    it('returns per-status counts for the tabs', async () => {
-      const { asOwner } = await setup();
-      await createInitiative(asOwner, { title: 'a1', status: 'active' });
-      await createInitiative(asOwner, { title: 'a2', status: 'active' });
-      await createInitiative(asOwner, { title: 'p', status: 'planned' });
-      await createInitiative(asOwner, { title: 'c', status: 'completed' });
-
-      const res = await initiatives(asOwner).counts.get();
-      expect(res.status).toBe(200);
-      expect(res.data).toMatchObject({
-        total: 4,
-        proposed: 0,
-        planned: 1,
-        active: 2,
-        completed: 1,
-        canceled: 0,
-      });
     });
   });
 
@@ -389,7 +376,7 @@ describe('initiatives', () => {
       expect(got.data?.progress.total).toBe(0);
     });
 
-    it('rejects linking an issue to an initiative from another project', async () => {
+    it('links an issue to an initiative made in another project of the workspace', async () => {
       const { asOwner, columnId } = await setup();
       await createProject(asOwner, { key: 'OPS', name: 'Operations' });
       const otherInitiative = (
@@ -402,6 +389,21 @@ describe('initiatives', () => {
       const res = await asOwner
         .issues({ issueId: issue.id })
         .patch({ initiativeId: otherInitiative.id });
+      expect(res.status).toBe(200);
+    });
+
+    it('rejects linking an issue to an initiative of another workspace', async () => {
+      const { asOwner, columnId } = await setup();
+      const stranger = authedApi((await signUpTestUser()).cookie);
+      await createProject(stranger, { key: 'ZED', name: 'Zed' });
+      const foreign = (
+        await stranger.projects({ projectKey: 'ZED' }).initiatives.post({ title: 'Foreign' })
+      ).data!;
+      const issue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!;
+
+      const res = await asOwner.issues({ issueId: issue.id }).patch({ initiativeId: foreign.id });
       expect(res.status).toBe(400);
     });
   });
@@ -514,7 +516,9 @@ describe('initiatives', () => {
 
       const favs = await initiatives(asOwner).favorites.get();
       expect(favs.status).toBe(200);
-      expect(favs.data).toEqual([{ id: created.id, title: 'Q3 Launch', status: 'planned' }]);
+      expect(favs.data).toEqual([
+        { id: created.id, teamId: expect.any(Number), title: 'Q3 Launch', status: 'planned' },
+      ]);
 
       const patched = await asOwner
         .initiatives({ initiativeId: created.id })
@@ -570,7 +574,7 @@ describe('initiatives', () => {
       );
     });
 
-    it('returns 404 for a missing initiative and 403 without read permission', async () => {
+    it('returns 404 for a missing initiative and for one the caller does not see', async () => {
       const { asOwner } = await setup();
       const { id } = (await createInitiative(asOwner, { title: 'Q3' })).data!;
 
@@ -582,15 +586,15 @@ describe('initiatives', () => {
       const noAccessRole = await createRole(asOwner, 'MKT', { name: 'None', permissions: {} });
       const asNoAccess = await addProjectMember(asOwner, 'MKT', noAccessRole.data!.id);
       expect((await initiatives(asNoAccess).favorites.get()).status).toBe(403);
-      expect((await asNoAccess.initiatives({ initiativeId: id }).favorite.put()).status).toBe(403);
+      expect((await asNoAccess.initiatives({ initiativeId: id }).favorite.put()).status).toBe(404);
       expect((await asNoAccess.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(
-        403,
+        404,
       );
 
       const outsider = authedApi((await signUpTestUser()).cookie);
       expect((await initiatives(outsider).favorites.get()).status).toBe(403);
-      expect((await outsider.initiatives({ initiativeId: id }).favorite.put()).status).toBe(403);
-      expect((await outsider.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(403);
+      expect((await outsider.initiatives({ initiativeId: id }).favorite.put()).status).toBe(404);
+      expect((await outsider.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(404);
     });
   });
 
@@ -610,12 +614,12 @@ describe('initiatives', () => {
         (await outsider.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'x' })).status,
       ).toBe(403);
       expect((await outsider.projects({ projectKey: 'MKT' }).initiatives.get()).status).toBe(403);
-      expect((await outsider.initiatives({ initiativeId: initiative.id }).get()).status).toBe(403);
+      expect((await outsider.initiatives({ initiativeId: initiative.id }).get()).status).toBe(404);
       expect(
         (await outsider.initiatives({ initiativeId: initiative.id }).patch({ title: 'x' })).status,
-      ).toBe(403);
+      ).toBe(404);
       expect((await outsider.initiatives({ initiativeId: initiative.id }).delete()).status).toBe(
-        403,
+        404,
       );
     });
   });

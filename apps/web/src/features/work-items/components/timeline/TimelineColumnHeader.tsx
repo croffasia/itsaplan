@@ -11,13 +11,13 @@ export function TimelineColumnHeader({ columns }: { columns: TimelineColumn[] })
 
   return (
     <div className="flex h-full items-end text-xs font-medium text-muted-foreground">
-      <div className="flex h-6 min-w-0 flex-1 items-center px-3">
+      <div className="flex h-9 min-w-0 flex-1 items-center px-3">
         <span className="truncate">{t('columns.title')}</span>
       </div>
       {columns.map(({ column, width }) => (
         <div
           key={columnKey(column)}
-          className="flex h-6 shrink-0 items-center overflow-hidden px-1.5"
+          className="flex h-9 shrink-0 items-center overflow-hidden px-1.5"
           style={{ width }}
         >
           <span className="truncate">{columnLabel(column)}</span>

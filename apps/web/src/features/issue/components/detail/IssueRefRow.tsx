@@ -12,7 +12,7 @@ import {
   historyScrollRestorationLinkProps,
 } from '@/hooks/useHistoryScrollRestoration';
 import StateIcon from '@/components/common/StateIcon';
-import { AssigneeAvatar } from '../shared/IssueBadges';
+import { AssigneeAvatar } from '@/components/common/IssueBadges';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 

@@ -135,7 +135,6 @@
     "noColumn": "{project}에 “{name}” 열이 없습니다.",
     "noType": "{project}에 “{name}” 유형이 없습니다.",
     "noCycle": "“{name}” 사이클이 {project}에 없습니다.",
-    "noInitiative": "“{name}” 이니셔티브가 {project}에 없습니다.",
     "noMember": "{name}님은 {project}의 멤버가 아닙니다.",
     "moved": "{identifier}(으)로 이동했습니다"
   },

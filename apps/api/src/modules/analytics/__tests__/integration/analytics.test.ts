@@ -4,6 +4,7 @@ import { eq, sql } from 'drizzle-orm';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { addProjectMember } from '#tests/helpers/members';
 import { pulseRows } from '../../service';
 import { createAgent } from '#tests/helpers/agents';
 
@@ -676,6 +677,20 @@ describe('analytics', () => {
       const { asOwner } = await setupProject();
       const res = await burnup(asOwner, { initiativeId: 999999 });
       expect(res.status).toBe(404);
+    });
+
+    it('returns 404 for an initiative the reader does not see from the project', async () => {
+      const { asOwner, owner } = await setupProject();
+      const workspaceId = owner.workspaceId!;
+      const design = (await asOwner.teams.post({ name: 'Design', slug: 'design', workspaceId }))
+        .data!;
+      const brand = await asOwner
+        .workspaces({ workspaceId })
+        .initiatives.post({ title: 'Brand', teamId: design.id, targetDate: '2030-06-30' });
+      const asMember = await addProjectMember(asOwner, 'MKT');
+
+      expect((await burnup(asMember, { initiativeId: brand.data!.id })).status).toBe(404);
+      expect((await burnup(asOwner, { initiativeId: brand.data!.id })).status).toBe(200);
     });
 
     it('clamps the window to at least a week and the forecast window to a week', async () => {

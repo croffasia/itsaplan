@@ -132,7 +132,7 @@
     "moveChooseProject": "Escolha um projeto",
     "moveColumn": "Status",
     "moveColumnMatching": "Status correspondente",
-    "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Ciclo, iniciativa e links para issues deste projeto são removidos.",
+    "moveCarriedOver": "Tipo, etiquetas e campos personalizados são mantidos quando o projeto de destino tem um com o mesmo nome. Ciclo e links para issues deste projeto são removidos. A iniciativa é mantida.",
     "deleteQuestion": "Excluir {issue}?",
     "archiveQuestion": "Arquivar {issue}?"
   },
@@ -358,6 +358,9 @@
     "cycleRemoved": "removeu do ciclo <v>{cycle}</v>",
     "cycleMoved": "moveu do ciclo <v>{from}</v> para <v>{to}</v>",
     "cycleSet": "planejou no ciclo <v>{cycle}</v>",
+    "initiativeRemoved": "removeu da iniciativa <v>{initiative}</v>",
+    "initiativeMoved": "moveu da iniciativa <v>{from}</v> para <v>{to}</v>",
+    "initiativeSet": "adicionou à iniciativa <v>{initiative}</v>",
     "startDateSet": "definiu a data de início para <v>{date}</v>",
     "startDateRemoved": "removeu a data de início",
     "dueDateSet": "definiu a data de vencimento para <v>{date}</v>",

@@ -4,6 +4,7 @@ import {
   createWorkspace,
   db,
   freeSlug,
+  initiative,
   isReservedSlug,
   slugStem,
   slugTaken,
@@ -31,7 +32,7 @@ import {
 } from 'drizzle-orm';
 import { transliterate } from 'transliteration';
 import { requireUser, type AuthUser } from '#shared/access';
-import { HttpError, pgErrorCode } from '#shared/lib';
+import { HttpError, likePattern, pgErrorCode } from '#shared/lib';
 import { getLimits, getOwnedWorkspaceLimit, tightestLimit } from '#shared/limits';
 import {
   assertWorkspaceOpen,
@@ -306,9 +307,15 @@ export function sharingAllowed(
   return !locked.has(row.workspaceId) && row.enabled && (!row.teamsOnly || row.selected);
 }
 
-// Whether a team of the workspace has a project or an AI agent: people's work, which a
-// deleted workspace would take with it.
+// Whether the workspace has an initiative, or a team of it a project or an AI agent:
+// people's work, which a deleted workspace would take with it.
 export async function workspaceHoldsWork(workspaceId: number): Promise<boolean> {
+  const [anyInitiative] = await db
+    .select({ id: initiative.id })
+    .from(initiative)
+    .where(eq(initiative.workspaceId, workspaceId))
+    .limit(1);
+  if (anyInitiative) return true;
   const [row] = await db
     .select({ id: team.id })
     .from(team)
@@ -348,7 +355,10 @@ export async function workspaceDeletion(workspaceId: number): Promise<WorkspaceD
 // else while personal workspaces are on.
 export async function deleteWorkspace(workspaceId: number, ownerId: string): Promise<void> {
   if ((await workspaceDeletion(workspaceId)) === 'work') {
-    throw new HttpError(409, 'Delete the projects and AI agents of its teams first');
+    throw new HttpError(
+      409,
+      'Delete the projects and AI agents of its teams and its initiatives first',
+    );
   }
   await db.delete(workspace).where(eq(workspace.id, workspaceId));
   forgetPersonalWorkspace(ownerId);
@@ -566,6 +576,29 @@ function workspacePeople(workspaceId: number): SQL {
 }
 
 const CANDIDATE_LIMIT = 20;
+
+// The people of the workspace: those in one of its teams, and its owner and admins.
+export async function listWorkspacePeople(workspaceId: number, search?: string) {
+  const term = search?.trim();
+  return db
+    .select({ userId: user.id, name: user.name, image: user.image })
+    .from(user)
+    .where(
+      and(
+        or(
+          workspacePeople(workspaceId),
+          sql`${user.id} in (${db
+            .select({ id: workspaceManager.userId })
+            .from(workspaceManager)
+            .where(eq(workspaceManager.workspaceId, workspaceId))})`,
+        ),
+        // By name alone: anyone who reads initiatives lists these people, and their emails
+        // are not shown to them.
+        term ? ilike(user.name, likePattern(term)) : undefined,
+      ),
+    )
+    .orderBy(asc(user.name));
+}
 
 export async function listManagerCandidates(workspaceId: number, search?: string) {
   const term = search?.trim();

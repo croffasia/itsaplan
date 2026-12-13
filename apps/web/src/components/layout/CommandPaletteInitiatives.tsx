@@ -1,38 +1,44 @@
 import { useRouter } from 'next/navigation';
-import { Target } from 'lucide-react';
+import { Globe, Target } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useInitiativeSearchQuery } from '@/services/initiatives.service';
 import { useProjectsQuery } from '@/services/projects.service';
-import { initiativePath } from '@/utils/paths';
+import { useWorkspacesQuery } from '@/services/workspaces.service';
+import { initiativeLink } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { INITIATIVE_PREFIX } from '@/utils/commandFilter';
 import { CommandGroup, CommandItem, CommandSeparator } from '@/components/ui/command';
 
-// The initiatives whose title matches, the open project's first. projectId null
-// searches every project the user can read initiatives in. `shown` false still loads
-// the hits, so they appear the moment it turns true.
+// The initiatives whose title matches, those of the open project's team first, each with its
+// lead team. With `project` the search keeps to the initiatives shown in that project and a hit
+// opens there; without one it covers every workspace and a hit opens under Home. `shown` false
+// still loads the hits, so they appear the moment it turns true.
 export default function CommandPaletteInitiatives({
   query,
-  projectId,
+  project,
   currentProjectId,
   enabled,
   shown,
   onClose,
 }: {
   query: string;
-  projectId: number | null;
+  project: { id: number; ref: string } | null;
   currentProjectId: number | null;
   enabled: boolean;
   shown: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('palette');
+  const tInitiatives = useTranslations('initiatives');
   const router = useRouter();
   const ws = useWorkspaceSlug();
+  const workspaces = useWorkspacesQuery().data;
   const projects = useProjectsQuery().data;
-  const search = useInitiativeSearchQuery(query, projectId, { enabled });
+  const search = useInitiativeSearchQuery(query, project?.id ?? null, { enabled });
+  const teamNames = new Map(projects?.map((p) => [p.teamId, p.teamName]));
+  const currentTeamId = projects?.find((p) => p.id === currentProjectId)?.teamId;
   const hits = [...(search.data ?? [])].sort(
-    (a, b) => Number(b.projectId === currentProjectId) - Number(a.projectId === currentProjectId),
+    (a, b) => Number(b.teamId === currentTeamId) - Number(a.teamId === currentTeamId),
   );
   if (!enabled || !shown || !hits.length) return null;
   return (
@@ -45,16 +51,21 @@ export default function CommandPaletteInitiatives({
             value={`${INITIATIVE_PREFIX}${i}`}
             onSelect={() => {
               onClose();
-              const slug = projects?.find((p) => p.ref === hit.projectRef)?.workspaceSlug ?? ws;
-              router.push(initiativePath(slug, hit.projectRef, hit.id));
+              const slug = workspaces?.find((w) => w.id === hit.workspaceId)?.slug ?? ws;
+              router.push(initiativeLink(slug, hit.id, project?.ref ?? null));
             }}
           >
             <Target />
             <span className="flex-1 truncate" dir="auto">
               {hit.title}
             </span>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground" dir="ltr">
-              {hit.projectKey}
+            <span className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              {hit.teamId == null && <Globe className="size-3" />}
+              <span dir="auto" className="max-w-32 truncate">
+                {hit.teamId == null
+                  ? tInitiatives('global.chip')
+                  : (teamNames.get(hit.teamId) ?? '')}
+              </span>
             </span>
           </CommandItem>
         ))}

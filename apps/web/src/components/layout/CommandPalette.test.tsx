@@ -9,6 +9,7 @@ import { JSDOM } from 'jsdom';
 import palette from '../../../messages/en/palette.json';
 import common from '../../../messages/en/common.json';
 import documents from '../../../messages/en/documents.json';
+import initiatives from '../../../messages/en/initiatives.json';
 
 const replacedGlobals = [
   'window',
@@ -67,20 +68,13 @@ const otherHit = {
   teamName: 'Engineering',
 };
 
-const otherInitiative = {
-  id: 7,
-  title: 'Launch in Europe',
-  projectId: 2,
-  projectRef: 'eng.OPS',
-  projectKey: 'OPS',
-};
-const currentInitiative = {
-  id: 8,
-  title: 'Launch week',
-  projectId: 1,
-  projectRef: 'eng.MKT',
-  projectKey: 'MKT',
-};
+const projects = [
+  { id: 1, ref: 'eng.MKT', teamId: 10, teamName: 'Marketing' },
+  { id: 2, ref: 'eng.OPS', teamId: 20, teamName: 'Engineering' },
+];
+const otherInitiative = { id: 7, title: 'Launch in Europe', workspaceId: 1, teamId: 20 };
+const currentInitiative = { id: 8, title: 'Launch week', workspaceId: 1, teamId: 10 };
+const globalInitiative = { id: 9, title: 'Launch in 2027', workspaceId: 1, teamId: null };
 
 let dom: JSDOM;
 let root: Root;
@@ -122,7 +116,7 @@ async function render(project: { key: string; id: number } | null) {
         <QueryClientProvider client={client}>
           <NextIntlClientProvider
             locale="en"
-            messages={{ palette, common, documents }}
+            messages={{ palette, common, documents, initiatives }}
             timeZone="UTC"
           >
             <CommandPalette
@@ -207,6 +201,7 @@ beforeEach(async () => {
           return Response.json(currentHits);
         }
         if (url.pathname === '/initiatives/search') return Response.json(initiativeHits);
+        if (url.pathname === '/projects') return Response.json(projects);
         return Response.json(null);
       },
     },
@@ -322,15 +317,19 @@ describe('CommandPalette search scope', () => {
 });
 
 describe('CommandPalette initiative search', () => {
-  it("lists every project's initiatives, the open project's first, between the issue groups", async () => {
-    initiativeHits = [otherInitiative, currentInitiative];
+  it("lists every team's initiatives with their lead team, the open project's team first, between the issue groups", async () => {
+    initiativeHits = [otherInitiative, globalInitiative, currentInitiative];
     await render({ key: 'eng.MKT', id: 1 });
     await type('launch');
 
     assert.equal(initiativeRequests()[0]!.searchParams.get('q'), 'launch');
     assert.equal(initiativeRequests()[0]!.searchParams.has('projectId'), false);
     assert.deepEqual(headings(), ['Issues', 'Initiatives', 'Engineering / OperationsOPS']);
-    assert.deepEqual(initiativeRows(), ['Launch weekMKT', 'Launch in EuropeOPS']);
+    assert.deepEqual(initiativeRows(), [
+      'Launch weekMarketing',
+      'Launch in EuropeEngineering',
+      'Launch in 2027Global',
+    ]);
   });
 
   it('searches only the open project once narrowed', async () => {

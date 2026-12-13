@@ -56,5 +56,5 @@ export default function InitiativeProgressStats({
     });
   }
   if (forecast.remaining > 0) stats.push(finish());
-  return <CycleStatRow stats={stats} inset="px-8" />;
+  return <CycleStatRow stats={stats} inset="px-4 sm:px-6 lg:px-7" />;
 }

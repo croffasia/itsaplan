@@ -172,6 +172,12 @@ export const unlinkDocumentIssue = (projectKey: string, documentId: number, issu
     method: 'DELETE',
   });
 
+// The pages linked to an initiative in every project where the user reads Docs.
+export const listInitiativeDocumentLinksAcross = (initiativeId: number) =>
+  request<(IssueDocumentLink & { projectRef: string })[]>(
+    `/documents/for-initiative/${initiativeId}`,
+  );
+
 export const listInitiativeDocumentLinks = (projectKey: string, initiativeId: number) =>
   request<IssueDocumentLink[]>(`/projects/${projectKey}/documents/for-initiative/${initiativeId}`);
 

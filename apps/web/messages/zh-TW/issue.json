@@ -132,7 +132,7 @@
     "moveChooseProject": "選擇專案",
     "moveColumn": "狀態",
     "moveColumnMatching": "匹配的狀態",
-    "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期、計畫以及與本專案工作項目的關聯會被移除。",
+    "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期以及與本專案工作項目的關聯會被移除。計畫會保留。",
     "deleteQuestion": "刪除 {issue}？",
     "archiveQuestion": "封存 {issue}？"
   },
@@ -358,6 +358,9 @@
     "cycleRemoved": "從週期 <v>{cycle}</v> 中移除",
     "cycleMoved": "從週期 <v>{from}</v> 移至 <v>{to}</v>",
     "cycleSet": "安排到週期 <v>{cycle}</v>",
+    "initiativeRemoved": "從計畫 <v>{initiative}</v> 中移除",
+    "initiativeMoved": "從計畫 <v>{from}</v> 移至 <v>{to}</v>",
+    "initiativeSet": "新增到計畫 <v>{initiative}</v>",
     "startDateSet": "將開始日期設為 <v>{date}</v>",
     "startDateRemoved": "移除了開始日期",
     "dueDateSet": "將截止日期設為 <v>{date}</v>",

@@ -119,7 +119,8 @@
     "subtasks": "Subtareas",
     "cardProperties": "Propiedades de la tarjeta",
     "columns": "Columnas",
-    "dates": "Fechas"
+    "dates": "Fechas",
+    "properties": "Propiedades"
   },
   "layoutCommand": "Disposición {layout}"
 }

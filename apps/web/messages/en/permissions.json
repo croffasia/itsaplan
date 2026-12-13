@@ -4,6 +4,7 @@
   "resources": {
     "work_items": "Work items",
     "initiatives": "Initiatives",
+    "global_initiatives": "Global initiatives",
     "cycles": "Cycles",
     "dashboards": "Dashboards",
     "documents": "Docs",

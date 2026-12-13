@@ -249,7 +249,11 @@ describe('CommentComposer files', () => {
 describe('CommentComposer focus', () => {
   it('stays open until the click that took its focus lands, so the feed under it holds still', async () => {
     await show({});
-    await act(async () => box().commands.focus());
+    // Tiptap moves the focus on the next animation frame.
+    await act(async () => {
+      box().commands.focus();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
     const outside = document.body.appendChild(document.createElement('button'));
     const footerShown = () => !buttonNamed('Comment')!.closest('.hidden');
 

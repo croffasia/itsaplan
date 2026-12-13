@@ -119,7 +119,8 @@
     "subtasks": "Подзадачи",
     "cardProperties": "Свойства карточки",
     "columns": "Столбцы",
-    "dates": "Даты"
+    "dates": "Даты",
+    "properties": "Свойства"
   },
   "layoutCommand": "Раскладка «{layout}»"
 }

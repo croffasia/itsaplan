@@ -1751,19 +1751,23 @@ export const issueTemplateLabel = pgTable(
   (t) => [primaryKey({ columns: [t.templateId, t.labelId] })],
 );
 
-// A strategic grouping of issues inside a project (project-scoped, not
-// cross-project). Issues point at it through issue.initiative_id. status is a
-// fixed lifecycle enum; health is not stored — it is computed on the fly from the
-// initiative's issue progress against its timeline. owner_user_id is the person
-// accountable. start_date/target_date bound the timeline (start defaults to
-// created_at when null); priority mirrors issue.priority (free text).
+// A strategic grouping of issues of any project of its workspace. team_id is its lead team:
+// the team whose projects list it and whose roles change it. One without a lead team (a
+// global initiative) belongs to the whole workspace. Issues point at it through
+// issue.initiative_id. status is a fixed lifecycle enum; health is not stored — it is
+// computed on the fly from the initiative's issue progress against its timeline.
+// owner_user_id is the person accountable. start_date/target_date bound the timeline
+// (start defaults to created_at when null); priority mirrors issue.priority (free text).
 export const initiative = pgTable(
   'initiative',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
+    // The workspace of the lead team too: no team leaves its workspace.
+    workspaceId: integer('workspace_id')
       .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    // A team is deleted only once it has no projects; its initiatives then become global.
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
     status: text('status').notNull().default('planned'),
@@ -1782,7 +1786,8 @@ export const initiative = pgTable(
       'initiative_status_check',
       sql`${t.status} IN ('proposed', 'planned', 'active', 'completed', 'canceled')`,
     ),
-    index('initiative_project_idx').on(t.projectId, t.position),
+    index('initiative_team_idx').on(t.teamId, t.position),
+    index('initiative_workspace_idx').on(t.workspaceId, t.position),
   ],
 );
 
@@ -1883,7 +1888,7 @@ export const issue = pgTable(
     typeId: integer('type_id').references(() => issueType.id, {
       onDelete: 'set null',
     }),
-    // The initiative this issue belongs to (project-scoped). Nullable; deleting an
+    // The initiative this issue belongs to, one of its workspace. Nullable; deleting an
     // initiative unlinks its issues rather than deleting them (like type_id).
     initiativeId: integer('initiative_id').references(() => initiative.id, {
       onDelete: 'set null',
@@ -3181,12 +3186,13 @@ export const notification = pgTable(
 // project_id carries no foreign key on purpose. Deleting a project cascades into
 // its issues, and each of those deletes fires a trigger that inserts a row here
 // for a project that is already gone — a foreign key would abort the delete. The
-// rows are removed by the trigger on project instead.
+// rows are removed by the trigger on project instead. A global initiative's row has
+// none: the api checks it against the initiative's workspace.
 export const revision = pgTable(
   'revision',
   {
     scope: text('scope').primaryKey(),
-    projectId: integer('project_id').notNull(),
+    projectId: integer('project_id'),
     rev: bigint('rev', { mode: 'number' }).notNull().default(0),
   },
   // Backs both the project cleanup and the membership join the read does.

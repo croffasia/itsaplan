@@ -103,21 +103,27 @@ export function parseIssueIdentifier(
 
 export const initiativesPath = (ws: string, ref: string) => `${projectPath(ws, ref)}/initiatives`;
 
-// Every status tab of the initiatives list is a route of its own, "All" included,
-// so a reload or a shared link reopens the tab the user was on. The list path
-// itself holds no tab: it redirects to the first tab with initiatives in it (see
-// InitiativesRedirect). The page and the sorting stay in the query string.
-const INITIATIVES_TABS = ['all', 'proposed', 'planned', 'active', 'completed'] as const;
+// Each layout of the initiatives list is a route of its own, so a reload or a shared link
+// reopens the one the user was on. The list path itself holds no layout: it redirects to the
+// one remembered for the project. The filter and the sorting stay in the query string.
+const INITIATIVES_VIEWS = ['table', 'timeline'] as const;
 
-export type InitiativesTab = (typeof INITIATIVES_TABS)[number];
+export type InitiativesView = (typeof INITIATIVES_VIEWS)[number];
 
-export const isInitiativesTab = (value: string): value is InitiativesTab =>
-  (INITIATIVES_TABS as readonly string[]).includes(value);
+export const isInitiativesView = (value: string): value is InitiativesView =>
+  (INITIATIVES_VIEWS as readonly string[]).includes(value);
 
-export const initiativesTabPath = (ws: string, ref: string, tab: InitiativesTab) =>
-  `${initiativesPath(ws, ref)}/${tab}`;
+export const initiativesViewPath = (ws: string, ref: string, view: InitiativesView) =>
+  `${initiativesPath(ws, ref)}/${view}`;
 
-// The initiative detail tabs are routes of their own too. A list tab is a word and an
+// The status tabs of older links to the list. Such a link opens the remembered layout,
+// `completed` with the finished statuses shown.
+const LEGACY_INITIATIVES_TABS = ['all', 'proposed', 'planned', 'active', 'completed'] as const;
+
+export const isLegacyInitiativesTab = (value: string) =>
+  (LEGACY_INITIATIVES_TABS as readonly string[]).includes(value);
+
+// The initiative detail tabs are routes of their own too. A list layout is a word and an
 // initiative is a number, so both sit directly under /initiatives.
 export type InitiativeTab = 'overview' | 'progress' | 'issues';
 
@@ -238,6 +244,31 @@ export const homeProjectDocumentsPath = (ws: string, ref: string) =>
   `${homeDocumentsPath(ws)}/${encodeURIComponent(ref)}`;
 export const homeDocumentPath = (ws: string, ref: string, documentId: number) =>
   `${homeProjectDocumentsPath(ws, ref)}/${documentId}`;
+
+// The initiatives of the workspace under its Home, in one of the list's layouts, and one
+// initiative there by its id.
+export const homeInitiativesPath = (ws: string) => homeSectionPath(ws, 'initiatives');
+export const homeInitiativesViewPath = (ws: string, view: InitiativesView) =>
+  `${homeInitiativesPath(ws)}/${view}`;
+export const homeInitiativePath = (
+  ws: string,
+  initiativeId: number,
+  tab: InitiativeTab = 'overview',
+) => {
+  const base = `${homeInitiativesPath(ws)}/${initiativeId}`;
+  return tab === 'overview' ? base : `${base}/${tab}`;
+};
+
+// Where an initiative opens: in the project `projectRef`, or under Home without one.
+export const initiativeLink = (
+  ws: string,
+  initiativeId: number,
+  projectRef: string | null,
+  tab: InitiativeTab = 'overview',
+) =>
+  projectRef == null
+    ? homeInitiativePath(ws, initiativeId, tab)
+    : initiativePath(ws, projectRef, initiativeId, tab);
 
 // The note boards of every project of the workspace, under its Home, and one of them there.
 export const homeNotesPath = (ws: string) => homeSectionPath(ws, 'notes');

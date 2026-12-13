@@ -74,7 +74,9 @@ export default function CommandPaletteResults({
       />
       <CommandPaletteInitiatives
         query={term}
-        projectId={allProjects ? null : projectId}
+        project={
+          !allProjects && projectKey && projectId ? { id: projectId, ref: projectKey } : null
+        }
         currentProjectId={projectId}
         enabled={term !== '' && (allProjects || hasProject)}
         shown={issuesAnswered}

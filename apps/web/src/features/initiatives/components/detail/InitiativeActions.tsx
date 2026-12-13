@@ -5,9 +5,8 @@ import { useRouter } from 'next/navigation';
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Initiative } from '@/lib/api/endpoints/initiatives';
-import { initiativesPath } from '@/utils/paths';
+import { homeInitiativesPath, initiativesPath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { usePermissions } from '@/hooks/usePermissions';
 import { useDeleteInitiative } from '@/services/initiatives.service';
 import {
   DropdownMenu,
@@ -18,29 +17,29 @@ import {
 } from '@/components/ui/dropdown-menu';
 import InitiativeDialog from '@/components/common/overlay/InitiativeDialog';
 
-// The initiative's overflow menu. Deleting returns to the initiatives list.
+// The initiative's overflow menu. Deleting returns to the initiatives list it was opened from:
+// the project's (`projectKey`), or the one under Home.
 export default function InitiativeActions({
   initiative,
   projectKey,
 }: {
   initiative: Initiative;
-  projectKey: string;
+  projectKey: string | null;
 }) {
   const t = useTranslations('initiatives');
   const tCommon = useTranslations('common');
-  const { can } = usePermissions();
-  const del = useDeleteInitiative(projectKey);
+  const del = useDeleteInitiative();
   const router = useRouter();
   const ws = useWorkspaceSlug();
   const [editing, setEditing] = useState(false);
 
-  const canEdit = can('initiatives', 'edit');
-  const canDelete = can('initiatives', 'delete');
+  const canEdit = initiative.editable;
+  const canDelete = initiative.deletable;
   if (!canEdit && !canDelete) return null;
 
   const remove = async () => {
     await del.mutateAsync(initiative.id);
-    router.push(initiativesPath(ws, projectKey));
+    router.push(projectKey ? initiativesPath(ws, projectKey) : homeInitiativesPath(ws));
   };
 
   return (

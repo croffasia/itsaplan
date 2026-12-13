@@ -73,7 +73,8 @@ An open source issue tracker, on your own server or in our cloud. Use it in one 
   files, comments, @mentions, and links to issues
 - Notes boards: sticky notes on a canvas, with colors, checklists, and connections
 - Share a view, an issue, or a document by public link, read-only and without sign-in
-- Initiatives that group and track related work inside a project
+- Initiatives that track related work across projects, led by a team or global to the
+  workspace, as a table or a timeline
 - Project templates: save a project as a template for your team, or publish it to the gallery
   at itsaplan.dev
 - Import projects from [Linear](docs/importing-from-linear.md),

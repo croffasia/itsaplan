@@ -12,6 +12,7 @@ import {
   type Project,
   type ProjectPreferencePatch,
   type ProjectSearchFilters,
+  type WorkItemsSelect,
   listProjects,
   searchProjects,
   getProject,
@@ -67,27 +68,21 @@ export const boardIssuesQuery = (projectKey: string) => ({
   queryFn: () => getBoardIssues(projectKey),
 });
 
-// The board scaffold (columns, types, labels, custom fields, viewer). The issues
-// come from useBoardIssuesQuery; the Shell composes the two.
+// The board scaffold (columns, types, labels, custom fields, viewer), without the issues.
 export function useProjectQuery(projectKey: string | null) {
   return useQuery({ ...projectQuery(projectKey ?? ''), enabled: projectKey != null });
-}
-
-// The board's issues plus its change marker, loaded alongside the scaffold.
-export function useBoardIssuesQuery(projectKey: string | null) {
-  return useQuery({ ...boardIssuesQuery(projectKey ?? ''), enabled: projectKey != null });
 }
 
 // The work items of several projects in one request. It fills each project's own scaffold,
 // issues and cycle options keys, so the projects share the cache, the optimistic updates and
 // the live refresh of the project pages. Answers with the projects it loaded.
-export function useProjectsWorkItemsQuery(ids: number[], enabled: boolean) {
+export function useProjectsWorkItemsQuery(select: WorkItemsSelect, enabled: boolean) {
   const queryClient = useQueryClient();
   return useQuery({
-    queryKey: qk.projectsWorkItems(ids),
+    queryKey: qk.projectsWorkItems(select),
     queryFn: async () => {
-      if (ids.length === 0) return [];
-      const loaded = await getProjectsWorkItems(ids);
+      if (('ids' in select ? select.ids : select.refs).length === 0) return [];
+      const loaded = await getProjectsWorkItems(select);
       for (const { issues, plannedCycles, ...scaffold } of loaded) {
         const ref = scaffold.project.ref;
         queryClient.setQueryData(projectQuery(ref).queryKey, scaffold);

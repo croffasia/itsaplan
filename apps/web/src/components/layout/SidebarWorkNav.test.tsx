@@ -158,6 +158,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  // react-query hands its last updates to React on a timer: let it run while `window` exists.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   dom.window.close();
   for (const [name, descriptor] of originalGlobalDescriptors) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);
@@ -180,8 +182,8 @@ describe('SidebarWorkNav favorite initiatives', () => {
 
   it('lists favorite initiatives under Initiatives and marks the open sub-route active', async () => {
     await renderSidebar('/acme/eng/P01/initiatives/7/progress', [
-      { id: 7, title: 'Q3 Launch', status: 'active' },
-      { id: 12, title: 'Billing v2', status: 'planned' },
+      { id: 7, teamId: 1, title: 'Q3 Launch', status: 'active' },
+      { id: 12, teamId: 1, title: 'Billing v2', status: 'planned' },
     ]);
     const subLinks = [
       ...document.querySelectorAll<HTMLAnchorElement>('[data-sidebar="menu-sub-button"]'),
@@ -199,7 +201,7 @@ describe('SidebarWorkNav favorite initiatives', () => {
 
   it('keeps All initiatives active on a non-favorite initiative whose id shares a prefix', async () => {
     await renderSidebar('/acme/eng/P01/initiatives/70', [
-      { id: 7, title: 'Q3 Launch', status: 'active' },
+      { id: 7, teamId: 1, title: 'Q3 Launch', status: 'active' },
     ]);
     const subLinks = [
       ...document.querySelectorAll<HTMLAnchorElement>('[data-sidebar="menu-sub-button"]'),

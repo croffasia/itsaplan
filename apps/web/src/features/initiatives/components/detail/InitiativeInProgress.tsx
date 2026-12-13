@@ -40,9 +40,7 @@ export default function InitiativeInProgress({
           onClick={() => onOpenIssue(issue.id)}
           className="grid h-8 w-full grid-cols-[64px_minmax(0,1fr)_auto_20px] items-center gap-3 text-start text-sm hover:bg-accent/40"
         >
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {project.project.key}-{issue.sequenceNumber}
-          </span>
+          <span className="text-xs text-muted-foreground tabular-nums">{issue.identifier}</span>
           <span dir="auto" className="truncate">
             {issue.title}
           </span>

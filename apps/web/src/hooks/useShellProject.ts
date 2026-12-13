@@ -1,23 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  useBoardIssuesQuery,
-  useProjectQuery,
-  useProjectsQuery,
-} from '@/services/projects.service';
+import { useProjectsQuery } from '@/services/projects.service';
 import { useViewsQuery } from '@/services/views.service';
 import { useBoardsQuery, useUpdateBoard } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
-import { useCycleOptionsQuery } from '@/services/cycles.service';
+import { useInitiativeQuery } from '@/services/initiatives.service';
 import { ApiError } from '@/lib/api/core/client';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { applyFilters } from '@/utils/filters';
-import { withoutShownSubtasks } from '@/utils/subtasks';
 import { boardPath, boardsPath, viewPath } from '@/utils/paths';
 import { BOARD_SETTINGS } from '@/utils/viewSettings';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useViewEditor } from '@/hooks/useViewEditor';
-import { useMergedProject } from '@/hooks/useMergedProject';
+import { useMergedProject, type MergedSource } from '@/hooks/useMergedProject';
+import { useProjectsWorkItems } from '@/hooks/useProjectsWorkItems';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 function errorMessage(error: unknown): string | null {
@@ -32,11 +28,13 @@ const NO_FIELDS: never[] = [];
 // saved views and the view editor, plus the load/error flags the Shell renders
 // from. Kept out of the Shell so it stays a composition of chrome and overlays. On a
 // board (`boardId`) the project is its projects merged, and the editor's tabs are the
-// workspace's boards. A board of another workspace opens under that workspace.
+// workspace's boards. A board of another workspace opens under that workspace. On an
+// initiative under Home (`initiativeId`) it is the projects holding its issues, merged.
 export function useShellProject(
   projectKey: string | null,
   activeViewId: number | null,
   boardId: number | null,
+  initiativeId: number | null,
 ) {
   const router = useRouter();
   const ws = useWorkspaceSlug();
@@ -45,17 +43,10 @@ export function useShellProject(
   const projectsQuery = useProjectsQuery();
   const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
 
-  // The board loads as two queries: the scaffold (columns/types/labels/fields/
-  // viewer) and the issues. They are composed into one project object here so every
-  // child reads project.issues as before.
-  const projectQuery = useProjectQuery(projectKey);
-  const boardIssuesQuery = useBoardIssuesQuery(projectKey);
-  const scaffold = projectQuery.data ?? null;
-  // The cycle options join the composite so grouping by cycle can lay out a lane
-  // per cycle a board plans into, not only per cycle an issue is already in. The
-  // whole list is not loaded: it grows with every finished cycle, and a finished
-  // one only needs a lane while its issues name it.
-  const cyclesQuery = useCycleOptionsQuery(scaffold?.project.cyclesEnabled ? projectKey : null);
+  // The project loads through the same call as a board's projects, by its address: its setup,
+  // its issues and the cycles it plans into. The cycle options let grouping by cycle lay out a
+  // lane per cycle the project plans into, not only per cycle an issue is already in.
+  const single = useProjectsWorkItems({ refs: projectKey ? [projectKey] : [] }, projectKey != null);
   const boardsQuery = useBoardsQuery(boardId != null);
   const workspaceId = workspaces?.find((workspace) => workspace.slug === ws)?.id;
   const boards = useMemo(
@@ -65,7 +56,22 @@ export function useShellProject(
   const routedBoard =
     boardId != null ? (boardsQuery.data?.find((b) => b.id === boardId) ?? null) : null;
   const board = routedBoard?.workspaceId === workspaceId ? routedBoard : null;
-  const merged = useMergedProject(board, projects);
+  const initiative = useInitiativeQuery(initiativeId).data;
+  const initiativeSource = useMemo<MergedSource | null>(
+    () =>
+      initiative
+        ? {
+            id: initiative.id,
+            key: `initiative-${initiative.id}`,
+            name: initiative.title,
+            teamIds: [],
+            projectIds: initiative.projects.map((p) => p.id),
+          }
+        : null,
+    [initiative],
+  );
+  const mergedSource = board ?? initiativeSource;
+  const merged = useMergedProject(mergedSource, projects);
   const boardWorkspace =
     routedBoard && !board
       ? workspaces?.find((workspace) => workspace.id === routedBoard.workspaceId)
@@ -81,18 +87,9 @@ export function useShellProject(
   }, [boardWorkspace, boardId, missingBoard, ws, router]);
   const updateBoard = useUpdateBoard();
 
-  const single = useMemo(
-    () =>
-      scaffold
-        ? {
-            ...scaffold,
-            issues: boardIssuesQuery.data?.issues ?? [],
-            plannedCycles: cyclesQuery.data ?? [],
-          }
-        : null,
-    [scaffold, boardIssuesQuery.data, cyclesQuery.data],
-  );
-  const project: ProjectDetail | null = boardId != null ? merged.project : single;
+  const project: ProjectDetail | null = mergedSource
+    ? merged.project
+    : (single.projects?.[0] ?? null);
 
   const viewsQuery = useViewsQuery(projectKey);
   const views = useMemo(() => viewsQuery.data ?? [], [viewsQuery.data]);
@@ -106,7 +103,7 @@ export function useShellProject(
     activeViewId,
     (id) => projectKey && router.push(viewPath(ws, projectKey, id)),
     isMember && can('views', 'read'),
-    scaffold?.customFields ?? null,
+    single.projects?.[0]?.customFields ?? null,
   );
   // A board keeps no custom field, so the merged project's empty list is known at once.
   const boardEditor = useViewEditor(
@@ -144,18 +141,14 @@ export function useShellProject(
   }, [missingView, projectKey, activeViewId, checked, refetchViews, viewsUpdatedAt, ws, router]);
 
   // The project with the active filters applied to its issues: the active view's
-  // own conditions plus any ad-hoc ones. Subtasks are then left out of every
-  // layout's own rows — they are rendered under their parent instead — while the
-  // unfiltered project keeps them for those sub-rows to read — unless the display
-  // asks for them separately, or the Subtasks section is off and nothing renders
-  // the hierarchy.
-  const separateSubtasks = editor.settings.separateSubtasks;
-  const filteredProject = useMemo(() => {
-    if (!project) return null;
-    const filtered = applyFilters(project.issues, editor.effectiveFilters, project);
-    const hideSubtaskRows = project.project.subtasksEnabled && !separateSubtasks;
-    return { ...project, issues: hideSubtaskRows ? withoutShownSubtasks(filtered) : filtered };
-  }, [project, editor.effectiveFilters, separateSubtasks]);
+  // own conditions plus any ad-hoc ones.
+  const filteredProject = useMemo(
+    () =>
+      project
+        ? { ...project, issues: applyFilters(project.issues, editor.effectiveFilters, project) }
+        : null,
+    [project, editor.effectiveFilters],
+  );
 
   // Every custom field of the project comes with the board payload; consumers
   // filter by issueTypeId locally.
@@ -165,16 +158,17 @@ export function useShellProject(
   // own controls via usePermissions.
   const canCreateIssue = can('work_items', 'create');
 
-  // The scaffold is the membership check; the issues and the views carry their own
-  // resource. A 403 on one of those is a role that does not grant it, not a project
-  // out of reach, so it is dropped here and the pages the role does grant still open.
-  const failure = projectQuery.error ?? projectQuery.failureReason;
+  // The load and the setup are the membership check; a refetch of the issues and the views
+  // carries its own resource. A 403 on one of those is a role that does not grant it, not a
+  // project out of reach, so it is dropped here and the pages the role does grant still open.
+  const reachError = single.load.error ?? single.scaffoldError;
+  const failure = reachError ?? single.load.failureReason;
   const roleDenied = (e: unknown) => (e instanceof ApiError && e.status === 403 ? null : e);
   const error =
-    (boardId != null ? merged.error : null) ??
+    (mergedSource ? merged.error : null) ??
     projectsQuery.error ??
-    projectQuery.error ??
-    roleDenied(boardIssuesQuery.error) ??
+    reachError ??
+    roleDenied(single.issuesError) ??
     roleDenied(viewsQuery.error);
 
   return {
@@ -188,14 +182,14 @@ export function useShellProject(
     customFields,
     canCreateIssue,
     errorMsg: errorMessage(error),
-    // A 403 on the scaffold means the session is valid but the user is not a member
+    // A 403 on the load means the session is valid but the user is not a member
     // of this project. Shown as an access message instead of the generic error banner
     // (and never as a login bounce — the proxy owns the no-session case).
-    forbidden: projectQuery.error instanceof ApiError && projectQuery.error.status === 403,
+    forbidden: reachError instanceof ApiError && reachError.status === 403,
     // Read from the first failure, before the retry ends: the project list leaves a locked
     // workspace's projects out, and the route sync waits for this answer before it leaves.
     locked: failure instanceof ApiError && failure.code === 'WORKSPACE_LOCKED',
-    projectAnswered: projectQuery.data !== undefined || failure != null,
+    projectAnswered: single.projects != null || failure != null,
     emptyBoardId: boardId != null && merged.empty ? boardId : null,
   };
 }

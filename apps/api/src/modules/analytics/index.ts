@@ -1,6 +1,8 @@
 import { Elysia } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
+import { HttpError } from '#shared/lib';
+import { reachesFromProject } from '#modules/initiatives/access';
 import { guards } from '#shared/guards';
 import { mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors } from '#shared/responses';
@@ -139,15 +141,17 @@ export const analyticsRoutes = new Elysia({
 
   .get(
     '/projects/:projectKey/analytics/burnup',
-    async ({ project, query }) => {
+    async ({ project, query, user, request }) => {
       const days = query.days != null ? Math.min(Math.max(query.days, 7), MAX_BURNUP_DAYS) : 90;
       const forecastWeeks =
         query.forecastWeeks != null ? Math.min(Math.max(query.forecastWeeks, 1), 12) : 4;
-      return getBurnup(project.id, {
-        days,
-        initiativeId: query.initiativeId ?? null,
-        forecastWeeks,
-      });
+      const initiativeId = query.initiativeId ?? null;
+      if (
+        initiativeId != null &&
+        !(await reachesFromProject(project.id, initiativeId, requireUser(user).id, request.headers))
+      )
+        throw new HttpError(404, 'Initiative not found');
+      return getBurnup([project.id], { days, initiativeId, forecastWeeks });
     },
     {
       query: burnupQuery,

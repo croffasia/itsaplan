@@ -10,7 +10,7 @@ import { formatWait } from '@/utils/cycleReport';
 // which a box does not take, so the rows are drawn here.
 export default function CycleWaitingIssues({ waiting }: { waiting: CycleReport['waiting'] }) {
   const t = useTranslations('cycles.report');
-  const { project, onOpenIssue } = useShell();
+  const { onOpenIssue } = useShell();
   if (waiting.length === 0) return null;
 
   return (
@@ -23,8 +23,8 @@ export default function CycleWaitingIssues({ waiting }: { waiting: CycleReport['
           onClick={() => onOpenIssue(issue.id)}
           className="grid h-8 w-full grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 text-start text-sm hover:bg-accent/40"
         >
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {project?.project.key}-{issue.sequenceNumber}
+          <span dir="ltr" className="truncate text-xs text-muted-foreground tabular-nums">
+            {issue.projectKey}-{issue.sequenceNumber}
           </span>
           <span dir="auto" className="truncate">
             {issue.title}

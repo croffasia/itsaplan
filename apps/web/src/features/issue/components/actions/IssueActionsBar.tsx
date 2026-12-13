@@ -34,13 +34,14 @@ import { buildIssueBranchName, buildIssuePrompt } from '../../utils/issuePrompt'
 import { writeClipboardText } from '../../utils/clipboard';
 import { useSession } from '@/lib/auth-client';
 import { shareIssuePath } from '@/utils/paths';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import ShareDialog from '@/components/common/share/ShareDialog';
 import MoveIssueDialog from './MoveIssueDialog';
 import IssueDocumentSharesNotice from './IssueDocumentSharesNotice';
 import IssueFavoriteButton from './IssueFavoriteButton';
-import IssueActionsMenu from './IssueActionsMenu';
+import IssueActionsMenu, { type IssueActionItem } from './IssueActionsMenu';
 import { useTranslations } from 'next-intl';
 
 // The issue detail Actions: the manual actions whose condition matches this
@@ -82,11 +83,9 @@ export default function IssueActionsBar({
       enabled: canShare,
     }).data ?? [];
   const shared = !!issue.shareToken || documentShares.length > 0;
-  const shareLabel = issue.shareToken
-    ? t('sharedPublicly')
-    : documentShares.length > 0
-      ? t('sharedThroughDocument')
-      : t('sharePublicly');
+  let shareLabel = t('sharePublicly');
+  if (issue.shareToken) shareLabel = t('sharedPublicly');
+  else if (documentShares.length > 0) shareLabel = t('sharedThroughDocument');
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Enabling/revoking the public link refetches the issue so its shareToken,
@@ -131,6 +130,85 @@ export default function IssueActionsBar({
   // buttons, so they match that size; the row uses the roomier size.
   const btnSize = variant === 'header' ? 'icon-xs' : 'icon-sm';
 
+  // Each action once: a button from sm up, an item of one menu on a phone. An action the
+  // user may not take is left out of both.
+  const items: IssueActionItem[] = [
+    {
+      key: 'copyLink',
+      label: t('copyShortLink'),
+      icon: <Share2 className="size-4" />,
+      run: copyLink,
+    },
+    {
+      key: 'copyBranch',
+      label: t('copyBranch'),
+      icon: <GitBranch className="size-4" />,
+      run: copyBranch,
+    },
+    {
+      key: 'copyPrompt',
+      label: copied ? t('copied') : t('copyPrompt'),
+      icon: copied ? (
+        <Check className="size-4 text-green-500" />
+      ) : (
+        <ClipboardCopy className="size-4" />
+      ),
+      run: copyPrompt,
+      menuRun: () => void copyPrompt().then(() => toast.success(t('copied'))),
+    },
+    ...(canShare
+      ? [
+          {
+            key: 'share',
+            label: shareLabel,
+            icon: <Globe className="size-4" />,
+            run: () => setSharing(true),
+            active: shared,
+          },
+        ]
+      : []),
+    ...issueActions.map((a) => {
+      const Icon = actionIcon(a.icon);
+      return {
+        key: a.id,
+        label: a.name,
+        icon: <Icon className="size-4" />,
+        run: () => setConfirmingAction(a),
+      };
+    }),
+    ...(canEdit
+      ? [
+          {
+            key: 'archive',
+            label: issue.archivedAt ? t('restore') : t('archive'),
+            icon: issue.archivedAt ? (
+              <ArchiveRestore className="size-4" />
+            ) : (
+              <Archive className="size-4" />
+            ),
+            run: toggleArchived,
+          },
+        ]
+      : []),
+    ...(canDelete
+      ? [
+          {
+            key: 'move',
+            label: t('move'),
+            icon: <FolderInput className="size-4" />,
+            run: () => setMoving(true),
+          },
+          {
+            key: 'delete',
+            label: t('delete'),
+            icon: <Trash2 className="size-4" />,
+            run: () => setConfirmingDelete(true),
+            destructive: true,
+          },
+        ]
+      : []),
+  ];
+
   const buttons = (
     <div
       className={
@@ -140,155 +218,31 @@ export default function IssueActionsBar({
       }
     >
       <IssueFavoriteButton issueId={issue.id} size={btnSize} />
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size={btnSize}
-            className="text-muted-foreground hover:text-foreground"
-            onClick={copyLink}
-          >
-            <Share2 className="size-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t('copyShortLink')}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size={btnSize}
-            className="text-muted-foreground hover:text-foreground"
-            onClick={copyBranch}
-          >
-            <GitBranch className="size-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t('copyBranch')}</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size={btnSize}
-            className="text-muted-foreground hover:text-foreground"
-            onClick={copyPrompt}
-          >
-            {copied ? (
-              <Check className="size-4 text-green-500" />
-            ) : (
-              <ClipboardCopy className="size-4" />
-            )}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{copied ? t('copied') : t('copyPrompt')}</TooltipContent>
-      </Tooltip>
-      {canShare && (
-        <Tooltip>
+      {items.map((item) => (
+        <Tooltip key={item.key}>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size={btnSize}
-              className={
-                shared
-                  ? 'bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300'
-                  : 'text-muted-foreground hover:text-foreground'
-              }
-              onClick={() => setSharing(true)}
-            >
-              <Globe className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{shareLabel}</TooltipContent>
-        </Tooltip>
-      )}
-      {issueActions.map((a) => {
-        const Icon = actionIcon(a.icon);
-        return (
-          <Tooltip key={a.id}>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size={btnSize}
-                className="text-muted-foreground hover:text-foreground"
-                onClick={() => setConfirmingAction(a)}
-              >
-                <Icon className="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{a.name}</TooltipContent>
-          </Tooltip>
-        );
-      })}
-      {canEdit && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size={btnSize}
-              className="text-muted-foreground hover:text-foreground"
-              onClick={toggleArchived}
-            >
-              {issue.archivedAt ? (
-                <ArchiveRestore className="size-4" />
-              ) : (
-                <Archive className="size-4" />
+              className={cn(
+                'text-muted-foreground',
+                item.destructive ? 'hover:text-destructive' : 'hover:text-foreground',
+                item.active &&
+                  'bg-emerald-500/15 text-emerald-600 hover:bg-emerald-500/25 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300',
               )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{issue.archivedAt ? t('restore') : t('archive')}</TooltipContent>
-        </Tooltip>
-      )}
-      {canDelete && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size={btnSize}
-              className="text-muted-foreground hover:text-foreground"
-              onClick={() => setMoving(true)}
+              onClick={item.run}
             >
-              <FolderInput className="size-4" />
+              {item.icon}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{t('move')}</TooltipContent>
+          <TooltipContent>{item.label}</TooltipContent>
         </Tooltip>
-      )}
-      {canDelete && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size={btnSize}
-              className="text-muted-foreground hover:text-destructive"
-              onClick={() => setConfirmingDelete(true)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t('delete')}</TooltipContent>
-        </Tooltip>
-      )}
+      ))}
     </div>
   );
 
   const menu = (
-    <IssueActionsMenu
-      issueId={issue.id}
-      archived={issue.archivedAt != null}
-      shareLabel={shareLabel}
-      actions={issueActions}
-      size={btnSize}
-      className="sm:hidden"
-      onCopyLink={copyLink}
-      onCopyBranch={copyBranch}
-      onCopyPrompt={copyPrompt}
-      onApplyAction={setConfirmingAction}
-      onShare={canShare ? () => setSharing(true) : undefined}
-      onArchive={canEdit ? toggleArchived : undefined}
-      onMove={canDelete ? () => setMoving(true) : undefined}
-      onDelete={canDelete ? () => setConfirmingDelete(true) : undefined}
-    />
+    <IssueActionsMenu issueId={issue.id} items={items} size={btnSize} className="sm:hidden" />
   );
 
   return (

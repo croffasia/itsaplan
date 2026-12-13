@@ -5,7 +5,7 @@ import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
-import type { ActionDef } from '@/lib/api/endpoints/actions';
+import type { IssueActionItem } from './IssueActionsMenu';
 import { qk } from '@/services/queryKeys';
 import issue from '../../../../../messages/en/issue.json';
 import common from '../../../../../messages/en/common.json';
@@ -42,35 +42,33 @@ let requests: { url: string; method: string }[];
 let client: QueryClient;
 let picked: string[];
 
-const action = { id: 7, name: 'Send to QA', icon: null } as unknown as ActionDef;
-
-// A reader gets no handler for what needs edit or delete rights.
-async function render(member: boolean) {
-  client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(qk.favoriteIssues, []);
+// An action that confirms in place on its button runs its menuRun from the menu.
+function items(): IssueActionItem[] {
   const pick = (name: string) => () => {
     picked.push(name);
   };
+  return [
+    { key: 'link', label: 'Copy short link', icon: null, run: pick('link') },
+    {
+      key: 'prompt',
+      label: 'Copy Prompt',
+      icon: null,
+      run: pick('prompt'),
+      menuRun: pick('prompt from the menu'),
+    },
+    { key: 'delete', label: 'Delete issue', icon: null, run: pick('delete'), destructive: true },
+  ];
+}
+
+async function render() {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client.setQueryData(qk.favoriteIssues, []);
   const { default: IssueActionsMenu } = await import('./IssueActionsMenu');
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="en" messages={{ issue, common }} timeZone="UTC">
-          <IssueActionsMenu
-            issueId={5}
-            archived={false}
-            shareLabel={issue.actionsBar.sharePublicly}
-            actions={member ? [action] : []}
-            size="icon-xs"
-            onCopyLink={pick('link')}
-            onCopyBranch={pick('branch')}
-            onCopyPrompt={async () => pick('prompt')()}
-            onApplyAction={(a) => picked.push(`action ${a.id}`)}
-            onShare={member ? pick('share') : undefined}
-            onArchive={member ? pick('archive') : undefined}
-            onMove={member ? pick('move') : undefined}
-            onDelete={member ? pick('delete') : undefined}
-          />
+          <IssueActionsMenu issueId={5} items={items()} size="icon-xs" />
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),
@@ -143,34 +141,29 @@ afterEach(async () => {
 });
 
 describe('IssueActionsMenu', () => {
-  it('offers a reader the favorite and the copy actions only', async () => {
-    await render(false);
+  it('lists the favorite, then the actions in their order', async () => {
+    await render();
 
-    assert.deepEqual(labels(await menuItems()), [
+    const list = await menuItems();
+    assert.deepEqual(labels(list), [
       issue.favorite.add,
-      issue.actionsBar.copyShortLink,
-      issue.actionsBar.copyBranch,
-      issue.actionsBar.copyPrompt,
+      'Copy short link',
+      'Copy Prompt',
+      'Delete issue',
     ]);
+    assert.equal(list.at(-1)!.dataset.variant, 'destructive');
   });
 
-  it('offers a member every action and runs the one picked', async () => {
-    await render(true);
+  it('runs the menu handler of an action that has one', async () => {
+    await render();
 
-    const items = await menuItems();
-    assert.deepEqual(labels(items).slice(4), [
-      issue.actionsBar.sharePublicly,
-      action.name,
-      issue.actionsBar.archive,
-      issue.actionsBar.move,
-      issue.actionsBar.delete,
-    ]);
-    await act(async () => items.at(-1)!.click());
-    assert.deepEqual(picked, ['delete']);
+    const list = await menuItems();
+    await act(async () => list[2].click());
+    assert.deepEqual(picked, ['prompt from the menu']);
   });
 
   it('adds the issue to the favorites', async () => {
-    await render(false);
+    await render();
 
     const [favorite] = await menuItems();
     await act(async () => favorite.click());

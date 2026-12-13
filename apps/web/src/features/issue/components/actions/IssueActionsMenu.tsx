@@ -1,21 +1,7 @@
-import {
-  Archive,
-  ArchiveRestore,
-  ClipboardCopy,
-  FolderInput,
-  GitBranch,
-  Globe,
-  MoreHorizontal,
-  Share2,
-  Star,
-  StarOff,
-  Trash2,
-} from 'lucide-react';
-import { toast } from 'sonner';
+import type { ReactNode } from 'react';
+import { MoreHorizontal, Star, StarOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ActionDef } from '@/lib/api/endpoints/actions';
 import { useFavoriteIssuesQuery, useSetIssueFavorite } from '@/services/issues.service';
-import { actionIcon } from '@/utils/actionIcons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,44 +11,35 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+// One action of an issue, which IssueActionsBar shows as a button and this menu as an item.
+export type IssueActionItem = {
+  key: string | number;
+  label: string;
+  icon: ReactNode;
+  run: () => void;
+  // Run from the menu in place of run, by an action whose button confirms in place: the
+  // menu closes on the click and would hide that.
+  menuRun?: () => void;
+  // Tints the button, as for an issue that is shared.
+  active?: boolean;
+  destructive?: boolean;
+};
+
 // The issue's actions as the items of one menu, shown on a phone in place of the row of
-// buttons, which leaves the breadcrumb beside it no room there. IssueActionsBar owns the
-// dialogs and passes the handlers; an action the user may not take gets none and is left
-// out.
+// buttons, which leaves the breadcrumb beside it no room there.
 export default function IssueActionsMenu({
   issueId,
-  archived,
-  shareLabel,
-  actions,
+  items,
   size,
   className,
-  onCopyLink,
-  onCopyBranch,
-  onCopyPrompt,
-  onApplyAction,
-  onShare,
-  onArchive,
-  onMove,
-  onDelete,
 }: {
   issueId: number;
-  archived: boolean;
-  shareLabel: string;
-  actions: ActionDef[];
+  items: IssueActionItem[];
   size: 'icon-xs' | 'icon-sm';
   className?: string;
-  onCopyLink: () => void;
-  onCopyBranch: () => void;
-  onCopyPrompt: () => Promise<void>;
-  onApplyAction: (action: ActionDef) => void;
-  onShare?: () => void;
-  onArchive?: () => void;
-  onMove?: () => void;
-  onDelete?: () => void;
 }) {
-  const t = useTranslations('issue.actionsBar');
-  const tFavorite = useTranslations('issue.favorite');
   const tCommon = useTranslations('common');
+  const tFavorite = useTranslations('issue.favorite');
   const favorites = useFavoriteIssuesQuery();
   const setFavorite = useSetIssueFavorite();
   const favorite = favorites.data?.some((i) => i.id === issueId) ?? false;
@@ -79,7 +56,7 @@ export default function IssueActionsMenu({
           <MoreHorizontal className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-56">
         {favorites.data && (
           <DropdownMenuItem
             disabled={setFavorite.isPending}
@@ -89,54 +66,17 @@ export default function IssueActionsMenu({
             {favorite ? tFavorite('remove') : tFavorite('add')}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={onCopyLink}>
-          <Share2 />
-          {t('copyShortLink')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onCopyBranch}>
-          <GitBranch />
-          {t('copyBranch')}
-        </DropdownMenuItem>
-        {/* The menu closes on the click, which hides the button's own confirmation. */}
-        <DropdownMenuItem
-          onClick={() => void onCopyPrompt().then(() => toast.success(tCommon('copied')))}
-        >
-          <ClipboardCopy />
-          {t('copyPrompt')}
-        </DropdownMenuItem>
-        {onShare && (
-          <DropdownMenuItem onClick={onShare}>
-            <Globe />
-            {shareLabel}
+        {items.map((item) => (
+          <DropdownMenuItem
+            key={item.key}
+            variant={item.destructive ? 'destructive' : 'default'}
+            onClick={item.menuRun ?? item.run}
+          >
+            {item.icon}
+            {/* An action's name is user-written. */}
+            <span dir="auto">{item.label}</span>
           </DropdownMenuItem>
-        )}
-        {actions.map((a) => {
-          const Icon = actionIcon(a.icon);
-          return (
-            <DropdownMenuItem key={a.id} onClick={() => onApplyAction(a)}>
-              <Icon />
-              {a.name}
-            </DropdownMenuItem>
-          );
-        })}
-        {onArchive && (
-          <DropdownMenuItem onClick={onArchive}>
-            {archived ? <ArchiveRestore /> : <Archive />}
-            {archived ? t('restore') : t('archive')}
-          </DropdownMenuItem>
-        )}
-        {onMove && (
-          <DropdownMenuItem onClick={onMove}>
-            <FolderInput />
-            {t('move')}
-          </DropdownMenuItem>
-        )}
-        {onDelete && (
-          <DropdownMenuItem variant="destructive" onClick={onDelete}>
-            <Trash2 />
-            {t('delete')}
-          </DropdownMenuItem>
-        )}
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { BARE_PILLS } from '@/utils/barePills';
 import type { IssuePropertyRowsInput } from '../../hooks/useIssuePropertyRows';
 import { useIssueVisibleProperties } from '../../hooks/useIssueVisibleProperties';
-import { summaryRows } from '../../utils/propertySummary';
+import { isSummaryRow, summaryRows } from '../../utils/propertySummary';
 import IssueAddFieldMenu from './IssueAddFieldMenu';
 import IssueSectionAddButton from './IssueSectionAddButton';
 import IssueSection from './IssueSection';
@@ -29,6 +29,7 @@ const GRID = cn(
 // sidebar and in the single column alike.
 export default function IssueProperties({
   className,
+  withoutSummary = false,
   open,
   onToggle,
   groupsOpen,
@@ -37,6 +38,9 @@ export default function IssueProperties({
   // Spacing override for a sidebar, where the section follows the actions row
   // rather than a block of content and needs less room above it.
   className?: string;
+  // Set in the single column, where the quick row under the title shows the state,
+  // priority, people and due date, so each field shows once.
+  withoutSummary?: boolean;
   // Held by the parent: the page layout renders this section twice — in the
   // column below xl, in the sidebar from xl — and both have to agree.
   open: boolean;
@@ -48,7 +52,12 @@ export default function IssueProperties({
   const tFields = useTranslations('issue.customFields');
   const properties = useIssueVisibleProperties({ ...input, named: true }, 'all');
   const groups = properties.groups
-    .map((group) => ({ ...group, rows: group.rows.filter((row) => !properties.isHidden(row)) }))
+    .map((group) => ({
+      ...group,
+      rows: group.rows.filter(
+        (row) => !properties.isHidden(row) && !(withoutSummary && isSummaryRow(row)),
+      ),
+    }))
     .filter((group) => group.rows.length > 0);
 
   const add = (key: string | number) => {
@@ -59,8 +68,9 @@ export default function IssueProperties({
   };
 
   return (
-    // Folded, the section still shows its main rows, so it keeps the spacing of an open one.
-    <IssueSection collapsed={false} className={className}>
+    // Folded in the sidebar, the section still shows its main rows, so it keeps the
+    // spacing of an open one.
+    <IssueSection collapsed={withoutSummary && !open} className={className}>
       <IssueSectionHeading
         label={t('properties')}
         open={open}
@@ -74,7 +84,7 @@ export default function IssueProperties({
           )
         }
       />
-      {!open && (
+      {!open && !withoutSummary && (
         <div className={cn(GRID, 'mt-2')}>
           {/* One group, only a name, for the rows a folded section keeps. */}
           <IssuePropertyGroupHeading label={t('groupSummary')} />

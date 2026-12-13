@@ -40,6 +40,7 @@ import ShareDialog from '@/components/common/share/ShareDialog';
 import MoveIssueDialog from './MoveIssueDialog';
 import IssueDocumentSharesNotice from './IssueDocumentSharesNotice';
 import IssueFavoriteButton from './IssueFavoriteButton';
+import IssueActionsMenu from './IssueActionsMenu';
 import { useTranslations } from 'next-intl';
 
 // The issue detail Actions: the manual actions whose condition matches this
@@ -81,6 +82,11 @@ export default function IssueActionsBar({
       enabled: canShare,
     }).data ?? [];
   const shared = !!issue.shareToken || documentShares.length > 0;
+  const shareLabel = issue.shareToken
+    ? t('sharedPublicly')
+    : documentShares.length > 0
+      ? t('sharedThroughDocument')
+      : t('sharePublicly');
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Enabling/revoking the public link refetches the issue so its shareToken,
@@ -119,12 +125,20 @@ export default function IssueActionsBar({
     toast.success(t('branchCopied'));
   }
 
+  const toggleArchived = () => (issue.archivedAt ? restoreIssue.mutate(issue.id) : archive(issue));
+
   // In the panel header the action buttons sit next to the size-7 expand/close
   // buttons, so they match that size; the row uses the roomier size.
   const btnSize = variant === 'header' ? 'icon-xs' : 'icon-sm';
 
   const buttons = (
-    <div className={variant === 'header' ? 'flex items-center gap-0.5' : 'flex flex-wrap gap-1.5'}>
+    <div
+      className={
+        variant === 'header'
+          ? 'hidden items-center gap-0.5 sm:flex'
+          : 'hidden flex-wrap gap-1.5 sm:flex'
+      }
+    >
       <IssueFavoriteButton issueId={issue.id} size={btnSize} />
       <Tooltip>
         <TooltipTrigger asChild>
@@ -185,13 +199,7 @@ export default function IssueActionsBar({
               <Globe className="size-4" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>
-            {issue.shareToken
-              ? t('sharedPublicly')
-              : documentShares.length > 0
-                ? t('sharedThroughDocument')
-                : t('sharePublicly')}
-          </TooltipContent>
+          <TooltipContent>{shareLabel}</TooltipContent>
         </Tooltip>
       )}
       {issueActions.map((a) => {
@@ -219,7 +227,7 @@ export default function IssueActionsBar({
               variant="ghost"
               size={btnSize}
               className="text-muted-foreground hover:text-foreground"
-              onClick={() => (issue.archivedAt ? restoreIssue.mutate(issue.id) : archive(issue))}
+              onClick={toggleArchived}
             >
               {issue.archivedAt ? (
                 <ArchiveRestore className="size-4" />
@@ -264,9 +272,38 @@ export default function IssueActionsBar({
     </div>
   );
 
+  const menu = (
+    <IssueActionsMenu
+      issueId={issue.id}
+      archived={issue.archivedAt != null}
+      shareLabel={shareLabel}
+      actions={issueActions}
+      size={btnSize}
+      className="sm:hidden"
+      onCopyLink={copyLink}
+      onCopyBranch={copyBranch}
+      onCopyPrompt={copyPrompt}
+      onApplyAction={setConfirmingAction}
+      onShare={canShare ? () => setSharing(true) : undefined}
+      onArchive={canEdit ? toggleArchived : undefined}
+      onMove={canDelete ? () => setMoving(true) : undefined}
+      onDelete={canDelete ? () => setConfirmingDelete(true) : undefined}
+    />
+  );
+
   return (
     <>
-      {variant === 'header' ? buttons : <div className="mb-3 flex justify-end px-1">{buttons}</div>}
+      {variant === 'header' ? (
+        <>
+          {menu}
+          {buttons}
+        </>
+      ) : (
+        <div className="mb-3 flex justify-end px-1">
+          {menu}
+          {buttons}
+        </div>
+      )}
 
       {confirmingDelete && (
         <DeleteIssueDialog

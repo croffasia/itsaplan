@@ -25,6 +25,7 @@ import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import IssueCustomFieldBody from '../fields/IssueCustomFieldBody';
 import IssueProperties from './IssueProperties';
 import IssuePanelProperties from './IssuePanelProperties';
+import IssueQuickProperties from './IssueQuickProperties';
 import IssueActionsBar from '../actions/IssueActionsBar';
 import {
   PROPERTIES_MAX_W,
@@ -36,11 +37,13 @@ import { useTranslations } from 'next-intl';
 import { useRecentIssues } from '@/hooks/useRecentIssues';
 import { IssueTitleExtras } from '@/cloud';
 
-// The body of an issue — title, the Properties, description, markdown custom
-// fields, the add bar, the sections that have something in them, and the
+// The body of a issue — title, description, markdown custom fields, the
+// Properties, the add bar, the sections that have something in them, and the
 // activity feed. Shared by the side panel (IssueDetail) and the full-page view
 // (IssueViewPage); each supplies its own surrounding chrome (close button /
 // breadcrumbs). Without work_items edit every part of it renders as a static value.
+// In a single column a quick row under the title holds the state, priority, people and
+// due date, and the Properties there leave those out.
 // Data loading and mutations live in useIssueDetail; this component is layout only.
 export default function IssueDetailContent({
   project,
@@ -167,8 +170,7 @@ export default function IssueDetailContent({
     </>
   );
 
-  // Separate from the heading, so a single column can show the Properties between the
-  // two, with the state, priority, people and due date in view as the issue opens.
+  // Apart from the heading, so a single column can show the quick row between the two.
   const body = (
     <>
       {(canEdit || issue.description.trim() !== '') && (
@@ -242,8 +244,20 @@ export default function IssueDetailContent({
     />
   );
 
+  const quickProperties = (
+    <IssueQuickProperties
+      project={project}
+      issue={issue}
+      fieldDefs={fieldDefs}
+      onPatch={patch}
+      onSetField={setField}
+      onToggleLabel={toggleLabel}
+      readOnly={!canEdit}
+    />
+  );
+
   // Mounted per issue, so the empty rows it keeps on screen belong to one issue.
-  const renderProperties = (className?: string) => (
+  const renderProperties = (className?: string, withoutSummary?: boolean) => (
     <IssueProperties
       key={issue.id}
       project={project}
@@ -257,6 +271,7 @@ export default function IssueDetailContent({
       watchers={issue.watchers}
       readOnly={!canEdit}
       className={className}
+      withoutSummary={withoutSummary}
       open={properties.open}
       onToggle={properties.toggle}
       groupsOpen={propertyGroups}
@@ -265,6 +280,7 @@ export default function IssueDetailContent({
   // In a sidebar the section follows the actions row, which needs less room above
   // it than the content block it follows in a single column.
   const sidebarProperties = renderProperties('mt-3 pt-4');
+  const columnProperties = renderProperties(undefined, true);
 
   const actions = <IssueActionsBar project={project} issue={issue} onDeleted={onDeleted} />;
 
@@ -330,8 +346,8 @@ export default function IssueDetailContent({
     // of flow), so they never shift the content; the end margin reserves their width so
     // the two do not overlap.
     // Below xl there is no room for two columns, so the same two blocks are shown
-    // inside the content column instead — the actions above the title, Properties
-    // under it.
+    // inside the content column instead — the actions above the title, the quick row
+    // under it, Properties under the description.
     return (
       <>
         <div className="max-w-3xl xl:me-(--issue-properties-w)" style={propertiesWidthVar}>
@@ -339,9 +355,10 @@ export default function IssueDetailContent({
             {actions}
           </div>
           {heading}
-          <div className="xl:hidden">{renderProperties()}</div>
+          <div className="xl:hidden">{quickProperties}</div>
           {body}
           {renderAddBar('mt-5')}
+          <div className="xl:hidden">{columnProperties}</div>
           {sections}
           {activity}
         </div>
@@ -371,9 +388,10 @@ export default function IssueDetailContent({
           <div className="min-w-0 flex-1">
             <div className="@3xl:hidden">{actions}</div>
             {heading}
-            <div className="@3xl:hidden">{renderProperties()}</div>
+            <div className="@3xl:hidden">{quickProperties}</div>
             {body}
             {renderAddBar('mt-5')}
+            <div className="@3xl:hidden">{columnProperties}</div>
             {sections}
             {activity}
           </div>
@@ -399,6 +417,9 @@ export default function IssueDetailContent({
   return (
     <div>
       {heading}
+      {quickProperties}
+      {body}
+      {renderAddBar('mt-5')}
       <IssuePanelProperties
         key={issue.id}
         project={project}
@@ -412,8 +433,6 @@ export default function IssueDetailContent({
         watchers={issue.watchers}
         readOnly={!canEdit}
       />
-      {body}
-      {renderAddBar('mt-5')}
       {sections}
       {activity}
     </div>

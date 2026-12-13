@@ -24,7 +24,6 @@
   "workspaceSubtitle": "Холсты всех проектов, которые вам доступны в {workspace}",
   "projectSubtitle": "Холсты проекта {project}",
   "workspaceEmptyDescription": "Холст — это свободное пространство для стикеров. Каждый холст принадлежит одному из ваших проектов.",
-  "findProject": "Найти проект",
   "noMatchesTitle": "Холсты не найдены",
   "noMatchesDescription": "Измените поиск или фильтры.",
   "columns": {

@@ -24,7 +24,6 @@
   "workspaceSubtitle": "Lienzos de todos los proyectos que puedes abrir en {workspace}",
   "projectSubtitle": "Lienzos de {project}",
   "workspaceEmptyDescription": "Un lienzo es un espacio libre para notas adhesivas. Cada lienzo pertenece a uno de tus proyectos.",
-  "findProject": "Buscar un proyecto",
   "noMatchesTitle": "No se han encontrado lienzos",
   "noMatchesDescription": "Prueba con otra búsqueda o cambia los filtros.",
   "columns": {

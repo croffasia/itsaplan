@@ -24,7 +24,6 @@
   "workspaceSubtitle": "你在 {workspace} 中可打开的所有项目的画布",
   "projectSubtitle": "{project} 的画布",
   "workspaceEmptyDescription": "画布是用于放置便签的自由空间。每个画布都属于你的某个项目。",
-  "findProject": "查找项目",
   "noMatchesTitle": "未找到画布",
   "noMatchesDescription": "换个搜索词或调整筛选条件。",
   "columns": {

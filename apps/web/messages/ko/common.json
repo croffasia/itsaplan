@@ -183,6 +183,7 @@
   "removeFilter": "{filter} 필터 제거",
   "search": "검색",
   "nothingFound": "결과 없음",
+  "findProject": "프로젝트 찾기",
   "shownFilters": "표시:",
   "copy": "복사",
   "copied": "복사됨",

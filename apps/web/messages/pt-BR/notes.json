@@ -24,7 +24,6 @@
   "workspaceSubtitle": "Canvas de todos os projetos que você pode abrir em {workspace}",
   "projectSubtitle": "Canvas de {project}",
   "workspaceEmptyDescription": "Um canvas é um espaço livre para notas adesivas. Cada canvas pertence a um dos seus projetos.",
-  "findProject": "Encontrar um projeto",
   "noMatchesTitle": "Nenhum canvas encontrado",
   "noMatchesDescription": "Tente outra busca ou altere os filtros.",
   "columns": {

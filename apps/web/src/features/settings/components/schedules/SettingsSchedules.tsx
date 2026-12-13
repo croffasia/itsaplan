@@ -1,169 +1,126 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { AgentSchedule, AgentScheduleInput } from '@/lib/api/endpoints/agentSchedules';
-import { ScheduleDialog } from '@/cloud';
+import type { AgentSchedule } from '@/lib/api/endpoints/agentSchedules';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useSettingsSectionText } from '@/hooks/useSectionLabels';
 import { aiAgentsPath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/page/EmptyState';
-import ListPager from '@/components/common/ListPager';
+import SectionPageView from '@/components/common/page/SectionPageView';
+import RequirePermission from '@/components/common/permissions/RequirePermission';
 import { usePaging } from '@/hooks/usePaging';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import {
+  useAgentScheduleAgents,
+  useAgentScheduleTypes,
   useAgentSchedules,
-  useCancelAgentScheduleRuns,
-  useCreateAgentSchedule,
-  useDeleteAgentSchedule,
-  useRunAgentSchedule,
-  useUpdateAgentSchedule,
 } from '@/services/agentSchedules.service';
 import { useAgentDirectory } from '@/hooks/useProjectAgents';
 import { useSettingsCan } from '../../context/settingsPermission';
-import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
+import { useScheduleFilters } from '../../hooks/useScheduleFilters';
+import { SettingsScheduleEditor } from './SettingsScheduleEditor';
+import { SettingsScheduleNewButton } from './SettingsScheduleNewButton';
 import { SettingsScheduleRunsSheet } from './SettingsScheduleRunsSheet';
-import { SettingsSchedulesTable } from './SettingsSchedulesTable';
-import { useTranslations } from 'next-intl';
+import { SettingsSchedulesList } from './SettingsSchedulesList';
 
-export default function SettingsSchedules({
-  project,
-  requestNew,
-  onNewHandled,
-}: {
-  project: ProjectDetail;
-  requestNew: boolean;
-  onNewHandled: () => void;
-}) {
+// A project's schedules, as the notes list lays out its boards: the search and the filters above
+// the rows, a page at a time. While there is none and nothing is filtered, the empty state
+// carries the action that creates one in place of the header.
+export default function SettingsSchedules({ project }: { project: ProjectDetail }) {
   const t = useTranslations('settings.schedules');
+  const text = useSettingsSectionText()('schedules');
   const projectKey = project.project.ref;
   const can = useSettingsCan();
+  const reads = can('read');
   const ws = useWorkspaceSlug();
   const paging = usePaging();
-  const schedulesQuery = useAgentSchedules(projectKey, paging.params);
+  const types = useAgentScheduleTypes().data;
+  const scheduleAgents = useAgentScheduleAgents(projectKey, reads).data;
+  const filters = useScheduleFilters({ types, agents: scheduleAgents }, paging);
+  const schedulesQuery = useAgentSchedules(projectKey, filters.filter, paging.params, reads);
   const agentsQuery = useAgentDirectory();
-  const schedules = schedulesQuery.data?.items ?? [];
-  const total = schedulesQuery.data?.total ?? 0;
   const agents = agentsQuery.data ?? [];
-  const createSchedule = useCreateAgentSchedule(projectKey);
-  const updateSchedule = useUpdateAgentSchedule(projectKey);
-  const deleteSchedule = useDeleteAgentSchedule(projectKey);
-  const runSchedule = useRunAgentSchedule(projectKey);
-  const cancelPendingRuns = useCancelAgentScheduleRuns(projectKey);
-  const [editing, setEditing] = useState<number | 'new' | null>(null);
-  const [deleting, setDeleting] = useState<AgentSchedule | null>(null);
+  const [editing, setEditing] = useState<AgentSchedule | 'new' | null>(null);
   const [history, setHistory] = useState<AgentSchedule | null>(null);
 
-  // The "New schedule" button lives in the page header; opening is signalled here.
-  useEffect(() => {
-    if (!requestNew) return;
-    setEditing('new');
-    onNewHandled();
-  }, [requestNew, onNewHandled]);
+  const empty = schedulesQuery.data?.total === 0 && !filters.filtered;
+  const newSchedule = can('create') && agents.length > 0 && (
+    <SettingsScheduleNewButton onClick={() => setEditing('new')} />
+  );
+  const columnName = (columnId: number | null) =>
+    project.columns.find((column) => column.id === columnId)?.name ?? null;
 
-  if (agentsQuery.isError || schedulesQuery.isError) {
-    return (
-      <EmptyState title={t('loadFailed')} description={t('loadFailedHint')}>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void Promise.all([agentsQuery.refetch(), schedulesQuery.refetch()])}
-        >
-          {t('tryAgain')}
-        </Button>
-      </EmptyState>
-    );
-  }
-
-  if (agentsQuery.isLoading || schedulesQuery.isLoading) {
-    return <ListSkeleton rows={3} rowClassName="h-12" />;
-  }
-
-  if (agents.length === 0) {
-    return (
-      <EmptyState title={t('noAgents')} description={t('noAgentsHint')}>
-        {can('edit') && (
-          <Button size="sm" asChild>
-            <Link href={aiAgentsPath(ws, projectKey)}>{t('createAgent')}</Link>
+  function renderBody() {
+    if (agentsQuery.isError) {
+      return (
+        <EmptyState title={t('loadFailed')} description={t('loadFailedHint')}>
+          <Button size="sm" variant="outline" onClick={() => void agentsQuery.refetch()}>
+            {t('tryAgain')}
           </Button>
-        )}
-      </EmptyState>
-    );
-  }
-
-  const saving = createSchedule.isPending || updateSchedule.isPending;
-  const editingSchedule =
-    typeof editing === 'number' ? schedules.find((schedule) => schedule.id === editing) : undefined;
-  const showEditor = editing === 'new' || editingSchedule != null;
-
-  async function saveSchedule(value: AgentScheduleInput) {
-    if (editing === 'new') {
-      await createSchedule.mutateAsync(value);
-    } else if (typeof editing === 'number') {
-      await updateSchedule.mutateAsync({ id: editing, patch: value });
+        </EmptyState>
+      );
     }
-    setEditing(null);
+    if (agentsQuery.isLoading) return <ListSkeleton rowClassName="h-12" />;
+    if (agents.length === 0) {
+      return (
+        <EmptyState title={t('noAgents')} description={t('noAgentsHint')}>
+          {can('edit') && (
+            <Button size="sm" asChild>
+              <Link href={aiAgentsPath(ws, projectKey)}>{t('createAgent')}</Link>
+            </Button>
+          )}
+        </EmptyState>
+      );
+    }
+    return (
+      <SettingsSchedulesList
+        query={schedulesQuery}
+        filters={filters}
+        paging={paging}
+        empty={
+          <EmptyState title={t('empty')} description={t('emptyHint')}>
+            {newSchedule}
+          </EmptyState>
+        }
+        projectKeyOf={() => projectKey}
+        can={(_schedule, action) => can(action)}
+        columnName={(schedule) => columnName(schedule.columnId)}
+        onEdit={setEditing}
+        onHistory={setHistory}
+      />
+    );
   }
 
   return (
-    <>
-      {schedules.length === 0 ? (
-        <EmptyState title={t('empty')} description={t('emptyHint')} />
-      ) : (
-        <div className="space-y-4">
-          <SettingsSchedulesTable
-            schedules={schedules}
-            columns={project.columns}
-            runningId={runSchedule.isPending ? (runSchedule.variables ?? null) : null}
-            onToggle={(schedule) =>
-              updateSchedule.mutate({
-                id: schedule.id,
-                patch: { status: schedule.status === 'active' ? 'paused' : 'active' },
-              })
-            }
-            onRun={(scheduleId) => runSchedule.mutate(scheduleId)}
-            onCancelPending={(scheduleId) => cancelPendingRuns.mutate({ scheduleId })}
-            onHistory={setHistory}
-            onEdit={setEditing}
-            onDelete={setDeleting}
-          />
-          <ListPager paging={paging} total={total} />
-        </div>
-      )}
+    <SectionPageView
+      title={text.label}
+      description={text.description}
+      actions={schedulesQuery.data && !empty ? newSchedule : undefined}
+      wide
+    >
+      <RequirePermission resource="agent_schedules" action="read">
+        {renderBody()}
+      </RequirePermission>
 
-      {showEditor && (
-        <ScheduleDialog
-          key={editingSchedule?.id ?? 'new'}
-          projectKey={projectKey}
+      {editing && (
+        <SettingsScheduleEditor
+          key={editing === 'new' ? 'new' : editing.id}
+          project={project}
           agents={agents}
-          columns={project.columns}
-          initial={editingSchedule}
-          saving={saving}
-          onSave={saveSchedule}
+          schedule={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(null)}
         />
       )}
 
-      {deleting && (
-        <SettingsConfirmDeleteDialog
-          title={t('delete')}
-          confirmLabel={t('delete')}
-          message={t.rich('deleteMessage', {
-            name: deleting.name,
-            v: (chunks) => <span className="font-medium">{chunks}</span>,
-          })}
-          onClose={() => setDeleting(null)}
-          onConfirm={async () => {
-            await deleteSchedule.mutateAsync(deleting.id);
-            setDeleting(null);
-          }}
-        />
-      )}
       <SettingsScheduleRunsSheet
         projectKey={projectKey}
         schedule={history}
-        columnName={project.columns.find((column) => column.id === history?.columnId)?.name ?? null}
+        canEdit={can('edit')}
+        columnName={columnName(history?.columnId ?? null)}
         onClose={() => setHistory(null)}
       />
-    </>
+    </SectionPageView>
   );
 }

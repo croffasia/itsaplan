@@ -87,6 +87,17 @@
     "empty": "Belum ada jadwal",
     "emptyHint": "Pilih agen, tugas, dan seberapa sering tugas dijalankan.",
     "deleteMessage": "Jadwal <v>{name}</v> dan riwayat eksekusinya akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+    "search": "Cari menurut nama atau tugas",
+    "noMatch": "Jadwal tidak ditemukan",
+    "noMatchHint": "Coba pencarian lain atau ubah filter.",
+    "filterType": "Pemicu",
+    "filterStatus": "Status",
+    "home": {
+      "subtitle": "Jadwal agen dari semua proyek yang dapat Anda buka di {workspace}.",
+      "emptyHint": "Jadwal menjalankan tugas untuk agen di salah satu proyek Anda.",
+      "team": "Tim",
+      "project": "Proyek"
+    },
     "events": {
       "issue": {
         "created": "Issue dibuat",

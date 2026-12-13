@@ -15,6 +15,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import { useShellProject } from '@/hooks/useShellProject';
 import { useShellRoute } from '@/hooks/useShellRoute';
+import { useHeaderSlot } from '@/hooks/useHeaderSlot';
 import { useShellTitle } from '@/hooks/useShellTitle';
 import { HOME_PANEL, useSidePanel, type SidePanelTab } from '@/hooks/useSidePanel';
 import { useAppBadge } from '@/hooks/useAppBadge';
@@ -69,6 +70,7 @@ export default function Shell({
   const route = useShellRoute();
   const { projectKey: routeProjectKey, routeIssueSeq } = route;
   const [focusedProjectKey, setFocusedProjectKey] = useState<string | null>(null);
+  const header = useHeaderSlot();
   const projectKey = route.home ? focusedProjectKey : routeProjectKey;
 
   const {
@@ -262,6 +264,7 @@ export default function Shell({
       sidePanel.show('runs');
     },
     focusProject: setFocusedProjectKey,
+    header: { slot: header.slot, claim: header.claim },
   };
 
   return (
@@ -277,13 +280,18 @@ export default function Shell({
           <SidebarInset className="min-w-0">
             <AppHeader
               title={
-                <ShellHeaderTitle
-                  route={route}
-                  projectName={projectName}
-                  issueIdentifier={issueQuery.data?.identifier ?? null}
-                  issueId={issueQuery.data?.id ?? null}
-                  issueAncestors={issueQuery.data?.ancestors ?? []}
-                />
+                <>
+                  <span ref={header.setSlot} className="contents" />
+                  {!header.claimed && (
+                    <ShellHeaderTitle
+                      route={route}
+                      projectName={projectName}
+                      issueIdentifier={issueQuery.data?.identifier ?? null}
+                      issueId={issueQuery.data?.id ?? null}
+                      issueAncestors={issueQuery.data?.ancestors ?? []}
+                    />
+                  )}
+                </>
               }
               hasProject={!!routedProject}
               showAgents={route.home ? hasAgents : !!project}

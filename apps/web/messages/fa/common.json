@@ -183,6 +183,7 @@
   "removeFilter": "حذف فیلتر {filter}",
   "search": "جستجو",
   "nothingFound": "چیزی یافت نشد",
+  "findProject": "یافتن پروژه",
   "shownFilters": "نمایش:",
   "copy": "کپی",
   "copied": "کپی شد",

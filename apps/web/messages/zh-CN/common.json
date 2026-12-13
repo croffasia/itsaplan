@@ -183,6 +183,7 @@
   "removeFilter": "移除“{filter}”筛选",
   "search": "搜索",
   "nothingFound": "未找到结果",
+  "findProject": "查找项目",
   "shownFilters": "显示：",
   "copy": "复制",
   "copied": "已复制",

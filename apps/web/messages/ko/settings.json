@@ -87,6 +87,17 @@
     "empty": "아직 일정이 없습니다",
     "emptyHint": "AI 에이전트와 작업을 선택하고 실행 주기를 설정하세요.",
     "deleteMessage": "<v>{name}</v> 일정과 실행 기록이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+    "search": "이름 또는 작업으로 찾기",
+    "noMatch": "일정을 찾을 수 없습니다",
+    "noMatchHint": "다른 검색어를 입력하거나 필터를 변경하세요.",
+    "filterType": "트리거",
+    "filterStatus": "상태",
+    "home": {
+      "subtitle": "{workspace}에서 열 수 있는 모든 프로젝트의 AI 에이전트 일정입니다.",
+      "emptyHint": "일정은 프로젝트 AI 에이전트의 작업을 실행합니다.",
+      "team": "팀",
+      "project": "프로젝트"
+    },
     "events": {
       "issue": {
         "created": "이슈가 생성될 때",

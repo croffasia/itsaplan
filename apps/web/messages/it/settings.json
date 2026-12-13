@@ -87,6 +87,17 @@
     "empty": "Nessuna pianificazione",
     "emptyHint": "Scegli un agente, un task e con quale frequenza viene eseguito.",
     "deleteMessage": "La pianificazione <v>{name}</v> e il suo storico esecuzioni verranno rimossi. Non è possibile annullare.",
+    "search": "Cerca per nome o attività",
+    "noMatch": "Nessuna pianificazione trovata",
+    "noMatchHint": "Prova un'altra ricerca o cambia i filtri.",
+    "filterType": "Attivazione",
+    "filterStatus": "Stato",
+    "home": {
+      "subtitle": "Pianificazioni degli agenti di tutti i progetti che puoi aprire in {workspace}.",
+      "emptyHint": "Una pianificazione esegue un'attività per un agente di uno dei tuoi progetti.",
+      "team": "Team",
+      "project": "Progetto"
+    },
     "events": {
       "issue": {
         "created": "Viene creata un'issue",

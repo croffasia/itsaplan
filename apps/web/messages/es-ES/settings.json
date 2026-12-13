@@ -87,6 +87,17 @@
     "empty": "Todavía no hay programaciones",
     "emptyHint": "Elige un agente, una tarea y cada cuánto se ejecuta.",
     "deleteMessage": "La programación <v>{name}</v> y su historial de ejecuciones se quitarán. No se puede deshacer.",
+    "search": "Buscar por nombre o tarea",
+    "noMatch": "No se encontraron programaciones",
+    "noMatchHint": "Prueba otra búsqueda o cambia los filtros.",
+    "filterType": "Disparador",
+    "filterStatus": "Estado",
+    "home": {
+      "subtitle": "Programaciones de agentes de todos los proyectos que puedes abrir en {workspace}.",
+      "emptyHint": "Una programación ejecuta una tarea para un agente de uno de tus proyectos.",
+      "team": "Equipo",
+      "project": "Proyecto"
+    },
     "events": {
       "issue": {
         "created": "Se crea un ticket",

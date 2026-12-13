@@ -87,6 +87,17 @@
     "empty": "Aucune planification pour l'instant",
     "emptyHint": "Choisissez un agent, une tâche et la fréquence d'exécution.",
     "deleteMessage": "La planification <v>{name}</v> et son historique d'exécutions seront supprimés. Cette action est irréversible.",
+    "search": "Rechercher par nom ou tâche",
+    "noMatch": "Aucune planification trouvée",
+    "noMatchHint": "Essayez une autre recherche ou modifiez les filtres.",
+    "filterType": "Déclencheur",
+    "filterStatus": "Statut",
+    "home": {
+      "subtitle": "Planifications d'agents de tous les projets que vous pouvez ouvrir dans {workspace}.",
+      "emptyHint": "Une planification lance une tâche pour un agent de l'un de vos projets.",
+      "team": "Équipe",
+      "project": "Projet"
+    },
     "events": {
       "issue": {
         "created": "Un ticket est créé",

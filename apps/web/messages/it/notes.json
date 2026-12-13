@@ -24,7 +24,6 @@
   "workspaceSubtitle": "Le tele di ogni progetto che puoi aprire in {workspace}",
   "projectSubtitle": "Le tele di {project}",
   "workspaceEmptyDescription": "Una tela è uno spazio libero per note adesive. Ogni tela appartiene a uno dei tuoi progetti.",
-  "findProject": "Trova un progetto",
   "noMatchesTitle": "Nessuna tela trovata",
   "noMatchesDescription": "Prova un’altra ricerca o cambia i filtri.",
   "columns": {

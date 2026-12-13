@@ -87,6 +87,17 @@
     "empty": "Nenhum agendamento ainda",
     "emptyHint": "Escolha um agente, uma tarefa e com que frequência ela roda.",
     "deleteMessage": "O agendamento <v>{name}</v> e seu histórico de execuções serão removidos. Isso não pode ser desfeito.",
+    "search": "Buscar por nome ou tarefa",
+    "noMatch": "Nenhum agendamento encontrado",
+    "noMatchHint": "Tente outra busca ou altere os filtros.",
+    "filterType": "Gatilho",
+    "filterStatus": "Status",
+    "home": {
+      "subtitle": "Agendamentos de agentes de todos os projetos que você pode abrir em {workspace}.",
+      "emptyHint": "Um agendamento executa uma tarefa para um agente de um dos seus projetos.",
+      "team": "Equipe",
+      "project": "Projeto"
+    },
     "events": {
       "issue": {
         "created": "Uma issue é criada",

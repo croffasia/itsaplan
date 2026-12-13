@@ -24,7 +24,7 @@ import {
 import ProjectSwitcher from '@/components/layout/ProjectSwitcher';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 import SidebarFavoritesNav from '@/components/layout/SidebarFavoritesNav';
-import SidebarHomeProjects from '@/components/layout/SidebarHomeProjects';
+import SidebarHomeGroups from '@/components/layout/SidebarHomeGroups';
 import SidebarHomeSections from '@/components/layout/SidebarHomeSections';
 import SidebarMainNav from '@/components/layout/SidebarMainNav';
 import SidebarSettingsNav from '@/components/layout/SidebarSettingsNav';
@@ -81,9 +81,10 @@ export default function AppSidebar({
     nav = (
       <>
         {home && <SidebarHomeSections />}
+        {home && <SidebarHomeGroups place="beforeFavorites" />}
         <SidebarFavoritesNav />
         {home ? (
-          <SidebarHomeProjects />
+          <SidebarHomeGroups place="afterFavorites" />
         ) : (
           <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />
         )}

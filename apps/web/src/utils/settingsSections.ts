@@ -44,7 +44,32 @@ export type SettingsSection = {
   subpages?: boolean;
   badge?: number;
   Component?: ComponentType;
+  // The slugs the section had before in its group, which a link still opens it by (see
+  // formerSectionHref).
+  formerly?: { slug: string; query?: Record<string, string> }[];
 };
+
+// Where a link to the former slug `slug` of one of `sections` (those of one group) goes: that
+// section's address (`href`) with the former slug's `query`, then the rest of the link's query,
+// whose keys the former slug's `query` sets win over. Null when no section had that slug.
+export function formerSectionHref(
+  sections: SettingsSection[],
+  slug: string,
+  linkQuery: URLSearchParams,
+  href: (section: string) => string,
+): string | null {
+  for (const section of sections) {
+    const former = section.formerly?.find((one) => one.slug === slug);
+    if (!former) continue;
+    const query = new URLSearchParams(former.query);
+    linkQuery.forEach((value, key) => {
+      if (!query.has(key)) query.append(key, value);
+    });
+    const search = query.toString();
+    return search ? `${href(section.slug)}?${search}` : href(section.slug);
+  }
+  return null;
+}
 
 // The entries of the main sidebar's top group a 'work' section can follow. A section follows
 // its entry even while that entry is hidden, so it keeps its place.

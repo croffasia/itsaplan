@@ -87,6 +87,17 @@
     "empty": "No schedules yet",
     "emptyHint": "Pick an agent, a task, and how often it runs.",
     "deleteMessage": "The schedule <v>{name}</v> and its run history will be removed. This cannot be undone.",
+    "search": "Find by name or task",
+    "noMatch": "No schedules found",
+    "noMatchHint": "Try another search or change the filters.",
+    "filterType": "Trigger",
+    "filterStatus": "Status",
+    "home": {
+      "subtitle": "Agent schedules of every project you can open in {workspace}.",
+      "emptyHint": "A schedule runs a task for an agent of one of your projects.",
+      "team": "Team",
+      "project": "Project"
+    },
     "events": {
       "issue": {
         "created": "An issue is created",

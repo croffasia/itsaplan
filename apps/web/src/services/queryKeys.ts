@@ -261,6 +261,19 @@ export const qk = {
     ['agentSchedules', projectKey, 'page', params] as const,
   agentScheduleRuns: (projectKey: string, scheduleId: number) =>
     ['agentSchedules', projectKey, scheduleId, 'runs'] as const,
+  // The schedule types this instance runs, and the agents a project's schedules have, for the
+  // list's filters.
+  agentScheduleTypes: ['agentScheduleTypes'] as const,
+  agentScheduleAgents: (projectKey: string) => ['agentSchedules', projectKey, 'agents'] as const,
+  // The schedules of a workspace's projects under Home: a page, the agents they have and their
+  // projects.
+  workspaceAgentSchedules: ['workspaceAgentSchedules'] as const,
+  workspaceAgentSchedulePage: (workspaceId: number, read: unknown) =>
+    ['workspaceAgentSchedules', workspaceId, 'page', read] as const,
+  workspaceAgentScheduleAgents: (workspaceId: number, projectIds: number[] | null) =>
+    ['workspaceAgentSchedules', workspaceId, 'agents', projectIds] as const,
+  workspaceAgentScheduleProjects: (workspaceId: number, projectIds: number[] | null) =>
+    ['workspaceAgentSchedules', workspaceId, 'projects', projectIds] as const,
   // The agents the caller may chat with from the home page, and what they may do with agents
   // there.
   homeChatAgents: ['aiAgents', 'home'] as const,

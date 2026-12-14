@@ -26,6 +26,7 @@ import { DocumentBlockNode } from '../extensions/documentBlockNode';
 import { DocumentImageUpload, trackImageUpload } from '../extensions/documentImageUpload';
 import { DocumentResizableImage } from '../extensions/documentResizableImage';
 import DocumentBlockMenu from './DocumentBlockMenu';
+import DocumentEndLine from './DocumentEndLine';
 import DocumentSelectionActions, { type DocumentSelection } from './DocumentSelectionActions';
 import DocumentSelectionAlign from './DocumentSelectionAlign';
 import { SlashCommand, type SlashItem } from '@/lib/tiptap-slash-command';
@@ -358,6 +359,7 @@ export default function DocumentMarkdownEditor({
       )}
       {editable && <EditorTableMenu editor={editor} />}
       <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      {editable && <DocumentEndLine editor={editor} />}
       <EditorMentionCard editor={editor} />
       <EditorLinkPreview
         editor={editor}

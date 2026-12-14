@@ -333,6 +333,29 @@ push, and anyone who signs in through OIDC while their identity provider puts a 
 claim on the token — set that up as a claim mapping on the OIDC client if the provider
 supports one. Either way, map the group the same way once it shows up.
 
+## Custom agent tools
+
+On the Team or Pro plan, the Pro stack runs agent tools written with
+[`@itsaplan/tools`](https://www.npmjs.com/package/@itsaplan/tools). To add them, open
+**Custom AI tools** in god mode, click **Upload**, pick a zip of their sources, then click
+**Turn on** for each. Each integration is listed as Offered.
+
+The api runs the integrations itself, as the user `bun`, which cannot read the api's secrets.
+They share the api's network, memory and processor. To run them in the `tools` service instead,
+which reaches neither the database nor the object store:
+
+1. In `.env`, set `COMPOSE_PROFILES=tools` and `CUSTOM_TOOLS_TOKEN`. Generate the token with
+   `openssl rand -hex 32`.
+2. Start the stack with `docker compose -f docker-compose.pro.yml up -d`.
+3. Optional: put integration builds in `./tools`, then click **Reload** in god mode.
+   `CUSTOM_TOOLS_PATH` in `.env` sets another folder.
+
+The runner installs the packages of uploaded sources from the npm registry, so the api, or the
+`tools` service, needs to reach it.
+
+The tools folder, the limits and the troubleshooting are in
+[Custom agent tools](https://itsaplan.dev/deploy/custom-tools).
+
 ## External S3 storage
 
 The stack stores attachments in the bundled RustFS unless `S3_EXTERNAL_ENDPOINT` is set. To

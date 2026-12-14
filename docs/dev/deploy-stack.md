@@ -5,6 +5,20 @@
   migrate from `vendor/itsaplan/packages/db/src/migrate.ts`, start the api with `./pro-api`. The
   Helm chart does the same with `values-pro.yaml`, which sets the Pro image repositories and
   `pro: true`. `pro: true` alone selects only the two paths, so the core images fail on it.
+- Without `CUSTOM_TOOLS_URL`, the Pro api starts the custom tools runner itself, as the user
+  `bun` while it runs as root, once there is an upload to run or build, or at once on the folder
+  `CUSTOM_TOOLS_DIR` names. Compose without the `tools` profile and the chart without
+  `customTools.enabled` run it so.
+- The custom tools runner of its own is the api image started with `./pro-tools`.
+  - It reads the tools folder at `/tools` when `CUSTOM_TOOLS_DIR` names it, and the token in
+    `CUSTOM_TOOLS_TOKEN`. It gets no other variable of the api.
+  - It builds and runs the integrations uploaded in god mode, which the api sends it, in a
+    temporary folder of its container.
+  - The api reaches it at `CUSTOM_TOOLS_URL` with the same token.
+  - `docker-compose.pro.yml` runs it under the `tools` profile, on a network it shares with the
+    api only.
+  - `docker-compose.coolify-pro.yml` always runs it, with a token Coolify generates.
+  - The chart runs it when `pro` and `customTools.enabled` are set.
 - Migrations run as a separate step before the apps start:
   - Compose: the one-shot `migrate` service. api, worker and bot wait for it.
   - Helm: the `migrate` init container of the api pods. Worker and bot pods wait in a

@@ -17,6 +17,14 @@
 #
 # The project name and the volumes are those of docker-compose.yml, so an instance
 # started from it moves to Pro in place, on the same data.
+#
+# Custom agent tools (Team plan and up), uploaded in god mode, run inside the api, as a user
+# of their own. To run them in the `tools` service instead, apart from the api's network,
+# memory and processor, and with those in ./tools (CUSTOM_TOOLS_PATH names another folder),
+# set in .env
+#   COMPOSE_PROFILES=tools
+#   CUSTOM_TOOLS_TOKEN=<openssl rand -hex 32>
+# How to write one: https://www.npmjs.com/package/@itsaplan/tools
 # ─────────────────────────────────────────────────────────────
 name: itsaplan
 
@@ -147,6 +155,13 @@ services:
       WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
+      # The `tools` service, once CUSTOM_TOOLS_TOKEN is set; empty runs custom tools inside
+      # the api.
+      CUSTOM_TOOLS_URL: ${CUSTOM_TOOLS_TOKEN:+http://tools:4100}
+      CUSTOM_TOOLS_TOKEN: ${CUSTOM_TOOLS_TOKEN:-}
+    networks: [default, tools]
+    # Reaps the processes a custom tool or its build leaves behind.
+    init: true
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
       interval: 15s
@@ -155,6 +170,33 @@ services:
       start_period: 30s
     ports:
       - '${API_PORT:-3000}:3000'
+
+  # Custom agent tools: the api image's tool runner, which loads each integration in the
+  # tools folder, and each uploaded in god mode, in a process of its own and runs the calls
+  # the api sends it. It holds none
+  # of the api's secrets and shares a network with the api only, so it reaches neither the
+  # database nor the object store. Off until COMPOSE_PROFILES=tools (see the top).
+  tools:
+    image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
+    profiles: [tools]
+    restart: unless-stopped
+    command: ['./pro-tools']
+    user: bun
+    init: true
+    environment:
+      CUSTOM_TOOLS_DIR: /tools
+      CUSTOM_TOOLS_TOKEN: ${CUSTOM_TOOLS_TOKEN:-}
+    volumes:
+      - ${CUSTOM_TOOLS_PATH:-./tools}:/tools:ro
+    networks: [tools]
+    mem_limit: ${CUSTOM_TOOLS_MEMORY:-1g}
+    cpus: ${CUSTOM_TOOLS_CPUS:-1}
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4100/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   # Webhook and notification delivery, source imports, and the agent schedules, whose
   # runs it queues for the api to execute. Shares the database with the api. No public
@@ -248,3 +290,7 @@ volumes:
   postgres-data:
   minio-data:
   db-backups:
+
+networks:
+  # The api and the custom tools runner only.
+  tools:

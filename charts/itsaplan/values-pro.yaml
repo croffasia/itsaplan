@@ -15,3 +15,12 @@ worker:
 bot:
   image:
     repository: ghcr.io/croffasia/itsaplan-pro-bot
+
+# Custom agent tools (Team plan and up); see customTools in values.yaml.
+# customTools:
+#   enabled: true
+#   volume:
+#     persistentVolumeClaim:
+#       claimName: itsaplan-tools
+# secrets:
+#   customToolsToken: ""  # openssl rand -hex 32

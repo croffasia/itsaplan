@@ -495,7 +495,7 @@ describe('internal agent route tools', () => {
       })
     ).data!;
     const documentId = page.id;
-    const root = await documents({ documentId }).comments.post({
+    const root = await asOwner.documents({ documentId }).comments.post({
       body: 'Is this right?',
       quote: 'Hello',
       from: 1,
@@ -545,7 +545,7 @@ describe('internal agent route tools', () => {
       contentBase64: Buffer.from('hello').toString('base64'),
       contentType: 'text/plain',
     })) as { id: string; embedUrl: string };
-    expect(added.embedUrl).toStartWith('/protected-media/projects/');
+    expect(added.embedUrl).toStartWith('/protected-media/documents/');
     expect(await run(tools, 'list_document_assets', { documentId })).toMatchObject([
       { id: added.id },
     ]);

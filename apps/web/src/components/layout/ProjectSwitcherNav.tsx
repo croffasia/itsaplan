@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Settings2, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { WorkspaceRailActions } from '@/cloud';
-import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import { homePath, manageTeamsPath, teamPath, workspacePath } from '@/utils/paths';
@@ -14,7 +13,6 @@ import ProjectSwitcherNavWorkspace from './ProjectSwitcherNavWorkspace';
 export default function ProjectSwitcherNav({
   workspaces,
   currentWorkspace,
-  projects,
   workspace,
   teams,
   currentTeam,
@@ -25,7 +23,6 @@ export default function ProjectSwitcherNav({
 }: {
   workspaces: WorkspaceSummary[];
   currentWorkspace?: WorkspaceSummary;
-  projects: Project[];
   workspace?: WorkspaceSummary;
   teams: Team[];
   currentTeam?: Team;
@@ -45,10 +42,7 @@ export default function ProjectSwitcherNav({
     />
   );
   // The sidebar counts the unread of the workspace the page is in, so its row shows none.
-  const unreadIds = (entry: WorkspaceSummary) =>
-    entry.id === currentWorkspace?.id
-      ? undefined
-      : projects.filter((project) => project.workspaceSlug === entry.slug).map((p) => p.id);
+  const counted = (entry: WorkspaceSummary) => entry.id !== currentWorkspace?.id;
 
   return (
     <nav
@@ -72,7 +66,7 @@ export default function ProjectSwitcherNav({
                       <ProjectSwitcherNavWorkspace
                         workspace={entry}
                         active
-                        unreadProjectIds={unreadIds(entry)}
+                        counted={counted(entry)}
                         onPick={() => onPickWorkspace(entry.id)}
                       />
                     </div>
@@ -84,7 +78,7 @@ export default function ProjectSwitcherNav({
                   key={entry.id}
                   workspace={entry}
                   active={false}
-                  unreadProjectIds={unreadIds(entry)}
+                  counted={counted(entry)}
                   onPick={() => onPickWorkspace(entry.id)}
                 />
               ),

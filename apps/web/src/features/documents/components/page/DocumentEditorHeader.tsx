@@ -14,7 +14,7 @@ import DocumentSaveStatus from './DocumentSaveStatus';
 import DocumentTopBar from '../DocumentTopBar';
 
 export default function DocumentEditorHeader({
-  projectKey,
+  spaceKey,
   projectName,
   document,
   ancestors,
@@ -32,7 +32,7 @@ export default function DocumentEditorHeader({
   onCommentsToggle,
   onInspectorToggle,
 }: {
-  projectKey: string;
+  spaceKey: string;
   projectName: string;
   document: ProjectDocument;
   ancestors: ProjectDocumentSummary[];
@@ -42,9 +42,9 @@ export default function DocumentEditorHeader({
   favoriteBusy: boolean;
   access: Omit<
     ComponentProps<typeof DocumentAccessButton>,
-    'projectKey' | 'document' | 'ancestors' | 'hasSubpages'
+    'spaceKey' | 'document' | 'ancestors' | 'hasSubpages'
   >;
-  menu: Omit<ComponentProps<typeof DocumentOptionsMenu>, 'projectKey' | 'document' | 'canCreate'>;
+  menu: Omit<ComponentProps<typeof DocumentOptionsMenu>, 'spaceKey' | 'document' | 'canCreate'>;
   commentsOpen: boolean;
   inspectorOpen: boolean;
   onCreate: (parentId: number | null, isPrivate: boolean) => void;
@@ -59,7 +59,7 @@ export default function DocumentEditorHeader({
   return (
     <DocumentTopBar>
       <DocumentBreadcrumbs
-        projectKey={projectKey}
+        spaceKey={spaceKey}
         projectName={projectName}
         document={document}
         ancestors={ancestors}
@@ -75,14 +75,12 @@ export default function DocumentEditorHeader({
           </DocumentIconButton>
         )}
         <DocumentCommentsButton
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={document.id}
           open={commentsOpen}
           onToggle={onCommentsToggle}
         />
-        {!archived && menu.canEdit && (
-          <DocumentPinButton projectKey={projectKey} document={document} />
-        )}
+        {!archived && menu.canEdit && <DocumentPinButton spaceKey={spaceKey} document={document} />}
         {!archived && (
           <DocumentFavoriteButton
             favorite={document.isFavorite}
@@ -91,7 +89,7 @@ export default function DocumentEditorHeader({
           />
         )}
         <DocumentAccessButton
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           document={document}
           ancestors={ancestors}
           hasSubpages={
@@ -108,7 +106,7 @@ export default function DocumentEditorHeader({
           <PanelRight className="rtl:-scale-x-100" />
         </DocumentIconButton>
         <DocumentOptionsMenu
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           document={document}
           canCreate={canCreate}
           {...menu}

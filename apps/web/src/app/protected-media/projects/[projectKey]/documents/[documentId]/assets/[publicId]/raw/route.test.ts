@@ -49,7 +49,7 @@ describe('protected document asset proxy', () => {
     );
     assert.equal(
       capturedInput,
-      'http://api:3000/projects/SEKTA/documents/42/assets/123e4567-e89b-42d3-a456-426614174000/raw',
+      'http://api:3000/documents/42/assets/123e4567-e89b-42d3-a456-426614174000/raw',
     );
     assert.deepEqual(capturedInit?.headers, {
       cookie: 'session=value',

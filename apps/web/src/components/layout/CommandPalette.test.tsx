@@ -69,9 +69,40 @@ const otherHit = {
 };
 
 const projects = [
-  { id: 1, ref: 'eng.MKT', teamId: 10, teamName: 'Marketing' },
-  { id: 2, ref: 'eng.OPS', teamId: 20, teamName: 'Engineering' },
+  {
+    id: 1,
+    ref: 'eng.MKT',
+    key: 'MKT',
+    name: 'Marketing site',
+    teamId: 10,
+    teamName: 'Marketing',
+    workspaceSlug: '',
+    documentsEnabled: true,
+  },
+  {
+    id: 2,
+    ref: 'eng.OPS',
+    key: 'OPS',
+    name: 'Operations',
+    teamId: 20,
+    teamName: 'Engineering',
+    workspaceSlug: '',
+    documentsEnabled: true,
+  },
 ];
+const workspaces = [{ id: 1, slug: 'acme', name: 'Acme', locked: false }];
+const teams = [{ id: 20, name: 'Engineering', ref: 'eng', workspaceId: 1 }];
+const page = {
+  icon: null,
+  isPrivate: false,
+  isFavorite: false,
+  workspaceId: 1,
+  teamId: 10,
+  projectId: 1,
+};
+const projectPage = { ...page, id: 31, title: 'Launch checklist' };
+const teamPage = { ...page, id: 32, title: 'Launch handbook', teamId: 20, projectId: null };
+const workspacePage = { ...page, id: 33, title: 'Launch policy', teamId: null, projectId: null };
 const otherInitiative = { id: 7, title: 'Launch in Europe', workspaceId: 1, teamId: 20 };
 const currentInitiative = { id: 8, title: 'Launch week', workspaceId: 1, teamId: 10 };
 const globalInitiative = { id: 9, title: 'Launch in 2027', workspaceId: 1, teamId: null };
@@ -85,6 +116,8 @@ let currentHits: unknown[];
 let held: Promise<void> | null;
 let heldCurrent: Promise<void> | null;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
+let pageHits: unknown[];
+let pushed: string[];
 
 const allProjectRequests = () => requests.filter((url) => url.pathname === '/issues/search');
 const projectRequests = () =>
@@ -92,6 +125,11 @@ const projectRequests = () =>
     (url) => url.pathname !== '/issues/search' && url.pathname.endsWith('/issues/search'),
   );
 const initiativeRequests = () => requests.filter((url) => url.pathname === '/initiatives/search');
+const pageRequests = () =>
+  requests.filter((url) => url.pathname === '/workspaces/1/documents/search');
+const pageRows = () => [
+  ...document.querySelectorAll<HTMLElement>('[cmdk-item][data-value^="document-hit:"]'),
+];
 const initiativeRows = () =>
   [...document.querySelectorAll('[cmdk-item][data-value^="initiative-hit:"]')].map(
     (el) => el.textContent,
@@ -112,7 +150,9 @@ async function render(project: { key: string; id: number } | null) {
   const { default: CommandPalette } = await import('./CommandPalette');
   await act(async () =>
     root.render(
-      <AppRouterContext.Provider value={{ push() {}, prefetch() {} } as never}>
+      <AppRouterContext.Provider
+        value={{ push: (href: string) => pushed.push(href), prefetch() {} } as never}
+      >
         <QueryClientProvider client={client}>
           <NextIntlClientProvider
             locale="en"
@@ -169,6 +209,8 @@ beforeEach(async () => {
   heldCurrent = null;
   initiativeHits = [];
   currentHits = [currentHit];
+  pageHits = [];
+  pushed = [];
   Object.defineProperties(globalThis, {
     getComputedStyle: { configurable: true, value: dom.window.getComputedStyle.bind(dom.window) },
     requestAnimationFrame: {
@@ -202,6 +244,9 @@ beforeEach(async () => {
         }
         if (url.pathname === '/initiatives/search') return Response.json(initiativeHits);
         if (url.pathname === '/projects') return Response.json(projects);
+        if (url.pathname === '/workspaces') return Response.json(workspaces);
+        if (url.pathname === '/teams') return Response.json(teams);
+        if (url.pathname === '/workspaces/1/documents/search') return Response.json(pageHits);
         return Response.json(null);
       },
     },
@@ -367,5 +412,44 @@ describe('CommandPalette initiative search', () => {
 
     assert.equal(initiativeRequests().length, 1);
     assert.deepEqual(headings(), ['Issues', 'Engineering / OperationsOPS']);
+  });
+});
+
+describe('CommandPalette Docs pages', () => {
+  it('searches the pages of every Docs in the workspace, the open project first, tagging the others', async () => {
+    pageHits = [workspacePage, teamPage, projectPage];
+    await render({ key: 'eng.MKT', id: 1 });
+    await type('launch');
+
+    assert.equal(pageRequests()[0]!.searchParams.get('q'), 'launch');
+    assert.equal(pageRequests()[0]!.searchParams.get('projects'), '1,2');
+    const rows = pageRows().map((row) => row.textContent);
+    assert.equal(rows[0], 'Launch checklist');
+    assert.ok(rows.includes('Launch policyAcme'));
+    assert.ok(
+      rows.some((row) => row?.startsWith('Launch handbook') && row.endsWith('Engineering')),
+    );
+  });
+
+  it('opens a team page and a workspace page under Home', async () => {
+    pageHits = [teamPage, workspacePage];
+    await render(null);
+    await type('launch');
+
+    await act(async () => pageRows()[0]!.click());
+    assert.match(pushed[0]!, /\/docs\/team\/eng\/32$/);
+    await type('launch');
+    await act(async () => pageRows()[1]!.click());
+    assert.match(pushed[1]!, /\/docs\/workspace\/33$/);
+  });
+
+  it('searches no other Docs once narrowed to the open project', async () => {
+    pageHits = [teamPage];
+    await render({ key: 'eng.MKT', id: 1 });
+    await act(async () => tabs()[0]!.click());
+    await type('launch');
+
+    assert.equal(pageRequests().length, 0);
+    assert.equal(pageRows().length, 0);
   });
 });

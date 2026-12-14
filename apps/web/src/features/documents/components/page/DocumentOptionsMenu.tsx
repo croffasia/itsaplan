@@ -22,7 +22,7 @@ import DocumentReadMenuItems from './DocumentReadMenuItems';
 import { useDocumentActionDialog } from '../../hooks/useDocumentActionDialog';
 
 export default function DocumentOptionsMenu({
-  projectKey,
+  spaceKey,
   document,
   title,
   content,
@@ -44,7 +44,7 @@ export default function DocumentOptionsMenu({
   onDelete,
   onOpenHistory,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   title: string;
   content: () => string;
@@ -72,7 +72,7 @@ export default function DocumentOptionsMenu({
   const [exportOpen, setExportOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const archived = document.archivedAt !== null;
-  const actions = useDocumentActions({ projectKey, documentId: document.id }).filter((action) =>
+  const actions = useDocumentActions({ spaceKey, documentId: document.id }).filter((action) =>
     action.places.includes('page'),
   );
   const actionDialog = useDocumentActionDialog();
@@ -149,7 +149,7 @@ export default function DocumentOptionsMenu({
       />
       {moveOpen && (
         <DocumentMoveDialog
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={document.id}
           onPick={(move, parent) => {
             setMoveOpen(false);

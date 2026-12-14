@@ -293,13 +293,11 @@ function comparePosition(left: ProjectDocumentSummary, right: ProjectDocumentSum
   return left.position - right.position || left.id - right.id;
 }
 
-const PROJECT_DROP = 'project:';
+const SPACE_DROP = 'space:';
 
-// The drop target of a project's row in the rail, where a page lands at its top level.
-export const projectDropId = (projectRef: string) => `${PROJECT_DROP}${projectRef}`;
+// The drop target of a space's row in the rail, where a page lands at its top level.
+export const spaceDropId = (spaceKey: string) => `${SPACE_DROP}${spaceKey}`;
 
-export function projectDropRef(id: string | number): string | null {
-  return typeof id === 'string' && id.startsWith(PROJECT_DROP)
-    ? id.slice(PROJECT_DROP.length)
-    : null;
+export function spaceDropKey(id: string | number): string | null {
+  return typeof id === 'string' && id.startsWith(SPACE_DROP) ? id.slice(SPACE_DROP.length) : null;
 }

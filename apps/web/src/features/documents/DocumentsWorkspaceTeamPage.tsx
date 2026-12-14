@@ -16,8 +16,9 @@ export default function DocumentsWorkspaceTeamPage() {
   const teamRef = decodeURIComponent(useParams<{ teamRef: string }>().teamRef);
   const docs = useDocumentsOfWorkspace(teamRef);
   const teamName =
-    useTeamsQuery().data?.find((team) => team.workspaceSlug === ws && team.ref === teamRef)?.name ??
-    '';
+    useTeamsQuery().data?.find(
+      (team) => team.workspaceSlug === ws && (team.ref === teamRef || String(team.id) === teamRef),
+    )?.name ?? '';
   useDocumentTitle(titlePath(t('title'), teamName));
 
   return (

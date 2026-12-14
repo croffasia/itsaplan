@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument } from '@/lib/api/endpoints/documents';
 import { useRelativeTime } from '@/context/relativeTimeContext';
-import { useShell } from '@/context/shellContext';
+import { useDocumentSpace } from '../../context/documentSpace';
 import { formatDate } from '@/utils/dates';
 import DocumentDetailsGroup from './DocumentDetailsGroup';
 import DocumentDetailsValue from './DocumentDetailsValue';
@@ -18,12 +18,11 @@ export default function DocumentDetailsInfoGroup({
 }) {
   const t = useTranslations('documents');
   const relativeTime = useRelativeTime();
-  const { project } = useShell();
+  const space = useDocumentSpace();
   const by = (userId: string | null) =>
     t('inspector.by', {
       name:
-        project?.assignees.find((assignee) => assignee.userId === userId)?.name ??
-        t('unknownAuthor'),
+        space?.people.find((assignee) => assignee.userId === userId)?.name ?? t('unknownAuthor'),
     });
   const sub = (text: string) => <span className="truncate text-muted-foreground">{text}</span>;
 

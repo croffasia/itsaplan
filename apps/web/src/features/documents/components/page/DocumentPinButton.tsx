@@ -10,14 +10,14 @@ import DocumentIconButton from '../DocumentIconButton';
 // Puts the page on the Docs home or takes it off. A private page is off: the home is shared. The
 // button then stays hoverable, so its tooltip says why.
 export default function DocumentPinButton({
-  projectKey,
+  spaceKey,
   document,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
 }) {
   const t = useTranslations('documents');
-  const pin = useDocumentPin(projectKey);
+  const pin = useDocumentPin(spaceKey);
   const pinned = document.isPinned;
 
   if (document.isPrivate) {

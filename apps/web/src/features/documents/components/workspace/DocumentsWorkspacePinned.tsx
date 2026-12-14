@@ -1,17 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { DocumentSpace } from '@/lib/api/endpoints/documents';
 import type { DocumentHomeCard } from '../../utils/documentHome';
 import DocumentsHomeCard from '../home/DocumentsHomeCard';
 
-// The pinned pages of every project, project by project in each one's own order. They are
-// ordered and unpinned on the project's Docs.
+// The pinned pages of every space, space by space in each one's own order. They are ordered and
+// unpinned on the space's Docs.
 export default function DocumentsWorkspacePinned({
   cards,
-  refOf,
+  keyOf,
 }: {
   cards: DocumentHomeCard[];
-  refOf: (projectId: number) => string;
+  keyOf: (space: DocumentSpace) => string;
 }) {
   const t = useTranslations('documents');
   if (cards.length === 0) return null;
@@ -25,7 +26,7 @@ export default function DocumentsWorkspacePinned({
         {cards.map((card) => (
           <DocumentsHomeCard
             key={card.page.id}
-            projectKey={refOf(card.page.projectId)}
+            spaceKey={keyOf(card.page)}
             card={card}
             draggable={false}
             menu={null}

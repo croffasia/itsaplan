@@ -79,6 +79,9 @@
       "action": "Excluir equipe",
       "hint": "Seus membros, funções, modelos de projeto, convites, habilidades, ferramentas e integrações são excluídos com ela. As pessoas mantêm suas contas e suas outras equipes.",
       "blocked": "Exclua primeiro os projetos e os agentes de IA da equipe.",
+      "blockedPages": "Mova ou exclua primeiro as páginas de Documentos da equipe, ou peça ao proprietário do workspace.",
+      "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
+      "pagesPrivate": "Privadas, que só os autores veem: {count}.",
       "title": "Excluir {name}?",
       "description": "<strong>{name}</strong> é excluída com seus membros, funções, modelos de projeto, convites, habilidades, ferramentas e integrações. As pessoas mantêm suas contas e suas outras equipes. Isso não pode ser desfeito.",
       "deleted": "Equipe excluída"
@@ -912,7 +915,9 @@
     "delete": {
       "action": "Excluir workspace",
       "hint": "Os times dele são excluídos junto. As pessoas mantêm suas contas e seus outros times.",
-      "blocked": "Exclua primeiro os projetos e os agentes de IA dos times dele.",
+      "blocked": "Exclua primeiro os projetos e os agentes de IA dos times dele e as iniciativas dele.",
+      "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
+      "pagesPrivate": "Privadas, que só os autores veem: {count}.",
       "title": "Excluir {name}?",
       "description": "<strong>{name}</strong> e os times dele são excluídos. As pessoas mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Workspace excluído"

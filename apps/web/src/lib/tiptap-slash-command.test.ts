@@ -57,4 +57,15 @@ describe('buildSlashItems', () => {
       ['Tasks', 'Code'],
     );
   });
+
+  it('offers a diagram only to an editor that draws one', () => {
+    const items = buildSlashItems({ codeBlockLabel: 'Code', diagramLabel: 'Diagram' });
+    assert.deepEqual(
+      items.map((item) => [item.title, item.hint]),
+      [
+        ['Code', '```'],
+        ['Diagram', '```mermaid'],
+      ],
+    );
+  });
 });

@@ -4,9 +4,9 @@ import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { useSetDocumentPinned } from '../services/documents.service';
 
 // Puts a page on the Docs home or takes it off, and says which.
-export function useDocumentPin(projectKey: string) {
+export function useDocumentPin(spaceKey: string) {
   const t = useTranslations('documents');
-  const pin = useSetDocumentPinned(projectKey);
+  const pin = useSetDocumentPinned(spaceKey);
 
   const setPinned = (document: Pick<ProjectDocumentSummary, 'id' | 'title'>, isPinned: boolean) => {
     const title = document.title.trim() || t('untitled');

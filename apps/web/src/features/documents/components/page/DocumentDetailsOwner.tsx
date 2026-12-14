@@ -7,13 +7,15 @@ import DocumentDetailsValue from './DocumentDetailsValue';
 
 // The page owner. Whoever may manage the page hands it to another member from here.
 export default function DocumentDetailsOwner({
-  projectKey,
+  spaceKey,
+  documentId,
   ownerId,
   name,
   image,
   onTransfer,
 }: {
-  projectKey: string;
+  spaceKey: string;
+  documentId: number;
   ownerId: string | null;
   name: string;
   image: string | null;
@@ -34,7 +36,8 @@ export default function DocumentDetailsOwner({
   if (!onTransfer) return value;
   return (
     <DocumentDetailsOwnerPicker
-      projectKey={projectKey}
+      spaceKey={spaceKey}
+      documentId={documentId}
       ownerId={ownerId}
       trigger={value}
       onPick={onTransfer}

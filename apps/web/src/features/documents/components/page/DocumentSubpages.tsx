@@ -13,11 +13,11 @@ const ROW =
   'flex h-10 items-center gap-2.5 rounded-md px-2.5 font-medium transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
 
 export default function DocumentSubpages({
-  projectKey,
+  spaceKey,
   pages,
   onCreate,
 }: {
-  projectKey: string;
+  spaceKey: string;
   pages: ProjectDocumentSummary[];
   // Left out when the user may not add a page here.
   onCreate?: () => void;
@@ -56,7 +56,7 @@ export default function DocumentSubpages({
         )}
         {pages.map((page) => (
           <li key={page.id}>
-            <Link href={links.page(projectKey, page.id)} className={ROW}>
+            <Link href={links.page(spaceKey, page.id)} className={ROW}>
               <span
                 className="grid size-5 shrink-0 place-items-center text-[15px] leading-none text-muted-foreground"
                 aria-hidden

@@ -8,6 +8,7 @@ import {
   useUnlinkDocumentIssue,
 } from '@/features/documents/services/documents.service';
 import { useTranslations } from 'next-intl';
+import { spaceKeyOf, type DocumentSpace } from '@/lib/api/endpoints/documents';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import IssueSection from './IssueSection';
 import IssueSectionAddButton from './IssueSectionAddButton';
@@ -35,20 +36,27 @@ export default function IssueDocumentsPanel({
   const t = useTranslations('issue.documents');
   const { open, toggle } = usePersistedOpen('issue-documents-open');
   const links = useIssueDocumentLinksQuery(projectKey, issueId, canRead);
-  const linkDocument = useLinkDocumentIssue(projectKey);
-  const unlinkDocument = useUnlinkDocumentIssue(projectKey);
+  const linkDocument = useLinkDocumentIssue();
+  const unlinkDocument = useUnlinkDocumentIssue();
   const linkedIds = new Set((links.data ?? []).map((link) => link.documentId));
+  // A page linked here is of this project, of its team's own Docs or of the workspace's.
+  const linkOf = (documentId: number, space: DocumentSpace) => ({
+    documentId,
+    issueId,
+    documentKey: spaceKeyOf(space, () => projectKey),
+    projectKey,
+  });
 
   if (!canRead) return null;
 
   const picker = adding && (
     <DocumentPickerDialog
-      projectKey={projectKey}
+      source={{ kind: 'project', key: projectKey }}
       excludeIds={linkedIds}
       onClose={() => onAddingChange(false)}
       onPick={(document) => {
         void linkDocument
-          .mutateAsync({ documentId: document.id, issueId })
+          .mutateAsync(linkOf(document.id, document))
           .then(() => onAddingChange(false))
           .catch(() => undefined);
       }}
@@ -85,7 +93,7 @@ export default function IssueDocumentsPanel({
           unlinkingId={
             unlinkDocument.isPending ? (unlinkDocument.variables?.documentId ?? null) : null
           }
-          onUnlink={(documentId) => unlinkDocument.mutate({ documentId, issueId })}
+          onUnlink={(link) => unlinkDocument.mutate(linkOf(link.documentId, link))}
         />
       )}
 

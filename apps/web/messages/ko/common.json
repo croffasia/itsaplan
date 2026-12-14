@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "링크 URL",
     "codeBlock": "코드 블록",
+    "diagram": "다이어그램",
+    "diagramCode": "코드",
+    "diagramView": "다이어그램",
+    "diagramError": "다이어그램을 그릴 수 없습니다:",
     "table": "테이블",
     "tableAddRow": "행 추가",
     "tableDeleteRow": "행 삭제",

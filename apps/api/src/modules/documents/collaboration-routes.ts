@@ -4,6 +4,8 @@ import { guards } from '#shared/guards';
 import { requireUser } from '#shared/access';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
+import { documentGuards } from './guards';
+import { projectSpace } from './space';
 import { openDocumentSession, getDocumentSteps, saveDocumentSteps } from './collaboration';
 import {
   addDocumentComment,
@@ -31,9 +33,11 @@ export const documentCollaborationRoutes = new Elysia({
 })
   .use(authContext)
   .use(guards)
+  .use(documentGuards)
   .get(
     '/projects/:projectKey/documents/for-you',
-    ({ project, user }) => listDocumentThreadsForUser([project.id], requireUser(user).id),
+    ({ project, user }) =>
+      listDocumentThreadsForUser([projectSpace(project)], requireUser(user).id),
     {
       permission: ['documents', 'read'],
       feature: 'documents',
@@ -47,30 +51,28 @@ export const documentCollaborationRoutes = new Elysia({
     },
   )
   .post(
-    '/projects/:projectKey/documents/:documentId/session',
-    ({ project, params, user }) =>
-      openDocumentSession(project.id, params.documentId, requireUser(user).id),
+    '/documents/:documentId/session',
+    ({ docs, params, user }) =>
+      openDocumentSession(docs.space, params.documentId, requireUser(user).id),
     {
-      permission: ['documents', 'edit'],
-      feature: 'documents',
+      document: 'edit',
       params: documentParams,
       response: { 200: collaborationSessionResponse, ...commonErrors, ...errors(409) },
       detail: { summary: 'Join a collaborative document session' },
     },
   )
   .get(
-    '/projects/:projectKey/documents/:documentId/steps',
-    ({ project, params, user, query }) =>
+    '/documents/:documentId/steps',
+    ({ docs, params, user, query }) =>
       getDocumentSteps(
-        project.id,
+        docs.space,
         params.documentId,
         requireUser(user).id,
         query.epoch,
         query.version,
       ),
     {
-      permission: ['documents', 'read'],
-      feature: 'documents',
+      document: 'read',
       params: documentParams,
       query: collaborationQuery,
       response: { 200: collaborationStepsResponse, ...commonErrors, ...errors(409) },
@@ -78,12 +80,11 @@ export const documentCollaborationRoutes = new Elysia({
     },
   )
   .post(
-    '/projects/:projectKey/documents/:documentId/steps',
-    ({ project, params, user, body }) =>
-      saveDocumentSteps(project.id, params.documentId, requireUser(user).id, body),
+    '/documents/:documentId/steps',
+    ({ docs, params, user, body }) =>
+      saveDocumentSteps(docs.space, params.documentId, requireUser(user).id, body),
     {
-      permission: ['documents', 'edit'],
-      feature: 'documents',
+      document: 'edit',
       params: documentParams,
       body: collaborationSaveBody,
       response: { 200: collaborationSaveResponse, ...commonErrors, ...errors(409) },
@@ -91,12 +92,11 @@ export const documentCollaborationRoutes = new Elysia({
     },
   )
   .get(
-    '/projects/:projectKey/documents/:documentId/comments',
-    ({ project, params, user }) =>
-      listDocumentComments(project.id, params.documentId, requireUser(user).id),
+    '/documents/:documentId/comments',
+    ({ docs, params, user }) =>
+      listDocumentComments(docs.space, params.documentId, requireUser(user).id),
     {
-      permission: ['documents', 'read'],
-      feature: 'documents',
+      document: 'read',
       params: documentParams,
       response: { 200: t.Array(documentCommentResponse), ...commonErrors },
       detail: {
@@ -111,14 +111,13 @@ export const documentCollaborationRoutes = new Elysia({
     },
   )
   .post(
-    '/projects/:projectKey/documents/:documentId/comments',
-    ({ project, params, user, body, set }) => {
+    '/documents/:documentId/comments',
+    ({ docs, params, user, body, set }) => {
       set.status = 201;
-      return addDocumentComment(project.id, params.documentId, requireUser(user).id, body);
+      return addDocumentComment(docs.space, params.documentId, requireUser(user).id, body);
     },
     {
-      permission: ['documents', 'edit'],
-      feature: 'documents',
+      document: 'edit',
       params: documentParams,
       body: documentCommentBody,
       response: { 201: t.Object({ id: t.String() }), ...commonErrors, ...errors(409) },
@@ -132,18 +131,17 @@ export const documentCollaborationRoutes = new Elysia({
     },
   )
   .patch(
-    '/projects/:projectKey/documents/:documentId/comments/:commentId',
-    ({ project, params, user, body }) =>
+    '/documents/:documentId/comments/:commentId',
+    ({ docs, params, user, body }) =>
       updateDocumentComment(
-        project.id,
+        docs.space,
         params.documentId,
         requireUser(user).id,
         params.commentId,
         body,
       ),
     {
-      permission: ['documents', 'edit'],
-      feature: 'documents',
+      document: 'edit',
       params: documentCommentParams,
       body: documentCommentUpdateBody,
       response: { 200: t.Object({ ok: t.Boolean() }), ...commonErrors },

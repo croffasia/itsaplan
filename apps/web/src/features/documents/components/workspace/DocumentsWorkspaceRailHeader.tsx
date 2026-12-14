@@ -3,29 +3,29 @@
 import { useRef, useState } from 'react';
 import { LocateFixed, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Project } from '@/lib/api/endpoints/projects';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useDocumentCreate } from '../../hooks/useDocumentCreate';
+import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
 import DocumentIconButton from '../DocumentIconButton';
 import DocumentsWorkspaceNewPagePicker from './DocumentsWorkspaceNewPagePicker';
 
 // The rail's title, the way to the open page in the list, and a new page, blank or from a
-// Markdown file, in one of the projects the user may add pages to. The file input stays here:
+// Markdown file, in one of the spaces the user may add pages to. The file input stays here:
 // the picker is gone by the time a file is chosen.
 export default function DocumentsWorkspaceRailHeader({
   creatable,
   recent,
   onLocate,
 }: {
-  creatable: Project[];
-  recent: number[];
+  creatable: WorkspaceDocumentsSpace[];
+  recent: string[];
   onLocate?: () => void;
 }) {
   const t = useTranslations('documents');
   const [open, setOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [uploadTo, setUploadTo] = useState<Project | null>(null);
-  const { upload } = useDocumentCreate(uploadTo?.ref ?? '');
+  const [uploadTo, setUploadTo] = useState<WorkspaceDocumentsSpace | null>(null);
+  const { upload } = useDocumentCreate(uploadTo?.key ?? '');
 
   return (
     <div className="flex h-12 shrink-0 items-center gap-1.5 ps-4 pe-3">
@@ -60,8 +60,8 @@ export default function DocumentsWorkspaceRailHeader({
                   creatable={creatable}
                   recent={recent}
                   onPicked={() => setOpen(false)}
-                  onUpload={(project) => {
-                    setUploadTo(project);
+                  onUpload={(space) => {
+                    setUploadTo(space);
                     setOpen(false);
                     fileInput.current?.click();
                   }}

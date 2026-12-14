@@ -6,6 +6,10 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import IssuePickerDialog from '@/components/common/overlay/IssuePickerDialog';
+import { parseSpaceKey } from '@/lib/api/endpoints/documents';
+import { useProjectsQuery } from '@/services/projects.service';
+import { useTeamsQuery } from '@/services/teams.service';
+import { splitProjectRef } from '@/utils/paths';
 import {
   useDocumentIssueLinksQuery,
   useLinkDocumentIssue,
@@ -14,22 +18,35 @@ import {
 import DocumentDetailsSection from './DocumentDetailsSection';
 import DocumentWorkItemRow from './DocumentWorkItemRow';
 
-// The work items that use this page as context.
+// The work items that use this page as context. A page of a team's own Docs or of the workspace's
+// links work items of several projects.
 export default function DocumentDetailsWorkItems({
-  projectKey,
+  spaceKey,
   documentId,
   canLink,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   canLink: boolean;
 }) {
   const t = useTranslations('documents');
   const [pickerOpen, setPickerOpen] = useState(false);
-  const links = useDocumentIssueLinksQuery(projectKey, documentId);
-  const link = useLinkDocumentIssue(projectKey);
-  const unlink = useUnlinkDocumentIssue(projectKey);
+  const links = useDocumentIssueLinksQuery(spaceKey, documentId);
+  const link = useLinkDocumentIssue();
+  const unlink = useUnlinkDocumentIssue();
   const linkedIds = new Set((links.data ?? []).map((item) => item.issueId));
+  const space = parseSpaceKey(spaceKey);
+  const projects = useProjectsQuery().data;
+  const teamRef = useTeamsQuery().data?.find(
+    (team) => space.kind === 'team' && team.id === space.teamId,
+  )?.ref;
+  const projectRefOf = (projectId: number) =>
+    space.kind === 'project'
+      ? space.ref
+      : (projects?.find((project) => project.id === projectId)?.ref ?? '');
+  // A team's page takes the work items of the team's projects, the workspace's those of any.
+  const reachable = (projectRef: string) =>
+    space.kind !== 'team' || splitProjectRef(projectRef).teamRef === teamRef;
 
   return (
     <DocumentDetailsSection
@@ -69,12 +86,20 @@ export default function DocumentDetailsWorkItems({
           {links.data.map((item) => (
             <DocumentWorkItemRow
               key={item.issueId}
-              projectKey={projectKey}
+              projectRef={projectRefOf(item.projectId)}
               item={item}
               removing={unlink.isPending && unlink.variables?.issueId === item.issueId}
               disabled={unlink.isPending}
               onRemove={
-                canLink ? () => unlink.mutate({ documentId, issueId: item.issueId }) : undefined
+                canLink
+                  ? () =>
+                      unlink.mutate({
+                        documentId,
+                        issueId: item.issueId,
+                        documentKey: spaceKey,
+                        projectKey: projectRefOf(item.projectId),
+                      })
+                  : undefined
               }
             />
           ))}
@@ -87,14 +112,19 @@ export default function DocumentDetailsWorkItems({
 
       {pickerOpen && (
         <IssuePickerDialog
-          projectKey={projectKey}
+          projectKey={space.kind === 'project' ? spaceKey : null}
           title={t('linkWorkItem.selectIssue')}
           prompt={t('linkWorkItem.searchIssues')}
-          exclude={(hit) => linkedIds.has(hit.id)}
+          exclude={(hit, projectRef) => linkedIds.has(hit.id) || !reachable(projectRef)}
           onClose={() => setPickerOpen(false)}
-          onPick={(hit) => {
+          onPick={(hit, projectRef) => {
             void link
-              .mutateAsync({ documentId, issueId: hit.id })
+              .mutateAsync({
+                documentId,
+                issueId: hit.id,
+                documentKey: spaceKey,
+                projectKey: projectRef,
+              })
               .then(() => setPickerOpen(false))
               .catch(() => undefined);
           }}

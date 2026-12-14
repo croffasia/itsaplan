@@ -33,7 +33,7 @@ export default function HomePage() {
   useEffect(() => setNow(new Date().toISOString()), []);
   useDocumentTitle(tNav('home'));
   useLiveRefresh({
-    scope: revScope.inbox(null),
+    scope: revScope.inboxAll,
     targets: [['notifications'], ['homeCounts'], ['homeIssues']],
   });
 

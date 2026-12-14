@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument } from '@/lib/api/endpoints/documents';
 import type { ShareOptions, ShareState } from '@/lib/api/endpoints/share';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
 import { copyText } from '@/utils/clipboard';
 import { shareDocumentPath, shareUrl } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
@@ -16,13 +16,13 @@ import DocumentShareToggle from './DocumentShareToggle';
 
 // The live link and what it opens.
 export default function DocumentPublicLinkSettings({
-  projectKey,
+  spaceKey,
   document,
   token,
   busy,
   onChange,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   token: string;
   busy: boolean;
@@ -31,8 +31,8 @@ export default function DocumentPublicLinkSettings({
   const t = useTranslations('documents');
   const tShare = useTranslations('common.share');
   // Linked work items open through the link, so the switch takes the right to share one.
-  const canShareIssues = usePermissions().can('work_items', 'edit');
-  const { data: documents } = useDocumentsQuery(projectKey);
+  const canShareIssues = useDocumentPermissions().can('work_items', 'edit');
+  const { data: documents } = useDocumentsQuery(spaceKey);
   const hasSubpages = documents?.some((d) => d.parentId === document.id) ?? false;
   const url = shareUrl(shareDocumentPath(token));
   const set = (options: ShareOptions) => void onChange(options).catch(() => undefined);

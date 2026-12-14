@@ -2,13 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useShell } from '@/context/shellContext';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { ApiError } from '@/lib/api/core/client';
 import { qk } from '@/services/queryKeys';
-import { revScope } from '@/utils/revScopes';
 import { useDocumentLinks } from '../../context/documentLinks';
+import { useDocumentSpace } from '../../context/documentSpace';
+import { spaceRevScope } from '../../utils/documentSpace';
 import {
   useCreateDocument,
   useDeleteDocument,
@@ -27,14 +27,14 @@ import DocumentTopBar from '../DocumentTopBar';
 // the inbox beside a notification about it. A page it creates or copies opens on the
 // documents page.
 export default function DocumentView({
-  projectKey,
+  spaceKey,
   documentId,
   commentId,
   onBack,
   onCreated,
   onDeleted,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   commentId?: string | null;
   onBack?: () => void;
@@ -44,25 +44,25 @@ export default function DocumentView({
   const t = useTranslations('documents');
   const links = useDocumentLinks();
   const router = useRouter();
-  const { project } = useShell();
-  const { can, isOwner } = usePermissions();
-  const documentQuery = useDocumentQuery(projectKey, documentId);
-  const allDocumentsQuery = useDocumentsQuery(projectKey);
-  const allArchivedDocumentsQuery = useDocumentsQuery(projectKey, '', true);
-  const createDocument = useCreateDocument(projectKey);
-  const deleteDocument = useDeleteDocument(projectKey);
-  const duplicateDocument = useDuplicateDocument(projectKey);
+  const space = useDocumentSpace();
+  const { can, isOwner } = useDocumentPermissions();
+  const documentQuery = useDocumentQuery(spaceKey, documentId);
+  const allDocumentsQuery = useDocumentsQuery(spaceKey);
+  const allArchivedDocumentsQuery = useDocumentsQuery(spaceKey, '', true);
+  const createDocument = useCreateDocument(spaceKey);
+  const deleteDocument = useDeleteDocument(spaceKey);
+  const duplicateDocument = useDuplicateDocument(spaceKey);
   const canEdit = can('documents', 'edit');
 
   useLiveRefresh({
-    scope: project ? revScope.documents(project.project.id) : null,
+    scope: space ? spaceRevScope(space.key, space.projectId) : null,
     targets: [
-      qk.documentListsForProject(projectKey),
-      qk.document(projectKey, documentId),
-      qk.documentRevisions(projectKey, documentId),
-      qk.documentAssets(projectKey, documentId),
-      qk.documentComments(projectKey, documentId),
-      qk.documentIssueLinks(projectKey, documentId),
+      qk.documentLists(spaceKey),
+      qk.document(spaceKey, documentId),
+      qk.documentRevisions(spaceKey, documentId),
+      qk.documentAssets(spaceKey, documentId),
+      qk.documentComments(spaceKey, documentId),
+      qk.documentIssueLinks(spaceKey, documentId),
     ],
   });
 
@@ -70,20 +70,20 @@ export default function DocumentView({
     try {
       const created = await createDocument.mutateAsync({ parentId, isPrivate });
       onCreated?.();
-      router.push(links.page(projectKey, created.id));
+      router.push(links.page(spaceKey, created.id));
     } catch {
       // Mutation errors are reported by the shared query client.
     }
   };
 
   const document = documentQuery.data;
-  if (documentQuery.isError || !project || !document) {
+  if (documentQuery.isError || !space || !document) {
     return (
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
         <DocumentTopBar>
           <DocumentBreadcrumbs
-            projectKey={projectKey}
-            projectName={project?.project.name}
+            spaceKey={spaceKey}
+            projectName={space?.name}
             documents={allDocumentsQuery.data ?? []}
             canCreate={can('documents', 'create')}
             loading={!documentQuery.isError}
@@ -92,7 +92,7 @@ export default function DocumentView({
         </DocumentTopBar>
         {documentQuery.isError ? (
           <DocumentLoadError
-            projectKey={projectKey}
+            spaceKey={spaceKey}
             notFound={documentQuery.error instanceof ApiError && documentQuery.error.status === 404}
             onRetry={() => void documentQuery.refetch()}
           />
@@ -103,9 +103,11 @@ export default function DocumentView({
     );
   }
 
-  const assignees = project.assignees;
-  const authorNames = Object.fromEntries(assignees.map((a) => [a.userId, a.name]));
-  const owner = assignees.find((candidate) => candidate.userId === document.ownerUserId);
+  const authorNames = Object.fromEntries(space.people.map((a) => [a.userId, a.name]));
+  const owner = space.people.find((candidate) => candidate.userId === document.ownerUserId);
+  // A team's own page links the work items of the team's projects, the workspace's those of every
+  // project. The API shows and links only those the person may read and edit.
+  const ownSpace = space.kind !== 'project';
   const duplicate = async (title: string, version: number) => {
     try {
       const copy = await duplicateDocument.mutateAsync({
@@ -114,7 +116,7 @@ export default function DocumentView({
         title: t('copyTitle', { title: title.trim() || t('untitled') }),
         parentId: document.parentId,
       });
-      router.push(links.page(projectKey, copy.id));
+      router.push(links.page(spaceKey, copy.id));
     } catch {
       // Mutation errors are reported by the shared query client.
     }
@@ -123,8 +125,8 @@ export default function DocumentView({
   return (
     <DocumentEditor
       key={document.id}
-      projectKey={projectKey}
-      projectName={project.project.name}
+      spaceKey={spaceKey}
+      projectName={space.name}
       document={document}
       ancestors={documentAncestors(document, [
         ...(allDocumentsQuery.data ?? []),
@@ -135,9 +137,9 @@ export default function DocumentView({
       authorNames={authorNames}
       canEdit={canEdit}
       canShare={canEdit}
-      sharingEnabled={project.sharingEnabled}
-      canReadWorkItems={can('work_items', 'read')}
-      canLinkWorkItems={canEdit && can('work_items', 'edit')}
+      sharingEnabled={space.sharingEnabled}
+      canReadWorkItems={ownSpace || can('work_items', 'read')}
+      canLinkWorkItems={canEdit && (ownSpace || can('work_items', 'edit'))}
       isProjectOwner={isOwner}
       canCreate={can('documents', 'create')}
       canDelete={can('documents', 'delete')}

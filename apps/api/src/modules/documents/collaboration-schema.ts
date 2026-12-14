@@ -60,6 +60,7 @@ const nodes: Record<string, NodeSpec> = {
       title: { default: null },
       width: { default: null },
       style: { default: null },
+      href: { default: null },
     },
   },
   documentBlock: {

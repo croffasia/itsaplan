@@ -4,8 +4,8 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { useShell } from '@/context/shellContext';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useDocumentSpace } from '../../context/documentSpace';
+import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
 import { useSession } from '@/lib/auth-client';
 import Avatar from '@/components/common/Avatar';
 import { useDocumentLinks } from '../../context/documentLinks';
@@ -14,12 +14,12 @@ import DocumentsRailIcon from '../DocumentsRailIcon';
 
 // Who can open the page, for someone who may not change it or when it takes its parent's access.
 export default function DocumentAccessReadOnly({
-  projectKey,
+  spaceKey,
   document,
   inheritedFrom,
   onClose,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   inheritedFrom: ProjectDocumentSummary | null;
   onClose: () => void;
@@ -27,17 +27,16 @@ export default function DocumentAccessReadOnly({
   const t = useTranslations('documents');
   const links = useDocumentLinks();
   const { data: session } = useSession();
-  const { project } = useShell();
-  const { can } = usePermissions();
+  const space = useDocumentSpace();
+  const { can } = useDocumentPermissions();
   const me = session?.user.id ?? null;
-  const assignees = project?.assignees ?? [];
+  const assignees = space?.people ?? [];
   const owner = assignees.find((a) => a.userId === document.ownerUserId);
   const visibility = document.visibility;
   const Icon = DOCUMENT_ACCESS_ICON[visibility];
 
   let title: string;
-  if (visibility === 'public')
-    title = t('access.everyoneIn', { project: project?.project.name ?? '' });
+  if (visibility === 'public') title = t('access.everyoneIn', { project: space?.name ?? '' });
   else if (visibility === 'restricted') title = t('access.specificPeople');
   else if (owner && owner.userId !== me) title = t('access.onlyPerson', { name: owner.name });
   else title = t('access.onlyYou');
@@ -62,7 +61,7 @@ export default function DocumentAccessReadOnly({
       </div>
       {inheritedFrom && (
         <Link
-          href={links.page(projectKey, inheritedFrom.id)}
+          href={links.page(spaceKey, inheritedFrom.id)}
           className="mt-2 flex min-h-9 items-center gap-2 rounded-md bg-muted/60 px-2.5 text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           onClick={onClose}
         >

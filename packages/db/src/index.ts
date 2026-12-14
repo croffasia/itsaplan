@@ -79,6 +79,7 @@ export {
   projectTeamId,
   workspaceStoredBytes,
   initiativeStoredBytes,
+  documentSpaceStoredBytes,
   lockAttachmentStorage,
   lockWorkspaceStorage,
   type StorageSettings,

@@ -48,12 +48,16 @@ const comment: DocumentComment = {
 
 const projectDocument: ProjectDocument = {
   id: 42,
+  workspaceId: 1,
+  teamId: null,
   projectId: 7,
   parentId: null,
   title: 'Runbook',
   content: 'Hello world',
   contentJson,
   icon: null,
+  cover: null,
+  coverPosition: 50,
   metadata: {},
   fullWidth: false,
   isPrivate: false,
@@ -94,7 +98,7 @@ let opened: number;
 function Probe({ editable }: { editable: boolean }) {
   const collaboration = hooks.useDocumentCollaboration({
     editor,
-    projectKey: 'SEKTA',
+    spaceKey: 'SEKTA',
     document: projectDocument,
     userId: 'user-1',
     enabled: editable,

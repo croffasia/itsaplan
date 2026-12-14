@@ -11,8 +11,9 @@ import CommandPaletteInitiatives from './CommandPaletteInitiatives';
 import CommandPaletteIssues from './CommandPaletteIssues';
 import CommandPaletteOtherIssues from './CommandPaletteOtherIssues';
 
-// The server results for what the user types: the open project's issues, its
-// documents, the initiatives, then the issues of every other project. The palette
+// The server results for what the user types: the open project's issues, the Docs
+// pages (of the open project, or of the whole workspace with `allProjects`), the
+// initiatives, then the issues of every other project. The palette
 // mounts it afresh when the input goes from empty to text, so a search never shows
 // the hits of the one before. While the user types on, each group keeps its hits
 // until the next ones arrive, and until the first issues arrive one row says the
@@ -67,6 +68,7 @@ export default function CommandPaletteResults({
       )}
       <CommandPaletteDocuments
         projectKey={projectKey}
+        allProjects={allProjects}
         query={term}
         enabled={term !== ''}
         shown={issuesAnswered}

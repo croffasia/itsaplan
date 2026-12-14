@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "عنوان الرابط",
     "codeBlock": "كتلة برمجية",
+    "diagram": "المخطط",
+    "diagramCode": "الشيفرة",
+    "diagramView": "المخطط",
+    "diagramError": "تعذّر رسم المخطط:",
     "table": "جدول",
     "tableAddRow": "إضافة صف",
     "tableDeleteRow": "حذف صف",

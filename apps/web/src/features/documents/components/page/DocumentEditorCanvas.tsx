@@ -6,16 +6,22 @@ import type { ProjectDocument } from '@/lib/api/endpoints/documents';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 import { useDocumentOutline } from '../../hooks/useDocumentOutline';
+import { randomCoverGradient, type DocumentCoverPatch } from '../../utils/documentCover';
+import DocumentCover from '../DocumentCover';
 import DocumentMarkdownEditor, { type UploadDocumentImage } from '../DocumentMarkdownEditor';
 import DocumentEmptyPageActions from './DocumentEmptyPageActions';
 import DocumentOutline from './DocumentOutline';
+import DocumentPageCover from './DocumentPageCover';
 import DocumentPageTitle from './DocumentPageTitle';
 import { type DocumentSelection } from '../DocumentSelectionActions';
 import DocumentToolbar from './DocumentToolbar';
 
+const COVER_HEIGHT = 'h-[clamp(120px,30vh,280px)]';
+
 // A sticky toolbar sits above the scroll container; otherwise it scrolls away with the page.
+// The cover spans the whole scroll container, outline column included.
 export default function DocumentEditorCanvas({
-  projectKey,
+  spaceKey,
   document,
   title,
   content,
@@ -35,11 +41,12 @@ export default function DocumentEditorCanvas({
   onTitleChange,
   onTitleSave,
   onIconChange,
+  onCoverChange,
   onContentChange,
   onContentBlur,
   onUploadImage,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   title: string;
   content: string;
@@ -61,6 +68,7 @@ export default function DocumentEditorCanvas({
   onTitleChange: (title: string) => void;
   onTitleSave: () => void;
   onIconChange: (icon: string | null) => void;
+  onCoverChange: (cover: DocumentCoverPatch) => Promise<unknown>;
   onContentChange: (value: {
     markdown: string;
     json: NonNullable<ProjectDocument['contentJson']>;
@@ -73,6 +81,7 @@ export default function DocumentEditorCanvas({
   const [scrolled, setScrolled] = useState(false);
   const { outline, activeIndex, jumpTo } = useDocumentOutline(editor, scrollRef);
   const showOutline = outline.length > 0 && !sidePanelOpen;
+  const page = { spaceKey, documentId: document.id };
 
   // Until the session is ready the toolbar shows its placeholder, so no command reaches
   // an editor that does not take input yet.
@@ -85,7 +94,7 @@ export default function DocumentEditorCanvas({
     >
       <DocumentToolbar
         editor={editable ? editor : null}
-        page={{ projectKey, documentId: document.id }}
+        page={page}
         onUploadImage={editable ? onUploadImage : undefined}
         onComment={onComment}
       />
@@ -102,6 +111,23 @@ export default function DocumentEditorCanvas({
         onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 4)}
       >
         {!stickyToolbar && toolbar}
+        {document.cover &&
+          (editing ? (
+            <DocumentPageCover
+              page={page}
+              cover={document.cover}
+              position={document.coverPosition}
+              className={COVER_HEIGHT}
+              onChange={onCoverChange}
+              onUploadImage={editable ? onUploadImage : undefined}
+            />
+          ) : (
+            <DocumentCover
+              cover={document.cover}
+              position={document.coverPosition}
+              className={COVER_HEIGHT}
+            />
+          ))}
         <div
           className={cn(
             'grid grid-cols-1 gap-x-12 px-[clamp(16px,3vw,40px)] pt-10',
@@ -119,12 +145,17 @@ export default function DocumentEditorCanvas({
               onSave={onTitleSave}
               onSubmit={() => editor?.commands.focus('start')}
               onIconChange={onIconChange}
+              onAddCover={
+                editing && !document.cover
+                  ? () => void onCoverChange({ cover: randomCoverGradient(), coverPosition: 50 })
+                  : undefined
+              }
             >
               {properties}
             </DocumentPageTitle>
             <DocumentMarkdownEditor
               key={`${document.id}:${editorRevision}`}
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               documentId={document.id}
               onComment={onComment}
               defaultValue={content}
@@ -140,7 +171,7 @@ export default function DocumentEditorCanvas({
             {editable && editor && (
               <DocumentEmptyPageActions
                 editor={editor}
-                projectKey={projectKey}
+                spaceKey={spaceKey}
                 documentId={document.id}
               />
             )}

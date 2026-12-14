@@ -135,4 +135,20 @@ describe('document Markdown', () => {
         '<img src="/media/attachments/f-1/raw" alt="shot.png" width="200">\n\nafter',
     );
   });
+
+  it('writes a linked image as an image inside a link', () => {
+    const image = {
+      type: 'image',
+      attrs: { src: '/media/a(1).png', alt: 'a', href: 'https://x.y/p(1)' },
+    };
+    expect(
+      markdown({
+        type: 'doc',
+        content: [image, { ...image, attrs: { ...image.attrs, width: 200 } }],
+      }),
+    ).toBe(
+      '[![a](/media/a\\(1\\).png)](https://x.y/p\\(1\\))\n\n' +
+        '<a href="https://x.y/p(1)"><img src="/media/a(1).png" alt="a" width="200"></a>',
+    );
+  });
 });

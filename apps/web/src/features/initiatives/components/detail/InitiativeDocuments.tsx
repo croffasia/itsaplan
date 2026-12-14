@@ -6,7 +6,10 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import DocumentLinkList from '@/components/common/DocumentLinkList';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useProjectsQuery } from '@/services/projects.service';
 import DocumentPickerDialog from '@/features/documents/components/DocumentPickerDialog';
+import type { DocumentPickerSource } from '@/features/documents/hooks/useDocumentPickerResults';
 import {
   useInitiativeDocumentLinksAcrossQuery,
   useInitiativeDocumentLinksQuery,
@@ -15,21 +18,45 @@ import {
 } from '@/features/documents/services/documents.service';
 
 // The Docs pages linked to an initiative, beside its description. Mirrors the
-// issue's Docs section. In the project `projectKey` it lists that project's pages and links
-// more; under Home, with none, it lists the pages of every project the person reads Docs in,
-// which open in Home's Docs.
+// issue's Docs section. In the project `projectKey` it lists the pages of that project, of its
+// team's own Docs and of the workspace's, and links more of them. Under Home, with none, it lists
+// the pages of every Docs the person reads, which open in Home's Docs, and links any of them
+// while the person may change the initiative (`editable`).
 export default function InitiativeDocuments({
   projectKey,
   initiativeId,
+  editable,
 }: {
   projectKey: string | null;
   initiativeId: number;
+  editable: boolean;
 }) {
   const t = useTranslations('initiatives.documents');
   const { can } = usePermissions();
+  const workspace = useCurrentWorkspace();
+  const projects = useProjectsQuery().data;
   const home = projectKey == null;
   const canRead = home || can('documents', 'read');
-  const canLink = !home && canRead && can('documents', 'edit') && can('initiatives', 'edit');
+  const canLink = home
+    ? editable && workspace !== undefined
+    : canRead && can('documents', 'edit') && can('initiatives', 'edit');
+  let source: DocumentPickerSource | null = null;
+  if (projectKey) {
+    source = { kind: 'project', key: projectKey };
+  } else if (workspace) {
+    source = {
+      kind: 'workspace',
+      id: workspace.id,
+      projectIds: (projects ?? [])
+        .filter(
+          (project) =>
+            project.workspaceSlug === workspace.slug &&
+            project.documentsEnabled &&
+            project.initiativesEnabled,
+        )
+        .map((project) => project.id),
+    };
+  }
   const [pickerOpen, setPickerOpen] = useState(false);
   const inProject = useInitiativeDocumentLinksQuery(projectKey, initiativeId, canRead);
   const across = useInitiativeDocumentLinksAcrossQuery(initiativeId, home);
@@ -73,12 +100,12 @@ export default function InitiativeDocuments({
         links={links}
         canUnlink={canLink}
         unlinkingId={unlink.isPending ? (unlink.variables?.documentId ?? null) : null}
-        onUnlink={(documentId) => unlink.mutate({ documentId, initiativeId })}
+        onUnlink={(document) => unlink.mutate({ documentId: document.documentId, initiativeId })}
       />
 
-      {pickerOpen && projectKey && (
+      {pickerOpen && source && (
         <DocumentPickerDialog
-          projectKey={projectKey}
+          source={source}
           excludeIds={linkedIds}
           onClose={() => setPickerOpen(false)}
           onPick={(document) => {

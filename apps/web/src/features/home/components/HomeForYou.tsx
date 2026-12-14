@@ -47,7 +47,7 @@ export default function HomeForYou({
   const due = useMyDueIssuesQuery(userId, projectIds, weekEnd);
   const ending = useMyCycleEndingIssuesQuery(userId, projectIds, cycleEnd);
   const running = useRunningCycles();
-  const unread = useNotificationsQuery(projectIds, MENTIONS);
+  const unread = useNotificationsQuery(projectIds && { projectIds }, MENTIONS);
   // The tab's count covers every unread mention, so the list reads them all.
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = unread;
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function HomeForYou({
   const mentions = homeMentions(
     unread.data?.pages.flatMap((page) => page.items) ?? [],
     new Set([...issues.map(({ issue }) => issue.id), ...endingIds]),
-  ).filter(({ latest }) => refs.has(latest.projectId));
+  ).filter(({ latest }) => latest.projectId !== null && refs.has(latest.projectId));
   // When the cycle ends, by its end date; one the running list does not hold ends soon.
   const cycleEnds = (cycleId: number | null) => {
     const endDate = cycleId == null ? undefined : running.cycles.get(cycleId)?.endDate;
@@ -111,7 +111,7 @@ export default function HomeForYou({
         ...mentions.map(({ latest: n, ids }) => (
           <HomeIssueRow
             key={`mention:${n.issueId}`}
-            href={issuePath(ws, refs.get(n.projectId)!, n.issueSeq!)}
+            href={issuePath(ws, refs.get(n.projectId!)!, n.issueSeq!)}
             stateType={n.issueStateType ?? 'unstarted'}
             color="currentColor"
             identifier={`${n.projectKey}-${n.issueSeq}`}
@@ -131,7 +131,7 @@ export default function HomeForYou({
             }
             wide
             onOpen={() => ids.forEach((id) => markRead.mutate({ id, read: true }))}
-            onOpenPanel={() => onOpenIssue(refs.get(n.projectId)!, n.issueId!)}
+            onOpenPanel={() => onOpenIssue(refs.get(n.projectId!)!, n.issueId!)}
           />
         )),
       ],

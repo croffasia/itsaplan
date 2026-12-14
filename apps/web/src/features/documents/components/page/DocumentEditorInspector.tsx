@@ -14,7 +14,7 @@ import DocumentMoveDialog from '../DocumentMoveDialog';
 import DocumentSidePanel from './DocumentSidePanel';
 
 export default function DocumentEditorInspector({
-  projectKey,
+  spaceKey,
   document,
   ancestors,
   editor,
@@ -29,7 +29,7 @@ export default function DocumentEditorInspector({
   onClose,
   focus,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   ancestors: ProjectDocumentSummary[];
   editor: Editor | null;
@@ -60,7 +60,7 @@ export default function DocumentEditorInspector({
     <DocumentSidePanel label={t('details')} closeLabel={t('closeDetails')} onClose={onClose}>
       <div className="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto px-4 pt-1 pb-8">
         <DocumentDetailsAccessGroup
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           document={document}
           parent={ancestors.at(-1) ?? null}
           onTransferOwner={onTransferOwner}
@@ -70,20 +70,20 @@ export default function DocumentEditorInspector({
         <DocumentDetailsInfoGroup document={document} wordCount={wordCount} />
         {canReadWorkItems && (
           <DocumentDetailsWorkItems
-            projectKey={projectKey}
+            spaceKey={spaceKey}
             documentId={document.id}
             canLink={canLinkWorkItems}
           />
         )}
         <DocumentDetailsAssets
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={document.id}
           editor={editor}
           canUpload={canUpload}
           canDelete={canDeleteAssets}
         />
         <DocumentDetailsHistory
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={document.id}
           version={document.version}
           onOpen={onOpenHistory}
@@ -91,7 +91,7 @@ export default function DocumentEditorInspector({
       </div>
       {onMove && moveOpen && (
         <DocumentMoveDialog
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={document.id}
           onPick={(move, parent) => {
             setMoveOpen(false);

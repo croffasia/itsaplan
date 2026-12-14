@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "URL del link",
     "codeBlock": "Blocco di codice",
+    "diagram": "Diagramma",
+    "diagramCode": "Codice",
+    "diagramView": "Diagramma",
+    "diagramError": "Impossibile disegnare il diagramma:",
     "table": "Tabella",
     "tableAddRow": "Aggiungi riga",
     "tableDeleteRow": "Elimina riga",

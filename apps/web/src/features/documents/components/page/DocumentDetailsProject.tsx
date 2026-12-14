@@ -15,7 +15,7 @@ export default function DocumentDetailsProject({
   const t = useTranslations('documents');
   return (
     <DocumentDetailsValue interactive={Boolean(onMove)} title={t('moveTo')} onClick={onMove}>
-      <DocumentsProjectKey projectKey={projectRef} />
+      <DocumentsProjectKey projectRef={projectRef} />
       <span className="truncate" dir="auto">
         {name}
       </span>

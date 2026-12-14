@@ -79,6 +79,9 @@
       "action": "Eliminar equipo",
       "hint": "Se eliminan con él sus miembros, roles, plantillas de proyecto, invitaciones, habilidades, herramientas e integraciones. Las personas conservan sus cuentas y sus otros equipos.",
       "blocked": "Elimina primero los proyectos y los agentes de IA del equipo.",
+      "blockedPages": "Mueve o elimina primero las páginas de Documentos del equipo, o pídeselo al propietario del espacio.",
+      "pagesDeleted": "También se eliminan sus páginas de Documentos: {count}.",
+      "pagesPrivate": "Privadas, que solo ven sus autores: {count}.",
       "title": "¿Eliminar {name}?",
       "description": "<strong>{name}</strong> se elimina junto con sus miembros, roles, plantillas de proyecto, invitaciones, habilidades, herramientas e integraciones. Las personas conservan sus cuentas y sus otros equipos. No se puede deshacer.",
       "deleted": "Equipo eliminado"
@@ -912,7 +915,9 @@
     "delete": {
       "action": "Eliminar espacio de trabajo",
       "hint": "Sus equipos se eliminan con él. Las personas conservan sus cuentas y sus otros equipos.",
-      "blocked": "Elimina primero los proyectos y los agentes de IA de sus equipos.",
+      "blocked": "Elimina primero los proyectos y los agentes de IA de sus equipos, y sus iniciativas.",
+      "pagesDeleted": "También se eliminan sus páginas de Documentos: {count}.",
+      "pagesPrivate": "Privadas, que solo ven sus autores: {count}.",
       "title": "¿Eliminar {name}?",
       "description": "<strong>{name}</strong> y sus equipos se eliminan. Las personas conservan sus cuentas y sus otros equipos. No se puede deshacer.",
       "deleted": "Espacio de trabajo eliminado"

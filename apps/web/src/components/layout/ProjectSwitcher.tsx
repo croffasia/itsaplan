@@ -90,7 +90,6 @@ export default function ProjectSwitcher({
           <ProjectSwitcherMenu
             workspaces={workspaces}
             currentWorkspace={currentWorkspace}
-            projects={projects}
             workspace={workspace}
             teams={workspaceTeams}
             currentTeam={currentTeam}

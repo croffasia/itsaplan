@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useHomeAsideTabs } from '@/cloud';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
 import type { HomeAsideTabProps } from '@/utils/homeAsideTabs';
 import { homeInboxPath } from '@/utils/paths';
@@ -10,12 +11,13 @@ import HomeAsideLink from './HomeAsideLink';
 import HomeTabCount from './HomeTabCount';
 import HomeInbox from './HomeInbox';
 
-// The column beside the home page's lists: the inbox with the unread count of the workspace's
-// projects, and the tabs an edition adds. The tab opened last is kept per user in this browser.
+// The column beside the home page's lists: the inbox with the workspace's unread count, and the
+// tabs an edition adds. The tab opened last is kept per user in this browser.
 export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { userId: string }) {
   const t = useTranslations('home.inbox');
   const ws = useWorkspaceSlug();
-  const unread = useInboxUnread(props.projectIds).data;
+  const workspaceId = useCurrentWorkspace()?.id;
+  const unread = useInboxUnread(workspaceId ? { workspaceId } : null).data;
   const tabs = useHomeAsideTabs(
     [
       {

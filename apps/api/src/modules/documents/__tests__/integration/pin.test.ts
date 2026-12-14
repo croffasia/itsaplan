@@ -27,8 +27,8 @@ function documents(api: Client, projectKey = 'MKT') {
   return api.projects({ projectKey }).documents;
 }
 
-function pin(api: Client, documentId: number, placement: Placement = {}, projectKey = 'MKT') {
-  return documents(api, projectKey)({ documentId }).pin.patch({ isPinned: true, ...placement });
+function pin(api: Client, documentId: number, placement: Placement = {}) {
+  return api.documents({ documentId }).pin.patch({ isPinned: true, ...placement });
 }
 
 async function createPages(api: Client, titles: string[]) {
@@ -61,24 +61,24 @@ describe('document pins', () => {
     const page = (await documents(owner).post({ title: 'Start here' })).data!;
     expect(page.isPinned).toBe(false);
 
-    const pinned = await documents(owner)({ documentId: page.id }).pin.patch({ isPinned: true });
+    const pinned = await owner.documents({ documentId: page.id }).pin.patch({ isPinned: true });
     expect(pinned.status).toBe(200);
     expect(pinned.data).toEqual({ isPinned: true });
 
-    const seen = (await documents(member)({ documentId: page.id }).get()).data!;
+    const seen = (await member.documents({ documentId: page.id }).get()).data!;
     expect(seen).toMatchObject({ isPinned: true, version: page.version });
     expect(seen.updatedAt).toEqual(page.updatedAt);
     expect((await documents(member).get({ query: {} })).data?.[0]).toMatchObject({
       id: page.id,
       isPinned: true,
     });
-    expect((await documents(owner)({ documentId: page.id }).revisions.get()).data).toHaveLength(1);
+    expect((await owner.documents({ documentId: page.id }).revisions.get()).data).toHaveLength(1);
 
-    const unpinned = await documents(owner)({ documentId: page.id }).pin.patch({
+    const unpinned = await owner.documents({ documentId: page.id }).pin.patch({
       isPinned: false,
     });
     expect(unpinned.data).toEqual({ isPinned: false });
-    expect((await documents(member)({ documentId: page.id }).get()).data?.isPinned).toBe(false);
+    expect((await member.documents({ documentId: page.id }).get()).data?.isPinned).toBe(false);
   });
 
   it('lets a member who may edit pages pin, and refuses one who may not', async () => {
@@ -92,14 +92,14 @@ describe('document pins', () => {
     const outsider = authedApi((await signUpTestUser()).cookie);
     const page = (await documents(owner).post({ title: 'Guide' })).data!;
     const pin = (api: Client, isPinned: boolean) =>
-      documents(api)({ documentId: page.id }).pin.patch({ isPinned });
+      api.documents({ documentId: page.id }).pin.patch({ isPinned });
 
     expect((await pin(reader, true)).status).toBe(403);
     expect((await pin(outsider, true)).status).toBe(403);
-    expect((await documents(owner)({ documentId: page.id }).get()).data?.isPinned).toBe(false);
+    expect((await owner.documents({ documentId: page.id }).get()).data?.isPinned).toBe(false);
 
     expect((await pin(editor, true)).status).toBe(200);
-    expect((await documents(reader)({ documentId: page.id }).get()).data?.isPinned).toBe(true);
+    expect((await reader.documents({ documentId: page.id }).get()).data?.isPinned).toBe(true);
     expect((await pin(reader, false)).status).toBe(403);
     expect((await pin(editor, false)).data).toEqual({ isPinned: false });
   });
@@ -110,24 +110,24 @@ describe('document pins', () => {
     const other = await addMember(owner);
     const hidden = (await documents(owner).post({ title: 'Hidden', isPrivate: true })).data!;
     const shared = (await documents(owner).post({ title: 'Shared' })).data!;
-    await documents(owner)({ documentId: shared.id }).access.post({
+    await owner.documents({ documentId: shared.id }).access.post({
       version: 1,
       isPrivate: true,
       memberIds: [editor.userId],
     });
     const mine = (await documents(editor.api).post({ title: 'Mine', isPrivate: true })).data!;
     const archived = (await documents(owner).post({ title: 'Old' })).data!;
-    await documents(owner)({ documentId: archived.id }).archive.post({ version: 1 });
+    await owner.documents({ documentId: archived.id }).archive.post({ version: 1 });
 
     const pin = (api: Client, documentId: number) =>
-      documents(api)({ documentId }).pin.patch({ isPinned: true });
+      api.documents({ documentId }).pin.patch({ isPinned: true });
     expect((await pin(editor.api, hidden.id)).status).toBe(404);
     expect((await pin(other.api, shared.id)).status).toBe(404);
     expect((await pin(editor.api, shared.id)).status).toBe(400);
     expect((await pin(editor.api, mine.id)).status).toBe(400);
     expect((await pin(editor.api, archived.id)).status).toBe(409);
     for (const id of [hidden.id, shared.id, archived.id]) {
-      expect((await documents(owner)({ documentId: id }).get()).data?.isPinned).toBe(false);
+      expect((await owner.documents({ documentId: id }).get()).data?.isPinned).toBe(false);
     }
   });
 
@@ -137,25 +137,25 @@ describe('document pins', () => {
     const mine = (await documents(owner).post({ title: 'Mine', isPrivate: true })).data!;
     const theirs = (await documents(member).post({ title: 'Theirs', isPrivate: true })).data!;
     const archived = (await documents(owner).post({ title: 'Old' })).data!;
-    await documents(owner)({ documentId: archived.id }).archive.post({ version: 1 });
+    await owner.documents({ documentId: archived.id }).archive.post({ version: 1 });
 
     const pin = (documentId: number) =>
-      documents(owner)({ documentId }).pin.patch({ isPinned: true });
+      owner.documents({ documentId }).pin.patch({ isPinned: true });
     expect((await pin(999_999)).status).toBe(404);
     expect((await pin(theirs.id)).status).toBe(404);
     expect((await pin(mine.id)).status).toBe(400);
     expect((await pin(archived.id)).status).toBe(409);
     expect(
       // @ts-expect-error the body must carry isPinned
-      (await documents(owner)({ documentId: archived.id }).pin.patch({})).status,
+      (await owner.documents({ documentId: archived.id }).pin.patch({})).status,
     ).toBe(400);
-    expect((await documents(owner)({ documentId: mine.id }).get()).data?.isPinned).toBe(false);
+    expect((await owner.documents({ documentId: mine.id }).get()).data?.isPinned).toBe(false);
   });
 
   it('shows a pin only while its page is public and active', async () => {
     const owner = await setupOwnerProject();
     const page = (await documents(owner).post({ title: 'Guide' })).data!;
-    const doc = documents(owner)({ documentId: page.id });
+    const doc = owner.documents({ documentId: page.id });
     await doc.pin.patch({ isPinned: true });
 
     expect((await doc.access.post({ version: 1, isPrivate: true })).data?.isPinned).toBe(false);
@@ -169,7 +169,7 @@ describe('document pins', () => {
     const owner = await setupOwnerProject();
     const member = await addMember(owner);
     const page = (await documents(owner).post({ title: 'Guide' })).data!;
-    const doc = documents(owner)({ documentId: page.id });
+    const doc = owner.documents({ documentId: page.id });
     await doc.pin.patch({ isPinned: true });
 
     const shared = await doc.access.post({
@@ -178,7 +178,7 @@ describe('document pins', () => {
       memberIds: [member.userId],
     });
     expect(shared.data).toMatchObject({ visibility: 'restricted', isPinned: false });
-    expect((await documents(member.api)({ documentId: page.id }).get()).data?.isPinned).toBe(false);
+    expect((await member.api.documents({ documentId: page.id }).get()).data?.isPinned).toBe(false);
     await doc.pin.patch({ isPinned: false });
     expect((await doc.pin.patch({ isPinned: true })).status).toBe(400);
   });
@@ -221,9 +221,9 @@ describe('document pins', () => {
     expect((await pin(member, a.id, { afterId: b.id, beforeId: c.id })).status).toBe(200);
     expect(await pinOrder(member)).toEqual(['B', 'A', 'C']);
 
-    const moved = (await documents(owner)({ documentId: a.id }).get()).data!;
+    const moved = (await owner.documents({ documentId: a.id }).get()).data!;
     expect(moved).toMatchObject({ version: a.version, updatedAt: a.updatedAt });
-    expect((await documents(owner)({ documentId: a.id }).revisions.get()).data).toHaveLength(1);
+    expect((await owner.documents({ documentId: a.id }).revisions.get()).data).toHaveLength(1);
   });
 
   it('moves only the moved pin until no room is left between two pins', async () => {
@@ -253,14 +253,14 @@ describe('document pins', () => {
     expect(await places()).toEqual({ [a.id]: 1024, [next.id]: 2048, [last.id]: 3072 });
     expect(await pinOrder(owner)).toEqual(['A', next.title, last.title]);
     for (const page of [a, b, c]) {
-      expect((await documents(owner)({ documentId: page.id }).get()).data?.version).toBe(1);
+      expect((await owner.documents({ documentId: page.id }).get()).data?.version).toBe(1);
     }
   });
 
   it('refuses to move a page that is not pinned, and leaves it unpinned', async () => {
     const owner = await setupOwnerProject();
     const [a, b] = await pinnedPages(owner, ['A', 'B', 'C']);
-    const moved = documents(owner)({ documentId: b.id });
+    const moved = owner.documents({ documentId: b.id });
     const loose = (await documents(owner).post({ title: 'Loose' })).data!;
     await moved.pin.patch({ isPinned: false });
 
@@ -276,7 +276,7 @@ describe('document pins', () => {
   it('clears the place of an unpinned page, so it goes last when pinned again', async () => {
     const owner = await setupOwnerProject();
     const [a] = await pinnedPages(owner, ['A', 'B', 'C']);
-    const doc = documents(owner)({ documentId: a.id });
+    const doc = owner.documents({ documentId: a.id });
 
     expect((await doc.pin.patch({ isPinned: false })).data).toEqual({ isPinned: false });
     expect((await doc.get()).data).toMatchObject({ isPinned: false, pinPosition: null });
@@ -288,7 +288,7 @@ describe('document pins', () => {
   it('keeps the place of a pin hidden while its page is private, and never anchors on it', async () => {
     const owner = await setupOwnerProject();
     const [a, b, c] = await pinnedPages(owner, ['A', 'B', 'C']);
-    const hidden = documents(owner)({ documentId: b.id });
+    const hidden = owner.documents({ documentId: b.id });
     await hidden.access.post({ version: 1, isPrivate: true });
     expect((await hidden.get()).data).toMatchObject({ isPinned: false, pinPosition: null });
 
@@ -305,7 +305,7 @@ describe('document pins', () => {
     const loose = (await documents(owner).post({ title: 'Loose' })).data!;
     await createProject(owner, { key: 'OPS', name: 'Ops' });
     const elsewhere = (await documents(owner, 'OPS').post({ title: 'Elsewhere' })).data!;
-    await pin(owner, elsewhere.id, {}, 'OPS');
+    await pin(owner, elsewhere.id);
 
     expect((await pin(owner, c.id, { afterId: loose.id })).status).toBe(409);
     expect((await pin(owner, c.id, { afterId: elsewhere.id })).status).toBe(409);
@@ -316,7 +316,7 @@ describe('document pins', () => {
     expect((await pin(owner, c.id, { afterId: c.id })).status).toBe(400);
     expect((await pin(owner, c.id, { afterId: 0 })).status).toBe(400);
     expect(
-      (await documents(owner)({ documentId: c.id }).pin.patch({ isPinned: false, beforeId: a.id }))
+      (await owner.documents({ documentId: c.id }).pin.patch({ isPinned: false, beforeId: a.id }))
         .status,
     ).toBe(400);
     expect(await pinOrder(owner)).toEqual(['A', 'B', 'C']);
@@ -346,7 +346,7 @@ describe('document pins', () => {
     await owner.projects({ projectKey: 'MKT' }).settings.patch({ features: { documents: false } });
 
     expect(
-      (await documents(owner)({ documentId: page.id }).pin.patch({ isPinned: true })).status,
+      (await owner.documents({ documentId: page.id }).pin.patch({ isPinned: true })).status,
     ).toBe(403);
   });
 });

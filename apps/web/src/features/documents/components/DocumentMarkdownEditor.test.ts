@@ -412,7 +412,7 @@ describe('DocumentMarkdownEditor schema attrs', () => {
       mention: ['username'],
       documentBlock: ['blockId', 'kind', 'ref'],
       codeBlock: ['blockId', 'language'],
-      image: ['alt', 'blockId', 'src', 'style', 'title', 'width'],
+      image: ['alt', 'blockId', 'href', 'src', 'style', 'title', 'width'],
       table: ['blockId'],
       tableRow: [],
       tableHeader: ['align', 'colspan', 'colwidth', 'rowspan'],

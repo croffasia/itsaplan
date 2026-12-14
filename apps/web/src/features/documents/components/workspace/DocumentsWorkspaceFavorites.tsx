@@ -1,23 +1,23 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import type { DocumentSpace, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { useDocumentLinks } from '../../context/documentLinks';
 import { compareDocuments } from '../../utils/documentList';
-import DocumentsProjectKey from '../DocumentsProjectKey';
+import DocumentsSpaceLabel from '../DocumentsSpaceLabel';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 import DocumentsRailGroup from '../rail/DocumentsRailGroup';
 import DocumentsRailLink from '../rail/DocumentsRailLink';
 
-// The favorite pages of every project, by title, each with its project's key.
+// The favorite pages of every space, by title, each with the key or name of its space.
 export default function DocumentsWorkspaceFavorites({
   documents,
   activeId,
-  refOf,
+  keyOf,
 }: {
   documents: ProjectDocumentSummary[];
   activeId: number | null;
-  refOf: (projectId: number) => string;
+  keyOf: (space: DocumentSpace) => string;
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
@@ -29,15 +29,15 @@ export default function DocumentsWorkspaceFavorites({
   return (
     <DocumentsRailGroup label={t('favoritePages')}>
       {favorites.map((document) => {
-        const ref = refOf(document.projectId);
+        const spaceKey = keyOf(document);
         return (
           <DocumentsRailLink
             key={document.id}
-            href={links.page(ref, document.id)}
+            href={links.page(spaceKey, document.id)}
             active={document.id === activeId}
             icon={<DocumentsRailIcon icon={document.icon} />}
             title={document.title.trim() || t('untitled')}
-            detail={<DocumentsProjectKey projectKey={ref} className="max-w-16" />}
+            detail={<DocumentsSpaceLabel spaceKey={spaceKey} className="max-w-16" />}
           />
         );
       })}

@@ -6,12 +6,12 @@ import DocumentCommentReply from './DocumentCommentReply';
 
 // The box at the foot of the comments panel that starts a thread on the whole page.
 export default function DocumentCommentsPageBox({
-  projectKey,
+  spaceKey,
   documentId,
   busy,
   onSend,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   busy: boolean;
   onSend: (body: string) => Promise<void>;
@@ -20,7 +20,7 @@ export default function DocumentCommentsPageBox({
   const [body, setBody] = useState('');
   return (
     <DocumentCommentReply
-      projectKey={projectKey}
+      spaceKey={spaceKey}
       documentId={documentId}
       value={body}
       placeholder={t('pagePlaceholder')}

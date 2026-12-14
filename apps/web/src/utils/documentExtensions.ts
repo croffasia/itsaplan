@@ -45,8 +45,9 @@ export type DocumentAction = {
   | { Dialog: ComponentType<DocumentActionDialogProps>; run?: never }
 );
 
+// `spaceKey` names the page's Docs: a project's ref, `team:<id>` or `workspace:<id>`.
 export interface DocumentActionContext {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
 }
 

@@ -6,10 +6,14 @@ import { managesDocument, sharedThroughAncestor } from './documentAccess';
 function page(id: number, patch: Partial<ProjectDocumentSummary> = {}): ProjectDocumentSummary {
   return {
     id,
+    workspaceId: 1,
+    teamId: null,
     projectId: 1,
     parentId: null,
     title: `Page ${id}`,
     icon: null,
+    cover: null,
+    coverPosition: 50,
     metadata: {},
     fullWidth: false,
     isPrivate: false,

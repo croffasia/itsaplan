@@ -11,10 +11,14 @@ import {
 function document(id: number, parentId: number | null, title: string): ProjectDocumentSummary {
   return {
     id,
+    workspaceId: 1,
+    teamId: null,
     projectId: 1,
     parentId,
     title,
     icon: null,
+    cover: null,
+    coverPosition: 50,
     metadata: {},
     fullWidth: false,
     isPrivate: false,

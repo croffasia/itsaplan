@@ -117,10 +117,10 @@ export function attachmentObjectKey(
 }
 
 // The same for an attachment of something that belongs to a workspace and no project:
-// an initiative.
+// an initiative, a Docs page of a team or of the workspace.
 export function workspaceAttachmentObjectKey(
   workspaceId: number,
-  namespace: 'initiatives',
+  namespace: 'initiatives' | 'documents',
   ownerId: number,
   filename: string,
 ): string {

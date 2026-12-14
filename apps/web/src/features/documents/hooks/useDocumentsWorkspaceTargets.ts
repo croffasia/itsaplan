@@ -9,23 +9,22 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useSession } from '@/lib/auth-client';
 import { viewerCan } from '@/utils/permissions';
-import { useHomeDocumentProjects } from '../context/documentLinks';
+import { useHomeDocumentSpaces } from '../context/documentLinks';
 import { movesDocumentAway } from '../utils/documentAccess';
 
 // Where a page dragged under Home may land: in its own tree, in the same tree (shared or private)
-// of another project, or on the row of another project, when it may leave its own and the user
-// adds pages there. Other targets are left out of both the pointer and the arrow keys, so the
-// nearest one never refuses the page.
+// of other Docs, or on the row of other Docs, when it may leave its own and the user adds pages
+// there. Other targets are left out of both the pointer and the arrow keys, so the nearest one
+// never refuses the page.
 export function useDocumentsWorkspaceTargets() {
-  const projects = useHomeDocumentProjects();
+  const spaces = useHomeDocumentSpaces();
   const userId = useSession().data?.user.id ?? null;
 
-  const accessOf = (projectId: unknown) =>
-    projects.find(({ project }) => project.id === projectId)?.access;
+  const accessOf = (spaceKey: unknown) => spaces.find((space) => space.key === spaceKey)?.access;
 
   const reachableFrom = (active: Active | null) => {
     const from = active?.data.current;
-    const access = accessOf(from?.projectId);
+    const access = accessOf(from?.spaceKey);
     const leaves =
       !!from &&
       !!access &&
@@ -37,15 +36,15 @@ export function useDocumentsWorkspaceTargets() {
     return ({ data }: DroppableContainer) => {
       const to = data.current;
       if (!from || !to) return true;
-      const sameProject = to.projectId === from.projectId;
-      if (!sameProject) {
-        const targetAccess = accessOf(to.projectId);
+      const sameSpace = to.spaceKey === from.spaceKey;
+      if (!sameSpace) {
+        const targetAccess = accessOf(to.spaceKey);
         if (!leaves || !targetAccess || !viewerCan(targetAccess, 'documents', 'create')) {
           return false;
         }
       }
-      const projectRow = to.isPrivate === undefined;
-      return projectRow ? !sameProject : to.privateTree === from.privateTree;
+      const spaceRow = to.isPrivate === undefined;
+      return spaceRow ? !sameSpace : to.privateTree === from.privateTree;
     };
   };
 

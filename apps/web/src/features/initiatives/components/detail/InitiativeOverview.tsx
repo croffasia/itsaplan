@@ -43,7 +43,11 @@ export default function InitiativeOverview({
         </div>
         <aside className="flex flex-col gap-6 @4xl:ms-auto @4xl:w-88 @4xl:shrink-0">
           {(projectKey == null || features.documents) && (
-            <InitiativeDocuments projectKey={projectKey} initiativeId={initiative.id} />
+            <InitiativeDocuments
+              projectKey={projectKey}
+              initiativeId={initiative.id}
+              editable={initiative.editable}
+            />
           )}
           <InitiativeAttachments initiativeId={initiative.id} canEdit={initiative.editable} />
         </aside>

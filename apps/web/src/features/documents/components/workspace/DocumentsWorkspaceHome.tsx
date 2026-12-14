@@ -11,8 +11,8 @@ import DocumentsWorkspaceHomeEmpty from './DocumentsWorkspaceHomeEmpty';
 import DocumentsWorkspacePinned from './DocumentsWorkspacePinned';
 
 // Docs home of the workspace or of one of its teams (`teamName`): the threads that wait for the
-// user, the pinned pages and the recent pages of its projects, each with its project's key, or
-// the ways to write the first page while there is none.
+// user, the pinned pages and the recent pages of its spaces, each with the key or name of its
+// space, or the ways to write the first page while there is none.
 export default function DocumentsWorkspaceHome({
   teamName,
   subtitle,
@@ -23,17 +23,17 @@ export default function DocumentsWorkspaceHome({
   docs: ReturnType<typeof useDocumentsOfWorkspace>;
 }) {
   if (docs.failed) {
-    return <DocumentsState projectKey="" current={teamName} kind="failed" onRetry={docs.retry} />;
+    return <DocumentsState spaceKey="" current={teamName} kind="failed" onRetry={docs.retry} />;
   }
   let lists: ReactNode;
   if (docs.documents.length === 0) {
-    lists = <DocumentsWorkspaceHomeEmpty projects={docs.projects} />;
+    lists = <DocumentsWorkspaceHomeEmpty spaces={docs.spaces} />;
   } else {
     lists = (
       <>
-        <DocumentsHomeForYou threads={docs.forYou} refOf={docs.refOf} />
-        <DocumentsWorkspacePinned cards={docs.pinned} refOf={docs.refOf} />
-        <DocumentsHomeRecent documents={docs.documents} visits={docs.visits} refOf={docs.refOf} />
+        <DocumentsHomeForYou threads={docs.forYou} keyOf={docs.keyOf} />
+        <DocumentsWorkspacePinned cards={docs.pinned} keyOf={docs.keyOf} />
+        <DocumentsHomeRecent documents={docs.documents} visits={docs.visits} keyOf={docs.keyOf} />
       </>
     );
   }

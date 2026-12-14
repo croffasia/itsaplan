@@ -3,7 +3,9 @@ import {
   agentTool,
   aiAgent,
   db,
+  documentAsset,
   insertOwnedTeam,
+  lockWorkspaceStorage,
   isReservedSlug,
   slugTaken,
   teamWorkspaceId,
@@ -12,6 +14,8 @@ import {
   issueActivity,
   project,
   projectColumn,
+  projectDocument,
+  projectDocumentMember,
   projectMember,
   team,
   teamInvite,
@@ -21,7 +25,7 @@ import {
   workspace,
   workspaceManager,
 } from '@repo/db';
-import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
 import { getLimits } from '#shared/limits';
@@ -53,6 +57,7 @@ import {
   projectGrant,
   workspaceGrant,
   workspaceGrants,
+  getWorkspaceRole,
   workspaceHoldsWork,
   withSlugConflict,
 } from '#modules/workspaces/service';
@@ -113,6 +118,10 @@ export interface TeamRow {
   agentCount: number;
   skillCount: number;
   toolCount: number;
+  // Pages of the team's own Docs, outside its projects. Only the team's owners see the counts,
+  // which say what deleting the team takes; anyone else gets 0.
+  pageCount: number;
+  privatePageCount: number;
   createdAt: string;
 }
 
@@ -278,6 +287,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
     agentCounts,
     skillCounts,
     toolCounts,
+    pageCounts,
   ] = await Promise.all([
     db
       .select({
@@ -326,6 +336,15 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       .from(agentTool)
       .where(inArray(agentTool.teamId, ids))
       .groupBy(agentTool.teamId),
+    db
+      .select({
+        teamId: projectDocument.teamId,
+        count: sql<number>`count(*)::int`,
+        private: sql<number>`count(*) filter (where ${projectDocument.isPrivate})::int`,
+      })
+      .from(projectDocument)
+      .where(and(inArray(projectDocument.teamId, ids), isNull(projectDocument.projectId)))
+      .groupBy(projectDocument.teamId),
   ]);
   const projects = new Map(projectCounts.map((r) => [r.teamId, r]));
   const members = new Map(memberCounts.map((r) => [r.teamId, r]));
@@ -334,6 +353,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
   const agents = new Map(agentCounts.map((r) => [r.teamId, r.count]));
   const skills = new Map(skillCounts.map((r) => [r.teamId, r.count]));
   const tools = new Map(toolCounts.map((r) => [r.teamId, r.count]));
+  const pages = new Map(pageCounts.map((r) => [r.teamId, r]));
 
   return rows.map((row) => {
     const grant = grants.get(row.id) ?? null;
@@ -361,6 +381,8 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       agentCount: agents.get(row.id) ?? 0,
       skillCount: skills.get(row.id) ?? 0,
       toolCount: tools.get(row.id) ?? 0,
+      pageCount: standing === 'owner' ? (pages.get(row.id)?.count ?? 0) : 0,
+      privatePageCount: standing === 'owner' ? (pages.get(row.id)?.private ?? 0) : 0,
       createdAt: iso(row.createdAt),
     };
   });
@@ -872,6 +894,8 @@ export async function createTeam(
         agentCount: 0,
         skillCount: 0,
         toolCount: 0,
+        pageCount: 0,
+        privatePageCount: 0,
         createdAt: iso(row.createdAt),
       };
     }),
@@ -909,23 +933,51 @@ export async function updateTeam(
 }
 
 // A team holding a project or an AI agent is kept: those are people's work, and the
-// delete cascades to everything the team owns.
-export async function deleteTeam(teamId: number): Promise<void> {
+// delete cascades to everything the team owns. Its Docs pages go with it only when the
+// workspace's owner deletes it, since a private page is seen by its author alone.
+export async function deleteTeam(teamId: number, userId: string): Promise<void> {
+  const [owner] = await db
+    .select({ workspaceId: team.workspaceId })
+    .from(team)
+    .where(eq(team.id, teamId));
+  if (!owner) return;
+  const takesPages = (await getWorkspaceRole(owner.workspaceId, userId)) === 'owner';
   const skillKeys = await teamSkillObjectKeys(teamId);
-  const deleted = await db
-    .delete(team)
-    .where(
-      and(
-        eq(team.id, teamId),
-        sql`not exists (select 1 from ${project} where ${project.teamId} = ${team.id})`,
-        sql`not exists (select 1 from ${aiAgent} where ${aiAgent.teamId} = ${team.id})`,
-      ),
-    )
-    .returning({ id: team.id });
-  if (deleted.length === 0) {
-    throw new HttpError(409, 'Delete the projects and AI agents of the team first');
+  const pageKeys = await db.transaction(async (tx) => {
+    // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
+    await lockWorkspaceStorage(tx, owner.workspaceId);
+    const assets = await tx
+      .select({ s3Key: documentAsset.s3Key })
+      .from(documentAsset)
+      .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
+      .where(eq(projectDocument.teamId, teamId));
+    const deleted = await tx
+      .delete(team)
+      .where(
+        and(
+          eq(team.id, teamId),
+          sql`not exists (select 1 from ${project} where ${project.teamId} = ${team.id})`,
+          sql`not exists (select 1 from ${aiAgent} where ${aiAgent.teamId} = ${team.id})`,
+          takesPages
+            ? undefined
+            : sql`not exists (select 1 from ${projectDocument} where ${projectDocument.teamId} = ${team.id})`,
+        ),
+      )
+      .returning({ id: team.id });
+    return deleted.length > 0 ? assets.map((asset) => asset.s3Key) : null;
+  });
+  if (pageKeys === null) {
+    const holdsWork =
+      (await db.$count(project, eq(project.teamId, teamId))) > 0 ||
+      (await db.$count(aiAgent, eq(aiAgent.teamId, teamId))) > 0;
+    throw new HttpError(
+      409,
+      holdsWork
+        ? 'Delete the projects and AI agents of the team first'
+        : 'Move or delete the Docs pages of the team first, or ask the owner of its workspace',
+    );
   }
-  await deleteObjects(skillKeys);
+  await deleteObjects([...skillKeys, ...pageKeys]);
 }
 
 async function membershipInTransaction(
@@ -1023,6 +1075,51 @@ async function assertLeavesNoProjectOwnerless(
   );
 }
 
+// Drops the person's shares of the pages they stop reading: the team's own pages, or every page of
+// the workspace outside its projects when this was their last team there. The workspace's owner
+// and admins read every space, so they keep their shares.
+async function dropSpaceShares(tx: Transaction, teamId: number, userId: string): Promise<void> {
+  const [owner] = await tx
+    .select({ workspaceId: team.workspaceId })
+    .from(team)
+    .where(eq(team.id, teamId));
+  if (!owner) return;
+  const [manager] = await tx
+    .select({ userId: workspaceManager.userId })
+    .from(workspaceManager)
+    .where(
+      and(eq(workspaceManager.workspaceId, owner.workspaceId), eq(workspaceManager.userId, userId)),
+    );
+  if (manager) return;
+  const [otherTeam] = await tx
+    .select({ teamId: teamMember.teamId })
+    .from(teamMember)
+    .innerJoin(team, eq(team.id, teamMember.teamId))
+    .where(
+      and(
+        eq(teamMember.userId, userId),
+        eq(team.workspaceId, owner.workspaceId),
+        ne(teamMember.teamId, teamId),
+      ),
+    )
+    .limit(1);
+  const pages = otherTeam
+    ? eq(projectDocument.teamId, teamId)
+    : eq(projectDocument.workspaceId, owner.workspaceId);
+  await tx.delete(projectDocumentMember).where(
+    and(
+      eq(projectDocumentMember.userId, userId),
+      inArray(
+        projectDocumentMember.documentId,
+        tx
+          .select({ id: projectDocument.id })
+          .from(projectDocument)
+          .where(and(isNull(projectDocument.projectId), pages)),
+      ),
+    ),
+  );
+}
+
 // Ends a team membership: the member leaves the team and every project it owns. What
 // they already did in those projects stays — issues keep their assignee and their
 // author.
@@ -1035,6 +1132,7 @@ async function dropTeamMembership(tx: Transaction, teamId: number, userId: strin
     .delete(projectMember)
     .where(and(eq(projectMember.userId, userId), inArray(projectMember.projectId, teamProjects)));
   await dropShares(tx, userId, teamProjects);
+  await dropSpaceShares(tx, teamId, userId);
   // A pending invite this member created outlives them otherwise, keeping the
   // registration gate open on their behalf after they were removed.
   await tx
@@ -1129,8 +1227,8 @@ export async function leaveTeam(teamId: number, userId: string): Promise<void> {
 }
 
 // What an account leaves in the workspaces, as it is deleted. A workspace it owns that holds
-// no project and no AI agent goes with the account, teams and all; any other passes to the
-// instance owner, so its people keep a workspace somebody manages. In every workspace, the
+// none of people's work (workspaceHoldsWork) goes with the account, teams and all; any other
+// passes to the instance owner, so its people keep a workspace somebody manages. In every workspace, the
 // teams and projects it owned alone pass to the workspace's owner.
 export async function releaseWorkspaces(userId: string): Promise<void> {
   const owned = await db

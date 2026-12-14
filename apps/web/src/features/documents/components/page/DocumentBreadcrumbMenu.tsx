@@ -17,7 +17,7 @@ import { useDocumentLinks } from '../../context/documentLinks';
 // One breadcrumb: a link to the page and a menu of the pages under it. With `plainHref` a plain
 // click goes there, and `href` is only what a new tab opens.
 export default function DocumentBreadcrumbMenu({
-  projectKey,
+  spaceKey,
   label,
   href,
   plainHref,
@@ -26,7 +26,7 @@ export default function DocumentBreadcrumbMenu({
   createLabel,
   onCreate,
 }: {
-  projectKey: string;
+  spaceKey: string;
   label: string;
   href: string;
   plainHref?: string;
@@ -76,7 +76,7 @@ export default function DocumentBreadcrumbMenu({
           {pages.length > 0 && <DropdownMenuSeparator />}
           {pages.map((page) => (
             <DropdownMenuItem key={page.id} asChild>
-              <Link href={links.page(projectKey, page.id)}>
+              <Link href={links.page(spaceKey, page.id)}>
                 <span
                   className="grid size-5 shrink-0 place-items-center text-[15px] leading-none text-muted-foreground"
                   aria-hidden

@@ -42,7 +42,7 @@ async function thread(author: Member, body: string, title = 'Plan') {
     })
   ).data!;
   const root = (
-    await documents({ documentId: created.id }).comments.post({
+    await author.api.documents({ documentId: created.id }).comments.post({
       body,
       quote: 'Hello',
       from: 1,
@@ -54,10 +54,7 @@ async function thread(author: Member, body: string, title = 'Plan') {
 }
 
 const reply = (member: Member, documentId: number, threadId: string, body: string) =>
-  member.api
-    .projects({ projectKey: 'DOC' })
-    .documents({ documentId })
-    .comments.post({ parentId: threadId, body });
+  member.api.documents({ documentId }).comments.post({ parentId: threadId, body });
 
 const forYou = async (member: Member) => {
   const response = await member.api.projects({ projectKey: 'DOC' }).documents['for-you'].get();
@@ -75,6 +72,8 @@ describe('GET /projects/:projectKey/documents/for-you', () => {
     expect(await forYou(member)).toEqual([
       {
         threadId,
+        workspaceId: expect.any(Number),
+        teamId: expect.any(Number),
         projectId: expect.any(Number),
         documentId,
         documentTitle: 'Plan',
@@ -117,7 +116,6 @@ describe('GET /projects/:projectKey/documents/for-you', () => {
     const { owner, member } = await setup();
     const { documentId, threadId } = await thread(owner, `@${member.username} look`);
     await owner.api
-      .projects({ projectKey: 'DOC' })
       .documents({ documentId })
       .comments({ commentId: threadId })
       .patch({ resolved: true });
@@ -127,23 +125,22 @@ describe('GET /projects/:projectKey/documents/for-you', () => {
 
   it('leaves out pages the caller cannot open and archived pages', async () => {
     const { owner, member } = await setup();
-    const documents = owner.api.projects({ projectKey: 'DOC' }).documents;
     const hidden = await thread(owner, `@${member.username} private`, 'Hidden');
     const shared = await thread(owner, `@${member.username} shared`, 'Shared');
     const archived = await thread(owner, `@${member.username} archived`, 'Archived');
     const version = async (documentId: number) =>
-      (await documents({ documentId }).get()).data!.version;
-    await documents({ documentId: hidden.documentId }).access.post({
+      (await owner.api.documents({ documentId }).get()).data!.version;
+    await owner.api.documents({ documentId: hidden.documentId }).access.post({
       version: await version(hidden.documentId),
       isPrivate: true,
       memberIds: [],
     });
-    await documents({ documentId: shared.documentId }).access.post({
+    await owner.api.documents({ documentId: shared.documentId }).access.post({
       version: await version(shared.documentId),
       isPrivate: true,
       memberIds: [member.userId],
     });
-    await documents({ documentId: archived.documentId }).archive.post({
+    await owner.api.documents({ documentId: archived.documentId }).archive.post({
       version: await version(archived.documentId),
     });
 

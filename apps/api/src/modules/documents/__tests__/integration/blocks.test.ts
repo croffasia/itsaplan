@@ -40,9 +40,9 @@ describe('document blocks', () => {
   afterEach(() => setDocumentBlockSource());
 
   it('keeps a block where nothing gives its text', async () => {
-    const { docs, page } = await setup();
+    const { asOwner, page } = await setup();
 
-    const read = await docs({ documentId: page.id }).get();
+    const read = await asOwner.documents({ documentId: page.id }).get();
 
     expect(read.status).toBe(200);
     expect(read.data!.content).toBe(`Intro\n\n${element('a1')}\n\n${element('gone')}`);
@@ -63,7 +63,7 @@ describe('document blocks', () => {
   });
 
   it('gives the API, its export and a shared link the text of each block it knows', async () => {
-    const { asOwner, docs, page, ownerId } = await setup();
+    const { asOwner, page, ownerId } = await setup();
     const asked: unknown[] = [];
     setDocumentBlockSource(async (blocks, reader) => {
       asked.push({ blocks, reader });
@@ -75,7 +75,7 @@ describe('document blocks', () => {
       ]);
     });
 
-    const read = await docs({ documentId: page.id }).get();
+    const read = await asOwner.documents({ documentId: page.id }).get();
     expect(read.data!.content).toBe(
       `Intro\n\n${element('a1', '## Steps\n\nDo it')}\n\n${element('gone')}`,
     );
@@ -85,10 +85,16 @@ describe('document blocks', () => {
         { kind: 'template', ref: 'a1' },
         { kind: 'template', ref: 'gone' },
       ],
-      reader: { projectId: page.projectId, documentId: page.id, userId: ownerId },
+      reader: {
+        workspaceId: page.workspaceId,
+        teamId: page.teamId,
+        projectId: page.projectId,
+        documentId: page.id,
+        userId: ownerId,
+      },
     });
 
-    const exported = await docs({ documentId: page.id }).export.get();
+    const exported = await asOwner.documents({ documentId: page.id }).export.get();
     expect(exported.data!.content).toBe(read.data!.content);
 
     const { token } = (await asOwner.documents({ documentId: page.id }).share.post()).data!;
@@ -122,22 +128,22 @@ describe('document blocks', () => {
   });
 
   it('keeps the block when the expanded Markdown is written back', async () => {
-    const { docs, page } = await setup();
+    const { asOwner, page } = await setup();
     setDocumentBlockSource(
       async () =>
         new Map([[documentBlockKey('template', 'a1'), { markdown: 'Old text', json: [] }]]),
     );
-    const read = (await docs({ documentId: page.id }).get()).data!;
+    const read = (await asOwner.documents({ documentId: page.id }).get()).data!;
     expect(read.content).toContain(element('a1', 'Old text'));
 
-    const written = await docs({ documentId: page.id }).patch({
+    const written = await asOwner.documents({ documentId: page.id }).patch({
       version: read.version,
       content: `${read.content}\n\nMore`,
     });
     setDocumentBlockSource();
 
     expect(written.status).toBe(200);
-    const after = (await docs({ documentId: page.id }).get()).data!;
+    const after = (await asOwner.documents({ documentId: page.id }).get()).data!;
     expect(after.content).toContain(element('a1'));
     expect(after.content).not.toContain('Old text');
   });

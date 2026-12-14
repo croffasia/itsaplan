@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '../client';
 import { getSetting } from '../settings';
 import {
@@ -176,8 +176,31 @@ export async function initiativeStoredBytes(
   return num(row?.total);
 }
 
-// The same total as projectStoredBytes, summed across every project of one workspace —
-// what a workspace-wide storage ceiling is checked against.
+// Total bytes of the files on the Docs pages of a team space (teamId set) or of the workspace
+// space. They belong to no project, so the instance's project quota applies to each space as one
+// whole.
+export async function documentSpaceStoredBytes(
+  workspaceId: number,
+  teamId: number | null,
+  executor: DbExecutor = db,
+): Promise<number> {
+  const [row] = await executor
+    .select({ total: sql<string>`coalesce(sum(${documentAsset.sizeBytes}), 0)` })
+    .from(documentAsset)
+    .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
+    .where(
+      and(
+        isNull(projectDocument.projectId),
+        teamId === null
+          ? and(eq(projectDocument.workspaceId, workspaceId), isNull(projectDocument.teamId))
+          : eq(projectDocument.teamId, teamId),
+      ),
+    );
+  return num(row?.total);
+}
+
+// Every stored file of one workspace: of its projects, of its Docs outside projects and of its
+// initiatives. A workspace-wide storage ceiling is checked against it.
 export async function workspaceStoredBytes(
   workspaceId: number,
   executor: DbExecutor = db,
@@ -199,9 +222,7 @@ export async function workspaceStoredBytes(
     .select({ total: sql<string>`coalesce(sum(${documentAsset.sizeBytes}), 0)` })
     .from(documentAsset)
     .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
-    .innerJoin(project, eq(project.id, projectDocument.projectId))
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(eq(team.workspaceId, workspaceId));
+    .where(eq(projectDocument.workspaceId, workspaceId));
   return (
     num(issues[0]?.total) +
     num(chats[0]?.total) +

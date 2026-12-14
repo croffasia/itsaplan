@@ -3,33 +3,33 @@
 import { CornerLeftUp, FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import type { Project } from '@/lib/api/endpoints/projects';
+import type { WorkspaceDocumentsSpace } from '../hooks/useDocumentsOfWorkspace';
 import { documentMoveParents } from '../utils/documentMove';
 import DocumentMoveOption from './DocumentMoveOption';
 
-// The places of one project a page can move to: its top level and its pages. `project` is set
-// for a project other than the page's own.
+// The places of one space a page can move to: its top level and its pages. `space` is set for
+// Docs other than the page's own.
 export default function DocumentMoveOptions({
   source,
   pages,
-  project,
+  space,
   onSelect,
 }: {
   source: ProjectDocumentSummary;
   pages: ProjectDocumentSummary[];
-  project?: Project;
+  space?: WorkspaceDocumentsSpace;
   onSelect: (parent: ProjectDocumentSummary | null) => void;
 }) {
   const t = useTranslations('documents');
   const name = (document: ProjectDocumentSummary) => document.title.trim() || t('untitled');
-  const projectKeywords = project ? [project.name] : [];
+  const spaceKeywords = space ? [space.name] : [];
 
   return (
     <>
-      {(project || source.parentId !== null) && (
+      {(space || source.parentId !== null) && (
         <DocumentMoveOption
-          value={`top-level:${project?.ref ?? ''}`}
-          keywords={[t('topLevel'), ...projectKeywords]}
+          value={`top-level:${space?.key ?? ''}`}
+          keywords={[t('topLevel'), ...spaceKeywords]}
           icon={<CornerLeftUp className="size-3.5 rtl:-scale-x-100" />}
           title={t('topLevel')}
           onSelect={() => onSelect(null)}
@@ -39,7 +39,7 @@ export default function DocumentMoveOptions({
         <DocumentMoveOption
           key={page.id}
           value={String(page.id)}
-          keywords={[name(page), ...projectKeywords]}
+          keywords={[name(page), ...spaceKeywords]}
           icon={page.icon || <FileText className="size-3.5" />}
           title={name(page)}
           detail={ancestors.length > 0 ? ancestors.map(name).join(' / ') : undefined}

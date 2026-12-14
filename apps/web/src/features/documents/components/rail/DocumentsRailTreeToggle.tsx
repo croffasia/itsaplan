@@ -8,14 +8,14 @@ import { documentBranchIds } from '../../utils/documentTree';
 import DocumentIconButton from '../DocumentIconButton';
 
 export default function DocumentsRailTreeToggle({
-  projectKey,
+  spaceKey,
   documents,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documents: ProjectDocumentSummary[];
 }) {
   const t = useTranslations('documents');
-  const { expanded, expand, collapseAll } = useDocumentTreeExpanded(projectKey);
+  const { expanded, expand, collapseAll } = useDocumentTreeExpanded(spaceKey);
   const branchIds = documentBranchIds(documents);
   if (branchIds.length === 0) return null;
 

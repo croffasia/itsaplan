@@ -10,14 +10,14 @@ import type { DocumentsHomeActions } from './DocumentsHomeHeader';
 // The home of a project with no pages: ways to write the first one. Without actions for a viewer
 // who may not create pages.
 export default function DocumentsHomeEmpty({
-  projectKey,
+  spaceKey,
   actions,
 }: {
-  projectKey: string;
+  spaceKey: string;
   actions?: DocumentsHomeActions;
 }) {
   const t = useTranslations('documents');
-  const starter = useDocumentCreate(projectKey);
+  const starter = useDocumentCreate(spaceKey);
   const busy = !!actions?.creating || starter.creating;
 
   return (

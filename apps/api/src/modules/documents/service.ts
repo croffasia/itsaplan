@@ -3,17 +3,16 @@ import {
   db,
   documentAsset,
   documentComment,
+  lockWorkspaceStorage,
   notification,
   project,
   projectDocument,
-  projectDocumentInitiative,
   projectDocumentIssue,
   projectDocumentMember,
   projectDocumentPreference,
   projectDocumentRevision,
-  projectMember,
-  projectWorkspaceId,
-  initiative,
+  team,
+  workspace,
 } from '@repo/db';
 import {
   getTableColumns,
@@ -37,6 +36,7 @@ import {
   documentBlockMarkdown,
   isAllowedImageStyle,
   isBlockId,
+  isDocumentCover,
   isDocumentBlockKind,
   isDocumentBlockRef,
   isHexColor,
@@ -49,12 +49,23 @@ import { documentMentionHandles, fanOutTextMentions } from './mentions';
 import {
   applyAccessToSubpages,
   documentVisibleTo,
-  listDocumentAccessCandidates,
+  isSpaceMember,
   parentAccess,
   revokedDocumentShare,
   sameMembers,
   sharedMemberIds,
+  spaceShareCandidateIds,
 } from './access';
+import {
+  inSpace,
+  inSpaces,
+  lockDocumentTrees,
+  projectSpace,
+  readableSpaces,
+  sameSpace,
+  type DocumentSpace,
+} from './space';
+import { linkableIssueIds } from './links';
 import {
   documentBlockKey,
   readDocumentBlocks,
@@ -65,20 +76,21 @@ import { queryWords, typoMatch } from '#shared/search';
 import { projectAccesses } from '#shared/access';
 import { hasPermission } from '#shared/permissions';
 import { getProjectsByIds } from '#modules/projects/service';
+import { projectRefSql } from '#modules/teams/ref';
 import {
   assertAttachmentStorageCapacity,
   assertAttachmentFileAllowed,
   assertAttachmentUploadAllowed,
+  assertDocumentSpaceStorageCapacity,
   attachmentObjectKey,
   cloneAttachmentObject,
   deleteAttachmentObject,
   lockAttachmentStorage,
   storeAttachmentObject,
+  workspaceAttachmentObjectKey,
 } from '#modules/attachments/storage';
 
 type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-const DOCUMENT_TREE_LOCK_NAMESPACE = 1_145_390_931;
 
 async function lockDocumentActor(executor: Executor, userId: string): Promise<void> {
   const rows = await executor.execute(
@@ -95,15 +107,15 @@ async function lockDocumentActors(
   for (const userId of ordered) await lockDocumentActor(executor, userId);
 }
 
-async function lockProjectDocumentActors(
+async function lockSpaceDocumentActors(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   actorUserId: string,
 ): Promise<void> {
   const rows = await executor
     .selectDistinct({ ownerUserId: projectDocument.ownerUserId })
     .from(projectDocument)
-    .where(eq(projectDocument.projectId, projectId));
+    .where(inSpace(space));
   await lockDocumentActors(executor, [actorUserId, ...rows.map((row) => row.ownerUserId)]);
 }
 
@@ -113,10 +125,14 @@ type DocumentVisibility = 'public' | 'private' | 'restricted';
 
 export interface DocumentSummaryRow {
   id: number;
-  projectId: number;
+  workspaceId: number;
+  teamId: number | null;
+  projectId: number | null;
   parentId: number | null;
   title: string;
   icon: string | null;
+  cover: string | null;
+  coverPosition: number;
   metadata: Record<string, unknown>;
   fullWidth: boolean;
   isPrivate: boolean;
@@ -167,6 +183,8 @@ export interface DocumentRevisionRow extends DocumentRevisionSummaryRow {
   content: string;
   contentJson: Record<string, unknown> | null;
   icon: string | null;
+  cover: string | null;
+  coverPosition: number;
   metadata: Record<string, unknown>;
   fullWidth: boolean;
   isPrivate: boolean;
@@ -249,34 +267,29 @@ function mapAsset(row: typeof documentAsset.$inferSelect): DocumentAssetRow {
   return { ...row, createdAt: iso(row.createdAt) };
 }
 
-// The URL of a document asset. It is stored in the document body, so it names the
-// team by its id: a slug can change later, the id cannot.
-export function documentAssetPath(
-  project: { teamId: number; key: string },
-  documentId: number,
-  publicId: string,
-): string {
-  const ref = encodeURIComponent(`${project.teamId}.${project.key}`);
-  return `/projects/${ref}/documents/${documentId}/assets/${publicId}/raw`;
+// The URL of a document asset. It is stored in the document body, so it names only the page: the
+// page keeps its id wherever it moves.
+export function documentAssetPath(documentId: number, publicId: string): string {
+  return `/documents/${documentId}/assets/${publicId}/raw`;
 }
 
 export function replaceAssetReferences<T>(
   value: T,
   sourceDocumentId: number,
-  targetProject: { teamId: number; key: string },
   targetDocumentId: number,
   publicIds: Map<string, string>,
 ): T {
   return rewriteAssetUrls(value, sourceDocumentId, (match, mediaPrefix, publicId) => {
     const targetPublicId = publicIds.get(publicId.toLowerCase());
     return targetPublicId
-      ? `${mediaPrefix ?? ''}${documentAssetPath(targetProject, targetDocumentId, targetPublicId)}`
+      ? `${mediaPrefix ?? ''}${documentAssetPath(targetDocumentId, targetPublicId)}`
       : match;
   });
 }
 
 // Rewrites every asset URL in a document body, its Markdown or its Tiptap JSON: those
-// of one document, or of any document when documentId is null.
+// of one document, or of any document when documentId is null. A URL may still name the project
+// the page was in when the file was added: /projects/<ref>/documents/...
 export function rewriteAssetUrls<T>(
   value: T,
   documentId: number | null,
@@ -285,7 +298,7 @@ export function rewriteAssetUrls<T>(
   if (typeof value === 'string') {
     return value.replace(
       new RegExp(
-        `(/(?:protected-)?media)?/projects/[^/\\s"']+/documents/${documentId ?? '\\d+'}/assets/([0-9a-f-]{36})/raw`,
+        `(/(?:protected-)?media)?(?:/projects/[^/\\s"']+)?/documents/${documentId ?? '\\d+'}/assets/([0-9a-f-]{36})/raw`,
         'gi',
       ),
       replace,
@@ -313,6 +326,8 @@ function revisionSummaryOf(
     content: _content,
     contentJson: _contentJson,
     icon: _icon,
+    cover: _cover,
+    coverPosition: _coverPosition,
     metadata: _metadata,
     fullWidth: _fullWidth,
     isPrivate: _isPrivate,
@@ -362,6 +377,23 @@ export async function documentProjects(userId: string, projectIds: number[]) {
   return { accesses, projects };
 }
 
+// The spaces the Docs of a workspace's Home show: the workspace's own Docs and the team spaces the
+// person reads, and those of the given projects of the workspace where they read Docs. `spaces`
+// lists them all.
+export async function homeSpaces(workspaceId: number, userId: string, projectIds: number[]) {
+  const [{ accesses, projects }, others] = await Promise.all([
+    documentProjects(userId, projectIds),
+    readableSpaces(workspaceId, userId),
+  ]);
+  const inWorkspace = projects.filter((row) => row.workspaceId === workspaceId);
+  return {
+    accesses,
+    others,
+    projects: inWorkspace,
+    spaces: [...others.map((access) => access.space), ...inWorkspace.map(projectSpace)],
+  };
+}
+
 // A page's summary columns: everything but its text, and whether it is shared with chosen people.
 const {
   content: _content,
@@ -382,8 +414,8 @@ type SummarySource = Omit<typeof projectDocument.$inferSelect, 'content' | 'cont
   hasMembers: boolean;
 };
 
-// The user's favorites among the pages of these projects, read beside the pages themselves.
-async function favoriteIdsIn(projectIds: number[], userId: string): Promise<Set<number>> {
+// The user's favorites among the pages of these spaces, read beside the pages themselves.
+async function favoriteIdsIn(spaces: DocumentSpace[], userId: string): Promise<Set<number>> {
   const rows = await db
     .select({ id: projectDocumentPreference.documentId })
     .from(projectDocumentPreference)
@@ -392,7 +424,7 @@ async function favoriteIdsIn(projectIds: number[], userId: string): Promise<Set<
       and(
         eq(projectDocumentPreference.userId, userId),
         eq(projectDocumentPreference.isFavorite, true),
-        inArray(projectDocument.projectId, projectIds),
+        inSpaces(spaces),
       ),
     );
   return new Set(rows.map((row) => row.id));
@@ -409,14 +441,14 @@ function summariesOf(rows: SummarySource[], favorites: ReadonlySet<number>): Doc
 }
 
 export async function listDocuments(
-  projectIds: number[],
+  spaces: DocumentSpace[],
   userId: string,
   options: { q?: string; archived?: boolean } = {},
 ): Promise<DocumentSummaryRow[]> {
-  if (projectIds.length === 0) return [];
+  if (spaces.length === 0) return [];
   const term = withoutNul(options.q?.trim());
   const conditions = [
-    inArray(projectDocument.projectId, projectIds),
+    inSpaces(spaces),
     documentVisibleTo(userId),
     options.archived ? isNotNull(projectDocument.archivedAt) : isNull(projectDocument.archivedAt),
   ];
@@ -442,28 +474,24 @@ export async function listDocuments(
       .from(projectDocument)
       .where(and(...conditions))
       .orderBy(asc(projectDocument.position), asc(projectDocument.id)),
-    favoriteIdsIn(projectIds, userId),
+    favoriteIdsIn(spaces, userId),
   ]);
   return summariesOf(rows, favorites);
 }
 
 const HOME_UPDATED_LIMIT = 8;
 
-// What the Docs of a workspace's Home show before a project's tree is opened: the pinned pages
+// What the Docs of a workspace's Home show before a space's tree is opened: the pinned pages
 // with the pages right under them, the user's favorites, the pages they opened (openedIds), the
-// pages of all the projects updated last, and every page above them, so each one shows where it
+// pages of all the spaces updated last, and every page above them, so each one shows where it
 // sits. One query per level of the tree.
 export async function listHomeDocuments(
-  projectIds: number[],
+  spaces: DocumentSpace[],
   userId: string,
   openedIds: number[],
 ): Promise<DocumentSummaryRow[]> {
-  if (projectIds.length === 0) return [];
-  const live = and(
-    inArray(projectDocument.projectId, projectIds),
-    documentVisibleTo(userId),
-    isNull(projectDocument.archivedAt),
-  );
+  if (spaces.length === 0) return [];
+  const live = and(inSpaces(spaces), documentVisibleTo(userId), isNull(projectDocument.archivedAt));
   const [updated, favorites, pinnedPages] = await Promise.all([
     db
       .select({ id: projectDocument.id })
@@ -471,7 +499,7 @@ export async function listHomeDocuments(
       .where(live)
       .orderBy(desc(projectDocument.updatedAt), desc(projectDocument.id))
       .limit(HOME_UPDATED_LIMIT),
-    favoriteIdsIn(projectIds, userId),
+    favoriteIdsIn(spaces, userId),
     db
       .select({ id: projectDocument.id })
       .from(projectDocument)
@@ -521,45 +549,49 @@ export async function listHomeDocuments(
   return summariesOf(rows, favorites);
 }
 
+// The spaces among these that hold a page the caller sees and that is not archived.
+export async function spacesWithPages(
+  spaces: DocumentSpace[],
+  userId: string,
+): Promise<DocumentSpace[]> {
+  if (spaces.length === 0) return [];
+  return db
+    .selectDistinct({
+      workspaceId: projectDocument.workspaceId,
+      teamId: projectDocument.teamId,
+      projectId: projectDocument.projectId,
+    })
+    .from(projectDocument)
+    .where(and(inSpaces(spaces), documentVisibleTo(userId), isNull(projectDocument.archivedAt)));
+}
+
 async function selectDocument(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
 ) {
   const [row] = await executor
     .select()
     .from(projectDocument)
-    .where(
-      and(
-        eq(projectDocument.id, documentId),
-        eq(projectDocument.projectId, projectId),
-        documentVisibleTo(userId),
-      ),
-    );
+    .where(and(eq(projectDocument.id, documentId), inSpace(space), documentVisibleTo(userId)));
   return row ?? null;
 }
 
 export async function getDocument(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
 ): Promise<DocumentRow | null> {
   const [found] = await db
     .select({ ...getTableColumns(projectDocument), ...readerColumns(userId) })
     .from(projectDocument)
-    .where(
-      and(
-        eq(projectDocument.id, documentId),
-        eq(projectDocument.projectId, projectId),
-        documentVisibleTo(userId),
-      ),
-    );
+    .where(and(eq(projectDocument.id, documentId), inSpace(space), documentVisibleTo(userId)));
   if (!found) return null;
   const { isFavorite, visibleParentId, memberIds, hasSubpages, accessFromParent, ...row } = found;
   return expandDocumentBlocks(
     mapForReader(row, { isFavorite, visibleParentId, memberIds, hasSubpages, accessFromParent }),
-    { projectId, documentId, userId },
+    { ...space, documentId, userId },
   );
 }
 
@@ -623,11 +655,11 @@ function withBlockContent(
 }
 
 export async function listDocumentAssets(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
 ): Promise<DocumentAssetRow[] | null> {
-  if (!(await selectDocument(db, projectId, documentId, userId))) return null;
+  if (!(await selectDocument(db, space, documentId, userId))) return null;
   const rows = await db
     .select()
     .from(documentAsset)
@@ -637,32 +669,76 @@ export async function listDocumentAssets(
 }
 
 export async function assertDocumentAssetUploadTarget(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
 ): Promise<boolean> {
-  const current = await selectDocument(db, projectId, documentId, userId);
+  const current = await selectDocument(db, space, documentId, userId);
   if (!current) return false;
   assertActive(current);
   assertUnlocked(current);
   return true;
 }
 
+// A new file of a page passes the instance's file rules and its space's quota: a project's own, or
+// the one the files of a team space or of the workspace space share.
+async function assertDocumentUploadAllowed(
+  space: DocumentSpace,
+  size: number,
+  contentType: string,
+): Promise<void> {
+  if (space.projectId !== null) {
+    await assertAttachmentUploadAllowed(space.projectId, size, contentType);
+    return;
+  }
+  await assertAttachmentFileAllowed(size, contentType);
+  await assertDocumentSpaceStorageCapacity(space.workspaceId, space.teamId, size);
+}
+
+// The lock of the quota the space's files count against, taken before any other lock of a write
+// that adds files.
+async function lockDocumentQuota(executor: Executor, space: DocumentSpace): Promise<void> {
+  if (space.projectId !== null) await lockAttachmentStorage(executor, space.projectId);
+  else await lockWorkspaceStorage(executor, space.workspaceId);
+}
+
+async function assertDocumentCapacity(
+  executor: Executor,
+  space: DocumentSpace,
+  size: number,
+): Promise<void> {
+  if (space.projectId !== null) {
+    await assertAttachmentStorageCapacity(space.projectId, size, 0, executor);
+  } else {
+    await assertDocumentSpaceStorageCapacity(space.workspaceId, space.teamId, size, executor);
+  }
+}
+
+export function documentObjectKey(
+  space: DocumentSpace,
+  documentId: number,
+  filename: string,
+): string {
+  return space.projectId !== null
+    ? attachmentObjectKey(space.projectId, 'documents', documentId, filename)
+    : workspaceAttachmentObjectKey(space.workspaceId, 'documents', documentId, filename);
+}
+
 export async function storeDocumentAsset(input: {
-  projectId: number;
+  space: DocumentSpace;
   documentId: number;
   userId: string;
   filename: string;
   contentType: string;
   bytes: Buffer;
 }): Promise<DocumentAssetRow> {
-  const { projectId, documentId, userId, filename, contentType, bytes } = input;
-  await assertAttachmentUploadAllowed(projectId, bytes.length, contentType);
-  const key = attachmentObjectKey(projectId, 'documents', documentId, filename);
+  const { space, documentId, userId, filename, contentType, bytes } = input;
+  await assertDocumentUploadAllowed(space, bytes.length, contentType);
+  const key = documentObjectKey(space, documentId, filename);
   await storeAttachmentObject(key, bytes, contentType);
   try {
     const asset = await createDocumentAsset({
-      projectId,
+      space,
       documentId,
       userId,
       s3Key: key,
@@ -679,7 +755,7 @@ export async function storeDocumentAsset(input: {
 }
 
 async function createDocumentAsset(input: {
-  projectId: number;
+  space: DocumentSpace;
   documentId: number;
   userId: string;
   s3Key: string;
@@ -691,13 +767,13 @@ async function createDocumentAsset(input: {
     // Global lock order for asset writes is quota -> actor -> document. Holding
     // KEY SHARE prevents account deletion from taking the user row and then
     // waiting on this document while the asset FK waits back on the user.
-    await lockAttachmentStorage(tx, input.projectId);
+    await lockDocumentQuota(tx, input.space);
     await lockDocumentActor(tx, input.userId);
-    await assertAttachmentStorageCapacity(input.projectId, input.sizeBytes, 0, tx);
+    await assertDocumentCapacity(tx, input.space, input.sizeBytes);
     await tx.execute(
-      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${input.documentId} and ${projectDocument.projectId} = ${input.projectId} for update`,
+      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${input.documentId} and ${inSpace(input.space)} for update`,
     );
-    const current = await selectDocument(tx, input.projectId, input.documentId, input.userId);
+    const current = await selectDocument(tx, input.space, input.documentId, input.userId);
     if (!current) return null;
     assertActive(current);
     assertUnlocked(current);
@@ -717,12 +793,12 @@ async function createDocumentAsset(input: {
 }
 
 export async function getDocumentAsset(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   publicId: string,
   userId: string,
 ): Promise<DocumentAssetRow | null> {
-  if (!(await selectDocument(db, projectId, documentId, userId))) return null;
+  if (!(await selectDocument(db, space, documentId, userId))) return null;
   const [row] = await db
     .select()
     .from(documentAsset)
@@ -731,17 +807,17 @@ export async function getDocumentAsset(
 }
 
 export async function deleteDocumentAsset(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   publicId: string,
   userId: string,
-  isProjectOwner: boolean,
+  manage: boolean,
 ): Promise<DocumentAssetRow | null> {
   return db.transaction(async (tx) => {
     await tx.execute(
-      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${projectDocument.projectId} = ${projectId} for update`,
+      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${inSpace(space)} for update`,
     );
-    const current = await ownedDocument(tx, projectId, documentId, userId, isProjectOwner);
+    const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertActive(current);
     assertUnlocked(current);
@@ -756,22 +832,13 @@ export async function deleteDocumentAsset(
 const parentPage = alias(projectDocument, 'parent');
 const childPage = alias(projectDocument, 'child');
 
-// Selects page `parentId` of `projectId` only while the user may see it.
-function visibleParent(
-  userId: string,
-  parentId: AnyPgColumn | number,
-  projectId: AnyPgColumn | number,
-) {
+// Selects the parent of a page only while the user may see it. A parent always shares its page's
+// space.
+function visibleParent(userId: string, parentId: AnyPgColumn) {
   return db
     .select({ id: parentPage.id })
     .from(parentPage)
-    .where(
-      and(
-        eq(parentPage.id, parentId),
-        eq(parentPage.projectId, projectId),
-        documentVisibleTo(userId, parentPage),
-      ),
-    );
+    .where(and(eq(parentPage.id, parentId), documentVisibleTo(userId, parentPage)));
 }
 
 // What a page shows the caller beyond its row, read in the query of the page itself. A parent the
@@ -792,11 +859,7 @@ function readerColumns(userId: string) {
           ),
         ),
     )}`,
-    visibleParentId: sql<number | null>`${visibleParent(
-      userId,
-      projectDocument.parentId,
-      projectDocument.projectId,
-    )}`,
+    visibleParentId: sql<number | null>`${visibleParent(userId, projectDocument.parentId)}`,
     memberIds: sql<string[]>`coalesce(${db
       .select({ ids: sql`array_agg(${member.userId} order by ${member.userId})` })
       .from(member)
@@ -853,7 +916,7 @@ async function mapDocumentForUser(
 
 async function assertValidParent(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   documentId: number | null,
   parentId: number | null,
   userId: string,
@@ -867,14 +930,13 @@ async function assertValidParent(
     seen.add(cursor);
     const [parent] = await executor
       .select({
-        projectId: projectDocument.projectId,
         parentId: projectDocument.parentId,
         archivedAt: projectDocument.archivedAt,
       })
       .from(projectDocument)
-      .where(and(eq(projectDocument.id, cursor), documentVisibleTo(userId)));
-    if (!parent || parent.projectId !== projectId) {
-      throw new HttpError(400, 'Parent document must belong to the same project');
+      .where(and(eq(projectDocument.id, cursor), inSpace(space), documentVisibleTo(userId)));
+    if (!parent) {
+      throw new HttpError(400, 'Parent document must belong to the same space');
     }
     if (parent.archivedAt !== null) {
       throw new HttpError(400, 'An archived document cannot be used as a parent');
@@ -885,7 +947,7 @@ async function assertValidParent(
 
 async function nextPosition(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   parentId: number | null,
 ): Promise<number> {
   const sameParent =
@@ -893,9 +955,7 @@ async function nextPosition(
   const [row] = await executor
     .select({ value: sql<number>`coalesce(max(${projectDocument.position}), 0) + 1024` })
     .from(projectDocument)
-    .where(
-      and(eq(projectDocument.projectId, projectId), isNull(projectDocument.archivedAt), sameParent),
-    );
+    .where(and(inSpace(space), isNull(projectDocument.archivedAt), sameParent));
   return Number(row?.value ?? 1024);
 }
 
@@ -932,7 +992,7 @@ function listOrder(left: SiblingRow, right: SiblingRow): number {
 
 async function planDocumentMove(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   parentId: number | null,
@@ -948,18 +1008,12 @@ async function planDocumentMove(
     await executor
       .select({ id: projectDocument.id, position: projectDocument.position })
       .from(projectDocument)
-      .where(
-        and(
-          eq(projectDocument.projectId, projectId),
-          sameParent,
-          isNull(projectDocument.archivedAt),
-        ),
-      )
+      .where(and(inSpace(space), sameParent, isNull(projectDocument.archivedAt)))
       .orderBy(asc(projectDocument.position), asc(projectDocument.id))
   ).filter((sibling) => sibling.id !== documentId);
 
   // Besides a sibling, an anchor of a move to the top level may be a page listed to the caller
-  // there: Private pages and the project's pages are two trees, and a page whose parent the
+  // there: Private pages and the space's pages are two trees, and a page whose parent the
   // caller cannot see in its tree shows at that tree's top level, in position order.
   const anchorRow = async (anchorId: number) => {
     const sibling = siblings.find((candidate) => candidate.id === anchorId);
@@ -970,7 +1024,7 @@ async function planDocumentMove(
       .where(
         and(
           eq(projectDocument.id, anchorId),
-          eq(projectDocument.projectId, projectId),
+          inSpace(space),
           isNull(projectDocument.archivedAt),
           documentVisibleTo(userId),
           notExists(
@@ -1031,7 +1085,7 @@ async function planDocumentMove(
 // sibling versions remain stable.
 async function applySiblingPositions(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   plan: DocumentMovePlan,
 ): Promise<void> {
@@ -1049,7 +1103,7 @@ async function applySiblingPositions(
     })
     .where(
       and(
-        eq(projectDocument.projectId, projectId),
+        inSpace(space),
         inArray(
           projectDocument.id,
           normalized.map((sibling) => sibling.id),
@@ -1059,12 +1113,14 @@ async function applySiblingPositions(
 }
 
 export async function createDocument(input: {
-  projectId: number;
+  space: DocumentSpace;
   userId: string;
   title?: string;
   content?: string;
   contentJson?: Record<string, unknown> | null;
   icon?: string | null;
+  cover?: string | null;
+  coverPosition?: number;
   metadata?: Record<string, unknown>;
   fullWidth?: boolean;
   isPrivate?: boolean;
@@ -1072,27 +1128,28 @@ export async function createDocument(input: {
 }): Promise<DocumentRow> {
   assertValidDocumentContentJson(input.contentJson);
   assertValidMetadata(input.metadata);
+  const cover = coverOf(input.cover);
   const parentId = input.parentId ?? null;
   const document = await db.transaction(async (tx) => {
     await lockDocumentActor(tx, input.userId);
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${input.projectId})`,
-    );
-    await assertValidParent(tx, input.projectId, null, parentId, input.userId);
+    await lockDocumentTrees(tx, [input.space]);
+    await assertValidParent(tx, input.space, null, parentId, input.userId);
     const inherited = await parentAccess(tx, parentId, input.userId);
     const [row] = await tx
       .insert(projectDocument)
       .values({
-        projectId: input.projectId,
+        ...input.space,
         parentId,
         title: input.title ?? '',
         content: input.content ?? '',
         contentJson: input.contentJson ?? null,
         icon: input.icon,
+        cover,
+        coverPosition: input.coverPosition,
         metadata: input.metadata ?? {},
         fullWidth: input.fullWidth ?? false,
         isPrivate: inherited !== null || (input.isPrivate ?? false),
-        position: await nextPosition(tx, input.projectId, parentId),
+        position: await nextPosition(tx, input.space, parentId),
         ownerUserId: input.userId,
         createdByUserId: input.userId,
         updatedByUserId: input.userId,
@@ -1102,7 +1159,7 @@ export async function createDocument(input: {
     return mapDocumentForUser(tx, row, input.userId);
   });
   await fanOutTextMentions({
-    projectId: input.projectId,
+    space: input.space,
     documentId: document.id,
     before: [],
     after: documentMentionHandles(document),
@@ -1220,6 +1277,22 @@ function assertOptionalBoundedString(value: unknown, maximum: number, context: s
   }
 }
 
+// The cover as it is stored: a page's file by the /protected-media path the web shows it from,
+// whichever of its paths was sent.
+function coverOf<T extends string | null | undefined>(value: T): T {
+  if (value == null) return value;
+  if (!isDocumentCover(value)) {
+    throw new HttpError(
+      400,
+      'A cover must be an http or https image URL, a Docs asset path or a gallery gradient from gradient-1 to gradient-8.',
+    );
+  }
+  if (value.startsWith('/projects/') || value.startsWith('/documents/')) {
+    return `/protected-media${value}` as T;
+  }
+  return value;
+}
+
 function assertSafeLinkHref(value: unknown): void {
   if (!isSafeLinkHref(value))
     throw new HttpError(
@@ -1248,7 +1321,7 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
       assertOptionalOneOf(attrs.textAlign, TEXT_ALIGNMENTS, 'Heading textAlign');
       return;
     case 'image': {
-      assertAllowedAttributes(attrs, ['src', 'alt', 'title', 'width', 'style'], 'An image');
+      assertAllowedAttributes(attrs, ['src', 'alt', 'title', 'width', 'style', 'href'], 'An image');
       if (!isSafeDocumentImageSource(attrs.src))
         throw new HttpError(
           400,
@@ -1265,6 +1338,7 @@ function assertDocumentNodeAttributes(node: Record<string, unknown>): void {
       if (attrs.style != null && !isAllowedImageStyle(attrs.style)) {
         throw new HttpError(400, 'Image style may only set width and max-width.');
       }
+      if (attrs.href != null) assertSafeLinkHref(attrs.href);
       return;
     }
     case 'taskItem':
@@ -1461,7 +1535,7 @@ async function assertClosesOnlyOwnSubpages(
 }
 
 export async function updateDocument(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   input: {
@@ -1470,6 +1544,8 @@ export async function updateDocument(
     content?: string;
     contentJson?: Record<string, unknown> | null;
     icon?: string | null;
+    cover?: string | null;
+    coverPosition?: number;
     metadata?: Record<string, unknown>;
     fullWidth?: boolean;
     parentId?: number | null;
@@ -1480,6 +1556,7 @@ export async function updateDocument(
 ): Promise<DocumentRow | null> {
   assertValidDocumentContentJson(input.contentJson);
   assertValidMetadata(input.metadata);
+  const cover = coverOf(input.cover);
   let mentionedBefore: string[] = [];
   const document = await db.transaction(async (tx) => {
     const anchoredMove = input.previousSiblingId !== undefined || input.nextSiblingId !== undefined;
@@ -1489,20 +1566,18 @@ export async function updateDocument(
     if (input.position !== undefined && !Number.isFinite(input.position)) {
       throw new HttpError(400, 'Document position must be finite.');
     }
-    const current = await selectDocument(tx, projectId, documentId, userId);
+    const current = await selectDocument(tx, space, documentId, userId);
     if (!current) return null;
     mentionedBefore = documentMentionHandles(current);
     await lockDocumentActors(tx, [userId, current.ownerUserId]);
     if (input.parentId !== undefined || input.position !== undefined) {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
-      );
+      await lockDocumentTrees(tx, [space]);
     }
     assertExpectedVersion(current, input.version);
     assertActive(current);
     assertUnlocked(current);
     if (input.parentId !== undefined) {
-      await assertValidParent(tx, projectId, documentId, input.parentId, userId);
+      await assertValidParent(tx, space, documentId, input.parentId, userId);
     }
     const access =
       input.parentId === undefined || input.parentId === current.parentId
@@ -1512,7 +1587,7 @@ export async function updateDocument(
     const movePlan = anchoredMove
       ? await planDocumentMove(
           tx,
-          projectId,
+          space,
           documentId,
           userId,
           input.parentId!,
@@ -1531,6 +1606,8 @@ export async function updateDocument(
             ? { contentJson: null }
             : {}),
         ...(input.icon !== undefined ? { icon: input.icon } : {}),
+        ...(cover !== undefined ? { cover } : {}),
+        ...(input.coverPosition !== undefined ? { coverPosition: input.coverPosition } : {}),
         ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
         ...(input.fullWidth !== undefined ? { fullWidth: input.fullWidth } : {}),
         ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
@@ -1543,7 +1620,7 @@ export async function updateDocument(
       .where(
         and(
           eq(projectDocument.id, documentId),
-          eq(projectDocument.projectId, projectId),
+          inSpace(space),
           eq(projectDocument.version, input.version),
         ),
       )
@@ -1559,14 +1636,14 @@ export async function updateDocument(
     }
     if (access) {
       await replaceMembers(tx, documentId, access.members);
-      await applyAccessToSubpages(tx, projectId, documentId, current.isPrivate);
+      await applyAccessToSubpages(tx, documentId, current.isPrivate);
     }
-    if (movePlan) await applySiblingPositions(tx, projectId, documentId, movePlan);
+    if (movePlan) await applySiblingPositions(tx, space, documentId, movePlan);
     return mapDocumentForUser(tx, row, userId);
   });
   if (document && (input.content !== undefined || input.contentJson !== undefined)) {
     await fanOutTextMentions({
-      projectId,
+      space,
       documentId,
       before: mentionedBefore,
       after: documentMentionHandles(document),
@@ -1576,23 +1653,24 @@ export async function updateDocument(
   return document;
 }
 
+// The page, when the caller owns it or manages its space and the page is public.
 async function ownedDocument(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
-  isProjectOwner: boolean,
+  manage: boolean,
 ) {
-  const current = await selectDocument(executor, projectId, documentId, userId);
+  const current = await selectDocument(executor, space, documentId, userId);
   if (!current) return null;
-  if (current.ownerUserId !== userId && !(isProjectOwner && !current.isPrivate)) {
+  if (current.ownerUserId !== userId && !(manage && !current.isPrivate)) {
     throw new HttpError(403, 'Only the document owner can change this setting.');
   }
   return current;
 }
 
 export async function setDocumentAccess(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   version: number,
@@ -1605,10 +1683,10 @@ export async function setDocumentAccess(
     // Lock the owner before the page can become private. Account deletion then
     // either sees and removes the committed private row, or finishes first and
     // this request stops without creating an ownerless private page.
-    const visible = await selectDocument(tx, projectId, documentId, userId);
+    const visible = await selectDocument(tx, space, documentId, userId);
     if (!visible) return null;
     await lockDocumentActors(tx, [userId, visible.ownerUserId, ...(memberIds ?? [])]);
-    const current = await ownedDocument(tx, projectId, documentId, userId, false);
+    const current = await ownedDocument(tx, space, documentId, userId, false);
     if (!current) return null;
     assertExpectedVersion(current, version);
     assertActive(current);
@@ -1621,7 +1699,7 @@ export async function setDocumentAccess(
     const shared = await memberIdsOf(tx, documentId);
     let members: string[] | undefined;
     if (!isPrivate) members = [];
-    else if (memberIds) members = await sharedMemberIds(projectId, userId, memberIds, shared);
+    else if (memberIds) members = await sharedMemberIds(space, userId, memberIds, shared);
     const sameMembers =
       members === undefined ||
       (members.length === shared.length && members.every((id) => shared.includes(id)));
@@ -1645,31 +1723,29 @@ export async function setDocumentAccess(
     // After the versioned update, which holds the page's row: two requests at once
     // cannot both write the list.
     if (members) await replaceMembers(tx, documentId, members);
-    await applyAccessToSubpages(tx, projectId, documentId, current.isPrivate);
+    await applyAccessToSubpages(tx, documentId, current.isPrivate);
     return mapDocumentForUser(tx, row, userId);
   });
 }
 
 export async function transferDocumentOwnership(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   version: number,
   ownerUserId: string,
-  isProjectOwner: boolean,
+  manage: boolean,
 ): Promise<DocumentRow | null> {
   return db.transaction(async (tx) => {
-    const visible = await selectDocument(tx, projectId, documentId, userId);
+    const visible = await selectDocument(tx, space, documentId, userId);
     if (!visible) return null;
     await lockDocumentActors(tx, [userId, visible.ownerUserId, ownerUserId]);
-    const current = await ownedDocument(tx, projectId, documentId, userId, isProjectOwner);
+    const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertExpectedVersion(current, version);
-    const [target] = await tx
-      .select({ userId: projectMember.userId })
-      .from(projectMember)
-      .where(and(eq(projectMember.projectId, projectId), eq(projectMember.userId, ownerUserId)));
-    if (!target) throw new HttpError(400, 'The new document owner must belong to this project.');
+    if (!(await isSpaceMember(tx, space, ownerUserId))) {
+      throw new HttpError(400, 'The new document owner must be able to read these Docs.');
+    }
     if (current.ownerUserId === ownerUserId) return mapDocumentForUser(tx, current, userId);
     await tx
       .delete(projectDocumentMember)
@@ -1694,24 +1770,24 @@ export async function transferDocumentOwnership(
     }
     const inherited = await parentAccess(tx, row.parentId, ownerUserId);
     if (inherited) await replaceMembers(tx, documentId, inherited);
-    if (row.isPrivate) await applyAccessToSubpages(tx, projectId, documentId, true);
+    if (row.isPrivate) await applyAccessToSubpages(tx, documentId, true);
     return mapDocumentForUser(tx, row, userId);
   });
 }
 
 export async function setDocumentLocked(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   version: number,
   isLocked: boolean,
-  isProjectOwner: boolean,
+  manage: boolean,
 ): Promise<DocumentRow | null> {
   return db.transaction(async (tx) => {
-    const visible = await selectDocument(tx, projectId, documentId, userId);
+    const visible = await selectDocument(tx, space, documentId, userId);
     if (!visible) return null;
     await lockDocumentActors(tx, [userId, visible.ownerUserId]);
-    const current = await ownedDocument(tx, projectId, documentId, userId, isProjectOwner);
+    const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertExpectedVersion(current, version);
     assertActive(current);
@@ -1737,7 +1813,7 @@ export async function setDocumentLocked(
 // and those that take a private page's access from it. A page only shared with the caller stays.
 async function documentSubtreeIds(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   withPublic: boolean,
@@ -1750,7 +1826,7 @@ async function documentSubtreeIds(
       ownerUserId: projectDocument.ownerUserId,
     })
     .from(projectDocument)
-    .where(eq(projectDocument.projectId, projectId));
+    .where(inSpace(space));
   const privateIds = new Set(rows.filter((row) => row.isPrivate).map((row) => row.id));
   const ids = new Set<number>([documentId]);
   let changed = true;
@@ -1771,26 +1847,24 @@ async function documentSubtreeIds(
 }
 
 export async function archiveDocument(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   version: number,
-  isProjectOwner: boolean,
+  manage: boolean,
 ): Promise<DocumentRow | null> {
   return db.transaction(async (tx) => {
-    await lockProjectDocumentActors(tx, projectId, userId);
+    await lockSpaceDocumentActors(tx, space, userId);
+    await lockDocumentTrees(tx, [space]);
     await tx.execute(
-      sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
+      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${inSpace(space)} for update`,
     );
-    await tx.execute(
-      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${projectDocument.projectId} = ${projectId} for update`,
-    );
-    const current = await ownedDocument(tx, projectId, documentId, userId, isProjectOwner);
+    const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertExpectedVersion(current, version);
     assertActive(current);
     assertUnlocked(current);
-    const ids = await documentSubtreeIds(tx, projectId, documentId, userId, true);
+    const ids = await documentSubtreeIds(tx, space, documentId, userId, true);
     const [row] = await tx
       .update(projectDocument)
       .set({
@@ -1831,68 +1905,69 @@ export async function archiveDocument(
   });
 }
 
-// Moves a page with its subpages to another project. Links to work items stay inside one
-// project, and pins are ordered per project, so both are dropped. A link to an initiative stays
-// while the page stays in its workspace. The public link is revoked: the new project's sharing
-// settings and issues never applied to it. A private page stays shared only with people who may
-// read Docs in the new project, and one placed under a private page takes that page's access. A
-// subpage the caller may not move by itself stays in the old project, at the top level. The page
-// leaves every member of the old project, so it takes the rights an archive takes.
-export async function moveDocumentToProject(input: {
-  projectId: number;
+// Moves a page with its subpages to another space of its workspace. Pins are ordered per space,
+// so they are dropped, and so are the links to work items outside the new space. A link to an
+// initiative stays: the page stays in its workspace. The public link is revoked: the new space's
+// sharing settings and issues never applied to it. A private page stays shared only with people
+// who may read the new space, and one placed under a private page takes that page's access. A
+// subpage the caller may not move by itself stays where it was, at the top level. The page leaves
+// every reader of the old space, so it takes the rights an archive takes.
+export async function moveDocumentToSpace(input: {
+  space: DocumentSpace;
+  target: DocumentSpace;
   documentId: number;
   userId: string;
-  isProjectOwner: boolean;
-  targetId: number;
+  manage: boolean;
   parentId: number | null;
   previousSiblingId: number | null;
   nextSiblingId: number | null;
   version: number;
 }): Promise<{ document: DocumentRow; canceledRunIds: number[] } | null> {
-  const { projectId, documentId, userId, targetId } = input;
-  if (targetId === projectId) throw new HttpError(400, 'The document is already in this project');
+  const { space, target, documentId, userId } = input;
+  if (sameSpace(space, target)) throw new HttpError(400, 'The document is already in this space');
+  if (space.workspaceId !== target.workspaceId) {
+    throw new HttpError(400, 'A document can only move within its workspace');
+  }
   return db.transaction(async (tx) => {
-    const visible = await selectDocument(tx, projectId, documentId, userId);
+    const visible = await selectDocument(tx, space, documentId, userId);
     if (!visible) return null;
     await lockDocumentActors(tx, [userId, visible.ownerUserId]);
-    for (const id of [projectId, targetId].sort((a, b) => a - b)) {
-      await tx.execute(sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${id})`);
-    }
+    await lockDocumentTrees(tx, [space, target]);
     // Locked before the first write bumps the Docs revision, which a save of the page waits for
     // while it holds this row.
     await tx.execute(
-      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${projectDocument.projectId} = ${projectId} for update`,
+      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${inSpace(space)} for update`,
     );
-    const current = await ownedDocument(tx, projectId, documentId, userId, input.isProjectOwner);
+    const current = await ownedDocument(tx, space, documentId, userId, input.manage);
     if (!current) return null;
     assertExpectedVersion(current, input.version);
     assertActive(current);
     assertUnlocked(current);
-    await assertValidParent(tx, targetId, documentId, input.parentId, userId);
+    await assertValidParent(tx, target, documentId, input.parentId, userId);
     const access = await parentMoveAccess(tx, current, input.parentId, userId);
     const plan = await planDocumentMove(
       tx,
-      targetId,
+      target,
       documentId,
       userId,
       input.parentId,
       input.previousSiblingId,
       input.nextSiblingId,
     );
-    // Only a project owner may move someone else's page, as only one may archive it.
-    const ids = await documentSubtreeIds(tx, projectId, documentId, userId, input.isProjectOwner);
+    // Only who manages the space may move someone else's page, as only they may archive it.
+    const ids = await documentSubtreeIds(tx, space, documentId, userId, input.manage);
 
     const leftBehind = await tx
       .select({ id: projectDocument.id })
       .from(projectDocument)
       .where(
         and(
-          eq(projectDocument.projectId, projectId),
+          inSpace(space),
           inArray(projectDocument.parentId, ids),
           notInArray(projectDocument.id, ids),
         ),
       );
-    const topPosition = await nextPosition(tx, projectId, null);
+    const topPosition = await nextPosition(tx, space, null);
     for (const [index, page] of leftBehind.entries()) {
       await tx
         .update(projectDocument)
@@ -1906,25 +1981,15 @@ export async function moveDocumentToProject(input: {
         .where(eq(projectDocument.id, page.id));
     }
 
-    await tx.delete(projectDocumentIssue).where(inArray(projectDocumentIssue.documentId, ids));
-    const targetWorkspace = await projectWorkspaceId(targetId, tx);
     await tx
-      .delete(projectDocumentInitiative)
+      .delete(projectDocumentIssue)
       .where(
         and(
-          inArray(projectDocumentInitiative.documentId, ids),
-          notInArray(
-            projectDocumentInitiative.initiativeId,
-            tx
-              .select({ id: initiative.id })
-              .from(initiative)
-              .where(eq(initiative.workspaceId, targetWorkspace)),
-          ),
+          inArray(projectDocumentIssue.documentId, ids),
+          notInArray(projectDocumentIssue.issueId, linkableIssueIds(target)),
         ),
       );
-    const readers = (await listDocumentAccessCandidates(targetId))
-      .filter((candidate) => candidate.canAccess)
-      .map((candidate) => candidate.userId);
+    const readers = await spaceShareCandidateIds(target);
     await tx
       .delete(projectDocumentMember)
       .where(
@@ -1940,7 +2005,7 @@ export async function moveDocumentToProject(input: {
       .returning({ id: agentRun.id });
 
     const movedColumns = {
-      projectId: targetId,
+      ...target,
       isPinned: false,
       pinPosition: null,
       ...revokedDocumentShare,
@@ -1963,8 +2028,8 @@ export async function moveDocumentToProject(input: {
       throw new HttpError(409, 'This document changed elsewhere. Reload it before continuing.');
     }
 
-    // A subpage only changes project: rebalance mode keeps that out of its history. The update
-    // of the page above already told both projects' Docs.
+    // A subpage only changes space: rebalance mode keeps that out of its history. The update of
+    // the page above already told both spaces' Docs.
     const descendantIds = ids.filter((id) => id !== documentId);
     if (descendantIds.length > 0) {
       await tx.execute(sql`select set_config('app.document_rebalance', 'true', true)`);
@@ -1973,8 +2038,8 @@ export async function moveDocumentToProject(input: {
         .set(movedColumns)
         .where(inArray(projectDocument.id, descendantIds));
     }
-    // Last, so the inbox revisions are taken after the Docs ones. The inbox reaches a notification
-    // through its project's members, so one goes only to those who may read pages there.
+    // Last, so the inbox revisions are taken after the Docs ones. A notification goes only to
+    // those who may read the page where it is now.
     await tx
       .delete(notification)
       .where(
@@ -1985,11 +2050,11 @@ export async function moveDocumentToProject(input: {
       );
     await tx
       .update(notification)
-      .set({ projectId: targetId })
+      .set({ projectId: target.projectId, workspaceId: target.workspaceId })
       .where(inArray(notification.documentId, ids));
     if (access) await replaceMembers(tx, documentId, access.members);
-    await applyAccessToSubpages(tx, targetId, documentId, current.isPrivate);
-    await applySiblingPositions(tx, targetId, documentId, plan);
+    await applyAccessToSubpages(tx, documentId, current.isPrivate);
+    await applySiblingPositions(tx, target, documentId, plan);
     return {
       document: await mapDocumentForUser(tx, row, userId),
       canceledRunIds: canceledRuns.map((run) => run.id),
@@ -1997,41 +2062,46 @@ export async function moveDocumentToProject(input: {
   });
 }
 
-// The project that holds a page now, for a link that names the project it was in.
-export async function visibleDocumentProjectId(
-  documentId: number,
-  userId: string,
-): Promise<number | null> {
+// The space that holds a page now, for a link that names where it was, with the segments web
+// paths name it by: its workspace, its team and its project.
+export async function documentLocation(space: DocumentSpace) {
   const [row] = await db
-    .select({ projectId: projectDocument.projectId })
-    .from(projectDocument)
-    .where(and(eq(projectDocument.id, documentId), documentVisibleTo(userId)));
-  return row?.projectId ?? null;
+    .select({
+      workspaceSlug: workspace.slug,
+      teamRef:
+        space.teamId === null
+          ? sql<null>`null`
+          : sql<string>`coalesce(${team.slug}, ${team.id}::text)`,
+      projectRef: space.projectId === null ? sql<null>`null` : projectRefSql,
+    })
+    .from(workspace)
+    .leftJoin(team, eq(team.id, space.teamId ?? 0))
+    .leftJoin(project, eq(project.id, space.projectId ?? 0))
+    .where(eq(workspace.id, space.workspaceId));
+  return row ? { ...space, ...row } : null;
 }
 
 export async function restoreDocument(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   version: number,
-  isProjectOwner: boolean,
+  manage: boolean,
 ): Promise<DocumentRow | null> {
   return db.transaction(async (tx) => {
-    await lockProjectDocumentActors(tx, projectId, userId);
+    await lockSpaceDocumentActors(tx, space, userId);
+    await lockDocumentTrees(tx, [space]);
     await tx.execute(
-      sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
+      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${inSpace(space)} for update`,
     );
-    await tx.execute(
-      sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${documentId} and ${projectDocument.projectId} = ${projectId} for update`,
-    );
-    const current = await ownedDocument(tx, projectId, documentId, userId, isProjectOwner);
+    const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertExpectedVersion(current, version);
     if (current.archivedAt === null) {
       throw new HttpError(409, 'This document is not archived.');
     }
     const archiveBatchId = current.archivedByAncestorId ?? documentId;
-    const ids = await documentSubtreeIds(tx, projectId, documentId, userId, true);
+    const ids = await documentSubtreeIds(tx, space, documentId, userId, true);
     let detachFromParent = false;
     if (current.parentId !== null) {
       const [parent] = await tx
@@ -2085,49 +2155,50 @@ export async function restoreDocument(
 }
 
 export async function duplicateDocument(input: {
-  projectId: number;
+  space: DocumentSpace;
   documentId: number;
   userId: string;
   version: number;
   title?: string;
   parentId?: number | null;
 }): Promise<DocumentRow | null> {
+  const { space } = input;
   const copiedObjectKeys: string[] = [];
   try {
     return await db.transaction(async (tx) => {
-      await lockAttachmentStorage(tx, input.projectId);
+      await lockDocumentQuota(tx, space);
       await lockDocumentActor(tx, input.userId);
+      await lockDocumentTrees(tx, [space]);
       await tx.execute(
-        sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${input.projectId})`,
+        sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${input.documentId} and ${inSpace(space)} for share`,
       );
-      await tx.execute(
-        sql`select 1 from ${projectDocument} where ${projectDocument.id} = ${input.documentId} and ${projectDocument.projectId} = ${input.projectId} for share`,
-      );
-      const source = await selectDocument(tx, input.projectId, input.documentId, input.userId);
+      const source = await selectDocument(tx, space, input.documentId, input.userId);
       if (!source) return null;
       assertExpectedVersion(source, input.version);
       assertValidDocumentContentJson(source.contentJson);
       const parentId =
         input.parentId === undefined
-          ? await usableRevisionParent(tx, input.projectId, null, source.parentId, input.userId)
+          ? await usableRevisionParent(tx, space, null, source.parentId, input.userId)
           : input.parentId;
       if (input.parentId !== undefined) {
-        await assertValidParent(tx, input.projectId, null, parentId, input.userId);
+        await assertValidParent(tx, space, null, parentId, input.userId);
       }
       const inherited = await parentAccess(tx, parentId, input.userId);
       const [row] = await tx
         .insert(projectDocument)
         .values({
-          projectId: input.projectId,
+          ...space,
           parentId,
           title: input.title ?? `${source.title || 'Untitled'} (Copy)`,
           content: source.content,
           contentJson: source.contentJson,
           icon: source.icon,
+          cover: source.cover,
+          coverPosition: source.coverPosition,
           metadata: source.metadata,
           fullWidth: source.fullWidth,
           isPrivate: inherited !== null || source.isPrivate,
-          position: await nextPosition(tx, input.projectId, parentId),
+          position: await nextPosition(tx, space, parentId),
           ownerUserId: input.userId,
           createdByUserId: input.userId,
           updatedByUserId: input.userId,
@@ -2138,22 +2209,17 @@ export async function duplicateDocument(input: {
         .select()
         .from(documentAsset)
         .where(eq(documentAsset.documentId, source.id));
-      await assertAttachmentStorageCapacity(
-        input.projectId,
-        assets.reduce((total, asset) => total + asset.sizeBytes, 0),
-        0,
+      await assertDocumentCapacity(
         tx,
+        space,
+        assets.reduce((total, asset) => total + asset.sizeBytes, 0),
       );
       for (const asset of assets) {
         await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType);
       }
-      const [projectRow] = await tx
-        .select({ teamId: project.teamId, key: project.key })
-        .from(project)
-        .where(eq(project.id, input.projectId));
       const publicIds = new Map<string, string>();
       for (const asset of assets) {
-        const key = attachmentObjectKey(input.projectId, 'documents', row.id, asset.filename);
+        const key = documentObjectKey(space, row.id, asset.filename);
         await cloneAttachmentObject(asset.s3Key, key, asset.contentType);
         copiedObjectKeys.push(key);
         const [copy] = await tx
@@ -2169,18 +2235,13 @@ export async function duplicateDocument(input: {
           .returning({ publicId: documentAsset.publicId });
         publicIds.set(asset.publicId.toLowerCase(), copy.publicId);
       }
-      if (publicIds.size > 0 && projectRow) {
+      if (publicIds.size > 0) {
         const [rewritten] = await tx
           .update(projectDocument)
           .set({
-            content: replaceAssetReferences(row.content, source.id, projectRow, row.id, publicIds),
-            contentJson: replaceAssetReferences(
-              row.contentJson,
-              source.id,
-              projectRow,
-              row.id,
-              publicIds,
-            ),
+            content: replaceAssetReferences(row.content, source.id, row.id, publicIds),
+            cover: replaceAssetReferences(row.cover, source.id, row.id, publicIds),
+            contentJson: replaceAssetReferences(row.contentJson, source.id, row.id, publicIds),
           })
           .where(eq(projectDocument.id, row.id))
           .returning();
@@ -2195,12 +2256,12 @@ export async function duplicateDocument(input: {
 }
 
 export async function setDocumentPreference(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   isFavorite: boolean,
 ): Promise<{ isFavorite: boolean } | null> {
-  if (!(await selectDocument(db, projectId, documentId, userId))) return null;
+  if (!(await selectDocument(db, space, documentId, userId))) return null;
   await db
     .insert(projectDocumentPreference)
     .values({ documentId, userId, isFavorite, updatedAt: new Date() })
@@ -2218,10 +2279,10 @@ interface DocumentPinPlacement {
   beforeId?: number;
 }
 
-// A new pin goes last. Pin writes take the project's tree lock, so two of them cannot
+// A new pin goes last. Pin writes take the space's tree lock, so two of them cannot
 // read the same order.
 export async function setDocumentPinned(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   isPinned: boolean,
@@ -2235,10 +2296,8 @@ export async function setDocumentPinned(
     throw new HttpError(400, 'A document cannot be its own pin anchor.');
   }
   return db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
-    );
-    const current = await selectDocument(tx, projectId, documentId, userId);
+    await lockDocumentTrees(tx, [space]);
+    const current = await selectDocument(tx, space, documentId, userId);
     if (!current) return null;
     if (!isPinned) {
       await tx
@@ -2255,12 +2314,12 @@ export async function setDocumentPinned(
       if (!current.isPinned) {
         throw new HttpError(409, 'The pinned pages changed elsewhere. Reload them before moving.');
       }
-      await placePinnedDocument(tx, projectId, documentId, placement);
+      await placePinnedDocument(tx, space, documentId, placement);
     } else if (!current.isPinned) {
       const [last] = await tx
         .select({ value: sql<number>`coalesce(max(${projectDocument.pinPosition}), 0)` })
         .from(projectDocument)
-        .where(eq(projectDocument.projectId, projectId));
+        .where(inSpace(space));
       await tx
         .update(projectDocument)
         .set({ isPinned: true, pinPosition: Number(last?.value ?? 0) + 1024 })
@@ -2272,10 +2331,10 @@ export async function setDocumentPinned(
 
 // Places a pinned page between its pinned neighbours, as a tree move does among siblings. A pin
 // hidden while its page is private or archived keeps its place among the others, but only a pin
-// the project sees can be an anchor.
+// every reader of the space sees can be an anchor.
 async function placePinnedDocument(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   { afterId, beforeId }: DocumentPinPlacement,
 ): Promise<void> {
@@ -2289,7 +2348,7 @@ async function placePinnedDocument(
         archivedAt: projectDocument.archivedAt,
       })
       .from(projectDocument)
-      .where(and(eq(projectDocument.projectId, projectId), eq(projectDocument.isPinned, true)))
+      .where(and(inSpace(space), eq(projectDocument.isPinned, true)))
       .orderBy(asc(projectDocument.pinPosition), asc(projectDocument.id))
   ).filter((page) => page.id !== documentId);
   const shownIndex = (id: number | undefined) =>
@@ -2326,7 +2385,7 @@ async function placePinnedDocument(
     .set({ pinPosition: sql`case ${projectDocument.id} ${cases} end` })
     .where(
       and(
-        eq(projectDocument.projectId, projectId),
+        inSpace(space),
         inArray(
           projectDocument.id,
           pinned.map((page) => page.id),
@@ -2336,11 +2395,11 @@ async function placePinnedDocument(
 }
 
 export async function listDocumentRevisions(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
 ): Promise<DocumentRevisionSummaryRow[] | null> {
-  const current = await selectDocument(db, projectId, documentId, userId);
+  const current = await selectDocument(db, space, documentId, userId);
   if (!current) return null;
   const rows = await db
     .select()
@@ -2359,12 +2418,12 @@ export async function listDocumentRevisions(
 }
 
 export async function getDocumentRevision(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   revisionId: number,
   userId: string,
 ): Promise<DocumentRevisionRow | null> {
-  const current = await selectDocument(db, projectId, documentId, userId);
+  const current = await selectDocument(db, space, documentId, userId);
   if (!current) return null;
   const [row] = await db
     .select()
@@ -2381,20 +2440,31 @@ export async function getDocumentRevision(
     );
   if (!row) return null;
   const [parent] =
-    row.parentId === null ? [] : await visibleParent(userId, row.parentId, projectId);
+    row.parentId === null
+      ? []
+      : await db
+          .select({ id: parentPage.id })
+          .from(parentPage)
+          .where(
+            and(
+              eq(parentPage.id, row.parentId),
+              inSpace(space, parentPage),
+              documentVisibleTo(userId, parentPage),
+            ),
+          );
   return mapRevision({ ...row, parentId: parent?.id ?? null });
 }
 
 async function usableRevisionParent(
   executor: Executor,
-  projectId: number,
+  space: DocumentSpace,
   documentId: number | null,
   parentId: number | null,
   userId: string,
 ): Promise<number | null> {
   if (parentId === null) return null;
   try {
-    await assertValidParent(executor, projectId, documentId, parentId, userId);
+    await assertValidParent(executor, space, documentId, parentId, userId);
     return parentId;
   } catch (error) {
     if (error instanceof HttpError && error.status === 400) return null;
@@ -2403,21 +2473,19 @@ async function usableRevisionParent(
 }
 
 export async function restoreDocumentRevision(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   revisionId: number,
   userId: string,
   version: number,
 ): Promise<DocumentRow | null> {
   return db.transaction(async (tx) => {
-    const visible = await selectDocument(tx, projectId, documentId, userId);
+    const visible = await selectDocument(tx, space, documentId, userId);
     if (!visible) return null;
     await lockDocumentActors(tx, [userId, visible.ownerUserId]);
     await tx.execute(sql`select set_config('app.document_checkpoint', 'true', true)`);
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
-    );
-    const current = await selectDocument(tx, projectId, documentId, userId);
+    await lockDocumentTrees(tx, [space]);
+    const current = await selectDocument(tx, space, documentId, userId);
     if (!current) return null;
     assertExpectedVersion(current, version);
     assertActive(current);
@@ -2440,13 +2508,7 @@ export async function restoreDocumentRevision(
       throw new HttpError(403, 'Only the current document owner can restore a private revision.');
     }
     assertValidDocumentContentJson(revision.contentJson);
-    const parentId = await usableRevisionParent(
-      tx,
-      projectId,
-      documentId,
-      revision.parentId,
-      userId,
-    );
+    const parentId = await usableRevisionParent(tx, space, documentId, revision.parentId, userId);
     const access =
       parentId === current.parentId ? null : await parentMoveAccess(tx, current, parentId, userId);
     if (access?.closes) await assertClosesOnlyOwnSubpages(tx, current, userId);
@@ -2459,6 +2521,8 @@ export async function restoreDocumentRevision(
         content: revision.content,
         contentJson: revision.contentJson,
         icon: revision.icon,
+        cover: revision.cover,
+        coverPosition: revision.coverPosition,
         metadata: revision.metadata,
         fullWidth: revision.fullWidth,
         position: revision.position,
@@ -2480,13 +2544,13 @@ export async function restoreDocumentRevision(
       .set({ orphaned: true })
       .where(and(eq(documentComment.documentId, documentId), isNotNull(documentComment.from)));
     if (access) await replaceMembers(tx, documentId, access.members);
-    await applyAccessToSubpages(tx, projectId, documentId, current.isPrivate);
+    await applyAccessToSubpages(tx, documentId, current.isPrivate);
     return mapDocumentForUser(tx, row, userId);
   });
 }
 
 export async function exportDocument(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
 ): Promise<{
@@ -2496,7 +2560,7 @@ export async function exportDocument(
   version: number;
   exportedAt: string;
 } | null> {
-  const document = await getDocument(projectId, documentId, userId);
+  const document = await getDocument(space, documentId, userId);
   if (!document) return null;
   const printableTitle = [...document.title.trim()]
     .map((character) => {
@@ -2515,19 +2579,17 @@ export async function exportDocument(
 }
 
 export async function deleteDocument(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   version: number,
-  isProjectOwner: boolean,
+  manage: boolean,
 ): Promise<string[] | null> {
   return db.transaction(async (tx) => {
-    await lockAttachmentStorage(tx, projectId);
-    await lockProjectDocumentActors(tx, projectId, userId);
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
-    );
-    const current = await ownedDocument(tx, projectId, documentId, userId, isProjectOwner);
+    await lockDocumentQuota(tx, space);
+    await lockSpaceDocumentActors(tx, space, userId);
+    await lockDocumentTrees(tx, [space]);
+    const current = await ownedDocument(tx, space, documentId, userId, manage);
     if (!current) return null;
     assertExpectedVersion(current, version);
     assertUnlocked(current);
@@ -2542,9 +2604,7 @@ export async function deleteDocument(
         updatedAt: sql`now()`,
         version: sql`${projectDocument.version} + 1`,
       })
-      .where(
-        and(eq(projectDocument.projectId, projectId), eq(projectDocument.parentId, documentId)),
-      );
+      .where(and(inSpace(space), eq(projectDocument.parentId, documentId)));
     const assets = await tx
       .select({ s3Key: documentAsset.s3Key })
       .from(documentAsset)
@@ -2554,7 +2614,7 @@ export async function deleteDocument(
       .where(
         and(
           eq(projectDocument.id, documentId),
-          eq(projectDocument.projectId, projectId),
+          inSpace(space),
           eq(projectDocument.version, version),
         ),
       )

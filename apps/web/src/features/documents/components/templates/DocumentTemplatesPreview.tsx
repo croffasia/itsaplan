@@ -13,12 +13,12 @@ import DocumentTemplatesPreviewGroup from './DocumentTemplatesPreviewGroup';
 // page starts from and the blocks "/" puts into a page, each with the plans that include it.
 export default function DocumentTemplatesPreview() {
   const t = useTranslations('sections.previews.documentTemplates');
-  const projectKey = useShellRoute().projectKey ?? '';
+  const spaceKey = useShellRoute().projectKey ?? '';
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <DocumentTopBar>
-        <DocumentsCrumbs projectKey={projectKey} current={t('title')} />
+        <DocumentsCrumbs spaceKey={spaceKey} current={t('title')} />
       </DocumentTopBar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="slide-in-from-bottom-1.5 flex animate-in flex-col gap-10 px-4 pt-4 pb-24 fade-in-0 max-md:gap-8 sm:px-6 sm:pt-6 lg:px-7 lg:pt-7">

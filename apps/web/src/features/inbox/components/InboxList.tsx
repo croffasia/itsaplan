@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Notification } from '@/lib/api/endpoints/notifications';
+import { notificationPlace } from '@/utils/inboxNotification';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import InboxListItem from './InboxListItem';
 
@@ -66,7 +67,7 @@ export default function InboxList({
         <InboxListItem
           key={n.id}
           notification={n}
-          path={paths && (paths.get(n.projectId) ?? [n.projectName])}
+          path={paths && notificationPlace(n, paths)}
           selected={n.id === selectedId}
           onSelect={() => onSelect(n)}
           onToggleRead={(read) => onToggleRead(n, read)}

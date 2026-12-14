@@ -1,6 +1,16 @@
 import type { Editor } from '@tiptap/react';
-import { List, ListOrdered, Minus, Quote, SquareCheck, SquareCode, Table } from 'lucide-react';
+import {
+  List,
+  ListOrdered,
+  Minus,
+  Quote,
+  SquareCheck,
+  SquareCode,
+  Table,
+  Workflow,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { isDiagram, toggleDiagram } from '@/components/common/editor/toggleDiagram';
 import type { UploadDocumentImage } from '../DocumentMarkdownEditor';
 import DocumentImageMenu, { type DocumentImagePage } from './DocumentImageMenu';
 import DocumentToolbarActions from './DocumentToolbarActions';
@@ -51,6 +61,12 @@ export default function DocumentToolbarBlocks({
             icon: SquareCode,
             active: editor.isActive('codeBlock'),
             run: () => chain().toggleCodeBlock().run(),
+          },
+          {
+            label: t('diagram'),
+            icon: Workflow,
+            active: isDiagram(editor),
+            run: () => toggleDiagram(editor),
           },
           { label: t('divider'), icon: Minus, run: () => chain().setHorizontalRule().run() },
           {

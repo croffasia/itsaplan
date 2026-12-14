@@ -78,6 +78,12 @@ export const TeamResponse = t.Object({
   agentCount: t.Number({ description: 'How many AI agents the team owns.' }),
   skillCount: t.Number({ description: 'How many agent skills the team library holds.' }),
   toolCount: t.Number({ description: 'How many configured tools the team holds.' }),
+  pageCount: t.Number({
+    description: "How many pages the team's own Docs hold. 0 unless you own the team.",
+  }),
+  privatePageCount: t.Number({
+    description: 'How many of those pages are private. 0 unless you own the team.',
+  }),
   createdAt: t.String(),
 });
 

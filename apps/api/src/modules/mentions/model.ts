@@ -8,10 +8,7 @@ export const mentionCandidatesQuery = t.Object({
 
 export const issueMentionParams = t.Object({ projectKey: t.String() });
 
-export const documentMentionParams = t.Object({
-  projectKey: t.String(),
-  documentId: t.Numeric(),
-});
+export const documentMentionParams = t.Object({ documentId: t.Numeric() });
 
 export const MentionCandidateResponse = t.Object({
   userId: t.String(),

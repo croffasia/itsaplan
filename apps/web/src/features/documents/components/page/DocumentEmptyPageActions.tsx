@@ -8,14 +8,14 @@ import { useDocumentActionDialog } from '../../hooks/useDocumentActionDialog';
 // here while the page has no text.
 export default function DocumentEmptyPageActions({
   editor,
-  projectKey,
+  spaceKey,
   documentId,
 }: {
   editor: Editor;
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
 }) {
-  const actions = useDocumentActions({ projectKey, documentId }).filter((action) =>
+  const actions = useDocumentActions({ spaceKey, documentId }).filter((action) =>
     action.places.includes('empty'),
   );
   const empty = useEditorState({ editor, selector: ({ editor: current }) => current.isEmpty });

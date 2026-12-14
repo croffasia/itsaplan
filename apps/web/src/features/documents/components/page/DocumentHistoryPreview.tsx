@@ -5,6 +5,7 @@ import { useRelativeTime } from '@/context/relativeTimeContext';
 import type { ProjectDocumentRevision } from '@/lib/api/endpoints/documents';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import DocumentCover from '../DocumentCover';
 import DocumentMarkdownEditor from '../DocumentMarkdownEditor';
 
 const noop = () => undefined;
@@ -110,6 +111,13 @@ export default function DocumentHistoryPreview({
           >
             {t('saveFailed')}
           </p>
+        )}
+        {selected.cover && (
+          <DocumentCover
+            cover={selected.cover}
+            position={selected.coverPosition}
+            className="mb-6 h-28 rounded-lg"
+          />
         )}
         <DocumentMarkdownEditor
           key={selected.id}

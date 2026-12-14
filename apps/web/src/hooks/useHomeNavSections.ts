@@ -10,19 +10,17 @@ import {
 import { useTranslations } from 'next-intl';
 import { useHomeSections } from '@/cloud';
 import { HOME_FAVORITES, type HomeSections } from '@/utils/homeSections';
+import { useCurrentWorkspace } from './useCurrentWorkspace';
 import { useInboxUnread } from './useInboxUnread';
-import { useWorkspaceProjectIds } from './useWorkspaceProjectIds';
-import { useWorkspaceSlug } from './useWorkspaceSlug';
 
-// The menu under the workspace's Home: the inbox of its projects with their unread count at the
-// top, the favorites, then the boards, the initiatives, the cycles, the Docs and the notes over
-// several of its projects in a Projects group, the agent schedules in an AI Team group, and what
-// an edition adds.
+// The menu under the workspace's Home: its inbox with the unread count at the top, the favorites,
+// then the boards, the initiatives, the cycles, the Docs and the notes over several of its
+// projects in a Projects group, the agent schedules in an AI Team group, and what an edition adds.
 export function useHomeNavSections(): HomeSections {
   const t = useTranslations('nav');
   const tSections = useTranslations('sections.settings');
-  const projectIds = useWorkspaceProjectIds(useWorkspaceSlug());
-  const { data: unread } = useInboxUnread(projectIds ?? []);
+  const workspaceId = useCurrentWorkspace()?.id;
+  const { data: unread } = useInboxUnread(workspaceId ? { workspaceId } : null);
   return useHomeSections({
     sections: [
       { slug: 'inbox', label: t('allInbox'), icon: Inbox, badge: unread },

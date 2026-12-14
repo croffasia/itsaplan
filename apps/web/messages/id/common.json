@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "URL tautan",
     "codeBlock": "Blok kode",
+    "diagram": "Diagram",
+    "diagramCode": "Kode",
+    "diagramView": "Diagram",
+    "diagramError": "Diagram tidak dapat digambar:",
     "table": "Tabel",
     "tableAddRow": "Tambah baris",
     "tableDeleteRow": "Hapus baris",

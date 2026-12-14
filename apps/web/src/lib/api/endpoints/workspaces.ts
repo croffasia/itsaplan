@@ -21,10 +21,11 @@ export interface WorkspaceSummary {
 // one of its teams.
 export type TeamCreation = 'owner' | 'managers' | 'members';
 
-// `deletion` says whether the owner may delete it: `work` while a team of it holds a
-// project or an AI agent. `maxConcurrentRuns` is its own run limit, 0 for none, and
-// `maxConcurrentRunsCap` the highest the instance allows it, 0 for no ceiling.
-// `sharingAvailable` is the instance's switch: off, the workspace's own do not apply.
+// `deletion` says whether the owner may delete it: `work` while it has an initiative or a
+// team of it holds a project or an AI agent. Its Docs pages, `pageCount` of them, go with it.
+// `maxConcurrentRuns` is its own run limit, 0 for none, and `maxConcurrentRunsCap` the highest
+// the instance allows it, 0 for no ceiling. `sharingAvailable` is the instance's switch: off,
+// the workspace's own do not apply.
 export interface Workspace {
   id: number;
   name: string;
@@ -40,6 +41,8 @@ export interface Workspace {
   sharingTeamsOnly: boolean;
   sharingTeams: { id: number; name: string; selected: boolean }[];
   deletion: 'allowed' | 'work';
+  pageCount: number;
+  privatePageCount: number;
 }
 
 export interface WorkspacePatch {

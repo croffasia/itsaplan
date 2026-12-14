@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  type InboxScope,
   type NotificationCursor,
   type NotificationFilters,
   type NotificationDeleteScope,
@@ -11,24 +12,18 @@ import {
   deleteNotifications,
 } from '@/lib/api/endpoints/notifications';
 import { qk } from '@/services/queryKeys';
-import { coversProjects } from '@/utils/homeScope';
+import { coversInbox } from '@/utils/homeScope';
 
-// The inbox of some projects, or of every project for null, keyset-paged and scoped by
-// the active filters. The filters object is part of the query key so switching filters
-// is a distinct cache entry.
-export function useNotificationsQuery(projectIds: number[] | null, filters: NotificationFilters) {
+// An inbox, keyset-paged and scoped by the active filters; nothing while `scope` is null. The
+// filters object is part of the query key so switching filters is a distinct cache entry.
+export function useNotificationsQuery(scope: InboxScope | null, filters: NotificationFilters) {
   return useInfiniteQuery({
-    queryKey: qk.notifications(projectIds, filters),
+    queryKey: qk.notifications(scope, filters),
     queryFn: ({ pageParam }) =>
-      listNotifications({
-        cursor: pageParam,
-        limit: 30,
-        filters,
-        projectIds: projectIds ?? undefined,
-      }),
+      listNotifications({ cursor: pageParam, limit: 30, filters, scope: scope ?? undefined }),
     initialPageParam: null as NotificationCursor | null,
     getNextPageParam: (last) => last.nextCursor,
-    enabled: coversProjects(projectIds),
+    enabled: coversInbox(scope),
   });
 }
 
@@ -56,15 +51,15 @@ export function useSetNotificationRead() {
   });
 }
 
-// A scope with no project left covers nothing, while the bulk routes read a missing project
-// list as every project, so no request is made for it.
+// A scope with no project or team left covers nothing, while the bulk routes read a missing
+// list as every workspace, so no request is made for it.
 const NOTHING = Promise.resolve({ count: 0 });
 
-export function useMarkAllRead(projectIds: number[] | null) {
+export function useMarkAllRead(scope: InboxScope | null) {
   const invalidate = useInvalidateInbox();
   return useMutation({
     mutationFn: (filters: NotificationFilters) =>
-      coversProjects(projectIds) ? markAllNotificationsRead(projectIds, filters) : NOTHING,
+      coversInbox(scope) ? markAllNotificationsRead(scope, filters) : NOTHING,
     onSuccess: invalidate,
   });
 }
@@ -86,7 +81,7 @@ export function useDeleteNotification() {
   });
 }
 
-export function useDeleteNotifications(projectIds: number[] | null) {
+export function useDeleteNotifications(inbox: InboxScope | null) {
   const invalidate = useInvalidateInbox();
   return useMutation({
     mutationFn: ({
@@ -95,7 +90,7 @@ export function useDeleteNotifications(projectIds: number[] | null) {
     }: {
       scope: NotificationDeleteScope;
       filters: NotificationFilters;
-    }) => (coversProjects(projectIds) ? deleteNotifications(scope, projectIds, filters) : NOTHING),
+    }) => (coversInbox(inbox) ? deleteNotifications(scope, inbox, filters) : NOTHING),
     onSuccess: invalidate,
   });
 }

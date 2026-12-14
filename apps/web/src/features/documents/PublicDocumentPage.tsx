@@ -43,7 +43,7 @@ export default function PublicDocumentPage({ token }: { token: string }) {
     [shared?.issues, token, pageId, rootId],
   );
   useDocumentTitle(
-    titlePath(shared?.project.name, shared && (shared.document.title || t('untitled'))),
+    titlePath(shared?.space.name, shared && (shared.document.title || t('untitled'))),
   );
 
   if (query.isLoading) {
@@ -76,8 +76,8 @@ export default function PublicDocumentPage({ token }: { token: string }) {
     <PublicShareFrame>
       <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
         <PublicShareHeader
-          name={shared.project.name}
-          ticker={shared.project.key}
+          name={shared.space.name}
+          ticker={shared.space.key ?? undefined}
           className="h-13 border-b-0 bg-rail py-0"
         />
         <div className="flex min-h-0 flex-1 max-[860px]:flex-col">
@@ -86,7 +86,9 @@ export default function PublicDocumentPage({ token }: { token: string }) {
           )}
           <main key={shared.document.id} className="min-w-0 flex-1 overflow-y-auto">
             <IssueRefsProvider
-              refs={issueRefs.issues.size > 0 ? [`share.${shared.project.key}`] : []}
+              refs={
+                issueRefs.issues.size > 0 && shared.space.key ? [`share.${shared.space.key}`] : []
+              }
               shared={issueRefs}
             >
               <DocumentShareArticle

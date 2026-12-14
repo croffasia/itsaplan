@@ -50,6 +50,7 @@ const samples = [
   '```ts\nconst a = 1;\n\n```\n\n    indented\n\n> quote\n> > nested\n\n---',
   'Mail name@example.com, @@double, @end. and https://auto.link/path?q=1 <https://angle.link>',
   '![alt](https://x.y/a.png "title") ![rel](/media/a.png)\n\ntext <img src="https://x.y/b.png" width="120" style="max-width: 50%"> after',
+  '[![linked](https://x.y/a.png)](https://x.y/p)\n\ntext <a href="/docs/1"><img src="https://x.y/b.png" width="120"></a> after [x ![in](https://x.y/c.png)](https://x.y)',
   '<p style="text-align: center">centered</p>\n\n<h2 style="text-align: right">right</h2>\n\n<span style="color: rgb(255, 0, 0)">red</span> <mark data-color="#ff0">hi</mark>',
   '<table><tr><th colspan="2">merged</th></tr><tr><td>a</td><td>b</td></tr></table>\n\n<div>raw <b>html</b></div>',
   '<a href="javascript:alert(1)">bad</a> <a href="https://ok.y" target="_top">ok</a> <script>x</script>',

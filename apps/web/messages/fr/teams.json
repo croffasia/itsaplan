@@ -79,6 +79,9 @@
       "action": "Supprimer l'équipe",
       "hint": "Ses membres, rôles, modèles de projet, invitations, compétences, outils et intégrations sont supprimés avec elle. Les personnes conservent leur compte et leurs autres équipes.",
       "blocked": "Supprimez d'abord les projets et les agents IA de l'équipe.",
+      "blockedPages": "Déplacez ou supprimez d'abord les pages Documents de l'équipe, ou demandez au propriétaire de l'espace.",
+      "pagesDeleted": "Ses pages Documents sont aussi supprimées : {count}.",
+      "pagesPrivate": "Privées, visibles seulement par leurs auteurs : {count}.",
       "title": "Supprimer {name} ?",
       "description": "<strong>{name}</strong> est supprimée avec ses membres, rôles, modèles de projet, invitations, compétences, outils et intégrations. Les personnes conservent leur compte et leurs autres équipes. Cette action est irréversible.",
       "deleted": "Équipe supprimée"
@@ -912,7 +915,9 @@
     "delete": {
       "action": "Supprimer l'espace de travail",
       "hint": "Ses équipes sont supprimées avec lui. Les personnes gardent leur compte et leurs autres équipes.",
-      "blocked": "Supprimez d'abord les projets et les agents IA de ses équipes.",
+      "blocked": "Supprimez d'abord les projets et les agents IA de ses équipes, ainsi que ses initiatives.",
+      "pagesDeleted": "Ses pages Documents sont aussi supprimées : {count}.",
+      "pagesPrivate": "Privées, visibles seulement par leurs auteurs : {count}.",
       "title": "Supprimer {name} ?",
       "description": "<strong>{name}</strong> et ses équipes sont supprimés. Les personnes gardent leur compte et leurs autres équipes. Cette action est irréversible.",
       "deleted": "Espace de travail supprimé"

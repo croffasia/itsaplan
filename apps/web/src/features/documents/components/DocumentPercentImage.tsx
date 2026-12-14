@@ -72,22 +72,32 @@ export default function DocumentPercentImage({
           ...(node.attrs.width ? { width: node.attrs.width as number } : {}),
         };
   const sized = Object.keys(sizing).length > 0;
+  const href = node.attrs.href as string | null;
+  const image = (
+    // next/image needs intrinsic dimensions, which markdown does not carry.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={node.attrs.src as string}
+      alt={(node.attrs.alt as string | null) ?? ''}
+      title={(node.attrs.title as string | null) ?? undefined}
+      className={cn('block', sized ? 'w-full' : 'max-w-full')}
+      // A node view has no drag handle of its own; without one the image is stuck.
+      data-drag-handle
+    />
+  );
   // Touch has no hover: tapping selects the node, the only way in there.
   const handlesShown = selected || dragPercent !== null;
 
   return (
     <NodeViewWrapper className="relative block max-w-full leading-none">
       <span ref={frameRef} className="group relative inline-block max-w-full" style={sizing}>
-        {/* next/image needs intrinsic dimensions, which markdown does not carry. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={node.attrs.src as string}
-          alt={(node.attrs.alt as string | null) ?? ''}
-          title={(node.attrs.title as string | null) ?? undefined}
-          className={cn('block', sized ? 'w-full' : 'max-w-full')}
-          // A node view has no drag handle of its own; without one the image is stuck.
-          data-drag-handle
-        />
+        {href ? (
+          <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="block">
+            {image}
+          </a>
+        ) : (
+          image
+        )}
         {/* Sticky to the middle of the screen, so on a tall image the side handles stay in
             view. They move between the corner handles and never cover them. */}
         {SIDES.map((side) => (

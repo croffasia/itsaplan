@@ -3,42 +3,42 @@
 import { Fragment, useRef, useState, type ReactElement } from 'react';
 import { ChevronDown, LoaderCircle, Plus, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Project } from '@/lib/api/endpoints/projects';
 import { Button } from '@/components/ui/button';
 import { useDocumentCreate } from '../../hooks/useDocumentCreate';
+import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
 import { DOCUMENT_STARTERS } from '../../utils/documentHome';
-import DocumentsWorkspaceProjectAsk from './DocumentsWorkspaceProjectAsk';
+import DocumentsWorkspaceSpaceAsk from './DocumentsWorkspaceSpaceAsk';
 
-// A blank page, a Markdown file or a common page to start from. With one project they go straight
-// to it; with several each asks for the project first. The file input stays here: the picker is
+// A blank page, a Markdown file or a common page to start from. With one space they go straight
+// to it; with several each asks for the space first. The file input stays here: the picker is
 // gone by the time a file is chosen.
 export default function DocumentsWorkspaceHomeEmptyActions({
   creatable,
 }: {
-  creatable: Project[];
+  creatable: WorkspaceDocumentsSpace[];
 }) {
   const t = useTranslations('documents');
   const only = creatable.length === 1 ? creatable[0] : null;
-  const [uploadTo, setUploadTo] = useState<Project | null>(null);
-  const { create, upload, creating } = useDocumentCreate((only ?? uploadTo)?.ref ?? '');
+  const [uploadTo, setUploadTo] = useState<WorkspaceDocumentsSpace | null>(null);
+  const { create, upload, creating } = useDocumentCreate((only ?? uploadTo)?.key ?? '');
   const fileInput = useRef<HTMLInputElement>(null);
-  const withProjectAsk = (
+  const withSpaceAsk = (
     trigger: ReactElement,
     options: { title?: string; startUploading?: boolean } = {},
   ) =>
     only ? (
       trigger
     ) : (
-      <DocumentsWorkspaceProjectAsk
+      <DocumentsWorkspaceSpaceAsk
         creatable={creatable}
         {...options}
-        onUpload={(project) => {
-          setUploadTo(project);
+        onUpload={(space) => {
+          setUploadTo(space);
           fileInput.current?.click();
         }}
       >
         {trigger}
-      </DocumentsWorkspaceProjectAsk>
+      </DocumentsWorkspaceSpaceAsk>
     );
 
   return (
@@ -55,7 +55,7 @@ export default function DocumentsWorkspaceHomeEmptyActions({
             if (file && (only || uploadTo)) void upload(file);
           }}
         />
-        {withProjectAsk(
+        {withSpaceAsk(
           <Button
             size="sm"
             className="shadow-none"
@@ -67,7 +67,7 @@ export default function DocumentsWorkspaceHomeEmptyActions({
             {!only && <ChevronDown className="opacity-60" />}
           </Button>,
         )}
-        {withProjectAsk(
+        {withSpaceAsk(
           <Button
             variant="ghost"
             size="sm"
@@ -88,7 +88,7 @@ export default function DocumentsWorkspaceHomeEmptyActions({
             const title = t(`home.starters.${key}`);
             return (
               <Fragment key={key}>
-                {withProjectAsk(
+                {withSpaceAsk(
                   <button
                     type="button"
                     disabled={creating}

@@ -2,10 +2,10 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { useShell } from '@/context/shellContext';
 import { useRecentDocuments } from '@/hooks/useDocumentNavigation';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { useDocumentLinks } from '../../context/documentLinks';
+import { useDocumentLinks, useHomeDocumentSpaces } from '../../context/documentLinks';
+import { useDocumentSpace } from '../../context/documentSpace';
 import { useDocumentThreadsForYouQuery } from '../../services/documents.service';
 import DocumentsHomeEmpty from './DocumentsHomeEmpty';
 import DocumentsHomeForYou from './DocumentsHomeForYou';
@@ -15,7 +15,7 @@ import DocumentsHomePinned from './DocumentsHomePinned';
 import DocumentsHomeRecent from './DocumentsHomeRecent';
 
 export default function DocumentsHome({
-  projectKey,
+  spaceKey,
   documents,
   loading,
   canCreate,
@@ -23,7 +23,7 @@ export default function DocumentsHome({
   onCreate,
   onUpload,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documents: ProjectDocumentSummary[];
   loading: boolean;
   canCreate: boolean;
@@ -32,13 +32,13 @@ export default function DocumentsHome({
   onUpload: (file: File) => void;
 }) {
   const t = useTranslations('documents');
-  const shellProject = useShell().project?.project;
-  const projectName = shellProject?.name ?? '';
+  const projectName = useDocumentSpace()?.name ?? '';
   // Under Home the project's home sits among those of all teams, so it names its team.
-  const team = useDocumentLinks().inHome ? shellProject?.teamName : undefined;
-  const threads = useDocumentThreadsForYouQuery(projectKey).data ?? [];
-  const { visits } = useRecentDocuments(projectKey);
-  const refOf = () => projectKey;
+  const homeSpace = useHomeDocumentSpaces().find((space) => space.key === spaceKey);
+  const team = useDocumentLinks().inHome ? (homeSpace?.teamName ?? undefined) : undefined;
+  const threads = useDocumentThreadsForYouQuery(spaceKey).data ?? [];
+  const { visits } = useRecentDocuments(spaceKey);
+  const keyOf = () => spaceKey;
   const actions = canCreate ? { creating, onCreate, onUpload } : undefined;
 
   let content: ReactNode;
@@ -48,7 +48,7 @@ export default function DocumentsHome({
     content = (
       <>
         <DocumentsHomeHeader subtitle={projectName} team={team} />
-        <DocumentsHomeEmpty projectKey={projectKey} actions={actions} />
+        <DocumentsHomeEmpty spaceKey={spaceKey} actions={actions} />
       </>
     );
   } else {
@@ -59,9 +59,9 @@ export default function DocumentsHome({
           team={team}
           actions={actions}
         />
-        <DocumentsHomeForYou threads={threads} refOf={refOf} />
-        <DocumentsHomePinned projectKey={projectKey} documents={documents} />
-        <DocumentsHomeRecent documents={documents} visits={visits} refOf={refOf} />
+        <DocumentsHomeForYou threads={threads} keyOf={keyOf} />
+        <DocumentsHomePinned spaceKey={spaceKey} documents={documents} />
+        <DocumentsHomeRecent documents={documents} visits={visits} keyOf={keyOf} />
       </>
     );
   }

@@ -9,7 +9,7 @@ import DocumentCommentInput from './DocumentCommentInput';
 // sends, Shift+Enter starts a new line. Its owner keeps the text, so a reply stays while
 // another thread is in view.
 export default function DocumentCommentReply({
-  projectKey,
+  spaceKey,
   documentId,
   value,
   placeholder,
@@ -19,7 +19,7 @@ export default function DocumentCommentReply({
   onValueChange,
   onReply,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   value: string;
   placeholder: string;
@@ -43,7 +43,7 @@ export default function DocumentCommentReply({
     >
       <div className="relative">
         <DocumentCommentInput
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={documentId}
           rows={1}
           autoFocus={autoFocus}

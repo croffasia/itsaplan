@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
@@ -18,7 +17,6 @@ import {
 export default function ProjectSwitcherMenu({
   workspaces,
   currentWorkspace,
-  projects,
   workspace,
   teams,
   currentTeam,
@@ -34,7 +32,6 @@ export default function ProjectSwitcherMenu({
 }: {
   workspaces: WorkspaceSummary[];
   currentWorkspace?: WorkspaceSummary;
-  projects: Project[];
   workspace?: WorkspaceSummary;
   teams: Team[];
   currentTeam?: Team;
@@ -81,7 +78,6 @@ export default function ProjectSwitcherMenu({
       <ProjectSwitcherNav
         workspaces={workspaces}
         currentWorkspace={currentWorkspace}
-        projects={projects}
         workspace={workspace}
         teams={teams}
         currentTeam={currentTeam}

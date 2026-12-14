@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { DocumentVisit } from '@/hooks/useDocumentNavigation';
-import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import type { DocumentSpace, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import {
   documentHomeDays,
   documentHomeOpened,
@@ -20,15 +20,15 @@ const DAY_LABELS = {
   earlier: 'home.earlier',
 } as const satisfies Record<DocumentHomeDay, string>;
 
-// The pages the viewer opened and the pages updated last, of one project or of several.
+// The pages the viewer opened and the pages updated last, of one space or of several.
 export default function DocumentsHomeRecent({
   documents,
   visits,
-  refOf,
+  keyOf,
 }: {
   documents: ProjectDocumentSummary[];
   visits: DocumentVisit[];
-  refOf: (projectId: number) => string;
+  keyOf: (space: DocumentSpace) => string;
 }) {
   const t = useTranslations('documents');
   const opened = useMemo(() => documentHomeOpened(documents, visits), [documents, visits]);
@@ -43,7 +43,7 @@ export default function DocumentsHomeRecent({
           {group.items.map((item) => (
             <li key={item.document.id}>
               <DocumentsHomeRecentRow
-                projectKey={refOf(item.document.projectId)}
+                spaceKey={keyOf(item.document)}
                 documents={documents}
                 item={item}
                 showAuthor={showAuthor}

@@ -3,14 +3,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { JSONContent } from '@tiptap/core';
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
+import { NodeSelection } from '@tiptap/pm/state';
 import Placeholder from '@tiptap/extension-placeholder';
 import { type Editor, EditorContent, useEditor } from '@tiptap/react';
 import { documentExtensions, isSafeDocumentImageSource } from '@repo/editor';
-import { common, createLowlight } from 'lowlight';
 import { useTranslations } from 'next-intl';
 import { Markdown } from 'tiptap-markdown';
 import EditorSelectionMenu from '@/components/common/editor/EditorSelectionMenu';
+import { CodeBlock } from '@/components/common/editor/tiptap-code-block';
 import EditorTableMenu from '@/components/common/editor/EditorTableMenu';
 import EditorLinkPreview from '@/components/common/editor/EditorLinkPreview';
 import EditorMentionCard from '@/components/common/editor/EditorMentionCard';
@@ -37,13 +37,13 @@ import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandida
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useSession } from '@/lib/auth-client';
 
-const lowlight = createLowlight(common);
 type EditorLabels = {
   placeholder: string;
   // Shown on the empty line the cursor is on, once the page has text.
   linePlaceholder?: string;
   uploadingImage?: string;
   codeBlockLabel: string;
+  diagramLabel?: string;
   tableLabel: string;
   blocks?: {
     paragraph: string;
@@ -69,7 +69,7 @@ export function documentEditorExtensions(
   return [
     ...documentExtensions({
       blockId: DocumentBlockId,
-      codeBlock: CodeBlockLowlight.configure({ lowlight }),
+      codeBlock: CodeBlock,
       documentBlock: DocumentBlockNode,
       image: DocumentResizableImage,
       mention: mentions ? Mention.configure(mentions) : Mention,
@@ -84,6 +84,7 @@ export function documentEditorExtensions(
     DocumentImageUpload.configure({ label: labels.uploadingImage ?? '' }),
     SlashCommand.configure({
       codeBlockLabel: labels.codeBlockLabel,
+      diagramLabel: labels.diagramLabel,
       tableLabel: labels.tableLabel,
       blocks: labels.blocks,
       image: labels.image,
@@ -109,7 +110,7 @@ function editorValue(editor: Editor): EditorValue {
 }
 
 export default function DocumentMarkdownEditor({
-  projectKey,
+  spaceKey,
   documentId,
   onComment,
   defaultValue,
@@ -123,7 +124,7 @@ export default function DocumentMarkdownEditor({
   onBlur,
   onUploadImage,
 }: {
-  projectKey?: string;
+  spaceKey?: string;
   documentId?: number;
   onComment?: (selection: DocumentSelection) => void;
   defaultValue: string;
@@ -158,7 +159,7 @@ export default function DocumentMarkdownEditor({
   const openIssueRefRef = useRef(router.push);
   openIssueRefRef.current = (href: string) => router.push(href);
   const mentionCandidates = useMentionCandidates(
-    projectKey && documentId ? { projectKey, on: 'document', documentId, place: 'text' } : null,
+    spaceKey && documentId ? { spaceKey, on: 'document', documentId, place: 'text' } : null,
   );
   const mentionCandidatesRef = useRef(mentionCandidates);
   mentionCandidatesRef.current = mentionCandidates;
@@ -169,7 +170,7 @@ export default function DocumentMarkdownEditor({
   const selfHandle = session?.user.username ?? '';
   const selfHandleRef = useRef(selfHandle);
   selfHandleRef.current = selfHandle;
-  const actions = useDocumentActions(projectKey && documentId ? { projectKey, documentId } : null);
+  const actions = useDocumentActions(spaceKey && documentId ? { spaceKey, documentId } : null);
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
   const actionDialog = useDocumentActionDialog();
@@ -185,6 +186,7 @@ export default function DocumentMarkdownEditor({
         linePlaceholder: t('linePlaceholder'),
         uploadingImage: t('uploadingImage'),
         codeBlockLabel: t('codeBlock'),
+        diagramLabel: t('diagram'),
         tableLabel: t('table'),
         blocks: {
           paragraph: t('text'),
@@ -226,6 +228,14 @@ export default function DocumentMarkdownEditor({
     content: defaultJson ?? defaultValue,
     editorProps: {
       handleDOMEvents: linkKeyboardHandlers,
+      // A plain click selects a linked image, as it does any image: the link extension
+      // would open the link instead, and the image could not be resized or moved.
+      handleClickOn(view, _pos, node, nodePos, event, direct) {
+        if (!direct || !view.editable || event.metaKey || event.ctrlKey) return false;
+        if (node.type.name !== 'image' || !node.attrs.href) return false;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
+        return true;
+      },
       handleClick(view, _pos, event) {
         return openLinkOnModifierClick(event, view);
       },
@@ -334,10 +344,10 @@ export default function DocumentMarkdownEditor({
       {editable && (
         <EditorSelectionMenu editor={editor}>
           <DocumentSelectionAlign editor={editor} />
-          {projectKey && documentId && onComment && (
+          {spaceKey && documentId && onComment && (
             <DocumentSelectionActions
               editor={editor}
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               documentId={documentId}
               actions={actions.filter((action) => action.places.includes('selection'))}
               onAction={(action) => actionDialog.run(action, editor)}

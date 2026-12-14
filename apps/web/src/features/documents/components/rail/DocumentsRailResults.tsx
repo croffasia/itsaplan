@@ -2,26 +2,27 @@
 
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import type { DocumentSpace, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { Button } from '@/components/ui/button';
 import { useDocumentLinks } from '../../context/documentLinks';
-import DocumentsProjectKey from '../DocumentsProjectKey';
+import DocumentsSpaceLabel from '../DocumentsSpaceLabel';
 import DocumentsRailEmpty from './DocumentsRailEmpty';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 import DocumentsRailLink from './DocumentsRailLink';
 
-// The API matches titles and page text. Under Home each result carries its project's key.
+// The API matches titles and page text. Under Home each result carries the key or name of its
+// space.
 export default function DocumentsRailResults({
   query,
   results,
   activeId,
-  refOf,
+  keyOf,
   create,
 }: {
   query: string;
   results: ProjectDocumentSummary[] | undefined;
   activeId: number | null;
-  refOf: (projectId: number) => string;
+  keyOf: (space: DocumentSpace) => string;
   create?: { creating: boolean; onCreate: (title: string) => void };
 }) {
   const t = useTranslations('documents');
@@ -60,17 +61,17 @@ export default function DocumentsRailResults({
         {t('resultCount', { count: results.length })}
       </p>
       {results.map((result) => {
-        const ref = refOf(result.projectId);
+        const spaceKey = keyOf(result);
         return (
           <DocumentsRailLink
             key={result.id}
-            href={links.page(ref, result.id)}
+            href={links.page(spaceKey, result.id)}
             active={result.id === activeId}
             icon={<DocumentsRailIcon icon={result.icon} />}
             title={result.title.trim() || t('untitled')}
             detail={
               links.inHome ? (
-                <DocumentsProjectKey projectKey={ref} className="max-w-16" />
+                <DocumentsSpaceLabel spaceKey={spaceKey} className="max-w-16" />
               ) : undefined
             }
           />

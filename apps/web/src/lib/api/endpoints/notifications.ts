@@ -2,7 +2,7 @@ import { request } from '@/lib/api/core/client';
 import type { StateType } from '@/lib/api/endpoints/columns';
 
 // Inbox notifications. Each row is enriched with the issue or the document and the
-// project it points at, so the list renders without extra calls.
+// place it is in, so the list renders without extra calls.
 export type NotificationType = 'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted';
 
 // The issue fields are set on an issue's notification, the document fields on a
@@ -26,9 +26,14 @@ export interface Notification {
   documentIcon: string | null;
   // Set when the mention is in a comment on the document.
   documentCommentId: string | null;
-  projectId: number;
-  projectKey: string;
-  projectName: string;
+  workspaceId: number;
+  // Null for a page of a team's own Docs or of the workspace's.
+  projectId: number | null;
+  projectKey: string | null;
+  projectName: string | null;
+  // The team of a page of a team's own Docs; null otherwise.
+  documentTeamId: number | null;
+  documentTeamName: string | null;
   // Only a 'state_changed' notification has them.
   fromState: string | null;
   toState: string | null;
@@ -55,19 +60,40 @@ export interface NotificationFilters {
 
 export type NotificationDeleteScope = 'all' | 'read' | 'read-completed' | 'completed';
 
-// Inbox notifications. The list is the session user's own; projectIds scope it to
-// some projects, and without them the list covers every project. cursor is the
-// JSON-encoded keyset from the previous page.
+// What one inbox lists: a workspace's notifications, with those of its team and workspace
+// pages, or those of some projects and of the own pages of some teams.
+export type InboxScope = { workspaceId: number } | { projectIds: number[]; teamIds?: number[] };
+
+function scopeQuery(q: URLSearchParams, scope: InboxScope | undefined) {
+  if (!scope) return;
+  if ('workspaceId' in scope) {
+    q.set('workspaceId', String(scope.workspaceId));
+    return;
+  }
+  if (scope.projectIds.length) q.set('projectIds', scope.projectIds.join(','));
+  if (scope.teamIds?.length) q.set('teamIds', scope.teamIds.join(','));
+}
+
+function scopeBody(scope: InboxScope) {
+  if ('workspaceId' in scope) return { workspaceId: scope.workspaceId };
+  return {
+    projectIds: scope.projectIds.length ? scope.projectIds : undefined,
+    teamIds: scope.teamIds?.length ? scope.teamIds : undefined,
+  };
+}
+
+// Inbox notifications. The list is the session user's own; without a scope it covers every
+// workspace. cursor is the JSON-encoded keyset from the previous page.
 export const listNotifications = (
   params: {
     cursor?: NotificationCursor | null;
     limit?: number;
     filters?: NotificationFilters;
-    projectIds?: number[];
+    scope?: InboxScope;
   } = {},
 ) => {
   const q = new URLSearchParams();
-  if (params.projectIds?.length) q.set('projectIds', params.projectIds.join(','));
+  scopeQuery(q, params.scope);
   if (params.limit) q.set('limit', String(params.limit));
   if (params.cursor) q.set('cursor', JSON.stringify(params.cursor));
   const f = params.filters ?? {};
@@ -78,14 +104,13 @@ export const listNotifications = (
   return request<NotificationPage>(`/notifications?${q.toString()}`);
 };
 
-// Unread count for a sidebar badge, refetched when the inbox scope moves. Without
-// projects it counts every project's.
-export const getUnreadCount = (projectIds?: number[] | null) =>
-  request<{ unread: number }>(
-    projectIds?.length
-      ? `/notifications/unread?projectIds=${projectIds.join(',')}`
-      : '/notifications/unread',
-  );
+// Unread count for a sidebar badge, refetched when the inbox scope moves. Without a scope it
+// counts every workspace's.
+export const getUnreadCount = (scope?: InboxScope) => {
+  const q = new URLSearchParams();
+  scopeQuery(q, scope);
+  return request<{ unread: number }>(`/notifications/unread?${q.toString()}`);
+};
 
 export const setNotificationRead = (id: number, read: boolean) =>
   request<void>(`/notifications/${id}/read`, { method: 'POST', body: JSON.stringify({ read }) });
@@ -96,15 +121,11 @@ export const snoozeNotification = (id: number, until: string | null) =>
     body: JSON.stringify({ until }),
   });
 
-// The bulk actions cover the given projects, or every project for null.
-export const markAllNotificationsRead = (
-  projectIds: number[] | null,
-  filters: NotificationFilters,
-) =>
+export const markAllNotificationsRead = (scope: InboxScope, filters: NotificationFilters) =>
   request<{ count: number }>(`/notifications/read-all`, {
     method: 'POST',
     body: JSON.stringify({
-      projectIds: projectIds?.length ? projectIds : undefined,
+      ...scopeBody(scope),
       ...filters,
       includeSnoozed: filters.includeSnoozed ?? false,
     }),
@@ -114,12 +135,12 @@ export const deleteNotification = (id: number) =>
   request<void>(`/notifications/${id}`, { method: 'DELETE' });
 
 export const deleteNotifications = (
-  scope: NotificationDeleteScope,
-  projectIds: number[] | null,
+  which: NotificationDeleteScope,
+  scope: InboxScope,
   filters: NotificationFilters,
 ) => {
-  const q = new URLSearchParams({ scope });
-  if (projectIds?.length) q.set('projectIds', projectIds.join(','));
+  const q = new URLSearchParams({ scope: which });
+  scopeQuery(q, scope);
   if (filters.types?.length) q.set('types', filters.types.join(','));
   if (filters.from) q.set('from', filters.from);
   if (filters.includeRead === false) q.set('includeRead', 'false');

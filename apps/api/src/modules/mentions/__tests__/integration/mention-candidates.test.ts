@@ -49,10 +49,7 @@ const onIssue = (member: Member, place: 'comment' | 'text') =>
   member.api.projects({ projectKey: 'MEN' })['mention-candidates'].get({ query: { place } });
 
 const onDocument = (member: Member, documentId: number, place: 'comment' | 'text') =>
-  member.api
-    .projects({ projectKey: 'MEN' })
-    .documents({ documentId })
-    ['mention-candidates'].get({ query: { place } });
+  member.api.documents({ documentId })['mention-candidates'].get({ query: { place } });
 
 async function createDocument(member: Member, isPrivate = false) {
   return (

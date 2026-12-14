@@ -17,7 +17,7 @@ import DocumentImageLibrary from './DocumentImageLibrary';
 import DocumentToolbarButton from './DocumentToolbarButton';
 
 // The page whose uploaded images the menu offers again.
-export type DocumentImagePage = { projectKey: string; documentId: number };
+export type DocumentImagePage = { spaceKey: string; documentId: number };
 
 export default function DocumentImageMenu({
   editor,
@@ -36,7 +36,7 @@ export default function DocumentImageMenu({
   const canUploadRef = useRef(canUpload);
   canUploadRef.current = canUpload;
   const library = open ? page : undefined;
-  const assets = useDocumentAssetsQuery(library?.projectKey ?? null, library?.documentId ?? null);
+  const assets = useDocumentAssetsQuery(library?.spaceKey ?? null, library?.documentId ?? null);
   const images = assets.data?.filter((asset) => asset.contentType.startsWith('image/')) ?? [];
 
   const insert = (source: string, alt?: string) => {

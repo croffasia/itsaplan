@@ -6,11 +6,11 @@ import { useDocumentLinks } from '../../context/documentLinks';
 
 // A page that failed to load, or one that no longer exists for this user.
 export default function DocumentLoadError({
-  projectKey,
+  spaceKey,
   notFound,
   onRetry,
 }: {
-  projectKey: string;
+  spaceKey: string;
   notFound: boolean;
   onRetry: () => void;
 }) {
@@ -32,7 +32,7 @@ export default function DocumentLoadError({
         </p>
         {notFound ? (
           <Button variant="ghost" asChild>
-            <Link href={links.home(projectKey)}>
+            <Link href={links.home(spaceKey)}>
               <ArrowLeft className="rtl:rotate-180" />
               {t('backToDocuments')}
             </Link>

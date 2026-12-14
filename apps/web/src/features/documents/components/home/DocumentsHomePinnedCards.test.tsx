@@ -87,7 +87,7 @@ async function render(
   const { default: DocumentsHomePinned } = await import('./DocumentsHomePinned');
   function Home() {
     const list = useDocumentsQuery('MKT').data ?? [];
-    return <DocumentsHomePinned projectKey="MKT" documents={list} />;
+    return <DocumentsHomePinned spaceKey="MKT" documents={list} />;
   }
   await act(async () =>
     root.render(
@@ -241,7 +241,7 @@ describe('DocumentsHomePinnedCards', () => {
     assert.deepEqual(order(), ['B', 'A', 'C']);
     assert.deepEqual(pinRequests, [
       {
-        url: 'http://api.test/projects/MKT/documents/1/pin',
+        url: 'http://api.test/documents/1/pin',
         body: { isPinned: true, afterId: 2, beforeId: 3 },
       },
     ]);

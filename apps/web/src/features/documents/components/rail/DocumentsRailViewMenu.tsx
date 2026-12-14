@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, Calendar, User, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { useShell } from '@/context/shellContext';
+import { useDocumentSpace } from '../../context/documentSpace';
 import { useDocumentsRailView } from '../../hooks/useDocumentsRailView';
 import { DOCUMENT_CREATED_RANGES, DOCUMENT_SORTS } from '../../utils/documentList';
 import DocumentIconButton from '../DocumentIconButton';
@@ -21,19 +21,19 @@ const SORT_LABELS = {
 // The body of the rail's sort and filter popover. Picking an order closes it; a filter keeps it
 // open so a second one can be set.
 export default function DocumentsRailViewMenu({
-  projectKey,
+  spaceKey,
   documents,
   onClose,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documents: ProjectDocumentSummary[];
   onClose: () => void;
 }) {
   const t = useTranslations('documents');
-  const { project } = useShell();
-  const view = useDocumentsRailView(projectKey);
+  const space = useDocumentSpace();
+  const view = useDocumentsRailView(spaceKey);
   const authorNames = Object.fromEntries(
-    (project?.assignees ?? []).map((candidate) => [candidate.userId, candidate.name]),
+    (space?.people ?? []).map((candidate) => [candidate.userId, candidate.name]),
   );
   const [openFilter, setOpenFilter] = useState<'creator' | 'range' | null>(null);
   const manual = view.sort === 'position';

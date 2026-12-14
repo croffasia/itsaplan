@@ -91,6 +91,8 @@ function team(id: number, workspaceId: number): Team {
     agentCount: 0,
     skillCount: 0,
     toolCount: 0,
+    pageCount: 0,
+    privatePageCount: 0,
     createdAt: '2026-01-01T00:00:00Z',
   };
 }

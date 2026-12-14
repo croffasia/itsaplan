@@ -28,6 +28,21 @@ describe('sharedLinkTarget', () => {
     });
   });
 
+  it('opens a shared page linked by its address under Home', () => {
+    assert.deepEqual(sharedLinkTarget('/acme/-/docs/workspace/10', origin, pageIds), {
+      pageId: 10,
+    });
+    assert.deepEqual(sharedLinkTarget('/acme/-/docs/team/ops/11', origin, pageIds), {
+      pageId: 11,
+    });
+    assert.deepEqual(sharedLinkTarget('/acme/-/docs/ops.PG/12/', origin, pageIds), {
+      pageId: 12,
+    });
+    assert.equal(sharedLinkTarget('/acme/-/docs/team/ops/99', origin, pageIds), 'locked');
+    assert.equal(sharedLinkTarget('/acme/-/docs/team/ops', origin, pageIds), 'locked');
+    assert.equal(sharedLinkTarget('/acme/-/docs/team/11', origin, pageIds), 'locked');
+  });
+
   it('locks app links the share does not open', () => {
     assert.equal(sharedLinkTarget(`${origin}/team/PG/docs/99`, origin, pageIds), 'locked');
     assert.equal(sharedLinkTarget('/team/issue/PG-1', origin, pageIds), 'locked');
@@ -142,6 +157,29 @@ describe('rewriteSharedLinks', () => {
     assert.ok(links[2].class?.split(' ').includes(LOCKED_LINK_CLASS));
     assert.equal(links[2].title, 'Locked');
     assert.ok(!links[3].class?.split(' ').includes(LOCKED_LINK_CLASS));
+    editor.destroy();
+  });
+
+  it('points an image linking to a shared page at the share and leaves other image links', () => {
+    const image = (href: string) => ({
+      type: 'image',
+      attrs: { src: 'https://example.com/a.png', href },
+    });
+    const editor = new Editor({
+      element: document.getElementById('editor')!,
+      editable: false,
+      extensions: documentEditorExtensions({ placeholder: '', codeBlockLabel: '', tableLabel: '' }),
+      content: {
+        type: 'doc',
+        content: [image('/team/PG/docs/11'), image(`${origin}/team/PG/docs/99`)],
+      },
+    });
+    rewriteSharedLinks(editor, { token: 'tok', origin, rootId: 10, pageIds }, 'Locked');
+
+    assert.deepEqual(
+      editor.getJSON().content?.map((node) => node.attrs?.href),
+      ['/share/document/tok?page=11', `${origin}/team/PG/docs/99`],
+    );
     editor.destroy();
   });
 });

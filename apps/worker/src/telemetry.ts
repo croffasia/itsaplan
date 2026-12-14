@@ -326,7 +326,8 @@ export async function readActivity(): Promise<Activity> {
       JOIN issue i ON i.id = ia.issue_id
       WHERE ia.created_at > now() - interval '24 hours' AND ia.actor_user_id IS NOT NULL
       UNION
-      SELECT project_id FROM project_document WHERE updated_at > now() - interval '24 hours'
+      SELECT project_id FROM project_document
+      WHERE project_id IS NOT NULL AND updated_at > now() - interval '24 hours'
     ),
     runs AS (
       SELECT r.agent_id, r.trigger, a.kind

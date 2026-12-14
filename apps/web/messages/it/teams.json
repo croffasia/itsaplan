@@ -79,6 +79,9 @@
       "action": "Elimina squadra",
       "hint": "Vengono eliminati insieme a essa i suoi membri, ruoli, modelli di progetto, inviti, skill, strumenti e integrazioni. Le persone mantengono i propri account e le altre squadre.",
       "blocked": "Elimina prima i progetti e gli agenti AI della squadra.",
+      "blockedPages": "Sposta o elimina prima le pagine di Documenti della squadra, oppure chiedi al proprietario del workspace.",
+      "pagesDeleted": "Vengono eliminate anche le sue pagine di Documenti: {count}.",
+      "pagesPrivate": "Private, visibili solo ai loro autori: {count}.",
       "title": "Elimino {name}?",
       "description": "<strong>{name}</strong> viene eliminata con i suoi membri, ruoli, modelli di progetto, inviti, skill, strumenti e integrazioni. Le persone mantengono i propri account e le altre squadre. Non è possibile annullare.",
       "deleted": "Squadra eliminata"
@@ -912,7 +915,9 @@
     "delete": {
       "action": "Elimina workspace",
       "hint": "Le sue squadre vengono eliminate con esso. Le persone mantengono i propri account e le altre squadre.",
-      "blocked": "Elimina prima i progetti e gli agenti AI delle sue squadre.",
+      "blocked": "Elimina prima i progetti e gli agenti AI delle sue squadre e le sue iniziative.",
+      "pagesDeleted": "Vengono eliminate anche le sue pagine di Documenti: {count}.",
+      "pagesPrivate": "Private, visibili solo ai loro autori: {count}.",
       "title": "Elimino {name}?",
       "description": "<strong>{name}</strong> e le sue squadre vengono eliminati. Le persone mantengono i propri account e le altre squadre. Non è possibile annullare.",
       "deleted": "Workspace eliminato"

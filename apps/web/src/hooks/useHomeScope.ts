@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useHomeProjects } from '@/hooks/useHomeProjects';
 import {
   EMPTY_HOME_SCOPE,
+  homeInboxScope,
   homeScopeProjectIds,
   knownHomeScope,
   parseHomeScope,
@@ -78,15 +79,18 @@ export function useHomeScope(userId: string, list: string) {
     [scope, workspaces, teams, projects],
   );
 
+  const projectIds = loaded
+    ? (homeScopeProjectIds(current, projects, teams) ?? projects.map((project) => project.id))
+    : null;
+
   return {
     scope: current,
     options,
     refs,
     paths,
     loaded,
-    projectIds: loaded
-      ? (homeScopeProjectIds(current, projects, teams) ?? projects.map((project) => project.id))
-      : null,
+    projectIds,
+    inbox: projectIds && workspace ? homeInboxScope(current, workspace.id, projectIds) : null,
     toggle: (kind: HomeScopeKind, id: number) =>
       save(toggleHomeScope(current, kind, id, projects ?? [], teams ?? [])),
     only: (kind: HomeScopeKind, id: number) => save({ ...EMPTY_HOME_SCOPE, [kind]: [id] }),

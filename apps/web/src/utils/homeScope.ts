@@ -1,3 +1,4 @@
+import type { InboxScope } from '@/lib/api/endpoints/notifications';
 import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 
@@ -54,6 +55,23 @@ export function toggleHomeScope(
 
 export const isHomeScopeEmpty = (scope: HomeScope) =>
   !scope.workspaceIds.length && !scope.teamIds.length && !scope.projectIds.length;
+
+// Whether an inbox has anything to read: one of some projects and teams lists nothing when none
+// is left, so no request is made for it. Null while the scope is not known.
+export const coversInbox = (scope: InboxScope | null): scope is InboxScope =>
+  scope !== null &&
+  ('workspaceId' in scope || scope.projectIds.length > 0 || (scope.teamIds?.length ?? 0) > 0);
+
+// The inbox of a scope under the workspace's Home: the whole workspace while nothing narrower is
+// picked, else the picked projects with the own pages of the picked teams.
+export function homeInboxScope(
+  scope: HomeScope,
+  workspaceId: number,
+  projectIds: number[],
+): InboxScope {
+  if (isHomeScopeEmpty(scope) || scope.workspaceIds.includes(workspaceId)) return { workspaceId };
+  return { projectIds, teamIds: scope.teamIds };
+}
 
 // Whether a list over `projectIds` has anything to read: null stands for every project, and a
 // scope with no project left lists nothing, so no request is made for it.

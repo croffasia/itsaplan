@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import type { Assignee } from '@/lib/api/endpoints/projects';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import Avatar from '@/components/common/Avatar';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -8,13 +7,14 @@ import { formatShortDate } from '@/utils/dates';
 import { useDocumentLinks } from '../../context/documentLinks';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 import DocumentsArchiveRowMenu from './DocumentsArchiveRowMenu';
+import type { DocumentsSpacePerson } from '../../context/documentSpace';
 
 const CELL = 'px-3 py-3 align-middle whitespace-normal';
 
 // An archived page with where it was, who archived it and when. Restore and Delete show to
 // those who may use them: the page owner, or a project owner.
 export default function DocumentsArchiveRow({
-  projectKey,
+  spaceKey,
   document,
   path,
   archivedBy,
@@ -23,10 +23,10 @@ export default function DocumentsArchiveRow({
   onRestore,
   onDelete,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocumentSummary;
   path: string;
-  archivedBy: Assignee | undefined;
+  archivedBy: DocumentsSpacePerson | undefined;
   canManage: boolean;
   pending: boolean;
   onRestore: () => void;
@@ -40,7 +40,7 @@ export default function DocumentsArchiveRow({
     <TableRow>
       <TableCell className={CELL}>
         <Link
-          href={links.page(projectKey, document.id)}
+          href={links.page(spaceKey, document.id)}
           className="flex min-w-0 items-center gap-2.5 rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/60"
         >
           <DocumentsRailIcon icon={document.icon} />

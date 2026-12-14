@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { renderMermaid } from '@/lib/mermaid';
 import { mermaidTheme } from './mermaidTheme';
 
@@ -18,6 +18,18 @@ function subscribeToTheme(onChange: () => void) {
 const themeSnapshot = () =>
   THEME_ATTRIBUTES.map((name) => document.documentElement.getAttribute(name)).join('|');
 
+// Diagrams already drawn, by page colors and source, so a block that opens again shows its
+// diagram on the first paint. The oldest one is dropped past the limit.
+const drawn = new Map<string, string>();
+const DRAWN_LIMIT = 50;
+
+function remember(key: string, svg: string) {
+  drawn.delete(key);
+  drawn.set(key, svg);
+  const oldest = drawn.keys().next().value;
+  if (drawn.size > DRAWN_LIMIT && oldest !== undefined) drawn.delete(oldest);
+}
+
 type MermaidDiagram = { svg: string | null; error: string | null };
 
 const NONE: MermaidDiagram = { svg: null, error: null };
@@ -26,15 +38,31 @@ const NONE: MermaidDiagram = { svg: null, error: null };
 // After an error the last diagram that drew stays, with the error beside it.
 export function useMermaidDiagram(source: string): MermaidDiagram {
   const theme = useSyncExternalStore(subscribeToTheme, themeSnapshot, () => '');
-  const [diagram, setDiagram] = useState(NONE);
+  const [diagram, setDiagram] = useState<MermaidDiagram>(() => {
+    const svg = drawn.get(`${theme}\n${source}`);
+    return svg ? { svg, error: null } : NONE;
+  });
+  const started = useRef(false);
   const empty = source.trim() === '';
 
   useEffect(() => {
     if (empty) return;
     let current = true;
+    const key = `${theme}\n${source}`;
+    const known = drawn.get(key);
+    // The first drawing and one already made show at once.
+    const delay = known || !started.current ? 0 : DRAW_DELAY_MS;
     const timer = setTimeout(() => {
+      started.current = true;
+      if (known) {
+        setDiagram((last) =>
+          last.svg === known && !last.error ? last : { svg: known, error: null },
+        );
+        return;
+      }
       renderMermaid(source, mermaidTheme()).then(
         (svg) => {
+          remember(key, svg);
           if (current) setDiagram({ svg, error: null });
         },
         (error: unknown) => {
@@ -43,7 +71,7 @@ export function useMermaidDiagram(source: string): MermaidDiagram {
           setDiagram((last) => ({ svg: last.svg, error: message }));
         },
       );
-    }, DRAW_DELAY_MS);
+    }, delay);
     return () => {
       current = false;
       clearTimeout(timer);

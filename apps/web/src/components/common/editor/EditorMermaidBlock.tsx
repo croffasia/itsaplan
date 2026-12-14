@@ -15,6 +15,8 @@ const VIEWS: View[] = ['code', 'diagram'];
 export default function EditorMermaidBlock({
   node,
   editor,
+  getPos,
+  selected,
   selectionInside = false,
 }: ReactNodeViewProps) {
   const t = useTranslations('common.editor');
@@ -25,11 +27,13 @@ export default function EditorMermaidBlock({
   const [seen, setSeen] = useState({ selectionInside, source });
   if (seen.selectionInside !== selectionInside || seen.source !== source) {
     setSeen({ selectionInside, source });
-    // The cursor moved into the code or typed in it, so the code has to be on screen.
+    // The cursor moved into the code or typed in it, so the code has to be on screen. A click on
+    // the diagram selects the whole block and puts no cursor there.
     if (selectionInside && editor.isEditable) setView('code');
   }
-  // The code gives way only to a diagram that drew.
-  const codeShown = view === 'code' || !svg;
+  // A diagram that drew, or the first one still drawing: its code does not flash in before it.
+  const diagramShown = svg !== null || (error === null && source.trim() !== '');
+  const codeShown = view === 'code' || !diagramShown;
 
   return (
     <NodeViewWrapper dir="ltr" className="flex flex-col gap-2">
@@ -60,14 +64,24 @@ export default function EditorMermaidBlock({
       </div>
       <NodeViewContent<'pre'>
         as="pre"
-        data-diagram-edit={svg ? '' : undefined}
+        data-diagram-edit={diagramShown ? '' : undefined}
         className={cn(!codeShown && 'hidden')}
         style={{ whiteSpace: 'pre' }}
       />
       {svg && (
         <div
           contentEditable={false}
-          className="flex items-start justify-center overflow-x-auto"
+          onMouseDown={(event) => {
+            const pos = getPos();
+            if (!editor.isEditable || event.button !== 0 || pos === undefined) return;
+            event.preventDefault();
+            editor.chain().setNodeSelection(pos).focus(null, { scrollIntoView: false }).run();
+          }}
+          className={cn(
+            'flex items-start justify-center overflow-x-auto rounded-md',
+            // A selection outlives a blur, so only a focused editor's selection counts.
+            selected && 'in-[.ProseMirror-focused]:ring-2 in-[.ProseMirror-focused]:ring-ring/50',
+          )}
           // Mermaid's strict security level sanitizes the SVG it returns.
           dangerouslySetInnerHTML={{ __html: svg }}
         />

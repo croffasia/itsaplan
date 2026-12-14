@@ -16,6 +16,10 @@ export const CodeBlock = CodeBlockLowlight.extend({
       contentDOMElementTag: 'code',
       // The block id and its anchor, which the schema's <pre> would carry.
       attrs: ({ HTMLAttributes }) => HTMLAttributes,
+      // Only events in the code are ProseMirror's. A press on the diagram selects the block
+      // (EditorMermaidBlock) and puts no cursor in the code the diagram hides.
+      stopEvent: ({ event }) =>
+        event.target instanceof Element && !event.target.closest('[data-node-view-content]'),
       update: ({ oldNode, newNode, updateProps }) => {
         if (!newNode.sameMarkup(oldNode)) return false;
         updateProps();

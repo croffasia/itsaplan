@@ -12,6 +12,7 @@ import {
   useUploadDocumentAsset,
   useUpdateDocument,
 } from '../services/documents.service';
+import type { DocumentCoverPatch } from '../utils/documentCover';
 import type { DocumentPlacement } from '../utils/documentMove';
 import type { useDocumentActionGate } from './useDocumentActionGate';
 import type { useDocumentCollaboration } from './useDocumentCollaboration';
@@ -20,7 +21,7 @@ import type { useDocumentDraft } from './useDocumentDraft';
 // The writes of an open page. A versioned write runs in the action gate: it flushes the
 // editing session and saves the draft, then sends the version that came back.
 export function useDocumentEditorActions({
-  projectKey,
+  spaceKey,
   document,
   gate,
   draft,
@@ -29,7 +30,7 @@ export function useDocumentEditorActions({
   onDuplicate,
   onArchived,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   gate: ReturnType<typeof useDocumentActionGate>;
   draft: ReturnType<typeof useDocumentDraft>;
@@ -39,15 +40,15 @@ export function useDocumentEditorActions({
   onArchived?: () => void;
 }) {
   const t = useTranslations('documents');
-  const updateDocument = useUpdateDocument(projectKey);
-  const setDocumentAccess = useSetDocumentAccess(projectKey);
-  const setDocumentLocked = useSetDocumentLocked(projectKey);
-  const archiveDocument = useArchiveDocument(projectKey);
-  const moveDocument = useMoveDocument(projectKey);
-  const restoreDocument = useRestoreDocument(projectKey);
-  const setDocumentFavorite = useSetDocumentFavorite(projectKey);
-  const transferOwnership = useTransferDocumentOwnership(projectKey);
-  const uploadDocumentAsset = useUploadDocumentAsset(projectKey, document.id);
+  const updateDocument = useUpdateDocument(spaceKey);
+  const setDocumentAccess = useSetDocumentAccess(spaceKey);
+  const setDocumentLocked = useSetDocumentLocked(spaceKey);
+  const archiveDocument = useArchiveDocument(spaceKey);
+  const moveDocument = useMoveDocument(spaceKey);
+  const restoreDocument = useRestoreDocument(spaceKey);
+  const setDocumentFavorite = useSetDocumentFavorite(spaceKey);
+  const transferOwnership = useTransferDocumentOwnership(spaceKey);
+  const uploadDocumentAsset = useUploadDocumentAsset(spaceKey, document.id);
   const documentId = document.id;
   const pending =
     updateDocument.isPending ||
@@ -100,6 +101,10 @@ export function useDocumentEditorActions({
         updateDocument.mutateAsync({ documentId, patch: { version, icon } }),
       );
     },
+    setCover: (cover: DocumentCoverPatch) =>
+      runVersioned((version) =>
+        updateDocument.mutateAsync({ documentId, patch: { version, ...cover } }),
+      ),
     transferOwner: (ownerUserId: string) => {
       void runVersioned((version) =>
         transferOwnership.mutateAsync({ documentId, version, ownerUserId }),

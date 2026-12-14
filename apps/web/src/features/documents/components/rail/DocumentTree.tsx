@@ -19,7 +19,7 @@ import DocumentTreeDnd from './DocumentTreeDnd';
 import SortableDocumentRow from './SortableDocumentRow';
 
 export default function DocumentTree({
-  projectKey,
+  spaceKey,
   label,
   documents,
   activeId,
@@ -32,7 +32,7 @@ export default function DocumentTree({
   onCreate,
   onLocated,
 }: {
-  projectKey: string;
+  spaceKey: string;
   label: string;
   documents: ProjectDocumentSummary[];
   activeId: number | null;
@@ -40,7 +40,7 @@ export default function DocumentTree({
   sortDirection: 'asc' | 'desc';
   reorderEnabled: boolean;
   privateTree: boolean;
-  // The caller's access to the project, where it is not the Shell's project.
+  // The caller's access to the tree's space, where it is not the Shell's project.
   access?: Pick<ProjectScaffold, 'viewer' | 'permissions'>;
   // Scroll to the open page once its branches are expanded, then report it through onLocated.
   locate?: boolean;
@@ -50,12 +50,12 @@ export default function DocumentTree({
   const { can, isOwner } = usePermissions(access);
   const userId = useSession().data?.user.id ?? null;
   const isPhone = useIsPhone();
-  const actions = useDocumentTreeActions(projectKey, activeId);
-  const { expanded, expand, toggle } = useDocumentTreeExpanded(projectKey);
+  const actions = useDocumentTreeActions(spaceKey, activeId);
+  const { expanded, expand, toggle } = useDocumentTreeExpanded(spaceKey);
   useDocumentTreeReveal(activeId, documents, expand, locate);
   const tree = useRef<HTMLUListElement>(null);
   const { byId, byParent, ordered } = useDocumentTreeLayout(documents, sortBy, sortDirection);
-  const shared = useSharedDocumentIds(projectKey).data;
+  const shared = useSharedDocumentIds(spaceKey).data;
   const canEdit = can('documents', 'edit');
   const canCreate = can('documents', 'create');
   const steppable = reorderEnabled && !actions.movePending;
@@ -100,7 +100,7 @@ export default function DocumentTree({
           return (
             <SortableDocumentRow
               key={item.id}
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               document={item}
               privateTree={privateTree}
               depth={depth}
@@ -112,7 +112,7 @@ export default function DocumentTree({
               draggable={draggable && !item.isLocked}
               menu={
                 <DocumentRowMenu
-                  projectKey={projectKey}
+                  spaceKey={spaceKey}
                   document={item}
                   canCreate={creatable}
                   canPin={canEdit}
@@ -142,7 +142,7 @@ export default function DocumentTree({
 
   return (
     <DocumentTreeDnd
-      projectKey={projectKey}
+      spaceKey={spaceKey}
       byId={byId}
       byParent={byParent}
       ordered={ordered}

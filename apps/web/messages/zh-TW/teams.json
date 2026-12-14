@@ -79,6 +79,9 @@
       "action": "刪除團隊",
       "hint": "其成員、角色、專案範本、邀請、技能、工具和整合會一併刪除。成員會保留自己的帳號和其他團隊。",
       "blocked": "請先刪除該團隊的專案和 AI 代理。",
+      "blockedPages": "請先移動或刪除該團隊的文件頁面，或請工作區所有者處理。",
+      "pagesDeleted": "其文件頁面也會一併刪除：{count}。",
+      "pagesPrivate": "其中僅作者可見的私人頁面：{count}。",
       "title": "刪除 {name}？",
       "description": "<strong>{name}</strong> 及其成員、角色、專案範本、邀請、技能、工具和整合將被刪除。成員會保留自己的帳號和其他團隊。此操作無法復原。",
       "deleted": "團隊已刪除"
@@ -912,7 +915,9 @@
     "delete": {
       "action": "刪除工作區",
       "hint": "其中的團隊會一併刪除。成員會保留自己的帳號和其他團隊。",
-      "blocked": "請先刪除其團隊中的專案和 AI 代理。",
+      "blocked": "請先刪除其團隊中的專案和 AI 代理，以及其計畫。",
+      "pagesDeleted": "其文件頁面也會一併刪除：{count}。",
+      "pagesPrivate": "其中僅作者可見的私人頁面：{count}。",
       "title": "刪除 {name}？",
       "description": "<strong>{name}</strong> 及其團隊將被刪除。成員會保留自己的帳號和其他團隊。此操作無法復原。",
       "deleted": "工作區已刪除"

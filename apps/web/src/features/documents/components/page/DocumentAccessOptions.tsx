@@ -3,14 +3,18 @@
 import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { DocumentVisibility } from '@/lib/api/endpoints/documents';
-import { useShell } from '@/context/shellContext';
+import { useDocumentSpace } from '../../context/documentSpace';
+import { useDocumentAccessCandidates } from '../../services/documents.service';
+import { DOCUMENT_ACCESS_ICON } from '../../utils/documentAccess';
 import { Button } from '@/components/ui/button';
 import DocumentAccessOption from './DocumentAccessOption';
 import DocumentAccessPeople from './DocumentAccessPeople';
 
-// Who can open the page, for its owner: the whole project, chosen people, or the owner alone.
+// Who can open the page, for its owner: everyone who reads its space, chosen people, or the owner
+// alone.
 export default function DocumentAccessOptions({
-  projectKey,
+  spaceKey,
+  documentId,
   memberIds,
   mode,
   pending,
@@ -22,7 +26,8 @@ export default function DocumentAccessOptions({
   onCancel,
   onMembersChange,
 }: {
-  projectKey: string;
+  spaceKey: string;
+  documentId: number;
   memberIds: string[];
   mode: DocumentVisibility;
   pending: DocumentVisibility | null;
@@ -36,14 +41,15 @@ export default function DocumentAccessOptions({
 }) {
   const t = useTranslations('documents');
   const tCommon = useTranslations('common');
-  const { project } = useShell();
+  const space = useDocumentSpace();
+  const { data: candidates } = useDocumentAccessCandidates(spaceKey, documentId);
   const option = (visibility: DocumentVisibility, label: string) => (
     <DocumentAccessOption
-      visibility={visibility}
+      icon={DOCUMENT_ACCESS_ICON[visibility]}
       label={label}
       checked={mode === visibility}
       disabled={disabled}
-      onSelect={onPick}
+      onSelect={() => onPick(visibility)}
     />
   );
   const restricted = option('restricted', t('access.specificPeople'));
@@ -51,12 +57,12 @@ export default function DocumentAccessOptions({
   return (
     <>
       <div role="radiogroup" aria-label={t('access.whoCanOpen')} className="flex flex-col">
-        {option('public', t('access.everyoneIn', { project: project?.project.name ?? '' }))}
+        {option('public', t('access.everyoneIn', { project: space?.name ?? '' }))}
         {mode === 'restricted' && pending === null ? (
           <div className="-mx-1.5 rounded-md bg-muted/60 px-1.5 pb-1.5">
             {restricted}
             <DocumentAccessPeople
-              projectKey={projectKey}
+              candidates={candidates}
               memberIds={memberIds}
               disabled={disabled}
               open={pickerOpen}

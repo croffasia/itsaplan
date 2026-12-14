@@ -12,14 +12,14 @@ import DocumentCommentInput from './DocumentCommentInput';
 
 // One message of a thread. Its author edits it in place.
 export default function DocumentCommentMessage({
-  projectKey,
+  spaceKey,
   comment,
   image,
   canEdit,
   busy,
   onSave,
 }: {
-  projectKey: string;
+  spaceKey: string;
   comment: DocumentComment;
   image: string | null;
   canEdit: boolean;
@@ -67,7 +67,7 @@ export default function DocumentCommentMessage({
             }}
           >
             <DocumentCommentInput
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               documentId={comment.documentId}
               autoFocus
               rows={2}

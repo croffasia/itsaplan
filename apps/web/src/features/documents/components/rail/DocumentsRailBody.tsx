@@ -18,7 +18,7 @@ import DocumentsRailPages from './DocumentsRailPages';
 import DocumentsRailResults from './DocumentsRailResults';
 
 export default function DocumentsRailBody({
-  projectKey,
+  spaceKey,
   homeActive,
   places,
   activeId,
@@ -32,7 +32,7 @@ export default function DocumentsRailBody({
   onRetry,
   onCreate,
 }: {
-  projectKey: string;
+  spaceKey: string;
   homeActive: boolean;
   places: ReactNode;
   activeId: number | null;
@@ -48,7 +48,7 @@ export default function DocumentsRailBody({
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
-  const { scroll, setView } = useDocumentsRailView(projectKey);
+  const { scroll, setView } = useDocumentsRailView(spaceKey);
   const scroller = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
   const lastScroll = useRef(scroll);
@@ -72,7 +72,7 @@ export default function DocumentsRailBody({
           query={search}
           results={results}
           activeId={activeId}
-          refOf={() => projectKey}
+          keyOf={() => spaceKey}
           create={
             canCreate
               ? {
@@ -87,7 +87,7 @@ export default function DocumentsRailBody({
     return (
       <>
         <DocumentsRailLink
-          href={links.home(projectKey)}
+          href={links.home(spaceKey)}
           active={homeActive}
           icon={<DocumentsRailIcon icon={null} fallback={<House className="size-3.5" />} />}
           title={t('homeView')}
@@ -97,7 +97,7 @@ export default function DocumentsRailBody({
           <DocumentsRailEmpty title={t('emptyTitle')} description={t('railEmptyHint')} />
         ) : (
           <DocumentsRailPages
-            projectKey={projectKey}
+            spaceKey={spaceKey}
             documents={documents}
             activeId={activeId}
             canCreate={canCreate}

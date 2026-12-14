@@ -5,7 +5,7 @@ import { DndContext, DragOverlay, closestCenter, type DragEndEvent } from '@dnd-
 import { SortableContext, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable';
 import { useTranslations } from 'next-intl';
 import { useIsPhone } from '@/hooks/useIsPhone';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
 import { useDndSensors, useDroppedOrder } from '@/lib/dnd';
 import { useDocumentPin } from '../../hooks/useDocumentPin';
 import { useMovePinnedDocument } from '../../services/documents.service';
@@ -17,18 +17,18 @@ import DocumentsHomeCardOverlay from './DocumentsHomeCardOverlay';
 // The pinned cards in the order everyone in the project sees. A member who may pin drags a card
 // to another place, or steps it from its menu: a touch on a phone scrolls the page instead.
 export default function DocumentsHomePinnedCards({
-  projectKey,
+  spaceKey,
   cards,
 }: {
-  projectKey: string;
+  spaceKey: string;
   cards: DocumentHomeCard[];
 }) {
   const t = useTranslations('documents');
-  const canPin = usePermissions().can('documents', 'edit');
+  const canPin = useDocumentPermissions().can('documents', 'edit');
   const isPhone = useIsPhone();
   const sensors = useDndSensors();
-  const move = useMovePinnedDocument(projectKey);
-  const pin = useDocumentPin(projectKey);
+  const move = useMovePinnedDocument(spaceKey);
+  const pin = useDocumentPin(spaceKey);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [moved, setMoved] = useState('');
   const { items, drop } = useDroppedOrder(cards.map((card) => ({ id: card.page.id, card })));
@@ -82,7 +82,7 @@ export default function DocumentsHomePinnedCards({
           {items.map(({ id, card }, index) => (
             <DocumentsHomeCard
               key={id}
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               card={card}
               draggable={canPin && !isPhone && !pending}
               menu={

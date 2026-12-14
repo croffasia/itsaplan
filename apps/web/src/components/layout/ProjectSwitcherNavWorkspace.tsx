@@ -6,22 +6,22 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { workspaceInitial, workspaceRowClass, workspaceTileStyle } from './utils/workspaceTile';
 
-// A workspace of the list. One the page is not in shows the unread count of
-// `unreadProjectIds`, its projects; the one it is in has its own in the sidebar.
+// A workspace of the list. A `counted` one shows its unread count; the one the page is in has
+// its own in the sidebar.
 export default function ProjectSwitcherNavWorkspace({
   workspace,
   active,
-  unreadProjectIds,
+  counted,
   onPick,
 }: {
   workspace: WorkspaceSummary;
   active: boolean;
-  unreadProjectIds?: number[];
+  counted: boolean;
   onPick: () => void;
 }) {
   const tw = useTranslations('teams.workspace');
   const t = useTranslations('nav.projectPicker');
-  const unread = useInboxUnread(unreadProjectIds ?? []).data ?? 0;
+  const unread = useInboxUnread(counted ? { workspaceId: workspace.id } : null).data ?? 0;
 
   return (
     <Button

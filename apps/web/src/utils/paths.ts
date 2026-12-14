@@ -242,6 +242,12 @@ export const homeProjectDocumentsPath = (ws: string, ref: string) =>
   `${homeDocumentsPath(ws)}/${encodeURIComponent(ref)}`;
 export const homeDocumentPath = (ws: string, ref: string, documentId: number) =>
   `${homeProjectDocumentsPath(ws, ref)}/${documentId}`;
+// A page of a team's own Docs, and of the workspace's. A project ref always holds a dot, so
+// neither segment can name a project.
+export const homeTeamDocumentPath = (ws: string, teamRef: string, documentId: number) =>
+  `${homeTeamDocumentsPath(ws, teamRef)}/${documentId}`;
+export const homeWorkspaceDocumentPath = (ws: string, documentId: number) =>
+  `${homeDocumentsPath(ws)}/workspace/${documentId}`;
 
 // The cycles of the workspace under Home, on one of the list's tabs, and one cycle there,
 // with its tabs as routes.

@@ -4,10 +4,10 @@ import { BrandMark, useBrand } from '@/cloud';
 import { cn } from '@/lib/utils';
 
 // The header over a public shared page (a board, an issue or a document). It shows the project
-// name, the ticker, and an optional trailing label. On a board that label is the
-// shared view's name. The instance's mark and name link to the product site, or where the
-// instance's own brand points. The header shows
-// identity only, with no app navigation and no session.
+// name, the ticker (a page of a team or a workspace has none), and an optional trailing label.
+// On a board that label is the shared view's name. The instance's mark and name link to the
+// product site, or where the instance's own brand points. The header shows identity only, with
+// no app navigation and no session.
 export default function PublicShareHeader({
   name,
   ticker,
@@ -15,7 +15,7 @@ export default function PublicShareHeader({
   className,
 }: {
   name: string;
-  ticker: string;
+  ticker?: string;
   trailing?: string;
   className?: string;
 }) {
@@ -24,9 +24,11 @@ export default function PublicShareHeader({
     <header className={cn('flex shrink-0 items-center gap-3 border-b px-4 py-3', className)}>
       <div className="flex min-w-0 items-baseline gap-2">
         <span className="truncate text-base font-semibold">{name}</span>
-        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-          {ticker}
-        </span>
+        {ticker && (
+          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+            {ticker}
+          </span>
+        )}
         {trailing && (
           <span className="min-w-0 truncate text-sm text-muted-foreground">
             <span className="pe-2">/</span>

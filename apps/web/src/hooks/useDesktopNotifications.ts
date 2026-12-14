@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useSyncSubscribe } from '@/context/syncContext';
 import { listNotifications } from '@/lib/api/endpoints/notifications';
 import { useProjectsQuery } from '@/services/projects.service';
+import { useTeamsQuery } from '@/services/teams.service';
+import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { qk } from '@/services/queryKeys';
 import {
   notificationEventText,
@@ -182,6 +184,8 @@ export function useDesktopNotifications() {
   const te = useTranslations('inbox.event');
   const tDocuments = useTranslations('documents');
   const { data: projects } = useProjectsQuery();
+  const { data: teams } = useTeamsQuery();
+  const { data: workspaces } = useWorkspacesQuery();
   // The createdAt of the newest item read since the notifications came on ('' when the
   // member had none); null until the first read.
   const newest = useRef<string | null>(null);
@@ -260,7 +264,11 @@ export function useDesktopNotifications() {
     const show = () => {
       for (const n of fresh) {
         const project = projects?.find((p) => p.id === n.projectId);
-        const path = project ? notificationPath(n, project) : null;
+        const team = teams?.find((one) => one.id === n.documentTeamId);
+        const ws = workspaces?.find((one) => one.id === n.workspaceId)?.slug;
+        const path = ws
+          ? notificationPath(n, ws, { project: project?.ref, team: team?.ref })
+          : null;
         try {
           const shown = new Notification(notificationSubject(n, tDocuments('untitled')), {
             body: notificationEventText(n, te),
@@ -285,5 +293,5 @@ export function useDesktopNotifications() {
     void appWindowOpen().then((open) => {
       if (!open) show();
     });
-  }, [on, appWindow, latest, dataUpdatedAt, projects, router, te, tDocuments]);
+  }, [on, appWindow, latest, dataUpdatedAt, projects, teams, workspaces, router, te, tDocuments]);
 }

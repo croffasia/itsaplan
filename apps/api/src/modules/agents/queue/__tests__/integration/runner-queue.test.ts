@@ -473,7 +473,7 @@ describe('runner queue', () => {
         },
       })
     ).data!;
-    const doc = documents({ documentId: created.id });
+    const doc = api.documents({ documentId: created.id });
     const root = (
       await doc.comments.post({
         body: 'Why?',

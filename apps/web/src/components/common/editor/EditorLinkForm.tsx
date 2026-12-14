@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import type { Editor } from '@tiptap/react';
+import { isSafeLinkHref } from '@repo/editor';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { selectedImage } from './selectedImage';
 
-// The link field the selection menu swaps its buttons for. An empty address removes
-// the link.
+// The link field the selection menu swaps its buttons for, over selected text or a
+// selected image. An empty address removes the link.
 export default function EditorLinkForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
   const t = useTranslations('common.editor');
-  const [url, setUrl] = useState(() => (editor.getAttributes('link').href as string) ?? '');
+  const [image] = useState(() => selectedImage(editor.state));
+  const [url, setUrl] = useState(
+    () => ((image ? image.attrs.href : editor.getAttributes('link').href) as string | null) ?? '',
+  );
 
   return (
     <form
@@ -15,9 +20,20 @@ export default function EditorLinkForm({ editor, onDone }: { editor: Editor; onD
       onSubmit={(event) => {
         event.preventDefault();
         const href = url.trim();
-        const chain = editor.chain().focus().extendMarkRange('link');
-        if (href) chain.setLink({ href }).run();
-        else chain.unsetLink().run();
+        if (image) {
+          // The address setLink would refuse is refused here too.
+          if (!href || isSafeLinkHref(href)) {
+            editor
+              .chain()
+              .focus()
+              .updateAttributes('image', { href: href || null })
+              .run();
+          }
+        } else {
+          const chain = editor.chain().focus().extendMarkRange('link');
+          if (href) chain.setLink({ href }).run();
+          else chain.unsetLink().run();
+        }
         onDone();
       }}
     >

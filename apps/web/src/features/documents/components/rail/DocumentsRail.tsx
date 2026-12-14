@@ -4,7 +4,7 @@ import { Archive } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useDocumentPlaces } from '@/cloud';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
 import { useDocumentCreate } from '../../hooks/useDocumentCreate';
 import { useDocumentsSearch } from '../../hooks/useDocumentsSearch';
 import { useDocumentsQuery } from '@/services/documents.service';
@@ -20,7 +20,7 @@ import DocumentsRailSearch from './DocumentsRailSearch';
 
 // The page tree beside every Docs screen of a project.
 export default function DocumentsRail({
-  projectKey,
+  spaceKey,
   view,
   activePlace,
   activeId,
@@ -29,7 +29,7 @@ export default function DocumentsRail({
   shown,
   onOpenChange,
 }: {
-  projectKey: string;
+  spaceKey: string;
   view: 'home' | 'archive' | 'place' | 'page';
   activePlace: string | null;
   activeId: number | null;
@@ -40,23 +40,23 @@ export default function DocumentsRail({
 }) {
   const t = useTranslations('documents');
   const ws = useWorkspaceSlug();
-  const { can } = usePermissions();
-  const { places } = useDocumentPlaces({ kind: 'project', projectKey });
-  const placeHref = (slug: string) => documentsPlacePath(ws, projectKey, slug);
+  const { can } = useDocumentPermissions();
+  const { places } = useDocumentPlaces({ kind: 'project', projectKey: spaceKey });
+  const placeHref = (slug: string) => documentsPlacePath(ws, spaceKey, slug);
   const canCreate = can('documents', 'create');
-  const live = useDocumentsQuery(projectKey, '', false, canRead);
-  const archived = useDocumentsQuery(projectKey, '', true, canRead);
-  const [search, setSearch] = useDocumentsSearch(projectKey);
+  const live = useDocumentsQuery(spaceKey, '', false, canRead);
+  const archived = useDocumentsQuery(spaceKey, '', true, canRead);
+  const [search, setSearch] = useDocumentsSearch(spaceKey);
   const term = useDebouncedValue(search.trim(), 250);
-  const results = useDocumentsQuery(projectKey, term, false, canRead && term.length > 0);
-  const { create, upload, creating } = useDocumentCreate(projectKey);
+  const results = useDocumentsQuery(spaceKey, term, false, canRead && term.length > 0);
+  const { create, upload, creating } = useDocumentCreate(spaceKey);
   const documents = live.data ?? [];
   const archivedCount = archived.data?.length ?? null;
 
   return (
     <DocumentsRailFrame open={open} shown={shown} onOpenChange={onOpenChange}>
       <DocumentsRailHeader
-        projectKey={projectKey}
+        spaceKey={spaceKey}
         count={canRead && live.isSuccess ? documents.length : null}
         documents={documents}
         showTools={canRead}
@@ -69,7 +69,7 @@ export default function DocumentsRail({
         <>
           <DocumentsRailSearch value={search} onChange={setSearch} />
           <DocumentsRailBody
-            projectKey={projectKey}
+            spaceKey={spaceKey}
             homeActive={view === 'home'}
             places={
               <DocumentsRailPlaceLinks
@@ -96,7 +96,7 @@ export default function DocumentsRail({
           >
             {live.isSuccess && (documents.length > 0 || Boolean(archivedCount)) && (
               <DocumentsRailFooterLink
-                href={documentsArchivePath(ws, projectKey)}
+                href={documentsArchivePath(ws, spaceKey)}
                 icon={Archive}
                 label={t('archivedPages')}
                 count={archivedCount}

@@ -26,15 +26,15 @@ let originals: Map<string, PropertyDescriptor | undefined>;
 let tree: ReturnType<typeof useDocumentTreeExpanded>;
 
 function Probe({
-  projectKey = 'DOC',
+  spaceKey = 'DOC',
   activeId = null,
   documents = pages,
 }: {
-  projectKey?: string;
+  spaceKey?: string;
   activeId?: number | null;
   documents?: ProjectDocumentSummary[];
 }) {
-  tree = useDocumentTreeExpanded(projectKey);
+  tree = useDocumentTreeExpanded(spaceKey);
   useDocumentTreeReveal(activeId, documents, tree.expand);
   return null;
 }
@@ -81,7 +81,7 @@ describe('useDocumentTreeExpanded', () => {
       'docs-nav:reader:OLD:tree',
       JSON.stringify({ collapsed: [1] }),
     );
-    await render({ projectKey: 'OLD' });
+    await render({ spaceKey: 'OLD' });
     assert.deepEqual(expanded(), []);
   });
 
@@ -93,7 +93,7 @@ describe('useDocumentTreeExpanded', () => {
       expanded: [1, 2],
     });
 
-    await render({ projectKey: 'OTHER' });
+    await render({ spaceKey: 'OTHER' });
     assert.deepEqual(expanded(), []);
     await render();
     await act(async () => tree.toggle(1));

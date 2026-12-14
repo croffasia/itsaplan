@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import { ListPlus, MessageSquarePlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useDocumentPermissions } from '../hooks/useDocumentPermissions';
 import type { DocumentAction } from '@/utils/documentExtensions';
 import { useDocumentIssueFromSelection } from '../hooks/useDocumentIssueFromSelection';
 import DocumentSelectionDivider from './DocumentSelectionDivider';
@@ -14,23 +14,23 @@ const ACTION =
 
 export default function DocumentSelectionActions({
   editor,
-  projectKey,
+  spaceKey,
   documentId,
   actions,
   onAction,
   onComment,
 }: {
   editor: Editor;
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   actions: DocumentAction[];
   onAction: (action: DocumentAction) => void;
   onComment: (selection: DocumentSelection) => void;
 }) {
   const t = useTranslations('documents');
-  const { can } = usePermissions();
+  const { can } = useDocumentPermissions();
   const [selection, setSelection] = useState<DocumentSelection | null>(null);
-  const createIssue = useDocumentIssueFromSelection({ editor, projectKey, documentId });
+  const createIssue = useDocumentIssueFromSelection({ editor, spaceKey, documentId });
   useEffect(() => {
     const update = () => {
       const { from, to, empty } = editor.state.selection;

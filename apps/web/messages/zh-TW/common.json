@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "連結 URL",
     "codeBlock": "程式碼區塊",
+    "diagram": "圖表",
+    "diagramCode": "程式碼",
+    "diagramView": "圖表",
+    "diagramError": "無法繪製圖表：",
     "table": "表格",
     "tableAddRow": "新增列",
     "tableDeleteRow": "刪除列",

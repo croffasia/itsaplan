@@ -782,18 +782,11 @@ describe('ai agents', () => {
     expect(list.data).toHaveLength(0);
     const project = await asOwner.projects({ projectKey: 'MKT' }).get();
     expect(project.data?.assignees.some((a) => a.kind === 'agent')).toBe(false);
-    expect(
-      (await asOwner.projects({ projectKey: 'MKT' }).documents({ documentId: shared.id }).get())
-        .data,
-    ).toMatchObject({ ownerUserId: null, isPrivate: false });
-    expect(
-      (
-        await asOwner
-          .projects({ projectKey: 'MKT' })
-          .documents({ documentId: privatePage.id })
-          .get()
-      ).status,
-    ).toBe(404);
+    expect((await asOwner.documents({ documentId: shared.id }).get()).data).toMatchObject({
+      ownerUserId: null,
+      isPrivate: false,
+    });
+    expect((await asOwner.documents({ documentId: privatePage.id }).get()).status).toBe(404);
   });
 
   it('rejects a duplicate username with 409', async () => {

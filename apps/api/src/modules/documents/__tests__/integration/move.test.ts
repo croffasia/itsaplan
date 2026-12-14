@@ -39,8 +39,10 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     const steps = (await docs(asOwner).post({ title: 'Steps', parentId: deploy.id })).data!;
     await docs(asOwner).post({ title: 'Mine', parentId: deploy.id, isPrivate: true });
     const archived = (await docs(asOwner).post({ title: 'Old', parentId: deploy.id })).data!;
-    await docs(asOwner)({ documentId: archived.id }).archive.post({ version: archived.version });
-    await docs(asOwner)({ documentId: deploy.id }).comments.post({
+    await asOwner
+      .documents({ documentId: archived.id })
+      .archive.post({ version: archived.version });
+    await asOwner.documents({ documentId: deploy.id }).comments.post({
       body: 'Looks good',
       quote: 'Hello',
       from: 1,
@@ -51,7 +53,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
       await asOwner.sync.rev.get({ query: { scopes: `documents:${mkt.id},documents:${ops.id}` } })
     ).data!.revs;
 
-    const res = await docs(asOwner)({ documentId: deploy.id }).move.post({
+    const res = await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: ops.id,
       parentId: runbook.id,
       version: deploy.version,
@@ -70,10 +72,13 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     const archivedInOps = (await docs(asOwner, 'OPS').get({ query: { archived: 'true' } })).data!;
     expect(titles(archivedInOps)).toEqual(['Old']);
     expect((await docs(asOwner).get({ query: {} })).data).toEqual([]);
-    expect(
-      (await docs(asOwner, 'OPS')({ documentId: deploy.id }).comments.get()).data,
-    ).toMatchObject([{ body: 'Looks good' }]);
-    expect((await docs(asOwner)({ documentId: deploy.id }).get()).status).toBe(404);
+    expect((await asOwner.documents({ documentId: deploy.id }).comments.get()).data).toMatchObject([
+      { body: 'Looks good' },
+    ]);
+    expect((await asOwner.documents({ documentId: deploy.id }).get()).data).toMatchObject({
+      projectId: ops.id,
+      teamId: ops.teamId,
+    });
     const after = (
       await asOwner.sync.rev.get({ query: { scopes: `documents:${mkt.id},documents:${ops.id}` } })
     ).data!.revs;
@@ -85,7 +90,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     const { asOwner, ops, docs, deploy, runbook } = await setup();
     const faq = (await docs(asOwner, 'OPS').post({ title: 'FAQ' })).data!;
 
-    const res = await docs(asOwner)({ documentId: deploy.id }).move.post({
+    const res = await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: ops.id,
       parentId: null,
       previousSiblingId: runbook.id,
@@ -111,7 +116,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     const initiative = (
       await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
     ).data!;
-    const page = docs(asOwner)({ documentId: deploy.id });
+    const page = asOwner.documents({ documentId: deploy.id });
     await page.issues.post({ issueId: issue.id });
     await page.initiatives.post({ initiativeId: initiative.id });
     await page.pin.patch({ isPinned: true });
@@ -131,10 +136,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     expect((await api.share.document({ token: stepsToken }).get()).status).toBe(404);
     // Moved back, the page has no work item link left to come back to. An initiative
     // belongs to the workspace, so its link stays.
-    const back = await docs(
-      asOwner,
-      'OPS',
-    )({ documentId: deploy.id }).move.post({
+    const back = await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: mkt.id,
       parentId: null,
       version: res.data!.version,
@@ -155,14 +157,14 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
       .members.post({ userId: both.userId, role: 'member' });
     const secret = (await docs(asOwner).post({ title: 'Secret', isPrivate: true })).data!;
     const shared = (
-      await docs(asOwner)({ documentId: secret.id }).access.post({
+      await asOwner.documents({ documentId: secret.id }).access.post({
         version: secret.version,
         isPrivate: true,
         memberIds: [both.userId, mktOnly.userId],
       })
     ).data!;
 
-    const res = await docs(asOwner)({ documentId: secret.id }).move.post({
+    const res = await asOwner.documents({ documentId: secret.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: shared.version,
@@ -179,7 +181,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
       .data!;
     const under = (await docs(member).post({ title: 'Under hers', parentId: hers.id })).data!;
 
-    const res = await docs(asOwner)({ documentId: deploy.id }).move.post({
+    const res = await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: deploy.version,
@@ -194,10 +196,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
       'Runbook',
     ]);
     // Moved back, the page does not take the subpage it left behind.
-    await docs(
-      asOwner,
-      'OPS',
-    )({ documentId: deploy.id }).move.post({
+    await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: mkt.id,
       parentId: null,
       version: res.data!.version,
@@ -213,13 +212,13 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
       .projects({ projectKey: 'OPS' })
       .members.post({ userId: user.userId, role: 'member' });
     const mine = (await docs(user.api).post({ title: 'Mine' })).data!;
-    const under = await docs(user.api)({ documentId: deploy.id }).patch({
+    const under = await user.api.documents({ documentId: deploy.id }).patch({
       version: deploy.version,
       parentId: mine.id,
     });
     expect(under.status).toBe(200);
 
-    const res = await docs(user.api)({ documentId: mine.id }).move.post({
+    const res = await user.api.documents({ documentId: mine.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: mine.version,
@@ -235,7 +234,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
   });
 
   it('takes the notifications of the page to the new project, to those who read its Docs', async () => {
-    const { asOwner, mkt, ops, docs, deploy } = await setup();
+    const { asOwner, mkt, ops, deploy } = await setup();
     const stays = await joinProject(asOwner, 'MKT', { name: 'Stays' });
     const follows = await joinProject(asOwner, 'MKT', { name: 'Follows' });
     const noDocs = await joinProject(asOwner, 'MKT', { name: 'No docs' });
@@ -248,7 +247,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     await asOwner
       .projects({ projectKey: 'OPS' })
       .members.post({ userId: noDocs.userId, role: 'member', roleId: role.id });
-    await docs(asOwner)({ documentId: deploy.id }).comments.post({
+    await asOwner.documents({ documentId: deploy.id }).comments.post({
       body: `@${stays.username} @${follows.username} @${noDocs.username} is this right?`,
       quote: 'Hello',
       from: 1,
@@ -263,10 +262,10 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
       (await stays.api.sync.rev.get({ query: { scopes: scope } })).data!.revs[scope];
     const before = await inboxRev();
 
-    const res = await docs(asOwner)({ documentId: deploy.id }).move.post({
+    const res = await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: ops.id,
       parentId: null,
-      version: (await docs(asOwner)({ documentId: deploy.id }).get()).data!.version,
+      version: (await asOwner.documents({ documentId: deploy.id }).get()).data!.version,
     });
 
     expect(res.status).toBe(200);
@@ -277,8 +276,8 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
   });
 
   it('keeps the file links made before the move, checked where the page is now', async () => {
-    const { asOwner, mkt, ops, docs, deploy } = await setup();
-    const page = docs(asOwner)({ documentId: deploy.id });
+    const { asOwner, ops, deploy } = await setup();
+    const page = asOwner.documents({ documentId: deploy.id });
     const asset = (
       await page.assets.post({ file: new File(['bytes'], 'diagram.png', { type: 'image/png' }) })
     ).data!;
@@ -287,10 +286,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     const mktOnly = await joinProject(asOwner, 'MKT', { name: 'Marketing only' });
     // The link as a copy in another page, an issue or a comment names it.
     const oldLink = (client: Api) =>
-      client
-        .projects({ projectKey: `${mkt.teamId}.MKT` })
-        .documents({ documentId: deploy.id })
-        .assets({ publicId: asset.id });
+      client.documents({ documentId: deploy.id }).assets({ publicId: asset.id });
     expect((await oldLink(mktOnly.api).raw.get()).status).toBe(200);
 
     const res = await page.move.post({
@@ -304,14 +300,14 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     expect((await oldLink(asOwner).raw.get()).status).toBe(200);
     expect((await oldLink(asOwner).view.get()).status).toBe(200);
     expect((await oldLink(mktOnly.api).raw.get()).status).toBe(403);
-    const moved = docs(asOwner, 'OPS')({ documentId: deploy.id });
+    const moved = asOwner.documents({ documentId: deploy.id });
     expect((await moved.assets({ publicId: asset.id }).raw.get()).status).toBe(200);
   });
 
   it('cancels the waiting agent runs of a moved page and hides its runs in the old project', async () => {
-    const { asOwner, ops, docs, deploy } = await setup();
+    const { asOwner, ops, deploy } = await setup();
     await createAgent(asOwner, 'MKT', { name: 'Doc Bot', username: 'docbot', kind: 'internal' });
-    await docs(asOwner)({ documentId: deploy.id }).comments.post({
+    await asOwner.documents({ documentId: deploy.id }).comments.post({
       body: '@docbot summarize',
       quote: 'Hello',
       from: 1,
@@ -325,7 +321,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
         .items;
     expect(await queue()).toHaveLength(1);
 
-    await docs(asOwner)({ documentId: deploy.id }).move.post({
+    await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: deploy.version,
@@ -337,7 +333,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
 
   it('refuses a move it cannot make', async () => {
     const { asOwner, mkt, ops, docs, deploy } = await setup();
-    const page = docs(asOwner)({ documentId: deploy.id });
+    const page = asOwner.documents({ documentId: deploy.id });
     const steps = (await docs(asOwner).post({ title: 'Steps', parentId: deploy.id })).data!;
 
     const notAnId = await page.move.post({ projectId: 0, parentId: null, version: deploy.version });
@@ -375,7 +371,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
   });
 
   it('refuses a project of another workspace', async () => {
-    const { asOwner, owner, docs, deploy } = await setup();
+    const { asOwner, owner, deploy } = await setup();
     const other = await signUpTestUser({ name: 'Other' });
     const asOther = authedApi(other.cookie);
     const foreign = (await createProject(asOther, { key: 'FOR', name: 'Foreign' })).data!;
@@ -384,7 +380,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
       .invites.post({ email: owner.email, role: 'member' });
     await asOwner.invites({ token: invite.data!.token }).accept.post();
 
-    const res = await docs(asOwner)({ documentId: deploy.id }).move.post({
+    const res = await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: foreign.id,
       parentId: null,
       version: deploy.version,
@@ -399,7 +395,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     const member = user.api;
     const mine = (await docs(member).post({ title: 'Mine' })).data!;
 
-    const notInTarget = await docs(member)({ documentId: mine.id }).move.post({
+    const notInTarget = await member.documents({ documentId: mine.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: mine.version,
@@ -408,7 +404,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
 
     const secret = (await docs(asOwner).post({ title: 'Secret', isPrivate: true })).data!;
     const shared = (
-      await docs(asOwner)({ documentId: secret.id }).access.post({
+      await asOwner.documents({ documentId: secret.id }).access.post({
         version: secret.version,
         isPrivate: true,
         memberIds: [user.userId],
@@ -417,7 +413,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     await asOwner
       .projects({ projectKey: 'OPS' })
       .members.post({ userId: user.userId, role: 'member' });
-    const notOwner = await docs(member)({ documentId: secret.id }).move.post({
+    const notOwner = await member.documents({ documentId: secret.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: shared.version,
@@ -425,14 +421,14 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     expect(notOwner.status).toBe(403);
 
     // Moved away, the page would leave its owner, as an archive would.
-    const someoneElses = await docs(member)({ documentId: deploy.id }).move.post({
+    const someoneElses = await member.documents({ documentId: deploy.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: deploy.version,
     });
     expect(someoneElses.status).toBe(403);
 
-    const own = await docs(member)({ documentId: mine.id }).move.post({
+    const own = await member.documents({ documentId: mine.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: mine.version,
@@ -440,7 +436,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
     expect(own.status).toBe(200);
 
     const theirs = (await docs(member).post({ title: 'Theirs' })).data!;
-    const byProjectOwner = await docs(asOwner)({ documentId: theirs.id }).move.post({
+    const byProjectOwner = await asOwner.documents({ documentId: theirs.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: theirs.version,
@@ -459,7 +455,7 @@ describe('POST /projects/:projectKey/documents/:documentId/move', () => {
       .projects({ projectKey: 'OPS' })
       .members.post({ userId: writer.userId, role: 'member' });
     const written = (await docs(asWriter).post({ title: 'Written' })).data!;
-    const noDelete = await docs(asWriter)({ documentId: written.id }).move.post({
+    const noDelete = await asWriter.documents({ documentId: written.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: written.version,
@@ -474,7 +470,7 @@ describe('GET /documents/:documentId/location', () => {
   it('names the project that holds a page now, to those who can see it', async () => {
     const { asOwner, ops, docs, deploy } = await setup();
     const secret = (await docs(asOwner).post({ title: 'Secret', isPrivate: true })).data!;
-    await docs(asOwner)({ documentId: deploy.id }).move.post({
+    await asOwner.documents({ documentId: deploy.id }).move.post({
       projectId: ops.id,
       parentId: null,
       version: deploy.version,
@@ -483,7 +479,14 @@ describe('GET /documents/:documentId/location', () => {
 
     const found = await asOwner.documents({ documentId: deploy.id }).location.get();
     expect(found.status).toBe(200);
-    expect(found.data).toEqual({ projectRef: ops.ref });
+    expect(found.data).toEqual({
+      workspaceId: deploy.workspaceId,
+      teamId: ops.teamId,
+      projectId: ops.id,
+      workspaceSlug: ops.workspaceSlug,
+      teamRef: ops.ref.split('.')[0]!,
+      projectRef: ops.ref,
+    });
     expect((await member.documents({ documentId: deploy.id }).location.get()).status).toBe(403);
     expect((await member.documents({ documentId: secret.id }).location.get()).status).toBe(404);
     expect((await asOwner.documents({ documentId: 999999 }).location.get()).status).toBe(404);

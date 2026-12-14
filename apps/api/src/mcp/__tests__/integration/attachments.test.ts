@@ -119,7 +119,7 @@ describe('MCP attachments', () => {
     expect(added.isError).toBe(false);
     const asset = added.structuredContent?.data as { id: string; url: string; embedUrl: string };
     // A document asset needs a session, so its url stays a path and is not made public.
-    expect(asset.url).toStartWith('/projects/');
+    expect(asset.url).toBe(`/documents/${documentId}/assets/${asset.id}/raw`);
     expect(asset.embedUrl).toBe(`/protected-media${asset.url}`);
 
     const viewed = await callTool(client, {

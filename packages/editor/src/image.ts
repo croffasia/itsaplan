@@ -1,6 +1,7 @@
 import Image, { type ImageOptions } from '@tiptap/extension-image';
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model';
-import { allowedImageStyle, imageWidth } from './rules';
+import { allowedImageStyle, imageWidth, isSafeLinkHref } from './rules';
+import { extractElement } from './extract-element';
 import type { MarkdownState } from './markdown-state';
 
 // Safe inside a double-quoted HTML attribute: a filename may hold any of these.
@@ -9,11 +10,21 @@ const escapeAttribute = (value: string) =>
 
 // The backslash is escaped alongside the delimiters: without it `a\)b` serializes
 // as `a\\)b`, where the `)` is no longer escaped and ends the URL early.
+const markdownDestination = (url: string) => url.replaceAll(/[\\()]/g, '\\$&');
+
 function markdownImage(src: string, alt: string, title: string | null): string {
   const escapedAlt = alt.replaceAll(/[[\]\\]/g, '\\$&');
-  const escapedSrc = src.replaceAll(/[\\()]/g, '\\$&');
   const escapedTitle = title ? ` "${title.replaceAll(/["\\]/g, '\\$&')}"` : '';
-  return `![${escapedAlt}](${escapedSrc}${escapedTitle})`;
+  return `![${escapedAlt}](${markdownDestination(src)}${escapedTitle})`;
+}
+
+// A linked image is moved out of its paragraph with its link, as a bare image is:
+// otherwise the paragraph is left behind, empty when the image started it.
+export function extractLinkedImages(root: Element) {
+  for (const image of root.querySelectorAll('p > a > img')) {
+    const link = image.parentElement!;
+    if (link.childNodes.length === 1) extractElement(link);
+  }
 }
 
 export type MarkdownImageOptions = ImageOptions & {
@@ -55,7 +66,25 @@ export const MarkdownImage = Image.extend<MarkdownImageOptions>({
         parseHTML: (element) => imageWidth(element.getAttribute('width')),
         renderHTML: (attributes) => (attributes.width ? { width: attributes.width } : {}),
       },
+      // The address the image links to. A link is a mark, and a block such as the image
+      // takes no marks, so the image keeps the address of the <a> around it itself.
+      href: {
+        default: null,
+        parseHTML: (element) => {
+          const href = element.closest('a')?.getAttribute('href');
+          return isSafeLinkHref(href) ? href : null;
+        },
+        renderHTML: () => ({}),
+      },
     };
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    const image = this.parent!({ node, HTMLAttributes });
+    const href = node.attrs.href as string | null;
+    return href
+      ? ['a', { href, target: '_blank', rel: 'noopener noreferrer nofollow' }, image]
+      : image;
   },
 
   addStorage() {
@@ -70,24 +99,25 @@ export const MarkdownImage = Image.extend<MarkdownImageOptions>({
             title?: string;
             width?: number;
             style?: string;
+            href?: string;
           };
           const src = attrs.src ?? '';
           const alt = attrs.alt ?? '';
           const title = attrs.title ?? null;
-          const { width, style } = attrs;
+          const { width, style, href } = attrs;
           if (!width && !style) {
-            state.write(markdownImage(src, alt, title));
+            const image = markdownImage(src, alt, title);
+            state.write(href ? `[${image}](${markdownDestination(href)})` : image);
           } else {
             const titleAttribute = title ? ` title="${escapeAttribute(title)}"` : '';
             const widthAttribute = width ? ` width="${width}"` : '';
             const styleAttribute = style ? ` style="${escapeAttribute(style)}"` : '';
-            state.write(
-              `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}"${titleAttribute}${widthAttribute}${styleAttribute}>`,
-            );
+            const image = `<img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}"${titleAttribute}${widthAttribute}${styleAttribute}>`;
+            state.write(href ? `<a href="${escapeAttribute(href)}">${image}</a>` : image);
           }
           state.closeBlock(node);
         },
-        parse: {},
+        parse: { updateDOM: extractLinkedImages },
       },
     };
   },

@@ -32,7 +32,7 @@ export default function IssuePickerDialog({
   projectKey: string | null;
   title: string;
   prompt: string;
-  exclude?: (hit: IssueSearchHit) => boolean;
+  exclude?: (hit: IssueSearchHit, projectRef: string) => boolean;
   onPick: (hit: IssueSearchHit, projectRef: string) => void;
   onClose: () => void;
 }) {
@@ -55,7 +55,7 @@ export default function IssuePickerDialog({
           projects?.some((one) => one.ref === hit.projectRef && one.workspaceSlug === ws),
         )
       : (inProject.data ?? []).map((hit) => ({ ...hit, projectRef: projectKey }));
-  const hits = found.filter((hit) => !exclude?.(hit));
+  const hits = found.filter((hit) => !exclude?.(hit, hit.projectRef));
 
   return (
     // The results are already filtered and ordered by the server, so cmdk must not

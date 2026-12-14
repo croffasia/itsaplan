@@ -5,17 +5,21 @@ import { ChevronLeft, Maximize2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Notification } from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
-import { commentPath, documentPath, issuePath, splitProjectRef } from '@/utils/paths';
+import { notificationPath, type NotificationRefs } from '@/utils/inboxNotification';
+import { splitProjectRef } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 export default function InboxDetailHeader({
-  projectKey,
+  refs,
   notification: n,
   isMobile,
   onBack,
 }: {
-  projectKey: string;
-  notification: Pick<Notification, 'issueSeq' | 'issueCommentId' | 'documentId' | 'documentTitle'>;
+  refs: NotificationRefs;
+  notification: Pick<
+    Notification,
+    'projectId' | 'documentTeamId' | 'issueSeq' | 'issueCommentId' | 'documentId' | 'documentTitle'
+  >;
   isMobile: boolean;
   onBack: () => void;
 }) {
@@ -24,20 +28,11 @@ export default function InboxDetailHeader({
   const tIssue = useTranslations('issue');
   const tDocuments = useTranslations('documents');
   const openLabel = tIssue('openAsPage');
-  const issueHref =
-    n.issueCommentId != null
-      ? commentPath(ws, projectKey, n.issueSeq!, n.issueCommentId)
-      : issuePath(ws, projectKey, n.issueSeq!);
-  const { label, href } =
+  const href = notificationPath(n, ws, refs);
+  const label =
     n.documentId != null
-      ? {
-          label: n.documentTitle?.trim() || tDocuments('untitled'),
-          href: documentPath(ws, projectKey, n.documentId),
-        }
-      : {
-          label: `${splitProjectRef(projectKey).key}-${n.issueSeq}`,
-          href: issueHref,
-        };
+      ? n.documentTitle?.trim() || tDocuments('untitled')
+      : `${splitProjectRef(refs.project ?? '').key}-${n.issueSeq}`;
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4 sm:px-6 xl:px-10">
@@ -48,16 +43,18 @@ export default function InboxDetailHeader({
         </Button>
       )}
       <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{label}</span>
-      <Button
-        asChild
-        variant="ghost"
-        size="icon"
-        className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
-      >
-        <Link href={href} title={openLabel} aria-label={openLabel}>
-          <Maximize2 aria-hidden="true" />
-        </Link>
-      </Button>
+      {href && (
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className="size-9 text-muted-foreground hover:text-foreground sm:size-7"
+        >
+          <Link href={href} title={openLabel} aria-label={openLabel}>
+            <Maximize2 aria-hidden="true" />
+          </Link>
+        </Button>
+      )}
     </div>
   );
 }

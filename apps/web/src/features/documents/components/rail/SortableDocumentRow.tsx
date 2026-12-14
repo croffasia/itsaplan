@@ -15,7 +15,7 @@ import DocumentsRailIcon from '../DocumentsRailIcon';
 // The whole row is the drag handle for a pointer. From the keyboard, Space on the link picks
 // the page up, and Move up, Move down and Move to in its menu do the same.
 export default function SortableDocumentRow({
-  projectKey,
+  spaceKey,
   document,
   privateTree,
   depth,
@@ -30,7 +30,7 @@ export default function SortableDocumentRow({
   onToggle,
   onCreate,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocumentSummary;
   privateTree: boolean;
   depth: number;
@@ -51,7 +51,7 @@ export default function SortableDocumentRow({
     id: document.id,
     disabled: !draggable,
     data: {
-      projectId: document.projectId,
+      spaceKey,
       isPrivate: document.isPrivate,
       privateTree,
       ownerUserId: document.ownerUserId,
@@ -59,13 +59,11 @@ export default function SortableDocumentRow({
       icon: document.icon,
     },
   });
-  // A page of another project over this row, which takes it after a confirmation. Rows of one
-  // tree make room for a dragged page instead.
+  // A page of other Docs over this row, which takes it after a confirmation. Rows of one tree make
+  // room for a dragged page instead.
   const dragged = sortable.active?.data.current;
   const receiving =
-    sortable.isOver &&
-    dragged?.projectId !== document.projectId &&
-    dragged?.privateTree === privateTree;
+    sortable.isOver && dragged?.spaceKey !== spaceKey && dragged?.privateTree === privateTree;
   const title = document.title.trim() || t('untitled');
 
   return (
@@ -111,7 +109,7 @@ export default function SortableDocumentRow({
 
         <Link
           ref={sortable.setActivatorNodeRef}
-          href={links.page(projectKey, document.id)}
+          href={links.page(spaceKey, document.id)}
           draggable={false}
           aria-describedby={draggable ? sortable.attributes['aria-describedby'] : undefined}
           className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm pe-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"

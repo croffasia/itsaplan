@@ -1,22 +1,22 @@
 'use client';
 
-import { usePermissions } from '@/hooks/usePermissions';
+import { useDocumentPermissions } from './hooks/useDocumentPermissions';
 import DocumentsHome from './components/home/DocumentsHome';
 import { useDocumentCreate } from './hooks/useDocumentCreate';
-import { useDocumentsProjectKey } from './hooks/useDocumentsProjectKey';
+import { useDocumentsSpaceKey } from './hooks/useDocumentsSpaceKey';
 import { useDocumentsQuery } from '@/services/documents.service';
 
 // Docs home of one project: inside the project, or under the workspace's Home beside the trees of
 // all its projects.
 export default function DocumentsHomePage() {
-  const projectKey = useDocumentsProjectKey();
-  const { can } = usePermissions();
-  const documents = useDocumentsQuery(projectKey);
-  const { create, upload, creating } = useDocumentCreate(projectKey);
+  const spaceKey = useDocumentsSpaceKey();
+  const { can } = useDocumentPermissions();
+  const documents = useDocumentsQuery(spaceKey);
+  const { create, upload, creating } = useDocumentCreate(spaceKey);
 
   return (
     <DocumentsHome
-      projectKey={projectKey}
+      spaceKey={spaceKey}
       documents={documents.data ?? []}
       loading={documents.isLoading}
       canCreate={can('documents', 'create')}

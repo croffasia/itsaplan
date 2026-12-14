@@ -3,14 +3,13 @@ import { useRouter } from 'next/navigation';
 import { useEditor, EditorContent, Extension, type Editor } from '@tiptap/react';
 import { MarkdownTable } from '@repo/editor';
 import StarterKit from '@tiptap/starter-kit';
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { TableKit } from '@tiptap/extension-table';
 import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
-import { common, createLowlight } from 'lowlight';
 import { Markdown } from 'tiptap-markdown';
 import { pasteMarkdown } from './pasteMarkdown';
+import { CodeBlock } from './tiptap-code-block';
 import { ResizableImage } from './tiptap-image';
 import { Mention } from '@/lib/tiptap-mention';
 import { useSession } from '@/lib/auth-client';
@@ -33,10 +32,6 @@ import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandida
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import { useTranslations } from 'next-intl';
-
-// Shared by every editor instance. A block with no language is detected by
-// highlightAuto, so there is no language picker.
-const lowlight = createLowlight(common);
 
 export const editorStarterKitOptions = {
   codeBlock: false,
@@ -150,7 +145,7 @@ export default function MarkdownEditor({
     extensions: [
       // Replaces StarterKit's plain code block, keeping the node name codeBlock.
       StarterKit.configure(editorStarterKitOptions),
-      CodeBlockLowlight.configure({ lowlight }),
+      CodeBlock,
       Placeholder.configure({ placeholder }),
       // Ahead of HardBreak, which takes Mod-Enter for a line break.
       Extension.create({
@@ -208,6 +203,7 @@ export default function MarkdownEditor({
       TaskItem.configure({ nested: true }),
       SlashCommand.configure({
         codeBlockLabel: t('codeBlock'),
+        diagramLabel: t('diagram'),
         taskListLabel: t('todoList'),
         tableLabel: t('table'),
         image: imageAttachments

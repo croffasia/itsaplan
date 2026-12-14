@@ -1,31 +1,31 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useShell } from '@/context/shellContext';
 import { useDocumentLinks } from '../context/documentLinks';
+import { useDocumentSpace } from '../context/documentSpace';
 import DocumentCrumbSeparator from './DocumentCrumbSeparator';
 
-// Project › Docs › the screen. A narrow screen keeps only the screen's own name.
+// Space › Docs › the screen. A narrow screen keeps only the screen's own name.
 export default function DocumentsCrumbs({
-  projectKey,
+  spaceKey,
   current,
 }: {
-  projectKey: string;
+  spaceKey: string;
   current?: string;
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
-  const { project } = useShell();
+  const space = useDocumentSpace();
   const currentClass = 'truncate px-1.5 py-0.5 font-medium';
 
   return (
     <nav className="flex min-w-0 items-center gap-0.5 text-[13px]" aria-label={t('breadcrumb')}>
-      {project && (
+      {space && (
         <>
           <span
             className="max-w-40 truncate px-1.5 py-0.5 text-muted-foreground max-md:hidden"
             dir="auto"
           >
-            {project.project.name}
+            {space.name}
           </span>
           <DocumentCrumbSeparator />
         </>
@@ -33,7 +33,7 @@ export default function DocumentsCrumbs({
       {current ? (
         <>
           <Link
-            href={links.home(projectKey)}
+            href={links.home(spaceKey)}
             className="rounded-sm px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:hidden"
           >
             {t('title')}

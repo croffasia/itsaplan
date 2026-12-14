@@ -13,14 +13,14 @@ import { useDocumentPin } from './useDocumentPin';
 
 // The writes a row of the page tree makes. A reorder and a favorite show in the rail, so only
 // the others toast.
-export function useDocumentTreeActions(projectKey: string, activeId: number | null) {
+export function useDocumentTreeActions(spaceKey: string, activeId: number | null) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
   const router = useRouter();
-  const move = useMoveDocument(projectKey);
-  const favorite = useSetDocumentFavorite(projectKey);
-  const pin = useDocumentPin(projectKey);
-  const archive = useArchiveDocument(projectKey);
+  const move = useMoveDocument(spaceKey);
+  const favorite = useSetDocumentFavorite(spaceKey);
+  const pin = useDocumentPin(spaceKey);
+  const archive = useArchiveDocument(spaceKey);
   const name = (document: ProjectDocumentSummary) => document.title.trim() || t('untitled');
   const ref = (document: ProjectDocumentSummary) => ({
     documentId: document.id,
@@ -51,7 +51,7 @@ export function useDocumentTreeActions(projectKey: string, activeId: number | nu
       archive.mutate(ref(document), {
         onSuccess: () => {
           toast.success(t('archivedPage', { title: name(document) }));
-          if (document.id === activeId) router.push(links.archived(projectKey));
+          if (document.id === activeId) router.push(links.archived(spaceKey));
         },
       }),
   };

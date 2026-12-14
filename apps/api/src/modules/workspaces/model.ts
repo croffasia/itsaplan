@@ -103,8 +103,13 @@ export const WorkspaceResponse = t.Object({
   sharingTeams: t.Array(t.Object({ id: t.Number(), name: t.String(), selected: t.Boolean() })),
   deletion: t.UnionEnum(['allowed', 'work'], {
     description:
-      'Whether the owner may delete it: work while a team of it holds a project or an AI agent.',
+      'Whether the owner may delete it: work while it has an initiative or a team of it holds ' +
+      'a project or an AI agent. Its Docs pages go with it.',
   }),
+  pageCount: t.Number({
+    description: "How many pages the workspace's own Docs and its teams' own Docs hold.",
+  }),
+  privatePageCount: t.Number({ description: 'How many of those pages are private.' }),
 });
 
 const person = {

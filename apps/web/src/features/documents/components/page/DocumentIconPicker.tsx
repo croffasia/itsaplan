@@ -20,8 +20,7 @@ function pastedEmoji(text: string): string | null {
   return first && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(first) ? first : null;
 }
 
-// Without an icon the trigger is an "Add icon" button above the title, shown while the
-// pointer is over the title area.
+// Without an icon the trigger is an "Add icon" button; the title shows it above itself.
 export default function DocumentIconPicker({
   icon,
   editable,
@@ -80,7 +79,7 @@ export default function DocumentIconPicker({
             type="button"
             variant="ghost"
             size="sm"
-            className="absolute -start-2.5 -top-9 h-7 px-2.5 text-[13px] text-muted-foreground opacity-0 transition-opacity group-hover/title:opacity-100 focus-visible:opacity-100 has-[>svg]:px-2.5 aria-expanded:opacity-100"
+            className="h-7 px-2.5 text-[13px] text-muted-foreground has-[>svg]:px-2.5"
           >
             <SmilePlus />
             {t('addIcon')}

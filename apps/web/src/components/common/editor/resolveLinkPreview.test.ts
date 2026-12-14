@@ -69,7 +69,7 @@ describe('authorized internal link previews', () => {
   });
 
   it('reads document and bounded note board overviews', async () => {
-    responses.set('/projects/SYR/documents/9', {
+    responses.set('/documents/9', {
       body: { title: 'Plan', content: '# Outline\n\nNext step', updatedAt: '2026-09-09' },
     });
     responses.set('/projects/SYR/note-boards/18', {

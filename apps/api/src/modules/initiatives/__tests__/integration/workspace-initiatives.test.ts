@@ -621,7 +621,7 @@ describe('workspace initiatives', () => {
     const link = async (key: string, title: string) => {
       const docs = asOwner.projects({ projectKey: key }).documents;
       const page = (await docs.post({ title })).data!;
-      const res = await docs({ documentId: page.id }).initiatives.post({
+      const res = await asOwner.documents({ documentId: page.id }).initiatives.post({
         initiativeId: created.id,
       });
       expect(res.status).toBe(201);
@@ -633,7 +633,7 @@ describe('workspace initiatives', () => {
 
     const all = await across(asOwner);
     expect(all.status).toBe(200);
-    expect(all.data!.map((d) => [d.title, d.projectRef.split('.')[1]])).toEqual([
+    expect(all.data!.map((d) => [d.title, d.projectRef!.split('.')[1]])).toEqual([
       ['Brand book', 'DES'],
       ['Spec', 'MKT'],
     ]);

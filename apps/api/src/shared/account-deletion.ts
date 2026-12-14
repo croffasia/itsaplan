@@ -3,8 +3,7 @@ import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { releaseWorkspaces } from '#modules/teams/service';
-
-const DOCUMENT_TREE_LOCK_NAMESPACE = 1_145_390_931;
+import { lockDocumentTrees } from '#modules/documents/space';
 
 export async function deleteAccount(userId: string): Promise<boolean> {
   // Before the account goes, so nothing it owned is left without an owner.
@@ -13,20 +12,17 @@ export async function deleteAccount(userId: string): Promise<boolean> {
     const locked = await tx.execute(sql`select id from "user" where id = ${userId} for update`);
     if (locked.length === 0) return { deleted: false, assetKeys: [] as string[] };
 
-    // Document writers take an actor lock before the project tree lock. Keep the
+    // Document writers take an actor lock before the tree lock of the page's space. Keep the
     // same ordering here so account deletion cannot race an autosave or move.
-    const ownedDocuments = await tx
-      .select({ projectId: projectDocument.projectId })
+    const ownedSpaces = await tx
+      .selectDistinct({
+        workspaceId: projectDocument.workspaceId,
+        teamId: projectDocument.teamId,
+        projectId: projectDocument.projectId,
+      })
       .from(projectDocument)
       .where(eq(projectDocument.ownerUserId, userId));
-    const projectIds = [...new Set(ownedDocuments.map((document) => document.projectId))].sort(
-      (left, right) => left - right,
-    );
-    for (const projectId of projectIds) {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
-      );
-    }
+    await lockDocumentTrees(tx, ownedSpaces);
 
     // Lock the pages before reading their asset keys. An upload that started before
     // account deletion either commits first and is included here, or observes the

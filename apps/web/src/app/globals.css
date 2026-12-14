@@ -1123,6 +1123,10 @@ span.issue-ref {
   background: none;
   padding: 0;
 }
+/* A Mermaid block a reader sees: the diagram, without its code and the code/diagram switch. */
+.md-content[contenteditable='false'] [data-diagram-edit] {
+  display: none;
+}
 /* Token colors for the hljs-* classes lowlight emits, taken from highlight.js's
    GitHub light and dark themes. Their background and base text color are dropped:
    the block already gets them from .md-content pre above. */

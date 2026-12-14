@@ -392,21 +392,26 @@ describe('sync', () => {
       const created = await rev(asOwner, scope);
       expect(created).not.toBe(initial);
 
-      await documents({ documentId: page.id }).patch({ version: page.version, content: 'Updated' });
+      await asOwner
+        .documents({ documentId: page.id })
+        .patch({ version: page.version, content: 'Updated' });
       const edited = await rev(asOwner, scope);
       expect(edited).not.toBe(created);
 
-      await documents({ documentId: page.id }).preferences.patch({ isFavorite: true });
+      await asOwner.documents({ documentId: page.id }).preferences.patch({ isFavorite: true });
       const favorited = await rev(asOwner, scope);
       expect(favorited).not.toBe(edited);
 
-      const asset = await documents({ documentId: page.id }).assets.post({
+      const asset = await asOwner.documents({ documentId: page.id }).assets.post({
         file: new File(['diagram'], 'diagram.png', { type: 'image/png' }),
       });
       const uploaded = await rev(asOwner, scope);
       expect(uploaded).not.toBe(favorited);
 
-      await documents({ documentId: page.id }).assets({ publicId: asset.data!.id }).delete();
+      await asOwner
+        .documents({ documentId: page.id })
+        .assets({ publicId: asset.data!.id })
+        .delete();
       expect(await rev(asOwner, scope)).not.toBe(uploaded);
     });
 
@@ -426,7 +431,7 @@ describe('sync', () => {
       ).data!;
       const before = await rev(asOwner, scope);
 
-      const thread = await documents({ documentId: page.id }).comments.post({
+      const thread = await asOwner.documents({ documentId: page.id }).comments.post({
         body: 'Check',
         quote: 'Hello',
         from: 1,
@@ -437,7 +442,8 @@ describe('sync', () => {
       const commented = await rev(asOwner, scope);
       expect(commented).not.toBe(before);
 
-      await documents({ documentId: page.id })
+      await asOwner
+        .documents({ documentId: page.id })
         .comments({ commentId: thread.data!.id })
         .patch({ resolved: true });
       expect(await rev(asOwner, scope)).not.toBe(commented);

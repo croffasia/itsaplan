@@ -10,17 +10,17 @@ import { useRelativeTime } from '@/context/relativeTimeContext';
 import { cn } from '@/lib/utils';
 import { useDocumentLinks } from '../../context/documentLinks';
 import type { DocumentHomeCard } from '../../utils/documentHome';
-import DocumentsProjectKey from '../DocumentsProjectKey';
+import DocumentsSpaceLabel from '../DocumentsSpaceLabel';
 
 const CHILD_LIMIT = 4;
 
 export default function DocumentsHomeCard({
-  projectKey,
+  spaceKey,
   card,
   draggable,
   menu,
 }: {
-  projectKey: string;
+  spaceKey: string;
   card: DocumentHomeCard;
   draggable: boolean;
   menu: ReactNode;
@@ -33,7 +33,7 @@ export default function DocumentsHomeCard({
   // A key pressed on a link or on the menu keeps its own meaning, so a card is dragged only by
   // a pointer. From the keyboard, its menu moves it.
   const { onKeyDown: _keyboard, ...pointerListeners } = sortable.listeners ?? {};
-  const href = links.page(projectKey, page.id);
+  const href = links.page(spaceKey, page.id);
   const focus = 'outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
@@ -65,7 +65,7 @@ export default function DocumentsHomeCard({
             {page.title.trim() || t('untitled')}
           </span>
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            {links.inHome && <DocumentsProjectKey projectKey={projectKey} />}
+            {links.inHome && <DocumentsSpaceLabel spaceKey={spaceKey} />}
             <span className="truncate">
               {t('home.pinnedMeta', { count: children.length, time: relativeTime(card.updatedAt) })}
             </span>
@@ -78,7 +78,7 @@ export default function DocumentsHomeCard({
           {children.slice(0, CHILD_LIMIT).map((child) => (
             <li key={child.id}>
               <Link
-                href={links.page(projectKey, child.id)}
+                href={links.page(spaceKey, child.id)}
                 className={`flex h-8 items-center gap-2 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${focus}`}
               >
                 <span

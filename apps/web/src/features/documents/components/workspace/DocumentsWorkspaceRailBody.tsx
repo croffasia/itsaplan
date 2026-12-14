@@ -14,35 +14,39 @@ import DocumentsRailLink from '../rail/DocumentsRailLink';
 import DocumentsRailLoading from '../rail/DocumentsRailLoading';
 import DocumentsRailResults from '../rail/DocumentsRailResults';
 import DocumentsWorkspaceFavorites from './DocumentsWorkspaceFavorites';
-import DocumentsWorkspaceTeams from './DocumentsWorkspaceTeams';
+import DocumentsWorkspaceSpaces from './DocumentsWorkspaceSpaces';
 
-// The search results, or Home, the favorites of every project, then each project under its
-// team, folded until opened.
+// The search results, or Home, the favorites of every space, then the workspace's own pages and
+// each team with its own pages and its projects.
 export default function DocumentsWorkspaceRailBody({
   workspace,
   search,
   results,
-  activeRef,
+  activeKey,
   activeTeam,
   homeActive,
   places,
   activeId,
   expanded,
+  folded,
   locating,
   onToggle,
+  onFold,
   onLocated,
 }: {
   workspace: ReturnType<typeof useDocumentsOfWorkspace>;
   search: string;
   results: ProjectDocumentSummary[] | undefined;
-  activeRef: string | null;
+  activeKey: string | null;
   activeTeam: string | null;
   homeActive: boolean;
   places: ReactNode;
   activeId: number | null;
   expanded: Set<string>;
+  folded: Set<string>;
   locating: number | null;
-  onToggle: (projectRef: string) => void;
+  onToggle: (spaceKey: string) => void;
+  onFold: (spaceKey: string) => void;
   onLocated: () => void;
 }) {
   const t = useTranslations('documents');
@@ -50,7 +54,7 @@ export default function DocumentsWorkspaceRailBody({
 
   if (workspace.loading) return <DocumentsRailLoading />;
   if (workspace.failed) return <DocumentsRailFailed onRetry={workspace.retry} />;
-  if (workspace.projects.length === 0) {
+  if (workspace.spaces.length === 0) {
     return (
       <DocumentsRailEmpty
         title={t('workspace.emptyTitle')}
@@ -64,7 +68,7 @@ export default function DocumentsWorkspaceRailBody({
         query={search}
         results={results}
         activeId={activeId}
-        refOf={workspace.refOf}
+        keyOf={workspace.keyOf}
       />
     );
   }
@@ -80,16 +84,19 @@ export default function DocumentsWorkspaceRailBody({
       <DocumentsWorkspaceFavorites
         documents={workspace.documents}
         activeId={activeId}
-        refOf={workspace.refOf}
+        keyOf={workspace.keyOf}
       />
-      <DocumentsWorkspaceTeams
-        projects={workspace.projects}
-        activeRef={activeRef}
+      <DocumentsWorkspaceSpaces
+        spaces={workspace.spaces}
+        filled={workspace.filled}
+        folded={folded}
+        activeKey={activeKey}
         activeTeam={activeTeam}
         activeId={activeId}
         expanded={expanded}
         locating={locating}
         onToggle={onToggle}
+        onFold={onFold}
         onLocated={onLocated}
       />
     </>

@@ -3,17 +3,21 @@ import { useRouter } from 'next/navigation';
 import { FileText, Loader2, Lock, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { IssueDocumentLink } from '@/lib/api/endpoints/documents';
-import ArchivedBadge from '@/components/common/ArchivedBadge';
+import ArchivedBadge from './ArchivedBadge';
+import DocumentSpaceTag from './DocumentSpaceTag';
 import { Button } from '@/components/ui/button';
 import { documentPath, homeDocumentPath } from '@/utils/paths';
+import { useDocumentHref } from '@/hooks/useDocumentHref';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { cn } from '@/lib/utils';
 
 // The Docs pages linked to one owner — a work item or an initiative — with the
 // loading, error and empty states around them. The owner's own heading and the
 // picker that adds a link stay with the caller. In a list across projects each link carries
-// its own `projectRef`. On a page under Home (`home`) a click opens the page in Home's Docs; a modified
-// click keeps the link's project page in a new tab or window.
+// its own `projectRef`. On a page under Home (`home`) a click opens a project page in Home's Docs;
+// a modified click keeps the link's project page in a new tab or window. A page of a team's own
+// Docs or of the workspace's opens under Home everywhere. A page outside `projectKey` is tagged
+// with its Docs.
 export default function DocumentLinkList({
   namespace,
   projectKey,
@@ -37,12 +41,13 @@ export default function DocumentLinkList({
   canUnlink: boolean;
   // The page whose unlink is in flight, so only its button spins.
   unlinkingId: number | null;
-  onUnlink: (documentId: number) => void;
+  onUnlink: (link: IssueDocumentLink) => void;
   className?: string;
 }) {
   const t = useTranslations(namespace);
   const ws = useWorkspaceSlug();
   const router = useRouter();
+  const hrefOf = useDocumentHref();
 
   if (links.isLoading) {
     return (
@@ -84,15 +89,17 @@ export default function DocumentLinkList({
     <div className={cn('-mx-2 flex flex-col', className)}>
       {links.data.map((link) => {
         const ref = link.projectRef ?? projectKey ?? '';
+        const own = link.projectId === null;
+        const href = own ? hrefOf(link, link.documentId) : documentPath(ws, ref, link.documentId);
         return (
           <div
             key={link.documentId}
             className="group flex min-h-9 items-center gap-2.5 rounded-md px-2 hover:bg-accent/50"
           >
             <Link
-              href={documentPath(ws, ref, link.documentId)}
+              href={href}
               onClick={(e) => {
-                if (!home || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (!home || own || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                 e.preventDefault();
                 router.push(homeDocumentPath(ws, ref, link.documentId));
               }}
@@ -106,6 +113,7 @@ export default function DocumentLinkList({
               </span>
               {link.isPrivate && <Lock className="size-3.5 text-muted-foreground" />}
               {link.archived && <ArchivedBadge />}
+              {(home || own) && <DocumentSpaceTag space={link} />}
             </Link>
             {canUnlink && (
               <Button
@@ -115,7 +123,7 @@ export default function DocumentLinkList({
                 className="shrink-0 text-muted-foreground/70 opacity-100 hover:text-destructive sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                 aria-label={t('remove', { title: link.title || t('untitled') })}
                 disabled={unlinkingId !== null}
-                onClick={() => onUnlink(link.documentId)}
+                onClick={() => onUnlink(link)}
               >
                 {unlinkingId === link.documentId ? <Loader2 className="animate-spin" /> : <X />}
               </Button>

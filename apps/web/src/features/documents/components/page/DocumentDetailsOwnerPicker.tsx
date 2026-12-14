@@ -8,18 +8,20 @@ import { useDocumentAccessCandidates } from '../../services/documents.service';
 
 // Mounted only for whoever may transfer the page, so readers never load the member list.
 export default function DocumentDetailsOwnerPicker({
-  projectKey,
+  spaceKey,
+  documentId,
   ownerId,
   trigger,
   onPick,
 }: {
-  projectKey: string;
+  spaceKey: string;
+  documentId: number;
   ownerId: string | null;
   trigger: ReactNode;
   onPick: (userId: string) => void;
 }) {
   const t = useTranslations('documents');
-  const candidates = useDocumentAccessCandidates(projectKey).data ?? [];
+  const candidates = useDocumentAccessCandidates(spaceKey, documentId).data ?? [];
   return (
     <PopoverPick
       trigger={trigger}

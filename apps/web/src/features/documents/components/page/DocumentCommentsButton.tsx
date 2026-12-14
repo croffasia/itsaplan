@@ -7,18 +7,18 @@ import DocumentIconButton from '../DocumentIconButton';
 
 // Toggles the comments panel and counts the threads still open.
 export default function DocumentCommentsButton({
-  projectKey,
+  spaceKey,
   documentId,
   open,
   onToggle,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   open: boolean;
   onToggle: () => void;
 }) {
   const t = useTranslations('documents');
-  const { data: comments = [] } = useDocumentCommentsQuery(projectKey, documentId);
+  const { data: comments = [] } = useDocumentCommentsQuery(spaceKey, documentId);
   const openThreads = comments.filter((comment) => !comment.parentId && !comment.resolvedAt).length;
 
   return (

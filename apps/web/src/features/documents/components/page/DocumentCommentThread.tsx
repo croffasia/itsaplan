@@ -16,7 +16,7 @@ const linkClass = '-my-1 ms-8 h-7 self-start px-2 text-muted-foreground';
 // Only the active thread shows every message and its reply box. Another folds a long
 // discussion to its first and last messages, and shows Reply unless a reply is typed into it.
 export default function DocumentCommentThread({
-  projectKey,
+  spaceKey,
   comment,
   replies,
   images,
@@ -31,7 +31,7 @@ export default function DocumentCommentThread({
   onReply,
   onEdit,
 }: {
-  projectKey: string;
+  spaceKey: string;
   comment: DocumentComment;
   replies: DocumentComment[];
   images: Map<string, string | null>;
@@ -57,7 +57,7 @@ export default function DocumentCommentThread({
   const message = (item: DocumentComment) => (
     <DocumentCommentMessage
       key={item.id}
-      projectKey={projectKey}
+      spaceKey={spaceKey}
       comment={item}
       image={item.authorId ? (images.get(item.authorId) ?? null) : null}
       canEdit={canComment && item.authorId !== null && item.authorId === userId}
@@ -79,7 +79,7 @@ export default function DocumentCommentThread({
   } else if (canComment && (active || reply)) {
     footer = (
       <DocumentCommentReply
-        projectKey={projectKey}
+        spaceKey={spaceKey}
         documentId={comment.documentId}
         value={reply}
         placeholder={t('replyPlaceholder')}

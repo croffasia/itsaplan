@@ -20,7 +20,7 @@ import DocumentHistoryPreview from './DocumentHistoryPreview';
 
 export default function DocumentHistoryDialog({
   open,
-  projectKey,
+  spaceKey,
   documentId,
   title,
   version,
@@ -31,7 +31,7 @@ export default function DocumentHistoryDialog({
   onRestored,
 }: {
   open: boolean;
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   title: string;
   version: number;
@@ -42,8 +42,8 @@ export default function DocumentHistoryDialog({
   onRestored: (document: ProjectDocument) => void;
 }) {
   const t = useTranslations('documents');
-  const revisions = useDocumentRevisionsQuery(projectKey, documentId, open);
-  const restore = useRestoreDocumentRevision(projectKey);
+  const revisions = useDocumentRevisionsQuery(spaceKey, documentId, open);
+  const restore = useRestoreDocumentRevision(spaceKey);
   const [selectedRevisionId, setSelectedRevisionId] = useState<number | null>(null);
   const [restoringRevisionId, setRestoringRevisionId] = useState<number | null>(null);
   const [restoreFailed, setRestoreFailed] = useState(false);
@@ -55,8 +55,8 @@ export default function DocumentHistoryDialog({
 
   const canInteract = canInteractWithDocumentHistory(restoringRevisionId);
   const selectedRevision = useQuery({
-    queryKey: ['documents', projectKey, 'document', documentId, 'revision', selectedRevisionId],
-    queryFn: () => getDocumentRevision(projectKey, documentId, selectedRevisionId!),
+    queryKey: ['documents', spaceKey, 'document', documentId, 'revision', selectedRevisionId],
+    queryFn: () => getDocumentRevision(documentId, selectedRevisionId!),
     enabled: open && selectedRevisionId !== null,
   });
 

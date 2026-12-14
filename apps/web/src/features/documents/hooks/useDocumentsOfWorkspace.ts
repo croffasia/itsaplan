@@ -1,31 +1,57 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useQueries } from '@tanstack/react-query';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useRecentDocumentVisits, type DocumentVisit } from '@/hooks/useDocumentNavigation';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import type { ProjectDocumentSummary, ProjectDocuments } from '@/lib/api/endpoints/documents';
-import type { Project } from '@/lib/api/endpoints/projects';
+import {
+  spaceKeyOf,
+  teamSpaceKey,
+  workspaceSpaceKey,
+  type DocumentSpace,
+  type DocumentSpaceKey,
+  type ProjectDocumentSummary,
+} from '@/lib/api/endpoints/documents';
+import type { Project, ProjectScaffold } from '@/lib/api/endpoints/projects';
 import { useProjectsQuery } from '@/services/projects.service';
+import { useTeamsQuery } from '@/services/teams.service';
 import {
   documentsHomeQuery,
   documentThreadsForYouQuery,
-  useProjectsDocumentsQuery,
+  useWorkspaceDocumentsQuery,
+  type HomeSpace,
 } from '../services/documents.service';
 import { documentHomePinned } from '../utils/documentHome';
+import { spaceAccessOf } from '../utils/documentSpace';
 
-export interface WorkspaceDocumentsProject {
-  project: Project;
-  access: Pick<ProjectDocuments, 'viewer' | 'permissions'>;
+export type DocumentsAccess = Pick<ProjectScaffold, 'viewer' | 'permissions'>;
+
+// Docs of the workspace's Home: the workspace's own, a team's own, or a project's.
+export interface WorkspaceDocumentsSpace {
+  key: DocumentSpaceKey;
+  kind: 'workspace' | 'team' | 'project';
+  name: string;
+  workspaceId: number;
+  teamId: number | null;
+  teamRef: string | null;
+  teamName: string | null;
+  project: Project | null;
+  access: DocumentsAccess;
+  // It holds a page the user sees, as the workspace's request found.
+  hasPages: boolean;
 }
 
 const NO_VISITS: DocumentVisit[] = [];
 
-// The Docs of every project of the current workspace, or of one of its teams, that the user reads
-// pages in, by team and name. One request loads what Docs home and the rail show until a
-// project's tree is opened, and fills each project's own query keys with it, so a write or a live
-// refresh refetches only that project. A team's page reads the same request as the rail.
+// The Docs of the current workspace, or of one of its teams, that the user reads: the workspace's
+// own, then each team's own followed by its projects', by name. One request loads what Docs home
+// and the rail show until a tree is opened, and fills each space's own query keys with it, so a
+// write or a live refresh refetches only that space. A team's page reads the same request as the
+// rail.
 export function useDocumentsOfWorkspace(teamRef?: string) {
   const ws = useWorkspaceSlug();
+  const workspace = useCurrentWorkspace();
   const projectsQuery = useProjectsQuery();
+  const teamsQuery = useTeamsQuery();
   const candidates = useMemo(
     () =>
       (projectsQuery.data ?? [])
@@ -33,78 +59,171 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
         .sort((a, b) => a.teamName.localeCompare(b.teamName) || a.name.localeCompare(b.name)),
     [projectsQuery.data, ws],
   );
-  const shown = useMemo(
-    () => (teamRef === undefined ? candidates : candidates.filter((p) => p.teamRef === teamRef)),
-    [candidates, teamRef],
+  const teams = useMemo(
+    () => (teamsQuery.data ?? []).filter((team) => team.workspaceSlug === ws),
+    [teamsQuery.data, ws],
   );
-  const visits = useRecentDocumentVisits(candidates.map((project) => project.ref));
+  const refs = useMemo(() => new Map(candidates.map((p) => [p.id, p.ref])), [candidates]);
+  const keyOf = useMemo(
+    () => (space: DocumentSpace) => spaceKeyOf(space, (projectId) => refs.get(projectId) ?? ''),
+    [refs],
+  );
+  const keys = [
+    ...(workspace ? [workspaceSpaceKey(workspace.id)] : []),
+    ...teams.map((team) => teamSpaceKey(team.id)),
+    ...candidates.map((project) => project.ref),
+  ];
+  const visits = useRecentDocumentVisits(keys);
   // Sorted, so opening a page already among them asks nothing new.
-  const openedOf = (ref: string) =>
-    (visits.get(ref) ?? NO_VISITS).map((visit) => visit.id).sort((a, b) => a - b);
-  const loadAll = useProjectsDocumentsQuery(
-    candidates.map(({ id, ref }) => ({ id, ref, opened: openedOf(ref) })),
-    projectsQuery.isSuccess,
+  const openedOf = (key: DocumentSpaceKey) =>
+    (visits.get(key) ?? NO_VISITS).map((visit) => visit.id).sort((a, b) => a - b);
+  const loadAll = useWorkspaceDocumentsQuery(
+    workspace?.id ?? null,
+    candidates,
+    openedOf,
+    keys.flatMap(openedOf),
+    projectsQuery.isSuccess && teamsQuery.isSuccess,
   );
-  const loaded = useMemo(() => {
-    const ids = new Set(shown.map((project) => project.id));
-    return (loadAll.data ?? []).filter((access) => ids.has(access.id));
-  }, [loadAll.data, shown]);
+
+  const spaces = useMemo(() => {
+    const loaded = new Map((loadAll.data ?? []).map((one) => [one.key, one]));
+    const teamById = new Map(teams.map((team) => [team.id, team]));
+    const all: WorkspaceDocumentsSpace[] = [];
+    const own = workspace && loaded.get(workspaceSpaceKey(workspace.id));
+    if (workspace && own && teamRef === undefined) {
+      all.push({
+        key: own.key,
+        kind: 'workspace',
+        name: workspace.name,
+        workspaceId: workspace.id,
+        teamId: null,
+        teamRef: null,
+        teamName: null,
+        project: null,
+        access: spaceAccessOf(own.rights, own.manage),
+        hasPages: own.hasPages,
+      });
+    }
+    const teamIds = [
+      ...new Set([...teams.map((team) => team.id), ...candidates.map((p) => p.teamId)]),
+    ];
+    const ordered = teamIds
+      .map((id) => ({ id, team: teamById.get(id) }))
+      .sort((a, b) =>
+        (a.team?.name ?? teamNameOf(candidates, a.id)).localeCompare(
+          b.team?.name ?? teamNameOf(candidates, b.id),
+        ),
+      );
+    for (const { id, team } of ordered) {
+      const ref = team?.ref ?? candidates.find((p) => p.teamId === id)?.teamRef ?? '';
+      if (teamRef !== undefined && ref !== teamRef && String(id) !== teamRef) continue;
+      const name = team?.name ?? teamNameOf(candidates, id);
+      const teamOwn = loaded.get(teamSpaceKey(id));
+      if (teamOwn) {
+        all.push({
+          key: teamOwn.key,
+          kind: 'team',
+          name,
+          workspaceId: teamOwn.workspaceId,
+          teamId: id,
+          teamRef: ref,
+          teamName: name,
+          project: null,
+          access: spaceAccessOf(teamOwn.rights, teamOwn.manage),
+          hasPages: teamOwn.hasPages,
+        });
+      }
+      for (const project of candidates.filter((p) => p.teamId === id)) {
+        const access = loaded.get(project.ref);
+        if (!access?.viewer || !access.permissions) continue;
+        all.push({
+          key: project.ref,
+          kind: 'project',
+          name: project.name,
+          workspaceId: access.workspaceId,
+          teamId: id,
+          teamRef: ref,
+          teamName: name,
+          project,
+          access: { viewer: access.viewer, permissions: access.permissions },
+          hasPages: access.hasPages,
+        });
+      }
+    }
+    return all;
+  }, [loadAll.data, teams, candidates, workspace, teamRef]);
 
   // The keys the call above filled. They read the cache it left and refetch only when a live
   // refresh or a write invalidates them, or the user opened another page there.
   const shared = { enabled: loadAll.isSuccess, refetchOnMount: false } as const;
   const pages = useQueries({
-    queries: loaded.map((p) => ({
+    queries: spaces.map((space) => ({
       ...shared,
-      ...documentsHomeQuery(p, openedOf(p.ref)),
+      ...documentsHomeQuery(homeSpaceOf(space), openedOf(space.key)),
       placeholderData: keepPreviousData,
     })),
     combine: (results) => results.flatMap((query) => query.data ?? []),
   });
   const threads = useQueries({
-    queries: loaded.map((p) => ({ ...shared, ...documentThreadsForYouQuery(p.ref) })),
+    queries: spaces.map((space) => ({
+      ...shared,
+      ...documentThreadsForYouQuery(homeSpaceOf(space)),
+    })),
     combine: (results) => results.flatMap((query) => query.data ?? []),
   });
 
   const data = useMemo(() => {
-    const byId = new Map(loaded.map((access) => [access.id, access]));
-    const projects: WorkspaceDocumentsProject[] = shown.flatMap((project) => {
-      const access = byId.get(project.id);
-      return access
-        ? [{ project, access: { viewer: access.viewer, permissions: access.permissions } }]
-        : [];
-    });
-    const refs = new Map(projects.map(({ project }) => [project.id, project.ref]));
-    // A page moved to another project is in both lists until the old one refetches, and among
-    // the visits of both. Ids are unique across projects, so the newest copy is kept.
+    // A page moved to other Docs is in both lists until the old one refetches, and among the
+    // visits of both. Ids are unique across spaces, so the newest copy is kept.
     const latest = new Map<number, ProjectDocumentSummary>();
     for (const document of pages) {
       const kept = latest.get(document.id);
       if (!kept || document.version > kept.version) latest.set(document.id, document);
     }
     const documents = [...latest.values()];
+    // A space's own list refetches after a write there, so a first page counts at once.
+    const filled = new Set([
+      ...spaces.filter((space) => space.hasPages).map((space) => space.key),
+      ...documents.map(keyOf),
+    ]);
     const lastVisits = new Map<number, DocumentVisit>();
-    const shownVisits = shown.flatMap((project) => visits.get(project.ref) ?? NO_VISITS);
+    const shownVisits = spaces.flatMap((space) => visits.get(space.key) ?? NO_VISITS);
     for (const visit of shownVisits.sort((a, b) => b.at - a.at)) {
       if (!lastVisits.has(visit.id)) lastVisits.set(visit.id, visit);
     }
     return {
-      projects,
+      spaces,
       documents,
-      // Project by project, each in its own order.
-      pinned: projects.flatMap(({ project }) =>
-        documentHomePinned(documents.filter((document) => document.projectId === project.id)),
+      // Space by space, each in its own order.
+      pinned: spaces.flatMap((space) =>
+        documentHomePinned(documents.filter((document) => keyOf(document) === space.key)),
       ),
+      filled,
       forYou: [...threads].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
       visits: [...lastVisits.values()],
-      refOf: (projectId: number) => refs.get(projectId) ?? '',
+      keyOf,
     };
-  }, [shown, loaded, visits, pages, threads]);
+  }, [spaces, visits, pages, threads, keyOf]);
 
   return {
     ...data,
-    loading: projectsQuery.isPending || (loadAll.isPending && loadAll.fetchStatus !== 'idle'),
-    failed: projectsQuery.isLoadingError || loadAll.isLoadingError,
-    retry: () => void (projectsQuery.isLoadingError ? projectsQuery.refetch() : loadAll.refetch()),
+    loading:
+      projectsQuery.isPending ||
+      teamsQuery.isPending ||
+      (loadAll.isPending && loadAll.fetchStatus !== 'idle'),
+    failed: projectsQuery.isLoadingError || teamsQuery.isLoadingError || loadAll.isLoadingError,
+    retry: () => {
+      if (projectsQuery.isLoadingError) void projectsQuery.refetch();
+      else if (teamsQuery.isLoadingError) void teamsQuery.refetch();
+      else void loadAll.refetch();
+    },
   };
+}
+
+function teamNameOf(projects: Project[], teamId: number): string {
+  return projects.find((project) => project.teamId === teamId)?.teamName ?? '';
+}
+
+function homeSpaceOf(space: WorkspaceDocumentsSpace): HomeSpace {
+  return { key: space.key, workspaceId: space.workspaceId, projectId: space.project?.id ?? null };
 }

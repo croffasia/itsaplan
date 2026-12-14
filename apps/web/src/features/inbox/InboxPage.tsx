@@ -14,7 +14,7 @@ export default function InboxPage() {
     <InboxView
       key={project.project.ref}
       filterKey={project.project.ref}
-      projectIds={[project.project.id]}
+      scope={{ projectIds: [project.project.id] }}
     />
   );
 }

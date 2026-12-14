@@ -7,8 +7,9 @@ import { useHomeScope } from '@/hooks/useHomeScope';
 import HomeScopeFilter from '@/components/common/home-scope/HomeScopeFilter';
 import InboxView from './components/InboxView';
 
-// The inbox of the workspace's projects (/acme/-/inbox): the notifications of the teams and
-// projects its own filter picks.
+// The inbox of the workspace (/acme/-/inbox): the notifications of the teams and projects its
+// own filter picks, or, with none picked, of the whole workspace with its team and workspace
+// pages.
 export default function InboxAllPage() {
   const t = useTranslations('nav');
   useDocumentTitle(t('allInbox'));
@@ -19,7 +20,7 @@ export default function InboxAllPage() {
   return (
     <InboxView
       filterKey="all"
-      projectIds={scope.projectIds}
+      scope={scope.inbox}
       across={{ filter: <HomeScopeFilter state={scope} align="start" />, paths: scope.paths }}
     />
   );

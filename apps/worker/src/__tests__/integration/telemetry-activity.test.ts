@@ -108,7 +108,10 @@ describe('readActivity', () => {
       actorUserId: null,
       action: 'archived',
     });
-    await db.insert(projectDocument).values({ projectId: documented.projectId, title: 'Notes' });
+    await db.insert(projectDocument).values([
+      { workspaceId: ws!.id, projectId: documented.projectId, title: 'Notes' },
+      { workspaceId: ws!.id, teamId: quietTeam!.id, title: 'Team notes' },
+    ]);
 
     await db.insert(issueStatus).values([
       { issueId: await makeIssue(quiet, internalUser), stateType: 'completed' },

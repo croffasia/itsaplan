@@ -3,24 +3,23 @@
 import { UserPlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { DocumentAccessCandidate } from '@/lib/api/endpoints/documents';
-import { useShell } from '@/context/shellContext';
 import { useSession } from '@/lib/auth-client';
 import Avatar from '@/components/common/Avatar';
 import { Pill } from '@/components/common/fields/Pill';
 import PopoverPick, { type PickItem } from '@/components/common/fields/PopoverPick';
 import { Button } from '@/components/ui/button';
-import { useDocumentAccessCandidates } from '../../services/documents.service';
 
-// The people a page is shared with, and the picker that adds or removes them.
+// The people a page is shared with, or who edit a space's pages, out of `candidates`, and the
+// picker that adds or removes them.
 export default function DocumentAccessPeople({
-  projectKey,
+  candidates,
   memberIds,
   disabled,
   open,
   onOpenChange,
   onChange,
 }: {
-  projectKey: string;
+  candidates: DocumentAccessCandidate[] | undefined;
   memberIds: string[];
   disabled: boolean;
   open: boolean;
@@ -29,10 +28,8 @@ export default function DocumentAccessPeople({
 }) {
   const t = useTranslations('documents');
   const { data: session } = useSession();
-  const { project } = useShell();
-  const { data: candidates } = useDocumentAccessCandidates(projectKey);
   const chosen = memberIds
-    .map((userId) => project?.assignees.find((a) => a.userId === userId))
+    .map((userId) => candidates?.find((candidate) => candidate.userId === userId))
     .filter((person) => person != null);
 
   function toggle(userId: string) {
@@ -62,7 +59,7 @@ export default function DocumentAccessPeople({
     };
   }
 
-  // The viewer owns the page and always has access. The API sends members only.
+  // The viewer owns the page or runs the space, so always has access. The API sends members only.
   const people = (candidates ?? []).filter((c) => c.userId !== session?.user.id);
 
   return (

@@ -40,6 +40,16 @@ async function resolveInternalLinkPreview(
   };
   const target = internalLinkTarget(url);
   if (!target) return empty;
+  if (target.kind === 'documentId') {
+    const document = await getDocument(target.id, signal);
+    return {
+      ...empty,
+      kind: 'document',
+      title: document.title,
+      description: previewExcerpt(document.content),
+      updatedAt: document.updatedAt,
+    };
+  }
   if (target.kind === 'issue' || target.kind === 'issueId') {
     const issue =
       target.kind === 'issue'
@@ -72,7 +82,7 @@ async function resolveInternalLinkPreview(
         siteName: project.project.key,
       };
     case 'document': {
-      const document = await getDocument(target.projectKey, target.id, signal);
+      const document = await getDocument(target.id, signal);
       return {
         ...base,
         kind: 'document',

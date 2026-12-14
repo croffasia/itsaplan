@@ -7,13 +7,13 @@ import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { useDeleteDocumentAsset } from '../../services/documents.service';
 
 export default function DocumentAssetDeleteDialog({
-  projectKey,
+  spaceKey,
   documentId,
   asset,
   onDeleted,
   onClose,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   asset: DocumentAsset;
   onDeleted: () => void;
@@ -21,7 +21,7 @@ export default function DocumentAssetDeleteDialog({
 }) {
   const t = useTranslations('documents');
   const tCommon = useTranslations('common');
-  const remove = useDeleteDocumentAsset(projectKey, documentId);
+  const remove = useDeleteDocumentAsset(spaceKey, documentId);
   return (
     <ConfirmDialog
       title={t('inspector.deleteAssetTitle')}

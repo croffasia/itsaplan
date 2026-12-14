@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import type { Project } from '@/lib/api/endpoints/projects';
 import {
   CommandDialog,
   CommandEmpty,
@@ -13,42 +12,43 @@ import {
 } from '@/components/ui/command';
 import { useDocumentsQuery } from '@/services/documents.service';
 import { matchWords } from '@/utils/filterFields';
+import type { WorkspaceDocumentsSpace } from '../hooks/useDocumentsOfWorkspace';
 import { useDocumentMoveTargets } from '../hooks/useDocumentMoveTargets';
 import { documentMoveToParent, type DocumentPlacement } from '../utils/documentMove';
 import DocumentMoveOptions from './DocumentMoveOptions';
-import DocumentMoveProjectDialog from './DocumentMoveProjectDialog';
+import DocumentMoveSpaceDialog from './DocumentMoveSpaceDialog';
 
-// Under Home, when the user may take the page out of its project, the dialog also lists the other
-// projects they add pages to. A pick there asks before the page moves; a pick in its own project
-// moves it through onPick.
+// Under Home, when the user may take the page out of its Docs, the dialog also lists the other
+// Docs they add pages to. A pick there asks before the page moves; a pick in its own Docs moves
+// it through onPick.
 export default function DocumentMoveDialog({
-  projectKey,
+  spaceKey,
   documentId,
   onPick,
   onClose,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   onPick: (move: DocumentPlacement, parent: ProjectDocumentSummary | null) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('documents');
-  const documents = useDocumentsQuery(projectKey);
+  const documents = useDocumentsQuery(spaceKey);
   const all = documents.data ?? [];
   // The row of a filtered list can show a page without its parent, so the page
   // is read from the whole list.
   const source = all.find((document) => document.id === documentId);
-  const { current, others } = useDocumentMoveTargets(projectKey, source);
+  const { current, others } = useDocumentMoveTargets(spaceKey, source);
   const [elsewhere, setElsewhere] = useState<{
-    target: Project;
+    target: WorkspaceDocumentsSpace;
     placement: DocumentPlacement;
   } | null>(null);
   const name = (document: ProjectDocumentSummary) => document.title.trim() || t('untitled');
 
   if (source && elsewhere) {
     return (
-      <DocumentMoveProjectDialog
-        projectKey={projectKey}
+      <DocumentMoveSpaceDialog
+        spaceKey={spaceKey}
         document={source}
         target={elsewhere.target}
         placement={elsewhere.placement}
@@ -61,7 +61,7 @@ export default function DocumentMoveDialog({
     <CommandDialog
       open
       onOpenChange={onClose}
-      // A project's name is a keyword of all its places, so a fuzzy match on it lists every project.
+      // A space's name is a keyword of all its places, so a fuzzy match on it lists every space.
       filter={matchWords}
       title={t('moveTo')}
       description={others.length > 0 ? t('moveToProjectDescription') : t('moveToDescription')}
@@ -87,17 +87,17 @@ export default function DocumentMoveDialog({
           </CommandGroup>
         )}
         {source &&
-          others.map(({ project, pages }) => {
+          others.map(({ space, pages }) => {
             if (!pages) return null;
             return (
-              <CommandGroup key={project.id} heading={project.name}>
+              <CommandGroup key={space.key} heading={space.name}>
                 <DocumentMoveOptions
                   source={source}
                   pages={pages}
-                  project={project}
+                  space={space}
                   onSelect={(parent) =>
                     setElsewhere({
-                      target: project,
+                      target: space,
                       placement: documentMoveToParent(source, parent?.id ?? null, pages),
                     })
                   }

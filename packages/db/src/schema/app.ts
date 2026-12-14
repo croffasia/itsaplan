@@ -2700,15 +2700,20 @@ export const projectDashboard = pgTable(
 );
 
 // Shared Markdown pages arranged as a tree. Version rejects stale autosaves.
-// Private pages are visible only to their owner; project permissions still gate
-// access before that page-level rule is applied.
+// Private pages are visible only to their owner; the access to the page's space still
+// gates access before that page-level rule is applied.
+// A Docs page is in one space: a project (project_id set), a team (team_id set, no
+// project) or the workspace (neither). A trigger fills team_id and workspace_id from the
+// project and the team, so they always match.
 export const projectDocument = pgTable(
   'project_document',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
+    workspaceId: integer('workspace_id')
       .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
     parentId: integer('parent_id').references((): AnyPgColumn => projectDocument.id, {
       onDelete: 'set null',
     }),
@@ -2716,6 +2721,10 @@ export const projectDocument = pgTable(
     content: text('content').notNull().default(''),
     contentJson: jsonb('content_json').$type<Record<string, unknown>>(),
     icon: text('icon'),
+    // An image URL or the name of a gallery gradient. NULL means no cover.
+    cover: text('cover'),
+    // The part of a cover image in view: 0 shows its top edge, 100 its bottom edge.
+    coverPosition: integer('cover_position').notNull().default(50),
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     fullWidth: boolean('full_width').notNull().default(false),
     isPrivate: boolean('is_private').notNull().default(false),
@@ -2754,9 +2763,16 @@ export const projectDocument = pgTable(
   },
   (t) => [
     index('project_document_project_tree_idx').on(t.projectId, t.parentId, t.position, t.id),
+    index('project_document_team_tree_idx')
+      .on(t.teamId, t.parentId, t.position, t.id)
+      .where(sql`${t.projectId} IS NULL`),
+    index('project_document_workspace_tree_idx')
+      .on(t.workspaceId, t.parentId, t.position, t.id)
+      .where(sql`${t.teamId} IS NULL`),
     index('project_document_owner_idx').on(t.ownerUserId),
     index('project_document_project_archive_idx').on(t.projectId, t.archivedAt),
     check('project_document_version_check', sql`${t.version} > 0`),
+    check('project_document_space_check', sql`${t.projectId} IS NULL OR ${t.teamId} IS NOT NULL`),
     check(
       'project_document_pin_position_check',
       sql`${t.isPinned} = (${t.pinPosition} is not null)`,
@@ -2780,6 +2796,8 @@ export const projectDocumentRevision = pgTable(
     content: text('content').notNull(),
     contentJson: jsonb('content_json').$type<Record<string, unknown>>(),
     icon: text('icon'),
+    cover: text('cover'),
+    coverPosition: integer('cover_position').notNull().default(50),
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     fullWidth: boolean('full_width').notNull().default(false),
     isPrivate: boolean('is_private').notNull().default(false),
@@ -2881,6 +2899,48 @@ export const projectDocumentInitiative = pgTable(
   (t) => [
     primaryKey({ columns: [t.documentId, t.initiativeId] }),
     index('project_document_initiative_initiative_idx').on(t.initiativeId, t.documentId),
+  ],
+);
+
+// Who edits the pages of a team space (team_id set) or of the workspace space (team_id null).
+// Everyone who reads the space edits it while `editors` is 'everyone'; with 'selected' only the
+// people in document_space_editor do. The space's admins edit it either way. A space with no
+// row here is 'everyone'.
+export const documentSpace = pgTable(
+  'document_space',
+  {
+    id: serial('id').primaryKey(),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'cascade' }),
+    editors: text('editors').notNull().default('everyone'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('document_space_team_unique')
+      .on(t.teamId)
+      .where(sql`${t.teamId} IS NOT NULL`),
+    uniqueIndex('document_space_workspace_unique')
+      .on(t.workspaceId)
+      .where(sql`${t.teamId} IS NULL`),
+    check('document_space_editors_check', sql`${t.editors} IN ('everyone', 'selected')`),
+  ],
+);
+
+export const documentSpaceEditor = pgTable(
+  'document_space_editor',
+  {
+    spaceId: integer('space_id')
+      .notNull()
+      .references(() => documentSpace.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.spaceId, t.userId] }),
+    index('document_space_editor_user_idx').on(t.userId),
   ],
 );
 
@@ -3139,9 +3199,11 @@ export const notification = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    projectId: integer('project_id')
+    // The project of an issue or a project page; null for a page of a team or of the workspace.
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id')
       .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+      .references(() => workspace.id, { onDelete: 'cascade' }),
     issueId: integer('issue_id').references(() => issue.id, { onDelete: 'cascade' }),
     sourceActivityId: integer('source_activity_id').references(() => issueActivity.id, {
       onDelete: 'set null',
@@ -3168,6 +3230,12 @@ export const notification = pgTable(
       sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted')`,
     ),
     check('notification_target_check', sql`(${t.issueId} IS NULL) <> (${t.documentId} IS NULL)`),
+    check(
+      'notification_project_check',
+      sql`${t.projectId} IS NOT NULL OR ${t.documentId} IS NOT NULL`,
+    ),
+    // Backs the cascade of a workspace delete.
+    index('notification_workspace_idx').on(t.workspaceId),
     // Backs the inbox list: a user's notifications newest first.
     index('notification_user_idx').on(t.userId, t.createdAt.desc(), t.id.desc()),
     // Backs the unread count and the unread-only inbox view.

@@ -79,6 +79,9 @@
       "action": "删除团队",
       "hint": "其成员、角色、项目模板、邀请、技能、工具和集成会一并删除。成员会保留自己的账户和其他团队。",
       "blocked": "请先删除该团队的项目和 AI 代理。",
+      "blockedPages": "请先移动或删除该团队的文档页面，或请工作区所有者处理。",
+      "pagesDeleted": "其文档页面也会一并删除：{count}。",
+      "pagesPrivate": "其中仅作者可见的私人页面：{count}。",
       "title": "删除 {name}？",
       "description": "<strong>{name}</strong> 及其成员、角色、项目模板、邀请、技能、工具和集成将被删除。成员会保留自己的账户和其他团队。此操作无法撤销。",
       "deleted": "团队已删除"
@@ -912,7 +915,9 @@
     "delete": {
       "action": "删除工作区",
       "hint": "其中的团队会一并删除。成员会保留自己的账户和其他团队。",
-      "blocked": "请先删除其团队中的项目和 AI 代理。",
+      "blocked": "请先删除其团队中的项目和 AI 代理，以及其计划。",
+      "pagesDeleted": "其文档页面也会一并删除：{count}。",
+      "pagesPrivate": "其中仅作者可见的私人页面：{count}。",
       "title": "删除 {name}？",
       "description": "<strong>{name}</strong> 及其团队将被删除。成员会保留自己的账户和其他团队。此操作无法撤销。",
       "deleted": "工作区已删除"

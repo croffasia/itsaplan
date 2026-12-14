@@ -24,7 +24,7 @@ import DocumentSidePanel from './DocumentSidePanel';
 // and scrolls the page to its text, then calls onLinkShown.
 export default function DocumentCommentsPanel({
   editor,
-  projectKey,
+  spaceKey,
   documentId,
   version,
   selection,
@@ -37,7 +37,7 @@ export default function DocumentCommentsPanel({
   onDraftClose,
 }: {
   editor: Editor | null;
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   version: number;
   selection: DocumentSelection | null;
@@ -51,7 +51,7 @@ export default function DocumentCommentsPanel({
 }) {
   const t = useTranslations('documents.comments');
   const { query, start, commentOnPage, reply, update } = useDocumentComments(
-    projectKey,
+    spaceKey,
     documentId,
     version,
   );
@@ -109,7 +109,7 @@ export default function DocumentCommentsPanel({
           {drafting && (
             <DocumentCommentDraft
               key={`${selection.from}:${selection.to}`}
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               documentId={documentId}
               quote={selection.quote}
               failed={
@@ -132,7 +132,7 @@ export default function DocumentCommentsPanel({
           ) : list.length ? (
             <DocumentCommentsThreads
               editor={editor}
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               comments={comments}
               threads={list}
               activeId={activeId}
@@ -153,7 +153,7 @@ export default function DocumentCommentsPanel({
         </TabsContent>
         {tab === 'open' && canComment && (
           <DocumentCommentsPageBox
-            projectKey={projectKey}
+            spaceKey={spaceKey}
             documentId={documentId}
             busy={commentOnPage.isPending}
             onSend={async (body) => {

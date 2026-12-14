@@ -13,7 +13,7 @@ import DocumentsRailViewMenu from './DocumentsRailViewMenu';
 
 // The popover spans the rail under its header rather than hanging off the button.
 export default function DocumentsRailHeader({
-  projectKey,
+  spaceKey,
   count,
   documents,
   showTools,
@@ -22,7 +22,7 @@ export default function DocumentsRailHeader({
   onCreate,
   onUpload,
 }: {
-  projectKey: string;
+  spaceKey: string;
   count: number | null;
   documents: ProjectDocumentSummary[];
   showTools: boolean;
@@ -32,7 +32,7 @@ export default function DocumentsRailHeader({
   onUpload: (file: File) => void;
 }) {
   const t = useTranslations('documents');
-  const { filterCount } = useDocumentsRailView(projectKey);
+  const { filterCount } = useDocumentsRailView(spaceKey);
   const [open, setOpen] = useState(false);
   const uploadInput = useRef<HTMLInputElement>(null);
 
@@ -46,7 +46,7 @@ export default function DocumentsRailHeader({
           )}
           {showTools && (
             <div className="ms-auto flex gap-0.5">
-              <DocumentsRailTreeToggle projectKey={projectKey} documents={documents} />
+              <DocumentsRailTreeToggle spaceKey={spaceKey} documents={documents} />
               <PopoverTrigger asChild>
                 <DocumentIconButton
                   label={
@@ -98,7 +98,7 @@ export default function DocumentsRailHeader({
       </PopoverAnchor>
       <PopoverContent align="center" sideOffset={-4} className="w-64 rounded-lg p-1">
         <DocumentsRailViewMenu
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documents={documents}
           onClose={() => setOpen(false)}
         />

@@ -41,3 +41,17 @@ function forwardedHeaders(request: Request, cookie: string): HeadersInit {
   if (ifNoneMatch) headers['if-none-match'] = ifNoneMatch;
   return headers;
 }
+
+const DOCUMENT_ID = /^[1-9]\d*$/;
+
+// A file of a Docs page. The api checks the caller's access to the page where it is now.
+export async function forwardDocumentAsset(
+  request: Request,
+  documentId: string,
+  publicId: string,
+): Promise<Response> {
+  if (!DOCUMENT_ID.test(documentId) || !PUBLIC_ID.test(publicId)) {
+    return new Response(null, { status: 404 });
+  }
+  return forwardProtectedMedia(request, `/documents/${documentId}/assets/${publicId}/raw`);
+}

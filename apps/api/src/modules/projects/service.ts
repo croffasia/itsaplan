@@ -63,6 +63,7 @@ export interface ProjectRow {
   teamName: string;
   // The team's segment in web URLs: its slug, or its id while it has none.
   teamRef: string;
+  workspaceId: number;
   // The workspace's segment in web URLs, before teamRef.
   workspaceSlug: string;
   key: string;
@@ -155,6 +156,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     teamId: row.teamId,
     teamName: row.teamName,
     teamRef: teamRef({ id: row.teamId, slug: row.teamSlug }),
+    workspaceId: row.workspaceId,
     workspaceSlug: row.workspaceSlug,
     key: row.key,
     ref: projectRef({ id: row.teamId, slug: row.teamSlug }, row.key),

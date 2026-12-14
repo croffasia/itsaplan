@@ -390,6 +390,9 @@ export async function enqueueOutbound(
 ): Promise<void> {
   if (notifications.length === 0) return;
   const projectId = notifications[0].projectId;
+  // A page of a team or of the workspace is told in the inbox alone: delivery reads its channels
+  // and preferences through a project.
+  if (projectId === null) return;
 
   const [projectRow] = await db
     .select({

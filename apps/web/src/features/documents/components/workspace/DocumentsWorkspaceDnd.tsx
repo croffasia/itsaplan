@@ -6,34 +6,34 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import type { Project } from '@/lib/api/endpoints/projects';
 import { documentsQuery } from '@/services/documents.service';
 import { viewerCan } from '@/utils/permissions';
-import { useHomeDocumentProjects } from '../../context/documentLinks';
+import { useHomeDocumentSpaces } from '../../context/documentLinks';
 import { DocumentsDndContext, type DocumentDndTree } from '../../context/documentsDnd';
 import { useDocumentDndProps } from '../../hooks/useDocumentDndProps';
+import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
 import { useDocumentsWorkspaceTargets } from '../../hooks/useDocumentsWorkspaceTargets';
 import {
   documentMoveToParent,
-  projectDropRef,
+  spaceDropKey,
   type DocumentPlacement,
 } from '../../utils/documentMove';
-import DocumentMoveProjectDialog from '../DocumentMoveProjectDialog';
+import DocumentMoveSpaceDialog from '../DocumentMoveSpaceDialog';
 import DocumentDragOverlay from '../rail/DocumentDragOverlay';
 
-interface ProjectMove {
-  projectKey: string;
+interface SpaceMove {
+  spaceKey: string;
   document: ProjectDocumentSummary;
-  target: Project;
+  target: WorkspaceDocumentsSpace;
   placement: DocumentPlacement;
 }
 
 // The drag context of the Docs rail under Home. A drop inside a tree is the tree's own. A drop on
-// a page or the row of another project asks before the page moves there.
+// a page or the row of other Docs asks before the page moves there.
 export default function DocumentsWorkspaceDnd({ children }: { children: ReactNode }) {
   const t = useTranslations('documents');
   const queryClient = useQueryClient();
-  const projects = useHomeDocumentProjects();
+  const spaces = useHomeDocumentSpaces();
   const trees = useRef(new Map<string, DocumentDndTree>());
   const scope = useMemo(
     () => ({
@@ -44,22 +44,20 @@ export default function DocumentsWorkspaceDnd({ children }: { children: ReactNod
     }),
     [],
   );
-  const [pending, setPending] = useState<ProjectMove | null>(null);
+  const [pending, setPending] = useState<SpaceMove | null>(null);
 
   const { collisionDetection, coordinateGetter } = useDocumentsWorkspaceTargets();
   const treeOf = (id: UniqueIdentifier) =>
     [...trees.current.values()].find((tree) => tree.byId.has(Number(id)));
   const dndProps = useDocumentDndProps((id) => {
-    const ref = projectDropRef(id);
-    if (ref) return projects.find(({ project }) => project.ref === ref)?.project.name ?? '';
+    const key = spaceDropKey(id);
+    if (key) return spaces.find((space) => space.key === key)?.name ?? '';
     return treeOf(id)?.byId.get(Number(id))?.title ?? '';
   }, coordinateGetter);
 
-  const ask = (move: Omit<ProjectMove, 'target'>, targetRef: string) => {
-    const target = projects.find(({ project }) => project.ref === targetRef);
-    if (target && viewerCan(target.access, 'documents', 'create')) {
-      setPending({ ...move, target: target.project });
-    }
+  const ask = (move: Omit<SpaceMove, 'target'>, targetKey: string) => {
+    const target = spaces.find((space) => space.key === targetKey);
+    if (target && viewerCan(target.access, 'documents', 'create')) setPending({ ...move, target });
   };
 
   const dragEnd = async (event: DragEndEvent) => {
@@ -71,26 +69,25 @@ export default function DocumentsWorkspaceDnd({ children }: { children: ReactNod
     if (to === from) return from.dragEnd(event);
     if (to) {
       const otherTree = over.data.current?.privateTree !== active.data.current?.privateTree;
-      if (to.projectKey === from.projectKey || otherTree) return;
+      if (to.spaceKey === from.spaceKey || otherTree) return;
       const placement = to.place(source, event);
-      if (placement)
-        ask({ projectKey: from.projectKey, document: source, placement }, to.projectKey);
+      if (placement) ask({ spaceKey: from.spaceKey, document: source, placement }, to.spaceKey);
       return;
     }
-    const ref = projectDropRef(over.id);
-    if (!ref || ref === from.projectKey) return;
-    const pages = await queryClient.ensureQueryData(documentsQuery(ref)).catch(() => null);
+    const key = spaceDropKey(over.id);
+    if (!key || key === from.spaceKey) return;
+    const pages = await queryClient.ensureQueryData(documentsQuery(key)).catch(() => null);
     if (!pages) {
       toast.error(t('loadFailed'));
       return;
     }
     ask(
       {
-        projectKey: from.projectKey,
+        spaceKey: from.spaceKey,
         document: source,
         placement: documentMoveToParent(source, null, pages),
       },
-      ref,
+      key,
     );
   };
 
@@ -105,8 +102,8 @@ export default function DocumentsWorkspaceDnd({ children }: { children: ReactNod
         <DocumentDragOverlay />
       </DndContext>
       {pending && (
-        <DocumentMoveProjectDialog
-          projectKey={pending.projectKey}
+        <DocumentMoveSpaceDialog
+          spaceKey={pending.spaceKey}
           document={pending.document}
           target={pending.target}
           placement={pending.placement}

@@ -53,6 +53,13 @@ export default function WorkspaceDeleteSection({ workspace }: { workspace: Works
               strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
             })}
           </p>
+          {workspace.pageCount > 0 && (
+            <p className="text-sm text-foreground">
+              {t('delete.pagesDeleted', { count: workspace.pageCount })}
+              {workspace.privatePageCount > 0 &&
+                ` ${t('delete.pagesPrivate', { count: workspace.privatePageCount })}`}
+            </p>
+          )}
         </ConfirmDialog>
       )}
     </>

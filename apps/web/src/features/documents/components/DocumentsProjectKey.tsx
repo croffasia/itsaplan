@@ -3,10 +3,10 @@ import { cn } from '@/lib/utils';
 
 // The key of a page's project, where pages of several projects share a list.
 export default function DocumentsProjectKey({
-  projectKey,
+  projectRef,
   className,
 }: {
-  projectKey: string;
+  projectRef: string;
   className?: string;
 }) {
   return (
@@ -14,7 +14,7 @@ export default function DocumentsProjectKey({
       dir="ltr"
       className={cn('shrink-0 truncate font-mono text-xs text-muted-foreground', className)}
     >
-      {splitProjectRef(projectKey).key}
+      {splitProjectRef(projectRef).key}
     </span>
   );
 }

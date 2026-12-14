@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import {
   db,
   type DbExecutor,
+  documentSpaceStoredBytes,
   getStorageSettings,
   initiativeStoredBytes,
   lockWorkspaceStorage,
@@ -75,6 +76,28 @@ export async function assertInitiativeStorageCapacity(
       throw new HttpError(
         413,
         `The initiatives of this workspace have used their ${limits.projectQuotaMb} MB storage quota. Delete attachments to free space.`,
+      );
+    }
+  }
+  await assertWorkspaceStorageCapacity(workspaceId, addedBytes, 0, executor);
+}
+
+// A file of a Docs page in a team space or the workspace space: each space's files share one
+// quota of a project's size, then the workspace's ceiling.
+export async function assertDocumentSpaceStorageCapacity(
+  workspaceId: number,
+  teamId: number | null,
+  addedBytes: number,
+  executor: DbExecutor = db,
+): Promise<void> {
+  const limits = await getStorageSettings();
+  if (limits.projectQuotaMb > 0) {
+    await lockWorkspaceStorage(executor, workspaceId);
+    const used = await documentSpaceStoredBytes(workspaceId, teamId, executor);
+    if (used + addedBytes > limits.projectQuotaMb * MB) {
+      throw new HttpError(
+        413,
+        `These Docs have used their ${limits.projectQuotaMb} MB storage quota. Delete files to free space.`,
       );
     }
   }

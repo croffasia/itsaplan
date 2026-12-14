@@ -69,11 +69,9 @@ describe('Issue sources an extension adds', () => {
     expect(everywhere.map((one) => one.source)).toEqual(['portal']);
 
     const page = (await project.documents.post({ title: 'Notes', content: '' })).data!;
-    const linked = await project
-      .documents({ documentId: page.id })
-      .issues.post({ issueId: filed.id });
+    const linked = await api.documents({ documentId: page.id }).issues.post({ issueId: filed.id });
     expect(linked.data!.source).toBe('portal');
-    const pageIssues = (await project.documents({ documentId: page.id }).issues.get()).data!;
+    const pageIssues = (await api.documents({ documentId: page.id }).issues.get()).data!;
     expect(pageIssues.map((one) => one.source)).toEqual(['portal']);
 
     const token = (await api.issues({ issueId: parent.id }).share.post()).data!.token;

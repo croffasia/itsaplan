@@ -17,9 +17,11 @@ import {
   SquareCheck,
   SquareCode,
   Table,
+  Workflow,
   type LucideIcon,
 } from 'lucide-react';
 import EditorSlashMenu, { type SlashMenuRef } from '@/components/common/editor/EditorSlashMenu';
+import { toggleDiagram } from '@/components/common/editor/toggleDiagram';
 
 export type SlashItem = {
   title: string;
@@ -37,6 +39,8 @@ export type SlashCommandOptions = {
   container?: string;
   // The name of the item, in the reader's language.
   codeBlockLabel: string;
+  // Omitted where the editor does not draw ```mermaid blocks, which drops the Diagram item.
+  diagramLabel?: string;
   // Omitted where the editor has no table extension, which drops the Table item.
   tableLabel?: string;
   // Omitted where there is nothing to pick from, which drops the Image item.
@@ -123,6 +127,14 @@ export function buildSlashItems(options: SlashCommandOptions): SlashItem[] {
     hint: '```',
     run: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
   });
+  if (options.diagramLabel) {
+    items.push({
+      title: options.diagramLabel,
+      icon: Workflow,
+      hint: '```mermaid',
+      run: ({ editor, range }) => toggleDiagram(editor, editor.chain().focus().deleteRange(range)),
+    });
+  }
   if (options.blocks) {
     items.push({
       title: options.blocks.divider,

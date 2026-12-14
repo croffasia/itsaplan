@@ -3,12 +3,15 @@ import {
   aiAgent,
   createWorkspace,
   db,
+  documentAsset,
   freeSlug,
+  lockWorkspaceStorage,
   initiative,
   isReservedSlug,
   slugStem,
   slugTaken,
   project,
+  projectDocument,
   team,
   teamMember,
   user,
@@ -24,12 +27,14 @@ import {
   exists,
   ilike,
   inArray,
+  isNull,
   ne,
   notExists,
   or,
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { deleteObjects } from '@repo/storage';
 import { transliterate } from 'transliteration';
 import { requireUser, type AuthUser } from '#shared/access';
 import { HttpError, likePattern, pgErrorCode } from '#shared/lib';
@@ -249,6 +254,11 @@ export async function getWorkspace(workspaceId: number, role: WorkspaceRole) {
       maxConcurrentRuns: workspace.maxConcurrentRuns,
       sharingEnabled: workspace.sharingEnabled,
       sharingTeamsOnly: workspace.sharingTeamsOnly,
+      pageCount: db.$count(projectDocument, docsPageOf(workspaceId)),
+      privatePageCount: db.$count(
+        projectDocument,
+        and(docsPageOf(workspaceId), eq(projectDocument.isPrivate, true)),
+      ),
     })
     .from(workspace)
     .where(eq(workspace.id, workspaceId));
@@ -298,6 +308,35 @@ export async function projectSharingEnabled(projectId: number): Promise<boolean>
   return row ? sharingAllowed(row, await lockedWorkspaceIds()) : false;
 }
 
+// Whether a page of a team, or of the workspace, may have a public link: by the same rules as a
+// project of that team. The workspace's own pages belong to no team, so a workspace that lets
+// only chosen teams share keeps them closed.
+export async function spaceSharingEnabled(
+  workspaceId: number,
+  teamId: number | null,
+): Promise<boolean> {
+  if (!(await getSharingSettings()).enabled) return false;
+  const [row] = await db
+    .select({
+      workspaceId: workspace.id,
+      enabled: workspace.sharingEnabled,
+      teamsOnly: workspace.sharingTeamsOnly,
+    })
+    .from(workspace)
+    .where(eq(workspace.id, workspaceId));
+  if (!row) return false;
+  let selected = false;
+  if (teamId !== null) {
+    const [owner] = await db
+      .select({ selected: team.sharingSelected })
+      .from(team)
+      .where(and(eq(team.id, teamId), eq(team.workspaceId, workspaceId)));
+    if (!owner) return false;
+    selected = owner.selected;
+  }
+  return sharingAllowed({ ...row, selected }, await lockedWorkspaceIds());
+}
+
 // The workspace and team side of projectSharingEnabled, for a caller that read the row and the
 // instance setting itself.
 export function sharingAllowed(
@@ -307,9 +346,21 @@ export function sharingAllowed(
   return !locked.has(row.workspaceId) && row.enabled && (!row.teamsOnly || row.selected);
 }
 
-// Whether the workspace has an initiative, or a team of it a project or an AI agent:
-// people's work, which a deleted workspace would take with it.
+// A page of the workspace's own Docs or of a team's, outside the projects.
+function docsPageOf(workspaceId: number) {
+  return and(eq(projectDocument.workspaceId, workspaceId), isNull(projectDocument.projectId))!;
+}
+
+// Whether the workspace holds people's work: an initiative, a Docs page, or a team of it with a
+// project or an AI agent. A workspace without any goes with its owner's deleted account.
 export async function workspaceHoldsWork(workspaceId: number): Promise<boolean> {
+  if (await holdsTeamWork(workspaceId)) return true;
+  return (await db.$count(projectDocument, eq(projectDocument.workspaceId, workspaceId))) > 0;
+}
+
+// Whether the workspace has an initiative, or a team of it a project or an AI agent: the work
+// its owner deletes before the workspace. Its Docs pages go with it.
+async function holdsTeamWork(workspaceId: number): Promise<boolean> {
   const [anyInitiative] = await db
     .select({ id: initiative.id })
     .from(initiative)
@@ -344,10 +395,10 @@ export async function workspaceHoldsWork(workspaceId: number): Promise<boolean> 
 
 export type WorkspaceDeletion = 'allowed' | 'work';
 
-// Whether the owner may delete the workspace, and if not, why: one whose teams hold work
-// keeps it until its projects and AI agents are gone.
+// Whether the owner may delete the workspace, and if not, why: one with initiatives, or whose
+// teams hold projects or AI agents, is kept until those are gone.
 export async function workspaceDeletion(workspaceId: number): Promise<WorkspaceDeletion> {
-  return (await workspaceHoldsWork(workspaceId)) ? 'work' : 'allowed';
+  return (await holdsTeamWork(workspaceId)) ? 'work' : 'allowed';
 }
 
 // Its teams go with it; their people keep their accounts and their other teams. An owner
@@ -360,7 +411,18 @@ export async function deleteWorkspace(workspaceId: number, ownerId: string): Pro
       'Delete the projects and AI agents of its teams and its initiatives first',
     );
   }
-  await db.delete(workspace).where(eq(workspace.id, workspaceId));
+  const pageKeys = await db.transaction(async (tx) => {
+    // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
+    await lockWorkspaceStorage(tx, workspaceId);
+    const assets = await tx
+      .select({ s3Key: documentAsset.s3Key })
+      .from(documentAsset)
+      .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
+      .where(eq(projectDocument.workspaceId, workspaceId));
+    await tx.delete(workspace).where(eq(workspace.id, workspaceId));
+    return assets.map((asset) => asset.s3Key);
+  });
+  await deleteObjects(pageKeys);
   forgetPersonalWorkspace(ownerId);
   forgetWorkspaceLocks();
 }

@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "URL посилання",
     "codeBlock": "Блок коду",
+    "diagram": "Діаграма",
+    "diagramCode": "Код",
+    "diagramView": "Діаграма",
+    "diagramError": "Не вдалося намалювати діаграму:",
     "table": "Таблиця",
     "tableAddRow": "Додати рядок",
     "tableDeleteRow": "Видалити рядок",

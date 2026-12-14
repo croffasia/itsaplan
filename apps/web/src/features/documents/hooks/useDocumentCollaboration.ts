@@ -26,14 +26,14 @@ export type DocumentSyncState =
 
 export function useDocumentCollaboration({
   editor,
-  projectKey,
+  spaceKey,
   document,
   userId,
   enabled,
   onSaved,
 }: {
   editor: Editor | null;
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   userId: string | null;
   enabled: boolean;
@@ -46,7 +46,7 @@ export function useDocumentCollaboration({
   const saving = useRef<Promise<ProjectDocument | null> | null>(null);
   const latest = useRef({ document, onSaved });
   latest.current = { document, onSaved };
-  const storageKey = `document-steps:${userId}:${projectKey}:${document.id}`;
+  const storageKey = `document-steps:${userId}:${spaceKey}:${document.id}`;
   const [attempt, setAttempt] = useState(0);
   const [recoveryConflict, setRecoveryConflict] = useState(false);
   const confirmedVersion = useRef(document.version);
@@ -65,7 +65,6 @@ export function useDocumentCollaboration({
     let more = true;
     while (more) {
       const result = await getDocumentChanges(
-        projectKey,
         document.id,
         state.current.epoch,
         getVersion(editor.state),
@@ -103,7 +102,7 @@ export function useDocumentCollaboration({
       more = result.hasMore;
     }
     persist();
-  }, [document.id, editor, persist, projectKey]);
+  }, [document.id, editor, persist]);
 
   const flush = useCallback((): Promise<ProjectDocument | null> => {
     if (saving.current) return saving.current;
@@ -148,7 +147,7 @@ export function useDocumentCollaboration({
           const content = editor.storage.markdown.serializer.serialize(snapshot);
           let result: DocumentSaveResult;
           try {
-            result = await saveDocumentChanges(projectKey, document.id, {
+            result = await saveDocumentChanges(document.id, {
               epoch: activeSession.epoch,
               version: pending.version,
               clientId: activeSession.clientId,
@@ -175,7 +174,7 @@ export function useDocumentCollaboration({
           );
           activeSession.snapshot = editor.state;
           // The api answers with what the save changed; the text is the one just sent.
-          const key = qk.document(projectKey, document.id);
+          const key = qk.document(spaceKey, document.id);
           saved = {
             ...(qc.getQueryData<ProjectDocument>(key) ?? saved ?? latest.current.document),
             ...result,
@@ -193,7 +192,7 @@ export function useDocumentCollaboration({
         }
         saved ??= latest.current.document;
         if (saved.version < confirmedVersion.current) {
-          saved = await getDocument(projectKey, document.id);
+          saved = await getDocument(document.id);
           if (stale()) return null;
           latest.current.onSaved(saved);
         }
@@ -230,7 +229,7 @@ export function useDocumentCollaboration({
     });
     saving.current = pending;
     return pending;
-  }, [document.id, editor, enabled, persist, projectKey, qc, receive]);
+  }, [document.id, editor, enabled, persist, spaceKey, qc, receive]);
 
   useEffect(() => {
     if (!editor || !userId || !enabled) return;
@@ -238,7 +237,7 @@ export function useDocumentCollaboration({
     const start = async () => {
       setStatus('connecting');
       try {
-        const session = await openDocumentSession(projectKey, document.id);
+        const session = await openDocumentSession(document.id);
         if (cancelled || editor.isDestroyed) return;
         const recovery = readDocumentRecovery(storageKey);
         const canRecover = recovery?.epoch === session.epoch;
@@ -321,7 +320,7 @@ export function useDocumentCollaboration({
       setReady(false);
       if (!editor.isDestroyed) editor.unregisterPlugin('collab');
     };
-  }, [attempt, document.id, editor, enabled, flush, persist, projectKey, storageKey, userId]);
+  }, [attempt, document.id, editor, enabled, flush, persist, storageKey, userId]);
 
   useEffect(() => {
     if (!editor || !ready) return;

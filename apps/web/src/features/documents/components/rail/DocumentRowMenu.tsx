@@ -27,7 +27,7 @@ import DocumentIconButton from '../DocumentIconButton';
 import DocumentMoveDialog from '../DocumentMoveDialog';
 
 export default function DocumentRowMenu({
-  projectKey,
+  spaceKey,
   document,
   canCreate,
   canPin,
@@ -43,7 +43,7 @@ export default function DocumentRowMenu({
   onMoveTo,
   onArchive,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocumentSummary;
   canCreate: boolean;
   canPin: boolean;
@@ -136,7 +136,7 @@ export default function DocumentRowMenu({
 
       {moveOpen && (
         <DocumentMoveDialog
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={document.id}
           onPick={(move, parent) => {
             setMoveOpen(false);

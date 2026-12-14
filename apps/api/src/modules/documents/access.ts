@@ -1,8 +1,9 @@
-import { db, projectDocument, projectDocumentMember } from '@repo/db';
-import { and, eq, exists, inArray, or, sql } from 'drizzle-orm';
+import { db, projectDocument, projectDocumentMember, projectMember, user } from '@repo/db';
+import { and, asc, eq, exists, inArray, or, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { HttpError } from '#shared/lib';
 import { listAccessCandidates, type AccessCandidate } from '#modules/members/service';
+import { spaceMemberIds, spaceReaderIds, type DocumentSpace } from './space';
 
 type PageColumns = { id: AnyPgColumn; isPrivate: AnyPgColumn; ownerUserId: AnyPgColumn };
 type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -27,30 +28,70 @@ export function documentVisibleTo(userId: string, page: PageColumns = projectDoc
   );
 }
 
-// The project members a private page can be shared with. Agents are left out: an
-// agent's tools run as the agent for anyone who may run it, so sharing a page with one
-// would open the page to all of them.
-export async function listDocumentAccessCandidates(projectId: number): Promise<AccessCandidate[]> {
-  const candidates = await listAccessCandidates(projectId, 'documents');
-  return candidates.filter((candidate) => candidate.kind === 'member');
+// The people a private page of the space can be shared with: the project's members, or the readers
+// of a team space or the workspace space. Agents are left out: an agent's tools run as the agent
+// for anyone who may run it, so sharing a page with one would open the page to all of them.
+export async function listDocumentAccessCandidates(
+  space: DocumentSpace,
+): Promise<AccessCandidate[]> {
+  if (space.projectId !== null) {
+    const candidates = await listAccessCandidates(space.projectId, 'documents');
+    return candidates.filter((candidate) => candidate.kind === 'member');
+  }
+  return candidatesOf(await spaceReaderIds(space));
+}
+
+// The people who may be picked to edit a team space or the workspace space.
+export async function listSpaceEditorCandidates(space: DocumentSpace): Promise<AccessCandidate[]> {
+  return candidatesOf(await spaceMemberIds(space));
+}
+
+async function candidatesOf(ids: string[]): Promise<AccessCandidate[]> {
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ userId: user.id, name: user.name, image: user.image })
+    .from(user)
+    .where(inArray(user.id, ids))
+    .orderBy(asc(user.name));
+  return rows.map((row) => ({ ...row, kind: 'member', canAccess: true }));
+}
+
+// The people a page of the space may be shared with.
+export async function spaceShareCandidateIds(space: DocumentSpace): Promise<string[]> {
+  return (await listDocumentAccessCandidates(space))
+    .filter((candidate) => candidate.canAccess)
+    .map((candidate) => candidate.userId);
+}
+
+// Whether the person belongs to the space: a project's member, whatever their role, or a reader
+// of a team space or the workspace space.
+export async function isSpaceMember(
+  executor: Executor,
+  space: DocumentSpace,
+  userId: string,
+): Promise<boolean> {
+  if (space.projectId === null) return (await spaceReaderIds(space)).includes(userId);
+  const [row] = await executor
+    .select({ userId: projectMember.userId })
+    .from(projectMember)
+    .where(and(eq(projectMember.projectId, space.projectId), eq(projectMember.userId, userId)));
+  return row !== undefined;
 }
 
 // The list a page's owner asked for, as it is stored: without duplicates and without
-// the owner. Adding someone who is not a project member, or whose role cannot read
-// Docs, is refused. Someone already on the list who has since become one of those is
-// dropped, so the owner can still save the list.
+// the owner. Adding someone who may not read the space's Docs is refused. Someone already on
+// the list who has since lost that is dropped, so the owner can still save the list.
 export async function sharedMemberIds(
-  projectId: number,
+  space: DocumentSpace,
   ownerUserId: string,
   requested: string[],
   current: string[],
 ): Promise<string[]> {
   const ids = [...new Set(requested)].filter((id) => id !== ownerUserId);
   if (ids.length === 0) return [];
-  const candidates = await listDocumentAccessCandidates(projectId);
-  const grantable = new Set(candidates.filter((c) => c.canAccess).map((c) => c.userId));
+  const grantable = new Set(await spaceShareCandidateIds(space));
   if (ids.some((id) => !grantable.has(id) && !current.includes(id))) {
-    throw new HttpError(400, 'A page can only be shared with project members who may read Docs');
+    throw new HttpError(400, 'A page can only be shared with people who may read these Docs');
   }
   return ids.filter((id) => grantable.has(id));
 }
@@ -113,12 +154,11 @@ type AccessNode = { id: number; wasPrivate: boolean; isPrivate: boolean; audienc
 
 // Brings every page below a page in line with its access after it changed; `wasPrivate` is the
 // page's access before. Below a private page every page takes its access, whatever access it had,
-// and below a page opened to the project they open with it. Archived subpages follow too, so a
+// and below a page opened to the space they open with it. Archived subpages follow too, so a
 // restored page already has its parent's access. The changes go into no page history, as with a
-// move to another project.
+// move to another space. A subpage is always in its parent's space.
 export async function applyAccessToSubpages(
   executor: Executor,
-  projectId: number,
   documentId: number,
   wasPrivate: boolean,
 ): Promise<void> {
@@ -147,12 +187,7 @@ export async function applyAccessToSubpages(
         isPrivate: projectDocument.isPrivate,
       })
       .from(projectDocument)
-      .where(
-        and(
-          eq(projectDocument.projectId, projectId),
-          inArray(projectDocument.parentId, [...parents.keys()]),
-        ),
-      )
+      .where(inArray(projectDocument.parentId, [...parents.keys()]))
       .orderBy(projectDocument.position, projectDocument.id);
     const current = await membersByPage(
       executor,

@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "URL ссылки",
     "codeBlock": "Блок кода",
+    "diagram": "Диаграмма",
+    "diagramCode": "Код",
+    "diagramView": "Диаграмма",
+    "diagramError": "Не удалось нарисовать диаграмму:",
     "table": "Таблица",
     "tableAddRow": "Добавить строку",
     "tableDeleteRow": "Удалить строку",

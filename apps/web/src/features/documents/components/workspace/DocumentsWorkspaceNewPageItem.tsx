@@ -1,22 +1,22 @@
 'use client';
 
-import type { Project } from '@/lib/api/endpoints/projects';
 import { useDocumentCreate } from '../../hooks/useDocumentCreate';
-import DocumentsWorkspaceProjectItem from './DocumentsWorkspaceProjectItem';
+import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
+import DocumentsWorkspaceSpaceItem from './DocumentsWorkspaceSpaceItem';
 
 export default function DocumentsWorkspaceNewPageItem({
-  project,
+  space,
   title,
   onPicked,
 }: {
-  project: Project;
+  space: WorkspaceDocumentsSpace;
   title?: string;
   onPicked: () => void;
 }) {
-  const { create, creating } = useDocumentCreate(project.ref);
+  const { create, creating } = useDocumentCreate(space.key);
   return (
-    <DocumentsWorkspaceProjectItem
-      project={project}
+    <DocumentsWorkspaceSpaceItem
+      space={space}
       disabled={creating}
       onSelect={() => {
         void create({ parentId: null, isPrivate: false, title });

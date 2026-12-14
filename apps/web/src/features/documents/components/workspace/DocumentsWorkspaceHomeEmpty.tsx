@@ -9,24 +9,22 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { viewerCan } from '@/utils/permissions';
-import type { useDocumentsOfWorkspace } from '../../hooks/useDocumentsOfWorkspace';
+import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
 import DocumentsWorkspaceEmptyArt from './DocumentsWorkspaceEmptyArt';
 import DocumentsWorkspaceHomeEmptyActions from './DocumentsWorkspaceHomeEmptyActions';
 
 // A workspace's or team's Docs home with no pages: the ways to write the first one, in the
-// projects the user may add pages to.
+// spaces the user may add pages to.
 export default function DocumentsWorkspaceHomeEmpty({
-  projects,
+  spaces,
 }: {
-  projects: ReturnType<typeof useDocumentsOfWorkspace>['projects'];
+  spaces: WorkspaceDocumentsSpace[];
 }) {
   const t = useTranslations('documents');
-  const creatable = projects
-    .filter(({ access }) => viewerCan(access, 'documents', 'create'))
-    .map(({ project }) => project);
+  const creatable = spaces.filter(({ access }) => viewerCan(access, 'documents', 'create'));
   let title = t('emptyTitle');
   let description = t('home.emptyReadOnly');
-  if (projects.length === 0) {
+  if (spaces.length === 0) {
     title = t('workspace.emptyTitle');
     description = t('workspace.emptyHint');
   } else if (creatable.length > 0) {

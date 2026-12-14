@@ -1,17 +1,21 @@
 import { useTranslations } from 'next-intl';
 import type { DocumentAsset } from '@/lib/api/endpoints/documents';
 
-// The images already uploaded to the page, to insert one again.
+// The images already uploaded to the page, to use one again. `label` names what a click
+// does with an image; by default it inserts it.
 export default function DocumentImageLibrary({
   loading,
   images,
+  label,
   onInsert,
 }: {
   loading: boolean;
   images: DocumentAsset[];
+  label?: (name: string) => string;
   onInsert: (asset: DocumentAsset) => void;
 }) {
   const t = useTranslations('documents.toolbar');
+  const labelOf = label ?? ((name: string) => t('insertImage', { name }));
 
   if (loading) {
     return (
@@ -32,8 +36,8 @@ export default function DocumentImageLibrary({
           key={asset.id}
           type="button"
           className="overflow-hidden rounded-md bg-muted outline-offset-1 hover:outline-2 hover:outline-ring focus-visible:outline-2 focus-visible:outline-ring"
-          title={t('insertImage', { name: asset.filename })}
-          aria-label={t('insertImage', { name: asset.filename })}
+          title={labelOf(asset.filename)}
+          aria-label={labelOf(asset.filename)}
           onClick={() => onInsert(asset)}
         >
           {/* Chrome adds a dragged <img> to the drop as a file, which the editor would upload

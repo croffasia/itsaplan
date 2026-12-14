@@ -8,11 +8,12 @@ import { collaborationSchema } from './collaboration-schema';
 import { lockVisibleDocument } from './collaboration';
 import { documentVisibleTo } from './access';
 import { fanOutCommentMentions } from './mentions';
+import { inSpaces, type DocumentSpace } from './space';
 
 // The open threads that wait for the user: on a live page they can open, the last message is
 // someone else's, and the thread mentions the user or the user wrote in it. Newest first.
-export async function listDocumentThreadsForUser(projectIds: number[], userId: string) {
-  if (projectIds.length === 0) return [];
+export async function listDocumentThreadsForUser(spaces: DocumentSpace[], userId: string) {
+  if (spaces.length === 0) return [];
   const [me] = await db.select({ username: user.username }).from(user).where(eq(user.id, userId));
   const handle = me?.username?.toLowerCase() ?? null;
   const root = alias(documentComment, 'root');
@@ -24,7 +25,7 @@ export async function listDocumentThreadsForUser(projectIds: number[], userId: s
     .innerJoin(projectDocument, eq(projectDocument.id, documentComment.documentId))
     .where(
       and(
-        inArray(projectDocument.projectId, projectIds),
+        inSpaces(spaces),
         isNull(projectDocument.archivedAt),
         documentVisibleTo(userId),
         isNull(root.resolvedAt),
@@ -46,6 +47,8 @@ export async function listDocumentThreadsForUser(projectIds: number[], userId: s
       createdAt: documentComment.createdAt,
       authorName: user.name,
       authorImage: user.image,
+      workspaceId: projectDocument.workspaceId,
+      teamId: projectDocument.teamId,
       projectId: projectDocument.projectId,
       documentId: projectDocument.id,
       documentTitle: projectDocument.title,
@@ -70,6 +73,8 @@ export async function listDocumentThreadsForUser(projectIds: number[], userId: s
       return [
         {
           threadId,
+          workspaceId: last.workspaceId,
+          teamId: last.teamId,
           projectId: last.projectId,
           documentId: last.documentId,
           documentTitle: last.documentTitle,
@@ -87,9 +92,13 @@ export async function listDocumentThreadsForUser(projectIds: number[], userId: s
     .map((thread) => ({ ...thread, createdAt: iso(thread.createdAt) }));
 }
 
-export async function listDocumentComments(projectId: number, documentId: number, userId: string) {
+export async function listDocumentComments(
+  space: DocumentSpace,
+  documentId: number,
+  userId: string,
+) {
   return db.transaction(async (tx) => {
-    const document = await lockVisibleDocument(tx, projectId, documentId, userId);
+    const document = await lockVisibleDocument(tx, space, documentId, userId);
     const resolver = alias(user, 'resolver');
     const rows = await tx
       .select({ comment: documentComment, authorName: user.name, resolvedByName: resolver.name })
@@ -112,7 +121,7 @@ export async function listDocumentComments(projectId: number, documentId: number
   });
 }
 export async function addDocumentComment(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   input: {
@@ -125,7 +134,7 @@ export async function addDocumentComment(
   },
 ) {
   const { comment, answeredUserId } = await db.transaction(async (tx) => {
-    const document = await lockVisibleDocument(tx, projectId, documentId, userId);
+    const document = await lockVisibleDocument(tx, space, documentId, userId);
     if (document.archivedAt) throw new HttpError(409, 'Archived documents cannot be commented on');
     if (!input.body.trim()) throw new HttpError(400, 'A comment cannot be empty');
     // A reply answers the comment just before it in the thread.
@@ -180,7 +189,7 @@ export async function addDocumentComment(
     return { comment: comment!, answeredUserId };
   });
   await fanOutCommentMentions({
-    projectId,
+    space,
     documentId,
     comment: { ...comment, authorId: userId },
     handles: parseMentionHandles(comment.body),
@@ -189,7 +198,7 @@ export async function addDocumentComment(
   return { id: comment.id };
 }
 export async function updateDocumentComment(
-  projectId: number,
+  space: DocumentSpace,
   documentId: number,
   userId: string,
   commentId: string,
@@ -197,7 +206,7 @@ export async function updateDocumentComment(
 ) {
   const body = input.body?.trim();
   const comment = await db.transaction(async (tx) => {
-    await lockVisibleDocument(tx, projectId, documentId, userId);
+    await lockVisibleDocument(tx, space, documentId, userId);
     const [comment] = await tx
       .select()
       .from(documentComment)
@@ -225,7 +234,7 @@ export async function updateDocumentComment(
   });
   if (body !== undefined) {
     await fanOutCommentMentions({
-      projectId,
+      space,
       documentId,
       comment: { id: commentId, body, authorId: userId },
       handles: addedMentionHandles(comment.body, body),

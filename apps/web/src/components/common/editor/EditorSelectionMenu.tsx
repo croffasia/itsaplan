@@ -23,15 +23,20 @@ import type { Messages } from '@/i18n/messages';
 import EditorLinkForm from './EditorLinkForm';
 import EditorToolbarButton from './EditorToolbarButton';
 import { EDIT_LINK } from './editLink';
+import { selectedImage } from './selectedImage';
 
-// `name` plus `attrs` is the mark or node the button toggles, which is also what lights it up.
-const ITEMS: {
+type Item = {
   name: string;
   label: keyof Messages['common']['editor'];
   attrs?: { level: 1 | 2 };
   icon: LucideIcon;
   run: (editor: Editor, openLink: () => void) => void;
-}[] = [
+  // When `name` plus `attrs` is not all that lights the button up.
+  active?: (editor: Editor) => boolean;
+};
+
+// `name` plus `attrs` is the mark or node the button toggles, which is also what lights it up.
+const ITEMS: Item[] = [
   {
     name: 'heading',
     label: 'heading1',
@@ -76,7 +81,13 @@ const ITEMS: {
     icon: SquareCode,
     run: (editor) => editor.chain().focus().toggleCodeBlock().run(),
   },
-  { name: 'link', label: 'link', icon: LinkIcon, run: (_editor, openLink) => openLink() },
+  {
+    name: 'link',
+    label: 'link',
+    icon: LinkIcon,
+    run: (_editor, openLink) => openLink(),
+    active: (editor) => editor.isActive('link') || !!selectedImage(editor.state)?.attrs.href,
+  },
   {
     name: 'blockquote',
     label: 'quote',
@@ -96,6 +107,9 @@ const ITEMS: {
     run: (editor) => editor.chain().focus().toggleOrderedList().run(),
   },
 ];
+
+const isItemActive = (editor: Editor, item: Item) =>
+  item.active ? item.active(editor) : editor.isActive(item.name, item.attrs);
 
 const menuHasFocus = () => !!document.activeElement?.closest('[data-selection-menu]');
 
@@ -143,9 +157,7 @@ export default function EditorSelectionMenu({
   useEditorState({
     editor,
     selector: ({ editor: current }) =>
-      ITEMS.map((item) => current.isActive(item.name, item.attrs)).concat(
-        current.isActive('taskList'),
-      ),
+      ITEMS.map((item) => isItemActive(current, item)).concat(current.isActive('taskList')),
   });
   // A new object would re-send the options to the plugin on every render.
   const options = useMemo(() => ({ placement, onHide: () => setLinkOpen(false) }), [placement]);
@@ -178,7 +190,7 @@ export default function EditorSelectionMenu({
             <EditorToolbarButton
               key={item.label}
               title={t(item.label)}
-              active={editor.isActive(item.name, item.attrs)}
+              active={isItemActive(editor, item)}
               onClick={() => item.run(editor, () => setLinkOpen(true))}
             >
               <item.icon />

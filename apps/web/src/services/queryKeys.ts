@@ -1,5 +1,6 @@
 import type { FeedFilter, FeedOrder } from '@/lib/api/endpoints/activity';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
+import type { InboxScope } from '@/lib/api/endpoints/notifications';
 import type { WorkItemsSelect } from '@/lib/api/endpoints/projects';
 
 const scimKey = (workspaceId: number | null) =>
@@ -137,41 +138,47 @@ export const qk = {
   // widgets. `kind` names the metric (stats/pulse/throughput/breakdown/...) and
   // `params` scopes it to the widget's query (window, filters).
   dashboards: (projectKey: string) => ['dashboards', projectKey] as const,
-  documents: (projectKey: string, q = '', archived = false) =>
-    ['documents', projectKey, 'list', archived ? 'archived' : 'active', q] as const,
-  documentListsForProject: (projectKey: string) => ['documents', projectKey, 'list'] as const,
+  // A space's Docs: a project's ref, `team:<id>` or `workspace:<id>` (DocumentSpaceKey).
+  documents: (spaceKey: string, q = '', archived = false) =>
+    ['documents', spaceKey, 'list', archived ? 'archived' : 'active', q] as const,
+  documentLists: (spaceKey: string) => ['documents', spaceKey, 'list'] as const,
   documentLocation: (documentId: number) => ['documentLocation', documentId] as const,
   // Under the lists, so the Docs live refresh and every page write refresh it too.
-  documentsForYou: (projectKey: string) => ['documents', projectKey, 'list', 'forYou'] as const,
-  // Under the lists too. One projectsDocuments call fills it and forYou for each of its projects.
-  documentsHome: (projectKey: string, opened: number[]) =>
-    ['documents', projectKey, 'list', 'home', opened.join(',')] as const,
-  projectsDocuments: (projectIds: number[]) => ['projectsDocuments', projectIds.join(',')] as const,
-  // A search across projects is under no project's lists, so a page write refreshes every one
+  documentsForYou: (spaceKey: string) => ['documents', spaceKey, 'list', 'forYou'] as const,
+  // Under the lists too. One workspaceDocuments call fills it and forYou for each of its spaces.
+  documentsHome: (spaceKey: string, opened: number[]) =>
+    ['documents', spaceKey, 'list', 'home', opened.join(',')] as const,
+  workspaceDocumentsAll: () => ['workspaceDocuments'] as const,
+  workspaceDocuments: (workspaceId: number, projectIds: number[]) =>
+    ['workspaceDocuments', workspaceId, projectIds.join(',')] as const,
+  // A search across spaces is under no space's lists, so a page write refreshes every one
   // through this prefix.
-  projectsDocumentsSearches: () => ['projectsDocumentsSearch'] as const,
-  projectsDocumentsSearch: (projectIds: number[], q: string) =>
-    ['projectsDocumentsSearch', projectIds.join(','), q] as const,
-  documentAccessCandidates: (projectKey: string) =>
-    ['documents', projectKey, 'accessCandidates'] as const,
+  workspaceDocumentsSearches: () => ['workspaceDocumentsSearch'] as const,
+  workspaceDocumentsSearch: (workspaceId: number, projectIds: number[], q: string) =>
+    ['workspaceDocumentsSearch', workspaceId, projectIds.join(','), q] as const,
+  documentSpaceSettings: (spaceKey: string) => ['documents', spaceKey, 'settings'] as const,
+  documentAccessCandidates: (spaceKey: string) =>
+    ['documents', spaceKey, 'accessCandidates'] as const,
   projectShares: (projectKey: string) => ['project-shares', projectKey] as const,
-  document: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId] as const,
-  documentRevisions: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId, 'revisions'] as const,
-  documentComments: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId, 'comments'] as const,
-  documentAssets: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId, 'assets'] as const,
-  documentIssueLinks: (projectKey: string, documentId: number) =>
-    ['documents', projectKey, 'document', documentId, 'issues'] as const,
+  document: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId] as const,
+  documentRevisions: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId, 'revisions'] as const,
+  documentComments: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId, 'comments'] as const,
+  documentAssets: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId, 'assets'] as const,
+  linkableDocuments: (projectKey: string, q: string) =>
+    ['linkableDocuments', projectKey, q] as const,
+  documentIssueLinks: (spaceKey: string, documentId: number) =>
+    ['documents', spaceKey, 'document', documentId, 'issues'] as const,
   // Who the "@" menu offers where a mention is written. A document's sits under the
   // document, so what refreshes the document refreshes it too.
   mentionCandidates: (source: MentionSource) =>
     source.on === 'document'
       ? ([
           'documents',
-          source.projectKey,
+          source.spaceKey,
           'document',
           source.documentId,
           'mentions',
@@ -421,20 +428,19 @@ export const qk = {
   // The time entries of one issue. Their sum comes with the issue, so a write
   // refreshes that read too.
   worklogs: (id: number) => ['worklogs', id] as const,
-  // The inbox notifications of some projects, or of every project for null (the list,
-  // scoped by the active filters), and their unread count (a badge + live-refresh target).
-  notifications: (projectIds: number[] | null, filters?: unknown) =>
-    ['notifications', projectIds, filters ?? {}] as const,
-  notificationsUnread: (projectIds: number[] | null) =>
-    ['notificationsUnread', projectIds] as const,
-  // The unread count across every project (the app icon badge).
+  // The notifications of an inbox (the list, scoped by the active filters), and their unread
+  // count (a badge + live-refresh target).
+  notifications: (scope: InboxScope | null, filters?: unknown) =>
+    ['notifications', scope, filters ?? {}] as const,
+  notificationsUnread: (scope: InboxScope | null) => ['notificationsUnread', scope] as const,
+  // The unread count across every workspace (the app icon badge).
   notificationsUnreadTotal: ['notificationsUnreadTotal'] as const,
   // The home page's lists over the projects of its scope: null stands for every project.
   homeIssues: (list: string, projectIds: number[] | null) =>
     ['homeIssues', list, projectIds] as const,
   homeCounts: (projectIds: number[] | null, dueTo: string, cycleEndTo: string) =>
     ['homeCounts', projectIds, dueTo, cycleEndTo] as const,
-  // The newest notifications across every project, read or not (desktop notifications).
+  // The newest notifications across every workspace, read or not (desktop notifications).
   notificationsLatest: ['notificationsLatest'] as const,
   // The signed-in user's WebAuthn passkeys (account security page).
   passkeys: ['passkeys'] as const,

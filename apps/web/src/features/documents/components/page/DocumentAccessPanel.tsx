@@ -10,16 +10,16 @@ import type {
   ProjectDocumentSummary,
 } from '@/lib/api/endpoints/documents';
 import { copyText } from '@/utils/clipboard';
-import { documentPath, shareUrl } from '@/utils/paths';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { shareUrl } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import DocumentAccessOptions from './DocumentAccessOptions';
 import DocumentAccessReadOnly from './DocumentAccessReadOnly';
 import DocumentAccessSection from './DocumentAccessSection';
 import DocumentPublicLink from './DocumentPublicLink';
+import { useDocumentLinks } from '../../context/documentLinks';
 
 export default function DocumentAccessPanel({
-  projectKey,
+  spaceKey,
   document,
   ancestors,
   hasSubpages,
@@ -30,7 +30,7 @@ export default function DocumentAccessPanel({
   onClose,
   onChange,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   ancestors: ProjectDocumentSummary[];
   hasSubpages: boolean;
@@ -42,7 +42,7 @@ export default function DocumentAccessPanel({
   onChange: (isPrivate: boolean, memberIds?: string[]) => void;
 }) {
   const t = useTranslations('documents');
-  const ws = useWorkspaceSlug();
+  const links = useDocumentLinks();
   const tShare = useTranslations('common.share');
   // What the options show, which is not always the saved state: "Specific people" only
   // opens the picker, and nothing is saved until someone is added.
@@ -66,7 +66,7 @@ export default function DocumentAccessPanel({
     setDraft(null);
     setPickerOpen(false);
     if (next === document.visibility) return;
-    // A page opened to the whole project keeps no members; the API clears them.
+    // A page open to everyone who reads its space keeps no members; the API clears them.
     if (next === 'public') onChange(false);
     else onChange(true, []);
   }
@@ -78,7 +78,7 @@ export default function DocumentAccessPanel({
   }
 
   async function copyLink() {
-    if (await copyText(shareUrl(documentPath(ws, projectKey, document.id))))
+    if (await copyText(shareUrl(links.shared(spaceKey, document.id))))
       toast.success(t('access.linkCopied'));
     else toast.error(tShare('copyFailed'));
   }
@@ -88,7 +88,8 @@ export default function DocumentAccessPanel({
       <DocumentAccessSection label={t('access.whoCanOpen')}>
         {editable ? (
           <DocumentAccessOptions
-            projectKey={projectKey}
+            spaceKey={spaceKey}
+            documentId={document.id}
             memberIds={document.memberIds}
             mode={mode}
             pending={pending}
@@ -106,7 +107,7 @@ export default function DocumentAccessPanel({
           />
         ) : (
           <DocumentAccessReadOnly
-            projectKey={projectKey}
+            spaceKey={spaceKey}
             document={document}
             inheritedFrom={inheritedFrom}
             onClose={onClose}
@@ -121,7 +122,7 @@ export default function DocumentAccessPanel({
       </DocumentAccessSection>
       {canShare && (
         <DocumentPublicLink
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           document={document}
           ancestors={ancestors}
           sharingEnabled={sharingEnabled}

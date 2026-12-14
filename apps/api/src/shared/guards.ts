@@ -54,7 +54,7 @@ export function requiresPermission(permission: Permission): { 'x-permission': Pe
 // guard reaches the route's detail at all. The cast is for the extension key alone:
 // DocumentDecoration has every property optional, so an object carrying only an
 // `x-` key shares none with it and TypeScript rejects it as a weak type.
-function permissionDetail(permission: Permission) {
+export function permissionDetail(permission: Permission) {
   return { detail: requiresPermission(permission) as DocumentDecoration };
 }
 

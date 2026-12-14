@@ -36,7 +36,7 @@ function withActive(marks: DecorationSet, active: string | null, doc: Node) {
 // marks, so they are drawn again once sessionReady turns true.
 export function useDocumentCommentMarks(
   editor: Editor | null,
-  projectKey: string,
+  spaceKey: string,
   documentId: number,
   onOpen: (commentId: string) => void,
   version: number,
@@ -45,7 +45,7 @@ export function useDocumentCommentMarks(
 ) {
   const open = useRef(onOpen);
   open.current = onOpen;
-  const { data } = useDocumentCommentsQuery(projectKey, documentId);
+  const { data } = useDocumentCommentsQuery(spaceKey, documentId);
   useEffect(() => {
     if (!editor) return;
     editor.registerPlugin(

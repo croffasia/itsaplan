@@ -10,7 +10,7 @@ import DocumentCommentQuote from './DocumentCommentQuote';
 
 // The first message of a new thread on the selected text. Escape drops it.
 export default function DocumentCommentDraft({
-  projectKey,
+  spaceKey,
   documentId,
   quote,
   failed,
@@ -18,7 +18,7 @@ export default function DocumentCommentDraft({
   onSubmit,
   onCancel,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   quote: string;
   failed: boolean;
@@ -40,7 +40,7 @@ export default function DocumentCommentDraft({
     >
       <DocumentCommentQuote quote={quote} />
       <DocumentCommentInput
-        projectKey={projectKey}
+        spaceKey={spaceKey}
         documentId={documentId}
         autoFocus
         rows={2}

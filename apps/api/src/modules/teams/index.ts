@@ -309,7 +309,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
   .delete(
     '/teams/:teamId',
     async ({ membership }) => {
-      await deleteTeam(membership.teamId);
+      await deleteTeam(membership.teamId, membership.userId);
       return noContent();
     },
     {
@@ -320,8 +320,9 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         summary: 'Delete a team',
         description:
           'Delete a team you own, with its members, roles, invites, skills, tools and ' +
-          'integrations. A team that holds a project or an AI agent is refused until those ' +
-          'are gone. Irreversible.',
+          'integrations. A team that holds a project or an AI agent is refused until those are ' +
+          "gone. The owner of the team's workspace deletes it with its Docs pages, private ones " +
+          'included; anyone else is refused while it has one. Irreversible.',
       },
     },
   )

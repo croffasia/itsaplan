@@ -1,22 +1,22 @@
 'use client';
 
 import { useState, type ReactElement } from 'react';
-import type { Project } from '@/lib/api/endpoints/projects';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
 import DocumentsWorkspaceNewPagePicker from './DocumentsWorkspaceNewPagePicker';
 
-// The new page picker in a popover on `children`: it asks for the project before a page is made.
-export default function DocumentsWorkspaceProjectAsk({
+// The new page picker in a popover on `children`: it asks for the space before a page is made.
+export default function DocumentsWorkspaceSpaceAsk({
   creatable,
   title,
   startUploading,
   onUpload,
   children,
 }: {
-  creatable: Project[];
+  creatable: WorkspaceDocumentsSpace[];
   title?: string;
   startUploading?: boolean;
-  onUpload: (project: Project) => void;
+  onUpload: (space: WorkspaceDocumentsSpace) => void;
   children: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
@@ -31,9 +31,9 @@ export default function DocumentsWorkspaceProjectAsk({
           title={title}
           startUploading={startUploading}
           onPicked={() => setOpen(false)}
-          onUpload={(project) => {
+          onUpload={(space) => {
             setOpen(false);
-            onUpload(project);
+            onUpload(space);
           }}
         />
       </PopoverContent>

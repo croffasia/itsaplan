@@ -118,9 +118,12 @@ function item(id: number) {
     documentTitle: null,
     documentIcon: null,
     documentCommentId: null,
+    workspaceId: 1,
     projectId: 3,
     projectKey: 'MKT',
     projectName: 'Marketing',
+    documentTeamId: null,
+    documentTeamName: null,
     fromState: null,
     toState: null,
   };
@@ -236,6 +239,8 @@ beforeEach(() => {
     if (path === LATEST_PATH) return json({ items, nextCursor: null });
     if (path === '/projects')
       return json([{ id: 3, key: 'MKT', ref: 'acme.MKT', workspaceSlug: 'one' }]);
+    if (path === '/workspaces') return json([{ id: 1, slug: 'one' }]);
+    if (path === '/teams') return json([]);
     return json({});
   });
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

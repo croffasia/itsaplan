@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "Bağlantı URL'si",
     "codeBlock": "Kod bloğu",
+    "diagram": "Diyagram",
+    "diagramCode": "Kod",
+    "diagramView": "Diyagram",
+    "diagramError": "Diyagram çizilemedi:",
     "table": "Tablo",
     "tableAddRow": "Satır ekle",
     "tableDeleteRow": "Satır sil",

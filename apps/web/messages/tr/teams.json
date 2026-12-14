@@ -79,6 +79,9 @@
       "action": "Takımı sil",
       "hint": "Üyeleri, rolleri, proje şablonları, davetleri, yetenekleri, araçları ve entegrasyonları takımla birlikte silinir. Kişilerin hesapları ve diğer takımları korunur.",
       "blocked": "Önce takımın projelerini ve yapay zekâ ajanlarını silin.",
+      "blockedPages": "Önce takımın Belgeler sayfalarını taşıyın veya silin ya da çalışma alanı sahibinden isteyin.",
+      "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
+      "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
       "title": "{name} silinsin mi?",
       "description": "<strong>{name}</strong> takımı; üyeleri, rolleri, proje şablonları, davetleri, yetenekleri, araçları ve entegrasyonlarıyla birlikte silinecektir. Kişilerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Takım silindi"
@@ -912,7 +915,9 @@
     "delete": {
       "action": "Çalışma alanını sil",
       "hint": "Takımları da onunla birlikte silinir. Kişilerin hesapları ve diğer takımları korunur.",
-      "blocked": "Önce takımlarının projelerini ve yapay zekâ ajanlarını silin.",
+      "blocked": "Önce takımlarının projelerini ve yapay zekâ ajanlarını, ayrıca girişimlerini silin.",
+      "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
+      "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
       "title": "{name} silinsin mi?",
       "description": "<strong>{name}</strong> ve takımları silinecektir. Kişilerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Çalışma alanı silindi"

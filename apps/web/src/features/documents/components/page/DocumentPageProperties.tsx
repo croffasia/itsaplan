@@ -25,7 +25,7 @@ function chip(content: ReactNode, onClick?: () => void) {
 }
 
 export default function DocumentPageProperties({
-  projectKey,
+  spaceKey,
   document,
   owner,
   ownerIsYou,
@@ -35,7 +35,7 @@ export default function DocumentPageProperties({
   onOpenDetails,
   onOpenAccess,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   owner: { name: string; image: string | null } | null;
   ownerIsYou: boolean;
@@ -48,7 +48,7 @@ export default function DocumentPageProperties({
 }) {
   const t = useTranslations('documents');
   const relativeTime = useRelativeTime();
-  const workItems = useDocumentIssueLinksQuery(projectKey, document.id, canReadWorkItems);
+  const workItems = useDocumentIssueLinksQuery(spaceKey, document.id, canReadWorkItems);
   const workItemCount = workItems.data?.length ?? 0;
   const AccessIcon = DOCUMENT_ACCESS_ICON[document.visibility];
   const accessLabel = {

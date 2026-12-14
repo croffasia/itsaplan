@@ -70,6 +70,8 @@ export const notificationRoutes = new Elysia({
       if (query.from) filters.fromUserId = query.from;
       if (query.projectId) filters.projectId = Number(query.projectId);
       filters.projectIds = idList(query.projectIds);
+      filters.teamIds = idList(query.teamIds);
+      filters.workspaceId = query.workspaceId;
       filters.includeRead = query.includeRead !== 'false';
       filters.includeSnoozed = query.includeSnoozed === 'true';
       filters.mcpOnly = isMcpRequest(request.headers);
@@ -94,6 +96,8 @@ export const notificationRoutes = new Elysia({
       const unread = await unreadCount(userId, {
         projectId: query.projectId ? Number(query.projectId) : undefined,
         projectIds: idList(query.projectIds),
+        teamIds: idList(query.teamIds),
+        workspaceId: query.workspaceId,
         mcpOnly: isMcpRequest(request.headers),
       });
       return { unread };
@@ -115,6 +119,8 @@ export const notificationRoutes = new Elysia({
       const userId = requireUser(user).id;
       const count = await markAllRead(userId, body?.projectId, {
         projectIds: body?.projectIds,
+        teamIds: body?.teamIds,
+        workspaceId: body?.workspaceId,
         types: body?.types,
         fromUserId: body?.from,
         includeRead: body?.includeRead,
@@ -151,6 +157,8 @@ export const notificationRoutes = new Elysia({
       }
       const count = await deleteNotifications(userId, scope, projectId, {
         projectIds: idList(query.projectIds),
+        teamIds: idList(query.teamIds),
+        workspaceId: query.workspaceId,
         types,
         fromUserId: query.from,
         includeRead: query.includeRead !== 'false',

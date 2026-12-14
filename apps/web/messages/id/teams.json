@@ -79,6 +79,9 @@
       "action": "Hapus tim",
       "hint": "Anggota, peran, templat proyek, undangan, keterampilan, alat, dan integrasinya ikut dihapus. Orang-orang tetap memiliki akun dan tim lain mereka.",
       "blocked": "Hapus dulu proyek dan agen AI milik tim.",
+      "blockedPages": "Pindahkan atau hapus dulu halaman Dokumen milik tim, atau minta pemilik workspace.",
+      "pagesDeleted": "Halaman Dokumen miliknya juga dihapus: {count}.",
+      "pagesPrivate": "Halaman pribadi yang hanya dilihat penulisnya: {count}.",
       "title": "Hapus {name}?",
       "description": "<strong>{name}</strong> dihapus beserta anggota, peran, templat proyek, undangan, keterampilan, alat, dan integrasinya. Orang-orang tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
       "deleted": "Tim dihapus"
@@ -912,7 +915,9 @@
     "delete": {
       "action": "Hapus workspace",
       "hint": "Timnya ikut dihapus. Orang-orang tetap memiliki akun dan tim lain mereka.",
-      "blocked": "Hapus dulu proyek dan agen AI di timnya.",
+      "blocked": "Hapus dulu proyek dan agen AI di timnya, serta inisiatifnya.",
+      "pagesDeleted": "Halaman Dokumen miliknya juga dihapus: {count}.",
+      "pagesPrivate": "Halaman pribadi yang hanya dilihat penulisnya: {count}.",
       "title": "Hapus {name}?",
       "description": "<strong>{name}</strong> dan timnya akan dihapus. Orang-orang tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
       "deleted": "Workspace dihapus"

@@ -39,12 +39,16 @@ let collaboration: ReturnType<UseDocumentCollaboration>;
 function projectDocument(version: number, content: string): ProjectDocument {
   return {
     id: 42,
+    workspaceId: 1,
+    teamId: null,
     projectId: 7,
     parentId: null,
     title: 'Runbook',
     content,
     contentJson: null,
     icon: null,
+    cover: null,
+    coverPosition: 50,
     metadata: {},
     fullWidth: false,
     isPrivate: false,
@@ -74,7 +78,7 @@ function projectDocument(version: number, content: string): ProjectDocument {
 function Probe({ document }: { document: ProjectDocument }) {
   collaboration = useDocumentCollaboration({
     editor,
-    projectKey: 'SEKTA',
+    spaceKey: 'SEKTA',
     document,
     userId: 'user-1',
     enabled: true,

@@ -8,10 +8,10 @@ import DocumentsHomePinnedCards from './DocumentsHomePinnedCards';
 import DocumentsHomePinnedEmpty from './DocumentsHomePinnedEmpty';
 
 export default function DocumentsHomePinned({
-  projectKey,
+  spaceKey,
   documents,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documents: ProjectDocumentSummary[];
 }) {
   const t = useTranslations('documents');
@@ -23,9 +23,9 @@ export default function DocumentsHomePinned({
         {t('pinnedPages')}
       </h2>
       {cards.length > 0 ? (
-        <DocumentsHomePinnedCards projectKey={projectKey} cards={cards} />
+        <DocumentsHomePinnedCards spaceKey={spaceKey} cards={cards} />
       ) : (
-        <DocumentsHomePinnedEmpty projectKey={projectKey} documents={documents} />
+        <DocumentsHomePinnedEmpty spaceKey={spaceKey} documents={documents} />
       )}
     </section>
   );

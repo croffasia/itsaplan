@@ -3,6 +3,7 @@ import { parseIssueIdentifier, projectRefOf } from '@/utils/paths';
 export type InternalLinkTarget =
   | { kind: 'project'; projectKey: string }
   | { kind: 'issueId'; id: number }
+  | { kind: 'documentId'; id: number }
   | { kind: 'issue' | 'notes' | 'document' | 'view'; projectKey: string; id: number };
 
 function positiveId(value: string | undefined) {
@@ -32,6 +33,15 @@ export function internalLinkTarget(url: URL): InternalLinkTarget | null {
     return id ? { kind: 'issueId', id } : null;
   }
   if (parts[0] === 'project') return projectTarget(parts[1], parts.slice(2));
+  // A page under Home is read by its id: /acme/-/docs/ops.SYR/9, /acme/-/docs/team/ops/9 and
+  // /acme/-/docs/workspace/9. A team's ref can be its id, so /acme/-/docs/team/12 is its Docs home.
+  if (parts[1] === '-' && parts[2] === 'docs') {
+    const page =
+      (parts.length === 5 && parts[3] !== '-' && parts[3] !== 'team') ||
+      (parts.length === 6 && parts[3] === 'team');
+    const id = page ? positiveId(parts.at(-1)) : null;
+    return id ? { kind: 'documentId', id } : null;
+  }
 
   // A path starts with the workspace's slug, /acme/ops/MKT/…. A legacy team-first path,
   // /ops/MKT/…, has 'issue' or a key second, which no team slug is.

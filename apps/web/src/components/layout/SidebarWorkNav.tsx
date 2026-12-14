@@ -60,7 +60,9 @@ export default function SidebarWorkNav({
   const sectionText = useSettingsSectionText();
   const workSections = useWorkSections().filter((s) => can(s.resource, s.viewAction ?? 'read'));
   const disabled = !projectKey;
-  const { data: inboxUnread } = useInboxUnread(projectId == null ? [] : [projectId]);
+  const { data: inboxUnread } = useInboxUnread(
+    projectId == null ? null : { projectIds: [projectId] },
+  );
   const { data: views } = useViewsQuery(projectKey);
   const favorites = views?.filter((v) => v.favorite) ?? [];
   const canReadInitiatives = features.initiatives && can('initiatives', 'read');

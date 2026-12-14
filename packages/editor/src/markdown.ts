@@ -2,6 +2,8 @@ import { getSchema } from '@tiptap/core';
 import { DOMParser } from '@tiptap/pm/model';
 import MarkdownIt from 'markdown-it';
 import { documentExtensions, TightLists } from './document';
+import { extractElement } from './extract-element';
+import { extractLinkedImages } from './image';
 import { markMentions } from './mention';
 import { splitTaskLists, useTaskLists } from './task-list';
 
@@ -34,17 +36,6 @@ markdown.renderer.renderToken = withoutNewLine(
 
 const TEXT_NODE = 3;
 const ELEMENT_NODE = 1;
-
-// Moves a block that markdown-it left inside a paragraph (a raw <img> or <table>) out
-// of it, splitting the paragraph around it.
-function extractElement(node: Element) {
-  const parent = node.parentElement!;
-  const prepend = parent.cloneNode() as Element;
-  while (parent.firstChild && parent.firstChild !== node) prepend.appendChild(parent.firstChild);
-  if (prepend.childNodes.length > 0) parent.parentElement!.insertBefore(prepend, parent);
-  parent.parentElement!.insertBefore(node, parent);
-  if (parent.childNodes.length === 0) parent.remove();
-}
 
 const blockSelector = Object.values(schema.nodes)
   .filter((node) => node.isBlock)
@@ -81,6 +72,7 @@ export function markdownToDocumentJson(
     }
   }
   markMentions(body);
+  extractLinkedImages(body);
   for (const element of body.querySelectorAll(blockSelector))
     if (element.parentElement?.matches('p')) extractElement(element);
   for (const element of body.querySelectorAll('*')) {

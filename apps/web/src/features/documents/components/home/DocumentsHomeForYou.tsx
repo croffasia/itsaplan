@@ -5,20 +5,20 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import Avatar from '@/components/common/Avatar';
 import { useRelativeTime } from '@/context/relativeTimeContext';
-import type { DocumentThreadForYou } from '@/lib/api/endpoints/documents';
+import type { DocumentSpace, DocumentThreadForYou } from '@/lib/api/endpoints/documents';
 import { commentPreview } from '@/utils/commentPreview';
 import { useDocumentLinks } from '../../context/documentLinks';
-import DocumentsProjectKey from '../DocumentsProjectKey';
+import DocumentsSpaceLabel from '../DocumentsSpaceLabel';
 
 const strong = (chunks: ReactNode) => <bdi className="font-medium text-foreground">{chunks}</bdi>;
 
 // Open comment threads that wait for the viewer, newest first. Hidden while there are none.
 export default function DocumentsHomeForYou({
   threads,
-  refOf,
+  keyOf,
 }: {
   threads: DocumentThreadForYou[];
-  refOf: (projectId: number) => string;
+  keyOf: (space: DocumentSpace) => string;
 }) {
   const t = useTranslations('documents');
   const links = useDocumentLinks();
@@ -41,11 +41,11 @@ export default function DocumentsHomeForYou({
             page: thread.documentTitle.trim() || t('untitled'),
             b: strong,
           };
-          const projectKey = refOf(thread.projectId);
+          const spaceKey = keyOf(thread);
           return (
             <li key={thread.threadId}>
               <Link
-                href={`${links.page(projectKey, thread.documentId)}?comment=${thread.threadId}`}
+                href={`${links.page(spaceKey, thread.documentId)}?comment=${thread.threadId}`}
                 className="flex min-w-0 items-start gap-3 rounded-md px-2 py-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Avatar name={name} image={thread.authorImage} className="size-6" />
@@ -59,7 +59,7 @@ export default function DocumentsHomeForYou({
                     {commentPreview(thread.body)}
                   </span>
                 </span>
-                {links.inHome && <DocumentsProjectKey projectKey={projectKey} className="pt-0.5" />}
+                {links.inHome && <DocumentsSpaceLabel spaceKey={spaceKey} className="pt-0.5" />}
                 <time
                   dateTime={thread.createdAt}
                   className="w-22 shrink-0 text-end text-[13px] text-muted-foreground tabular-nums"

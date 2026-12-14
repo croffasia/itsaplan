@@ -13,7 +13,7 @@ import DocumentDragOverlay from './DocumentDragOverlay';
 // the page under the row, and away from it moves the page up a level. Under Home all trees share
 // one drag context.
 export default function DocumentTreeDnd({
-  projectKey,
+  spaceKey,
   byId,
   byParent,
   ordered,
@@ -23,7 +23,7 @@ export default function DocumentTreeDnd({
   onReorder,
   children,
 }: {
-  projectKey: string;
+  spaceKey: string;
   byId: Map<number, ProjectDocumentSummary>;
   byParent: Map<number | null, ProjectDocumentSummary[]>;
   ordered: ProjectDocumentSummary[];
@@ -68,7 +68,7 @@ export default function DocumentTreeDnd({
 
   useEffect(() => {
     if (!scope) return;
-    scope.register(id, { projectKey, byId, place, dragEnd });
+    scope.register(id, { spaceKey, byId, place, dragEnd });
     return () => scope.register(id, null);
   });
 

@@ -47,6 +47,9 @@ export interface Team {
   agentCount: number;
   skillCount: number;
   toolCount: number;
+  // Pages of the team's own Docs, outside its projects. 0 unless the caller owns the team.
+  pageCount: number;
+  privatePageCount: number;
   createdAt: string;
 }
 

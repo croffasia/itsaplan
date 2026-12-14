@@ -11,7 +11,7 @@ import DocumentIconButton from '../DocumentIconButton';
 // Who can open the page and its public link, in one popover. The header shows the widest
 // way in: a public link beats the page's own access.
 export default function DocumentAccessButton({
-  projectKey,
+  spaceKey,
   document,
   ancestors,
   hasSubpages,
@@ -23,7 +23,7 @@ export default function DocumentAccessButton({
   onOpenChange,
   onChange,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   ancestors: ProjectDocumentSummary[];
   hasSubpages: boolean;
@@ -56,7 +56,7 @@ export default function DocumentAccessButton({
         className="w-[min(380px,calc(100vw-32px))] rounded-lg p-0"
       >
         <DocumentAccessPanel
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           document={document}
           ancestors={ancestors}
           hasSubpages={hasSubpages}

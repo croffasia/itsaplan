@@ -24,6 +24,9 @@ let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
 function render({
   projectKey = 'acme.TEST',
+  projectId = 1 as number | null,
+  teamRef = undefined as string | undefined,
+  documentTeamId = null as number | null,
   issueSeq = 42 as number | null,
   issueCommentId = null as number | null,
   documentId = null as number | null,
@@ -35,8 +38,15 @@ function render({
       <PathParamsContext.Provider value={{ workspaceSlug: 'one' }}>
         <NextIntlClientProvider locale="en" messages={{ documents, inbox, issue }} timeZone="UTC">
           <InboxDetailHeader
-            projectKey={projectKey}
-            notification={{ issueSeq, issueCommentId, documentId, documentTitle }}
+            refs={{ project: projectKey, team: teamRef }}
+            notification={{
+              projectId,
+              documentTeamId,
+              issueSeq,
+              issueCommentId,
+              documentId,
+              documentTitle,
+            }}
             isMobile={isMobile}
             onBack={() => {
               backCalls += 1;
@@ -130,5 +140,15 @@ describe('InboxDetailHeader', () => {
     assert.ok(document.querySelector('#root')?.textContent?.includes('Plan'));
     render({ issueSeq: null, documentId: 12, documentTitle: ' ' });
     assert.ok(document.querySelector('#root')?.textContent?.includes(documents.untitled));
+  });
+
+  it("links a page of a team's own Docs and of the workspace's under Home", () => {
+    const page = { projectId: null, issueSeq: null, documentId: 12, documentTitle: 'Plan' };
+    render({ ...page, documentTeamId: 3, teamRef: 'ops' });
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/-/docs/team/ops/12');
+    render({ ...page, documentTeamId: 3 });
+    assert.equal(document.querySelector('a'), null);
+    render(page);
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/-/docs/workspace/12');
   });
 });

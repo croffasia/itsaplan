@@ -224,6 +224,10 @@
   "editor": {
     "linkUrl": "نشانی پیوند",
     "codeBlock": "بلوک کد",
+    "diagram": "نمودار",
+    "diagramCode": "کد",
+    "diagramView": "نمودار",
+    "diagramError": "رسم نمودار ممکن نشد:",
     "table": "جدول",
     "tableAddRow": "افزودن سطر",
     "tableDeleteRow": "حذف سطر",

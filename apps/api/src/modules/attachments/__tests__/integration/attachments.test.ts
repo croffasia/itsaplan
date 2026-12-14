@@ -112,24 +112,18 @@ describe('attachments', () => {
     ).data!;
     expect(
       (
-        await asOwner
-          .projects({ projectKey: 'MKT' })
-          .documents({ documentId: page.id })
-          .assets.post({
-            file: new File([initial], 'document.txt', { type: 'text/plain' }),
-          })
+        await asOwner.documents({ documentId: page.id }).assets.post({
+          file: new File([initial], 'document.txt', { type: 'text/plain' }),
+        })
       ).status,
     ).toBe(201);
 
     const contender = 'y'.repeat(200 * 1024);
     const results = await Promise.all([
       uploadFile(asOwner, issueId, 'parallel-issue.txt', 'text/plain', contender),
-      asOwner
-        .projects({ projectKey: 'MKT' })
-        .documents({ documentId: page.id })
-        .assets.post({
-          file: new File([contender], 'parallel-document.txt', { type: 'text/plain' }),
-        }),
+      asOwner.documents({ documentId: page.id }).assets.post({
+        file: new File([contender], 'parallel-document.txt', { type: 'text/plain' }),
+      }),
     ]);
     expect(results.map((result) => result.status).sort()).toEqual([201, 413]);
   });

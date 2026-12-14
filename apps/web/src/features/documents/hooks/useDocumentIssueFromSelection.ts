@@ -15,11 +15,11 @@ import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 // key goes in before the link request, since the selection can move once the modal closes.
 export function useDocumentIssueFromSelection({
   editor,
-  projectKey,
+  spaceKey,
   documentId,
 }: {
   editor: Editor;
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
 }) {
   const t = useTranslations('documents.workItem');
@@ -28,7 +28,7 @@ export function useDocumentIssueFromSelection({
   const { onAddIssue } = useShell();
 
   const linkToSelection = async (issue: Issue, quote: string) => {
-    const key = `${projectKey}-${issue.sequenceNumber}`;
+    const key = `${spaceKey}-${issue.sequenceNumber}`;
     if (!editor.isDestroyed && editor.isEditable) {
       const { from, to } = editor.state.selection;
       const unchanged = editor.state.doc.textBetween(from, to, '\n') === quote;
@@ -44,7 +44,7 @@ export function useDocumentIssueFromSelection({
               {
                 type: 'link',
                 attrs: {
-                  href: issuePath(ws, projectKey, issue.sequenceNumber),
+                  href: issuePath(ws, spaceKey, issue.sequenceNumber),
                   class: 'document-issue-link',
                 },
               },
@@ -54,17 +54,17 @@ export function useDocumentIssueFromSelection({
         .run();
     }
     try {
-      await linkDocumentIssue(projectKey, documentId, issue.id);
+      await linkDocumentIssue(documentId, issue.id);
     } catch {
       toast.error(t('linkFailed', { key }));
       return;
     }
-    void qc.invalidateQueries({ queryKey: qk.documentIssueLinks(projectKey, documentId) });
+    void qc.invalidateQueries({ queryKey: qk.documentIssueLinks(spaceKey, documentId) });
     toast.success(t('created', { key }));
   };
 
   return (quote: string) => {
-    const pageUrl = new URL(documentPath(ws, projectKey, documentId), window.location.origin);
+    const pageUrl = new URL(documentPath(ws, spaceKey, documentId), window.location.origin);
     onAddIssue(
       {
         title: quote.replace(/\s+/g, ' ').trim().slice(0, 255),

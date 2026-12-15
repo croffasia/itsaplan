@@ -13,6 +13,7 @@ import TeamMark from './TeamMark';
 export interface TeamChoice {
   id: number;
   name: string;
+  image: string | null;
   // Set where the teams come from several workspaces: team names repeat across them.
   workspaceName?: string | null;
 }
@@ -43,7 +44,7 @@ export default function TeamPickMenu({
               onSelect={() => onPick(team.id)}
               className="h-9"
             >
-              <TeamMark name={team.name} small />
+              <TeamMark name={team.name} image={team.image} small />
               <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
                 {team.name}
               </span>

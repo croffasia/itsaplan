@@ -377,5 +377,16 @@
     "applicationHint": "L'applicazione a cui appartiene il bot token. I membri ne vedono il nome quando si connettono."
   },
   "fromHost": "Da {host}",
-  "findTeam": "Trova un team"
+  "findTeam": "Trova un team",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Carica",
+    "change": "Cambia",
+    "uploading": "Caricamento…",
+    "updated": "Avatar aggiornato",
+    "removed": "Avatar rimosso",
+    "tooLarge": "L'immagine supera il limite di {mb} MB",
+    "formats": "PNG, JPEG, GIF, WebP o AVIF.",
+    "maxSize": "Fino a {mb} MB."
+  }
 }

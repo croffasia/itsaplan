@@ -85,6 +85,7 @@ export const AgentScheduleResponse = t.Object({
   projectId: t.Number(),
   agentId: t.Number(),
   agentName: t.String(),
+  agentImage: t.Nullable(t.String()),
   name: t.String(),
   type: scheduleType,
   prompt: t.String(),

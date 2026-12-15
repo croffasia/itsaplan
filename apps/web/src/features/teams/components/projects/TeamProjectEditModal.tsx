@@ -7,6 +7,7 @@ import type { TeamProject } from '@/lib/api/endpoints/teams';
 import { useUpdateTeamProject } from '@/services/projects.service';
 import { useTeam } from '@/services/teams.service';
 import Modal from '@/components/common/overlay/Modal';
+import TeamMark from '@/components/common/TeamMark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,7 +58,12 @@ export default function TeamProjectEditModal({
       scope={
         team && (
           <>
-            <Users className="size-3.5" />
+            <TeamMark
+              name={team.name}
+              image={team.image}
+              icon={<Users className="size-3.5" />}
+              className="size-3.5"
+            />
             {team.name}
           </>
         )

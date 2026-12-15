@@ -21,7 +21,7 @@ export default function NotesProjectPick({
   const { ref, triggerProps } = useIconHover();
   const value = (
     <>
-      <TeamMark name={picked.teamName} small />
+      <TeamMark name={picked.teamName} image={picked.teamImage} small />
       <span dir="ltr" className="shrink-0 font-mono text-xs text-muted-foreground">
         {picked.key}
       </span>

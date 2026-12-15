@@ -377,5 +377,16 @@
     "applicationHint": "機器人權杖所屬的應用程式。成員連結時會看到它的名稱。"
   },
   "fromHost": "來自 {host}",
-  "findTeam": "尋找團隊"
+  "findTeam": "尋找團隊",
+  "avatar": {
+    "title": "頭像",
+    "upload": "上傳",
+    "change": "更換",
+    "uploading": "正在上傳…",
+    "updated": "大頭貼已更新",
+    "removed": "大頭貼已移除",
+    "tooLarge": "圖片超過 {mb} MB 限制",
+    "formats": "支援 PNG、JPEG、GIF、WebP 或 AVIF。",
+    "maxSize": "最大 {mb} MB。"
+  }
 }

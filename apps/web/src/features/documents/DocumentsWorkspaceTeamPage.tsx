@@ -15,10 +15,10 @@ export default function DocumentsWorkspaceTeamPage() {
   const ws = useWorkspaceSlug();
   const teamRef = decodeURIComponent(useParams<{ teamRef: string }>().teamRef);
   const docs = useDocumentsOfWorkspace(teamRef);
-  const teamName =
-    useTeamsQuery().data?.find(
-      (team) => team.workspaceSlug === ws && (team.ref === teamRef || String(team.id) === teamRef),
-    )?.name ?? '';
+  const team = useTeamsQuery().data?.find(
+    (one) => one.workspaceSlug === ws && (one.ref === teamRef || String(one.id) === teamRef),
+  );
+  const teamName = team?.name ?? '';
   useDocumentTitle(titlePath(t('title'), teamName));
 
   return (
@@ -26,7 +26,11 @@ export default function DocumentsWorkspaceTeamPage() {
       teamName={teamName}
       subtitle={t.rich('workspace.teamSubtitle', {
         team: teamName,
-        name: (chunks) => <DocumentsTeamLabel name={teamName}>{chunks}</DocumentsTeamLabel>,
+        name: (chunks) => (
+          <DocumentsTeamLabel name={teamName} image={team?.image ?? null}>
+            {chunks}
+          </DocumentsTeamLabel>
+        ),
       })}
       docs={docs}
     />

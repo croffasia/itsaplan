@@ -377,5 +377,16 @@
     "applicationHint": "机器人令牌所属的应用。成员连接时会看到它的名称。"
   },
   "fromHost": "来自 {host}",
-  "findTeam": "查找团队"
+  "findTeam": "查找团队",
+  "avatar": {
+    "title": "头像",
+    "upload": "上传",
+    "change": "更换",
+    "uploading": "正在上传…",
+    "updated": "头像已更新",
+    "removed": "头像已移除",
+    "tooLarge": "图片超过 {mb} MB 限制",
+    "formats": "支持 PNG、JPEG、GIF、WebP 或 AVIF。",
+    "maxSize": "最大 {mb} MB。"
+  }
 }

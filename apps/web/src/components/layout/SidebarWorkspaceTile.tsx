@@ -29,6 +29,7 @@ export default function SidebarWorkspaceTile({
         <WorkspaceMark
           name={workspace.name}
           color={workspace.color}
+          image={workspace.image}
           locked={workspace.locked}
           className="size-9 text-sm"
         />

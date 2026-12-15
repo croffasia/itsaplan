@@ -377,5 +377,16 @@
     "applicationHint": "봇 토큰이 속한 애플리케이션입니다. 멤버는 연결할 때 이 이름을 봅니다."
   },
   "fromHost": "{host}에서",
-  "findTeam": "팀 찾기"
+  "findTeam": "팀 찾기",
+  "avatar": {
+    "title": "아바타",
+    "upload": "업로드",
+    "change": "변경",
+    "uploading": "업로드 중…",
+    "updated": "프로필 이미지가 변경되었습니다",
+    "removed": "프로필 이미지가 삭제되었습니다",
+    "tooLarge": "이미지가 {mb}MB 제한을 초과합니다",
+    "formats": "PNG, JPEG, GIF, WebP 또는 AVIF.",
+    "maxSize": "최대 {mb}MB."
+  }
 }

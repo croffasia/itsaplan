@@ -8,6 +8,7 @@ import type { ChatMessage, ChatStatus, PendingMessage } from '@/hooks/useAgentCh
 import { AgentChatTranscript } from './AgentChatTranscript';
 import { AgentRunnerStatus } from './AgentRunnerStatus';
 import { isRunnerOnline } from './runnerOnline';
+import MarkImage from '@/components/common/MarkImage';
 import {
   Empty,
   EmptyDescription,
@@ -150,8 +151,9 @@ export function AgentChatPanel({
             (empty ?? (
               <Empty className="h-full">
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
+                  <EmptyMedia variant="icon" className="relative overflow-hidden">
                     <Bot />
+                    {agent.image && <MarkImage image={agent.image} />}
                   </EmptyMedia>
                   <EmptyTitle>{t('title', { agent: agent.name })}</EmptyTitle>
                   <EmptyDescription>{t('emptyHint')}</EmptyDescription>
@@ -161,6 +163,7 @@ export function AgentChatPanel({
           ) : (
             <AgentChatTranscript
               agentName={agent.name}
+              agentImage={agent.image}
               messages={messages}
               status={status}
               activeTool={activeTool}

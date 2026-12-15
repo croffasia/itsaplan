@@ -377,5 +377,16 @@
     "applicationHint": "برنامه‌ای که توکن ربات به آن تعلق دارد. اعضا هنگام اتصال نام آن را می‌بینند."
   },
   "fromHost": "از {host}",
-  "findTeam": "یافتن تیم"
+  "findTeam": "یافتن تیم",
+  "avatar": {
+    "title": "آواتار",
+    "upload": "بارگذاری",
+    "change": "تغییر",
+    "uploading": "در حال بارگذاری…",
+    "updated": "تصویر پروفایل به‌روزرسانی شد",
+    "removed": "تصویر پروفایل حذف شد",
+    "tooLarge": "حجم تصویر از محدودیت {mb} MB بیشتر است",
+    "formats": "PNG، JPEG، GIF، WebP یا AVIF.",
+    "maxSize": "حداکثر {mb} MB."
+  }
 }

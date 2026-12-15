@@ -5,6 +5,7 @@ import { useWorkspacesQuery } from '@/services/workspaces.service';
 export interface AgentCreateTeam {
   id: number;
   name: string;
+  image: string | null;
   // Set where the user has several workspaces: team names repeat across them.
   workspaceName: string | null;
 }
@@ -20,6 +21,7 @@ export function useAgentCreateTeams(enabled = true): AgentCreateTeam[] {
     .map((team) => ({
       id: team.id,
       name: team.name,
+      image: team.image,
       workspaceName: workspaces.length > 1 ? (workspaceName.get(team.workspaceId) ?? null) : null,
     }));
 }

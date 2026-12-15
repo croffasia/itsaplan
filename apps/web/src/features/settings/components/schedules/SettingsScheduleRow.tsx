@@ -1,6 +1,5 @@
 import {
   Ban,
-  Bot,
   History,
   MessageSquareText,
   MoreHorizontal,
@@ -28,6 +27,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 import NeedsProLink from '@/components/common/NeedsProLink';
 import TeamMark from '@/components/common/TeamMark';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import SettingsIconButton from '../SettingsIconButton';
 import { formatUtc } from '../../utils/cronSchedule';
 import { SettingsScheduleWhen } from './SettingsScheduleWhen';
@@ -103,7 +103,7 @@ export function SettingsScheduleRow({
           <div className="flex min-w-0 flex-col gap-0.5 pt-1">
             <span className="truncate text-sm font-medium">{schedule.name}</span>
             <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-              <Bot className="size-3.5 shrink-0" />
+              <AgentIcon image={schedule.agentImage} className="size-3.5 shrink-0" />
               <span className="truncate">{schedule.agentName}</span>
             </span>
           </div>
@@ -114,7 +114,7 @@ export function SettingsScheduleRow({
           <TableCell className="px-3 py-3">
             {project && (
               <div className="flex min-w-0 items-center gap-2 text-sm">
-                <TeamMark name={project.teamName} small />
+                <TeamMark name={project.teamName} image={project.teamImage} small />
                 <span dir="auto" className="truncate">
                   {project.teamName}
                 </span>

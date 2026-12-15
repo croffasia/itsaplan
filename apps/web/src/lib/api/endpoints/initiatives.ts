@@ -28,6 +28,7 @@ export interface InitiativeTeam {
   id: number;
   name: string;
   ref: string;
+  image: string | null;
 }
 
 export interface InitiativeOwner {

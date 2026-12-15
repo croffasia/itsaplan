@@ -35,7 +35,7 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
       'agent',
       <>
         <span className="flex min-w-0 items-center gap-1.5">
-          <Avatar name={run.username} />
+          <Avatar name={run.username} image={run.agentImage} />
           <span className="min-w-0 break-all">@{run.username}</span>
         </span>
         <RunnerQueueKindBadge kind={run.kind} />

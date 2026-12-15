@@ -1,6 +1,7 @@
-import { request } from '@/lib/api/core/client';
+import { request, uploadFile } from '@/lib/api/core/client';
 import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 import type { PermissionAction, PermissionResource } from '@/lib/api/endpoints/roles';
+import type { AvatarResponse } from '@/lib/api/endpoints/avatars';
 
 // One member custom field an agent reacts to, with the seconds its run waits.
 export interface AgentFieldTrigger {
@@ -40,6 +41,8 @@ export interface AiAgent {
   userId: string;
   name: string;
   username: string;
+  // The relative URL of its uploaded avatar, its user's image; null shows its initial.
+  image: string | null;
   kind: 'external' | 'internal';
   // The integration_credential (kind 'llm') the model runs on, or null.
   modelCredentialId: number | null;
@@ -286,6 +289,7 @@ export type ChatAgent = Pick<
   | 'projects'
   | 'name'
   | 'username'
+  | 'image'
   | 'kind'
   | 'model'
   | 'modelProvider'
@@ -313,7 +317,7 @@ export interface AgentAccess {
 export const getAgentAccess = () => request<AgentAccess>('/ai-agents/access');
 
 // What a screen needs to name an agent; any member of the project reads it.
-export type ProjectAgent = Pick<AiAgent, 'id' | 'name' | 'kind' | 'model'>;
+export type ProjectAgent = Pick<AiAgent, 'id' | 'name' | 'image' | 'kind' | 'model'>;
 
 export const listProjectAgents = (projectKey: string) =>
   request<ProjectAgent[]>(`/projects/${projectKey}/ai-agents/options`);
@@ -332,6 +336,12 @@ export const updateAiAgent = (teamId: number, agentId: number, patch: AiAgentPat
     method: 'PATCH',
     body: JSON.stringify(patch),
   });
+
+export const uploadAiAgentAvatar = (teamId: number, agentId: number, file: File) =>
+  uploadFile<AvatarResponse>(`/teams/${teamId}/ai-agents/${agentId}/avatar`, 'POST', file);
+
+export const removeAiAgentAvatar = (teamId: number, agentId: number) =>
+  request<void>(`/teams/${teamId}/ai-agents/${agentId}/avatar`, { method: 'DELETE' });
 
 export const regenerateAiAgentKey = (teamId: number, agentId: number) =>
   request<{ apiKey: string }>(`/teams/${teamId}/ai-agents/${agentId}/regenerate-key`, {

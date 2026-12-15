@@ -1,6 +1,7 @@
-import { request } from '@/lib/api/core/client';
+import { request, uploadFile } from '@/lib/api/core/client';
 import type { SlackApp, SlackAppPatch } from '@/lib/api/endpoints/slack';
 import type { DiscordApp, DiscordAppPatch } from '@/lib/api/endpoints/discord';
+import type { AvatarResponse } from '@/lib/api/endpoints/avatars';
 
 export type WorkspaceRole = 'owner' | 'admin';
 
@@ -12,6 +13,8 @@ export interface WorkspaceSummary {
   slug: string;
   role: WorkspaceRole | null;
   color: string | null;
+  // The relative URL of its uploaded avatar; null shows its initial on its colour.
+  image: string | null;
   canCreateTeam: boolean;
   // Its owner has more workspaces than the instance allows one person: nothing in it opens.
   locked: boolean;
@@ -33,6 +36,7 @@ export interface Workspace {
   role: WorkspaceRole;
   managerCount: number;
   color: string | null;
+  image: string | null;
   teamCreation: TeamCreation;
   maxConcurrentRuns: number;
   maxConcurrentRunsCap: number;
@@ -80,6 +84,12 @@ export const updateWorkspace = (workspaceId: number, input: WorkspacePatch) =>
 
 export const deleteWorkspace = (workspaceId: number) =>
   request<void>(`/workspaces/${workspaceId}`, { method: 'DELETE' });
+
+export const uploadWorkspaceAvatar = (workspaceId: number, file: File) =>
+  uploadFile<AvatarResponse>(`/workspaces/${workspaceId}/avatar`, 'POST', file);
+
+export const removeWorkspaceAvatar = (workspaceId: number) =>
+  request<void>(`/workspaces/${workspaceId}/avatar`, { method: 'DELETE' });
 
 export const listWorkspaceManagers = (workspaceId: number) =>
   request<WorkspaceManager[]>(`/workspaces/${workspaceId}/managers`);

@@ -98,6 +98,7 @@ export interface MentionCandidate {
   userId: string;
   name: string;
   username: string;
+  image: string | null;
   kind: 'member' | 'agent';
 }
 
@@ -106,7 +107,7 @@ async function spaceNamed(space: DocumentSpace) {
   const ids = await spaceReaderIds(space);
   if (ids.length === 0) return [];
   const rows = await db
-    .select({ userId: user.id, name: user.name, username: user.username })
+    .select({ userId: user.id, name: user.name, username: user.username, image: user.image })
     .from(user)
     .where(and(inArray(user.id, ids), isNotNull(user.username)))
     .orderBy(asc(user.name));
@@ -147,7 +148,13 @@ export async function listMentionCandidates(
   const reached = new Set([...reach.memberIds, ...reach.agents.map((agent) => agent.userId)]);
   return named
     .filter((candidate) => reached.has(candidate.userId))
-    .map(({ userId, name, username, kind }) => ({ userId, name, username: username!, kind }));
+    .map(({ userId, name, username, image, kind }) => ({
+      userId,
+      name,
+      username: username!,
+      image,
+      kind,
+    }));
 }
 
 // Queues a run for each agent a comment reached. A comment an agent wrote starts no

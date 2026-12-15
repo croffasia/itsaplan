@@ -8,6 +8,7 @@ const NotificationResponse = t.Object({
   type: t.String(),
   actorUserId: t.Nullable(t.String()),
   actorName: t.Nullable(t.String()),
+  actorImage: t.Nullable(t.String()),
   readAt: t.Nullable(t.String()),
   snoozedUntil: t.Nullable(t.String()),
   createdAt: t.String(),

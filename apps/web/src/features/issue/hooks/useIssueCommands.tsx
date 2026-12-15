@@ -43,6 +43,7 @@ import { ApplyActionDialog } from '../components/actions/ApplyActionDialog';
 import { DeleteIssueDialog } from '../components/actions/DeleteIssueDialog';
 import { useArchiveAction } from './useArchiveAction';
 import StateIcon from '@/components/common/StateIcon';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { dueDatePresets } from '../utils/dueDatePresets';
 import { useDueDatePresetLabel } from './useDueDatePresetLabel';
 import { buildIssuePrompt } from '../utils/issuePrompt';
@@ -239,7 +240,7 @@ export function useIssueCommands(
             ...agents.map((a) => ({
               id: `issue.delegate.${a.userId}`,
               label: a.name,
-              icon: <Bot />,
+              icon: <AgentIcon image={a.image} />,
               checked: a.userId === issue.delegateUserId,
               run: () => patch({ delegateUserId: a.userId }),
             })),

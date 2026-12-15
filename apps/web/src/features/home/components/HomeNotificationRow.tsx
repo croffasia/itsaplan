@@ -5,6 +5,7 @@ import { formatDurationShort } from '@/utils/dates';
 import { notificationEventText, notificationSubject } from '@/utils/inboxNotification';
 import { homeInboxPath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import Avatar from '@/components/common/Avatar';
 import HomeScopePath from '@/components/common/home-scope/HomeScopePath';
 
 // One notification beside the home lists: the workspace and the team of its project and how long
@@ -39,12 +40,12 @@ export default function HomeNotificationRow({
         </span>
       )}
       <span className="flex w-full items-start gap-3">
-        <span
+        <Avatar
+          name={n.actorName ?? '?'}
+          image={n.actorImage}
           aria-hidden
-          className="mt-px flex size-5.5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold"
-        >
-          {[...(n.actorName ?? '?').trim()][0]?.toUpperCase()}
-        </span>
+          className="mt-px size-5.5 text-[10px]"
+        />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-baseline gap-2">
             <span dir="auto" className="min-w-0 flex-1 truncate font-medium">

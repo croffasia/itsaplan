@@ -7,6 +7,7 @@ import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { accessErrors, errors } from '#shared/responses';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
+import { AvatarResponse, uploadAvatarBody } from '#modules/avatars/model';
 import { WorkspaceSlackSettingsBody, WorkspaceSlackSettingsResponse } from '#modules/slack/model';
 import { getWorkspaceSlackSettings, setWorkspaceSlackSettings } from '#modules/slack/service';
 import {
@@ -42,12 +43,14 @@ import {
 } from './model';
 import {
   addAdmin,
+  clearWorkspaceAvatar,
   deleteWorkspace,
   getWorkspace,
   listManagerCandidates,
   listManagers,
   listWorkspaces,
   removeAdmin,
+  replaceWorkspaceAvatar,
   updateWorkspace,
 } from './service';
 
@@ -98,6 +101,39 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
           'creates teams in it, how many of its agents run at once and which teams may share ' +
           'are set by its owner only.',
       },
+    },
+  )
+
+  .post(
+    '/workspaces/:workspaceId/avatar',
+    async ({ standing, body }) => ({
+      image: await replaceWorkspaceAvatar(standing.workspaceId, body.file),
+    }),
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      body: uploadAvatarBody,
+      response: { 200: AvatarResponse, ...errors(400, 401, 403, 404, 413, 502) },
+      detail: {
+        summary: "Upload a workspace's avatar",
+        description:
+          'Set the image a workspace you manage shows in place of its initial: a PNG, JPEG, ' +
+          'GIF, WebP or AVIF file.',
+      },
+    },
+  )
+
+  .delete(
+    '/workspaces/:workspaceId/avatar',
+    async ({ standing }) => {
+      await clearWorkspaceAvatar(standing.workspaceId);
+      return noContent();
+    },
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      response: { 204: t.Void(), ...accessErrors },
+      detail: { summary: "Remove a workspace's avatar" },
     },
   )
 

@@ -376,6 +376,8 @@ export interface NotificationRow {
   type: NotificationType;
   actorUserId: string | null;
   actorName: string | null;
+  // The actor's current avatar, a person's or an agent's.
+  actorImage: string | null;
   readAt: string | null;
   snoozedUntil: string | null;
   createdAt: string;
@@ -553,6 +555,7 @@ function mapRow(r: {
   type: string;
   actorUserId: string | null;
   actorName: string | null;
+  actorImage: string | null;
   readAt: Date | null;
   snoozedUntil: Date | null;
   createdAt: Date;
@@ -581,6 +584,7 @@ function mapRow(r: {
     type: r.type as NotificationType,
     actorUserId: r.actorUserId,
     actorName: r.actorName,
+    actorImage: r.actorImage,
     readAt: r.readAt ? iso(r.readAt) : null,
     snoozedUntil: r.snoozedUntil ? iso(r.snoozedUntil) : null,
     createdAt: iso(r.createdAt),
@@ -641,6 +645,7 @@ export async function listNotifications(
       type: notification.type,
       actorUserId: notification.actorUserId,
       actorName: notification.actorName,
+      actorImage: user.image,
       readAt: notification.readAt,
       snoozedUntil: notification.snoozedUntil,
       createdAt: notification.createdAt,
@@ -672,6 +677,7 @@ export async function listNotifications(
     .leftJoin(projectDocument, visibleDocument(userId))
     .leftJoin(team, eq(team.id, projectDocument.teamId))
     .leftJoin(issueActivity, eq(issueActivity.id, notification.sourceActivityId))
+    .leftJoin(user, eq(user.id, notification.actorUserId))
     .where(and(...conds, open, hasTarget, stillReads(userId)))
     .orderBy(desc(notification.createdAt), desc(notification.id))
     .limit(limit + 1);

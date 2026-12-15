@@ -35,7 +35,10 @@ export default function DocumentsHome({
   const projectName = useDocumentSpace()?.name ?? '';
   // Under Home the project's home sits among those of all teams, so it names its team.
   const homeSpace = useHomeDocumentSpaces().find((space) => space.key === spaceKey);
-  const team = useDocumentLinks().inHome ? (homeSpace?.teamName ?? undefined) : undefined;
+  const team =
+    useDocumentLinks().inHome && homeSpace?.teamName
+      ? { name: homeSpace.teamName, image: homeSpace.teamImage }
+      : undefined;
   const threads = useDocumentThreadsForYouQuery(spaceKey).data ?? [];
   const { visits } = useRecentDocuments(spaceKey);
   const keyOf = () => spaceKey;

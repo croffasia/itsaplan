@@ -22,7 +22,7 @@ export default function DocumentsHomeHeader({
   actions,
 }: {
   subtitle: ReactNode;
-  team?: string;
+  team?: { name: string; image: string | null };
   actions?: DocumentsHomeActions;
 }) {
   const t = useTranslations('documents');
@@ -37,7 +37,7 @@ export default function DocumentsHomeHeader({
         <>
           {team && (
             <>
-              <DocumentsTeamLabel name={team} />
+              <DocumentsTeamLabel name={team.name} image={team.image} />
               <span aria-hidden className="mx-1.5">
                 ·
               </span>

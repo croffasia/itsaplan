@@ -15,6 +15,7 @@ export interface Project {
   id: number;
   teamId: number;
   teamName: string;
+  teamImage: string | null;
   // The team's slug, or its id while it has none.
   teamRef: string;
   // The workspace's slug: the project's pages sit under it.

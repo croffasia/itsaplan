@@ -8,6 +8,8 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { teamParams } from '#modules/teams/model';
 import { workspaceParams } from '#modules/workspaces/model';
+import { AvatarResponse, uploadAvatarBody } from '#modules/avatars/model';
+import { clearUserAvatar, replaceUserAvatar } from '#modules/avatars/service';
 import { runsTeam } from '#modules/teams/service';
 import { paginate } from '#shared/pagination';
 import { valueList } from '#shared/schemas';
@@ -339,6 +341,45 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         // Rotating invalidates the previous key, which cannot be recovered.
         ...mcpTool('regenerate_ai_agent_key', { destructiveHint: true }),
       },
+    },
+  )
+
+  // The avatar is its bot user's image, so every place that shows the agent through its
+  // user shows it.
+  .post(
+    '/teams/:teamId/ai-agents/:agentId/avatar',
+    async ({ params, membership, body }) => {
+      const agent = await requireVisibleAgent(params.agentId, membership);
+      await assertFullAgentAccess(membership, params.agentId);
+      return { image: await replaceUserAvatar(agent.userId, agent.image, body.file) };
+    },
+    {
+      params: agentParams,
+      body: uploadAvatarBody,
+      teamPermission: ['ai_agents', 'edit'],
+      response: { 200: AvatarResponse, ...commonErrors, ...errors(413, 502) },
+      detail: {
+        summary: "Upload an AI agent's avatar",
+        description:
+          'Set the image an agent shows in place of its initial: a PNG, JPEG, GIF, WebP or ' +
+          'AVIF file.',
+      },
+    },
+  )
+
+  .delete(
+    '/teams/:teamId/ai-agents/:agentId/avatar',
+    async ({ params, membership }) => {
+      const agent = await requireVisibleAgent(params.agentId, membership);
+      await assertFullAgentAccess(membership, params.agentId);
+      await clearUserAvatar(agent.userId, agent.image);
+      return noContent();
+    },
+    {
+      params: agentParams,
+      teamPermission: ['ai_agents', 'edit'],
+      response: { 204: t.Void(), ...commonErrors },
+      detail: { summary: "Remove an AI agent's avatar" },
     },
   )
 

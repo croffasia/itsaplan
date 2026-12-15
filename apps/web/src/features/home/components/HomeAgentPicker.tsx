@@ -46,7 +46,7 @@ export default function HomeAgentPicker({
           aria-label={`${t('agent')}: ${selected.name}`}
           className="h-8 max-w-80 gap-2 rounded-lg bg-muted ps-1 pe-2 hover:bg-accent"
         >
-          <AgentMark name={selected.name} strong />
+          <AgentMark name={selected.name} image={selected.image} strong />
           <span dir="auto" className="truncate">
             {selected.name}
           </span>

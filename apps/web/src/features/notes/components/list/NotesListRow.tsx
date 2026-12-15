@@ -40,7 +40,7 @@ export default function NotesListRow({ home, row }: { home: boolean; row: Listed
         <>
           <TableCell className="px-3 py-3">
             <div className="flex min-w-0 items-center gap-2 text-sm">
-              <TeamMark name={project.teamName} small />
+              <TeamMark name={project.teamName} image={project.teamImage} small />
               <span dir="auto" className="truncate">
                 {project.teamName}
               </span>

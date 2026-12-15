@@ -12,6 +12,8 @@ export interface Notification {
   type: NotificationType;
   actorUserId: string | null;
   actorName: string | null;
+  // The actor's current avatar, a person's or an agent's.
+  actorImage: string | null;
   readAt: string | null;
   snoozedUntil: string | null;
   createdAt: string;

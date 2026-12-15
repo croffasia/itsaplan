@@ -7,7 +7,9 @@ import { useTranslations } from 'next-intl';
 import type { Team } from '@/lib/api/endpoints/teams';
 import { formatDate } from '@/utils/dates';
 import { teamPath } from '@/utils/paths';
-import { useUpdateTeam, useTeam } from '@/services/teams.service';
+import { useTeamAvatar, useUpdateTeam, useTeam } from '@/services/teams.service';
+import AvatarUpload from '@/components/common/AvatarUpload';
+import TeamMark from '@/components/common/TeamMark';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
@@ -43,6 +45,7 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
   const team = useTeam(teamId);
   const router = useRouter();
   const updateTeam = useUpdateTeam();
+  const avatar = useTeamAvatar(teamId);
   const [draft, setDraft] = useState<string | null>(null);
   const [slugDraft, setSlugDraft] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -85,6 +88,17 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
           <SettingsCard className="space-y-4 p-4">
             {isOwner ? (
               <>
+                <div className="space-y-1.5">
+                  <Label>{tCommon('avatar.title')}</Label>
+                  <AvatarUpload
+                    preview={
+                      <TeamMark name={team.name} image={team.image} className="size-16 text-lg" />
+                    }
+                    hasImage={!!team.image}
+                    onUpload={avatar.upload}
+                    onRemove={avatar.remove}
+                  />
+                </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="team-name">{tCommon('name')}</Label>
                   <Input id="team-name" value={name} onChange={(e) => setDraft(e.target.value)} />

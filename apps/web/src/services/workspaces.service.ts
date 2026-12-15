@@ -11,8 +11,10 @@ import {
   listWorkspaceScimGroups,
   listWorkspaces,
   removeWorkspaceAdmin,
+  removeWorkspaceAvatar,
   setWorkspaceScimGroupMappings,
   updateWorkspace,
+  uploadWorkspaceAvatar,
   type WorkspacePatch,
   type WorkspaceSummary,
   updateWorkspaceScim,
@@ -59,6 +61,26 @@ export function useUpdateWorkspace(workspaceId: number) {
       }
     },
   });
+}
+
+// AvatarUpload runs these calls as its own mutations, which toast the result.
+export function useWorkspaceAvatar(workspaceId: number) {
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) }),
+      qc.invalidateQueries({ queryKey: qk.workspaces }),
+    ]);
+  return {
+    upload: async (file: File) => {
+      await uploadWorkspaceAvatar(workspaceId, file);
+      await refresh();
+    },
+    remove: async () => {
+      await removeWorkspaceAvatar(workspaceId);
+      await refresh();
+    },
+  };
 }
 
 // Its teams go with it, so the team list changes as well as the workspace list.

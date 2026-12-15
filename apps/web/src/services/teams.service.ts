@@ -34,6 +34,8 @@ import {
   updateTeamProjectDefaults,
   createTeam,
   updateTeam,
+  uploadTeamAvatar,
+  removeTeamAvatar,
   setTeamMemberRole,
   removeTeamMember,
   deleteTeam,
@@ -180,6 +182,28 @@ export function useCreateTeam() {
       void qc.invalidateQueries({ queryKey: qk.teams });
     },
   });
+}
+
+// AvatarUpload runs these calls as its own mutations, which toast the result. The project
+// list carries the team's image for the marks drawn from a project.
+export function useTeamAvatar(teamId: number) {
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: qk.teams }),
+      qc.invalidateQueries({ queryKey: qk.team(teamId) }),
+      qc.invalidateQueries({ queryKey: qk.projects }),
+    ]);
+  return {
+    upload: async (file: File) => {
+      await uploadTeamAvatar(teamId, file);
+      await refresh();
+    },
+    remove: async () => {
+      await removeTeamAvatar(teamId);
+      await refresh();
+    },
+  };
 }
 
 export function useUpdateTeam() {

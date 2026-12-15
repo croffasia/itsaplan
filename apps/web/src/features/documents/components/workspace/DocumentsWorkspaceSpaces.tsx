@@ -12,6 +12,7 @@ import DocumentsWorkspaceSpace from './DocumentsWorkspaceSpace';
 interface Team {
   id: number;
   name: string;
+  image: string | null;
   ref: string;
   own: WorkspaceDocumentsSpace | null;
   projects: WorkspaceDocumentsSpace[];
@@ -61,6 +62,7 @@ export default function DocumentsWorkspaceSpaces({
     const team = teams.get(space.teamId) ?? {
       id: space.teamId,
       name: space.teamName ?? '',
+      image: space.teamImage,
       ref: space.teamRef ?? '',
       own: null,
       projects: [],
@@ -90,7 +92,7 @@ export default function DocumentsWorkspaceSpaces({
     onToggle: () => onFold(space.key),
     onLocated,
   });
-  const team = ({ id, name, ref, own: teamOwn, projects }: Team) => {
+  const team = ({ id, name, image, ref, own: teamOwn, projects }: Team) => {
     const href = homeTeamDocumentsPath(ws, ref);
     const active = activeTeam === ref || activeTeam === String(id);
     if (teamOwn && (projects.length > 0 || shown(teamOwn) || creatable(teamOwn))) {
@@ -106,7 +108,7 @@ export default function DocumentsWorkspaceSpaces({
       <DocumentsRailGroup
         key={id}
         label={name}
-        icon={<TeamMark name={name} small />}
+        icon={<TeamMark name={name} image={image} small />}
         href={href}
         active={active}
       >

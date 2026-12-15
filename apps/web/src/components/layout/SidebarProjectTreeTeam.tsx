@@ -9,12 +9,14 @@ import SidebarProjectTreeRow from '@/components/layout/SidebarProjectTreeRow';
 // place. A search keeps it open.
 export default function SidebarProjectTreeTeam({
   name,
+  image,
   projects,
   currentKey,
   forceOpen,
   keyChars,
 }: {
   name: string;
+  image: string | null;
   projects: Project[];
   currentKey: string | null;
   forceOpen: boolean;
@@ -25,7 +27,7 @@ export default function SidebarProjectTreeTeam({
     <SidebarFoldingGroup
       label={
         <>
-          <TeamMark name={name} small />
+          <TeamMark name={name} image={image} small />
           <span dir="auto" className="truncate">
             {name}
           </span>

@@ -155,6 +155,7 @@ export const AiAgentResponse = t.Object({
   userId: t.String(),
   name: t.String(),
   username: t.String(),
+  image: t.Nullable(t.String()),
   kind: t.Union([t.Literal('external'), t.Literal('internal')]),
   modelCredentialId: t.Nullable(t.Number()),
   model: t.Nullable(t.String()),
@@ -319,6 +320,7 @@ export const HomeChatAgentListResponse = t.Array(
       'projects',
       'name',
       'username',
+      'image',
       'kind',
       'model',
       'modelProvider',
@@ -335,7 +337,7 @@ export const HomeChatAgentListResponse = t.Array(
 
 // What a screen needs to name an agent, for a member who may not read its configuration.
 export const ProjectAgentListResponse = t.Array(
-  t.Pick(AiAgentResponse, ['id', 'name', 'kind', 'model']),
+  t.Pick(AiAgentResponse, ['id', 'name', 'image', 'kind', 'model']),
 );
 
 // One page of a caller's chat threads (ChatThreadPage).

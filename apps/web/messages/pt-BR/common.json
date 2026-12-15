@@ -377,5 +377,16 @@
     "applicationHint": "O aplicativo ao qual o token do bot pertence. Os membros veem o nome dele ao se conectar."
   },
   "fromHost": "Do {host}",
-  "findTeam": "Encontrar um time"
+  "findTeam": "Encontrar um time",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Enviar",
+    "change": "Alterar",
+    "uploading": "Enviando…",
+    "updated": "Avatar atualizado",
+    "removed": "Avatar removido",
+    "tooLarge": "A imagem excede o limite de {mb} MB",
+    "formats": "PNG, JPEG, GIF, WebP ou AVIF.",
+    "maxSize": "Até {mb} MB."
+  }
 }

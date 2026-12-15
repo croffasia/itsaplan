@@ -52,6 +52,7 @@ export interface InviteEmailResult {
 export interface InviteView {
   token: string;
   teamName: string;
+  teamImage: string | null;
   teamRef: string;
   workspaceSlug: string;
   projectKey: string | null;
@@ -158,6 +159,7 @@ export interface ReceivedInvite {
   token: string;
   workspaceName: string | null;
   teamName: string;
+  teamImage: string | null;
   projectKey: string | null;
   projectName: string | null;
   teamRole: InviteTeamRole;

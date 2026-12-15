@@ -53,7 +53,11 @@ export function ChatPanelNewChat({
                           picked ? 'bg-accent' : 'hover:bg-accent/60',
                         )}
                       >
-                        <AgentTile size="lg" className={cn(picked && 'bg-background')} />
+                        <AgentTile
+                          size="lg"
+                          image={agent.image}
+                          className={cn(picked && 'bg-background')}
+                        />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">{agent.name}</span>
                           <span className="block truncate text-xs text-muted-foreground">

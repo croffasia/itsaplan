@@ -8,6 +8,7 @@ import ReceivedInvitesList from './ReceivedInvitesList';
 
 const base = {
   workspaceName: 'Acme',
+  teamImage: null,
   projectKey: null,
   teamRole: 'member' as const,
   role: 'member' as const,

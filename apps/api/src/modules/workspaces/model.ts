@@ -76,6 +76,7 @@ export const WorkspaceListResponse = t.Array(
       description: 'Your standing in the workspace; null when you are only in a team of it.',
     }),
     color: t.Nullable(t.String()),
+    image: t.Nullable(t.String()),
     canCreateTeam: t.Boolean(),
     locked: t.Boolean({
       description: 'Its owner owns more workspaces than this instance allows: nothing in it opens.',
@@ -90,6 +91,7 @@ export const WorkspaceResponse = t.Object({
   role: workspaceRole,
   managerCount: t.Number(),
   color: t.Nullable(t.String()),
+  image: t.Nullable(t.String()),
   teamCreation: t.UnionEnum([...TEAM_CREATION]),
   maxConcurrentRuns: t.Number(),
   maxConcurrentRunsCap: t.Number({

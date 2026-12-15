@@ -77,6 +77,7 @@ export const InviteRowListResponse = t.Array(InviteRowResponse);
 export const InviteViewResponse = t.Object({
   token: t.String(),
   teamName: t.String(),
+  teamImage: t.Nullable(t.String()),
   teamRef: t.String(),
   workspaceSlug: t.String({ description: 'The slug of the workspace the team is in' }),
   projectKey: t.Nullable(t.String()),
@@ -108,6 +109,7 @@ export const ReceivedInvitePageResponse = pageResponse(
     token: t.String(),
     workspaceName: t.Nullable(t.String()),
     teamName: t.String(),
+    teamImage: t.Nullable(t.String()),
     projectKey: t.Nullable(t.String()),
     projectName: t.Nullable(t.String()),
     teamRole,

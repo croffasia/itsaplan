@@ -377,5 +377,16 @@
     "applicationHint": "Bot jetonunun ait olduğu uygulama. Üyeler bağlanırken uygulamanın adını görür."
   },
   "fromHost": "{host} kaynaklı",
-  "findTeam": "Ekip bul"
+  "findTeam": "Ekip bul",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Yükle",
+    "change": "Değiştir",
+    "uploading": "Yükleniyor…",
+    "updated": "Profil resmi güncellendi",
+    "removed": "Profil resmi kaldırıldı",
+    "tooLarge": "Görsel boyutu {mb} MB sınırını aşıyor",
+    "formats": "PNG, JPEG, GIF, WebP veya AVIF.",
+    "maxSize": "En fazla {mb} MB."
+  }
 }

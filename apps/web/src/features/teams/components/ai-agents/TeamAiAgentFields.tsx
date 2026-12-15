@@ -61,6 +61,7 @@ export default function TeamAiAgentFields({
   models,
   modelsLoading,
   agent,
+  avatar,
   skillsContent,
   skillsBadge,
   toolsContent,
@@ -86,6 +87,8 @@ export default function TeamAiAgentFields({
   // The saved agent, for the state only the server knows (its runner's presence).
   // Null while creating.
   agent: AiAgent | null;
+  // The avatar field of a saved agent the caller may change.
+  avatar: ReactNode;
   // The Skills section body, built by the parent (it owns the skill library and
   // links). Null when Skills does not apply; the section is hidden then.
   skillsContent?: ReactNode | null;
@@ -132,6 +135,8 @@ export default function TeamAiAgentFields({
           />
         </div>
       )}
+
+      {avatar}
 
       <div className="space-y-1.5">
         <label htmlFor="agent-name" className="text-sm font-medium">

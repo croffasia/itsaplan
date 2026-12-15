@@ -12,6 +12,7 @@ import { projectPath } from '@/utils/paths';
 import { normalizeKey, suggestKey } from '@/utils/projectKey';
 import type { PresetKey } from '@/utils/projectPresets';
 import Modal from '@/components/common/overlay/Modal';
+import TeamMark from '@/components/common/TeamMark';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
 import CopyProjectForm from '@/components/layout/CopyProjectForm';
@@ -168,7 +169,12 @@ export default function NewProjectModal({
       scope={
         team && (
           <>
-            <Users className="size-3.5" />
+            <TeamMark
+              name={team.name}
+              image={team.image}
+              icon={<Users className="size-3.5" />}
+              className="size-3.5"
+            />
             {team.name}
           </>
         )

@@ -1688,6 +1688,13 @@
       "when": 1797351382579,
       "tag": "0240_start_page_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1797356805672,
+      "tag": "0241_entity_avatars",
+      "breakpoints": true
     }
   ]
 }

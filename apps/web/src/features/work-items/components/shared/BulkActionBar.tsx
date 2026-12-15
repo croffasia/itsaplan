@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import StateIcon from '@/components/common/StateIcon';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { useSelection } from '../../context/useSelection';
 import { useBulkActions } from '../../hooks/useBulkActions';
 import { BarMenu } from './BarMenu';
@@ -132,7 +133,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                       key={a.userId}
                       onSelect={() => void bulk.patch(ids, { delegateUserId: a.userId })}
                     >
-                      <Bot />
+                      <AgentIcon image={a.image} />
                       <span className="flex-1 truncate">{a.name}</span>
                     </DropdownMenuItem>
                   ))}

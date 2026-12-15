@@ -36,7 +36,7 @@ export default function SidebarAgentList() {
           {agents.map((agent) => (
             <SidebarMenuItem key={agent.id}>
               <SidebarMenuButton onClick={() => onChatWithAgent(agent.id)} tooltip={agent.name}>
-                <AgentMark name={agent.name} className="size-5 text-[10px]" />
+                <AgentMark name={agent.name} image={agent.image} className="size-5 text-[10px]" />
                 <span dir="auto" className="truncate">
                   {agent.name}
                 </span>

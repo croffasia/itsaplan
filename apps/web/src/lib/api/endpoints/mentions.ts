@@ -5,6 +5,7 @@ export interface MentionCandidate {
   userId: string;
   name: string;
   username: string;
+  image: string | null;
   kind: 'member' | 'agent';
 }
 

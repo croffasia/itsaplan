@@ -69,6 +69,7 @@ export interface InitiativeTeam {
   id: number;
   name: string;
   ref: string;
+  image: string | null;
 }
 
 export interface InitiativeRow {
@@ -406,6 +407,7 @@ async function readGroups(
       ownerImage: user.image,
       teamName: team.name,
       teamSlug: team.slug,
+      teamImage: team.image,
       total: progress.total,
       completed: progress.completed,
       canceled: progress.canceled,
@@ -438,6 +440,7 @@ async function readGroups(
     ownerImage,
     teamName,
     teamSlug,
+    teamImage,
     health,
     ...progressRow
   } of rows) {
@@ -449,7 +452,12 @@ async function readGroups(
       teamId: row.teamId,
       team:
         row.teamId != null && teamName != null
-          ? { id: row.teamId, name: teamName, ref: teamRef({ id: row.teamId, slug: teamSlug }) }
+          ? {
+              id: row.teamId,
+              name: teamName,
+              ref: teamRef({ id: row.teamId, slug: teamSlug }),
+              image: teamImage,
+            }
           : null,
       projects: projects.get(row.id) ?? [],
       title: row.title,
@@ -776,7 +784,7 @@ export async function pickInitiatives(
     );
   }
   const rows = await db
-    .select({ ...optionFields, teamName: team.name, teamSlug: team.slug })
+    .select({ ...optionFields, teamName: team.name, teamSlug: team.slug, teamImage: team.image })
     .from(initiative)
     .leftJoin(team, eq(team.id, initiative.teamId))
     .where(
@@ -789,11 +797,16 @@ export async function pickInitiatives(
     )
     .orderBy(desc(lastActivity), desc(initiative.id))
     .limit(title ? SEARCHED_PICKS : SUGGESTED_PICKS);
-  return rows.map(({ teamId, teamName, teamSlug, ...row }) => ({
+  return rows.map(({ teamId, teamName, teamSlug, teamImage, ...row }) => ({
     ...row,
     team:
       teamId != null && teamName != null
-        ? { id: teamId, name: teamName, ref: teamRef({ id: teamId, slug: teamSlug }) }
+        ? {
+            id: teamId,
+            name: teamName,
+            ref: teamRef({ id: teamId, slug: teamSlug }),
+            image: teamImage,
+          }
         : null,
   }));
 }

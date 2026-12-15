@@ -120,7 +120,11 @@ export default function HomeForYou({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="flex items-center justify-end gap-1.5">
-                    <Avatar name={n.actorName ?? tEvent('someone')} className="size-4 text-[8px]" />
+                    <Avatar
+                      name={n.actorName ?? tEvent('someone')}
+                      image={n.actorImage}
+                      className="size-4 text-[8px]"
+                    />
                     <span className="truncate">{tTypes('mentioned')}</span>
                   </span>
                 </TooltipTrigger>

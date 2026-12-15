@@ -78,7 +78,7 @@ export default function SidebarProjectTeamMenu({
       >
         <div className="border-b bg-muted/40 px-1 pb-1">
           <div className="flex min-w-0 items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground">
-            <TeamMark name={project.teamName} small />
+            <TeamMark name={project.teamName} image={project.teamImage} small />
             <span dir="auto" className="truncate">
               {heading}
             </span>

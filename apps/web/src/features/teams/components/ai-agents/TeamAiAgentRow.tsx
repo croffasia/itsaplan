@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { useAgentCan } from '../../context/agentSection';
 import { AGENT_KIND_ICON } from '../../utils/agentKindIcon';
 import { AgentConfigSummary } from './AgentConfigSummary';
@@ -66,7 +67,7 @@ export function TeamAiAgentRow({
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
             <span title={kindLabel} className="shrink-0 text-muted-foreground">
-              <KindIcon className="size-3.5" aria-hidden />
+              <AgentIcon icon={KindIcon} image={agent.image} className="size-3.5" />
             </span>
             <span className="sr-only">{kindLabel}</span>
             <span className="truncate">{agent.name}</span>

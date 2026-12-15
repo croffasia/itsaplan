@@ -1,5 +1,6 @@
 import { t } from 'elysia';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
+import { valueListQuery } from '#shared/schemas';
 
 import { runContextTokens, runReceivedAt, agentExecutionState } from '../model';
 
@@ -112,20 +113,16 @@ export const AgentScheduleResponse = t.Object({
 
 export const AgentSchedulePageResponse = pageResponse(AgentScheduleResponse);
 
-// Comma-separated values; a schedule matches any value of a filter and every filter given.
-const listOf = (item: string, description: string) =>
-  t.Optional(t.String({ pattern: `^${item}(,${item})*$`, maxLength: 5000, description }));
-
 const scheduleFilterFields = {
   search: t.Optional(
     t.String({ maxLength: 200, description: "Text to find in the schedule's name or task." }),
   ),
-  type: listOf(
+  type: valueListQuery(
     '[A-Za-z0-9_.:-]{1,40}',
     "Comma-separated types: 'cron', 'status', or a type this instance adds.",
   ),
-  agentId: listOf('[1-9][0-9]{0,8}', 'Comma-separated agent ids from list_ai_agents.'),
-  status: listOf('(active|paused)', 'Comma-separated: active, paused.'),
+  agentId: valueListQuery('[1-9][0-9]{0,8}', 'Comma-separated agent ids from list_ai_agents.'),
+  status: valueListQuery('(active|paused)', 'Comma-separated: active, paused.'),
   ...pageQueryFields,
 };
 
@@ -134,7 +131,7 @@ export const agentSchedulePageQuery = t.Object(scheduleFilterFields);
 export const workspaceSchedulesParams = t.Object({ workspaceId: t.Numeric() });
 
 const projectIdsField = {
-  projectIds: listOf(
+  projectIds: valueListQuery(
     '[1-9][0-9]{0,8}',
     'Comma-separated project ids; every project of the workspace whose schedules you read when ' +
       'left out. Projects you may not read them in are left out.',

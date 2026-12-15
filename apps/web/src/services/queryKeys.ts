@@ -281,6 +281,12 @@ export const qk = {
     ['workspaceAgentSchedules', workspaceId, 'agents', projectIds] as const,
   workspaceAgentScheduleProjects: (workspaceId: number, projectIds: number[] | null) =>
     ['workspaceAgentSchedules', workspaceId, 'projects', projectIds] as const,
+  // The agents of a workspace's teams under Home: a page and their model providers.
+  workspaceAiAgents: ['workspaceAiAgents'] as const,
+  workspaceAiAgentPage: (workspaceId: number, read: unknown) =>
+    ['workspaceAiAgents', workspaceId, 'page', read] as const,
+  workspaceAgentProviders: (workspaceId: number, pick: unknown) =>
+    ['workspaceAiAgents', workspaceId, 'providers', pick] as const,
   // The agents the caller may chat with from the home page, and what they may do with agents
   // there.
   homeChatAgents: ['aiAgents', 'home'] as const,

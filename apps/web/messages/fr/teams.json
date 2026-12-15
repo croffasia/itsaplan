@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, one {# champ} other {# champs}}",
     "projectsCount": "Travaille dans {count, plural, one {# projet} other {# projets}}",
     "showAllProjects": "Afficher les {count} projets",
-    "changeProjects": "Modifier les projets"
+    "changeProjects": "Modifier les projets",
+    "home": {
+      "subtitle": "Agents IA auxquels vous avez accès dans {workspace}.",
+      "team": "Équipe",
+      "loadFailed": "Impossible de charger les agents",
+      "loadFailedHint": "Vérifiez votre connexion et réessayez.",
+      "noMatch": "Aucun agent trouvé",
+      "noMatchHint": "Essayez une autre recherche ou modifiez les filtres."
+    }
   },
   "members": {
     "roleSaved": "{name} est maintenant {role}",

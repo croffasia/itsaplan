@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, zero {لا حقول} one {حقل واحد} two {حقلان} few {# حقول} many {# حقلًا} other {# حقل}}",
     "projectsCount": "يعمل في {count, plural, zero {لا مشاريع} one {مشروع واحد} two {مشروعين} few {# مشاريع} many {# مشروعًا} other {# مشروع}}",
     "showAllProjects": "عرض كل المشاريع ({count})",
-    "changeProjects": "تغيير المشاريع"
+    "changeProjects": "تغيير المشاريع",
+    "home": {
+      "subtitle": "وكلاء الذكاء الاصطناعي المتاحون لك في {workspace}.",
+      "team": "الفريق",
+      "loadFailed": "تعذّر تحميل الوكلاء",
+      "loadFailedHint": "تحقّق من اتصالك ثم حاول مرة أخرى.",
+      "noMatch": "لم يتم العثور على وكلاء",
+      "noMatchHint": "جرّب بحثًا آخر أو غيّر عوامل التصفية."
+    }
   },
   "members": {
     "roleSaved": "{name} الآن {role}",

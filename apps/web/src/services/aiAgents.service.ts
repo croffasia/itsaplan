@@ -4,6 +4,7 @@
 // assignee picker in sync.
 
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -25,6 +26,8 @@ import {
 } from '@/lib/api/endpoints/agentChat';
 import {
   listAiAgents,
+  listWorkspaceAiAgents,
+  listWorkspaceAgentProviders,
   listProjectAgents,
   listHomeChatAgents,
   getAgentAccess,
@@ -37,7 +40,12 @@ import {
   getInvocationSecret,
   rotateInvocationSecret,
   testInvocation,
+  type AgentProviderOption,
+  type AiAgent,
+  type WorkspaceAgentFilter,
+  type WorkspaceAgentPick,
 } from '@/lib/api/endpoints/agents';
+import type { Page, PageParams } from '@/lib/api/core/paging';
 import { qk } from '@/services/queryKeys';
 
 // Refetched on an interval because an external agent's runner presence comes from
@@ -52,6 +60,45 @@ export function useAiAgentsQuery(teamId: number | null, projectId?: number) {
     queryFn: () => listAiAgents(teamId!, projectId),
     enabled: teamId != null,
     refetchInterval: RUNNER_PRESENCE_REFRESH_MS,
+  });
+}
+
+// A pick that names no team and no project has no agents, and asks the api nothing.
+const coversAgents = (pick: WorkspaceAgentPick | null) =>
+  pick === null || pick.teamIds.length > 0 || pick.projectIds.length > 0;
+
+// One page of the agents of the workspace's teams under Home: of the `pick`, or every one for
+// null.
+export function useWorkspaceAiAgents(
+  workspaceId: number | null,
+  pick: WorkspaceAgentPick | null,
+  filter: WorkspaceAgentFilter,
+  params: PageParams,
+) {
+  return useQuery({
+    queryKey: qk.workspaceAiAgentPage(workspaceId ?? 0, { pick, filter, params }),
+    queryFn: (): Promise<Page<AiAgent>> =>
+      coversAgents(pick)
+        ? listWorkspaceAiAgents(workspaceId!, pick, filter, params)
+        : Promise.resolve({ items: [], total: 0, page: 1, pageSize: params.pageSize }),
+    enabled: workspaceId != null,
+    placeholderData: keepPreviousData,
+    refetchInterval: RUNNER_PRESENCE_REFRESH_MS,
+  });
+}
+
+// The model providers of the agents that list can show, which its provider filter offers and
+// its rows are labelled by.
+export function useWorkspaceAgentProviders(
+  workspaceId: number | null,
+  pick: WorkspaceAgentPick | null,
+) {
+  return useQuery({
+    queryKey: qk.workspaceAgentProviders(workspaceId ?? 0, pick),
+    queryFn: (): Promise<AgentProviderOption[]> =>
+      coversAgents(pick) ? listWorkspaceAgentProviders(workspaceId!, pick) : Promise.resolve([]),
+    enabled: workspaceId != null,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -258,6 +305,7 @@ function useAgentInvalidator(teamId: number | null) {
   const qc = useQueryClient();
   return () => {
     if (teamId != null) void qc.invalidateQueries({ queryKey: qk.teamAiAgents(teamId) });
+    void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
     void qc.invalidateQueries({ queryKey: qk.homeChatAgents });
     void qc.invalidateQueries({ queryKey: ['workItems'] });
   };
@@ -294,6 +342,7 @@ export function useRegenerateAiAgentKey(teamId: number | null) {
     mutationFn: (id: number) => regenerateAiAgentKey(teamId!, id),
     onSuccess: () => {
       if (teamId != null) void qc.invalidateQueries({ queryKey: qk.teamAiAgents(teamId) });
+      void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
     },
   });
 }

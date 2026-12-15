@@ -15,16 +15,36 @@ import {
   customField,
   integrationCredential,
 } from '@repo/db';
-import { and, asc, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  eq,
+  ilike,
+  inArray,
+  ne,
+  not,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { auth } from '@repo/auth';
-import { iso, HttpError, rethrowDuplicate } from '#shared/lib';
+import { iso, HttpError, likePattern, rethrowDuplicate } from '#shared/lib';
 import { getCredentialById } from '../integrations/service';
-import { integrationKind } from '../integrations/catalog';
+import { findIntegration, integrationKind } from '../integrations/catalog';
 import { encryptSecret, decryptSecret } from '@repo/crypto';
 import { alwaysOnKeys, normalizeToolKeys, toolMeta } from './runtime/tools/catalog';
 import { listAgentMemberFieldIds } from '#modules/custom-fields/service';
 import { runsTeam, teamIdsWithPermission, type TeamStanding } from '#modules/teams/service';
-import { getTeamAccess, readableProjectIds, type TeamMembership } from '#shared/access';
+import {
+  getTeamAccess,
+  readableProjectIds,
+  teamAccesses,
+  type TeamMembership,
+} from '#shared/access';
+import { seesWorkspace } from '#modules/workspaces/service';
+import { boundProjectIds, isMcpRequest, noteWorkedProjects } from '#shared/mcp-request';
 import { projectRefSql } from '#modules/teams/ref';
 import { getDefaultRoleId } from '#modules/roles/service';
 import { deleteAccount } from '#shared/account-deletion';
@@ -349,7 +369,13 @@ function visibleToUser(userId: string) {
 // agent of a team they run, and elsewhere the ones visibleToUser lets through.
 async function seenBy(userId: string, teamIds: number[]) {
   const access = await Promise.all(teamIds.map((id) => getTeamAccess(id, userId)));
-  const runTeamIds = teamIds.filter((_, i) => runsTeam(access[i]?.role ?? null));
+  return seenIn(
+    userId,
+    teamIds.filter((_, i) => runsTeam(access[i]?.role ?? null)),
+  );
+}
+
+function seenIn(userId: string, runTeamIds: number[]) {
   return runTeamIds.length > 0
     ? or(inArray(aiAgent.teamId, runTeamIds), visibleToUser(userId))
     : visibleToUser(userId);
@@ -476,6 +502,173 @@ export async function listAgents(
     )
     .orderBy(user.name);
   return rows.map(mapAgent);
+}
+
+export type AgentTriggerKind = 'mention' | 'delegation' | 'field';
+
+// What a list of a workspace's agents is narrowed by: an agent matches any value of a filter
+// and every filter given.
+export interface WorkspaceAgentFilter {
+  search?: string;
+  kinds?: AgentKind[];
+  triggers?: AgentTriggerKind[];
+  providers?: string[];
+  newProjects?: boolean[];
+}
+
+// The agents of `teamIds` and those working in a project of `projectIds`; every agent when both
+// are left out.
+export interface WorkspaceAgentPick {
+  teamIds?: number[];
+  projectIds?: number[];
+}
+
+export interface WorkspaceAgentScope {
+  teams: Map<number, TeamStanding>;
+  pick: WorkspaceAgentPick;
+  // The projects of an internal agent's run: it reads only the agents working in them.
+  bound: number[] | null;
+}
+
+// What a list of the workspace's agents covers: the teams whose agents the person reads, by the
+// rule of a team's agent list, with their standing in each, and the `pick` within them. Over
+// MCP only the teams open to it count. The projects of an internal agent's run count as its
+// work.
+export async function workspaceAgentScope(
+  userId: string,
+  workspaceId: number,
+  pick: WorkspaceAgentPick,
+  headers: Headers,
+): Promise<WorkspaceAgentScope> {
+  if (!(await seesWorkspace(workspaceId, userId))) throw new HttpError(404, 'Workspace not found');
+  const bound = boundProjectIds(headers);
+  const readable = await teamIdsWithPermission(userId, 'ai_agents', 'read');
+  if (readable.length === 0) return { teams: new Map(), pick, bound };
+  const rows = await db
+    .select({ id: team.id })
+    .from(team)
+    .where(
+      and(
+        inArray(team.id, readable),
+        eq(team.workspaceId, workspaceId),
+        isMcpRequest(headers) ? eq(team.mcpEnabled, true) : undefined,
+      ),
+    );
+  const access = await teamAccesses(
+    rows.map((row) => row.id),
+    userId,
+  );
+  noteWorkedProjects(headers, bound ?? []);
+  return { teams: new Map([...access].map(([id, one]) => [id, one.role])), pick, bound };
+}
+
+const TRIGGER_WHERE: Record<AgentTriggerKind, SQL> = {
+  mention: eq(aiAgent.triggerOnMention, true),
+  delegation: eq(aiAgent.triggerOnAssign, true),
+  field: sql`exists (select 1 from ${agentFieldTrigger} where ${agentFieldTrigger.agentId} = ${aiAgent.id})`,
+};
+
+// Whether the team adds the agent to each project created in it.
+const JOINS_NEW_PROJECTS = sql`exists (select 1 from ${team} where ${team.id} = ${aiAgent.teamId} and ${team.defaultAgentIds} @> jsonb_build_array(${aiAgent.id}))`;
+
+function workspaceAgentsWhere(
+  userId: string,
+  { teams, pick, bound }: WorkspaceAgentScope,
+  filter: WorkspaceAgentFilter,
+) {
+  const runTeamIds = [...teams].filter(([, role]) => runsTeam(role)).map(([id]) => id);
+  const term = filter.search?.trim();
+  const { kinds, triggers, providers, newProjects } = filter;
+  return and(
+    inArray(aiAgent.teamId, [...teams.keys()]),
+    seenIn(userId, runTeamIds),
+    term
+      ? or(
+          ilike(user.name, likePattern(term)),
+          ilike(aiAgent.username, likePattern(term)),
+          ilike(aiAgent.model, likePattern(term)),
+        )
+      : undefined,
+    kinds?.length ? inArray(aiAgent.kind, kinds) : undefined,
+    triggers?.length ? or(...triggers.map((one) => TRIGGER_WHERE[one])) : undefined,
+    providers?.length ? inArray(integrationCredential.integrationKey, providers) : undefined,
+    newProjects?.length
+      ? or(...newProjects.map((on) => (on ? JOINS_NEW_PROJECTS : not(JOINS_NEW_PROJECTS))))
+      : undefined,
+    inPick(pick),
+    bound ? workingIn(bound) : undefined,
+  );
+}
+
+function inPick({ teamIds, projectIds }: WorkspaceAgentPick) {
+  if (!teamIds && !projectIds) return undefined;
+  return or(
+    teamIds ? inArray(aiAgent.teamId, teamIds) : undefined,
+    projectIds ? workingIn(projectIds) : undefined,
+  );
+}
+
+// Whether the agent works in one of the projects; an empty list matches none.
+function workingIn(projectIds: number[]) {
+  if (projectIds.length === 0) return sql`false`;
+  return sql`exists (select 1 from ${projectMember} where ${projectMember.userId} = ${aiAgent.userId} and ${inArray(projectMember.projectId, projectIds)})`;
+}
+
+// One page of the agents of the `scope` (workspaceAgentScope) the person sees, as each team's
+// agent list shows them, by name, each with whether they may act on it as a whole.
+export async function listWorkspaceAgents(
+  userId: string,
+  scope: WorkspaceAgentScope,
+  window: { limit: number; offset: number },
+  filter: WorkspaceAgentFilter,
+): Promise<{ items: (AiAgentRow & { canManage: boolean })[]; total: number }> {
+  const { teams } = scope;
+  if (teams.size === 0) return { items: [], total: 0 };
+  const where = workspaceAgentsWhere(userId, scope, filter);
+  const [rows, [counted]] = await Promise.all([
+    agentQuery()
+      .where(where)
+      .orderBy(user.name, aiAgent.id)
+      .limit(window.limit)
+      .offset(window.offset),
+    db
+      .select({ total: count() })
+      .from(aiAgent)
+      .innerJoin(user, eq(user.id, aiAgent.userId))
+      .leftJoin(integrationCredential, eq(integrationCredential.id, aiAgent.modelCredentialId))
+      .where(where),
+  ]);
+  const agents = rows.map(mapAgent);
+  const byTeam = await Promise.all(
+    [...new Set(agents.map((agent) => agent.teamId))].map((teamId) =>
+      withCanManage(
+        { teamId, role: teams.get(teamId)!, userId },
+        agents.filter((agent) => agent.teamId === teamId),
+      ),
+    ),
+  );
+  const managed = new Map(byTeam.flat().map((agent) => [agent.id, agent.canManage]));
+  return {
+    items: agents.map((agent) => ({ ...agent, canManage: managed.get(agent.id) ?? false })),
+    total: counted?.total ?? 0,
+  };
+}
+
+// The model providers of the agents listWorkspaceAgents can show, by label: what its
+// `providers` filter takes.
+export async function workspaceAgentProviders(
+  userId: string,
+  scope: WorkspaceAgentScope,
+): Promise<{ key: string; label: string }[]> {
+  if (scope.teams.size === 0) return [];
+  const rows = await db
+    .selectDistinct({ key: integrationCredential.integrationKey })
+    .from(aiAgent)
+    .innerJoin(integrationCredential, eq(integrationCredential.id, aiAgent.modelCredentialId))
+    .where(workspaceAgentsWhere(userId, scope, {}));
+  return rows
+    .map(({ key }) => ({ key, label: findIntegration(key)?.label ?? key }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 // Scoped to teamId so an id from another team resolves to null, and to visibleTo the

@@ -38,6 +38,7 @@ let dom: JSDOM;
 let root: Root;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let edited = 0;
+let chatted = 0;
 
 const agent = (canManage: boolean): AiAgent => ({
   id: 4,
@@ -76,7 +77,8 @@ const agent = (canManage: boolean): AiAgent => ({
   chatEnabled: true,
 });
 
-async function render(row: AiAgent) {
+// `chat` renders the row of the list under Home, which chats with the agent itself.
+async function render(row: AiAgent, chat = false) {
   const { TeamAiAgentRow } = await import('./TeamAiAgentRow');
   await act(async () =>
     root.render(
@@ -90,7 +92,14 @@ async function render(row: AiAgent) {
               <TeamAiAgentRow
                 agent={row}
                 providerLabel={(key) => key}
-                onChat={() => {}}
+                onChat={
+                  chat
+                    ? () => {
+                        chatted += 1;
+                      }
+                    : undefined
+                }
+                onTestChat={chat ? undefined : () => {}}
                 onRuns={() => {}}
                 onEdit={() => {
                   edited += 1;
@@ -116,6 +125,11 @@ async function menuItems(): Promise<string[]> {
   return [...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent ?? '');
 }
 
+function chatButton() {
+  const label = common.agentChat.title.replace('{agent}', 'Bot');
+  return document.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+}
+
 beforeEach(async () => {
   originals = new Map(
     replacedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
@@ -134,6 +148,7 @@ beforeEach(async () => {
     value: true,
   });
   edited = 0;
+  chatted = 0;
   const { createRoot } = await import('react-dom/client');
   root = createRoot(document.querySelector('#root')!);
 });
@@ -179,5 +194,24 @@ describe('TeamAiAgentRow', () => {
     await render({ ...agent(true), chatEnabled: false });
 
     assert.ok(!(await menuItems()).some((i) => i.includes(teams.agents.testChat)));
+  });
+
+  it('opens the chat with the agent from the row and its own button under Home', async () => {
+    await render(agent(true), true);
+
+    await act(async () => (document.querySelector('tr') as HTMLElement).click());
+    await act(async () => chatButton()!.click());
+    assert.equal(chatted, 2);
+    assert.equal(edited, 0);
+    assert.ok(!(await menuItems()).some((i) => i.includes(teams.agents.testChat)));
+  });
+
+  it('opens the editor from the row of an agent with chat off under Home', async () => {
+    await render({ ...agent(true), chatEnabled: false }, true);
+
+    await act(async () => (document.querySelector('tr') as HTMLElement).click());
+    assert.equal(edited, 1);
+    assert.equal(chatted, 0);
+    assert.equal(chatButton(), null);
   });
 });

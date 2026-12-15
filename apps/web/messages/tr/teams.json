@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, one {# alan} other {# alan}}",
     "projectsCount": "{count, plural, one {# projede} other {# projede}} çalışır",
     "showAllProjects": "{count} projenin tümünü göster",
-    "changeProjects": "Projeleri değiştir"
+    "changeProjects": "Projeleri değiştir",
+    "home": {
+      "subtitle": "{workspace} içinde erişebildiğiniz yapay zekâ ajanları.",
+      "team": "Ekip",
+      "loadFailed": "Ajanlar yüklenemedi",
+      "loadFailedHint": "Bağlantınızı kontrol edip tekrar deneyin.",
+      "noMatch": "Ajan bulunamadı",
+      "noMatchHint": "Başka bir arama deneyin veya filtreleri değiştirin."
+    }
   },
   "members": {
     "roleSaved": "{name} artık {role}",

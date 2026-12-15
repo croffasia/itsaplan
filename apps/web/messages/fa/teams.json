@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, one {# فیلد} other {# فیلد}}",
     "projectsCount": "در {count, plural, one {# پروژه} other {# پروژه}} کار می‌کند",
     "showAllProjects": "نمایش همهٔ {count} پروژه",
-    "changeProjects": "تغییر پروژه‌ها"
+    "changeProjects": "تغییر پروژه‌ها",
+    "home": {
+      "subtitle": "ایجنت‌های هوش مصنوعی در دسترس شما در {workspace}.",
+      "team": "تیم",
+      "loadFailed": "ایجنت‌ها بارگیری نشدند",
+      "loadFailedHint": "اتصال خود را بررسی کنید و دوباره تلاش کنید.",
+      "noMatch": "ایجنتی پیدا نشد",
+      "noMatchHint": "جستجوی دیگری امتحان کنید یا فیلترها را تغییر دهید."
+    }
   },
   "members": {
     "roleSaved": "{name} اکنون {role} است",

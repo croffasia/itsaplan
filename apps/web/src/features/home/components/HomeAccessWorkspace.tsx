@@ -23,6 +23,7 @@ export default function HomeAccessWorkspace({
       <WorkspaceMark
         name={workspace.name}
         color={workspace.color}
+        image={workspace.image}
         className="size-5 rounded-[5px] text-[11px]"
       />
       <span dir="auto" className="min-w-0 truncate font-medium">

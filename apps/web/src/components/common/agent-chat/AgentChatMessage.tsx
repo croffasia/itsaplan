@@ -37,11 +37,13 @@ function blocksOf(parts: AiChatPart[]): Block[] {
 export default function AgentChatMessage({
   message,
   agentName,
+  agentImage,
   showDate,
   statusLabel,
 }: {
   message: ChatMessage;
   agentName: string;
+  agentImage: string | null;
   showDate: boolean;
   statusLabel: string | null;
 }) {
@@ -72,7 +74,7 @@ export default function AgentChatMessage({
         <MessageContent>
           {!isUser && (
             <MessageHeader className="gap-2 text-foreground">
-              <AgentTile />
+              <AgentTile image={agentImage} />
               <span className="truncate text-[13px] font-semibold">{agentName}</span>
               {time}
             </MessageHeader>

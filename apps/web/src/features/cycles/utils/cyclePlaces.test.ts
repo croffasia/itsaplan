@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { cyclePlaces } from './cyclePlaces';
 
 const teams = [
-  { id: 1, name: 'Core', ref: 'core' },
-  { id: 2, name: 'Apps', ref: 'apps' },
+  { id: 1, name: 'Core', ref: 'core', image: null },
+  { id: 2, name: 'Apps', ref: 'apps', image: null },
 ];
 const projects = [
   { id: 10, name: 'Web', ref: 'core.WEB', key: 'WEB', teamName: 'Core' },

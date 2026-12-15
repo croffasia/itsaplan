@@ -47,6 +47,7 @@ import { calendarSystem, toDateStr } from '@/utils/dates';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { PRIORITY_FIELDS } from '@/components/common/fields/priorityFields';
 import StateIcon from '@/components/common/StateIcon';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { dueDatePresets } from '../../utils/dueDatePresets';
 import { useDueDatePresetLabel } from '../../hooks/useDueDatePresetLabel';
 import { issuePath } from '@/utils/paths';
@@ -245,7 +246,7 @@ export default function IssueMenu({
                       key={a.userId}
                       onSelect={() => patch({ delegateUserId: a.userId })}
                     >
-                      <Bot />
+                      <AgentIcon image={a.image} />
                       <span className="flex-1 truncate">{a.name}</span>
                       <SelectedCheck selected={a.userId === issue.delegateUserId} />
                     </ContextMenuItem>

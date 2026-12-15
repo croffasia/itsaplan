@@ -20,6 +20,7 @@ const loadThreshold = 48;
 
 export function AgentChatTranscript({
   agentName,
+  agentImage,
   messages,
   status,
   activeTool,
@@ -30,6 +31,7 @@ export function AgentChatTranscript({
   onLoadEarlier,
 }: {
   agentName: string;
+  agentImage: string | null;
   messages: ChatMessage[];
   status: ChatStatus;
   activeTool: string | null;
@@ -100,6 +102,7 @@ export function AgentChatTranscript({
                 key={message.id}
                 message={message}
                 agentName={agentName}
+                agentImage={agentImage}
                 statusLabel={index === messages.length - 1 ? statusLabel : null}
                 showDate={!previous || dayKey(previous.createdAt) !== dayKey(message.createdAt)}
               />

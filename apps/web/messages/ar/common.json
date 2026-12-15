@@ -377,5 +377,16 @@
     "applicationHint": "التطبيق الذي يتبع له رمز الروبوت. يرى الأعضاء اسمه عند الربط."
   },
   "fromHost": "من {host}",
-  "findTeam": "ابحث عن فريق"
+  "findTeam": "ابحث عن فريق",
+  "avatar": {
+    "title": "الصورة الرمزية",
+    "upload": "رفع",
+    "change": "تغيير",
+    "uploading": "جارٍ الرفع…",
+    "updated": "تم تحديث الصورة الرمزية",
+    "removed": "تمت إزالة الصورة الرمزية",
+    "tooLarge": "تتجاوز الصورة الحد الأقصى {mb} م.ب",
+    "formats": "PNG أو JPEG أو GIF أو WebP أو AVIF.",
+    "maxSize": "حتى {mb} م.ب."
+  }
 }

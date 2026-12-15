@@ -30,10 +30,13 @@ export interface WorkspaceDocumentsSpace {
   key: DocumentSpaceKey;
   kind: 'workspace' | 'team' | 'project';
   name: string;
+  // The avatar of the workspace or the team whose own pages these are.
+  image: string | null;
   workspaceId: number;
   teamId: number | null;
   teamRef: string | null;
   teamName: string | null;
+  teamImage: string | null;
   project: Project | null;
   access: DocumentsAccess;
   // It holds a page the user sees, as the workspace's request found.
@@ -95,10 +98,12 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
         key: own.key,
         kind: 'workspace',
         name: workspace.name,
+        image: workspace.image,
         workspaceId: workspace.id,
         teamId: null,
         teamRef: null,
         teamName: null,
+        teamImage: null,
         project: null,
         access: spaceAccessOf(own.rights, own.manage),
         hasPages: own.hasPages,
@@ -115,19 +120,23 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
         ),
       );
     for (const { id, team } of ordered) {
-      const ref = team?.ref ?? candidates.find((p) => p.teamId === id)?.teamRef ?? '';
+      const inTeam = candidates.find((p) => p.teamId === id);
+      const ref = team?.ref ?? inTeam?.teamRef ?? '';
       if (teamRef !== undefined && ref !== teamRef && String(id) !== teamRef) continue;
       const name = team?.name ?? teamNameOf(candidates, id);
+      const teamImage = team?.image ?? inTeam?.teamImage ?? null;
       const teamOwn = loaded.get(teamSpaceKey(id));
       if (teamOwn) {
         all.push({
           key: teamOwn.key,
           kind: 'team',
           name,
+          image: teamImage,
           workspaceId: teamOwn.workspaceId,
           teamId: id,
           teamRef: ref,
           teamName: name,
+          teamImage,
           project: null,
           access: spaceAccessOf(teamOwn.rights, teamOwn.manage),
           hasPages: teamOwn.hasPages,
@@ -140,10 +149,12 @@ export function useDocumentsOfWorkspace(teamRef?: string) {
           key: project.ref,
           kind: 'project',
           name: project.name,
+          image: null,
           workspaceId: access.workspaceId,
           teamId: id,
           teamRef: ref,
           teamName: name,
+          teamImage,
           project,
           access: { viewer: access.viewer, permissions: access.permissions },
           hasPages: access.hasPages,

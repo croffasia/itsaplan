@@ -61,6 +61,7 @@ export interface ProjectRow {
   id: number;
   teamId: number;
   teamName: string;
+  teamImage: string | null;
   // The team's segment in web URLs: its slug, or its id while it has none.
   teamRef: string;
   workspaceId: number;
@@ -126,6 +127,7 @@ export interface ProjectListItem extends ProjectRow {
 
 type ProjectWithTeam = typeof project.$inferSelect & {
   teamName: string;
+  teamImage: string | null;
   teamSlug: string | null;
   teamMcpEnabled: boolean;
   teamCycles: boolean;
@@ -137,6 +139,7 @@ type ProjectWithTeam = typeof project.$inferSelect & {
 const projectWithTeam = {
   ...getTableColumns(project),
   teamName: team.name,
+  teamImage: team.image,
   teamSlug: team.slug,
   teamMcpEnabled: team.mcpEnabled,
   teamCycles: team.teamCycles,
@@ -155,6 +158,7 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     id: row.id,
     teamId: row.teamId,
     teamName: row.teamName,
+    teamImage: row.teamImage,
     teamRef: teamRef({ id: row.teamId, slug: row.teamSlug }),
     workspaceId: row.workspaceId,
     workspaceSlug: row.workspaceSlug,
@@ -485,6 +489,7 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
     .select({
       id: team.id,
       name: team.name,
+      image: team.image,
       slug: team.slug,
       mcpEnabled: team.mcpEnabled,
       teamCycles: team.teamCycles,
@@ -515,6 +520,7 @@ export async function joinTeamAsCreator(
 export interface TargetTeam {
   id: number;
   name: string;
+  image: string | null;
   slug: string | null;
   mcpEnabled: boolean;
   teamCycles: boolean;
@@ -676,6 +682,7 @@ export async function createProject(
     return mapProject({
       ...row,
       teamName: ownerTeam.name,
+      teamImage: ownerTeam.image,
       teamSlug: ownerTeam.slug,
       teamMcpEnabled: ownerTeam.mcpEnabled,
       teamCycles: ownerTeam.teamCycles,

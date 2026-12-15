@@ -80,6 +80,7 @@ export default function TeamProjectsSection({ teamId }: { teamId: number }) {
         <TeamProjectPanel
           teamId={teamId}
           teamName={team.name}
+          teamImage={team.image}
           teamRole={team.role}
           project={selected}
           onClose={() => setSelectedId(null)}

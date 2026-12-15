@@ -35,6 +35,8 @@ import {
   listAgentTools,
   createAiAgent,
   updateAiAgent,
+  uploadAiAgentAvatar,
+  removeAiAgentAvatar,
   regenerateAiAgentKey,
   deleteAiAgent,
   getInvocationSecret,
@@ -334,6 +336,21 @@ export function useUpdateAiAgent(teamId: number | null) {
       invalidate();
     },
   });
+}
+
+// AvatarUpload runs these calls as its own mutations, which toast the result.
+export function useAiAgentAvatar(teamId: number, agentId: number) {
+  const invalidate = useAgentInvalidator(teamId);
+  return {
+    upload: async (file: File) => {
+      await uploadAiAgentAvatar(teamId, agentId, file);
+      invalidate();
+    },
+    remove: async () => {
+      await removeAiAgentAvatar(teamId, agentId);
+      invalidate();
+    },
+  };
 }
 
 export function useRegenerateAiAgentKey(teamId: number | null) {

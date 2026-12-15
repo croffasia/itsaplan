@@ -44,6 +44,7 @@ describe('received invitations', () => {
         token: invite.token,
         workspaceName: expect.any(String),
         teamName: expect.any(String),
+        teamImage: null,
         projectKey: 'MKT',
         projectName: 'Marketing',
         teamRole: 'member',

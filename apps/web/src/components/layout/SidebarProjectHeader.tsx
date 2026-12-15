@@ -10,6 +10,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
+import TeamMark from '@/components/common/TeamMark';
 import SidebarNewProjectDialog from '@/components/layout/SidebarNewProjectDialog';
 import SidebarProjectTeamMenu from '@/components/layout/SidebarProjectTeamMenu';
 
@@ -51,7 +52,12 @@ export default function SidebarProjectHeader({
                       >
                         {project.key}
                       </span>
-                      <Users className="size-3 shrink-0" />
+                      <TeamMark
+                        name={project.teamName}
+                        image={project.teamImage}
+                        icon={<Users className="size-3 shrink-0" />}
+                        className="size-3"
+                      />
                       <span dir="auto" className="truncate">
                         {project.teamName}
                       </span>

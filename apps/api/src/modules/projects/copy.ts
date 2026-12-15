@@ -636,6 +636,7 @@ export async function insertSnapshotProject(
   const created = await mapProject({
     ...row,
     teamName: team.name,
+    teamImage: team.image,
     teamSlug: team.slug,
     teamMcpEnabled: team.mcpEnabled,
     teamCycles: team.teamCycles,

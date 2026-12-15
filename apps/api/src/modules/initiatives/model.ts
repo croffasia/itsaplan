@@ -179,7 +179,12 @@ export const initiativeFeedQuery = t.Object({
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
 });
 
-const InitiativeTeamResponse = t.Object({ id: t.Number(), name: t.String(), ref: t.String() });
+const InitiativeTeamResponse = t.Object({
+  id: t.Number(),
+  name: t.String(),
+  ref: t.String(),
+  image: t.Nullable(t.String()),
+});
 
 const InitiativeProjectResponse = t.Object({
   id: t.Number(),

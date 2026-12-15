@@ -377,5 +377,16 @@
     "applicationHint": "Aplikasi pemilik token bot. Anggota melihat namanya saat terhubung."
   },
   "fromHost": "Dari {host}",
-  "findTeam": "Cari tim"
+  "findTeam": "Cari tim",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Unggah",
+    "change": "Ubah",
+    "uploading": "Mengunggah…",
+    "updated": "Avatar diperbarui",
+    "removed": "Avatar dihapus",
+    "tooLarge": "Gambar melebihi batas {mb} MB",
+    "formats": "PNG, JPEG, GIF, WebP, atau AVIF.",
+    "maxSize": "Hingga {mb} MB."
+  }
 }

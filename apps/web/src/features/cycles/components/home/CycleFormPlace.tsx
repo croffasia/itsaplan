@@ -10,7 +10,7 @@ const same = (a: CyclePlace, b: CyclePlace) => a.kind === b.kind && a.id === b.i
 // A team's initials, or a project's key as a tile of the same size, as the Home filter marks a
 // stack of them, so the names line up.
 function mark(place: CyclePlace) {
-  if (place.kind === 'team') return <TeamMark name={place.name} small />;
+  if (place.kind === 'team') return <TeamMark name={place.name} image={place.image} small />;
   return <ProjectMark projectKey={place.key} />;
 }
 

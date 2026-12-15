@@ -19,6 +19,7 @@ import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { homePath } from '@/utils/paths';
 import { useHotkeyFormatter } from '@/context/useHotkeys';
 import type { Command, CommandSection } from '@/utils/commands';
+import WorkspaceMark from '@/components/common/WorkspaceMark';
 
 // The commands that are not tied to one issue: the work items board controls
 // (shown only while the board is open), the general project commands, the projects of
@@ -167,7 +168,15 @@ export function useAppCommands({
           .map((w) => ({
             id: `workspace.switch.${w.id}`,
             label: w.name,
-            icon: <Building2 />,
+            icon: (
+              <WorkspaceMark
+                name={w.name}
+                color={w.color}
+                image={w.image}
+                icon={<Building2 />}
+                className="size-4 rounded-[4px] text-[9px]"
+              />
+            ),
             keywords: 'switch workspace home',
             checked: w.id === workspace?.id,
             run: () => router.push(homePath(w.slug)),

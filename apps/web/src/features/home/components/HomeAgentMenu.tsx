@@ -49,7 +49,7 @@ export default function HomeAgentMenu({
                   onSelect={() => onSelect(agent.id)}
                   className="h-9"
                 >
-                  <AgentMark name={agent.name} />
+                  <AgentMark name={agent.name} image={agent.image} />
                   <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
                     {agent.name}
                   </span>

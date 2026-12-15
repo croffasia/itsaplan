@@ -51,6 +51,7 @@ const agent = (canManage: boolean): AiAgent => ({
   userId: 'bot',
   name: 'Bot',
   username: 'bot',
+  image: null,
   kind: 'internal',
   modelCredentialId: null,
   model: null,

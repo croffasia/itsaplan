@@ -49,6 +49,7 @@ export default function WorkspacesRail({
                 <WorkspaceMark
                   name={workspace.name}
                   color={workspace.color}
+                  image={workspace.image}
                   locked={workspace.locked}
                   className="size-full rounded-[inherit] text-sm"
                 />

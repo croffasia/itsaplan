@@ -2,6 +2,7 @@ import { ChevronDown, Globe, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { LeadTeam } from '@/hooks/useInitiativeLeadTeams';
 import InitiativeTeamPick from '@/components/common/fields/InitiativeTeamPick';
+import TeamMark from '@/components/common/TeamMark';
 
 // The lead team of an initiative in the dialog's title, a menu of `teams` and, when `global`,
 // none for a global initiative. With one choice it only names the team.
@@ -21,7 +22,12 @@ export default function InitiativeDialogTeam({
   const name = (
     <>
       {value ? (
-        <Users className="size-3.5 text-muted-foreground" aria-hidden />
+        <TeamMark
+          name={value.name}
+          image={value.image}
+          icon={<Users className="size-3.5 text-muted-foreground" aria-hidden />}
+          className="size-3.5"
+        />
       ) : (
         <Globe className="size-3.5 text-sky-600 dark:text-sky-300" aria-hidden />
       )}

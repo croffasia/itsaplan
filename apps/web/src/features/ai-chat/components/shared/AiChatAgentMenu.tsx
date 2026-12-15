@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { chatAgentGroups } from '@/utils/chatAgentGroups';
@@ -11,6 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { AgentRunnerStatus } from '@/components/common/agent-chat/AgentRunnerStatus';
 import { agentModelLabel } from '../../utils/agentModelLabel';
 
@@ -47,7 +48,7 @@ export function AiChatAgentMenu({
           )}
           {group.agents.map((agent) => (
             <DropdownMenuItem key={agent.id} onSelect={() => onSelect(agent.id)} className="gap-2">
-              <Bot className="size-4 shrink-0" />
+              <AgentIcon image={agent.image} className="size-4 shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm">{agent.name}</div>
                 <div className="truncate text-xs text-muted-foreground">

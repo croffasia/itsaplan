@@ -41,7 +41,10 @@ export default function SidebarProjectTree() {
   const projects = listed.filter(
     (p) => !needle || p.name.toLowerCase().includes(needle) || p.key.toLowerCase().includes(needle),
   );
-  const teams = new Map<number, { id: number; name: string; projects: Project[] }>();
+  const teams = new Map<
+    number,
+    { id: number; name: string; image: string | null; projects: Project[] }
+  >();
   for (const project of [...projects].sort(byName)) {
     const team = teams.get(project.teamId);
     if (team) team.projects.push(project);
@@ -49,6 +52,7 @@ export default function SidebarProjectTree() {
       teams.set(project.teamId, {
         id: project.teamId,
         name: project.teamName,
+        image: project.teamImage,
         projects: [project],
       });
   }
@@ -88,6 +92,7 @@ export default function SidebarProjectTree() {
           <SidebarProjectTreeTeam
             key={team.id}
             name={team.name}
+            image={team.image}
             projects={team.projects}
             currentKey={currentKey}
             forceOpen={!!needle}

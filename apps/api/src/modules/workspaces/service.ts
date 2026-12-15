@@ -46,6 +46,11 @@ import {
 } from '#shared/workspace-locks';
 import { getAgentSettings, getSharingSettings } from '#modules/settings/service';
 import {
+  deleteUnusedAvatars,
+  removeAvatarImage,
+  uploadAvatarImage,
+} from '#modules/avatars/service';
+import {
   projectGrantOf,
   workspaceRoleGrant,
   type ProjectGrant,
@@ -207,6 +212,7 @@ export async function listWorkspaces(userId: string) {
       name: workspace.name,
       slug: workspace.slug,
       color: workspace.color,
+      image: workspace.image,
       teamCreation: workspace.teamCreation,
       role: workspaceManager.role,
     })
@@ -250,6 +256,7 @@ export async function getWorkspace(workspaceId: number, role: WorkspaceRole) {
       slug: workspace.slug,
       managerCount: db.$count(workspaceManager, eq(workspaceManager.workspaceId, workspace.id)),
       color: workspace.color,
+      image: workspace.image,
       teamCreation: workspace.teamCreation,
       maxConcurrentRuns: workspace.maxConcurrentRuns,
       sharingEnabled: workspace.sharingEnabled,
@@ -411,7 +418,7 @@ export async function deleteWorkspace(workspaceId: number, ownerId: string): Pro
       'Delete the projects and AI agents of its teams and its initiatives first',
     );
   }
-  const pageKeys = await db.transaction(async (tx) => {
+  const { pageKeys, avatars } = await db.transaction(async (tx) => {
     // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
     await lockWorkspaceStorage(tx, workspaceId);
     const assets = await tx
@@ -419,12 +426,51 @@ export async function deleteWorkspace(workspaceId: number, ownerId: string): Pro
       .from(documentAsset)
       .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
       .where(eq(projectDocument.workspaceId, workspaceId));
+    const avatars = await workspaceAvatars(workspaceId, tx);
     await tx.delete(workspace).where(eq(workspace.id, workspaceId));
-    return assets.map((asset) => asset.s3Key);
+    return { pageKeys: assets.map((asset) => asset.s3Key), avatars };
   });
   await deleteObjects(pageKeys);
+  await deleteUnusedAvatars(avatars);
   forgetPersonalWorkspace(ownerId);
   forgetWorkspaceLocks();
+}
+
+// The avatars of the workspace and of its teams, read before a delete removes their rows.
+export async function workspaceAvatars(
+  workspaceId: number,
+  executor: DbExecutor = db,
+): Promise<(string | null)[]> {
+  const rows = await executor
+    .select({ own: workspace.image, team: team.image })
+    .from(workspace)
+    .leftJoin(team, eq(team.workspaceId, workspace.id))
+    .where(eq(workspace.id, workspaceId));
+  return rows.flatMap((row) => [row.own, row.team]);
+}
+
+async function workspaceImage(workspaceId: number): Promise<string | null> {
+  const [row] = await db
+    .select({ image: workspace.image })
+    .from(workspace)
+    .where(eq(workspace.id, workspaceId));
+  return row?.image ?? null;
+}
+
+async function setWorkspaceImage(workspaceId: number, image: string | null): Promise<void> {
+  await db.update(workspace).set({ image }).where(eq(workspace.id, workspaceId));
+}
+
+export async function replaceWorkspaceAvatar(workspaceId: number, file: unknown): Promise<string> {
+  return uploadAvatarImage(await workspaceImage(workspaceId), file, (image) =>
+    setWorkspaceImage(workspaceId, image),
+  );
+}
+
+export async function clearWorkspaceAvatar(workspaceId: number): Promise<void> {
+  await removeAvatarImage(await workspaceImage(workspaceId), (image) =>
+    setWorkspaceImage(workspaceId, image),
+  );
 }
 
 export type WorkspaceCreationBlock = 'restricted' | 'limit';

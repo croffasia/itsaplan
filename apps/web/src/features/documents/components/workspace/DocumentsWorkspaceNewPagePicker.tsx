@@ -83,7 +83,7 @@ export default function DocumentsWorkspaceNewPagePicker({
               key={team[0].teamId}
               heading={
                 <span className="flex items-center gap-1.5">
-                  <TeamMark name={team[0].teamName ?? ''} small />
+                  <TeamMark name={team[0].teamName ?? ''} image={team[0].teamImage} small />
                   <span className="min-w-0 truncate" dir="auto">
                     {team[0].teamName}
                   </span>

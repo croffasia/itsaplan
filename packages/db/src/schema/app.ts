@@ -61,6 +61,8 @@ export const workspace = pgTable(
     slug: text('slug').notNull().unique(),
     // The tile colour in the workspace rails, as #rrggbb; null keeps the neutral tile.
     color: text('color'),
+    // The serve URL of its uploaded avatar, as in user.image; null shows the initial tile.
+    image: text('image'),
     // Who creates teams in it: the owner alone, the owner and admins (managers), or
     // anyone in one of its teams (members).
     teamCreation: text('team_creation').notNull().default('owner'),
@@ -121,6 +123,8 @@ export const team = pgTable(
     // The team's segment in web URLs (/acme/ops/MKT), after its workspace's. Null until an
     // owner sets one; the team id stands in for it until then.
     slug: text('slug').unique(),
+    // The serve URL of its uploaded avatar, as in user.image; null shows the initial tile.
+    image: text('image'),
     // Whether the team is reachable through the MCP server at all. Off closes both the
     // team's own resources (agents, skills, tools, roles, integrations) and every
     // project it owns, whatever each project's own flag says.

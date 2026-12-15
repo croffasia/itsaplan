@@ -160,7 +160,11 @@ export default function InitiativeDialog({
   } else if (project) {
     scope = (
       <InitiativeDialogTeam
-        value={{ id: project.project.teamId, name: project.project.teamName }}
+        value={{
+          id: project.project.teamId,
+          name: project.project.teamName,
+          image: project.project.teamImage,
+        }}
         teams={[]}
         global={false}
         onChange={() => undefined}

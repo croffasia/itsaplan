@@ -51,6 +51,11 @@ import {
 } from '#modules/members/service';
 import { getStats, type StatsDto } from '#modules/analytics/service';
 import { teamSkillObjectKeys } from '#modules/agents/skills/service';
+import {
+  deleteUnusedAvatars,
+  removeAvatarImage,
+  uploadAvatarImage,
+} from '#modules/avatars/service';
 import { deleteObjects } from '@repo/storage';
 import {
   assertMayCreateTeam,
@@ -58,6 +63,7 @@ import {
   workspaceGrant,
   workspaceGrants,
   getWorkspaceRole,
+  workspaceAvatars,
   workspaceHoldsWork,
   withSlugConflict,
 } from '#modules/workspaces/service';
@@ -89,6 +95,7 @@ export interface TeamRow {
   workspaceSlug: string;
   name: string;
   slug: string | null;
+  image: string | null;
   // How web URLs name the team: the slug, or the id while it has none.
   ref: string;
   // Whether the team is reachable over MCP at all. Off closes its own resources and
@@ -256,6 +263,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       workspaceSlug: workspace.slug,
       name: team.name,
       slug: team.slug,
+      image: team.image,
       mcpEnabled: team.mcpEnabled,
       teamCycles: team.teamCycles,
       role: teamMember.role,
@@ -366,6 +374,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       workspaceSlug: row.workspaceSlug,
       name: row.name,
       slug: row.slug,
+      image: row.image,
       ref: teamRef(row),
       mcpEnabled: row.mcpEnabled,
       teamCycles: row.teamCycles,
@@ -879,6 +888,7 @@ export async function createTeam(
         workspaceSlug: space.slug,
         name: row.name,
         slug: row.slug,
+        image: row.image,
         ref: teamRef(row),
         mcpEnabled: row.mcpEnabled,
         teamCycles: row.teamCycles,
@@ -943,7 +953,7 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
   if (!owner) return;
   const takesPages = (await getWorkspaceRole(owner.workspaceId, userId)) === 'owner';
   const skillKeys = await teamSkillObjectKeys(teamId);
-  const pageKeys = await db.transaction(async (tx) => {
+  const deleted = await db.transaction(async (tx) => {
     // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
     await lockWorkspaceStorage(tx, owner.workspaceId);
     const assets = await tx
@@ -951,7 +961,7 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
       .from(documentAsset)
       .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
       .where(eq(projectDocument.teamId, teamId));
-    const deleted = await tx
+    const [row] = await tx
       .delete(team)
       .where(
         and(
@@ -963,10 +973,10 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
             : sql`not exists (select 1 from ${projectDocument} where ${projectDocument.teamId} = ${team.id})`,
         ),
       )
-      .returning({ id: team.id });
-    return deleted.length > 0 ? assets.map((asset) => asset.s3Key) : null;
+      .returning({ image: team.image });
+    return row ? { pageKeys: assets.map((asset) => asset.s3Key), image: row.image } : null;
   });
-  if (pageKeys === null) {
+  if (deleted === null) {
     const holdsWork =
       (await db.$count(project, eq(project.teamId, teamId))) > 0 ||
       (await db.$count(aiAgent, eq(aiAgent.teamId, teamId))) > 0;
@@ -977,7 +987,25 @@ export async function deleteTeam(teamId: number, userId: string): Promise<void> 
         : 'Move or delete the Docs pages of the team first, or ask the owner of its workspace',
     );
   }
-  await deleteObjects([...skillKeys, ...pageKeys]);
+  await deleteObjects([...skillKeys, ...deleted.pageKeys]);
+  await deleteUnusedAvatars([deleted.image]);
+}
+
+async function teamImage(teamId: number): Promise<string | null> {
+  const [row] = await db.select({ image: team.image }).from(team).where(eq(team.id, teamId));
+  return row?.image ?? null;
+}
+
+async function setTeamImage(teamId: number, image: string | null): Promise<void> {
+  await db.update(team).set({ image }).where(eq(team.id, teamId));
+}
+
+export async function replaceTeamAvatar(teamId: number, file: unknown): Promise<string> {
+  return uploadAvatarImage(await teamImage(teamId), file, (image) => setTeamImage(teamId, image));
+}
+
+export async function clearTeamAvatar(teamId: number): Promise<void> {
+  await removeAvatarImage(await teamImage(teamId), (image) => setTeamImage(teamId, image));
 }
 
 async function membershipInTransaction(
@@ -1244,7 +1272,9 @@ export async function releaseWorkspaces(userId: string): Promise<void> {
   const successor = instanceOwner?.id;
   for (const { workspaceId } of owned) {
     if (!(await workspaceHoldsWork(workspaceId))) {
+      const avatars = await workspaceAvatars(workspaceId);
       await db.delete(workspace).where(eq(workspace.id, workspaceId));
+      await deleteUnusedAvatars(avatars);
       continue;
     }
     if (!successor || successor === userId) continue;

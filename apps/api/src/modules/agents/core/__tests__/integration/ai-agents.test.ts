@@ -1241,13 +1241,16 @@ describe('ai agents', () => {
     expect(detached.data?.projects.map((p) => p.key)).toEqual(['OPS']);
   });
 
-  // An agent is set up and talked to entirely over MCP. What stays out serves the chat
-  // UI, in a project and on the home page: the agents to chat with there, the streamed
-  // run and the caller's own thread history, plus this agent's run history and the traces
-  // of those runs — the analytics routes carry the project-wide run feed MCP reads instead.
+  // An agent is set up and talked to entirely over MCP. What stays out is its avatar, a
+  // file upload, and what serves the chat UI, in a project and on the home page: the
+  // agents to chat with there, the streamed run and the caller's own thread history, plus
+  // this agent's run history and the traces of those runs — the analytics routes carry the
+  // project-wide run feed MCP reads instead.
   it('exposes agent management and the run to MCP', () => {
     const untagged = untaggedRoutes((route) => route.includes('/ai-agents'));
     expect(untagged).toEqual([
+      'POST /teams/:teamId/ai-agents/:agentId/avatar',
+      'DELETE /teams/:teamId/ai-agents/:agentId/avatar',
       'GET /teams/:teamId/ai-agents/:agentId/runs',
       'GET /teams/:teamId/ai-agents/:agentId/traces',
       'GET /teams/:teamId/ai-agents/:agentId/traces/:traceId',

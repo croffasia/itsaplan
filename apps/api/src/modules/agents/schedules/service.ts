@@ -32,6 +32,7 @@ export interface AgentScheduleRow {
   projectId: number;
   agentId: number;
   agentName: string;
+  agentImage: string | null;
   name: string;
   type: AgentScheduleType;
   prompt: string;
@@ -61,6 +62,7 @@ const columns = {
   projectId: agentSchedule.projectId,
   agentId: agentSchedule.agentId,
   agentName: user.name,
+  agentImage: user.image,
   name: agentSchedule.name,
   type: agentSchedule.type,
   prompt: agentSchedule.prompt,

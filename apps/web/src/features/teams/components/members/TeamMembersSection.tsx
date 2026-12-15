@@ -197,6 +197,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
         <TeamInviteDialog
           teamId={teamId}
           teamName={team.name}
+          teamImage={team.image}
           teamRole={team.role}
           onClose={() => setInviting(false)}
         />

@@ -91,6 +91,7 @@ export type ListedInvite = Omit<InviteRow, 'token'> & { token: string | null };
 export interface InviteView {
   token: string;
   teamName: string;
+  teamImage: string | null;
   teamRef: string;
   workspaceSlug: string;
   projectKey: string | null;
@@ -426,6 +427,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
       token: teamInvite.token,
       teamId: team.id,
       teamName: team.name,
+      teamImage: team.image,
       teamSlug: team.slug,
       workspaceSlug: workspace.slug,
       projectKey: project.key,
@@ -451,6 +453,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
   return {
     token: r.token,
     teamName: r.teamName,
+    teamImage: r.teamImage,
     teamRef: teamRef({ id: r.teamId, slug: r.teamSlug }),
     workspaceSlug: r.workspaceSlug,
     projectKey: r.projectKey,
@@ -661,6 +664,7 @@ export async function listReceivedInvites(
         token: teamInvite.token,
         workspaceName: workspace.name,
         teamName: team.name,
+        teamImage: team.image,
         projectKey: project.key,
         projectName: project.name,
         teamRole: teamInvite.teamRole,

@@ -74,9 +74,10 @@ export function ChatPanelList({
   const starred = favorites.filter((thread) => !answeringIds.has(thread.id));
   const { today, earlier } = threadGroups(threads, answeringIds);
 
+  const agentOf = (id: number) => agents.find((one) => one.id === id);
   // On the home page an agent goes with its team: names repeat across teams.
   const agentName = (id: number) => {
-    const agent = agents.find((one) => one.id === id);
+    const agent = agentOf(id);
     return agent ? [agent.name, agent.teamName].filter(Boolean).join(' · ') : '';
   };
   const pick = (open: () => void) => {
@@ -89,6 +90,7 @@ export function ChatPanelList({
       key={session.id}
       title={titleOf(session)}
       agentName={agentName(session.agentId)}
+      agentImage={agentOf(session.agentId)?.image ?? null}
       answering={session.running}
       active={session.id === chats.active?.id}
       onSelect={() => pick(() => chats.show(session.id))}
@@ -101,6 +103,7 @@ export function ChatPanelList({
       projectKey={projectKey}
       thread={thread}
       agentName={agentName(thread.agentId)}
+      agentImage={agentOf(thread.agentId)?.image ?? null}
       active={thread.id === chats.active?.threadId}
       query={search}
       onSelect={() => pick(() => chats.openThread(thread))}

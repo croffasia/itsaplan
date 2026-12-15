@@ -16,6 +16,7 @@ export interface AgentSchedule {
   projectId: number;
   agentId: number;
   agentName: string;
+  agentImage: string | null;
   name: string;
   type: AgentScheduleType;
   // Empty on a status schedule that sends no task of its own.

@@ -45,6 +45,7 @@ export const RunnerQueueResponse = t.Object({
   ...pageResponse(
     t.Object({
       ...run.properties,
+      agentImage: t.Nullable(t.String()),
       issueId: t.Nullable(t.Number()),
       sequenceNumber: t.Nullable(t.Number()),
       issueTitle: t.Nullable(t.String()),

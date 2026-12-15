@@ -110,9 +110,10 @@ export interface AiAgentRow {
   // The projects of the team the agent works in, by key. Membership is what grants
   // its key access to a project, so this is the list an operator edits.
   projects: AgentProject[];
-  // name lives on the bot user; username is the team-scoped handle.
+  // name and image are stored on the bot user; username is the team-scoped handle.
   name: string;
   username: string;
+  image: string | null;
   kind: AgentKind;
   modelCredentialId: number | null;
   model: string | null;
@@ -169,6 +170,7 @@ function mapAgent(row: {
   userId: string;
   name: string;
   username: string;
+  image: string | null;
   kind: string;
   modelCredentialId: number | null;
   model: string | null;
@@ -204,6 +206,7 @@ function mapAgent(row: {
     userId: row.userId,
     name: row.name,
     username: row.username,
+    image: row.image,
     kind: row.kind as AgentKind,
     modelCredentialId: row.modelCredentialId,
     model: row.model,
@@ -245,6 +248,7 @@ const agentColumns = {
   userId: aiAgent.userId,
   name: user.name,
   username: aiAgent.username,
+  image: user.image,
   kind: aiAgent.kind,
   modelCredentialId: aiAgent.modelCredentialId,
   model: aiAgent.model,
@@ -476,7 +480,13 @@ export async function homeChatScope(
 
 export async function listProjectAgents(projectId: number) {
   const rows = await db
-    .select({ id: aiAgent.id, name: user.name, kind: aiAgent.kind, model: aiAgent.model })
+    .select({
+      id: aiAgent.id,
+      name: user.name,
+      image: user.image,
+      kind: aiAgent.kind,
+      model: aiAgent.model,
+    })
     .from(aiAgent)
     .innerJoin(user, eq(user.id, aiAgent.userId))
     .where(inProject(projectId))

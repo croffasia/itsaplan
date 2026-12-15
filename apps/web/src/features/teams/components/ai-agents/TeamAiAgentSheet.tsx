@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { AgentChatPanel } from '@/components/common/agent-chat/AgentChatPanel';
+import AgentTile from '@/components/common/agent-chat/AgentTile';
 import { useAgentChat } from '@/hooks/useAgentChat';
 import { useAgentSection } from '../../context/agentSection';
 import { AgentSheetForm } from './AgentSheetForm';
@@ -86,9 +87,12 @@ function SheetBody({ initialAgent }: { initialAgent: AiAgent | null }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-border/60 px-5 pt-4 pb-3.5">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground ring-1 ring-border/60">
-          <KindIcon className="size-4.5" />
-        </div>
+        <AgentTile
+          size="lg"
+          icon={KindIcon}
+          image={agent?.image}
+          className="size-9 text-muted-foreground ring-1 ring-border/60 [&>svg]:size-4.5"
+        />
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <div className="min-w-0">
             <SheetTitle className="truncate text-sm">

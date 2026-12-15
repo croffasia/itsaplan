@@ -139,6 +139,7 @@ export const ProjectResponse = t.Object({
   id: t.Number(),
   teamId: t.Number(),
   teamName: t.String(),
+  teamImage: t.Nullable(t.String()),
   teamRef: t.String({ description: "The team's slug, or its id while it has none." }),
   workspaceSlug: t.String({ description: "The workspace's slug: web URLs start with it." }),
   key: t.String(),

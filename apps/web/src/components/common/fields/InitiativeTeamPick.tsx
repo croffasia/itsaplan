@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Globe, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { LeadTeam } from '@/hooks/useInitiativeLeadTeams';
+import TeamMark from '@/components/common/TeamMark';
 import PopoverPick from './PopoverPick';
 
 // Picks an initiative's lead team out of `teams`, or none for a global one when `global`.
@@ -51,7 +52,7 @@ export default function InitiativeTeamPick({
         ...teams.map((team) => ({
           key: String(team.id),
           search: team.name,
-          icon: <Users />,
+          icon: <TeamMark name={team.name} image={team.image} icon={<Users />} small />,
           label: team.name,
           selected: value?.id === team.id,
           onSelect: () => onChange(team),

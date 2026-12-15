@@ -29,6 +29,7 @@ import {
 } from '@/services/customTools.service';
 import { Button } from '@/components/ui/button';
 import { useAgentCan, useAgentSection } from '../../context/agentSection';
+import AgentAvatarField from './AgentAvatarField';
 import { AgentSkillsPanel } from './AgentSkillsPanel';
 import { AgentToolsPanel } from './AgentToolsPanel';
 import TeamAiAgentFields, { AGENT_EXPANDED_WIDTH } from './TeamAiAgentFields';
@@ -255,6 +256,7 @@ export function AgentSheetForm({
       models={providerModelsQuery.data ?? []}
       modelsLoading={providerModelsQuery.isLoading}
       agent={agent}
+      avatar={agent && canSave ? <AgentAvatarField agent={agent} /> : null}
       skillsContent={skillsContent}
       skillsBadge={countBadge(selectedSkills.length, skillsLibrary.length)}
       toolsContent={toolsContent}

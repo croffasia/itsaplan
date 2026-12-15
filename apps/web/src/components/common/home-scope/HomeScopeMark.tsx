@@ -22,6 +22,7 @@ export default function HomeScopeMark({
       <WorkspaceMark
         name={option.label}
         color={option.color}
+        image={option.image}
         className={cn(
           small ? 'size-4 rounded-[4px] text-[9px]' : 'size-5 rounded-[5px] text-[11px]',
           className,
@@ -30,7 +31,9 @@ export default function HomeScopeMark({
     );
   }
   if (option.kind === 'teamIds') {
-    return <TeamMark name={option.label} small={small} className={className} />;
+    return (
+      <TeamMark name={option.label} image={option.image} small={small} className={className} />
+    );
   }
   if (tile) {
     return (

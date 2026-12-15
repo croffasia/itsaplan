@@ -12,6 +12,7 @@ import MarkedText from '@/components/common/MarkedText';
 export function ChatPanelListItem({
   title,
   agentName,
+  agentImage,
   snippet,
   when,
   answering = false,
@@ -22,6 +23,7 @@ export function ChatPanelListItem({
 }: {
   title: string;
   agentName: string;
+  agentImage: string | null;
   snippet?: string;
   when?: string;
   answering?: boolean;
@@ -45,6 +47,7 @@ export function ChatPanelListItem({
       >
         <AgentTile
           size="lg"
+          image={agentImage}
           working={answering}
           className={cn('row-span-2', active && 'bg-background')}
         />

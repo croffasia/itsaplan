@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useDroppable } from '@dnd-kit/core';
 import { useQueryClient } from '@tanstack/react-query';
 import TeamMark from '@/components/common/TeamMark';
+import WorkspaceMark from '@/components/common/WorkspaceMark';
 import { cn } from '@/lib/utils';
 import { documentsQuery } from '@/services/documents.service';
 import type { WorkspaceDocumentsSpace } from '../../hooks/useDocumentsOfWorkspace';
@@ -62,9 +63,15 @@ export default function DocumentsWorkspaceSpaceRow({
       {space.kind === 'project' && (
         <DocumentsProjectKey projectRef={space.key} className="max-w-16" />
       )}
-      {space.kind === 'team' && <TeamMark name={space.name} small />}
+      {space.kind === 'team' && <TeamMark name={space.name} image={space.image} small />}
       {space.kind === 'workspace' && (
-        <Building2 className="size-3.5 shrink-0 text-muted-foreground" />
+        <WorkspaceMark
+          name={space.name}
+          color={null}
+          image={space.image}
+          icon={<Building2 className="size-3.5 shrink-0 text-muted-foreground" />}
+          className="size-3.5 rounded-[3px] text-[8px]"
+        />
       )}
       <span className="min-w-0 flex-1 truncate text-start" dir="auto">
         {space.name}

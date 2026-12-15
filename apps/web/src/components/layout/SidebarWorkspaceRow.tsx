@@ -37,6 +37,7 @@ export default function SidebarWorkspaceRow({
       <WorkspaceMark
         name={workspace.name}
         color={workspace.color}
+        image={workspace.image}
         locked={workspace.locked}
         className="size-6 text-xs"
       />

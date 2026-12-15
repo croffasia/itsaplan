@@ -5,7 +5,12 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { WorkspaceSectionExtras } from '@/cloud';
 import type { TeamCreation, WorkspacePatch } from '@/lib/api/endpoints/workspaces';
-import { useUpdateWorkspace, useWorkspaceQuery } from '@/services/workspaces.service';
+import {
+  useUpdateWorkspace,
+  useWorkspaceAvatar,
+  useWorkspaceQuery,
+} from '@/services/workspaces.service';
+import AvatarUpload from '@/components/common/AvatarUpload';
 import WorkspaceMark from '@/components/common/WorkspaceMark';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import SettingsCard from '@/components/common/page/SettingsCard';
@@ -39,6 +44,7 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
   const tCommon = useTranslations('common');
   const workspace = useWorkspaceQuery(workspaceId).data;
   const update = useUpdateWorkspace(workspaceId);
+  const avatar = useWorkspaceAvatar(workspaceId);
   const [name, setName] = useState<string | null>(null);
   const [slug, setSlug] = useState<string | null>(null);
   // An empty field clears the colour back to the neutral tile.
@@ -100,6 +106,22 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
       <div className="space-y-10">
         <SettingsSection title={t('info.workspace')} description={t('info.workspaceHint')}>
           <SettingsCard className="space-y-4 p-4">
+            <div className="space-y-1.5">
+              <Label>{tCommon('avatar.title')}</Label>
+              <AvatarUpload
+                preview={
+                  <WorkspaceMark
+                    name={workspace.name}
+                    color={workspace.color}
+                    image={workspace.image}
+                    className="size-16 text-lg"
+                  />
+                }
+                hasImage={!!workspace.image}
+                onUpload={avatar.upload}
+                onRemove={avatar.remove}
+              />
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="workspace-name">{tCommon('name')}</Label>
               <Input

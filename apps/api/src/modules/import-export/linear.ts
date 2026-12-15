@@ -37,7 +37,7 @@ export interface CreateLinearImportJobInput {
   apiToken: string;
   teamId: string;
   teamKey: string;
-  projectFilter: 'project' | 'none';
+  projectFilter: 'all' | 'project' | 'none';
   projectId?: string;
 }
 
@@ -237,6 +237,9 @@ export function linearJobFields(input: CreateLinearImportJobInput) {
   }
   if (input.projectFilter === 'none' && projectId) {
     throw new HttpError(400, 'projectId must be empty to import issues with no project');
+  }
+  if (input.projectFilter === 'all' && projectId) {
+    throw new HttpError(400, 'projectId must be empty to import the entire team');
   }
   return {
     source: 'linear' as const,

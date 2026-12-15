@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'bun:test';
-import { readerForJob, registerImportSource, sourceProjectKeyForJob } from '../../import-sources';
+import {
+  readerForJob,
+  registerImportSource,
+  sourceKeepsNumbersForJob,
+  sourceProjectKeyForJob,
+} from '../../import-sources';
 import { LinearReader } from '../../linear-adapter';
 import { PlaneReader } from '../../plane-adapter';
 import { TrelloReader } from '../../trello-adapter';
@@ -32,7 +37,12 @@ describe('readerForJob', () => {
     );
   });
 
-  it('builds a Linear reader for one project of a team, or for its issues with no project', () => {
+  it('builds a Linear reader for a team, one of its projects, or its issues with no project', () => {
+    const forTeam = {
+      id: 8,
+      source: 'linear',
+      config: { teamId: 'team-1', teamKey: 'ATO', projectFilter: 'all', projectId: null },
+    };
     const forProject = {
       id: 8,
       source: 'linear',
@@ -43,13 +53,16 @@ describe('readerForJob', () => {
       source: 'linear',
       config: { teamId: 'team-1', teamKey: 'ATO', projectFilter: 'none', projectId: null },
     };
+    expect(readerForJob(forTeam, linearCredential, log)).toBeInstanceOf(LinearReader);
     expect(readerForJob(forProject, linearCredential, log)).toBeInstanceOf(LinearReader);
     expect(readerForJob(forNoProject, linearCredential, log)).toBeInstanceOf(LinearReader);
   });
 
   it.each([
     { teamKey: 'ATO', projectFilter: 'none', projectId: null },
+    { teamKey: 'ATO', projectFilter: 'all', projectId: null },
     { teamId: 'team-1', teamKey: 'ATO', projectFilter: 'project', projectId: null },
+    { teamId: 'team-1', teamKey: 'ATO', projectFilter: 'some', projectId: null },
     { teamId: 'team-1', teamKey: 'ATO' },
   ])('refuses a Linear job with no complete scope: %o', (config) => {
     const job = { id: 8, source: 'linear', config };
@@ -162,5 +175,25 @@ describe('sourceProjectKeyForJob', () => {
 
   it('returns null for a Trello job: a card has no key-style identifier', () => {
     expect(sourceProjectKeyForJob({ id: 9, source: 'trello', config: trelloConfig })).toBeNull();
+  });
+});
+
+describe('sourceKeepsNumbersForJob', () => {
+  it.each([
+    ['all', true],
+    ['project', false],
+    ['none', false],
+  ])('asks to keep the numbers for a Linear %s job: %p', (projectFilter, keeps) => {
+    const job = {
+      id: 8,
+      source: 'linear',
+      config: { teamId: 'team-1', teamKey: 'ATO', projectFilter, projectId: null },
+    };
+    expect(sourceKeepsNumbersForJob(job)).toBe(keeps);
+  });
+
+  it('never asks for Plane or Trello jobs', () => {
+    expect(sourceKeepsNumbersForJob({ id: 7, source: 'plane', config: {} })).toBe(false);
+    expect(sourceKeepsNumbersForJob({ id: 9, source: 'trello', config: trelloConfig })).toBe(false);
   });
 });

@@ -720,11 +720,12 @@
       "apiKey": "API key",
       "apiKeyHint": "Creane una in Linear sotto Settings → Security & access → Personal API keys. L'accesso in sola lettura basta.",
       "stepScope": "Scegli una squadra e un progetto",
-      "scopeHint": "Scegli una squadra, poi uno dei suoi progetti o le sue issue senza progetto. Le issue archiviate vengono importate anch'esse.",
+      "scopeHint": "Scegli una squadra, poi l'intera squadra, uno dei suoi progetti o le sue issue senza progetto. Le issue archiviate vengono importate anch'esse. L'importazione dell'intera squadra in un progetto senza issue mantiene i numeri di Linear.",
       "team": "Squadra",
       "teamPlaceholder": "Seleziona una squadra",
       "project": "Progetto",
       "projectPlaceholder": "Seleziona un progetto",
+      "entireTeam": "Intera squadra",
       "noProject": "Issue senza progetto",
       "noTeams": "Questa API key non vede squadre."
     },

@@ -720,11 +720,12 @@
       "apiKey": "Clave de API",
       "apiKeyHint": "Créala en Linear, en Settings → Security & access → Personal API keys. Basta con acceso de solo lectura.",
       "stepScope": "Elige un equipo y un proyecto",
-      "scopeHint": "Elige un equipo y, después, uno de sus proyectos o sus tickets sin proyecto. También se importan los tickets archivados.",
+      "scopeHint": "Elige un equipo y, después, el equipo entero, uno de sus proyectos o sus tickets sin proyecto. También se importan los tickets archivados. Al importar el equipo entero en un proyecto sin tickets se conservan los números de Linear.",
       "team": "Equipo",
       "teamPlaceholder": "Selecciona un equipo",
       "project": "Proyecto",
       "projectPlaceholder": "Selecciona un proyecto",
+      "entireTeam": "Equipo entero",
       "noProject": "Tickets sin proyecto",
       "noTeams": "Esta clave de API no ve ningún equipo."
     },

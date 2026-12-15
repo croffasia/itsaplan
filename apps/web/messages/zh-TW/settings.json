@@ -720,11 +720,12 @@
       "apiKey": "API 金鑰",
       "apiKeyHint": "在 Linear 的 Settings → Security & access → Personal API keys 中建立。唯讀權限即可。",
       "stepScope": "選擇團隊和專案",
-      "scopeHint": "選擇一個團隊，然後選擇它的一個專案，或該團隊中沒有專案的工作項目。已封存的工作項目也會匯入。",
+      "scopeHint": "選擇一個團隊，然後選擇整個團隊、它的一個專案，或該團隊中沒有專案的工作項目。已封存的工作項目也會匯入。將整個團隊匯入沒有工作項目的專案時，會保留 Linear 的工作項目編號。",
       "team": "團隊",
       "teamPlaceholder": "選擇一個團隊",
       "project": "專案",
       "projectPlaceholder": "選擇一個專案",
+      "entireTeam": "整個團隊",
       "noProject": "無專案的工作項目",
       "noTeams": "此 API 金鑰看不到任何團隊。"
     },

@@ -9,12 +9,14 @@ import {
 } from '@/components/ui/select';
 import type { LinearTeamOption } from '@/lib/api/endpoints/importExport';
 
-// The project choice for the team's issues that belong to no project. Linear ids
-// are UUIDs, so it never collides with one.
+// The project choices for all the team's issues and for those that belong to no
+// project. Linear ids are UUIDs, so neither collides with one.
+export const ENTIRE_TEAM = 'entire-team';
 export const NO_PROJECT = 'no-project';
 
-// The teams the tested key can see, then one project of the picked team or its
-// issues with no project. This component only picks; the parent shows the review.
+// The teams the tested key can see, then all the picked team's issues, one of its
+// projects or its issues with no project. This component only picks; the parent shows
+// the review.
 export default function SettingsImportExportLinearScopePicker({
   teams,
   team,
@@ -63,6 +65,7 @@ export default function SettingsImportExportLinearScopePicker({
                 <SelectValue placeholder={t('linear.projectPlaceholder')} />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value={ENTIRE_TEAM}>{t('linear.entireTeam')}</SelectItem>
                 {team.projects.map((project) => (
                   <SelectItem key={project.id} value={project.id}>
                     {project.name}

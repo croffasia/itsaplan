@@ -113,7 +113,7 @@ export interface LinearImportJobFields extends LinearConnectionInput {
   source: 'linear';
   teamId: string;
   teamKey: string;
-  projectFilter: 'project' | 'none';
+  projectFilter: 'all' | 'project' | 'none';
   projectId?: string;
 }
 

@@ -15,6 +15,7 @@ import type {
   CanonicalComment,
   CanonicalCustomField,
   CanonicalCycle,
+  CanonicalInitiative,
   CanonicalIssue,
   CanonicalLabel,
   CanonicalRelation,
@@ -28,6 +29,7 @@ import {
   mapLinearCycles,
   mapLinearIssue,
   mapLinearLabels,
+  mapLinearProject,
   mapLinearRelations,
   mapLinearStates,
   parentOutsideScope,
@@ -36,6 +38,7 @@ import {
   type LinearCycleNode,
   type LinearIssueNode,
   type LinearLabelNode,
+  type LinearProjectNode,
   type LinearRelationNode,
   type LinearScope,
   type LinearStateNode,
@@ -60,6 +63,7 @@ const MAX_RATE_LIMIT_WAIT_MS = 3_600_000;
 const ISSUE_FIELDS = `
   id identifier number title description priority dueDate createdAt updatedAt trashed
   state { id }
+  project { id }
   assignee { email }
   cycle { id }
   parent { id identifier team { id } project { id } }
@@ -92,6 +96,20 @@ const CYCLES_QUERY = `query Cycles($teamId: String!, $after: String) {
   team(id: $teamId) {
     connection: cycles(first: ${PAGE_SIZE}, after: $after, includeArchived: true) {
       nodes { id number name startsAt endsAt description }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+const PROJECTS_QUERY = `query Projects($teamId: String!, $after: String) {
+  team(id: $teamId) {
+    connection: projects(first: ${PAGE_SIZE}, after: $after, includeArchived: true) {
+      nodes {
+        id name description content
+        status { type }
+        lead { email }
+        startDate targetDate createdAt updatedAt
+      }
       pageInfo { hasNextPage endCursor }
     }
   }
@@ -215,7 +233,7 @@ export class LinearReader implements SourceReader {
     }
   }
 
-  // The project the job reads, or the team for its issues with no project.
+  // The project the job reads, or the team for all its issues or those with no project.
   async describeSource(): Promise<SourceProject> {
     if (this.scope.projectFilter === 'project') {
       const { project } = await this.graphql<{ project: { name: string; url: string } }>(
@@ -265,11 +283,28 @@ export class LinearReader implements SourceReader {
     return [];
   }
 
+  // Each Linear project of the job's scope becomes an initiative.
+  async listInitiatives(): Promise<CanonicalInitiative[]> {
+    if (this.scope.projectFilter === 'none') return [];
+    const nodes = await this.paginate<LinearProjectNode, TeamConnectionData<LinearProjectNode>>(
+      PROJECTS_QUERY,
+      { teamId: this.scope.teamId },
+      (data) => data.team.connection,
+    );
+    const kept =
+      this.scope.projectFilter === 'all'
+        ? nodes
+        : nodes.filter((node) => node.id === this.scope.projectId);
+    return kept.map(mapLinearProject);
+  }
+
   async listIssues(cursor: string | null): Promise<Page<CanonicalIssue>> {
-    const project =
-      this.scope.projectFilter === 'none' ? { null: true } : { id: { eq: this.scope.projectId } };
+    const filter: Record<string, unknown> = { team: { id: { eq: this.scope.teamId } } };
+    if (this.scope.projectFilter === 'none') filter.project = { null: true };
+    if (this.scope.projectFilter === 'project')
+      filter.project = { id: { eq: this.scope.projectId } };
     const data = await this.graphql<ConnectionData<LinearIssueNode>>(ISSUES_QUERY, {
-      filter: { team: { id: { eq: this.scope.teamId } }, project },
+      filter,
       after: cursor,
     });
     // includeArchived also returns issues in Linear's trash, which are deleted there.

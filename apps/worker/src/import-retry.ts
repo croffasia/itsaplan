@@ -9,6 +9,10 @@ export const MAX_ATTEMPTS = 10;
 // SettingsImportExportJobRetryBanner.tsx (apps/web) matches this exact last_error.
 const RATE_LIMITED = 'rate limited';
 
+// A job that keeps the source's numbers found one already taken in its project. A retry
+// cannot free it, and a fresh number in its place would break the kept sequence.
+export class SourceNumberTakenError extends Error {}
+
 export type TickErrorOutcome =
   | { action: 'retry'; delayMs: number; lastError: string; countsAsAttempt: boolean }
   | { action: 'fail'; lastError: string };
@@ -23,7 +27,8 @@ export function tickErrorOutcome(error: unknown, attempts: number): TickErrorOut
     };
   }
   const message = errorText(error);
-  if (attempts >= MAX_ATTEMPTS) return { action: 'fail', lastError: message };
+  if (attempts >= MAX_ATTEMPTS || error instanceof SourceNumberTakenError)
+    return { action: 'fail', lastError: message };
   return {
     action: 'retry',
     delayMs: equalJitterBackoffMs(attempts),

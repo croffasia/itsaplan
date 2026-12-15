@@ -9,6 +9,9 @@ import type { ImportLog, SourceReader } from './reader';
 export interface CommonImportConfig {
   unmatchedUserPolicy?: 'unassigned' | 'skip';
   stateOverrides?: Record<string, CanonicalStateCategory>;
+  // Set once by Discover's first tick and never changed: whether the job's issues keep
+  // the source's own numbers. Absent until then, and on a job that started before it.
+  keepSourceNumbers?: boolean;
 }
 
 export interface PlaneImportConfig extends CommonImportConfig {
@@ -21,8 +24,9 @@ export interface LinearImportConfig extends CommonImportConfig {
   teamId: string;
   // The team's issue-key prefix ("ATO" in "ATO-505") for Rewrite.
   teamKey: string;
-  // One job imports one project of the team, or the team's issues with no project.
-  projectFilter: 'project' | 'none';
+  // One job imports all the team's issues, one project of the team, or the team's issues
+  // with no project.
+  projectFilter: 'all' | 'project' | 'none';
   projectId: string | null;
 }
 
@@ -43,6 +47,10 @@ export interface ImportSourceDefinition<Credential, Config> {
   ): SourceReader;
   // The prefix of the source's own issue identifiers ("ROOMS" in "ROOMS-524").
   projectKey(config: Partial<Config>): string | null;
+  // Whether the job's issues keep the source's own numbers when its project has none
+  // yet. Only a job that brings every issue of the source's number sequence asks for it:
+  // a later job into the same project would get fresh numbers between the kept ones.
+  keepsSourceNumbers?(config: Partial<Config>): boolean;
 }
 
 type StoredSourceDefinition = ImportSourceDefinition<unknown, unknown>;
@@ -79,7 +87,11 @@ registerImportSource<LinearCredential, LinearImportConfig>('linear', {
       throw new Error(`import job ${jobId} has a credential that is not a Linear API key`);
     }
     const { teamId, projectFilter, projectId } = config;
-    if (!teamId || !(projectFilter === 'none' || (projectFilter === 'project' && projectId))) {
+    const scoped =
+      projectFilter === 'all' ||
+      projectFilter === 'none' ||
+      (projectFilter === 'project' && projectId);
+    if (!teamId || !scoped) {
       throw new Error(`import job ${jobId} has no source project configured`);
     }
     return new LinearReader(
@@ -94,6 +106,8 @@ registerImportSource<LinearCredential, LinearImportConfig>('linear', {
     );
   },
   projectKey: (config) => config.teamKey ?? null,
+  // The issue numbers belong to the team, so only a whole-team job keeps them.
+  keepsSourceNumbers: (config) => config.projectFilter === 'all',
 });
 
 registerImportSource<TrelloCredential, TrelloImportConfig>('trello', {
@@ -150,4 +164,8 @@ export function readerForJob(
 
 export function sourceProjectKeyForJob(job: ImportJobSource): string | null {
   return definitionOf(job).projectKey(job.config);
+}
+
+export function sourceKeepsNumbersForJob(job: ImportJobSource): boolean {
+  return definitionOf(job).keepsSourceNumbers?.(job.config) ?? false;
 }

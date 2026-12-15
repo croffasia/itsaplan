@@ -27,6 +27,11 @@ spec:
       {{- if .Values.serviceAccount.create }}
       serviceAccountName: {{ .Values.serviceAccount.name | default (include "itsaplan.fullname" .) }}
       {{- end }}
+      {{- if .Values.pro }}
+      # The pod's pause process reaps what the custom tools the api runs, or their builds,
+      # leave behind.
+      shareProcessNamespace: true
+      {{- end }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}

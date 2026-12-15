@@ -44,6 +44,27 @@ are generated on the first deploy and stay stable across later ones — nothing 
 hand. Optional variables from `.env.example` — legal document URLs, telemetry opt-out,
 worker tuning — go in **Environment Variables**.
 
+## Custom agent tools
+
+On the Team or Pro plan, the `tools` service of the Pro stack runs agent tools written with
+[`@itsaplan/tools`](https://www.npmjs.com/package/@itsaplan/tools). It holds none of the api's
+secrets. Coolify generates the token the api and the service share. The service shares the
+stack's network, so an integration reaches the database and the object store, though without
+their passwords.
+
+1. In god mode, open **Custom AI tools** and add the integrations in one of two ways:
+   - Click **Upload**, pick a zip of their sources, then click **Turn on** for each.
+   - Put their builds in the `custom-tools` volume of the `tools` service, then click
+     **Reload**. To keep them in a folder of the server, add a Directory Mount on `/tools` under
+     the service's **Storages**.
+2. Each integration is listed as Offered.
+
+The runner installs the packages of uploaded sources from the npm registry, so the `tools`
+service needs to reach it.
+
+The tools folder, the limits and the troubleshooting are in
+[Custom agent tools](https://itsaplan.dev/deploy/custom-tools).
+
 ## External S3 storage
 
 The service stores attachments in the bundled RustFS unless `S3_EXTERNAL_ENDPOINT` is set. To

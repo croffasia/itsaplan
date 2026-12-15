@@ -66,6 +66,7 @@ Each API pod applies the database migrations in its `migrate` init container bef
 | PostgreSQL        | StatefulSet + Service + PVC | `postgresql.enabled` (default `true`) |
 | RustFS            | Deployment + Service + PVC  | `minio.enabled` (default `true`)      |
 | RustFS bucket init | Job (Helm hook)            | `minio.enabled`                       |
+| Custom tools runner pod | Deployment + Service + NetworkPolicy | `pro` and `customTools.enabled` |
 
 Ingress, TLS certificates, and a ServiceAccount are available but disabled by default.
 
@@ -191,6 +192,47 @@ secrets:
 ```
 
 Set both keys or neither: with only one of them set, uploads fail with an error that says so.
+
+## Custom agent tools
+
+On the Team or Pro plan, the Pro images run agent tools written with
+[`@itsaplan/tools`](https://www.npmjs.com/package/@itsaplan/tools). The api pods run the
+integrations uploaded in god mode themselves:
+
+- While the api runs as root, as by default, the integrations run as the user `bun` and cannot
+  read the api's secrets. With `securityContext.runAsUser` set, they run as the api's user and
+  can read them.
+- They share the api pod's network, memory and processor, and its service account token. With an
+  [IAM role for the service account](#iam-role-instead-of-access-keys), they can read that role's
+  token too, and reach the bucket with it: run them in a pod of their own then.
+
+To run them in a runner pod of their own, add to your values:
+
+```yaml
+customTools:
+  enabled: true
+  volume:
+    persistentVolumeClaim:
+      claimName: itsaplan-tools
+
+secrets:
+  customToolsToken: "<openssl rand -hex 32>"
+```
+
+- `customTools.volume` is any pod volume source that holds the tools folder. The chart mounts it
+  read-only on `/tools`. A ConfigMap holds single-file integrations, one key each.
+- Without `customTools.volume`, the runner runs only the integrations uploaded in god mode.
+- The runner installs the packages of uploaded sources from the npm registry, so its pod needs
+  egress to it.
+- With `existingSecret`, put the token in that Secret as `CUSTOM_TOOLS_TOKEN`.
+- The runner pod gets only the token from the Secret.
+- Its NetworkPolicy admits only the api pods, and lets the runner reach only DNS and public
+  addresses, on clusters whose network plugin enforces NetworkPolicy. List the CIDRs of the
+  internal services the integrations call in `customTools.networkPolicy.allowedCidrs`, and their
+  hosts in `api.env.SSRF_ALLOWED_HOSTS`.
+
+The tools folder, the limits and the troubleshooting are in
+[Custom agent tools](https://itsaplan.dev/deploy/custom-tools).
 
 ## Secrets in production
 

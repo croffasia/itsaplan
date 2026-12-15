@@ -6,12 +6,16 @@ export interface Webhook {
   id: number;
   projectId: number;
   url: string;
-  // Null in the list for a caller who may neither create nor edit webhooks.
-  secret: string | null;
   events: string[];
   isActive: boolean;
   createdAt: string;
 }
+
+export interface WebhookSecret {
+  secret: string;
+}
+
+export type WebhookWithSecret = Webhook & WebhookSecret;
 
 export interface NewWebhookInput {
   url: string;
@@ -61,7 +65,7 @@ export const listWebhooks = (projectKey: string) =>
   request<Webhook[]>(`/projects/${projectKey}/webhooks`);
 
 export const createWebhook = (projectKey: string, input: NewWebhookInput) =>
-  request<Webhook>(`/projects/${projectKey}/webhooks`, {
+  request<WebhookWithSecret>(`/projects/${projectKey}/webhooks`, {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -69,8 +73,11 @@ export const createWebhook = (projectKey: string, input: NewWebhookInput) =>
 export const updateWebhook = (webhookId: number, patch: WebhookPatch) =>
   request<Webhook>(`/webhooks/${webhookId}`, { method: 'PATCH', body: JSON.stringify(patch) });
 
+export const readWebhookSecret = (webhookId: number) =>
+  request<WebhookSecret>(`/webhooks/${webhookId}/secret`);
+
 export const rotateWebhookSecret = (webhookId: number) =>
-  request<Webhook>(`/webhooks/${webhookId}/secret`, { method: 'POST' });
+  request<WebhookWithSecret>(`/webhooks/${webhookId}/secret`, { method: 'POST' });
 
 export const deleteWebhook = (webhookId: number) =>
   request<void>(`/webhooks/${webhookId}`, { method: 'DELETE' });

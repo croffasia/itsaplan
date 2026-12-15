@@ -11,6 +11,8 @@ import {
   WebhookDeliveryPageResponse,
   WebhookEventResponse,
   WebhookResponse,
+  WebhookSecretResponse,
+  WebhookWithSecretResponse,
   createWebhookBody,
   listDeliveriesQuery,
   updateWebhookBody,
@@ -21,6 +23,7 @@ import {
   createWebhook,
   getWebhook,
   updateWebhook,
+  readWebhookSecret,
   rotateWebhookSecret,
   deleteWebhook,
   listWebhookDeliveries,
@@ -37,29 +40,17 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
       async (p) => (await getWebhook(Number(p.webhookId)))?.projectId ?? null,
     ),
   })
-  .get(
-    '/projects/:projectKey/webhooks',
-    async ({ project, user }) => {
-      const rows = await listWebhooks(project.id);
-      // The secret lets its holder sign deliveries the receiver trusts, so it goes only to
-      // a caller who may create or edit webhooks.
-      const canSeeSecret =
-        (await checkPermission(project.id, user, 'webhooks', 'edit')) ||
-        (await checkPermission(project.id, user, 'webhooks', 'create'));
-      return canSeeSecret ? rows : rows.map((row) => ({ ...row, secret: null }));
+  .get('/projects/:projectKey/webhooks', ({ project }) => listWebhooks(project.id), {
+    permission: ['webhooks', 'read'],
+    response: { 200: t.Array(WebhookResponse), ...accessErrors },
+    detail: {
+      summary: "List a project's webhooks",
+      description:
+        "List a project's webhooks, without their signing secrets. A secret is " +
+        'returned when its webhook is created and when it is rotated.',
+      ...mcpTool('list_webhooks'),
     },
-    {
-      permission: ['webhooks', 'read'],
-      response: { 200: t.Array(WebhookResponse), ...accessErrors },
-      detail: {
-        summary: "List a project's webhooks",
-        description:
-          "List a project's webhooks. The signing secret is " +
-          'returned only to a user who can create or edit webhooks.',
-        ...mcpTool('list_webhooks'),
-      },
-    },
-  )
+  })
 
   .get('/projects/:projectKey/webhooks/event-types', () => listWebhookEvents(), {
     permission: ['webhooks', 'read'],
@@ -88,8 +79,14 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
     {
       body: createWebhookBody,
       permission: ['webhooks', 'create'],
-      response: { 201: WebhookResponse, ...commonErrors },
-      detail: { summary: 'Create a webhook', ...mcpTool('create_webhook') },
+      response: { 201: WebhookWithSecretResponse, ...commonErrors },
+      detail: {
+        summary: 'Create a webhook',
+        description:
+          'Create a webhook. The response carries its signing secret, ' +
+          'which the list does not repeat.',
+        ...mcpTool('create_webhook'),
+      },
     },
   )
 
@@ -110,6 +107,31 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
     },
   )
 
+  .get(
+    '/webhooks/:webhookId/secret',
+    async ({ params, user, set }) => {
+      const found = await readWebhookSecret(params.webhookId);
+      if (!found) throw new HttpError(404, 'Webhook not found');
+      const maySign =
+        (await checkPermission(found.projectId, user, 'webhooks', 'edit')) ||
+        (await checkPermission(found.projectId, user, 'webhooks', 'create'));
+      if (!maySign) throw new HttpError(403, 'Forbidden');
+      set.headers['cache-control'] = 'private, no-store';
+      return { secret: found.secret };
+    },
+    {
+      params: webhookParams,
+      webhook: 'read',
+      response: { 200: WebhookSecretResponse, ...commonErrors },
+      detail: {
+        summary: 'Read the webhook secret',
+        description:
+          'Get the secret that signs the deliveries of one webhook. ' +
+          'Only for a user who can create or edit webhooks.',
+      },
+    },
+  )
+
   .post(
     '/webhooks/:webhookId/secret',
     async ({ params }) => {
@@ -120,7 +142,7 @@ export const webhookRoutes = new Elysia({ name: 'webhooks', detail: { tags: ['We
     {
       params: webhookParams,
       webhook: 'edit',
-      response: { 200: WebhookResponse, ...commonErrors },
+      response: { 200: WebhookWithSecretResponse, ...commonErrors },
       detail: {
         summary: 'Rotate the webhook secret',
         description:

@@ -30,7 +30,6 @@ export function SettingsWebhookRow({
   onRotateSecret: () => void;
   onDelete: () => void;
 }) {
-  const secret = webhook.secret;
   const t = useTranslations('settings.webhooks');
   const can = useSettingsCan();
 
@@ -49,7 +48,9 @@ export function SettingsWebhookRow({
             <span className="block truncate text-sm font-medium" title={webhook.url}>
               {webhook.url}
             </span>
-            {secret != null && <SettingsWebhookSecret secret={secret} className="text-xs" />}
+            {(can('edit') || can('create')) && (
+              <SettingsWebhookSecret webhookId={webhook.id} className="text-xs" />
+            )}
           </div>
         </div>
       </TableCell>

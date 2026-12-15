@@ -7,7 +7,7 @@ import {
   Pencil,
   Play,
   RotateCw,
-  Trash2,
+  Trash,
   Zap,
 } from 'lucide-react';
 import type { AgentSchedule } from '@/lib/api/endpoints/agentSchedules';
@@ -231,7 +231,7 @@ export function SettingsScheduleRow({
                     variant="destructive"
                     onSelect={onDelete}
                   >
-                    <Trash2 />
+                    <Trash />
                     {t('delete')}
                   </DropdownMenuItem>
                 )}

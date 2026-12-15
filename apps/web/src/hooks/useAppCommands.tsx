@@ -7,7 +7,7 @@ import {
   MessagesSquare,
   Plus,
   SquarePlus,
-  Target,
+  Navigation2,
 } from 'lucide-react';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useTranslations } from 'next-intl';
@@ -114,7 +114,7 @@ export function useAppCommands({
     generalItems.push({
       id: 'general.new-initiative',
       label: tPalette('newInitiative'),
-      icon: <Target />,
+      icon: <Navigation2 />,
       keywords: 'create add goal',
       shortcut: hotkey('initiative.new') ?? undefined,
       run: onNewInitiative,

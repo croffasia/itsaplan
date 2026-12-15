@@ -50,6 +50,7 @@
     "assignee": "Виконавець",
     "delegate": "Делегат",
     "initiative": "Ініціатива",
+    "changeInitiative": "Змінити ініціативу",
     "cycle": "Цикл",
     "dueDate": "Дедлайн",
     "clearDueDate": "Прибрати дедлайн",

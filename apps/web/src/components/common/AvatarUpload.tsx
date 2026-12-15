@@ -4,7 +4,7 @@ import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Trash2, Upload } from 'lucide-react';
+import { Trash, Upload } from 'lucide-react';
 import { useStorageSettingsQuery } from '@/services/storage.service';
 import { Button } from '@/components/ui/button';
 
@@ -82,7 +82,7 @@ export default function AvatarUpload({
                 remove.mutate();
               }}
             >
-              <Trash2 className="size-3.5" />
+              <Trash className="size-3.5" />
               {tCommon('delete')}
             </Button>
           )}

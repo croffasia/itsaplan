@@ -1695,6 +1695,27 @@
       "when": 1797356805672,
       "tag": "0241_entity_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1797371689887,
+      "tag": "0242_favorites",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1797371725314,
+      "tag": "0243_drop_old_favorites",
+      "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1797375274097,
+      "tag": "0244_favorite_extensions",
+      "breakpoints": true
     }
   ]
 }

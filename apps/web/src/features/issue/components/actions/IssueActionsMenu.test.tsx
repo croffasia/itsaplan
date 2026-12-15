@@ -5,6 +5,7 @@ import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
 import type { IssueActionItem } from './IssueActionsMenu';
 import { qk } from '@/services/queryKeys';
 import issue from '../../../../../messages/en/issue.json';
@@ -62,15 +63,19 @@ function items(): IssueActionItem[] {
 
 async function render() {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(qk.favoriteIssues, []);
+  client.setQueryData(qk.workspaces, [{ id: 1, slug: 'acme', name: 'Acme', locked: false }]);
+  client.setQueryData(qk.accountPreferences, {});
+  client.setQueryData(qk.favorites(1), []);
   const { default: IssueActionsMenu } = await import('./IssueActionsMenu');
   await act(async () =>
     root.render(
-      <QueryClientProvider client={client}>
-        <NextIntlClientProvider locale="en" messages={{ issue, common }} timeZone="UTC">
-          <IssueActionsMenu issueId={5} items={items()} size="icon-xs" />
-        </NextIntlClientProvider>
-      </QueryClientProvider>,
+      <PathParamsContext.Provider value={{ workspaceSlug: 'acme' }}>
+        <QueryClientProvider client={client}>
+          <NextIntlClientProvider locale="en" messages={{ issue, common }} timeZone="UTC">
+            <IssueActionsMenu issueId={5} items={items()} size="icon-xs" />
+          </NextIntlClientProvider>
+        </QueryClientProvider>
+      </PathParamsContext.Provider>,
     ),
   );
 }
@@ -168,7 +173,9 @@ describe('IssueActionsMenu', () => {
     const [favorite] = await menuItems();
     await act(async () => favorite.click());
     await settle();
-    assert.equal(requests[0].method, 'PUT');
-    assert.ok(requests[0].url.endsWith('/issues/5/favorite'));
+    assert.deepEqual(
+      requests.filter((request) => request.method !== 'GET'),
+      [{ url: 'https://api.test/issues/5/favorite', method: 'PUT' }],
+    );
   });
 });

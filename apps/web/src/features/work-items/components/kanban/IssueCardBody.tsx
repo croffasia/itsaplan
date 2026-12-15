@@ -4,9 +4,9 @@ import {
   ClipboardClock,
   Clock,
   Hash,
-  RefreshCw,
-  SquareKanban,
-  Target,
+  CirclePlay,
+  Box,
+  Navigation2,
   Timer,
 } from 'lucide-react';
 import { memo } from 'react';
@@ -122,7 +122,7 @@ export const IssueCardBody = memo(function IssueCardBody({
         <div className="flex min-h-[22px] flex-wrap items-center gap-1">
           {project && (
             <Badge variant="outline" className={PILL}>
-              <SquareKanban className="size-2.5" />
+              <Box className="size-2.5" />
               {project.name}
             </Badge>
           )}
@@ -165,13 +165,13 @@ export const IssueCardBody = memo(function IssueCardBody({
           )}
           {has('initiative') && initiative && (
             <Badge variant="outline" className={cn(PILL, 'max-w-full')}>
-              <Target className="size-2.5 shrink-0" />
+              <Navigation2 className="size-2.5 shrink-0" />
               <span className="truncate">{initiative.title}</span>
             </Badge>
           )}
           {has('cycle') && cycle && (
             <Badge variant="outline" className={cn(PILL, 'max-w-full')}>
-              <RefreshCw className="size-2.5 shrink-0" />
+              <CirclePlay className="size-2.5 shrink-0" />
               <span className="truncate">{cycle.name}</span>
             </Badge>
           )}

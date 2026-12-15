@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Check, CircleDashed, RefreshCw } from 'lucide-react';
+import { Check, CircleDashed, CirclePlay } from 'lucide-react';
 import type { CycleRef } from '@/lib/api/endpoints/issues';
 import { useCycleOptionsQuery } from '@/services/cycles.service';
 import { colorDot } from '@/components/common/fields/colorDot';
@@ -55,7 +55,7 @@ export default function CycleSelect({
       <PopoverTrigger asChild>
         {trigger ?? (
           <Pill active={value != null}>
-            {value != null ? <RefreshCw /> : <CircleDashed />}
+            {value != null ? <CirclePlay /> : <CircleDashed />}
             <span className="truncate">{value?.name ?? t('label')}</span>
           </Pill>
         )}

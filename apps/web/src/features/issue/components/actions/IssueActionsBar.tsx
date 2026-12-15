@@ -5,12 +5,12 @@ import {
   Archive,
   ArchiveRestore,
   Check,
-  ClipboardCopy,
+  Clipboard,
   FolderInput,
   GitBranch,
   Globe,
   Share2,
-  Trash2,
+  Trash,
 } from 'lucide-react';
 import type { ActionDef } from '@/lib/api/endpoints/actions';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -148,11 +148,7 @@ export default function IssueActionsBar({
     {
       key: 'copyPrompt',
       label: copied ? t('copied') : t('copyPrompt'),
-      icon: copied ? (
-        <Check className="size-4 text-green-500" />
-      ) : (
-        <ClipboardCopy className="size-4" />
-      ),
+      icon: copied ? <Check className="size-4 text-green-500" /> : <Clipboard className="size-4" />,
       run: copyPrompt,
       menuRun: () => void copyPrompt().then(() => toast.success(t('copied'))),
     },
@@ -201,7 +197,7 @@ export default function IssueActionsBar({
           {
             key: 'delete',
             label: t('delete'),
-            icon: <Trash2 className="size-4" />,
+            icon: <Trash className="size-4" />,
             run: () => setConfirmingDelete(true),
             destructive: true,
           },

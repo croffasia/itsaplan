@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Pencil, Plus, Trash } from 'lucide-react';
 import { useDroppable } from '@dnd-kit/core';
 import { useTranslations } from 'next-intl';
 import type { LabelGroup } from '@/lib/api/endpoints/labels';
@@ -126,7 +126,7 @@ export function SettingsLabelGroupSection({
               title={t('deleteGroup')}
               onClick={onDeleteGroup}
             >
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
             </Button>
           )}
           {can('create') && (

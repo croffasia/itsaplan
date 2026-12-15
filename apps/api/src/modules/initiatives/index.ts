@@ -7,6 +7,7 @@ import { assertPermission, readableProjectIds, requireUser } from '#shared/acces
 import { projectWorkspaceId } from '@repo/db';
 import { HttpError } from '#shared/lib';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
+import { addFavorite, removeFavorite } from '#modules/favorites/service';
 import { listWorkspacePeople, seesWorkspace } from '#modules/workspaces/service';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
@@ -61,13 +62,11 @@ import {
   workspaceInitiativesParams,
 } from './model';
 import {
-  addFavoriteInitiative,
   createInitiative,
   deleteInitiative,
   getInitiative,
   homeScope,
   initiativeLabelOptions,
-  listFavoriteInitiatives,
   listInitiativeGroups,
   listInitiativeOptions,
   listInitiatives,
@@ -75,7 +74,6 @@ import {
   pickInitiatives,
   projectPlace,
   projectScope,
-  removeFavoriteInitiative,
   searchInitiatives,
   updateInitiative,
   type InitiativeSort,
@@ -227,26 +225,6 @@ export const initiativeRoutes = new Elysia({
     },
   )
 
-  .get(
-    '/projects/:projectKey/initiatives/favorites',
-    async ({ project, user, request }) => {
-      const userId = requireUser(user).id;
-      return listFavoriteInitiatives(
-        await projectScope(project.id, userId, request.headers),
-        userId,
-      );
-    },
-    {
-      permission: ['initiatives', 'read'],
-      feature: 'initiatives',
-      response: { 200: InitiativeOptionListResponse, ...accessErrors },
-      detail: {
-        summary: 'List favorite initiatives',
-        description: "List the caller's favorite initiatives in a project.",
-      },
-    },
-  )
-
   // Fills the initiative filters and widgets of a project. Read under work items: they
   // need the titles, not the initiative pages the `initiatives` resource gates.
   .get(
@@ -357,24 +335,6 @@ export const initiativeRoutes = new Elysia({
         description:
           'The open initiatives of the workspace you own that are off track or whose target ' +
           'date is on or before dueTo, the soonest target first.',
-        ...requiresPermission(['initiatives', 'read']),
-      },
-    },
-  )
-
-  .get(
-    '/workspaces/:workspaceId/initiatives/favorites',
-    async ({ params, user, request }) => {
-      const userId = requireUser(user).id;
-      const scope = await homeScope(params.workspaceId, userId, null, request.headers);
-      return listFavoriteInitiatives(scope, userId);
-    },
-    {
-      params: workspaceInitiativesParams,
-      response: { 200: InitiativeOptionListResponse, ...commonErrors },
-      detail: {
-        summary: 'List favorite initiatives of a workspace',
-        description: "List the caller's favorite initiatives among those they see in a workspace.",
         ...requiresPermission(['initiatives', 'read']),
       },
     },
@@ -563,7 +523,7 @@ export const initiativeRoutes = new Elysia({
   .put(
     '/initiatives/:initiativeId/favorite',
     async ({ params, user }) => {
-      await addFavoriteInitiative(params.initiativeId, requireUser(user).id);
+      await addFavorite(requireUser(user).id, 'initiative', params.initiativeId);
       return noContent();
     },
     {
@@ -572,7 +532,7 @@ export const initiativeRoutes = new Elysia({
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Favorite an initiative',
-        description: "Add an initiative to the caller's favorites.",
+        description: "Add an initiative to the caller's favorites. A new favorite goes last.",
       },
     },
   )
@@ -580,7 +540,7 @@ export const initiativeRoutes = new Elysia({
   .delete(
     '/initiatives/:initiativeId/favorite',
     async ({ params, user }) => {
-      await removeFavoriteInitiative(params.initiativeId, requireUser(user).id);
+      await removeFavorite(requireUser(user).id, 'initiative', params.initiativeId);
       return noContent();
     },
     {

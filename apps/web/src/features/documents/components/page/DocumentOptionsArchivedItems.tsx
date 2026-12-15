@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { RotateCcw, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
@@ -37,7 +37,7 @@ export default function DocumentOptionsArchivedItems({
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" disabled={busy} onSelect={onDelete}>
-            <Trash2 />
+            <Trash />
             {t('deletePermanently')}
           </DropdownMenuItem>
         </>

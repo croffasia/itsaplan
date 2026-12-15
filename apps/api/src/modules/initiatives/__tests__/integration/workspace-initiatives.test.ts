@@ -573,35 +573,6 @@ describe('workspace initiatives', () => {
     });
   });
 
-  describe('favorites', () => {
-    it('lists the caller’s favorites across the projects they see', async () => {
-      const { asOwner, workspaceId } = await setup();
-      const make = async (key: string, title: string) =>
-        (await asOwner.projects({ projectKey: key }).initiatives.post({ title })).data!;
-      const launch = await make('MKT', 'Launch');
-      const brand = await make('DES', 'Brand');
-      await make('OPS', 'Plain');
-      await asOwner.initiatives({ initiativeId: launch.id }).favorite.put();
-      await asOwner.initiatives({ initiativeId: brand.id }).favorite.put();
-
-      const res = await workspace(asOwner, workspaceId).favorites.get();
-      expect(res.status).toBe(200);
-      expect(res.data!.map((i) => i.title).sort()).toEqual(['Brand', 'Launch']);
-
-      const asDesigner = await addProjectMember(asOwner, 'DES');
-      await asDesigner.initiatives({ initiativeId: brand.id }).favorite.put();
-      const seen = await workspace(asDesigner, workspaceId).favorites.get();
-      expect(ids(seen.data)).toEqual([brand.id]);
-    });
-
-    it('is closed to a person outside the workspace', async () => {
-      const { asOwner, workspaceId } = await setup();
-      const stranger = authedApi((await signUpTestUser()).cookie);
-      expect((await workspace(stranger, workspaceId).favorites.get()).status).toBe(404);
-      expect((await workspace(asOwner, workspaceId).favorites.get()).data).toEqual([]);
-    });
-  });
-
   describe('awaiting the owner', () => {
     it('lists the owner’s open initiatives due by the date or off track, the soonest first', async () => {
       const { owner, asOwner, workspaceId, mkt } = await setup();

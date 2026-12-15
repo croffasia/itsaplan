@@ -9,6 +9,7 @@ import {
   teamAccesses,
 } from '#shared/access';
 import { getLimits } from '#shared/limits';
+import { addFavorite, removeFavorite } from '#modules/favorites/service';
 import { getInitiativeOwner, seesInitiativeOf } from '#modules/initiatives/access';
 import { assertMcpAllowed, guards } from '#shared/guards';
 import { getProjectById, getProjectsByIds } from '#modules/projects/service';
@@ -106,7 +107,7 @@ import {
   setDocumentAccess,
   setDocumentLocked,
   setDocumentPinned,
-  setDocumentPreference,
+  seesDocument,
   storeDocumentAsset,
   transferDocumentOwnership,
   updateDocument,
@@ -1312,14 +1313,13 @@ export const documentRoutes = new Elysia({
   .patch(
     '/documents/:documentId/preferences',
     async ({ docs, user, params, body }) => {
-      const preference = await setDocumentPreference(
-        docs.space,
-        params.documentId,
-        requireUser(user).id,
-        body.isFavorite,
-      );
-      if (!preference) throw new HttpError(404, 'Document not found');
-      return preference;
+      const userId = requireUser(user).id;
+      if (!(await seesDocument(docs.space, params.documentId, userId))) {
+        throw new HttpError(404, 'Document not found');
+      }
+      if (body.isFavorite) await addFavorite(userId, 'document', params.documentId);
+      else await removeFavorite(userId, 'document', params.documentId);
+      return { isFavorite: body.isFavorite };
     },
     {
       document: 'read',

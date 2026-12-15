@@ -50,6 +50,7 @@
     "assignee": "Responsável",
     "delegate": "Delegado",
     "initiative": "Iniciativa",
+    "changeInitiative": "Trocar iniciativa",
     "cycle": "Ciclo",
     "dueDate": "Data de vencimento",
     "clearDueDate": "Limpar data de vencimento",

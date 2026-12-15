@@ -8,7 +8,7 @@ import {
   MoreHorizontal,
   Pencil,
   SkipForward,
-  Trash2,
+  Trash,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
@@ -117,7 +117,7 @@ export default function CycleActions({
             <>
               {canEdit && <DropdownMenuSeparator />}
               <DropdownMenuItem variant="destructive" onClick={() => setDeleting(true)}>
-                <Trash2 className="size-4" />
+                <Trash className="size-4" />
                 {tCommon('delete')}
               </DropdownMenuItem>
             </>

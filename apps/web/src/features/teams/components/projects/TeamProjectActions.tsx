@@ -1,15 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  Archive,
-  ArchiveRestore,
-  Copy,
-  LayoutTemplate,
-  LogOut,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, Copy, LayoutTemplate, LogOut, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { AccessVia } from '@/lib/api/endpoints/projects';
@@ -97,7 +89,7 @@ export default function TeamProjectActions({
       )}
       {canDelete && (
         <RowAction
-          icon={Trash2}
+          icon={Trash}
           label={t('deleteAction')}
           destructive
           onClick={() => setDeleting(true)}

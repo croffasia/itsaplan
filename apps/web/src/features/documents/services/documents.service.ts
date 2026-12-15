@@ -485,6 +485,7 @@ export function useSetDocumentFavorite(spaceKey: string | null) {
       for (const [queryKey, data] of context.previousLists) qc.setQueryData(queryKey, data);
     },
     onSettled: (_result, _error, { documentId }) => {
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
       if (!spaceKey) return;
       void qc.invalidateQueries({ queryKey: qk.document(spaceKey, documentId) });
       invalidateLists(qc, spaceKey);

@@ -4,14 +4,15 @@ import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { homeRail, PROJECT_SPACE, PROJECTS_SPACE, type HomeMenu } from '@/utils/homeSections';
 import { homeSectionPath, isPathWithin } from '@/utils/paths';
 import SidebarRailButton from '@/components/layout/SidebarRailButton';
+import SidebarRailFavorites from '@/components/layout/SidebarRailFavorites';
 import SidebarRailProjects from '@/components/layout/SidebarRailProjects';
 import SidebarRailTools from '@/components/layout/SidebarRailTools';
 import SidebarWorkspaceMenu from '@/components/layout/SidebarWorkspaceMenu';
 
-// The rail: the workspace menu, the spaces and the places of their own, the starred projects,
-// then the tools. A place is marked while its page is open and no panel shows, a space while its
-// panel shows, and a project while its own panel does. Projects stands for an open project that
-// is not starred.
+// The rail: the workspace menu, the spaces and the places of their own, the star that opens the
+// favorites, the starred projects, then the tools. A place is marked while its page is open and no
+// panel shows, a space while its panel shows, and a project while its own panel does. Projects
+// stands for an open project that is not starred.
 export default function SidebarSpaceRail({
   menu,
   space,
@@ -68,6 +69,7 @@ export default function SidebarSpaceRail({
             />
           ),
         )}
+      {!locked && <SidebarRailFavorites />}
       {!locked && (
         <SidebarRailProjects
           projects={starred}

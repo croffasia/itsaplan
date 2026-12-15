@@ -1,48 +1,74 @@
-import { MoreHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, Folder, FolderOutput, FolderInput, StarOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { noDragProps } from '@/lib/dnd';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SidebarMenuAction } from '@/components/ui/sidebar';
-import SidebarFavoriteActions from '@/components/layout/SidebarFavoriteActions';
+import SidebarFavoriteMoreButton from '@/components/layout/SidebarFavoriteMoreButton';
 
-const dropdownMenu = { Item: DropdownMenuItem, Separator: DropdownMenuSeparator };
-
-// The "…" of a favorite in the sidebar, named after `name`, opening what SidebarFavoriteActions
-// offers. Pressing it never starts a drag of the row.
+// The "…" of a favorite: moving it up or down, the keyboard's way to reorder what a pointer drags,
+// into another folder or out of its own, and removing it from the favorites. A move is null at that
+// end of its level.
 export default function SidebarFavoriteMenu({
   name,
+  folders,
+  inFolder,
   onMoveUp,
   onMoveDown,
+  onMoveTo,
   onRemove,
 }: {
   name: string;
-  onMoveUp?: (() => void) | null;
-  onMoveDown?: (() => void) | null;
+  folders: { id: number; name: string }[];
+  inFolder: boolean;
+  onMoveUp: (() => void) | null;
+  onMoveDown: (() => void) | null;
+  onMoveTo: (folderId: number | null) => void;
   onRemove: () => void;
 }) {
   const t = useTranslations('nav.favorites');
-  const label = t('moreActions', { name });
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <SidebarMenuAction showOnHover aria-label={label} title={label} {...noDragProps}>
-          <MoreHorizontal />
-        </SidebarMenuAction>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="right" align="start">
-        <SidebarFavoriteActions
-          menu={dropdownMenu}
-          onMoveUp={onMoveUp}
-          onMoveDown={onMoveDown}
-          onRemove={onRemove}
-        />
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <SidebarFavoriteMoreButton name={name}>
+      <DropdownMenuItem disabled={!onMoveUp} onSelect={onMoveUp ?? undefined}>
+        <ArrowUp />
+        {t('moveUp')}
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled={!onMoveDown} onSelect={onMoveDown ?? undefined}>
+        <ArrowDown />
+        {t('moveDown')}
+      </DropdownMenuItem>
+      {folders.length > 0 && (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <FolderInput />
+            {t('moveToFolder')}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            {folders.map((folder) => (
+              <DropdownMenuItem key={folder.id} onSelect={() => onMoveTo(folder.id)}>
+                <Folder />
+                <span className="truncate" dir="auto">
+                  {folder.name}
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      )}
+      {inFolder && (
+        <DropdownMenuItem onSelect={() => onMoveTo(null)}>
+          <FolderOutput />
+          {t('moveOutOfFolder')}
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onSelect={onRemove}>
+        <StarOff />
+        {t('remove')}
+      </DropdownMenuItem>
+    </SidebarFavoriteMoreButton>
   );
 }

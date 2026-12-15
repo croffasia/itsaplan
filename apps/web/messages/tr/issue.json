@@ -50,6 +50,7 @@
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
     "initiative": "Girişim",
+    "changeInitiative": "Girişimi değiştir",
     "cycle": "Döngü",
     "dueDate": "Bitiş tarihi",
     "clearDueDate": "Bitiş tarihini temizle",

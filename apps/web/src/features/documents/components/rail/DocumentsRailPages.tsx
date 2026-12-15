@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
 import { useDocumentLinks } from '../../context/documentLinks';
 import { useDocumentsRailView } from '../../hooks/useDocumentsRailView';
-import { compareDocuments, documentMatchesFilters } from '../../utils/documentList';
+import { comparePinnedFirst, documentMatchesFilters } from '../../utils/documentList';
 import { privateTreeIds } from '../../utils/documentTree';
 import DocumentTree from './DocumentTree';
 import DocumentsRailEmpty from './DocumentsRailEmpty';
@@ -18,7 +18,7 @@ import DocumentsRailGroup from './DocumentsRailGroup';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 import DocumentsRailLink from './DocumentsRailLink';
 
-// Favorites, then the project's pages and the private ones as two trees. Pages that only some
+// The pinned pages, then the space's pages and the private ones as two trees. Pages that only some
 // people can open count as private, as in Move to, so a drag never crosses the two.
 export default function DocumentsRailPages({
   spaceKey,
@@ -63,9 +63,7 @@ export default function DocumentsRailPages({
     );
   }
 
-  const favorites = shown
-    .filter((document) => document.isFavorite)
-    .sort((a, b) => compareDocuments(a, b, view.sort, view.direction));
+  const pinned = shown.filter((document) => document.isPinned).sort(comparePinnedFirst);
   const reorder = can('documents', 'edit') && view.sort === 'position' && view.filterCount === 0;
   const privateIds = privateTreeIds(shown);
   const tree = (label: string, isPrivate: boolean) => {
@@ -104,9 +102,9 @@ export default function DocumentsRailPages({
 
   return (
     <>
-      {favorites.length > 0 && (
-        <DocumentsRailGroup label={t('favoritePages')}>
-          {favorites.map((document) => (
+      {pinned.length > 0 && (
+        <DocumentsRailGroup label={t('pinnedPages')}>
+          {pinned.map((document) => (
             <DocumentsRailLink
               key={document.id}
               href={links.page(spaceKey, document.id)}

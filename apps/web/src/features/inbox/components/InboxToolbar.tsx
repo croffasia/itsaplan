@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { CheckCheck, ListFilter, MoreHorizontal, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { CheckCheck, ListFilter, MoreHorizontal, SlidersHorizontal, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { NotificationFilters, NotificationType } from '@/lib/api/endpoints/notifications';
 import { Button } from '@/components/ui/button';
@@ -121,11 +121,11 @@ export default function InboxToolbar({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onDeleteRead}>
-              <Trash2 />
+              <Trash />
               {t('deleteAllRead')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setConfirmingDeleteCompleted(true)}>
-              <Trash2 />
+              <Trash />
               {t('deleteAllCompleted')}
             </DropdownMenuItem>
           </DropdownMenuContent>

@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { History, MoreHorizontal, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { History, MoreHorizontal, Pencil, RefreshCw, Trash } from 'lucide-react';
 import type { Webhook } from '@/lib/api/endpoints/webhooks';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -104,7 +104,7 @@ export function SettingsWebhookRow({
                     variant="destructive"
                     onSelect={onDelete}
                   >
-                    <Trash2 />
+                    <Trash />
                     {t('delete')}
                   </DropdownMenuItem>
                 )}

@@ -1,4 +1,4 @@
-import { FolderKanban, Mail, Users } from 'lucide-react';
+import { Box, Mail, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { InviteView } from '@/lib/api/endpoints/invites';
 import TeamMark from '@/components/common/TeamMark';
@@ -29,7 +29,7 @@ export default function InviteInfo({ invite }: { invite: InviteView }) {
       />
       {invite.projectName && (
         <InviteInfoRow
-          icon={<FolderKanban className="size-4" />}
+          icon={<Box className="size-4" />}
           label={t('projectLabel')}
           value={invite.projectName}
           badge={projectRoleLabel}

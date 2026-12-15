@@ -3,13 +3,13 @@ import {
   db,
   documentAsset,
   documentComment,
+  favorite,
   lockWorkspaceStorage,
   notification,
   project,
   projectDocument,
   projectDocumentIssue,
   projectDocumentMember,
-  projectDocumentPreference,
   projectDocumentRevision,
   team,
   workspace,
@@ -76,7 +76,7 @@ import { queryWords, typoMatch } from '#shared/search';
 import { projectAccesses } from '#shared/access';
 import { hasPermission } from '#shared/permissions';
 import { getProjectsByIds } from '#modules/projects/service';
-import { projectRefSql } from '#modules/teams/ref';
+import { projectRef, projectRefSql, teamRef } from '#modules/teams/ref';
 import {
   assertAttachmentStorageCapacity,
   assertAttachmentFileAllowed,
@@ -417,16 +417,10 @@ type SummarySource = Omit<typeof projectDocument.$inferSelect, 'content' | 'cont
 // The user's favorites among the pages of these spaces, read beside the pages themselves.
 async function favoriteIdsIn(spaces: DocumentSpace[], userId: string): Promise<Set<number>> {
   const rows = await db
-    .select({ id: projectDocumentPreference.documentId })
-    .from(projectDocumentPreference)
-    .innerJoin(projectDocument, eq(projectDocument.id, projectDocumentPreference.documentId))
-    .where(
-      and(
-        eq(projectDocumentPreference.userId, userId),
-        eq(projectDocumentPreference.isFavorite, true),
-        inSpaces(spaces),
-      ),
-    );
+    .select({ id: projectDocument.id })
+    .from(favorite)
+    .innerJoin(projectDocument, eq(projectDocument.id, favorite.documentId))
+    .where(and(eq(favorite.userId, userId), inSpaces(spaces)));
   return new Set(rows.map((row) => row.id));
 }
 
@@ -482,9 +476,9 @@ export async function listDocuments(
 const HOME_UPDATED_LIMIT = 8;
 
 // What the Docs of a workspace's Home show before a space's tree is opened: the pinned pages
-// with the pages right under them, the user's favorites, the pages they opened (openedIds), the
-// pages of all the spaces updated last, and every page above them, so each one shows where it
-// sits. One query per level of the tree.
+// with the pages right under them, the pages the user opened (openedIds), the pages of all the
+// spaces updated last, and every page above them, so each one shows where it sits. One query per
+// level of the tree.
 export async function listHomeDocuments(
   spaces: DocumentSpace[],
   userId: string,
@@ -522,9 +516,7 @@ export async function listHomeDocuments(
           );
   const listed = [
     ...new Set(
-      [...updated, ...pinnedPages, ...pinnedChildren]
-        .map((row) => row.id)
-        .concat([...favorites], openedIds),
+      [...updated, ...pinnedPages, ...pinnedChildren].map((row) => row.id).concat(openedIds),
     ),
   ];
   if (listed.length === 0) return [];
@@ -547,6 +539,53 @@ export async function listHomeDocuments(
       )`,
     );
   return summariesOf(rows, favorites);
+}
+
+// A Docs page among a user's favorites, with the space its link opens in: a project's
+// (projectRef), a team's (teamRef) or the workspace's (neither).
+export interface FavoriteDocument {
+  id: number;
+  title: string;
+  icon: string | null;
+  projectRef: string | null;
+  teamRef: string | null;
+}
+
+// The live pages among ids in these spaces that the user sees.
+export async function favoriteDocuments(
+  spaces: DocumentSpace[],
+  userId: string,
+  ids: number[],
+): Promise<FavoriteDocument[]> {
+  if (spaces.length === 0 || ids.length === 0) return [];
+  const rows = await db
+    .select({
+      id: projectDocument.id,
+      title: projectDocument.title,
+      icon: projectDocument.icon,
+      teamId: team.id,
+      teamSlug: team.slug,
+      projectKey: project.key,
+    })
+    .from(projectDocument)
+    .leftJoin(team, eq(team.id, projectDocument.teamId))
+    .leftJoin(project, eq(project.id, projectDocument.projectId))
+    .where(
+      and(
+        inArray(projectDocument.id, ids),
+        inSpaces(spaces),
+        documentVisibleTo(userId),
+        isNull(projectDocument.archivedAt),
+      ),
+    );
+  return rows.map(({ teamId, teamSlug, projectKey, ...row }) => {
+    const owner = teamId === null ? null : { id: teamId, slug: teamSlug };
+    return {
+      ...row,
+      projectRef: owner && projectKey !== null ? projectRef(owner, projectKey) : null,
+      teamRef: owner && projectKey === null ? teamRef(owner) : null,
+    };
+  });
 }
 
 // The spaces among these that hold a page the caller sees and that is not archived.
@@ -844,20 +883,13 @@ function visibleParent(userId: string, parentId: AnyPgColumn) {
 // What a page shows the caller beyond its row, read in the query of the page itself. A parent the
 // caller cannot see reads as none.
 function readerColumns(userId: string) {
-  const preference = projectDocumentPreference;
   const member = projectDocumentMember;
   return {
     isFavorite: sql<boolean>`${exists(
       db
         .select({ one: sql`1` })
-        .from(preference)
-        .where(
-          and(
-            eq(preference.documentId, projectDocument.id),
-            eq(preference.userId, userId),
-            eq(preference.isFavorite, true),
-          ),
-        ),
+        .from(favorite)
+        .where(and(eq(favorite.documentId, projectDocument.id), eq(favorite.userId, userId))),
     )}`,
     visibleParentId: sql<number | null>`${visibleParent(userId, projectDocument.parentId)}`,
     memberIds: sql<string[]>`coalesce(${db
@@ -2255,21 +2287,13 @@ export async function duplicateDocument(input: {
   }
 }
 
-export async function setDocumentPreference(
+// Whether the user sees the page in the space: a private page is its owner's and its members'.
+export async function seesDocument(
   space: DocumentSpace,
   documentId: number,
   userId: string,
-  isFavorite: boolean,
-): Promise<{ isFavorite: boolean } | null> {
-  if (!(await selectDocument(db, space, documentId, userId))) return null;
-  await db
-    .insert(projectDocumentPreference)
-    .values({ documentId, userId, isFavorite, updatedAt: new Date() })
-    .onConflictDoUpdate({
-      target: [projectDocumentPreference.documentId, projectDocumentPreference.userId],
-      set: { isFavorite, updatedAt: new Date() },
-    });
-  return { isFavorite };
+): Promise<boolean> {
+  return (await selectDocument(db, space, documentId, userId)) !== null;
 }
 
 // Where a page goes among the pinned pages: right after one, right before one, or between

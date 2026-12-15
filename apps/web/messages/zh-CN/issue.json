@@ -50,6 +50,7 @@
     "assignee": "负责人",
     "delegate": "执行代理",
     "initiative": "计划",
+    "changeInitiative": "更改计划",
     "cycle": "周期",
     "dueDate": "截止日期",
     "clearDueDate": "清除截止日期",

@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { compareDocuments, type DocumentSort } from '../utils/documentList';
+import { compareDocuments, comparePinnedFirst, type DocumentSort } from '../utils/documentList';
 
-// The pages grouped under their parents in display order, and the whole tree flattened in that
-// order. A page whose parent is not in the list sits at the top level.
+// The pages grouped under their parents in display order, pinned pages first, and the whole tree
+// flattened in that order. A page whose parent is not in the list sits at the top level.
 export function useDocumentTreeLayout(
   documents: ProjectDocumentSummary[],
   sortBy: DocumentSort,
@@ -19,7 +19,9 @@ export function useDocumentTreeLayout(
       byParent.set(parentId, siblings);
     }
     for (const siblings of byParent.values()) {
-      siblings.sort((a, b) => compareDocuments(a, b, sortBy, sortDirection));
+      siblings.sort(
+        (a, b) => comparePinnedFirst(a, b) || compareDocuments(a, b, sortBy, sortDirection),
+      );
     }
 
     const ordered: ProjectDocumentSummary[] = [];

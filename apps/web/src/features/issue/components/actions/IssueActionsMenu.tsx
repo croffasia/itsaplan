@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { MoreHorizontal, Star, StarOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useFavoriteIssuesQuery, useSetIssueFavorite } from '@/services/issues.service';
+import { useIsFavorite } from '@/services/favorites.service';
+import { useSetIssueFavorite } from '@/services/issues.service';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,9 +41,9 @@ export default function IssueActionsMenu({
 }) {
   const tCommon = useTranslations('common');
   const tFavorite = useTranslations('issue.favorite');
-  const favorites = useFavoriteIssuesQuery();
+  const isFavorite = useIsFavorite('issue', issueId);
   const setFavorite = useSetIssueFavorite();
-  const favorite = favorites.data?.some((i) => i.id === issueId) ?? false;
+  const favorite = isFavorite ?? false;
 
   return (
     <DropdownMenu>
@@ -57,7 +58,7 @@ export default function IssueActionsMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        {favorites.data && (
+        {isFavorite !== undefined && (
           <DropdownMenuItem
             disabled={setFavorite.isPending}
             onClick={() => setFavorite.mutate({ id: issueId, favorite: !favorite })}

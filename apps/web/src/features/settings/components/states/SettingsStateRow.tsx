@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { GripVertical, Pencil, Trash, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { Assignee } from '@/lib/api/endpoints/projects';
@@ -106,7 +106,7 @@ export function SettingsStateRow({
             title={t('delete')}
             onClick={onDelete}
           >
-            <Trash2 className="size-4" />
+            <Trash className="size-4" />
           </Button>
         )}
       </ItemActions>

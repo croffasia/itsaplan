@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { Calendar as CalendarIcon, Clock, Hash, RefreshCw, Target } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, Hash, CirclePlay, Navigation2 } from 'lucide-react';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type {
@@ -213,13 +213,13 @@ export function useIssuePropertyRows({
             label: t('initiative'),
             kind: 'pill',
             filled: issue.initiative != null,
-            icon: <Target />,
+            icon: <Navigation2 />,
             node: readOnly ? (
               // Read-only shows the linked initiative from the issue itself, avoiding
               // the authenticated initiatives query the editable select runs.
               <ReadOnlyPill>
                 <Pill active={!!issue.initiative}>
-                  <Target />
+                  <Navigation2 />
                   <span className="truncate">{issue.initiative?.title ?? t('initiative')}</span>
                 </Pill>
               </ReadOnlyPill>
@@ -238,13 +238,13 @@ export function useIssuePropertyRows({
             label: t('cycle'),
             kind: 'pill',
             filled: issue.cycle != null,
-            icon: <RefreshCw />,
+            icon: <CirclePlay />,
             node: readOnly ? (
               // Read-only shows the cycle from the issue itself, avoiding the
               // authenticated cycles query the editable select runs.
               <ReadOnlyPill>
                 <Pill active={!!issue.cycle}>
-                  <RefreshCw />
+                  <CirclePlay />
                   <span className="truncate">{issue.cycle?.name ?? t('cycle')}</span>
                 </Pill>
               </ReadOnlyPill>

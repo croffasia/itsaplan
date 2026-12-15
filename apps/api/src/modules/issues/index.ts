@@ -84,12 +84,6 @@ import {
 } from './subtasks';
 import { isEligibleIssueWatcher, listIssueWatchers, setIssueWatching } from './watchers';
 import {
-  addFavoriteIssue,
-  listFavoriteIssues,
-  removeFavoriteIssue,
-  reorderFavoriteIssues,
-} from './favorites';
-import {
   createWorklog,
   deleteWorklog,
   getWorklogRef,
@@ -108,6 +102,7 @@ import {
   listIssueDevelopmentLinks,
   removeIssueDevelopmentLink,
 } from '#modules/git/development';
+import { addFavorite, removeFavorite } from '#modules/favorites/service';
 import { listDevelopmentRepositories, listManagedBranches } from '#modules/git/connections-service';
 import { getLinkedRepositoryIssue } from '#modules/git/issue-sync';
 import { DevelopmentLinkResponse, DevelopmentRepositoryResponse } from '#modules/git/model';
@@ -143,7 +138,6 @@ import {
   IssueResponse,
   UpdatedIssueResponse,
   IssueLinkResponse,
-  FavoriteIssueResponse,
   IssueWatcherResponse,
   issueWatcherParams,
   ChecklistItemResponse,
@@ -785,46 +779,6 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
           'searches only the projects the run works in.',
         ...requiresPermission(['work_items', 'read']),
         ...mcpCompactTool('search_issues_all_projects', crossProjectIssueHitCompact),
-      },
-    },
-  )
-
-  // The caller's favorites in every project they may read work items in, in their own
-  // order: the Favorites group of the sidebar. Before /issues/:issueId, like search.
-  .get(
-    '/issues/favorites',
-    async ({ user, request }) => {
-      const userId = requireUser(user).id;
-      return listFavoriteIssues(await crossProjectScope(userId, request), userId);
-    },
-    {
-      response: { 200: t.Array(FavoriteIssueResponse), ...errors(401) },
-      detail: {
-        summary: 'List favorite issues',
-        description:
-          'List your favorite issues across the projects you can read, in your own order.',
-        ...requiresPermission(['work_items', 'read']),
-      },
-    },
-  )
-
-  // The order is the caller's own, so arranging it needs no permission in a project.
-  .put(
-    '/issues/favorites/reorder',
-    async ({ user, body, request }) => {
-      const userId = requireUser(user).id;
-      await reorderFavoriteIssues(userId, body.orderedIds);
-      return listFavoriteIssues(await crossProjectScope(userId, request), userId);
-    },
-    {
-      body: OrderedIdsSchema,
-      response: { 200: t.Array(FavoriteIssueResponse), ...errors(400, 401) },
-      detail: {
-        summary: 'Reorder favorite issues',
-        description:
-          'Set the order of your favorite issues: orderedIds lists issue ids from the top, ' +
-          'and the favorites it leaves out follow in their order so far. ' +
-          'An id that is not among your favorites is skipped.',
       },
     },
   )
@@ -1677,7 +1631,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .put(
     '/issues/:issueId/favorite',
     async ({ params, user }) => {
-      await addFavoriteIssue(params.issueId, requireUser(user).id);
+      await addFavorite(requireUser(user).id, 'issue', params.issueId);
       return noContent();
     },
     {
@@ -1694,7 +1648,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
   .delete(
     '/issues/:issueId/favorite',
     async ({ params, user }) => {
-      await removeFavoriteIssue(params.issueId, requireUser(user).id);
+      await removeFavorite(requireUser(user).id, 'issue', params.issueId);
       return noContent();
     },
     {

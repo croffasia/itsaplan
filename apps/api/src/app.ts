@@ -214,6 +214,7 @@ export const app = new Elysia()
               },
               { name: 'Views', description: 'Saved work items views' },
               { name: 'Boards', description: 'Work items of several projects on one board' },
+              { name: 'Favorites', description: 'Your own shortcuts, ordered and in folders' },
               { name: 'Share', description: 'Public read-only sharing of issues and views' },
               { name: 'Actions', description: 'Project automation actions' },
               { name: 'Webhooks', description: 'Outgoing webhook subscriptions' },

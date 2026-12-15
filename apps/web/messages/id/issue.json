@@ -50,6 +50,7 @@
     "assignee": "Penerima tugas",
     "delegate": "Delegasi",
     "initiative": "Inisiatif",
+    "changeInitiative": "Ganti inisiatif",
     "cycle": "Cycle",
     "dueDate": "Tenggat waktu",
     "clearDueDate": "Hapus tenggat waktu",

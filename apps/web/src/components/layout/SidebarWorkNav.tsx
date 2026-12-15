@@ -1,14 +1,13 @@
 import { usePathname } from 'next/navigation';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useTranslations } from 'next-intl';
-import { BookOpenTextIcon } from '@animateicons/react/lucide/book-open-text-icon';
+import { FileIcon } from '@animateicons/react/lucide/file-icon';
 import { InboxIcon } from '@animateicons/react/lucide/inbox-icon';
-import { KanbanIcon } from '@animateicons/react/lucide/kanban-icon';
+import { CopyIcon } from '@animateicons/react/lucide/copy-icon';
 import { LayoutDashboardIcon } from '@animateicons/react/lucide/layout-dashboard-icon';
-import { RefreshCwIcon } from '@animateicons/react/lucide/refresh-cw-icon';
+import { CirclePlayIcon } from '@animateicons/react/lucide/circle-play-icon';
 import { StickyNoteIcon } from '@animateicons/react/lucide/sticky-note-icon';
-import { TargetIcon } from '@animateicons/react/lucide/target-icon';
-import { SquareKanban } from 'lucide-react';
+import { Navigation2Icon } from '@animateicons/react/lucide/navigation-2-icon';
 import {
   cyclesPath,
   dashboardsPath,
@@ -17,7 +16,6 @@ import {
   initiativesPath,
   notesPath,
   projectPath,
-  viewPath,
   workSectionPath,
 } from '@/utils/paths';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -25,12 +23,9 @@ import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
 import { useSettingsSectionText } from '@/hooks/useSectionLabels';
 import { useWorkSections } from '@/hooks/useSettingsNavGroups';
-import { useViewsQuery } from '@/services/views.service';
 import { stillMenuIcon } from '@/lib/menuIcon';
 import { workSectionsAfter, type WorkAnchor } from '@/utils/settingsSections';
-import { viewIcon } from '@/utils/viewIcons';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
-import SidebarNavSubmenu from '@/components/layout/SidebarNavSubmenu';
 import SidebarWorkGroup from '@/components/layout/SidebarWorkGroup';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
@@ -56,8 +51,6 @@ export default function SidebarWorkNav({
   const { data: inboxUnread } = useInboxUnread(
     projectId == null ? null : { projectIds: [projectId] },
   );
-  const { data: views } = useViewsQuery(projectKey);
-  const favorites = views?.filter((v) => v.favorite) ?? [];
   const canReadInitiatives = features.initiatives && can('initiatives', 'read');
 
   // "Work items" is the default view: active on the project root and any segment
@@ -66,31 +59,6 @@ export default function SidebarWorkNav({
     pathname === projectPath(ws, projectKey) ||
     pathname.startsWith(`${projectPath(ws, projectKey)}/view`) ||
     routeSub === 'issue';
-
-  // With favorites, Work items becomes a sub-list: the unfiltered board plus one
-  // entry per favorite view.
-  const workItemsSubmenu =
-    favorites.length > 0
-      ? [
-          {
-            key: 'all',
-            href: projectPath(ws, projectKey),
-            icon: SquareKanban,
-            label: t('allWorkItems'),
-            // Also the entry for a saved view that is not a favorite: it has no
-            // row of its own, and the group would otherwise show nothing active.
-            active:
-              onWorkItems && !favorites.some((v) => pathname === viewPath(ws, projectKey, v.id)),
-          },
-          ...favorites.map((v) => ({
-            key: String(v.id),
-            href: viewPath(ws, projectKey, v.id),
-            icon: viewIcon(v.icon),
-            label: v.name,
-            active: pathname === viewPath(ws, projectKey, v.id),
-          })),
-        ]
-      : null;
 
   const onInitiatives = pathname.startsWith(initiativesPath(ws, projectKey));
   // By the segment after the project key: a team's ref such as "cycles-qa" holds the same words.
@@ -107,18 +75,11 @@ export default function SidebarWorkNav({
       />
     ));
 
-  const workItems = workItemsSubmenu ? (
-    <SidebarNavSubmenu
-      key="work-items"
-      icon={KanbanIcon}
-      label={t('workItems')}
-      items={workItemsSubmenu}
-    />
-  ) : (
+  const workItems = (
     <SidebarNavItem
       key="work-items"
       href={projectPath(ws, projectKey)}
-      icon={KanbanIcon}
+      icon={CopyIcon}
       label={t('workItems')}
       active={onWorkItems}
     />
@@ -150,7 +111,7 @@ export default function SidebarWorkNav({
             <SidebarNavItem
               key="cycles"
               href={cyclesPath(ws, projectKey)}
-              icon={RefreshCwIcon}
+              icon={CirclePlayIcon}
               label={t('cycles')}
               active={onSection('cycles')}
             />
@@ -160,7 +121,7 @@ export default function SidebarWorkNav({
             <SidebarNavItem
               key="initiatives"
               href={initiativesPath(ws, projectKey)}
-              icon={TargetIcon}
+              icon={Navigation2Icon}
               label={t('initiatives')}
               active={onInitiatives}
             />
@@ -176,7 +137,7 @@ export default function SidebarWorkNav({
             <SidebarNavItem
               key="documents"
               href={documentsPath(ws, projectKey)}
-              icon={BookOpenTextIcon}
+              icon={FileIcon}
               label={t('documents')}
               active={onSection('docs')}
             />

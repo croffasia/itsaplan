@@ -50,6 +50,7 @@
     "assignee": "المسؤول",
     "delegate": "المفوَّض",
     "initiative": "المبادرة",
+    "changeInitiative": "تغيير المبادرة",
     "cycle": "الدورة",
     "dueDate": "تاريخ الاستحقاق",
     "clearDueDate": "مسح تاريخ الاستحقاق",

@@ -5,6 +5,7 @@ import { requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors } from '#shared/responses';
 import { assertWorkspaceOpen } from '#shared/workspace-locks';
+import { addFavorite, removeFavorite } from '#modules/favorites/service';
 import { getWorkspaceRole } from '#modules/workspaces/service';
 import { BoardResponse, boardParams, createBoardBody, updateBoardBody } from './model';
 import {
@@ -14,7 +15,6 @@ import {
   getBoard,
   listBoards,
   readBoard,
-  setBoardFavorite,
   updateBoard,
   type BoardRow,
 } from './service';
@@ -140,19 +140,22 @@ export const boardRoutes = new Elysia({ name: 'boards', detail: { tags: ['Boards
     },
   )
 
-  // Pins are the caller's own: seeing the board is enough.
+  // Favorites are the caller's own: seeing the board is enough.
   .put(
     '/boards/:boardId/favorite',
     async ({ params, user }) => {
       const userId = requireUser(user).id;
       await visibleBoard(params.boardId, userId);
-      await setBoardFavorite(params.boardId, userId, true);
+      await addFavorite(userId, 'board', params.boardId);
       return noContent();
     },
     {
       params: boardParams,
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Pin a board', description: 'Pin a board to your sidebar.' },
+      detail: {
+        summary: 'Favorite a board',
+        description: 'Add a board to your favorites. A new favorite goes last.',
+      },
     },
   )
 
@@ -161,12 +164,12 @@ export const boardRoutes = new Elysia({ name: 'boards', detail: { tags: ['Boards
     async ({ params, user }) => {
       const userId = requireUser(user).id;
       await visibleBoard(params.boardId, userId);
-      await setBoardFavorite(params.boardId, userId, false);
+      await removeFavorite(userId, 'board', params.boardId);
       return noContent();
     },
     {
       params: boardParams,
       response: { 204: t.Void(), ...commonErrors },
-      detail: { summary: 'Unpin a board', description: 'Remove a board from your sidebar.' },
+      detail: { summary: 'Unfavorite a board', description: 'Remove a board from your favorites.' },
     },
   );

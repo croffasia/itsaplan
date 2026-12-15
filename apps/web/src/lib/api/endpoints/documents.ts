@@ -493,9 +493,9 @@ export interface DocumentRights {
 }
 
 // What the Docs of a workspace's Home show for one space before its tree is opened. `documents`
-// holds the pinned pages with the pages right under them, the favorites, the opened pages and the
-// pages updated last, with the pages above them. `manage` runs the space. A project space also
-// carries the caller's place in the project and its role matrix.
+// holds the pinned pages with the pages right under them, the opened pages and the pages updated
+// last, with the pages above them. `manage` runs the space. A project space also carries the
+// caller's place in the project and its role matrix.
 export interface SpaceDocuments extends DocumentSpace {
   rights: DocumentRights;
   manage: boolean;

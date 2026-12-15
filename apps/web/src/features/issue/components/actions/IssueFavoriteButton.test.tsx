@@ -5,7 +5,8 @@ import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
-import type { FavoriteIssue } from '@/lib/api/endpoints/issues';
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
+import type { FavoriteEntry } from '@/lib/api/endpoints/favorites';
 import { qk } from '@/services/queryKeys';
 import issue from '../../../../../messages/en/issue.json';
 
@@ -30,34 +31,46 @@ let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 let requests: { url: string; method: string }[];
 let client: QueryClient;
 
-const favorite: FavoriteIssue = {
-  id: 5,
-  sequenceNumber: 5,
-  identifier: 'P01-5',
-  title: 'Release 2.4 regression',
-  archived: false,
-  column: { stateType: 'started', color: '#f59e0b' },
-  projectId: 1,
-  projectRef: 'eng.P01',
+const favorite: FavoriteEntry = {
+  type: 'favorite',
+  id: 9,
+  target: {
+    kind: 'issue',
+    id: 5,
+    sequenceNumber: 5,
+    identifier: 'P01-5',
+    title: 'Release 2.4 regression',
+    archived: false,
+    stateType: 'started',
+    color: '#f59e0b',
+    projectRef: 'eng.P01',
+  },
 };
 
-async function renderButton(favorites: FavoriteIssue[]) {
+// The star reads the favorites of the workspace the page is in, which is Acme here.
+async function renderButton(favorites: FavoriteEntry[]) {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData(qk.favoriteIssues, favorites);
+  client.setQueryData(qk.workspaces, [{ id: 1, slug: 'acme', name: 'Acme', locked: false }]);
+  client.setQueryData(qk.accountPreferences, {});
+  client.setQueryData(qk.favorites(1), favorites);
   const { default: IssueFavoriteButton } = await import('./IssueFavoriteButton');
   await act(async () =>
     root.render(
-      <QueryClientProvider client={client}>
-        <NextIntlClientProvider locale="en" messages={{ issue }} timeZone="UTC">
-          <IssueFavoriteButton issueId={5} size="icon-sm" />
-        </NextIntlClientProvider>
-      </QueryClientProvider>,
+      <PathParamsContext.Provider value={{ workspaceSlug: 'acme' }}>
+        <QueryClientProvider client={client}>
+          <NextIntlClientProvider locale="en" messages={{ issue }} timeZone="UTC">
+            <IssueFavoriteButton issueId={5} size="icon-sm" />
+          </NextIntlClientProvider>
+        </QueryClientProvider>
+      </PathParamsContext.Provider>,
     ),
   );
   return document.querySelector<HTMLButtonElement>('button')!;
 }
+
+const writes = () => requests.filter((request) => request.method !== 'GET');
 
 // Lets the toggle, the refetch of the list and the render after them run.
 async function settle() {
@@ -120,8 +133,7 @@ describe('IssueFavoriteButton', () => {
 
     await act(async () => button.click());
     await settle();
-    assert.equal(requests[0].method, 'PUT');
-    assert.ok(requests[0].url.endsWith('/issues/5/favorite'));
+    assert.deepEqual(writes(), [{ url: 'https://api.test/issues/5/favorite', method: 'PUT' }]);
   });
 
   it('removes an issue that is among the favorites', async () => {
@@ -131,7 +143,6 @@ describe('IssueFavoriteButton', () => {
 
     await act(async () => button.click());
     await settle();
-    assert.equal(requests[0].method, 'DELETE');
-    assert.ok(requests[0].url.endsWith('/issues/5/favorite'));
+    assert.deepEqual(writes(), [{ url: 'https://api.test/issues/5/favorite', method: 'DELETE' }]);
   });
 });

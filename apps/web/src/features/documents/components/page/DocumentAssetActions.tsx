@@ -1,6 +1,6 @@
 'use client';
 
-import { CornerDownLeft, Link2, Trash2 } from 'lucide-react';
+import { CornerDownLeft, Link2, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { DocumentAsset } from '@/lib/api/endpoints/documents';
@@ -62,7 +62,7 @@ export default function DocumentAssetActions({
           title={t('delete')}
           onClick={onDelete}
         >
-          <Trash2 />
+          <Trash />
         </Button>
       )}
     </>

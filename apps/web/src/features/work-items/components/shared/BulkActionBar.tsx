@@ -1,7 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { Archive, Bot, CircleDashed, RefreshCw, Tag, Target, Trash2, User, X } from 'lucide-react';
+import {
+  Archive,
+  Bot,
+  CircleDashed,
+  CirclePlay,
+  Tag,
+  Navigation2,
+  Trash,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -98,7 +108,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
 
               {(members.length > 0 || hasAssigned) && (
                 <BarMenu
-                  icon={<User className="size-4" />}
+                  icon={<UserRound className="size-4" />}
                   label={t('assignee')}
                   disabled={disabled}
                 >
@@ -111,7 +121,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                       key={a.userId}
                       onSelect={() => void bulk.patch(ids, { assigneeUserId: a.userId })}
                     >
-                      <User />
+                      <UserRound />
                       <span className="flex-1 truncate">{a.name}</span>
                     </DropdownMenuItem>
                   ))}
@@ -148,14 +158,14 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
                   disabled={disabled}
                   onClick={() => setPickingInitiative(true)}
                 >
-                  <Target className="size-4" />
+                  <Navigation2 className="size-4" />
                   {t('initiative')}
                 </Button>
               )}
 
               {project.plannedCycles.length > 0 && (
                 <BarMenu
-                  icon={<RefreshCw className="size-4" />}
+                  icon={<CirclePlay className="size-4" />}
                   label={t('cycle')}
                   disabled={disabled}
                 >
@@ -218,7 +228,7 @@ export function BulkActionBar({ project }: { project: ProjectDetail }) {
               disabled={disabled}
               onClick={() => setConfirming('delete')}
             >
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
               {tCommon('delete')}
             </Button>
           )}

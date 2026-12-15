@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Role } from '@/lib/api/endpoints/roles';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
@@ -96,7 +96,7 @@ export default function GodRolesTable({
                           aria-label={t('delete')}
                           onClick={() => setDeleting(role)}
                         >
-                          <Trash2 className="size-4" />
+                          <Trash className="size-4" />
                         </Button>
                       </span>
                     </TooltipTrigger>

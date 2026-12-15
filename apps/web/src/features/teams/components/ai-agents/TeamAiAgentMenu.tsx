@@ -1,4 +1,4 @@
-import { History, MessageSquare, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { History, MessageSquare, MoreHorizontal, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -70,7 +70,7 @@ export function TeamAiAgentMenu({
               variant="destructive"
               onSelect={onDelete}
             >
-              <Trash2 />
+              <Trash />
               {tCommon('delete')}
             </DropdownMenuItem>
           )}

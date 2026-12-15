@@ -88,9 +88,10 @@ export const qk = {
   projectsWorkItems: (select: WorkItemsSelect) => ['projectsWorkItems', select] as const,
   // The boards the caller sees, of every workspace.
   boards: ['boards'] as const,
-  // The signed-in user's favorite issues across projects. Not under a project's board
-  // prefix: the sidebar refreshes it from the boards of the projects it lists.
-  favoriteIssues: ['favoriteIssues'] as const,
+  // The signed-in user's favorites in a workspace, the list behind the rail's star. The stars of
+  // issues read it too.
+  favorites: (workspaceId: number) => ['favorites', workspaceId] as const,
+  anyFavorites: ['favorites'] as const,
   // A project's archived issues.
   archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
   // Command-palette issue search: a project, the search term, and whether the other
@@ -141,6 +142,7 @@ export const qk = {
   documents: (spaceKey: string, q = '', archived = false) =>
     ['documents', spaceKey, 'list', archived ? 'archived' : 'active', q] as const,
   documentLists: (spaceKey: string) => ['documents', spaceKey, 'list'] as const,
+  anyDocuments: ['documents'] as const,
   documentLocation: (documentId: number) => ['documentLocation', documentId] as const,
   // Under the lists, so the Docs live refresh and every page write refresh it too.
   documentsForYou: (spaceKey: string) => ['documents', spaceKey, 'list', 'forYou'] as const,
@@ -377,8 +379,6 @@ export const qk = {
   // The labels an initiative, or a new one of a team, may take.
   initiativeLabelOptions: (workspaceId: number, params: Record<string, unknown>) =>
     ['initiatives', 'workspace', workspaceId, 'labels', params] as const,
-  workspaceFavoriteInitiatives: (workspaceId: number) =>
-    ['initiatives', 'workspace-favorites', workspaceId] as const,
   // The viewer's initiatives that Home's Initiatives tab lists, by the last day it covers.
   awaitingInitiatives: (workspaceId: number, dueTo: string) =>
     ['initiatives', 'workspace', workspaceId, 'awaiting', dueTo] as const,

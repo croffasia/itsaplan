@@ -32,7 +32,7 @@ export const BoardResponse = t.Object({
   isPrivate: t.Boolean(),
   teamIds: t.Array(t.Number()),
   projectIds: t.Array(t.Number()),
-  // Whether the caller pinned it to their sidebar.
+  // Whether the board is among the caller's favorites.
   favorite: t.Boolean(),
   createdAt: t.String(),
 });

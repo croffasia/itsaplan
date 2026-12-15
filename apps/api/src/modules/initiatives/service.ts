@@ -1,7 +1,7 @@
 import {
   db,
+  favorite,
   initiative,
-  initiativeFavorite,
   initiativeLabel,
   issue,
   label,
@@ -191,15 +191,10 @@ async function favoritesFor(initiativeIds: number[], userId?: string | null): Pr
   const out = new Set<number>();
   if (!userId || initiativeIds.length === 0) return out;
   const rows = await db
-    .select({ initiativeId: initiativeFavorite.initiativeId })
-    .from(initiativeFavorite)
-    .where(
-      and(
-        inArray(initiativeFavorite.initiativeId, initiativeIds),
-        eq(initiativeFavorite.userId, userId),
-      ),
-    );
-  for (const r of rows) out.add(r.initiativeId);
+    .select({ initiativeId: favorite.initiativeId })
+    .from(favorite)
+    .where(and(inArray(favorite.initiativeId, initiativeIds), eq(favorite.userId, userId)));
+  for (const r of rows) if (r.initiativeId !== null) out.add(r.initiativeId);
   return out;
 }
 
@@ -686,37 +681,16 @@ const optionFields = {
   teamId: initiative.teamId,
 };
 
-export async function listFavoriteInitiatives(
+// The initiatives among ids in the scope.
+export async function listInitiativeOptionsByIds(
   scope: InitiativeScope,
-  userId: string,
+  ids: number[],
 ): Promise<InitiativeOption[]> {
+  if (ids.length === 0) return [];
   return db
     .select(optionFields)
     .from(initiative)
-    .innerJoin(
-      initiativeFavorite,
-      and(
-        eq(initiativeFavorite.initiativeId, initiative.id),
-        eq(initiativeFavorite.userId, userId),
-      ),
-    )
-    .where(scope.where)
-    .orderBy(asc(initiative.position), desc(initiative.id));
-}
-
-export async function addFavoriteInitiative(initiativeId: number, userId: string): Promise<void> {
-  await db.insert(initiativeFavorite).values({ initiativeId, userId }).onConflictDoNothing();
-}
-
-export async function removeFavoriteInitiative(
-  initiativeId: number,
-  userId: string,
-): Promise<void> {
-  await db
-    .delete(initiativeFavorite)
-    .where(
-      and(eq(initiativeFavorite.initiativeId, initiativeId), eq(initiativeFavorite.userId, userId)),
-    );
+    .where(and(scope.where, inArray(initiative.id, ids)));
 }
 
 // A project's initiatives as options for its filters and widgets: the open ones its team

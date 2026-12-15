@@ -6,6 +6,7 @@ import { assertPermission, getProjectAccess, requireUser, type AuthUser } from '
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
+import { addFavorite, removeFavorite } from '#modules/favorites/service';
 import type { ViewRow } from './service';
 import {
   ViewResponse,
@@ -28,8 +29,6 @@ import {
   arrangeTabRow,
   resetTabRow,
   setViewHidden,
-  addFavoriteView,
-  removeFavoriteView,
 } from './service';
 
 // The routes that act on one view resolve it themselves, as GET /issues/:issueId does, so each
@@ -198,7 +197,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
   .put(
     '/views/:viewId/favorite',
     async ({ params, user }) => {
-      await addFavoriteView(params.viewId, requireUser(user).id);
+      await addFavorite(requireUser(user).id, 'view', params.viewId);
       return noContent();
     },
     {
@@ -207,7 +206,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Favorite a saved view',
-        description: "Add a saved view to the caller's favorites.",
+        description: "Add a saved view to the caller's favorites. A new favorite goes last.",
       },
     },
   )
@@ -215,7 +214,7 @@ export const viewRoutes = new Elysia({ name: 'views', detail: { tags: ['Views'] 
   .delete(
     '/views/:viewId/favorite',
     async ({ params, user }) => {
-      await removeFavoriteView(params.viewId, requireUser(user).id);
+      await removeFavorite(requireUser(user).id, 'view', params.viewId);
       return noContent();
     },
     {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MoreHorizontal, Pencil, Settings2, Star, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Pencil, Settings2, Star, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { Board } from '@/lib/api/endpoints/boards';
@@ -71,7 +71,7 @@ export default function BoardTab({
               <Star
                 className={cn('size-3.5 shrink-0', board.favorite && 'fill-current text-amber-500')}
               />
-              {board.favorite ? t('unpin') : t('pin')}
+              {board.favorite ? t('removeFavorite') : t('addFavorite')}
             </button>
             {canManage && (
               <>
@@ -90,7 +90,7 @@ export default function BoardTab({
                   className={ITEM}
                   onClick={closeMenuThen(() => setDialog('delete'))}
                 >
-                  <Trash2 className="size-3.5 shrink-0" /> {t('delete')}
+                  <Trash className="size-3.5 shrink-0" /> {t('delete')}
                 </button>
               </>
             )}

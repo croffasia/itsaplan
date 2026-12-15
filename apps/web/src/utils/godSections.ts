@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Building2,
-  FolderKanban,
+  Box,
   Hash,
   HardDrive,
   Keyboard,
@@ -55,7 +55,7 @@ export const GOD_SECTIONS: GodSection[] = godSections([
   {
     slug: 'projects',
     group: 'management',
-    icon: FolderKanban,
+    icon: Box,
   },
   {
     slug: 'roles',

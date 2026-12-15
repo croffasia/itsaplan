@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link2, Pencil, Reply, Trash2 } from 'lucide-react';
+import { Link2, Pencil, Reply, Trash } from 'lucide-react';
 import { toast } from 'sonner';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
@@ -163,7 +163,7 @@ export default function CommentItem({
                 className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
                 title={t('deleteComment')}
               >
-                <Trash2 className="size-3.5" />
+                <Trash className="size-3.5" />
               </Button>
             )}
             {onReply && (

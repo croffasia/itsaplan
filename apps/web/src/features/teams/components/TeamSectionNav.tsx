@@ -7,7 +7,7 @@ import {
   Bot,
   Clock3,
   Coins,
-  FolderKanban,
+  Box,
   GitBranch,
   Info,
   Plug,
@@ -64,7 +64,7 @@ export default function TeamSectionNav({
     useWorkspacesQuery().data?.some((w) => w.id === team.workspaceId && w.role !== null) ?? false;
   const top = [
     section('info', t('info.title'), Info),
-    section('projects', t('projects.title'), FolderKanban, team.projectCount),
+    section('projects', t('projects.title'), Box, team.projectCount),
     // The roles are managed by the team's owner and managers, so the section is theirs.
     ...(runsTeam ? [section('roles', t('roles.title'), ShieldCheck, team.roleCount)] : []),
     section('members', t('members.title'), Users, team.memberCount),

@@ -1,26 +1,19 @@
-import { BookOpenTextIcon } from '@animateicons/react/lucide/book-open-text-icon';
+import { FileIcon } from '@animateicons/react/lucide/file-icon';
 import { BotIcon } from '@animateicons/react/lucide/bot-icon';
 import { ClockIcon } from '@animateicons/react/lucide/clock-icon';
-import { FolderIcon } from '@animateicons/react/lucide/folder-icon';
+import { BoxIcon } from '@animateicons/react/lucide/box-icon';
 import { HouseIcon } from '@animateicons/react/lucide/house-icon';
 import { InboxIcon } from '@animateicons/react/lucide/inbox-icon';
-import { KanbanIcon } from '@animateicons/react/lucide/kanban-icon';
-import { RefreshCwIcon } from '@animateicons/react/lucide/refresh-cw-icon';
+import { LayersIcon } from '@animateicons/react/lucide/layers-icon';
+import { CirclePlayIcon } from '@animateicons/react/lucide/circle-play-icon';
 import { StickyNoteIcon } from '@animateicons/react/lucide/sticky-note-icon';
-import { TargetIcon } from '@animateicons/react/lucide/target-icon';
+import { Navigation2Icon } from '@animateicons/react/lucide/navigation-2-icon';
 import { useTranslations } from 'next-intl';
 import { useHomeSections } from '@/cloud';
-import {
-  AI_TEAM_SPACE,
-  HOME_FAVORITES,
-  HOME_SPACE,
-  PROJECTS_SPACE,
-  type HomeSections,
-} from '@/utils/homeSections';
+import { AI_TEAM_SPACE, HOME_SPACE, PROJECTS_SPACE, type HomeSections } from '@/utils/homeSections';
 import { homePath } from '@/utils/paths';
 import { useRunningRunsQuery } from '@/services/runnerQueue.service';
 import SidebarAgentList from '@/components/layout/SidebarAgentList';
-import SidebarFavoritesNav from '@/components/layout/SidebarFavoritesNav';
 import SidebarProjectTree from '@/components/layout/SidebarProjectTree';
 import SidebarRunningRuns from '@/components/layout/SidebarRunningRuns';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
@@ -39,11 +32,10 @@ export function useHomeNavSections(): HomeSections {
   return useHomeSections({
     spaces: [
       { key: HOME_SPACE, label: t('home'), icon: HouseIcon, href: homePath(ws) },
-      { key: PROJECTS_SPACE, label: t('projects'), icon: FolderIcon },
+      { key: PROJECTS_SPACE, label: t('projects'), icon: BoxIcon },
       { key: AI_TEAM_SPACE, label: t('aiTeam'), icon: BotIcon, live: running > 0 },
     ],
     groups: [
-      { key: HOME_FAVORITES, space: HOME_SPACE, Component: SidebarFavoritesNav },
       { key: 'projects', space: HOME_SPACE, label: t('acrossProjects') },
       { key: 'project-tree', space: PROJECTS_SPACE, Component: SidebarProjectTree },
       { key: 'ai-team', space: AI_TEAM_SPACE },
@@ -52,10 +44,10 @@ export function useHomeNavSections(): HomeSections {
     ],
     sections: [
       { slug: 'inbox', label: t('allInbox'), icon: InboxIcon, badge: unread },
-      { slug: 'boards', label: t('boards'), icon: KanbanIcon, group: 'projects' },
-      { slug: 'initiatives', label: t('initiatives'), icon: TargetIcon, group: 'projects' },
-      { slug: 'cycles', label: t('cycles'), icon: RefreshCwIcon, group: 'projects' },
-      { slug: 'docs', label: t('documents'), icon: BookOpenTextIcon, group: 'projects' },
+      { slug: 'boards', label: t('boards'), icon: LayersIcon, group: 'projects' },
+      { slug: 'initiatives', label: t('initiatives'), icon: Navigation2Icon, group: 'projects' },
+      { slug: 'cycles', label: t('cycles'), icon: CirclePlayIcon, group: 'projects' },
+      { slug: 'docs', label: t('documents'), icon: FileIcon, group: 'projects' },
       { slug: 'notes', label: t('notes'), icon: StickyNoteIcon, group: 'projects' },
       { slug: 'agents', label: tSections('ai-agents.label'), icon: BotIcon, group: 'ai-team' },
       { slug: 'schedules', label: tSections('schedules.label'), icon: ClockIcon, group: 'ai-team' },

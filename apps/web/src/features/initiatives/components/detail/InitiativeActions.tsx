@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Initiative } from '@/lib/api/endpoints/initiatives';
 import { homeInitiativesPath, initiativesPath } from '@/utils/paths';
@@ -64,7 +64,7 @@ export default function InitiativeActions({
           {canEdit && canDelete && <DropdownMenuSeparator />}
           {canDelete && (
             <DropdownMenuItem variant="destructive" onClick={() => void remove()}>
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
               {tCommon('delete')}
             </DropdownMenuItem>
           )}

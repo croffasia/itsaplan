@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useIconHover } from '@animateicons/react';
 import { EllipsisIcon } from '@animateicons/react/lucide/ellipsis-icon';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import {
@@ -44,7 +44,7 @@ export default function NotesListRowMenu({ row }: { row: ListedNoteBoard }) {
           )}
           {board.canDelete && (
             <DropdownMenuItem variant="destructive" onClick={() => setDialog('delete')}>
-              <Trash2 className="size-4" /> {tCommon('delete')}
+              <Trash className="size-4" /> {tCommon('delete')}
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

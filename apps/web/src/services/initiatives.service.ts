@@ -25,7 +25,6 @@ import {
   listInitiativeGroups,
   listInitiativeOwnerOptions,
   listInitiatives,
-  listWorkspaceFavoriteInitiatives,
   listInitiativeOptions,
   searchInitiatives,
   getInitiative,
@@ -179,14 +178,6 @@ export function useInitiativeReportQuery(id: number, enabled = true) {
   });
 }
 
-export function useWorkspaceFavoriteInitiativesQuery(workspaceId: number | null) {
-  return useQuery({
-    queryKey: qk.workspaceFavoriteInitiatives(workspaceId ?? 0),
-    queryFn: () => listWorkspaceFavoriteInitiatives(workspaceId!),
-    enabled: workspaceId != null,
-  });
-}
-
 // A change to one initiative can move it in every list: a global one is listed in several
 // projects and under Home. `projectKey` names the project whose board shows it, when there is one.
 function useInvalidateInitiatives() {
@@ -233,7 +224,10 @@ export function useSetInitiativeFavorite() {
       setInitiativeFavorite(id, favorite),
     onMutate: ({ id, favorite }) => writeInitiative(qc, id, { favorite }),
     onError: (_err, _vars, before) => restoreInitiatives(qc, before),
-    onSettled: () => invalidate(),
+    onSettled: () => {
+      invalidate();
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
+    },
   });
 }
 

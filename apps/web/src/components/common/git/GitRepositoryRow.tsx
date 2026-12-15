@@ -1,4 +1,4 @@
-import { FolderKanban } from 'lucide-react';
+import { Box } from 'lucide-react';
 import type { ReachableGitRepository } from '@/lib/api/endpoints/git';
 
 // A repository on its host, with the projects that sync with it.
@@ -16,7 +16,7 @@ export default function GitRepositoryRow({ repository }: { repository: Reachable
       </a>
       {repository.projects.length > 0 && (
         <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <FolderKanban className="size-3.5" />
+          <Box className="size-3.5" />
           <span dir="auto">{repository.projects.map((project) => project.name).join(', ')}</span>
         </span>
       )}

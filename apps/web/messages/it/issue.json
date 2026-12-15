@@ -50,6 +50,7 @@
     "assignee": "Assegnatario",
     "delegate": "Delega",
     "initiative": "Iniziativa",
+    "changeInitiative": "Cambia iniziativa",
     "cycle": "Ciclo",
     "dueDate": "Scadenza",
     "clearDueDate": "Rimuovi scadenza",

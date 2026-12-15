@@ -6,7 +6,7 @@ import { BoldIcon } from '@animateicons/react/lucide/bold-icon';
 import { ItalicIcon } from '@animateicons/react/lucide/italic-icon';
 import { ListChecksIcon } from '@animateicons/react/lucide/list-checks-icon';
 import { SquarePlusIcon } from '@animateicons/react/lucide/square-plus-icon';
-import { Trash2Icon } from '@animateicons/react/lucide/trash-2-icon';
+import { TrashIcon } from '@animateicons/react/lucide/trash-icon';
 import StickerColorPicker from './StickerColorPicker';
 import StickerToolbarButton from './StickerToolbarButton';
 
@@ -64,7 +64,7 @@ export default function StickerToolbar({
           />
         )}
         {canEdit && (
-          <StickerToolbarButton icon={Trash2Icon} label={t('deleteNote')} onClick={onDelete} />
+          <StickerToolbarButton icon={TrashIcon} label={t('deleteNote')} onClick={onDelete} />
         )}
       </div>
     </div>

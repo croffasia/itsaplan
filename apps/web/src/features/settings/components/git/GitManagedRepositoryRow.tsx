@@ -1,4 +1,4 @@
-import { ExternalLink, GitBranch, Settings2, Trash2 } from 'lucide-react';
+import { ExternalLink, GitBranch, Settings2, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { GitManagedRepository, GitProviderConnection } from '@/lib/api/endpoints/git';
@@ -80,7 +80,7 @@ export default function GitManagedRepositoryRow({
         disabled={disconnect.isPending}
         onClick={() => void remove()}
       >
-        <Trash2 className="size-4" />
+        <Trash className="size-4" />
       </Button>
     </div>
   );

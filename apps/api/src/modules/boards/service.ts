@@ -1,9 +1,9 @@
 import {
   board,
-  boardFavorite,
   boardProject,
   boardTeam,
   db,
+  favorite,
   project,
   team,
   workspaceManager,
@@ -80,12 +80,9 @@ async function visibleTo(userId: string, readable: number[]): Promise<SQL | unde
 async function selectBoards(userId: string, where?: SQL, visibleOnly = true): Promise<BoardRow[]> {
   const readable = await readableProjectIds(userId, [['work_items', 'read']]);
   const rows = await db
-    .select({ row: board, favoriteUserId: boardFavorite.userId })
+    .select({ row: board, favoriteId: favorite.id })
     .from(board)
-    .leftJoin(
-      boardFavorite,
-      and(eq(boardFavorite.boardId, board.id), eq(boardFavorite.userId, userId)),
-    )
+    .leftJoin(favorite, and(eq(favorite.boardId, board.id), eq(favorite.userId, userId)))
     .where(and(visibleOnly ? await visibleTo(userId, readable) : undefined, where))
     .orderBy(asc(board.workspaceId), asc(board.isPrivate), asc(board.position), asc(board.id));
   const ids = rows.map(({ row }) => row.id);
@@ -107,7 +104,7 @@ async function selectBoards(userId: string, where?: SQL, visibleOnly = true): Pr
   const manages = new Set(sharedIn.filter((_, i) => roles[i]));
   const readableProjects = new Set(readable);
   const readableTeamIds = new Set(readableTeams.map((row) => row.teamId));
-  return rows.map(({ row, favoriteUserId }) => {
+  return rows.map(({ row, favoriteId }) => {
     // A reader of a shared board learns only the teams and projects they read themselves.
     const reader = !row.isPrivate && !manages.has(row.workspaceId);
     return {
@@ -124,7 +121,7 @@ async function selectBoards(userId: string, where?: SQL, visibleOnly = true): Pr
       projectIds: projects
         .filter((p) => p.boardId === row.id && (!reader || readableProjects.has(p.projectId)))
         .map((p) => p.projectId),
-      favorite: favoriteUserId !== null,
+      favorite: favoriteId !== null,
       createdAt: iso(row.createdAt),
     };
   });
@@ -132,6 +129,11 @@ async function selectBoards(userId: string, where?: SQL, visibleOnly = true): Pr
 
 export function listBoards(userId: string): Promise<BoardRow[]> {
   return selectBoards(userId);
+}
+
+// The boards among ids that the user sees.
+export async function listBoardsByIds(userId: string, ids: number[]): Promise<BoardRow[]> {
+  return ids.length === 0 ? [] : selectBoards(userId, inArray(board.id, ids));
 }
 
 // Someone else's private board, or a shared one the caller reads no project of, is reported
@@ -265,14 +267,4 @@ export async function updateBoard(
 
 export async function deleteBoard(id: number): Promise<void> {
   await db.delete(board).where(eq(board.id, id));
-}
-
-export async function setBoardFavorite(id: number, userId: string, favorite: boolean) {
-  if (favorite) {
-    await db.insert(boardFavorite).values({ boardId: id, userId }).onConflictDoNothing();
-    return;
-  }
-  await db
-    .delete(boardFavorite)
-    .where(and(eq(boardFavorite.boardId, id), eq(boardFavorite.userId, userId)));
 }

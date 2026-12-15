@@ -1,5 +1,5 @@
 import { type useSortable } from '@dnd-kit/sortable';
-import { Trash2 } from 'lucide-react';
+import { Trash } from 'lucide-react';
 import type { Checklist } from '@/lib/api/endpoints/checklists';
 import { Button } from '@/components/ui/button';
 import { CHECKLIST_TITLE_MAX } from '../../utils/checklists';
@@ -64,7 +64,7 @@ export default function IssueChecklistHeader({
           aria-label={t('deleteChecklist', { title: checklist.title })}
           onClick={onDelete}
         >
-          <Trash2 className="size-3.5" />
+          <Trash className="size-3.5" />
         </Button>
       )}
     </div>

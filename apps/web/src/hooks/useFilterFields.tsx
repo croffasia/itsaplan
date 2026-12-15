@@ -9,12 +9,12 @@ import {
   CircleDashed,
   CircleDot,
   CircleDotDashed,
-  RefreshCw,
+  CirclePlay,
   Shapes,
   SignalHigh,
-  SquareKanban,
+  Box,
   Tag,
-  Target,
+  Navigation2,
   UserPen,
   UserRound,
 } from 'lucide-react';
@@ -274,7 +274,7 @@ export function useFilterFields(projectKey?: string) {
       {
         field: 'initiative',
         label: t('fields.initiative'),
-        icon: <Target />,
+        icon: <Navigation2 />,
         kind: 'set',
         options: [
           ...INITIATIVE_FILTER_STATUSES.map((s) => ({
@@ -288,7 +288,7 @@ export function useFilterFields(projectKey?: string) {
       {
         field: 'cycle',
         label: t('fields.cycle'),
-        icon: <RefreshCw />,
+        icon: <CirclePlay />,
         kind: 'set',
         options: [
           ...CYCLE_FILTER_STATUSES.map((s) => ({
@@ -319,7 +319,7 @@ export function useFilterFields(projectKey?: string) {
       {
         field: 'project',
         label: t('fields.project'),
-        icon: <SquareKanban />,
+        icon: <Box />,
         kind: 'set',
         options: (project.merged?.projects ?? []).map(({ project: p }) => ({
           value: p.id,

@@ -94,6 +94,7 @@ export function useSetViewFavorite(projectKey: string | null) {
       setViewFavorite(id, favorite),
     onSuccess: () => {
       if (projectKey) void qc.invalidateQueries({ queryKey: qk.views(projectKey) });
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
     },
   });
 }

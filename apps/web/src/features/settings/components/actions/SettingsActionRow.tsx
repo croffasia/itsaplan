@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Copy, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ActionDef } from '@/lib/api/endpoints/actions';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
@@ -158,7 +158,7 @@ export function SettingsActionRow({
           )}
           {can('delete') && (
             <SettingsIconButton title={t('delete')} destructive onClick={onDelete}>
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
             </SettingsIconButton>
           )}
         </div>

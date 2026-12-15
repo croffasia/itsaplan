@@ -1833,25 +1833,6 @@ export const initiativeAttachment = pgTable(
   (t) => [index('initiative_attachment_initiative_idx').on(t.initiativeId)],
 );
 
-// The initiatives a user marked as favorite. Favorites are personal: they mark the
-// initiative with a star and list it under Initiatives in the sidebar, for that user
-// only.
-export const initiativeFavorite = pgTable(
-  'initiative_favorite',
-  {
-    initiativeId: integer('initiative_id')
-      .notNull()
-      .references(() => initiative.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-  },
-  (t) => [
-    primaryKey({ columns: [t.initiativeId, t.userId] }),
-    index('initiative_favorite_user_idx').on(t.userId),
-  ],
-);
-
 // A time-boxed period of work (a sprint) of one project, or of a team that runs team
 // cycles (team.team_cycles), which take issues of any of its projects. Exactly one of
 // project_id and team_id is set. Issues point at it through issue.cycle_id. The state
@@ -2153,24 +2134,68 @@ export const issueWatcher = pgTable(
   (t) => [primaryKey({ columns: [t.issueId, t.userId] })],
 );
 
-// The issues a user added to their favorites. Favorites are personal: they list the
-// issue in the Favorites group of that user's sidebar, across projects. position is the
-// user's own order: a new favorite goes last, and the user can drag it elsewhere.
-export const issueFavorite = pgTable(
-  'issue_favorite',
+// The folders a user groups their favorites in, a set of their own in each workspace. A
+// folder is ordered by position among the favorites that are in no folder.
+export const favoriteFolder = pgTable(
+  'favorite_folder',
   {
-    issueId: integer('issue_id')
-      .notNull()
-      .references(() => issue.id, { onDelete: 'cascade' }),
+    id: serial('id').primaryKey(),
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    position: integer('position').notNull(),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    position: doublePrecision('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('favorite_folder_user_idx').on(t.userId, t.workspaceId)],
+);
+
+// A user's favorites: their own shortcuts under the star of the sidebar rail, kept per
+// workspace. A row marks exactly one issue, board, initiative, saved view or Docs page and
+// goes with it, or an object of a kind an extension of the api adds (extension_kind, with its
+// id in extension_id), which the extension resolves and the row does not reference. position
+// orders the row inside its folder, or, in no folder, among the folders and the other
+// favorites in no folder.
+export const favorite = pgTable(
+  'favorite',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    folderId: integer('folder_id').references(() => favoriteFolder.id, { onDelete: 'set null' }),
+    issueId: integer('issue_id').references(() => issue.id, { onDelete: 'cascade' }),
+    boardId: integer('board_id').references(() => board.id, { onDelete: 'cascade' }),
+    initiativeId: integer('initiative_id').references(() => initiative.id, {
+      onDelete: 'cascade',
+    }),
+    viewId: integer('view_id').references(() => projectView.id, { onDelete: 'cascade' }),
+    documentId: integer('document_id').references(() => projectDocument.id, {
+      onDelete: 'cascade',
+    }),
+    extensionKind: text('extension_kind'),
+    extensionId: integer('extension_id'),
+    position: doublePrecision('position').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    primaryKey({ columns: [t.issueId, t.userId] }),
-    index('issue_favorite_user_idx').on(t.userId, t.position),
+    index('favorite_user_idx').on(t.userId, t.workspaceId),
+    uniqueIndex('favorite_issue_idx').on(t.issueId, t.userId),
+    uniqueIndex('favorite_board_idx').on(t.boardId, t.userId),
+    uniqueIndex('favorite_initiative_idx').on(t.initiativeId, t.userId),
+    uniqueIndex('favorite_view_idx').on(t.viewId, t.userId),
+    uniqueIndex('favorite_document_idx').on(t.documentId, t.userId),
+    uniqueIndex('favorite_extension_idx').on(t.extensionKind, t.extensionId, t.userId),
+    check(
+      'favorite_target_check',
+      sql`num_nonnulls(${t.issueId}, ${t.boardId}, ${t.initiativeId}, ${t.viewId}, ${t.documentId}, ${t.extensionId}) = 1 and (${t.extensionKind} is null) = (${t.extensionId} is null)`,
+    ),
   ],
 );
 
@@ -2576,22 +2601,6 @@ export const projectView = pgTable(
   ],
 );
 
-// The saved views a user marked as favorite. Favorites are personal: they mark the
-// view's tab with a star and list it under Work items in the sidebar, for that user
-// only.
-export const projectViewFavorite = pgTable(
-  'project_view_favorite',
-  {
-    viewId: integer('view_id')
-      .notNull()
-      .references(() => projectView.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-  },
-  (t) => [primaryKey({ columns: [t.viewId, t.userId] })],
-);
-
 // Each user's own tab row: where they placed a view and whether they hid it. A view
 // without a position follows the last view of its kind in the row, so a view added to the
 // project shows up in rows already arranged. Only a project's view can be hidden.
@@ -2667,20 +2676,6 @@ export const boardProject = pgTable(
     primaryKey({ columns: [t.boardId, t.projectId] }),
     index('board_project_project_idx').on(t.projectId),
   ],
-);
-
-// The boards a user pinned: listed under Boards in their sidebar.
-export const boardFavorite = pgTable(
-  'board_favorite',
-  {
-    boardId: integer('board_id')
-      .notNull()
-      .references(() => board.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-  },
-  (t) => [primaryKey({ columns: [t.boardId, t.userId] })],
 );
 
 // Saved dashboards (the analytics tabs of a project). layout is a jsonb blob
@@ -2837,26 +2832,6 @@ export const projectDocumentMember = pgTable(
   (t) => [
     primaryKey({ columns: [t.documentId, t.userId] }),
     index('project_document_member_user_idx').on(t.userId),
-  ],
-);
-
-// Per-user page preferences. Keeping favorites outside the shared page row means
-// one person's sidebar choices never affect another project member.
-export const projectDocumentPreference = pgTable(
-  'project_document_preference',
-  {
-    documentId: integer('document_id')
-      .notNull()
-      .references(() => projectDocument.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    isFavorite: boolean('is_favorite').notNull().default(false),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.documentId, t.userId] }),
-    index('project_document_preference_user_idx').on(t.userId),
   ],
 );
 

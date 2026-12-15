@@ -1,14 +1,14 @@
 import { useRouter } from 'next/navigation';
 import {
-  BookOpenText,
+  File,
   Braces,
   House,
   Inbox,
   LayoutDashboard,
   Server,
   Shield,
-  SquareKanban,
-  Target,
+  Copy,
+  Navigation2,
   Users,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -100,23 +100,17 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
         'charts',
       );
     addWork('dashboards');
-    add(
-      'nav.work-items',
-      t('workItems'),
-      <SquareKanban />,
-      projectPath(ws, key),
-      'board issues kanban',
-    );
+    add('nav.work-items', t('workItems'), <Copy />, projectPath(ws, key), 'board issues kanban');
     addWork('work-items');
     if (features.initiatives && can('initiatives', 'read'))
-      add('nav.initiatives', t('initiatives'), <Target />, initiativesPath(ws, key), 'epics');
+      add('nav.initiatives', t('initiatives'), <Navigation2 />, initiativesPath(ws, key), 'epics');
     addWork('initiatives');
     addWork('cycles');
     if (features.documents && can('documents', 'read'))
       add(
         'nav.documents',
         t('documents'),
-        <BookOpenText />,
+        <File />,
         documentsPath(ws, key),
         'docs pages documentation',
       );

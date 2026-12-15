@@ -50,6 +50,7 @@
     "assignee": "Responsable",
     "delegate": "Délégué",
     "initiative": "Initiative",
+    "changeInitiative": "Changer d'initiative",
     "cycle": "Cycle",
     "dueDate": "Échéance",
     "clearDueDate": "Effacer l'échéance",

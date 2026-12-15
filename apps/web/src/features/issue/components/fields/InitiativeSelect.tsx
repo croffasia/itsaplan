@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CircleDashed, Target } from 'lucide-react';
+import { CircleDashed, Navigation2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { Pill } from '@/components/common/fields/Pill';
@@ -29,7 +29,7 @@ export default function InitiativeSelect({
       <span className="contents" onClickCapture={() => setOpen(true)}>
         {trigger ?? (
           <Pill active={value != null}>
-            {value != null ? <Target /> : <CircleDashed />}
+            {value != null ? <Navigation2 /> : <CircleDashed />}
             <span className="truncate" dir="auto">
               {value?.title ?? t('label')}
             </span>

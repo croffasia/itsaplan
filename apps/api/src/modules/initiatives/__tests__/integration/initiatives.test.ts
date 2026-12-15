@@ -499,11 +499,18 @@ describe('initiatives', () => {
   });
 
   describe('favorites', () => {
+    // The initiatives among the caller's favorites in the workspace, by id.
+    const favoriteInitiatives = async (api: Api, workspaceId: number) =>
+      (await api.workspaces({ workspaceId }).favorites.get()).data!.flatMap((entry) =>
+        entry.type === 'favorite' && entry.target.kind === 'initiative' ? [entry.target.id] : [],
+      );
+
     it('marks an initiative favorite for the caller and clears it again', async () => {
-      const { asOwner } = await setup();
+      const { owner, asOwner } = await setup();
+      const workspaceId = owner.workspaceId!;
       const created = (await createInitiative(asOwner, { title: 'Q3 Launch' })).data!;
       expect(created.favorite).toBe(false);
-      expect((await initiatives(asOwner).favorites.get()).data).toEqual([]);
+      expect(await favoriteInitiatives(asOwner, workspaceId)).toEqual([]);
 
       const added = await asOwner.initiatives({ initiativeId: created.id }).favorite.put();
       expect(added.status).toBe(204);
@@ -514,11 +521,7 @@ describe('initiatives', () => {
       const list = await initiatives(asOwner).get();
       expect(list.data!.items).toMatchObject([{ id: created.id, favorite: true }]);
 
-      const favs = await initiatives(asOwner).favorites.get();
-      expect(favs.status).toBe(200);
-      expect(favs.data).toEqual([
-        { id: created.id, teamId: expect.any(Number), title: 'Q3 Launch', status: 'planned' },
-      ]);
+      expect(await favoriteInitiatives(asOwner, workspaceId)).toEqual([created.id]);
 
       const patched = await asOwner
         .initiatives({ initiativeId: created.id })
@@ -531,21 +534,22 @@ describe('initiatives', () => {
         id: created.id,
         favorite: false,
       });
-      expect((await initiatives(asOwner).favorites.get()).data).toEqual([]);
+      expect(await favoriteInitiatives(asOwner, workspaceId)).toEqual([]);
     });
 
     it('is idempotent when favoriting twice or unfavoriting a non-favorite', async () => {
-      const { asOwner } = await setup();
+      const { owner, asOwner } = await setup();
       const { id } = (await createInitiative(asOwner, { title: 'Q3' })).data!;
 
       expect((await asOwner.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(204);
       expect((await asOwner.initiatives({ initiativeId: id }).favorite.put()).status).toBe(204);
       expect((await asOwner.initiatives({ initiativeId: id }).favorite.put()).status).toBe(204);
-      expect((await initiatives(asOwner).favorites.get()).data).toHaveLength(1);
+      expect(await favoriteInitiatives(asOwner, owner.workspaceId!)).toEqual([id]);
     });
 
     it('is personal to the caller and allowed with initiatives:read only', async () => {
-      const { asOwner } = await setup();
+      const { owner, asOwner } = await setup();
+      const workspaceId = owner.workspaceId!;
       const first = (await createInitiative(asOwner, { title: 'First' })).data!;
       const second = (await createInitiative(asOwner, { title: 'Second' })).data!;
 
@@ -560,12 +564,8 @@ describe('initiatives', () => {
         204,
       );
 
-      expect((await initiatives(asOwner).favorites.get()).data?.map((i) => i.id)).toEqual([
-        first.id,
-      ]);
-      expect((await initiatives(asReader).favorites.get()).data?.map((i) => i.id)).toEqual([
-        second.id,
-      ]);
+      expect(await favoriteInitiatives(asOwner, workspaceId)).toEqual([first.id]);
+      expect(await favoriteInitiatives(asReader, workspaceId)).toEqual([second.id]);
       expect((await asReader.initiatives({ initiativeId: first.id }).get()).data?.favorite).toBe(
         false,
       );
@@ -585,14 +585,12 @@ describe('initiatives', () => {
 
       const noAccessRole = await createRole(asOwner, 'MKT', { name: 'None', permissions: {} });
       const asNoAccess = await addProjectMember(asOwner, 'MKT', noAccessRole.data!.id);
-      expect((await initiatives(asNoAccess).favorites.get()).status).toBe(403);
       expect((await asNoAccess.initiatives({ initiativeId: id }).favorite.put()).status).toBe(404);
       expect((await asNoAccess.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(
         404,
       );
 
       const outsider = authedApi((await signUpTestUser()).cookie);
-      expect((await initiatives(outsider).favorites.get()).status).toBe(403);
       expect((await outsider.initiatives({ initiativeId: id }).favorite.put()).status).toBe(404);
       expect((await outsider.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(404);
     });

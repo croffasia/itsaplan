@@ -57,6 +57,9 @@ export function useSetBoardFavorite() {
   return useMutation({
     mutationFn: ({ id, favorite }: { id: number; favorite: boolean }) =>
       setBoardFavorite(id, favorite),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.boards }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.boards });
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
+    },
   });
 }

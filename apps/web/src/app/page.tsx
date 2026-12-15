@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { CloudOff, SquareKanban, Users } from 'lucide-react';
+import { CloudOff, Box, Users } from 'lucide-react';
 import { NoTeamStart } from '@/cloud';
 import { useSession } from '@/lib/auth-client';
 import { useProjectsQuery } from '@/services/projects.service';
@@ -98,7 +98,7 @@ export default function Home() {
     return (
       <InviteStart>
         <StartEmpty
-          icon={<SquareKanban />}
+          icon={<Box />}
           title={t('noProjectsTitle')}
           hint={t('noProjectsHint')}
           action={t('createProject')}

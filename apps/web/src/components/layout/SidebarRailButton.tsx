@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { useIconHover } from '@animateicons/react';
 import type { AnimatedIcon } from '@/lib/animatedIcon';
@@ -8,7 +9,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 // A space, a place or a tool on the rail: its icon, named by its tooltip, a count when it has one,
 // and a dot while something works in it. With `href` it is a link; hovering it plays its icon. The
-// tools at the foot of the rail are `small`.
+// tools at the foot of the rail are `small`. A button passes the rest of its props on, so it can
+// open a popover; `hideTooltip` keeps the tooltip off while what it opened is showing.
 export default function SidebarRailButton({
   icon: Icon,
   label,
@@ -18,7 +20,9 @@ export default function SidebarRailButton({
   badge,
   live = false,
   small = false,
-}: {
+  hideTooltip = false,
+  ...props
+}: Omit<ComponentProps<'button'>, 'onClick'> & {
   icon: AnimatedIcon;
   label: string;
   active: boolean;
@@ -27,9 +31,11 @@ export default function SidebarRailButton({
   badge?: number;
   live?: boolean;
   small?: boolean;
+  hideTooltip?: boolean;
 }) {
   const { ref, triggerProps } = useIconHover();
   const side = useSidebarFlyoutSide();
+  const [tooltipOpen, setTooltipOpen] = useState(false);
   const className = cn(
     'relative flex items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring',
     small ? 'size-9' : 'size-10',
@@ -53,7 +59,7 @@ export default function SidebarRailButton({
   );
 
   return (
-    <Tooltip>
+    <Tooltip open={tooltipOpen && !hideTooltip} onOpenChange={setTooltipOpen}>
       <TooltipTrigger asChild>
         {href ? (
           <Link
@@ -74,6 +80,7 @@ export default function SidebarRailButton({
             aria-pressed={active}
             className={className}
             {...triggerProps}
+            {...props}
           >
             {content}
           </button>

@@ -1,5 +1,5 @@
 import { type DragEvent } from 'react';
-import { Download, MessageSquare, PenLine, Plus, Trash2 } from 'lucide-react';
+import { Download, MessageSquare, PenLine, Plus, Trash } from 'lucide-react';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
 import { isImage, setEmbedDragData } from '@/components/common/editor/attachmentEmbed';
 import { attachmentPreviewKind } from '@/components/common/attachments/attachmentPreviewKind';
@@ -129,7 +129,7 @@ export default function IssueAttachmentRow({
             aria-label={t('deleteFile', { name: attachment.filename })}
             onClick={onDelete}
           >
-            <Trash2 className="size-4" />
+            <Trash className="size-4" />
           </Button>
         )}
       </div>

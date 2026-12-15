@@ -30,6 +30,7 @@ export { default as useCycleReportSections } from './useCycleReportSections';
 export { default as useDocumentActions } from './useDocumentActions';
 export { default as useDocumentBlockViews } from './useDocumentBlockViews';
 export { default as useDocumentPlaces } from './useDocumentPlaces';
+export { default as useFavoriteKinds } from './useFavoriteKinds';
 export { default as useGodSectionsOff } from './useGodSectionsOff';
 export { default as useHomeAsideTabs } from './useHomeAsideTabs';
 export { default as useHomeSections } from './useHomeSections';

@@ -7,7 +7,6 @@ export const AI_TEAM_SPACE = 'ai-team';
 // The open project's own panel. It has no button on the rail: the project's tile shows it when the
 // project is starred, the Projects button stands for it when not.
 export const PROJECT_SPACE = 'project';
-export const HOME_FAVORITES = 'favorites';
 
 // A place of the workspace's menu, at /<ws>/-/<slug>. In a group it is listed in the panel of the
 // group's space. With no group it is a link of its own on the rail, after the first space.

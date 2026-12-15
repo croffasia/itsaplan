@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Download, Plus, Trash2 } from 'lucide-react';
+import { Download, Plus, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
 import { attachmentPreviewKind } from '@/components/common/attachments/attachmentPreviewKind';
@@ -141,7 +141,7 @@ export default function InitiativeAttachments({
                     aria-label={t('deleteFile', { name: a.filename })}
                     onClick={() => setDeleting(a)}
                   >
-                    <Trash2 />
+                    <Trash />
                   </Button>
                 )}
               </li>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, Download, Globe, LayoutTemplate, Pencil, Trash2, X } from 'lucide-react';
+import { Copy, Download, Globe, LayoutTemplate, Pencil, Trash, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { WorkspaceProjectTemplate } from '@/lib/api/endpoints/project-templates';
 import { useExitOnEscape } from '@/hooks/useExitOnEscape';
@@ -90,7 +90,7 @@ export default function WorkspaceTemplatePanel({
             <RowAction icon={Copy} label={t('templates.copyAction')} onClick={onCopy} />
             <RowAction icon={Download} label={t('templates.downloadAction')} onClick={onDownload} />
             <RowAction
-              icon={Trash2}
+              icon={Trash}
               label={t('templates.deleteAction')}
               destructive
               onClick={onDelete}

@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound, Trash2 } from 'lucide-react';
+import { KeyRound, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { formatShortDate } from '@/utils/dates';
 import { Button } from '@/components/ui/button';
@@ -50,7 +50,7 @@ export default function ApiKeysItem({
           title={t('deleteAction')}
           onClick={onDelete}
         >
-          <Trash2 className="size-4" />
+          <Trash className="size-4" />
         </Button>
       </ItemActions>
     </Item>

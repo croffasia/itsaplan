@@ -23,7 +23,6 @@ import {
   type NewIssueInput,
   type BoardIssue,
   type BoardIssues,
-  type FavoriteIssue,
   type SubtaskDisposition,
   getIssue,
   listIssueAgentRuns,
@@ -47,11 +46,8 @@ import {
   bulkArchiveIssues,
   bulkDeleteIssues,
   createIssue,
-  listFavoriteIssues,
-  reorderFavoriteIssues,
   setIssueFavorite,
 } from '@/lib/api/endpoints/issues';
-import { useOptimisticReorder } from '@/services/optimisticReorder';
 import { qk } from '@/services/queryKeys';
 
 // Deleting or archiving one issue. `subtasks` says what happens to the subtasks
@@ -298,7 +294,7 @@ export function useUpdateIssue(projectKey: string | null) {
 
 // An issue write changes its initiative's progress/health and activity, and the
 // initiatives list shows that progress. The same holds for the cycle it is planned
-// into, for the home page's lists across projects, and for the favorites in the sidebar.
+// into, for the home page's lists across projects, and for the favorites list.
 // The mutations do not know those ids, so they invalidate by prefix; only active queries
 // refetch. A cycle belongs to the issue's project, so only the cycle lists of the
 // projects written to are refetched: a board keeps those of every project it shows.
@@ -308,7 +304,7 @@ function invalidateGroupings(
 ) {
   void qc.invalidateQueries({ queryKey: ['homeIssues'] });
   void qc.invalidateQueries({ queryKey: ['homeCounts'] });
-  void qc.invalidateQueries({ queryKey: qk.favoriteIssues });
+  void qc.invalidateQueries({ queryKey: qk.anyFavorites });
   void qc.invalidateQueries({ queryKey: qk.anyInitiative });
   void qc.invalidateQueries({ queryKey: qk.anyInitiativeFeed });
   void qc.invalidateQueries({ queryKey: qk.anyInitiatives });
@@ -407,10 +403,6 @@ export function useRestoreIssue(projectKey: string | null) {
   });
 }
 
-export function useFavoriteIssuesQuery(enabled = true) {
-  return useQuery({ queryKey: qk.favoriteIssues, queryFn: listFavoriteIssues, enabled });
-}
-
 export function useSetIssueFavorite() {
   const qc = useQueryClient();
   return useMutation({
@@ -418,12 +410,8 @@ export function useSetIssueFavorite() {
       setIssueFavorite(id, favorite),
     // Returned, so the mutation stays pending until the list the star reads is fresh:
     // a second click before that would repeat the first one.
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.favoriteIssues }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.anyFavorites }),
   });
-}
-
-export function useReorderFavoriteIssues() {
-  return useOptimisticReorder<FavoriteIssue>(qk.favoriteIssues, reorderFavoriteIssues);
 }
 
 // The issue's field values with one field's entry replaced by what is being sent.

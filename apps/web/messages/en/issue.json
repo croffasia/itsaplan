@@ -50,6 +50,7 @@
     "assignee": "Assignee",
     "delegate": "Delegate",
     "initiative": "Initiative",
+    "changeInitiative": "Change initiative",
     "cycle": "Cycle",
     "dueDate": "Due date",
     "clearDueDate": "Clear due date",

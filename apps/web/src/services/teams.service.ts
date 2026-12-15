@@ -222,7 +222,7 @@ export function useUpdateTeam() {
       // The project list carries the team's name, which the switcher groups by, and
       // its ref, which every project path starts with. The favorites link by that ref.
       void qc.invalidateQueries({ queryKey: qk.projects });
-      void qc.invalidateQueries({ queryKey: qk.favoriteIssues });
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
     },
   });
 }

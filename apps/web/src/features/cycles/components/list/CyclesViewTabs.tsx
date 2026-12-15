@@ -1,13 +1,13 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ChartColumn, ChartGanttIcon, RefreshCw, type LucideIcon } from 'lucide-react';
+import { ChartColumn, ChartGanttIcon, CirclePlay, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CyclesTab } from '@/utils/paths';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const ICONS: Record<CyclesTab, LucideIcon> = {
-  cycles: RefreshCw,
+  cycles: CirclePlay,
   timeline: ChartGanttIcon,
   velocity: ChartColumn,
 };

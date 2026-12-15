@@ -39,7 +39,6 @@ export function SettingsWebhookDialog({
   const [url, setUrl] = useState(initial?.url ?? '');
   const [events, setEvents] = useState<Set<string>>(new Set(initial?.events ?? []));
   const [isActive, setIsActive] = useState(initial?.isActive ?? true);
-  const secret = initial?.secret;
 
   const valid = url.trim().length > 0 && events.size > 0;
 
@@ -66,7 +65,7 @@ export function SettingsWebhookDialog({
           void submit();
         }}
       >
-        <div className={cn('grid gap-4', secret && 'sm:grid-cols-2')}>
+        <div className={cn('grid gap-4', initial && 'sm:grid-cols-2')}>
           <div className="space-y-1.5">
             <Label htmlFor="webhook-url">{t('payloadUrl')}</Label>
             <Input
@@ -79,11 +78,11 @@ export function SettingsWebhookDialog({
               placeholder="https://example.com/webhook"
             />
           </div>
-          {secret && (
+          {initial && (
             <div className="space-y-1.5">
               <span className="text-sm font-medium">{t('signingSecret')}</span>
               <div className="flex h-9 items-center gap-1 rounded-md border border-input ps-3 pe-1 dark:bg-input/30">
-                <SettingsWebhookSecret secret={secret} className="flex-1 text-sm" />
+                <SettingsWebhookSecret webhookId={initial.id} className="flex-1 text-sm" />
                 <Button type="button" variant="ghost" size="sm" onClick={onRotateSecret}>
                   {t('rotateSecret')}
                 </Button>

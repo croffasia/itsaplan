@@ -32,4 +32,4 @@ export const CodeBlock = CodeBlockLowlight.extend({
       return DOMSerializer.renderSpec(document, node.type.spec.toDOM!(node));
     };
   },
-}).configure({ lowlight });
+}).configure({ lowlight, HTMLAttributes: { spellcheck: 'false' } });

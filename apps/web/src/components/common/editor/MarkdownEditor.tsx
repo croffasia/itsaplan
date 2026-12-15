@@ -36,6 +36,8 @@ import { useTranslations } from 'next-intl';
 export const editorStarterKitOptions = {
   codeBlock: false,
   link: false,
+  // Inline code is not prose, so the browser's spellcheck skips it.
+  code: { HTMLAttributes: { spellcheck: 'false' } },
 } as const;
 
 // A minimal WYSIWYG editor over markdown text — no persistent toolbar, just a

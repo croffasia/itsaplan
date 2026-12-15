@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Comprimi le sezioni",
     "expand": "Espandi le sezioni",
+    "groups": {
+      "team": "Squadra",
+      "connections": "Connessioni"
+    },
     "info": {
       "title": "Info",
       "description": "La squadra e il tuo posto in essa."
@@ -77,13 +81,13 @@
     "leaveHint": "Mantieni i progetti di cui fai parte. Per rientrare, un proprietario deve riaggiungerti.",
     "delete": {
       "action": "Elimina squadra",
-      "hint": "Vengono eliminati insieme a essa i suoi membri, ruoli, modelli di progetto, inviti, skill, strumenti e integrazioni. Le persone mantengono i propri account e le altre squadre.",
+      "hint": "La squadra viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre.",
       "blocked": "Elimina prima i progetti e gli agenti AI della squadra.",
       "blockedPages": "Sposta o elimina prima le pagine di Documenti della squadra, oppure chiedi al proprietario del workspace.",
       "pagesDeleted": "Vengono eliminate anche le sue pagine di Documenti: {count}.",
       "pagesPrivate": "Private, visibili solo ai loro autori: {count}.",
       "title": "Elimino {name}?",
-      "description": "<strong>{name}</strong> viene eliminata con i suoi membri, ruoli, modelli di progetto, inviti, skill, strumenti e integrazioni. Le persone mantengono i propri account e le altre squadre. Non è possibile annullare.",
+      "description": "<strong>{name}</strong> viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre. Non è possibile annullare.",
       "deleted": "Squadra eliminata"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "Gestisci squadre",
     "teams": "Squadre",
+    "yourTeams": "Le tue squadre",
+    "otherTeams": "Altre squadre",
+    "noOtherTeams": "Nessun'altra squadra",
     "empty": "Non fai ancora parte di nessuna squadra.",
     "newTeam": "Nuova squadra",
     "leaveAction": "Lascia la squadra",
@@ -809,7 +816,6 @@
       "admin": "Admin del workspace"
     },
     "info": {
-      "title": "Workspace",
       "description": "Il workspace che possiede le tue squadre.",
       "workspace": "Workspace",
       "workspaceHint": "Il nome che tutti vedono per questo workspace.",
@@ -927,6 +933,11 @@
       "description": "Quanto gli agenti di ogni squadra hanno speso sui modelli."
     },
     "settingsGroup": "Impostazioni",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrazioni",
+      "access": "Accesso"
+    },
     "modelPrices": {
       "title": "Prezzi dei modelli",
       "description": "L'utilizzo AI tariffa ogni chiamata di modello a questi prezzi, per 1M di token. Una modifica ricontabilizza anche le chiamate passate.",

@@ -2,12 +2,13 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { Braces, Server, Settings, Shield } from 'lucide-react';
+import { Braces, Server, Settings, Settings2, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { SidebarFooterAction } from '@/cloud';
 import { useSession } from '@/lib/auth-client';
-import { apiDocsPath, mcpServerPath } from '@/utils/paths';
+import { apiDocsPath, mcpServerPath, workspacePath } from '@/utils/paths';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
@@ -34,10 +35,10 @@ import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
 // navigation, the main work navigation, and the project settings navigation reached
 // through the "Project settings" entry. The project switcher header and the brand mark
 // are shared by all of them. Above the mark a project lists its MCP server and the
-// "Project settings" entry, and the home page the instance's API docs and God mode. That
-// entry links to the first settings section the viewer may read and switches the sidebar
-// into settings mode. Creating and deleting a project live in
-// the team panel on Manage teams, not here.
+// "Project settings" entry, and the home page the workspace's settings, God mode and the
+// instance's API docs. "Project settings" links to the first settings section the viewer
+// may read and switches the sidebar into settings mode. Creating and deleting a project
+// live in the team panel on Manage teams, not here.
 export default function AppSidebar({
   home,
   projects,
@@ -64,6 +65,8 @@ export default function AppSidebar({
   useEffect(() => setMounted(true), []);
   const isGod = mounted && session?.user.role === 'god';
   const showApiDocs = useApiDocsVisibilityQuery().data?.visible === true;
+  const workspace = useCurrentWorkspace();
+  const workspaceSettingsHref = workspace?.role ? workspacePath(workspace.slug, 'info') : null;
 
   // Settings mode is on whenever the route matches one of the settings nav items.
   // Members and the AI Team pages are not in those groups, so they keep the main
@@ -104,7 +107,7 @@ export default function AppSidebar({
       <SidebarContent>{nav}</SidebarContent>
 
       <SidebarFooter>
-        {!settingsMode && (!home || showApiDocs || isGod) && (
+        {!settingsMode && (!home || showApiDocs || workspaceSettingsHref || isGod) && (
           <>
             <SidebarMenu>
               {!home && (
@@ -125,12 +128,12 @@ export default function AppSidebar({
                   disabled={disabled}
                 />
               )}
-              {home && showApiDocs && (
+              {home && workspaceSettingsHref && (
                 <SidebarNavItem
-                  href={apiDocsPath(ws)}
-                  icon={Braces}
-                  label={t('apiDocs')}
-                  active={pathname === apiDocsPath(ws)}
+                  href={workspaceSettingsHref}
+                  icon={Settings2}
+                  label={t('projectPicker.workspaceSettings')}
+                  active={false}
                   disabled={false}
                 />
               )}
@@ -142,6 +145,15 @@ export default function AppSidebar({
                   icon={Shield}
                   label={t('godMode')}
                   active={false}
+                  disabled={false}
+                />
+              )}
+              {home && showApiDocs && (
+                <SidebarNavItem
+                  href={apiDocsPath(ws)}
+                  icon={Braces}
+                  label={t('apiDocs')}
+                  active={pathname === apiDocsPath(ws)}
                   disabled={false}
                 />
               )}

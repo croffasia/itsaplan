@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "{name} 프로젝트를 삭제하시겠습니까?",
     "confirm": "영구 삭제",
-    "description": "<strong>{name}</strong> 프로젝트와 그 안의 이슈, 댓글, 첨부 파일 및 설정이 모두 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+    "description": "<strong>{name}</strong> 프로젝트와 그 안의 모든 내용이 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
     "typeToConfirm": "확인하려면 <code>{key}</code>을(를) 입력하세요."
   },
   "leaveDialog": {

@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "حذف {name}؟",
     "confirm": "حذف نهائي",
-    "description": "ده هيحذف <strong>{name}</strong> وكل اللي فيه نهائي: المهام والتعليقات والمرفقات والإعدادات. مش هينفع ترجع فيه.",
+    "description": "سيُحذف <strong>{name}</strong> مع كل محتواه. لا يمكن التراجع عن ذلك.",
     "typeToConfirm": "اكتب <code>{key}</code> للتأكيد."
   },
   "leaveDialog": {

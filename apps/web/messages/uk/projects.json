@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "Видалити {name}?",
     "confirm": "Видалити назавжди",
-    "description": "Це назавжди видалить <strong>{name}</strong> і все, що в ньому: задачі, коментарі, вкладення й налаштування. Дію не можна скасувати.",
+    "description": "<strong>{name}</strong> видаляється з усім вмістом. Дію не можна скасувати.",
     "typeToConfirm": "Введіть <code>{key}</code> для підтвердження."
   },
   "leaveDialog": {

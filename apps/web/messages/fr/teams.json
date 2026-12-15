@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Réduire les sections",
     "expand": "Développer les sections",
+    "groups": {
+      "team": "Équipe",
+      "connections": "Connexions"
+    },
     "info": {
       "title": "Informations",
       "description": "L'équipe et votre place au sein de celle-ci."
@@ -77,13 +81,13 @@
     "leaveHint": "Vous conservez les projets dont vous êtes membre. Pour revenir, un propriétaire doit vous ajouter à nouveau.",
     "delete": {
       "action": "Supprimer l'équipe",
-      "hint": "Ses membres, rôles, modèles de projet, invitations, compétences, outils et intégrations sont supprimés avec elle. Les personnes conservent leur compte et leurs autres équipes.",
+      "hint": "L'équipe est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes.",
       "blocked": "Supprimez d'abord les projets et les agents IA de l'équipe.",
       "blockedPages": "Déplacez ou supprimez d'abord les pages Documents de l'équipe, ou demandez au propriétaire de l'espace.",
       "pagesDeleted": "Ses pages Documents sont aussi supprimées : {count}.",
       "pagesPrivate": "Privées, visibles seulement par leurs auteurs : {count}.",
       "title": "Supprimer {name} ?",
-      "description": "<strong>{name}</strong> est supprimée avec ses membres, rôles, modèles de projet, invitations, compétences, outils et intégrations. Les personnes conservent leur compte et leurs autres équipes. Cette action est irréversible.",
+      "description": "<strong>{name}</strong> est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes. Cette action est irréversible.",
       "deleted": "Équipe supprimée"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "Gérer les équipes",
     "teams": "Équipes",
+    "yourTeams": "Vos équipes",
+    "otherTeams": "Autres équipes",
+    "noOtherTeams": "Aucune autre équipe",
     "empty": "Vous n'appartenez encore à aucune équipe.",
     "newTeam": "Nouvelle équipe",
     "leaveAction": "Quitter l'équipe",
@@ -809,7 +816,6 @@
       "admin": "Administrateur de l'espace"
     },
     "info": {
-      "title": "Espace de travail",
       "description": "L'espace de travail auquel appartiennent vos équipes.",
       "workspace": "Espace de travail",
       "workspaceHint": "Le nom que tout le monde voit.",
@@ -927,6 +933,11 @@
       "description": "Ce que les agents de toutes les équipes ont dépensé en modèles."
     },
     "settingsGroup": "Paramètres",
+    "settingsGroups": {
+      "workspace": "Espace de travail",
+      "integrations": "Intégrations",
+      "access": "Accès"
+    },
     "modelPrices": {
       "title": "Prix des modèles",
       "description": "Consommation IA calcule le coût de chaque appel de modèle à ces prix, par million de tokens. Une modification recalcule aussi les appels passés.",

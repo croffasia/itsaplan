@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Recolher seções",
     "expand": "Expandir seções",
+    "groups": {
+      "team": "Time",
+      "connections": "Conexões"
+    },
     "info": {
       "title": "Informações",
       "description": "O time e seu lugar nele."
@@ -77,13 +81,13 @@
     "leaveHint": "Você mantém os projetos de que é membro. Para entrar de novo, um dono precisa readicioná-lo.",
     "delete": {
       "action": "Excluir equipe",
-      "hint": "Seus membros, funções, modelos de projeto, convites, habilidades, ferramentas e integrações são excluídos com ela. As pessoas mantêm suas contas e suas outras equipes.",
+      "hint": "O time é excluído com suas configurações. Os membros mantêm suas contas e seus outros times.",
       "blocked": "Exclua primeiro os projetos e os agentes de IA da equipe.",
       "blockedPages": "Mova ou exclua primeiro as páginas de Documentos da equipe, ou peça ao proprietário do workspace.",
       "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
       "pagesPrivate": "Privadas, que só os autores veem: {count}.",
       "title": "Excluir {name}?",
-      "description": "<strong>{name}</strong> é excluída com seus membros, funções, modelos de projeto, convites, habilidades, ferramentas e integrações. As pessoas mantêm suas contas e suas outras equipes. Isso não pode ser desfeito.",
+      "description": "<strong>{name}</strong> é excluído com suas configurações. Os membros mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Equipe excluída"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "Gerenciar times",
     "teams": "Times",
+    "yourTeams": "Seus times",
+    "otherTeams": "Outros times",
+    "noOtherTeams": "Nenhum outro time",
     "empty": "Você ainda não pertence a nenhum time.",
     "newTeam": "Novo time",
     "leaveAction": "Sair do time",
@@ -809,7 +816,6 @@
       "admin": "Administrador do workspace"
     },
     "info": {
-      "title": "Workspace",
       "description": "O workspace ao qual suas equipes pertencem.",
       "workspace": "Workspace",
       "workspaceHint": "O nome que todos veem.",
@@ -927,6 +933,11 @@
       "description": "Quanto os agentes de todas as equipes gastaram com modelos."
     },
     "settingsGroup": "Configurações",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrações",
+      "access": "Acesso"
+    },
     "modelPrices": {
       "title": "Preços dos modelos",
       "description": "O Consumo de IA calcula o custo de cada chamada de modelo com estes preços, por 1M de tokens. Uma mudança também recalcula as chamadas passadas.",

@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "섹션 접기",
     "expand": "섹션 펼치기",
+    "groups": {
+      "team": "팀",
+      "connections": "연결"
+    },
     "info": {
       "title": "정보",
       "description": "팀 정보와 팀에서의 내 역할을 확인합니다."
@@ -77,13 +81,13 @@
     "leaveHint": "내가 멤버로 참여 중인 프로젝트는 계속 유지됩니다. 팀에 다시 참여하려면 소유자가 나를 다시 추가해야 합니다.",
     "delete": {
       "action": "팀 삭제",
-      "hint": "팀을 삭제하면 멤버, 역할, 프로젝트 템플릿, 초대, 스킬, 도구 및 연동도 함께 삭제됩니다. 사용자의 계정과 다른 팀은 유지됩니다.",
+      "hint": "팀과 팀 설정이 삭제됩니다. 멤버의 계정과 다른 팀은 유지됩니다.",
       "blocked": "먼저 이 팀의 프로젝트와 AI 에이전트를 삭제하세요.",
       "blockedPages": "먼저 이 팀의 문서 페이지를 옮기거나 삭제하세요. 또는 워크스페이스 소유자에게 요청하세요.",
       "pagesDeleted": "문서 페이지도 함께 삭제됩니다: {count}개.",
       "pagesPrivate": "작성자만 볼 수 있는 비공개 페이지: {count}개.",
       "title": "{name} 팀을 삭제하시겠습니까?",
-      "description": "<strong>{name}</strong> 팀과 멤버, 역할, 프로젝트 템플릿, 초대, 스킬, 도구 및 연동이 삭제됩니다. 사용자의 계정과 다른 팀은 유지됩니다. 이 작업은 되돌릴 수 없습니다.",
+      "description": "<strong>{name}</strong> 팀과 팀 설정이 삭제됩니다. 멤버의 계정과 다른 팀은 유지됩니다. 이 작업은 되돌릴 수 없습니다.",
       "deleted": "팀이 삭제되었습니다"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "팀 관리",
     "teams": "팀",
+    "yourTeams": "내 팀",
+    "otherTeams": "다른 팀",
+    "noOtherTeams": "다른 팀이 없습니다",
     "empty": "아직 참여 중인 팀이 없습니다.",
     "newTeam": "새 팀",
     "leaveAction": "팀 나가기",
@@ -809,7 +816,6 @@
       "admin": "워크스페이스 관리자"
     },
     "info": {
-      "title": "워크스페이스",
       "description": "팀을 소유하는 워크스페이스입니다.",
       "workspace": "워크스페이스",
       "workspaceHint": "이 워크스페이스의 모든 사용자에게 표시되는 이름입니다.",
@@ -927,6 +933,11 @@
       "description": "모든 팀의 AI 에이전트가 모델 사용에 소비한 비용입니다."
     },
     "settingsGroup": "설정",
+    "settingsGroups": {
+      "workspace": "워크스페이스",
+      "integrations": "연동",
+      "access": "접근 권한"
+    },
     "modelPrices": {
       "title": "모델 가격",
       "description": "AI 사용 비용은 모델별 100만 토큰당 가격을 기준으로 계산됩니다. 가격을 변경하면 이전 호출 비용도 다시 계산됩니다.",

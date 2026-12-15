@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Contraer secciones",
     "expand": "Expandir secciones",
+    "groups": {
+      "team": "Equipo",
+      "connections": "Conexiones"
+    },
     "info": {
       "title": "Información",
       "description": "El equipo y tu lugar en él."
@@ -77,13 +81,13 @@
     "leaveHint": "Conservas los proyectos de los que eres miembro. Para volver a unirte, un propietario tiene que añadirte de vuelta.",
     "delete": {
       "action": "Eliminar equipo",
-      "hint": "Se eliminan con él sus miembros, roles, plantillas de proyecto, invitaciones, habilidades, herramientas e integraciones. Las personas conservan sus cuentas y sus otros equipos.",
+      "hint": "El equipo se elimina con su configuración. Los miembros conservan sus cuentas y sus otros equipos.",
       "blocked": "Elimina primero los proyectos y los agentes de IA del equipo.",
       "blockedPages": "Mueve o elimina primero las páginas de Documentos del equipo, o pídeselo al propietario del espacio.",
       "pagesDeleted": "También se eliminan sus páginas de Documentos: {count}.",
       "pagesPrivate": "Privadas, que solo ven sus autores: {count}.",
       "title": "¿Eliminar {name}?",
-      "description": "<strong>{name}</strong> se elimina junto con sus miembros, roles, plantillas de proyecto, invitaciones, habilidades, herramientas e integraciones. Las personas conservan sus cuentas y sus otros equipos. No se puede deshacer.",
+      "description": "<strong>{name}</strong> se elimina con su configuración. Los miembros conservan sus cuentas y sus otros equipos. No se puede deshacer.",
       "deleted": "Equipo eliminado"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "Gestionar equipos",
     "teams": "Equipos",
+    "yourTeams": "Tus equipos",
+    "otherTeams": "Otros equipos",
+    "noOtherTeams": "No hay otros equipos",
     "empty": "Todavía no pertenece a ningún equipo.",
     "newTeam": "Nuevo equipo",
     "leaveAction": "Abandonar el equipo",
@@ -809,7 +816,6 @@
       "admin": "Administrador del espacio"
     },
     "info": {
-      "title": "Espacio de trabajo",
       "description": "El espacio de trabajo al que pertenecen tus equipos.",
       "workspace": "Espacio de trabajo",
       "workspaceHint": "El nombre que ve todo el mundo.",
@@ -927,6 +933,11 @@
       "description": "Lo que han gastado en modelos los agentes de todos los equipos."
     },
     "settingsGroup": "Ajustes",
+    "settingsGroups": {
+      "workspace": "Espacio de trabajo",
+      "integrations": "Integraciones",
+      "access": "Acceso"
+    },
     "modelPrices": {
       "title": "Precios de modelos",
       "description": "Consumo de IA calcula el coste de cada llamada a un modelo con estos precios, por 1M de tokens. Un cambio también recalcula las llamadas pasadas.",

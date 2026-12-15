@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "Hapus {name}?",
     "confirm": "Hapus secara permanen",
-    "description": "Tindakan ini menghapus <strong>{name}</strong> dan semua yang ada di dalamnya secara permanen: issue, komentar, lampiran, dan pengaturan. Tindakan ini tidak dapat dibatalkan.",
+    "description": "<strong>{name}</strong> dihapus beserta seluruh isinya. Tindakan ini tidak dapat dibatalkan.",
     "typeToConfirm": "Ketik <code>{key}</code> untuk mengonfirmasi."
   },
   "leaveDialog": {

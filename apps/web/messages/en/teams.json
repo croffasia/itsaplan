@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Collapse sections",
     "expand": "Expand sections",
+    "groups": {
+      "team": "Team",
+      "connections": "Connections"
+    },
     "info": {
       "title": "Info",
       "description": "The team and your place in it."
@@ -77,13 +81,13 @@
     "leaveHint": "You keep the projects you are a member of. To join again an owner has to add you back.",
     "delete": {
       "action": "Delete team",
-      "hint": "Its members, roles, project templates, invites, skills, tools and integrations are deleted with it. People keep their accounts and their other teams.",
+      "hint": "The team and its settings are deleted. Members keep their accounts and other teams.",
       "blocked": "Delete the projects and AI agents of the team first.",
       "blockedPages": "Move or delete the team's Docs pages first, or ask the workspace owner.",
       "pagesDeleted": "Its Docs pages are deleted too: {count}.",
       "pagesPrivate": "Private ones, seen only by their authors: {count}.",
       "title": "Delete {name}?",
-      "description": "<strong>{name}</strong> is deleted with its members, roles, project templates, invites, skills, tools and integrations. People keep their accounts and their other teams. This cannot be undone.",
+      "description": "<strong>{name}</strong> and its settings are deleted. Members keep their accounts and other teams. This cannot be undone.",
       "deleted": "Team deleted"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "Manage teams",
     "teams": "Teams",
+    "yourTeams": "Your teams",
+    "otherTeams": "Other teams",
+    "noOtherTeams": "No other teams",
     "empty": "You do not belong to any team yet.",
     "newTeam": "New team",
     "leaveAction": "Leave team",
@@ -809,7 +816,6 @@
       "admin": "Workspace admin"
     },
     "info": {
-      "title": "Workspace",
       "description": "The workspace that owns your teams.",
       "workspace": "Workspace",
       "workspaceHint": "The name everyone sees for this workspace.",
@@ -927,6 +933,11 @@
       "description": "What the agents of every team spent on models."
     },
     "settingsGroup": "Settings",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrations",
+      "access": "Access"
+    },
     "modelPrices": {
       "title": "Model prices",
       "description": "AI usage costs each model call at these prices, per 1M tokens. A change recounts past calls too.",

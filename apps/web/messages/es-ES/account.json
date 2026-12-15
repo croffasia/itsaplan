@@ -176,13 +176,20 @@
       "page": "Página completa"
     },
     "startPage": "Página de inicio",
-    "startPageDescription": "Inicio o una sección del último proyecto que usaste.",
+    "startPageDescription": "El inicio del espacio de trabajo o una sección del último proyecto en el que estuviste.",
     "startPageOptions": {
       "home": "Inicio",
-      "work-items": "Elementos de trabajo",
       "inbox": "Bandeja de entrada",
-      "dashboard": "Paneles",
-      "initiatives": "Iniciativas"
+      "work-items": "Elementos de trabajo",
+      "cycles": "Ciclos",
+      "initiatives": "Iniciativas",
+      "documents": "Documentos",
+      "notes": "Notas",
+      "dashboard": "Paneles"
+    },
+    "startPageGroups": {
+      "workspace": "Espacio de trabajo",
+      "lastProject": "Último proyecto"
     },
     "showStats": "Expandir estadísticas",
     "statsView": "Mostrar las estadísticas como",

@@ -363,6 +363,24 @@ export const initiativeRoutes = new Elysia({
   )
 
   .get(
+    '/workspaces/:workspaceId/initiatives/favorites',
+    async ({ params, user, request }) => {
+      const userId = requireUser(user).id;
+      const scope = await homeScope(params.workspaceId, userId, null, request.headers);
+      return listFavoriteInitiatives(scope, userId);
+    },
+    {
+      params: workspaceInitiativesParams,
+      response: { 200: InitiativeOptionListResponse, ...commonErrors },
+      detail: {
+        summary: 'List favorite initiatives of a workspace',
+        description: "List the caller's favorite initiatives among those they see in a workspace.",
+        ...requiresPermission(['initiatives', 'read']),
+      },
+    },
+  )
+
+  .get(
     '/workspaces/:workspaceId/initiatives/permissions',
     async ({ params, user, request }) => {
       const userId = requireUser(user).id;

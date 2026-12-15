@@ -2,19 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import PopoverPick from '@/components/common/fields/PopoverPick';
-
-// A project's key as a tile, as the Home filter marks a project, so the names line up.
-function mark(project: Project) {
-  return (
-    <span
-      aria-hidden
-      dir="ltr"
-      className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-muted font-mono text-[7px] font-medium text-foreground uppercase"
-    >
-      {project.key.slice(0, 2)}
-    </span>
-  );
-}
+import ProjectMark from '@/components/common/ProjectMark';
 
 // The project something new under Home is created in, in the dialog's title where a project's
 // dialog names the project, as a cycle's place is picked: a menu of `projects` by team, or only
@@ -33,7 +21,7 @@ export function SettingsProjectPick({
   const t = useTranslations('common');
   const name = (
     <>
-      {mark(value)}
+      <ProjectMark projectKey={value.key} />
       <span dir="auto" className="truncate">
         {value.name}
       </span>
@@ -66,7 +54,7 @@ export function SettingsProjectPick({
         items: team.map((project) => ({
           key: String(project.id),
           search: `${project.name} ${project.key} ${project.teamName}`,
-          icon: mark(project),
+          icon: <ProjectMark projectKey={project.key} />,
           label: project.name,
           selected: project.id === value.id,
           onSelect: () => onChange(project),

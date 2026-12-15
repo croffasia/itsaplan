@@ -1681,6 +1681,13 @@
       "when": 1797211265321,
       "tag": "0239_document_space_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1797351382579,
+      "tag": "0240_start_page_sections",
+      "breakpoints": true
     }
   ]
 }

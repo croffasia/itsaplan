@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import ProjectMark from '@/components/common/ProjectMark';
 import TeamMark from '@/components/common/TeamMark';
 import PopoverPick from '@/components/common/fields/PopoverPick';
 import type { CyclePlace } from '../../utils/cyclePlaces';
@@ -10,15 +11,7 @@ const same = (a: CyclePlace, b: CyclePlace) => a.kind === b.kind && a.id === b.i
 // stack of them, so the names line up.
 function mark(place: CyclePlace) {
   if (place.kind === 'team') return <TeamMark name={place.name} small />;
-  return (
-    <span
-      aria-hidden
-      dir="ltr"
-      className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-muted font-mono text-[7px] font-medium text-foreground uppercase"
-    >
-      {place.key.slice(0, 2)}
-    </span>
-  );
+  return <ProjectMark projectKey={place.key} />;
 }
 
 // Where a new cycle under Home is created, in the dialog's title, as the initiative dialog

@@ -376,5 +376,6 @@
     "application": "Discord 應用程式",
     "applicationHint": "機器人權杖所屬的應用程式。成員連結時會看到它的名稱。"
   },
-  "fromHost": "來自 {host}"
+  "fromHost": "來自 {host}",
+  "findTeam": "尋找團隊"
 }

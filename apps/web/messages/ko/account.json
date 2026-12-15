@@ -176,13 +176,20 @@
       "page": "전체 페이지"
     },
     "startPage": "시작 페이지",
-    "startPageDescription": "홈 또는 마지막으로 사용한 프로젝트의 섹션입니다.",
+    "startPageDescription": "워크스페이스 홈 또는 마지막으로 있던 프로젝트의 섹션입니다.",
     "startPageOptions": {
       "home": "홈",
-      "work-items": "작업",
       "inbox": "받은 편지함",
-      "dashboard": "대시보드",
-      "initiatives": "이니셔티브"
+      "work-items": "작업",
+      "cycles": "사이클",
+      "initiatives": "이니셔티브",
+      "documents": "문서",
+      "notes": "노트",
+      "dashboard": "대시보드"
+    },
+    "startPageGroups": {
+      "workspace": "워크스페이스",
+      "lastProject": "마지막 프로젝트"
     },
     "showStats": "통계 펼치기",
     "statsView": "통계 보기",

@@ -376,5 +376,6 @@
     "application": "تطبيق Discord",
     "applicationHint": "التطبيق الذي يتبع له رمز الروبوت. يرى الأعضاء اسمه عند الربط."
   },
-  "fromHost": "من {host}"
+  "fromHost": "من {host}",
+  "findTeam": "ابحث عن فريق"
 }

@@ -376,5 +376,6 @@
     "application": "Discord uygulaması",
     "applicationHint": "Bot jetonunun ait olduğu uygulama. Üyeler bağlanırken uygulamanın adını görür."
   },
-  "fromHost": "{host} kaynaklı"
+  "fromHost": "{host} kaynaklı",
+  "findTeam": "Ekip bul"
 }

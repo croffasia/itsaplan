@@ -376,5 +376,6 @@
     "application": "Aplikasi Discord",
     "applicationHint": "Aplikasi pemilik token bot. Anggota melihat namanya saat terhubung."
   },
-  "fromHost": "Dari {host}"
+  "fromHost": "Dari {host}",
+  "findTeam": "Cari tim"
 }

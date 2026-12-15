@@ -1,17 +1,14 @@
 'use client';
 
-import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { WorkspaceRailActions } from '@/cloud';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
+import { cn } from '@/lib/utils';
 import { teamPath, workspacePath } from '@/utils/paths';
-import {
-  workspaceInitial,
-  workspaceTileClass,
-  workspaceTileStyle,
-} from '@/components/layout/utils/workspaceTile';
+import { workspaceTileClass } from '@/components/layout/utils/workspaceTile';
+import WorkspaceMark from '@/components/common/WorkspaceMark';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 // The workspaces the account sees, as the page's leftmost rail. One the caller manages
@@ -47,14 +44,14 @@ export default function WorkspacesRail({
                 href={href}
                 aria-label={workspace.name}
                 aria-current={active || undefined}
-                className={workspaceTileClass(active)}
-                style={workspaceTileStyle(workspace.color)}
+                className={cn(workspaceTileClass(active), 'hover:opacity-90')}
               >
-                {workspace.locked ? (
-                  <Lock className="size-4" aria-hidden />
-                ) : (
-                  workspaceInitial(workspace.name)
-                )}
+                <WorkspaceMark
+                  name={workspace.name}
+                  color={workspace.color}
+                  locked={workspace.locked}
+                  className="size-full rounded-[inherit] text-sm"
+                />
               </Link>
             </TooltipTrigger>
             <TooltipContent side="right">

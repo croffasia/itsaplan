@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   Archive,
   ArchiveRestore,
@@ -19,7 +18,6 @@ import { useSession } from '@/lib/auth-client';
 import { useSetTeamProjectArchived } from '@/services/projects.service';
 import { useTeam } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
-import { projectPath } from '@/utils/paths';
 import RowAction from '@/components/common/RowAction';
 import NewProjectModal from '@/components/layout/NewProjectModal';
 import TeamProjectDeleteDialog from './TeamProjectDeleteDialog';
@@ -45,7 +43,6 @@ export default function TeamProjectActions({
   viewer: { via: AccessVia; source: 'invite' | 'scim' } | null;
 }) {
   const t = useTranslations('projects');
-  const router = useRouter();
   const { data: session } = useSession();
   const [editing, setEditing] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -112,15 +109,7 @@ export default function TeamProjectActions({
       )}
 
       {copying && (
-        <NewProjectModal
-          teamId={teamId}
-          copyFrom={project}
-          onClose={() => setCopying(false)}
-          onCreated={(created) => {
-            setCopying(false);
-            router.push(projectPath(created.workspaceSlug, created.ref));
-          }}
-        />
+        <NewProjectModal teamId={teamId} copyFrom={project} onClose={() => setCopying(false)} />
       )}
 
       {templating && workspaceId !== undefined && (

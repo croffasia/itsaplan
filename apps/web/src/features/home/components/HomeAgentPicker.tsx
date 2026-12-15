@@ -5,8 +5,8 @@ import type { HomeChatAgent } from '@/lib/api/endpoints/agents';
 import type { AgentCreateTeam } from '@/hooks/useAgentCreateTeams';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import AgentCreateTeamMenu from '@/components/common/agent-chat/AgentCreateTeamMenu';
-import HomeAgentMark from './HomeAgentMark';
+import TeamPickMenu from '@/components/common/TeamPickMenu';
+import AgentMark from '@/components/common/agent-chat/AgentMark';
 import HomeAgentMenu from './HomeAgentMenu';
 
 // The agent the question goes to. Its menu also creates an agent: in the one team the user
@@ -25,6 +25,7 @@ export default function HomeAgentPicker({
   onCreateAgent: ((teamId: number) => void) | null;
 }) {
   const t = useTranslations('home.ask');
+  const tChat = useTranslations('aiChat');
   const [open, setOpen] = useState(false);
   const [pickingTeam, setPickingTeam] = useState(false);
   const close = () => {
@@ -45,7 +46,7 @@ export default function HomeAgentPicker({
           aria-label={`${t('agent')}: ${selected.name}`}
           className="h-8 max-w-80 gap-2 rounded-lg bg-muted ps-1 pe-2 hover:bg-accent"
         >
-          <HomeAgentMark name={selected.name} strong />
+          <AgentMark name={selected.name} strong />
           <span dir="auto" className="truncate">
             {selected.name}
           </span>
@@ -57,7 +58,7 @@ export default function HomeAgentPicker({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-70 p-0">
         {pickingTeam ? (
-          <AgentCreateTeamMenu teams={teams} onPick={create} />
+          <TeamPickMenu teams={teams} heading={tChat('createIn')} onPick={create} />
         ) : (
           <HomeAgentMenu
             agents={agents}

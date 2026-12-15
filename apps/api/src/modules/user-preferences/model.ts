@@ -20,9 +20,12 @@ const IssueOpenMode = t.Union([t.Literal('panel'), t.Literal('page')]);
 const StartPage = t.Union([
   t.Literal('home'),
   t.Literal('inbox'),
-  t.Literal('dashboard'),
   t.Literal('work-items'),
+  t.Literal('cycles'),
   t.Literal('initiatives'),
+  t.Literal('documents'),
+  t.Literal('notes'),
+  t.Literal('dashboard'),
 ]);
 const AgentRunsView = t.Union([t.Literal('full'), t.Literal('compact')]);
 const IssueStatsView = t.Union([t.Literal('compact'), t.Literal('timeline')]);

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import { issuePath, projectPath } from '@/utils/paths';
+import { issuePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { createTargets, localDefaults, projectOfIssue } from '@/utils/mergedProjects';
 import type { NewIssueDefaults } from '@/utils/project';
@@ -74,10 +74,6 @@ export default function ShellOverlays({
         <NewProjectModal
           teamId={newProjectTeamId}
           onClose={() => overlays.setShowNewProject(false)}
-          onCreated={(created) => {
-            overlays.setShowNewProject(false);
-            router.push(projectPath(created.workspaceSlug, created.ref));
-          }}
         />
       )}
 

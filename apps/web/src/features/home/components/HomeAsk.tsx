@@ -3,9 +3,7 @@ import { ArrowUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { useAgentCreateTeams } from '@/hooks/useAgentCreateTeams';
-import { useSession } from '@/lib/auth-client';
-import { useAgentAccessQuery, useHomeChatAgentsQuery } from '@/services/aiAgents.service';
-import { offersChat } from '@/utils/chatAgents';
+import { useChatAgents } from '@/hooks/useChatAgents';
 import { Button } from '@/components/ui/button';
 import { HOME_ASK_CARD } from '../utils/homeAskCard';
 import HomeAgentPicker from './HomeAgentPicker';
@@ -19,17 +17,14 @@ const SUGGESTIONS = ['changed', 'weekly', 'overdue'] as const;
 export default function HomeAsk() {
   const t = useTranslations('home.ask');
   const { onChatWithAgent, agentsPanelOpen, onCreateAgent } = useShell();
-  const access = useAgentAccessQuery().data;
-  const agentsQuery = useHomeChatAgentsQuery(!!access?.chat);
+  const { canChat, loaded, agents } = useChatAgents();
   const teams = useAgentCreateTeams();
-  const userId = useSession().data?.user.id ?? null;
-  const agents = (agentsQuery.data ?? []).filter((agent) => offersChat(agent, userId));
   const [agentId, setAgentId] = useState<number | null>(null);
   const [prompt, setPrompt] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const agent = agents.find((one) => one.id === agentId) ?? agents[0] ?? null;
 
-  if (!access?.chat || agentsPanelOpen || !agentsQuery.isSuccess) return null;
+  if (!canChat || agentsPanelOpen || !loaded) return null;
   const create = onCreateAgent && teams.length > 0 ? onCreateAgent : null;
   if (!agent) return <HomeAskEmpty teams={teams} onCreate={create} />;
 

@@ -24,7 +24,16 @@ export const PALETTES = [
   'custom',
 ] as const;
 export const ISSUE_OPEN_MODES = ['panel', 'page'] as const;
-export const START_PAGES = ['home', 'inbox', 'dashboard', 'work-items', 'initiatives'] as const;
+export const START_PAGES = [
+  'home',
+  'inbox',
+  'work-items',
+  'cycles',
+  'initiatives',
+  'documents',
+  'notes',
+  'dashboard',
+] as const;
 export const AGENT_RUNS_VIEWS = ['full', 'compact'] as const;
 export const ISSUE_STATS_VIEWS = ['compact', 'timeline'] as const;
 export const ISSUE_ACTIVITY_VIEWS = ['flat', 'grouped'] as const;

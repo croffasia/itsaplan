@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
+import ProjectMark from '@/components/common/ProjectMark';
 import TeamMark from '@/components/common/TeamMark';
-import { workspaceInitial, workspaceTileStyle } from '@/components/layout/utils/workspaceTile';
+import WorkspaceMark from '@/components/common/WorkspaceMark';
 import type { HomeScopeOption } from '@/utils/homeScopeOptions';
 
 // What tells the kinds of the scope apart: a workspace's tile, a team's initials, a project's key.
@@ -18,17 +19,14 @@ export default function HomeScopeMark({
 }) {
   if (option.kind === 'workspaceIds') {
     return (
-      <span
-        aria-hidden
+      <WorkspaceMark
+        name={option.label}
+        color={option.color}
         className={cn(
-          'flex shrink-0 items-center justify-center bg-foreground font-semibold text-background',
           small ? 'size-4 rounded-[4px] text-[9px]' : 'size-5 rounded-[5px] text-[11px]',
           className,
         )}
-        style={workspaceTileStyle(option.color)}
-      >
-        {workspaceInitial(option.label)}
-      </span>
+      />
     );
   }
   if (option.kind === 'teamIds') {
@@ -36,16 +34,10 @@ export default function HomeScopeMark({
   }
   if (tile) {
     return (
-      <span
-        aria-hidden
-        dir="ltr"
-        className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-muted font-mono text-[8px] font-medium text-foreground uppercase',
-          className,
-        )}
-      >
-        {option.projectKey?.slice(0, 2)}
-      </span>
+      <ProjectMark
+        projectKey={option.projectKey ?? ''}
+        className={cn('size-5 rounded-[5px] text-[8px]', className)}
+      />
     );
   }
   return (

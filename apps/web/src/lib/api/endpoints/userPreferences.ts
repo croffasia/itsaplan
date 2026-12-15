@@ -18,7 +18,8 @@ export type TimeFormat = 'system' | '12h' | '24h';
 
 export type IssueOpenMode = 'panel' | 'page';
 
-export type StartPage = 'home' | 'inbox' | 'dashboard' | 'work-items' | 'initiatives';
+export type StartPage =
+  'home' | 'inbox' | 'work-items' | 'cycles' | 'initiatives' | 'documents' | 'notes' | 'dashboard';
 
 export type AgentRunsView = 'full' | 'compact';
 

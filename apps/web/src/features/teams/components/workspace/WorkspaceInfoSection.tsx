@@ -6,11 +6,7 @@ import { useTranslations } from 'next-intl';
 import { WorkspaceSectionExtras } from '@/cloud';
 import type { TeamCreation, WorkspacePatch } from '@/lib/api/endpoints/workspaces';
 import { useUpdateWorkspace, useWorkspaceQuery } from '@/services/workspaces.service';
-import {
-  workspaceInitial,
-  workspaceTileClass,
-  workspaceTileStyle,
-} from '@/components/layout/utils/workspaceTile';
+import WorkspaceMark from '@/components/common/WorkspaceMark';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import SettingsCard from '@/components/common/page/SettingsCard';
 import SettingsSection from '@/components/common/page/SettingsSection';
@@ -30,7 +26,7 @@ import {
 import WorkspaceDeleteSection from './WorkspaceDeleteSection';
 import TeamSlugField from '../TeamSlugField';
 import WorkspaceSharingSection from './WorkspaceSharingSection';
-import { SLUG_PATTERN } from '../../utils/teamSlug';
+import { SLUG_PATTERN } from '@/utils/teamSlug';
 
 const TEAM_CREATION: TeamCreation[] = ['owner', 'managers', 'members'];
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -146,13 +142,11 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
                   </Button>
                 )}
                 <SettingsColorField value={color ?? workspace.color ?? ''} onChange={setColor} />
-                <span
-                  aria-hidden
-                  className={workspaceTileClass(false)}
-                  style={workspaceTileStyle(nextColor && HEX.test(nextColor) ? nextColor : null)}
-                >
-                  {workspaceInitial(nextName || workspace.name)}
-                </span>
+                <WorkspaceMark
+                  name={nextName || workspace.name}
+                  color={nextColor && HEX.test(nextColor) ? nextColor : null}
+                  className="size-9 text-sm"
+                />
               </div>
             </div>
             <div className="flex items-center justify-between gap-4">

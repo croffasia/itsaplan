@@ -176,13 +176,20 @@
       "page": "Full page"
     },
     "startPage": "Start page",
-    "startPageDescription": "Home, or a section of the project you used last.",
+    "startPageDescription": "Home of the workspace, or a section of the project you were in last.",
     "startPageOptions": {
       "home": "Home",
-      "work-items": "Work items",
       "inbox": "Inbox",
-      "dashboard": "Dashboards",
-      "initiatives": "Initiatives"
+      "work-items": "Work items",
+      "cycles": "Cycles",
+      "initiatives": "Initiatives",
+      "documents": "Docs",
+      "notes": "Notes",
+      "dashboard": "Dashboards"
+    },
+    "startPageGroups": {
+      "workspace": "Workspace",
+      "lastProject": "Last project"
     },
     "showStats": "Expand stats",
     "statsView": "Show stats as",

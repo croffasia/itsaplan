@@ -11,11 +11,13 @@ export default function ResizeGrip({
   label,
   className,
   onDrag,
+  onDragEnd,
   onReset,
 }: {
   label: string;
   className?: string;
   onDrag: (deltaX: number) => void;
+  onDragEnd?: () => void;
   onReset?: () => void;
 }) {
   // The drag listens on the window, since the pointer leaves the 6px grip as soon
@@ -32,6 +34,7 @@ export default function ResizeGrip({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       endDrag.current = null;
+      onDragEnd?.();
     };
     endDrag.current = onUp;
     window.addEventListener('pointermove', onMove);

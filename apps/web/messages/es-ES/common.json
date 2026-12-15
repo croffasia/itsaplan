@@ -376,5 +376,6 @@
     "application": "Aplicación de Discord",
     "applicationHint": "La aplicación a la que pertenece el token del bot. Los miembros ven su nombre al conectarse."
   },
-  "fromHost": "Desde {host}"
+  "fromHost": "Desde {host}",
+  "findTeam": "Buscar un equipo"
 }

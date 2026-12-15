@@ -1,173 +1,150 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
-import { Braces, Server, Settings, Settings2, Shield } from 'lucide-react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
-import { SidebarFooterAction } from '@/cloud';
-import { useSession } from '@/lib/auth-client';
-import { apiDocsPath, mcpServerPath, workspacePath } from '@/utils/paths';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useHomeNavSections } from '@/hooks/useHomeNavSections';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
+import { useShellRoute } from '@/hooks/useShellRoute';
+import { usePersistedWidth } from '@/hooks/usePersistedWidth';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
-import { useApiDocsVisibilityQuery } from '@/services/apiDocs.service';
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarRail,
-  SidebarSeparator,
-} from '@/components/ui/sidebar';
-import ProjectSwitcher from '@/components/layout/ProjectSwitcher';
-import SidebarNavItem from '@/components/layout/SidebarNavItem';
-import SidebarFavoritesNav from '@/components/layout/SidebarFavoritesNav';
-import SidebarHomeGroups from '@/components/layout/SidebarHomeGroups';
-import SidebarHomeSections from '@/components/layout/SidebarHomeSections';
-import SidebarMainNav from '@/components/layout/SidebarMainNav';
+  AI_TEAM_SPACE,
+  HOME_SPACE,
+  PROJECT_SPACE,
+  PROJECTS_SPACE,
+  sectionSpace,
+  spaceGroups,
+} from '@/utils/homeSections';
+import { Sidebar, SidebarRail, useSidebar } from '@/components/ui/sidebar';
+import SidebarNewAgent from '@/components/layout/SidebarNewAgent';
+import SidebarNewProject from '@/components/layout/SidebarNewProject';
+import SidebarProjectPanel from '@/components/layout/SidebarProjectPanel';
+import SidebarResizeGrip from '@/components/layout/SidebarResizeGrip';
 import SidebarSettingsNav from '@/components/layout/SidebarSettingsNav';
-import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
+import SidebarSpaceGroup from '@/components/layout/SidebarSpaceGroup';
+import SidebarSpacePanel from '@/components/layout/SidebarSpacePanel';
+import SidebarSpaceRail from '@/components/layout/SidebarSpaceRail';
+import { useRecordRecentProject } from './hooks/useRecordRecentProject';
+import { useSidebarSpace } from './hooks/useSidebarSpace';
 
-// The app sidebar. It has three modes driven by the route: the home page's own
-// navigation, the main work navigation, and the project settings navigation reached
-// through the "Project settings" entry. The project switcher header and the brand mark
-// are shared by all of them. Above the mark a project lists its MCP server and the
-// "Project settings" entry, and the home page the workspace's settings, God mode and the
-// instance's API docs. "Project settings" links to the first settings section the viewer
-// may read and switches the sidebar into settings mode. Creating and deleting a project
-// live in the team panel on Manage teams, not here.
+// The whole sidebar, the rail included.
+const SIDEBAR_WIDTH = { initial: 288, min: 256, max: 480 };
+
+// The plus in the head of a space's panel.
+const SPACE_ACTIONS: Record<string, ReactNode> = {
+  [PROJECTS_SPACE]: <SidebarNewProject />,
+  [AI_TEAM_SPACE]: <SidebarNewAgent />,
+};
+
+// The app sidebar: the rail of spaces and the panel of the one shown. A page shows the panel of
+// its space: a project page the project's own panel, a page under Home the space of its place. A
+// place of its own on the rail, such as the inbox, has no panel: the sidebar keeps the rail and
+// the page takes the room. A space picked on the rail shows until the page changes. On a project
+// settings page the project's panel lists the settings sections. Folded, the sidebar keeps the
+// rail and the panel's icons. A locked workspace keeps only its tile and the tools on the rail.
+// The panels share the width the user dragged the sidebar to; the wrapper carries it to the
+// sidebar's parts without taking a box of its own.
 export default function AppSidebar({
   home,
   projects,
   currentProjectKey,
-  onSelectProject,
 }: {
   home: boolean;
   projects: Project[];
   currentProjectKey: string | null;
-  onSelectProject: (key: string) => void;
 }) {
   const t = useTranslations('nav');
-  const ws = useWorkspaceSlug();
-  const pathname = usePathname();
-  const disabled = !currentProjectKey;
-  const projectId = projects.find((p) => p.ref === currentProjectKey)?.id ?? null;
-
-  const { data: session } = useSession();
-  // The session store can already be filled by the time React hydrates, while the
-  // server rendered without it. Reading it only after mount keeps the server and
-  // the first client render identical, so the God mode entry does not break
-  // hydration.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const isGod = mounted && session?.user.role === 'god';
-  const showApiDocs = useApiDocsVisibilityQuery().data?.visible === true;
-  const workspace = useCurrentWorkspace();
-  const workspaceSettingsHref = workspace?.role ? workspacePath(workspace.slug, 'info') : null;
-
-  // Settings mode is on whenever the route matches one of the settings nav items.
-  // Members and the AI Team pages are not in those groups, so they keep the main
-  // sidebar.
-  const settingsNav = useSettingsNavGroups(currentProjectKey);
-  const settingsMode = settingsNav.groups.some((g) => g.items.some((i) => i.active));
-  const onMcp = pathname.endsWith('/mcp');
+  const menu = useHomeNavSections();
+  const { sub } = useShellRoute();
+  const { setOpen, isMobile, state } = useSidebar();
+  const { width, setWidth } = usePersistedWidth(
+    'sidebar:width',
+    SIDEBAR_WIDTH.initial,
+    SIDEBAR_WIDTH.min,
+    SIDEBAR_WIDTH.max,
+  );
+  const [resizing, setResizing] = useState(false);
+  const locked = !!useCurrentWorkspace()?.locked;
+  const currentProject = projects.find((one) => one.ref === currentProjectKey);
+  useRecordRecentProject(currentProject?.id);
   const side = useSidebarSide();
+  const settingsNav = useSettingsNavGroups(currentProjectKey);
+  const settingsMode = !home && settingsNav.groups.some((g) => g.items.some((i) => i.active));
+  const [shown, pickSpace] = useSidebarSpace(home ? sectionSpace(menu, sub) : PROJECT_SPACE);
+  // The phone's sheet is as wide either way, so it keeps Home's panel rather than a gap.
+  const space = shown ?? (isMobile ? HOME_SPACE : null);
+  const title = menu.spaces.find((one) => one.key === space)?.label ?? '';
+  // A folded sidebar stays folded from space to space. The project list has no icons to fold to,
+  // so picking it opens the sidebar.
+  const showSpace = (key: string) => {
+    pickSpace(key);
+    if (key === PROJECTS_SPACE) setOpen(true);
+  };
 
-  // The favorites keep one place in the tree for the home page and a project, so going from
-  // one to the other does not mount the group again.
-  let nav: ReactNode;
-  if (!home && settingsMode) nav = <SidebarSettingsNav projectKey={currentProjectKey} />;
-  else
-    nav = (
-      <>
-        {home && <SidebarHomeSections />}
-        {home && <SidebarHomeGroups place="beforeFavorites" />}
-        <SidebarFavoritesNav />
-        {home ? (
-          <SidebarHomeGroups place="afterFavorites" />
-        ) : (
-          <SidebarMainNav projectKey={currentProjectKey} projectId={projectId} />
+  let panel: ReactNode = null;
+  if (locked) panel = null;
+  else if (space === PROJECT_SPACE && currentProjectKey && settingsMode)
+    panel = (
+      <SidebarSpacePanel title={t('projectSettings')}>
+        <SidebarSettingsNav projectKey={currentProjectKey} />
+      </SidebarSpacePanel>
+    );
+  else if (space === PROJECT_SPACE && currentProjectKey)
+    panel = (
+      <SidebarProjectPanel
+        projectKey={currentProjectKey}
+        project={currentProject}
+        onShowProjects={() => showSpace(PROJECTS_SPACE)}
+      />
+    );
+  else if (space && space !== PROJECT_SPACE)
+    panel = (
+      <SidebarSpacePanel title={title} action={SPACE_ACTIONS[space]}>
+        {spaceGroups(menu, space).map((group) =>
+          group.Component ? (
+            <group.Component key={group.key} />
+          ) : (
+            <SidebarSpaceGroup key={group.key} group={group} />
+          ),
         )}
-      </>
+      </SidebarSpacePanel>
     );
 
+  // The project list has no icons, and its starred projects are on the rail, so folded it leaves
+  // the rail alone.
+  const railOnly = !panel || (state === 'collapsed' && !isMobile && space === PROJECTS_SPACE);
+
   return (
-    <Sidebar collapsible="icon" side={side}>
-      <SidebarHeader>
-        <ProjectSwitcher
-          projects={projects}
-          currentProjectKey={currentProjectKey}
-          onSelectProject={onSelectProject}
-        />
-      </SidebarHeader>
-
-      <SidebarContent>{nav}</SidebarContent>
-
-      <SidebarFooter>
-        {!settingsMode && (!home || showApiDocs || workspaceSettingsHref || isGod) && (
-          <>
-            <SidebarMenu>
-              {!home && (
-                <SidebarNavItem
-                  href={currentProjectKey ? mcpServerPath(ws, currentProjectKey) : '#'}
-                  icon={Server}
-                  label={t('mcpServer')}
-                  active={onMcp}
-                  disabled={disabled}
-                />
-              )}
-              {!home && settingsNav.firstHref && (
-                <SidebarNavItem
-                  href={settingsNav.firstHref}
-                  icon={Settings}
-                  label={t('projectSettings')}
-                  active={false}
-                  disabled={disabled}
-                />
-              )}
-              {home && workspaceSettingsHref && (
-                <SidebarNavItem
-                  href={workspaceSettingsHref}
-                  icon={Settings2}
-                  label={t('projectPicker.workspaceSettings')}
-                  active={false}
-                  disabled={false}
-                />
-              )}
-              {/* Instance administration, only for the owner account. The API
-                  enforces the same, so hiding it here is about noise, not access. */}
-              {home && isGod && (
-                <SidebarNavItem
-                  href="/god"
-                  icon={Shield}
-                  label={t('godMode')}
-                  active={false}
-                  disabled={false}
-                />
-              )}
-              {home && showApiDocs && (
-                <SidebarNavItem
-                  href={apiDocsPath(ws)}
-                  icon={Braces}
-                  label={t('apiDocs')}
-                  active={pathname === apiDocsPath(ws)}
-                  disabled={false}
-                />
-              )}
-            </SidebarMenu>
-
-            <SidebarSeparator />
-          </>
+    <div
+      className="contents"
+      data-sidebar-resizing={resizing || undefined}
+      style={{ '--sidebar-width': `${width}px` } as CSSProperties}
+    >
+      <Sidebar collapsible="icon" side={side}>
+        <div className="flex min-h-0 flex-1" data-sidebar-panel={railOnly ? 'none' : undefined}>
+          <SidebarSpaceRail
+            menu={menu}
+            space={shown}
+            onPickSpace={showSpace}
+            projects={projects}
+            currentProjectKey={currentProjectKey}
+            locked={locked}
+          />
+          {!railOnly && panel}
+        </div>
+        {panel && state === 'expanded' && !isMobile ? (
+          <SidebarResizeGrip
+            width={width}
+            onResize={setWidth}
+            onResizing={setResizing}
+            onReset={() => setWidth(SIDEBAR_WIDTH.initial)}
+          />
+        ) : (
+          <SidebarRail />
         )}
-
-        <SidebarFooterAction />
-        <SidebarBrandFooter />
-      </SidebarFooter>
-
-      <SidebarRail />
-    </Sidebar>
+      </Sidebar>
+    </div>
   );
 }

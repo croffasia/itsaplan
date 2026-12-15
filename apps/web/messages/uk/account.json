@@ -176,13 +176,20 @@
       "page": "Окремій сторінці"
     },
     "startPage": "Стартова сторінка",
-    "startPageDescription": "Головна або розділ останнього проєкту, з яким ви працювали.",
+    "startPageDescription": "Головна робочого простору або розділ проєкту, у якому ви були останнім.",
     "startPageOptions": {
       "home": "Головна",
-      "work-items": "Задачі",
       "inbox": "Вхідні",
-      "dashboard": "Дашборди",
-      "initiatives": "Ініціативи"
+      "work-items": "Задачі",
+      "cycles": "Цикли",
+      "initiatives": "Ініціативи",
+      "documents": "Документи",
+      "notes": "Нотатки",
+      "dashboard": "Дашборди"
+    },
+    "startPageGroups": {
+      "workspace": "Робочий простір",
+      "lastProject": "Останній проєкт"
     },
     "showStats": "Розгортати статистику",
     "statsView": "Вигляд статистики",

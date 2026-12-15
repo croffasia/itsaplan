@@ -376,5 +376,6 @@
     "application": "برنامه Discord",
     "applicationHint": "برنامه‌ای که توکن ربات به آن تعلق دارد. اعضا هنگام اتصال نام آن را می‌بینند."
   },
-  "fromHost": "از {host}"
+  "fromHost": "از {host}",
+  "findTeam": "یافتن تیم"
 }

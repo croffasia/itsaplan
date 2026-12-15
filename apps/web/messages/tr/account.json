@@ -176,13 +176,20 @@
       "page": "Tam sayfa"
     },
     "startPage": "Başlangıç sayfası",
-    "startPageDescription": "Ana sayfa ya da son kullandığınız projenin bir bölümü.",
+    "startPageDescription": "Çalışma alanının ana sayfası veya en son bulunduğunuz projenin bir bölümü.",
     "startPageOptions": {
       "home": "Ana sayfa",
-      "work-items": "İş maddeleri",
       "inbox": "Gelen Kutusu",
-      "dashboard": "Panolar",
-      "initiatives": "Girişimler"
+      "work-items": "İş maddeleri",
+      "cycles": "Döngüler",
+      "initiatives": "Girişimler",
+      "documents": "Belgeler",
+      "notes": "Notlar",
+      "dashboard": "Panolar"
+    },
+    "startPageGroups": {
+      "workspace": "Çalışma alanı",
+      "lastProject": "Son proje"
     },
     "showStats": "İstatistikleri genişlet",
     "statsView": "İstatistikleri şöyle göster:",

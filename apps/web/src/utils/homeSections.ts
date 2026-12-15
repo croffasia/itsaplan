@@ -1,57 +1,83 @@
 import type { ComponentType } from 'react';
-import type { LucideIcon } from 'lucide-react';
+import type { AnimatedIcon } from '@/lib/animatedIcon';
 
-// The menu under the workspace's Home: its places and the groups of the sidebar they are listed
-// in. A place with no `group` is listed at the top, under Home; one whose group the menu does not
-// have is not listed. The groups follow in their order, and the favorites go where the group keyed
-// `HOME_FAVORITES` is. The places an edition adds (useHomeSections in `@/cloud`) and the groups it
-// adds take any position in the core's lists.
-export interface HomeMenu {
-  sections: HomeSection[];
-  groups: HomeGroup[];
+export const HOME_SPACE = 'home';
+export const PROJECTS_SPACE = 'projects';
+export const AI_TEAM_SPACE = 'ai-team';
+// The open project's own panel. It has no button on the rail: the project's tile shows it when the
+// project is starred, the Projects button stands for it when not.
+export const PROJECT_SPACE = 'project';
+export const HOME_FAVORITES = 'favorites';
+
+// A place of the workspace's menu, at /<ws>/-/<slug>. In a group it is listed in the panel of the
+// group's space. With no group it is a link of its own on the rail, after the first space.
+export interface HomeSection {
+  slug: string;
+  label: string;
+  icon: AnimatedIcon;
+  badge?: number;
+  group?: string;
+  // The page of a place without a route of its own.
+  Component?: ComponentType;
 }
 
-// The menu an edition lists, and whether it is still loading what decides it: a link straight to
-// one of its places waits while `pending` rather than call the place unknown.
+// A group of a space's panel: its places under the label, or what its Component draws instead.
+export interface HomeGroup {
+  key: string;
+  space: string;
+  label?: string;
+  Component?: ComponentType;
+}
+
+// A button on the rail that shows the panel of its space. With `href` it also opens that page.
+// `live` marks a space where something works now, such as an agent run.
+export interface HomeSpace {
+  key: string;
+  label: string;
+  icon: AnimatedIcon;
+  href?: string;
+  live?: boolean;
+}
+
+export interface HomeMenu {
+  spaces: HomeSpace[];
+  groups: HomeGroup[];
+  sections: HomeSection[];
+}
+
+// `pending` while the edition still loads what decides its places.
 export interface HomeSections extends HomeMenu {
   pending: boolean;
 }
 
-// A place that belongs to no project, opened at /<workspace>/-/<slug>, with its `badge` (a count,
-// hidden at 0). The core's have routes of their own; one an edition adds carries its page in
-// `Component`.
-export interface HomeSection {
-  slug: string;
-  label: string;
-  icon: LucideIcon;
-  badge?: number;
-  group?: string;
-  Component?: ComponentType;
+export type HomeRailItem = { space: HomeSpace } | { section: HomeSection };
+
+// The rail from the top: the first space, the places with no group, then the other spaces.
+export function homeRail(menu: HomeMenu): HomeRailItem[] {
+  const links = menu.sections.filter((one) => !one.group).map((section) => ({ section }));
+  const [first, ...rest] = menu.spaces.map((space) => ({ space }));
+  return first ? [first, ...links, ...rest] : links;
 }
 
-export interface HomeGroup {
-  key: string;
-  label: string;
+export type HomePanelGroup = HomeGroup & { sections: HomeSection[] };
+
+// The groups of a space's panel in their order, each with its places. A group with no places and
+// nothing to draw is left out.
+export function spaceGroups(menu: HomeMenu, space: string): HomePanelGroup[] {
+  return menu.groups
+    .filter((group) => group.space === space)
+    .map((group) => ({
+      ...group,
+      sections: menu.sections.filter((one) => one.group === group.key),
+    }))
+    .filter((group) => group.Component || group.sections.length > 0);
 }
 
-export const HOME_FAVORITES = 'favorites';
-
-interface HomeMenuGroup extends HomeGroup {
-  sections: HomeSection[];
-}
-
-// The menu as the sidebar shows it: the places at the top, then the groups that have places,
-// those before the favorites and those after them.
-export function homeMenuParts({ sections, groups }: HomeMenu) {
-  const at = groups.findIndex((group) => group.key === HOME_FAVORITES);
-  const listed = (list: HomeGroup[]): HomeMenuGroup[] =>
-    list.flatMap((group) => {
-      const own = sections.filter((section) => section.group === group.key);
-      return own.length > 0 ? [{ ...group, sections: own }] : [];
-    });
-  return {
-    top: sections.filter((section) => !section.group),
-    beforeFavorites: listed(at < 0 ? [] : groups.slice(0, at)),
-    afterFavorites: listed(at < 0 ? groups : groups.slice(at + 1)),
-  };
+// The space of a page under Home: that of its place's group, none for a place of its own on the
+// rail, else Home.
+export function sectionSpace(menu: HomeMenu, slug: string | null): string | null {
+  const place = menu.sections.find((one) => one.slug === slug);
+  if (!place) return HOME_SPACE;
+  if (!place.group) return null;
+  return menu.groups.find((one) => one.key === place.group)?.space ?? HOME_SPACE;
 }

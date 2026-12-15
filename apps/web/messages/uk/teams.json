@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, one {# поле} few {# поля} many {# полів} other {# поля}}",
     "projectsCount": "Працює в {count, plural, one {# проєкті} few {# проєктах} many {# проєктах} other {# проєкта}}",
     "showAllProjects": "Показати всі проєкти: {count}",
-    "changeProjects": "Змінити проєкти"
+    "changeProjects": "Змінити проєкти",
+    "home": {
+      "subtitle": "ШІ-агенти, доступні вам у {workspace}.",
+      "team": "Команда",
+      "loadFailed": "Не вдалося завантажити агентів",
+      "loadFailedHint": "Перевірте з'єднання і спробуйте ще раз.",
+      "noMatch": "Агентів не знайдено",
+      "noMatchHint": "Змініть запит або фільтри."
+    }
   },
   "members": {
     "roleSaved": "{name} тепер {role}",

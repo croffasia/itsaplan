@@ -152,11 +152,20 @@ export function useTeamProjectDefaultsQuery(teamId: number | null) {
   });
 }
 
+// Every write of one team's defaults shares this key, so each switch can wait on the others:
+// a write sends the whole list.
+export const teamProjectDefaultsMutationKey = (teamId: number) =>
+  ['team-project-defaults', teamId] as const;
+
 export function useUpdateTeamProjectDefaults(teamId: number) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: teamProjectDefaultsMutationKey(teamId),
     mutationFn: (defaultAgentIds: number[]) => updateTeamProjectDefaults(teamId, defaultAgentIds),
-    onSuccess: (defaults) => qc.setQueryData(qk.teamProjectDefaults(teamId), defaults),
+    onSuccess: (defaults) => {
+      qc.setQueryData(qk.teamProjectDefaults(teamId), defaults);
+      void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
+    },
   });
 }
 

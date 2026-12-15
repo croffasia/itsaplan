@@ -1,6 +1,7 @@
 import { t } from 'elysia';
 
 import { pageQueryFields, pageResponse } from '#shared/pagination';
+import { valueListQuery } from '#shared/schemas';
 import { agentRunTrigger, agentExecutionState, runContextTokens, runReceivedAt } from '../model';
 
 export { agentParams, homeAgentParams, projectAgentParams } from '../model';
@@ -362,6 +363,48 @@ export const updateAgentBody = t.Object({
 export const agentListQuery = t.Object({
   projectId: t.Optional(t.Numeric({ description: 'Only the agents working in this project.' })),
 });
+
+// An agent is kept when its team is in `teamIds` or it works in a project of `projectIds`.
+const workspaceAgentScopeFields = {
+  teamIds: valueListQuery(
+    '[1-9][0-9]{0,8}',
+    'Comma-separated team ids: the agents of these teams, as well as those of `projectIds`.',
+  ),
+  projectIds: valueListQuery(
+    '[1-9][0-9]{0,8}',
+    'Comma-separated project ids: the agents working in one of them, as well as those of ' +
+      '`teamIds`. Every agent of the workspace you read when both are left out.',
+  ),
+};
+
+export const workspaceAgentOptionsQuery = t.Object(workspaceAgentScopeFields);
+
+export const workspaceAgentPageQuery = t.Object({
+  search: t.Optional(
+    t.String({ maxLength: 200, description: "Text to find in the agent's name, handle or model." }),
+  ),
+  kind: valueListQuery('(internal|external)', 'Comma-separated: internal, external.'),
+  trigger: valueListQuery(
+    '(mention|delegation|field)',
+    'Comma-separated: mention, delegation, field (being set into a member custom field).',
+  ),
+  provider: valueListQuery(
+    '[A-Za-z0-9_.:-]{1,60}',
+    'Comma-separated model providers, from list_workspace_ai_agent_providers.',
+  ),
+  newProjects: valueListQuery(
+    '(on|off)',
+    'Comma-separated: on, the agents their team adds to its new projects; off, the others.',
+  ),
+  ...workspaceAgentScopeFields,
+  ...pageQueryFields,
+});
+
+export const AiAgentPageResponse = pageResponse(AiAgentResponse);
+
+export const AgentProviderOptionsResponse = t.Array(
+  t.Object({ key: t.String(), label: t.String() }),
+);
 
 export const setAgentProjectsBody = t.Object({
   projectIds: t.Array(t.Integer(), {

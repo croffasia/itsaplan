@@ -1,4 +1,5 @@
 import { request } from '@/lib/api/core/client';
+import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 import type { PermissionAction, PermissionResource } from '@/lib/api/endpoints/roles';
 
 // One member custom field an agent reacts to, with the seconds its run waits.
@@ -214,6 +215,66 @@ export const listAiAgents = (teamId: number, projectId?: number) =>
   request<AiAgent[]>(
     `/teams/${teamId}/ai-agents${projectId != null ? `?projectId=${projectId}` : ''}`,
   );
+
+export type AgentTriggerKind = 'mention' | 'delegation' | 'field';
+
+// What a list of a workspace's agents is narrowed by: an agent matches any value of a filter
+// and every filter given.
+export interface WorkspaceAgentFilter {
+  search: string | undefined;
+  kinds: AiAgent['kind'][];
+  triggers: AgentTriggerKind[];
+  providers: string[];
+  newProjects: ('on' | 'off')[];
+}
+
+export interface AgentProviderOption {
+  key: string;
+  label: string;
+}
+
+// The teams and projects a list of a workspace's agents keeps to: the agents of `teamIds` and
+// those working in a project of `projectIds`.
+export interface WorkspaceAgentPick {
+  teamIds: number[];
+  projectIds: number[];
+}
+
+function pickFields(pick: WorkspaceAgentPick | null): Record<string, string> {
+  const fields: Record<string, string> = {};
+  if (pick?.teamIds.length) fields.teamIds = pick.teamIds.join(',');
+  if (pick?.projectIds.length) fields.projectIds = pick.projectIds.join(',');
+  return fields;
+}
+
+// One page of the agents of the workspace's teams, as each team's agent list shows them, of the
+// `pick` when one is given.
+export const listWorkspaceAiAgents = (
+  workspaceId: number,
+  pick: WorkspaceAgentPick | null,
+  filter: WorkspaceAgentFilter,
+  params: PageParams,
+) =>
+  request<Page<AiAgent>>(
+    `/workspaces/${workspaceId}/ai-agents${pageQuery(params, {
+      search: filter.search,
+      kind: filter.kinds.join(','),
+      trigger: filter.triggers.join(','),
+      provider: filter.providers.join(','),
+      newProjects: filter.newProjects.join(','),
+      ...pickFields(pick),
+    })}`,
+  );
+
+export const listWorkspaceAgentProviders = (
+  workspaceId: number,
+  pick: WorkspaceAgentPick | null,
+) => {
+  const query = new URLSearchParams(pickFields(pick)).toString();
+  return request<AgentProviderOption[]>(
+    `/workspaces/${workspaceId}/ai-agents/providers/options${query ? `?${query}` : ''}`,
+  );
+};
 
 // What a chat needs of an agent. The chat in a project reads it from the team's list. The
 // chat on the home page reads it from GET /ai-agents, with the team and workspace that group

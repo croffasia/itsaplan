@@ -252,10 +252,10 @@ export default function Shell({
     onAddIssue: addIssue,
     newIssueDefaults: filterDefaults,
     emptyBoardId,
-    onChatWithAgent: (agentId: number, prompt?: string) => {
-      setChatRequest({ agentId, prompt: prompt ?? null });
+    onChatWithAgent: (agentId, open) => {
+      setChatRequest({ agentId, prompt: open?.prompt ?? null });
       sidePanel.show('chat');
-      if (prompt && !sidePanel.fullscreen) sidePanel.toggleFullscreen();
+      if (open?.fullscreen && !sidePanel.fullscreen) sidePanel.toggleFullscreen();
     },
     agentsPanelOpen: panelOpen,
     onCreateAgent: createAgentSheet ? setCreatingAgentIn : null,

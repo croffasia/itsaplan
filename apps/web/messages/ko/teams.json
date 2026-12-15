@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, one {필드 #개} other {필드 #개}}",
     "projectsCount": "{count, plural, one {프로젝트 #개} other {프로젝트 #개}}에서 작업",
     "showAllProjects": "프로젝트 {count}개 모두 보기",
-    "changeProjects": "프로젝트 변경"
+    "changeProjects": "프로젝트 변경",
+    "home": {
+      "subtitle": "{workspace}에서 사용할 수 있는 AI 에이전트입니다.",
+      "team": "팀",
+      "loadFailed": "에이전트를 불러오지 못했습니다",
+      "loadFailedHint": "연결 상태를 확인하고 다시 시도해 주세요.",
+      "noMatch": "에이전트를 찾을 수 없습니다",
+      "noMatchHint": "다른 검색어를 입력하거나 필터를 변경하세요."
+    }
   },
   "members": {
     "roleSaved": "{name}의 역할이 {role}(으)로 변경되었습니다",

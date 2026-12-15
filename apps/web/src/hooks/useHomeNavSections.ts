@@ -1,5 +1,6 @@
 import {
   BookOpenText,
+  Bot,
   Clock3,
   Inbox,
   RefreshCw,
@@ -15,7 +16,8 @@ import { useInboxUnread } from './useInboxUnread';
 
 // The menu under the workspace's Home: its inbox with the unread count at the top, the favorites,
 // then the boards, the initiatives, the cycles, the Docs and the notes over several of its
-// projects in a Projects group, the agent schedules in an AI Team group, and what an edition adds.
+// projects in a Projects group, the agent schedules and the agents in an AI Team group, and what an
+// edition adds.
 export function useHomeNavSections(): HomeSections {
   const t = useTranslations('nav');
   const tSections = useTranslations('sections.settings');
@@ -35,6 +37,7 @@ export function useHomeNavSections(): HomeSections {
         icon: Clock3,
         group: 'ai-team',
       },
+      { slug: 'agents', label: tSections('ai-agents.label'), icon: Bot, group: 'ai-team' },
     ],
     groups: [
       { key: HOME_FAVORITES, label: t('favorites.title') },

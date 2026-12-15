@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, one {# bidang} other {# bidang}}",
     "projectsCount": "Bekerja di {count, plural, one {# proyek} other {# proyek}}",
     "showAllProjects": "Tampilkan semua {count} proyek",
-    "changeProjects": "Ubah proyek"
+    "changeProjects": "Ubah proyek",
+    "home": {
+      "subtitle": "Agen AI yang tersedia untuk Anda di {workspace}.",
+      "team": "Tim",
+      "loadFailed": "Agen tidak dapat dimuat",
+      "loadFailedHint": "Periksa koneksi Anda dan coba lagi.",
+      "noMatch": "Agen tidak ditemukan",
+      "noMatchHint": "Coba pencarian lain atau ubah filter."
+    }
   },
   "members": {
     "roleSaved": "{name} sekarang menjadi {role}",

@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, one {# field} other {# fields}}",
     "projectsCount": "Works in {count, plural, one {# project} other {# projects}}",
     "showAllProjects": "Show all {count} projects",
-    "changeProjects": "Change projects"
+    "changeProjects": "Change projects",
+    "home": {
+      "subtitle": "AI agents available to you in {workspace}.",
+      "team": "Team",
+      "loadFailed": "Could not load the agents",
+      "loadFailedHint": "Check your connection and try again.",
+      "noMatch": "No agents found",
+      "noMatchHint": "Try another search or change the filters."
+    }
   },
   "members": {
     "roleSaved": "{name} is now {role}",

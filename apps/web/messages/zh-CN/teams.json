@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, other {# 个字段}}",
     "projectsCount": "参与 {count, plural, other {# 个项目}}",
     "showAllProjects": "显示全部 {count} 个项目",
-    "changeProjects": "更改项目"
+    "changeProjects": "更改项目",
+    "home": {
+      "subtitle": "{workspace} 中你可使用的 AI 代理。",
+      "team": "团队",
+      "loadFailed": "无法加载代理",
+      "loadFailedHint": "请检查连接后重试。",
+      "noMatch": "未找到代理",
+      "noMatchHint": "请尝试其他搜索或更改筛选条件。"
+    }
   },
   "members": {
     "roleSaved": "{name} 现在是{role}",

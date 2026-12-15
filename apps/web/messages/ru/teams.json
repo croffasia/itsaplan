@@ -777,7 +777,15 @@
     "triggerFieldCount": "{count, plural, one {# поле} few {# поля} many {# полей} other {# поля}}",
     "projectsCount": "Работает в {count, plural, one {# проекте} few {# проектах} many {# проектах} other {# проекта}}",
     "showAllProjects": "Показать все проекты: {count}",
-    "changeProjects": "Изменить проекты"
+    "changeProjects": "Изменить проекты",
+    "home": {
+      "subtitle": "ИИ-агенты, доступные вам в {workspace}.",
+      "team": "Команда",
+      "loadFailed": "Не удалось загрузить агентов",
+      "loadFailedHint": "Проверьте соединение и попробуйте ещё раз.",
+      "noMatch": "Агенты не найдены",
+      "noMatchHint": "Измените запрос или фильтры."
+    }
   },
   "members": {
     "roleSaved": "{name} теперь {role}",

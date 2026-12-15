@@ -36,7 +36,7 @@ export default function HomeAsk() {
   const text = prompt.trim();
   const send = () => {
     if (!text) return;
-    onChatWithAgent(agent.id, text);
+    onChatWithAgent(agent.id, { prompt: text, fullscreen: true });
     setPrompt('');
   };
 

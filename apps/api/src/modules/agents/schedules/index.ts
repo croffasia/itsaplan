@@ -7,6 +7,7 @@ import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
+import { valueList } from '#shared/schemas';
 import { projectColumns, scheduleProjects } from './access';
 import { nextCronRun } from './cron';
 import { checkScheduleOptions, isScheduleType, scheduleTypes } from './extension';
@@ -44,8 +45,6 @@ import {
   updateAgentSchedule,
 } from './service';
 
-const listed = (value: string | undefined) => (value ? [...new Set(value.split(','))] : undefined);
-
 const scheduleFilter = (query: {
   search?: string;
   type?: string;
@@ -53,9 +52,9 @@ const scheduleFilter = (query: {
   status?: string;
 }): ScheduleFilter => ({
   search: query.search,
-  types: listed(query.type),
-  agentIds: listed(query.agentId)?.map(Number),
-  statuses: listed(query.status) as AgentScheduleStatus[] | undefined,
+  types: valueList(query.type),
+  agentIds: valueList(query.agentId)?.map(Number),
+  statuses: valueList(query.status) as AgentScheduleStatus[] | undefined,
 });
 
 const projectsOf = (
@@ -67,7 +66,7 @@ const projectsOf = (
   scheduleProjects(
     requireUser(user).id,
     workspaceId,
-    listed(query.projectIds)?.map(Number) ?? null,
+    valueList(query.projectIds)?.map(Number) ?? null,
     headers,
   );
 

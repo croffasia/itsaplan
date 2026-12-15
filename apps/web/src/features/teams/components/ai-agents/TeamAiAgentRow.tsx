@@ -1,8 +1,10 @@
-import { Check, Minus } from 'lucide-react';
+import { Check, MessageSquare, Minus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
+import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { TableCell, TableRow } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAgentCan } from '../../context/agentSection';
 import { AGENT_KIND_ICON } from '../../utils/agentKindIcon';
 import { AgentConfigSummary } from './AgentConfigSummary';
@@ -12,14 +14,18 @@ import { TeamAiAgentMenu } from './TeamAiAgentMenu';
 
 const CELL = 'px-3 py-3 align-middle whitespace-normal';
 
-// One agent as a table row. A click on the row opens the agent's sheet; the other actions
-// sit in the menu of the last cell. `highlightProjects` are the project ids a filter
-// ticked, shown first. `providerLabel` maps a provider key to its catalog label.
+// One agent as a table row. A click on the row opens the chat with the agent where `onChat` is
+// given and the agent chats, otherwise its sheet; the chat also has a button of its own and the
+// other actions sit in the menu of the last cell. `team` names the agent's team in a list of
+// several. `highlightProjects` are the project ids a filter ticked, shown first. `providerLabel`
+// maps a provider key to its catalog label.
 export function TeamAiAgentRow({
   agent,
+  team,
   providerLabel,
   highlightProjects = [],
   onChat,
+  onTestChat,
   onRuns,
   onEdit,
   onDelete,
@@ -28,9 +34,11 @@ export function TeamAiAgentRow({
   onJoinsNewProjectsChange,
 }: {
   agent: AiAgent;
+  team?: string;
   providerLabel: (key: string) => string;
   highlightProjects?: string[];
-  onChat: () => void;
+  onChat?: () => void;
+  onTestChat?: () => void;
   onRuns: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -40,18 +48,20 @@ export function TeamAiAgentRow({
   onJoinsNewProjectsChange?: (on: boolean) => void;
 }) {
   const t = useTranslations('teams.agents');
+  const tCommon = useTranslations('common');
   const can = useAgentCan();
   const canHistory = can('read');
   const KindIcon = AGENT_KIND_ICON[agent.kind];
   const kindLabel = t(`kindLabel.${agent.kind}`);
   const canEdit = can('edit') && agent.canManage;
   const canDelete = can('delete') && agent.canManage;
+  const canChat = canHistory && agent.chatEnabled;
+  const chat = canChat ? onChat : undefined;
+  const open = chat ?? (canEdit ? onEdit : undefined);
+  const chatLabel = tCommon('agentChat.title', { agent: agent.name });
 
   return (
-    <TableRow
-      className={`group/item ${canEdit ? 'cursor-pointer' : ''}`}
-      onClick={canEdit ? onEdit : undefined}
-    >
+    <TableRow className={`group/item ${open ? 'cursor-pointer' : ''}`} onClick={open}>
       <TableCell className={CELL}>
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
@@ -64,6 +74,11 @@ export function TeamAiAgentRow({
           <span className="truncate text-xs text-muted-foreground">@{agent.username}</span>
         </div>
       </TableCell>
+      {team !== undefined && (
+        <TableCell className={CELL}>
+          <span className="block truncate text-sm text-muted-foreground">{team}</span>
+        </TableCell>
+      )}
       {/* The popover is portaled but its clicks still bubble to the row through React. */}
       <TableCell className={CELL} onClick={(e) => e.stopPropagation()}>
         <AgentProjectKeys
@@ -94,12 +109,30 @@ export function TeamAiAgentRow({
       </TableCell>
       {/* Menu items are portaled but their clicks still bubble to the row through React. */}
       <TableCell className="px-3 py-2 align-middle" onClick={(e) => e.stopPropagation()}>
-        <TeamAiAgentMenu
-          onEdit={canEdit ? onEdit : undefined}
-          onRuns={canHistory ? onRuns : undefined}
-          onChat={canHistory && agent.chatEnabled ? onChat : undefined}
-          onDelete={canDelete ? onDelete : undefined}
-        />
+        <div className="flex items-center justify-end gap-1">
+          {chat && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-muted-foreground hover:text-foreground"
+                  aria-label={chatLabel}
+                  onClick={chat}
+                >
+                  <MessageSquare className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{chatLabel}</TooltipContent>
+            </Tooltip>
+          )}
+          <TeamAiAgentMenu
+            onEdit={canEdit ? onEdit : undefined}
+            onRuns={canHistory ? onRuns : undefined}
+            onTestChat={canChat ? onTestChat : undefined}
+            onDelete={canDelete ? onDelete : undefined}
+          />
+        </div>
       </TableCell>
     </TableRow>
   );

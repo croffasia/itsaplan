@@ -27,9 +27,9 @@ export type ShellContext = {
   newIssueDefaults: NewIssueDefaults;
   // A board that holds no project the person may read, which leaves `project` null.
   emptyBoardId: number | null;
-  // Opens the side panel on a new conversation with the agent. With a prompt (the home
-  // page's ask box) the panel stands over the whole page and sends it.
-  onChatWithAgent: (agentId: number, prompt?: string) => void;
+  // Opens the side panel on a new conversation with the agent, sending `prompt` when given.
+  // `fullscreen` stands the panel over the whole page.
+  onChatWithAgent: (agentId: number, open?: { prompt?: string; fullscreen?: boolean }) => void;
   agentsPanelOpen: boolean;
   // Opens the agent editor on a new agent of the team. Null outside the home page.
   onCreateAgent: ((teamId: number) => void) | null;

@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Ciutkan bagian",
     "expand": "Luaskan bagian",
+    "groups": {
+      "team": "Tim",
+      "connections": "Koneksi"
+    },
     "info": {
       "title": "Info",
       "description": "Tim dan posisi Anda di dalamnya."
@@ -77,13 +81,13 @@
     "leaveHint": "Anda tetap menjadi anggota proyek yang Anda ikuti. Untuk bergabung kembali, pemilik harus menambahkan Anda lagi.",
     "delete": {
       "action": "Hapus tim",
-      "hint": "Anggota, peran, templat proyek, undangan, keterampilan, alat, dan integrasinya ikut dihapus. Orang-orang tetap memiliki akun dan tim lain mereka.",
+      "hint": "Tim dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka.",
       "blocked": "Hapus dulu proyek dan agen AI milik tim.",
       "blockedPages": "Pindahkan atau hapus dulu halaman Dokumen milik tim, atau minta pemilik workspace.",
       "pagesDeleted": "Halaman Dokumen miliknya juga dihapus: {count}.",
       "pagesPrivate": "Halaman pribadi yang hanya dilihat penulisnya: {count}.",
       "title": "Hapus {name}?",
-      "description": "<strong>{name}</strong> dihapus beserta anggota, peran, templat proyek, undangan, keterampilan, alat, dan integrasinya. Orang-orang tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
+      "description": "<strong>{name}</strong> dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
       "deleted": "Tim dihapus"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "Kelola tim",
     "teams": "Tim",
+    "yourTeams": "Tim Anda",
+    "otherTeams": "Tim lain",
+    "noOtherTeams": "Tidak ada tim lain",
     "empty": "Anda belum tergabung dalam tim mana pun.",
     "newTeam": "Tim baru",
     "leaveAction": "Tinggalkan tim",
@@ -809,7 +816,6 @@
       "admin": "Admin workspace"
     },
     "info": {
-      "title": "Workspace",
       "description": "Workspace yang memiliki tim Anda.",
       "workspace": "Workspace",
       "workspaceHint": "Nama yang dilihat semua orang.",
@@ -927,6 +933,11 @@
       "description": "Biaya model yang dipakai agen semua tim."
     },
     "settingsGroup": "Pengaturan",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrasi",
+      "access": "Akses"
+    },
     "modelPrices": {
       "title": "Harga model",
       "description": "Penggunaan AI menghitung biaya setiap panggilan model dengan harga ini, per 1M token. Perubahan juga menghitung ulang panggilan lama.",

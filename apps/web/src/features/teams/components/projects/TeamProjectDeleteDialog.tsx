@@ -51,7 +51,7 @@ export default function TeamProjectDeleteDialog({
       <Input
         value={confirmText}
         onChange={(e) => setConfirmText(e.target.value)}
-        placeholder={project.key}
+        aria-label={t.markup('typeToConfirm', { key: project.key, code: (chunks) => chunks })}
         autoFocus
       />
     </ConfirmDialog>

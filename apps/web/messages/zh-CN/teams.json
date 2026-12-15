@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "收起分区",
     "expand": "展开分区",
+    "groups": {
+      "team": "团队",
+      "connections": "连接"
+    },
     "info": {
       "title": "信息",
       "description": "团队及你在其中的角色。"
@@ -77,13 +81,13 @@
     "leaveHint": "你仍保留你参与的项目。若要重新加入，需由所有者再次添加你。",
     "delete": {
       "action": "删除团队",
-      "hint": "其成员、角色、项目模板、邀请、技能、工具和集成会一并删除。成员会保留自己的账户和其他团队。",
+      "hint": "团队及其设置将被删除。成员会保留自己的账户和其他团队。",
       "blocked": "请先删除该团队的项目和 AI 代理。",
       "blockedPages": "请先移动或删除该团队的文档页面，或请工作区所有者处理。",
       "pagesDeleted": "其文档页面也会一并删除：{count}。",
       "pagesPrivate": "其中仅作者可见的私人页面：{count}。",
       "title": "删除 {name}？",
-      "description": "<strong>{name}</strong> 及其成员、角色、项目模板、邀请、技能、工具和集成将被删除。成员会保留自己的账户和其他团队。此操作无法撤销。",
+      "description": "<strong>{name}</strong> 及其设置将被删除。成员会保留自己的账户和其他团队。此操作无法撤销。",
       "deleted": "团队已删除"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "管理团队",
     "teams": "团队",
+    "yourTeams": "我的团队",
+    "otherTeams": "其他团队",
+    "noOtherTeams": "没有其他团队",
     "empty": "你还没有加入任何团队。",
     "newTeam": "新建团队",
     "leaveAction": "退出团队",
@@ -809,7 +816,6 @@
       "admin": "工作区管理员"
     },
     "info": {
-      "title": "工作区",
       "description": "你的团队所属的工作区。",
       "workspace": "工作区",
       "workspaceHint": "所有人都能看到的名称。",
@@ -927,6 +933,11 @@
       "description": "所有团队的代理在模型上的花费。"
     },
     "settingsGroup": "设置",
+    "settingsGroups": {
+      "workspace": "工作区",
+      "integrations": "集成",
+      "access": "访问权限"
+    },
     "modelPrices": {
       "title": "模型价格",
       "description": "AI 用量按这些价格（每 1M token）计算每次模型调用的花费。修改后，过去的调用也会重新计算。",

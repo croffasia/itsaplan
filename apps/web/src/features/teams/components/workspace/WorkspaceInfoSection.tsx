@@ -93,7 +93,7 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
 
   return (
     <SectionPageView
-      title={t('info.title')}
+      title={t('general')}
       description={t('info.description')}
       actions={
         <Button size="sm" className="h-8" disabled={!canSave} onClick={() => void save()}>

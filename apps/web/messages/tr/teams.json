@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Bölümleri daralt",
     "expand": "Bölümleri genişlet",
+    "groups": {
+      "team": "Takım",
+      "connections": "Bağlantılar"
+    },
     "info": {
       "title": "Bilgi",
       "description": "Takım ve takımdaki rolünüz."
@@ -77,13 +81,13 @@
     "leaveHint": "Üyesi olduğunuz projelerdeki erişiminiz kalır. Takıma tekrar katılmak için bir sahibin sizi eklemesi gerekir.",
     "delete": {
       "action": "Takımı sil",
-      "hint": "Üyeleri, rolleri, proje şablonları, davetleri, yetenekleri, araçları ve entegrasyonları takımla birlikte silinir. Kişilerin hesapları ve diğer takımları korunur.",
+      "hint": "Takım, ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur.",
       "blocked": "Önce takımın projelerini ve yapay zekâ ajanlarını silin.",
       "blockedPages": "Önce takımın Belgeler sayfalarını taşıyın veya silin ya da çalışma alanı sahibinden isteyin.",
       "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
       "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
       "title": "{name} silinsin mi?",
-      "description": "<strong>{name}</strong> takımı; üyeleri, rolleri, proje şablonları, davetleri, yetenekleri, araçları ve entegrasyonlarıyla birlikte silinecektir. Kişilerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
+      "description": "<strong>{name}</strong> takımı ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Takım silindi"
     }
   },
@@ -132,6 +136,9 @@
   "manage": {
     "label": "Takımları yönet",
     "teams": "Takımlar",
+    "yourTeams": "Takımlarınız",
+    "otherTeams": "Diğer takımlar",
+    "noOtherTeams": "Başka takım yok",
     "empty": "Henüz herhangi bir takıma ait değilsiniz.",
     "newTeam": "Yeni takım",
     "leaveAction": "Takımdan ayrıl",
@@ -809,7 +816,6 @@
       "admin": "Çalışma alanı yöneticisi"
     },
     "info": {
-      "title": "Çalışma Alanı",
       "description": "Takımlarınızın bağlı olduğu çalışma alanı.",
       "workspace": "Çalışma alanı",
       "workspaceHint": "Herkesin bu çalışma alanı için gördüğü ad.",
@@ -927,6 +933,11 @@
       "description": "Her takımın ajanlarının modellere harcadığı miktar."
     },
     "settingsGroup": "Ayarlar",
+    "settingsGroups": {
+      "workspace": "Çalışma alanı",
+      "integrations": "Entegrasyonlar",
+      "access": "Erişim"
+    },
     "modelPrices": {
       "title": "Model fiyatları",
       "description": "Yapay zekâ kullanımı her model çağrısını 1 milyon token başına bu fiyatlarla maliyetlendirir. Bir değişiklik geçmiş çağrıları da yeniden hesaplar.",

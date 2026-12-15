@@ -71,7 +71,7 @@ export function formerSectionHref(
   return null;
 }
 
-// The entries of the main sidebar's top group a 'work' section can follow. A section follows
+// The entries of a project's panel a 'work' section can follow, in their group. A section follows
 // its entry even while that entry is hidden, so it keeps its place.
 export type WorkAnchor =
   'inbox' | 'dashboards' | 'work-items' | 'initiatives' | 'cycles' | 'documents' | 'notes';

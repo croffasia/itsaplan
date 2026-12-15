@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { ArrowLeft, Plug, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { godPath } from '@/utils/paths';
+import { stillMenuIcon } from '@/lib/menuIcon';
 import { GOD_SECTIONS } from '@/utils/godSections';
 import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { useGodSectionText } from '@/hooks/useSectionLabels';
@@ -28,8 +29,7 @@ import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
 
 // The sidebar in god mode. It mirrors the project settings sidebar — a list of
 // sections plus a way back, with the integration sections folded into one item —
-// but the header shows a static "God mode" badge instead of the project switcher:
-// nothing here is scoped to a project.
+// but the header shows a static "God mode" badge: nothing here is scoped to a project.
 export default function GodSidebar() {
   const t = useTranslations('nav');
   const god = useGodSectionText();
@@ -67,10 +67,9 @@ export default function GodSidebar() {
             <SidebarMenu>
               <SidebarNavItem
                 href="/"
-                icon={ArrowLeft}
+                icon={stillMenuIcon(ArrowLeft)}
                 label={t('backToApp')}
                 active={false}
-                disabled={false}
               />
             </SidebarMenu>
           </SidebarGroupContent>
@@ -98,14 +97,17 @@ export default function GodSidebar() {
                       <SidebarNavItem
                         key={section.slug}
                         href={godPath(section.slug)}
-                        icon={section.icon}
+                        icon={stillMenuIcon(section.icon)}
                         label={god.section(section.slug).label}
                         active={pathname === godPath(section.slug)}
-                        disabled={false}
                       />
                     ))}
                   {integrations.length > 0 && (
-                    <SidebarNavSubmenu icon={Plug} label={t('integrations')} items={integrations} />
+                    <SidebarNavSubmenu
+                      icon={stillMenuIcon(Plug)}
+                      label={t('integrations')}
+                      items={integrations}
+                    />
                   )}
                 </SidebarMenu>
               </SidebarGroupContent>

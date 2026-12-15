@@ -176,13 +176,20 @@
       "page": "完整页面"
     },
     "startPage": "起始页面",
-    "startPageDescription": "首页，或你上次使用的项目中的某个板块。",
+    "startPageDescription": "工作区首页，或你上次所在项目的某个版块。",
     "startPageOptions": {
       "home": "首页",
-      "work-items": "工作项",
       "inbox": "收件箱",
-      "dashboard": "仪表盘",
-      "initiatives": "计划"
+      "work-items": "工作项",
+      "cycles": "周期",
+      "initiatives": "计划",
+      "documents": "文档",
+      "notes": "笔记",
+      "dashboard": "仪表盘"
+    },
+    "startPageGroups": {
+      "workspace": "工作区",
+      "lastProject": "上次的项目"
     },
     "showStats": "展开统计",
     "statsView": "统计显示方式",

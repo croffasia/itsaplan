@@ -380,23 +380,24 @@ export default function IssueDetailContent({
     // Two columns in normal flow: content on the left, Properties as a right
     // sidebar. Unlike 'page' the sidebar is not viewport-fixed, so it stays inside
     // a narrower host (the inbox detail pane) without overlapping the content.
-    // The breakpoint is the pane's own width, not the viewport's. The container
+    // The breakpoint is the pane's own width, not the viewport's: from 64rem the text
+    // keeps about 640px beside the Properties, below it they stack. The container
     // wraps the flex row rather than being it — an element cannot query itself.
     return (
       <div className="@container">
         <div className="flex gap-8">
           <div className="min-w-0 flex-1">
-            <div className="@3xl:hidden">{actions}</div>
+            <div className="@5xl:hidden">{actions}</div>
             {heading}
-            <div className="@3xl:hidden">{quickProperties}</div>
+            <div className="@5xl:hidden">{quickProperties}</div>
             {body}
             {renderAddBar('mt-5')}
-            <div className="@3xl:hidden">{columnProperties}</div>
+            <div className="@5xl:hidden">{columnProperties}</div>
             {sections}
             {activity}
           </div>
           <aside
-            className="relative hidden w-(--issue-properties-w) shrink-0 @3xl:block"
+            className="relative hidden w-(--issue-properties-w) shrink-0 @5xl:block"
             style={propertiesWidthVar}
           >
             {propertiesGrip}

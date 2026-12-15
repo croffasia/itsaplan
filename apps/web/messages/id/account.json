@@ -176,13 +176,20 @@
       "page": "Halaman penuh"
     },
     "startPage": "Halaman awal",
-    "startPageDescription": "Beranda atau bagian dari proyek yang terakhir Anda gunakan.",
+    "startPageDescription": "Beranda ruang kerja, atau bagian dari proyek yang terakhir Anda buka.",
     "startPageOptions": {
       "home": "Beranda",
-      "work-items": "Item pekerjaan",
       "inbox": "Kotak masuk",
-      "dashboard": "Dasbor",
-      "initiatives": "Inisiatif"
+      "work-items": "Item pekerjaan",
+      "cycles": "Siklus",
+      "initiatives": "Inisiatif",
+      "documents": "Dokumen",
+      "notes": "Catatan",
+      "dashboard": "Dasbor"
+    },
+    "startPageGroups": {
+      "workspace": "Ruang kerja",
+      "lastProject": "Proyek terakhir"
     },
     "showStats": "Luaskan statistik",
     "statsView": "Tampilkan statistik sebagai",

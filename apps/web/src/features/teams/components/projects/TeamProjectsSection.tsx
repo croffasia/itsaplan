@@ -1,10 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { projectPath } from '@/utils/paths';
 import { useTeam, useTeamProjectsQuery } from '@/services/teams.service';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
@@ -21,7 +19,6 @@ import TeamProjectsTable from './TeamProjectsTable';
 // managers run them, so only they create one; a plain member only reads them.
 export default function TeamProjectsSection({ teamId }: { teamId: number }) {
   const t = useTranslations('teams');
-  const router = useRouter();
   const team = useTeam(teamId);
   const paging = usePaging();
   const { search, setSearch, term } = useSearchTerm();
@@ -77,16 +74,7 @@ export default function TeamProjectsSection({ teamId }: { teamId: number }) {
         {total > 0 && <ListPager paging={paging} total={total} />}
       </div>
 
-      {creating && (
-        <NewProjectModal
-          teamId={teamId}
-          onClose={() => setCreating(false)}
-          onCreated={(created) => {
-            setCreating(false);
-            router.push(projectPath(created.workspaceSlug, created.ref));
-          }}
-        />
-      )}
+      {creating && <NewProjectModal teamId={teamId} onClose={() => setCreating(false)} />}
 
       {selected && team && (
         <TeamProjectPanel

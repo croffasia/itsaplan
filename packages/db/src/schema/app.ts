@@ -386,7 +386,7 @@ export const userPreference = pgTable(
     check('user_preference_issue_open_mode_check', sql`${t.issueOpenMode} IN ('panel', 'page')`),
     check(
       'user_preference_start_page_check',
-      sql`${t.startPage} IN ('home', 'inbox', 'dashboard', 'work-items', 'initiatives')`,
+      sql`${t.startPage} IN ('home', 'inbox', 'work-items', 'cycles', 'initiatives', 'documents', 'notes', 'dashboard')`,
     ),
     check('user_preference_agent_runs_view_check', sql`${t.agentRunsView} IN ('full', 'compact')`),
     check(

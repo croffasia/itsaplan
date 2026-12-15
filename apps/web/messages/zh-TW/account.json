@@ -176,13 +176,20 @@
       "page": "完整頁面"
     },
     "startPage": "起始頁面",
-    "startPageDescription": "首頁，或你上次使用的專案中的某個區塊。",
+    "startPageDescription": "工作區首頁，或你上次所在專案的某個區塊。",
     "startPageOptions": {
       "home": "首頁",
-      "work-items": "工作項目",
       "inbox": "收件匣",
-      "dashboard": "儀表板",
-      "initiatives": "計畫"
+      "work-items": "工作項目",
+      "cycles": "週期",
+      "initiatives": "計畫",
+      "documents": "文件",
+      "notes": "筆記",
+      "dashboard": "儀表板"
+    },
+    "startPageGroups": {
+      "workspace": "工作區",
+      "lastProject": "上次的專案"
     },
     "showStats": "展開統計",
     "statsView": "統計顯示方式",

@@ -1,64 +1,68 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { Inbox } from 'lucide-react';
-import { HOME_FAVORITES, homeMenuParts, type HomeSection } from './homeSections';
+import { stillMenuIcon } from '@/lib/menuIcon';
+import {
+  homeRail,
+  sectionSpace,
+  spaceGroups,
+  type HomeMenu,
+  type HomeSection,
+} from './homeSections';
 
-const place = (slug: string, group?: string): HomeSection => ({
-  slug,
-  label: slug,
-  icon: Inbox,
-  group,
+const icon = stillMenuIcon(Inbox);
+const place = (slug: string, group?: string): HomeSection => ({ slug, label: slug, icon, group });
+const space = (key: string) => ({ key, label: key, icon });
+const Draw = () => null;
+
+const menu: HomeMenu = {
+  spaces: [space('home'), space('projects'), space('ai-team')],
+  groups: [
+    { key: 'favorites', space: 'home', Component: Draw },
+    { key: 'across', space: 'home', label: 'Across projects' },
+    { key: 'empty', space: 'home', label: 'Empty' },
+    { key: 'tree', space: 'projects', Component: Draw },
+    { key: 'ai-team', space: 'ai-team' },
+  ],
+  sections: [
+    place('inbox'),
+    place('boards', 'across'),
+    place('requests'),
+    place('schedules', 'ai-team'),
+    place('reports', 'across'),
+    place('lost', 'nowhere'),
+  ],
+};
+
+describe('homeRail', () => {
+  it('puts the places with no group after the first space', () => {
+    assert.deepEqual(
+      homeRail(menu).map((item) => ('space' in item ? item.space.key : item.section.slug)),
+      ['home', 'inbox', 'requests', 'projects', 'ai-team'],
+    );
+  });
 });
-const slugs = (list: { sections: HomeSection[] }[]) =>
-  list.map((group) => group.sections.map((one) => one.slug));
 
-describe('homeMenuParts', () => {
-  it('lists the places with no group at the top and the groups around the favorites', () => {
-    const parts = homeMenuParts({
-      sections: [
-        place('inbox'),
-        place('boards', 'projects'),
-        place('pinned', 'mine'),
-        place('reports', 'projects'),
-        place('workflows', 'ai-team'),
-      ],
-      groups: [
-        { key: 'mine', label: 'Mine' },
-        { key: HOME_FAVORITES, label: 'Favorites' },
-        { key: 'projects', label: 'Projects' },
-        { key: 'ai-team', label: 'AI Team' },
-      ],
-    });
+describe('spaceGroups', () => {
+  it('lists the groups of a space with their places, and drops an empty list', () => {
+    const groups = spaceGroups(menu, 'home');
     assert.deepEqual(
-      parts.top.map((one) => one.slug),
-      ['inbox'],
-    );
-    assert.deepEqual(slugs(parts.beforeFavorites), [['pinned']]);
-    assert.deepEqual(slugs(parts.afterFavorites), [['boards', 'reports'], ['workflows']]);
-    assert.deepEqual(
-      parts.afterFavorites.map((group) => group.label),
-      ['Projects', 'AI Team'],
+      groups.map((group) => [group.key, group.sections.map((one) => one.slug)]),
+      [
+        ['favorites', []],
+        ['across', ['boards', 'reports']],
+      ],
     );
   });
+});
 
-  it('leaves out a group with no places and a place whose group is missing', () => {
-    const parts = homeMenuParts({
-      sections: [place('boards', 'projects'), place('lost', 'nowhere')],
-      groups: [
-        { key: HOME_FAVORITES, label: 'Favorites' },
-        { key: 'projects', label: 'Projects' },
-        { key: 'empty', label: 'Empty' },
-      ],
-    });
-    assert.deepEqual(slugs(parts.afterFavorites), [['boards']]);
-    assert.deepEqual(parts.beforeFavorites, []);
-  });
-
-  it('puts every group after the favorites when the menu does not place them', () => {
-    const parts = homeMenuParts({
-      sections: [place('boards', 'projects')],
-      groups: [{ key: 'projects', label: 'Projects' }],
-    });
-    assert.deepEqual(slugs(parts.afterFavorites), [['boards']]);
+describe('sectionSpace', () => {
+  it('is the space of the place’s group, none for a place on the rail, else Home', () => {
+    assert.equal(sectionSpace(menu, 'schedules'), 'ai-team');
+    assert.equal(sectionSpace(menu, 'boards'), 'home');
+    assert.equal(sectionSpace(menu, 'inbox'), null);
+    assert.equal(sectionSpace(menu, 'api'), 'home');
+    assert.equal(sectionSpace(menu, 'lost'), 'home');
+    assert.equal(sectionSpace(menu, null), 'home');
   });
 });

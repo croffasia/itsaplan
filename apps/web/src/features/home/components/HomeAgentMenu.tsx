@@ -12,7 +12,7 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command';
-import HomeAgentMark from './HomeAgentMark';
+import AgentMark from '@/components/common/agent-chat/AgentMark';
 
 // The agents the user may chat with, under their team and workspace, with a search: names
 // repeat across teams.
@@ -49,7 +49,7 @@ export default function HomeAgentMenu({
                   onSelect={() => onSelect(agent.id)}
                   className="h-9"
                 >
-                  <HomeAgentMark name={agent.name} />
+                  <AgentMark name={agent.name} />
                   <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
                     {agent.name}
                   </span>

@@ -1,10 +1,7 @@
 import Link from 'next/link';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { MoreHorizontal } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import type { FavoriteIssue } from '@/lib/api/endpoints/issues';
-import { noDragProps } from '@/lib/dnd';
 import { cn } from '@/lib/utils';
 import StateIcon from '@/components/common/StateIcon';
 import {
@@ -14,17 +11,10 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import SidebarFavoriteActions from '@/components/layout/SidebarFavoriteActions';
+import SidebarFavoriteMenu from '@/components/layout/SidebarFavoriteMenu';
 
-const dropdownMenu = { Item: DropdownMenuItem, Separator: DropdownMenuSeparator };
 const contextMenu = { Item: ContextMenuItem, Separator: ContextMenuSeparator };
 
 export default function SidebarFavoriteRow({
@@ -44,13 +34,11 @@ export default function SidebarFavoriteRow({
   onMoveDown: (() => void) | null;
   onRemove: () => void;
 }) {
-  const t = useTranslations('nav.favorites');
   const sortable = useSortable({ id: issue.id, disabled: !draggable });
   // Enter and Space on the link keep their meaning (open the issue) instead of starting a
   // keyboard drag; from the keyboard, Move up and Move down in the menu reorder the row.
   const { onKeyDown: _keyboard, ...pointerListeners } = sortable.listeners ?? {};
   const actions = { onMoveUp, onMoveDown, onRemove };
-  const menuLabel = t('moreActions', { name: issue.title });
 
   return (
     <SidebarMenuItem
@@ -66,6 +54,7 @@ export default function SidebarFavoriteRow({
           <SidebarMenuButton
             asChild
             isActive={active}
+            tooltip={issue.title}
             {...pointerListeners}
             // While dragged the link lets the pointer through, so the click the browser fires
             // on release lands on the row rather than opening the issue.
@@ -81,16 +70,7 @@ export default function SidebarFavoriteRow({
           <SidebarFavoriteActions menu={contextMenu} {...actions} />
         </ContextMenuContent>
       </ContextMenu>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <SidebarMenuAction showOnHover aria-label={menuLabel} title={menuLabel} {...noDragProps}>
-            <MoreHorizontal />
-          </SidebarMenuAction>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="right" align="start">
-          <SidebarFavoriteActions menu={dropdownMenu} {...actions} />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <SidebarFavoriteMenu name={issue.title} {...actions} />
     </SidebarMenuItem>
   );
 }

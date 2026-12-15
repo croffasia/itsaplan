@@ -300,8 +300,8 @@ export const listInitiativeLabelOptions = (
   );
 };
 
-export const listFavoriteInitiatives = (projectKey: string) =>
-  request<InitiativeOption[]>(`/projects/${encodeURIComponent(projectKey)}/initiatives/favorites`);
+export const listWorkspaceFavoriteInitiatives = (workspaceId: number) =>
+  request<InitiativeOption[]>(`/workspaces/${workspaceId}/initiatives/favorites`);
 
 // Title search over the initiatives the user sees, or over those of projectId only.
 export const searchInitiatives = (params: { q: string; projectId?: number }) => {

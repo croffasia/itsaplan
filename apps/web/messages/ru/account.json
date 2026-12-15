@@ -176,13 +176,20 @@
       "page": "Отдельной странице"
     },
     "startPage": "Стартовая страница",
-    "startPageDescription": "Главная или раздел последнего проекта, с которым вы работали.",
+    "startPageDescription": "Главная воркспейса или раздел проекта, в котором вы были последним.",
     "startPageOptions": {
       "home": "Главная",
-      "work-items": "Задачи",
       "inbox": "Входящие",
-      "dashboard": "Дашборды",
-      "initiatives": "Инициативы"
+      "work-items": "Задачи",
+      "cycles": "Циклы",
+      "initiatives": "Инициативы",
+      "documents": "Документы",
+      "notes": "Заметки",
+      "dashboard": "Дашборды"
+    },
+    "startPageGroups": {
+      "workspace": "Воркспейс",
+      "lastProject": "Последний проект"
     },
     "showStats": "Разворачивать статистику",
     "statsView": "Вид статистики",

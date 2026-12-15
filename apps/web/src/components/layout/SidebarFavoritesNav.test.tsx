@@ -83,13 +83,14 @@ const projects = [
 
 async function renderFavorites(
   issues: FavoriteIssue[],
-  { pathname = '/home', open = true }: { pathname?: string; open?: boolean } = {},
+  { pathname = '/home', prepare }: { pathname?: string; prepare?: (qc: QueryClient) => void } = {},
 ) {
   client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   client.setQueryData(qk.favoriteIssues, issues);
   client.setQueryData(qk.projects, projects);
+  prepare?.(client);
   // Imported once the DOM is in place: Radix picks its layout effect when first loaded.
   const { default: SidebarFavoritesNav } = await import('./SidebarFavoritesNav');
   const { SidebarProvider } = await import('@/components/ui/sidebar');
@@ -101,7 +102,7 @@ async function renderFavorites(
           <PathParamsContext.Provider value={{ workspaceSlug: 'acme' }}>
             <PathnameContext.Provider value={pathname}>
               <SyncProvider>
-                <SidebarProvider defaultOpen={open}>
+                <SidebarProvider>
                   <SidebarFavoritesNav />
                 </SidebarProvider>
               </SyncProvider>
@@ -311,10 +312,27 @@ describe('SidebarFavoritesNav', () => {
     assert.ok(write.url.endsWith(`/issues/${keys.id}/favorite`));
   });
 
-  it('collapses to one Favorites menu when the sidebar is icon-sized', async () => {
-    await renderFavorites([release], { open: false });
-    assert.deepEqual(links(), []);
-    const trigger = document.querySelector<HTMLButtonElement>('[data-sidebar="menu-button"]');
-    assert.equal(trigger?.textContent, nav.favorites.title);
+  it('lists the pinned boards and favorite initiatives of the workspace before the issues', async () => {
+    await renderFavorites([keys], {
+      prepare: (qc) => {
+        qc.setQueryData(qk.workspaces, [{ id: 7, slug: 'acme', name: 'Acme' }]);
+        qc.setQueryData(qk.boards, [
+          { id: 4, workspaceId: 7, name: 'Roadmap', icon: null, favorite: true, display: {} },
+          { id: 5, workspaceId: 7, name: 'Plain', icon: null, favorite: false, display: {} },
+          { id: 6, workspaceId: 8, name: 'Elsewhere', icon: null, favorite: true, display: {} },
+        ]);
+        qc.setQueryData(qk.workspaceFavoriteInitiatives(7), [
+          { id: 9, teamId: 1, title: 'Q3 Launch', status: 'active' },
+        ]);
+      },
+    });
+    assert.deepEqual(
+      links().map((link) => [link.href, link.text]),
+      [
+        ['/acme/-/boards/4', 'Roadmap'],
+        ['/acme/-/initiatives/9', 'Q3 Launch'],
+        ['/acme/ops/issue/OPS-3', 'Rotate keys'],
+      ],
+    );
   });
 });

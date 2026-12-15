@@ -22,6 +22,7 @@ import { qk } from './queryKeys';
 
 // How many runs the history shows at first and adds with each "load older".
 const RUNS_PAGE_SIZE = 15;
+const RUNNING_LIST_SIZE = 5;
 
 // Under the runner queue key, so the queue's live refresh reloads it with the list.
 export function useRunsInFlightQuery(api: string, enabled: boolean) {
@@ -48,6 +49,25 @@ export function useRunningRunsQuery(projectRef: string | null, enabled: boolean)
       }),
     select: (page) => page.running,
     enabled: enabled && (projectRef !== null || (projectIds?.length ?? 0) > 0),
+  });
+}
+
+// The first runs working now, in the project or with no project across the current workspace's
+// projects, under the running count's key, so the count's live refresh reloads them with it.
+export function useRunningRunListQuery(projectRef: string | null) {
+  const workspaceIds = useWorkspaceProjectIds(useCurrentWorkspace()?.slug ?? '');
+  const projectIds = projectRef ? undefined : workspaceIds;
+  return useQuery({
+    queryKey: [...qk.runningRuns(projectRef), 'list', projectIds ?? null],
+    queryFn: () =>
+      getRunnerQueue(projectRef ? `/projects/${projectRef}` : '', {
+        page: 1,
+        pageSize: RUNNING_LIST_SIZE,
+        state: 'active',
+        projectIds,
+      }),
+    select: (page) => page.items.filter((run) => run.executionState === 'running'),
+    enabled: projectRef !== null || (projectIds?.length ?? 0) > 0,
   });
 }
 

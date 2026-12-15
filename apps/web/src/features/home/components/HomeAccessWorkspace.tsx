@@ -3,7 +3,7 @@ import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { workspaceInitial, workspaceTileStyle } from '@/components/layout/utils/workspaceTile';
+import WorkspaceMark from '@/components/common/WorkspaceMark';
 import { HOME_ACCESS_ACTION, HOME_ACCESS_ROW } from '../utils/homeAccessRow';
 import HomeAccessTeam from './HomeAccessTeam';
 
@@ -20,13 +20,11 @@ export default function HomeAccessWorkspace({
 }) {
   const label = (
     <>
-      <span
-        aria-hidden
-        className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-foreground text-[11px] font-semibold text-background"
-        style={workspaceTileStyle(workspace.color)}
-      >
-        {workspaceInitial(workspace.name)}
-      </span>
+      <WorkspaceMark
+        name={workspace.name}
+        color={workspace.color}
+        className="size-5 rounded-[5px] text-[11px]"
+      />
       <span dir="auto" className="min-w-0 truncate font-medium">
         {workspace.name}
       </span>

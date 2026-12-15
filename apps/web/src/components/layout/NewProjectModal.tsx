@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Project } from '@/lib/api/endpoints/projects';
 import { useCreateProject } from '@/services/projects.service';
 import { useTeamsQuery, useTeamProjectDefaultsQuery } from '@/services/teams.service';
 import { useAiAgentsQuery } from '@/services/aiAgents.service';
 import { useTeamProjectTemplatesQuery } from '@/services/projectTemplates.service';
 import { useCopyColumns } from '@/hooks/useCopyColumns';
 import { includeOf, type CopyInclude } from '@/utils/copyOptions';
+import { projectPath } from '@/utils/paths';
 import { normalizeKey, suggestKey } from '@/utils/projectKey';
 import type { PresetKey } from '@/utils/projectPresets';
 import Modal from '@/components/common/overlay/Modal';
@@ -23,18 +24,18 @@ import NewProjectStart from '@/components/layout/NewProjectStart';
 // `copyFrom` is set — copies that project's structure (states, issue types, labels,
 // custom fields) into a new project without its issues. `teamId` is the team the project
 // belongs to; a copy is always made within the source project's team. While the team sees
-// templates, creating takes two steps: what the project starts from, then its fields.
+// templates, creating takes two steps: what the project starts from, then its fields. The new
+// project opens once it is created.
 export default function NewProjectModal({
   onClose,
-  onCreated,
   teamId,
   copyFrom,
 }: {
   onClose: () => void;
-  onCreated: (project: Project) => void;
   teamId: number;
   copyFrom?: { id: number; name: string; description: string };
 }) {
+  const router = useRouter();
   const t = useTranslations('newProject');
   const tCommon = useTranslations('common');
   const initialName = copyFrom ? t('copyName', { name: copyFrom.name }) : '';
@@ -95,7 +96,12 @@ export default function NewProjectModal({
     };
     createProject.mutate(
       { teamId, copyFromId: copyFrom?.id, input },
-      { onSuccess: (project) => onCreated(project) },
+      {
+        onSuccess: (project) => {
+          onClose();
+          router.push(projectPath(project.workspaceSlug, project.ref));
+        },
+      },
     );
   }
 

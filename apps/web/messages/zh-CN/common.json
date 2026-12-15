@@ -376,5 +376,6 @@
     "application": "Discord 应用",
     "applicationHint": "机器人令牌所属的应用。成员连接时会看到它的名称。"
   },
-  "fromHost": "来自 {host}"
+  "fromHost": "来自 {host}",
+  "findTeam": "查找团队"
 }

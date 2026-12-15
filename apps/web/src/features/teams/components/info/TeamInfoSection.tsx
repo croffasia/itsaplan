@@ -21,7 +21,7 @@ import TeamCyclesSection from './TeamCyclesSection';
 import TeamDeleteSection from './TeamDeleteSection';
 import TeamLeadsSection from './TeamLeadsSection';
 import TeamLeaveDialog from './TeamLeaveDialog';
-import { SLUG_PATTERN } from '../../utils/teamSlug';
+import { SLUG_PATTERN } from '@/utils/teamSlug';
 
 // Leaving is offered only where the API allows it: the last owner has nobody to hand
 // the team over to, and a membership a provisioned group granted ends at the identity

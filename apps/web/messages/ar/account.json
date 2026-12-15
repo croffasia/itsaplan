@@ -176,13 +176,20 @@
       "page": "صفحة كاملة"
     },
     "startPage": "صفحة البداية",
-    "startPageDescription": "الصفحة الرئيسية أو قسم من آخر مشروع استخدمته.",
+    "startPageDescription": "الصفحة الرئيسية لمساحة العمل، أو قسم من آخر مشروع كنت فيه.",
     "startPageOptions": {
       "home": "الرئيسية",
-      "work-items": "عناصر العمل",
       "inbox": "صندوق الوارد",
-      "dashboard": "لوحات المعلومات",
-      "initiatives": "المبادرات"
+      "work-items": "عناصر العمل",
+      "cycles": "الدورات",
+      "initiatives": "المبادرات",
+      "documents": "المستندات",
+      "notes": "الملاحظات",
+      "dashboard": "لوحات المعلومات"
+    },
+    "startPageGroups": {
+      "workspace": "مساحة العمل",
+      "lastProject": "آخر مشروع"
     },
     "showStats": "توسيع الإحصاءات",
     "statsView": "إظهار الإحصاءات كـ",

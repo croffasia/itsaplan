@@ -10,10 +10,10 @@ import { useProjectsQuery } from '@/services/projects.service';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { useAccountPreferencesQuery } from '@/services/preferences.service';
-import { homePath, startPagePath, projectPath } from '@/utils/paths';
+import { homePath, startPagePath } from '@/utils/paths';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import NewProjectModal from '@/components/layout/NewProjectModal';
-import NewTeamModal from '@/features/teams/components/NewTeamModal';
+import NewTeamModal from '@/components/layout/NewTeamModal';
 import ProjectSwitcherHiddenState from '@/components/layout/ProjectSwitcherHiddenState';
 import StartEmpty from '@/components/layout/StartEmpty';
 import InviteStart from '@/features/invite/components/InviteStart';
@@ -105,14 +105,7 @@ export default function Home() {
           onAction={() => setCreating(true)}
         >
           {creating && (
-            <NewProjectModal
-              teamId={managedTeam.id}
-              onClose={() => setCreating(false)}
-              onCreated={(created) => {
-                setCreating(false);
-                router.push(projectPath(created.workspaceSlug, created.ref));
-              }}
-            />
+            <NewProjectModal teamId={managedTeam.id} onClose={() => setCreating(false)} />
           )}
         </StartEmpty>
       </InviteStart>

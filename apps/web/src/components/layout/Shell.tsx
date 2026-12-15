@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useIssueBySeqQuery } from '@/services/issues.service';
@@ -9,6 +9,7 @@ import { useAgentAccessQuery } from '@/services/aiAgents.service';
 import { useAccountPreferences } from '@/services/preferences.service';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useOverlays } from '@/hooks/useOverlays';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -45,6 +46,13 @@ import ShellOverlays from '@/components/layout/ShellOverlays';
 import { useTranslations } from 'next-intl';
 import { ShellNotice } from '@/cloud';
 
+// Folded, the sidebar keeps the rail of spaces and the panel's icons beside it. The width with
+// the panel open is the panel's, set by AppSidebar.
+const SIDEBAR_WIDTHS = {
+  '--sidebar-rail-width': '3.5rem',
+  '--sidebar-width-icon': 'calc(var(--sidebar-rail-width) + 3rem)',
+} as CSSProperties;
+
 // The layout for /:workspace/:team/:projectKey and its children (the work items view and
 // the settings pages), and for the workspace's home pages, which have no project. It owns
 // the project data, the view editor and the project-level overlays, renders the sidebar +
@@ -53,8 +61,8 @@ import { ShellNotice } from '@/cloud';
 // of the workspace's projects opens a notification in it. The chrome that belongs to the
 // routed project (its agents panel, new issue, settings, the stored last project) stays off
 // there.
-// `createAgentSheet` is the team's agent editor, which the home page's route gives: the
-// shared layer does not import a feature.
+// `createAgentSheet` is the team's agent editor, which the workspace's routes give: the shared
+// layer does not import a feature.
 export default function Shell({
   children,
   defaultSidebarOpen = true,
@@ -127,9 +135,11 @@ export default function Shell({
   // with one in some project.
   const { can } = usePermissions(routedProject);
   const agentAccess = useAgentAccessQuery(route.home).data;
-  const hasAgents = route.home
-    ? !!agentAccess?.chat
-    : !!routeProjectKey && can('ai_agents', 'read');
+  // A locked workspace shows only that it is locked, on its project pages and under its Home.
+  const workspaceLocked = !!useCurrentWorkspace()?.locked;
+  const hasAgents =
+    !workspaceLocked &&
+    (route.home ? !!agentAccess?.chat : !!routeProjectKey && can('ai_agents', 'read'));
   const panelOpen = hasAgents && sidePanel.open;
   const [creatingAgentIn, setCreatingAgentIn] = useState<number | null>(null);
   // The run the panel shows, of the panel it was opened on.
@@ -270,13 +280,12 @@ export default function Shell({
   return (
     <ShellCtx.Provider value={context}>
       <IssueOpenerCtx.Provider value={openIssue}>
-        <SidebarProvider defaultOpen={defaultSidebarOpen} className="h-svh overflow-hidden">
-          <AppSidebar
-            home={route.home}
-            projects={projects}
-            currentProjectKey={routeProjectKey}
-            onSelectProject={openProject}
-          />
+        <SidebarProvider
+          defaultOpen={defaultSidebarOpen}
+          className="h-svh overflow-hidden"
+          style={SIDEBAR_WIDTHS}
+        >
+          <AppSidebar home={route.home} projects={projects} currentProjectKey={routeProjectKey} />
           <SidebarInset className="min-w-0">
             <AppHeader
               title={
@@ -314,7 +323,7 @@ export default function Shell({
                 <ShellBody
                   home={route.home}
                   forbidden={forbidden}
-                  locked={locked}
+                  locked={locked || workspaceLocked}
                   hasProject={!!routedProject}
                   hasError={!!errorMsg}
                   projectsLoaded={projectsLoaded}

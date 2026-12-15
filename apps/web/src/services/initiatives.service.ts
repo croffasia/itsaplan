@@ -25,7 +25,7 @@ import {
   listInitiativeGroups,
   listInitiativeOwnerOptions,
   listInitiatives,
-  listFavoriteInitiatives,
+  listWorkspaceFavoriteInitiatives,
   listInitiativeOptions,
   searchInitiatives,
   getInitiative,
@@ -179,11 +179,11 @@ export function useInitiativeReportQuery(id: number, enabled = true) {
   });
 }
 
-export function useFavoriteInitiativesQuery(projectKey: string | null, enabled = true) {
+export function useWorkspaceFavoriteInitiativesQuery(workspaceId: number | null) {
   return useQuery({
-    queryKey: qk.favoriteInitiatives(projectKey ?? ''),
-    queryFn: () => listFavoriteInitiatives(projectKey!),
-    enabled: projectKey != null && enabled,
+    queryKey: qk.workspaceFavoriteInitiatives(workspaceId ?? 0),
+    queryFn: () => listWorkspaceFavoriteInitiatives(workspaceId!),
+    enabled: workspaceId != null,
   });
 }
 

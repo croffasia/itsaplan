@@ -1933,3 +1933,17 @@ span.issue-ref {
 .document-comment-mark-active {
   background-color: color-mix(in oklab, var(--warning) 32%, transparent);
 }
+
+/* A page with no panel of its own, such as the inbox under Home, keeps the rail alone, open or
+   folded: the sidebar narrows to it and the page takes the room. The provider sets the widths on
+   its wrapper, so the rule sets them one level down, on the sidebar, where nothing else does. */
+[data-slot='sidebar']:has([data-sidebar-panel='none']) {
+  --sidebar-width: var(--sidebar-rail-width);
+  --sidebar-width-icon: var(--sidebar-rail-width);
+}
+
+/* While the sidebar is dragged to a new width it follows the pointer; the eased width change would
+   trail behind it. */
+[data-sidebar-resizing] :is([data-slot='sidebar-gap'], [data-slot='sidebar-container']) {
+  transition: none;
+}

@@ -21,8 +21,6 @@ export const qk = {
     ['issueAgentRuns', issueId, 'trace', runId, traceId ?? null] as const,
   internalRunTrace: (runId: number) => ['internalRunTrace', runId] as const,
   projects: ['projects'] as const,
-  // Under projects, so what refreshes the project list refreshes every search with it.
-  projectSearch: (filters: unknown) => ['projects', 'search', filters] as const,
   teams: ['teams'] as const,
   // One team: its counters and what the caller may do with what it holds.
   team: (teamId: number) => ['team', teamId] as const,
@@ -379,8 +377,8 @@ export const qk = {
   // The labels an initiative, or a new one of a team, may take.
   initiativeLabelOptions: (workspaceId: number, params: Record<string, unknown>) =>
     ['initiatives', 'workspace', workspaceId, 'labels', params] as const,
-  // The caller's favorite initiatives in a project, listed under Initiatives in the sidebar.
-  favoriteInitiatives: (projectKey: string) => ['initiatives', projectKey, 'favorites'] as const,
+  workspaceFavoriteInitiatives: (workspaceId: number) =>
+    ['initiatives', 'workspace-favorites', workspaceId] as const,
   // The viewer's initiatives that Home's Initiatives tab lists, by the last day it covers.
   awaitingInitiatives: (workspaceId: number, dueTo: string) =>
     ['initiatives', 'workspace', workspaceId, 'awaiting', dueTo] as const,

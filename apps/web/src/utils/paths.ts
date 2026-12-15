@@ -8,6 +8,11 @@
 // a letter and carries no dot, so the first dot splits the two.
 import type { StartPage } from '@/lib/api/endpoints/userPreferences';
 
+// True on the page at href and on every page below it.
+export function isPathWithin(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function splitProjectRef(ref: string): { teamRef: string; key: string } {
   const dot = ref.indexOf('.');
   return { teamRef: ref.slice(0, dot), key: ref.slice(dot + 1) };
@@ -177,17 +182,23 @@ export const startPagePath = (ws: string, ref: string, startPage: Exclude<StartP
   switch (startPage) {
     case 'inbox':
       return inboxPath(ws, ref);
-    case 'dashboard':
-      return dashboardsPath(ws, ref);
+    case 'cycles':
+      return cyclesPath(ws, ref);
     case 'initiatives':
       return initiativesPath(ws, ref);
+    case 'documents':
+      return documentsPath(ws, ref);
+    case 'notes':
+      return notesPath(ws, ref);
+    case 'dashboard':
+      return dashboardsPath(ws, ref);
     default:
       return projectPath(ws, ref);
   }
 };
 
-// The standalone Manage teams page, reached from the project switcher. With no team
-// in the URL it opens the first team's settings.
+// The standalone Manage teams page, reached from the workspace menu. With no team in
+// the URL it opens the first team's settings.
 export const manageTeamsPath = () => '/account/teams';
 
 // Every section of a team is a route of its own, so each loads only what it shows.

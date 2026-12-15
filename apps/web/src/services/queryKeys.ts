@@ -123,6 +123,7 @@ export const qk = {
   webhooks: (projectKey: string) => ['webhooks', projectKey] as const,
   webhookEventTypes: (projectKey: string) => ['webhookEventTypes', projectKey] as const,
   webhookDeliveries: (webhookId: number) => ['webhookDeliveries', webhookId] as const,
+  webhookSecret: (webhookId: number) => ['webhookSecret', webhookId] as const,
   // The project's import jobs (the Import/Export settings section).
   importJobs: (projectKey: string) => ['importJobs', projectKey] as const,
   // The mapping review preview for one candidate Plane project, before a job exists.

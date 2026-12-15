@@ -52,7 +52,7 @@ describe('webhooks', () => {
   });
 
   describe('create and list', () => {
-    it('creates a webhook with a generated secret and lists it', async () => {
+    it('creates a webhook with a generated secret and lists it without the secret', async () => {
       const { asOwner, projectId } = await setupOwnerProject();
 
       const created = await asOwner.projects({ projectKey: 'MKT' }).webhooks.post({
@@ -73,6 +73,16 @@ describe('webhooks', () => {
       expect(list.status).toBe(200);
       expect(list.data).toHaveLength(1);
       expect(list.data?.[0]).toMatchObject({ url: 'https://example.com/hook' });
+      expect(list.data?.[0]).not.toHaveProperty('secret');
+    });
+
+    it('does not return the secret when a webhook is updated', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const webhookId = await createWebhook(asOwner, ['issue.created']);
+
+      const updated = await asOwner.webhooks({ webhookId }).patch({ isActive: false });
+      expect(updated.status).toBe(200);
+      expect(updated.data).not.toHaveProperty('secret');
     });
 
     it('honors an explicit isActive false', async () => {
@@ -219,7 +229,7 @@ describe('webhooks', () => {
   });
 
   describe('rotate secret', () => {
-    it('replaces the secret and lists the new one', async () => {
+    it('replaces the secret and reads the new one', async () => {
       const { asOwner } = await setupOwnerProject();
       const created = await asOwner.projects({ projectKey: 'MKT' }).webhooks.post({
         url: 'https://example.com/hook',
@@ -232,14 +242,16 @@ describe('webhooks', () => {
       expect(rotated.data?.secret).toMatch(/^whsec_/);
       expect(rotated.data?.secret).not.toBe(created.data!.secret);
 
-      const list = await asOwner.projects({ projectKey: 'MKT' }).webhooks.get();
-      expect(list.data?.[0].secret).toBe(rotated.data!.secret);
+      const read = await asOwner.webhooks({ webhookId }).secret.get();
+      expect(read.status).toBe(200);
+      expect(read.data).toEqual({ secret: rotated.data!.secret });
     });
 
     it('returns 404 for a missing webhook', async () => {
       const { asOwner } = await setupOwnerProject();
       const res = await asOwner.webhooks({ webhookId: 999999 }).secret.post();
       expect(res.status).toBe(404);
+      expect((await asOwner.webhooks({ webhookId: 999999 }).secret.get()).status).toBe(404);
     });
   });
 
@@ -813,11 +825,14 @@ describe('webhooks', () => {
       const rotate = await outsider.webhooks({ webhookId }).secret.post();
       expect(rotate.status).toBe(403);
 
+      const readSecret = await outsider.webhooks({ webhookId }).secret.get();
+      expect(readSecret.status).toBe(403);
+
       const deliveries = await outsider.webhooks({ webhookId }).deliveries.get();
       expect(deliveries.status).toBe(403);
     });
 
-    it('returns the secret only to a caller who may create or edit webhooks', async () => {
+    it('never lists the secret and reads it only for a caller who may create or edit webhooks', async () => {
       const { asOwner } = await setupOwnerProject();
       const webhookId = await createWebhook(asOwner, ['issue.created']);
 
@@ -828,8 +843,10 @@ describe('webhooks', () => {
       const asReader = await addProjectMember(asOwner, 'MKT', readRole.data!.id);
       const read = await asReader.projects({ projectKey: 'MKT' }).webhooks.get();
       expect(read.status).toBe(200);
-      expect(read.data?.[0]).toMatchObject({ id: webhookId, secret: null });
+      expect(read.data?.[0]).toMatchObject({ id: webhookId });
+      expect(read.data?.[0]).not.toHaveProperty('secret');
       expect((await asReader.webhooks({ webhookId }).secret.post()).status).toBe(403);
+      expect((await asReader.webhooks({ webhookId }).secret.get()).status).toBe(403);
 
       const editRole = await createRole(asOwner, 'MKT', {
         name: 'Webhook editor',
@@ -837,15 +854,20 @@ describe('webhooks', () => {
       });
       const asEditor = await addProjectMember(asOwner, 'MKT', editRole.data!.id);
       const edited = await asEditor.projects({ projectKey: 'MKT' }).webhooks.get();
-      expect(edited.data?.[0].secret).toMatch(/^whsec_/);
+      expect(edited.data?.[0]).not.toHaveProperty('secret');
+      const editorSecret = await asEditor.webhooks({ webhookId }).secret.get();
+      expect(editorSecret.data?.secret).toMatch(/^whsec_/);
 
       const creatorRole = await createRole(asOwner, 'MKT', {
         name: 'Webhook creator',
         permissions: { webhooks: { read: true, create: true } },
       });
       const asCreator = await addProjectMember(asOwner, 'MKT', creatorRole.data!.id);
-      const created = await asCreator.projects({ projectKey: 'MKT' }).webhooks.get();
-      expect(created.data?.[0].secret).toMatch(/^whsec_/);
+      const listed = await asCreator.projects({ projectKey: 'MKT' }).webhooks.get();
+      expect(listed.data?.[0]).not.toHaveProperty('secret');
+      const creatorSecret = await asCreator.webhooks({ webhookId }).secret.get();
+      expect(creatorSecret.data?.secret).toMatch(/^whsec_/);
+      expect(creatorSecret.response.headers.get('cache-control')).toBe('private, no-store');
     });
   });
 });

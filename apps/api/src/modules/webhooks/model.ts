@@ -22,15 +22,14 @@ export const WebhookResponse = t.Object({
   id: t.Number(),
   projectId: t.Number(),
   url: t.String(),
-  secret: t.Nullable(
-    t.String({
-      description: 'Null in the list for a caller who may neither create nor edit webhooks.',
-    }),
-  ),
   events: t.Array(t.String()),
   isActive: t.Boolean(),
   createdAt: t.String(),
 });
+
+export const WebhookSecretResponse = t.Object({ secret: t.String() });
+
+export const WebhookWithSecretResponse = t.Composite([WebhookResponse, WebhookSecretResponse]);
 
 export const WebhookDeliveryResponse = t.Object({
   id: t.Number(),

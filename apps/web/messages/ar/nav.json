@@ -30,6 +30,7 @@
   "members": "الأعضاء",
   "public": "الروابط العامة",
   "projectSettings": "إعدادات المشروع",
+  "settings": "الإعدادات",
   "backToProject": "العودة إلى المشروع",
   "apiDocs": "توثيق واجهة البرمجة (API)",
   "apiDocsHidden": "توثيق API غير متاح لك",

@@ -129,6 +129,7 @@
     "noType": "No type",
     "noInitiative": "No initiative",
     "noCycle": "No cycle",
+    "noSource": "No source",
     "noMember": "No value"
   },
   "boardDrop": {

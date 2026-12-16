@@ -129,6 +129,7 @@
     "noType": "Tanpa tipe",
     "noInitiative": "Tanpa inisiatif",
     "noCycle": "Tanpa cycle",
+    "noSource": "Tanpa sumber",
     "noMember": "Tanpa nilai"
   },
   "boardDrop": {

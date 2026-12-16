@@ -83,4 +83,31 @@ describe('Issue sources an extension adds', () => {
     expect(shared.subtasks.map((one) => one.source)).toEqual([null]);
     expect(shared.links.map((one) => one.issue.source)).toEqual([null]);
   });
+
+  it.each([
+    { case: 'that source', values: ['portal'], shown: 'filed' },
+    { case: 'no source', values: [null], shown: 'plain' },
+  ] as const)('shows on a shared view filtered by $case only its issues', async (row) => {
+    const owner = await signUpTestUser();
+    const api = authedApi(owner.cookie);
+    await createProject(api, { key: 'MKT', name: 'Marketing' });
+    const project = api.projects({ projectKey: 'MKT' });
+    const columnId = (await project.get()).data!.columns[0]!.id;
+    const issues = {
+      filed: (await project.issues.post({ columnId, title: 'From a form' })).data!,
+      plain: (await project.issues.post({ columnId, title: 'Made here' })).data!,
+    };
+    setIssueSources(async (ids) =>
+      ids.includes(issues.filed.id) ? [{ issueId: issues.filed.id, source: 'portal' }] : [],
+    );
+    const view = await project.views.post({
+      name: 'Requests',
+      filters: { conditions: [{ id: 'c1', field: 'source', op: 'is', values: [...row.values] }] },
+    });
+    const token = (await api.views({ viewId: view.data!.id }).share.post()).data!.token;
+
+    const shared = (await anonymous.share.view({ token }).get()).data!.issues as { id: number }[];
+
+    expect(shared.map((one) => one.id)).toEqual([issues[row.shown].id]);
+  });
 });

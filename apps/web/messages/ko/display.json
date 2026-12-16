@@ -25,6 +25,7 @@
     "statusType": "상태 유형",
     "assignee": "담당자",
     "delegate": "위임 대상",
+    "source": "출처",
     "priority": "우선순위",
     "type": "유형",
     "initiative": "이니셔티브",

@@ -129,6 +129,7 @@
     "noType": "Без типу",
     "noInitiative": "Без ініціативи",
     "noCycle": "Без циклу",
+    "noSource": "Без джерела",
     "noMember": "Не задано"
   },
   "boardDrop": {

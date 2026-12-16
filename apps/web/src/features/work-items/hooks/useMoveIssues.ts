@@ -5,7 +5,7 @@ import { openChecklistGate } from '@/hooks/useChecklistGate';
 import { positionsAt, sortIssues, type GroupAssign } from '@/utils/project';
 import type { Sort } from '@/utils/viewTypes';
 import { boardChecklistGate } from '../utils/checklistGate';
-import { issuesToMove } from '../utils/dnd';
+import { issuesToMove, takesDrop } from '../utils/dnd';
 import { wipRefusal } from '../utils/wipLimit';
 import { useApplyAssign } from './useApplyAssign';
 import { useSortedOrderMessage } from './useSortedOrderMessage';
@@ -35,6 +35,7 @@ export function useMoveIssues(
     target: Issue[],
     index: number,
   ) {
+    if (!takesDrop(issueIds, assign, target)) return;
     const shown = sortIssues(project.issues, sort, project);
     const ids = issuesToMove(issueIds, shown, target, sort.field === 'manual');
     if (ids.length === 0) {

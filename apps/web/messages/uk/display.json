@@ -25,6 +25,7 @@
     "statusType": "Тип статусу",
     "assignee": "Виконавець",
     "delegate": "Делегат",
+    "source": "Джерело",
     "priority": "Пріоритет",
     "type": "Тип",
     "initiative": "Ініціатива",

@@ -21,6 +21,7 @@ export type BuiltinGroupField =
   | 'statusType'
   | 'assignee'
   | 'delegate'
+  | 'source'
   | 'priority'
   | 'type'
   | 'initiative'
@@ -278,6 +279,7 @@ const GROUP_FIELDS: BuiltinGroupField[] = [
   'statusType',
   'assignee',
   'delegate',
+  'source',
   'priority',
   'type',
   'initiative',
@@ -419,6 +421,15 @@ export function withoutHiddenSections(
     properties: settings.properties.filter((p) => isFieldEnabled(p, features)),
     showSubtasks: features.subtasks && settings.showSubtasks,
   };
+}
+
+// The same settings without a grouping by source, for a public link: it hides where the
+// issues came from, since a repository may be private.
+export function withoutSourceGrouping(settings: ViewSettings): ViewSettings {
+  const group = settings.group === 'source' ? 'status' : settings.group;
+  const subgroup =
+    settings.subgroup === 'source' || settings.subgroup === group ? 'none' : settings.subgroup;
+  return { ...settings, group, subgroup };
 }
 
 // The counterpart of withoutHiddenSections: puts the stored choices of a hidden

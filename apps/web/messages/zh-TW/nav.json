@@ -7,6 +7,7 @@
   "initiatives": "計畫",
   "favorites": {
     "title": "收藏",
+    "resize": "拖曳以調整收藏的寬度，雙擊恢復預設",
     "moreActions": "{name} 的更多操作",
     "moveUp": "上移",
     "moveDown": "下移",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "移出資料夾",
     "rename": "重新命名",
     "deleteFolder": "刪除資料夾",
+    "clearAll": "清空收藏",
+    "clearTitle": "清空收藏？",
+    "clearMessage": "你清單中的所有收藏和資料夾都會被移除。事項、看板和頁面本身不受影響。",
+    "clearConfirm": "清空",
+    "cleared": "已清空收藏",
     "empty": "為事項、看板或計畫加上星號，即可在此看到。",
     "untitled": "無標題"
   },

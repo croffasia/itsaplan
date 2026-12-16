@@ -39,13 +39,13 @@ export default function SidebarFavoritesList({
   const isPhone = useIsPhone();
   const arrange = useArrangeFavorites();
   const remove = useRemoveFavorite();
-  const closed = usePersistedSet('favorites-closed-folders');
+  const opened = usePersistedSet('favorites-open-folders');
   const [dragged, setDragged] = useState<UniqueIdentifier | null>(null);
   const [receiving, setReceiving] = useState<number | null>(null);
   // A dragged folder is folded, so it moves as one row.
   const rows = favoriteRows(
     entries,
-    (id) => closed.values.has(String(id)) || dragged === `folder:${id}`,
+    (id) => !opened.values.has(String(id)) || dragged === `folder:${id}`,
   );
   const rowOf = (id: UniqueIdentifier) => rows.find((row) => row.sortId === id);
   const folders = entries.flatMap((e) => (e.type === 'folder' ? [{ id: e.id, name: e.name }] : []));
@@ -116,8 +116,8 @@ export default function SidebarFavoritesList({
                 key={row.sortId}
                 sortId={row.sortId}
                 folder={row.folder}
-                open={!closed.values.has(String(row.id))}
-                onToggle={() => closed.toggle(String(row.id))}
+                open={opened.values.has(String(row.id))}
+                onToggle={() => opened.toggle(String(row.id))}
                 receiving={receiving === row.id}
                 draggable={!isPhone}
                 renaming={renaming === row.id}

@@ -7,6 +7,7 @@
   "initiatives": "Initiatives",
   "favorites": {
     "title": "Favoris",
+    "resize": "Faites glisser pour redimensionner les favoris, double-cliquez pour réinitialiser",
     "moreActions": "Plus d’actions pour {name}",
     "moveUp": "Monter",
     "moveDown": "Descendre",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "Sortir du dossier",
     "rename": "Renommer",
     "deleteFolder": "Supprimer le dossier",
+    "clearAll": "Vider les favoris",
+    "clearTitle": "Vider les favoris ?",
+    "clearMessage": "Tous les favoris et dossiers seront retirés de votre liste. Les tickets, tableaux et pages restent en place.",
+    "clearConfirm": "Vider",
+    "cleared": "Favoris vidés",
     "empty": "Ajoutez une étoile à un ticket, un tableau ou une initiative pour le voir ici.",
     "untitled": "Sans titre"
   },

@@ -7,6 +7,7 @@
   "initiatives": "이니셔티브",
   "favorites": {
     "title": "즐겨찾기",
+    "resize": "드래그하여 즐겨찾기 크기를 조절하고, 두 번 클릭하여 초기화",
     "moreActions": "{name} 추가 작업",
     "moveUp": "위로 이동",
     "moveDown": "아래로 이동",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "폴더에서 빼기",
     "rename": "이름 바꾸기",
     "deleteFolder": "폴더 삭제",
+    "clearAll": "즐겨찾기 비우기",
+    "clearTitle": "즐겨찾기를 비울까요?",
+    "clearMessage": "목록에서 모든 즐겨찾기와 폴더가 제거됩니다. 이슈, 보드, 페이지는 그대로 남습니다.",
+    "clearConfirm": "비우기",
+    "cleared": "즐겨찾기를 비웠습니다",
     "empty": "이슈, 보드 또는 이니셔티브에 별표를 하면 여기에 표시됩니다.",
     "untitled": "제목 없음"
   },

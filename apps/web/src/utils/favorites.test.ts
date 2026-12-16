@@ -6,6 +6,7 @@ import {
   favoriteLayout,
   favoriteRows,
   hasFavorite,
+  hasNewFavorite,
   moveFavoriteTo,
   moveWithin,
   placeFavorite,
@@ -94,6 +95,15 @@ describe('favorites', () => {
       { type: 'folder', id: 7, favoriteIds: [2, 3] },
       { type: 'favorite', id: 4 },
     ]);
+  });
+
+  it('tells an added favorite from a move, a removal or one put back', () => {
+    const known = new Set([1, 2, 3, 4]);
+    assert.equal(hasNewFavorite(known, [...list, folder(8, 5)]), true);
+    assert.equal(hasNewFavorite(known, list), false);
+    assert.equal(hasNewFavorite(known, moveFavoriteTo(list, 4, 7)), false);
+    assert.equal(hasNewFavorite(known, withoutFavorite(list, 2)), false);
+    assert.equal(hasNewFavorite(known, [...list, folder(8)]), false);
   });
 
   it('moves an entry within its own level', () => {

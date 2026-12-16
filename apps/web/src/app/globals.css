@@ -834,6 +834,20 @@
   border-color: color-mix(in oklab, var(--border) 55%, transparent);
 }
 
+/* A submenu holds a list to pick from: labels, people, states. It stops at the height of a
+   combobox list, or sooner where the screen ends, and scrolls from there. One that holds a
+   searchable command list keeps the search field in place and scrolls only the list. */
+[data-slot='dropdown-menu-sub-content']:not(:has([data-slot='command'])) {
+  max-height: min(24rem, var(--radix-dropdown-menu-content-available-height));
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+[data-slot='context-menu-sub-content']:not(:has([data-slot='command'])) {
+  max-height: min(24rem, var(--radix-context-menu-content-available-height));
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
 /* A tooltip is never pointed at, so it must not take the pointer from what it
    stands over. The rule sits on the popper wrapper, not on the tooltip itself: the
    wrapper is the box that receives the events, and pointer-events is inherited. */
@@ -1523,6 +1537,27 @@ span.issue-ref {
   }
   to {
     background-position: -200% 0;
+  }
+}
+
+/* A star icon fills with the amber of a favorite's star and fades back: the rail's star when a
+   favorite is added. Set on the svg. */
+@utility favorite-flash {
+  --favorite-flash: var(--color-amber-500);
+  animation: favorite-flash 0.9s ease-in-out;
+  &:is(.dark *) {
+    --favorite-flash: var(--color-amber-400);
+  }
+}
+
+@keyframes favorite-flash {
+  from,
+  to {
+    fill: transparent;
+  }
+  40% {
+    color: var(--favorite-flash);
+    fill: var(--favorite-flash);
   }
 }
 

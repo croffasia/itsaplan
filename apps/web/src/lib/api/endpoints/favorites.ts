@@ -67,6 +67,10 @@ export interface FavoriteFolder {
 export const listFavorites = (workspaceId: number) =>
   request<FavoriteEntry[]>(`/workspaces/${workspaceId}/favorites`);
 
+// Removes all the caller's favorites and folders in the workspace.
+export const clearFavorites = (workspaceId: number) =>
+  request<void>(`/workspaces/${workspaceId}/favorites`, { method: 'DELETE' });
+
 // Sets the order from the top and what each folder holds, and returns the list.
 export const arrangeFavorites = (workspaceId: number, entries: FavoriteLayoutEntry[]) =>
   request<FavoriteEntry[]>(`/workspaces/${workspaceId}/favorites/layout`, {

@@ -12,6 +12,7 @@ import {
   favoriteLayoutBody,
 } from './model';
 import {
+  clearFavorites,
   createFavoriteFolder,
   deleteFavoriteFolder,
   listFavorites,
@@ -36,6 +37,24 @@ export const favoriteRoutes = new Elysia({ name: 'favorites', detail: { tags: ['
           'Your favorites in a workspace, in your own order: issues, boards, initiatives, saved ' +
           'views, Docs pages and the kinds an extension adds (`extension`), and the folders ' +
           'that hold some of them. A favorite you cannot open now is left out until you can again.',
+      },
+    },
+  )
+
+  .delete(
+    '/workspaces/:workspaceId/favorites',
+    async ({ params, user }) => {
+      await clearFavorites(params.workspaceId, requireUser(user).id);
+      return noContent();
+    },
+    {
+      params: workspaceParams,
+      response: { 204: t.Void(), ...accessErrors },
+      detail: {
+        summary: 'Clear favorites',
+        description:
+          'Remove all your favorites and folders in a workspace, those you cannot open now too. ' +
+          'The issues, boards and other objects they mark stay.',
       },
     },
   )

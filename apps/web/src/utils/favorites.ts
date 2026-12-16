@@ -69,6 +69,11 @@ export function hasFavorite(entries: FavoriteEntry[], kind: AnyFavoriteKind, id:
   );
 }
 
+// Whether the list holds a favorite whose id is not among `known`, wherever it sits.
+export function hasNewFavorite(known: ReadonlySet<number>, entries: FavoriteEntry[]): boolean {
+  return favoriteItems(entries).some((item) => !known.has(item.id));
+}
+
 export function favoriteLayout(entries: FavoriteEntry[]): FavoriteLayoutEntry[] {
   return entries.map((entry) =>
     entry.type === 'folder'

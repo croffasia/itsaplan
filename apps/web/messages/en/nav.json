@@ -7,6 +7,7 @@
   "initiatives": "Initiatives",
   "favorites": {
     "title": "Favorites",
+    "resize": "Drag to resize favorites, double-click to reset",
     "moreActions": "More actions for {name}",
     "moveUp": "Move up",
     "moveDown": "Move down",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "Move out of folder",
     "rename": "Rename",
     "deleteFolder": "Delete folder",
+    "clearAll": "Clear favorites",
+    "clearTitle": "Clear favorites?",
+    "clearMessage": "This removes all favorites and folders from your list. The issues, boards and pages stay.",
+    "clearConfirm": "Clear",
+    "cleared": "Favorites cleared",
     "empty": "Star an issue, board or initiative to see it here.",
     "untitled": "Untitled"
   },

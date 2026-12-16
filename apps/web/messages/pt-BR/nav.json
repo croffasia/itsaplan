@@ -7,6 +7,7 @@
   "initiatives": "Iniciativas",
   "favorites": {
     "title": "Favoritos",
+    "resize": "Arraste para redimensionar os favoritos, clique duas vezes para redefinir",
     "moreActions": "Mais ações para {name}",
     "moveUp": "Mover para cima",
     "moveDown": "Mover para baixo",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "Tirar da pasta",
     "rename": "Renomear",
     "deleteFolder": "Excluir pasta",
+    "clearAll": "Limpar favoritos",
+    "clearTitle": "Limpar favoritos?",
+    "clearMessage": "Todos os favoritos e pastas serão removidos da sua lista. As issues, os quadros e as páginas continuam onde estão.",
+    "clearConfirm": "Limpar",
+    "cleared": "Favoritos limpos",
     "empty": "Marque com estrela uma issue, um quadro ou uma iniciativa para vê-la aqui.",
     "untitled": "Sem título"
   },

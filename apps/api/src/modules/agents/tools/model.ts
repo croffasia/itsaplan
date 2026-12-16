@@ -17,6 +17,9 @@ const ToolMetaResponse = t.Object({
   label: t.String(),
   description: t.String(),
   always: t.Boolean(),
+  locked: t.Optional(
+    t.Boolean({ description: 'Listed and kept on the agents that have it, and given to none.' }),
+  ),
   // [resource, action] on the role matrix, from the route behind the action. Absent
   // when no route backs it, or when its route asks only for project membership.
   // A bounded array rather than t.Tuple: TypeBox writes a tuple as draft-7's
@@ -56,15 +59,15 @@ export const agentToolListQuery = t.Object({
   search: t.Optional(
     t.String({
       maxLength: 200,
-      description: 'Case-insensitive match on the tool name, its group or its integration.',
+      description: 'Matches tool name, group or integration.',
     }),
   ),
   group: t.Optional(
     t.String({
       maxLength: 1000,
       description:
-        "A comma-separated list of groups: an integration's key, for its tools, or the source " +
-        'of the tools the team defines (the `source` of a tool), for those. Omit for all.',
+        'Comma-separated groups: an integration key, or ' +
+        "the `source` of the team's own tools. Omit for all.",
     }),
   ),
   ...pageQueryFields,

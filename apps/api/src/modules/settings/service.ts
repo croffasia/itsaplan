@@ -11,6 +11,7 @@ import {
   type StorageSettings,
 } from '@repo/db';
 import { HttpError } from '#shared/lib';
+import { getKeyRequestCap } from '#shared/limits';
 
 // The instance settings kept in app_setting: the upload limits, the keyboard
 // shortcuts and the sites that may frame the public pages.
@@ -127,7 +128,7 @@ export const MAX_KEY_REQUESTS_PER_MINUTE = 100_000;
 const API_KEY_SETTINGS_TTL_MS = 60_000;
 let keptApiKeys: { settings: ApiKeySettings; readAt: number } | null = null;
 
-export async function getApiKeySettings(): Promise<ApiKeySettings> {
+async function getApiKeySettings(): Promise<ApiKeySettings> {
   return (await getSetting<ApiKeySettings>(API_KEY_SETTINGS_KEY)) ?? { requestsPerMinute: 1200 };
 }
 
@@ -140,7 +141,7 @@ export async function keptApiKeySettings(): Promise<ApiKeySettings> {
   return settings;
 }
 
-export async function setApiKeySettings(settings: ApiKeySettings): Promise<ApiKeySettings> {
+async function setApiKeySettings(settings: ApiKeySettings): Promise<ApiKeySettings> {
   await setSetting(API_KEY_SETTINGS_KEY, settings);
   keptApiKeys = { settings, readAt: Date.now() };
   return settings;
@@ -149,6 +150,31 @@ export async function setApiKeySettings(settings: ApiKeySettings): Promise<ApiKe
 // The tests empty the database between cases, and a kept value would outlive it.
 export function forgetApiKeySettings(): void {
   keptApiKeys = null;
+}
+
+// What god mode reads and saves: the instance's limit with the most a build lets it be
+// (setKeyRequestCap), 0 where no build caps it.
+export interface ApiKeySettingsView extends ApiKeySettings {
+  requestsPerMinuteCap: number;
+}
+
+// A limit stored above a cap set since reads as the cap, which is what applies.
+function withCap(settings: ApiKeySettings): ApiKeySettingsView {
+  const cap = getKeyRequestCap();
+  const over = cap > 0 && settings.requestsPerMinute > cap;
+  return { requestsPerMinute: over ? cap : settings.requestsPerMinute, requestsPerMinuteCap: cap };
+}
+
+export async function apiKeySettingsView(): Promise<ApiKeySettingsView> {
+  return withCap(await getApiKeySettings());
+}
+
+export async function saveApiKeySettings(settings: ApiKeySettings): Promise<ApiKeySettingsView> {
+  const cap = getKeyRequestCap();
+  if (cap > 0 && settings.requestsPerMinute > cap) {
+    throw new HttpError(400, `An API key may send at most ${cap} requests a minute here`);
+  }
+  return withCap(await setApiKeySettings(settings));
 }
 
 // The background job settings (app_setting key 'jobs'); the shape and the reader are in

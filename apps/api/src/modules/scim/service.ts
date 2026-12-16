@@ -1,8 +1,6 @@
 import {
   db,
   aiAgent,
-  project,
-  projectMember,
   scimGroup,
   scimGroupMapping,
   scimGroupMember,
@@ -27,7 +25,6 @@ import {
 import { generateUsername } from '@repo/auth';
 import { iso } from '#shared/lib';
 import { deleteAccount } from '#shared/account-deletion';
-import { countOwners } from '#modules/members/service';
 import { dropWorkspaceMemberships } from '#modules/teams/service';
 import { ScimError, type ScimFilter, type ScimGroupRecord, type ScimUserRecord } from './resource';
 import { isScimEmailAllowed } from './email-policy';
@@ -439,13 +436,6 @@ export async function deleteScimUser(workspaceId: number | null, id: string): Pr
   if (!target) throw new ScimError(404, `User '${id}' not found`);
   assertNotGod(target.role, 'deleted');
   if (workspaceId === null) {
-    if (await ownsProjectAlone(id)) {
-      throw new ScimError(
-        409,
-        'This user is the only owner of a project. Deactivate them instead, or hand the ' +
-          'project over to another owner first.',
-      );
-    }
     await deleteAccount(id);
     return;
   }
@@ -471,39 +461,6 @@ export async function deleteScimUser(workspaceId: number | null, id: string): Pr
       .delete(scimUser)
       .where(and(eq(scimUser.workspaceId, workspaceId), eq(scimUser.userId, id)));
   });
-}
-
-// Whether this user owns a project alone outside the workspaces they own. Deleting the
-// account would leave it with nobody who can manage its members; the ones in their own
-// workspaces pass to the instance owner with the workspace (releaseOwnedWorkspaces).
-async function ownsProjectAlone(userId: string): Promise<boolean> {
-  const owned = await db
-    .select({ projectId: projectMember.projectId })
-    .from(projectMember)
-    .innerJoin(project, eq(project.id, projectMember.projectId))
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(
-      and(
-        eq(projectMember.userId, userId),
-        eq(projectMember.role, 'owner'),
-        notExists(
-          db
-            .select({ n: sql`1` })
-            .from(workspaceManager)
-            .where(
-              and(
-                eq(workspaceManager.workspaceId, team.workspaceId),
-                eq(workspaceManager.userId, userId),
-                eq(workspaceManager.role, 'owner'),
-              ),
-            ),
-        ),
-      ),
-    );
-  for (const row of owned) {
-    if ((await countOwners(row.projectId)) <= 1) return true;
-  }
-  return false;
 }
 
 // ── Groups ────────────────────────────────────────────────────────────────────

@@ -69,16 +69,9 @@
     "deleteHint": "该账户创建的工作项和评论会保留，但作者将取消关联。",
     "deleteTitle": "删除账户",
     "deleteConfirm": "删除账户",
-    "deleteConfirmWithProjects": "{count, plural, other {删除账户和项目}}",
     "deleteMessage": "<strong>{name}</strong> 将无法访问此实例。该用户创建的工作项和评论会保留，但作者将被取消关联。此操作无法撤销。",
-    "deleteWorkspaceNote": "该账户拥有的工作区若没有项目和 AI 代理，会随账户一起删除；否则将转给你，连同该账户在其中单独拥有的一切。",
-    "soleOwnerTitle": "{count, plural, other {# 个项目的唯一所有者}}",
-    "soleOwnerHint": "{count, plural, other {账户删除后，将无人能够管理这些项目。}}",
-    "deleteWithProjects": "{count, plural, other {同时删除这些项目}}",
-    "deleteWithProjectsOn": "同时删除项目中的所有内容。",
-    "deleteWithProjectsOff": "或者先取消，再添加第二名所有者。",
-    "deleted": "账户已删除",
-    "deletedWithProjects": "账户及其项目已删除"
+    "deleteWorkspaceNote": "该账户拥有的工作区若没有项目和 AI 代理，会随账户一起删除；否则将转给你，连同该账户在其中单独拥有的一切。在其他工作区中，该账户单独拥有的团队和项目将转给该工作区的所有者。",
+    "deleted": "账户已删除"
   },
   "projects": {
     "empty": "没有符合搜索条件的项目。",
@@ -193,6 +186,7 @@
     "workspaces": "工作区",
     "personalWorkspaces": "个人工作区",
     "personalWorkspacesHint": "每个人都会获得一个以其姓名命名的专属工作区。关闭后，新账户不再获得，成员只能在被添加到的工作区中工作。已有的工作区会保留。",
+    "personalWorkspacesLocked": "新账户不会获得自己的工作区，而是在受邀加入的团队中工作。已有的工作区保持不变。每人一个工作区的功能在 It's a Plan Pro 中提供。",
     "invites": "邀请",
     "inviteSearch": "邀请时推荐成员",
     "inviteSearchHint": "团队所有者和管理员可以按姓名或邮箱查找所有工作区中的账户。在邀请对话框中输入时会显示匹配结果。关闭后，需要输入完整地址。",
@@ -214,6 +208,7 @@
     "apiKeysSaved": "API 密钥设置已保存",
     "keyRequestsPerMinute": "每分钟请求数",
     "keyRequestsPerMinuteHint": "一个密钥每分钟可发送的请求数，包括 MCP 工具调用。每个 API 副本分别计数。0 表示不限。",
+    "keyRequestsPerMinuteHintCapped": "一个密钥每分钟可发送的请求数，包括 MCP 工具调用，最多 {max}。每个 API 副本分别计数。为 0 时上限为 {max}。",
     "keyRequestsPerMinuteInvalid": "请输入 0 到 {max} 之间的整数。",
     "agents": "代理",
     "agentsSaved": "代理设置已保存",
@@ -295,7 +290,7 @@
     "fileSize": "文件大小",
     "fileSizeHint": "设置允许上传的最大文件大小。超过限制的文件不会保存。",
     "attachmentMb": "附件大小（MB）",
-    "attachmentHint": "适用于工作项附件、粘贴到描述中的文件以及代理添加的附件。",
+    "attachmentHint": "适用于工作项附件、粘贴到描述中的文件，以及代理添加或打开的文件。.xlsx 或 .docx 文件解压后也不能超过此大小。",
     "avatarMb": "头像大小（MB）",
     "avatarHint": "适用于用户上传的账户头像。",
     "mimeTypes": "允许的附件类型",
@@ -404,11 +399,23 @@
   "telegram": {
     "saved": "Telegram 设置已保存",
     "bot": "机器人",
-    "botConfigured": "用户可以在个人资料中打开此机器人的对话，以关联 Telegram 账户。",
+    "botConfigured": "用户可以在通知设置中打开此机器人的对话，以关联 Telegram 账户。",
     "botMissing": "在 Telegram 中通过 @BotFather 创建机器人，然后在此粘贴机器人令牌。",
     "botToken": "机器人令牌",
     "botTokenHint": "保存时会通过 Telegram 验证令牌，错误令牌会立即被拒绝。",
     "resolvedHint": "根据令牌解析。用户关联账户时会看到此机器人。"
+  },
+  "slack": {
+    "saved": "Slack 设置已保存",
+    "app": "Slack 应用",
+    "appConfigured": "开启后，成员可以在通知设置中连接自己的 Slack 账号。",
+    "appMissing": "添加机器人令牌、Client ID 和客户端密钥后即可开启应用。"
+  },
+  "discord": {
+    "saved": "Discord 设置已保存",
+    "app": "Discord 应用",
+    "appConfigured": "开启后，成员可以在通知设置中连接自己的 Discord 账号。",
+    "appMissing": "添加机器人令牌和客户端密钥后即可开启应用。"
   },
   "email": {
     "saved": "邮件服务商已保存",
@@ -560,7 +567,8 @@
       "inviter": "发送邀请的人",
       "project": "项目名称",
       "team": "团队名称",
-      "role": "加入后的角色"
+      "role": "加入后的角色",
+      "site_name": "实例名称"
     }
   },
   "authProvider": {

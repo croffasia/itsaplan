@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "Задача в {provider} · Открыта",
+  "repositoryIssueClosed": "Задача в {provider} · Закрыта",
   "system": "Система",
   "viewValue": "посмотреть",
   "notFound": "Задача не найдена.",
@@ -29,12 +31,14 @@
     "timeOverBy": "{time} сверх",
     "startDate": "Дата начала",
     "dueDate": "Дедлайн",
+    "noDueDate": "Без дедлайна",
     "properties": "Свойства",
     "groupState": "Статус",
     "groupPeople": "Люди",
     "groupPlanning": "Планирование",
     "groupLabels": "Метки",
-    "groupCustom": "Свои поля",
+    "groupCustom": "Поля проекта",
+    "groupSummary": "Сводка",
     "empty": "Пусто",
     "openInNewTab": "Открыть в новой вкладке"
   },
@@ -46,6 +50,7 @@
     "assignee": "Исполнитель",
     "delegate": "Делегат",
     "initiative": "Инициатива",
+    "changeInitiative": "Сменить инициативу",
     "cycle": "Цикл",
     "dueDate": "Дедлайн",
     "clearDueDate": "Убрать дедлайн",
@@ -110,7 +115,8 @@
     "archive": "Архивировать задачу",
     "delete": "Удалить задачу",
     "shareIssue": "Поделиться задачей",
-    "move": "Перенести в другой проект"
+    "move": "Перенести в другой проект",
+    "more": "Другие действия"
   },
   "actions": {
     "deleteTitle": "Удалить задачу",
@@ -128,7 +134,7 @@
     "moveChooseProject": "Выберите проект",
     "moveColumn": "Статус",
     "moveColumnMatching": "Соответствующий статус",
-    "moveCarriedOver": "Тип, метки и пользовательские поля сохраняются, если в целевом проекте есть такие же по названию. Цикл, инициатива и связи с задачами этого проекта удаляются.",
+    "moveCarriedOver": "Тип, метки и пользовательские поля сохраняются, если в целевом проекте есть такие же по названию. Цикл и связи с задачами этого проекта удаляются. Инициатива остаётся.",
     "deleteQuestion": "Удалить {issue}?",
     "archiveQuestion": "Архивировать {issue}?"
   },
@@ -142,14 +148,23 @@
     "submit": "Создать задачу",
     "template": "Шаблон",
     "applyTemplate": "Применить шаблон…",
-    "noTemplates": "Шаблонов нет."
+    "noTemplates": "Шаблонов нет.",
+    "pickProject": "Выберите проект",
+    "noProject": "Проект не найден"
+  },
+  "addBar": {
+    "subtask": "Подзадача",
+    "checklist": "Чек-лист",
+    "link": "Связать задачу",
+    "doc": "Документ",
+    "file": "Файл",
+    "development": "Ветка или PR",
+    "worklog": "Учесть время"
   },
   "attachments": {
     "title": "Вложения",
     "add": "Добавить",
     "uploading": "Загрузка…",
-    "empty": "Вложений пока нет.",
-    "emptyHint": "Перетащите файлы сюда или нажмите «Добавить».",
     "dropToUpload": "Отпустите файлы для загрузки",
     "uploadFailed": "Не удалось загрузить",
     "uploadFailedCount": "{count, plural, one {Не удалось загрузить файл} few {Не удалось загрузить # файла} many {Не удалось загрузить # файлов} other {Не удалось загрузить # файла}}",
@@ -165,6 +180,7 @@
     "deleteFile": "Удалить {name}",
     "deleteTitle": "Удалить вложение",
     "deleteConfirmation": "Удалить {name}? Файл также будет убран из описания везде, где он встроен. Действие нельзя отменить.",
+    "inComments": "{count, plural, =1 {Файл вставлен в комментарий. Чтобы удалить файл, уберите его из комментария.} one {Файл вставлен в # комментарий. Чтобы удалить файл, уберите его из комментариев.} few {Файл вставлен в # комментария. Чтобы удалить файл, уберите его из комментариев.} many {Файл вставлен в # комментариев. Чтобы удалить файл, уберите его из комментариев.} other {Файл вставлен в # комментария. Чтобы удалить файл, уберите его из комментариев.}}",
     "preview": "Посмотреть {name}",
     "remove": "Убрать {name}",
     "removeShort": "Убрать",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "Чек-листы",
-    "empty": "Чек-листов пока нет.",
-    "emptyHint": "Нажмите «Добавить», чтобы фиксировать мелкие шаги без отдельных подзадач.",
     "titlePlaceholder": "Название чек-листа…",
     "addItem": "Добавить пункт…",
     "dragToReorder": "Перетащите, чтобы изменить порядок",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "Затраченное время",
-    "empty": "Время пока не записано.",
-    "emptyHint": "Нажмите «Добавить», чтобы записать время, потраченное на задачу.",
     "time": "Затрачено",
     "timePlaceholder": "1h 30m",
     "note": "Заметка",
@@ -200,7 +212,6 @@
   "links": {
     "title": "Связи",
     "remove": "Убрать связь с {issue}",
-    "emptyHint": "Нажмите «Добавить», чтобы связать задачу, которая блокирует, дублирует или касается этой.",
     "newIssue": "Новая задача"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "Родительская задача",
     "newSubtask": "Новая подзадача",
     "addExisting": "Добавить существующую задачу как подзадачу",
-    "empty": "Подзадач пока нет.",
-    "emptyHint": "Нажмите «Добавить», чтобы разбить задачу на подзадачи.",
     "detach": "Отвязать {subtask}",
     "detachFromParent": "Отвязать от {parent}",
     "subtaskOf": "Подзадача {issue}",
@@ -269,9 +278,16 @@
     "deleteComment": "Удалить комментарий",
     "deleteCommentTitle": "Удалить этот комментарий?",
     "deleteCommentConfirmation": "Комментарий и ответы на него будут удалены безвозвратно.",
+    "deleteSyncedCommentConfirmation": "Комментарий будет удалён безвозвратно. Ответы на него останутся.",
     "reactions": "Реакции",
     "addReaction": "Добавить реакцию",
-    "reactedBy": "{names}: реакция {emoji}"
+    "reactedBy": "{names}: реакция {emoji}",
+    "unsentTitle": "Этот комментарий не попадёт в {provider}",
+    "unsentBody": "Комментарии к этой задаче уходят в {provider} от аккаунта каждого автора. Вы свой не подключили, поэтому этот останется здесь.",
+    "unsentHide": "Больше не показывать",
+    "unsentPostHere": "Отправить только сюда",
+    "unsentConnect": "Подключить {provider}",
+    "openOnHost": "Открыть в {provider}"
   },
   "stats": {
     "title": "Статистика",
@@ -289,7 +305,10 @@
     "startTime": "Начало",
     "endTime": "Окончание",
     "pickOption": "Выберите вариант…",
-    "noOption": "Не выбрано"
+    "noOption": "Не выбрано",
+    "addField": "Добавить поле",
+    "findField": "Найти поле…",
+    "noFields": "Поля не найдены."
   },
   "editor": {
     "descriptionPlaceholder": "Добавьте описание…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "убрал(а) из цикла <v>{cycle}</v>",
     "cycleMoved": "переместил(а) из цикла <v>{from}</v> в <v>{to}</v>",
     "cycleSet": "запланировал(а) в цикл <v>{cycle}</v>",
+    "initiativeRemoved": "убрал(а) из инициативы <v>{initiative}</v>",
+    "initiativeMoved": "перенёс(ла) из инициативы <v>{from}</v> в <v>{to}</v>",
+    "initiativeSet": "добавил(а) в инициативу <v>{initiative}</v>",
     "startDateSet": "установил(а) дату начала <v>{date}</v>",
     "startDateRemoved": "убрал(а) дату начала",
     "dueDateSet": "установил(а) дедлайн <v>{date}</v>",
@@ -354,6 +376,7 @@
     "parentSet": "сделал(а) подзадачей <v>{parent}</v>",
     "subtaskAdded": "добавил(а) подзадачу <v>{subtask}</v>",
     "subtaskRemoved": "убрал(а) подзадачу <v>{subtask}</v>",
+    "subtaskDeleted": "удалил(а) подзадачу <v>{subtask}</v>",
     "checklistAdded": "добавил(а) чек-лист <v>«{checklist}»</v>",
     "checklistRenamed": "переименовал(а) чек-лист <v>«{from}»</v> в <v>«{to}»</v>",
     "checklistRemoved": "удалил(а) чек-лист <v>«{checklist}»</v>",
@@ -384,7 +407,6 @@
     "unlink": "Удалить связь с разработкой",
     "branch": "Ветка",
     "add": "Добавить",
-    "empty": "Привязать существующий PR/MR или создать новый из ветки",
     "linkExisting": "Привязать существующий",
     "linkExistingDescription": "Выберите pull request или merge request из подключённого репозитория.",
     "createPullRequest": "Создать PR/MR",
@@ -422,7 +444,6 @@
     "createdSuccess": "PR/MR создан и привязан",
     "createFailed": "Не удалось создать PR/MR",
     "draft": "Черновик",
-    "ready": "Готово к слиянию",
     "open": "Открыт",
     "merged": "Смержен",
     "closed": "Закрыт",
@@ -447,6 +468,7 @@
     "untitled": "Без названия"
   },
   "archived": "В архиве",
+  "saved": "Сохранено",
   "activityHeading": "Активность",
   "feedTabAll": "Все",
   "feedTabComments": "Комментарии",
@@ -478,7 +500,6 @@
     "state": "Статус",
     "type": "Тип",
     "labels": "Метки",
-    "labelCount": "{count, plural, one {# метка} few {# метки} many {# меток} other {# метки}}",
     "noMember": "Не задано",
     "pickMember": "Выбрать…",
     "noCandidates": "Некого выбрать."
@@ -493,6 +514,10 @@
     "add": "Добавить {name} в наблюдатели",
     "remove": "Убрать {name} из наблюдателей",
     "watchingCount": "{count, plural, =0 {Никто не следит} one {# наблюдатель} few {# наблюдателя} many {# наблюдателей} other {# наблюдателя}}"
+  },
+  "favorite": {
+    "add": "Добавить в избранное",
+    "remove": "Убрать из избранного"
   },
   "effects": {
     "cleared": "Очищено",
@@ -522,6 +547,7 @@
     "trace": "Последняя записанная попытка",
     "noTrace": "Шаги ещё не записаны.",
     "externalHint": "Шаги не записаны. Чтобы их видеть, обновите раннер до последней версии.",
+    "notReceived": "Агент не получил этот запуск.",
     "attributes": "Атрибуты",
     "recordedAttempt": "Записанная попытка",
     "latestAttempt": "Последняя попытка",
@@ -561,17 +587,26 @@
     "toolTime": "инструменты {duration}",
     "stepErrors": "{count, plural, one {# ошибка} few {# ошибки} many {# ошибок} other {# ошибки}}",
     "modelCall": "Вызов модели",
+    "thinking": "Размышления",
     "runsCount": "{count, plural, one {# запуск} few {# запуска} many {# запусков} other {# запуска}}",
     "noResultYet": "Результат появится, когда агент ответит.",
     "noResult": "Запуск завершился без ответа.",
     "outputTail": "Ответ слишком длинный, поэтому показан только его конец.",
     "openWorkItem": "Открыть задачу",
     "scheduleRun": "Расписание: {name}",
+    "projectWork": "Проект",
+    "me": "Я",
     "facts": {
       "status": "Статус",
       "agent": "Агент",
       "trigger": "Триггер",
+      "initiator": "Инициатор",
+      "startedBy": "Запустил",
+      "canceledBy": "Остановил",
+      "fromRun": "Из запуска",
+      "firstRun": "Первый запуск",
       "workItem": "Задача",
+      "document": "Документ",
       "schedule": "Расписание",
       "project": "Проект",
       "created": "Создан",
@@ -585,6 +620,10 @@
       "run": "Запуск"
     },
     "details": "Подробности",
+    "groupRun": "Запуск",
+    "groupOrigin": "Источник",
+    "groupTime": "Время",
+    "groupUsage": "Расход",
     "connection": {
       "push": "URL вызова",
       "online": "На связи",
@@ -600,15 +639,19 @@
     "traceTruncated": "Дальнейшие шаги не показаны: запуск достиг лимита записи. На результат это не влияет.",
     "selectRun": "Выберите запуск, чтобы увидеть подробности",
     "runNotFound": "Такого запуска нет, или у вас нет к нему доступа.",
+    "runNumber": "Запуск #{id}",
+    "fullView": "Полный вид",
+    "compactView": "Компактный вид",
     "filterAll": "Все",
     "filterFailed": "С ошибкой",
-    "filterRuns": "Фильтр запусков",
     "searchRuns": "Поиск по задаче, расписанию или агенту",
+    "resizeList": "Изменить ширину списка запусков",
     "noMatches": "Нет запусков, подходящих под фильтр.",
     "today": "Сегодня",
     "yesterday": "Вчера",
     "copyLink": "Скопировать ссылку на запуск",
     "linkCopied": "Ссылка скопирована",
+    "stop": "Остановить",
     "runError": "Ошибка",
     "showFailedStep": "Показать шаг с ошибкой",
     "runnerOfflineFor": "Раннер агента @{name} не на связи",
@@ -619,5 +662,6 @@
     "attemptNotRecorded": "Для этой попытки шаги не записаны.",
     "contextTokens": "{size} токенов",
     "tokensSplit": "{input} вход · {output} выход"
-  }
+  },
+  "hiddenParents": "Другие родительские задачи"
 }

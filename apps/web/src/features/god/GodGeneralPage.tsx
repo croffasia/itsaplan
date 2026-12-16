@@ -1,5 +1,6 @@
 'use client';
 
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import GodSettingsGate from './components/GodSettingsGate';
 import GodGeneralForm from './components/general/GodGeneralForm';
 import {
@@ -12,21 +13,40 @@ import {
   useInstanceSharingSettingsQuery,
 } from './services/god.service';
 
+// Each block of the page is one the instance may turn off as general.<block>; the page reads
+// the settings of the blocks that are on.
 export default function GodGeneralPage() {
-  const defaults = useInstanceProjectDefaultsQuery().data;
-  const auth = useInstanceAuthSettingsQuery().data;
-  const agents = useInstanceAgentSettingsQuery().data;
-  const embed = useInstanceEmbedSitesQuery().data;
-  const sharing = useInstanceSharingSettingsQuery().data;
-  const apiDocs = useInstanceApiDocsSettingsQuery().data;
-  const apiKeys = useInstanceApiKeySettingsQuery().data;
+  const sectionOn = useGodSectionOn();
+  const on = (block: string) => sectionOn?.(`general.${block}`) === true;
+  const workspaces = on('workspaces');
+  const invites = on('invites');
+  const auth = useInstanceAuthSettingsQuery(workspaces || invites).data;
+  const defaults = useInstanceProjectDefaultsQuery(on('project-defaults')).data;
+  const agents = useInstanceAgentSettingsQuery(on('agents')).data;
+  const sharing = useInstanceSharingSettingsQuery(on('sharing')).data;
+  const apiDocs = useInstanceApiDocsSettingsQuery(on('api-docs')).data;
+  const apiKeys = useInstanceApiKeySettingsQuery(on('api-keys')).data;
+  const embed = useInstanceEmbedSitesQuery(on('embed-sites')).data;
+  const ready =
+    sectionOn !== undefined &&
+    (
+      [
+        [workspaces || invites, auth],
+        [on('project-defaults'), defaults],
+        [on('agents'), agents],
+        [on('sharing'), sharing],
+        [on('api-docs'), apiDocs],
+        [on('api-keys'), apiKeys],
+        [on('embed-sites'), embed],
+      ] as const
+    ).every(([needed, data]) => !needed || data !== undefined);
 
   return (
     <GodSettingsGate
       slug="general"
       data={
-        defaults && auth && agents && embed && sharing && apiDocs && apiKeys
-          ? { defaults, auth, agents, embed, sharing, apiDocs, apiKeys }
+        ready
+          ? { workspaces, invites, auth, defaults, agents, sharing, apiDocs, apiKeys, embed }
           : undefined
       }
     >

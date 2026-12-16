@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { IssueType } from '@/lib/api/endpoints/issueTypes';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -197,7 +197,7 @@ export default function SettingsIssueTypes({
                         aria-label={t('delete')}
                         onClick={() => setDeleting(type)}
                       >
-                        <Trash2 className="size-4" />
+                        <Trash className="size-4" />
                       </Button>
                     )}
                   </div>

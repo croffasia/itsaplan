@@ -9,6 +9,7 @@ import {
   type ViewSettings,
 } from '@/utils/viewSettings';
 import { isMemberField } from '@/utils/memberFields';
+import { SORT_FIELDS } from '@/utils/viewTypes';
 import { byKey } from '@/utils/messageKey';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import DisplayOrderingRow from '@/components/layout/DisplayOrderingRow';
@@ -22,12 +23,14 @@ import DisplayToggleRow from '@/components/layout/DisplayToggleRow';
 const GROUP_FIELDS: BuiltinGroupField[] = [
   'none',
   'status',
+  'statusType',
   'assignee',
   'delegate',
   'priority',
   'type',
   'initiative',
   'cycle',
+  'project',
 ];
 
 // The Timeline lays its issues out by date, so instead of an ordering it offers the
@@ -45,6 +48,7 @@ export default function DisplayGroupingRows({
 }) {
   const t = useTranslations('display');
   const groupLabel = byKey(useTranslations('display.groupFields'));
+  const sortLabel = byKey(useTranslations('display.sortFields'));
 
   // Changing the primary group clears a sub-group that would now duplicate it.
   const setGroup = (group: GroupField) =>
@@ -94,7 +98,11 @@ export default function DisplayGroupingRows({
           onCheckedChange={(timelineCollapseAll) => onChange({ timelineCollapseAll })}
         />
       ) : (
-        <DisplayOrderingRow sort={settings.sort} onChange={(sort) => onChange({ sort })} />
+        <DisplayOrderingRow
+          sort={settings.sort}
+          options={SORT_FIELDS.map((value) => ({ value, label: sortLabel(value) }))}
+          onChange={(sort) => onChange({ sort })}
+        />
       )}
     </DisplaySection>
   );

@@ -1,7 +1,14 @@
-import { db, issue, issueActivity, project, type ActivityPayload } from '@repo/db';
+import { db, issue, issueActivity, project, team, type ActivityPayload } from '@repo/db';
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { iso } from '#shared/lib';
-import { textSide, userName, userSide, type ActivityInput } from '#modules/issues/activity';
+import { projectRefSql } from '#modules/teams/ref';
+import {
+  rowSide,
+  textSide,
+  userName,
+  userSide,
+  type ActivityInput,
+} from '#modules/issues/activity';
 
 // An initiative's activity feed merges two kinds of rows from issue_activity:
 // events of the initiative itself (initiative_id set) and the activity of the
@@ -26,6 +33,7 @@ export interface InitiativeFeedItemRow {
   // Set only for 'issue' rows, so the UI can link the entry to its issue.
   issueId: number | null;
   issueIdentifier: string | null;
+  projectRef: string | null;
 }
 
 // Opaque page cursor: the (created_at, id) of the last returned item. id breaks
@@ -41,16 +49,22 @@ export interface FeedPage {
 }
 
 // One page of an initiative's feed, newest first. limit is clamped to 1..100.
+// `projectIds` keeps the issues to the projects the reader sees.
 export async function listFeed(
   initiativeId: number,
-  opts: { before?: FeedCursor | null; limit?: number } = {},
+  opts: { before?: FeedCursor | null; limit?: number; projectIds?: number[] } = {},
 ): Promise<FeedPage> {
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100);
   const before = opts.before ?? null;
   const linkedIssueIds = db
     .select({ id: issue.id })
     .from(issue)
-    .where(eq(issue.initiativeId, initiativeId));
+    .where(
+      and(
+        eq(issue.initiativeId, initiativeId),
+        opts.projectIds ? inArray(issue.projectId, opts.projectIds) : undefined,
+      ),
+    );
   const rows = await db
     .select({
       id: issueActivity.id,
@@ -66,10 +80,14 @@ export async function listFeed(
       cursorTs: sql<string>`${issueActivity.createdAt}::text`,
       seq: issue.sequenceNumber,
       projectKey: project.key,
+      projectRef: sql<
+        string | null
+      >`case when ${project.id} is null then null else ${projectRefSql} end`,
     })
     .from(issueActivity)
     .leftJoin(issue, eq(issue.id, issueActivity.issueId))
     .leftJoin(project, eq(project.id, issue.projectId))
+    .leftJoin(team, eq(team.id, project.teamId))
     .where(
       and(
         or(
@@ -100,6 +118,7 @@ export async function listFeed(
       createdAt: iso(row.createdAt),
       issueId: row.issueId,
       issueIdentifier: row.seq != null && row.projectKey ? `${row.projectKey}-${row.seq}` : null,
+      projectRef: row.projectRef,
     })),
     nextCursor: hasMore && last ? { ts: last.cursorTs, id: last.id } : null,
   };
@@ -133,6 +152,7 @@ export async function recordActivity(
 // The subset of an initiative's fields the change log diffs.
 export interface InitiativeSnapshot {
   id: number;
+  teamId: number | null;
   title: string;
   description: string;
   status: string;
@@ -181,5 +201,17 @@ export async function logInitiativeUpdate(
       from: textSide(before.targetDate),
       to: textSide(after.targetDate),
     });
+  if (before.teamId !== after.teamId)
+    events.push({
+      action: 'team',
+      from: await teamSide(before.teamId),
+      to: await teamSide(after.teamId),
+    });
   await recordActivity(after.id, events, actorUserId);
+}
+
+async function teamSide(id: number | null) {
+  if (id == null) return undefined;
+  const [row] = await db.select({ name: team.name }).from(team).where(eq(team.id, id));
+  return rowSide(row?.name, id);
 }

@@ -76,6 +76,11 @@ resolves it.
      credential is saved unchecked.
    - `credentialOptional`: its tools also run with no credential, on the service's
      keyless tier.
+   - `groups`: groups of its tools, named as the tools' `group`, that the add-tool dialog
+     folds under the integration's row, each with a description and an icon. Their tools
+     are added on the integration's one credential, as for a service that reads many
+     platforms on one key.
+   - `recommended`: lists it first in its section of the add-tool dialog, with a star.
    - `help` on a credential field: markdown shown behind a "?" by the field's label.
 
 2. Register it in `src/registry.ts`. This is the one manual step: import the
@@ -92,6 +97,20 @@ A build that extends the api adds integrations of its own at startup with
 Each call replaces the previous ones, and a call without an argument removes them. A
 key that is already taken throws. A configured tool whose integration is removed stays
 stored, and the runtime skips it.
+
+## An integration another edition runs
+
+An integration whose code another edition of the app holds is listed here alone: its
+folder under `tools/` exports an `IntegrationListing` (what the integration is, its
+credential fields and its tools, with no `inputSchema` or `execute`), and
+`LOCKED_INTEGRATIONS` in `src/registry.ts` lists it. The catalog shows it `locked: true`,
+last; `getTool` and `getIntegration` do not know it, so no credential or configured tool
+of it can be added and no agent gets one. `getLockedTool` names a configured tool kept from
+a time it ran.
+
+That edition builds the integration on `lockedListing(key)`, adding each tool's
+`inputSchema` and `execute`, and adds it with `setExtraIntegrations`. The integration then
+takes the listing's place. Its names and descriptions stay in the listing.
 
 ## An integration without a credential
 

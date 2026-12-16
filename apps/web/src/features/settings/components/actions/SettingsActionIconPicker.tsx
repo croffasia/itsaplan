@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ACTION_ICON_KEYS, ACTION_ICONS, actionIcon } from '@/utils/actionIcons';
 import { cn } from '@/lib/utils';
@@ -34,12 +35,12 @@ export function SettingsActionIconPicker({
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
-          className="size-9 shrink-0 text-muted-foreground hover:text-foreground"
+          variant="secondary"
+          className="h-9 shrink-0 gap-1 px-2"
           aria-label={t('icon')}
         >
           <Current className="size-4" />
+          <ChevronDown className="size-3 text-muted-foreground" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-2">

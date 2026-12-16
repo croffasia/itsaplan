@@ -34,6 +34,8 @@ import {
   updateTeamProjectDefaults,
   createTeam,
   updateTeam,
+  uploadTeamAvatar,
+  removeTeamAvatar,
   setTeamMemberRole,
   removeTeamMember,
   deleteTeam,
@@ -152,11 +154,20 @@ export function useTeamProjectDefaultsQuery(teamId: number | null) {
   });
 }
 
+// Every write of one team's defaults shares this key, so each switch can wait on the others:
+// a write sends the whole list.
+export const teamProjectDefaultsMutationKey = (teamId: number) =>
+  ['team-project-defaults', teamId] as const;
+
 export function useUpdateTeamProjectDefaults(teamId: number) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: teamProjectDefaultsMutationKey(teamId),
     mutationFn: (defaultAgentIds: number[]) => updateTeamProjectDefaults(teamId, defaultAgentIds),
-    onSuccess: (defaults) => qc.setQueryData(qk.teamProjectDefaults(teamId), defaults),
+    onSuccess: (defaults) => {
+      qc.setQueryData(qk.teamProjectDefaults(teamId), defaults);
+      void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
+    },
   });
 }
 
@@ -173,6 +184,28 @@ export function useCreateTeam() {
   });
 }
 
+// AvatarUpload runs these calls as its own mutations, which toast the result. The project
+// list carries the team's image for the marks drawn from a project.
+export function useTeamAvatar(teamId: number) {
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: qk.teams }),
+      qc.invalidateQueries({ queryKey: qk.team(teamId) }),
+      qc.invalidateQueries({ queryKey: qk.projects }),
+    ]);
+  return {
+    upload: async (file: File) => {
+      await uploadTeamAvatar(teamId, file);
+      await refresh();
+    },
+    remove: async () => {
+      await removeTeamAvatar(teamId);
+      await refresh();
+    },
+  };
+}
+
 export function useUpdateTeam() {
   const qc = useQueryClient();
   return useMutation({
@@ -187,8 +220,9 @@ export function useUpdateTeam() {
       void qc.invalidateQueries({ queryKey: qk.teams });
       void qc.invalidateQueries({ queryKey: qk.team(team.id) });
       // The project list carries the team's name, which the switcher groups by, and
-      // its ref, which every project path starts with.
+      // its ref, which every project path starts with. The favorites link by that ref.
       void qc.invalidateQueries({ queryKey: qk.projects });
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
     },
   });
 }

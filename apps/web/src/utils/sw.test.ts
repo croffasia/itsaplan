@@ -41,8 +41,10 @@ beforeEach(() => {
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     skipWaiting: async () => {},
     registration: {
+      // Copied into this realm: an object built in the worker's context has that context's
+      // prototype, and a strict deepEqual tells the two apart.
       showNotification: async (title: string, options: Record<string, unknown>) =>
-        void shown.push({ title, options }),
+        void shown.push({ title, options: structuredClone(options) }),
     },
     clients: {
       claim: async () => {},

@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "Tickets",
     "initiatives": "Initiatives",
+    "global_initiatives": "Initiatives globales",
     "cycles": "Cycles",
+    "team_cycles": "Cycles d'équipe",
     "dashboards": "Tableaux de bord",
     "documents": "Documents",
     "views": "Vues de tickets",
@@ -25,7 +27,7 @@
     "actions": "Actions",
     "webhooks": "Webhooks",
     "repositories": "Dépôts",
-    "note_boards": "Tableaux de notes",
+    "note_boards": "Canevas de notes",
     "import_export": "Import/Export",
     "danger_zone": "Zone sensible"
   },
@@ -61,5 +63,10 @@
     "cellAria": "{resource} : {action}",
     "saveRole": "Enregistrer le rôle",
     "createRole": "Créer le rôle"
+  },
+  "gaps": {
+    "title": "Permissions dans le désordre",
+    "description": "Chaque permission nécessite toutes celles qui la précèdent sur sa ligne. Corrigez les lignes signalées pour enregistrer le rôle.",
+    "hint": "Certaines permissions sont dans le désordre. Modifiez le rôle pour les corriger."
   }
 }

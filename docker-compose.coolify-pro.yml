@@ -16,6 +16,12 @@
 # No host port is published: Coolify's proxy reaches the containers over the internal
 # network, and a `ports:` entry here turns into a second, malformed domain.
 #
+# Custom agent tools (Team plan and up) run in the `tools` service, apart from the api's
+# secrets, memory and processor: the integrations uploaded in god mode and those in its
+# custom-tools volume (add a Directory Mount on /tools in the service's Storages to keep them
+# in a folder of the server instead). How to write one:
+# https://www.npmjs.com/package/@itsaplan/tools
+#
 # Coolify reports the worst container health as the resource status, so a service
 # without a healthcheck holds the whole stack at "running (unknown)". Services that
 # answer no requests are taken out of that aggregate with `exclude_from_hc: true`
@@ -142,7 +148,8 @@ services:
       - TRUSTED_PROXIES=${TRUSTED_PROXIES:-}
       # Public origin for incoming Git webhooks when API_URL is private; empty uses API_URL.
       - GIT_WEBHOOK_BASE_URL=${GIT_WEBHOOK_BASE_URL:-}
-      - S3_ENDPOINT=http://minio:9000
+      # S3_ENDPOINT in .env is the local dev address, so an external store sets S3_EXTERNAL_ENDPOINT.
+      - S3_ENDPOINT=${S3_EXTERNAL_ENDPOINT:-http://minio:9000}
       - S3_BUCKET=${S3_BUCKET:-planner-attachments}
       - S3_ACCESS_KEY_ID=${SERVICE_USER_MINIO}
       - S3_SECRET_ACCESS_KEY=${SERVICE_PASSWORD_MINIO}
@@ -156,12 +163,40 @@ services:
       - WEB_PUSH_VAPID_PUBLIC_KEY=${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       - WEB_PUSH_VAPID_PRIVATE_KEY=${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       - WEB_PUSH_SUBJECT=${WEB_PUSH_SUBJECT:-}
+      # The `tools` service below, with the token Coolify generates for both.
+      - CUSTOM_TOOLS_URL=http://tools:4100
+      - CUSTOM_TOOLS_TOKEN=${SERVICE_PASSWORD_64_CUSTOMTOOLS}
+    # Reaps the processes a custom tool or its build leaves behind.
+    init: true
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  # Custom agent tools: the api image's tool runner, which loads each integration in the
+  # tools folder, and each uploaded in god mode, in a process of its own and runs the calls
+  # the api sends it. It holds none of the api's secrets. The folder may stay empty.
+  tools:
+    image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
+    restart: unless-stopped
+    command: ['./pro-tools']
+    user: bun
+    init: true
+    environment:
+      - CUSTOM_TOOLS_DIR=/tools
+      - CUSTOM_TOOLS_TOKEN=${SERVICE_PASSWORD_64_CUSTOMTOOLS}
+    volumes:
+      - custom-tools:/tools:ro
+    mem_limit: ${CUSTOM_TOOLS_MEMORY:-1g}
+    cpus: ${CUSTOM_TOOLS_CPUS:-1}
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4100/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   # Background worker: webhook and notification delivery, source imports, and the agent
   # schedules, whose runs it queues for the api to execute. Shares the database with
@@ -197,7 +232,7 @@ services:
       WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
       # A downloaded Plane import attachment is stored here, the same bucket the
       # api's own uploads use.
-      S3_ENDPOINT: http://minio:9000
+      S3_ENDPOINT: ${S3_EXTERNAL_ENDPOINT:-http://minio:9000}
       S3_BUCKET: ${S3_BUCKET:-planner-attachments}
       S3_ACCESS_KEY_ID: ${SERVICE_USER_MINIO}
       S3_SECRET_ACCESS_KEY: ${SERVICE_PASSWORD_MINIO}
@@ -255,3 +290,5 @@ volumes:
   postgres-data:
   minio-data:
   db-backups:
+  # The integrations of the custom tools runner.
+  custom-tools:

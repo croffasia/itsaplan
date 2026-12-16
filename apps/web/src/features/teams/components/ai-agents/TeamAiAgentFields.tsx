@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { AGENT_KIND_ICON } from '../../utils/agentKindIcon';
 import { type AgentFormValue } from '../../utils/agentForm';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import AgentAccessSection from './AgentAccessSection';
 import AgentProjectsSection from './AgentProjectsSection';
 import AgentTokenSection from './AgentTokenSection';
@@ -61,6 +61,7 @@ export default function TeamAiAgentFields({
   models,
   modelsLoading,
   agent,
+  avatar,
   skillsContent,
   skillsBadge,
   toolsContent,
@@ -86,6 +87,8 @@ export default function TeamAiAgentFields({
   // The saved agent, for the state only the server knows (its runner's presence).
   // Null while creating.
   agent: AiAgent | null;
+  // The avatar field of a saved agent the caller may change.
+  avatar: ReactNode;
   // The Skills section body, built by the parent (it owns the skill library and
   // links). Null when Skills does not apply; the section is hidden then.
   skillsContent?: ReactNode | null;
@@ -132,6 +135,8 @@ export default function TeamAiAgentFields({
           />
         </div>
       )}
+
+      {avatar}
 
       <div className="space-y-1.5">
         <label htmlFor="agent-name" className="text-sm font-medium">
@@ -244,7 +249,7 @@ export default function TeamAiAgentFields({
 
   const skillsSection =
     skillsContent != null ? (
-      <AgentFormSection
+      <TeamFormSection
         key="skills"
         {...sectionProps('skills')}
         icon={Sparkles}
@@ -253,12 +258,12 @@ export default function TeamAiAgentFields({
         headerRight={skillsBadge}
       >
         {skillsContent}
-      </AgentFormSection>
+      </TeamFormSection>
     ) : null;
 
   const toolsSection =
     toolsContent != null ? (
-      <AgentFormSection
+      <TeamFormSection
         key="tools"
         {...sectionProps('tools')}
         icon={Wrench}
@@ -267,11 +272,11 @@ export default function TeamAiAgentFields({
         headerRight={toolsBadge}
       >
         {toolsContent}
-      </AgentFormSection>
+      </TeamFormSection>
     ) : null;
 
   const advancedSection = (
-    <AgentFormSection
+    <TeamFormSection
       key="advanced"
       {...sectionProps('advanced')}
       icon={SlidersHorizontal}
@@ -376,7 +381,7 @@ export default function TeamAiAgentFields({
           </div>
         )}
       </div>
-    </AgentFormSection>
+    </TeamFormSection>
   );
 
   const stack =

@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "Supprimer {name} ?",
     "confirm": "Supprimer définitivement",
-    "description": "Cette action supprime définitivement <strong>{name}</strong> et tout son contenu : tickets, commentaires, pièces jointes et paramètres. Elle est irréversible.",
+    "description": "<strong>{name}</strong> est supprimé avec tout son contenu. Cette action est irréversible.",
     "typeToConfirm": "Saisissez <code>{key}</code> pour confirmer."
   },
   "leaveDialog": {

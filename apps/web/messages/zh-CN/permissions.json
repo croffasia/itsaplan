@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "工作项",
     "initiatives": "计划",
+    "global_initiatives": "全局计划",
     "cycles": "周期",
+    "team_cycles": "团队周期",
     "dashboards": "仪表盘",
     "documents": "文档",
     "views": "工作项视图",
@@ -25,7 +27,7 @@
     "actions": "操作",
     "webhooks": "Webhook",
     "repositories": "代码仓库",
-    "note_boards": "便签板",
+    "note_boards": "便签画布",
     "import_export": "导入/导出",
     "danger_zone": "危险操作"
   },
@@ -61,5 +63,10 @@
     "cellAria": "{resource}：{action}",
     "saveRole": "保存角色",
     "createRole": "新建角色"
+  },
+  "gaps": {
+    "title": "权限顺序不正确",
+    "description": "每项权限都需要同一行中它之前的所有权限。请修正标记的行后再保存角色。",
+    "hint": "部分权限的顺序不正确。请编辑角色进行修正。"
   }
 }

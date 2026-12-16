@@ -130,6 +130,25 @@ describe('external agent chat', () => {
     expect(second.prompt).toContain('And the launch date?');
   });
 
+  it('keeps an answer and an error that carry a NUL character, which text cannot hold', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    const first = await send(asOwner, agent.id, 'What is in the file?');
+    const answer = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    const events = await asRunner['agent-chats']({ messageId: answer.id }).events.post({
+      events: [{ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Bytes \u0000 and text.' }],
+    });
+    expect(events.status).toBe(200);
+    const result = await asRunner['agent-chats']({ messageId: answer.id }).result.post({
+      status: 'failed',
+      error: 'exit\u00001',
+    });
+    expect(result.status).toBe(204);
+
+    await send(asOwner, agent.id, 'Thanks.', first.data!.threadId);
+    const second = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    expect(second.prompt).toContain('Bytes \uFFFD and text.');
+  });
+
   it('keeps the start of an answer up to the instance answer limit', async () => {
     const { asOwner, asRunner, agent } = await setup();
     await asOwner.god['agent-settings'].put({ maxAnswerChars: 5 });
@@ -868,6 +887,35 @@ describe('external agent chat', () => {
     // And a member's session is not a runner.
     expect((await asOwner['agent-chats'].claim.post()).status).toBe(403);
     expect((await send(asOwner, agent.id, 'Hello')).status).toBe(200);
+  });
+
+  it('lets whoever runs the team chat and keep threads without a role in the project', async () => {
+    const { asOwner, agent } = await setup();
+    const teamId = await teamOf(asOwner, 'MKT');
+    const join = async (role: 'manager' | 'member') => {
+      const user = await signUpTestUser({ team: false });
+      const invite = await asOwner.teams({ teamId }).invites.post({ email: user.email, role });
+      const client = authedApi(user.cookie);
+      await client.invites({ token: invite.data!.token }).accept.post();
+      return client;
+    };
+    const asManager = await join('manager');
+
+    const sent = await send(asManager, agent.id, 'Hello');
+    expect(sent.status).toBe(200);
+    const { messageId, threadId } = sent.data!;
+    const chat = chatOf(asManager, agent.id);
+    expect((await chat.chat({ messageId }).events.get({ query: {} })).status).toBe(200);
+    const threads = await chat.threads.get({ query: {} });
+    expect(threads.data!.items.map((thread) => thread.id)).toEqual([threadId]);
+    expect((await chat.threads({ threadId }).messages.get({ query: {} })).status).toBe(200);
+    expect((await chat.threads({ threadId }).favorite.put()).status).toBe(204);
+    expect((await chat.threads({ threadId }).favorite.delete()).status).toBe(204);
+    expect((await chat.threads({ threadId }).patch({ title: 'Launch' })).status).toBe(204);
+    expect((await chat.chat({ messageId }).cancel.post()).status).toBe(204);
+    expect((await chat.threads({ threadId }).delete()).status).toBe(204);
+
+    expect((await send(await join('member'), agent.id, 'Hello')).status).toBe(403);
   });
 
   it("keeps an owner-scoped agent's chat to its owner", async () => {

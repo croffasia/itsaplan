@@ -4,12 +4,9 @@ import { type Maps } from '@/utils/project';
 import { formatDurationShort, formatShortDate, isDueOverdue } from '@/utils/dates';
 import { formatMinutes } from '@/utils/estimate';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
-import {
-  AssigneeAvatar,
-  DateBadge,
-  DelegateAvatar,
-} from '@/features/issue/components/shared/IssueBadges';
-import { PriorityIcon, StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import { AssigneeAvatar, DateBadge, DelegateAvatar } from '@/components/common/IssueBadges';
+import { PriorityIcon } from '@/components/common/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { type TableColumn } from '../../utils/table';
 import { TableLabelsCell } from './TableLabelsCell';
 
@@ -27,6 +24,12 @@ export function TableBuiltinCell({
 }) {
   const priorityLabel = usePriorityLabel();
   switch (column) {
+    case 'project':
+      return (
+        <div className="truncate text-xs text-muted-foreground">
+          {maps.projectById.get(issue.projectId)?.name ?? DASH}
+        </div>
+      );
     case 'status': {
       const col = maps.columnById.get(issue.columnId);
       return (
@@ -116,6 +119,12 @@ export function TableBuiltinCell({
       return (
         <div className="text-xs text-muted-foreground">
           {issue.estimateMinutes == null ? DASH : formatMinutes(issue.estimateMinutes)}
+        </div>
+      );
+    case 'loggedTime':
+      return (
+        <div className="text-xs text-muted-foreground">
+          {issue.loggedMinutes > 0 ? formatMinutes(issue.loggedMinutes) : DASH}
         </div>
       );
     case 'startDate':

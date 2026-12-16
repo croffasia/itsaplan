@@ -1,18 +1,25 @@
 import { Elysia, t } from 'elysia';
 import { authContext } from '#shared/auth-context';
-import { guards } from '#shared/guards';
+import { guards, requiresPermission } from '#shared/guards';
 import { requireUser } from '#shared/access';
 import { noContent } from '#shared/http';
 import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { paginate } from '#shared/pagination';
+import { valueList } from '#shared/schemas';
+import { projectColumns, scheduleProjects } from './access';
 import { nextCronRun } from './cron';
-import { checkScheduleOptions, isScheduleType } from './extension';
+import { checkScheduleOptions, isScheduleType, scheduleTypes } from './extension';
 import {
   AgentScheduleResponse,
   AgentSchedulePageResponse,
   agentSchedulePageQuery,
+  ScheduleAgentOptionsResponse,
+  workspaceScheduleOptionsQuery,
+  ScheduleProjectOptionsResponse,
+  workspaceSchedulePageQuery,
+  workspaceSchedulesParams,
   CanceledRunsResponse,
   QueuedRunResponse,
   ScheduleRunListResponse,
@@ -30,10 +37,38 @@ import {
   listAgentSchedules,
   listScheduleRuns,
   newScheduleTrigger,
+  scheduleAgents,
+  type AgentScheduleStatus,
+  type ScheduleFilter,
   requiredText,
   scheduleTriggerFields,
   updateAgentSchedule,
 } from './service';
+
+const scheduleFilter = (query: {
+  search?: string;
+  type?: string;
+  agentId?: string;
+  status?: string;
+}): ScheduleFilter => ({
+  search: query.search,
+  types: valueList(query.type),
+  agentIds: valueList(query.agentId)?.map(Number),
+  statuses: valueList(query.status) as AgentScheduleStatus[] | undefined,
+});
+
+const projectsOf = (
+  user: Parameters<typeof requireUser>[0],
+  workspaceId: number,
+  query: { projectIds?: string },
+  headers: Headers,
+) =>
+  scheduleProjects(
+    requireUser(user).id,
+    workspaceId,
+    valueList(query.projectIds)?.map(Number) ?? null,
+    headers,
+  );
 
 export const agentScheduleRoutes = new Elysia({
   name: 'agent-schedules',
@@ -42,9 +77,28 @@ export const agentScheduleRoutes = new Elysia({
   .use(authContext)
   .use(guards)
   .get(
+    '/agent-schedules/types/options',
+    ({ user }) => {
+      requireUser(user);
+      return scheduleTypes();
+    },
+    {
+      response: { 200: t.Array(t.String()), ...commonErrors },
+      detail: {
+        summary: 'List the agent schedule types',
+        description:
+          'The schedule types this instance runs: the values list_agent_schedules and ' +
+          'list_workspace_agent_schedules take in `type`.',
+        ...mcpTool('list_agent_schedule_types'),
+      },
+    },
+  )
+  .get(
     '/projects/:projectKey/agent-schedules',
     ({ project, user, query }) =>
-      paginate(query, (window) => listAgentSchedules(project.id, requireUser(user).id, window)),
+      paginate(query, (window) =>
+        listAgentSchedules([project.id], requireUser(user).id, window, scheduleFilter(query)),
+      ),
     {
       permission: ['agent_schedules', 'read'],
       query: agentSchedulePageQuery,
@@ -52,9 +106,90 @@ export const agentScheduleRoutes = new Elysia({
       detail: {
         summary: 'List agent schedules',
         description:
-          "One page of the project's agent schedules with their cron or column, next run, " +
-          'and last run, newest first.',
+          "List the project's agent schedules, one page at a time, newest first, with cron or " +
+          'column, next run and last run; by text in the name or the task, type, agent and status.',
         ...mcpTool('list_agent_schedules'),
+      },
+    },
+  )
+  .get(
+    '/projects/:projectKey/agent-schedules/agents/options',
+    ({ project }) => scheduleAgents([project.id]),
+    {
+      permission: ['agent_schedules', 'read'],
+      response: { 200: ScheduleAgentOptionsResponse, ...accessErrors },
+      detail: {
+        summary: "List the agents of a project's agent schedules",
+        description:
+          "The agents of the project's schedules by name: the values list_agent_schedules takes " +
+          'in `agentId`.',
+        ...mcpTool('list_agent_schedule_agents'),
+      },
+    },
+  )
+  .get(
+    '/workspaces/:workspaceId/agent-schedules',
+    async ({ user, params, query, request }) => {
+      const projects = await projectsOf(user, params.workspaceId, query, request.headers);
+      const ids = projects.map((one) => one.id);
+      return paginate(query, (window) =>
+        listAgentSchedules(ids, requireUser(user).id, window, scheduleFilter(query)),
+      );
+    },
+    {
+      params: workspaceSchedulesParams,
+      query: workspaceSchedulePageQuery,
+      response: { 200: AgentSchedulePageResponse, ...commonErrors },
+      detail: {
+        summary: "List the agent schedules of a workspace's projects",
+        description:
+          "List the agent schedules of the workspace's projects whose schedules you may read, or " +
+          'of those of them `projectIds` names, one page at a time, newest first; by text in the ' +
+          'name or the task, type, agent and status. For one project, use list_agent_schedules.',
+        ...requiresPermission(['agent_schedules', 'read']),
+        ...mcpTool('list_workspace_agent_schedules'),
+      },
+    },
+  )
+  .get(
+    '/workspaces/:workspaceId/agent-schedules/agents/options',
+    async ({ user, params, query, request }) => {
+      const projects = await projectsOf(user, params.workspaceId, query, request.headers);
+      return scheduleAgents(projects.map((one) => one.id));
+    },
+    {
+      params: workspaceSchedulesParams,
+      query: workspaceScheduleOptionsQuery,
+      response: { 200: ScheduleAgentOptionsResponse, ...commonErrors },
+      detail: {
+        summary: "List the agents of the agent schedules of a workspace's projects",
+        description:
+          "The agents of the schedules of the workspace's projects whose schedules you may read, " +
+          'or of those of them `projectIds` names, by name: the values ' +
+          'list_workspace_agent_schedules takes in `agentId`.',
+        ...requiresPermission(['agent_schedules', 'read']),
+        ...mcpTool('list_workspace_agent_schedule_agents'),
+      },
+    },
+  )
+  .get(
+    '/workspaces/:workspaceId/agent-schedules/projects/options',
+    async ({ user, params, query, request }) => {
+      const projects = await projectsOf(user, params.workspaceId, query, request.headers);
+      const columns = await projectColumns(projects.map((one) => one.id));
+      return projects.map((one) => ({ ...one, columns: columns.get(one.id)! }));
+    },
+    {
+      params: workspaceSchedulesParams,
+      query: workspaceScheduleOptionsQuery,
+      response: { 200: ScheduleProjectOptionsResponse, ...commonErrors },
+      detail: {
+        summary: "List the projects of a workspace's agent schedules",
+        description:
+          "The workspace's projects whose schedules you may read, or those of them `projectIds` " +
+          'names, with their columns and what you may do to their schedules.',
+        ...requiresPermission(['agent_schedules', 'read']),
+        ...mcpTool('list_workspace_agent_schedule_projects'),
       },
     },
   )
@@ -95,9 +230,8 @@ export const agentScheduleRoutes = new Elysia({
       detail: {
         summary: 'Create an agent schedule',
         description:
-          'Create a schedule that sends a task to an agent on a cron, on an issue each ' +
-          'time one enters a column, or on a type this instance adds. It starts active ' +
-          'unless status is given.',
+          'Create a schedule that sends a task to an agent: on a cron, on each issue that enters ' +
+          'a column, or on a type this instance adds. It starts active unless status is set.',
         ...mcpTool('create_agent_schedule'),
       },
     },
@@ -155,8 +289,8 @@ export const agentScheduleRoutes = new Elysia({
       detail: {
         summary: 'Update an agent schedule',
         description:
-          "Update a schedule's agent, task, cron or column, options, or status. Its type stays " +
-          'the one it was created with. A schedule that is not supported here answers 409.',
+          "Update a schedule's agent, task, cron, column, options or status. Its type cannot " +
+          'change. A schedule this instance does not support returns 409.',
         ...mcpTool('update_agent_schedule'),
       },
     },
@@ -175,7 +309,7 @@ export const agentScheduleRoutes = new Elysia({
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Delete an agent schedule',
-        description: 'Delete a schedule with its run history. Irreversible.',
+        description: 'Permanently delete a schedule and its run history.',
         ...mcpTool('delete_agent_schedule'),
       },
     },
@@ -199,9 +333,9 @@ export const agentScheduleRoutes = new Elysia({
       detail: {
         summary: 'Run an agent schedule now',
         description:
-          'Queue a run of the schedule now and return its run id. It runs in the background; ' +
-          "read the result with list_agent_schedule_runs. Only a 'cron' schedule runs on " +
-          'demand: the runs of the others work on the issue that started them.',
+          'Queue a run of the schedule now and return its run id. Read the result with ' +
+          "list_agent_schedule_runs. Only a 'cron' schedule can run on demand. Other runs work " +
+          'on the issue that started them.',
         ...mcpTool('run_agent_schedule'),
       },
     },
@@ -224,8 +358,8 @@ export const agentScheduleRoutes = new Elysia({
       detail: {
         summary: 'End the pending runs of an agent schedule',
         description:
-          'End every run of the schedule that has not started yet, so it is never run. ' +
-          'A run already being executed, and one that finished, are left as they are.',
+          'Cancel all runs of the schedule that have not ' +
+          'started. Runs in progress and finished runs do not change.',
         ...mcpTool('cancel_agent_schedule_runs'),
       },
     },
@@ -249,7 +383,7 @@ export const agentScheduleRoutes = new Elysia({
       response: { 200: CanceledRunsResponse, ...commonErrors },
       detail: {
         summary: 'End one pending run of an agent schedule',
-        description: 'End a run that has not started yet, so it is never run.',
+        description: 'Cancel a run that has not started.',
         ...mcpTool('cancel_agent_schedule_run'),
       },
     },
@@ -268,7 +402,7 @@ export const agentScheduleRoutes = new Elysia({
       detail: {
         summary: 'List agent schedule runs',
         description:
-          "The schedule's last 50 runs, newest first, with their status, output, and error.",
+          "List the schedule's last 50 runs, newest first, with status, output and error.",
         ...mcpTool('list_agent_schedule_runs'),
       },
     },

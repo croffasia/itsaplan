@@ -75,7 +75,7 @@ describe('agent run refusal', () => {
     });
 
     const events: AgentRunEvent[] = [];
-    for await (const event of streamAgent(agent.id, project.id, 'hi', {
+    for await (const event of streamAgent(agent.id, [project.id], 'hi', {
       callerUserId: owner.userId,
     })) {
       events.push(event);

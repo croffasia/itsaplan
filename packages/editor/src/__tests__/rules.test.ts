@@ -71,14 +71,26 @@ describe('documentColor', () => {
 });
 
 describe('isSafeDocumentImageSource', () => {
-  it('takes web URLs and the page uploads only', () => {
+  it('takes web URLs, the page uploads and the workspace files only', () => {
     expect(isSafeDocumentImageSource('https://img.example.com/a.png')).toBe(true);
     expect(
       isSafeDocumentImageSource(
         '/protected-media/projects/DQA/documents/24/assets/0a0b0c0d-0e0f-4a1b-8c2d-3e4f5a6b7c8d/raw',
       ),
     ).toBe(true);
-    for (const src of ['/media/x.png', 'x', 'javascript:alert(1)', 'https://user:pw@x.y/a.png'])
+    expect(
+      isSafeDocumentImageSource(
+        '/protected-media/workspaces/3/files/0a0b0c0d-0e0f-4a1b-8c2d-3e4f5a6b7c8d/raw',
+      ),
+    ).toBe(true);
+    for (const src of [
+      '/media/x.png',
+      'x',
+      'javascript:alert(1)',
+      'https://user:pw@x.y/a.png',
+      '/protected-media/workspaces/3/files/x/raw',
+      '/workspaces/3/files/0a0b0c0d-0e0f-4a1b-8c2d-3e4f5a6b7c8d/raw',
+    ])
       expect(isSafeDocumentImageSource(src)).toBe(false);
   });
 });

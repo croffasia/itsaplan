@@ -39,11 +39,11 @@ spec:
             - name: S3_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "itsaplan.fullname" . }}
+                  name: {{ include "itsaplan.secretName" . }}
                   key: S3_ACCESS_KEY_ID
             - name: S3_SECRET_ACCESS_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "itsaplan.fullname" . }}
+                  name: {{ include "itsaplan.secretName" . }}
                   key: S3_SECRET_ACCESS_KEY
 {{- end }}

@@ -1,4 +1,6 @@
 import { request } from '@/lib/api/core/client';
+import type { SlackApp, SlackAppPatch } from '@/lib/api/endpoints/slack';
+import type { DiscordApp, DiscordAppPatch } from '@/lib/api/endpoints/discord';
 import type { MemberRole } from '@/lib/api/endpoints/members';
 import type { TeamRole } from '@/lib/api/endpoints/teams';
 import type { NotificationEncryption } from '@/lib/api/endpoints/notificationSettings';
@@ -23,6 +25,8 @@ export interface InstanceAuthSettings {
   emailPassword: boolean;
   trustProviderEmails: boolean;
   personalWorkspaces: boolean;
+  // False in a build that gives nobody but god a workspace; personalWorkspaces then does nothing.
+  personalWorkspacesAvailable: boolean;
   // Days an invite link stays valid; 0 means invites never expire.
   inviteTtlDays: number;
   inviteSearch: boolean;
@@ -154,6 +158,26 @@ export interface InstanceTelegramSettingsPatch {
   botToken?: string;
 }
 
+// The instance Slack app: what every workspace's projects send Slack notifications
+// through unless a workspace set an app of its own.
+export interface InstanceSlackSettings extends SlackApp {
+  enabled: boolean;
+}
+
+export interface InstanceSlackSettingsPatch extends SlackAppPatch {
+  enabled?: boolean;
+}
+
+// The instance Discord application: what every workspace's projects send Discord
+// notifications through unless a workspace set an application of its own.
+export interface InstanceDiscordSettings extends DiscordApp {
+  enabled: boolean;
+}
+
+export interface InstanceDiscordSettingsPatch extends DiscordAppPatch {
+  enabled?: boolean;
+}
+
 // One account in the instance user directory. `role` is the global better-auth role
 // ("god" for the instance owner), which is unrelated to project membership.
 export interface InstanceUser {
@@ -183,12 +207,7 @@ export interface InstanceUserProject {
   roleId: number | null;
   roleName: string | null;
   permissions: Permissions;
-  // How many owners the project has. 1 on a project this user owns means deleting
-  // the account would leave the project with nobody who can manage it, unless it is in a
-  // workspace of theirs.
   ownerCount: number;
-  // In a workspace this user owns: it passes to the instance owner with the account.
-  inOwnWorkspace: boolean;
   joinedAt: string;
 }
 
@@ -334,6 +353,23 @@ export const testEmailDraft = (draft: EmailDraft) =>
     body: JSON.stringify(draft),
   });
 
+export const getInstanceSlackSettings = () => request<InstanceSlackSettings>('/god/slack-settings');
+
+export const updateInstanceSlackSettings = (patch: InstanceSlackSettingsPatch) =>
+  request<InstanceSlackSettings>('/god/slack-settings', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+
+export const getInstanceDiscordSettings = () =>
+  request<InstanceDiscordSettings>('/god/discord-settings');
+
+export const updateInstanceDiscordSettings = (patch: InstanceDiscordSettingsPatch) =>
+  request<InstanceDiscordSettings>('/god/discord-settings', {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+
 export const getInstanceTelegramSettings = () =>
   request<InstanceTelegramSettings>('/god/telegram-settings');
 
@@ -408,13 +444,17 @@ export const updateInstanceApiDocsSettings = (body: ApiDocsSettings) =>
   });
 
 export interface ApiKeySettings {
-  // 0 sets no limit.
+  // 0 sets no limit, or leaves requestsPerMinuteCap where there is one.
   requestsPerMinute: number;
+  // The most requestsPerMinute may be on this instance; 0 when nothing caps it.
+  requestsPerMinuteCap: number;
 }
 
 export const getInstanceApiKeySettings = () => request<ApiKeySettings>('/god/api-key-settings');
 
-export const updateInstanceApiKeySettings = (body: ApiKeySettings) =>
+export type ApiKeySettingsBody = Pick<ApiKeySettings, 'requestsPerMinute'>;
+
+export const updateInstanceApiKeySettings = (body: ApiKeySettingsBody) =>
   request<ApiKeySettings>('/god/api-key-settings', {
     method: 'PUT',
     body: JSON.stringify(body),
@@ -518,12 +558,8 @@ export const setInstanceUserActive = (userId: string, active: boolean) =>
 export const verifyInstanceUserEmail = (userId: string) =>
   request<InstanceUserDetail>(`/god/users/${userId}/verify-email`, { method: 'POST' });
 
-// `withProjects` takes down the projects the user owns alone; without it the API
-// refuses to delete an account that would leave a project ownerless.
-export const deleteInstanceUser = (userId: string, withProjects: boolean) =>
-  request<void>(`/god/users/${userId}${withProjects ? '?withProjects=true' : ''}`, {
-    method: 'DELETE',
-  });
+export const deleteInstanceUser = (userId: string) =>
+  request<void>(`/god/users/${userId}`, { method: 'DELETE' });
 
 // The instance project directory: one page of projects, and one project with its
 // members. Search and paging run on the server.

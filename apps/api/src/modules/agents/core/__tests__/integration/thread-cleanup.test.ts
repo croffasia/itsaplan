@@ -134,18 +134,30 @@ describe('agent thread cleanup', () => {
     expect(await threadExists(`chat:${other.id}:${owner.userId}:t1`)).toBe(true);
   });
 
-  it("deletes the threads of a project's agents when the project is deleted", async () => {
+  it("deletes the threads of a project's agents and their stars when the project is deleted", async () => {
     const { owner, asOwner, columnId } = await setup();
     const agent = await createInternalAgent(asOwner, 'Design Bot', 'design');
     const issue = await createIssue(asOwner, columnId, 'Ship it');
-    await seedChatThread(`chat:${agent.id}:${owner.userId}:t1`, owner.userId, agent);
+    const chatThread = `chat:${agent.id}:${owner.userId}:t1`;
+    await seedChatThread(chatThread, owner.userId, agent);
     const runThread = await seedIssueThread(agent, issue.id);
+    const star = await asOwner
+      .projects({ projectKey: 'MKT' })
+      ['ai-agents']({ agentId: agent.id })
+      .threads({ threadId: chatThread })
+      .favorite.put();
+    expect(star.status).toBe(204);
 
     const res = await asOwner.projects({ projectKey: 'MKT' }).delete();
     expect(res.status).toBe(204);
 
-    expect(await threadExists(`chat:${agent.id}:${owner.userId}:t1`)).toBe(false);
+    expect(await threadExists(chatThread)).toBe(false);
     expect(await threadExists(runThread)).toBe(false);
+    // The agent outlives the project, so no cascade deletes its star.
+    const stars = (await db.execute(
+      sql`SELECT count(*)::int AS n FROM agent_chat_favorite WHERE thread_id = ${chatThread}`,
+    )) as unknown as Array<{ n: number }>;
+    expect(stars[0].n).toBe(0);
   });
 
   it("deletes a schedule's run thread when the schedule is deleted", async () => {

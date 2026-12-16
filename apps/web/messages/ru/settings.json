@@ -17,8 +17,7 @@
       "cron": "По расписанию",
       "status": "Когда задача попадает в статус"
     },
-    "moreTypes": "Больше триггеров в Cloud и Pro",
-    "moreTypesHint": "Новые задачи, назначения, метки и комментарии",
+    "moreTypes": "Доступно в It's a Plan Pro",
     "taskOptional": "Задача (необязательно)",
     "issueTaskPlaceholder": "Опиши критерии приёмки в описании задачи.",
     "issueTaskHint": "Агент получает задачу и то, что с ней произошло. Добавь, что с ней сделать.",
@@ -40,8 +39,8 @@
     "showPresets": "Показать готовые расписания",
     "presetEvery15Minutes": "Каждые 15 минут",
     "presetEveryHour": "Каждый час",
-    "presetEveryWeekdayAt9": "По будням в 9:00",
-    "presetEveryDayAt9": "Каждый день в 9:00",
+    "presetEveryWeekdayAt9": "По будням в {time}",
+    "presetEveryDayAt9": "Каждый день в {time}",
     "inputPlaceholder": "Every weekday at 9:00 AM или 0 9 * * 1-5",
     "runs": "Запуск: {description}",
     "clockLabel": "Часовой пояс",
@@ -51,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Активное",
     "statusPaused": "На паузе",
-    "unavailable": "Нужен Cloud или Pro",
-    "unavailableHint": "Создано в Cloud или Pro. Сохранено как есть, но здесь не запускается.",
+    "unavailable": "Нужен It's a Plan Pro",
+    "unavailableHint": "Создано в It's a Plan Pro. Сохранено как есть, но здесь не запускается.",
     "viewTask": "Посмотреть задачу",
     "noRunsShort": "Запусков пока нет",
     "pause": "Приостановить расписание",
@@ -87,30 +86,42 @@
     "createAgent": "Создать агента",
     "empty": "Расписаний пока нет",
     "emptyHint": "Выберите агента, задачу и как часто она запускается.",
-    "deleteMessage": "Расписание <v>{name}</v> и его история запусков будут удалены. Это нельзя отменить."
+    "deleteMessage": "Расписание <v>{name}</v> и его история запусков будут удалены. Это нельзя отменить.",
+    "search": "Найти по названию или задаче",
+    "noMatch": "Расписания не найдены",
+    "noMatchHint": "Измените запрос или фильтры.",
+    "filterType": "Запуск",
+    "filterStatus": "Статус",
+    "home": {
+      "subtitle": "Расписания агентов во всех доступных вам проектах {workspace}.",
+      "emptyHint": "Расписание запускает задачу для агента одного из ваших проектов.",
+      "team": "Команда",
+      "project": "Проект"
+    },
+    "events": {
+      "issue": {
+        "created": "Задача создана",
+        "assigned": "Задаче назначен исполнитель",
+        "label_added": "Добавлена метка"
+      },
+      "comment": {
+        "created": "Добавлен комментарий"
+      },
+      "request": {
+        "received": "Пришла заявка",
+        "accepted": "Заявка принята",
+        "merged": "Заявка объединена",
+        "declined": "Заявка отклонена"
+      }
+    },
+    "groups": {
+      "issue": "Задача",
+      "request": "Заявка"
+    }
   },
   "agents": {
     "empty": "Агентов пока нет",
     "emptyHint": "Команда подключает их к проекту в своих настройках."
-  },
-  "notifications": {
-    "title": "Уведомления",
-    "description": "Выберите, о каких событиях задач вы получаете уведомления и куда.",
-    "email": "Почта",
-    "telegram": "Telegram",
-    "push": "Push",
-    "events": {
-      "assigned": "Назначен на задачу",
-      "mentioned": "Упомянут в задаче или документе",
-      "commented": "Новый комментарий в задаче, за которой вы следите",
-      "state_changed": "Изменился статус задачи, за которой вы следите",
-      "reacted": "Реакция на ваш комментарий"
-    },
-    "eventsTitle": "События",
-    "telegramAccount": "Аккаунт Telegram",
-    "telegramAccountHint": "Telegram-уведомления приходят в аккаунт, подключённый к вашему профилю, по всем проектам, где вы состоите.",
-    "noTelegramAccount": "Аккаунт Telegram не подключён",
-    "preferencesSaved": "Настройки уведомлений сохранены"
   },
   "transfer": {
     "actions": {
@@ -137,7 +148,7 @@
       "dashboards": "Графики и метрики на сохранённых дашбордах.",
       "initiatives": "Группы задач, которые ведутся как одна работа.",
       "cycles": "Ограниченные по времени периоды работы, в которые планируются задачи.",
-      "notes": "Свободные доски со стикерами.",
+      "notes": "Свободные холсты со стикерами.",
       "subtasks": "Задачи, разбитые на подзадачи под родительской.",
       "checklists": "Списки шагов внутри задачи.",
       "issueStats": "Сколько задача провела в каждом статусе.",
@@ -162,6 +173,12 @@
     "timeEstimateHint": "Вводится часами и минутами, например 1h 30m.",
     "timeLogging": "Учёт времени",
     "timeLoggingHint": "Участники записывают время, потраченное на задачу.",
+    "checklists": "Чек-листы",
+    "checklistsHint": "Когда задачу можно завершить.",
+    "requireClosedChecklists": "Завершать задачу, только когда чек-листы выполнены",
+    "requireClosedChecklistsHint": "Задачу с неотмеченным пунктом нельзя перевести в завершённый статус.",
+    "statusOn": "Включено",
+    "statusOff": "Выключено",
     "archive": "Архив",
     "archiveHint": "Архивировать залежавшиеся закрытые задачи, чтобы доска оставалась чистой.",
     "completedIssues": "Выполненные задачи",
@@ -181,12 +198,14 @@
     "deleteTitle": "Удалить статус «{name}»",
     "deleteConfirm": "Удалить статус",
     "moveAndDelete": "Перенести и удалить статус",
+    "deleteWithIssues": "{count, plural, one {Удалить статус и # задачу} few {Удалить статус и # задачи} many {Удалить статус и # задач} other {Удалить статус и # задачи}}",
     "deleteNoIssues": "В этом статусе нет задач. Он будет удалён.",
     "deleteHasIssues": "В этом статусе {count, plural, one {# задача} few {# задачи} many {# задач} other {# задачи}}. Выберите, что с ними сделать.",
+    "deleteHasArchived": "{count, plural, =1 {В этом статусе 1 задача, она в архиве. Выберите, что с ней сделать.} one {В этом статусе # задача, из них в архиве: {archived}. Выберите, что с ними сделать.} few {В этом статусе # задачи, из них в архиве: {archived}. Выберите, что с ними сделать.} many {В этом статусе # задач, из них в архиве: {archived}. Выберите, что с ними сделать.} other {В этом статусе # задачи, из них в архиве: {archived}. Выберите, что с ними сделать.}}",
     "moveIssues": "Перенести задачи в другой статус",
     "selectState": "Выберите статус",
-    "stateOption": "{name} ({type})",
     "deleteIssues": "Удалить задачи навсегда",
+    "deleteIssuesHint": "{count, plural, =1 {Задача удаляется вместе с комментариями и историей.} other {Все задачи ({count}) удаляются вместе с комментариями и историей.}}",
     "menu": "Импорт и экспорт статусов",
     "copy": "Скопировать статусы",
     "paste": "Вставить статусы",
@@ -291,7 +310,8 @@
       "datetime_range": "дата и диапазон времени",
       "select": "выбор",
       "multi_select": "мультивыбор",
-      "member": "участник"
+      "member": "участник",
+      "multi_member": "участники"
     },
     "global": "Общие (все типы)",
     "globalShort": "Общее",
@@ -348,6 +368,7 @@
       "thenSet": "Устанавливает"
     },
     "when": "Когда",
+    "whenAny": "Когда любое из",
     "alwaysAvailable": "Доступно всегда",
     "noChanges": "Без изменений",
     "edit": "Редактировать действие",
@@ -358,15 +379,14 @@
     "deleteMessage": "Действие будет убрано со всех задач. Это нельзя отменить.",
     "dialogNew": "Новое действие",
     "dialogEdit": "Редактировать действие",
-    "dialogHint": "Выберите иконку, назовите действие и укажите, к каким задачам оно применяется и что меняет.",
     "namePlaceholder": "Название действия (напр. Согласовать)",
     "availableWhen": "Доступно когда",
-    "noConditions": "Условий нет. Доступно всегда.",
+    "addCondition": "Условие",
     "thenSet": "Установить",
+    "preview": "На задаче:",
     "create": "Создать действие",
     "creating": "Создание…",
     "save": "Сохранить действие",
-    "addField": "Добавить поле",
     "removeField": "Убрать поле",
     "icon": "Иконка действия",
     "searchIcons": "Поиск иконок",
@@ -378,11 +398,11 @@
     "emptyTitle": "Вебхуков пока нет",
     "emptyHint": "Укажите URL и выберите, какие события отправлять.",
     "columns": {
-      "endpoint": "Эндпоинт",
+      "endpoint": "URL",
       "events": "События"
     },
     "active": "Активный",
-    "disabled": "Выключен",
+    "disabled": "Неактивный",
     "hideSecret": "Скрыть секрет",
     "revealSecret": "Показать секрет",
     "copySecret": "Скопировать секрет",
@@ -398,8 +418,8 @@
     "deleteMessage": "Доставки на <v>{url}</v> прекратятся. Это нельзя отменить.",
     "dialogNew": "Новый вебхук",
     "dialogEdit": "Редактировать вебхук",
-    "dialogHint": "Укажите URL и выберите, какие события проекта отправлять.",
-    "payloadUrl": "URL для запросов",
+    "dialogHint": "Каждое выбранное событие отправляется на URL подписанным POST-запросом.",
+    "payloadUrl": "URL",
     "events": "События",
     "create": "Создать вебхук",
     "creating": "Создание…",
@@ -409,23 +429,81 @@
     "endOfHistory": "Конец истории",
     "queued": "В очереди",
     "attempts": "·{count} попыток",
-    "sent": "Отправлено",
+    "sent": "Запрос",
     "response": "Ответ",
     "responseWithStatus": "Ответ · HTTP {status}",
-    "noResponse": "(без ответа)",
+    "noResponse": "Пусто",
     "statuses": {
       "success": "Успех",
       "failed": "Ошибка",
       "pending": "Ожидает"
+    },
+    "signingSecret": "Секрет подписи",
+    "showExample": "Пример {event}",
+    "exampleSignature": "В каждом запросе есть <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> — время Unix в секундах. <c>v1</c> — HMAC-SHA256 в hex от <c>t</c>, точки и исходного тела, ключ — секрет подписи.",
+    "eventGroups": {
+      "issue": "Задачи",
+      "comment": "Комментарии",
+      "agent_run": "Запуски агентов"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Создана",
+          "hint": "Создана задача."
+        },
+        "updated": {
+          "label": "Изменена",
+          "hint": "Изменилось любое поле задачи. Архивация и восстановление тоже считаются."
+        },
+        "deleted": {
+          "label": "Удалена",
+          "hint": "Задача удалена. В теле — задача в последнем виде."
+        },
+        "assigned": {
+          "label": "Назначена",
+          "hint": "Сменился исполнитель. issue.updated тоже отправляется."
+        },
+        "state_changed": {
+          "label": "Сменился статус",
+          "hint": "Задача перешла в другую колонку. issue.updated тоже отправляется."
+        },
+        "label_changed": {
+          "label": "Изменились метки",
+          "hint": "Метки добавлены или сняты. Их список — в labelChange."
+        },
+        "link_changed": {
+          "label": "Изменились связи",
+          "hint": "Связь между двумя задачами добавлена или удалена. Отправляется по одному разу для каждой задачи. issue.updated не отправляется."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Создан",
+          "hint": "Опубликован комментарий."
+        },
+        "updated": {
+          "label": "Изменён",
+          "hint": "Изменился текст комментария."
+        },
+        "deleted": {
+          "label": "Удалён",
+          "hint": "Комментарий удалён."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Завершён",
+          "hint": "Запуск агента завершился: success, failed или canceled. Ответ агента в тело не входит."
+        }
+      }
     }
   },
   "git": {
     "enable": "Включить интеграцию с репозиторием",
-    "enableHint": "Ветки и pull request с ключом задачи связываются с ней автоматически.",
+    "enableHint": "Включите, чтобы связывать pull request с задачами и синхронизировать задачи репозиториев.",
     "connection": "Подключение",
     "connectionHint": "Подключите репозиторий на GitHub, GitLab, Gitea, Forgejo или Bitbucket.",
-    "webhookEndpoint": "Адрес webhook",
-    "webhookEndpointHint": "Один адрес принимает события веток, pull request и CI из всех подключённых репозиториев.",
     "payloadUrl": "URL для запросов",
     "webhookSecret": "Секрет вебхука",
     "howToConnect": "Как подключить",
@@ -435,33 +513,32 @@
     "hintGithub": "В репозитории: <b>Settings → Webhooks → Add webhook</b>. Включите <b>Pull requests</b>, <b>Check runs</b> и события создания/удаления веток.",
     "hintGitlab": "В проекте: <b>Settings → Webhooks → Add new webhook</b>. Включите события <b>Merge request</b>, <b>Pipeline</b> и <b>Push</b>.",
     "hintGitea": "Добавьте webhook типа <b>Gitea</b> или <b>Forgejo</b> и включите pull request, а также создание и удаление веток.",
-    "hintBitbucket": "Добавьте webhook и включите события pull request, создания и удаления веток.",
+    "hintBitbucket": "Добавьте webhook и включите события Repository Push и Pull Request: Created, Updated, Merged, Declined.",
     "cliHint": "Нужен <link>GitHub CLI</link>. Замените <code>{placeholder}</code> на свой репозиторий и выполните команду в терминале.",
     "gitlabCliHint": "Нужен <link>GitLab CLI</link>. Выполните команду из каталога репозитория.",
     "commandCopied": "Команда скопирована. Замените owner/repo и выполните её.",
     "nativeConnections": "Подключения провайдеров",
-    "nativeConnectionsRecommended": "Подключения провайдеров · Рекомендуется",
+    "nativeDescription": "Аккаунты в сервисах репозиториев. Проекты выбирают из них свои репозитории.",
+    "nativeEmpty": "Пока ничего не подключено. Проекты синхронизируются с репозиториями через аккаунты, подключённые здесь.",
     "nativeConnectionsHint": "Авторизуйте Git-провайдера, выберите репозитории, а Plan настроит webhooks автоматически.",
-    "nativeConnectProvider": "Подключить {provider}",
-    "nativeNoConnections": "Аккаунты провайдеров пока не подключены. Ниже остаётся ручная настройка webhook.",
     "nativeAskTeamManager": "Попросите владельца или менеджера команды подключить аккаунт провайдера.",
-    "nativeConnectTitle": "Подключить {provider}",
+    "nativeConnectHostTitle": "Подключить сервис репозиториев",
+    "nativeConnectHostHint": "Проекты будут выбирать репозитории из этого аккаунта.",
     "nativeTokenHint": {
-      "github": "Используйте fine-grained token с правами Metadata read, Webhooks write и Pull requests write для подключаемых репозиториев.",
-      "gitlab": "Используйте personal access token с доступом API. В списке будут только проекты, где вы Maintainer или Owner.",
-      "gitea": "Используйте токен доступа с правом управлять webhooks в подключаемых репозиториях.",
-      "forgejo": "Используйте токен доступа с правом управлять webhooks в подключаемых репозиториях.",
-      "bitbucket": "Используйте токен Bitbucket Cloud, который может читать пользователя, рабочие пространства и репозитории, управлять webhooks репозиториев и комментировать pull requests."
+      "github": "Fine-grained токен с правом чтения Metadata и записи Webhooks, Pull requests и Issues.",
+      "gitlab": "Personal access token с доступом к API. Показываются проекты, где вы Maintainer или Owner.",
+      "gitea": "Токен с правом управлять webhooks и писать задачи в репозиториях.",
+      "forgejo": "Токен с правом управлять webhooks и писать задачи в репозиториях.",
+      "bitbucket": "API-токен Atlassian со scope'ами {scopes}. Или токен доступа с правами Repositories read, Pull requests write и Webhooks."
     },
-    "nativeBaseUrl": "Адрес провайдера",
+    "bitbucketWorkspace": "Рабочее пространство (необязательно)",
+    "bitbucketWorkspaceHint": "Только для токена доступа: ID рабочего пространства из адреса на bitbucket.org.",
     "nativeAccessToken": "Токен доступа",
-    "nativeTokenStored": "Токен хранится в зашифрованном виде и никогда не возвращается через API.",
+    "nativeTokenStored": "Хранится зашифрованным.",
     "nativeCancel": "Отмена",
     "nativeConnect": "Подключить",
     "nativeConnecting": "Подключение…",
     "nativeConnected": "{provider} подключён",
-    "nativeConnectFailed": "Не удалось подключить провайдера.",
-    "nativeConnectedStatus": "Подключено",
     "nativeChooseRepositories": "Выбрать репозитории",
     "nativeChooseRepositoriesHint": "Репозитории аккаунта {account}, где разрешено управление webhooks.",
     "nativeSearchRepositories": "Поиск репозиториев…",
@@ -475,38 +552,104 @@
     "nativeRepositoriesConnected": "Подключено репозиториев: {count}",
     "nativeRepositoryConnectFailed": "Не удалось подключить выбранные репозитории.",
     "nativeRepositoryLimit": "За один раз можно подключить не более 50 репозиториев.",
-    "nativeNoConnectedRepositories": "Репозитории ещё не выбраны.",
     "nativeWebhookActive": "Webhook активен",
     "nativeWebhookError": "Требует внимания",
-    "nativeDisconnectProvider": "Отключить провайдера",
+    "nativeDisconnectProvider": "Отключить {provider}",
+    "nativeDisconnect": "Отключить",
+    "nativeDisconnectTitle": "Отключить {provider}?",
+    "nativeDisconnectWarning": "Проекты перестанут синхронизировать задачи и pull requests с его репозиториями. Plan удалит созданные им webhooks.",
     "nativeDisconnectRepository": "Отключить репозиторий",
-    "nativeDisconnectConfirm": "Отключить {provider} и удалить все webhooks, которыми управляет Plan?",
     "nativeDisconnected": "{provider} отключён",
     "nativeRepositoryDisconnected": "Репозиторий отключён",
-    "nativeDisconnectFailed": "Не удалось отключить интеграцию.",
     "gitlabCommandCopied": "Команда скопирована. Выполните её из каталога репозитория.",
     "copied": "{label} скопировано",
-    "noDelivery": "Пока ничего не приходило.",
-    "repositories": "Репозитории",
-    "repositoriesHint": "Репозитории, недавно отправлявшие события в этот проект.",
-    "repositoryMeta": "{provider} · получено {ago}",
+    "repositories": "Подключённые репозитории",
+    "repositoriesHint": "Ветки и pull request связываются с задачами, которые в них указаны, например KEY-123.",
     "automations": "Автоматизации pull request",
-    "automationsHint": "Ключ задачи в имени ветки связывает её автоматически. Magic words в pull request управляют закрытием; «Skip KEY-123» также удаляет существующую связь.",
-    "linkbackComments": "Публиковать обратную ссылку",
-    "linkbackCommentsHint": "Оставлять комментарий в новом связанном pull request от подключённого аккаунта. Включено по умолчанию.",
-    "onMerge": "Когда привязанный pull request смержен",
-    "onMergeHint": "Только при мерже в ветку по умолчанию.",
+    "automationsHint": "Напишите «Fixes KEY-123» в названии или описании pull request, чтобы задача закрылась при мерже. «Skip KEY-123» отвязывает задачу.",
+    "linkbackComments": "Комментировать связанные pull request",
+    "linkbackCommentsHint": "Публикуется от аккаунта провайдера, со ссылками на задачи.",
+    "onMerge": "При мерже",
+    "onMergeHint": "Для «Fixes», «Closes» и других закрывающих слов, при мерже в ветку по умолчанию.",
     "onMergeNone": "Первый статус группы «Завершено»",
-    "onOpen": "Когда привязанный pull request открыт",
-    "onOpenHint": "Переносит только задачи, которые ещё не начали. Задачи в работе и закрытые остаются на месте.",
+    "onOpen": "При открытии",
+    "onOpenHint": "Переносит задачи на доске только вперёд.",
     "onOpenNone": "Ничего не делать",
     "changeState": "Изменить статус…",
-    "noState": "Статусов нет."
+    "noState": "Статусов нет.",
+    "connectRepository": "Подключить репозиторий",
+    "addProviderAccount": "Добавить аккаунт провайдера",
+    "noRepositories": "Репозиториев пока нет. Подключите репозиторий через аккаунт провайдера или вручную через вебхук.",
+    "managedRepositoryMeta": "{provider} · {account}",
+    "manualRepositoryMeta": "{provider} · ручной webhook · последнее событие {ago}",
+    "connectWithAccount": "Подключить через аккаунт",
+    "repositorySettings": "Настройки синхронизации задач",
+    "issueSyncBadge": {
+      "one_way": "Задачи: в одну сторону",
+      "two_way": "Задачи: в обе стороны"
+    },
+    "issueSyncHint": "Переносить задачи этого репозитория на доску.",
+    "issueSync": "Синхронизация задач",
+    "issueSyncModes": {
+      "off": "Выключено",
+      "one_way": "В одну сторону",
+      "two_way": "В обе стороны"
+    },
+    "issueSyncModeHints": {
+      "off": "Задачи остаются в репозитории.",
+      "one_way": "Новые задачи появляются на доске. Если закрыть или переоткрыть задачу на доске, то же произойдёт в репозитории.",
+      "two_way": "Как «В одну сторону». Правки, метки, закрытие и переоткрытие в репозитории тоже обновляют задачу на доске."
+    },
+    "issueColumn": "Колонка для новых задач",
+    "issueColumnHint": "Сюда же попадают импортированные задачи. При синхронизации в обе стороны — и переоткрытые.",
+    "issueColumnNone": "Первая колонка",
+    "issueComments": "Копировать комментарии",
+    "issueCommentsHint": "Новые комментарии из репозитория копируются в задачу на доске.",
+    "importIssues": "Импорт открытых задач",
+    "importIssuesHint": "Задачи, которые уже есть на доске, пропускаются.",
+    "importIssuesAction": "Импортировать",
+    "importingIssues": "Импорт… Уже добавлено: {created}.",
+    "issuesImported": "Импорт завершён: добавлено {created}, уже на доске {skipped}.",
+    "labelMapping": "Метки",
+    "labelMappingHint": "Сопоставьте каждую метку репозитория с меткой проекта или типом задачи. Несопоставленные метки игнорируются.",
+    "mapAs": "Чем станет {name}",
+    "mapAsLabel": "Метка",
+    "mapAsType": "Тип",
+    "notMapped": "Не сопоставлено",
+    "changeLabel": "Изменить метку…",
+    "noLabel": "Меток нет.",
+    "createLabelFrom": "Создать метку \"{name}\"",
+    "createTypeFrom": "Создать тип \"{name}\"",
+    "changeType": "Изменить тип…",
+    "noType": "Нет типа.",
+    "noRepositoryLabels": "В этом репозитории нет меток.",
+    "manualSetupHint": "Для репозитория, к которому нет доступа ни у одного аккаунта провайдера. Так задачи не синхронизируются.",
+    "issueCommentsPush": "Отправлять комментарии в репозиторий",
+    "issueCommentsPushHint": "Комментарии, написанные здесь, публикуются в задаче репозитория от аккаунта их автора.",
+    "issueCommentsPushAs": "Ваши уходят от {login}.",
+    "issueCommentsPushNotice": "Комментарии уходят только от участников, подключивших аккаунт {provider} в профиле. Ваши остаются здесь.",
+    "accountConnectAction": "Подключить аккаунт {provider}",
+    "accountConnectTitle": "Подключить аккаунт репозитория",
+    "accountConnectHint": "Комментарии к синхронизированным задачам будут публиковаться от вашего имени.",
+    "accountHost": "Сервис",
+    "accountAddress": "Адрес",
+    "accountCreateToken": "Создать токен",
+    "accountNoRepositories": "Токену не доступен ни один репозиторий.",
+    "syncedRepositoriesEmpty": "Пока ни один проект не синхронизируется с его репозиториями.",
+    "allRepositories": "Все репозитории",
+    "allRepositoriesTeamHint": "Репозитории, где токен может управлять webhooks.",
+    "allRepositoriesAccountHint": "Репозитории, которые токен может читать, включая публичные.",
+    "accountTokenHint": "Нужен доступ на запись комментариев к задачам. Хранится зашифрованным.",
+    "accountCheck": "Проверить токен",
+    "accountSignsInAs": "Токен входит как {login}.",
+    "accountConnectThis": "Подключить",
+    "accountCheckFailed": "Не удалось проверить токен.",
+    "accountConnected": "Аккаунт {provider} подключён"
   },
   "importExport": {
     "jiraPreview": {
       "title": "Импорт из Jira",
-      "description": "Перенос проекта из Jira Cloud или Data Center вместе с историей. Доступно в Cloud и в Pro-версии для своего сервера.",
+      "description": "Перенос проекта из Jira Cloud или Data Center вместе с историей. Доступно в It's a Plan Pro.",
       "items": {
         "hierarchy": "Типы задач, подзадачи и связи между задачами",
         "initiatives": "Эпики как инициативы, если вы это выберете",
@@ -519,7 +662,7 @@
     },
     "asanaPreview": {
       "title": "Импорт из Asana",
-      "description": "Перенос проекта из Asana вместе с историей. Доступно в Cloud и в Pro-версии для своего сервера.",
+      "description": "Перенос проекта из Asana вместе с историей. Доступно в It's a Plan Pro.",
       "items": {
         "hierarchy": "Подзадачи, вехи, согласования и зависимости",
         "sections": "Разделы как метки или инициативы, если вы это выберете",

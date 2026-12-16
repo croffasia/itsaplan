@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "{provider} issue · Open",
+  "repositoryIssueClosed": "{provider} issue · Closed",
   "system": "System",
   "viewValue": "view",
   "notFound": "Issue not found.",
@@ -29,12 +31,14 @@
     "timeOverBy": "{time} over",
     "startDate": "Start date",
     "dueDate": "Due date",
+    "noDueDate": "No due date",
     "properties": "Properties",
     "groupState": "State",
     "groupPeople": "People",
     "groupPlanning": "Planning",
     "groupLabels": "Labels",
-    "groupCustom": "Custom fields",
+    "groupCustom": "Project fields",
+    "groupSummary": "Summary",
     "empty": "Empty",
     "openInNewTab": "Open in new tab"
   },
@@ -46,6 +50,7 @@
     "assignee": "Assignee",
     "delegate": "Delegate",
     "initiative": "Initiative",
+    "changeInitiative": "Change initiative",
     "cycle": "Cycle",
     "dueDate": "Due date",
     "clearDueDate": "Clear due date",
@@ -110,7 +115,8 @@
     "archive": "Archive issue",
     "delete": "Delete issue",
     "shareIssue": "Share issue",
-    "move": "Move to another project"
+    "move": "Move to another project",
+    "more": "More actions"
   },
   "actions": {
     "deleteTitle": "Delete issue",
@@ -128,7 +134,7 @@
     "moveChooseProject": "Choose a project",
     "moveColumn": "Status",
     "moveColumnMatching": "Matching status",
-    "moveCarriedOver": "Type, labels and custom fields are kept where the target project has one of the same name. Cycle, initiative and links to issues in this project are removed.",
+    "moveCarriedOver": "Type, labels and custom fields are kept where the target project has one of the same name. Cycle and links to issues in this project are removed. The initiative stays.",
     "deleteQuestion": "Delete {issue}?",
     "archiveQuestion": "Archive {issue}?"
   },
@@ -142,14 +148,23 @@
     "submit": "Create issue",
     "template": "Template",
     "applyTemplate": "Apply template…",
-    "noTemplates": "No templates."
+    "noTemplates": "No templates.",
+    "pickProject": "Pick a project",
+    "noProject": "No project found"
+  },
+  "addBar": {
+    "subtask": "Subtask",
+    "checklist": "Checklist",
+    "link": "Link issue",
+    "doc": "Doc",
+    "file": "File",
+    "development": "Branch or PR",
+    "worklog": "Log time"
   },
   "attachments": {
     "title": "Attachments",
     "add": "Add",
     "uploading": "Uploading…",
-    "empty": "No attachments yet.",
-    "emptyHint": "Drop files here, or use Add to upload.",
     "dropToUpload": "Drop files to upload",
     "uploadFailed": "Upload failed",
     "uploadFailedCount": "{count, plural, one {Could not upload the file} other {Could not upload # files}}",
@@ -165,6 +180,7 @@
     "deleteFile": "Delete {name}",
     "deleteTitle": "Delete attachment",
     "deleteConfirmation": "Delete {name}? It is also removed from the description wherever it is embedded. This cannot be undone.",
+    "inComments": "{count, plural, one {In a comment. Remove it from the comment to delete the file.} other {In # comments. Remove it from them to delete the file.}}",
     "preview": "Preview {name}",
     "remove": "Remove {name}",
     "removeShort": "Remove",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "Checklists",
-    "empty": "No checklists yet.",
-    "emptyHint": "Use Add to track small steps without creating subtasks.",
     "titlePlaceholder": "Checklist title…",
     "addItem": "Add an item…",
     "dragToReorder": "Drag to reorder",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "Time logged",
-    "empty": "No time logged yet.",
-    "emptyHint": "Use Add to log the time you spent on this issue.",
     "time": "Time spent",
     "timePlaceholder": "1h 30m",
     "note": "Note",
@@ -200,7 +212,6 @@
   "links": {
     "title": "Links",
     "remove": "Remove the link to {issue}",
-    "emptyHint": "Use Add to link an issue that blocks, duplicates or relates to this one.",
     "newIssue": "New issue"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "Parent",
     "newSubtask": "New subtask",
     "addExisting": "Add an existing issue as a subtask",
-    "empty": "No subtasks yet.",
-    "emptyHint": "Use Add to break this issue down into subtasks.",
     "detach": "Detach {subtask}",
     "detachFromParent": "Detach from {parent}",
     "subtaskOf": "Subtask of {issue}",
@@ -269,9 +278,16 @@
     "deleteComment": "Delete comment",
     "deleteCommentTitle": "Delete this comment?",
     "deleteCommentConfirmation": "The comment and its replies will be permanently deleted.",
+    "deleteSyncedCommentConfirmation": "The comment will be permanently deleted. Its replies stay.",
     "reactions": "Reactions",
     "addReaction": "Add reaction",
-    "reactedBy": "{names} reacted with {emoji}"
+    "reactedBy": "{names} reacted with {emoji}",
+    "unsentTitle": "This comment won't reach {provider}",
+    "unsentBody": "Comments on this issue go to {provider} under each author's own account. You haven't connected yours, so this one stays here.",
+    "unsentHide": "Don't show again",
+    "unsentPostHere": "Post here only",
+    "unsentConnect": "Connect {provider}",
+    "openOnHost": "Open in {provider}"
   },
   "stats": {
     "title": "Stats",
@@ -289,7 +305,10 @@
     "startTime": "Start time",
     "endTime": "End time",
     "pickOption": "Pick an option…",
-    "noOption": "No option"
+    "noOption": "No option",
+    "addField": "Add field",
+    "findField": "Find a field…",
+    "noFields": "No fields found."
   },
   "editor": {
     "descriptionPlaceholder": "Add description…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "removed from cycle <v>{cycle}</v>",
     "cycleMoved": "moved from cycle <v>{from}</v> to <v>{to}</v>",
     "cycleSet": "planned into cycle <v>{cycle}</v>",
+    "initiativeRemoved": "removed from initiative <v>{initiative}</v>",
+    "initiativeMoved": "moved from initiative <v>{from}</v> to <v>{to}</v>",
+    "initiativeSet": "added to initiative <v>{initiative}</v>",
     "startDateSet": "set start date to <v>{date}</v>",
     "startDateRemoved": "removed start date",
     "dueDateSet": "set due date to <v>{date}</v>",
@@ -354,6 +376,7 @@
     "parentSet": "made this a subtask of <v>{parent}</v>",
     "subtaskAdded": "added subtask <v>{subtask}</v>",
     "subtaskRemoved": "removed subtask <v>{subtask}</v>",
+    "subtaskDeleted": "deleted subtask <v>{subtask}</v>",
     "checklistAdded": "added checklist <v>“{checklist}”</v>",
     "checklistRenamed": "renamed checklist <v>“{from}”</v> to <v>“{to}”</v>",
     "checklistRemoved": "removed checklist <v>“{checklist}”</v>",
@@ -384,7 +407,6 @@
     "unlink": "Unlink development item",
     "branch": "Branch",
     "add": "Add",
-    "empty": "Link an existing pull request or create one from a branch",
     "linkExisting": "Link existing",
     "linkExistingDescription": "Choose a pull request or merge request from a connected repository.",
     "createPullRequest": "Create pull request",
@@ -422,7 +444,6 @@
     "createdSuccess": "Pull request created and linked",
     "createFailed": "Could not create this pull request",
     "draft": "Draft",
-    "ready": "Ready",
     "open": "Open",
     "merged": "Merged",
     "closed": "Closed",
@@ -447,6 +468,7 @@
     "untitled": "Untitled"
   },
   "archived": "Archived",
+  "saved": "Saved",
   "activityHeading": "Activity",
   "feedTabAll": "All",
   "feedTabComments": "Comments",
@@ -478,7 +500,6 @@
     "state": "State",
     "type": "Type",
     "labels": "Labels",
-    "labelCount": "{count, plural, one {# label} other {# labels}}",
     "noMember": "Not set",
     "pickMember": "Pick someone…",
     "noCandidates": "Nobody to pick."
@@ -493,6 +514,10 @@
     "add": "Add {name} as a watcher",
     "remove": "Remove {name} from watchers",
     "watchingCount": "{count, plural, =0 {No watchers} one {# watcher} other {# watchers}}"
+  },
+  "favorite": {
+    "add": "Add to favorites",
+    "remove": "Remove from favorites"
   },
   "effects": {
     "cleared": "Cleared",
@@ -522,6 +547,7 @@
     "trace": "Latest recorded attempt",
     "noTrace": "No steps recorded yet.",
     "externalHint": "No steps were recorded. To see them, update the runner to the latest version.",
+    "notReceived": "The agent did not receive this run.",
     "attributes": "Attributes",
     "recordedAttempt": "Recorded attempt",
     "latestAttempt": "Latest attempt",
@@ -561,17 +587,26 @@
     "toolTime": "tools {duration}",
     "stepErrors": "{count, plural, one {# error} other {# errors}}",
     "modelCall": "Model call",
+    "thinking": "Thinking",
     "runsCount": "{count, plural, one {# run} other {# runs}}",
     "noResultYet": "The result appears when the agent answers.",
     "noResult": "The run ended without an answer.",
     "outputTail": "The answer was too long, so only its end is shown.",
     "openWorkItem": "Open work item",
     "scheduleRun": "Schedule: {name}",
+    "projectWork": "Project",
+    "me": "Me",
     "facts": {
       "status": "Status",
       "agent": "Agent",
       "trigger": "Trigger",
+      "initiator": "Initiator",
+      "startedBy": "Started by",
+      "canceledBy": "Stopped by",
+      "fromRun": "From run",
+      "firstRun": "First run",
       "workItem": "Work item",
+      "document": "Document",
       "schedule": "Schedule",
       "project": "Project",
       "created": "Created",
@@ -585,6 +620,10 @@
       "run": "Run"
     },
     "details": "Details",
+    "groupRun": "Run",
+    "groupOrigin": "Origin",
+    "groupTime": "Time",
+    "groupUsage": "Usage",
     "connection": {
       "push": "Invocation URL",
       "online": "Online",
@@ -600,15 +639,19 @@
     "traceTruncated": "Later steps are not shown because the run reached the recording limit. The result is not affected.",
     "selectRun": "Select a run to see its details",
     "runNotFound": "This run does not exist, or you do not have access to it.",
+    "runNumber": "Run #{id}",
+    "fullView": "Full view",
+    "compactView": "Compact view",
     "filterAll": "All",
     "filterFailed": "Failed",
-    "filterRuns": "Filter runs",
     "searchRuns": "Search by work item, schedule or agent",
+    "resizeList": "Resize the run list",
     "noMatches": "No runs match the filter.",
     "today": "Today",
     "yesterday": "Yesterday",
     "copyLink": "Copy link to this run",
     "linkCopied": "Link copied",
+    "stop": "Stop run",
     "runError": "Error",
     "showFailedStep": "Show the failed step",
     "runnerOfflineFor": "The runner for @{name} is offline",
@@ -619,5 +662,6 @@
     "attemptNotRecorded": "No steps were recorded for this attempt.",
     "contextTokens": "{size} tokens",
     "tokensSplit": "{input} in · {output} out"
-  }
+  },
+  "hiddenParents": "More parent issues"
 }

@@ -1,13 +1,16 @@
 'use client';
 
-import { Maximize2, Minimize2, Plus } from 'lucide-react';
+import { useIconHover } from '@animateicons/react';
+import { Maximize2Icon } from '@animateicons/react/lucide/maximize-2-icon';
+import { Minimize2Icon } from '@animateicons/react/lucide/minimize-2-icon';
+import { PlusIcon } from '@animateicons/react/lucide/plus-icon';
 import { useTranslations } from 'next-intl';
 import type { NoteBoardVisibility } from '@/lib/api/endpoints/noteBoards';
-import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import NoteBoardAccessList from './NoteBoardAccessList';
 import NoteBoardAccessPicker from './NoteBoardAccessPicker';
-import { VISIBILITY_ICON } from '../utils/visibility';
+import IconActionButton from '@/components/common/IconActionButton';
+import { ACCESS_ICON } from '@/components/common/access/accessVisibility';
 
 export default function NoteCanvasControls({
   projectKey,
@@ -33,7 +36,9 @@ export default function NoteCanvasControls({
   onToggleFullscreen: () => void;
 }) {
   const t = useTranslations('notes');
-  const VisibilityIcon = VISIBILITY_ICON[visibility];
+  const fullscreenHover = useIconHover();
+  const FullscreenIcon = fullscreen ? Minimize2Icon : Maximize2Icon;
+  const VisibilityIcon = ACCESS_ICON[visibility];
 
   function renderAccess() {
     if (canChangeVisibility) {
@@ -66,18 +71,19 @@ export default function NoteCanvasControls({
   return (
     <div className="absolute end-3 top-3 z-10 flex items-center gap-2">
       {canEdit && (
-        <Button variant="secondary" size="sm" onClick={onAddNote}>
-          <Plus className="size-4" /> {t('addNote')}
-        </Button>
+        <IconActionButton icon={PlusIcon} variant="secondary" size="sm" onClick={onAddNote}>
+          {t('addNote')}
+        </IconActionButton>
       )}
       {renderAccess()}
       <Tooltip>
         <TooltipTrigger
           aria-label={fullscreen ? t('exitFullscreen') : t('fullscreen')}
           onClick={onToggleFullscreen}
+          {...fullscreenHover.triggerProps}
           className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          {fullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
+          <FullscreenIcon ref={fullscreenHover.ref} size={14} />
         </TooltipTrigger>
         <TooltipContent>{fullscreen ? t('exitFullscreen') : t('fullscreen')}</TooltipContent>
       </Tooltip>

@@ -7,6 +7,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { AlignedHeading, AlignedParagraph } from './aligned-blocks';
 import { BlockId } from './block-id';
 import { DocumentColor, DocumentHighlight } from './color';
+import { DocumentBlock } from './document-block';
 import { MarkdownImage } from './image';
 import { DocumentLink } from './link';
 import { MentionNode } from './mention';
@@ -19,6 +20,7 @@ import { MarkdownTaskList } from './task-list';
 export type DocumentEditorParts = {
   blockId?: AnyExtension;
   codeBlock?: AnyExtension;
+  documentBlock?: AnyExtension;
   image?: typeof MarkdownImage;
   mention?: AnyExtension;
 };
@@ -33,6 +35,8 @@ export function documentExtensions(parts: DocumentEditorParts = {}): AnyExtensio
       paragraph: false,
       heading: false,
       link: false,
+      // Inline code is not prose, so the browser's spellcheck skips it.
+      code: { HTMLAttributes: { spellcheck: 'false' } },
       // Its paragraph is added before collab starts, so the server copy never gets it.
       trailingNode: false,
     }),
@@ -56,6 +60,7 @@ export function documentExtensions(parts: DocumentEditorParts = {}): AnyExtensio
     DocumentHighlight.configure({ multicolor: true }),
     TextAlign.configure({ types: ['heading', 'paragraph'], alignments: TEXT_ALIGNMENTS }),
     parts.mention ?? MentionNode,
+    parts.documentBlock ?? DocumentBlock,
   ];
 }
 

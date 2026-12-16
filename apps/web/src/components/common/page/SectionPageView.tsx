@@ -12,11 +12,20 @@ export const SECTION_COLUMN_CLASS = 'min-w-[800px] max-w-[60%]';
 // `widthClassName` overrides the column outright.
 // The column is a flex column at least as tall as the viewport area, so a child
 // marked `flex-1` (an empty state) fills the space left under the header.
+// `fill` fits the column to the viewport area instead: the header stays and a child
+// marked `flex-1` scrolls itself (a timeline with a sticky date header), down to the
+// bottom edge.
+// `--page-x` is the column's side padding, for a child that spans the column edge to edge
+// and still lines its text up with the header.
+// `bleed` keeps the header in the column and lays the children under it across the whole
+// area, edge to edge and down to the bottom: a canvas.
 export default function SectionPageView({
   title,
   description,
   actions,
   wide = false,
+  fill = false,
+  bleed = false,
   widthClassName,
   children,
 }: {
@@ -24,14 +33,29 @@ export default function SectionPageView({
   description: ReactNode;
   actions?: ReactNode;
   wide?: boolean;
+  fill?: boolean;
+  bleed?: boolean;
   widthClassName?: string;
   children: ReactNode;
 }) {
   const width = widthClassName ?? (wide ? 'mx-auto max-w-[1600px]' : SECTION_COLUMN_CLASS);
+  const column =
+    'flex w-full flex-col px-(--page-x) pt-4 [--page-x:--spacing(4)] sm:pt-6 sm:[--page-x:--spacing(6)] lg:pt-7 lg:[--page-x:--spacing(7)]';
+  const header = <PageHeader title={title} description={description} actions={actions} />;
+  if (bleed) {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className={cn(column, 'shrink-0', width)}>{header}</div>
+        {children}
+      </div>
+    );
+  }
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className={cn('flex min-h-full w-full flex-col px-4 pt-5 pb-4 sm:px-6 lg:px-8', width)}>
-        <PageHeader title={title} description={description} actions={actions} />
+    <div
+      className={fill ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'flex-1 overflow-y-auto'}
+    >
+      <div className={cn(column, fill ? 'min-h-0 flex-1' : 'min-h-full pb-4', width)}>
+        {header}
         {children}
       </div>
     </div>

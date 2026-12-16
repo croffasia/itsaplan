@@ -40,6 +40,9 @@ export interface UpdateStatus {
   updateAvailable: boolean;
   // When the feed was read, null when it could not be.
   checkedAt: string | null;
+}
+
+export interface ReleaseHistory extends UpdateStatus {
   // Newest first.
   releases: Release[];
 }
@@ -174,12 +177,7 @@ export function mergeHistory(published: Release[], local: Release[]): Release[] 
   );
 }
 
-// How far back the history screen reads. Older releases stay in CHANGELOG.md and on
-// the releases page the screen links to.
-const HISTORY_LIMIT = 10;
-
-export async function getUpdateStatus(force = false): Promise<UpdateStatus> {
-  const checked = await publishedReleases(force);
+function statusOf(checked: FeedRead | null): UpdateStatus {
   const published = checked?.releases ?? [];
   const currentVersion = getAppVersion();
   return {
@@ -187,7 +185,27 @@ export async function getUpdateStatus(force = false): Promise<UpdateStatus> {
     latestVersion: published[0]?.version ?? null,
     updateAvailable: published.some((r) => compareVersions(r.version, currentVersion) > 0),
     checkedAt: checked?.readAt ?? null,
-    releases: mergeHistory(published, await localHistory()).slice(0, HISTORY_LIMIT),
+  };
+}
+
+// The status carries no notes: the sidebar reads it on every page, and the notes are
+// read only when the history screen opens (getReleaseHistory).
+export async function getUpdateStatus(): Promise<UpdateStatus> {
+  return statusOf(await publishedReleases());
+}
+
+// How far back the history screen reads. Older releases stay in CHANGELOG.md and on
+// the releases page the screen links to.
+const HISTORY_LIMIT = 10;
+
+// The status and the notes come from one read of the feed, so the screen's title and
+// badges agree, and a forced check shows the notes it read even with several api
+// replicas, each with its own feed cache.
+export async function getReleaseHistory(force = false): Promise<ReleaseHistory> {
+  const checked = await publishedReleases(force);
+  return {
+    ...statusOf(checked),
+    releases: mergeHistory(checked?.releases ?? [], await localHistory()).slice(0, HISTORY_LIMIT),
   };
 }
 

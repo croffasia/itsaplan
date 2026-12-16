@@ -15,9 +15,7 @@ const SECTION_LABELS = {
   docs: 'documents',
   notes: 'notes',
   members: 'members',
-  notifications: 'notifications',
   public: 'public',
-  api: 'apiDocs',
   mcp: 'mcpServer',
 } as const;
 
@@ -48,10 +46,13 @@ export function useShellTitle(
       const view = views.find((v) => v.id === route.activeViewId);
       return view ? [view.name] : [];
     }
+    if (sub && sections.some((s) => s.group === 'work' && s.slug === sub))
+      return [sectionText(sub).label];
     if (sub && sub in SECTION_LABELS)
       return [t(SECTION_LABELS[sub as keyof typeof SECTION_LABELS])];
     return [];
   }
 
-  useDocumentTitle(titlePath(projectName, ...sectionParts()), 'section');
+  // A home page belongs to no project and names itself.
+  useDocumentTitle(route.home ? null : titlePath(projectName, ...sectionParts()), 'section');
 }

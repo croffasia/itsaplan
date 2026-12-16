@@ -106,17 +106,16 @@ export function rateLimitBackoffMs(
 // inside a blockquote, say) are not guaranteed to round-trip perfectly.
 export function htmlToMarkdown(html: string): string {
   if (!html) return '';
-  let out = html;
+  // A held character in the source would come out as a bare "<", ">" or "&".
+  let out = html.replace(HELD_CODE_CHAR, '');
 
-  // Fenced code blocks first, so their content is not touched by the inline
-  // and entity passes below.
   out = out.replace(
     /<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/gi,
-    (_m, body: string) => `\n\`\`\`\n${decodeEntities(stripTags(body))}\n\`\`\`\n`,
+    (_m, body: string) => `\n\`\`\`\n${holdCode(body)}\n\`\`\`\n`,
   );
   out = out.replace(
     /<code[^>]*>([\s\S]*?)<\/code>/gi,
-    (_m, body: string) => `\`${stripTags(body)}\``,
+    (_m, body: string) => `\`${holdCode(body)}\``,
   );
 
   out = out.replace(
@@ -169,7 +168,10 @@ export function htmlToMarkdown(html: string): string {
   out = out.replace(/<br\s*\/?>/gi, '\n');
   out = out.replace(/<hr\s*\/?>/gi, '\n---\n');
 
-  out = decodeEntities(stripTags(out));
+  out = decodeEntities(stripTags(out), TEXT_ENTITY).replace(
+    HELD_CODE_CHAR,
+    (char) => RELEASED[char]!,
+  );
   return out.replace(/\n{3,}/g, '\n\n').trim();
 }
 
@@ -192,8 +194,23 @@ const ENTITIES: Record<string, string> = {
   '#39': "'",
 };
 
-function decodeEntities(text: string): string {
-  return text.replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_m, name: string) => ENTITIES[name]!);
+const ANY_ENTITY = /&(nbsp|amp|lt|gt|quot|#39);/g;
+// Text keeps "&lt;" and "&gt;", as the editor writes them: the markdown is rendered with
+// HTML on, so a bare "<" in text would start a tag.
+const TEXT_ENTITY = /&(nbsp|amp|quot|#39);/g;
+
+function decodeEntities(text: string, entity: RegExp): string {
+  return text.replace(entity, (_m, name: string) => ENTITIES[name]!);
+}
+
+// Code is decoded once, and its "<", ">" and "&" are held as private-use characters
+// until the last pass, so no pass in between reads them as a tag or an entity.
+const HELD: Record<string, string> = { '<': '\uE000', '>': '\uE001', '&': '\uE002' };
+const RELEASED = Object.fromEntries(Object.entries(HELD).map(([char, held]) => [held, char]));
+const HELD_CODE_CHAR = /[\uE000-\uE002]/g;
+
+function holdCode(html: string): string {
+  return decodeEntities(stripTags(html), ANY_ENTITY).replace(/[<>&]/g, (char) => HELD[char]!);
 }
 
 interface PlaneMember {

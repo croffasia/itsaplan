@@ -69,16 +69,9 @@
     "deleteHint": "Issue dan komentar tetap ada, dengan pembuat tidak ditetapkan.",
     "deleteTitle": "Hapus akun",
     "deleteConfirm": "Hapus akun",
-    "deleteConfirmWithProjects": "{count, plural, one {Hapus akun dan proyek} other {Hapus akun dan proyek}}",
     "deleteMessage": "<strong>{name}</strong> akan kehilangan akses ke instance ini. Issue dan komentar yang mereka tulis tetap ada, dengan pembuat tidak ditetapkan. Tindakan ini tidak dapat dibatalkan.",
-    "deleteWorkspaceNote": "Workspace milik akun ini ikut dihapus jika tidak memiliki proyek atau agen AI. Jika ada, workspace itu berpindah ke Anda, beserta semua yang dimiliki akun ini sendiri di dalamnya.",
-    "soleOwnerTitle": "{count, plural, one {Satu-satunya pemilik proyek} other {Satu-satunya pemilik dari # proyek}}",
-    "soleOwnerHint": "{count, plural, one {Setelah akun dihapus, tidak ada yang dapat mengelolanya.} other {Setelah akun dihapus, tidak ada yang dapat mengelolanya.}}",
-    "deleteWithProjects": "{count, plural, one {Hapus proyek bersama akun} other {Hapus proyek-proyek bersama akun}}",
-    "deleteWithProjectsOn": "Semua yang ada di dalamnya juga akan terhapus.",
-    "deleteWithProjectsOff": "Atau batalkan dan tambahkan pemilik kedua terlebih dahulu.",
-    "deleted": "Akun dihapus",
-    "deletedWithProjects": "Akun dan proyeknya telah dihapus"
+    "deleteWorkspaceNote": "Workspace milik akun ini ikut dihapus jika tidak memiliki proyek atau agen AI. Jika ada, workspace itu berpindah ke Anda, beserta semua yang dimiliki akun ini sendiri di dalamnya. Di workspace lain, tim dan proyek yang dimiliki akun ini sendiri berpindah ke pemilik workspace tersebut.",
+    "deleted": "Akun dihapus"
   },
   "projects": {
     "empty": "Tidak ada proyek yang cocok dengan pencarian ini.",
@@ -193,6 +186,7 @@
     "workspaces": "Workspace",
     "personalWorkspaces": "Workspace pribadi",
     "personalWorkspacesHint": "Setiap orang mendapat workspace sendiri dengan namanya. Jika nonaktif, akun baru tidak mendapatkannya dan orang hanya bekerja di workspace tempat mereka ditambahkan. Workspace yang sudah ada tetap ada.",
+    "personalWorkspacesLocked": "Akun baru tidak mendapat workspace sendiri dan bekerja di tim tempat mereka diundang. Workspace yang sudah ada tetap. Workspace untuk setiap orang tersedia di It's a Plan Pro.",
     "invites": "Undangan",
     "inviteSearch": "Sarankan orang saat mengundang",
     "inviteSearchHint": "Pemilik dan manajer tim dapat menemukan akun dari semua workspace berdasarkan nama atau email. Akun yang cocok muncul saat mereka mengetik di dialog undangan. Jika nonaktif, alamat harus diketik lengkap.",
@@ -214,6 +208,7 @@
     "apiKeysSaved": "Pengaturan kunci API disimpan",
     "keyRequestsPerMinute": "Permintaan per menit",
     "keyRequestsPerMinuteHint": "Berapa banyak permintaan yang bisa dikirim satu kunci per menit, termasuk panggilan alat MCP. Setiap replika API menghitung sendiri. 0 berarti tanpa batas.",
+    "keyRequestsPerMinuteHintCapped": "Berapa banyak permintaan yang bisa dikirim satu kunci per menit, termasuk panggilan alat MCP, paling banyak {max}. Setiap replika API menghitung sendiri. Dengan 0, batasnya {max}.",
     "keyRequestsPerMinuteInvalid": "Masukkan bilangan bulat dari 0 sampai {max}.",
     "agents": "Agen",
     "agentsSaved": "Pengaturan agen disimpan",
@@ -295,7 +290,7 @@
     "fileSize": "Ukuran file",
     "fileSizeHint": "Ukuran file tunggal terbesar yang dapat diunggah. File yang lebih besar akan ditolak sebelum disimpan.",
     "attachmentMb": "Ukuran lampiran (MB)",
-    "attachmentHint": "Berlaku untuk lampiran issue, file yang ditempelkan ke deskripsi, dan lampiran yang ditambahkan oleh agen.",
+    "attachmentHint": "Berlaku untuk lampiran issue, file yang ditempelkan ke deskripsi, dan file yang ditambahkan atau dibuka oleh agen. File .xlsx atau .docx juga tidak boleh melebihi ukuran ini setelah diekstrak.",
     "avatarMb": "Ukuran avatar (MB)",
     "avatarHint": "Foto profil yang diunggah pengguna untuk akun mereka.",
     "mimeTypes": "Tipe lampiran yang diterima",
@@ -404,11 +399,23 @@
   "telegram": {
     "saved": "Pengaturan Telegram disimpan",
     "bot": "Bot",
-    "botConfigured": "Pengguna menghubungkan akun Telegram mereka dengan membuka obrolan dengan bot ini dari profil mereka.",
+    "botConfigured": "Pengguna menghubungkan akun Telegram mereka dengan membuka obrolan dengan bot ini dari pengaturan notifikasi.",
     "botMissing": "Buat bot dengan @BotFather di Telegram dan tempelkan tokennya di sini.",
     "botToken": "Token bot",
     "botTokenHint": "Token diverifikasi dengan Telegram saat Anda menyimpan, jadi token yang salah akan ditolak di sini daripada gagal tanpa peringatan nanti.",
     "resolvedHint": "Diresolusi dari token. Ini adalah bot yang akan dilihat pengguna saat menghubungkan."
+  },
+  "slack": {
+    "saved": "Pengaturan Slack disimpan",
+    "app": "Aplikasi Slack",
+    "appConfigured": "Jika aktif, anggota dapat menghubungkan akun Slack mereka di pengaturan notifikasi.",
+    "appMissing": "Tambahkan token bot, Client ID, dan rahasia klien untuk mengaktifkan aplikasi."
+  },
+  "discord": {
+    "saved": "Pengaturan Discord disimpan",
+    "app": "Aplikasi Discord",
+    "appConfigured": "Jika aktif, anggota dapat menghubungkan akun Discord mereka di pengaturan notifikasi.",
+    "appMissing": "Tambahkan token bot dan rahasia klien untuk mengaktifkan aplikasi."
   },
   "email": {
     "saved": "Penyedia email disimpan",
@@ -560,7 +567,8 @@
       "inviter": "Pengirim undangan",
       "project": "Nama proyek",
       "team": "Nama tim",
-      "role": "Peran setelah bergabung"
+      "role": "Peran setelah bergabung",
+      "site_name": "Nama instance"
     }
   },
   "authProvider": {

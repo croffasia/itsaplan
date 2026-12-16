@@ -6,11 +6,12 @@ import { HttpError } from '#shared/lib';
 // A user's own interface preferences, held per account so the same choices apply on
 // every device. One row per user; absent means nothing was changed yet and the
 // request's browser-localized defaults apply, so a read never fails. Timestamps stay
-// UTC everywhere in the API — `timezone` only tells the web app which zone to render them in.
+// UTC everywhere in the API — `timezone` and `timeFormat` only tell the web app how to render them.
 
 // The zone a user reads timestamps in until they choose one.
 export const DEFAULT_TIMEZONE = 'UTC';
 
+export const TIME_FORMATS = ['system', '12h', '24h'] as const;
 export const THEMES = ['light', 'dark', 'system'] as const;
 export const PALETTES = [
   'default',
@@ -23,10 +24,22 @@ export const PALETTES = [
   'custom',
 ] as const;
 export const ISSUE_OPEN_MODES = ['panel', 'page'] as const;
-export const START_PAGES = ['inbox', 'dashboard', 'work-items', 'initiatives'] as const;
+export const START_PAGES = [
+  'home',
+  'inbox',
+  'work-items',
+  'cycles',
+  'initiatives',
+  'documents',
+  'notes',
+  'dashboard',
+] as const;
+export const AGENT_RUNS_VIEWS = ['full', 'compact'] as const;
 export const ISSUE_STATS_VIEWS = ['compact', 'timeline'] as const;
 export const ISSUE_ACTIVITY_VIEWS = ['flat', 'grouped'] as const;
+export const DOCUMENT_COMMENTS_SORTS = ['position', 'created'] as const;
 
+export type TimeFormat = (typeof TIME_FORMATS)[number];
 export type Theme = (typeof THEMES)[number];
 export type Palette = (typeof PALETTES)[number];
 export interface CustomTheme {
@@ -37,11 +50,15 @@ export interface CustomTheme {
 }
 export type IssueOpenMode = (typeof ISSUE_OPEN_MODES)[number];
 export type StartPage = (typeof START_PAGES)[number];
+export type AgentRunsView = (typeof AGENT_RUNS_VIEWS)[number];
 export type IssueStatsView = (typeof ISSUE_STATS_VIEWS)[number];
 export type IssueActivityView = (typeof ISSUE_ACTIVITY_VIEWS)[number];
+export type DocumentCommentsSort = (typeof DOCUMENT_COMMENTS_SORTS)[number];
 
 export interface UserPreferenceDto {
   timezone: string;
+  // The clock the web app writes times on. 'system' follows the browser's convention.
+  timeFormat: TimeFormat;
   // The interface language, also used for this user's emails and bot messages.
   locale: Locale;
   theme: Theme;
@@ -52,22 +69,35 @@ export interface UserPreferenceDto {
   customTheme: CustomTheme | null;
   issueOpenMode: IssueOpenMode;
   startPage: StartPage;
-  // Keeps the floating AI chat button on screen from the start, with the chat
-  // window collapsed.
+  // Opens the side panel on the AI chat in a project the user has not opened or closed
+  // it in yet.
   showChatByDefault: boolean;
+  // Where a run opens in the side panel: beside the list or in place of it.
+  agentRunsView: AgentRunsView;
   // How the status stats section of an issue starts out, and the shape the activity
   // log below it starts in. Switching either on an issue is not stored.
   issueStatsOpen: boolean;
   issueStatsView: IssueStatsView;
   issueActivityView: IssueActivityView;
+  // The order of the threads in the comments panel of every page: where their text is in
+  // the page, or when they were started, oldest first.
+  documentCommentsSort: DocumentCommentsSort;
   // Whether the user is subscribed to the issues they create, are assigned, comment
   // on or are mentioned in. Off means they only ever subscribe by hand.
   autoWatch: boolean;
   // Whether the user closed the tour of the product the web app shows once.
   onboardingSeen: boolean;
+  // Whether the instance owner closed the request to list the company on itsaplan.dev.
+  showcaseSeen: boolean;
+  // Whether the user turned off the notice that a comment on a synced issue stays here
+  // until they connect their account on the repository host.
+  unsentCommentNoticeHidden: boolean;
   // The project the user was in last, or null before they opened one. The app root
   // reopens it; a deleted project clears it through the FK.
   lastProjectId: number | null;
+  // The workspace the user was in last, or null before they opened one. The web app opens
+  // it where a path names no workspace; a deleted workspace clears it through the FK.
+  lastWorkspaceId: number | null;
   // The keyboard shortcuts this user rebound, as { commandId: combo }. Only the
   // changed ones are stored; the rest come from the instance settings and then the
   // web app's built-in bindings.
@@ -79,19 +109,25 @@ export type UserPreferencePatch = Partial<UserPreferenceDto>;
 export function defaults(locale: Locale = DEFAULT_LOCALE): UserPreferenceDto {
   return {
     timezone: DEFAULT_TIMEZONE,
+    timeFormat: 'system',
     locale,
     theme: 'system',
     palette: 'default',
     customTheme: null,
     issueOpenMode: 'panel',
-    startPage: 'work-items',
+    startPage: 'home',
     showChatByDefault: false,
+    agentRunsView: 'full',
     issueStatsOpen: true,
     issueStatsView: 'compact',
     issueActivityView: 'flat',
+    documentCommentsSort: 'position',
     autoWatch: true,
     onboardingSeen: false,
+    showcaseSeen: false,
+    unsentCommentNoticeHidden: false,
     lastProjectId: null,
+    lastWorkspaceId: null,
     hotkeys: {},
   };
 }
@@ -109,6 +145,7 @@ export function isValidTimezone(value: string): boolean {
 
 function toDto(row: {
   timezone: string;
+  timeFormat: string;
   locale: string;
   theme: string;
   palette: string;
@@ -116,16 +153,22 @@ function toDto(row: {
   issueOpenMode: string;
   startPage: string;
   showChatByDefault: boolean;
+  agentRunsView: string;
   issueStatsOpen: boolean;
   issueStatsView: string;
   issueActivityView: string;
+  documentCommentsSort: string;
   autoWatch: boolean;
   onboardingSeen: boolean;
+  showcaseSeen: boolean;
+  unsentCommentNoticeHidden: boolean;
   lastProjectId: number | null;
+  lastWorkspaceId: number | null;
   hotkeys: Record<string, string> | null;
 }): UserPreferenceDto {
   return {
     timezone: row.timezone,
+    timeFormat: row.timeFormat as TimeFormat,
     locale: row.locale as Locale,
     theme: row.theme as Theme,
     palette: row.palette as Palette,
@@ -133,12 +176,17 @@ function toDto(row: {
     issueOpenMode: row.issueOpenMode as IssueOpenMode,
     startPage: row.startPage as StartPage,
     showChatByDefault: row.showChatByDefault,
+    agentRunsView: row.agentRunsView as AgentRunsView,
     issueStatsOpen: row.issueStatsOpen,
     issueStatsView: row.issueStatsView as IssueStatsView,
     issueActivityView: row.issueActivityView as IssueActivityView,
+    documentCommentsSort: row.documentCommentsSort as DocumentCommentsSort,
     autoWatch: row.autoWatch,
     onboardingSeen: row.onboardingSeen,
+    showcaseSeen: row.showcaseSeen,
+    unsentCommentNoticeHidden: row.unsentCommentNoticeHidden,
     lastProjectId: row.lastProjectId,
+    lastWorkspaceId: row.lastWorkspaceId,
     hotkeys: row.hotkeys ?? {},
   };
 }
@@ -151,6 +199,7 @@ export async function getPreferences(
   const rows = await db
     .select({
       timezone: userPreference.timezone,
+      timeFormat: userPreference.timeFormat,
       locale: userPreference.locale,
       theme: userPreference.theme,
       palette: userPreference.palette,
@@ -158,12 +207,17 @@ export async function getPreferences(
       issueOpenMode: userPreference.issueOpenMode,
       startPage: userPreference.startPage,
       showChatByDefault: userPreference.showChatByDefault,
+      agentRunsView: userPreference.agentRunsView,
       issueStatsOpen: userPreference.issueStatsOpen,
       issueStatsView: userPreference.issueStatsView,
       issueActivityView: userPreference.issueActivityView,
+      documentCommentsSort: userPreference.documentCommentsSort,
       autoWatch: userPreference.autoWatch,
       onboardingSeen: userPreference.onboardingSeen,
+      showcaseSeen: userPreference.showcaseSeen,
+      unsentCommentNoticeHidden: userPreference.unsentCommentNoticeHidden,
       lastProjectId: userPreference.lastProjectId,
+      lastWorkspaceId: userPreference.lastWorkspaceId,
       hotkeys: userPreference.hotkeys,
     })
     .from(userPreference)

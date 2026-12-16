@@ -5,9 +5,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
+import * as navigation from 'next/navigation';
 import * as auth from '@/lib/auth-client';
 import type { SharedDocumentIssue } from '@/lib/api/endpoints/share';
 import { IssueRefsProvider } from '@/context/issueRefs';
+import { IssuePanelOpenerCtx } from '@/context/issuePanelContext';
+import { ShellCtx, type ShellContext } from '@/context/shellContext';
 
 const spyOn = createRequire(import.meta.url)('bun:test').spyOn as (
   target: object,
@@ -18,6 +21,7 @@ let dom: JSDOM;
 let root: Root;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let restoreSession: () => void;
+let restoreParams: () => void;
 let originalFetch: typeof fetch;
 let requests: string[];
 let IssueRefChip: (typeof import('./IssueRefChip'))['default'];
@@ -52,11 +56,18 @@ beforeEach(async () => {
     error: null,
   } as ReturnType<typeof auth.useSession>);
   restoreSession = () => session.mockRestore();
+  // Rendered outside the app router, which supplies the route's params and the router.
+  const params = spyOn(navigation, 'useParams').mockReturnValue({});
+  const router = spyOn(navigation, 'useRouter').mockReturnValue({} as never);
+  restoreParams = () => {
+    params.mockRestore();
+    router.mockRestore();
+  };
   originalFetch = globalThis.fetch;
   requests = [];
   globalThis.fetch = (async (input) => {
     requests.push(String(input));
-    return Response.json({});
+    return Response.json(String(input).includes('/issues/') ? { id: 42 } : {});
   }) as typeof fetch;
   root = createRoot(document.getElementById('root')!);
 });
@@ -64,6 +75,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   restoreSession();
+  restoreParams();
   globalThis.fetch = originalFetch;
   dom.window.close();
   for (const [key, descriptor] of originals) {
@@ -105,5 +117,35 @@ describe('IssueRefChip on a share page', () => {
       { tag: 'SPAN', href: null, text: 'MKT-3' },
     ]);
     assert.deepEqual(requests, []);
+  });
+});
+
+describe('IssueRefChip in the issue side panel', () => {
+  it("opens an issue of the panel's project in the panel", async () => {
+    const opened: number[] = [];
+    const shell = { project: { project: { ref: 'eng.ENG' } } } as unknown as ShellContext;
+    await act(() =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ShellCtx.Provider value={shell}>
+            <IssuePanelOpenerCtx.Provider value={(id) => opened.push(id)}>
+              <IssueRefsProvider refs={['eng.ENG']}>
+                <IssueRefChip projectRef="eng.ENG" sequence={7} />
+              </IssueRefsProvider>
+            </IssuePanelOpenerCtx.Provider>
+          </ShellCtx.Provider>
+        </QueryClientProvider>,
+      ),
+    );
+
+    const chip = document.querySelector('a.issue-ref')!;
+    const click = new dom.window.MouseEvent('click', { bubbles: true, cancelable: true });
+    await act(async () => {
+      chip.dispatchEvent(click);
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    assert.equal(click.defaultPrevented, true);
+    assert.deepEqual(opened, [42]);
   });
 });

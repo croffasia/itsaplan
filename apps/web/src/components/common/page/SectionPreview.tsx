@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { ProFeature } from '@/utils/app';
-import SectionPreviewBanner from './SectionPreviewBanner';
+import { SectionPreviewBanner } from '@/cloud';
 
 // The page of a preview: shown, not used, with its skeletons still.
 export const SECTION_PREVIEW_CONTENT_CLASS =

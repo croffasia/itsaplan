@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { ShieldCheck } from 'lucide-react';
+import { hourOptions } from '@/utils/dates';
 import { CARD, GOLD_ICON, GOLD_SOFT, GOLD_STROKE, SUB, sampleDate } from '../../utils/art';
 import OnboardingArtText from './OnboardingArtText';
 import OnboardingSparkle from './OnboardingSparkle';
@@ -20,7 +21,7 @@ export default function OnboardingAuditArt() {
   const t = useTranslations('onboarding.art.audit');
   const tSlides = useTranslations('onboarding.slides');
   const tWorkflows = useTranslations('onboarding.art.workflows');
-  const time = new Intl.DateTimeFormat(useLocale(), { hour: 'numeric', minute: '2-digit' });
+  const time = new Intl.DateTimeFormat(useLocale(), { ...hourOptions(), minute: '2-digit' });
   const rows: Row[] = [
     { hour: 9, minute: 42, who: 'Anna', avatar: '#F6B9A0', action: 'role', where: 'Core' },
     { hour: 9, minute: 31, who: 'Ivan', avatar: '#A7C4F7', action: 'sso', where: t('workspace') },

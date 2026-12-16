@@ -5,7 +5,8 @@ import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
 
-// Initiatives are a project-scoped grouping of issues. Issues link to one through
+// An initiative groups issues of the projects of its workspace and is led by a team: one
+// created in a project by that project's team. Issues link to one through
 // issue.initiativeId. status is a fixed lifecycle enum; progress and health are
 // derived from the linked issues' states and are not stored. The activity feed
 // merges the initiative's own events with the activity of its linked issues.
@@ -107,12 +108,19 @@ describe('initiatives', () => {
       expect(res.status).toBe(201);
     });
 
-    it('rejects an owner and labels from another project before creating', async () => {
-      const { asOwner } = await setup();
+    it('rejects an owner outside the workspace and a label of another team', async () => {
+      const { asOwner, owner } = await setup();
       const outsider = await signUpTestUser({ name: 'Outsider' });
-      await createProject(asOwner, { key: 'OPS', name: 'Operations' });
+      const design = (
+        await asOwner.teams.post({
+          name: 'Design',
+          slug: 'design',
+          workspaceId: owner.workspaceId!,
+        })
+      ).data!;
+      await asOwner.teams({ teamId: design.id }).projects.post({ key: 'DES', name: 'Design' });
       const foreignLabel = (
-        await asOwner.projects({ projectKey: 'OPS' }).labels.post({ name: 'ops' })
+        await asOwner.projects({ projectKey: 'DES' }).labels.post({ name: 'design' })
       ).data!;
 
       const badOwner = await createInitiative(asOwner, {
@@ -128,6 +136,39 @@ describe('initiatives', () => {
       expect(badLabel.status).toBe(400);
       expect((await initiatives(asOwner).get()).data!.items).toHaveLength(0);
     });
+  });
+
+  it('rejects a new deactivated owner and preserves an existing one until reassigned', async () => {
+    const { asOwner, owner } = await setup();
+    await addProjectMember(asOwner, 'MKT');
+    const { assignees } = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
+    const departing = assignees.find((a) => a.userId !== owner.userId)!.userId;
+    const held = await createInitiative(asOwner, { title: 'Held', ownerUserId: departing });
+    const unowned = await createInitiative(asOwner, { title: 'Unowned' });
+    expect(held.status).toBe(201);
+    expect(held.data!.ownerUserId).toBe(departing);
+    expect((await asOwner.god.users({ userId: departing }).deactivate.post()).status).toBe(200);
+
+    const rejected = await createInitiative(asOwner, { title: 'Rejected', ownerUserId: departing });
+    expect(rejected.status).toBe(400);
+    expect(
+      (
+        await asOwner
+          .initiatives({ initiativeId: unowned.data!.id })
+          .patch({ ownerUserId: departing })
+      ).status,
+    ).toBe(400);
+
+    const item = asOwner.initiatives({ initiativeId: held.data!.id });
+    const kept = await item.patch({ title: 'Still held', ownerUserId: departing });
+    expect(kept.status).toBe(200);
+    expect(kept.data!.ownerUserId).toBe(departing);
+    const reassigned = await item.patch({ ownerUserId: owner.userId });
+    expect(reassigned.status).toBe(200);
+    expect(reassigned.data!.ownerUserId).toBe(owner.userId);
+    const cleared = await item.patch({ ownerUserId: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.data!.ownerUserId).toBeNull();
   });
 
   describe('list filter', () => {
@@ -194,27 +235,6 @@ describe('initiatives', () => {
       });
       expect(second.data!.items.map((i) => i.title)).toEqual(['C']);
       expect(second.data!.total).toBe(3);
-    });
-  });
-
-  describe('counts', () => {
-    it('returns per-status counts for the tabs', async () => {
-      const { asOwner } = await setup();
-      await createInitiative(asOwner, { title: 'a1', status: 'active' });
-      await createInitiative(asOwner, { title: 'a2', status: 'active' });
-      await createInitiative(asOwner, { title: 'p', status: 'planned' });
-      await createInitiative(asOwner, { title: 'c', status: 'completed' });
-
-      const res = await initiatives(asOwner).counts.get();
-      expect(res.status).toBe(200);
-      expect(res.data).toMatchObject({
-        total: 4,
-        proposed: 0,
-        planned: 1,
-        active: 2,
-        completed: 1,
-        canceled: 0,
-      });
     });
   });
 
@@ -356,7 +376,7 @@ describe('initiatives', () => {
       expect(got.data?.progress.total).toBe(0);
     });
 
-    it('rejects linking an issue to an initiative from another project', async () => {
+    it('links an issue to an initiative made in another project of the workspace', async () => {
       const { asOwner, columnId } = await setup();
       await createProject(asOwner, { key: 'OPS', name: 'Operations' });
       const otherInitiative = (
@@ -369,6 +389,21 @@ describe('initiatives', () => {
       const res = await asOwner
         .issues({ issueId: issue.id })
         .patch({ initiativeId: otherInitiative.id });
+      expect(res.status).toBe(200);
+    });
+
+    it('rejects linking an issue to an initiative of another workspace', async () => {
+      const { asOwner, columnId } = await setup();
+      const stranger = authedApi((await signUpTestUser()).cookie);
+      await createProject(stranger, { key: 'ZED', name: 'Zed' });
+      const foreign = (
+        await stranger.projects({ projectKey: 'ZED' }).initiatives.post({ title: 'Foreign' })
+      ).data!;
+      const issue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!;
+
+      const res = await asOwner.issues({ issueId: issue.id }).patch({ initiativeId: foreign.id });
       expect(res.status).toBe(400);
     });
   });
@@ -463,6 +498,104 @@ describe('initiatives', () => {
     });
   });
 
+  describe('favorites', () => {
+    // The initiatives among the caller's favorites in the workspace, by id.
+    const favoriteInitiatives = async (api: Api, workspaceId: number) =>
+      (await api.workspaces({ workspaceId }).favorites.get()).data!.flatMap((entry) =>
+        entry.type === 'favorite' && entry.target.kind === 'initiative' ? [entry.target.id] : [],
+      );
+
+    it('marks an initiative favorite for the caller and clears it again', async () => {
+      const { owner, asOwner } = await setup();
+      const workspaceId = owner.workspaceId!;
+      const created = (await createInitiative(asOwner, { title: 'Q3 Launch' })).data!;
+      expect(created.favorite).toBe(false);
+      expect(await favoriteInitiatives(asOwner, workspaceId)).toEqual([]);
+
+      const added = await asOwner.initiatives({ initiativeId: created.id }).favorite.put();
+      expect(added.status).toBe(204);
+
+      const detail = await asOwner.initiatives({ initiativeId: created.id }).get();
+      expect(detail.data).toMatchObject({ id: created.id, favorite: true });
+
+      const list = await initiatives(asOwner).get();
+      expect(list.data!.items).toMatchObject([{ id: created.id, favorite: true }]);
+
+      expect(await favoriteInitiatives(asOwner, workspaceId)).toEqual([created.id]);
+
+      const patched = await asOwner
+        .initiatives({ initiativeId: created.id })
+        .patch({ title: 'Q3 Launch v2' });
+      expect(patched.data).toMatchObject({ id: created.id, title: 'Q3 Launch v2', favorite: true });
+
+      const removed = await asOwner.initiatives({ initiativeId: created.id }).favorite.delete();
+      expect(removed.status).toBe(204);
+      expect((await asOwner.initiatives({ initiativeId: created.id }).get()).data).toMatchObject({
+        id: created.id,
+        favorite: false,
+      });
+      expect(await favoriteInitiatives(asOwner, workspaceId)).toEqual([]);
+    });
+
+    it('is idempotent when favoriting twice or unfavoriting a non-favorite', async () => {
+      const { owner, asOwner } = await setup();
+      const { id } = (await createInitiative(asOwner, { title: 'Q3' })).data!;
+
+      expect((await asOwner.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(204);
+      expect((await asOwner.initiatives({ initiativeId: id }).favorite.put()).status).toBe(204);
+      expect((await asOwner.initiatives({ initiativeId: id }).favorite.put()).status).toBe(204);
+      expect(await favoriteInitiatives(asOwner, owner.workspaceId!)).toEqual([id]);
+    });
+
+    it('is personal to the caller and allowed with initiatives:read only', async () => {
+      const { owner, asOwner } = await setup();
+      const workspaceId = owner.workspaceId!;
+      const first = (await createInitiative(asOwner, { title: 'First' })).data!;
+      const second = (await createInitiative(asOwner, { title: 'Second' })).data!;
+
+      const readRole = await createRole(asOwner, 'MKT', {
+        name: 'Initiatives reader',
+        permissions: { initiatives: { read: true } },
+      });
+      const asReader = await addProjectMember(asOwner, 'MKT', readRole.data!.id);
+
+      await asOwner.initiatives({ initiativeId: first.id }).favorite.put();
+      expect((await asReader.initiatives({ initiativeId: second.id }).favorite.put()).status).toBe(
+        204,
+      );
+
+      expect(await favoriteInitiatives(asOwner, workspaceId)).toEqual([first.id]);
+      expect(await favoriteInitiatives(asReader, workspaceId)).toEqual([second.id]);
+      expect((await asReader.initiatives({ initiativeId: first.id }).get()).data?.favorite).toBe(
+        false,
+      );
+      expect((await asReader.initiatives({ initiativeId: second.id }).get()).data?.favorite).toBe(
+        true,
+      );
+    });
+
+    it('returns 404 for a missing initiative and for one the caller does not see', async () => {
+      const { asOwner } = await setup();
+      const { id } = (await createInitiative(asOwner, { title: 'Q3' })).data!;
+
+      expect((await asOwner.initiatives({ initiativeId: 999999 }).favorite.put()).status).toBe(404);
+      expect((await asOwner.initiatives({ initiativeId: 999999 }).favorite.delete()).status).toBe(
+        404,
+      );
+
+      const noAccessRole = await createRole(asOwner, 'MKT', { name: 'None', permissions: {} });
+      const asNoAccess = await addProjectMember(asOwner, 'MKT', noAccessRole.data!.id);
+      expect((await asNoAccess.initiatives({ initiativeId: id }).favorite.put()).status).toBe(404);
+      expect((await asNoAccess.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(
+        404,
+      );
+
+      const outsider = authedApi((await signUpTestUser()).cookie);
+      expect((await outsider.initiatives({ initiativeId: id }).favorite.put()).status).toBe(404);
+      expect((await outsider.initiatives({ initiativeId: id }).favorite.delete()).status).toBe(404);
+    });
+  });
+
   describe('access', () => {
     it('returns 404 for an unknown project', async () => {
       const { asOwner } = await setup();
@@ -479,12 +612,12 @@ describe('initiatives', () => {
         (await outsider.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'x' })).status,
       ).toBe(403);
       expect((await outsider.projects({ projectKey: 'MKT' }).initiatives.get()).status).toBe(403);
-      expect((await outsider.initiatives({ initiativeId: initiative.id }).get()).status).toBe(403);
+      expect((await outsider.initiatives({ initiativeId: initiative.id }).get()).status).toBe(404);
       expect(
         (await outsider.initiatives({ initiativeId: initiative.id }).patch({ title: 'x' })).status,
-      ).toBe(403);
+      ).toBe(404);
       expect((await outsider.initiatives({ initiativeId: initiative.id }).delete()).status).toBe(
-        403,
+        404,
       );
     });
   });

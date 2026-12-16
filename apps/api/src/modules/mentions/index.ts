@@ -10,6 +10,7 @@ import {
   mentionCandidatesQuery,
 } from './model';
 import { listMentionCandidates } from './service';
+import { documentGuards } from '#modules/documents/guards';
 
 export const mentionRoutes = new Elysia({ name: 'mentions', detail: { tags: ['Mentions'] } })
   .use(authContext)
@@ -30,24 +31,24 @@ export const mentionRoutes = new Elysia({ name: 'mentions', detail: { tags: ['Me
       },
     },
   )
+  .use(documentGuards)
   .get(
-    '/projects/:projectKey/documents/:documentId/mention-candidates',
-    ({ project, user, params, query }) =>
-      listMentionCandidates(project.id, requireUser(user).id, {
+    '/documents/:documentId/mention-candidates',
+    ({ docs, user, params, query }) =>
+      listMentionCandidates(docs.space.projectId, requireUser(user).id, {
         on: 'document',
         documentId: params.documentId,
         place: query.place,
       }),
     {
-      permission: ['documents', 'read'],
-      feature: 'documents',
+      document: 'read',
       params: documentMentionParams,
       query: mentionCandidatesQuery,
       response: { 200: t.Array(MentionCandidateResponse), ...commonErrors },
       detail: {
         summary: 'List who a mention in a document reaches',
         description:
-          'The members and agents an @username in a comment on a document or in its text would reach, the caller left out.',
+          'The people and agents an @username in a comment on a document or in its text would reach, the caller left out.',
       },
     },
   );

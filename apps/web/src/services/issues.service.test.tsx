@@ -4,7 +4,7 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
-import { useOtherProjectIssueSearch } from './issues.service';
+import { useOtherProjectIssueSearch, useUpdateIssue } from './issues.service';
 import { qk } from './queryKeys';
 import type { CrossProjectIssueHit } from '@/lib/api/endpoints/issues';
 
@@ -23,16 +23,20 @@ function hit(id: number, projectKey: string): CrossProjectIssueHit {
     identifier: `${projectKey}-${id}`,
     title: 'Launch',
     columnId: 1,
+    column: { name: 'Todo', stateType: 'unstarted', color: '#6b7280' },
     typeId: null,
     initiativeId: null,
     cycleId: null,
     parentId: null,
     assigneeUserId: null,
+    assignee: null,
     delegateUserId: null,
     priority: null,
     dueDate: null,
     labelIds: [],
     archived: false,
+    source: null,
+    snippet: null,
     projectId: projectKey === 'MKT' ? 1 : 2,
     projectRef: `eng.${projectKey}`,
     projectKey,
@@ -109,6 +113,44 @@ afterEach(async () => {
   }
 });
 
+it('sends the confirmed effect when applying a saved issue action', async () => {
+  let update!: ReturnType<typeof useUpdateIssue>['mutateAsync'];
+  function MutationHarness() {
+    update = useUpdateIssue(null).mutateAsync;
+    return null;
+  }
+  let request: Request | undefined;
+  Object.defineProperty(globalThis, 'fetch', {
+    configurable: true,
+    value: async (input: string | URL, init: RequestInit) => {
+      request = new Request(input, init);
+      return Response.json({});
+    },
+  });
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <MutationHarness />
+      </QueryClientProvider>,
+    );
+  });
+  const patch = { priority: 'high', assigneeUserId: null };
+  await act(async () => {
+    await update({ id: 3, patch, action: { id: 9, extensions: { ping: {} }, inputs: {} } });
+    // react-query hands the settled mutation to its observers on a timer. Run it here, while
+    // the test's window exists: afterEach removes it, and a late render then throws.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.ok(request);
+  assert.equal(request.method, 'POST');
+  assert.equal(new URL(request.url).pathname, '/issues/3/actions/9');
+  assert.deepEqual(await request.json(), {
+    effect: patch,
+    extensions: { ping: {} },
+    inputs: {},
+  });
+});
+
 it('waits for the current project to load before searching the other projects', async () => {
   // A search from a page with no project, which includes MKT's issues.
   client.setQueryData(qk.issueSearchAll('launch', null), [hit(1, 'MKT'), hit(3, 'OPS')]);
@@ -122,7 +164,7 @@ it('waits for the current project to load before searching the other projects', 
   await render({ key: 'eng.MKT', id: 1 });
   assert.equal(requests.length, 1);
   assert.equal(requests[0]!.searchParams.get('excludeProjectId'), '1');
-  assert.equal(result.fetching, true);
+  assert.equal(result.answered, false);
   assert.equal(result.hits.length, 0);
 
   await act(async () => {
@@ -149,7 +191,7 @@ it('keeps the previous hits while a changed term is searched', async () => {
   await render({ key: 'eng.MKT', id: 1 });
   held = new Promise(() => {});
   await render({ key: 'eng.MKT', id: 1 }, 'launc');
-  assert.equal(result.fetching, true);
+  assert.equal(result.answered, true);
   assert.deepEqual(
     result.hits.map((h) => h.identifier),
     ['OPS-3'],
@@ -164,12 +206,12 @@ it('shows no cached hits while disabled, as when the search is narrowed to the p
   assert.equal(result.hits.length, 0);
 });
 
-it('stops reporting a search in flight once disabled', async () => {
+it('has nothing to wait for once disabled', async () => {
   held = new Promise(() => {});
   await render({ key: 'eng.MKT', id: 1 });
-  assert.equal(result.fetching, true);
+  assert.equal(result.answered, false);
 
   await render({ key: 'eng.MKT', id: 1 }, 'launch', false);
-  assert.equal(result.fetching, false);
+  assert.equal(result.answered, true);
   assert.equal(result.hits.length, 0);
 });

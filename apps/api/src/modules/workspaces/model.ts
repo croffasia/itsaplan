@@ -1,4 +1,5 @@
 import { t } from 'elysia';
+import { SLUG_PATTERN } from '@repo/db';
 import { MAX_CONCURRENT_RUNS } from '#modules/settings/service';
 import { TEAM_CREATION } from './service';
 
@@ -8,6 +9,15 @@ export const workspaceManagerParams = t.Object({ workspaceId: t.Numeric(), userI
 
 export const updateWorkspaceBody = t.Object({
   name: t.Optional(t.String({ minLength: 1, maxLength: 60 })),
+  slug: t.Optional(
+    t.String({
+      pattern: SLUG_PATTERN,
+      description:
+        "The workspace's segment in web URLs: lower-case letters, digits and hyphens, " +
+        'starting with a letter, 2 to 40 characters. No team or other workspace may have it. ' +
+        'Links with the old one stop working. Only the owner changes it.',
+    }),
+  ),
   color: t.Optional(t.Nullable(t.String({ pattern: '^#[0-9a-fA-F]{6}$' }))),
   // t.UnionEnum defaults to its first value, which would fill in the setting for a
   // request that leaves it out; the update is partial.
@@ -61,20 +71,27 @@ export const WorkspaceListResponse = t.Array(
   t.Object({
     id: t.Number(),
     name: t.String(),
+    slug: t.String(),
     role: t.Nullable(workspaceRole, {
       description: 'Your standing in the workspace; null when you are only in a team of it.',
     }),
     color: t.Nullable(t.String()),
+    image: t.Nullable(t.String()),
     canCreateTeam: t.Boolean(),
+    locked: t.Boolean({
+      description: 'Its owner owns more workspaces than this instance allows: nothing in it opens.',
+    }),
   }),
 );
 
 export const WorkspaceResponse = t.Object({
   id: t.Number(),
   name: t.String(),
+  slug: t.String(),
   role: workspaceRole,
   managerCount: t.Number(),
   color: t.Nullable(t.String()),
+  image: t.Nullable(t.String()),
   teamCreation: t.UnionEnum([...TEAM_CREATION]),
   maxConcurrentRuns: t.Number(),
   maxConcurrentRunsCap: t.Number({
@@ -88,8 +105,13 @@ export const WorkspaceResponse = t.Object({
   sharingTeams: t.Array(t.Object({ id: t.Number(), name: t.String(), selected: t.Boolean() })),
   deletion: t.UnionEnum(['allowed', 'work'], {
     description:
-      'Whether the owner may delete it: work while a team of it holds a project or an AI agent.',
+      'Whether the owner may delete it: work while it has an initiative or a team of it holds ' +
+      'a project or an AI agent. Its Docs pages go with it.',
   }),
+  pageCount: t.Number({
+    description: "How many pages the workspace's own Docs and its teams' own Docs hold.",
+  }),
+  privatePageCount: t.Number({ description: 'How many of those pages are private.' }),
 });
 
 const person = {

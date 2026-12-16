@@ -21,16 +21,18 @@ hook sets it: the first user to register gets `"god"`, everyone after gets `"use
 
 `databaseHooks.user.create.after` calls `ensurePersonalWorkspace`, which gives an account that
 owns no workspace one named after the person: the `"god"` account always, every other account
-while `personalWorkspaces` is on in the auth settings. `authContext` in apps/api calls the same
-function on every authenticated planner request, and an MCP tool call reaches a planner route.
+while the build allows personal workspaces (`setPersonalWorkspaces`) and `personalWorkspaces` is on
+in the auth settings. `authContext` in apps/api calls the same function on every authenticated
+planner request, and an MCP tool call reaches a planner route.
 So an account made by SCIM (a direct insert, which passes no hook), made while the setting was
 off, or left with no workspace after deleting or handing over its own gets one on its next such
-request, while the setting is on. `/me` does not pass through `authContext`. An agent's bot user
-never gets one.
+request, while the build allows them and the setting is on. `/me` does not pass through
+`authContext`. An agent's bot user never gets one.
 
 Each process keeps a set of accounts that need nothing (`settled`), so for them a request costs
-no query. `forgetPersonalWorkspace` removes an account from the set in that process only. With
-the setting off, a non-god account outside the set reads `app_setting` on each request.
+no query. `forgetPersonalWorkspace` removes an account from the set in that process only. While
+the build allows them and the setting is off, a non-god account outside the set reads
+`app_setting` on each request.
 
 `lastSeenAt` is another `additionalField`, with `input: false` and `returned: false`, so
 better-auth leaves it out of a cookie session's response. A user loaded for an API key or an MCP
@@ -290,7 +292,9 @@ The off switch also skips the limits each older key stored in its own row. apps/
 instead: `requestUser` in `shared/auth-context.ts` counts each request made with a key in
 `shared/key-rate-limit.ts`, one fixed one-minute window per key. The limit is
 `requestsPerMinute` in god mode (General → API keys, `app_setting` key `apiKeys`), 1200 by
-default, 0 for none. Each api process keeps the setting for a minute (`keptApiKeySettings`): a
+default, 0 for none. A hosted build may cap it (`setKeyRequestCap` in `shared/limits.ts`): god
+mode then sets it up to the cap (`requestsPerMinuteCap`, a higher one answers 400), and 0 leaves
+the cap. Each api process keeps the setting for a minute (`keptApiKeySettings`): a
 change saved in god mode applies at once on the replica that saved it and within a minute on the
 others. A key over it gets 429 `RATE_LIMITED` with a `Retry-After` header, and an MCP
 tool call dispatched by an internal agent returns that as `retryAfterSeconds`. `POST /mcp` counts
@@ -334,7 +338,8 @@ DPoP-bound token (`cnf` claim), because it takes no proof. Then it reads what a 
   sets `user.active`.
 - A token issued in a session ends with that session, as better-auth's introspection has it.
   Signing out does not disconnect a client: deleting a session sets `session_id` on its refresh
-  tokens to NULL, and a token refreshed after that carries no `sid`.
+  tokens to NULL, and a token refreshed after that carries no `sid`. `hooks.before` deletes an
+  expired session when one of its refresh tokens is used, so that refresh carries no `sid` either.
 - The token's client must still be connected to the account, through the person's consent or a
   refresh token that is neither revoked nor expired. Disconnecting it on the account's Security page
   (`DELETE /account/connected-apps/:clientId`) deletes the consent, the refresh tokens, the

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { InviteView } from '@/lib/api/endpoints/invites';
 import { signOut, useSession } from '@/lib/auth-client';
-import { projectRefOf } from '@/utils/paths';
+import { projectPath, projectRefOf } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import InviteActions from './InviteActions';
 import InviteAuthForm from './InviteAuthForm';
@@ -22,7 +22,7 @@ export default function InviteStep({ token, invite }: { token: string; invite: I
     void signOut('here');
   }
 
-  if (invite.status !== 'pending' || invite.expired) {
+  if (invite.status !== 'pending' || invite.expired || invite.locked) {
     return (
       <InviteNotice>
         <Button asChild variant="outline">
@@ -45,7 +45,10 @@ export default function InviteStep({ token, invite }: { token: string; invite: I
     return (
       <InviteActions
         token={token}
-        projectKey={invite.projectKey && projectRefOf(invite.teamRef, invite.projectKey)}
+        projectHref={
+          invite.projectKey &&
+          projectPath(invite.workspaceSlug, projectRefOf(invite.teamRef, invite.projectKey))
+        }
       />
     );
   }

@@ -50,6 +50,8 @@ export async function enqueueDueSchedules(): Promise<void> {
           projectId: row.projectId,
           scheduleId: row.id,
           trigger: 'schedule',
+          // The thread of a schedule's runs, as runThreadId in the api names it.
+          threadId: `schedule:${row.id}`,
           scheduledFor,
           prompt: row.prompt,
         })

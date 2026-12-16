@@ -21,6 +21,7 @@
   "subtasksDone": "{done} از {total} زیرتسک انجام شد",
   "wip": {
     "reached": "{column} به محدودیت {limit} تسک رسیده است.",
+    "reachedIn": "{column} در {project} به محدودیت {limit} تسک رسیده است.",
     "tooltip": "محدودیت کار در جریان: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} از {total} / {max}",
@@ -37,10 +38,12 @@
     "labels": "برچسب‌ها",
     "estimatePoints": "استوری پوینت",
     "estimateTime": "زمان",
+    "loggedTime": "ثبت‌شده",
     "startDate": "شروع",
     "dueDate": "سررسید",
     "created": "ایجاد شده",
-    "updated": "به‌روزرسانی شده"
+    "updated": "به‌روزرسانی شده",
+    "project": "پروژه"
   },
   "calendar": {
     "previousMonth": "ماه قبل",
@@ -127,5 +130,37 @@
     "noInitiative": "بدون ابتکار",
     "noCycle": "بدون سیکل",
     "noMember": "بدون مقدار"
+  },
+  "boardDrop": {
+    "otherProject": "این تسک در {project} است و به {name} منتقل نمی‌شود.",
+    "noColumn": "{project} ستون «{name}» ندارد.",
+    "noType": "{project} نوع «{name}» ندارد.",
+    "noCycle": "چرخه «{name}» در {project} نیست.",
+    "noMember": "{name} عضو {project} نیست.",
+    "moved": "با شناسه {identifier} منتقل شد"
+  },
+  "boards": {
+    "title": "بردها",
+    "newBoard": "برد جدید",
+    "emptyTitle": "هنوز بردی نیست",
+    "emptyDescription": "برد تسک‌های چند تیم و پروژه را یک‌جا نشان می‌دهد.",
+    "options": "گزینه‌های برد",
+    "addFavorite": "افزودن به موردعلاقه‌ها",
+    "removeFavorite": "حذف از موردعلاقه‌ها",
+    "edit": "ویرایش فیلترها و نمایش",
+    "settings": "تنظیمات برد",
+    "delete": "حذف برد",
+    "deleteTitle": "برد حذف شود؟",
+    "deleteText": "«{name}» برای همه کسانی که آن را می‌بینند حذف می‌شود. تسک‌ها در پروژه‌های خود می‌مانند.",
+    "deleted": "برد حذف شد",
+    "saved": "برد ذخیره شد",
+    "created": "برد ساخته شد",
+    "name": "نام",
+    "namePlaceholder": "انتشار موبایل",
+    "workspace": "فضای کاری",
+    "onlyMe": "فقط من",
+    "sources": "تیم‌ها و پروژه‌ها",
+    "wholeTeam": "همه پروژه‌ها، پروژه‌های جدید هم",
+    "create": "ساخت برد"
   }
 }

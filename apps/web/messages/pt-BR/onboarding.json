@@ -1,10 +1,10 @@
 {
-  "label": "Boas-vindas ao It's a Plan",
+  "label": "Boas-vindas ao {app}",
   "goTo": "Ir para o slide {number}",
   "next": "Próximo",
   "start": "Começar",
   "getInPro": "Obter no Pro",
-  "proNote": "Disponível no Cloud e no Self-hosted Pro.",
+  "proNote": "Disponível no It's a Plan Pro.",
   "replay": "Abrir o tour do produto",
   "slides": {
     "dashboards": {
@@ -28,8 +28,8 @@
       "body": "Guarde especificações e decisões em documentos. Vincule-os a issues e iniciativas, discuta nos comentários e restaure qualquer revisão anterior."
     },
     "notes": {
-      "title": "Esboce ideias em um quadro",
-      "body": "Um quadro de notas é uma tela livre para notas adesivas. Mantenha um quadro só para você ou compartilhe com o projeto."
+      "title": "Esboce ideias em um canvas",
+      "body": "Um canvas é um espaço livre para notas adesivas. Mantenha um canvas só para você ou compartilhe com o projeto."
     },
     "agents": {
       "title": "Passe trabalho para um agente de IA",
@@ -192,6 +192,16 @@
         "requireSso": "Ativou Exigir SSO"
       },
       "denied": "Negado"
+    }
+  },
+  "showcase": {
+    "title": "Adicione sua empresa à lista",
+    "body": "Envie o logotipo, o site e algumas palavras sobre como sua equipe trabalha no It's a Plan. Verificamos cada pedido, e você pode remover o logotipo quando quiser.",
+    "open": "Adicionar minha empresa",
+    "dismiss": "Não, obrigado",
+    "art": {
+      "heading": "Quem usa o It's a Plan",
+      "yourLogo": "Seu logotipo"
     }
   }
 }

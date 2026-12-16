@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "删除 {name}？",
     "confirm": "永久删除",
-    "description": "这将永久删除 <strong>{name}</strong> 及其中的所有工作项、评论、附件和设置。此操作无法撤销。",
+    "description": "<strong>{name}</strong> 及其全部内容将被删除。此操作无法撤销。",
     "typeToConfirm": "输入 <code>{key}</code> 以确认。"
   },
   "leaveDialog": {

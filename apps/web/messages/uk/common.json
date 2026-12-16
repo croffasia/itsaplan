@@ -35,7 +35,9 @@
   "fullscreen": "На весь екран",
   "exitFullscreen": "Вийти з повноекранного режиму",
   "resizePropertiesPanel": "Змінити ширину блоку властивостей",
+  "resizeIssuePanel": "Змінити ширину панелі задачі",
   "resizeTitleColumn": "Змінити ширину колонки назв",
+  "today": "Сьогодні",
   "openGeneralSettings": "Відкрити загальні налаштування",
   "noSectionAccess": "У вас немає доступу до цього розділу.",
   "brandSubtitle": "Плануйте задачі на дошці. Увійдіть, щоб відкрити свої проєкти.",
@@ -60,10 +62,16 @@
         "toggle": "Показати або сховати бічну панель"
       },
       "chat": {
-        "toggle": "Показати або сховати ШІ-чат"
+        "toggle": "Показати або сховати ШІ-чат",
+        "stop": "Зупинити відповідь агента"
+      },
+      "runs": {
+        "toggle": "Показати або сховати запуски агентів"
       },
       "issue": {
-        "new": "Нова задача"
+        "new": "Нова задача",
+        "next": "Відкрити в панелі наступну задачу",
+        "prev": "Відкрити в панелі попередню задачу"
       },
       "initiative": {
         "new": "Нова ініціатива"
@@ -76,6 +84,9 @@
       },
       "board": {
         "select-all": "Вибрати всі задачі на дошці"
+      },
+      "filter": {
+        "open": "Відкрити меню фільтрів"
       }
     },
     "conflict": "Також використовується для «{command}». Змініть одне з двох."
@@ -87,6 +98,7 @@
     "send": "Надіслати",
     "sendHint": "Enter — надіслати, ⌘/Ctrl+Enter — новий рядок",
     "stop": "Зупинити",
+    "stopHint": "Esc — зупинити",
     "stopped": "Зупинено",
     "loadingEarlier": "Завантаження попередніх повідомлень…",
     "messages": "Повідомлення розмови",
@@ -136,9 +148,7 @@
     "fullDetails": "Повні деталі задачі",
     "fullDetailsHint": "Виконавці, мітки, власні поля та активність.",
     "includeSubpages": "Включити підсторінки",
-    "includeSubpagesHint": "Усі, хто має посилання, зможуть читати й сторінки, вкладені в цю.",
     "includeIssues": "Показувати пов’язані задачі",
-    "includeIssuesHint": "Задачі цього проєкту, згадані на сторінках, показуються з назвою і статусом і відкриваються лише для читання: опис, статус, тип, пріоритет і дати. Без коментарів і людей.",
     "throughDocuments": "Публічна через спільні документи",
     "throughDocumentsHint": "Ці спільні сторінки згадують задачу й показують пов’язані задачі, тож її можна прочитати за їхніми посиланнями.",
     "overviewTitle": "Публічне",
@@ -176,6 +186,7 @@
   "removeFilter": "Прибрати фільтр «{filter}»",
   "search": "Пошук",
   "nothingFound": "Нічого не знайдено",
+  "findProject": "Знайти проєкт",
   "shownFilters": "Показано:",
   "copy": "Скопіювати",
   "copied": "Скопійовано",
@@ -198,6 +209,17 @@
   "toggleSidebar": "Показати або сховати бічну панель",
   "system": "Системний",
   "genericError": "Щось пішло не так",
+  "checklistGate": {
+    "title": "Перенести в {column}",
+    "rule": "У цьому проєкті задача завершується, лише коли її чек-листи виконано. Відмітьте готові пункти.",
+    "ruleMany": "У частині задач є відкриті пункти. Відмітьте готові пункти або перенесіть готові задачі зараз.",
+    "left": "{count, plural, one {Залишився # пункт} few {Залишилося # пункти} many {Залишилося # пунктів} other {Залишилося # пункту}}",
+    "allTicked": "Усі пункти відмічено",
+    "issueLeft": "ще {count}",
+    "ready": "Готово",
+    "moveReady": "Перенести готові ({count})",
+    "moveAll": "Перенести всі ({count})"
+  },
   "commandPalette": "Палітра команд",
   "commandPaletteHint": "Знайдіть команду для виконання…",
   "scrollToEnd": "Прокрутити вниз",
@@ -205,6 +227,10 @@
   "editor": {
     "linkUrl": "URL посилання",
     "codeBlock": "Блок коду",
+    "diagram": "Діаграма",
+    "diagramCode": "Код",
+    "diagramView": "Діаграма",
+    "diagramError": "Не вдалося намалювати діаграму:",
     "table": "Таблиця",
     "tableAddRow": "Додати рядок",
     "tableDeleteRow": "Видалити рядок",
@@ -216,7 +242,8 @@
     "noImages": "Зображень ще немає. Завантажте з панелі вкладень або перетягніть просто в редактор.",
     "image": "Зображення",
     "linkPreview": "Link preview",
-    "openPreviewLink": "Open {name} in a new tab",
+    "personCard": "Картка учасника",
+    "openIssues": "{count, plural, one {# відкрите завдання} few {# відкриті завдання} many {# відкритих завдань} other {# відкритого завдання}}",
     "loadingPreview": "Loading preview…",
     "previewUnavailable": "A preview is not available. Open the link to view this page.",
     "internalPage": "ItsAPlan page",
@@ -236,7 +263,23 @@
     "editLink": "Редагувати посилання",
     "retryPreview": "Спробувати ще раз",
     "copyLinkFailed": "Не вдалося скопіювати посилання. Виділіть і скопіюйте URL вище.",
-    "todoList": "Список завдань"
+    "todoList": "Список завдань",
+    "blocks": "Блоки",
+    "mentionMembers": "Учасники",
+    "mentionAgents": "Агенти",
+    "link": "Посилання",
+    "linkPlaceholder": "Вставте або введіть посилання",
+    "applyLink": "Застосувати",
+    "open": "Відкрити",
+    "heading1": "Заголовок 1",
+    "heading2": "Заголовок 2",
+    "bold": "Напівжирний",
+    "italic": "Курсив",
+    "strike": "Закреслений",
+    "inlineCode": "Код у рядку",
+    "quote": "Цитата",
+    "bulletList": "Маркований список",
+    "numberedList": "Нумерований список"
   },
   "chart": {
     "download": "Зберегти графік",
@@ -313,5 +356,40 @@
     "range": "{first}-{last} з {total}"
   },
   "upgradeToPro": "Перейти на Pro",
-  "signingOut": "Вихід…"
+  "signingOut": "Вихід…",
+  "slackApp": {
+    "setup": "Створіть застосунок на api.slack.com/apps з bot scope chat:write і Redirect URL. Встановіть його в робочий простір Slack, потім скопіюйте Client ID і секрет із Basic Information.",
+    "botToken": "Токен бота",
+    "botTokenHint": "У розділі OAuth & Permissions. Slack перевірить токен під час збереження.",
+    "clientId": "Client ID",
+    "clientSecret": "Секрет застосунку",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Додайте його в Slack: OAuth & Permissions → Redirect URLs.",
+    "workspace": "Робочий простір Slack",
+    "workspaceHint": "Робочий простір Slack, у який встановлено застосунок. Підключити можна лише акаунти з нього."
+  },
+  "discordApp": {
+    "setup": "Створіть застосунок на discord.com/developers/applications. Скопіюйте токен бота в розділі Bot і секрет застосунку в розділі OAuth2. Там само додайте Redirect URL. Потім додайте бота на свій сервер Discord: бот може писати лише тим, хто є з ним на одному сервері.",
+    "botToken": "Токен бота",
+    "botTokenHint": "На сторінці Bot застосунку. Discord перевірить токен під час збереження.",
+    "clientSecret": "Секрет застосунку",
+    "clientSecretHint": "У розділі OAuth2. З ним учасники підключають свій акаунт Discord.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Додайте його в Discord: OAuth2 → Redirects.",
+    "application": "Застосунок Discord",
+    "applicationHint": "Застосунок, якому належить токен бота. Учасники бачать його назву під час підключення."
+  },
+  "fromHost": "З {host}",
+  "findTeam": "Знайти команду",
+  "avatar": {
+    "title": "Аватар",
+    "upload": "Завантажити",
+    "change": "Змінити",
+    "uploading": "Завантаження…",
+    "updated": "Аватар оновлено",
+    "removed": "Аватар прибрано",
+    "tooLarge": "Зображення більше за ліміт у {mb} МБ",
+    "formats": "PNG, JPEG, GIF, WebP або AVIF.",
+    "maxSize": "До {mb} МБ."
+  }
 }

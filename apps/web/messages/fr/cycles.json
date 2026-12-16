@@ -7,20 +7,18 @@
     "completed": "Terminé"
   },
   "views": {
-    "table": "Liste",
-    "timeline": "Chronologie"
+    "cycles": "Cycles",
+    "timeline": "Chronologie",
+    "velocity": "Vélocité"
   },
   "columns": {
     "name": "Nom",
     "dates": "Dates",
-    "length": "Durée",
-    "issues": "Tickets",
-    "progress": "Avancement"
+    "progress": "Avancement",
+    "health": "Santé"
   },
   "emptyTitle": "Aucun cycle pour l'instant",
   "emptyDescription": "Un cycle est une période délimitée dans laquelle l'équipe planifie ses tickets.",
-  "nothingPlannedTitle": "Rien de planifié",
-  "nothingPlannedDescription": "La chronologie affiche les cycles en cours et à venir. Les cycles terminés se trouvent dans la liste.",
   "options": "Options du cycle",
   "transferIssues": "{count, plural, one {Déplacer # ticket non terminé} other {Déplacer # tickets non terminés}}",
   "finishedEarly": "Terminé en avance, fin prévue le {date}",
@@ -62,15 +60,105 @@
   },
   "delete": {
     "title": "Supprimer le cycle",
-    "description": "{cycle} est supprimé définitivement. {count, plural, =0 {Il ne contient aucun ticket.} one {# ticket reste dans le projet, sans cycle.} other {# tickets restent dans le projet, sans cycle.}}"
+    "description": "{cycle} est supprimé définitivement. {count, plural, =0 {Il ne contient aucun ticket.} one {# ticket reste sans cycle.} other {# tickets restent sans cycle.}}"
   },
-  "details": "Détails du cycle",
-  "goal": "Objectif",
-  "noGoal": "Aucun objectif défini.",
-  "progress": "Avancement",
-  "openCycle": "Ouvrir le cycle",
   "dragFailed": "Impossible de déplacer le cycle",
   "notFound": "Cycle introuvable.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Tickets terminés"
+  "tabs": {
+    "issues": "Tickets",
+    "progress": "Avancement"
+  },
+  "openProgress": "Ouvrir l’avancement",
+  "behind": "{count} de retard",
+  "daysLeft": "{days} j restants",
+  "startsIn": "dans {days} j",
+  "movedCount": "{count} reportés",
+  "overCapacity": "Au-delà de la capacité",
+  "report": {
+    "scope": "Périmètre",
+    "addedNote": "+{count} après le début",
+    "started": "En cours",
+    "done": "Terminés",
+    "behindPace": "Retard sur le rythme",
+    "expected": "{count} attendus aujourd’hui",
+    "planned": "Prévus",
+    "added": "Ajoutés après le début",
+    "movedTo": "Reportés à {cycle}",
+    "movedOn": "Reportés",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup : {done} sur {scope} terminés, la ligne de rythme est à {pace} aujourd’hui",
+      "completed": "Burnup : {done} sur {scope} terminés à la fin du cycle"
+    },
+    "pace": "Rythme",
+    "today": "Aujourd'hui",
+    "people": "Personnes",
+    "labels": "Étiquettes",
+    "storyPoints": "Story points",
+    "estimated": "Estimé",
+    "logged": "Enregistré",
+    "loggedOfEstimate": "Enregistré / estimé",
+    "noAssignee": "Non assigné",
+    "formerMember": "Ancien membre",
+    "showIssues": "Afficher ces tickets",
+    "upcomingTitle": "Pas encore commencé",
+    "upcomingDescription": "L’avancement s’affichera ici quand le cycle commencera.",
+    "loadFailed": "Le rapport n’a pas pu être chargé.",
+    "timeInColumns": "Temps dans chaque colonne",
+    "cycleTime": "Temps de cycle",
+    "waiting": "En attente depuis le plus longtemps",
+    "cycleTimeHint": "De la première colonne en cours jusqu’à terminé, en moyenne par ticket",
+    "noneDone": "Aucun ticket terminé pour l’instant.",
+    "noneStarted": "Aucun ticket terminé n’est passé par une colonne en cours.",
+    "waitingIn": "{time} dans {column}",
+    "pointsOver": "{points, plural, one {# story point} other {# story points}}, d’habitude {usual} par cycle",
+    "timeOver": "{time} estimées, d’habitude {usual} par cycle",
+    "loggedOver": "{logged} enregistrées sur {estimate} estimées",
+    "pointsValue": "{value} SP",
+    "estimateValue": "{value} est.",
+    "loggedValue": "{value} enregistrées"
+  },
+  "velocity": {
+    "donePerCycle": "Tickets terminés par cycle",
+    "plannedPerCycle": "Tickets prévus par cycle",
+    "averageOver": "{count, plural, one {du dernier cycle} other {moyenne des # derniers}}",
+    "doneOfPlanned": "Terminés sur prévus",
+    "movedPerCycle": "Reportés par cycle",
+    "lastCycles": "{count, plural, one {Dernier cycle} other {# derniers cycles}}",
+    "chartLabel": "Tickets prévus et terminés {count, plural, =1 {dans {first}} other {de {first} à {last}}}",
+    "cycle": "Cycle",
+    "planned": "Prévus",
+    "added": "Ajoutés",
+    "done": "Terminés",
+    "movedOn": "Reportés",
+    "plannedPoints": "SP prévus",
+    "donePoints": "SP terminés",
+    "averageDone": "Moyenne terminée",
+    "emptyTitle": "Aucun cycle terminé pour l’instant",
+    "emptyDescription": "La vélocité montre ce que chaque cycle a prévu et terminé, dès qu’un cycle est fini.",
+    "everyOwner": "Toutes les équipes et tous les projets"
+  },
+  "hiddenIssues": "{count, plural, one {# ticket dans des projets que vous ne voyez pas} other {# tickets dans des projets que vous ne voyez pas}}",
+  "teamMode": "L'équipe gère les cycles de ce projet dans <link>Espace de travail › Cycles</link>.",
+  "homeSubtitle": "Cycles des équipes et des projets de {workspace}.",
+  "projectSubtitle": "Les cycles de {project}",
+  "capacity": {
+    "label": "Charge",
+    "unit": {
+      "minutes": "temps estimé",
+      "points": "story points",
+      "issues": "tickets"
+    },
+    "over": "{amount} au-dessus de l’habitude",
+    "noUsual": "Aucun cycle terminé pour comparer pour l’instant.",
+    "usualNote": "~ est la moyenne terminée sur {count, plural, one {le dernier cycle} other {les # derniers cycles}}."
+  },
+  "place": {
+    "label": "Équipe ou projet",
+    "find": "Trouver une équipe ou un projet",
+    "empty": "Aucune équipe ni aucun projet trouvé.",
+    "teams": "Équipes",
+    "projects": "Projets"
+  }
 }

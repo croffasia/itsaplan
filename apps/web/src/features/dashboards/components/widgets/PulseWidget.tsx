@@ -5,6 +5,7 @@ import { useSession } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 import type { PulseUnit } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePulseQuery } from '../../services/analytics.service';
 
@@ -22,10 +23,15 @@ const GRID: Record<PulseUnit, { cell: number; gap: number; rows: number; maxColu
   week: { cell: 15, gap: 3, rows: 4, maxColumns: 130 },
 };
 
-// Fetch a few columns beyond what is drawn so a small resize can grow the graph
-// from cache before the refetch lands. Only the columns that fully fit are drawn
-// (no horizontal scroll); the extra are held in reserve.
+// Fetch a few columns beyond what is drawn so the graph can grow from the data it
+// has while a resize settles. Only the columns that fully fit are drawn (no
+// horizontal scroll); the extra are held in reserve.
 const COLUMN_BUFFER = 4;
+
+// The grid animates a widget's width for 200 ms after it measures itself, and a
+// window resize changes it on every frame: the fetch waits until the width has held
+// this long, so it is sent once.
+const SETTLE_MS = 150;
 
 // Bucket a cell's count into 0..4 relative to the busiest cell in the window.
 function level(count: number, max: number): number {
@@ -77,9 +83,11 @@ export default function PulseWidget({
   }, []);
 
   // Columns that fully fit the measured width (drawn), and a slightly larger fetch
-  // count (reserve). Before the first measurement, fetch a sensible default.
+  // count (reserve). Nothing is fetched before the first measurement.
   const fitColumns = width > 0 ? Math.max(1, Math.floor((width + geo.gap) / step)) : 0;
-  const fetchColumns = fitColumns > 0 ? Math.min(fitColumns + COLUMN_BUFFER, geo.maxColumns) : 26;
+  const settledColumns = useDebouncedValue(fitColumns, SETTLE_MS);
+  const fetchColumns =
+    settledColumns > 0 ? Math.min(settledColumns + COLUMN_BUFFER, geo.maxColumns) : 0;
 
   const { data, isLoading } = usePulseQuery(
     projectKey,

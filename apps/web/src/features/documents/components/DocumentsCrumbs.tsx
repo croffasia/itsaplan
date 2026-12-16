@@ -1,0 +1,53 @@
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { useDocumentLinks } from '../context/documentLinks';
+import { useDocumentSpace } from '../context/documentSpace';
+import DocumentCrumbSeparator from './DocumentCrumbSeparator';
+
+// Space › Docs › the screen. A narrow screen keeps only the screen's own name.
+export default function DocumentsCrumbs({
+  spaceKey,
+  current,
+}: {
+  spaceKey: string;
+  current?: string;
+}) {
+  const t = useTranslations('documents');
+  const links = useDocumentLinks();
+  const space = useDocumentSpace();
+  const currentClass = 'truncate px-1.5 py-0.5 font-medium';
+
+  return (
+    <nav className="flex min-w-0 items-center gap-0.5 text-[13px]" aria-label={t('breadcrumb')}>
+      {space && (
+        <>
+          <span
+            className="max-w-40 truncate px-1.5 py-0.5 text-muted-foreground max-md:hidden"
+            dir="auto"
+          >
+            {space.name}
+          </span>
+          <DocumentCrumbSeparator />
+        </>
+      )}
+      {current ? (
+        <>
+          <Link
+            href={links.home(spaceKey)}
+            className="rounded-sm px-1.5 py-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:hidden"
+          >
+            {t('title')}
+          </Link>
+          <DocumentCrumbSeparator />
+          <span className={currentClass} aria-current="page">
+            {current}
+          </span>
+        </>
+      ) : (
+        <span className={currentClass} aria-current="page">
+          {t('title')}
+        </span>
+      )}
+    </nav>
+  );
+}

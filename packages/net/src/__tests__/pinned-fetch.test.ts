@@ -1,6 +1,13 @@
 import { describe, it, expect, afterEach } from 'bun:test';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
-import { assertPublicHttpUrl, pinnedFetch, UrlNotAllowedError } from '../index';
+import { isIP } from 'node:net';
+import {
+  assertPublicHttpUrl,
+  pinnedFetch,
+  PrivateAddressError,
+  resolvePublicHost,
+  UrlNotAllowedError,
+} from '../index';
 
 // The guard is strict under NODE_ENV=test, so these exercise the production rules.
 describe('pinnedFetch', () => {
@@ -23,6 +30,26 @@ describe('pinnedFetch', () => {
     const res = await pinnedFetch('https://example.com/', { timeoutMs: 15_000 });
     expect(res.status).toBe(200);
     expect((await res.text()).length).toBeGreaterThan(0);
+  });
+});
+
+describe('resolvePublicHost', () => {
+  it('rejects a private address and a name that resolves to one', async () => {
+    for (const host of ['127.0.0.1', '[::1]', 'localhost', 'localtest.me']) {
+      await expect(resolvePublicHost(host)).rejects.toBeInstanceOf(PrivateAddressError);
+    }
+  });
+
+  it('rejects a value that is more than a hostname, as not a private address', async () => {
+    for (const host of ['example.com:993', 'user@example.com', 'example.com/inbox', '']) {
+      const refusal = await resolvePublicHost(host).catch((err: unknown) => err);
+      expect(refusal).toBeInstanceOf(UrlNotAllowedError);
+      expect(refusal).not.toBeInstanceOf(PrivateAddressError);
+    }
+  });
+
+  it('returns the address a public hostname resolves to', async () => {
+    expect(isIP(await resolvePublicHost(' Example.com '))).not.toBe(0);
   });
 });
 
@@ -70,6 +97,11 @@ describe('SSRF_ALLOWED_HOSTS', () => {
     );
   });
 
+  it('admits a named host for a connection that is not HTTP', async () => {
+    process.env.SSRF_ALLOWED_HOSTS = 'localtest.me';
+    expect(await resolvePublicHost('localtest.me')).toBe('127.0.0.1');
+  });
+
   it('exempts nothing when unset', async () => {
     delete process.env.SSRF_ALLOWED_HOSTS;
     await expect(assertPublicHttpUrl('https://localtest.me/')).rejects.toBeInstanceOf(
@@ -114,5 +146,28 @@ describe('pinnedFetch User-Agent', () => {
   it("keeps the caller's own User-Agent", async () => {
     const headers = await headersSeenBy({ headers: { 'User-Agent': 'itsaplan-webhooks/1' } });
     expect(headers['user-agent']).toBe('itsaplan-webhooks/1');
+  });
+});
+
+// localhost has two addresses, and a port closed on both fails as an AggregateError,
+// which node gives no message.
+describe('pinnedFetch refused connection', () => {
+  const saved = process.env.NODE_ENV;
+  afterEach(() => {
+    process.env.NODE_ENV = saved;
+  });
+
+  it('names the refusal and keeps its code', async () => {
+    const server = createServer();
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    process.env.NODE_ENV = 'development';
+    const error = await pinnedFetch(`http://localhost:${port}/`).catch((e: unknown) => e);
+    expect(error).toMatchObject({
+      code: 'ECONNREFUSED',
+      message: expect.stringContaining('ECONNREFUSED'),
+    });
   });
 });

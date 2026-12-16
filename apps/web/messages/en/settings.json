@@ -17,8 +17,7 @@
       "cron": "On a schedule",
       "status": "When an issue enters a state"
     },
-    "moreTypes": "More triggers in Cloud and Pro",
-    "moreTypesHint": "New issues, assignments, labels and comments",
+    "moreTypes": "Available in It's a Plan Pro",
     "taskOptional": "Task (optional)",
     "issueTaskPlaceholder": "Write the acceptance criteria into the issue description.",
     "issueTaskHint": "The agent gets the issue and what happened to it. Add what to do with it.",
@@ -40,8 +39,8 @@
     "showPresets": "Show preset schedules",
     "presetEvery15Minutes": "Every 15 minutes",
     "presetEveryHour": "Every hour",
-    "presetEveryWeekdayAt9": "Every weekday at 9:00 AM",
-    "presetEveryDayAt9": "Every day at 9:00 AM",
+    "presetEveryWeekdayAt9": "Every weekday at {time}",
+    "presetEveryDayAt9": "Every day at {time}",
     "inputPlaceholder": "Every weekday at 9:00 AM or 0 9 * * 1-5",
     "runs": "Runs: {description}",
     "clockLabel": "Time zone",
@@ -51,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Active",
     "statusPaused": "Paused",
-    "unavailable": "Needs Cloud or Pro",
-    "unavailableHint": "Set up with Cloud or Pro. Kept as it is, but it does not run here.",
+    "unavailable": "Needs It's a Plan Pro",
+    "unavailableHint": "Set up with It's a Plan Pro. Kept as it is, but it does not run here.",
     "viewTask": "View task",
     "noRunsShort": "No runs yet",
     "pause": "Pause schedule",
@@ -87,30 +86,42 @@
     "createAgent": "Create an agent",
     "empty": "No schedules yet",
     "emptyHint": "Pick an agent, a task, and how often it runs.",
-    "deleteMessage": "The schedule <v>{name}</v> and its run history will be removed. This cannot be undone."
+    "deleteMessage": "The schedule <v>{name}</v> and its run history will be removed. This cannot be undone.",
+    "search": "Find by name or task",
+    "noMatch": "No schedules found",
+    "noMatchHint": "Try another search or change the filters.",
+    "filterType": "Trigger",
+    "filterStatus": "Status",
+    "home": {
+      "subtitle": "Agent schedules of every project you can open in {workspace}.",
+      "emptyHint": "A schedule runs a task for an agent of one of your projects.",
+      "team": "Team",
+      "project": "Project"
+    },
+    "events": {
+      "issue": {
+        "created": "An issue is created",
+        "assigned": "An issue is assigned",
+        "label_added": "A label is added"
+      },
+      "comment": {
+        "created": "A comment is added"
+      },
+      "request": {
+        "received": "A request comes in",
+        "accepted": "A request is accepted",
+        "merged": "A request is merged",
+        "declined": "A request is declined"
+      }
+    },
+    "groups": {
+      "issue": "Issue",
+      "request": "Request"
+    }
   },
   "agents": {
     "empty": "No agents yet",
     "emptyHint": "The team attaches them to a project in its settings."
-  },
-  "notifications": {
-    "title": "Notifications",
-    "description": "Choose which issue events you get and where.",
-    "email": "Email",
-    "telegram": "Telegram",
-    "push": "Push",
-    "events": {
-      "assigned": "Assigned to an issue",
-      "mentioned": "Mentioned on an issue or a document",
-      "commented": "New comment on an issue you watch",
-      "state_changed": "State changed on an issue you watch",
-      "reacted": "Reaction to your comment"
-    },
-    "eventsTitle": "Events",
-    "telegramAccount": "Telegram account",
-    "telegramAccountHint": "Telegram notifications go to the account connected to your profile, for every project you are in.",
-    "noTelegramAccount": "No Telegram account connected",
-    "preferencesSaved": "Notification preferences saved"
   },
   "transfer": {
     "actions": {
@@ -137,7 +148,7 @@
       "dashboards": "Charts and metrics on saved dashboards.",
       "initiatives": "Groups of issues tracked as one piece of work.",
       "cycles": "Time-boxed periods of work the issues are planned into.",
-      "notes": "Freeform boards of sticky notes.",
+      "notes": "Freeform canvases of sticky notes.",
       "subtasks": "Issues broken down into subtasks under a parent.",
       "checklists": "Lists of steps tracked inside an issue.",
       "issueStats": "How long an issue spent in each state.",
@@ -162,6 +173,12 @@
     "timeEstimateHint": "Entered as hours and minutes, for example 1h 30m.",
     "timeLogging": "Time logging",
     "timeLoggingHint": "Members log the time they spend on an issue.",
+    "checklists": "Checklists",
+    "checklistsHint": "When an issue can be completed.",
+    "requireClosedChecklists": "Complete an issue only when its checklists are done",
+    "requireClosedChecklistsHint": "An issue with an unchecked item can't move to a completed state.",
+    "statusOn": "On",
+    "statusOff": "Off",
     "archive": "Archive",
     "archiveHint": "Archive stale closed issues so the board stays clear.",
     "completedIssues": "Completed issues",
@@ -181,12 +198,14 @@
     "deleteTitle": "Delete state \"{name}\"",
     "deleteConfirm": "Delete state",
     "moveAndDelete": "Move & delete state",
+    "deleteWithIssues": "{count, plural, one {Delete state and # issue} other {Delete state and # issues}}",
     "deleteNoIssues": "This state has no issues. It will be removed.",
     "deleteHasIssues": "This state has {count, plural, one {# issue} other {# issues}}. Choose what happens to them.",
+    "deleteHasArchived": "{count, plural, =1 {This state has 1 archived issue. Choose what happens to it.} other {This state has # issues, {archived} of them archived. Choose what happens to them.}}",
     "moveIssues": "Move issues to another state",
     "selectState": "Select a state",
-    "stateOption": "{name} ({type})",
     "deleteIssues": "Delete issues permanently",
+    "deleteIssuesHint": "{count, plural, =1 {The issue is deleted with its comments and history.} other {All # are deleted with their comments and history.}}",
     "menu": "State import and export",
     "copy": "Copy states",
     "paste": "Paste states",
@@ -291,7 +310,8 @@
       "datetime_range": "date & time range",
       "select": "select",
       "multi_select": "multi-select",
-      "member": "member"
+      "member": "member",
+      "multi_member": "members"
     },
     "global": "Global (all types)",
     "globalShort": "Global",
@@ -348,6 +368,7 @@
       "thenSet": "Then set"
     },
     "when": "When",
+    "whenAny": "When any of",
     "alwaysAvailable": "Always available",
     "noChanges": "No changes",
     "edit": "Edit action",
@@ -358,15 +379,14 @@
     "deleteMessage": "This action will be removed from every issue. This cannot be undone.",
     "dialogNew": "New action",
     "dialogEdit": "Edit action",
-    "dialogHint": "Pick an icon, name the action, and set which issues it applies to and what it changes.",
     "namePlaceholder": "Action name (e.g. Approve)",
     "availableWhen": "Available when",
-    "noConditions": "No conditions. Always available.",
+    "addCondition": "Condition",
     "thenSet": "Then set",
+    "preview": "On an issue:",
     "create": "Create action",
     "creating": "Creating…",
     "save": "Save action",
-    "addField": "Add field",
     "removeField": "Remove field",
     "icon": "Action icon",
     "searchIcons": "Search icons",
@@ -376,15 +396,15 @@
   "webhooks": {
     "new": "New webhook",
     "emptyTitle": "No webhooks yet",
-    "emptyHint": "Set a payload URL and choose which events to send.",
+    "emptyHint": "Set a URL and choose which events to send.",
     "columns": {
-      "endpoint": "Endpoint",
+      "endpoint": "URL",
       "events": "Events"
     },
     "active": "Active",
-    "disabled": "Disabled",
+    "disabled": "Inactive",
     "hideSecret": "Hide secret",
-    "revealSecret": "Reveal secret",
+    "revealSecret": "Show secret",
     "copySecret": "Copy secret",
     "rotateSecret": "Regenerate secret",
     "rotateSecretTitle": "Regenerate the signing secret?",
@@ -398,8 +418,8 @@
     "deleteMessage": "Deliveries to <v>{url}</v> will stop. This cannot be undone.",
     "dialogNew": "New webhook",
     "dialogEdit": "Edit webhook",
-    "dialogHint": "Set the payload URL and choose which project events to send.",
-    "payloadUrl": "Payload URL",
+    "dialogHint": "Each chosen event is sent to the URL as a signed POST request.",
+    "payloadUrl": "URL",
     "events": "Events",
     "create": "Create webhook",
     "creating": "Creating…",
@@ -409,23 +429,81 @@
     "endOfHistory": "End of history",
     "queued": "Queued",
     "attempts": "·{count} attempts",
-    "sent": "Sent",
+    "sent": "Request",
     "response": "Response",
     "responseWithStatus": "Response · HTTP {status}",
-    "noResponse": "(no response)",
+    "noResponse": "Empty",
     "statuses": {
       "success": "Success",
       "failed": "Failed",
       "pending": "Pending"
+    },
+    "signingSecret": "Signing secret",
+    "showExample": "Example of {event}",
+    "exampleSignature": "Each request carries <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> is the Unix time in seconds. <c>v1</c> is the hex HMAC-SHA256 of <c>t</c>, a dot and the raw body, keyed with the signing secret.",
+    "eventGroups": {
+      "issue": "Issues",
+      "comment": "Comments",
+      "agent_run": "Agent runs"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Created",
+          "hint": "An issue is created."
+        },
+        "updated": {
+          "label": "Updated",
+          "hint": "Any field of an issue changes. Archiving and restoring count too."
+        },
+        "deleted": {
+          "label": "Deleted",
+          "hint": "An issue is deleted. The body holds the issue as it was before."
+        },
+        "assigned": {
+          "label": "Assigned",
+          "hint": "The assignee changes. issue.updated is sent too."
+        },
+        "state_changed": {
+          "label": "State changed",
+          "hint": "An issue moves to another column. issue.updated is sent too."
+        },
+        "label_changed": {
+          "label": "Labels changed",
+          "hint": "Labels are added or removed. labelChange in the body lists them."
+        },
+        "link_changed": {
+          "label": "Links changed",
+          "hint": "A link between two issues is added or removed. Sent once for each issue. issue.updated is not sent."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Created",
+          "hint": "A comment is posted."
+        },
+        "updated": {
+          "label": "Updated",
+          "hint": "A comment is edited."
+        },
+        "deleted": {
+          "label": "Deleted",
+          "hint": "A comment is deleted."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Finished",
+          "hint": "An agent run ends: success, failed or canceled. The agent's output is left out."
+        }
+      }
     }
   },
   "git": {
     "enable": "Enable repository integration",
-    "enableHint": "Branches and pull requests that contain an issue key are linked automatically.",
+    "enableHint": "Turn on to link pull requests to issues and sync repository issues.",
     "connection": "Connection",
     "connectionHint": "Connect a repository from GitHub, GitLab, Gitea, Forgejo, or Bitbucket.",
-    "webhookEndpoint": "Webhook endpoint",
-    "webhookEndpointHint": "One endpoint receives branch, pull request, and CI updates from every connected repository.",
     "payloadUrl": "Payload URL",
     "webhookSecret": "Webhook secret",
     "howToConnect": "How to connect",
@@ -435,33 +513,32 @@
     "hintGithub": "Repository <b>Settings → Webhooks → Add webhook</b>. Paste both values above, set the content type to <code>application/json</code>, then select <b>Pull requests</b>, <b>Check runs</b>, and branch <b>Create</b>/<b>Delete</b> events.",
     "hintGitlab": "Project <b>Settings → Webhooks → Add new webhook</b>. Paste the URL, put the secret in <b>Secret token</b>, and enable <b>Merge request</b>, <b>Pipeline</b>, and <b>Push</b> events.",
     "hintGitea": "Repository <b>Settings → Webhooks → Add webhook</b>, type <b>Gitea</b> (<b>Forgejo</b> on Forgejo). Paste both values above and enable pull request plus branch create/delete events.",
-    "hintBitbucket": "Repository <b>Settings → Webhooks → Add webhook</b>. Paste both values above and select pull request plus branch created/deleted events.",
+    "hintBitbucket": "Repository <b>Settings → Webhooks → Add webhook</b>. Paste both values above, then under Triggers select Repository <b>Push</b> and the Pull Request events <b>Created</b>, <b>Updated</b>, <b>Merged</b> and <b>Declined</b>.",
     "cliHint": "Needs the <link>GitHub CLI</link>. Replace <code>{placeholder}</code> with your repository and run it in a terminal.",
     "gitlabCliHint": "Needs the <link>GitLab CLI</link>. Run this command from the repository directory.",
     "commandCopied": "Command copied. Replace owner/repo, then run it.",
     "nativeConnections": "Provider connections",
-    "nativeConnectionsRecommended": "Provider connections · Recommended",
+    "nativeDescription": "Accounts on repository hosts. Projects pick their repositories from them.",
+    "nativeEmpty": "No hosts connected yet. Projects sync with repositories through the accounts connected here.",
     "nativeConnectionsHint": "Authorize a Git provider, choose repositories, and let Plan configure their webhooks.",
-    "nativeConnectProvider": "Connect {provider}",
-    "nativeNoConnections": "No provider accounts connected yet. Manual webhook setup remains available below.",
     "nativeAskTeamManager": "Ask a team owner or manager to connect a provider account.",
-    "nativeConnectTitle": "Connect {provider}",
+    "nativeConnectHostTitle": "Connect a repository host",
+    "nativeConnectHostHint": "Projects pick their repositories from this account.",
     "nativeTokenHint": {
-      "github": "Use a fine-grained token with Metadata read, Webhooks write, and Pull requests write access for the repositories you want to connect.",
-      "gitlab": "Use a personal access token with API access. Only projects where you are a Maintainer or Owner are listed.",
-      "gitea": "Use an access token that can administer hooks in the repositories you want to connect.",
-      "forgejo": "Use an access token that can administer hooks in the repositories you want to connect.",
-      "bitbucket": "Use a Bitbucket Cloud access token that can read your user, workspaces, and repositories, administer repository webhooks, and comment on pull requests."
+      "github": "A fine-grained token with Metadata read, and Webhooks, Pull requests and Issues write access.",
+      "gitlab": "A personal access token with API access. Projects where you are a Maintainer or Owner are listed.",
+      "gitea": "A token that can administer hooks and write issues in the repositories.",
+      "forgejo": "A token that can administer hooks and write issues in the repositories.",
+      "bitbucket": "An Atlassian API token with the scopes {scopes}. Or an access token with Repositories read, Pull requests write and Webhooks."
     },
-    "nativeBaseUrl": "Provider URL",
+    "bitbucketWorkspace": "Workspace (optional)",
+    "bitbucketWorkspaceHint": "Only for an access token: the workspace ID from its bitbucket.org address.",
     "nativeAccessToken": "Access token",
-    "nativeTokenStored": "The token is encrypted at rest and is never returned by the API.",
+    "nativeTokenStored": "Stored encrypted.",
     "nativeCancel": "Cancel",
     "nativeConnect": "Connect",
     "nativeConnecting": "Connecting…",
     "nativeConnected": "{provider} connected",
-    "nativeConnectFailed": "Could not connect the provider.",
-    "nativeConnectedStatus": "Connected",
     "nativeChooseRepositories": "Choose repositories",
     "nativeChooseRepositoriesHint": "Repositories available to {account} with permission to manage webhooks.",
     "nativeSearchRepositories": "Search repositories…",
@@ -475,38 +552,104 @@
     "nativeRepositoriesConnected": "Connected {count, plural, one {# repository} other {# repositories}}",
     "nativeRepositoryConnectFailed": "Could not connect the selected repositories.",
     "nativeRepositoryLimit": "Connect up to 50 repositories at a time.",
-    "nativeNoConnectedRepositories": "No repositories selected yet.",
     "nativeWebhookActive": "Webhook active",
     "nativeWebhookError": "Needs attention",
-    "nativeDisconnectProvider": "Disconnect provider",
+    "nativeDisconnectProvider": "Disconnect {provider}",
+    "nativeDisconnect": "Disconnect",
+    "nativeDisconnectTitle": "Disconnect {provider}?",
+    "nativeDisconnectWarning": "Projects stop syncing issues and pull requests with its repositories. Plan removes the webhooks it set up there.",
     "nativeDisconnectRepository": "Disconnect repository",
-    "nativeDisconnectConfirm": "Disconnect {provider} and remove every webhook managed by Plan?",
     "nativeDisconnected": "{provider} disconnected",
     "nativeRepositoryDisconnected": "Repository disconnected",
-    "nativeDisconnectFailed": "Could not disconnect the integration.",
     "gitlabCommandCopied": "Command copied. Run it from the repository directory.",
     "copied": "{label} copied",
-    "noDelivery": "Nothing received yet.",
-    "repositories": "Repositories",
-    "repositoriesHint": "Repositories that most recently delivered an event to this project.",
-    "repositoryMeta": "{provider} · received {ago}",
+    "repositories": "Connected repositories",
+    "repositoriesHint": "Branches and pull requests are linked to the issues they name, like KEY-123.",
     "automations": "Pull request automations",
-    "automationsHint": "An issue key in a branch name links it automatically. Pull request magic words control merge automation; “Skip KEY-123” removes an existing link too.",
-    "linkbackComments": "Post a backlink comment",
-    "linkbackCommentsHint": "Comment on a newly linked pull request from the connected provider account. Enabled by default.",
-    "onMerge": "When a linked pull request is merged",
-    "onMergeHint": "Only when it merges into the default branch.",
+    "automationsHint": "Write “Fixes KEY-123” in a pull request title or description to close that issue on merge. “Skip KEY-123” unlinks it.",
+    "linkbackComments": "Comment on linked pull requests",
+    "linkbackCommentsHint": "Posted from the provider account, with links to the issues.",
+    "onMerge": "When merged",
+    "onMergeHint": "Applies to “Fixes”, “Closes” and other closing words, on merges into the default branch.",
     "onMergeNone": "First completed state",
-    "onOpen": "When a linked pull request is opened",
-    "onOpenHint": "Only moves issues that haven't been started. In-progress and closed issues stay put.",
+    "onOpen": "When opened",
+    "onOpenHint": "Moves issues only forward on the board.",
     "onOpenNone": "No action",
     "changeState": "Change state…",
-    "noState": "No state."
+    "noState": "No state.",
+    "connectRepository": "Connect repository",
+    "addProviderAccount": "Add provider account",
+    "noRepositories": "No repositories yet. Connect one with a provider account or a manual webhook.",
+    "managedRepositoryMeta": "{provider} · {account}",
+    "manualRepositoryMeta": "{provider} · manual webhook · last event {ago}",
+    "connectWithAccount": "Connect with account",
+    "repositorySettings": "Issue sync settings",
+    "issueSyncBadge": {
+      "one_way": "Issues: one-way",
+      "two_way": "Issues: two-way"
+    },
+    "issueSyncHint": "Bring this repository's issues onto the board.",
+    "issueSync": "Issue sync",
+    "issueSyncModes": {
+      "off": "Off",
+      "one_way": "One-way",
+      "two_way": "Two-way"
+    },
+    "issueSyncModeHints": {
+      "off": "Issues stay in the repository.",
+      "one_way": "New issues appear on the board. Closing or reopening one on the board does the same in the repository.",
+      "two_way": "Like one-way. Edits, labels, closing and reopening in the repository also update the board issue."
+    },
+    "issueColumn": "Column for new issues",
+    "issueColumnHint": "Imported issues go here too. In two-way sync, so do reopened ones.",
+    "issueColumnNone": "First column",
+    "issueComments": "Copy comments",
+    "issueCommentsHint": "New repository comments are copied to the board issue.",
+    "importIssues": "Import open issues",
+    "importIssuesHint": "Issues already on the board are skipped.",
+    "importIssuesAction": "Import",
+    "importingIssues": "Importing… {created} added so far.",
+    "issuesImported": "Import done: {created} added, {skipped} already on the board.",
+    "labelMapping": "Labels",
+    "labelMappingHint": "Map each repository label to a project label or an issue type. Unmapped labels are ignored.",
+    "mapAs": "What {name} becomes",
+    "mapAsLabel": "Label",
+    "mapAsType": "Type",
+    "notMapped": "Not mapped",
+    "changeLabel": "Change label…",
+    "noLabel": "No label.",
+    "createLabelFrom": "Create label \"{name}\"",
+    "createTypeFrom": "Create type \"{name}\"",
+    "changeType": "Change type…",
+    "noType": "No type.",
+    "noRepositoryLabels": "This repository has no labels.",
+    "manualSetupHint": "For a repository no provider account can reach. Issues don't sync this way.",
+    "issueCommentsPush": "Send comments to the repository",
+    "issueCommentsPushHint": "Comments written here are posted to the repository issue under their author's own account.",
+    "issueCommentsPushAs": "Yours go as {login}.",
+    "issueCommentsPushNotice": "Comments go out only from members who connected their {provider} account in their profile. Yours stay here.",
+    "accountConnectAction": "Connect {provider} account",
+    "accountConnectTitle": "Connect a repository account",
+    "accountConnectHint": "Post comments on synced issues as yourself.",
+    "accountHost": "Service",
+    "accountAddress": "Address",
+    "accountCreateToken": "Create a token",
+    "accountNoRepositories": "The token reaches no repositories.",
+    "syncedRepositoriesEmpty": "No project syncs with its repositories yet.",
+    "allRepositories": "All repositories",
+    "allRepositoriesTeamHint": "Repositories where the token can manage webhooks.",
+    "allRepositoriesAccountHint": "Repositories the token can read, public ones included.",
+    "accountTokenHint": "Needs write access to issue comments. Stored encrypted.",
+    "accountCheck": "Check token",
+    "accountSignsInAs": "The token signs in as {login}.",
+    "accountConnectThis": "Connect",
+    "accountCheckFailed": "Could not check the token.",
+    "accountConnected": "{provider} account connected"
   },
   "importExport": {
     "jiraPreview": {
       "title": "Import from Jira",
-      "description": "Move a Jira Cloud or Data Center project with its history. Available in Cloud and self-hosted Pro.",
+      "description": "Move a Jira Cloud or Data Center project with its history. Available in It's a Plan Pro.",
       "items": {
         "hierarchy": "Issue types, subtasks, and issue links",
         "initiatives": "Epics as initiatives, if you choose",
@@ -519,7 +662,7 @@
     },
     "asanaPreview": {
       "title": "Import from Asana",
-      "description": "Move an Asana project with its history. Available in Cloud and self-hosted Pro.",
+      "description": "Move an Asana project with its history. Available in It's a Plan Pro.",
       "items": {
         "hierarchy": "Subtasks, milestones, approvals, and dependencies",
         "sections": "Sections as labels or initiatives, if you choose",

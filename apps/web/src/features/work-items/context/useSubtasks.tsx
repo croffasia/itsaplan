@@ -1,11 +1,14 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import type { Column } from '@/lib/api/endpoints/columns';
 import type { Issue } from '@/lib/api/endpoints/issues';
+import { listedSubtasks } from '@/utils/subtasks';
+import type { SubtaskFilter } from '@/utils/viewSettings';
 
 // A subtask never shows as a card or a row of its own: it is rendered under its
 // parent, the way a relation is. The layouts read the project's issues before the
-// filter bar narrows them, so a parent shows every subtask it has.
+// filter bar narrows them, so the filter bar never hides a subtask from its parent.
 const SubtaskContext = createContext<Map<number, Issue[]>>(new Map());
 
 // Every issue by id, which is how a subtask resolves the parent it names.
@@ -16,6 +19,8 @@ const IssueContext = createContext<Map<number, Issue>>(new Map());
 // board and the card.
 const CollapsedContext = createContext(false);
 
+const FilterContext = createContext<SubtaskFilter>('all');
+
 const NONE: Issue[] = [];
 
 // Holds the project's subtasks by parent for the cards and rows below. Empty
@@ -25,11 +30,13 @@ export function SubtasksProvider({
   issues,
   enabled,
   collapsed = false,
+  filter = 'all',
   children,
 }: {
   issues: Issue[];
   enabled: boolean;
   collapsed?: boolean;
+  filter?: SubtaskFilter;
   children: ReactNode;
 }) {
   const byParent = useMemo(() => {
@@ -48,7 +55,9 @@ export function SubtasksProvider({
   return (
     <IssueContext.Provider value={byId}>
       <CollapsedContext.Provider value={collapsed}>
-        <SubtaskContext.Provider value={byParent}>{children}</SubtaskContext.Provider>
+        <FilterContext.Provider value={filter}>
+          <SubtaskContext.Provider value={byParent}>{children}</SubtaskContext.Provider>
+        </FilterContext.Provider>
       </CollapsedContext.Provider>
     </IssueContext.Provider>
   );
@@ -100,6 +109,15 @@ export function useIssueSubtaskFold(): SubtaskFold {
 // The issue's direct subtasks, by issue number.
 export function useSubtasks(issueId: number): Issue[] {
   return useContext(SubtaskContext).get(issueId) ?? NONE;
+}
+
+// The subtasks listed under the issue, narrowed by the Show display option. A
+// progress count reads useSubtasks instead.
+export function useListedSubtasks(issueId: number, columnById: Map<number, Column>): Issue[] {
+  const subtasks = useSubtasks(issueId);
+  const filter = useContext(FilterContext);
+  const parentColumnId = useContext(IssueContext).get(issueId)?.columnId;
+  return listedSubtasks(subtasks, filter, parentColumnId, columnById);
 }
 
 // The issues above a subtask, from the top one down to its parent. Empty for an

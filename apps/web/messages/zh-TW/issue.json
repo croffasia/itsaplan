@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "{provider} 工作項目 · 開啟",
+  "repositoryIssueClosed": "{provider} 工作項目 · 已關閉",
   "system": "系統",
   "viewValue": "檢視",
   "notFound": "未找到工作項目。",
@@ -29,12 +31,14 @@
     "timeOverBy": "超出 {time}",
     "startDate": "開始日期",
     "dueDate": "截止日期",
+    "noDueDate": "無截止日期",
     "properties": "屬性",
     "groupState": "狀態",
     "groupPeople": "人員",
     "groupPlanning": "規劃",
     "groupLabels": "標籤",
-    "groupCustom": "自訂欄位",
+    "groupCustom": "專案欄位",
+    "groupSummary": "摘要",
     "empty": "空",
     "openInNewTab": "在新標籤頁中開啟"
   },
@@ -46,6 +50,7 @@
     "assignee": "負責人",
     "delegate": "執行代理",
     "initiative": "計畫",
+    "changeInitiative": "變更計畫",
     "cycle": "週期",
     "dueDate": "截止日期",
     "clearDueDate": "清除截止日期",
@@ -110,7 +115,8 @@
     "archive": "封存工作項目",
     "delete": "刪除工作項目",
     "shareIssue": "共享工作項目",
-    "move": "移動到其他專案"
+    "move": "移動到其他專案",
+    "more": "更多操作"
   },
   "actions": {
     "deleteTitle": "刪除工作項目",
@@ -128,7 +134,7 @@
     "moveChooseProject": "選擇專案",
     "moveColumn": "狀態",
     "moveColumnMatching": "匹配的狀態",
-    "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期、計畫以及與本專案工作項目的關聯會被移除。",
+    "moveCarriedOver": "目標專案中有同名的類型、標籤和自訂欄位時會保留。週期以及與本專案工作項目的關聯會被移除。計畫會保留。",
     "deleteQuestion": "刪除 {issue}？",
     "archiveQuestion": "封存 {issue}？"
   },
@@ -142,14 +148,23 @@
     "submit": "新建工作項目",
     "template": "範本",
     "applyTemplate": "套用範本…",
-    "noTemplates": "沒有範本。"
+    "noTemplates": "沒有範本。",
+    "pickProject": "選擇專案",
+    "noProject": "找不到專案"
+  },
+  "addBar": {
+    "subtask": "子任務",
+    "checklist": "檢查清單",
+    "link": "關聯工作項目",
+    "doc": "文件",
+    "file": "檔案",
+    "development": "分支或 PR",
+    "worklog": "記錄工時"
   },
   "attachments": {
     "title": "附件",
     "add": "新增",
     "uploading": "正在上傳…",
-    "empty": "暫無附件。",
-    "emptyHint": "將檔案拖到此處，或點選「新增」上傳。",
     "dropToUpload": "鬆開以上傳檔案",
     "uploadFailed": "上傳失敗",
     "uploadFailedCount": "{count, plural, other {無法上傳 # 個檔案}}",
@@ -165,6 +180,7 @@
     "deleteFile": "刪除 {name}",
     "deleteTitle": "刪除附件",
     "deleteConfirmation": "刪除 {name}？它也會從描述中所有嵌入的位置移除。此操作無法復原。",
+    "inComments": "{count, plural, other {已插入 # 則留言。若要刪除此檔案，請先從留言中移除。}}",
     "preview": "預覽 {name}",
     "remove": "移除 {name}",
     "removeShort": "移除",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "檢查清單",
-    "empty": "暫無檢查清單。",
-    "emptyHint": "點選「新增」追蹤簡單步驟，無需建立子任務。",
     "titlePlaceholder": "檢查清單標題…",
     "addItem": "新增清單項…",
     "dragToReorder": "拖曳以重新排序",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "已記錄工時",
-    "empty": "尚未記錄工時。",
-    "emptyHint": "點選「新增」記錄你在該工作項目上花費的時間。",
     "time": "花費時間",
     "timePlaceholder": "1h 30m",
     "note": "備註",
@@ -200,7 +212,6 @@
   "links": {
     "title": "關聯",
     "remove": "移除與 {issue} 的關聯",
-    "emptyHint": "點選「新增」，關聯阻塞、重複或相關的工作項目。",
     "newIssue": "新建工作項目"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "父工作項目",
     "newSubtask": "新建子任務",
     "addExisting": "將現有工作項目新增為子任務",
-    "empty": "暫無子任務。",
-    "emptyHint": "點選「新增」將此工作項目拆分為子任務。",
     "detach": "分離 {subtask}",
     "detachFromParent": "從 {parent} 分離",
     "subtaskOf": "{issue} 的子任務",
@@ -269,9 +278,16 @@
     "deleteComment": "刪除留言",
     "deleteCommentTitle": "刪除此留言？",
     "deleteCommentConfirmation": "該留言及其所有回覆將被永久刪除。",
+    "deleteSyncedCommentConfirmation": "該留言將被永久刪除，其回覆會保留。",
     "reactions": "回應",
     "addReaction": "新增回應",
-    "reactedBy": "{names} 回應了 {emoji}"
+    "reactedBy": "{names} 回應了 {emoji}",
+    "unsentTitle": "這則留言不會同步到 {provider}",
+    "unsentBody": "這個事項的留言會以各作者自己的帳號傳送到 {provider}。你還沒有連結帳號，所以這則留言只保留在這裡。",
+    "unsentHide": "不再顯示",
+    "unsentPostHere": "只發在這裡",
+    "unsentConnect": "連結 {provider}",
+    "openOnHost": "在 {provider} 中開啟"
   },
   "stats": {
     "title": "統計",
@@ -289,7 +305,10 @@
     "startTime": "開始時間",
     "endTime": "結束時間",
     "pickOption": "選擇選項…",
-    "noOption": "無選項"
+    "noOption": "無選項",
+    "addField": "新增欄位",
+    "findField": "尋找欄位…",
+    "noFields": "找不到欄位。"
   },
   "editor": {
     "descriptionPlaceholder": "新增描述…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "從週期 <v>{cycle}</v> 中移除",
     "cycleMoved": "從週期 <v>{from}</v> 移至 <v>{to}</v>",
     "cycleSet": "安排到週期 <v>{cycle}</v>",
+    "initiativeRemoved": "從計畫 <v>{initiative}</v> 中移除",
+    "initiativeMoved": "從計畫 <v>{from}</v> 移至 <v>{to}</v>",
+    "initiativeSet": "新增到計畫 <v>{initiative}</v>",
     "startDateSet": "將開始日期設為 <v>{date}</v>",
     "startDateRemoved": "移除了開始日期",
     "dueDateSet": "將截止日期設為 <v>{date}</v>",
@@ -354,6 +376,7 @@
     "parentSet": "將此工作項目設為 <v>{parent}</v> 的子任務",
     "subtaskAdded": "新增了子任務 <v>{subtask}</v>",
     "subtaskRemoved": "移除了子任務 <v>{subtask}</v>",
+    "subtaskDeleted": "刪除了子任務 <v>{subtask}</v>",
     "checklistAdded": "新增了檢查清單 <v>「{checklist}」</v>",
     "checklistRenamed": "將檢查清單從 <v>「{from}」</v> 重新命名為 <v>「{to}」</v>",
     "checklistRemoved": "移除了檢查清單 <v>「{checklist}」</v>",
@@ -384,7 +407,6 @@
     "unlink": "取消關聯開發項",
     "branch": "分支",
     "add": "新增",
-    "empty": "關聯現有 Pull Request，或從分支建立一個",
     "linkExisting": "關聯現有請求",
     "linkExistingDescription": "從已連線的存放庫中選擇 Pull Request 或合併請求。",
     "createPullRequest": "建立 Pull Request",
@@ -422,7 +444,6 @@
     "createdSuccess": "Pull Request 已建立並關聯",
     "createFailed": "無法建立此 Pull Request",
     "draft": "草稿",
-    "ready": "就緒",
     "open": "開啟",
     "merged": "已合併",
     "closed": "已關閉",
@@ -447,6 +468,7 @@
     "untitled": "無標題"
   },
   "archived": "已封存",
+  "saved": "已儲存",
   "activityHeading": "活動記錄",
   "feedTabAll": "全部",
   "feedTabComments": "留言",
@@ -478,7 +500,6 @@
     "state": "狀態",
     "type": "類型",
     "labels": "標籤",
-    "labelCount": "{count, plural, other {# 個標籤}}",
     "noMember": "未設定",
     "pickMember": "選擇…",
     "noCandidates": "沒有可選擇的對象。"
@@ -493,6 +514,10 @@
     "add": "將 {name} 新增為關注者",
     "remove": "從關注者中移除 {name}",
     "watchingCount": "{count} 位關注者"
+  },
+  "favorite": {
+    "add": "新增到收藏",
+    "remove": "從收藏中移除"
   },
   "effects": {
     "cleared": "已清除",
@@ -522,6 +547,7 @@
     "trace": "最近記錄的嘗試",
     "noTrace": "尚未記錄任何步驟。",
     "externalHint": "沒有記錄步驟。如需查看，請將執行器更新至最新版本。",
+    "notReceived": "代理未收到此次執行。",
     "attributes": "屬性",
     "recordedAttempt": "已記錄的嘗試",
     "latestAttempt": "最近一次嘗試",
@@ -561,17 +587,26 @@
     "toolTime": "工具 {duration}",
     "stepErrors": "{count, plural, other {# 個錯誤}}",
     "modelCall": "模型呼叫",
+    "thinking": "思考",
     "runsCount": "{count, plural, other {# 次執行}}",
     "noResultYet": "代理回答後會顯示結果。",
     "noResult": "執行已結束，但沒有回答。",
     "outputTail": "回答過長，僅顯示結尾部分。",
     "openWorkItem": "開啟工作項目",
     "scheduleRun": "排程：{name}",
+    "projectWork": "專案",
+    "me": "我",
     "facts": {
       "status": "狀態",
       "agent": "代理",
       "trigger": "觸發方式",
+      "initiator": "發起人",
+      "startedBy": "啟動者",
+      "canceledBy": "停止者",
+      "fromRun": "來自執行",
+      "firstRun": "首次執行",
       "workItem": "工作項目",
+      "document": "文件",
       "schedule": "排程",
       "project": "專案",
       "created": "建立時間",
@@ -585,6 +620,10 @@
       "run": "執行"
     },
     "details": "詳細資訊",
+    "groupRun": "執行",
+    "groupOrigin": "來源",
+    "groupTime": "時間",
+    "groupUsage": "用量",
     "connection": {
       "push": "端點 URL",
       "online": "線上",
@@ -600,15 +639,19 @@
     "traceTruncated": "執行已達到記錄上限，後續步驟不再顯示。結果不受影響。",
     "selectRun": "選擇一次執行以查看詳細資訊",
     "runNotFound": "此次執行不存在，或你沒有存取權限。",
+    "runNumber": "執行 #{id}",
+    "fullView": "完整檢視",
+    "compactView": "精簡檢視",
     "filterAll": "全部",
     "filterFailed": "失敗",
-    "filterRuns": "篩選執行",
     "searchRuns": "依工作項目、排程或代理搜尋",
+    "resizeList": "調整執行清單寬度",
     "noMatches": "沒有符合篩選條件的執行。",
     "today": "今天",
     "yesterday": "昨天",
     "copyLink": "複製此次執行的連結",
     "linkCopied": "已複製連結",
+    "stop": "停止執行",
     "runError": "錯誤",
     "showFailedStep": "查看失敗的步驟",
     "runnerOfflineFor": "@{name} 的執行器已離線",
@@ -619,5 +662,6 @@
     "attemptNotRecorded": "此次嘗試沒有記錄步驟。",
     "contextTokens": "{size} Token",
     "tokensSplit": "輸入 {input} · 輸出 {output}"
-  }
+  },
+  "hiddenParents": "更多父工作項目"
 }

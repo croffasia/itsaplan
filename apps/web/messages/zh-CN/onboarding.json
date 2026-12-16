@@ -1,10 +1,10 @@
 {
-  "label": "欢迎使用 It's a Plan",
+  "label": "欢迎使用 {app}",
   "goTo": "转到第 {number} 页",
   "next": "下一步",
   "start": "开始使用",
   "getInPro": "在 Pro 中获取",
-  "proNote": "可在 Cloud 和 Self-hosted Pro 中使用。",
+  "proNote": "可在 It's a Plan Pro 中使用。",
   "replay": "打开产品导览",
   "slides": {
     "dashboards": {
@@ -28,8 +28,8 @@
       "body": "将规格说明和决策记录在文档中。把文档关联到工作项和计划，在评论中讨论，并恢复任意早期版本。"
     },
     "notes": {
-      "title": "在便签板上勾勒想法",
-      "body": "便签板是用于放置便签的自由画布。便签板可以只留给自己，也可以与项目共享。"
+      "title": "在画布上勾勒想法",
+      "body": "画布是用于放置便签的自由空间。画布可以只留给自己，也可以与项目共享。"
     },
     "agents": {
       "title": "把工作交给 AI 代理",
@@ -192,6 +192,16 @@
         "requireSso": "开启要求 SSO"
       },
       "denied": "已拒绝"
+    }
+  },
+  "showcase": {
+    "title": "将贵公司加入列表",
+    "body": "发送徽标、网站，并简单介绍您的团队如何使用 It's a Plan。我们会审核每个申请，您也可以随时撤下徽标。",
+    "open": "添加我的公司",
+    "dismiss": "不用了",
+    "art": {
+      "heading": "谁在使用 It's a Plan",
+      "yourLogo": "您的徽标"
     }
   }
 }

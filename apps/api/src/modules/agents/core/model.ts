@@ -1,15 +1,18 @@
 import { t } from 'elysia';
 
 import { pageQueryFields, pageResponse } from '#shared/pagination';
-import { agentRunTrigger, agentExecutionState, runContextTokens } from '../model';
+import { valueListQuery } from '#shared/schemas';
+import { agentRunTrigger, agentExecutionState, runContextTokens, runReceivedAt } from '../model';
 
-export { agentParams, projectAgentParams } from '../model';
+export { agentParams, homeAgentParams, projectAgentParams } from '../model';
 
 export const threadParams = t.Object({
   projectKey: t.String(),
   agentId: t.Numeric(),
   threadId: t.String(),
 });
+
+export const homeThreadParams = t.Object({ agentId: t.Numeric(), threadId: t.String() });
 
 // Body of the interactive run endpoints. threadId continues a conversation when the
 // agent has memory enabled; omit it to start a new thread (the id used is returned in
@@ -26,7 +29,7 @@ const username = t.String({
   minLength: 1,
   maxLength: 64,
   pattern: '^[a-zA-Z0-9._-]+$',
-  description: 'Mention handle (letters, digits, . _ -).',
+  description: 'Mention handle.',
 });
 
 // The reasoning effort levels the provider SDKs share (see runtime/index.ts).
@@ -39,33 +42,31 @@ const configFields = {
     t.Nullable(
       t.Number({
         description:
-          'Credential id of the LLM provider, from list_integration_credentials. Required for an ' +
-          'internal agent to run.',
+          'LLM credential id from ' +
+          'list_integration_credentials. An internal agent needs it to run.',
       }),
     ),
   ),
   model: t.Optional(
     t.Nullable(
       t.String({
-        description:
-          "Model id the provider offers, from list_provider_models, e.g. 'claude-sonnet-5'.",
+        description: "Model id from list_provider_models, such as 'claude-sonnet-5'.",
       }),
     ),
   ),
-  instructions: t.Optional(t.Nullable(t.String({ description: 'System prompt for the agent.' }))),
+  instructions: t.Optional(t.Nullable(t.String({ description: "The agent's system prompt." }))),
   tools: t.Optional(
     t.Array(t.String(), {
       description:
-        'Built-in action keys from list_ai_agent_tools the agent is granted. Tools on an ' +
-        'integration are granted separately, through set_ai_agent_configured_tools.',
+        'Built-in action keys to grant, from list_ai_agent_tools. Grant integration tools with ' +
+        'set_ai_agent_configured_tools.',
     }),
   ),
-  temperature: t.Optional(t.Nullable(t.Number({ description: 'Sampling temperature.' }))),
+  temperature: t.Optional(t.Nullable(t.Number())),
   reasoningEffort: t.Optional(
     t.Nullable(reasoningEffort, {
       description:
-        "How much a reasoning model thinks before it answers. Null leaves it to the provider's " +
-        'default.',
+        'How much a reasoning model thinks before it answers. null uses the provider default.',
     }),
   ),
   maxSteps: t.Optional(t.Nullable(t.Integer({ description: 'Max tool-call steps per run.' }))),
@@ -74,7 +75,8 @@ const configFields = {
       t.Integer({
         minimum: 1,
         description:
-          "Seconds one run may take before it is stopped and saved as failed. Null uses the instance's maximum, which also caps this value.",
+          'Seconds a run may take before it stops as failed. null ' +
+          'uses the instance maximum, which also caps this value.',
       }),
     ),
   ),
@@ -111,9 +113,8 @@ const configFields = {
   chatEnabled: t.Optional(
     t.Boolean({
       description:
-        'Whether the agent may be chatted with (the chat selector and the chat routes). ' +
-        'Off, it keeps running through a mention, a delegation, or a schedule. Defaults ' +
-        'to true.',
+        'Allow chat with the agent. When off, the agent still ' +
+        'runs on a mention, a delegation or a schedule. Default true.',
     }),
   ),
   fieldTriggers: t.Optional(
@@ -124,8 +125,8 @@ const configFields = {
       }),
       {
         description:
-          'Member custom fields (from list_custom_fields) the agent also reacts to: being set ' +
-          'into one of them starts a run after delaySec seconds. Other fields are ignored.',
+          'Member custom fields from list_custom_fields. Setting the agent in one starts a run ' +
+          'after delaySec seconds. Other fields are ignored.',
       },
     ),
   ),
@@ -139,16 +140,15 @@ const configFields = {
   projectIds: t.Optional(
     t.Array(t.Integer(), {
       description:
-        'Projects of the team the agent works in, from list_projects. Replaces the set: a ' +
-        'project left out is detached. A project of another team is rejected. The agent ' +
-        'joins on the default role; set_member_role changes it per project.',
+        'Team projects the agent works in, from list_projects. Replaces the whole set. Projects ' +
+        'of another team are refused. The agent joins with the ' +
+        'default role. Change it per project with set_member_role.',
     }),
   ),
   runnerScope: t.Optional(
     t.Union([t.Literal('owner'), t.Literal('team')], {
       description:
-        "Which runs an external agent's runner receives: 'owner' only the creator's, " +
-        "'team' any member's.",
+        "Runs an external agent's runner gets: 'owner' only the creator's, 'team' any member's.",
     }),
   ),
   invocationUrl: t.Optional(
@@ -157,9 +157,8 @@ const configFields = {
         minLength: 1,
         maxLength: 2048,
         description:
-          "HTTPS URL an external agent's runs and chat messages are POSTed to, signed with " +
-          'its invocation secret, instead of being claimed by a runner. Null puts the agent ' +
-          'back on a runner. Ignored for an internal agent.',
+          "HTTPS URL that gets an external agent's runs and chat messages as signed POSTs, in " +
+          'place of a runner. null returns the agent to a runner. Ignored for an internal agent.',
       }),
     ),
   ),
@@ -178,6 +177,7 @@ export const AiAgentResponse = t.Object({
   userId: t.String(),
   name: t.String(),
   username: t.String(),
+  image: t.Nullable(t.String()),
   kind: t.Union([t.Literal('external'), t.Literal('internal')]),
   modelCredentialId: t.Nullable(t.Number()),
   model: t.Nullable(t.String()),
@@ -259,6 +259,7 @@ export const AgentRunResponse = t.Object({
   lastError: t.Nullable(t.String()),
   output: t.Nullable(t.String()),
   contextTokens: runContextTokens,
+  receivedAt: runReceivedAt,
   nextAttemptAt: t.String(),
   createdAt: t.String(),
 });
@@ -269,9 +270,10 @@ export const AgentRunPageResponse = t.Object({
   nextCursor: t.Nullable(t.Number()),
 });
 
-// One chat thread in the caller's history with an agent (ChatThreadSummary).
+// One chat thread in the caller's history (ChatThreadSummary).
 export const ChatThreadResponse = t.Object({
   id: t.String(),
+  agentId: t.Number(),
   title: t.Nullable(t.String()),
   cliSessionId: t.Nullable(
     t.String({
@@ -334,22 +336,52 @@ export const ChatMessagesResponse = t.Object({
 
 export const AiAgentListResponse = t.Array(AiAgentResponse);
 
-// What a screen needs to name an agent, for a member who may not read its configuration.
-export const ProjectAgentListResponse = t.Array(
-  t.Pick(AiAgentResponse, ['id', 'name', 'kind', 'model']),
+export const HomeChatAccessResponse = t.Object({
+  chat: t.Boolean(),
+  createTeamIds: t.Array(t.Number()),
+});
+
+// An agent to chat with from the home page (HomeChatAgentRow): what the chat shows of it,
+// the projects the chat works in, and the team and workspace that group the picker.
+export const HomeChatAgentListResponse = t.Array(
+  t.Composite([
+    t.Pick(AiAgentResponse, [
+      'id',
+      'teamId',
+      'projects',
+      'name',
+      'username',
+      'image',
+      'kind',
+      'model',
+      'modelProvider',
+      'chatEnabled',
+      'memoryEnabled',
+      'invocationUrl',
+      'lastSeenAt',
+      'ownerUserId',
+      'runnerScope',
+    ]),
+    t.Object({ teamName: t.String(), workspaceId: t.Number(), workspaceName: t.String() }),
+  ]),
 );
 
-// One page of a caller's chat threads with an agent (ChatThreadPage).
+// What a screen needs to name an agent, for a member who may not read its configuration.
+export const ProjectAgentListResponse = t.Array(
+  t.Pick(AiAgentResponse, ['id', 'name', 'image', 'kind', 'model']),
+);
+
+// One page of a caller's chat threads (ChatThreadPage).
 export const ChatThreadListResponse = t.Object({
   items: t.Array(ChatThreadResponse),
   nextPage: t.Nullable(t.Number()),
 });
 
 export const createAgentBody = t.Object({
-  name: t.String({ minLength: 1, description: 'Display name.' }),
+  name: t.String({ minLength: 1 }),
   username,
   kind: t.Union([t.Literal('external'), t.Literal('internal')], {
-    description: "'external' (API key) or 'internal' (in-process, needs a model config).",
+    description: "'external' gets an API key. 'internal' runs in-process and needs a model config.",
   }),
   ...configFields,
 });
@@ -365,12 +397,53 @@ export const agentListQuery = t.Object({
   projectId: t.Optional(t.Numeric({ description: 'Only the agents working in this project.' })),
 });
 
+// An agent is kept when its team is in `teamIds` or it works in a project of `projectIds`.
+const workspaceAgentScopeFields = {
+  teamIds: valueListQuery(
+    '[1-9][0-9]{0,8}',
+    'Comma-separated team ids: the agents of these teams, as well as those of `projectIds`.',
+  ),
+  projectIds: valueListQuery(
+    '[1-9][0-9]{0,8}',
+    'Comma-separated project ids: the agents working in one of them, as well as those of ' +
+      '`teamIds`. Every agent of the workspace you read when both are left out.',
+  ),
+};
+
+export const workspaceAgentOptionsQuery = t.Object(workspaceAgentScopeFields);
+
+export const workspaceAgentPageQuery = t.Object({
+  search: t.Optional(
+    t.String({ maxLength: 200, description: "Text to find in the agent's name, handle or model." }),
+  ),
+  kind: valueListQuery('(internal|external)', 'Comma-separated: internal, external.'),
+  trigger: valueListQuery(
+    '(mention|delegation|field)',
+    'Comma-separated: mention, delegation, field (being set into a member custom field).',
+  ),
+  provider: valueListQuery(
+    '[A-Za-z0-9_.:-]{1,60}',
+    'Comma-separated model providers, from list_workspace_ai_agent_providers.',
+  ),
+  newProjects: valueListQuery(
+    '(on|off)',
+    'Comma-separated: on, the agents their team adds to its new projects; off, the others.',
+  ),
+  ...workspaceAgentScopeFields,
+  ...pageQueryFields,
+});
+
+export const AiAgentPageResponse = pageResponse(AiAgentResponse);
+
+export const AgentProviderOptionsResponse = t.Array(
+  t.Object({ key: t.String(), label: t.String() }),
+);
+
 export const setAgentProjectsBody = t.Object({
   projectIds: t.Array(t.Integer(), {
     description:
-      'Projects of the team the agent works in. Replaces the set: a project left out is ' +
-      'detached. The agent joins on the default role; set_member_role changes it per ' +
-      'project.',
+      'Team projects the agent works in. Replaces the whole set. The agent joins with the ' +
+      'default role. Change it per project with set_member_role.',
   }),
 });
 

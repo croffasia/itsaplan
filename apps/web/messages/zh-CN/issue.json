@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "{provider} 工作项 · 打开",
+  "repositoryIssueClosed": "{provider} 工作项 · 已关闭",
   "system": "系统",
   "viewValue": "视图",
   "notFound": "未找到工作项。",
@@ -29,12 +31,14 @@
     "timeOverBy": "超出 {time}",
     "startDate": "开始日期",
     "dueDate": "截止日期",
+    "noDueDate": "无截止日期",
     "properties": "属性",
     "groupState": "状态",
     "groupPeople": "人员",
     "groupPlanning": "规划",
     "groupLabels": "标签",
-    "groupCustom": "自定义字段",
+    "groupCustom": "项目字段",
+    "groupSummary": "概要",
     "empty": "空",
     "openInNewTab": "在新标签页中打开"
   },
@@ -46,6 +50,7 @@
     "assignee": "负责人",
     "delegate": "执行代理",
     "initiative": "计划",
+    "changeInitiative": "更改计划",
     "cycle": "周期",
     "dueDate": "截止日期",
     "clearDueDate": "清除截止日期",
@@ -110,7 +115,8 @@
     "archive": "归档工作项",
     "delete": "删除工作项",
     "shareIssue": "共享工作项",
-    "move": "移动到其他项目"
+    "move": "移动到其他项目",
+    "more": "更多操作"
   },
   "actions": {
     "deleteTitle": "删除工作项",
@@ -128,7 +134,7 @@
     "moveChooseProject": "选择项目",
     "moveColumn": "状态",
     "moveColumnMatching": "匹配的状态",
-    "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期、计划以及与本项目事项的关联会被移除。",
+    "moveCarriedOver": "目标项目中有同名的类型、标签和自定义字段时会保留。周期以及与本项目事项的关联会被移除。计划会保留。",
     "deleteQuestion": "删除 {issue}？",
     "archiveQuestion": "归档 {issue}？"
   },
@@ -142,14 +148,23 @@
     "submit": "新建工作项",
     "template": "模板",
     "applyTemplate": "套用模板…",
-    "noTemplates": "没有模板。"
+    "noTemplates": "没有模板。",
+    "pickProject": "选择项目",
+    "noProject": "未找到项目"
+  },
+  "addBar": {
+    "subtask": "子任务",
+    "checklist": "检查清单",
+    "link": "关联工作项",
+    "doc": "文档",
+    "file": "文件",
+    "development": "分支或 PR",
+    "worklog": "记录工时"
   },
   "attachments": {
     "title": "附件",
     "add": "添加",
     "uploading": "正在上传…",
-    "empty": "暂无附件。",
-    "emptyHint": "将文件拖到此处，或点击“添加”上传。",
     "dropToUpload": "松开以上传文件",
     "uploadFailed": "上传失败",
     "uploadFailedCount": "{count, plural, other {无法上传 # 个文件}}",
@@ -165,6 +180,7 @@
     "deleteFile": "删除 {name}",
     "deleteTitle": "删除附件",
     "deleteConfirmation": "删除 {name}？它也会从描述中所有嵌入的位置移除。此操作无法撤销。",
+    "inComments": "{count, plural, other {已插入 # 条评论。要删除此文件，请先从评论中移除。}}",
     "preview": "预览 {name}",
     "remove": "移除 {name}",
     "removeShort": "移除",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "检查清单",
-    "empty": "暂无检查清单。",
-    "emptyHint": "点击“添加”跟踪简单步骤，无需创建子任务。",
     "titlePlaceholder": "检查清单标题…",
     "addItem": "添加清单项…",
     "dragToReorder": "拖动以重新排序",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "已记录工时",
-    "empty": "尚未记录工时。",
-    "emptyHint": "点击“添加”记录你在该事项上花费的时间。",
     "time": "花费时间",
     "timePlaceholder": "1h 30m",
     "note": "备注",
@@ -200,7 +212,6 @@
   "links": {
     "title": "关联",
     "remove": "移除与 {issue} 的关联",
-    "emptyHint": "点击“添加”，关联阻塞、重复或相关的工作项。",
     "newIssue": "新建工作项"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "父工作项",
     "newSubtask": "新建子任务",
     "addExisting": "将现有工作项添加为子任务",
-    "empty": "暂无子任务。",
-    "emptyHint": "点击“添加”将此工作项拆分为子任务。",
     "detach": "分离 {subtask}",
     "detachFromParent": "从 {parent} 分离",
     "subtaskOf": "{issue} 的子任务",
@@ -269,9 +278,16 @@
     "deleteComment": "删除评论",
     "deleteCommentTitle": "删除此评论？",
     "deleteCommentConfirmation": "该评论及其所有回复将被永久删除。",
+    "deleteSyncedCommentConfirmation": "该评论将被永久删除，其回复会保留。",
     "reactions": "回应",
     "addReaction": "添加回应",
-    "reactedBy": "{names} 回应了 {emoji}"
+    "reactedBy": "{names} 回应了 {emoji}",
+    "unsentTitle": "这条评论不会同步到 {provider}",
+    "unsentBody": "这个事项的评论会以各作者自己的账号发送到 {provider}。你还没有连接账号，所以这条评论只保留在这里。",
+    "unsentHide": "不再显示",
+    "unsentPostHere": "只发在这里",
+    "unsentConnect": "连接 {provider}",
+    "openOnHost": "在 {provider} 中打开"
   },
   "stats": {
     "title": "统计",
@@ -289,7 +305,10 @@
     "startTime": "开始时间",
     "endTime": "结束时间",
     "pickOption": "选择选项…",
-    "noOption": "无选项"
+    "noOption": "无选项",
+    "addField": "添加字段",
+    "findField": "查找字段…",
+    "noFields": "未找到字段。"
   },
   "editor": {
     "descriptionPlaceholder": "添加描述…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "从周期 <v>{cycle}</v> 中移除",
     "cycleMoved": "从周期 <v>{from}</v> 移至 <v>{to}</v>",
     "cycleSet": "安排到周期 <v>{cycle}</v>",
+    "initiativeRemoved": "从计划 <v>{initiative}</v> 中移除",
+    "initiativeMoved": "从计划 <v>{from}</v> 移至 <v>{to}</v>",
+    "initiativeSet": "添加到计划 <v>{initiative}</v>",
     "startDateSet": "将开始日期设为 <v>{date}</v>",
     "startDateRemoved": "移除了开始日期",
     "dueDateSet": "将截止日期设为 <v>{date}</v>",
@@ -354,6 +376,7 @@
     "parentSet": "将此工作项设为 <v>{parent}</v> 的子任务",
     "subtaskAdded": "添加了子任务 <v>{subtask}</v>",
     "subtaskRemoved": "移除了子任务 <v>{subtask}</v>",
+    "subtaskDeleted": "删除了子任务 <v>{subtask}</v>",
     "checklistAdded": "添加了检查清单 <v>“{checklist}”</v>",
     "checklistRenamed": "将检查清单从 <v>“{from}”</v> 重命名为 <v>“{to}”</v>",
     "checklistRemoved": "移除了检查清单 <v>“{checklist}”</v>",
@@ -384,7 +407,6 @@
     "unlink": "取消关联开发项",
     "branch": "分支",
     "add": "添加",
-    "empty": "关联现有拉取请求，或从分支创建一个",
     "linkExisting": "关联现有请求",
     "linkExistingDescription": "从已连接的仓库中选择拉取请求或合并请求。",
     "createPullRequest": "创建拉取请求",
@@ -422,7 +444,6 @@
     "createdSuccess": "拉取请求已创建并关联",
     "createFailed": "无法创建此拉取请求",
     "draft": "草稿",
-    "ready": "可合并",
     "open": "打开",
     "merged": "已合并",
     "closed": "已关闭",
@@ -447,6 +468,7 @@
     "untitled": "无标题"
   },
   "archived": "已归档",
+  "saved": "已保存",
   "activityHeading": "活动记录",
   "feedTabAll": "全部",
   "feedTabComments": "评论",
@@ -478,7 +500,6 @@
     "state": "状态",
     "type": "类型",
     "labels": "标签",
-    "labelCount": "{count, plural, other {# 个标签}}",
     "noMember": "未设置",
     "pickMember": "选择…",
     "noCandidates": "没有可选对象。"
@@ -493,6 +514,10 @@
     "add": "将 {name} 添加为关注者",
     "remove": "从关注者中移除 {name}",
     "watchingCount": "{count} 位关注者"
+  },
+  "favorite": {
+    "add": "添加到收藏",
+    "remove": "从收藏中移除"
   },
   "effects": {
     "cleared": "已清除",
@@ -522,6 +547,7 @@
     "trace": "最近记录的尝试",
     "noTrace": "尚未记录任何步骤。",
     "externalHint": "没有记录步骤。如需查看，请将运行器更新到最新版本。",
+    "notReceived": "代理未收到此次运行。",
     "attributes": "属性",
     "recordedAttempt": "已记录的尝试",
     "latestAttempt": "最近一次尝试",
@@ -561,17 +587,26 @@
     "toolTime": "工具 {duration}",
     "stepErrors": "{count, plural, other {# 个错误}}",
     "modelCall": "模型调用",
+    "thinking": "思考",
     "runsCount": "{count, plural, other {# 次运行}}",
     "noResultYet": "代理回答后会显示结果。",
     "noResult": "运行已结束，但没有回答。",
     "outputTail": "回答过长，仅显示末尾部分。",
     "openWorkItem": "打开工作项",
     "scheduleRun": "定时任务：{name}",
+    "projectWork": "项目",
+    "me": "我",
     "facts": {
       "status": "状态",
       "agent": "代理",
       "trigger": "触发方式",
+      "initiator": "发起人",
+      "startedBy": "启动者",
+      "canceledBy": "停止者",
+      "fromRun": "来自运行",
+      "firstRun": "首次运行",
       "workItem": "工作项",
+      "document": "文档",
       "schedule": "定时任务",
       "project": "项目",
       "created": "创建时间",
@@ -585,6 +620,10 @@
       "run": "运行"
     },
     "details": "详情",
+    "groupRun": "运行",
+    "groupOrigin": "来源",
+    "groupTime": "时间",
+    "groupUsage": "用量",
     "connection": {
       "push": "端点 URL",
       "online": "在线",
@@ -600,15 +639,19 @@
     "traceTruncated": "运行已达到记录上限，后续步骤不再显示。结果不受影响。",
     "selectRun": "选择一次运行以查看详情",
     "runNotFound": "此次运行不存在，或你无权访问。",
+    "runNumber": "运行 #{id}",
+    "fullView": "完整视图",
+    "compactView": "紧凑视图",
     "filterAll": "全部",
     "filterFailed": "失败",
-    "filterRuns": "筛选运行",
     "searchRuns": "按工作项、定时任务或代理搜索",
+    "resizeList": "调整运行列表宽度",
     "noMatches": "没有符合筛选条件的运行。",
     "today": "今天",
     "yesterday": "昨天",
     "copyLink": "复制此次运行的链接",
     "linkCopied": "链接已复制",
+    "stop": "停止运行",
     "runError": "错误",
     "showFailedStep": "查看失败的步骤",
     "runnerOfflineFor": "@{name} 的运行器已离线",
@@ -619,5 +662,6 @@
     "attemptNotRecorded": "此次尝试没有记录步骤。",
     "contextTokens": "{size} Token",
     "tokensSplit": "输入 {input} · 输出 {output}"
-  }
+  },
+  "hiddenParents": "更多父工作项"
 }

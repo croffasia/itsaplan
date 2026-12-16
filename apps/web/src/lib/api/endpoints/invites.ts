@@ -52,7 +52,9 @@ export interface InviteEmailResult {
 export interface InviteView {
   token: string;
   teamName: string;
+  teamImage: string | null;
   teamRef: string;
+  workspaceSlug: string;
   projectKey: string | null;
   projectName: string | null;
   email: string;
@@ -63,6 +65,8 @@ export interface InviteView {
   status: InviteStatus;
   createdAt: string;
   expired: boolean;
+  // The workspace is locked: the invite cannot be accepted until it opens.
+  locked: boolean;
   // Whether the invited email already has an account, so the accept screen can
   // open in sign-in mode instead of registration.
   hasAccount: boolean;
@@ -72,6 +76,7 @@ export interface InviteView {
 export interface AcceptedInvite {
   teamName: string;
   teamRef: string;
+  workspaceSlug: string;
   projectKey: string | null;
   projectName: string | null;
   role: MemberRole | null;
@@ -148,10 +153,21 @@ export const acceptInvite = (token: string) =>
 export const rejectInvite = (token: string) =>
   request<void>(`/invites/${encodeURIComponent(token)}/reject`, { method: 'POST' });
 
+// An invitation sent to the signed-in account: the team and the project it brings the person
+// into, the role there, who sent it, and until when it works (null when invites do not expire).
 export interface ReceivedInvite {
   token: string;
+  workspaceName: string | null;
   teamName: string;
+  teamImage: string | null;
+  projectKey: string | null;
   projectName: string | null;
+  teamRole: InviteTeamRole;
+  role: MemberRole | null;
+  roleName: string | null;
+  invitedByName: string | null;
+  createdAt: string;
+  expiresAt: string | null;
 }
 
 export const listReceivedInvites = (params: PageParams) =>

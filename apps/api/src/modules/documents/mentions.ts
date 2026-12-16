@@ -1,6 +1,9 @@
-import { parseMentionHandles, resolveMentionHandles } from '#shared/mentions';
+import { db, user } from '@repo/db';
+import { and, inArray, sql } from 'drizzle-orm';
+import { parseMentionHandles, resolveMentionHandles, type MentionedUsers } from '#shared/mentions';
 import { mentionReach, queueMentionRuns } from '#modules/mentions/service';
 import { notifyDocumentMentions } from '#modules/notifications/service';
+import { spaceReaderIds, type DocumentSpace } from './space';
 
 // Mentions in a document. Who a mention reaches is decided by mentionReach; here the
 // handles are read from the document and its comments, and the reach is notified or
@@ -32,9 +35,25 @@ export function documentMentionHandles(document: {
   return [...handles];
 }
 
+// The members and agents the handles name: a project's, or the readers of a team space or the
+// workspace space.
+async function resolveSpaceHandles(
+  space: DocumentSpace,
+  handles: string[],
+): Promise<MentionedUsers> {
+  if (space.projectId !== null) return resolveMentionHandles(space.projectId, handles);
+  const readers = await spaceReaderIds(space);
+  if (handles.length === 0 || readers.length === 0) return { memberIds: [], agentUserIds: [] };
+  const rows = await db
+    .select({ userId: user.id })
+    .from(user)
+    .where(and(inArray(user.id, readers), inArray(sql`lower(${user.username})`, handles)));
+  return { memberIds: rows.map((row) => row.userId), agentUserIds: [] };
+}
+
 // Notifies the members a write of the document's text newly named.
 export async function fanOutTextMentions(input: {
-  projectId: number;
+  space: DocumentSpace;
   documentId: number;
   before: string[];
   after: string[];
@@ -44,13 +63,13 @@ export async function fanOutTextMentions(input: {
   const added = input.after.filter((handle) => !had.has(handle));
   if (added.length === 0) return;
   const { memberIds } = await mentionReach(
-    input.projectId,
+    input.space.projectId,
     input.actorUserId,
     { on: 'document', documentId: input.documentId, place: 'text' },
-    await resolveMentionHandles(input.projectId, added),
+    await resolveSpaceHandles(input.space, added),
   );
   await notifyDocumentMentions({
-    projectId: input.projectId,
+    space: input.space,
     documentId: input.documentId,
     documentCommentId: null,
     actorUserId: input.actorUserId,
@@ -62,17 +81,17 @@ export async function fanOutTextMentions(input: {
 // added to an existing one. A reply also reaches the author of the comment it answers,
 // so answering an agent does not have to tag it again.
 export async function fanOutCommentMentions(input: {
-  projectId: number;
+  space: DocumentSpace;
   documentId: number;
   comment: { id: string; body: string; authorId: string };
   handles: string[];
   answeredUserId?: string | null;
 }): Promise<void> {
-  const { projectId, documentId, comment } = input;
+  const { space, documentId, comment } = input;
   if (input.handles.length === 0 && !input.answeredUserId) return;
-  const mentioned = await resolveMentionHandles(projectId, input.handles);
+  const mentioned = await resolveSpaceHandles(space, input.handles);
   const reach = await mentionReach(
-    projectId,
+    space.projectId,
     comment.authorId,
     { on: 'document', documentId, place: 'comment' },
     {
@@ -83,14 +102,15 @@ export async function fanOutCommentMentions(input: {
     },
   );
   await notifyDocumentMentions({
-    projectId,
+    space,
     documentId,
     documentCommentId: comment.id,
     actorUserId: comment.authorId,
     memberIds: reach.memberIds,
   });
+  if (space.projectId === null) return;
   await queueMentionRuns({
-    projectId,
+    projectId: space.projectId,
     actorUserId: comment.authorId,
     agents: reach.agents,
     prompt: comment.body,

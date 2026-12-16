@@ -8,6 +8,8 @@
   "closedSubtitle": "هذه الدعوة {status, select, accepted {مقبولة} rejected {مرفوضة} other {مُغلقة}} بالفعل",
   "expiredTitle": "انتهت صلاحية الدعوة",
   "expiredSubtitle": "اطلب ممن دعاك أن يرسل دعوة جديدة",
+  "lockedTitle": "مساحة العمل هذه مقفلة",
+  "lockedSubtitle": "يمكنك الانضمام بعد فتحها",
   "brandSubtitle": "اتدعيت تشتغل مع الفريق.",
   "teamLabel": "الفريق",
   "projectLabel": "المشروع",

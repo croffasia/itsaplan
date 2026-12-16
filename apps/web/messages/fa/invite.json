@@ -8,6 +8,8 @@
   "closedSubtitle": "این دعوت‌نامه قبلاً {status, select, accepted {پذیرفته شده} rejected {رد شده} other {بسته شده}} است",
   "expiredTitle": "دعوت منقضی شد",
   "expiredSubtitle": "از کسی که شما را دعوت کرده بخواهید دعوت‌نامه جدیدی بفرستد",
+  "lockedTitle": "این فضای کاری قفل است",
+  "lockedSubtitle": "پس از باز شدن قفل می‌توانید بپیوندید",
   "brandSubtitle": "شما برای همکاری دعوت شده‌اید.",
   "teamLabel": "تیم",
   "projectLabel": "پروژه",

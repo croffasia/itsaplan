@@ -22,14 +22,17 @@
   "groupFields": {
     "none": "不分組",
     "status": "狀態",
+    "statusType": "狀態類型",
     "assignee": "負責人",
     "delegate": "執行代理",
     "priority": "優先順序",
     "type": "類型",
     "initiative": "計畫",
-    "cycle": "週期"
+    "cycle": "週期",
+    "project": "專案"
   },
   "properties": {
+    "source": "來源",
     "id": "ID",
     "status": "狀態",
     "priority": "優先順序",
@@ -41,11 +44,13 @@
     "labels": "標籤",
     "estimatePoints": "故事點",
     "estimateTime": "工時估算",
+    "loggedTime": "已記錄工時",
     "startDate": "開始日期",
     "dueDate": "截止日期",
     "created": "建立時間",
     "updated": "更新時間",
-    "statusAge": "處於目前狀態的時間"
+    "statusAge": "處於目前狀態的時間",
+    "project": "專案"
   },
   "stateTypes": {
     "backlog": "待辦事項",
@@ -63,6 +68,11 @@
     "month": "月",
     "byDay": "按天",
     "byWeek": "按週"
+  },
+  "subtaskFilters": {
+    "all": "全部",
+    "open": "僅未完成",
+    "parentStatus": "與父工作項目同狀態"
   },
   "weekStart": {
     "6": "週六",
@@ -89,6 +99,7 @@
     "nestedInCard": "在父卡片內",
     "nestedInRow": "在父列內",
     "subtasksCollapsed": "預設摺疊",
+    "subtaskFilter": "顯示",
     "groupsCollapsed": "預設摺疊分組",
     "placeBy": "定位依據",
     "mode": "模式",
@@ -108,7 +119,8 @@
     "subtasks": "子任務",
     "cardProperties": "卡片屬性",
     "columns": "欄",
-    "dates": "日期"
+    "dates": "日期",
+    "properties": "屬性"
   },
   "layoutCommand": "{layout}版面"
 }

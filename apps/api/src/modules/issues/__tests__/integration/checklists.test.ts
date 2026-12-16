@@ -493,7 +493,9 @@ describe('checklists', () => {
 
   // The list comes with the issue read, so it stays session-only.
   it('exposes the checklist writes an agent needs to MCP', () => {
+    // The project setting is configuration, like the estimate kinds, not an agent's write.
     expect(untaggedRoutes((route) => route.includes('checklist'))).toEqual([
+      'PATCH /projects/:projectKey/settings/checklists',
       'GET /issues/:issueId/checklists',
     ]);
   });

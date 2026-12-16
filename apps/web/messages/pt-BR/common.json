@@ -35,7 +35,9 @@
   "fullscreen": "Tela cheia",
   "exitFullscreen": "Sair da tela cheia",
   "resizePropertiesPanel": "Redimensionar o painel de propriedades",
+  "resizeIssuePanel": "Redimensionar o painel da issue",
   "resizeTitleColumn": "Redimensionar a coluna de título",
+  "today": "Hoje",
   "openGeneralSettings": "Abrir configurações gerais",
   "noSectionAccess": "Você não tem acesso a esta seção.",
   "brandSubtitle": "Planeje issues em um quadro. Entre para abrir seus projetos.",
@@ -60,10 +62,16 @@
         "toggle": "Mostrar ou ocultar a barra lateral"
       },
       "chat": {
-        "toggle": "Mostrar ou ocultar o chat da IA"
+        "toggle": "Mostrar ou ocultar o chat da IA",
+        "stop": "Parar a resposta do agente"
+      },
+      "runs": {
+        "toggle": "Mostrar ou ocultar as execuções de agentes"
       },
       "issue": {
-        "new": "Nova issue"
+        "new": "Nova issue",
+        "next": "Abrir a próxima issue no painel lateral",
+        "prev": "Abrir a issue anterior no painel lateral"
       },
       "initiative": {
         "new": "Nova iniciativa"
@@ -76,6 +84,9 @@
       },
       "board": {
         "select-all": "Selecionar todas as issues no quadro"
+      },
+      "filter": {
+        "open": "Abrir o menu de filtros"
       }
     },
     "conflict": "Também usado por {command}. Altere um dos dois."
@@ -87,6 +98,7 @@
     "send": "Enviar",
     "sendHint": "Enter para enviar, ⌘/Ctrl+Enter para nova linha",
     "stop": "Parar",
+    "stopHint": "Esc para parar",
     "stopped": "Parado",
     "loadingEarlier": "Carregando mensagens anteriores…",
     "messages": "Mensagens da conversa",
@@ -136,9 +148,7 @@
     "fullDetails": "Detalhes completos da issue",
     "fullDetailsHint": "Responsáveis, etiquetas, campos personalizados e atividade.",
     "includeSubpages": "Incluir subpáginas",
-    "includeSubpagesHint": "Quem tiver o link também pode ler as páginas abaixo desta.",
     "includeIssues": "Mostrar issues vinculadas",
-    "includeIssuesHint": "As issues deste projeto citadas nas páginas mostram título e status e abrem só para leitura: descrição, status, tipo, prioridade e datas. Sem comentários e sem pessoas.",
     "throughDocuments": "Pública por documentos compartilhados",
     "throughDocumentsHint": "Estas páginas compartilhadas citam esta issue e mostram issues vinculadas, então ela pode ser lida pelos links delas.",
     "overviewTitle": "Público",
@@ -176,6 +186,7 @@
   "removeFilter": "Remover o filtro {filter}",
   "search": "Buscar",
   "nothingFound": "Nada encontrado",
+  "findProject": "Encontrar um projeto",
   "shownFilters": "Exibindo:",
   "copy": "Copiar",
   "copied": "Copiado",
@@ -198,6 +209,17 @@
   "toggleSidebar": "Alternar barra lateral",
   "system": "Sistema",
   "genericError": "Algo deu errado",
+  "checklistGate": {
+    "title": "Mover para {column}",
+    "rule": "Neste projeto, uma issue só é concluída quando seus checklists estão feitos. Marque o que está pronto.",
+    "ruleMany": "Algumas issues têm itens abertos. Marque o que está pronto ou mova agora as que estão prontas.",
+    "left": "{count, plural, one {Falta # item} other {Faltam # itens}}",
+    "allTicked": "Tudo marcado",
+    "issueLeft": "faltam {count}",
+    "ready": "Pronta",
+    "moveReady": "Mover prontas ({count})",
+    "moveAll": "Mover todas ({count})"
+  },
   "commandPalette": "Paleta de comandos",
   "commandPaletteHint": "Busque um comando para executar…",
   "scrollToEnd": "Rolar até o fim",
@@ -205,6 +227,10 @@
   "editor": {
     "linkUrl": "URL do link",
     "codeBlock": "Bloco de código",
+    "diagram": "Diagrama",
+    "diagramCode": "Código",
+    "diagramView": "Diagrama",
+    "diagramError": "Não foi possível desenhar o diagrama:",
     "table": "Tabela",
     "tableAddRow": "Adicionar linha",
     "tableDeleteRow": "Excluir linha",
@@ -216,7 +242,8 @@
     "noImages": "Nenhuma imagem anexada ainda. Envie uma pelo painel de Anexos, ou solte-a direto no editor.",
     "image": "Imagem",
     "linkPreview": "Link preview",
-    "openPreviewLink": "Open {name} in a new tab",
+    "personCard": "Cartão da pessoa",
+    "openIssues": "{count, plural, one {# tarefa aberta} other {# tarefas abertas}}",
     "loadingPreview": "Loading preview…",
     "previewUnavailable": "A preview is not available. Open the link to view this page.",
     "internalPage": "ItsAPlan page",
@@ -236,7 +263,23 @@
     "editLink": "Editar link",
     "retryPreview": "Tentar novamente",
     "copyLinkFailed": "Não foi possível copiar o link. Selecione e copie a URL acima.",
-    "todoList": "Lista de tarefas"
+    "todoList": "Lista de tarefas",
+    "blocks": "Blocos",
+    "mentionMembers": "Membros",
+    "mentionAgents": "Agentes",
+    "link": "Link",
+    "linkPlaceholder": "Cole ou digite um link",
+    "applyLink": "Aplicar",
+    "open": "Abrir",
+    "heading1": "Título 1",
+    "heading2": "Título 2",
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "strike": "Riscado",
+    "inlineCode": "Código em linha",
+    "quote": "Citação",
+    "bulletList": "Lista com marcadores",
+    "numberedList": "Lista numerada"
   },
   "chart": {
     "download": "Salvar gráfico",
@@ -313,5 +356,40 @@
     "range": "{first}-{last} de {total}"
   },
   "upgradeToPro": "Fazer upgrade para o Pro",
-  "signingOut": "Saindo…"
+  "signingOut": "Saindo…",
+  "slackApp": {
+    "setup": "Crie um app em api.slack.com/apps com o scope de bot chat:write e a Redirect URL. Instale-o no seu workspace do Slack e copie o Client ID e o segredo em Basic Information.",
+    "botToken": "Token do bot",
+    "botTokenHint": "Em OAuth & Permissions. O Slack verifica o token ao salvar.",
+    "clientId": "Client ID",
+    "clientSecret": "Segredo do cliente",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Adicione-a no Slack, em OAuth & Permissions → Redirect URLs.",
+    "workspace": "Workspace do Slack",
+    "workspaceHint": "O workspace do Slack em que o app está instalado. Só contas desse workspace podem se conectar."
+  },
+  "discordApp": {
+    "setup": "Crie um aplicativo em discord.com/developers/applications. Copie o token do bot em Bot e o segredo do cliente em OAuth2, onde você também adiciona a Redirect URL. Depois adicione o bot ao seu servidor do Discord: ele só envia mensagens a quem está em um servidor com ele.",
+    "botToken": "Token do bot",
+    "botTokenHint": "Na página Bot do aplicativo. O Discord verifica o token ao salvar.",
+    "clientSecret": "Segredo do cliente",
+    "clientSecretHint": "Em OAuth2. Os membros conectam a conta do Discord com ele.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Adicione-a no Discord, em OAuth2 → Redirects.",
+    "application": "Aplicativo do Discord",
+    "applicationHint": "O aplicativo ao qual o token do bot pertence. Os membros veem o nome dele ao se conectar."
+  },
+  "fromHost": "Do {host}",
+  "findTeam": "Encontrar um time",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Enviar",
+    "change": "Alterar",
+    "uploading": "Enviando…",
+    "updated": "Avatar atualizado",
+    "removed": "Avatar removido",
+    "tooLarge": "A imagem excede o limite de {mb} MB",
+    "formats": "PNG, JPEG, GIF, WebP ou AVIF.",
+    "maxSize": "Até {mb} MB."
+  }
 }

@@ -69,16 +69,9 @@
     "deleteHint": "İşler ve yorumlar yazar atanmamış olarak kalır.",
     "deleteTitle": "Hesabı sil",
     "deleteConfirm": "Hesabı sil",
-    "deleteConfirmWithProjects": "{count, plural, one {Hesabı ve projeyi sil} other {Hesabı ve projeleri sil}}",
     "deleteMessage": "<strong>{name}</strong> bu örnekleme erişimini kaybeder. Yazdığı işler ve yorumlar yazar atanmamış olarak kalır. Bu işlem geri alınamaz.",
-    "deleteWorkspaceNote": "Bu hesabın sahip olduğu bir çalışma alanı, içinde proje veya yapay zekâ ajanı yoksa hesapla birlikte silinir. Aksi takdirde hesabın tek başına sahip olduğu her şeyle birlikte size devredilir.",
-    "soleOwnerTitle": "{count, plural, one {Bir projenin tek sahibi} other {# projenin tek sahibi}}",
-    "soleOwnerHint": "{count, plural, one {Hesap silindiğinde projeyi kimse yönetemez.} other {Hesap silindiğinde projeleri kimse yönetemez.}}",
-    "deleteWithProjects": "{count, plural, one {Projeyi hesapla birlikte sil} other {Projeleri hesapla birlikte sil}}",
-    "deleteWithProjectsOn": "İçindeki her şey de silinir.",
-    "deleteWithProjectsOff": "Veya iptal edip önce ikinci bir sahip ekleyin.",
-    "deleted": "Hesap silindi",
-    "deletedWithProjects": "Hesap ve projeleri silindi"
+    "deleteWorkspaceNote": "Bu hesabın sahip olduğu bir çalışma alanı, içinde proje veya yapay zekâ ajanı yoksa hesapla birlikte silinir. Aksi takdirde hesabın tek başına sahip olduğu her şeyle birlikte size devredilir. Diğer çalışma alanlarında, tek başına sahip olduğu ekipler ve projeler o çalışma alanının sahibine devredilir.",
+    "deleted": "Hesap silindi"
   },
   "projects": {
     "empty": "Bu aramayla eşleşen proje bulunamadı.",
@@ -193,6 +186,7 @@
     "workspaces": "Çalışma Alanları",
     "personalWorkspaces": "Kişisel çalışma alanları",
     "personalWorkspacesHint": "Herkese kendi adını taşıyan bir çalışma alanı verilir. Kapalıyken yeni hesaplara çalışma alanı verilmez ve kişiler yalnızca eklendikleri çalışma alanlarında çalışır. Mevcut çalışma alanları kalır.",
+    "personalWorkspacesLocked": "Yeni hesaplar kendi çalışma alanını almaz ve davet edildikleri ekiplerde çalışır. Mevcut çalışma alanları kalır. Her kişiye bir çalışma alanı It's a Plan Pro ile sunulur.",
     "invites": "Davetler",
     "inviteSearch": "Davet ederken kişi öner",
     "inviteSearchHint": "Ekip sahipleri ve yöneticileri, tüm çalışma alanlarındaki hesapları ad veya e-posta ile bulabilir. Eşleşmeler, davet penceresine yazarken görünür. Kapalıyken adresin tamamı yazılmalıdır.",
@@ -214,6 +208,7 @@
     "apiKeysSaved": "API anahtarı ayarları kaydedildi",
     "keyRequestsPerMinute": "Dakikadaki istek",
     "keyRequestsPerMinuteHint": "Bir anahtarın dakikada kaç istek gönderebileceği, MCP araç çağrıları dahil. Her API kopyası ayrı sayar. 0 sınırsız demektir.",
+    "keyRequestsPerMinuteHintCapped": "Bir anahtarın dakikada kaç istek gönderebileceği, MCP araç çağrıları dahil, en fazla {max}. Her API kopyası ayrı sayar. 0 olursa sınır {max} olur.",
     "keyRequestsPerMinuteInvalid": "0 ile {max} arasında bir tam sayı girin.",
     "agents": "Ajanlar",
     "agentsSaved": "Ajan ayarları kaydedildi",
@@ -295,7 +290,7 @@
     "fileSize": "Dosya boyutu",
     "fileSizeHint": "Bir yüklemenin taşıyabileceği tek dosya boyutu üst sınırı. Daha büyük dosyalar depolanmadan önce reddedilir.",
     "attachmentMb": "Ek boyutu (MB)",
-    "attachmentHint": "İş ekleri, açıklamaya yapıştırılan dosyalar ve ajanların eklediği dosyalar için geçerlidir.",
+    "attachmentHint": "İş ekleri, açıklamaya yapıştırılan dosyalar ve ajanların eklediği ya da açtığı dosyalar için geçerlidir. Bir .xlsx veya .docx dosyası açıldığında da bu boyutu aşamaz.",
     "avatarMb": "Profil resmi boyutu (MB)",
     "avatarHint": "Kişilerin hesapları için yüklediği profil resmi.",
     "mimeTypes": "Kabul edilen ek türleri",
@@ -404,11 +399,23 @@
   "telegram": {
     "saved": "Telegram ayarları kaydedildi",
     "bot": "Bot",
-    "botConfigured": "Kullanıcılar profillerinden bu botla sohbet açarak Telegram hesaplarını bağlarlar.",
+    "botConfigured": "Kullanıcılar bildirim ayarlarından bu botla sohbet açarak Telegram hesaplarını bağlarlar.",
     "botMissing": "Telegram'da @BotFather ile bir bot oluşturun ve jetonunu (token) buraya yapıştırın.",
     "botToken": "Bot jetonu (token)",
     "botTokenHint": "Kaydettiğinizde jeton Telegram ile doğrulanır, böylece hatalı bir jeton sessizce başarısız olmak yerine burada reddedilir.",
     "resolvedHint": "Jetondan çözümlendi. Kullanıcıların bağlanırken göreceği bot budur."
+  },
+  "slack": {
+    "saved": "Slack ayarları kaydedildi",
+    "app": "Slack uygulaması",
+    "appConfigured": "Açıkken üyeler, Slack hesaplarını bildirim ayarlarından bağlayabilir.",
+    "appMissing": "Uygulamayı açmak için bot jetonunu, Client ID'yi ve istemci parolasını ekleyin."
+  },
+  "discord": {
+    "saved": "Discord ayarları kaydedildi",
+    "app": "Discord uygulaması",
+    "appConfigured": "Açıkken üyeler, Discord hesaplarını bildirim ayarlarından bağlayabilir.",
+    "appMissing": "Uygulamayı açmak için bot jetonunu ve istemci parolasını ekleyin."
   },
   "email": {
     "saved": "E-posta sağlayıcısı kaydedildi",
@@ -560,7 +567,8 @@
       "inviter": "Daveti gönderen",
       "project": "Proje adı",
       "team": "Ekip adı",
-      "role": "Katılım sonrası rol"
+      "role": "Katılım sonrası rol",
+      "site_name": "Örneklem adı"
     }
   },
   "authProvider": {

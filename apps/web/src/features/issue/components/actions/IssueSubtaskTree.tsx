@@ -1,10 +1,11 @@
 import { useTranslations } from 'next-intl';
 import type { SubtaskMode, SubtreeIssue } from '@/lib/api/endpoints/issues';
 import { useProjectQuery } from '@/services/projects.service';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { issuePath } from '@/utils/paths';
 import { removalRole, subtreeRows } from '@/utils/subtasks';
 import { cn } from '@/lib/utils';
-import { StateIcon } from '../shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 
 // The issues under the ones the action is about, indented by level. In a delete or an
 // archive (`removal`) with a subtask choice made (`mode`), each is tagged with what
@@ -26,6 +27,7 @@ export default function IssueSubtaskTree({
 }) {
   const t = useTranslations('issue.subtaskDisposal');
   const tc = useTranslations('common');
+  const ws = useWorkspaceSlug();
   const columns = useProjectQuery(projectKey).data?.columns ?? [];
   const columnById = new Map(columns.map((column) => [column.id, column]));
   const identifierOf = new Map(issues.map((issue) => [issue.id, issue.identifier]));
@@ -71,7 +73,7 @@ export default function IssueSubtaskTree({
                 <StateIcon stateType={column.stateType} color={column.color} className="shrink-0" />
               )}
               <a
-                href={issuePath(projectKey, issue.sequenceNumber)}
+                href={issuePath(ws, projectKey, issue.sequenceNumber)}
                 target="_blank"
                 rel="noreferrer"
                 dir="ltr"

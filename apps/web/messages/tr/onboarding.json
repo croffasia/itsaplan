@@ -1,10 +1,10 @@
 {
-  "label": "It's a Plan'a hoş geldiniz",
+  "label": "{app} uygulamasına hoş geldiniz",
   "goTo": "{number}. slayta git",
   "next": "İleri",
   "start": "Başlayın",
   "getInPro": "Pro ile edinin",
-  "proNote": "Cloud ve Self-hosted Pro'da kullanılabilir.",
+  "proNote": "It's a Plan Pro'da kullanılabilir.",
   "replay": "Ürün turunu aç",
   "slides": {
     "dashboards": {
@@ -28,8 +28,8 @@
       "body": "Spesifikasyonları ve kararları belgelerde tutun. Onları işlere ve girişimlere bağlayın, yorumlarda tartışın ve önceki herhangi bir revizyonu geri yükleyin."
     },
     "notes": {
-      "title": "Fikirleri bir panoya karalayın",
-      "body": "Not panosu, yapışkan notlar için serbest bir çalışma alanıdır. Bir panoyu kendinize saklayın ya da projeyle paylaşın."
+      "title": "Fikirleri bir tuvale karalayın",
+      "body": "Tuval, yapışkan notlar için serbest bir alandır. Bir tuvali kendinize saklayın ya da projeyle paylaşın."
     },
     "agents": {
       "title": "İşi bir yapay zekâ ajanına devredin",
@@ -192,6 +192,16 @@
         "requireSso": "SSO zorunluluğunu açtı"
       },
       "denied": "Reddedildi"
+    }
+  },
+  "showcase": {
+    "title": "Şirketinizi listeye ekleyin",
+    "body": "Logonuzu, web sitenizi ve ekibinizin It's a Plan'da nasıl çalıştığına dair birkaç kelime gönderin. Her isteği inceliyoruz ve logoyu istediğiniz zaman kaldırabilirsiniz.",
+    "open": "Şirketimi ekle",
+    "dismiss": "Hayır, teşekkürler",
+    "art": {
+      "heading": "It's a Plan'ı kimler kullanıyor",
+      "yourLogo": "Logonuz"
     }
   }
 }

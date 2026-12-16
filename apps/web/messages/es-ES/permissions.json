@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "Elementos de trabajo",
     "initiatives": "Iniciativas",
+    "global_initiatives": "Iniciativas globales",
     "cycles": "Ciclos",
+    "team_cycles": "Ciclos de equipo",
     "dashboards": "Paneles",
     "documents": "Documentos",
     "views": "Vistas de elementos de trabajo",
@@ -25,7 +27,7 @@
     "actions": "Acciones",
     "webhooks": "Webhooks",
     "repositories": "Repositorios",
-    "note_boards": "Tableros de notas",
+    "note_boards": "Lienzos de notas",
     "import_export": "Importar/Exportar",
     "danger_zone": "Zona de riesgo"
   },
@@ -61,5 +63,10 @@
     "cellAria": "{resource}: {action}",
     "saveRole": "Guardar el rol",
     "createRole": "Crear el rol"
+  },
+  "gaps": {
+    "title": "Permisos fuera de orden",
+    "description": "Cada permiso necesita todos los anteriores de su fila. Corrige las filas marcadas para guardar el rol.",
+    "hint": "Algunos permisos están fuera de orden. Edita el rol para corregirlos."
   }
 }

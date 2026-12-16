@@ -5,7 +5,7 @@ import {
   listTeamGitProviderConnections,
 } from '@/lib/api/endpoints/git';
 
-const teamConnectionsKey = (teamId: number) => ['teamGitConnections', teamId] as const;
+export const teamConnectionsKey = (teamId: number) => ['teamGitConnections', teamId] as const;
 
 // Pass null to skip the read, for a member who may not list the connections.
 export function useTeamGitProviderConnectionsQuery(teamId: number | null) {

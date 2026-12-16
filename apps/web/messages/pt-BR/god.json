@@ -69,16 +69,9 @@
     "deleteHint": "Issues e comentários permanecem, com o autor desatribuído.",
     "deleteTitle": "Excluir conta",
     "deleteConfirm": "Excluir conta",
-    "deleteConfirmWithProjects": "{count, plural, one {Excluir conta e projeto} other {Excluir conta e projetos}}",
     "deleteMessage": "<strong>{name}</strong> perde acesso a esta instância. Issues e comentários que escreveram permanecem, com o autor desatribuído. Isso não pode ser desfeito.",
-    "deleteWorkspaceNote": "Um workspace desta conta é excluído com ela se não tiver projetos nem agentes de IA. Caso contrário, ele passa para você, com tudo o que a conta possuía sozinha nele.",
-    "soleOwnerTitle": "{count, plural, one {Único dono de um projeto} other {Único dono de # projetos}}",
-    "soleOwnerHint": "{count, plural, one {Quando a conta se for, ninguém poderá gerenciá-lo.} other {Quando a conta se for, ninguém poderá gerenciá-los.}}",
-    "deleteWithProjects": "{count, plural, one {Excluir o projeto com a conta} other {Excluir os projetos com a conta}}",
-    "deleteWithProjectsOn": "Tudo dentro também vai.",
-    "deleteWithProjectsOff": "Ou cancele e adicione um segundo dono primeiro.",
-    "deleted": "Conta excluída",
-    "deletedWithProjects": "Conta e seus projetos excluídos"
+    "deleteWorkspaceNote": "Um workspace desta conta é excluído com ela se não tiver projetos nem agentes de IA. Caso contrário, ele passa para você, com tudo o que a conta possuía sozinha nele. Nos outros workspaces, as equipes e projetos que a conta possuía sozinha passam para o proprietário do workspace.",
+    "deleted": "Conta excluída"
   },
   "projects": {
     "empty": "Nenhum projeto corresponde a esta busca.",
@@ -193,6 +186,7 @@
     "workspaces": "Workspaces",
     "personalWorkspaces": "Workspaces pessoais",
     "personalWorkspacesHint": "Cada pessoa recebe um workspace próprio com o nome dela. Desativado, contas novas não recebem nenhum e as pessoas trabalham apenas nos workspaces aos quais foram adicionadas. Os workspaces existentes continuam.",
+    "personalWorkspacesLocked": "Contas novas não recebem um workspace próprio e trabalham nas equipes para as quais são convidadas. Os workspaces existentes permanecem. Um workspace para cada pessoa está disponível no It's a Plan Pro.",
     "invites": "Convites",
     "inviteSearch": "Sugerir pessoas ao convidar",
     "inviteSearchHint": "Proprietários e gerentes de equipe podem encontrar contas de todos os workspaces por nome ou email. Os resultados aparecem enquanto digitam na janela de convite. Desativado, é preciso digitar o endereço completo.",
@@ -214,6 +208,7 @@
     "apiKeysSaved": "Configurações das chaves de API salvas",
     "keyRequestsPerMinute": "Requisições por minuto",
     "keyRequestsPerMinuteHint": "Quantas requisições uma chave pode enviar por minuto, incluindo chamadas de ferramentas MCP. Cada réplica da API conta separadamente. 0 significa sem limite.",
+    "keyRequestsPerMinuteHintCapped": "Quantas requisições uma chave pode enviar por minuto, incluindo chamadas de ferramentas MCP, até {max}. Cada réplica da API conta separadamente. Com 0, o limite é {max}.",
     "keyRequestsPerMinuteInvalid": "Informe um número inteiro entre 0 e {max}.",
     "agents": "Agentes",
     "agentsSaved": "Configurações de agentes salvas",
@@ -295,7 +290,7 @@
     "fileSize": "Tamanho de arquivo",
     "fileSizeHint": "O maior arquivo único que um envio pode ter. Um arquivo maior é recusado antes de ser armazenado.",
     "attachmentMb": "Tamanho do anexo (MB)",
-    "attachmentHint": "Aplica-se a anexos de issue, arquivos colados em uma descrição e anexos adicionados por agentes.",
+    "attachmentHint": "Aplica-se a anexos de issue, arquivos colados em uma descrição e arquivos que os agentes adicionam ou abrem. Um arquivo .xlsx ou .docx também não pode passar desse tamanho depois de descompactado.",
     "avatarMb": "Tamanho do avatar (MB)",
     "avatarHint": "A foto de perfil que as pessoas enviam para sua conta.",
     "mimeTypes": "Tipos de anexo aceitos",
@@ -404,11 +399,23 @@
   "telegram": {
     "saved": "Configurações do Telegram salvas",
     "bot": "Bot",
-    "botConfigured": "As pessoas conectam sua conta do Telegram abrindo um chat com este bot em seu perfil.",
+    "botConfigured": "As pessoas conectam sua conta do Telegram abrindo um chat com este bot nas configurações de notificação.",
     "botMissing": "Crie um bot com @BotFather no Telegram e cole seu token aqui.",
     "botToken": "Token do bot",
     "botTokenHint": "O token é verificado com o Telegram ao salvar, então um errado é recusado aqui em vez de falhar silenciosamente depois.",
     "resolvedHint": "Resolvido a partir do token. Este é o bot que as pessoas verão ao conectar."
+  },
+  "slack": {
+    "saved": "Configurações do Slack salvas",
+    "app": "App do Slack",
+    "appConfigured": "Quando ativado, os membros podem conectar a conta do Slack nas suas configurações de notificação.",
+    "appMissing": "Adicione o token do bot, o Client ID e o segredo do cliente para ativar o app."
+  },
+  "discord": {
+    "saved": "Configurações do Discord salvas",
+    "app": "Aplicativo do Discord",
+    "appConfigured": "Quando ativado, os membros podem conectar a conta do Discord nas suas configurações de notificação.",
+    "appMissing": "Adicione o token do bot e o segredo do cliente para ativar o aplicativo."
   },
   "email": {
     "saved": "Provedor de e-mail salvo",
@@ -560,7 +567,8 @@
       "inviter": "Quem enviou o convite",
       "project": "Nome do projeto",
       "team": "Nome da equipe",
-      "role": "Papel ao entrar"
+      "role": "Papel ao entrar",
+      "site_name": "Nome da instância"
     }
   },
   "authProvider": {

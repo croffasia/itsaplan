@@ -1,10 +1,10 @@
 {
-  "label": "歡迎使用 It's a Plan",
+  "label": "歡迎使用 {app}",
   "goTo": "前往第 {number} 頁",
   "next": "下一步",
   "start": "開始使用",
   "getInPro": "在 Pro 中取得",
-  "proNote": "可在 Cloud 和 Self-hosted Pro 中使用。",
+  "proNote": "可在 It's a Plan Pro 中使用。",
   "replay": "開啟產品導覽",
   "slides": {
     "dashboards": {
@@ -28,8 +28,8 @@
       "body": "將規格說明和決策記錄在文件中。把文件連結到工作項目和計畫，在留言中討論，並還原任何較早的版本。"
     },
     "notes": {
-      "title": "在筆記板上勾勒想法",
-      "body": "筆記板是用於放置筆記的自由畫布。筆記板可以只留給自己，也可以與專案共享。"
+      "title": "在畫布上勾勒想法",
+      "body": "畫布是用於放置筆記的自由空間。畫布可以只留給自己，也可以與專案共享。"
     },
     "agents": {
       "title": "把工作交給 AI 代理",
@@ -192,6 +192,16 @@
         "requireSso": "開啟要求 SSO"
       },
       "denied": "已拒絕"
+    }
+  },
+  "showcase": {
+    "title": "將貴公司加入清單",
+    "body": "傳送標誌、網站，並簡單介紹您的團隊如何使用 It's a Plan。我們會審核每個申請，您也可以隨時撤下標誌。",
+    "open": "新增我的公司",
+    "dismiss": "不用了",
+    "art": {
+      "heading": "誰在使用 It's a Plan",
+      "yourLogo": "您的標誌"
     }
   }
 }

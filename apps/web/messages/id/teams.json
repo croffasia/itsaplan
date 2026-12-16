@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Ciutkan bagian",
     "expand": "Luaskan bagian",
+    "groups": {
+      "team": "Tim",
+      "connections": "Koneksi"
+    },
     "info": {
       "title": "Info",
       "description": "Tim dan posisi Anda di dalamnya."
@@ -77,10 +81,13 @@
     "leaveHint": "Anda tetap menjadi anggota proyek yang Anda ikuti. Untuk bergabung kembali, pemilik harus menambahkan Anda lagi.",
     "delete": {
       "action": "Hapus tim",
-      "hint": "Anggota, peran, templat proyek, undangan, keterampilan, alat, dan integrasinya ikut dihapus. Orang-orang tetap memiliki akun dan tim lain mereka.",
+      "hint": "Tim dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka.",
       "blocked": "Hapus dulu proyek dan agen AI milik tim.",
+      "blockedPages": "Pindahkan atau hapus dulu halaman Dokumen milik tim, atau minta pemilik workspace.",
+      "pagesDeleted": "Halaman Dokumen miliknya juga dihapus: {count}.",
+      "pagesPrivate": "Halaman pribadi yang hanya dilihat penulisnya: {count}.",
       "title": "Hapus {name}?",
-      "description": "<strong>{name}</strong> dihapus beserta anggota, peran, templat proyek, undangan, keterampilan, alat, dan integrasinya. Orang-orang tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
+      "description": "<strong>{name}</strong> dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
       "deleted": "Tim dihapus"
     }
   },
@@ -129,6 +136,9 @@
   "manage": {
     "label": "Kelola tim",
     "teams": "Tim",
+    "yourTeams": "Tim Anda",
+    "otherTeams": "Tim lain",
+    "noOtherTeams": "Tidak ada tim lain",
     "empty": "Anda belum tergabung dalam tim mana pun.",
     "newTeam": "Tim baru",
     "leaveAction": "Tinggalkan tim",
@@ -177,7 +187,8 @@
       "actions": {
         "create": "Baru",
         "update": "Timpa",
-        "skip": "Lewati (peran sistem)"
+        "skip": "Lewati (peran sistem)",
+        "invalid": "Lewati (urutan izin tidak sesuai)"
       }
     },
     "transferErrors": {
@@ -200,6 +211,7 @@
     "downloadAction": "Unduh",
     "downloadFailed": "Tidak dapat mengunduh templat.",
     "importAction": "Impor templat",
+    "galleryAction": "Galeri templat",
     "deleteAction": "Hapus templat",
     "deleteDialog": {
       "title": "Hapus templat \"{name}\"?",
@@ -314,7 +326,7 @@
     "from": "Alamat pengirim (From)",
     "fromHint": "Wajib untuk Resend. Dengan SMTP, nilai bawaannya adalah nama pengguna.",
     "telegramBot": "Bot Telegram",
-    "telegramBotHint": "Bot yang mengirimkan notifikasi untuk setiap proyek tim. Anggota memilih obrolan masing-masing di preferensi mereka. Token disimpan secara terenkripsi.",
+    "telegramBotHint": "Bot yang mengirimkan notifikasi untuk setiap proyek tim. Anggota memilih obrolan masing-masing di pengaturan notifikasi. Token disimpan secara terenkripsi.",
     "botToken": "Token API bot (opsional)",
     "emailSaved": "Penyedia email disimpan",
     "telegramSaved": "Penyedia Telegram disimpan"
@@ -337,6 +349,8 @@
     "noKindMatches": "Tidak ada kredensial di grup yang dipilih.",
     "group": "Grup",
     "connected": "Kredensial ditambahkan",
+    "locked": "Perlu It's a Plan Pro",
+    "lockedHint": "Alatnya berfungsi di It's a Plan Pro. Kredensial tetap disimpan, tetapi di sini tidak ada agen yang memakainya.",
     "alreadyConnected": "Tim sudah memiliki kredensial untuk {integration}",
     "alreadyConnectedHint": "Tambahkan kredensial lain untuk akun kedua. Label membedakan keduanya.",
     "agentTools": "Alat yang tersedia",
@@ -457,11 +471,24 @@
     "noAccess": "Anda tidak memiliki akses ke alat tim ini.",
     "unavailable": "Tidak tersedia",
     "unavailableHint": "Instans ini tidak memiliki alat ini. Alat disimpan apa adanya, tetapi tidak ada agen yang mendapatkannya.",
-    "locked": "Perlu Cloud atau Pro",
-    "lockedHint": "Dibuat dengan Cloud atau Pro. Disimpan apa adanya, tetapi di sini tidak ada agen yang mendapatkannya.",
+    "locked": "Perlu It's a Plan Pro",
+    "lockedHint": "Dibuat dengan It's a Plan Pro. Disimpan apa adanya, tetapi di sini tidak ada agen yang mendapatkannya.",
+    "lockedSection": "Di It's a Plan Pro",
+    "recommended": "Direkomendasikan",
+    "lockedIntegration": "{integration} tersedia di It's a Plan Pro",
+    "lockedIntegrationHint": "Agen mendapatkan alatnya di It's a Plan Pro. Di sini Anda bisa melihat apa yang dilakukannya.",
     "ownTool": "Buat alat HTTP",
-    "ownToolUnavailableTitle": "Alat untuk API apa pun",
-    "ownToolUnavailableHint": "Buat alat agar agen Anda bisa memanggil layanan apa pun yang punya API, termasuk milik Anda sendiri. Tersedia di Cloud dan Pro self-hosted.",
+    "ownToolUnavailableTitle": "Biarkan agen memanggil API apa pun",
+    "ownToolUnavailableHint": "Agen juga bisa memanggil layanan Anda sendiri, dengan alamat dan kunci API yang Anda atur. Tersedia di It's a Plan Pro.",
+    "ownToolPreview": {
+      "heading": "Alat HTTP baru",
+      "title": "Judul",
+      "titleValue": "Terbitkan postingan",
+      "connection": "Koneksi",
+      "connectionValue": "API blog",
+      "path": "Jalur",
+      "params": "Parameter"
+    },
     "group": "Grup",
     "ownTools": "Alat sendiri",
     "noGroupMatches": "Tidak ada alat di grup yang dipilih."
@@ -631,13 +658,21 @@
       "initiatives": "Inisiatif",
       "cycles": "Cycle",
       "documents": "Dokumen",
-      "notes": "Papan catatan",
+      "notes": "Kanvas catatan",
       "project": "Proyek"
     },
     "loadingActions": "Memuat tindakan…",
     "noActions": "Tidak ada tindakan yang tersedia.",
     "clearAll": "Hapus semua",
     "selectAll": "Pilih semua",
+    "selectAllIn": "Pilih semua di {group}",
+    "clearAllIn": "Hapus semua di {group}",
+    "turnOffAllIn": "Nonaktifkan semua di {group}",
+    "turnOffConfirm": "Nonaktifkan {name}?",
+    "turnOffAllConfirm": "Nonaktifkan semua di {group}?",
+    "turnOffConfirmHint": "Perubahan berlaku saat Anda menyimpan agen.",
+    "turnOffAction": "Nonaktifkan",
+    "chooseMoreIn": "{count} lagi di {group}",
     "skills": "Keahlian",
     "skillsHint": "Instruksi yang dapat digunakan kembali dan dimuat oleh agen",
     "noSkills": "Belum ada keahlian",
@@ -751,7 +786,15 @@
     "triggerFieldCount": "{count, plural, one {# bidang} other {# bidang}}",
     "projectsCount": "Bekerja di {count, plural, one {# proyek} other {# proyek}}",
     "showAllProjects": "Tampilkan semua {count} proyek",
-    "changeProjects": "Ubah proyek"
+    "changeProjects": "Ubah proyek",
+    "home": {
+      "subtitle": "Agen AI yang tersedia untuk Anda di {workspace}.",
+      "team": "Tim",
+      "loadFailed": "Agen tidak dapat dimuat",
+      "loadFailedHint": "Periksa koneksi Anda dan coba lagi.",
+      "noMatch": "Agen tidak ditemukan",
+      "noMatchHint": "Coba pencarian lain atau ubah filter."
+    }
   },
   "members": {
     "roleSaved": "{name} sekarang menjadi {role}",
@@ -779,7 +822,7 @@
     "rail": "Workspace",
     "create": "Workspace baru",
     "createUnavailableTitle": "Lebih banyak workspace",
-    "createUnavailableHint": "Lebih banyak workspace per orang tersedia di Cloud dan Pro self-hosted.",
+    "createUnavailableHint": "Lebih banyak workspace per orang tersedia di It's a Plan Pro.",
     "general": "Umum",
     "roles": {
       "owner": "Pemilik",
@@ -790,10 +833,11 @@
       "admin": "Admin workspace"
     },
     "info": {
-      "title": "Workspace",
       "description": "Workspace yang memiliki tim Anda.",
       "workspace": "Workspace",
       "workspaceHint": "Nama yang dilihat semua orang.",
+      "slugHint": "Tautan ke workspace diawali dengannya. Huruf kecil, angka, dan tanda hubung.",
+      "slugOwnerOnly": "Hanya pemilik yang mengubah URL.",
       "role": "Peran Anda",
       "saved": "Workspace disimpan",
       "color": "Warna",
@@ -894,7 +938,9 @@
     "delete": {
       "action": "Hapus workspace",
       "hint": "Timnya ikut dihapus. Orang-orang tetap memiliki akun dan tim lain mereka.",
-      "blocked": "Hapus dulu proyek dan agen AI di timnya.",
+      "blocked": "Hapus dulu proyek dan agen AI di timnya, serta inisiatifnya.",
+      "pagesDeleted": "Halaman Dokumen miliknya juga dihapus: {count}.",
+      "pagesPrivate": "Halaman pribadi yang hanya dilihat penulisnya: {count}.",
       "title": "Hapus {name}?",
       "description": "<strong>{name}</strong> dan timnya akan dihapus. Orang-orang tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
       "deleted": "Workspace dihapus"
@@ -904,6 +950,11 @@
       "description": "Biaya model yang dipakai agen semua tim."
     },
     "settingsGroup": "Pengaturan",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrasi",
+      "access": "Akses"
+    },
     "modelPrices": {
       "title": "Harga model",
       "description": "Penggunaan AI menghitung biaya setiap panggilan model dengan harga ini, per 1M token. Perubahan juga menghitung ulang panggilan lama.",
@@ -946,8 +997,68 @@
       "removePrice": "Hapus harga",
       "save": "Simpan harga"
     },
+    "slack": {
+      "title": "Slack",
+      "description": "Aplikasi Slack yang dipakai proyek workspace ini untuk mengirim notifikasi.",
+      "saved": "Pengaturan Slack disimpan",
+      "notifications": "Notifikasi Slack",
+      "notificationsHint": "Jika aktif, anggota yang menghubungkan akun Slack mendapat pesan langsung untuk peristiwa yang mereka pilih.",
+      "app": "Aplikasi Slack",
+      "instanceApp": "Aplikasi instance",
+      "ownApp": "Aplikasi sendiri",
+      "instanceAppHint": "Disiapkan oleh administrator instance. Anggota memerlukan akun di workspace Slack {workspace}.",
+      "instanceMissing": "Administrator instance belum menyiapkan aplikasi Slack. Pilih \"Aplikasi sendiri\" untuk menyiapkannya di sini."
+    },
+    "discord": {
+      "title": "Discord",
+      "description": "Aplikasi Discord yang dipakai proyek workspace ini untuk mengirim notifikasi.",
+      "saved": "Pengaturan Discord disimpan",
+      "notifications": "Notifikasi Discord",
+      "notificationsHint": "Jika aktif, anggota yang menghubungkan akun Discord mendapat pesan langsung untuk peristiwa yang mereka pilih.",
+      "app": "Aplikasi Discord",
+      "instanceApp": "Aplikasi instance",
+      "ownApp": "Aplikasi sendiri",
+      "instanceAppHint": "Disiapkan oleh administrator instance. Anggota mendapat pesan dari bot {application} jika berada di server Discord yang sama dengannya.",
+      "instanceMissing": "Administrator instance belum menyiapkan aplikasi Discord. Pilih \"Aplikasi sendiri\" untuk menyiapkannya di sini."
+    },
     "queue": {
       "title": "Eksekusi agen"
+    },
+    "locked": {
+      "title": "Ruang kerja ini terkunci",
+      "description": "Pemiliknya punya lebih banyak workspace daripada yang diizinkan instans ini. Tidak ada yang dihapus, dan workspace ini terbuka lagi dengan It's a Plan Pro.",
+      "badge": "Terkunci",
+      "named": "{name} (terkunci)"
+    }
+  },
+  "cycles": {
+    "title": "Cycle",
+    "hint": "Cara proyek-proyek tim merencanakan pekerjaan dalam cycle.",
+    "teamCycles": "Cycle tim",
+    "teamCyclesOn": "Semua proyek tim merencanakan dalam cycle yang sama, yang dibuat di Beranda › Cycle.",
+    "teamCyclesOff": "Setiap proyek menjalankan cycle-nya sendiri.",
+    "managerOnly": "Pemilik dan manajer tim serta admin workspace yang mengubah ini.",
+    "on": "Aktif",
+    "off": "Nonaktif",
+    "pastKept": "Cycle yang sudah selesai tetap seperti semula.",
+    "switchOn": {
+      "title": "Beralih ke cycle tim",
+      "description": "Semua proyek tim akan merencanakan dalam cycle yang sama. Cycle dibuat di Beranda › Cycle, dan proyek tidak dapat lagi membuat cycle sendiri.",
+      "finishing": "{count, plural, other {# cycle proyek yang berjalan selesai hari ini.}}",
+      "moving": "{count, plural, other {# isu terbuka pindah ke cycle tim pertama.}}",
+      "deleting": "{count, plural, other {# cycle proyek mendatang dihapus.}}",
+      "firstCycle": "Cycle tim pertama",
+      "submit": "Beralih ke cycle tim",
+      "done": "Tim merencanakan dengan cycle tim"
+    },
+    "switchOff": {
+      "title": "Beralih ke cycle proyek",
+      "description": "Setiap proyek tim akan kembali menjalankan cycle-nya sendiri.",
+      "finishing": "{count, plural, one {Cycle tim yang berjalan selesai hari ini.} other {# cycle tim yang berjalan selesai hari ini.}}",
+      "moving": "{count, plural, other {# isu terbuka tidak lagi punya cycle.}}",
+      "deleting": "{count, plural, other {# cycle tim mendatang dihapus.}}",
+      "submit": "Beralih ke cycle proyek",
+      "done": "Setiap proyek menjalankan cycle-nya sendiri"
     }
   }
 }

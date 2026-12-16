@@ -1,47 +1,54 @@
 import { useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { useFormatter, useTranslations } from 'next-intl';
 import {
   Archive,
   ArchiveRestore,
+  ArrowLeftRight,
   Bot,
-  CalendarClock,
+  CalendarPlus,
   CircleDashed,
-  ClipboardCopy,
+  Clipboard,
   PanelRight,
-  RefreshCw,
+  CirclePlay,
   SquareArrowOutUpRight,
+  Star,
+  StarOff,
   Tag,
-  Target,
-  Trash2,
-  User,
+  Navigation2,
+  Trash,
+  UserRound,
   X,
 } from 'lucide-react';
 import type { ActionDef } from '@/lib/api/endpoints/actions';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { getIssue, type Issue, type IssuePatch } from '@/lib/api/endpoints/issues';
+import { matchedActions } from '@/utils/actions';
 import { actionIcon } from '@/utils/actionIcons';
-import { useActionsQuery } from '@/services/actions.service';
-import { useRestoreIssue, useUpdateIssue } from '@/services/issues.service';
-import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
-import { STATUS_META } from '@/utils/initiativeMeta';
+import { useQuickActionsQuery } from '@/services/actions.service';
+import { useIsFavorite } from '@/services/favorites.service';
+import { useRestoreIssue, useSetIssueFavorite, useUpdateIssue } from '@/services/issues.service';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { usePermissions } from '@/hooks/usePermissions';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import type { ShellContext } from '@/context/shellContext';
 import { useArchiveAction } from '../../hooks/useArchiveAction';
-import { ApplyActionDialog, DeleteIssueDialog, matchedActions } from './IssueActions';
+import { ApplyActionDialog } from './ApplyActionDialog';
+import { DeleteIssueDialog } from './DeleteIssueDialog';
 import { buildIssueBranchName, buildIssuePrompt } from '../../utils/issuePrompt';
 import { writeClipboardText } from '../../utils/clipboard';
 import { delegatableAgents } from '../../utils/delegates';
+import { assignableMembers } from '@/utils/project';
 import { useSession } from '@/lib/auth-client';
 import { calendarSystem, toDateStr } from '@/utils/dates';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { PRIORITY_FIELDS } from '@/components/common/fields/priorityFields';
-import { StateIcon } from '../shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { dueDatePresets } from '../../utils/dueDatePresets';
 import { useDueDatePresetLabel } from '../../hooks/useDueDatePresetLabel';
-import { issuePath } from '@/utils/paths';
+import { initiativeLink, issuePath } from '@/utils/paths';
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -52,6 +59,7 @@ import {
   ContextMenuSubTrigger,
 } from '@/components/ui/context-menu';
 import SelectedCheck from './SelectedCheck';
+import IssueInitiativePicker from '../fields/IssueInitiativePicker';
 
 // The right-click menu's content and the dialogs it opens.
 export default function IssueMenu({
@@ -70,6 +78,8 @@ export default function IssueMenu({
   const t = useTranslations('issue.menu');
   const format = useFormatter();
   const tCommon = useTranslations('common');
+  const tFavorite = useTranslations('issue.favorite');
+  const tFavorites = useTranslations('nav.favorites');
   const { can } = usePermissions();
   const { data: session } = useSession();
   const canEdit = can('work_items', 'edit');
@@ -77,17 +87,15 @@ export default function IssueMenu({
   const updateIssue = useUpdateIssue(project.project.ref);
   const { archive, dialog: archiveDialog } = useArchiveAction(project, onDeleted);
   const restoreIssue = useRestoreIssue(project.project.ref);
-  const actionsQuery = useActionsQuery(project.project.ref);
+  const isFavorite = useIsFavorite('issue', issue.id, open);
+  const setFavorite = useSetIssueFavorite();
+  const actionsQuery = useQuickActionsQuery(project.project.ref);
   const priorityLabel = usePriorityLabel();
   const presetLabel = useDueDatePresetLabel();
   const [copyIssue, setCopyIssue] = useState<Issue | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingAction, setConfirmingAction] = useState<ActionDef | null>(null);
-  // Initiatives are not in the board scaffold, so they are fetched only while the
-  // menu is open.
-  const initiativesQuery = useInitiativeOptionsQuery(
-    open && project.project.initiativesEnabled ? project.project.ref : null,
-  );
+  const [pickingInitiative, setPickingInitiative] = useState(false);
 
   const actions = matchedActions(actionsQuery.data ?? [], project, issue);
 
@@ -122,14 +130,16 @@ export default function IssueMenu({
 
   const copyShortLink = () => copyText(`${window.location.origin}/${issue.identifier}`);
   const copyFullUrl = () =>
-    copyText(`${window.location.origin}${issuePath(project.project.ref, issue.sequenceNumber)}`);
+    copyText(
+      `${window.location.origin}${issuePath(project.project.workspaceSlug, project.project.ref, issue.sequenceNumber)}`,
+    );
 
   const currentColumn = project.columns.find((c) => c.id === issue.columnId);
   const currentPriority =
     PRIORITY_FIELDS.find((p) => p.value === (issue.priority ?? '')) ?? PRIORITY_FIELDS[0];
-  const members = project.assignees.filter((a) => a.kind === 'member');
+  const members = assignableMembers(project.assignees);
   const agents = delegatableAgents(project.assignees, session?.user.id ?? null);
-  const initiatives = initiativesQuery.data ?? [];
+  const favorite = isFavorite ?? false;
 
   return (
     <>
@@ -192,10 +202,10 @@ export default function IssueMenu({
               </ContextMenuSubContent>
             </ContextMenuSub>
 
-            {members.length > 0 && (
+            {(members.length > 0 || issue.assigneeUserId != null) && (
               <ContextMenuSub>
                 <ContextMenuSubTrigger>
-                  <User />
+                  <UserRound />
                   {t('assignee')}
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent className="w-56">
@@ -209,7 +219,7 @@ export default function IssueMenu({
                       key={a.userId}
                       onSelect={() => patch({ assigneeUserId: a.userId })}
                     >
-                      <User />
+                      <UserRound />
                       <span className="flex-1 truncate">{a.name}</span>
                       <SelectedCheck selected={a.userId === issue.assigneeUserId} />
                     </ContextMenuItem>
@@ -235,7 +245,7 @@ export default function IssueMenu({
                       key={a.userId}
                       onSelect={() => patch({ delegateUserId: a.userId })}
                     >
-                      <Bot />
+                      <AgentIcon image={a.image} />
                       <span className="flex-1 truncate">{a.name}</span>
                       <SelectedCheck selected={a.userId === issue.delegateUserId} />
                     </ContextMenuItem>
@@ -244,33 +254,45 @@ export default function IssueMenu({
               </ContextMenuSub>
             )}
 
-            {project.project.initiativesEnabled && (
-              <ContextMenuSub>
-                <ContextMenuSubTrigger>
-                  {issue.initiative ? <Target /> : <CircleDashed />}
-                  {t('initiative')}
-                </ContextMenuSubTrigger>
-                <ContextMenuSubContent className="w-56">
-                  <ContextMenuItem onSelect={() => patch({ initiativeId: null })}>
-                    <CircleDashed />
-                    <span className="flex-1">{t('noInitiative')}</span>
-                    <SelectedCheck selected={issue.initiative == null} />
-                  </ContextMenuItem>
-                  {initiatives.map((it) => (
-                    <ContextMenuItem key={it.id} onSelect={() => patch({ initiativeId: it.id })}>
-                      {colorDot(STATUS_META[it.status].color)}
-                      <span className="flex-1 truncate">{it.title}</span>
-                      <SelectedCheck selected={it.id === issue.initiative?.id} />
+            {project.project.initiativesEnabled &&
+              (issue.initiative ? (
+                <ContextMenuSub>
+                  <ContextMenuSubTrigger>
+                    <Navigation2 />
+                    {t('initiative')}
+                  </ContextMenuSubTrigger>
+                  <ContextMenuSubContent className="w-56">
+                    <ContextMenuItem asChild>
+                      <Link
+                        href={initiativeLink(
+                          project.project.workspaceSlug,
+                          issue.initiative.id,
+                          project.project.ref,
+                        )}
+                      >
+                        <SquareArrowOutUpRight />
+                        <span className="flex-1 truncate" dir="auto">
+                          {issue.initiative.title}
+                        </span>
+                      </Link>
                     </ContextMenuItem>
-                  ))}
-                </ContextMenuSubContent>
-              </ContextMenuSub>
-            )}
+                    <ContextMenuItem onSelect={() => setPickingInitiative(true)}>
+                      <ArrowLeftRight />
+                      {t('changeInitiative')}
+                    </ContextMenuItem>
+                  </ContextMenuSubContent>
+                </ContextMenuSub>
+              ) : (
+                <ContextMenuItem onSelect={() => setPickingInitiative(true)}>
+                  <CircleDashed />
+                  {t('initiative')}
+                </ContextMenuItem>
+              ))}
 
             {project.project.cyclesEnabled && (
               <ContextMenuSub>
                 <ContextMenuSubTrigger>
-                  {issue.cycle ? <RefreshCw /> : <CircleDashed />}
+                  {issue.cycle ? <CirclePlay /> : <CircleDashed />}
                   {t('cycle')}
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent className="w-56">
@@ -292,7 +314,7 @@ export default function IssueMenu({
 
             <ContextMenuSub>
               <ContextMenuSubTrigger>
-                <CalendarClock />
+                <CalendarPlus />
                 {t('dueDate')}
               </ContextMenuSubTrigger>
               <ContextMenuSubContent className="w-72">
@@ -301,7 +323,7 @@ export default function IssueMenu({
                     key={p.key}
                     onSelect={() => patch({ dueDate: toDateStr(p.date) })}
                   >
-                    <CalendarClock />
+                    <CalendarPlus />
                     <span className="whitespace-nowrap">{presetLabel(p.key)}</span>
                     <ContextMenuShortcut className="whitespace-nowrap">
                       {format.dateTime(p.date, {
@@ -369,9 +391,24 @@ export default function IssueMenu({
 
         {canEdit && <ContextMenuSeparator />}
 
+        {/* A favorite is the user's own, so reading the issue is enough. */}
+        {isFavorite !== undefined && (
+          <ContextMenuItem
+            onSelect={() =>
+              setFavorite.mutate(
+                { id: issue.id, favorite: !favorite },
+                { onSuccess: () => toast.success(tFavorites(favorite ? 'removed' : 'added')) },
+              )
+            }
+          >
+            {favorite ? <StarOff /> : <Star />}
+            {favorite ? tFavorite('remove') : tFavorite('add')}
+          </ContextMenuItem>
+        )}
+
         <ContextMenuSub onOpenChange={openCopySubmenu}>
           <ContextMenuSubTrigger>
-            <ClipboardCopy />
+            <Clipboard />
             {tCommon('copy')}
           </ContextMenuSubTrigger>
           <ContextMenuSubContent className="w-52">
@@ -385,7 +422,7 @@ export default function IssueMenu({
             </ContextMenuItem>
             <ContextMenuItem
               disabled={!copyIssue}
-              onSelect={() => copyText(copyIssue!.description)}
+              onSelect={() => copyIssue && copyText(copyIssue.description)}
             >
               {t('copyDescription')}
             </ContextMenuItem>
@@ -395,7 +432,9 @@ export default function IssueMenu({
             <ContextMenuSeparator />
             <ContextMenuItem
               disabled={!copyIssue}
-              onSelect={() => copyText(buildIssuePrompt(copyIssue!, project, session?.user))}
+              onSelect={() =>
+                copyIssue && copyText(buildIssuePrompt(copyIssue, project, session?.user))
+              }
             >
               {t('copyPrompt')}
             </ContextMenuItem>
@@ -422,7 +461,7 @@ export default function IssueMenu({
 
         {canDelete && (
           <ContextMenuItem variant="destructive" onSelect={() => setConfirmingDelete(true)}>
-            <Trash2 />
+            <Trash />
             {tCommon('delete')}
           </ContextMenuItem>
         )}
@@ -447,6 +486,14 @@ export default function IssueMenu({
       )}
 
       {archiveDialog}
+      {pickingInitiative && (
+        <IssueInitiativePicker
+          project={project}
+          value={issue.initiative?.id ?? null}
+          onPick={(picked) => patch({ initiativeId: picked?.id ?? null })}
+          onClose={() => setPickingInitiative(false)}
+        />
+      )}
     </>
   );
 }

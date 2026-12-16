@@ -3,9 +3,8 @@
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
-import { proEdition } from '@/cloud';
+import { proEdition, useBrand } from '@/cloud';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { flyToMark } from '../utils/flyToMark';
 import { ONBOARDING_SLIDES as slides } from '../utils/slides';
 import OnboardingFooter from './OnboardingFooter';
 import OnboardingSlide from './OnboardingSlide';
@@ -15,16 +14,9 @@ import OnboardingSlide from './OnboardingSlide';
 export default function OnboardingDialog({ onClose }: { onClose: () => void }) {
   const t = useTranslations('onboarding');
   const tCommon = useTranslations('common');
+  const brand = useBrand();
   const trackRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const closing = useRef(false);
   const [index, setIndex] = useState(0);
-
-  const close = () => {
-    if (closing.current) return;
-    closing.current = true;
-    void flyToMark(contentRef.current).then(onClose);
-  };
 
   const onScroll = () => {
     const track = trackRef.current;
@@ -40,14 +32,13 @@ export default function OnboardingDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && close()}>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        ref={contentRef}
         showCloseButton={false}
         aria-describedby={undefined}
         className="gap-0 overflow-hidden p-0 sm:max-w-[640px]"
       >
-        <DialogTitle className="sr-only">{t('label')}</DialogTitle>
+        <DialogTitle className="sr-only">{t('label', { app: brand.name })}</DialogTitle>
         <div
           ref={trackRef}
           onScroll={onScroll}
@@ -62,7 +53,7 @@ export default function OnboardingDialog({ onClose }: { onClose: () => void }) {
           index={index}
           proFeature={proEdition ? undefined : slides[index]?.proFeature}
           onGo={go}
-          onDone={close}
+          onDone={onClose}
         />
         <DialogClose className="absolute end-3 top-3 inline-flex size-8 items-center justify-center rounded-lg bg-background/70 text-foreground backdrop-blur-sm transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden">
           <X className="size-4" />

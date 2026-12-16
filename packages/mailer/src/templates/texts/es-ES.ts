@@ -29,12 +29,12 @@ export const esES: EmailLocaleTexts = {
       button: 'Iniciar sesión',
     },
     inviteProject: {
-      subject: "Te han invitado a {project} en It's a Plan",
+      subject: 'Te han invitado a {project} en {site_name}',
       body: `{inviter} te ha invitado a unirte a {project} como {role}.\n\n${INVITE_NEXT}`,
       button: 'Abrir la invitación',
     },
     inviteTeam: {
-      subject: "Te han invitado a {team} en It's a Plan",
+      subject: 'Te han invitado a {team} en {site_name}',
       body: `{inviter} te ha invitado a unirte al equipo {team} como {role}.\n\n${INVITE_NEXT}`,
       button: 'Abrir la invitación',
     },
@@ -74,8 +74,8 @@ export const esES: EmailLocaleTexts = {
       button: 'Abrir el documento',
     },
     test: {
-      subject: "Prueba de correo de It's a Plan",
-      body: "Si puedes leer esto, el correo de It's a Plan funciona.",
+      subject: 'Prueba de correo de {site_name}',
+      body: 'Si puedes leer esto, el correo de {site_name} funciona.',
       button: '',
     },
   },

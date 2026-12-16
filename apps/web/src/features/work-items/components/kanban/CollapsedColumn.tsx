@@ -18,6 +18,7 @@ export function CollapsedColumn({
   group,
   count,
   wip,
+  showLimit,
   pinned,
   onExpand,
   onTogglePin,
@@ -27,8 +28,10 @@ export function CollapsedColumn({
   group: IssueGroup;
   count: number;
   // The column's WIP limit. It is null when the column has no limit. The strip is
-  // too narrow for the full `count / max`, so a full column only colours its count.
+  // too narrow for the full `count / max`, so a full column only colours its count,
+  // and only where the board shows limits (see BoardColumn).
   wip: WipState | null;
+  showLimit: boolean;
   pinned: boolean;
   onExpand: () => void;
   onTogglePin: () => void;
@@ -65,7 +68,7 @@ export function CollapsedColumn({
         <span
           className={cn(
             'text-xs font-normal',
-            wip?.full ? WIP_FULL_TEXT[wipFullColor(wip)] : 'text-muted-foreground',
+            showLimit && wip?.full ? WIP_FULL_TEXT[wipFullColor(wip)] : 'text-muted-foreground',
           )}
         >
           {count}

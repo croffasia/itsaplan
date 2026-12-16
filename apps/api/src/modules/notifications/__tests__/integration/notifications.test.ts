@@ -15,6 +15,7 @@ interface Member {
   api: Api;
   userId: string;
   username: string;
+  email: string;
 }
 
 async function setup() {
@@ -25,7 +26,7 @@ async function setup() {
   const columns = view.data!.columns;
   const done = columns.find((c) => c.stateType === 'completed') ?? columns[columns.length - 1];
   return {
-    owner: { api, userId: u.userId, username: u.username },
+    owner: { api, userId: u.userId, username: u.username, email: u.email },
     project: view.data!.project,
     columnId: columns[0].id,
     doneColumnId: done.id,
@@ -39,7 +40,7 @@ async function addMember(owner: Member): Promise<Member> {
     .invites.post({ email: u.email, role: 'member' });
   const api = authedApi(u.cookie);
   await api.invites({ token: invite.data!.token }).accept.post();
-  return { api, userId: u.userId, username: u.username };
+  return { api, userId: u.userId, username: u.username, email: u.email };
 }
 
 function createIssue(client: Api, columnId: number, patch: Record<string, unknown> = {}) {
@@ -349,7 +350,7 @@ describe('notifications', () => {
       .select({ payload: notificationDelivery.payload })
       .from(notificationDelivery)
       .orderBy(asc(notificationDelivery.id));
-    const issueLink = `${process.env.APP_URL}/${project.teamRef}/issue/${issue.identifier}`;
+    const issueLink = `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`;
     expect(queued.map((row) => row.payload.url)).toEqual([
       `${issueLink}#comment-${comment.id}`,
       issueLink,
@@ -443,6 +444,73 @@ describe('notifications', () => {
     // includeRead=false hides the now-read notification.
     const unreadOnly = await member.api.notifications.get({ query: { includeRead: 'false' } });
     expect(unreadOnly.data!.items).toHaveLength(0);
+  });
+
+  it('lists only the notifications of the given projects', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    await createProject(owner.api, { key: 'OPS', name: 'Operations' });
+    const ops = (await owner.api.projects({ projectKey: 'OPS' }).get()).data!;
+    await owner.api
+      .projects({ projectKey: 'OPS' })
+      .members.post({ userId: member.userId, role: 'member' });
+    await owner.api.projects({ projectKey: 'OPS' }).issues.post({
+      columnId: ops.columns[0].id,
+      title: 'Ops task',
+      assigneeUserId: member.userId,
+    });
+
+    const keys = async (projectIds: string) =>
+      (await member.api.notifications.get({ query: { projectIds } })).data!.items.map(
+        (n) => n.projectKey,
+      );
+    expect(await keys(`${project.id}`)).toEqual(['MKT']);
+    expect(await keys(`${ops.project.id}`)).toEqual(['OPS']);
+    expect((await keys(`${project.id},${ops.project.id}`)).sort()).toEqual(['MKT', 'OPS']);
+
+    const onlyMkt = { projectIds: `${project.id}` };
+    expect((await member.api.notifications.unread.get({ query: onlyMkt })).data!.unread).toBe(1);
+    const read = await member.api.notifications['read-all'].post({ projectIds: [ops.project.id] });
+    expect(read.data!.count).toBe(1);
+    expect((await member.api.notifications.unread.get({ query: {} })).data!.unread).toBe(1);
+    const deleted = await member.api.notifications.delete(undefined, {
+      query: { scope: 'all', ...onlyMkt },
+    });
+    expect(deleted.data!.count).toBe(1);
+    expect(await keys(`${project.id},${ops.project.id}`)).toEqual(['OPS']);
+  });
+
+  it('leaves out the notifications of an archived project', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    expect((await member.api.notifications.unread.get({ query: {} })).data!.unread).toBe(1);
+
+    const archived = await owner.api
+      .teams({ teamId: project.teamId })
+      .projects({ projectId: project.id })
+      .archive.post();
+    expect(archived.status).toBe(200);
+
+    expect((await member.api.notifications.get({ query: {} })).data!.items).toEqual([]);
+    expect((await member.api.notifications.unread.get({ query: {} })).data!.unread).toBe(0);
+  });
+
+  it('rejects a malformed project id list', async () => {
+    const { owner } = await setup();
+    const list = (projectIds: string) => owner.api.notifications.get({ query: { projectIds } });
+    expect((await list('123456789')).status).toBe(200);
+    expect((await list('')).data!.items).toEqual([]);
+    for (const projectIds of ['0', '1,,2', 'a', '1234567890', ',']) {
+      expect((await list(projectIds)).status).toBe(400);
+      expect((await owner.api.notifications.unread.get({ query: { projectIds } })).status).toBe(
+        400,
+      );
+    }
+    for (const projectIds of [[], [0], [1.5]]) {
+      expect((await owner.api.notifications['read-all'].post({ projectIds })).status).toBe(400);
+    }
   });
 
   it('drops the notifications of a project the user was removed from', async () => {
@@ -545,7 +613,7 @@ describe('push notifications', () => {
       expect(row.payload).toEqual({
         title: `${issue.identifier} Task`,
         text: `Assigned by ${assigned!.actorName}`,
-        url: `${process.env.APP_URL}/${project.teamRef}/issue/${issue.identifier}`,
+        url: `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`,
         tag: `inbox-${assigned!.id}`,
       });
     }
@@ -595,6 +663,7 @@ describe('push notifications', () => {
     await prefs.put({
       emailEvents: none,
       telegramEvents: none,
+      slackEvents: { ...none, commented: true },
       pushEvents: { ...none, mentioned: true },
     });
 
@@ -603,7 +672,292 @@ describe('push notifications', () => {
     expect(res.data).toEqual({
       emailEvents: { ...none, assigned: true },
       telegramEvents: none,
+      slackEvents: { ...none, commented: true },
+      discordEvents: none,
       pushEvents: { ...none, mentioned: true },
     });
+  });
+});
+
+// Slack goes through the app that serves the project's workspace; a member is reached at
+// the Slack account they connected through it.
+describe('slack notifications', () => {
+  const none = {
+    assigned: false,
+    mentioned: false,
+    commented: false,
+    state_changed: false,
+    reacted: false,
+  };
+  const realFetch = globalThis.fetch;
+  let nonce = '';
+  // The Slack account Slack confirms on the next connection.
+  let slackUserId = '';
+
+  beforeEach(async () => {
+    await resetDb();
+    const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url === 'https://slack.com/api/auth.test') {
+        return Response.json({ ok: true, bot_id: 'B1', team_id: 'T1', team: 'Acme' });
+      }
+      if (url === 'https://slack.com/api/openid.connect.token') {
+        const claims = {
+          aud: '1.2',
+          nonce,
+          'https://slack.com/user_id': slackUserId,
+          'https://slack.com/team_id': 'T1',
+        };
+        return Response.json({ ok: true, id_token: `${part({})}.${part(claims)}.sig` });
+      }
+      return realFetch(input, init);
+    }) as typeof fetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  // The instance app, and the member's account connected through it.
+  async function connect(owner: Member, member: Member, slackUser: string) {
+    slackUserId = slackUser;
+    await owner.api.god['slack-settings'].put({
+      enabled: true,
+      botToken: 'xoxb-1',
+      clientId: '1.2',
+      clientSecret: 'secret',
+    });
+    const { accounts } = member.api.slack;
+    const url = new URL((await accounts({ slackTeamId: 'T1' }).link.post()).data!.url);
+    nonce = url.searchParams.get('nonce')!;
+    const done = await accounts.complete.post({
+      code: 'code',
+      state: url.searchParams.get('state')!,
+    });
+    expect(done.status).toBe(204);
+  }
+
+  function queuedSlack() {
+    return db
+      .select({ recipient: notificationDelivery.recipient, payload: notificationDelivery.payload })
+      .from(notificationDelivery)
+      .where(eq(notificationDelivery.channel, 'slack'))
+      .orderBy(notificationDelivery.id);
+  }
+
+  it('queues a Slack message to the connected account for the events the member turned on', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, 'U-MEMBER');
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      slackEvents: { ...none, assigned: true },
+    });
+
+    const issue = (
+      await createIssue(owner.api, columnId, {
+        title: '<b>Loud</b> & co',
+        assigneeUserId: member.userId,
+      })
+    ).data!;
+    await owner.api.issues({ issueId: issue.id }).comments.post({ body: 'Started on it' });
+
+    const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
+    const actor = inbox.find((n) => n.type === 'assigned')!.actorName;
+    const url = `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`;
+    expect(await queuedSlack()).toEqual([
+      {
+        recipient: 'U-MEMBER',
+        payload: {
+          text: `📌 ${issue.identifier} <b>Loud</b> & co\n\nAssigned by ${actor}`,
+          mrkdwn: `📌 <${url}|*${issue.identifier}*> &lt;b&gt;Loud&lt;/b&gt; &amp; co\n\nAssigned by ${actor}`,
+          url,
+        },
+      },
+    ]);
+  });
+
+  it('quotes the comment of a comment event, escaped and cut at 300 characters', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, 'U-MEMBER');
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      slackEvents: { ...none, commented: true },
+    });
+    const issue = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
+    const comments = owner.api.issues({ issueId: issue.id }).comments;
+    await comments.post({ body: 'Started <now>\n& tested' });
+    await comments.post({ body: 'a'.repeat(301) });
+
+    const [short, long] = await queuedSlack();
+    expect(short!.payload.mrkdwn).toEndWith('\n>Started &lt;now&gt;\n>&amp; tested');
+    expect(short!.payload.text).toEndWith('\n\nStarted <now>\n& tested');
+    expect(long!.payload.mrkdwn).toEndWith(`\n>${'a'.repeat(300)}…`);
+  });
+
+  it('queues nothing for a member with no connected account, or while the workspace has Slack off', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, owner, 'U-OWNER');
+    const all = { ...none, assigned: true };
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      slackEvents: all,
+    });
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    expect(await queuedSlack()).toEqual([]);
+
+    await connect(owner, member, 'U-MEMBER');
+    const workspaceId = (await owner.api.workspaces.get()).data!.find(
+      (w) => w.role === 'owner',
+    )!.id;
+    await owner.api
+      .workspaces({ workspaceId })
+      ['slack-settings'].put({ enabled: false, own: false });
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    expect(await queuedSlack()).toEqual([]);
+  });
+});
+
+// Discord goes through the application that serves the project's workspace; a member is
+// reached at the Discord account they connected.
+describe('discord notifications', () => {
+  const none = {
+    assigned: false,
+    mentioned: false,
+    commented: false,
+    state_changed: false,
+    reacted: false,
+  };
+  const realFetch = globalThis.fetch;
+  // The Discord account Discord confirms on the next connection.
+  let discordUserId = '';
+
+  beforeEach(async () => {
+    await resetDb();
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url === 'https://discord.com/api/v10/applications/@me') {
+        return Response.json({ id: '111', name: 'Acme Bot' });
+      }
+      if (url === 'https://discord.com/api/v10/oauth2/token') {
+        return Response.json({ access_token: 'at', token_type: 'Bearer' });
+      }
+      if (url === 'https://discord.com/api/v10/users/@me') {
+        return Response.json({ id: discordUserId, username: 'member' });
+      }
+      return realFetch(input, init);
+    }) as typeof fetch;
+  });
+
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  // The instance application, and the member's account connected through it.
+  async function connect(owner: Member, member: Member, discordUser: string) {
+    discordUserId = discordUser;
+    await owner.api.god['discord-settings'].put({
+      enabled: true,
+      botToken: 'bot-1',
+      clientSecret: 'secret',
+    });
+    const { account } = member.api.discord;
+    const url = new URL((await account.link.post()).data!.url);
+    const done = await account.complete.post({
+      code: 'code',
+      state: url.searchParams.get('state')!,
+    });
+    expect(done.status).toBe(204);
+  }
+
+  function queuedDiscord() {
+    return db
+      .select({ recipient: notificationDelivery.recipient, payload: notificationDelivery.payload })
+      .from(notificationDelivery)
+      .where(eq(notificationDelivery.channel, 'discord'))
+      .orderBy(notificationDelivery.id);
+  }
+
+  it('queues a Discord message to the connected account for the events the member turned on', async () => {
+    const { owner, project, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, '42');
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      discordEvents: { ...none, assigned: true },
+    });
+
+    const issue = (
+      await createIssue(owner.api, columnId, {
+        title: '**Loud** <@1> [x](y)',
+        assigneeUserId: member.userId,
+      })
+    ).data!;
+    await owner.api.issues({ issueId: issue.id }).comments.post({ body: 'Started on it' });
+
+    const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
+    const actor = inbox.find((n) => n.type === 'assigned')!.actorName;
+    const url = `${process.env.APP_URL}/${project.workspaceSlug}/${project.teamRef}/issue/${issue.identifier}`;
+    const ref = issue.identifier.replace('-', '\\-');
+    expect(await queuedDiscord()).toEqual([
+      {
+        recipient: '42',
+        payload: {
+          text: `📌 ${issue.identifier} **Loud** <@1> [x](y)\n\nAssigned by ${actor}`,
+          markdown: `📌 [**${ref}**](${url}) \\*\\*Loud\\*\\* \\<@1\\> \\[x\\]\\(y\\)\n\nAssigned by ${actor}`,
+          url,
+        },
+      },
+    ]);
+  });
+
+  it('quotes the comment of a comment event, escaped and cut at 300 characters', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, '42');
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      discordEvents: { ...none, commented: true },
+    });
+    const issue = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
+    const comments = owner.api.issues({ issueId: issue.id }).comments;
+    await comments.post({ body: '# Started\n_tested_' });
+    await comments.post({ body: 'a'.repeat(301) });
+
+    const [short, long] = await queuedDiscord();
+    expect(short!.payload.markdown).toEndWith('\n> \\# Started\n> \\_tested\\_');
+    expect(short!.payload.text).toEndWith('\n\n# Started\n_tested_');
+    expect(long!.payload.markdown).toEndWith(`\n> ${'a'.repeat(300)}…`);
+  });
+
+  it('queues nothing for a member with no connected account, or while the workspace has Discord off', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, owner, '1');
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      discordEvents: { ...none, assigned: true },
+    });
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    expect(await queuedDiscord()).toEqual([]);
+
+    await connect(owner, member, '42');
+    const workspaceId = (await owner.api.workspaces.get()).data!.find(
+      (w) => w.role === 'owner',
+    )!.id;
+    await owner.api
+      .workspaces({ workspaceId })
+      ['discord-settings'].put({ enabled: false, own: false });
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+    expect(await queuedDiscord()).toEqual([]);
   });
 });

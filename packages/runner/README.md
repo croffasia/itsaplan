@@ -35,14 +35,19 @@ the other CLIs, see
     "itsaplan": {
       "type": "http",
       "url": "http://localhost:3000/mcp",
-      "headers": { "Authorization": "Bearer ${ITSAPLAN_API_KEY}" }
+      "headers": {
+        "Authorization": "Bearer ${ITSAPLAN_API_KEY}",
+        "X-Itsaplan-Run-Id": "${ITSAPLAN_RUN_ID}"
+      }
     }
   }
 }
 ```
 
-The runner sets `ITSAPLAN_API_KEY` for the command that it starts. The key thus stays in
-one file.
+The runner sets `ITSAPLAN_API_KEY` and `ITSAPLAN_RUN_ID` for the command that it starts. The
+key thus stays in one file. The run id tells the instance which run a call belongs to. A run the
+agent starts, such as by delegating an issue, then works for the same person. Without it, that run
+is the project's work.
 
 **4. Write `itsaplan-runner.json`** in the same folder:
 
@@ -301,7 +306,7 @@ A queued run adds three more:
 
 | Variable            | What it holds                                                   |
 | ------------------- | --------------------------------------------------------------- |
-| `ITSAPLAN_RUN_ID`   | the run's id                                                    |
+| `ITSAPLAN_RUN_ID`   | the run's id, which the MCP config sends as `X-Itsaplan-Run-Id` |
 | `ITSAPLAN_ISSUE`    | the issue key, for example `MKT-42`. Empty if there is no issue |
 | `ITSAPLAN_ISSUE_ID` | the numeric id of the issue. Empty if there is no issue         |
 
@@ -332,23 +337,39 @@ A preset sets `outputFormat` for you. Set it yourself only with your own `comman
 output does not agree with the format, the runner uses the output as plain text.
 
 A queued run reports one answer as its output. With an event stream format, the answer is
-the text that the agent wrote after its last tool call.
+the text that the agent wrote after its last tool call. With `text`, the answer is all that
+the command printed. The runner sends the whole answer, and the instance saves it up to its
+answer limit.
 
 ### Run transcripts
 
-While a queued run works, the runner sends the agent's messages and tool calls to the
-instance. The issue shows them as the run's transcript.
+While a queued run works, the runner sends the agent's reasoning, its messages and its
+tool calls to the instance. The issue shows them as the run's transcript.
 
-- The tool calls need an event stream format. With `text`, the transcript holds only the
-  output.
+- The reasoning and the tool calls need an event stream format that carries them; `pi-json`
+  and `claude-stream-json` do. With `text`, the transcript holds only the output.
+- Reasoning is reported as a step of its own, folded away until a reader opens it. It is
+  never the run's result: that is the text the agent wrote after its last tool call. An
+  instance too old to show reasoning gets none of it. A chat answer does not show it.
+- Claude Code can send its reasoning as empty text. Add `--thinking-display summarized` to
+  `args` to get the text of it.
 - With `codex-jsonl`, the run shows an **Open in Codex** link. The link opens the session
   only where that session is: in the Codex app of the viewer, or on a connected host. The
   link does not copy the session.
 - The instance keeps up to 2,000 events or 1 MB for each attempt, and marks a transcript
   that it cut. The cut does not change the result of the run.
-- If the last upload fails with a network or server error, the runner tries it one more
-  time. Then it reports the result of the command, even with an incomplete transcript.
-  Any other refusal fails the run.
+- The arguments and the result of a tool call are each kept up to 32,000 characters. A
+  longer one keeps its start and its end.
+- If the last upload fails with a network or server error, or the instance cannot read the
+  batch, the runner tries it one more time. Then it reports the result of the command, even
+  with an incomplete transcript. An older instance cannot read a batch during an upgrade
+  that is still rolling out. Any other refusal fails the run.
+
+### Stopping a run
+
+When someone stops a run or a chat answer in the instance, the runner kills its command and
+reports nothing more for it. The runner learns of the stop at its next upload of events, or
+at its next heartbeat when the command writes nothing. A heartbeat goes out once a minute.
 
 ## Chat
 

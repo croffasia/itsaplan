@@ -23,7 +23,7 @@ function fakeForgejo() {
     port: 0,
     fetch(req) {
       const path = new URL(req.url).pathname.slice('/api/v1'.length);
-      if (path === '/user') return Response.json({ login: 'itsaplan' });
+      if (path === '/user') return Response.json({ id: 1, login: 'itsaplan' });
       if (path === '/repositories/1') {
         return Response.json({
           id: 1,

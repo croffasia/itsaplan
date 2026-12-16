@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Clock, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { aiAgentsPath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { waitsForRunner } from '../utils/waitsForRunner';
@@ -17,6 +18,7 @@ export default function RunnerQueueRunNotice({
   onShowFailedStep?: () => void;
 }) {
   const t = useTranslations('issue.agentRuns');
+  const ws = useWorkspaceSlug();
   if (waitsForRunner(run)) {
     return (
       <div role="status" className="flex gap-3 rounded-xl bg-warning/10 px-4 py-3.5 text-sm">
@@ -29,7 +31,7 @@ export default function RunnerQueueRunNotice({
           </p>
           <p>{t('waitingRunHint')}</p>
           <Button asChild variant="outline" size="sm" className="mt-1.5 bg-transparent">
-            <Link href={aiAgentsPath(run.projectRef)}>{t('startRunner')}</Link>
+            <Link href={aiAgentsPath(ws, run.projectRef)}>{t('startRunner')}</Link>
           </Button>
         </div>
       </div>

@@ -12,6 +12,8 @@ import {
   initiativeLabel,
   initiativeAttachment,
   issueLabel,
+  issueStatus,
+  issueCycle,
   issueActivity,
   issueLink,
   issueAttachment,
@@ -30,9 +32,12 @@ import {
   mimeAllowed,
   MB,
   projectStoredBytes,
+  initiativeStoredBytes,
   lockAttachmentStorage,
+  lockWorkspaceStorage,
   lockIssueTree,
   parentLinkProblem,
+  team,
 } from '@repo/db';
 import { and, eq, gt, inArray, isNull, isNotNull, or, sql, type Column } from 'drizzle-orm';
 import { decryptSecret, type EncryptedSecret } from '@repo/crypto';
@@ -41,6 +46,7 @@ import {
   deleteObject,
   safeAttachmentFilename,
   attachmentObjectKey,
+  workspaceAttachmentObjectKey,
 } from '@repo/storage';
 import type {
   CanonicalState,
@@ -663,12 +669,18 @@ export async function createLocalInitiativeAndRecord(
   input: NewLocalInitiative,
 ): Promise<number> {
   return db.transaction(async (tx) => {
+    const [target] = await tx
+      .select({ teamId: project.teamId, workspaceId: team.workspaceId })
+      .from(project)
+      .innerJoin(team, eq(team.id, project.teamId))
+      .where(eq(project.id, input.projectId));
+    const { teamId, workspaceId } = target!;
     const [existing] = await tx
       .select({ id: initiative.id })
       .from(initiative)
       .where(
         and(
-          eq(initiative.projectId, input.projectId),
+          eq(initiative.teamId, teamId),
           sql`lower(btrim(${initiative.title})) = lower(btrim(${item.title}))`,
           notMappedByJob(jobId, 'initiative', initiative.id),
         ),
@@ -680,7 +692,8 @@ export async function createLocalInitiativeAndRecord(
       const [row] = await tx
         .insert(initiative)
         .values({
-          projectId: input.projectId,
+          workspaceId,
+          teamId,
           title: item.title || '(untitled)',
           description: item.descriptionMarkdown,
           status: item.status,
@@ -688,7 +701,7 @@ export async function createLocalInitiativeAndRecord(
           priority: item.priority,
           startDate: item.startDate,
           targetDate: item.targetDate,
-          position: sql<number>`(select coalesce(max(${initiative.position}), 0) + 1000 from ${initiative} where ${eq(initiative.projectId, input.projectId)})`,
+          position: sql<number>`(select coalesce(max(${initiative.position}), 0) + 1000 from ${initiative} where ${eq(initiative.workspaceId, workspaceId)})`,
           createdAt: sourceTimestamp(item.createdAt),
           updatedAt: sourceTimestamp(item.updatedAt),
         })
@@ -715,22 +728,42 @@ export async function createLocalInitiativeAndRecord(
 
 // Same name-match-and-reuse reasoning as createLocalStateAndRecord: a cycle
 // has no unique constraint to upsert against, so an existing cycle of the
-// same name is reused rather than duplicated.
+// same name is reused rather than duplicated. While the project's team runs team cycles,
+// an import creates none: a team cycle is planned in Home for every project of the team,
+// so a source cycle joins the team's unfinished cycle of the same name, or its issues
+// stay off any cycle. Returns null then.
 export async function createLocalCycleAndRecord(
   jobId: number,
   sourceId: string,
   projectId: number,
   canonicalCycle: CanonicalCycle,
-): Promise<number> {
+): Promise<number | null> {
   return db.transaction(async (tx) => {
+    const [target] = await tx
+      .select({ teamId: team.id, teamCycles: team.teamCycles })
+      .from(project)
+      .innerJoin(team, eq(team.id, project.teamId))
+      .where(eq(project.id, projectId));
     const [existing] = await tx
       .select({ id: cycle.id })
       .from(cycle)
-      .where(and(eq(cycle.projectId, projectId), eq(cycle.name, canonicalCycle.name)));
+      .where(
+        and(
+          eq(cycle.name, canonicalCycle.name),
+          target!.teamCycles
+            ? and(
+                eq(cycle.teamId, target!.teamId),
+                isNull(cycle.completedAt),
+                sql`${cycle.endDate} >= (now() at time zone 'utc')::date`,
+              )
+            : eq(cycle.projectId, projectId),
+        ),
+      );
     if (existing) {
       await upsertImportRecordWith(tx, jobId, 'cycle', sourceId, 'cycle', existing.id);
       return existing.id;
     }
+    if (target!.teamCycles) return null;
     const [row] = await tx
       .insert(cycle)
       .values({
@@ -862,10 +895,44 @@ export async function createLocalIssueAndRecord(
         updatedAt: sourceTimestamp(input.updatedAt),
         archivedAt: input.archivedAt ? (sourceTimestamp(input.archivedAt) ?? new Date()) : null,
       })
-      .returning({ id: issue.id });
+      .returning({ id: issue.id, createdAt: issue.createdAt });
+    await openIssueHistory(tx, row!.id, row!.createdAt, input.columnId, input.cycleId);
     await upsertImportRecordWith(tx, jobId, 'issue', sourceId, 'issue', row!.id, sourceDisplayId);
     return row!.id;
   });
+}
+
+// The open issue_status and issue_cycle rows apps/api's createIssue writes, which the
+// cycle reports and the status timeline read. The source does not say when an issue
+// joined its cycle, so it joins at the cycle's start, or at its creation when that is
+// later.
+async function openIssueHistory(
+  tx: ImportDbExecutor,
+  issueId: number,
+  createdAt: Date,
+  columnId: number,
+  cycleId: number | null,
+): Promise<void> {
+  const [column] = await tx
+    .select({ name: projectColumn.name, stateType: projectColumn.stateType })
+    .from(projectColumn)
+    .where(eq(projectColumn.id, columnId));
+  await tx.insert(issueStatus).values({
+    issueId,
+    columnId,
+    columnName: column!.name,
+    stateType: column!.stateType,
+    enteredAt: createdAt,
+  });
+  if (cycleId === null) return;
+  const [planned] = await tx
+    .select({ startDate: cycle.startDate })
+    .from(cycle)
+    .where(eq(cycle.id, cycleId));
+  const start = new Date(`${planned!.startDate}T00:00:00Z`);
+  await tx
+    .insert(issueCycle)
+    .values({ issueId, cycleId, enteredAt: start > createdAt ? start : createdAt });
 }
 
 export async function setIssueLabels(issueId: number, labelIds: number[]): Promise<void> {
@@ -1304,7 +1371,7 @@ export async function importedAttachmentPaths(
 
 // Reuse-before-duplicate, the same shape as the other entities: an attachment
 // already on this issue with the same filename is reused rather than re-uploaded
-// on a second import run. Size, mime type, and project quota are all checked
+// on a second import run. Size, mime type, and storage quota are all checked
 // against the instance's own settings before the upload, so a file that cannot
 // be stored never reaches the object store at all; the quota is checked once
 // more inside the lock, right before the insert, the same two-step api's own
@@ -1350,33 +1417,45 @@ export async function createLocalAttachmentAndRecord(
       `"${filename}" is type "${input.contentType}", not accepted on this instance`,
     );
   }
-  if (limits.projectQuotaMb > 0) {
-    const used = await projectStoredBytes(input.projectId);
+  // An initiative's files belong to no project: those of its workspace share one quota of
+  // a project's size, as the api's upload route counts them.
+  let workspaceId: number | null = null;
+  let key: string;
+  if (onIssue) {
+    key = attachmentObjectKey(input.projectId, 'attachments', input.issueId, filename);
+  } else {
+    const [owner] = await db
+      .select({ workspaceId: initiative.workspaceId })
+      .from(initiative)
+      .where(eq(initiative.id, input.initiativeId));
+    if (!owner) throw new AttachmentRejectedError(`the initiative of "${filename}" was deleted`);
+    workspaceId = owner.workspaceId;
+    key = workspaceAttachmentObjectKey(workspaceId, 'initiatives', input.initiativeId, filename);
+  }
+  const assertQuota = async (executor: ImportDbExecutor = db) => {
+    if (limits.projectQuotaMb === 0) return;
+    const used =
+      workspaceId == null
+        ? await projectStoredBytes(input.projectId, executor)
+        : await initiativeStoredBytes(workspaceId, executor);
     if (used + input.bytes.length > limits.projectQuotaMb * MB) {
       throw new AttachmentRejectedError(
-        `the project has used its ${limits.projectQuotaMb} MB storage quota`,
+        workspaceId == null
+          ? `the project has used its ${limits.projectQuotaMb} MB storage quota`
+          : `the initiatives of the workspace have used their ${limits.projectQuotaMb} MB storage quota`,
       );
     }
-  }
-
-  const key = onIssue
-    ? attachmentObjectKey(input.projectId, 'attachments', input.issueId, filename)
-    : attachmentObjectKey(input.projectId, 'initiatives', input.initiativeId, filename);
+  };
+  await assertQuota();
   await putObject(key, input.bytes, input.contentType);
 
   try {
     return await db.transaction(async (tx) => {
-      await lockAttachmentStorage(tx, input.projectId);
-      if (limits.projectQuotaMb > 0) {
-        // Re-checked against the lock: the check above ran before the upload,
-        // outside any lock, so a concurrent write could have landed since.
-        const used = await projectStoredBytes(input.projectId, tx);
-        if (used + input.bytes.length > limits.projectQuotaMb * MB) {
-          throw new AttachmentRejectedError(
-            `the project has used its ${limits.projectQuotaMb} MB storage quota`,
-          );
-        }
-      }
+      if (workspaceId == null) await lockAttachmentStorage(tx, input.projectId);
+      else await lockWorkspaceStorage(tx, workspaceId);
+      // Re-checked against the lock: the check above ran before the upload, outside any
+      // lock, so a concurrent write could have landed since.
+      await assertQuota(tx);
       const file = {
         s3Key: key,
         filename,

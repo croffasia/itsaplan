@@ -2,21 +2,29 @@ import { Elysia, t } from 'elysia';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { requireUser } from '#shared/access';
-import { commonErrors, errors } from '#shared/responses';
+import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
+import { documentGuards } from './guards';
+import { projectSpace } from './space';
 import { openDocumentSession, getDocumentSteps, saveDocumentSteps } from './collaboration';
-import { addDocumentComment, listDocumentComments, updateDocumentComment } from './comments';
+import {
+  addDocumentComment,
+  listDocumentComments,
+  listDocumentThreadsForUser,
+  updateDocumentComment,
+} from './comments';
 import {
   collaborationQuery,
   collaborationSaveBody,
+  collaborationSaveResponse,
   collaborationSessionResponse,
   collaborationStepsResponse,
   documentParams,
-  DocumentResponse,
   documentCommentParams,
   documentCommentBody,
   documentCommentUpdateBody,
   documentCommentResponse,
+  documentThreadForYouResponse,
 } from './model';
 
 export const documentCollaborationRoutes = new Elysia({
@@ -25,31 +33,46 @@ export const documentCollaborationRoutes = new Elysia({
 })
   .use(authContext)
   .use(guards)
-  .post(
-    '/projects/:projectKey/documents/:documentId/session',
-    ({ project, params, user }) =>
-      openDocumentSession(project.id, params.documentId, requireUser(user).id),
+  .use(documentGuards)
+  .get(
+    '/projects/:projectKey/documents/for-you',
+    ({ project, user }) =>
+      listDocumentThreadsForUser([projectSpace(project)], requireUser(user).id),
     {
-      permission: ['documents', 'edit'],
+      permission: ['documents', 'read'],
       feature: 'documents',
+      response: { 200: t.Array(documentThreadForYouResponse), ...accessErrors },
+      detail: {
+        summary: 'List comment threads that wait for you',
+        description:
+          'Open threads on live pages you can open where the last message is someone ' +
+          "else's and the thread mentions you or you wrote in it. Newest first.",
+      },
+    },
+  )
+  .post(
+    '/documents/:documentId/session',
+    ({ docs, params, user }) =>
+      openDocumentSession(docs.space, params.documentId, requireUser(user).id),
+    {
+      document: 'edit',
       params: documentParams,
       response: { 200: collaborationSessionResponse, ...commonErrors, ...errors(409) },
       detail: { summary: 'Join a collaborative document session' },
     },
   )
   .get(
-    '/projects/:projectKey/documents/:documentId/steps',
-    ({ project, params, user, query }) =>
+    '/documents/:documentId/steps',
+    ({ docs, params, user, query }) =>
       getDocumentSteps(
-        project.id,
+        docs.space,
         params.documentId,
         requireUser(user).id,
         query.epoch,
         query.version,
       ),
     {
-      permission: ['documents', 'read'],
-      feature: 'documents',
+      document: 'read',
       params: documentParams,
       query: collaborationQuery,
       response: { 200: collaborationStepsResponse, ...commonErrors, ...errors(409) },
@@ -57,75 +80,76 @@ export const documentCollaborationRoutes = new Elysia({
     },
   )
   .post(
-    '/projects/:projectKey/documents/:documentId/steps',
-    ({ project, params, user, body }) =>
-      saveDocumentSteps(project.id, params.documentId, requireUser(user).id, body),
+    '/documents/:documentId/steps',
+    ({ docs, params, user, body }) =>
+      saveDocumentSteps(docs.space, params.documentId, requireUser(user).id, body),
     {
-      permission: ['documents', 'edit'],
-      feature: 'documents',
+      document: 'edit',
       params: documentParams,
       body: collaborationSaveBody,
-      response: { 200: t.Nullable(DocumentResponse), ...commonErrors, ...errors(409) },
+      response: { 200: collaborationSaveResponse, ...commonErrors, ...errors(409) },
       detail: { summary: 'Save and rebase collaborative document changes' },
     },
   )
   .get(
-    '/projects/:projectKey/documents/:documentId/comments',
-    ({ project, params, user }) =>
-      listDocumentComments(project.id, params.documentId, requireUser(user).id),
+    '/documents/:documentId/comments',
+    ({ docs, params, user }) =>
+      listDocumentComments(docs.space, params.documentId, requireUser(user).id),
     {
-      permission: ['documents', 'read'],
-      feature: 'documents',
+      document: 'read',
       params: documentParams,
       response: { 200: t.Array(documentCommentResponse), ...commonErrors },
       detail: {
         summary: 'Read document comment threads',
         description:
-          "List a document's comments, oldest first. A reply has the id of the first comment of its thread in `parentId`. `quote` is the text a thread is about, and `resolvedAt` is set on a resolved thread.",
+          "List a document's comments, oldest first. A reply has the id of its thread's first " +
+          'comment in `parentId`. `quote` is the text the ' +
+          'thread is about, empty for a thread on the whole document. `resolvedAt` is set on a ' +
+          'resolved thread.',
         ...mcpTool('list_document_comments'),
       },
     },
   )
   .post(
-    '/projects/:projectKey/documents/:documentId/comments',
-    ({ project, params, user, body, set }) => {
+    '/documents/:documentId/comments',
+    ({ docs, params, user, body, set }) => {
       set.status = 201;
-      return addDocumentComment(project.id, params.documentId, requireUser(user).id, body);
+      return addDocumentComment(docs.space, params.documentId, requireUser(user).id, body);
     },
     {
-      permission: ['documents', 'edit'],
-      feature: 'documents',
+      document: 'edit',
       params: documentParams,
       body: documentCommentBody,
       response: { 201: t.Object({ id: t.String() }), ...commonErrors, ...errors(409) },
       detail: {
-        summary: 'Comment on selected document text or reply',
+        summary: 'Comment on a document, its selected text, or reply',
         description:
-          'Reply in a comment thread of a document with parentId. Starting a thread takes the selected text: quote, from, to and the document version.',
+          'Add a comment to a document. A new thread on selected text needs quote, from, to ' +
+          'and version; a new thread without them is about the whole document.',
         ...mcpTool('add_document_comment'),
       },
     },
   )
   .patch(
-    '/projects/:projectKey/documents/:documentId/comments/:commentId',
-    ({ project, params, user, body }) =>
+    '/documents/:documentId/comments/:commentId',
+    ({ docs, params, user, body }) =>
       updateDocumentComment(
-        project.id,
+        docs.space,
         params.documentId,
         requireUser(user).id,
         params.commentId,
         body,
       ),
     {
-      permission: ['documents', 'edit'],
-      feature: 'documents',
+      document: 'edit',
       params: documentCommentParams,
       body: documentCommentUpdateBody,
       response: { 200: t.Object({ ok: t.Boolean() }), ...commonErrors },
       detail: {
         summary: 'Edit a document comment or resolve a thread',
         description:
-          'Change the `body` of your own comment, or set `resolved` on the first comment of a thread to resolve or reopen the thread.',
+          "Change the `body` of your own comment, or set `resolved` on a thread's first comment " +
+          'to resolve or reopen the thread.',
         ...mcpTool('update_document_comment'),
       },
     },

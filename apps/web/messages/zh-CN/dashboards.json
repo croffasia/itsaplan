@@ -33,8 +33,13 @@
   "removeWidget": "移除组件",
   "lastDays": "最近 {days} 天",
   "showRows": "显示 {count} 条",
+  "currentCycle": "当前周期",
+  "noActiveCycle": "没有进行中的周期。",
+  "cycleEmpty": "此周期中还没有事项。",
+  "cyclesOff": "此项目未启用周期。",
   "widgetGroups": {
     "issues": "工作项",
+    "cycles": "周期",
     "agents": "AI 代理和 Webhook"
   },
   "widgets": {
@@ -81,10 +86,23 @@
     "agent_workload": {
       "label": "代理工作量",
       "description": "每个代理：已委派的未关闭工作项和成功的运行"
+    },
+    "velocity": {
+      "label": "速率",
+      "description": "最近结束的周期中计划和完成的工作项"
+    },
+    "cycle_people": {
+      "label": "周期成员",
+      "description": "按成员或标签查看当前周期的进度"
+    },
+    "cycle_time": {
+      "label": "各列停留时间",
+      "description": "当前周期已完成的工作项在各列停留的时间"
     }
   },
   "breakdown": {
     "empty": "暂无工作项。",
+    "wholeProject": "整个项目",
     "by": {
       "status": "状态",
       "priority": "优先级",

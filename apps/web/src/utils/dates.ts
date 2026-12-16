@@ -1,4 +1,5 @@
 import type { StateType } from '@/lib/api/endpoints/columns';
+import type { TimeFormat } from '@/lib/api/endpoints/userPreferences';
 import { DEFAULT_LOCALE } from '@/i18n/locales';
 
 // Date helpers shared by the project views. Kept separate from project grouping so
@@ -43,6 +44,36 @@ let displayTimezone = '';
 
 export function setDisplayTimezone(timezone: string): void {
   displayTimezone = timezone;
+}
+
+// The clock times are written on, from the account preferences. Held and set like the
+// language above.
+let displayTimeFormat: TimeFormat = 'system';
+
+export function setDisplayTimeFormat(format: TimeFormat): void {
+  displayTimeFormat = format;
+}
+
+// The browser's own clock, read once: it does not change while the page is open. A page
+// cannot read the operating system setting, so this is the convention of the browser's
+// language and region.
+let browserUses24Hours: boolean | undefined;
+
+export function uses24HourClock(format: TimeFormat = displayTimeFormat): boolean {
+  if (format !== 'system') return format === '24h';
+  browserUses24Hours ??= !new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions()
+    .hour12;
+  return browserUses24Hours;
+}
+
+// The Intl hour options for the clock: "09:05" on 24 hours, "9:05 AM" on 12. The cycle is
+// set as h23 rather than hour12: false, which some engines render as "24:05" after midnight.
+export function hourOptions(
+  format?: TimeFormat,
+): Pick<Intl.DateTimeFormatOptions, 'hour' | 'hourCycle' | 'hour12'> {
+  return uses24HourClock(format)
+    ? { hour: '2-digit', hourCycle: 'h23' }
+    : { hour: 'numeric', hour12: true };
 }
 
 // Zones IANA renamed but whose old name most runtimes still report. Both names
@@ -117,9 +148,8 @@ export function formatDateTime(value: string): string {
     month: 'short',
     day: 'numeric',
     ...(thisYear ? {} : { year: 'numeric' }),
-    hour: '2-digit',
+    ...hourOptions(),
     minute: '2-digit',
-    hour12: displayLocale === 'ko',
     ...zoneOption(),
   });
 }
@@ -168,8 +198,7 @@ export function fromZonedParts(day: string, time: string): string {
 
 // "Jul 2, 14:05 – 16:30" for a range, rendered in the user's zone; the day is
 // repeated on the end when it falls on another one. Without an end it is a
-// single moment. A same-day end is only the time, on the same clock as the start,
-// so a Korean range reads "오후 11:36 – 오후 11:46" rather than a picker "HH:mm".
+// single moment. A same-day end is only the time, on the same clock as the start.
 export function formatDateTimeRange(start: string, end: string | null): string {
   if (!end) return formatDateTime(start);
   if (dayKey(start) !== dayKey(end)) return `${formatDateTime(start)} – ${formatDateTime(end)}`;
@@ -177,9 +206,8 @@ export function formatDateTimeRange(start: string, end: string | null): string {
   const endTime = Number.isNaN(endDate.getTime())
     ? end
     : endDate.toLocaleTimeString(getIntlLocale(), {
-        hour: '2-digit',
+        ...hourOptions(),
         minute: '2-digit',
-        hour12: displayLocale === 'ko',
         ...zoneOption(),
       });
   return `${formatDateTime(start)} – ${endTime}`;
@@ -202,7 +230,7 @@ export function formatTime(value: string, { seconds = false } = {}): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleTimeString(getIntlLocale(), {
-    hour: 'numeric',
+    ...hourOptions(),
     minute: '2-digit',
     ...(seconds && { second: '2-digit' }),
     ...zoneOption(),

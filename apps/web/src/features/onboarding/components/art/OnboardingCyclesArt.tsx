@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { RefreshCw } from 'lucide-react';
+import { CirclePlay } from 'lucide-react';
 import { CARD, LINE, SUB } from '../../utils/art';
 import OnboardingArtText from './OnboardingArtText';
 import OnboardingSparkle from './OnboardingSparkle';
@@ -59,7 +59,7 @@ export default function OnboardingCyclesArt() {
       <circle cx="316" cy="50" r="4" fill={ORANGE} />
       <circle cx="124" cy="180" r="46" fill={ORANGE} fillOpacity=".14" />
       <circle cx="124" cy="180" r="30" className={CARD} />
-      <RefreshCw
+      <CirclePlay
         x={110}
         y={166}
         width={28}

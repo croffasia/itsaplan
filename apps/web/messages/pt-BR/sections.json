@@ -2,10 +2,11 @@
   "account": {
     "profile": "Perfil",
     "preferences": "Preferências",
+    "notifications": "Notificações",
     "accounts": "Contas",
     "security": "Segurança",
     "api-keys": "Chaves de API",
-    "invitations": "Invitations"
+    "invitations": "Convites"
   },
   "godGroups": {
     "management": "Gerenciamento",
@@ -56,6 +57,14 @@
     "telegram": {
       "label": "Telegram",
       "description": "O bot ao qual as pessoas conectam sua conta do Telegram, e o que entrega notificações do Telegram para projetos que não definem seu próprio bot."
+    },
+    "slack": {
+      "label": "Slack",
+      "description": "Envia as notificações como mensagens diretas no Slack."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Envia as notificações como mensagens diretas no Discord."
     },
     "email": {
       "label": "Provedor de e-mail",
@@ -120,12 +129,12 @@
       "description": "Envie eventos do projeto para URLs externas, assinados com um segredo por webhook."
     },
     "forms": {
-      "label": "Formulários",
-      "description": "Qualquer pessoa com o link cria uma issue aqui."
+      "label": "Solicitações",
+      "description": "Como pessoas de fora da equipe enviam solicitações ao projeto."
     },
     "git": {
       "label": "Repositórios",
-      "description": "Feche issues quando seus pull requests mesclam no GitHub, GitLab, Gitea, Forgejo ou Bitbucket."
+      "description": "Feche issues quando seus pull requests forem mesclados e sincronize as issues do repositório com o quadro."
     },
     "import-export": {
       "label": "Importar/Exportar",
@@ -134,14 +143,10 @@
     "ai-agents": {
       "label": "Agentes de IA",
       "description": "Agentes de IA trabalhando neste projeto."
-    },
-    "queue": {
-      "label": "Execuções de agentes",
-      "description": "Execuções dos agentes internos e externos do projeto: em andamento, aguardando e anteriores."
     }
   },
   "previews": {
-    "available": "Disponível no Cloud e no Pro auto-hospedado.",
+    "available": "Disponível no It's a Plan Pro.",
     "dashboard": {
       "title": "Dashboard",
       "description": "A atividade dos times e projetos deste workspace.",
@@ -210,20 +215,21 @@
       }
     },
     "forms": {
-      "new": "Novo formulário",
-      "columns": {
-        "form": "Formulário",
-        "link": "Link"
+      "channels": "Canais",
+      "channelsHint": "Um formulário em um link ou no seu site, ou a API.",
+      "queueHint": "Uma página do projeto para responder solicitações e transformá-las em issues.",
+      "queueTabs": {
+        "queued": "Aguardando",
+        "snoozed": "Adiadas",
+        "decided": "Resolvidas"
       },
-      "enabled": "Aceita solicitações",
-      "tabs": {
-        "form": "Formulário",
-        "questions": "Perguntas",
-        "issue": "Issue",
-        "design": "Design"
+      "dock": {
+        "reply": "Responder",
+        "accept": "Aceitar",
+        "merge": "Mesclar",
+        "decline": "Recusar",
+        "snooze": "Adiar"
       },
-      "questionsHint": "Nome e e-mail são sempre pedidos.",
-      "preview": "Pré-visualização",
       "name": "Seu nome",
       "email": "E-mail"
     },
@@ -252,7 +258,7 @@
       "description": "A página onde as pessoas enviam solicitações aos projetos do espaço de trabalho e as acompanham.",
       "general": "Geral",
       "forms": "Formulários públicos",
-      "formsHint": "Os projetos do espaço de trabalho podem publicar formulários que qualquer pessoa com o link preenche. Desativado, seus formulários e portais deixam de abrir e os projetos perdem a seção Formulários; nada é apagado.",
+      "formsHint": "Os projetos do espaço de trabalho podem publicar formulários que qualquer pessoa com o link preenche. Desativado, seus formulários e portais deixam de abrir e os projetos perdem a seção Solicitações; nada é apagado.",
       "name": "Nome",
       "nameHint": "O que as pessoas veem no portal e nos e-mails dele no lugar do nome do espaço de trabalho. Vazio mostra o nome do espaço de trabalho.",
       "address": "Endereço",
@@ -262,6 +268,28 @@
       "logoHint": "Aparece no portal e nos formulários no lugar do nome do portal. Um logotipo serve para os dois temas.",
       "light": "Tema claro",
       "dark": "Tema escuro"
+    },
+    "documentTemplates": {
+      "title": "Modelos",
+      "description": "Modelos de página e blocos que todo projeto do workspace pode usar como ponto de partida. Só o dono e os administradores do workspace veem esta página.",
+      "pages": "Modelos de página",
+      "pagesPlans": "No It's a Plan Pro nos planos Team e Pro, e no It's a Plan Cloud em qualquer plano.",
+      "blocks": "Blocos",
+      "blocksPlans": "No It's a Plan Pro no plano Pro, e no It's a Plan Cloud no plano Business.",
+      "columns": {
+        "name": "Nome",
+        "offeredIn": "Disponível em",
+        "updatedBy": "Alterado por",
+        "updated": "Alterado em"
+      },
+      "samples": {
+        "meeting": "Ata de reunião",
+        "brief": "Resumo do projeto",
+        "postmortem": "Análise pós-incidente",
+        "decision": "Registro de decisão",
+        "risks": "Riscos e mitigações",
+        "checklist": "Checklist de lançamento"
+      }
     }
   }
 }

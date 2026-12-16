@@ -1,10 +1,11 @@
 'use client';
 
-import { Bot, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { InputGroupButton } from '@/components/ui/input-group';
+import AgentIcon from '@/components/common/agent-chat/AgentIcon';
 import { AiChatAgentMenu } from '../shared/AiChatAgentMenu';
 
 // The agent of the session, next to its composer. It takes no selection while a reply
@@ -16,8 +17,8 @@ export function ChatPanelAgentSwitcher({
   disabled,
   onSelect,
 }: {
-  agents: AiAgent[];
-  selected: AiAgent;
+  agents: ChatAgent[];
+  selected: ChatAgent;
   providerLabel: (key: string) => string;
   disabled: boolean;
   onSelect: (agentId: number) => void;
@@ -34,7 +35,7 @@ export function ChatPanelAgentSwitcher({
           className="max-w-44 rounded-md text-muted-foreground hover:text-foreground"
           title={t('agents')}
         >
-          <Bot className="shrink-0" />
+          <AgentIcon image={selected.image} className="size-3.5 shrink-0" />
           <span className="truncate">{selected.name}</span>
           <ChevronDown className="shrink-0 opacity-60" />
         </InputGroupButton>

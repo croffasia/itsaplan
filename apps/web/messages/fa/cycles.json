@@ -7,20 +7,18 @@
     "completed": "تکمیل‌شده"
   },
   "views": {
-    "table": "جدول",
-    "timeline": "خط زمانی"
+    "cycles": "سیکل‌ها",
+    "timeline": "خط زمانی",
+    "velocity": "سرعت"
   },
   "columns": {
     "name": "نام",
     "dates": "تاریخ‌ها",
-    "length": "طول",
-    "issues": "تسک‌ها",
-    "progress": "پیشرفت"
+    "progress": "پیشرفت",
+    "health": "سلامت"
   },
   "emptyTitle": "هنوز سیکلی نیست",
   "emptyDescription": "سیکل یک بازه زمانی محدود است که تیم تسک‌هایش را در آن برنامه‌ریزی می‌کند.",
-  "nothingPlannedTitle": "چیزی برنامه‌ریزی نشده",
-  "nothingPlannedDescription": "خط زمانی سیکل‌های فعال و پیش‌رو را نشان می‌دهد. سیکل‌های تمام‌شده در جدول هستند.",
   "options": "گزینه‌های سیکل",
   "transferIssues": "{count, plural, one {انتقال # تسک ناتمام} other {انتقال # تسک ناتمام}}",
   "finishedEarly": "زودتر تمام شد، قرار بود {date} پایان یابد",
@@ -62,15 +60,105 @@
   },
   "delete": {
     "title": "حذف سیکل",
-    "description": "{cycle} برای همیشه حذف می‌شود. {count, plural, =0 {هیچ تسکی در آن نیست.} one {# تسک در پروژه می‌ماند، بدون سیکل.} other {# تسک در پروژه می‌مانند، بدون سیکل.}}"
+    "description": "{cycle} برای همیشه حذف می‌شود. {count, plural, =0 {هیچ تسکی در آن نیست.} one {# تسک بدون سیکل می‌ماند.} other {# تسک بدون سیکل می‌مانند.}}"
   },
-  "details": "جزئیات سیکل",
-  "goal": "هدف",
-  "noGoal": "هدفی تعیین نشده.",
-  "progress": "پیشرفت",
-  "openCycle": "باز کردن سیکل",
   "dragFailed": "سیکل جابه‌جا نشد",
   "notFound": "سیکل پیدا نشد.",
   "defaultName": "اسپرینت {n}",
-  "issuesDone": "تسک‌های انجام‌شده"
+  "tabs": {
+    "issues": "تسک‌ها",
+    "progress": "پیشرفت"
+  },
+  "openProgress": "باز کردن پیشرفت",
+  "behind": "{count} عقب",
+  "daysLeft": "{days} روز باقی‌مانده",
+  "startsIn": "{days} روز دیگر",
+  "movedCount": "{count} منتقل‌شده",
+  "overCapacity": "بیش از ظرفیت",
+  "report": {
+    "scope": "محدوده",
+    "addedNote": "+{count} پس از شروع",
+    "started": "شروع‌شده",
+    "done": "انجام‌شده",
+    "behindPace": "عقب از روند",
+    "expected": "انتظار تا امروز: {count}",
+    "planned": "برنامه‌ریزی‌شده",
+    "added": "افزوده پس از شروع",
+    "movedTo": "منتقل‌شده به {cycle}",
+    "movedOn": "منتقل‌شده",
+    "burnup": "نمودار Burnup",
+    "burnupLabel": {
+      "active": "نمودار Burnup: {done} از {scope} انجام‌شده، خط روند امروز روی {pace} است",
+      "completed": "نمودار Burnup: {done} از {scope} تا پایان سیکل انجام شد"
+    },
+    "pace": "روند",
+    "today": "امروز",
+    "people": "افراد",
+    "labels": "برچسب‌ها",
+    "storyPoints": "استوری پوینت",
+    "estimated": "برآورد",
+    "logged": "ثبت‌شده",
+    "loggedOfEstimate": "ثبت‌شده / برآورد",
+    "noAssignee": "بدون مسئول",
+    "formerMember": "عضو پیشین",
+    "showIssues": "نمایش این تسک‌ها",
+    "upcomingTitle": "هنوز شروع نشده",
+    "upcomingDescription": "وقتی چرخه شروع شود، پیشرفت اینجا نمایش داده می‌شود.",
+    "loadFailed": "گزارش بارگذاری نشد.",
+    "timeInColumns": "زمان در هر ستون",
+    "cycleTime": "زمان سیکل",
+    "waiting": "بیشترین انتظار",
+    "cycleTimeHint": "از اولین ستون شروع‌شده تا انجام، میانگین برای هر تسک",
+    "noneDone": "هنوز هیچ تسکی انجام نشده.",
+    "noneStarted": "هیچ تسک انجام‌شده‌ای از ستون‌های شروع‌شده عبور نکرده.",
+    "waitingIn": "{time} در {column}",
+    "pointsOver": "استوری پوینت: {points}، معمولاً {usual} در هر چرخه",
+    "timeOver": "برآورد زمان: {time}، معمولاً {usual} در هر چرخه",
+    "loggedOver": "{logged} ثبت‌شده از {estimate} برآوردشده",
+    "pointsValue": "{value} SP",
+    "estimateValue": "برآورد {value}",
+    "loggedValue": "ثبت‌شده {value}"
+  },
+  "velocity": {
+    "donePerCycle": "تسک انجام‌شده در هر چرخه",
+    "plannedPerCycle": "تسک برنامه‌ریزی‌شده در هر چرخه",
+    "averageOver": "{count, plural, one {از آخرین چرخه} other {میانگین # چرخهٔ آخر}}",
+    "doneOfPlanned": "انجام‌شده از برنامه",
+    "movedPerCycle": "منتقل‌شده در هر چرخه",
+    "lastCycles": "{count, plural, one {آخرین چرخه} other {# چرخهٔ آخر}}",
+    "chartLabel": "تسک برنامه‌ریزی‌شده و انجام‌شده {count, plural, =1 {در {first}} other {از {first} تا {last}}}",
+    "cycle": "چرخه",
+    "planned": "برنامه‌ریزی‌شده",
+    "added": "افزوده",
+    "done": "انجام‌شده",
+    "movedOn": "منتقل‌شده",
+    "plannedPoints": "SP برنامه‌ریزی‌شده",
+    "donePoints": "SP انجام‌شده",
+    "averageDone": "میانگین انجام‌شده",
+    "emptyTitle": "هنوز هیچ چرخه‌ای تمام نشده",
+    "emptyDescription": "سرعت نشان می‌دهد هر چرخه چقدر برنامه‌ریزی کرد و انجام داد، به‌محض اینکه یکی تمام شود.",
+    "everyOwner": "همه تیم‌ها و پروژه‌ها"
+  },
+  "hiddenIssues": "{count, plural, other {# ایشو در پروژه‌هایی که نمی‌بینید}}",
+  "teamMode": "سیکل‌های این پروژه را تیم در <link>فضای کاری › سیکل‌ها</link> مدیریت می‌کند.",
+  "homeSubtitle": "سیکل‌های تیم‌ها و پروژه‌ها در {workspace}.",
+  "projectSubtitle": "سیکل‌های {project}",
+  "capacity": {
+    "label": "حجم کار",
+    "unit": {
+      "minutes": "زمان برآوردشده",
+      "points": "استوری پوینت",
+      "issues": "تسک‌ها"
+    },
+    "over": "{amount} بیشتر از معمول",
+    "noUsual": "هنوز چرخهٔ تمام‌شده‌ای برای مقایسه نیست.",
+    "usualNote": "~ میانگین کار انجام‌شده در {count, plural, one {آخرین چرخه} other {# چرخهٔ آخر}} است."
+  },
+  "place": {
+    "label": "تیم یا پروژه",
+    "find": "یافتن تیم یا پروژه",
+    "empty": "هیچ تیم یا پروژه‌ای پیدا نشد.",
+    "teams": "تیم‌ها",
+    "projects": "پروژه‌ها"
+  }
 }

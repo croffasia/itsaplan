@@ -1,4 +1,5 @@
 import { request } from '@/lib/api/core/client';
+import type { GitConnectionProvider } from '@/lib/api/endpoints/git';
 
 // Which entries a feed page holds: only comments, only the change log without time
 // entries, or only time entries. Absent serves every entry.
@@ -31,6 +32,7 @@ export interface ActivityItem {
   kind: 'comment' | 'activity';
   actorUserId: string | null;
   actorName: string | null;
+  actorSource: string | null;
   body: string | null;
   action: ActivityAction | null;
   payload: ActivityPayload;
@@ -55,6 +57,7 @@ export type ActivityAction =
   | 'estimate'
   | 'type'
   | 'cycle'
+  | 'initiative'
   | 'start_date'
   | 'due_date'
   | 'label_add'
@@ -64,6 +67,7 @@ export type ActivityAction =
   | 'parent'
   | 'subtask_add'
   | 'subtask_remove'
+  | 'subtask_delete'
   | 'moved'
   | 'checklist_add'
   | 'checklist_rename'
@@ -80,7 +84,9 @@ export type ActivityAction =
   | 'agent_started'
   | 'agent_finished'
   | 'comment_edited'
-  | 'comment_deleted';
+  | 'comment_deleted'
+  // An action an extension of the api records (activityActionIcons in `@/cloud`).
+  | (string & {});
 
 // One side of a change: the display-ready text snapshot (column/label/type/assignee
 // name, raw priority, ISO date, or the new text of a long field) and the id of the
@@ -114,7 +120,9 @@ export interface CommentReaction {
 
 // One entry in an issue's timeline. kind selects which fields are set: a 'comment'
 // carries body; an 'activity' carries action and payload.
-// actorName is the author/actor snapshot (null when it was never set).
+// actorName is the author/actor snapshot (null when it was never set). actorSource
+// names where an author without an account here wrote: a repository host when actorName
+// is an account there, or a source an edition adds.
 export interface FeedItem {
   id: number;
   issueId: number;
@@ -123,6 +131,7 @@ export interface FeedItem {
   replyToId: number | null;
   actorUserId: string | null;
   actorName: string | null;
+  actorSource: string | null;
   body: string | null;
   action: ActivityAction | null;
   payload: ActivityPayload;
@@ -131,6 +140,8 @@ export interface FeedItem {
   editedAt: string | null;
   // The emoji reactions of a comment; empty on a change-log entry.
   reactions: CommentReaction[];
+  // The copy of a comment on the synced repository issue, null when it has none.
+  repositoryComment: { provider: GitConnectionProvider; url: string } | null;
 }
 
 // Opaque keyset cursor returned by the feed endpoint; pass it back to load the

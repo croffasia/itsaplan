@@ -6,12 +6,13 @@ import type { PickItem } from '@/components/common/fields/PopoverPick';
 import { isForeignAgent } from '@/utils/foreignAgent';
 
 // Builds the row one candidate gets in a picker over the project's people and agents,
-// shared by the controls that write such a candidate to an issue. An agent bound to
+// shared by the controls that write such a candidate to an issue. `value` is the one
+// candidate chosen, or the list chosen in a picker that holds several. An agent bound to
 // someone else runs nothing for you, so it is listed with its owner's avatar and
 // cannot be picked.
 export function useCandidatePickItem(
   assignees: Assignee[],
-  value: string | null,
+  value: string | null | string[],
   onChange: (userId: string) => void,
 ) {
   const t = useTranslations('issue.fieldSelects');
@@ -30,7 +31,7 @@ export function useCandidatePickItem(
       search: a.name,
       icon: <Avatar name={a.name} image={a.image} className="size-4 text-[8px]" />,
       label: a.name,
-      selected: a.userId === value,
+      selected: Array.isArray(value) ? value.includes(a.userId) : a.userId === value,
       trailing: foreign ? (
         <Avatar
           name={owner?.name ?? ''}

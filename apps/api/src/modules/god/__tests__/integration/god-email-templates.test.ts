@@ -50,11 +50,11 @@ describe('god email templates', () => {
     const assigned = res.data!.templates.find((template) => template.key === 'assigned')!;
     expect(assigned).toMatchObject({
       group: 'notifications',
-      variables: ['actor', 'ref', 'title'],
+      variables: ['actor', 'ref', 'title', 'site_name'],
       hasLink: true,
       edits: {},
     });
-    expect(Object.keys(assigned.defaults)).toHaveLength(13);
+    expect(Object.keys(assigned.defaults)).toHaveLength(14);
     expect(assigned.defaults.ru!.subject).toBe('{ref}: назначена на вас');
     expect(res.data!.layout).toEqual(res.data!.defaultLayout);
     expect(res.data!.canSend).toBe(false);

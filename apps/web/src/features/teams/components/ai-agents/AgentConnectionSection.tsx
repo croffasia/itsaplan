@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
 import { AgentRunnerStatus } from '@/components/common/agent-chat/AgentRunnerStatus';
 import type { AgentFormValue } from '../../utils/agentForm';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import { AgentOptionCards } from './AgentOptionCards';
 import { AgentRunnerWays } from './AgentRunnerWays';
 import AgentInvocationPanel from './AgentInvocationPanel';
@@ -27,7 +27,7 @@ export default function AgentConnectionSection({
   const t = useTranslations('teams.agents');
 
   return (
-    <AgentFormSection
+    <TeamFormSection
       {...section}
       icon={Cable}
       title={t('connection')}
@@ -52,6 +52,6 @@ export default function AgentConnectionSection({
       ) : (
         <AgentInvocationPanel agent={agent} value={value} onChange={onChange} />
       )}
-    </AgentFormSection>
+    </TeamFormSection>
   );
 }

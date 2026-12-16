@@ -55,10 +55,17 @@ The body of an `agent.run` request:
     "systemPrompt": "The project, the people, and the agent's instructions",
     "attempts": 1,
     "issueId": 678,
-    "issueIdentifier": "MKT-42"
+    "issueIdentifier": "MKT-42",
+    "sessionId": null
   }
 }
 ```
+
+`sessionId` is set for a run that continues a conversation of the agent: it is the session
+the result of an earlier run of that conversation named. Resume that session and send it the
+prompt; it already holds the earlier turns. Report the session the run worked in with its
+result, so the next run of the conversation resumes it: up to 200 letters, digits, `.`, `_`,
+`:` and `-`, starting with a letter or a digit.
 
 `apiUrl` is the `API_URL` of the instance, or `null` if `API_URL` is not set. An
 `agent.chat` request has `message` instead of `run`:
@@ -123,7 +130,7 @@ Call the API at `apiUrl`. Put the agent's API key in the `x-api-key` header:
 | Route                                    | Body                                                     |
 | ---------------------------------------- | -------------------------------------------------------- |
 | `POST /agent-runs/:runId/heartbeat`      | none                                                     |
-| `POST /agent-runs/:runId/result`         | `{ "status": "success" \| "failed", "output", "error" }` |
+| `POST /agent-runs/:runId/result`         | `{ "status": "success" \| "failed", "output", "error", "sessionId" }` |
 | `POST /agent-chats/:messageId/events`    | `{ "events": [AG-UI events], "sessionId" }`              |
 | `POST /agent-chats/:messageId/heartbeat` | none                                                     |
 | `POST /agent-chats/:messageId/result`    | `{ "status": "success" \| "failed", "error" }`           |
@@ -134,7 +141,9 @@ uses. When the person stops the answer, the events, heartbeat and result routes 
 answer return `{ "canceled": true }`. Then stop the work on that answer.
 
 The agent reads and changes issues with the same key, through the REST API or the MCP
-server at `<apiUrl>/mcp`.
+server at `<apiUrl>/mcp`. On its MCP calls in a run, send `run.id` in the `X-Itsaplan-Run-Id`
+header. A run the agent then starts, such as by delegating an issue, works for the same person.
+Without it, that run is the project's work.
 
 ## With the runner
 

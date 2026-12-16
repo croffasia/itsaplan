@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Recolher seções",
     "expand": "Expandir seções",
+    "groups": {
+      "team": "Time",
+      "connections": "Conexões"
+    },
     "info": {
       "title": "Informações",
       "description": "O time e seu lugar nele."
@@ -77,10 +81,13 @@
     "leaveHint": "Você mantém os projetos de que é membro. Para entrar de novo, um dono precisa readicioná-lo.",
     "delete": {
       "action": "Excluir equipe",
-      "hint": "Seus membros, funções, modelos de projeto, convites, habilidades, ferramentas e integrações são excluídos com ela. As pessoas mantêm suas contas e suas outras equipes.",
+      "hint": "O time é excluído com suas configurações. Os membros mantêm suas contas e seus outros times.",
       "blocked": "Exclua primeiro os projetos e os agentes de IA da equipe.",
+      "blockedPages": "Mova ou exclua primeiro as páginas de Documentos da equipe, ou peça ao proprietário do workspace.",
+      "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
+      "pagesPrivate": "Privadas, que só os autores veem: {count}.",
       "title": "Excluir {name}?",
-      "description": "<strong>{name}</strong> é excluída com seus membros, funções, modelos de projeto, convites, habilidades, ferramentas e integrações. As pessoas mantêm suas contas e suas outras equipes. Isso não pode ser desfeito.",
+      "description": "<strong>{name}</strong> é excluído com suas configurações. Os membros mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Equipe excluída"
     }
   },
@@ -129,6 +136,9 @@
   "manage": {
     "label": "Gerenciar times",
     "teams": "Times",
+    "yourTeams": "Seus times",
+    "otherTeams": "Outros times",
+    "noOtherTeams": "Nenhum outro time",
     "empty": "Você ainda não pertence a nenhum time.",
     "newTeam": "Novo time",
     "leaveAction": "Sair do time",
@@ -177,7 +187,8 @@
       "actions": {
         "create": "Nova",
         "update": "Sobrescrever",
-        "skip": "Ignorar (função do sistema)"
+        "skip": "Ignorar (função do sistema)",
+        "invalid": "Ignorar (permissões fora de ordem)"
       }
     },
     "transferErrors": {
@@ -200,6 +211,7 @@
     "downloadAction": "Baixar",
     "downloadFailed": "Não foi possível baixar o modelo.",
     "importAction": "Importar modelo",
+    "galleryAction": "Galeria de modelos",
     "deleteAction": "Excluir modelo",
     "deleteDialog": {
       "title": "Excluir o modelo \"{name}\"?",
@@ -314,7 +326,7 @@
     "from": "Endereço de remetente",
     "fromHint": "Obrigatório para Resend. Com SMTP, o padrão é o nome de usuário.",
     "telegramBot": "Bot do Telegram",
-    "telegramBotHint": "O bot que entrega notificações para todos os projetos do time. Membros escolhem seu próprio chat em suas preferências. O token é armazenado criptografado.",
+    "telegramBotHint": "O bot que entrega notificações para todos os projetos do time. Membros escolhem seu próprio chat em suas configurações de notificação. O token é armazenado criptografado.",
     "botToken": "Token da API do bot (opcional)",
     "emailSaved": "Provedor de e-mail salvo",
     "telegramSaved": "Provedor do Telegram salvo"
@@ -337,6 +349,8 @@
     "noKindMatches": "Nenhuma credencial nos grupos escolhidos.",
     "group": "Grupo",
     "connected": "Credencial adicionada",
+    "locked": "Requer It's a Plan Pro",
+    "lockedHint": "As ferramentas dela funcionam no It's a Plan Pro. A credencial fica guardada, mas aqui nenhum agente a usa.",
     "alreadyConnected": "O time já tem uma credencial para {integration}",
     "alreadyConnectedHint": "Adicione outra credencial para uma segunda conta. O rótulo as diferencia.",
     "agentTools": "Ferramentas disponíveis",
@@ -457,11 +471,24 @@
     "noAccess": "Você não tem acesso às ferramentas deste time.",
     "unavailable": "Indisponível",
     "unavailableHint": "Esta instância não tem esta ferramenta. Ela fica como está, mas nenhum agente a recebe.",
-    "locked": "Requer Cloud ou Pro",
-    "lockedHint": "Criada no Cloud ou no Pro. Fica como está, mas aqui nenhum agente a recebe.",
+    "locked": "Requer It's a Plan Pro",
+    "lockedHint": "Criada no It's a Plan Pro. Fica como está, mas aqui nenhum agente a recebe.",
+    "lockedSection": "No It's a Plan Pro",
+    "recommended": "Recomendado",
+    "lockedIntegration": "{integration} está disponível no It's a Plan Pro",
+    "lockedIntegrationHint": "Seus agentes recebem as ferramentas dela no It's a Plan Pro. Aqui você vê o que elas fazem.",
     "ownTool": "Criar ferramenta HTTP",
-    "ownToolUnavailableTitle": "Ferramentas para qualquer API",
-    "ownToolUnavailableHint": "Crie ferramentas para seus agentes chamarem qualquer serviço com API, inclusive o seu. Disponível no Cloud e no Pro auto-hospedado.",
+    "ownToolUnavailableTitle": "Deixe seus agentes chamarem qualquer API",
+    "ownToolUnavailableHint": "Seus agentes também podem chamar seus próprios serviços, com o endereço e a chave de API que você definir. Disponível no It's a Plan Pro.",
+    "ownToolPreview": {
+      "heading": "Nova ferramenta HTTP",
+      "title": "Título",
+      "titleValue": "Publicar um post",
+      "connection": "Conexão",
+      "connectionValue": "API do blog",
+      "path": "Caminho",
+      "params": "Parâmetros"
+    },
     "group": "Grupo",
     "ownTools": "Ferramentas próprias",
     "noGroupMatches": "Nenhuma ferramenta nos grupos escolhidos."
@@ -631,13 +658,21 @@
       "initiatives": "Iniciativas",
       "cycles": "Ciclos",
       "documents": "Documentos",
-      "notes": "Quadros de notas",
+      "notes": "Canvas de notas",
       "project": "Projeto"
     },
     "loadingActions": "Carregando ações…",
     "noActions": "Nenhuma ação disponível.",
     "clearAll": "Limpar tudo",
     "selectAll": "Selecionar tudo",
+    "selectAllIn": "Selecionar tudo em {group}",
+    "clearAllIn": "Limpar tudo em {group}",
+    "turnOffAllIn": "Desativar tudo em {group}",
+    "turnOffConfirm": "Desativar {name}?",
+    "turnOffAllConfirm": "Desativar tudo em {group}?",
+    "turnOffConfirmHint": "A mudança vale quando você salvar o agente.",
+    "turnOffAction": "Desativar",
+    "chooseMoreIn": "Mais {count} em {group}",
     "skills": "Habilidades",
     "skillsHint": "Instruções reutilizáveis que o agente pode carregar",
     "noSkills": "Nenhuma habilidade ainda",
@@ -751,7 +786,15 @@
     "triggerFieldCount": "{count, plural, one {# campo} other {# campos}}",
     "projectsCount": "Trabalha em {count, plural, one {# projeto} other {# projetos}}",
     "showAllProjects": "Ver todos os {count} projetos",
-    "changeProjects": "Alterar projetos"
+    "changeProjects": "Alterar projetos",
+    "home": {
+      "subtitle": "Agentes de IA disponíveis para você em {workspace}.",
+      "team": "Equipe",
+      "loadFailed": "Não foi possível carregar os agentes",
+      "loadFailedHint": "Verifique sua conexão e tente novamente.",
+      "noMatch": "Nenhum agente encontrado",
+      "noMatchHint": "Tente outra busca ou altere os filtros."
+    }
   },
   "members": {
     "roleSaved": "{name} agora é {role}",
@@ -779,7 +822,7 @@
     "rail": "Workspaces",
     "create": "Novo workspace",
     "createUnavailableTitle": "Mais workspaces",
-    "createUnavailableHint": "Mais workspaces por pessoa estão disponíveis no Cloud e no Pro auto-hospedado.",
+    "createUnavailableHint": "Mais workspaces por pessoa estão disponíveis no It's a Plan Pro.",
     "general": "Geral",
     "roles": {
       "owner": "Proprietário",
@@ -790,10 +833,11 @@
       "admin": "Administrador do workspace"
     },
     "info": {
-      "title": "Workspace",
       "description": "O workspace ao qual suas equipes pertencem.",
       "workspace": "Workspace",
       "workspaceHint": "O nome que todos veem.",
+      "slugHint": "Os links do workspace começam com ele. Letras minúsculas, números e hífens.",
+      "slugOwnerOnly": "Só o proprietário muda a URL.",
       "role": "Sua função",
       "saved": "Workspace salvo",
       "color": "Cor",
@@ -894,7 +938,9 @@
     "delete": {
       "action": "Excluir workspace",
       "hint": "Os times dele são excluídos junto. As pessoas mantêm suas contas e seus outros times.",
-      "blocked": "Exclua primeiro os projetos e os agentes de IA dos times dele.",
+      "blocked": "Exclua primeiro os projetos e os agentes de IA dos times dele e as iniciativas dele.",
+      "pagesDeleted": "Suas páginas de Documentos também são excluídas: {count}.",
+      "pagesPrivate": "Privadas, que só os autores veem: {count}.",
       "title": "Excluir {name}?",
       "description": "<strong>{name}</strong> e os times dele são excluídos. As pessoas mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Workspace excluído"
@@ -904,6 +950,11 @@
       "description": "Quanto os agentes de todas as equipes gastaram com modelos."
     },
     "settingsGroup": "Configurações",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrações",
+      "access": "Acesso"
+    },
     "modelPrices": {
       "title": "Preços dos modelos",
       "description": "O Consumo de IA calcula o custo de cada chamada de modelo com estes preços, por 1M de tokens. Uma mudança também recalcula as chamadas passadas.",
@@ -946,8 +997,68 @@
       "removePrice": "Remover preço",
       "save": "Salvar preço"
     },
+    "slack": {
+      "title": "Slack",
+      "description": "O app do Slack pelo qual os projetos deste workspace enviam notificações.",
+      "saved": "Configurações do Slack salvas",
+      "notifications": "Notificações do Slack",
+      "notificationsHint": "Quando ativado, os membros que conectarem a conta do Slack recebem mensagens diretas sobre os eventos que escolherem.",
+      "app": "App do Slack",
+      "instanceApp": "App da instância",
+      "ownApp": "App próprio",
+      "instanceAppHint": "Configurado pelo administrador da instância. Os membros precisam de uma conta no workspace do Slack {workspace}.",
+      "instanceMissing": "O administrador da instância não configurou um app do Slack. Escolha \"App próprio\" para configurar um aqui."
+    },
+    "discord": {
+      "title": "Discord",
+      "description": "O aplicativo do Discord pelo qual os projetos deste workspace enviam notificações.",
+      "saved": "Configurações do Discord salvas",
+      "notifications": "Notificações do Discord",
+      "notificationsHint": "Quando ativado, os membros que conectarem a conta do Discord recebem mensagens diretas sobre os eventos que escolherem.",
+      "app": "Aplicativo do Discord",
+      "instanceApp": "Aplicativo da instância",
+      "ownApp": "Aplicativo próprio",
+      "instanceAppHint": "Configurado pelo administrador da instância. Os membros recebem mensagens do bot {application} quando estão em um servidor do Discord com ele.",
+      "instanceMissing": "O administrador da instância não configurou um aplicativo do Discord. Escolha \"Aplicativo próprio\" para configurar um aqui."
+    },
     "queue": {
       "title": "Execuções de agentes"
+    },
+    "locked": {
+      "title": "Este espaço de trabalho está bloqueado",
+      "description": "O proprietário tem mais workspaces do que esta instância permite. Nada é excluído, e ele abre de novo com o It's a Plan Pro.",
+      "badge": "Bloqueado",
+      "named": "{name} (bloqueado)"
+    }
+  },
+  "cycles": {
+    "title": "Ciclos",
+    "hint": "Como os projetos do time planejam o trabalho em ciclos.",
+    "teamCycles": "Ciclos do time",
+    "teamCyclesOn": "Todos os projetos do time planejam nos mesmos ciclos, criados em Início › Ciclos.",
+    "teamCyclesOff": "Cada projeto tem seus próprios ciclos.",
+    "managerOnly": "Donos e gerentes do time e administradores do workspace alteram isso.",
+    "on": "Ativado",
+    "off": "Desativado",
+    "pastKept": "Ciclos concluídos continuam como estão.",
+    "switchOn": {
+      "title": "Mudar para ciclos do time",
+      "description": "Todos os projetos do time vão planejar nos mesmos ciclos. Eles são criados em Início › Ciclos, e os projetos não podem mais criar os seus.",
+      "finishing": "{count, plural, one {# ciclo de projeto em andamento termina hoje.} other {# ciclos de projeto em andamento terminam hoje.}}",
+      "moving": "{count, plural, one {# tarefa aberta vai para o primeiro ciclo do time.} other {# tarefas abertas vão para o primeiro ciclo do time.}}",
+      "deleting": "{count, plural, one {# ciclo de projeto futuro é excluído.} other {# ciclos de projeto futuros são excluídos.}}",
+      "firstCycle": "O primeiro ciclo do time",
+      "submit": "Mudar para ciclos do time",
+      "done": "O time planeja em ciclos do time"
+    },
+    "switchOff": {
+      "title": "Mudar para ciclos de projeto",
+      "description": "Cada projeto do time voltará a ter seus próprios ciclos.",
+      "finishing": "{count, plural, one {O ciclo do time em andamento termina hoje.} other {# ciclos do time em andamento terminam hoje.}}",
+      "moving": "{count, plural, one {# tarefa aberta fica sem ciclo.} other {# tarefas abertas ficam sem ciclo.}}",
+      "deleting": "{count, plural, one {# ciclo do time futuro é excluído.} other {# ciclos do time futuros são excluídos.}}",
+      "submit": "Mudar para ciclos de projeto",
+      "done": "Cada projeto tem seus próprios ciclos"
     }
   }
 }

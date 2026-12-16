@@ -16,12 +16,14 @@ if (!API_URL) throw new Error('API_URL is not set on the web service');
 // validation or business-rule failure). `message` is the API's `{ error }` text
 // when present, so existing consumers that read `error.message` keep working.
 // `code` names the failure where the API sends one, for a caller that has to
-// branch on it rather than show the message.
+// branch on it rather than show the message. `body` is the whole error body, for a
+// failure that carries more than the message.
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
     readonly code?: string,
+    readonly body?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -73,7 +75,12 @@ function endSession(): void {
 export async function apiFailure(res: Response): Promise<ApiError> {
   const body = await res.json().catch(() => null);
   if (res.status === 401) endSession();
-  return new ApiError(res.status, body?.error ?? `${res.status} ${res.statusText}`, body?.code);
+  return new ApiError(
+    res.status,
+    body?.error ?? `${res.status} ${res.statusText}`,
+    body?.code,
+    body ?? undefined,
+  );
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {

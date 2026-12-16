@@ -10,6 +10,9 @@ export function useCommentDraft(
   initialBody = '',
 ) {
   const [body, setBodyState] = useState(initialBody);
+  // Counts the reads of the stored text. An editor reads its content once, at mount,
+  // so it remounts on each; 0 until the first read.
+  const [loaded, setLoaded] = useState(0);
   // Read through a ref: a comment changed elsewhere must not replace the text being typed.
   const initialBodyRef = useRef(initialBody);
   initialBodyRef.current = initialBody;
@@ -17,6 +20,7 @@ export function useCommentDraft(
   // Read in an effect so the stored text does not differ from the server markup.
   useEffect(() => {
     if (userId) setBodyState(readCommentDraft(userId, issueId, box) ?? initialBodyRef.current);
+    setLoaded((n) => n + 1);
   }, [userId, issueId, box]);
 
   const setBody = (next: string) => {
@@ -29,5 +33,5 @@ export function useCommentDraft(
     if (userId) writeCommentDraft(userId, issueId, box, null);
   };
 
-  return { body, setBody, discard };
+  return { body, setBody, discard, loaded };
 }

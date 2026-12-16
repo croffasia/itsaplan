@@ -1,17 +1,21 @@
 import { request } from '@/lib/api/core/client';
 
 // Outgoing webhook subscription (mirrors apps/api modules/webhooks/service.ts). Its events are
-// names from listWebhookEventTypes: the core's, then those the instance adds.
+// names from listWebhookEventTypes.
 export interface Webhook {
   id: number;
   projectId: number;
   url: string;
-  // Null in the list for a caller who may neither create nor edit webhooks.
-  secret: string | null;
   events: string[];
   isActive: boolean;
   createdAt: string;
 }
+
+export interface WebhookSecret {
+  secret: string;
+}
+
+export type WebhookWithSecret = Webhook & WebhookSecret;
 
 export interface NewWebhookInput {
   url: string;
@@ -47,14 +51,21 @@ export interface WebhookDeliveryPage {
   nextCursor: number | null;
 }
 
+// The core's events come first, then those the instance adds.
+export interface WebhookEvent {
+  event: string;
+  group: string;
+  example: unknown;
+}
+
 export const listWebhookEventTypes = (projectKey: string) =>
-  request<string[]>(`/projects/${projectKey}/webhooks/event-types`);
+  request<WebhookEvent[]>(`/projects/${projectKey}/webhooks/event-types`);
 
 export const listWebhooks = (projectKey: string) =>
   request<Webhook[]>(`/projects/${projectKey}/webhooks`);
 
 export const createWebhook = (projectKey: string, input: NewWebhookInput) =>
-  request<Webhook>(`/projects/${projectKey}/webhooks`, {
+  request<WebhookWithSecret>(`/projects/${projectKey}/webhooks`, {
     method: 'POST',
     body: JSON.stringify(input),
   });
@@ -62,8 +73,11 @@ export const createWebhook = (projectKey: string, input: NewWebhookInput) =>
 export const updateWebhook = (webhookId: number, patch: WebhookPatch) =>
   request<Webhook>(`/webhooks/${webhookId}`, { method: 'PATCH', body: JSON.stringify(patch) });
 
+export const readWebhookSecret = (webhookId: number) =>
+  request<WebhookSecret>(`/webhooks/${webhookId}/secret`);
+
 export const rotateWebhookSecret = (webhookId: number) =>
-  request<Webhook>(`/webhooks/${webhookId}/secret`, { method: 'POST' });
+  request<WebhookWithSecret>(`/webhooks/${webhookId}/secret`, { method: 'POST' });
 
 export const deleteWebhook = (webhookId: number) =>
   request<void>(`/webhooks/${webhookId}`, { method: 'DELETE' });

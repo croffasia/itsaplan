@@ -49,6 +49,9 @@ api:
     # TRUSTED_PROXIES: ""
     # Public origin for incoming Git webhooks when API_URL is private; unset uses API_URL.
     # GIT_WEBHOOK_BASE_URL: ""
+    # Hosts trusted though they resolve to a private address (CSV): webhooks, attachment
+    # imports, identity providers and the services custom tools call.
+    # SSRF_ALLOWED_HOSTS: ""
     # Web Push, read by the api and the worker. Push is off until both are set and
     # secrets.webPushVapidPrivateKey too; `bun run web-push:keys` prints a key pair.
     # WEB_PUSH_VAPID_PUBLIC_KEY: ""
@@ -134,6 +137,42 @@ bot:
   tolerations: []
   affinity: {}
 
+# -- Custom agent tools (Pro images, Team plan and up): the api image's tool runner, which
+# loads each integration of the tools folder in a process of its own and runs the calls the
+# api sends it. Of the Secret it gets CUSTOM_TOOLS_TOKEN alone. How to write one:
+# https://www.npmjs.com/package/@itsaplan/tools
+# Without customTools.enabled the api runs the custom tools itself, as a user of its own while
+# it runs as root, with the integrations uploaded in god mode.
+customTools:
+  enabled: false
+  port: 4100
+  # The tools folder, as a pod volume source, mounted read-only at /tools. Without it the
+  # runner runs only the tools uploaded in god mode.
+  volume: {}
+    # persistentVolumeClaim:
+    #   claimName: itsaplan-tools
+    # configMap:
+    #   name: itsaplan-tools  # single-file integrations, a key each
+  # For every integration together.
+  resources:
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+  # Lets only the api pods reach the runner, and the runner reach DNS and the internet only,
+  # where the network plugin enforces it.
+  networkPolicy:
+    enabled: true
+    # The internal services the integrations call, as CIDRs, such as 10.0.12.0/24. Their hosts
+    # go in api.env.SSRF_ALLOWED_HOSTS too.
+    allowedCidrs: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
 # -- Ingress
 # The API cannot live under a path prefix: better-auth mounts at /api/auth/*
 # and treats a path inside API_URL as a replacement for its base path. Use a
@@ -169,10 +208,19 @@ certificate:
   # - app.example.com
   # - "*.example.com"
 
+# -- Name of a Secret that already exists in the namespace, created outside the chart
+# (Sealed Secrets, External Secrets Operator, kubectl create secret, ...). When set, the
+# chart renders no Secret of its own, every pod reads this one, and secrets.* and
+# externalDatabase.url are ignored. Keys it must hold: DATABASE_URL, BETTER_AUTH_SECRET,
+# APP_ENCRYPTION_KEY; POSTGRES_PASSWORD with the built-in PostgreSQL; S3_ACCESS_KEY_ID
+# and S3_SECRET_ACCESS_KEY, unless an external S3 is reached through an IAM role;
+# WEB_PUSH_VAPID_PRIVATE_KEY to turn on Web Push; CUSTOM_TOOLS_TOKEN with customTools.enabled.
+existingSecret: ""
+
 # -- Secrets
-# In production, use an external secret store (e.g. Sealed Secrets, External
-# Secrets Operator) and set these values via a values override. The chart
-# creates a Secret resource with these values as stringData.
+# Rendered into a Secret as stringData, unless existingSecret is set. In production,
+# keep them out of values files: create the Secret with an external secret store and
+# set existingSecret instead.
 secrets:
   postgresPassword: ""
   betterAuthSecret: ""
@@ -181,6 +229,9 @@ secrets:
   s3SecretAccessKey: ""
   # The VAPID private key of Web Push. Empty keeps push off.
   webPushVapidPrivateKey: ""
+  # The token the api and the custom tools runner share (openssl rand -hex 32), with
+  # customTools.enabled.
+  customToolsToken: ""
 
 # -- External database (when postgresql.enabled is false)
 externalDatabase:

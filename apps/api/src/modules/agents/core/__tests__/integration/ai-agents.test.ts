@@ -469,7 +469,7 @@ describe('ai agents', () => {
     expect(run.status).toBe(403);
     expect(run.error?.value).toMatchObject({ code: 'AGENT_CHAT_DISABLED' });
     const events: AgentRunEvent[] = [];
-    for await (const event of streamAgent(agent.id, agent.projects[0].id, 'hi', {
+    for await (const event of streamAgent(agent.id, [agent.projects[0].id], 'hi', {
       callerUserId: owner.userId,
     })) {
       events.push(event);
@@ -782,18 +782,11 @@ describe('ai agents', () => {
     expect(list.data).toHaveLength(0);
     const project = await asOwner.projects({ projectKey: 'MKT' }).get();
     expect(project.data?.assignees.some((a) => a.kind === 'agent')).toBe(false);
-    expect(
-      (await asOwner.projects({ projectKey: 'MKT' }).documents({ documentId: shared.id }).get())
-        .data,
-    ).toMatchObject({ ownerUserId: null, isPrivate: false });
-    expect(
-      (
-        await asOwner
-          .projects({ projectKey: 'MKT' })
-          .documents({ documentId: privatePage.id })
-          .get()
-      ).status,
-    ).toBe(404);
+    expect((await asOwner.documents({ documentId: shared.id }).get()).data).toMatchObject({
+      ownerUserId: null,
+      isPrivate: false,
+    });
+    expect((await asOwner.documents({ documentId: privatePage.id }).get()).status).toBe(404);
   });
 
   it('rejects a duplicate username with 409', async () => {
@@ -1097,7 +1090,7 @@ describe('ai agents', () => {
     expect(claimed).toMatchObject({ id: queued.data!.runId, trigger: 'api' });
     expect(claimed.prompt).toBe('Carry out the following task:\n\nCheck the release notes');
     expect(claimed.systemPrompt).toContain('sent to you through the API');
-    expect(claimed.systemPrompt).toContain('is the person who asked you');
+    expect(claimed.systemPrompt).toContain('asked you.');
     await asRunner['agent-runs']({ runId: claimed.id }).result.post({
       status: 'success',
       output: 'All good',
@@ -1175,7 +1168,7 @@ describe('ai agents', () => {
       const role = await createRole(asOwner, 'MKT', {
         name: 'Agent handler',
         permissions: {
-          ai_agents: { read: true, edit: true, delete: true },
+          ai_agents: { read: true, create: true, edit: true, delete: true },
           agent_skills: { read: true },
         },
       });
@@ -1248,28 +1241,44 @@ describe('ai agents', () => {
     expect(detached.data?.projects.map((p) => p.key)).toEqual(['OPS']);
   });
 
-  // An agent is set up and talked to entirely over MCP. What stays out serves the chat
-  // UI: the streamed run and the caller's own thread history, plus this agent's run
-  // history and the traces of those runs — the analytics routes carry the project-wide
-  // run feed MCP reads instead.
+  // An agent is set up and talked to entirely over MCP. What stays out is its avatar, a
+  // file upload, and what serves the chat UI, in a project and on the home page: the
+  // agents to chat with there, the streamed run and the caller's own thread history, plus
+  // this agent's run history and the traces of those runs — the analytics routes carry the
+  // project-wide run feed MCP reads instead.
   it('exposes agent management and the run to MCP', () => {
     const untagged = untaggedRoutes((route) => route.includes('/ai-agents'));
     expect(untagged).toEqual([
+      'POST /teams/:teamId/ai-agents/:agentId/avatar',
+      'DELETE /teams/:teamId/ai-agents/:agentId/avatar',
       'GET /teams/:teamId/ai-agents/:agentId/runs',
       'GET /teams/:teamId/ai-agents/:agentId/traces',
       'GET /teams/:teamId/ai-agents/:agentId/traces/:traceId',
       'GET /projects/:projectKey/ai-agents/options',
       'POST /projects/:projectKey/ai-agents/:agentId/run/stream',
+      'GET /projects/:projectKey/ai-agents/threads',
       'GET /projects/:projectKey/ai-agents/:agentId/threads',
       'PUT /projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
       'DELETE /projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
       'GET /projects/:projectKey/ai-agents/:agentId/threads/:threadId/messages',
       'PATCH /projects/:projectKey/ai-agents/:agentId/threads/:threadId',
       'DELETE /projects/:projectKey/ai-agents/:agentId/threads/:threadId',
+      'GET /ai-agents',
+      'GET /ai-agents/access',
+      'POST /ai-agents/:agentId/run/stream',
+      'GET /ai-agents/threads',
+      'PUT /ai-agents/:agentId/threads/:threadId/favorite',
+      'DELETE /ai-agents/:agentId/threads/:threadId/favorite',
+      'GET /ai-agents/:agentId/threads/:threadId/messages',
+      'PATCH /ai-agents/:agentId/threads/:threadId',
+      'DELETE /ai-agents/:agentId/threads/:threadId',
       'POST /projects/:projectKey/ai-agents/:agentId/chat',
       'GET /projects/:projectKey/ai-agents/:agentId/chat/:messageId/events',
       'GET /projects/:projectKey/ai-agents/:agentId/chat/:messageId/stream',
       'POST /projects/:projectKey/ai-agents/:agentId/chat/:messageId/cancel',
+      'POST /ai-agents/:agentId/chat',
+      'GET /ai-agents/:agentId/chat/:messageId/stream',
+      'POST /ai-agents/:agentId/chat/:messageId/cancel',
     ]);
   });
 });

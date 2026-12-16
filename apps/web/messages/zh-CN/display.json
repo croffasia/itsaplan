@@ -22,14 +22,17 @@
   "groupFields": {
     "none": "不分组",
     "status": "状态",
+    "statusType": "状态类型",
     "assignee": "负责人",
     "delegate": "执行代理",
     "priority": "优先级",
     "type": "类型",
     "initiative": "计划",
-    "cycle": "周期"
+    "cycle": "周期",
+    "project": "项目"
   },
   "properties": {
+    "source": "来源",
     "id": "ID",
     "status": "状态",
     "priority": "优先级",
@@ -41,11 +44,13 @@
     "labels": "标签",
     "estimatePoints": "故事点",
     "estimateTime": "工时估算",
+    "loggedTime": "已记录工时",
     "startDate": "开始日期",
     "dueDate": "截止日期",
     "created": "创建时间",
     "updated": "更新时间",
-    "statusAge": "处于当前状态的时间"
+    "statusAge": "处于当前状态的时间",
+    "project": "项目"
   },
   "stateTypes": {
     "backlog": "待办池",
@@ -63,6 +68,11 @@
     "month": "月",
     "byDay": "按天",
     "byWeek": "按周"
+  },
+  "subtaskFilters": {
+    "all": "全部",
+    "open": "仅未完成",
+    "parentStatus": "与父工作项同状态"
   },
   "weekStart": {
     "6": "周六",
@@ -89,6 +99,7 @@
     "nestedInCard": "在父卡片内",
     "nestedInRow": "在父行内",
     "subtasksCollapsed": "默认折叠",
+    "subtaskFilter": "显示",
     "groupsCollapsed": "默认折叠分组",
     "placeBy": "定位依据",
     "mode": "模式",
@@ -108,7 +119,8 @@
     "subtasks": "子任务",
     "cardProperties": "卡片属性",
     "columns": "列",
-    "dates": "日期"
+    "dates": "日期",
+    "properties": "属性"
   },
   "layoutCommand": "{layout}布局"
 }

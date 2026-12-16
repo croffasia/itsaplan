@@ -51,6 +51,7 @@ export default function Modal({
   flush = false,
   fullscreen = false,
   onToggleFullscreen,
+  hideClose = false,
   className,
 }: {
   title: string;
@@ -80,6 +81,8 @@ export default function Modal({
   // caller's body has to claim the leftover space itself.
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  // For a dialog whose own buttons include Cancel: Escape and the overlay still close it.
+  hideClose?: boolean;
 }) {
   const t = useTranslations('common');
   const FullscreenIcon = fullscreen ? Minimize2 : Maximize2;
@@ -158,16 +161,18 @@ export default function Modal({
               <FullscreenIcon />
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            className={CONTROL_CLASS}
-            aria-label={t('close')}
-            title={t('close')}
-            onClick={onClose}
-          >
-            <X />
-          </Button>
+          {!hideClose && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className={CONTROL_CLASS}
+              aria-label={t('close')}
+              title={t('close')}
+              onClick={onClose}
+            >
+              <X />
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

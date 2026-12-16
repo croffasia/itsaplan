@@ -196,15 +196,29 @@ describe('share', () => {
         endDate: end.toISOString().slice(0, 10),
       });
       await asOwner.issues({ issueId }).patch({ cycleId: cycle.data!.id });
+      const board = await asOwner.projects({ projectKey: 'MKT' }).get();
+      const columnId = board.data!.columns[0].id;
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Sub', parentId: issueId, assigneeUserId: ownerId });
+      const linked = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Linked', assigneeUserId: ownerId });
+      await asOwner
+        .issues({ issueId })
+        .links.post({ targetIssueId: linked.data!.id, kind: 'relates' });
 
       const token = (await asOwner.issues({ issueId }).share.post()).data!.token;
       const plain = await api.share.issue({ token }).get();
       expect(plain.data.issue).toMatchObject({
         title: 'Shared thing',
         assigneeUserId: null,
+        createdByUserId: null,
         labelIds: [],
         cycle: null,
       });
+      expect(plain.data.issue.subtasks).toMatchObject([{ assigneeUserId: null }]);
+      expect(plain.data.issue.links).toMatchObject([{ issue: { assigneeUserId: null } }]);
       expect(plain.data.feed).toEqual([]);
       expect(plain.data.project.labels).toEqual([]);
 
@@ -212,6 +226,9 @@ describe('share', () => {
       expect(same).toBe(token);
       const full = await api.share.issue({ token }).get();
       expect(full.data.issue.assigneeUserId).not.toBeNull();
+      expect(full.data.issue.createdByUserId).toBe(ownerId);
+      expect(full.data.issue.subtasks).toMatchObject([{ assigneeUserId: ownerId }]);
+      expect(full.data.issue.links).toMatchObject([{ issue: { assigneeUserId: ownerId } }]);
       expect(full.data.issue.labelIds).toHaveLength(1);
       expect(full.data.issue.cycle).toMatchObject({ name: 'Sprint 1' });
       expect(full.data.feed.length).toBeGreaterThan(0);
@@ -364,6 +381,45 @@ describe('share', () => {
       expect(opened.status).toBe(404);
     });
 
+    it.each([
+      { match: 'all', shown: ['both'] },
+      { match: 'any', shown: ['both', 'status', 'priority'] },
+    ] as const)(
+      'shows the issues that meet $match of the view conditions',
+      async ({ match, shown }) => {
+        const { asOwner, issueId, columnId } = await setup();
+        const project = asOwner.projects({ projectKey: 'MKT' });
+        const board = await project.get();
+        const otherColumn = board.data!.columns[1].id;
+        const issues = {
+          status: issueId,
+          priority: (await project.issues.post({ columnId: otherColumn, title: 'Urgent' })).data!
+            .id,
+          both: (await project.issues.post({ columnId, title: 'Both', priority: 'urgent' })).data!
+            .id,
+          neither: (await project.issues.post({ columnId: otherColumn, title: 'Neither' })).data!
+            .id,
+        };
+        await asOwner.issues({ issueId: issues.priority }).patch({ priority: 'urgent' });
+        const view = await project.views.post({
+          name: 'Filtered',
+          filters: {
+            ...(match === 'any' && { match }),
+            conditions: [
+              { id: 'c1', field: 'status', op: 'is', values: [columnId] },
+              { id: 'c2', field: 'priority', op: 'is', values: ['urgent'] },
+            ],
+          },
+        });
+        const token = (await asOwner.views({ viewId: view.data!.id }).share.post()).data!.token;
+
+        const shared = await api.share.view({ token }).get();
+        const ids = shared.data.issues.map((i: { id: number }) => i.id);
+
+        expect(ids.sort()).toEqual(shown.map((name) => issues[name]).sort());
+      },
+    );
+
     it('excludes issues a cycle or initiative filter hides, by id and by status', async () => {
       const { asOwner, issueId, columnId } = await setup();
       const project = asOwner.projects({ projectKey: 'MKT' });
@@ -401,6 +457,23 @@ describe('share', () => {
         expect(ids).toContain(issueId);
         expect(ids).not.toContain(outside.data!.id);
       }
+    });
+
+    it.each([
+      { creator: 'owner', shown: true },
+      { creator: 'nobody', shown: false },
+    ] as const)('filters a shared view by creator ($creator)', async ({ creator, shown }) => {
+      const { asOwner, ownerId, issueId } = await setup();
+      const values = [creator === 'owner' ? ownerId : null];
+      const view = await asOwner.projects({ projectKey: 'MKT' }).views.post({
+        name: 'Filtered',
+        filters: { conditions: [{ id: 'c1', field: 'creator', op: 'is', values }] },
+      });
+      const token = (await asOwner.views({ viewId: view.data!.id }).share.post()).data!.token;
+
+      const shared = await api.share.view({ token }).get();
+      const ids = shared.data.issues.map((i: { id: number }) => i.id);
+      expect(ids.includes(issueId)).toBe(shown);
     });
 
     it('leaves relations to issues the view filter hides out of the board and the opened issue', async () => {
@@ -783,17 +856,17 @@ describe('share', () => {
       const shared = await api.share.document({ token }).get();
       expect(shared.status).toBe(200);
       expect(shared.data.document).toMatchObject({ id: root.id, title: 'Root', content: '# Root' });
-      expect(shared.data.project).toEqual({ name: 'Marketing', key: 'MKT' });
+      expect(shared.data.space).toEqual({ name: 'Marketing', key: 'MKT' });
       expect(shared.data.pages).toEqual([
         { id: root.id, parentId: null, title: 'Root', icon: null },
       ]);
 
-      const read = await documents(asOwner)({ documentId: root.id }).get();
+      const read = await asOwner.documents({ documentId: root.id }).get();
       expect(read.data).toMatchObject({ shareToken: token, shareIncludeChildren: false });
 
       expect((await asOwner.documents({ documentId: root.id }).share.delete()).status).toBe(204);
       expect((await api.share.document({ token }).get()).status).toBe(404);
-      const after = await documents(asOwner)({ documentId: root.id }).get();
+      const after = await asOwner.documents({ documentId: root.id }).get();
       expect(after.data!.shareToken).toBeNull();
     });
 
@@ -814,7 +887,7 @@ describe('share', () => {
       expect((await api.share.document({ token }).get()).data.issues).toEqual([]);
 
       await share.post({ includeIssues: true });
-      const read = await documents(asOwner)({ documentId: doc.id }).get();
+      const read = await asOwner.documents({ documentId: doc.id }).get();
       expect(read.data).toMatchObject({ shareIncludeIssues: true, shareIncludeChildren: false });
       const state = { name: expect.any(String), color: expect.any(String) };
       const shared = await api.share.document({ token }).get();
@@ -869,7 +942,7 @@ describe('share', () => {
       const doc = (await documents(asOwner).post({ title: 'Notes', content: 'See MKT-1.' })).data!;
       const other = (await documents(asOwner).post({ title: 'Other' })).data!;
       const asset = (
-        await documents(asOwner)({ documentId: doc.id }).assets.post({
+        await asOwner.documents({ documentId: doc.id }).assets.post({
           file: new File(['bytes'], 'shot.png', { type: 'image/png' }),
         })
       ).data!;
@@ -934,7 +1007,7 @@ describe('share', () => {
       ).data!;
       expect((await subpage(token, secret.id)).status).toBe(404);
 
-      await documents(asOwner)({ documentId: child.id }).archive.post({ version: child.version });
+      await asOwner.documents({ documentId: child.id }).archive.post({ version: child.version });
       const shared = await api.share.document({ token }).get();
       expect(shared.data.pages.map((p: { id: number }) => p.id)).toEqual([root.id]);
       expect((await subpage(token, child.id)).status).toBe(404);
@@ -944,10 +1017,10 @@ describe('share', () => {
     it('serves no archived page, and refuses to share one', async () => {
       const { asOwner, root, sibling } = await tree();
       const { token } = (await asOwner.documents({ documentId: root.id }).share.post()).data!;
-      await documents(asOwner)({ documentId: root.id }).archive.post({ version: root.version });
+      await asOwner.documents({ documentId: root.id }).archive.post({ version: root.version });
       expect((await api.share.document({ token }).get()).status).toBe(404);
 
-      await documents(asOwner)({ documentId: sibling.id }).archive.post({
+      await asOwner.documents({ documentId: sibling.id }).archive.post({
         version: sibling.version,
       });
       const res = await asOwner.documents({ documentId: sibling.id }).share.post();
@@ -961,10 +1034,10 @@ describe('share', () => {
       const { token } = (await rootShare.post({ includeChildren: true })).data!;
       const { token: childToken } = (await childShare.post()).data!;
 
-      await documents(asOwner)({ documentId: root.id }).archive.post({ version: root.version });
+      await asOwner.documents({ documentId: root.id }).archive.post({ version: root.version });
       const [rootRow, childRow] = await Promise.all(
         [root.id, child.id].map(
-          async (id) => (await documents(asOwner)({ documentId: id }).get()).data!,
+          async (id) => (await asOwner.documents({ documentId: id }).get()).data!,
         ),
       );
       expect(rootRow).toMatchObject({ shareToken: null, shareIncludeChildren: false });
@@ -972,8 +1045,8 @@ describe('share', () => {
       expect((await api.share.document({ token }).get()).status).toBe(404);
       expect((await api.share.document({ token: childToken }).get()).status).toBe(404);
 
-      await documents(asOwner)({ documentId: root.id }).restore.post({ version: rootRow.version });
-      const restored = (await documents(asOwner)({ documentId: root.id }).get()).data!;
+      await asOwner.documents({ documentId: root.id }).restore.post({ version: rootRow.version });
+      const restored = (await asOwner.documents({ documentId: root.id }).get()).data!;
       expect(restored.shareToken).toBeNull();
       expect((await api.share.document({ token }).get()).status).toBe(404);
       const again = (await rootShare.post()).data!;
@@ -986,12 +1059,12 @@ describe('share', () => {
       expect((await asOwner.documents({ documentId: secret.id }).share.post()).status).toBe(404);
 
       const { token } = (await asOwner.documents({ documentId: root.id }).share.post()).data!;
-      const made = await documents(asOwner)({ documentId: root.id }).access.post({
+      const made = await asOwner.documents({ documentId: root.id }).access.post({
         version: root.version,
         isPrivate: true,
       });
       expect(made.data).toMatchObject({ isPrivate: true, shareToken: null });
-      await documents(asOwner)({ documentId: root.id }).access.post({
+      await asOwner.documents({ documentId: root.id }).access.post({
         version: made.data!.version,
         isPrivate: false,
       });
@@ -1011,14 +1084,14 @@ describe('share', () => {
         .set({ shareExpiresAt: new Date(Date.now() - 1000) })
         .where(eq(projectDocument.id, root.id));
       expect((await api.share.document({ token: first.token }).get()).status).toBe(404);
-      const read = await documents(asOwner)({ documentId: root.id }).get();
+      const read = await asOwner.documents({ documentId: root.id }).get();
       expect(read.data).toMatchObject({ shareToken: null, shareExpiresAt: null });
 
       expect(await sweepExpiredShares()).toBe(1);
       const again = (await asOwner.documents({ documentId: root.id }).share.post()).data!;
       expect(again.token).not.toBe(first.token);
       expect(again.expiresAt).toBeNull();
-      const reread = await documents(asOwner)({ documentId: root.id }).get();
+      const reread = await asOwner.documents({ documentId: root.id }).get();
       expect(reread.data!.shareIncludeChildren).toBe(false);
       expect((await api.share.document({ token: first.token }).get()).status).toBe(404);
     });
@@ -1045,7 +1118,10 @@ describe('share', () => {
       // Documents edit shares the page; turning on linked issues also takes work_items edit.
       const editorRole = await createRole(asOwner, 'MKT', {
         name: 'Doc editor',
-        permissions: { documents: { read: true, edit: true }, work_items: { read: true } },
+        permissions: {
+          documents: { read: true, create: true, edit: true },
+          work_items: { read: true },
+        },
       });
       await asOwner
         .projects({ projectKey: 'MKT' })
@@ -1065,20 +1141,24 @@ describe('share', () => {
       const { asOwner, root, sibling, child } = await tree();
       const upload = async (documentId: number) =>
         (
-          await documents(asOwner)({ documentId }).assets.post({
+          await asOwner.documents({ documentId }).assets.post({
             file: new File([`bytes of ${documentId}`], 'shot.png', { type: 'image/png' }),
           })
         ).data!;
       const own = await upload(root.id);
       const below = await upload(child.id);
       const beside = await upload(sibling.id);
-      await documents(asOwner)({ documentId: root.id }).patch({
+      await asOwner.documents({ documentId: root.id }).patch({
         version: root.version,
         content: `![own](/protected-media${own.url})\n\n![beside](/protected-media${beside.url})`,
+        cover: `/protected-media${own.url}`,
       });
 
       const { token } = (await asOwner.documents({ documentId: root.id }).share.post()).data!;
       const shared = await api.share.document({ token }).get();
+      expect(shared.data.document.cover).toBe(
+        `/media/share/document/${token}/assets/${own.id}/raw`,
+      );
       expect(shared.data.document.content).toBe(
         `![own](/media/share/document/${token}/assets/${own.id}/raw)\n\n` +
           `![beside](/media/share/document/${token}/assets/${beside.id}/raw)`,

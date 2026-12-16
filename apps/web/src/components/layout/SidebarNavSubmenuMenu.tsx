@@ -1,5 +1,6 @@
+import { isValidElement } from 'react';
 import Link from 'next/link';
-import type { LucideIcon } from 'lucide-react';
+import type { AnimatedIcon } from '@/lib/animatedIcon';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,7 +17,7 @@ export default function SidebarNavSubmenuMenu({
   label,
   items,
 }: {
-  icon: LucideIcon;
+  icon: AnimatedIcon;
   label: string;
   items: SidebarNavSubmenuItem[];
 }) {
@@ -25,17 +26,19 @@ export default function SidebarNavSubmenuMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <SidebarMenuButton tooltip={label} isActive={items.some((i) => i.active)}>
-            <Icon />
+            <Icon size={16} className="shrink-0" />
             <span>{label}</span>
           </SidebarMenuButton>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-48 rounded-lg" align="start" side="right">
+        <DropdownMenuContent className="max-w-80 min-w-48 rounded-lg" align="start" side="right">
           <DropdownMenuLabel className="text-xs text-muted-foreground">{label}</DropdownMenuLabel>
           {items.map((item) => (
             <DropdownMenuItem key={item.key} asChild className="gap-2">
               <Link href={item.href}>
-                <item.icon />
-                <span>{item.label}</span>
+                {isValidElement(item.icon) ? item.icon : <item.icon />}
+                <span dir="auto" className="truncate">
+                  {item.label}
+                </span>
               </Link>
             </DropdownMenuItem>
           ))}

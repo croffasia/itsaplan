@@ -2,6 +2,7 @@
   "account": {
     "profile": "Profil",
     "preferences": "Préférences",
+    "notifications": "Notifications",
     "accounts": "Comptes",
     "security": "Sécurité",
     "api-keys": "Clés d'API",
@@ -56,6 +57,14 @@
     "telegram": {
       "label": "Telegram",
       "description": "Le bot auquel les utilisateurs relient leur compte Telegram, et celui qui envoie les notifications Telegram des projets sans bot dédié."
+    },
+    "slack": {
+      "label": "Slack",
+      "description": "Envoie les notifications en messages directs Slack."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Envoie les notifications en messages directs Discord."
     },
     "email": {
       "label": "Fournisseur d'e-mail",
@@ -120,12 +129,12 @@
       "description": "Envoyez les événements du projet vers des URL externes, signés avec un secret propre à chaque webhook."
     },
     "forms": {
-      "label": "Formulaires",
-      "description": "Toute personne disposant du lien crée ici un ticket."
+      "label": "Demandes",
+      "description": "Comment les personnes extérieures à l'équipe envoient des demandes au projet."
     },
     "git": {
       "label": "Dépôts",
-      "description": "Fermez les tickets quand leurs pull requests sont fusionnées sur GitHub, GitLab, Gitea, Forgejo ou Bitbucket."
+      "description": "Fermez les tickets quand leurs pull requests sont fusionnées, et synchronisez les tickets du dépôt avec le tableau."
     },
     "import-export": {
       "label": "Import/Export",
@@ -134,14 +143,10 @@
     "ai-agents": {
       "label": "Agents",
       "description": "Des comptes bots auxquels vous pouvez déléguer des tickets."
-    },
-    "queue": {
-      "label": "Exécutions d'agents",
-      "description": "Exécutions des agents internes et externes du projet : en cours, en attente et passées."
     }
   },
   "previews": {
-    "available": "Disponible dans Cloud et dans Pro auto-hébergé.",
+    "available": "Disponible dans It's a Plan Pro.",
     "dashboard": {
       "title": "Tableau de bord",
       "description": "L'activité des équipes et des projets de cet espace de travail.",
@@ -210,20 +215,21 @@
       }
     },
     "forms": {
-      "new": "Nouveau formulaire",
-      "columns": {
-        "form": "Formulaire",
-        "link": "Lien"
+      "channels": "Canaux",
+      "channelsHint": "Un formulaire sur un lien ou sur votre site, ou l'API.",
+      "queueHint": "Une page du projet pour répondre aux demandes et en faire des tickets.",
+      "queueTabs": {
+        "queued": "En attente",
+        "snoozed": "Reportées",
+        "decided": "Traitées"
       },
-      "enabled": "Accepte les demandes",
-      "tabs": {
-        "form": "Formulaire",
-        "questions": "Questions",
-        "issue": "Ticket",
-        "design": "Apparence"
+      "dock": {
+        "reply": "Répondre",
+        "accept": "Accepter",
+        "merge": "Fusionner",
+        "decline": "Refuser",
+        "snooze": "Reporter"
       },
-      "questionsHint": "Le nom et l'e-mail sont toujours demandés.",
-      "preview": "Aperçu",
       "name": "Votre nom",
       "email": "E-mail"
     },
@@ -252,7 +258,7 @@
       "description": "La page où chacun envoie des demandes aux projets de l'espace de travail et les suit.",
       "general": "Général",
       "forms": "Formulaires publics",
-      "formsHint": "Les projets de l'espace de travail peuvent publier des formulaires que toute personne avec le lien remplit. Désactivé, leurs formulaires et portails ne s'ouvrent plus et les projets perdent leur section Formulaires ; rien n'est supprimé.",
+      "formsHint": "Les projets de l'espace de travail peuvent publier des formulaires que toute personne avec le lien remplit. Désactivé, leurs formulaires et portails ne s'ouvrent plus et les projets perdent leur section Demandes ; rien n'est supprimé.",
       "name": "Nom",
       "nameHint": "Ce que les gens voient sur le portail et dans ses e-mails à la place du nom de l'espace de travail. Vide, c'est le nom de l'espace de travail.",
       "address": "Adresse",
@@ -262,6 +268,28 @@
       "logoHint": "Affiché sur le portail et sur les formulaires à la place du nom du portail. Un seul logo sert aux deux thèmes.",
       "light": "Thème clair",
       "dark": "Thème sombre"
+    },
+    "documentTemplates": {
+      "title": "Modèles",
+      "description": "Les modèles de page et les blocs dont chaque projet de l’espace de travail peut partir. Seuls le propriétaire et les admins de l’espace de travail voient cette page.",
+      "pages": "Modèles de page",
+      "pagesPlans": "Dans It's a Plan Pro avec les offres Team et Pro, et avec toutes les offres d'It's a Plan Cloud.",
+      "blocks": "Blocs",
+      "blocksPlans": "Dans It's a Plan Pro avec l'offre Pro, et avec l'offre Business d'It's a Plan Cloud.",
+      "columns": {
+        "name": "Nom",
+        "offeredIn": "Proposé dans",
+        "updatedBy": "Modifié par",
+        "updated": "Modifié"
+      },
+      "samples": {
+        "meeting": "Compte rendu de réunion",
+        "brief": "Note de cadrage",
+        "postmortem": "Post-mortem d'incident",
+        "decision": "Fiche de décision",
+        "risks": "Risques et parades",
+        "checklist": "Checklist de mise en production"
+      }
     }
   }
 }

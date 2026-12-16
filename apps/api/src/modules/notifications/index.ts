@@ -3,6 +3,7 @@ import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
+import { idList } from '#shared/schemas';
 import { errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { isMcpRequest } from '#shared/mcp-request';
@@ -31,6 +32,8 @@ import {
   type NotificationFilters,
   type DeleteScope,
 } from './service';
+
+// The query pattern admits only a list of positive ids.
 
 // Inbox: the session user's own notifications across every project they are a
 // member of. Every route is scoped to that user (no project permission needed to
@@ -66,6 +69,9 @@ export const notificationRoutes = new Elysia({
       }
       if (query.from) filters.fromUserId = query.from;
       if (query.projectId) filters.projectId = Number(query.projectId);
+      filters.projectIds = idList(query.projectIds);
+      filters.teamIds = idList(query.teamIds);
+      filters.workspaceId = query.workspaceId;
       filters.includeRead = query.includeRead !== 'false';
       filters.includeSnoozed = query.includeSnoozed === 'true';
       filters.mcpOnly = isMcpRequest(request.headers);
@@ -76,9 +82,7 @@ export const notificationRoutes = new Elysia({
       response: { 200: NotificationPageResponse, ...errors(401) },
       detail: {
         summary: 'List inbox notifications',
-        description:
-          "List the caller's own inbox notifications, newest first. Pass includeRead 'false' " +
-          'for unread only, and nextCursor as cursor for the next page.',
+        description: 'List your inbox notifications, newest first.',
         ...mcpTool('list_notifications'),
       },
     },
@@ -89,15 +93,21 @@ export const notificationRoutes = new Elysia({
     '/notifications/unread',
     async ({ user, query, request }) => {
       const userId = requireUser(user).id;
-      const projectId = query.projectId ? Number(query.projectId) : undefined;
-      return { unread: await unreadCount(userId, projectId, isMcpRequest(request.headers)) };
+      const unread = await unreadCount(userId, {
+        projectId: query.projectId ? Number(query.projectId) : undefined,
+        projectIds: idList(query.projectIds),
+        teamIds: idList(query.teamIds),
+        workspaceId: query.workspaceId,
+        mcpOnly: isMcpRequest(request.headers),
+      });
+      return { unread };
     },
     {
       query: unreadCountQuery,
       response: { 200: UnreadCountResponse, ...errors(401) },
       detail: {
         summary: 'Get unread notification count',
-        description: "Count the caller's unread inbox notifications, in all projects or one.",
+        description: 'Count your unread inbox notifications, in all projects, one or several.',
         ...mcpTool('get_unread_notification_count'),
       },
     },
@@ -108,6 +118,9 @@ export const notificationRoutes = new Elysia({
     async ({ user, body, request }) => {
       const userId = requireUser(user).id;
       const count = await markAllRead(userId, body?.projectId, {
+        projectIds: body?.projectIds,
+        teamIds: body?.teamIds,
+        workspaceId: body?.workspaceId,
         types: body?.types,
         fromUserId: body?.from,
         includeRead: body?.includeRead,
@@ -122,8 +135,8 @@ export const notificationRoutes = new Elysia({
       detail: {
         summary: 'Mark all notifications read',
         description:
-          "Mark the caller's unread inbox notifications read, in all projects or one. " +
-          'Returns how many changed.',
+          'Mark your unread inbox notifications as read, in ' +
+          'all projects or one. Returns the number changed.',
         ...mcpTool('mark_all_notifications_read'),
       },
     },
@@ -143,6 +156,9 @@ export const notificationRoutes = new Elysia({
         types = supplied as NotificationType[];
       }
       const count = await deleteNotifications(userId, scope, projectId, {
+        projectIds: idList(query.projectIds),
+        teamIds: idList(query.teamIds),
+        workspaceId: query.workspaceId,
         types,
         fromUserId: query.from,
         includeRead: query.includeRead !== 'false',
@@ -178,8 +194,7 @@ export const notificationRoutes = new Elysia({
       response: { 204: t.Void(), ...errors(401, 404) },
       detail: {
         summary: 'Mark a notification read or unread',
-        description:
-          "Mark one of the caller's inbox notifications read, or unread with read false.",
+        description: 'Mark one of your inbox notifications as read, or as unread with read false.',
         ...mcpTool('mark_notification_read'),
       },
     },

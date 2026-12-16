@@ -12,6 +12,7 @@ type FilterField =
   | 'statusType'
   | 'assignee'
   | 'delegate'
+  | 'creator'
   | 'priority'
   | 'type'
   | 'initiative'
@@ -35,6 +36,8 @@ interface FilterCondition {
 
 interface FilterSet {
   conditions: FilterCondition[];
+  // 'any': an issue shows when it meets at least one condition; left out, all of them.
+  match?: 'any';
 }
 
 const DATE_FIELDS: FilterField[] = ['dueDate', 'startDate', 'created', 'updated'];
@@ -65,7 +68,7 @@ function toFilterSet(raw: unknown): FilterSet {
     (c): c is FilterCondition =>
       !!c && typeof c === 'object' && typeof (c as FilterCondition).field === 'string',
   );
-  return { conditions: valid };
+  return { conditions: valid, match: (raw as FilterSet).match === 'any' ? 'any' : undefined };
 }
 
 function toDay(value: string | null): string | null {
@@ -86,6 +89,8 @@ function builtinSetValues(
       return [issue.assigneeUserId];
     case 'delegate':
       return [issue.delegateUserId];
+    case 'creator':
+      return [issue.createdByUserId];
     case 'priority':
       return [issue.priority];
     case 'type':
@@ -122,6 +127,7 @@ function customFieldValues(issue: IssueRow, fieldId: number): FilterValue[] {
   const entry = issue.fieldValues.find((v) => v.fieldId === fieldId);
   if (!entry) return [null];
   if (entry.optionIds.length) return entry.optionIds;
+  if (entry.userIds?.length) return entry.userIds;
   return [entry.value];
 }
 
@@ -182,10 +188,12 @@ export function applyFilters(
   rawFilters: unknown,
   columns: ColumnRow[],
 ): IssueRow[] {
-  const active = toFilterSet(rawFilters).conditions.filter(isEffectiveCondition);
+  const filters = toFilterSet(rawFilters);
+  const active = filters.conditions.filter(isEffectiveCondition);
   if (active.length === 0) return issues;
   const columnStateType = new Map(columns.map((c) => [c.id, c.stateType]));
-  return issues.filter((issue) =>
-    active.every((cond) => matchCondition(issue, cond, columnStateType)),
-  );
+  return issues.filter((issue) => {
+    const matches = (cond: FilterCondition) => matchCondition(issue, cond, columnStateType);
+    return filters.match === 'any' ? active.some(matches) : active.every(matches);
+  });
 }

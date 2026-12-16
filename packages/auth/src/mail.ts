@@ -19,9 +19,37 @@ import { eq, inArray } from 'drizzle-orm';
 import { getEmailTemplateSettings } from './instance';
 import { trustedOrigins } from './origins';
 
-function emailSite(): EmailSite {
+// The name and the logo of the instance, in its emails and what it writes elsewhere, as a
+// comment on a pull request. A build can give its own: a field it leaves out is the product's,
+// and a logo of null leaves the email layout's image out.
+export interface InstanceBrand {
+  name?: string;
+  logoUrl?: string | null;
+}
+
+type InstanceBrandProvider = () => Promise<InstanceBrand>;
+
+const productBrand: InstanceBrandProvider = async () => ({});
+let instanceBrand = productBrand;
+
+// Without a provider, the product's.
+export function setInstanceBrand(provider?: InstanceBrandProvider): void {
+  instanceBrand = provider ?? productBrand;
+}
+
+// The instance's name.
+export async function instanceName(): Promise<string> {
+  return (await instanceBrand()).name ?? "It's a Plan";
+}
+
+async function emailSite(): Promise<EmailSite> {
   const url = trustedOrigins[0];
-  return { name: "It's a Plan", url, logoUrl: `${url}/icon-192.png` };
+  const brand = await instanceBrand();
+  return {
+    name: brand.name ?? "It's a Plan",
+    url,
+    logoUrl: brand.logoUrl === undefined ? `${url}/icon-192.png` : brand.logoUrl,
+  };
 }
 
 export async function composeEmail(
@@ -39,15 +67,15 @@ export async function composeEmail(
     locale,
     vars,
     url,
-    site: emailSite(),
+    site: await emailSite(),
   });
 }
 
-export function composeEmailDraft(
+export async function composeEmailDraft(
   template: EmailTemplate,
   draft: { locale: Locale; text: EmailText; layout: EmailLayout },
-): RenderedEmail {
-  const site = emailSite();
+): Promise<RenderedEmail> {
+  const site = await emailSite();
   return renderEmail({
     ...draft,
     vars: template.samples,

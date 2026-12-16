@@ -1,25 +1,18 @@
 import Link from 'next/link';
-import {
-  ArrowUpRight,
-  Ban,
-  Check,
-  ChevronLeft,
-  Clock,
-  Link2,
-  LoaderCircle,
-  Send,
-  X,
-} from 'lucide-react';
+import { ArrowUpRight, Ban, Check, ChevronLeft, Clock, LoaderCircle, Send, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { cn } from '@/lib/utils';
 import { useRelativeTime } from '@/context/relativeTimeContext';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { issuePath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import { outcomeDetail } from '../utils/outcomeDetail';
 import { runIssueKey } from '../utils/runIssueKey';
+import { runPath } from '../utils/runPath';
 import { waitsForRunner } from '../utils/waitsForRunner';
+import RunnerQueueCopyLink from './RunnerQueueCopyLink';
+import RunnerQueueRunStopButton from './RunnerQueueRunStopButton';
 
 const OUTCOME = {
   success: [Check, 'bg-green-500/15 text-green-500'],
@@ -29,42 +22,38 @@ const OUTCOME = {
   canceled: [Ban, 'bg-muted text-muted-foreground'],
 } as const;
 
-// How the run went and what it ran on, with its links. A phone, which hides the list while
-// a run is open, also gets the way back to it.
+// How the run went and what it ran on, with its links. On the page of `listPath` it also has
+// the link to the run and, on a phone, which hides the list while a run is open, the way
+// back to it; in the side panel both are in the bar over it.
 export default function RunnerQueueRunHeader({
   run,
   listPath,
 }: {
   run: RunnerQueueRun;
-  listPath: string;
+  listPath?: string;
 }) {
   const t = useTranslations('issue.agentRuns');
   const relativeTime = useRelativeTime();
+  const ws = useWorkspaceSlug();
   const [StateIcon, tone] = OUTCOME[run.executionState];
   const Icon = run.executionState === 'queued' && run.runnerState === 'push' ? Send : StateIcon;
   const detail = outcomeDetail(run, t, relativeTime);
   const issueKey = runIssueKey(run);
-  const href = run.sequenceNumber == null ? null : issuePath(run.projectRef, run.sequenceNumber);
+  const href =
+    run.sequenceNumber == null ? null : issuePath(ws, run.projectRef, run.sequenceNumber);
   const hasSubtitle = href !== null || !!run.scheduleName;
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success(t('linkCopied'));
-    } catch {
-      // Clipboard can be blocked (no permission / insecure origin); ignore.
-    }
-  }
 
   return (
     <header className="space-y-4">
-      <Link
-        href={listPath}
-        className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground md:hidden"
-      >
-        <ChevronLeft aria-hidden className="size-3.5 rtl:rotate-180" />
-        {t('queueTitle')}
-      </Link>
+      {listPath && (
+        <Link
+          href={listPath}
+          className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground md:hidden"
+        >
+          <ChevronLeft aria-hidden className="size-3.5 rtl:rotate-180" />
+          {t('queueTitle')}
+        </Link>
+      )}
       <div
         className={cn(
           'flex flex-wrap gap-x-3.5 gap-y-3',
@@ -74,13 +63,13 @@ export default function RunnerQueueRunHeader({
         <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', tone)}>
           <Icon aria-hidden className="size-5" />
         </span>
-        <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="min-w-0 flex-1 basis-60 space-y-0.5">
           <h2 className="text-xl font-semibold">
             {waitsForRunner(run) ? t('waitingForRunner') : t(run.executionState)}
             {detail && <span className="font-normal text-muted-foreground"> · {detail}</span>}
           </h2>
           {hasSubtitle && (
-            <p className="truncate text-sm">
+            <p className="line-clamp-2 text-sm">
               {href ? (
                 <Link
                   href={href}
@@ -103,14 +92,8 @@ export default function RunnerQueueRunHeader({
           )}
         </div>
         <span className="flex items-center gap-1.5">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t('copyLink')}
-            onClick={() => void copyLink()}
-          >
-            <Link2 />
-          </Button>
+          {listPath && <RunnerQueueCopyLink path={runPath(ws, run, listPath)} />}
+          <RunnerQueueRunStopButton run={run} />
           {href && (
             <Button asChild variant="secondary" size="sm">
               <Link href={href} target="_blank" rel="noopener noreferrer">

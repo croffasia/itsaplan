@@ -213,6 +213,8 @@ export const app = new Elysia()
                 description: "Current user's avatar image (upload and raw bytes)",
               },
               { name: 'Views', description: 'Saved work items views' },
+              { name: 'Boards', description: 'Work items of several projects on one board' },
+              { name: 'Favorites', description: 'Your own shortcuts, ordered and in folders' },
               { name: 'Share', description: 'Public read-only sharing of issues and views' },
               { name: 'Actions', description: 'Project automation actions' },
               { name: 'Webhooks', description: 'Outgoing webhook subscriptions' },
@@ -234,6 +236,8 @@ export const app = new Elysia()
                 name: 'Telegram',
                 description: "The session user's linked Telegram account",
               },
+              { name: 'Slack', description: "The session user's connected Slack accounts" },
+              { name: 'Discord', description: "The session user's connected Discord account" },
               { name: 'Push', description: "The session user's Web Push subscriptions" },
               {
                 name: 'Analytics',

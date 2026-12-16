@@ -8,6 +8,7 @@ import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { dashboardPath, dashboardsPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDashboardsQuery } from '@/services/dashboards.service';
 import type { WidgetType } from '@/utils/dashboardWidgets';
@@ -30,6 +31,7 @@ export default function DashboardsPage() {
   const params = useParams<{ dashboardId?: string }>();
   const router = useRouter();
   const projectKey = useShellRoute().projectKey ?? '';
+  const ws = useWorkspaceSlug();
 
   const { data: dashboards, isLoading, isFetching, isSuccess } = useDashboardsQuery(projectKey);
   const [editing, setEditing] = useState(false);
@@ -69,7 +71,7 @@ export default function DashboardsPage() {
 
   const selectDashboard = (id: number | null) => {
     stopEditing();
-    router.push(id != null ? dashboardPath(projectKey, id) : dashboardsPath(projectKey));
+    router.push(id != null ? dashboardPath(ws, projectKey, id) : dashboardsPath(ws, projectKey));
   };
 
   const editor = useDashboardEditor(projectKey, list, activeDashboardId, selectDashboard);
@@ -77,8 +79,8 @@ export default function DashboardsPage() {
   const addedWidgets = addedIds.flatMap((id) => editor.layout.filter((w) => w.id === id));
 
   useEffect(() => {
-    if (missingDashboard) router.replace(dashboardsPath(projectKey));
-  }, [missingDashboard, projectKey, router]);
+    if (missingDashboard) router.replace(dashboardsPath(ws, projectKey));
+  }, [missingDashboard, ws, projectKey, router]);
 
   if (!project || isLoading || missingDashboard) {
     return (

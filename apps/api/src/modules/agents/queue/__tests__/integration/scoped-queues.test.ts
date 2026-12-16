@@ -12,8 +12,8 @@ import { claimDueRuns, enqueueAgentRun } from '../../../core/run-queue';
 
 type Api = ReturnType<typeof authedApi>;
 
-// Queues a run of a new internal agent on an issue of the project.
-async function queueRun(api: Api, projectKey: string, title: string) {
+// Queues a run of a new internal agent on an issue of the project, for `initiatorId` when set.
+async function queueRun(api: Api, projectKey: string, title: string, initiatorId?: string) {
   const agent = (
     await createAgent(api, projectKey, { name: title, username: title, kind: 'internal' })
   ).data!.agent;
@@ -24,6 +24,7 @@ async function queueRun(api: Api, projectKey: string, title: string) {
     projectId: agent.projects[0].id,
     issueId: issue.id,
     sourceActivityId: null,
+    requestedByUserId: initiatorId,
     prompt: title,
   });
 }
@@ -39,7 +40,7 @@ async function setup() {
   await api.teams({ teamId: second.id }).projects.post({ key: 'TWO', name: 'Two' });
   await queueRun(api, 'ONE', 'first');
   await queueRun(api, 'TWO', 'second');
-  return { api, workspaceId, teamId: first!.id };
+  return { api, workspaceId, teamId: first!.id, ownerId: owner.userId };
 }
 
 const titles = (page: { items: { issueTitle: string | null }[] }) =>
@@ -49,7 +50,7 @@ describe('team and workspace run queues', () => {
   beforeEach(resetDb);
 
   it("lists a team's projects in its queue and every team's in the workspace's", async () => {
-    const { api, workspaceId, teamId } = await setup();
+    const { api, workspaceId, teamId, ownerId } = await setup();
     const elsewhere = authedApi((await signUpTestUser()).cookie);
     await createProject(elsewhere, { key: 'OUT', name: 'Out' });
     await queueRun(elsewhere, 'OUT', 'outside');
@@ -59,6 +60,33 @@ describe('team and workspace run queues', () => {
     expect(titles(team)).toEqual(['first']);
     expect(titles(workspace)).toEqual(['first', 'second']);
     expect(workspace).toMatchObject({ total: 2, queued: 2, running: 0 });
+    const workspaceRuns = api.workspaces({ workspaceId })['agent-runs'];
+    const projects = (await workspaceRuns.projects.options.get()).data!;
+    expect(projects.map((entry) => entry.ref.split('.')[1]).sort()).toEqual(['ONE', 'TWO']);
+    // The owner started no run and the agents are members too: only the owner is listed.
+    const initiators = (await workspaceRuns.initiators.options.get()).data!;
+    expect(initiators.map((person) => person.id)).toEqual([ownerId]);
+  });
+
+  it('offers the projects and initiators of every queue the caller reads, for its filter', async () => {
+    const { api, ownerId } = await setup();
+    const elsewhere = authedApi((await signUpTestUser()).cookie);
+    await createProject(elsewhere, { key: 'OUT', name: 'Out' });
+    await queueRun(elsewhere, 'OUT', 'outside');
+
+    const runs = api['agent-runs'];
+    const projects = (await runs.projects.options.get()).data!;
+    expect(projects.map((project) => project.name).sort()).toEqual(['One', 'Two']);
+    // Over every workspace the members are left out: only whoever started a run is offered.
+    const initiators = async (query?: { projectIds: string }) =>
+      (await runs.initiators.options.get({ query: query ?? {} })).data!.map((person) => person.id);
+    expect(await initiators()).toEqual([]);
+    await queueRun(api, 'TWO', 'mine', ownerId);
+    expect(await initiators()).toEqual([ownerId]);
+    const idOf = (name: string) => String(projects.find((project) => project.name === name)!.id);
+    expect(await initiators({ projectIds: idOf('One') })).toEqual([]);
+    expect(await initiators({ projectIds: `${idOf('One')},${idOf('Two')}` })).toEqual([ownerId]);
+    expect((await runs.initiators.options.get({ query: { projectIds: '0' } })).status).toBe(400);
   });
 
   it('counts the runs in flight over the whole workspace from either', async () => {
@@ -120,6 +148,10 @@ describe('team and workspace run queues', () => {
     expect((await member.teams({ teamId })['agent-runs'].queue.get()).status).toBe(403);
     expect((await member.teams({ teamId })['agent-runs']['in-flight'].get()).status).toBe(403);
     expect((await member.workspaces({ workspaceId })['agent-runs'].queue.get()).status).toBe(404);
+    const memberWorkspaceRuns = member.workspaces({ workspaceId })['agent-runs'];
+    expect((await memberWorkspaceRuns.initiators.options.get()).status).toBe(404);
+    expect((await memberWorkspaceRuns.projects.options.get()).status).toBe(404);
+    expect((await member.teams({ teamId })['agent-runs'].projects.options.get()).status).toBe(403);
     expect((await member.workspaces({ workspaceId })['agent-runs']['in-flight'].get()).status).toBe(
       404,
     );

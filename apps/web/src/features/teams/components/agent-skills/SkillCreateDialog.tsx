@@ -154,7 +154,8 @@ export function SkillCreateDialog({
     setBusy(true);
     try {
       const input: NewSkillInput = { source, name: name.trim() || null, markdown };
-      onCreated?.([await create.mutateAsync(input)]);
+      const skill = await create.mutateAsync(input);
+      onCreated?.([skill]);
       onClose();
     } catch {
       setBusy(false);

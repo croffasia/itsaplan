@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { presetOf, type RunnerConfig } from './config';
-import { presetArgv, presetPrompt, type Preset } from './presets';
+import { tail } from './cut';
+import { presetArgv, presetPrompt, usableSession, type Preset } from './presets';
 
 // Runs one task: the command the preset builds, or the operator's own in a shell, with the
 // task on stdin and its context in the environment. Everything the agent needs beyond the
@@ -20,20 +21,11 @@ export interface Task {
 
 export interface Outcome {
   status: 'success' | 'failed';
-  output: string;
   error?: string;
 }
 
-// Only the tail of each stream is reported, so a long transcript still shows its ending —
-// the part that says what the agent did — without sending megabytes back.
-const OUTPUT_LIMIT = 8000;
-const ERROR_LIMIT = 400;
-
-// Applied as the output arrives, so a command that prints for half an hour does not buffer
-// all of it to have everything but the last few kilobytes thrown away.
-function tail(text: string, limit: number): string {
-  return text.length <= limit ? text : `…${text.slice(-limit)}`;
-}
+// The longest error the server takes: a failure is reported as a RUN_ERROR event too.
+const ERROR_LIMIT = 2000;
 
 function childEnv(config: RunnerConfig, task: Task): Record<string, string> {
   return {
@@ -47,8 +39,8 @@ function childEnv(config: RunnerConfig, task: Task): Record<string, string> {
 }
 
 // The command gets its own process group, so the Ctrl-C that stops the runner does not
-// reach it — the runner promises to finish what is in flight. The timeout and the
-// member's stop then have to kill that group themselves, or a command that is a
+// reach it — the runner promises to finish what is in flight. The timeout and a stop
+// then have to kill that group themselves, or a command that is a
 // pipeline leaves its children behind.
 function killGroup(pid: number): void {
   try {
@@ -77,18 +69,19 @@ function spawnArgs(
 function stdinText(preset: Preset | undefined, task: Task): string {
   if (!preset) return task.prompt;
   if (preset.promptVia === 'arg') return '';
-  return presetPrompt(preset, task.systemPrompt, task.prompt);
+  return presetPrompt(preset, task.systemPrompt, task.prompt, task.sessionId != null);
 }
 
-// `onData` sees stdout as it arrives, for a caller that reports the output while the
-// command is still running. `signal` ends the command the way the timeout does, for a
-// chat answer the member stopped.
+// `onData` is the only reader of stdout: the caller reads the answer and the transcript out
+// of it as it arrives. `signal` ends the command the way the timeout does, for a run or a
+// chat answer someone stopped.
 export async function execute(
   config: RunnerConfig,
   task: Task,
   opts: { onData?: (chunk: string) => void; signal?: AbortSignal } = {},
 ): Promise<Outcome> {
   const preset = presetOf(config);
+  task = { ...task, sessionId: usableSession(task.sessionId) };
   const [bin, args] = spawnArgs(config, preset, task);
   const child = spawn(bin, args, {
     cwd: config.cwd,
@@ -106,14 +99,12 @@ export async function execute(
   }, config.timeoutMs);
   opts.signal?.addEventListener('abort', kill, { once: true });
 
-  let stdout = '';
   let stderr = '';
   child.stdout.setEncoding('utf8');
   child.stderr.setEncoding('utf8');
-  child.stdout.on('data', (chunk: string) => {
-    stdout = tail(stdout + chunk, OUTPUT_LIMIT);
-    opts.onData?.(chunk);
-  });
+  child.stdout.on('data', (chunk: string) => opts.onData?.(chunk));
+  // Cut as it arrives, so a command that writes to stderr for half an hour does not buffer
+  // all of it. The end is kept: it says why the command stopped.
   child.stderr.on('data', (chunk: string) => {
     stderr = tail(stderr + chunk, ERROR_LIMIT);
   });
@@ -136,13 +127,11 @@ export async function execute(
     opts.signal?.removeEventListener('abort', kill);
   }
 
-  const output = stdout.trim();
-  if (code === 0) return { status: 'success', output };
+  if (code === 0) return { status: 'success' };
   // The timeout says more about the failure than whatever the command printed.
-  if (timedOut) return { status: 'failed', output, error: `Timed out after ${config.timeoutMs}ms` };
+  if (timedOut) return { status: 'failed', error: `Timed out after ${config.timeoutMs}ms` };
   return {
     status: 'failed',
-    output,
     error:
       stderr.trim() || (signal ? `Command killed by ${signal}` : `Command exited with ${code}`),
   };

@@ -5,6 +5,8 @@ import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { cn } from '@/lib/utils';
 import { formatTime } from '@/utils/dates';
 import { runIssueKey } from '../utils/runIssueKey';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { runPath } from '../utils/runPath';
 import { runTitle } from '../utils/runTitle';
 import RunnerQueueHistoryRow from './RunnerQueueHistoryRow';
 
@@ -26,11 +28,12 @@ export default function RunnerQueueHistoryGroup({
   acrossProjects,
 }: {
   runs: RunnerQueueRun[];
-  path: string;
+  path?: string;
   selectedId: number | null;
   acrossProjects: boolean;
 }) {
   const t = useTranslations('issue.agentRuns');
+  const ws = useWorkspaceSlug();
   const [toggled, setToggled] = useState<boolean | null>(null);
   const open = toggled ?? runs.some((run) => run.id === selectedId);
   const issueKey = runIssueKey(runs[0]);
@@ -79,7 +82,7 @@ export default function RunnerQueueHistoryGroup({
           <RunnerQueueHistoryRow
             key={run.id}
             run={run}
-            href={`${path}/${run.id}`}
+            href={runPath(ws, run, path)}
             selected={run.id === selectedId}
             acrossProjects={acrossProjects}
             nested

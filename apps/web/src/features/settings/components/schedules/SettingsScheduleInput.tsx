@@ -1,22 +1,24 @@
 import { useId } from 'react';
 import { SettingsSuggestionsInput, type InputSuggestion } from './SettingsSuggestionsInput';
 import { useScheduleClock } from '../../hooks/useScheduleClock';
-import { parseScheduleInput } from '../../utils/cronSchedule';
+import { nineOClock, parseScheduleInput } from '../../utils/cronSchedule';
 import { describeCronInDisplayZone } from '../../utils/cronZone';
 import { useTranslations } from 'next-intl';
 import DisplaySegmented from '@/components/layout/DisplaySegmented';
+import { formatTimeOfDay } from '@/utils/timeOfDay';
 
 // `value` is what the preset writes into the input, and `parseScheduleInput` reads
-// English phrases — so only the label is translated.
+// English phrases — so only the label is translated. `{time}` is 9:00 on the user's
+// clock, which the parser reads either way.
 const SCHEDULE_PRESETS = [
   { value: 'Every 15 minutes', labelKey: 'presetEvery15Minutes', description: '*/15 * * * *' },
   { value: 'Every hour', labelKey: 'presetEveryHour', description: '0 * * * *' },
   {
-    value: 'Every weekday at 9:00 AM',
+    value: 'Every weekday at {time}',
     labelKey: 'presetEveryWeekdayAt9',
     description: '0 9 * * 1-5',
   },
-  { value: 'Every day at 9:00 AM', labelKey: 'presetEveryDayAt9', description: '0 9 * * *' },
+  { value: 'Every day at {time}', labelKey: 'presetEveryDayAt9', description: '0 9 * * *' },
 ] as const;
 
 // The input takes UTC, the zone a cron runs in. The clock picked under it changes only the line
@@ -37,8 +39,8 @@ export function SettingsScheduleInput({
   const localTime = clock === 'local' && result.ok ? describeCronInDisplayZone(result.cron) : null;
   const messageId = useId();
   const scheduleSuggestions: InputSuggestion[] = SCHEDULE_PRESETS.map((preset) => ({
-    value: preset.value,
-    label: t(preset.labelKey),
+    value: preset.value.replace('{time}', nineOClock()),
+    label: t(preset.labelKey, { time: formatTimeOfDay('09:00') }),
     description: preset.description,
   }));
 

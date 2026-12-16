@@ -3,6 +3,7 @@ import {
   GOOGLE_REDIRECT_URI,
   OIDC_REDIRECT_URI,
   getAuthSettings,
+  personalWorkspacesAvailable,
   setAuthSettings,
   getEmailSettings,
   resolveEmailConfig,
@@ -27,7 +28,6 @@ import { HttpError, rethrowDuplicate } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { noContent } from '#shared/http';
-import { deleteProject } from '#modules/projects/service';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
 import {
   MappableProjectListResponse,
@@ -81,7 +81,6 @@ import {
   StorageSettingsBody,
   TelegramSettingsBody,
   TelegramSettingsResponse,
-  deleteUserQuery,
   listUsersQuery,
   projectParams,
   roleParams,
@@ -91,6 +90,7 @@ import {
   userParams,
 } from './model';
 import { deliverTestEmail } from './email-test';
+import { assertAuthFieldsOn, assertRouteSectionOn } from './sections';
 import {
   getEmailTemplates,
   previewEmail,
@@ -98,6 +98,13 @@ import {
   sendTestEmail,
 } from './email-templates';
 import { getInstanceBotSettings, setInstanceBotSettings } from '#modules/telegram/service';
+import { getInstanceSlackSettings, setInstanceSlackSettings } from '#modules/slack/service';
+import { InstanceSlackSettingsBody, InstanceSlackSettingsResponse } from '#modules/slack/model';
+import { getInstanceDiscordSettings, setInstanceDiscordSettings } from '#modules/discord/service';
+import {
+  InstanceDiscordSettingsBody,
+  InstanceDiscordSettingsResponse,
+} from '#modules/discord/model';
 import {
   setStorageSettings,
   getHotkeySettings,
@@ -113,10 +120,10 @@ import {
   setSharingSettings,
   getApiDocsSettings,
   setApiDocsSettings,
-  getApiKeySettings,
-  setApiKeySettings,
+  apiKeySettingsView,
+  saveApiKeySettings,
 } from '#modules/settings/service';
-import { getUpdateStatus } from '#modules/settings/updates';
+import { getReleaseHistory, getUpdateStatus } from '#modules/settings/updates';
 import { RoleResponse, createRoleBody, updateRoleBody } from '#modules/roles/model';
 import {
   createRole,
@@ -131,11 +138,13 @@ import {
   AgentSettingsSchema,
   ApiDocsSettingsSchema,
   ApiKeySettingsSchema,
+  ApiKeySettingsViewSchema,
   EmbedSitesSchema,
   HotkeyCombosSchema,
   JobSettingsBody,
   JobSettingsSchema,
   ProjectDefaultsSchema,
+  ReleaseHistoryResponse,
   SharingSettingsSchema,
   StorageSettingsSchema,
   UpdateStatusSchema,
@@ -180,9 +189,10 @@ function assertActiveSwitchable(lock: ActiveLock | null): void {
 export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
   .use(authContext)
   // Every route in this plugin is instance administration, so the role check runs
-  // once here instead of per route.
-  .onBeforeHandle(({ user }) => {
+  // once here instead of per route, with the check that its section is on.
+  .onBeforeHandle(({ user, path }) => {
     requireGod(user);
+    assertRouteSectionOn(path);
   })
 
   .get(
@@ -191,6 +201,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       ...(await getAuthSettings()),
       hasEmailProvider: await hasConfiguredEmailProvider(),
       hasSsoProvider: await hasSsoProvider(),
+      personalWorkspacesAvailable: personalWorkspacesAvailable(),
     }),
     {
       response: { 200: AuthSettingsResponse, ...errors(401, 403) },
@@ -205,6 +216,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
   .put(
     '/god/auth-settings',
     async ({ body }) => {
+      assertAuthFieldsOn(body);
       const ready = await hasConfiguredEmailProvider();
       // Verification mail and magic links have no way to reach the user without a
       // provider, so they cannot be turned on before one is configured.
@@ -218,7 +230,12 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
         throw new HttpError(400, 'Configure a single sign-on provider first');
       }
       const next = await setAuthSettings(body);
-      return { ...next, hasEmailProvider: ready, hasSsoProvider: sso };
+      return {
+        ...next,
+        hasEmailProvider: ready,
+        hasSsoProvider: sso,
+        personalWorkspacesAvailable: personalWorkspacesAvailable(),
+      };
     },
     {
       body: AuthSettingsBody,
@@ -593,22 +610,23 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     },
   })
 
-  .get('/god/api-key-settings', () => getApiKeySettings(), {
-    response: { 200: ApiKeySettingsSchema, ...errors(401, 403) },
+  .get('/god/api-key-settings', () => apiKeySettingsView(), {
+    response: { 200: ApiKeySettingsViewSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get the API key rate limit',
-      description: 'Get how many requests one API key may send per minute.',
+      description: 'Get how many requests one API key may send per minute, and the most it may be.',
     },
   })
 
-  .put('/god/api-key-settings', ({ body }) => setApiKeySettings(body), {
+  .put('/god/api-key-settings', ({ body }) => saveApiKeySettings(body), {
     body: ApiKeySettingsSchema,
-    response: { 200: ApiKeySettingsSchema, ...errors(400, 401, 403) },
+    response: { 200: ApiKeySettingsViewSchema, ...errors(400, 401, 403) },
     detail: {
       summary: 'Update the API key rate limit',
       description:
         'Set how many requests one API key may send per minute. A key over the limit is ' +
-        'answered with 429 and a Retry-After header. 0 sets no limit.',
+        'answered with 429 and a Retry-After header. 0 sets no limit, or leaves the cap where ' +
+        'the instance has one (`requestsPerMinuteCap`); a limit above the cap is refused.',
     },
   })
 
@@ -651,25 +669,33 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
     },
   })
 
-  // Whether a newer release is published, and the notes of the releases around the
-  // running one. Owner-only: they are the one who upgrades the instance, and the
-  // sidebar hides the indicator from everyone else. The version alone is readable by
-  // any signed-in user (/settings/version).
+  // Whether a newer release is published. Owner-only: they are the one who upgrades the
+  // instance, and the sidebar hides the indicator from everyone else. The version alone
+  // is readable by any signed-in user (/settings/version).
   .get('/god/updates', () => getUpdateStatus(), {
     response: { 200: UpdateStatusSchema, ...errors(401, 403) },
     detail: {
       summary: 'Get the update status',
       description:
-        'Get the running version, the newest published one, and the release notes. Every call reads the published releases upstream.',
+        'Get the running version and the newest published one. The release notes are at /god/updates/releases.',
     },
   })
 
-  .post('/god/updates/check', () => getUpdateStatus(true), {
-    response: { 200: UpdateStatusSchema, ...errors(401, 403) },
+  .get('/god/updates/releases', () => getReleaseHistory(), {
+    response: { 200: ReleaseHistoryResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'Get the release history',
+      description:
+        'Get the update status and the last releases, newest first, with their notes. The published releases are merged with the changelog of this build.',
+    },
+  })
+
+  .post('/god/updates/check', () => getReleaseHistory(true), {
+    response: { 200: ReleaseHistoryResponse, ...errors(401, 403) },
     detail: {
       summary: 'Check for updates now',
       description:
-        'Read the published releases on demand. Returns the update status either way: a failed check answers from the release history of this build.',
+        'Read the published releases on demand. Returns the release history either way: a failed check answers from the changelog of this build.',
     },
   })
 
@@ -709,6 +735,43 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       },
     },
   )
+
+  .get('/god/slack-settings', () => getInstanceSlackSettings(), {
+    response: { 200: InstanceSlackSettingsResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'Get Slack app settings',
+      description: 'Get the instance Slack app notifications go through (secrets redacted).',
+    },
+  })
+
+  .put('/god/slack-settings', ({ body }) => setInstanceSlackSettings(body), {
+    body: InstanceSlackSettingsBody,
+    response: { 200: InstanceSlackSettingsResponse, ...errors(400, 401, 403) },
+    detail: {
+      summary: 'Update Slack app settings',
+      description:
+        'Update the instance Slack app and whether it is in use. A new bot token is verified with Slack before it is stored.',
+    },
+  })
+
+  .get('/god/discord-settings', () => getInstanceDiscordSettings(), {
+    response: { 200: InstanceDiscordSettingsResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'Get Discord application settings',
+      description:
+        'Get the instance Discord application notifications go through (secrets redacted).',
+    },
+  })
+
+  .put('/god/discord-settings', ({ body }) => setInstanceDiscordSettings(body), {
+    body: InstanceDiscordSettingsBody,
+    response: { 200: InstanceDiscordSettingsResponse, ...errors(400, 401, 403) },
+    detail: {
+      summary: 'Update Discord application settings',
+      description:
+        'Update the instance Discord application and whether it is in use. A new bot token is verified with Discord before it is stored.',
+    },
+  })
 
   .get(
     '/god/users',
@@ -810,7 +873,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
 
   .delete(
     '/god/users/:userId',
-    async ({ params, query }) => {
+    async ({ params }) => {
       const target = await getInstanceUser(params.userId);
       if (!target) throw new HttpError(404, 'User not found');
       // An instance owner is not removable here: the role is what grants god mode,
@@ -820,34 +883,16 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       if (target.isAgent) {
         throw new HttpError(400, 'Delete the AI agent from its project instead');
       }
-      // Projects this user owns alone outside the workspaces they own. Their membership
-      // goes with the account, so the project would be left with nobody who can manage
-      // it (god mode does not bypass project membership). Either the caller takes those
-      // projects down with the account, or the request is refused until another owner is
-      // added. The ones in their own workspaces pass to the instance owner with it.
-      const sole = target.projects.filter(
-        (p) => p.role === 'owner' && p.ownerCount === 1 && !p.inOwnWorkspace,
-      );
-      if (sole.length > 0 && !query.withProjects) {
-        throw new HttpError(
-          400,
-          `This user is the only owner of ${sole.map((p) => p.projectKey).join(', ')}. Add another owner first, or delete the projects with the account.`,
-        );
-      }
-      if (query.withProjects) {
-        for (const p of sole) await deleteProject(p.projectId);
-      }
       await deleteInstanceUser(params.userId);
       return noContent();
     },
     {
       params: userParams,
-      query: deleteUserQuery,
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Delete a user',
         description:
-          'Remove an account from the instance, with its sessions, memberships and preferences. Optionally deletes the projects it owns alone; a workspace it owns goes with it while it holds no project or AI agent, and passes to the instance owner otherwise.',
+          'Remove an account from the instance, with its sessions, memberships and preferences. A workspace it owns goes with it while it holds no project or AI agent, and passes to the instance owner otherwise. The teams and projects it owns alone pass to the owner of their workspace.',
       },
     },
   )

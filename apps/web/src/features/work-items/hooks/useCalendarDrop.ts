@@ -3,9 +3,12 @@ import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { WeekStart } from '@/utils/viewSettings';
-import { dayInWeek, parseDropId, UNSCHEDULED_ID } from '../utils/calendar';
+import { dropDay } from '../utils/calendar';
+import { draggedIds } from '../utils/dnd';
 import type { useCalendarSchedule } from './useCalendarSchedule';
 
+// A drag carries the grabbed card, or the whole selection of unscheduled cards
+// when the grabbed one is part of it. A drop gives each issue the day it lands on.
 export function useCalendarDrop({
   project,
   schedule,
@@ -15,26 +18,30 @@ export function useCalendarDrop({
   schedule: ReturnType<typeof useCalendarSchedule>;
   weekStart: WeekStart;
 }) {
-  const [activeId, setActiveId] = useState<number | null>(null);
-  const find = (id: number | null): Issue | null =>
-    id == null ? null : (project.issues.find((i) => i.id === id) ?? null);
+  const [active, setActive] = useState<{ id: number; count: number } | null>(null);
+  const find = (id: number): Issue | null => project.issues.find((i) => i.id === id) ?? null;
 
   function onDragEnd(e: DragEndEvent) {
-    setActiveId(null);
-    const { active, over } = e;
-    const issue = find(Number(active.id));
-    if (!over || !issue) return;
-    if (over.id === UNSCHEDULED_ID) return schedule.reschedule(issue, null);
-    const drop = parseDropId(over.id);
-    if (drop?.kind === 'day') schedule.reschedule(issue, drop.date);
-    else if (drop?.kind === 'week')
-      schedule.reschedule(issue, dayInWeek(schedule.dayOf(issue), drop.date, weekStart));
+    setActive(null);
+    const { over } = e;
+    if (!over) return;
+    for (const id of draggedIds(e.active)) {
+      const issue = find(id);
+      if (!issue) continue;
+      const current = schedule.dayOf(issue);
+      const day = dropDay(over.id, current, weekStart);
+      // An issue already on that day is left alone, so a drop back onto its own
+      // place writes nothing.
+      if (day !== undefined && day !== current) schedule.reschedule(issue, day);
+    }
   }
 
   return {
-    activeIssue: find(activeId),
-    onDragStart: (e: DragStartEvent) => setActiveId(Number(e.active.id)),
-    onDragCancel: () => setActiveId(null),
+    activeIssue: active ? find(active.id) : null,
+    activeCount: active?.count ?? 0,
+    onDragStart: (e: DragStartEvent) =>
+      setActive({ id: Number(e.active.id), count: draggedIds(e.active).length }),
+    onDragCancel: () => setActive(null),
     onDragEnd,
   };
 }

@@ -22,14 +22,17 @@
   "groupFields": {
     "none": "No grouping",
     "status": "State",
+    "statusType": "State type",
     "assignee": "Assignee",
     "delegate": "Delegate",
     "priority": "Priority",
     "type": "Type",
     "initiative": "Initiative",
-    "cycle": "Cycle"
+    "cycle": "Cycle",
+    "project": "Project"
   },
   "properties": {
+    "source": "Source",
     "id": "ID",
     "status": "State",
     "priority": "Priority",
@@ -41,11 +44,13 @@
     "labels": "Labels",
     "estimatePoints": "Story points",
     "estimateTime": "Time estimate",
+    "loggedTime": "Logged time",
     "startDate": "Start date",
     "dueDate": "Due date",
     "created": "Created",
     "updated": "Updated",
-    "statusAge": "Time in status"
+    "statusAge": "Time in status",
+    "project": "Project"
   },
   "stateTypes": {
     "backlog": "Backlog",
@@ -63,6 +68,11 @@
     "month": "Month",
     "byDay": "By day",
     "byWeek": "By week"
+  },
+  "subtaskFilters": {
+    "all": "All",
+    "open": "Open only",
+    "parentStatus": "Same status as parent"
   },
   "weekStart": {
     "6": "Saturday",
@@ -89,6 +99,7 @@
     "nestedInCard": "Inside parent card",
     "nestedInRow": "Inside parent row",
     "subtasksCollapsed": "Start collapsed",
+    "subtaskFilter": "Show",
     "groupsCollapsed": "Groups start collapsed",
     "placeBy": "Place by",
     "mode": "Mode",
@@ -108,7 +119,8 @@
     "subtasks": "Subtasks",
     "cardProperties": "Card properties",
     "columns": "Columns",
-    "dates": "Dates"
+    "dates": "Dates",
+    "properties": "Properties"
   },
   "layoutCommand": "{layout} layout"
 }

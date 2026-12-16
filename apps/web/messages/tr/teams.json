@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Bölümleri daralt",
     "expand": "Bölümleri genişlet",
+    "groups": {
+      "team": "Takım",
+      "connections": "Bağlantılar"
+    },
     "info": {
       "title": "Bilgi",
       "description": "Takım ve takımdaki rolünüz."
@@ -77,10 +81,13 @@
     "leaveHint": "Üyesi olduğunuz projelerdeki erişiminiz kalır. Takıma tekrar katılmak için bir sahibin sizi eklemesi gerekir.",
     "delete": {
       "action": "Takımı sil",
-      "hint": "Üyeleri, rolleri, proje şablonları, davetleri, yetenekleri, araçları ve entegrasyonları takımla birlikte silinir. Kişilerin hesapları ve diğer takımları korunur.",
+      "hint": "Takım, ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur.",
       "blocked": "Önce takımın projelerini ve yapay zekâ ajanlarını silin.",
+      "blockedPages": "Önce takımın Belgeler sayfalarını taşıyın veya silin ya da çalışma alanı sahibinden isteyin.",
+      "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
+      "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
       "title": "{name} silinsin mi?",
-      "description": "<strong>{name}</strong> takımı; üyeleri, rolleri, proje şablonları, davetleri, yetenekleri, araçları ve entegrasyonlarıyla birlikte silinecektir. Kişilerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
+      "description": "<strong>{name}</strong> takımı ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Takım silindi"
     }
   },
@@ -129,6 +136,9 @@
   "manage": {
     "label": "Takımları yönet",
     "teams": "Takımlar",
+    "yourTeams": "Takımlarınız",
+    "otherTeams": "Diğer takımlar",
+    "noOtherTeams": "Başka takım yok",
     "empty": "Henüz herhangi bir takıma ait değilsiniz.",
     "newTeam": "Yeni takım",
     "leaveAction": "Takımdan ayrıl",
@@ -177,7 +187,8 @@
       "actions": {
         "create": "Yeni",
         "update": "Üzerine yaz",
-        "skip": "Atla (sistem rolü)"
+        "skip": "Atla (sistem rolü)",
+        "invalid": "Atla (izin sırası uygun değil)"
       }
     },
     "transferErrors": {
@@ -200,6 +211,7 @@
     "downloadAction": "İndir",
     "downloadFailed": "Şablon indirilemedi.",
     "importAction": "Şablonu içe aktar",
+    "galleryAction": "Şablon galerisi",
     "deleteAction": "Şablonu sil",
     "deleteDialog": {
       "title": "\"{name}\" şablonu silinsin mi?",
@@ -314,7 +326,7 @@
     "from": "Gönderen adresi",
     "fromHint": "Resend için zorunludur. SMTP ile varsayılan olarak kullanıcı adını kullanır.",
     "telegramBot": "Telegram botu",
-    "telegramBotHint": "Takımın her projesi için bildirimleri ileten bot. Üyeler kendi sohbetlerini tercihlerinden seçerler. Jeton şifrelenmiş olarak saklanır.",
+    "telegramBotHint": "Takımın her projesi için bildirimleri ileten bot. Üyeler kendi sohbetlerini bildirim ayarlarından seçerler. Jeton şifrelenmiş olarak saklanır.",
     "botToken": "Bot API jetonu (isteğe bağlı)",
     "emailSaved": "E-posta sağlayıcısı kaydedildi",
     "telegramSaved": "Telegram sağlayıcısı kaydedildi"
@@ -337,6 +349,8 @@
     "noKindMatches": "Seçilen gruplarda kimlik bilgisi yok.",
     "group": "Grup",
     "connected": "Kimlik bilgisi eklendi",
+    "locked": "It's a Plan Pro gerekir",
+    "lockedHint": "Araçları It's a Plan Pro'da çalışır. Kimlik bilgisi korunur ama burada hiçbir ajan onu kullanmaz.",
     "alreadyConnected": "Takımın {integration} için zaten bir kimlik bilgisi var",
     "alreadyConnectedHint": "İkinci bir hesap için başka bir kimlik bilgisi ekleyin. Etiket bunları ayırt eder.",
     "agentTools": "Kullanılabilir araçlar",
@@ -457,11 +471,24 @@
     "noAccess": "Bu takımın araçlarına erişiminiz yok.",
     "unavailable": "Kullanılamıyor",
     "unavailableHint": "Bu sunucuda bu araç yok. Olduğu gibi korunur ama hiçbir ajan onu almaz.",
-    "locked": "Cloud veya Pro gerekir",
-    "lockedHint": "Cloud veya Pro ile oluşturuldu. Olduğu gibi korunur ama burada hiçbir ajan onu almaz.",
+    "locked": "It's a Plan Pro gerekir",
+    "lockedHint": "It's a Plan Pro ile oluşturuldu. Olduğu gibi korunur ama burada hiçbir ajan onu almaz.",
+    "lockedSection": "It's a Plan Pro'da",
+    "recommended": "Önerilen",
+    "lockedIntegration": "{integration}, It's a Plan Pro'da kullanılabilir",
+    "lockedIntegrationHint": "Ajanlar araçlarını It's a Plan Pro'da alır. Burada ne yaptıklarını görebilirsiniz.",
     "ownTool": "HTTP aracı oluştur",
-    "ownToolUnavailableTitle": "Her API için araçlar",
-    "ownToolUnavailableHint": "Ajanlarınızın, kendi hizmetleriniz dahil API'si olan her hizmeti çağırmasını sağlayan araçlar oluşturun. Cloud ve kendi sunucunuzda çalışan Pro sürümünde mevcuttur.",
+    "ownToolUnavailableTitle": "Ajanlarınız her API'yi çağırabilsin",
+    "ownToolUnavailableHint": "Ajanlarınız, belirlediğiniz adres ve API anahtarıyla kendi hizmetlerinizi de çağırabilir. It's a Plan Pro'da mevcuttur.",
+    "ownToolPreview": {
+      "heading": "Yeni HTTP aracı",
+      "title": "Başlık",
+      "titleValue": "Gönderi yayımla",
+      "connection": "Bağlantı",
+      "connectionValue": "Blog API'si",
+      "path": "Yol",
+      "params": "Parametreler"
+    },
     "group": "Grup",
     "ownTools": "Kendi araçlarınız",
     "noGroupMatches": "Seçilen gruplarda araç yok."
@@ -631,13 +658,21 @@
       "initiatives": "Girişimler",
       "cycles": "Döngüler",
       "documents": "Belgeler",
-      "notes": "Not panoları",
+      "notes": "Not tuvalleri",
       "project": "Proje"
     },
     "loadingActions": "Eylemler yükleniyor…",
     "noActions": "Kullanılabilir eylem yok.",
     "clearAll": "Tümünü temizle",
     "selectAll": "Tümünü seç",
+    "selectAllIn": "{group} içinde tümünü seç",
+    "clearAllIn": "{group} içinde tümünü temizle",
+    "turnOffAllIn": "{group} içinde tümünü kapat",
+    "turnOffConfirm": "{name} kapatılsın mı?",
+    "turnOffAllConfirm": "{group} içindeki tümü kapatılsın mı?",
+    "turnOffConfirmHint": "Değişiklik, ajanı kaydettiğinizde uygulanır.",
+    "turnOffAction": "Kapat",
+    "chooseMoreIn": "{group} içinde {count} tane daha",
     "skills": "Yetenekler",
     "skillsHint": "Ajanın yükleyebileceği yeniden kullanılabilir talimatlar",
     "noSkills": "Henüz yetenek yok",
@@ -751,7 +786,15 @@
     "triggerFieldCount": "{count, plural, one {# alan} other {# alan}}",
     "projectsCount": "{count, plural, one {# projede} other {# projede}} çalışır",
     "showAllProjects": "{count} projenin tümünü göster",
-    "changeProjects": "Projeleri değiştir"
+    "changeProjects": "Projeleri değiştir",
+    "home": {
+      "subtitle": "{workspace} içinde erişebildiğiniz yapay zekâ ajanları.",
+      "team": "Ekip",
+      "loadFailed": "Ajanlar yüklenemedi",
+      "loadFailedHint": "Bağlantınızı kontrol edip tekrar deneyin.",
+      "noMatch": "Ajan bulunamadı",
+      "noMatchHint": "Başka bir arama deneyin veya filtreleri değiştirin."
+    }
   },
   "members": {
     "roleSaved": "{name} artık {role}",
@@ -779,7 +822,7 @@
     "rail": "Çalışma Alanları",
     "create": "Yeni çalışma alanı",
     "createUnavailableTitle": "Daha fazla çalışma alanı",
-    "createUnavailableHint": "Kişi başına daha fazla çalışma alanı Cloud ve Pro sürümlerinde mevcuttur.",
+    "createUnavailableHint": "Kişi başına daha fazla çalışma alanı It's a Plan Pro'da mevcuttur.",
     "general": "Genel",
     "roles": {
       "owner": "Sahip",
@@ -790,10 +833,11 @@
       "admin": "Çalışma alanı yöneticisi"
     },
     "info": {
-      "title": "Çalışma Alanı",
       "description": "Takımlarınızın bağlı olduğu çalışma alanı.",
       "workspace": "Çalışma alanı",
       "workspaceHint": "Herkesin bu çalışma alanı için gördüğü ad.",
+      "slugHint": "Çalışma alanının bağlantıları bununla başlar. Küçük harf, rakam ve kısa çizgi.",
+      "slugOwnerOnly": "URL'yi yalnızca sahip değiştirir.",
       "role": "Rolünüz",
       "saved": "Çalışma alanı kaydedildi",
       "color": "Renk",
@@ -894,7 +938,9 @@
     "delete": {
       "action": "Çalışma alanını sil",
       "hint": "Takımları da onunla birlikte silinir. Kişilerin hesapları ve diğer takımları korunur.",
-      "blocked": "Önce takımlarının projelerini ve yapay zekâ ajanlarını silin.",
+      "blocked": "Önce takımlarının projelerini ve yapay zekâ ajanlarını, ayrıca girişimlerini silin.",
+      "pagesDeleted": "Belgeler sayfaları da silinir: {count}.",
+      "pagesPrivate": "Yalnızca yazarlarının gördüğü özel sayfalar: {count}.",
       "title": "{name} silinsin mi?",
       "description": "<strong>{name}</strong> ve takımları silinecektir. Kişilerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Çalışma alanı silindi"
@@ -904,6 +950,11 @@
       "description": "Her takımın ajanlarının modellere harcadığı miktar."
     },
     "settingsGroup": "Ayarlar",
+    "settingsGroups": {
+      "workspace": "Çalışma alanı",
+      "integrations": "Entegrasyonlar",
+      "access": "Erişim"
+    },
     "modelPrices": {
       "title": "Model fiyatları",
       "description": "Yapay zekâ kullanımı her model çağrısını 1 milyon token başına bu fiyatlarla maliyetlendirir. Bir değişiklik geçmiş çağrıları da yeniden hesaplar.",
@@ -946,8 +997,68 @@
       "removePrice": "Fiyatı kaldır",
       "save": "Fiyatı kaydet"
     },
+    "slack": {
+      "title": "Slack",
+      "description": "Bu çalışma alanındaki projelerin bildirim gönderdiği Slack uygulaması.",
+      "saved": "Slack ayarları kaydedildi",
+      "notifications": "Slack bildirimleri",
+      "notificationsHint": "Açıkken Slack hesabını bağlayan üyeler, seçtikleri olaylar için doğrudan mesaj alır.",
+      "app": "Slack uygulaması",
+      "instanceApp": "Örnek uygulaması",
+      "ownApp": "Kendi uygulaması",
+      "instanceAppHint": "Örnek yöneticisi tarafından kuruldu. Üyelerin {workspace} Slack çalışma alanında hesabı olmalıdır.",
+      "instanceMissing": "Örnek yöneticisi bir Slack uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
+    },
+    "discord": {
+      "title": "Discord",
+      "description": "Bu çalışma alanındaki projelerin bildirim gönderdiği Discord uygulaması.",
+      "saved": "Discord ayarları kaydedildi",
+      "notifications": "Discord bildirimleri",
+      "notificationsHint": "Açıkken Discord hesabını bağlayan üyeler, seçtikleri olaylar için doğrudan mesaj alır.",
+      "app": "Discord uygulaması",
+      "instanceApp": "Örnek uygulaması",
+      "ownApp": "Kendi uygulaması",
+      "instanceAppHint": "Örnek yöneticisi tarafından kuruldu. Üyeler, {application} botuyla aynı Discord sunucusundaysa bottan mesaj alır.",
+      "instanceMissing": "Örnek yöneticisi bir Discord uygulaması kurmadı. Burada kurmak için \"Kendi uygulaması\" seçeneğini seçin."
+    },
     "queue": {
       "title": "Ajan çalıştırmaları"
+    },
+    "locked": {
+      "title": "Bu çalışma alanı kilitli",
+      "description": "Sahibinin bu örneğin izin verdiğinden fazla çalışma alanı var. Hiçbir şey silinmez; It's a Plan Pro ile yeniden açılır.",
+      "badge": "Kilitli",
+      "named": "{name} (kilitli)"
+    }
+  },
+  "cycles": {
+    "title": "Döngüler",
+    "hint": "Takımın projelerinin işi döngülerle nasıl planladığı.",
+    "teamCycles": "Takım döngüleri",
+    "teamCyclesOn": "Takımın tüm projeleri, Ana sayfa › Döngüler bölümünde oluşturulan aynı döngülerle planlar.",
+    "teamCyclesOff": "Her proje kendi döngülerini yürütür.",
+    "managerOnly": "Bunu takım sahipleri ve yöneticileri ile çalışma alanı yöneticileri değiştirir.",
+    "on": "Açık",
+    "off": "Kapalı",
+    "pastKept": "Biten döngüler olduğu gibi kalır.",
+    "switchOn": {
+      "title": "Takım döngülerine geç",
+      "description": "Takımın tüm projeleri aynı döngülerle planlayacak. Döngüler Ana sayfa › Döngüler bölümünde oluşturulur ve projeler artık kendi döngülerini oluşturamaz.",
+      "finishing": "{count, plural, other {Süren # proje döngüsü bugün biter.}}",
+      "moving": "{count, plural, other {Açık # iş ilk takım döngüsüne taşınır.}}",
+      "deleting": "{count, plural, other {Gelecek # proje döngüsü silinir.}}",
+      "firstCycle": "İlk takım döngüsü",
+      "submit": "Takım döngülerine geç",
+      "done": "Takım, takım döngüleriyle planlıyor"
+    },
+    "switchOff": {
+      "title": "Proje döngülerine geç",
+      "description": "Takımın her projesi yeniden kendi döngülerini yürütecek.",
+      "finishing": "{count, plural, one {Süren takım döngüsü bugün biter.} other {Süren # takım döngüsü bugün biter.}}",
+      "moving": "{count, plural, other {Açık # iş döngüsüz kalır.}}",
+      "deleting": "{count, plural, other {Gelecek # takım döngüsü silinir.}}",
+      "submit": "Proje döngülerine geç",
+      "done": "Her proje kendi döngülerini yürütüyor"
     }
   }
 }

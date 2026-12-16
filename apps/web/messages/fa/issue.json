@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "تسک {provider} · باز",
+  "repositoryIssueClosed": "تسک {provider} · بسته",
   "system": "سیستم",
   "viewValue": "نما",
   "notFound": "تسک پیدا نشد.",
@@ -29,12 +31,14 @@
     "timeOverBy": "{time} بیش از حد",
     "startDate": "تاریخ شروع",
     "dueDate": "تاریخ سررسید",
+    "noDueDate": "بدون تاریخ سررسید",
     "properties": "ویژگی‌ها",
     "groupState": "وضعیت",
     "groupPeople": "افراد",
     "groupPlanning": "برنامه‌ریزی",
     "groupLabels": "برچسب‌ها",
-    "groupCustom": "فیلدهای سفارشی",
+    "groupCustom": "فیلدهای پروژه",
+    "groupSummary": "خلاصه",
     "empty": "خالی",
     "openInNewTab": "باز کردن در تب جدید"
   },
@@ -46,6 +50,7 @@
     "assignee": "مسئول",
     "delegate": "واگذارشده",
     "initiative": "ابتکار",
+    "changeInitiative": "تغییر ابتکار",
     "cycle": "سیکل",
     "dueDate": "تاریخ سررسید",
     "clearDueDate": "پاک کردن تاریخ سررسید",
@@ -110,7 +115,8 @@
     "archive": "بایگانی تسک",
     "delete": "حذف تسک",
     "shareIssue": "اشتراک‌گذاری تسک",
-    "move": "انتقال به پروژه دیگر"
+    "move": "انتقال به پروژه دیگر",
+    "more": "اقدامات بیشتر"
   },
   "actions": {
     "deleteTitle": "حذف تسک",
@@ -128,7 +134,7 @@
     "moveChooseProject": "انتخاب یک پروژه",
     "moveColumn": "وضعیت",
     "moveColumnMatching": "وضعیت منطبق",
-    "moveCarriedOver": "نوع، برچسب‌ها و فیلدهای سفارشی در جایی که پروژه مقصد موردی با همان نام داشته باشد حفظ می‌شوند. سیکل، ابتکار و لینک‌های تسک‌های این پروژه حذف می‌شوند.",
+    "moveCarriedOver": "نوع، برچسب‌ها و فیلدهای سفارشی در جایی که پروژه مقصد موردی با همان نام داشته باشد حفظ می‌شوند. سیکل و لینک‌های تسک‌های این پروژه حذف می‌شوند. ابتکار باقی می‌ماند.",
     "deleteQuestion": "حذف {issue}؟",
     "archiveQuestion": "بایگانی {issue}؟"
   },
@@ -142,14 +148,23 @@
     "submit": "ایجاد تسک",
     "template": "قالب",
     "applyTemplate": "اعمال قالب…",
-    "noTemplates": "قالبی نیست."
+    "noTemplates": "قالبی نیست.",
+    "pickProject": "یک پروژه انتخاب کنید",
+    "noProject": "پروژه‌ای پیدا نشد"
+  },
+  "addBar": {
+    "subtask": "زیرتسک",
+    "checklist": "چک‌لیست",
+    "link": "اتصال تسک",
+    "doc": "مستند",
+    "file": "فایل",
+    "development": "شاخه یا PR",
+    "worklog": "ثبت زمان"
   },
   "attachments": {
     "title": "پیوست‌ها",
     "add": "افزودن",
     "uploading": "در حال بارگذاری…",
-    "empty": "هنوز پیوستی وجود ندارد.",
-    "emptyHint": "فایل‌ها را اینجا رها کنید، یا از افزودن برای بارگذاری استفاده کنید.",
     "dropToUpload": "فایل‌ها را برای بارگذاری رها کنید",
     "uploadFailed": "بارگذاری ناموفق بود",
     "uploadFailedCount": "{count, plural, one {فایل بارگذاری نشد} other {# فایل بارگذاری نشد}}",
@@ -165,6 +180,7 @@
     "deleteFile": "حذف {name}",
     "deleteTitle": "حذف پیوست",
     "deleteConfirmation": "{name} حذف شود؟ از توضیحات نیز در هر جا که درج شده حذف می‌شود. این کار قابل بازگشت نیست.",
+    "inComments": "{count, plural, one {این فایل در یک دیدگاه است. برای حذف فایل، آن را از دیدگاه بردارید.} other {این فایل در # دیدگاه است. برای حذف فایل، آن را از دیدگاه‌ها بردارید.}}",
     "preview": "پیش‌نمایش {name}",
     "remove": "حذف {name}",
     "removeShort": "حذف",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "چک‌لیست‌ها",
-    "empty": "هنوز چک‌لیستی وجود ندارد.",
-    "emptyHint": "از افزودن استفاده کنید تا مراحل کوچک را بدون ساخت زیرتسک پیگیری کنید.",
     "titlePlaceholder": "عنوان چک‌لیست…",
     "addItem": "افزودن آیتم…",
     "dragToReorder": "برای جابه‌جایی بکشید",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "زمان ثبت‌شده",
-    "empty": "هنوز زمانی ثبت نشده است.",
-    "emptyHint": "از افزودن استفاده کنید تا زمان صرف‌شده روی این تسک را ثبت کنید.",
     "time": "زمان صرف‌شده",
     "timePlaceholder": "1h 30m",
     "note": "یادداشت",
@@ -200,7 +212,6 @@
   "links": {
     "title": "پیوندها",
     "remove": "حذف پیوند به {issue}",
-    "emptyHint": "از افزودن استفاده کنید تا تسکی را پیوند دهید که مانع، تکراری یا مرتبط با این یکی است.",
     "newIssue": "تسک جدید"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "والد",
     "newSubtask": "زیرتسک جدید",
     "addExisting": "افزودن یک تسک موجود به‌عنوان زیرتسک",
-    "empty": "هنوز زیرتسکی وجود ندارد.",
-    "emptyHint": "از افزودن استفاده کنید تا این تسک را به زیرتسک‌ها تقسیم کنید.",
     "detach": "جدا کردن {subtask}",
     "detachFromParent": "جدا کردن از {parent}",
     "subtaskOf": "زیرتسکِ {issue}",
@@ -269,9 +278,16 @@
     "deleteComment": "حذف دیدگاه",
     "deleteCommentTitle": "این دیدگاه حذف شود؟",
     "deleteCommentConfirmation": "دیدگاه و پاسخ‌هایش برای همیشه حذف می‌شوند.",
+    "deleteSyncedCommentConfirmation": "دیدگاه برای همیشه حذف می‌شود. پاسخ‌هایش می‌مانند.",
     "reactions": "واکنش‌ها",
     "addReaction": "افزودن واکنش",
-    "reactedBy": "{names} با {emoji} واکنش نشان داد"
+    "reactedBy": "{names} با {emoji} واکنش نشان داد",
+    "unsentTitle": "این نظر به {provider} نمی‌رسد",
+    "unsentBody": "نظرهای این مسئله با حساب خود هر نویسنده به {provider} می‌روند. شما حساب خود را وصل نکرده‌اید، پس این نظر اینجا می‌ماند.",
+    "unsentHide": "دیگر نشان داده نشود",
+    "unsentPostHere": "فقط اینجا ارسال شود",
+    "unsentConnect": "اتصال {provider}",
+    "openOnHost": "باز کردن در {provider}"
   },
   "stats": {
     "title": "آمار",
@@ -289,7 +305,10 @@
     "startTime": "زمان شروع",
     "endTime": "زمان پایان",
     "pickOption": "یک گزینه انتخاب کنید…",
-    "noOption": "بدون گزینه"
+    "noOption": "بدون گزینه",
+    "addField": "افزودن فیلد",
+    "findField": "یافتن فیلد…",
+    "noFields": "فیلدی پیدا نشد."
   },
   "editor": {
     "descriptionPlaceholder": "افزودن توضیحات…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "از سیکل <v>{cycle}</v> حذف شد",
     "cycleMoved": "از سیکل <v>{from}</v> به <v>{to}</v> منتقل شد",
     "cycleSet": "در سیکل <v>{cycle}</v> برنامه‌ریزی شد",
+    "initiativeRemoved": "از ابتکار <v>{initiative}</v> حذف شد",
+    "initiativeMoved": "از ابتکار <v>{from}</v> به <v>{to}</v> منتقل شد",
+    "initiativeSet": "به ابتکار <v>{initiative}</v> افزوده شد",
     "startDateSet": "تاریخ شروع را روی <v>{date}</v> تنظیم کرد",
     "startDateRemoved": "تاریخ شروع را حذف کرد",
     "dueDateSet": "تاریخ سررسید را روی <v>{date}</v> تنظیم کرد",
@@ -354,6 +376,7 @@
     "parentSet": "این را به زیرتسک <v>{parent}</v> تبدیل کرد",
     "subtaskAdded": "زیرتسک <v>{subtask}</v> را اضافه کرد",
     "subtaskRemoved": "زیرتسک <v>{subtask}</v> را حذف کرد",
+    "subtaskDeleted": "زیرتسک <v>{subtask}</v> را برای همیشه حذف کرد",
     "checklistAdded": "چک‌لیست <v>«{checklist}»</v> را اضافه کرد",
     "checklistRenamed": "چک‌لیست <v>«{from}»</v> را به <v>«{to}»</v> تغییر نام داد",
     "checklistRemoved": "چک‌لیست <v>«{checklist}»</v> را حذف کرد",
@@ -384,7 +407,6 @@
     "unlink": "حذف اتصال مورد توسعه",
     "branch": "شاخه",
     "add": "افزودن",
-    "empty": "یک pull request موجود را متصل کنید یا از یک شاخه یکی بسازید",
     "linkExisting": "اتصال مورد موجود",
     "linkExistingDescription": "یک pull request یا merge request از یک مخزن متصل انتخاب کنید.",
     "createPullRequest": "ساخت pull request",
@@ -422,7 +444,6 @@
     "createdSuccess": "pull request ساخته و متصل شد",
     "createFailed": "ساخت این pull request ممکن نشد",
     "draft": "پیش‌نویس",
-    "ready": "آماده",
     "open": "باز",
     "merged": "Merge شده",
     "closed": "بسته",
@@ -447,6 +468,7 @@
     "untitled": "بدون عنوان"
   },
   "archived": "بایگانی شده",
+  "saved": "ذخیره شد",
   "activityHeading": "فعالیت",
   "feedTabAll": "همه",
   "feedTabComments": "دیدگاه‌ها",
@@ -478,7 +500,6 @@
     "state": "وضعیت",
     "type": "نوع",
     "labels": "برچسب‌ها",
-    "labelCount": "{count, plural, one {# برچسب} other {# برچسب}}",
     "noMember": "تنظیم نشده",
     "pickMember": "یک نفر انتخاب کنید…",
     "noCandidates": "کسی برای انتخاب وجود ندارد."
@@ -493,6 +514,10 @@
     "add": "افزودن {name} به دنبال‌کنندگان",
     "remove": "حذف {name} از دنبال‌کنندگان",
     "watchingCount": "{count, plural, =0 {دنبال‌کننده‌ای نیست} one {# دنبال‌کننده} other {# دنبال‌کننده}}"
+  },
+  "favorite": {
+    "add": "افزودن به موردعلاقه‌ها",
+    "remove": "حذف از موردعلاقه‌ها"
   },
   "effects": {
     "cleared": "پاک شد",
@@ -522,6 +547,7 @@
     "trace": "آخرین تلاش ثبت‌شده",
     "noTrace": "هنوز هیچ گامی ثبت نشده است.",
     "externalHint": "هیچ گامی ثبت نشد. برای دیدن گام‌ها، رانر را به آخرین نسخه به‌روزرسانی کنید.",
+    "notReceived": "ایجنت این اجرا را دریافت نکرد.",
     "attributes": "ویژگی‌ها",
     "recordedAttempt": "تلاش ثبت‌شده",
     "latestAttempt": "آخرین تلاش",
@@ -561,17 +587,26 @@
     "toolTime": "ابزارها {duration}",
     "stepErrors": "{count, plural, one {# خطا} other {# خطا}}",
     "modelCall": "فراخوانی مدل",
+    "thinking": "تفکر",
     "runsCount": "{count, plural, one {# اجرا} other {# اجرا}}",
     "noResultYet": "نتیجه وقتی ایجنت پاسخ دهد نمایش داده می‌شود.",
     "noResult": "اجرا بدون پاسخ پایان یافت.",
     "outputTail": "پاسخ بیش از حد طولانی بود، برای همین فقط انتهای آن نمایش داده می‌شود.",
     "openWorkItem": "باز کردن تسک",
     "scheduleRun": "زمان‌بندی: {name}",
+    "projectWork": "پروژه",
+    "me": "من",
     "facts": {
       "status": "وضعیت",
       "agent": "ایجنت",
       "trigger": "تریگر",
+      "initiator": "آغازگر",
+      "startedBy": "شروع‌کننده",
+      "canceledBy": "متوقف‌کننده",
+      "fromRun": "اجرای والد",
+      "firstRun": "اجرای نخست",
       "workItem": "تسک",
+      "document": "سند",
       "schedule": "زمان‌بندی",
       "project": "پروژه",
       "created": "ایجاد",
@@ -585,6 +620,10 @@
       "run": "اجرا"
     },
     "details": "جزئیات",
+    "groupRun": "اجرا",
+    "groupOrigin": "منشأ",
+    "groupTime": "زمان",
+    "groupUsage": "مصرف",
     "connection": {
       "push": "URL اندپوینت",
       "online": "آنلاین",
@@ -600,15 +639,19 @@
     "traceTruncated": "گام‌های بعدی نمایش داده نمی‌شوند، چون اجرا به سقف ثبت رسید. این موضوع روی نتیجه اثری ندارد.",
     "selectRun": "یک اجرا را انتخاب کنید تا جزئیات آن را ببینید",
     "runNotFound": "این اجرا وجود ندارد یا به آن دسترسی ندارید.",
+    "runNumber": "اجرای #{id}",
+    "fullView": "نمای کامل",
+    "compactView": "نمای فشرده",
     "filterAll": "همه",
     "filterFailed": "ناموفق",
-    "filterRuns": "فیلتر اجراها",
     "searchRuns": "جستجو بر اساس تسک، زمان‌بندی یا ایجنت",
+    "resizeList": "تغییر عرض فهرست اجراها",
     "noMatches": "هیچ اجرایی با فیلتر مطابقت ندارد.",
     "today": "امروز",
     "yesterday": "دیروز",
     "copyLink": "کپی لینک این اجرا",
     "linkCopied": "لینک کپی شد",
+    "stop": "توقف اجرا",
     "runError": "خطا",
     "showFailedStep": "نمایش گام ناموفق",
     "runnerOfflineFor": "رانر @{name} آفلاین است",
@@ -619,5 +662,6 @@
     "attemptNotRecorded": "هیچ گامی برای این تلاش ثبت نشد.",
     "contextTokens": "{size} توکن",
     "tokensSplit": "{input} ورودی · {output} خروجی"
-  }
+  },
+  "hiddenParents": "والدهای بیشتر"
 }

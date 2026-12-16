@@ -1,6 +1,7 @@
 import { db, aiAgent, agentRun, getJobSettings, project, projectMember } from '@repo/db';
-import { and, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
+import { teamLockReason } from '#shared/workspace-locks';
 import { type ContextUsage } from '../chat-usage';
 import {
   deferRun,
@@ -11,7 +12,7 @@ import {
   runRetryDelayMs,
   scheduleRunRetry,
 } from '../core/run-queue';
-import { limitAnswer } from '../core/answer-limit';
+import { limitAnswer, limitError } from '../core/answer-limit';
 import { agentRunStarted, recordAgentRunFinished } from '../core/run-activity';
 import { emitRunsFinished } from '../core/run-finished';
 import { runAdmissionDelay } from '../core/run-admission';
@@ -87,6 +88,7 @@ export async function getRunnerAgent(userId: string): Promise<RunnerAgent | null
 
 export interface RunnerRun {
   traceEvents: boolean;
+  thinkingEvents: boolean;
   id: number;
   trigger: AgentRunTrigger;
   // The task as the agent should read it: the trigger text framed with what started
@@ -100,11 +102,14 @@ export interface RunnerRun {
   // The issue's human-readable key ("MKT-42"), so the runner can name the work in its
   // log. Null for a run with no issue, or a deleted one.
   issueIdentifier: string | null;
+  // The session to resume: the one the runner reported for an earlier run of the thread,
+  // for a run that continues its thread. Null starts a new session.
+  sessionId: string | null;
 }
 
 // The claim's raw row, before framing. The extra people columns exist only to build
 // the prompts and are not handed to the runner.
-type ClaimedRow = Omit<RunnerRun, 'systemPrompt' | 'traceEvents'> & {
+type ClaimedRow = Omit<RunnerRun, 'systemPrompt' | 'traceEvents' | 'thinkingEvents'> & {
   // The project the run works in, which is what its system prompt names.
   projectId: number;
   projectKey: string;
@@ -128,26 +133,41 @@ export async function touchRunner(agentId: number): Promise<void> {
 }
 
 // Fails runs that were handed out too many times without a result, so a run whose
-// runner keeps dying ends in a visible state instead of being served forever. That is
-// the end of the run, so the issue's timeline gets the same entry a reported failure
-// writes.
-async function expireExhaustedRuns(agent: RunnerAgent, maxAttempts: number): Promise<void> {
-  const rows = await db
-    .update(agentRun)
-    .set({
-      status: 'failed',
-      executionStartedAt: null,
-      lastError: 'Runner did not report a result',
-      finishedAt: new Date(),
-    })
+// runner keeps dying ends in a visible state instead of being served forever.
+function expireExhaustedRuns(agent: RunnerAgent, maxAttempts: number): Promise<void> {
+  return failPendingRuns(
+    agent,
+    'Runner did not report a result',
+    and(sql`${agentRun.attempts} >= ${maxAttempts}`, sql`${agentRun.nextAttemptAt} <= now()`),
+  );
+}
+
+// Fails the runs of an agent whose team is in a locked workspace instead of handing them
+// out, as an internal agent's are refused (runRefusal), and drops a schedule's as the poller
+// does. Whether it did, that is whether the workspace is locked.
+async function failLockedRuns(agent: RunnerAgent): Promise<boolean> {
+  const lockReason = await teamLockReason(agent.teamId);
+  if (lockReason === null) return false;
+  await db
+    .delete(agentRun)
     .where(
       and(
         eq(agentRun.agentId, agent.id),
         eq(agentRun.status, 'pending'),
-        sql`${agentRun.attempts} >= ${maxAttempts}`,
-        sql`${agentRun.nextAttemptAt} <= now()`,
+        isNotNull(agentRun.scheduleId),
       ),
-    )
+    );
+  await failPendingRuns(agent, lockReason);
+  return true;
+}
+
+// Fails the agent's pending runs that `where` picks, or all of them. That ends each run, so
+// the issue's timeline gets the same entry a reported failure writes.
+async function failPendingRuns(agent: RunnerAgent, lastError: string, where?: SQL) {
+  const rows = await db
+    .update(agentRun)
+    .set({ status: 'failed', executionStartedAt: null, lastError, finishedAt: new Date() })
+    .where(and(eq(agentRun.agentId, agent.id), eq(agentRun.status, 'pending'), where))
     .returning({ id: agentRun.id, issueId: agentRun.issueId });
   for (const row of rows)
     await recordAgentRunFinished({ ...row, agentUserId: agent.userId }, 'failed');
@@ -166,7 +186,32 @@ export function assertRunnerDrained(agent: RunnerAgent): void {
 export async function claimRunnerRun(agent: RunnerAgent): Promise<RunnerRun | null> {
   assertRunnerDrained(agent);
   await touchRunner(agent.id);
-  return takeNextRun(agent);
+  const run = await takeNextRun(agent);
+  if (!run) return null;
+  // A start that fails is a failed attempt: the run comes back after the retry delay,
+  // with the error on it, rather than being handed out half started. The attempt was
+  // taken, so the next claim hands the run out without starting it again.
+  try {
+    await runTaken(agent, run);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await scheduleRunRetry(run.id, runRetryDelayMs(run.attempts), message);
+    return null;
+  }
+  return run;
+}
+
+// The agent took this attempt of the run: its runner claimed it, or its endpoint took the
+// request. The first attempt it takes starts its work on the issue, unless someone
+// stopped the run meanwhile.
+export async function runTaken(agent: RunnerAgent, run: RunnerRun): Promise<void> {
+  const [first] = await db
+    .update(agentRun)
+    .set({ receivedAt: new Date() })
+    .where(and(eq(agentRun.id, run.id), isNull(agentRun.receivedAt)))
+    .returning({ status: agentRun.status });
+  if (first?.status !== 'pending') return;
+  await agentRunStarted({ issueId: run.issueId, trigger: run.trigger, agentUserId: agent.userId });
 }
 
 // Claims the agent's next due run, or null when it has none. FOR UPDATE SKIP LOCKED
@@ -175,6 +220,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
   const agentId = agent.id;
   const { maxAttempts, leaseSeconds } = (await getJobSettings()).agentRuns;
   await expireExhaustedRuns(agent, maxAttempts);
+  if (await failLockedRuns(agent)) return null;
   const rows = await db.execute(sql`
     UPDATE agent_run r
     SET attempts = r.attempts + 1,
@@ -197,6 +243,10 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
       r.issue_id AS "issueId",
       r.schedule_id AS "scheduleId",
       r.project_id AS "projectId",
+      (SELECT p.session_id FROM agent_run p
+         WHERE r.continues_thread AND p.thread_id = r.thread_id AND p.agent_id = r.agent_id
+           AND p.session_id IS NOT NULL AND p.id <> r.id
+         ORDER BY p.id DESC LIMIT 1) AS "sessionId",
       (SELECT p.key FROM project p WHERE p.id = r.project_id) AS "projectKey",
       (SELECT p.name FROM project p WHERE p.id = r.project_id) AS "projectName",
       (SELECT p.description FROM project p WHERE p.id = r.project_id) AS "projectDescription",
@@ -228,17 +278,9 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     agentUsername: agent.username,
     ...(await loadRunThread(row)),
   };
-  // A start that fails is a failed attempt: the run comes back after the retry delay,
-  // with the error on it, rather than being handed out half started.
-  try {
-    await agentRunStarted(forPrompt);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    await scheduleRunRetry(row.id, runRetryDelayMs(row.attempts), message);
-    return null;
-  }
   const result = {
     traceEvents: true,
+    thinkingEvents: true,
     id: row.id,
     trigger: row.trigger,
     prompt: framePrompt(forPrompt),
@@ -250,6 +292,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     attempts: row.attempts,
     issueId: row.issueId,
     issueIdentifier: row.issueIdentifier,
+    sessionId: row.sessionId,
   };
   if (!(await markRunExecuting(row.id, row.attempts))) return null;
   return result;
@@ -271,13 +314,13 @@ function buildSystemPrompt(agent: RunnerAgent, project: RunnerProject, run: RunF
 
 // Extends a claimed run's lease while the runner is still working on it. A command
 // can outlive the lease by far, so the runner sends this periodically; without it the
-// run would be handed to another runner mid-flight. False when the run is not this
-// agent's, or is already finished.
+// run would be handed to another runner mid-flight. Null when the run is not this
+// agent's, or ended other than by a stop.
 export async function heartbeatRun(
   agentId: number,
   runId: number,
   attempt?: number,
-): Promise<boolean> {
+): Promise<{ canceled: boolean } | null> {
   await touchRunner(agentId);
   const { leaseSeconds } = (await getJobSettings()).agentRuns;
   const rows = await db
@@ -297,12 +340,34 @@ export async function heartbeatRun(
       ),
     )
     .returning({ id: agentRun.id });
-  return rows.length > 0;
+  if (rows.length > 0) return { canceled: false };
+  return (await runCanceled(agentId, runId, attempt)) ? { canceled: true } : null;
 }
 
-// Records the outcome the runner reports. A failure is terminal: the runner ran the
-// command and it failed, so re-serving the same run would just repeat it. False when
-// the run is not this agent's, or was already finished.
+// Whether someone stopped this agent's run, in the attempt the runner works on when it
+// names one.
+export async function runCanceled(
+  agentId: number,
+  runId: number,
+  attempt?: number,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: agentRun.id })
+    .from(agentRun)
+    .where(
+      and(
+        eq(agentRun.id, runId),
+        eq(agentRun.agentId, agentId),
+        eq(agentRun.status, 'canceled'),
+        attempt == null ? undefined : eq(agentRun.attempts, attempt),
+      ),
+    );
+  return row !== undefined;
+}
+
+// Records the outcome the runner reports, with the session the run worked in. A failure is
+// terminal: the runner ran the command and it failed, so re-serving the same run would just
+// repeat it. False when the run is not this agent's, or was already finished.
 export async function finishRun(
   agent: RunnerAgent,
   runId: number,
@@ -312,6 +377,7 @@ export async function finishRun(
     output?: string | null;
     error?: string | null;
     usage?: ContextUsage | null;
+    sessionId?: string;
   },
 ): Promise<boolean> {
   await touchRunner(agent.id);
@@ -321,9 +387,10 @@ export async function finishRun(
       status: result.status,
       executionStartedAt: null,
       output: result.output == null ? null : await limitAnswer(result.output),
-      lastError: result.status === 'failed' ? (result.error?.slice(0, 500) ?? 'Run failed') : null,
+      lastError: result.status === 'failed' ? limitError(result.error ?? 'Run failed') : null,
       inputTokens: result.usage?.inputTokens ?? null,
       outputTokens: result.usage?.outputTokens ?? null,
+      sessionId: result.sessionId ?? null,
       finishedAt: new Date(),
     })
     .where(

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { db, webhook, webhookDelivery } from '@repo/db';
 import { and, desc, eq, lt } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { CORE_WEBHOOK_EVENTS, EXAMPLE_ACTOR, EXAMPLE_AT, webhookBody } from './events';
 
 // Outgoing webhook subscriptions on a project. A subscription targets a `url` and
 // lists the event types it wants. It carries its own `secret`, which signs the
@@ -38,12 +39,15 @@ export const WEBHOOK_EVENT_TYPES = [
 ] as const;
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 
-// An event an extension of the api adds: the name a webhook subscribes to, and the action and
-// the resource type of its envelope. The extension sends it with emitExtensionWebhookEvent.
+// `group` is the card of the webhook dialog the event is listed in: a core event's group or a
+// new one, named in the web texts. `example` is the envelope's `data`. An extension of the api
+// adds its own events with setWebhookEvents and sends them with emitExtensionWebhookEvent.
 export interface WebhookEventDefinition {
   event: string;
+  group: string;
   action: 'create' | 'update' | 'remove';
   type: string;
+  example: Record<string, unknown>;
 }
 
 let extensionEvents: WebhookEventDefinition[] = [];
@@ -64,14 +68,26 @@ export function extensionWebhookEvent(event: string): WebhookEventDefinition | u
 }
 
 // Every event a webhook may subscribe to: the core's, then the ones an extension adds.
-export function webhookEventTypes(): string[] {
-  return [...WEBHOOK_EVENT_TYPES, ...extensionEvents.map((one) => one.event)];
+function webhookEventDefinitions(): WebhookEventDefinition[] {
+  return [
+    ...WEBHOOK_EVENT_TYPES.map((event) => ({ event, ...CORE_WEBHOOK_EVENTS[event] })),
+    ...extensionEvents,
+  ];
+}
+
+// The events with their group and an example of the body a webhook is sent.
+export function listWebhookEvents() {
+  return webhookEventDefinitions().map((one) => ({
+    event: one.event,
+    group: one.group,
+    example: webhookBody(one, one.event, EXAMPLE_ACTOR, one.example, EXAMPLE_AT, 1),
+  }));
 }
 
 // An event no one offers is refused, unless the webhook has it already: one an extension took
 // away stays on the webhooks that subscribe to it.
 function checkEvents(events: string[], kept: string[] = []): void {
-  const known = new Set([...webhookEventTypes(), ...kept]);
+  const known = new Set([...webhookEventDefinitions().map((one) => one.event), ...kept]);
   const unknown = events.find((event) => !known.has(event));
   if (unknown) throw new HttpError(400, `Unknown webhook event: ${unknown}`);
 }
@@ -80,10 +96,13 @@ export interface WebhookRow {
   id: number;
   projectId: number;
   url: string;
-  secret: string;
   events: string[];
   isActive: boolean;
   createdAt: string;
+}
+
+export interface WebhookRowWithSecret extends WebhookRow {
+  secret: string;
 }
 
 function mapWebhook(row: typeof webhook.$inferSelect): WebhookRow {
@@ -91,11 +110,14 @@ function mapWebhook(row: typeof webhook.$inferSelect): WebhookRow {
     id: row.id,
     projectId: row.projectId,
     url: row.url,
-    secret: row.secret,
     events: (row.events as string[]) ?? [],
     isActive: row.isActive,
     createdAt: iso(row.createdAt),
   };
+}
+
+function mapWebhookWithSecret(row: typeof webhook.$inferSelect): WebhookRowWithSecret {
+  return { ...mapWebhook(row), secret: row.secret };
 }
 
 // A signing secret for a new subscription. The server generates it, and never derives
@@ -118,7 +140,7 @@ export async function createWebhook(input: {
   url: string;
   events: string[];
   isActive?: boolean;
-}): Promise<WebhookRow> {
+}): Promise<WebhookRowWithSecret> {
   checkEvents(input.events);
   const [row] = await db
     .insert(webhook)
@@ -130,12 +152,22 @@ export async function createWebhook(input: {
       isActive: input.isActive ?? true,
     })
     .returning();
-  return mapWebhook(row);
+  return mapWebhookWithSecret(row);
 }
 
 export async function getWebhook(id: number): Promise<WebhookRow | null> {
   const rows = await db.select().from(webhook).where(eq(webhook.id, id));
   return rows[0] ? mapWebhook(rows[0]) : null;
+}
+
+export async function readWebhookSecret(
+  id: number,
+): Promise<{ projectId: number; secret: string } | null> {
+  const rows = await db
+    .select({ projectId: webhook.projectId, secret: webhook.secret })
+    .from(webhook)
+    .where(eq(webhook.id, id));
+  return rows[0] ?? null;
 }
 
 // Updates only the fields the patch provides. The secret changes only through rotation.
@@ -162,13 +194,13 @@ export async function updateWebhook(
 
 // Deliveries are signed when they are sent, so a retry queued before the rotation is
 // signed with the new secret too.
-export async function rotateWebhookSecret(id: number): Promise<WebhookRow | null> {
+export async function rotateWebhookSecret(id: number): Promise<WebhookRowWithSecret | null> {
   const [row] = await db
     .update(webhook)
     .set({ secret: generateSecret() })
     .where(eq(webhook.id, id))
     .returning();
-  return row ? mapWebhook(row) : null;
+  return row ? mapWebhookWithSecret(row) : null;
 }
 
 export async function deleteWebhook(id: number): Promise<void> {

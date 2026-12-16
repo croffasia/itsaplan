@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { auth, setAuthSettings, setWorkspaceScim } from '@repo/auth';
+import { auth, setAuthSettings, setPersonalWorkspaces, setWorkspaceScim } from '@repo/auth';
 import { db, workspace } from '@repo/db';
 import { deleteAccount } from '#shared/account-deletion';
 import { setOwnedWorkspaceLimit } from '#shared/limits';
@@ -55,10 +55,28 @@ describe('workspaces', () => {
       const outsider = await signUpTestUser({ team: false });
 
       expect((await ownerApi.workspaces.get()).data).toEqual([
-        { id: workspaceId, name: 'Root', role: 'owner', color: null, canCreateTeam: true },
+        {
+          id: workspaceId,
+          name: 'Root',
+          slug: expect.any(String),
+          role: 'owner',
+          color: null,
+          image: null,
+          canCreateTeam: true,
+          locked: false,
+        },
       ]);
       expect((await authedApi(member.cookie).workspaces.get()).data).toEqual([
-        { id: workspaceId, name: 'Root', role: null, color: null, canCreateTeam: false },
+        {
+          id: workspaceId,
+          name: 'Root',
+          slug: expect.any(String),
+          role: null,
+          color: null,
+          image: null,
+          canCreateTeam: false,
+          locked: false,
+        },
       ]);
       expect((await authedApi(outsider.cookie).workspaces.get()).data).toEqual([]);
     });
@@ -103,6 +121,26 @@ describe('workspaces', () => {
       expect(
         (await ownerApi.workspaces({ workspaceId }).patch({ name: 'a'.repeat(60) })).status,
       ).toBe(200);
+    });
+
+    it('leaves the slug to the owner, and refuses an invalid, reserved or taken one', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      const admin = await addPerson(ownerApi, teamId);
+      await makeAdmin(ownerApi, workspaceId, admin);
+      await ownerApi.teams.post({ name: 'Ops', slug: 'ops', workspaceId });
+      const patch = (api: typeof ownerApi, slug: string) =>
+        api.workspaces({ workspaceId }).patch({ slug });
+
+      expect((await patch(authedApi(admin.cookie), 'acme')).status).toBe(403);
+      expect((await patch(ownerApi, 'Acme')).status).toBe(400);
+      expect((await patch(ownerApi, 'settings')).status).toBe(400);
+      expect((await patch(ownerApi, 'ops')).status).toBe(409);
+      const res = await patch(ownerApi, 'acme');
+      expect(res.status).toBe(200);
+      expect(res.data).toMatchObject({ slug: 'acme' });
+      expect((await ownerApi.teams.post({ name: 'Acme', slug: 'acme', workspaceId })).status).toBe(
+        409,
+      );
     });
   });
 
@@ -359,7 +397,16 @@ describe('workspaces', () => {
       expect(own).toMatchObject({ name: 'Jane Doe', role: 'owner' });
       expect(own!.id).not.toBe(workspaceId);
       expect((await ownerApi.workspaces.get()).data).toEqual([
-        { id: workspaceId, name: 'Root', role: 'owner', color: null, canCreateTeam: true },
+        {
+          id: workspaceId,
+          name: 'Root',
+          slug: expect.any(String),
+          role: 'owner',
+          color: null,
+          image: null,
+          canCreateTeam: true,
+          locked: false,
+        },
       ]);
     });
 
@@ -367,11 +414,13 @@ describe('workspaces', () => {
       await setup();
       const person = await signUpTestUser({ email: 'jane.doe@example.com' });
 
+      // Teams and workspaces share one namespace of slugs, so the team takes a suffix.
       expect((await authedApi(person.cookie).teams.get()).data).toEqual([
         expect.objectContaining({
           workspaceId: person.workspaceId,
+          workspaceSlug: 'jane-doe',
           name: 'jane.doe',
-          slug: 'jane-doe',
+          slug: expect.stringMatching(/^jane-doe-\d{3}$/),
           role: 'owner',
         }),
       ]);
@@ -432,6 +481,9 @@ describe('workspaces', () => {
 
       setWorkspaceScim();
       expect((await scim.get()).status).toBe(200);
+
+      setWorkspaceScim((workspaceId) => workspaceId !== own!.id);
+      expect((await scim.get()).status).toBe(403);
     });
 
     it('turns off on its own, leaving the registration mode as it is', async () => {
@@ -453,6 +505,22 @@ describe('workspaces', () => {
       const person = await signUpTestUser({ team: false });
 
       expect((await authedApi(person.cookie).workspaces.get()).data).toEqual([]);
+    });
+
+    it('gives none while the build gives no personal workspaces, and keeps the ones people own', async () => {
+      const { ownerApi } = await setup();
+      const before = authedApi((await signUpTestUser({ name: 'Ann', team: false })).cookie);
+      setPersonalWorkspaces(false);
+      const after = authedApi((await signUpTestUser({ name: 'Bob', team: false })).cookie);
+
+      expect((await after.workspaces.get()).data).toEqual([]);
+      expect((await before.workspaces.get()).data).toEqual([
+        expect.objectContaining({ name: 'Ann', role: 'owner', locked: false }),
+      ]);
+      expect((await ownerApi.god['auth-settings'].get()).data).toMatchObject({
+        personalWorkspaces: true,
+        personalWorkspacesAvailable: false,
+      });
     });
 
     it('makes one on the next request for an account made while they were off', async () => {

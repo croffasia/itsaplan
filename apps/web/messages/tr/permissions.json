@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "İş maddeleri",
     "initiatives": "Girişimler",
+    "global_initiatives": "Genel girişimler",
     "cycles": "Döngüler",
+    "team_cycles": "Takım döngüleri",
     "dashboards": "Panolar",
     "documents": "Belgeler",
     "views": "İş görünümü",
@@ -25,7 +27,7 @@
     "actions": "Eylemler",
     "webhooks": "Webhook'lar",
     "repositories": "Kod depoları",
-    "note_boards": "Not panoları",
+    "note_boards": "Not tuvalleri",
     "import_export": "İçe/Dışa Aktarma",
     "danger_zone": "Tehlikeli bölge"
   },
@@ -61,5 +63,10 @@
     "cellAria": "{resource}: {action}",
     "saveRole": "Rolü kaydet",
     "createRole": "Rol oluştur"
+  },
+  "gaps": {
+    "title": "İzinlerin sırası uygun değil",
+    "description": "Her izin, satırında kendinden önceki tüm izinleri gerektirir. Rolü kaydetmek için işaretli satırları düzeltin.",
+    "hint": "Bazı izinlerin sırası uygun değil. Düzeltmek için rolü düzenleyin."
   }
 }

@@ -1,4 +1,4 @@
-import { assertMcpAllowed, guards, requiresPermission } from '#shared/guards';
+import { assertReachable, guards, requiresPermission } from '#shared/guards';
 import { HttpError } from '#shared/lib';
 import { externalTraceQuery, ExternalTraceResponse, runParams } from '../runner/model';
 import { visibleRun, readRunTrace } from '../runner/run-events';
@@ -9,7 +9,6 @@ import { authContext } from '#shared/auth-context';
 import { hasPermission } from '@repo/db';
 import { assertPermission, getTeamAccess, requireUser } from '#shared/access';
 import { runsTeam } from '#modules/teams/service';
-import { getProjectTeamId } from '#modules/projects/service';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { isMcpRequest } from '#shared/mcp-request';
@@ -18,13 +17,19 @@ import { getAgentRunResult } from '../core/run-queue';
 import {
   AgentRunResultResponse,
   internalTraceQuery,
+  callerInitiatorsQuery,
   queueQuery,
   RunnerQueueResponse,
   RunsInFlightResponse,
+  RunInitiatorOptionsResponse,
+  RunProjectOptionsResponse,
 } from './model';
 import {
+  assertManagesRun,
+  cancelAgentRun,
+  listRunInitiators,
   listRunnerQueue,
-  runsProjectTeam,
+  listRunProjects,
   scopeProjectIds,
   teamRunsInFlight,
   workspaceRunsInFlight,
@@ -49,6 +54,8 @@ async function readQueue(
       granted,
       state: query.state,
       q: query.q,
+      initiatorIds: query.initiatorIds?.split(','),
+      onlyProjectIds: query.projectIds?.split(',').map(Number),
     });
     counts = { queued: result.queued, running: result.running, failed: result.failed };
     return result;
@@ -78,25 +85,18 @@ export const runnerQueueRoutes = new Elysia({
         },
       };
     },
-    readRun(_enabled: boolean) {
+    // The answer is for whoever reads the run; its steps and stopping it for whoever manages it.
+    readRun(part: 'answer' | 'steps' | 'stop') {
       return {
         detail: requiresPermission(['ai_agents', 'read']) as DocumentDecoration,
         async resolve({ params, user, request }) {
-          const run = await visibleRun(
-            Number((params as { runId: string }).runId),
-            requireUser(user).id,
-          );
+          const viewer = requireUser(user);
+          const run = await visibleRun(Number((params as { runId: string }).runId), viewer.id);
           if (!run) throw new HttpError(404, 'Run not found');
           const { projectId } = run;
-          const teamId = await getProjectTeamId(projectId);
-          if (!(await runsProjectTeam(teamId, requireUser(user).id))) {
-            await assertPermission(projectId, user, 'work_items', 'read');
-            await assertPermission(projectId, user, 'ai_agents', 'read');
-            if (run.documentId != null) {
-              await assertPermission(projectId, user, 'documents', 'read');
-            }
-          }
-          await assertMcpAllowed(projectId, request.headers);
+          const project = await assertPermission(projectId, viewer, 'ai_agents', 'read');
+          if (part !== 'answer') await assertManagesRun(run, viewer.id);
+          assertReachable(project, request);
           return { projectId, agentId: run.agentId, issueId: run.issueId };
         },
       };
@@ -110,16 +110,41 @@ export const runnerQueueRoutes = new Elysia({
       return run;
     },
     {
-      readRun: true,
+      readRun: 'answer',
       params: runParams,
       response: { 200: AgentRunResultResponse, ...commonErrors },
       detail: {
         summary: 'Read an agent run',
         description:
-          "A run's status and, once it ended, the agent's answer or the error it stopped on. " +
-          'While it waits or runs, retryAfterSeconds says when to read it again. Takes the ' +
-          "same permissions as the run's transcript.",
+          "Get a run's status and, when it ended, the agent's answer or error. While the run " +
+          'waits or runs, retryAfterSeconds says when to read it again. Needs agent read ' +
+          "permission in the run's project.",
         ...mcpTool('get_agent_run'),
+      },
+    },
+  )
+  .post(
+    '/agent-runs/:runId/cancel',
+    async ({ params, user }) => {
+      if (!(await cancelAgentRun(params.runId, requireUser(user).id))) {
+        throw new HttpError(409, 'The run already ended');
+      }
+      return (await getAgentRunResult(params.runId))!;
+    },
+    {
+      readRun: 'stop',
+      params: runParams,
+      response: { 200: AgentRunResultResponse, ...commonErrors, ...errors(409) },
+      detail: {
+        summary: 'Stop an agent run',
+        description:
+          'Cancel a run that waits or works, of an internal or an external agent. An internal ' +
+          "agent at work stops within seconds; an external agent's runner stops its command " +
+          'when it next reports, within a minute. Returns the run as get_agent_run reads it; ' +
+          '409 when it already ended. Needs agent read ' +
+          "permission in the run's project, and creating or changing its agents unless the " +
+          "caller runs the team, owns the project or is the run's initiator.",
+        ...mcpTool('cancel_agent_run'),
       },
     },
   )
@@ -131,14 +156,14 @@ export const runnerQueueRoutes = new Elysia({
       return Response.json(trace);
     },
     {
-      readRun: true,
+      readRun: 'steps',
       params: runParams,
       query: externalTraceQuery,
       response: { 200: ExternalTraceResponse, ...commonErrors },
       detail: {
         summary: 'Read an external run transcript',
         description:
-          'Recorded events and local Codex session of the selected or latest attempt. Requires both agent and work item read permission in the original project, and document read permission for a run started in a document.',
+          "Recorded events and local Codex session of the selected or latest attempt. Requires agent read permission in the run's project, and creating or changing its agents unless the caller runs the team, owns the project or is the run's initiator.",
       },
     },
   )
@@ -157,7 +182,7 @@ export const runnerQueueRoutes = new Elysia({
       return Response.json(trace);
     },
     {
-      readRun: true,
+      readRun: 'steps',
       params: runParams,
       query: internalTraceQuery,
       response: { 200: IssueAgentRunTraceResponse, ...commonErrors },
@@ -182,19 +207,50 @@ export const runnerQueueRoutes = new Elysia({
       detail: {
         summary: 'Read the runner queue',
         description:
-          'Active and past runs of internal and external agents across projects where the caller may read both ' +
-          'work items and agents. A run started in a document also takes document read permission. ' +
+          'Active and past runs of internal and external agents across projects where the caller may read agents, ' +
+          'with where each run comes from. A run started in a private document shows only to whoever may read it. ' +
           'Running leases first, waiting runs by due time, then newest past runs.',
       },
     },
   )
   .get(
-    '/projects/:projectKey/agent-runs/queue',
-    async ({ user, query, request, project }) => {
-      const userId = requireUser(user).id;
-      const granted = await runsProjectTeam(project.teamId, userId);
-      return readQueue(userId, query, isMcpRequest(request.headers), [project.id], granted);
+    '/agent-runs/initiators/options',
+    ({ user, query, request }) =>
+      listRunInitiators(
+        requireUser(user).id,
+        {
+          mcpOnly: isMcpRequest(request.headers),
+          projectIds: query.projectIds?.split(',').map(Number),
+        },
+        false,
+      ),
+    {
+      query: callerInitiatorsQuery,
+      response: { 200: RunInitiatorOptionsResponse, ...commonErrors },
+      detail: {
+        summary: 'List the initiators of your runner queue',
+        description:
+          'Everyone who started a run of your runner queue, for its filter. `projectIds` narrows ' +
+          'it to the runs of those projects.',
+      },
     },
+  )
+  .get(
+    '/agent-runs/projects/options',
+    ({ user, request }) =>
+      listRunProjects(requireUser(user).id, { mcpOnly: isMcpRequest(request.headers) }),
+    {
+      response: { 200: RunProjectOptionsResponse, ...commonErrors },
+      detail: {
+        summary: 'List the projects of your runner queue',
+        description: 'The projects of your runner queue, for its filter.',
+      },
+    },
+  )
+  .get(
+    '/projects/:projectKey/agent-runs/queue',
+    ({ user, query, request, project }) =>
+      readQueue(requireUser(user).id, query, isMcpRequest(request.headers), [project.id]),
     {
       memberAdmin: ['ai_agents', 'read'],
       query: queueQuery,
@@ -203,6 +259,22 @@ export const runnerQueueRoutes = new Elysia({
         summary: "Read a project's run queue",
         description:
           'The runner queue narrowed to one project, with the same permissions and order.',
+      },
+    },
+  )
+  .get(
+    '/projects/:projectKey/agent-runs/initiators/options',
+    ({ user, request, project }) =>
+      listRunInitiators(requireUser(user).id, {
+        mcpOnly: isMcpRequest(request.headers),
+        projectIds: [project.id],
+      }),
+    {
+      memberAdmin: ['ai_agents', 'read'],
+      response: { 200: RunInitiatorOptionsResponse, ...commonErrors },
+      detail: {
+        summary: "List the initiators of a project's runs",
+        description: "Everyone a run of the project's queue works for, for its filter.",
       },
     },
   )
@@ -245,6 +317,44 @@ export const runnerQueueRoutes = new Elysia({
     },
   )
   .get(
+    '/teams/:teamId/agent-runs/initiators/options',
+    async ({ user, request, membership }) =>
+      listRunInitiators(requireUser(user).id, {
+        mcpOnly: isMcpRequest(request.headers),
+        projectIds: await scopeProjectIds({ teamId: membership.teamId }),
+        granted: true,
+      }),
+    {
+      params: teamParams,
+      teamPermission: ['ai_agents', 'read'],
+      teamRuns: true,
+      response: { 200: RunInitiatorOptionsResponse, ...commonErrors },
+      detail: {
+        summary: "List the initiators of a team's runs",
+        description: "Everyone a run of the team's queue works for, for its filter.",
+      },
+    },
+  )
+  .get(
+    '/teams/:teamId/agent-runs/projects/options',
+    async ({ user, request, membership }) =>
+      listRunProjects(requireUser(user).id, {
+        mcpOnly: isMcpRequest(request.headers),
+        projectIds: await scopeProjectIds({ teamId: membership.teamId }),
+        granted: true,
+      }),
+    {
+      params: teamParams,
+      teamPermission: ['ai_agents', 'read'],
+      teamRuns: true,
+      response: { 200: RunProjectOptionsResponse, ...commonErrors },
+      detail: {
+        summary: "List the projects of a team's run queue",
+        description: "The projects of the team's queue, for its filter.",
+      },
+    },
+  )
+  .get(
     '/teams/:teamId/agent-runs/in-flight',
     ({ membership }) => teamRunsInFlight(membership.teamId),
     {
@@ -274,11 +384,47 @@ export const runnerQueueRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceParams,
       query: queueQuery,
-      response: { 200: RunnerQueueResponse, ...errors(400, 401, 404) },
+      response: { 200: RunnerQueueResponse, ...commonErrors },
       detail: {
         summary: "Read a workspace's run queue",
         description:
           'The runner queue narrowed to the projects of every team of a workspace you manage.',
+      },
+    },
+  )
+  .get(
+    '/workspaces/:workspaceId/agent-runs/initiators/options',
+    async ({ user, request, standing }) =>
+      listRunInitiators(requireUser(user).id, {
+        mcpOnly: isMcpRequest(request.headers),
+        projectIds: await scopeProjectIds({ workspaceId: standing.workspaceId }),
+        granted: true,
+      }),
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      response: { 200: RunInitiatorOptionsResponse, ...accessErrors },
+      detail: {
+        summary: "List the initiators of a workspace's runs",
+        description: "Everyone a run of the workspace's queue works for, for its filter.",
+      },
+    },
+  )
+  .get(
+    '/workspaces/:workspaceId/agent-runs/projects/options',
+    async ({ user, request, standing }) =>
+      listRunProjects(requireUser(user).id, {
+        mcpOnly: isMcpRequest(request.headers),
+        projectIds: await scopeProjectIds({ workspaceId: standing.workspaceId }),
+        granted: true,
+      }),
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      response: { 200: RunProjectOptionsResponse, ...accessErrors },
+      detail: {
+        summary: "List the projects of a workspace's run queue",
+        description: "The projects of the workspace's queue, for its filter.",
       },
     },
   )
@@ -288,7 +434,7 @@ export const runnerQueueRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: RunsInFlightResponse, ...errors(401, 404) },
+      response: { 200: RunsInFlightResponse, ...accessErrors },
       detail: {
         summary: 'Read how many internal agent runs are in flight',
         description:

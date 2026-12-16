@@ -7,6 +7,7 @@ import {
   listWebhookDeliveries,
   createWebhook,
   updateWebhook,
+  readWebhookSecret,
   rotateWebhookSecret,
   deleteWebhook,
 } from '@/lib/api/endpoints/webhooks';
@@ -39,6 +40,15 @@ export function useWebhookDeliveries(webhookId: number | null) {
   });
 }
 
+export function useWebhookSecret(webhookId: number) {
+  return useQuery({
+    queryKey: qk.webhookSecret(webhookId),
+    queryFn: async () => (await readWebhookSecret(webhookId)).secret,
+    enabled: false,
+    gcTime: 0,
+  });
+}
+
 export function useCreateWebhook(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -66,8 +76,9 @@ export function useRotateWebhookSecret(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => rotateWebhookSecret(id),
-    onSuccess: () => {
+    onSuccess: (rotated, id) => {
       toast.success(t('secretRotated'));
+      qc.setQueryData(qk.webhookSecret(id), rotated.secret);
       if (projectKey) void qc.invalidateQueries({ queryKey: qk.webhooks(projectKey) });
     },
   });

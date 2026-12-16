@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCreateProject } from '@/services/projects.service';
@@ -7,9 +8,11 @@ import { useAiAgentsQuery } from '@/services/aiAgents.service';
 import { useTeamProjectTemplatesQuery } from '@/services/projectTemplates.service';
 import { useCopyColumns } from '@/hooks/useCopyColumns';
 import { includeOf, type CopyInclude } from '@/utils/copyOptions';
+import { projectPath } from '@/utils/paths';
 import { normalizeKey, suggestKey } from '@/utils/projectKey';
 import type { PresetKey } from '@/utils/projectPresets';
 import Modal from '@/components/common/overlay/Modal';
+import TeamMark from '@/components/common/TeamMark';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { Button } from '@/components/ui/button';
 import CopyProjectForm from '@/components/layout/CopyProjectForm';
@@ -22,18 +25,18 @@ import NewProjectStart from '@/components/layout/NewProjectStart';
 // `copyFrom` is set — copies that project's structure (states, issue types, labels,
 // custom fields) into a new project without its issues. `teamId` is the team the project
 // belongs to; a copy is always made within the source project's team. While the team sees
-// templates, creating takes two steps: what the project starts from, then its fields.
+// templates, creating takes two steps: what the project starts from, then its fields. The new
+// project opens once it is created.
 export default function NewProjectModal({
   onClose,
-  onCreated,
   teamId,
   copyFrom,
 }: {
   onClose: () => void;
-  onCreated: (projectKey: string) => void;
   teamId: number;
   copyFrom?: { id: number; name: string; description: string };
 }) {
+  const router = useRouter();
   const t = useTranslations('newProject');
   const tCommon = useTranslations('common');
   const initialName = copyFrom ? t('copyName', { name: copyFrom.name }) : '';
@@ -94,7 +97,12 @@ export default function NewProjectModal({
     };
     createProject.mutate(
       { teamId, copyFromId: copyFrom?.id, input },
-      { onSuccess: (project) => onCreated(project.ref) },
+      {
+        onSuccess: (project) => {
+          onClose();
+          router.push(projectPath(project.workspaceSlug, project.ref));
+        },
+      },
     );
   }
 
@@ -161,7 +169,12 @@ export default function NewProjectModal({
       scope={
         team && (
           <>
-            <Users className="size-3.5" />
+            <TeamMark
+              name={team.name}
+              image={team.image}
+              icon={<Users className="size-3.5" />}
+              className="size-3.5"
+            />
             {team.name}
           </>
         )

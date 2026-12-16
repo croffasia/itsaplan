@@ -52,6 +52,11 @@ export default function PopoverPick({
   contentClassName = 'w-56',
   modal = false,
   readOnly = false,
+  open: openProp,
+  onOpenChange,
+  defaultOpen = false,
+  onCloseAutoFocus,
+  footer,
 }: {
   trigger: ReactNode;
   inputPlaceholder: string;
@@ -70,8 +75,19 @@ export default function PopoverPick({
   // When true the pill is shown as-is with no popover — a read-only display of the
   // current value (public shared pages).
   readOnly?: boolean;
+  // Set both to open the list from outside, for a host that opens it as a step of a flow.
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  // Opens the list on mount, for a field the person has just added.
+  defaultOpen?: boolean;
+  // Where the focus goes once the list has closed, for a host that keeps typing elsewhere.
+  onCloseAutoFocus?: (event: Event) => void;
+  // A note under the list, such as what the choice decides.
+  footer?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  const open = openProp ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
 
   if (readOnly) return <ReadOnlyPill>{trigger}</ReadOnlyPill>;
 
@@ -108,7 +124,11 @@ export default function PopoverPick({
   return (
     <Popover modal={modal} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className={cn('p-0', contentClassName)} align={align}>
+      <PopoverContent
+        className={cn('p-0', contentClassName)}
+        align={align}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <Command>
           <CommandInput placeholder={inputPlaceholder} />
           <CommandList>
@@ -124,6 +144,7 @@ export default function PopoverPick({
             )}
           </CommandList>
         </Command>
+        {footer && <p className="border-t px-3 py-2 text-xs text-muted-foreground">{footer}</p>}
       </PopoverContent>
     </Popover>
   );

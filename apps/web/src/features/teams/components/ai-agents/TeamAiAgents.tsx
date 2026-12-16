@@ -1,23 +1,18 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
-import { useAiAgentsQuery, useDeleteAiAgent } from '@/services/aiAgents.service';
+import { useAiAgentsQuery } from '@/services/aiAgents.service';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
 import { integrationOf } from '@/utils/integrationLabels';
-import {
-  useTeam,
-  useTeamProjectDefaultsQuery,
-  useUpdateTeamProjectDefaults,
-} from '@/services/teams.service';
 import { useAgentSection } from '../../context/agentSection';
 import { useAgentFilters } from '../../hooks/useAgentFilters';
+import { useAgentNewProjects } from '../../hooks/useAgentNewProjects';
 import TeamListToolbar from '../TeamListToolbar';
+import { TeamAiAgentDeleteDialog } from './TeamAiAgentDeleteDialog';
 import { TeamAiAgentRow } from './TeamAiAgentRow';
 import { TeamAiAgentSheet } from './TeamAiAgentSheet';
 import { TeamAiAgentRunsSheet } from './TeamAiAgentRunsSheet';
@@ -34,15 +29,10 @@ export default function TeamAiAgents() {
   const { teamId } = useAgentSection();
   const agentsQuery = useAiAgentsQuery(teamId);
   const agents = agentsQuery.data ?? [];
-  const team = useTeam(teamId);
-  const { data: defaults } = useTeamProjectDefaultsQuery(teamId);
-  const updateDefaults = useUpdateTeamProjectDefaults(teamId);
-  const defaultIds = defaults?.defaultAgentIds ?? [];
-  const canEditDefaults = team != null && team.role !== 'member';
-  const deleteAgent = useDeleteAiAgent(teamId);
+  const newProjects = useAgentNewProjects(teamId);
   const catalog = useIntegrationCatalogQuery(teamId).data ?? [];
   const providerLabel = (key: string) => integrationOf(catalog, key).label;
-  const filters = useAgentFilters(agents, providerLabel, defaultIds);
+  const filters = useAgentFilters(agents, providerLabel, newProjects.ids);
 
   // The agent the sheet edits, by id; null means the sheet is closed. Creating one is
   // the section's own sheet, above this list.
@@ -73,26 +63,13 @@ export default function TeamAiAgents() {
       agent={a}
       providerLabel={providerLabel}
       highlightProjects={filters.projectIds}
-      onChat={() => setEditingId(a.id)}
+      onTestChat={() => setEditingId(a.id)}
       onRuns={() => setRunsAgent(a)}
       onEdit={() => setEditingId(a.id)}
       onDelete={() => setDeleting(a)}
-      joinsNewProjects={defaultIds.includes(a.id)}
-      joinsNewProjectsPending={updateDefaults.isPending}
-      onJoinsNewProjectsChange={
-        canEditDefaults && defaults
-          ? (on) =>
-              updateDefaults.mutate(
-                on ? [...defaultIds, a.id] : defaultIds.filter((id) => id !== a.id),
-                {
-                  onSuccess: () =>
-                    toast.success(
-                      t(on ? 'joinsNewProjectsSaved' : 'skipsNewProjectsSaved', { agent: a.name }),
-                    ),
-                },
-              )
-          : undefined
-      }
+      joinsNewProjects={newProjects.ids.includes(a.id)}
+      joinsNewProjectsPending={newProjects.pending}
+      onJoinsNewProjectsChange={newProjects.switchOf(a)}
     />
   );
 
@@ -115,7 +92,7 @@ export default function TeamAiAgents() {
             <p className="text-sm text-muted-foreground">{t('noMatches')}</p>
           ) : (
             <>
-              <TeamAiAgentTable canEditDefaults={canEditDefaults}>
+              <TeamAiAgentTable canEditDefaults={newProjects.canEdit}>
                 {shown.map(row)}
               </TeamAiAgentTable>
               <ListPager paging={paging} total={filters.filtered.length} />
@@ -132,24 +109,7 @@ export default function TeamAiAgents() {
 
       <TeamAiAgentRunsSheet agent={runsAgent} onClose={() => setRunsAgent(null)} />
 
-      {deleting && (
-        <ConfirmDialog
-          title={t('deleteTitle')}
-          confirmLabel={t('delete')}
-          onClose={() => setDeleting(null)}
-          onConfirm={async () => {
-            await deleteAgent.mutateAsync(deleting.id);
-            setDeleting(null);
-          }}
-        >
-          <p className="text-sm text-muted-foreground">
-            {t.rich('deleteMessage', {
-              name: deleting.name,
-              v: (chunks) => <span className="font-medium">{chunks}</span>,
-            })}
-          </p>
-        </ConfirmDialog>
-      )}
+      {deleting && <TeamAiAgentDeleteDialog agent={deleting} onClose={() => setDeleting(null)} />}
     </>
   );
 }

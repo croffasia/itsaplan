@@ -8,6 +8,7 @@ import {
   team,
   project,
   user,
+  workspace,
 } from '@repo/db';
 import {
   and,
@@ -20,11 +21,13 @@ import {
   isNull,
   lt,
   notExists,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm';
 import { getAuthSettings, inviteValidSince } from '@repo/auth';
 import { HttpError, iso, likePattern, pgErrorCode } from '#shared/lib';
+import { assertTeamOpen, isTeamLocked, lockedWorkspaceIds } from '#shared/workspace-locks';
 import { getProjectAccess, getTeamAccess } from '#shared/access';
 import { teamRef } from '#modules/teams/ref';
 import { getMembership, type MemberRole } from '#modules/members/service';
@@ -88,7 +91,9 @@ export type ListedInvite = Omit<InviteRow, 'token'> & { token: string | null };
 export interface InviteView {
   token: string;
   teamName: string;
+  teamImage: string | null;
   teamRef: string;
+  workspaceSlug: string;
   projectKey: string | null;
   projectName: string | null;
   email: string;
@@ -100,6 +105,8 @@ export interface InviteView {
   createdAt: string;
   // A pending invite past its validity: the screen says so instead of offering to accept.
   expired: boolean;
+  // The same for an invite into a locked workspace, which cannot be accepted until it opens.
+  locked: boolean;
   // Whether the invited email already has an account. Lets the accept screen
   // open in sign-in mode instead of registration. Scoped to the one email bound
   // to this (unguessable) token, so it is not a general existence oracle.
@@ -110,6 +117,7 @@ export interface InviteView {
 export interface AcceptedInvite {
   teamName: string;
   teamRef: string;
+  workspaceSlug: string;
   projectKey: string | null;
   projectName: string | null;
   role: MemberRole | null;
@@ -419,7 +427,9 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
       token: teamInvite.token,
       teamId: team.id,
       teamName: team.name,
+      teamImage: team.image,
       teamSlug: team.slug,
+      workspaceSlug: workspace.slug,
       projectKey: project.key,
       projectName: project.name,
       email: teamInvite.email,
@@ -432,17 +442,20 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
     })
     .from(teamInvite)
     .innerJoin(team, eq(team.id, teamInvite.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(project, eq(project.id, teamInvite.projectId))
     .leftJoin(teamRole, eq(teamRole.id, teamInvite.roleId))
     .where(eq(teamInvite.token, token));
   const r = rows[0];
   if (!r) return null;
-  const account = await findAccount(r.email);
+  const [account, locked] = await Promise.all([findAccount(r.email), isTeamLocked(r.teamId)]);
   const until = expiresAt(r.createdAt, r.status, await inviteTtlDays());
   return {
     token: r.token,
     teamName: r.teamName,
+    teamImage: r.teamImage,
     teamRef: teamRef({ id: r.teamId, slug: r.teamSlug }),
+    workspaceSlug: r.workspaceSlug,
     projectKey: r.projectKey,
     projectName: r.projectName,
     email: r.email,
@@ -453,6 +466,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
     status: r.status as InviteStatus,
     createdAt: iso(r.createdAt),
     expired: until != null && new Date(until) < new Date(),
+    locked,
     hasAccount: account != null,
   };
 }
@@ -541,6 +555,7 @@ export async function acceptInvite(
     throw new HttpError(409, 'You are already a member of this project', 'ALREADY_PROJECT_MEMBER');
   }
 
+  await assertTeamOpen(invite.teamId);
   await assertSeatFree(invite.teamId, userId);
 
   return db.transaction(async (tx) => {
@@ -582,8 +597,9 @@ export async function acceptInvite(
       .where(eq(teamInvite.id, invite.id));
 
     const [joinedTeam] = await tx
-      .select({ id: team.id, name: team.name, slug: team.slug })
+      .select({ id: team.id, name: team.name, slug: team.slug, workspaceSlug: workspace.slug })
       .from(team)
+      .innerJoin(workspace, eq(workspace.id, team.workspaceId))
       .where(eq(team.id, invite.teamId));
     const [joinedProject] = invite.projectId
       ? await tx
@@ -594,6 +610,7 @@ export async function acceptInvite(
     return {
       teamName: joinedTeam.name,
       teamRef: teamRef(joinedTeam),
+      workspaceSlug: joinedTeam.workspaceSlug,
       projectKey: joinedProject?.key ?? null,
       projectName: joinedProject?.name ?? null,
       role: invite.projectRole as MemberRole | null,
@@ -608,22 +625,61 @@ export async function rejectInvite(inviteId: number): Promise<void> {
     .where(eq(teamInvite.id, inviteId));
 }
 
+// The invitations an email may still accept: pending, unexpired, into an open workspace.
+async function receivedInvitesWhere(email: string) {
+  const [since, locked] = await Promise.all([inviteValidSince(), lockedWorkspaceIds()]);
+  return and(
+    eq(teamInvite.email, normalizeEmail(email)),
+    eq(teamInvite.status, 'pending'),
+    since ? gte(teamInvite.createdAt, since) : undefined,
+    // One into a locked workspace cannot be accepted until it opens again.
+    locked.size > 0
+      ? notInArray(
+          teamInvite.teamId,
+          db
+            .select({ id: team.id })
+            .from(team)
+            .where(inArray(team.workspaceId, [...locked])),
+        )
+      : undefined,
+  );
+}
+
+export async function countReceivedInvites(email: string): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(teamInvite)
+    .where(await receivedInvitesWhere(email));
+  return row?.total ?? 0;
+}
+
 export async function listReceivedInvites(
   email: string,
   window: { limit: number; offset: number },
 ) {
-  const since = await inviteValidSince();
-  const where = and(
-    eq(teamInvite.email, normalizeEmail(email)),
-    eq(teamInvite.status, 'pending'),
-    since ? gte(teamInvite.createdAt, since) : undefined,
-  );
-  const [items, counts] = await Promise.all([
+  const [where, ttlDays] = await Promise.all([receivedInvitesWhere(email), inviteTtlDays()]);
+  const [rows, counts] = await Promise.all([
     db
-      .select({ token: teamInvite.token, teamName: team.name, projectName: project.name })
+      .select({
+        token: teamInvite.token,
+        workspaceName: workspace.name,
+        teamName: team.name,
+        teamImage: team.image,
+        projectKey: project.key,
+        projectName: project.name,
+        teamRole: teamInvite.teamRole,
+        role: teamInvite.projectRole,
+        roleName: teamRole.name,
+        invitedByName: user.name,
+        status: teamInvite.status,
+        createdAt: teamInvite.createdAt,
+      })
       .from(teamInvite)
       .innerJoin(team, eq(team.id, teamInvite.teamId))
+      .leftJoin(workspace, eq(workspace.id, team.workspaceId))
       .leftJoin(project, eq(project.id, teamInvite.projectId))
+      .leftJoin(teamRole, eq(teamRole.id, teamInvite.roleId))
+      .leftJoin(user, eq(user.id, teamInvite.invitedByUserId))
       .where(where)
       .orderBy(desc(teamInvite.createdAt), desc(teamInvite.id))
       .limit(window.limit)
@@ -633,5 +689,12 @@ export async function listReceivedInvites(
       .from(teamInvite)
       .where(where),
   ]);
+  const items = rows.map(({ status, createdAt, ...r }) => ({
+    ...r,
+    teamRole: r.teamRole as InviteTeamRole,
+    role: r.role as MemberRole | null,
+    createdAt: iso(createdAt),
+    expiresAt: expiresAt(createdAt, status, ttlDays),
+  }));
   return { items, total: counts[0]?.total ?? 0 };
 }

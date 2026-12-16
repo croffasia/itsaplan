@@ -7,20 +7,18 @@
     "completed": "已結束"
   },
   "views": {
-    "table": "表格",
-    "timeline": "時間軸"
+    "cycles": "週期",
+    "timeline": "時間軸",
+    "velocity": "速率"
   },
   "columns": {
     "name": "名稱",
     "dates": "日期",
-    "length": "時長",
-    "issues": "工作項目",
-    "progress": "進度"
+    "progress": "進度",
+    "health": "進展狀態"
   },
   "emptyTitle": "暫無週期",
   "emptyDescription": "週期是團隊安排工作項目的固定時間段。",
-  "nothingPlannedTitle": "暫無週期計畫",
-  "nothingPlannedDescription": "時間軸顯示目前和即將開始的週期，已結束的週期顯示在表格中。",
   "options": "週期選項",
   "transferIssues": "轉移 {count} 個未完成的工作項目",
   "finishedEarly": "提前結束，原計畫至 {date}",
@@ -62,15 +60,105 @@
   },
   "delete": {
     "title": "刪除週期",
-    "description": "{cycle} 將被永久刪除。{count, plural, =0 {裡面沒有工作項目。} other {# 個工作項目會留在專案中，不屬於任何週期。}}"
+    "description": "{cycle} 將被永久刪除。{count, plural, =0 {裡面沒有工作項目。} other {# 個工作項目會保留，但不再屬於任何週期。}}"
   },
-  "details": "週期詳情",
-  "goal": "目標",
-  "noGoal": "未設定目標。",
-  "progress": "進度",
-  "openCycle": "開啟週期",
   "dragFailed": "無法移動週期",
   "notFound": "未找到週期。",
   "defaultName": "迭代 {n}",
-  "issuesDone": "已完成工作項目"
+  "tabs": {
+    "issues": "工作項目",
+    "progress": "進度"
+  },
+  "openProgress": "開啟進度",
+  "behind": "落後 {count}",
+  "daysLeft": "剩餘 {days} 天",
+  "startsIn": "{days} 天後",
+  "movedCount": "已移出 {count}",
+  "overCapacity": "超出容量",
+  "report": {
+    "scope": "範圍",
+    "addedNote": "開始後 +{count}",
+    "started": "進行中",
+    "done": "已完成",
+    "behindPace": "落後於進度",
+    "expected": "今天應完成 {count}",
+    "planned": "已規劃",
+    "added": "開始後新增",
+    "movedTo": "已移至 {cycle}",
+    "movedOn": "已移出",
+    "burnup": "燃起圖",
+    "burnupLabel": {
+      "active": "燃起圖：已完成 {done}/{scope}，進度線今天在 {pace}",
+      "completed": "燃起圖：週期結束時已完成 {done}/{scope}"
+    },
+    "pace": "進度線",
+    "today": "今天",
+    "people": "成員",
+    "labels": "標籤",
+    "storyPoints": "故事點",
+    "estimated": "估時",
+    "logged": "已記錄",
+    "loggedOfEstimate": "已記錄 / 估時",
+    "noAssignee": "無負責人",
+    "formerMember": "前成員",
+    "showIssues": "顯示這些工作項目",
+    "upcomingTitle": "尚未開始",
+    "upcomingDescription": "週期開始後，這裡會顯示進度。",
+    "loadFailed": "報告載入失敗。",
+    "timeInColumns": "各欄停留時間",
+    "cycleTime": "週期時間",
+    "waiting": "等待最久",
+    "cycleTimeHint": "從首次進入進行中的欄到完成，按工作項目平均",
+    "noneDone": "還沒有已完成的工作項目。",
+    "noneStarted": "沒有已完成的工作項目經過進行中的欄。",
+    "waitingIn": "在 {column} {time}",
+    "pointsOver": "{points} 個故事點，通常每個週期 {usual}",
+    "timeOver": "工時估算 {time}，通常每個週期 {usual}",
+    "loggedOver": "已記錄 {logged} / 估算 {estimate}",
+    "pointsValue": "{value} 點",
+    "estimateValue": "估時 {value}",
+    "loggedValue": "已記錄 {value}"
+  },
+  "velocity": {
+    "donePerCycle": "每個週期完成的工作項目",
+    "plannedPerCycle": "每個週期規劃的工作項目",
+    "averageOver": "{count, plural, other {最近 # 個週期的平均值}}",
+    "doneOfPlanned": "規劃完成率",
+    "movedPerCycle": "每個週期移出",
+    "lastCycles": "{count, plural, other {最近 # 個週期}}",
+    "chartLabel": "{count, plural, =1 {{first}} other {{first} 至 {last}}} 規劃與完成的工作項目",
+    "cycle": "週期",
+    "planned": "規劃",
+    "added": "新增",
+    "done": "完成",
+    "movedOn": "移出",
+    "plannedPoints": "規劃點數",
+    "donePoints": "完成點數",
+    "averageDone": "平均完成",
+    "emptyTitle": "還沒有已結束的週期",
+    "emptyDescription": "有週期結束後，這裡會顯示每個週期規劃和完成了多少。",
+    "everyOwner": "所有團隊和專案"
+  },
+  "hiddenIssues": "{count, plural, other {# 個事項位於你無法查看的專案中}}",
+  "teamMode": "此專案的週期由團隊在<link>工作區 › 週期</link>中管理。",
+  "homeSubtitle": "{workspace} 中的團隊週期和專案週期。",
+  "projectSubtitle": "{project} 的週期",
+  "capacity": {
+    "label": "工作量",
+    "unit": {
+      "minutes": "估時",
+      "points": "故事點",
+      "issues": "工作項目"
+    },
+    "over": "比平時多 {amount}",
+    "noUsual": "還沒有可比較的已完成週期。",
+    "usualNote": "~ 是最近 {count, plural, other {# 個週期}}的平均完成量。"
+  },
+  "place": {
+    "label": "團隊或專案",
+    "find": "尋找團隊或專案",
+    "empty": "找不到團隊或專案。",
+    "teams": "團隊",
+    "projects": "專案"
+  }
 }

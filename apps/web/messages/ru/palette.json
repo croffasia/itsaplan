@@ -2,7 +2,8 @@
   "placeholder": "Введите команду или поисковый запрос…",
   "noResults": "Ничего не найдено.",
   "issues": "Задачи",
-  "otherProjectIssues": "Задачи в других проектах",
+  "recentIssues": "Недавние задачи",
+  "initiatives": "Инициативы",
   "searchScope": "Область поиска",
   "scopeCurrent": "Этот проект",
   "scopeAll": "Все проекты",
@@ -12,7 +13,9 @@
   "newInitiative": "Новая инициатива",
   "newProject": "Новый проект",
   "toggleChat": "Показать или скрыть ИИ-чат",
+  "toggleRuns": "Показать или скрыть запуски агентов",
   "board": "Доска",
   "commands": "Команды",
-  "switchProject": "Сменить проект"
+  "switchProject": "Сменить проект",
+  "switchWorkspace": "Сменить воркспейс"
 }

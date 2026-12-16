@@ -14,6 +14,7 @@ import { resetDb } from '#tests/helpers/db';
 
 interface Setup {
   asOwner: Api;
+  ownerId: string;
   columnId: number;
   doneColumnId: number;
   canceledColumnId: number;
@@ -28,6 +29,7 @@ async function setupProject(): Promise<Setup> {
   const byState = (stateType: string) => columns.find((c) => c.stateType === stateType)!.id;
   return {
     asOwner,
+    ownerId: owner.userId,
     columnId: columns[0].id,
     doneColumnId: byState('completed'),
     canceledColumnId: byState('canceled'),
@@ -111,6 +113,20 @@ describe('subtasks', () => {
       expect(await read(asOwner, subtask.id)).toMatchObject({
         parent: { id: parent.id, identifier: parent.identifier, title: 'Parent' },
         subtasks: [],
+      });
+    });
+
+    it("names each subtask's assignee, and none for an unassigned parent", async () => {
+      const { asOwner, ownerId, columnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      await asOwner.issues({ issueId: subtask.id }).patch({ assigneeUserId: ownerId });
+
+      expect((await read(asOwner, parent.id)).subtasks).toMatchObject([
+        { id: subtask.id, assigneeUserId: ownerId },
+      ]);
+      expect((await read(asOwner, subtask.id)).parent).toMatchObject({
+        id: parent.id,
+        assigneeUserId: null,
       });
     });
 
@@ -493,6 +509,25 @@ describe('subtasks', () => {
       const res = await asOwner.issues({ issueId: issue.id }).delete();
       expect(res.status).toBe(204);
     });
+
+    it('records the deleted subtask on its parent', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+
+      expect((await asOwner.issues({ issueId: subtask.id }).delete()).status).toBe(204);
+
+      const feed = await asOwner.issues({ issueId: parent.id }).feed.get({ query: {} });
+      expect(feed.data!.items).toContainEqual(
+        expect.objectContaining({
+          action: 'subtask_delete',
+          payload: { from: { value: subtask.identifier, id: subtask.id } },
+        }),
+      );
+      const projectActivity = await asOwner
+        .projects({ projectKey: 'MKT' })
+        .analytics.activity.get({ query: { action: 'subtask_delete' } });
+      expect(projectActivity.data!.items).toHaveLength(1);
+    });
   });
 
   describe('archive', () => {
@@ -617,12 +652,88 @@ describe('subtasks', () => {
     });
   });
 
+  describe('move', () => {
+    function moveSubtasks(
+      client: Api,
+      body: {
+        fromId?: number;
+        fromKey?: string;
+        toId?: number | null;
+        toKey?: string;
+      },
+    ) {
+      return client.projects({ projectKey: 'MKT' }).issues.subtasks.move.post(body);
+    }
+
+    it('moves every subtask, with its own subtasks, under an issue named by key', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      const second = (await createSubtask(asOwner, columnId, parent.id, 'Second')).data!;
+      const nested = (await createSubtask(asOwner, columnId, subtask.id, 'Nested')).data!;
+      const target = (await createIssue(asOwner, columnId, 'Target')).data!;
+
+      const res = await moveSubtasks(asOwner, {
+        fromKey: parent.identifier,
+        toKey: target.identifier,
+      });
+      expect(res.status).toBe(200);
+      expect(res.data).toEqual({ moved: 2 });
+      expect((await read(asOwner, subtask.id)).parentId).toBe(target.id);
+      expect((await read(asOwner, second.id)).parentId).toBe(target.id);
+      expect((await read(asOwner, nested.id)).parentId).toBe(subtask.id);
+    });
+
+    it('removes the parent of every subtask when toId is null', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+
+      const res = await moveSubtasks(asOwner, { fromId: parent.id, toId: null });
+      expect(res.data).toEqual({ moved: 1 });
+      expect((await read(asOwner, subtask.id)).parentId).toBe(null);
+    });
+
+    it('moves none when one subtask would go under its own subtask', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const parent = (await createIssue(asOwner, columnId, 'Parent')).data!;
+      const first = (await createSubtask(asOwner, columnId, parent.id, 'First')).data!;
+      const second = (await createSubtask(asOwner, columnId, parent.id, 'Second')).data!;
+      const underSecond = (await createSubtask(asOwner, columnId, second.id, 'Under')).data!;
+
+      const res = await moveSubtasks(asOwner, { fromId: parent.id, toId: underSecond.id });
+      expect(res.status).toBe(400);
+      expect((await read(asOwner, first.id)).parentId).toBe(parent.id);
+      expect((await read(asOwner, second.id)).parentId).toBe(parent.id);
+    });
+
+    it('takes each issue by id or by key, from this project only', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      const outside = await foreignIssue(asOwner);
+
+      const refused = [
+        await moveSubtasks(asOwner, { fromId: parent.id, fromKey: parent.identifier, toId: null }),
+        await moveSubtasks(asOwner, { toId: null }),
+        await moveSubtasks(asOwner, { fromId: parent.id, toId: null, toKey: 'MKT-1' }),
+        await moveSubtasks(asOwner, { fromId: parent.id, toId: parent.id }),
+      ];
+      expect(refused.map((res) => res.status)).toEqual([400, 400, 400, 400]);
+      expect(
+        (await moveSubtasks(asOwner, { fromId: parent.id, toKey: outside.identifier })).status,
+      ).toBe(404);
+      expect((await moveSubtasks(asOwner, { fromId: parent.id, toId: outside.id })).status).toBe(
+        404,
+      );
+      expect((await read(asOwner, subtask.id)).parentId).toBe(parent.id);
+    });
+  });
+
   describe('close automations', () => {
     it('leaves the hierarchy alone while both automations are off', async () => {
       const { asOwner, columnId, doneColumnId } = await setupProject();
       const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
 
-      await move(asOwner, subtask.id, doneColumnId);
+      const res = await move(asOwner, subtask.id, doneColumnId);
+      expect(res.data!.movedByAutomation).toEqual([]);
       expect((await read(asOwner, parent.id)).columnId).toBe(columnId);
 
       await move(asOwner, parent.id, doneColumnId);
@@ -685,6 +796,39 @@ describe('subtasks', () => {
       await move(asOwner, middle.id, doneColumnId);
       expect((await read(asOwner, bottom.id)).columnId).toBe(doneColumnId);
       expect((await read(asOwner, top.id)).columnId).toBe(doneColumnId);
+    });
+
+    it('lists every issue the automations moved in the update response', async () => {
+      const { asOwner, columnId, doneColumnId } = await setupProject();
+      const [top, middle, bottom, leaf] = await chain(asOwner, columnId, 4);
+      await setAutomations(asOwner, { completeParent: true, closeSubtasks: true });
+
+      const res = await move(asOwner, middle.id, doneColumnId);
+      const moved = res.data!.movedByAutomation;
+      expect(moved).toHaveLength(3);
+      expect(moved).toEqual(
+        expect.arrayContaining(
+          [top, bottom, leaf].map(({ id, identifier }) => ({
+            id,
+            identifier,
+            columnId: doneColumnId,
+          })),
+        ),
+      );
+    });
+
+    it('leaves a subtask the column refused out of the update response', async () => {
+      const { asOwner, columnId, doneColumnId } = await setupProject();
+      const { parent, subtask } = await parentWithSubtask(asOwner, columnId);
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .columns({ columnId: doneColumnId })
+        .patch({ wipLimit: 1, wipMode: 'hard' });
+      await setAutomations(asOwner, { completeParent: false, closeSubtasks: true });
+
+      const res = await move(asOwner, parent.id, doneColumnId);
+      expect(res.data!.movedByAutomation).toEqual([]);
+      expect((await read(asOwner, subtask.id)).columnId).toBe(columnId);
     });
 
     it('closes every parent up the chain once the last subtask closes', async () => {

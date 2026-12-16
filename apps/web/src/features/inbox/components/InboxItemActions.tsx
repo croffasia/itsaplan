@@ -1,7 +1,7 @@
 'use client';
 
 import { type ElementType } from 'react';
-import { CalendarClock, Clock, MailOpen, Trash2 } from 'lucide-react';
+import { CalendarClock, Clock, MailOpen, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 // The menu primitives to render with. DropdownMenu and ContextMenu expose the same
@@ -68,7 +68,7 @@ export default function InboxItemActions({
       )}
       <Separator />
       <Item variant="destructive" onSelect={onDelete}>
-        <Trash2 />
+        <Trash />
         {tCommon('delete')}
       </Item>
     </>

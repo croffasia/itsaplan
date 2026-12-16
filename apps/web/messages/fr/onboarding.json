@@ -1,10 +1,10 @@
 {
-  "label": "Bienvenue dans It's a Plan",
+  "label": "Bienvenue dans {app}",
   "goTo": "Aller à la diapositive {number}",
   "next": "Suivant",
   "start": "Commencer",
   "getInPro": "Obtenir avec Pro",
-  "proNote": "Disponible dans Cloud et Self-hosted Pro.",
+  "proNote": "Disponible dans It's a Plan Pro.",
   "replay": "Ouvrir la visite du produit",
   "slides": {
     "dashboards": {
@@ -28,8 +28,8 @@
       "body": "Conservez spécifications et décisions dans des documents. Liez-les aux tickets et aux initiatives, discutez-en dans les commentaires et restaurez n'importe quelle révision antérieure."
     },
     "notes": {
-      "title": "Esquissez des idées sur un tableau",
-      "body": "Un tableau de notes est un canevas libre pour des notes autocollantes. Gardez un tableau pour vous ou partagez-le avec le projet."
+      "title": "Esquissez des idées sur un canevas",
+      "body": "Un canevas est un espace libre pour des notes autocollantes. Gardez un canevas pour vous ou partagez-le avec le projet."
     },
     "agents": {
       "title": "Confiez du travail à un agent IA",
@@ -192,6 +192,16 @@
         "requireSso": "« Exiger le SSO » activé"
       },
       "denied": "Refusé"
+    }
+  },
+  "showcase": {
+    "title": "Ajoutez votre entreprise à la liste",
+    "body": "Envoyez votre logo, votre site web et quelques mots sur la façon dont votre équipe travaille dans It's a Plan. Nous vérifions chaque demande, et vous pouvez retirer le logo à tout moment.",
+    "open": "Ajouter mon entreprise",
+    "dismiss": "Non merci",
+    "art": {
+      "heading": "Qui utilise It's a Plan",
+      "yourLogo": "Votre logo"
     }
   }
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { formatDateTime } from '@/utils/dates';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { type ShareKind, useRevokeShare } from '../services/shares.service';
@@ -28,7 +29,6 @@ export default function PublicShareRow({
   row: PublicShareRowData;
 }) {
   const t = useTranslations('common.share');
-  const format = useFormatter();
   const revoke = useRevokeShare(projectKey);
 
   return (
@@ -49,10 +49,7 @@ export default function PublicShareRow({
       <span className="shrink-0 text-xs text-muted-foreground">
         {row.expiresAt
           ? t('expiresOn', {
-              date: format.dateTime(new Date(row.expiresAt), {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              }),
+              date: formatDateTime(row.expiresAt),
             })
           : t('neverExpires')}
       </span>

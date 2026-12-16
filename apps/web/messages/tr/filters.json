@@ -4,6 +4,10 @@
   "valuePlaceholder": "değer",
   "noOptions": "Seçenek yok",
   "selected": "{count} seçildi",
+  "me": "Ben",
+  "isAnyOf": "şunlardan biridir:",
+  "menuPlaceholder": "Filtrele…",
+  "fieldPlaceholder": "{field}…",
   "operators": {
     "is": "şudur:",
     "is_not": "şu değildir:",
@@ -13,6 +17,11 @@
     "is_not_set": "belirlenmemiş",
     "contains": "içerir",
     "not_contains": "içermez"
+  },
+  "match": {
+    "label": "Eşleşme",
+    "all": "Tümü eşleşsin",
+    "any": "Herhangi biri eşleşsin"
   },
   "boolean": {
     "true": "Doğru",
@@ -32,6 +41,7 @@
     "statusType": "Durum türü",
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
+    "creator": "Oluşturan",
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",
@@ -40,11 +50,13 @@
     "dueDate": "Bitiş tarihi",
     "startDate": "Başlangıç tarihi",
     "created": "Oluşturulma",
-    "updated": "Güncellenme"
+    "updated": "Güncellenme",
+    "project": "Proje"
   },
   "unset": {
     "assignee": "Sorumlu atanmamış",
     "delegate": "Temsilci atanmamış",
+    "creator": "Oluşturan yok",
     "type": "Tür yok",
     "initiative": "Girişim yok",
     "cycle": "Döngü yok",

@@ -26,25 +26,22 @@ function ref(p: Person): string {
   return p.username ? `${p.name} (@${p.username})` : p.name;
 }
 
-// Builds the "## People" instruction block, or an empty string when no people are
-// known. The tagging guidance is only added when there is someone to tag.
+// The block naming the people of a run, or an empty string when none are known: "Who asked"
+// for a chat, which knows only the person asking, "People" for a run on an issue.
 export function peoplePreamble(people: RunPeople): string {
-  const lines: string[] = [];
-  if (people.requester) lines.push(`- ${ref(people.requester)} is the person who asked you.`);
-  if (people.assignee) {
-    lines.push(`- The issue is assigned to ${ref(people.assignee)}, the human responsible for it.`);
-  }
   const mentioned = people.mentioned ?? [];
-  if (mentioned.length > 0) {
-    lines.push(`- Also mentioned in the text: ${mentioned.map((h) => `@${h}`).join(', ')}.`);
+  const lines: string[] = [];
+  if (people.requester) lines.push(`${ref(people.requester)} asked you.`);
+  if (people.assignee) {
+    lines.push(`The issue is assigned to ${ref(people.assignee)}, the person responsible for it.`);
   }
+  if (mentioned.length > 0)
+    lines.push(`Also mentioned: ${mentioned.map((h) => `@${h}`).join(', ')}.`);
   if (lines.length === 0) return '';
-
-  const guidance = ['To mention a person in a comment, write @username in the comment body.'];
+  lines.push('To mention a person in a comment, write their @username.');
   if (people.assignee?.username) {
-    guidance.push(
-      'Tag the responsible assignee when you comment so they are notified of what you did.',
-    );
+    lines.push('Mention the assignee when you comment, so they hear what you did.');
   }
-  return ['## People', ...lines, '', ...guidance, '', ''].join('\n');
+  const heading = people.assignee || mentioned.length > 0 ? '## People' : '## Who asked';
+  return [heading, ...lines, '', ''].join('\n');
 }

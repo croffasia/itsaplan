@@ -4,16 +4,16 @@ import { cookies } from 'next/headers';
 import { ThemeProvider } from 'next-themes';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { startupScreens } from '@/cloud';
+import { serverBrand, startupScreens } from '@/cloud';
 import StartupFirstProject from '@/components/layout/StartupFirstProject';
 import StartupScreens from '@/components/layout/StartupScreens';
 import { Providers } from '@/components/providers';
 import RuntimeEnvScript from '@/components/runtime-env-script';
 import Onboarding from '@/features/onboarding/Onboarding';
 import OnboardingReplay from '@/features/onboarding/OnboardingReplay';
+import OnboardingShowcase from '@/features/onboarding/OnboardingShowcase';
 import WhatsNew from '@/features/whats-new/WhatsNew';
 import { localeDirection, type Locale } from '@/i18n/locales';
-import { APP_NAME } from '@/utils/app';
 import { COLOR_THEME_COOKIE, parseColorThemeCookie } from '@/utils/colorThemes';
 import { customThemeVars } from '@/utils/customTheme';
 import './globals.css';
@@ -24,14 +24,19 @@ const STARTUP_SCREENS = startupScreens([
   { id: 'start', Component: StartupFirstProject },
   { id: 'whats-new', Component: WhatsNew },
   { id: 'tour', Component: Onboarding },
+  { id: 'showcase', Component: OnboardingShowcase },
 ]);
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('meta');
+  const brand = await serverBrand();
   return {
-    title: APP_NAME,
+    title: brand.name,
     description: t('description'),
-    appleWebApp: { title: APP_NAME, capable: true, statusBarStyle: 'default' },
+    appleWebApp: { title: brand.name, capable: true, statusBarStyle: 'default' },
+    icons: brand.icon
+      ? { icon: brand.icon, apple: brand.icon }
+      : { icon: { url: '/icon.svg', type: 'image/svg+xml' }, apple: '/apple-icon.png' },
   };
 }
 

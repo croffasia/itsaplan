@@ -1,0 +1,76 @@
+name: Model prices
+
+# Merges the models.dev catalog into the built-in model price table and opens a pull
+# request when a price changed. The branch is pushed with MODEL_PRICES_TOKEN, a
+# maintainer's fine-grained token with read and write access to contents and pull
+# requests of this repository: a push made with GITHUB_TOKEN starts no workflow, so the
+# checks main requires would never run on the pull request. The catalog is merged in a
+# job without that token, so the script and the third-party setup-bun action never run
+# beside it.
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+env:
+  BUN_VERSION: 1.4.4
+  BRANCH: chore/model-prices
+  TITLE: 'chore(api): update model prices'
+  TABLE: apps/api/src/modules/agents/core/runtime/model-prices.json
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    name: Merge the catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - run: bun run prices:update
+        working-directory: apps/api
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: model-prices
+          path: ${{ env.TABLE }}
+
+  pull-request:
+    name: Open or update the pull request
+    needs: merge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.MODEL_PRICES_TOKEN }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: model-prices
+          path: ${{ runner.temp }}/model-prices
+
+      - env:
+          GH_TOKEN: ${{ secrets.MODEL_PRICES_TOKEN }}
+        run: |
+          cp "$RUNNER_TEMP/model-prices/model-prices.json" "$TABLE"
+          # Deleting the last run's branch closes its pull request, which is stale once main
+          # changed. A force-push would carry main's newer workflow files, which this token
+          # may not write.
+          git push origin --delete "$BRANCH" 2>/dev/null || true
+          git diff --quiet && exit 0
+          # The commit is the token owner's, an account the CLA check allows.
+          login=$(gh api user --jq .login)
+          git config user.name "$login"
+          git config user.email "$(gh api user --jq .id)+$login@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "$TITLE"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "$TITLE" \
+            --body 'The weekly merge of the models.dev catalog into the built-in model price table.'

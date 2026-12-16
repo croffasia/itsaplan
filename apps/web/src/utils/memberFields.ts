@@ -10,6 +10,12 @@ export function isMemberField(field: CustomField): boolean {
   return field.fieldType === 'member';
 }
 
+// The custom fields that hold people: one in a member field, several in a
+// multi_member one. A multi_member field is no grouping: an issue can hold several.
+export function holdsMembers(field: CustomField): boolean {
+  return field.fieldType === 'member' || field.fieldType === 'multi_member';
+}
+
 // The people and agents a member field of this scope holds.
 export function memberCandidates(assignees: Assignee[], scope: MemberScope): Assignee[] {
   if (scope === 'humans') return assignees.filter((a) => a.kind === 'member');

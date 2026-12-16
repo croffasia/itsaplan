@@ -2,7 +2,8 @@
   "placeholder": "Saisissez une commande ou une recherche…",
   "noResults": "Aucun résultat.",
   "issues": "Tickets",
-  "otherProjectIssues": "Tickets des autres projets",
+  "recentIssues": "Tickets récents",
+  "initiatives": "Initiatives",
   "searchScope": "Portée de la recherche",
   "scopeCurrent": "Ce projet",
   "scopeAll": "Tous les projets",
@@ -12,7 +13,9 @@
   "newInitiative": "Nouvelle initiative",
   "newProject": "Nouveau projet",
   "toggleChat": "Afficher ou masquer le chat IA",
+  "toggleRuns": "Afficher ou masquer les exécutions d'agents",
   "board": "Tableau",
   "commands": "Commandes",
-  "switchProject": "Changer de projet"
+  "switchProject": "Changer de projet",
+  "switchWorkspace": "Changer d’espace de travail"
 }

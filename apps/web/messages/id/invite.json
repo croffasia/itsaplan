@@ -8,6 +8,8 @@
   "closedSubtitle": "Undangan ini sudah {status, select, accepted {diterima} rejected {ditolak} other {ditutup}}",
   "expiredTitle": "Undangan kedaluwarsa",
   "expiredSubtitle": "Minta orang yang mengundang Anda untuk mengirim undangan baru",
+  "lockedTitle": "Ruang kerja ini terkunci",
+  "lockedSubtitle": "Anda bisa bergabung setelah kuncinya dibuka",
   "brandSubtitle": "Anda telah diundang untuk berkolaborasi.",
   "teamLabel": "Tim",
   "projectLabel": "Proyek",

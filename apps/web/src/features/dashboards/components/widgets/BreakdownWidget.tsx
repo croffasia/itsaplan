@@ -1,10 +1,13 @@
 import { Cell, Pie, PieChart } from 'recharts';
 import { useTranslations } from 'next-intl';
+import type { Cycle } from '@/lib/api/endpoints/cycles';
 import type { BreakdownBy, WidgetConfig } from '@/utils/dashboardWidgets';
 import { CHART_PALETTE } from '@/utils/chartSpec';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { useBreakdownQuery } from '../../services/analytics.service';
+import CycleWidgetCaption from './CycleWidgetCaption';
+import WidgetEmpty from './WidgetEmpty';
 
 // The dimensions the counts can be grouped by, in picker order. Their labels are
 // messages under `dashboards.breakdown.by`.
@@ -12,17 +15,20 @@ export const BY_OPTIONS: BreakdownBy[] = ['status', 'priority', 'type', 'assigne
 
 // Issue counts grouped by a chosen dimension, drawn as a donut. The dimension is a
 // per-widget config choice, edited from the header settings popover (see
-// BreakdownWidgetSettings) and persisted on save.
+// BreakdownWidgetSettings) and persisted on save. With a `cycle` it counts that cycle's
+// issues only.
 export default function BreakdownWidget({
   projectKey,
   config,
+  cycle,
 }: {
   projectKey: string;
   config: WidgetConfig;
+  cycle?: Cycle;
 }) {
   const t = useTranslations('dashboards.breakdown');
   const by = config.by ?? 'status';
-  const { data, isLoading } = useBreakdownQuery(projectKey, by);
+  const { data, isLoading } = useBreakdownQuery(projectKey, by, cycle?.id ?? null);
   // An empty status bucket is still a board column, so keep it; other dimensions drop zeros.
   const items = (data ?? []).filter((i) => by === 'status' || i.count > 0);
   const total = items.reduce((sum, i) => sum + i.count, 0);
@@ -37,7 +43,7 @@ export default function BreakdownWidget({
   function chart() {
     if (isLoading) return <Skeleton className="mx-auto h-[160px] w-[160px] rounded-full" />;
     if (total === 0) {
-      return <p className="py-10 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+      return <WidgetEmpty>{t('empty')}</WidgetEmpty>;
     }
     return (
       <div className="flex flex-col items-center gap-3 sm:flex-row">
@@ -46,7 +52,10 @@ export default function BreakdownWidget({
             with each other. The labels and the tooltip are still translated. */}
         <ChartContainer dir="ltr" config={{}} className="aspect-square h-[160px]">
           <PieChart>
-            <ChartTooltip content={<ChartTooltipContent nameKey="name" />} />
+            <ChartTooltip
+              isAnimationActive={false}
+              content={<ChartTooltipContent nameKey="name" />}
+            />
             <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={45} strokeWidth={2}>
               {chartData.map((d, i) => (
                 <Cell key={i} fill={d.fill} />
@@ -68,8 +77,12 @@ export default function BreakdownWidget({
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">{t(`caption.${by}`)}</p>
+    <div className="flex h-full flex-col gap-3">
+      {cycle ? (
+        <CycleWidgetCaption cycle={cycle} lead={t(`caption.${by}`)} />
+      ) : (
+        <p className="text-xs text-muted-foreground">{t(`caption.${by}`)}</p>
+      )}
       {chart()}
     </div>
   );

@@ -1,61 +1,94 @@
-import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { Initiative, InitiativeSort } from '@/lib/api/endpoints/initiatives';
-import type { InitiativesTab } from '@/utils/paths';
+import type { InitiativeScope, InitiativeSort } from '@/lib/api/endpoints/initiatives';
+import type { Label } from '@/lib/api/endpoints/labels';
+import type { InitiativesView } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import SearchInput from '@/components/common/SearchInput';
+import FilterChips from '@/components/common/filters/FilterChips';
+import FilterMenu from '@/components/common/filters/FilterMenu';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import InitiativeRow from './InitiativeRow';
+import { useSearchTerm } from '@/hooks/useSearchTerm';
+import { useInitiativeGroupsQuery } from '@/services/initiatives.service';
+import { useInitiativeFilter } from '../../hooks/useInitiativeFilter';
+import { useInitiativesDisplay } from '../../hooks/useInitiativesDisplay';
+import { filtersInUse, GROUP_PAGE_SIZE } from '../../utils/initiativeFilter';
+import { INITIATIVE_COLUMNS, INITIATIVE_TIMELINE_FIELDS } from '../../utils/initiativesDisplay';
+import InitiativesTimeline from '../timeline/InitiativesTimeline';
+import InitiativesDisplayMenu from './InitiativesDisplayMenu';
+import InitiativesTable from './InitiativesTable';
 
-// Columns in table order. A `sort` key marks the column as sortable; progress and
-// health are derived per row and cannot be sorted server-side.
-type ColumnKey = 'name' | 'priority' | 'owner' | 'target' | 'progress' | 'health';
-
-const COLUMNS: { key: ColumnKey; sort?: InitiativeSort }[] = [
-  { key: 'name', sort: 'title' },
-  { key: 'priority', sort: 'priority' },
-  { key: 'owner', sort: 'owner' },
-  { key: 'target', sort: 'targetDate' },
-  { key: 'progress' },
-  { key: 'health' },
-];
-
+// The initiatives of a project or of a workspace's Home, as a table or on a timeline, with the
+// title search, the Filter menu, the chips of the filters in force and the Display menu. The
+// server applies the search and the filter, and answers every group in one read. `scope` is
+// null until the page knows what to list. `tools` holds a control of the page's own: the teams
+// and projects a list under Home shows. `labels`, a project's, feed its Filter menu.
 export default function InitiativesList({
-  initiatives,
-  project,
-  isLoading,
+  scope,
+  workspaceId,
+  home,
+  place,
+  view,
+  onView,
+  labels,
+  tools,
   canCreate,
   onCreate,
-  statusTab,
-  sort,
-  dir,
-  onSort,
 }: {
-  initiatives: Initiative[];
-  project: ProjectDetail;
-  isLoading: boolean;
+  scope: InitiativeScope | null;
+  workspaceId: number | null;
+  home: boolean;
+  place: string;
+  view: InitiativesView;
+  onView: (view: InitiativesView) => void;
+  labels?: Label[];
+  tools?: ReactNode;
   canCreate: boolean;
   onCreate: () => void;
-  // The open status tab, absent on the tab that lists every status. An empty
-  // status tab is a filtered view, not a first run, so it says so.
-  statusTab: Exclude<InitiativesTab, 'all'> | undefined;
-  sort: InitiativeSort | undefined;
-  dir: 'asc' | 'desc' | undefined;
-  onSort: (key: InitiativeSort) => void;
 }) {
   const t = useTranslations('initiatives');
-  const ownerById = new Map(project.assignees.map((a) => [a.userId, a]));
+  const tCommon = useTranslations('common');
+  const { filter, sections, setFilter, clear } = useInitiativeFilter({ workspaceId, labels });
+  const { search, setSearch, term } = useSearchTerm();
+  const { display, ready, change } = useInitiativesDisplay(place);
+  const { grouping } = display;
+  const listed = { ...filter, search: term, sort: display.sort.field, dir: display.sort.dir };
+  const query = useInitiativeGroupsQuery(ready ? scope : null, grouping, listed, GROUP_PAGE_SIZE);
+  const groups = (query.data ?? []).filter((group) => display.emptyGroups || group.total > 0);
+  const empty = query.isSuccess && groups.every((group) => group.total === 0);
+  // Choosing the sorted column again flips its direction; another column sorts ascending.
+  const sortBy = (field: InitiativeSort) =>
+    change({
+      sort: {
+        field,
+        dir: display.sort.field === field && display.sort.dir === 'asc' ? 'desc' : 'asc',
+      },
+    });
 
-  if (isLoading) return <ListSkeleton className="px-4 py-6" rowClassName="h-12" />;
-
-  if (initiatives.length === 0) {
-    if (statusTab)
-      return (
-        <EmptyState title={t(`emptyTab.${statusTab}`)} description={t('emptyTabDescription')} />
-      );
-    return (
+  let content: ReactNode;
+  // The table and the timeline run to the page's edges.
+  let bleed = false;
+  if (!scope || !ready || query.isPending) {
+    content = <ListSkeleton />;
+  } else if (empty && (term || filtersInUse(filter))) {
+    content = (
+      <EmptyState title={t('emptyFilteredTitle')} description={t('emptyFilteredDescription')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setSearch('');
+            clear();
+          }}
+        >
+          {tCommon('clearFilters')}
+        </Button>
+      </EmptyState>
+    );
+  } else if (empty) {
+    content = (
       <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
         {canCreate && (
           <Button size="sm" onClick={onCreate}>
@@ -65,55 +98,59 @@ export default function InitiativesList({
         )}
       </EmptyState>
     );
+  } else if (view === 'table') {
+    bleed = true;
+    content = (
+      <InitiativesTable
+        scope={scope}
+        grouping={grouping}
+        groups={groups}
+        filter={listed}
+        columns={INITIATIVE_COLUMNS.filter((column) => display.columns.includes(column))}
+        sort={display.sort}
+        home={home}
+        onSort={sortBy}
+      />
+    );
+  } else {
+    bleed = true;
+    content = (
+      <InitiativesTimeline
+        scope={scope}
+        grouping={grouping}
+        groups={groups}
+        filter={listed}
+        home={home}
+        fields={INITIATIVE_TIMELINE_FIELDS.filter((field) =>
+          display.timelineFields.includes(field),
+        )}
+        scale={display.scale}
+        place={place}
+      />
+    );
   }
 
   return (
-    <div className="min-w-0 px-4 pb-2">
-      <Table className="min-w-[880px] table-fixed">
-        <colgroup>
-          <col className="w-[34%]" />
-          <col className="w-[10%]" />
-          <col className="w-[22%]" />
-          <col className="w-[12%]" />
-          <col className="w-[12%]" />
-          <col className="w-[10%]" />
-        </colgroup>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            {COLUMNS.map((col) => (
-              <TableHead key={col.key} className="px-3 text-xs font-medium text-muted-foreground">
-                {col.sort ? (
-                  <button
-                    type="button"
-                    onClick={() => onSort(col.sort!)}
-                    className="inline-flex items-center gap-1 hover:text-foreground"
-                  >
-                    {t(`columns.${col.key}`)}
-                    {sort === col.sort &&
-                      (dir === 'desc' ? (
-                        <ChevronDown className="size-3.5" />
-                      ) : (
-                        <ChevronUp className="size-3.5" />
-                      ))}
-                  </button>
-                ) : (
-                  t(`columns.${col.key}`)
-                )}
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {initiatives.map((it) => (
-            <InitiativeRow
-              key={it.id}
-              initiative={it}
-              projectKey={project.project.ref}
-              owner={it.ownerUserId ? (ownerById.get(it.ownerUserId) ?? null) : null}
-            />
-          ))}
-        </TableBody>
-      </Table>
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={t('searchPlaceholder')}
+          className="w-60 min-w-0"
+        />
+        <div className="flex shrink-0 items-center gap-1">
+          {tools}
+          <FilterMenu sections={sections} onChange={setFilter} />
+          <InitiativesDisplayMenu view={view} onView={onView} display={display} onChange={change} />
+        </div>
+      </div>
+      <FilterChips sections={sections} onChange={setFilter} />
+      {bleed ? (
+        <div className="-mx-(--page-x) flex min-h-0 flex-1 flex-col">{content}</div>
+      ) : (
+        content
+      )}
     </div>
   );
 }

@@ -1,0 +1,99 @@
+{{- if and .Values.pro .Values.customTools.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "itsaplan.fullname" . }}-custom-tools
+  labels:
+    {{- include "itsaplan.labels" . | nindent 4 }}
+    app.kubernetes.io/component: custom-tools
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "itsaplan.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: custom-tools
+  template:
+    metadata:
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+      labels:
+        {{- include "itsaplan.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: custom-tools
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # The runner calls nothing of the cluster's own.
+      automountServiceAccountToken: false
+      # The pod's pause process reaps what the integrations or their builds leave behind.
+      shareProcessNamespace: true
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (.Values.customTools.nodeSelector | default .Values.nodeSelector) }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (.Values.customTools.tolerations | default .Values.tolerations) }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with (.Values.customTools.affinity | default .Values.affinity) }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: custom-tools
+          image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          command: ["./pro-tools"]
+          {{- with .Values.customTools.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          # Its token alone of the Secret: the runner holds none of the api's secrets.
+          env:
+            {{- if .Values.customTools.volume }}
+            - name: CUSTOM_TOOLS_DIR
+              value: /tools
+            {{- end }}
+            - name: CUSTOM_TOOLS_PORT
+              value: {{ .Values.customTools.port | quote }}
+            - name: CUSTOM_TOOLS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "itsaplan.secretName" . }}
+                  key: CUSTOM_TOOLS_TOKEN
+          ports:
+            - name: http
+              containerPort: {{ .Values.customTools.port }}
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          {{- with .Values.customTools.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- if .Values.customTools.volume }}
+          volumeMounts:
+            - name: tools
+              mountPath: /tools
+              readOnly: true
+          {{- end }}
+      {{- if .Values.customTools.volume }}
+      volumes:
+        - name: tools
+          {{- toYaml .Values.customTools.volume | nindent 10 }}
+      {{- end }}
+{{- end }}

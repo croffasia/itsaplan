@@ -1,72 +1,80 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useCyclePermissionsQuery } from '@/services/cycles.service';
 import { Button } from '@/components/ui/button';
-import { usePlannedCyclesQuery } from '@/services/cycles.service';
-import { cyclesViewPath, type CyclesView } from '@/utils/paths';
-import { rememberCyclesView } from './utils/cyclesView';
-import { useCompletedCycles } from './hooks/useCompletedCycles';
+import SectionPageView from '@/components/common/page/SectionPageView';
+import { cyclesTabPath, homeCyclesPath, type ProjectCyclesTab } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import CyclesList from './components/list/CyclesList';
 import CyclesViewTabs from './components/list/CyclesViewTabs';
+import CyclesVelocity from './components/list/CyclesVelocity';
 import CycleFormDialog from './components/CycleFormDialog';
 
-// A project's cycles, grouped by the status their dates put them in, as a table or
-// on a timeline. Each layout is a route of its own, and the one picked becomes the
-// project's remembered layout. What is still planned loads whole — it stays a
-// handful of cycles however old the project is; the finished ones only accumulate,
-// so they are a paged archive of their own.
-export default function CyclesPage({ view }: { view: CyclesView }) {
+const TABS: ProjectCyclesTab[] = ['cycles', 'velocity'];
+
+// A project's cycles on two tabs, each a route: the cycles by status and the velocity of the
+// finished ones. When its team plans in team cycles they are listed here and created under
+// Home, so the project creates none.
+export default function CyclesPage({ tab }: { tab: ProjectCyclesTab }) {
   const t = useTranslations('cycles');
   const { project } = useShell();
-  const { can } = usePermissions();
+  const { data: permissions } = useCyclePermissionsQuery(useCurrentWorkspace()?.id ?? null);
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const [creating, setCreating] = useState(false);
 
-  const projectKey = project?.project.ref ?? null;
-  const query = usePlannedCyclesQuery(projectKey);
-  const completed = useCompletedCycles(projectKey);
+  if (!project) return null;
 
-  if (!project || !projectKey) return null;
-
-  const cycles = query.data ?? [];
-
-  const changeView = (next: CyclesView) => {
-    rememberCyclesView(projectKey, next);
-    router.push(cyclesViewPath(projectKey, next));
-  };
+  const projectKey = project.project.ref;
+  const source = { projectKey };
+  const teamCycles = project.project.teamCycles;
+  const canCreate = !teamCycles && !!permissions?.createProjects.includes(project.project.id);
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-4 py-3">
-        <h1 className="text-lg font-semibold">{t('title')}</h1>
-        {can('cycles', 'create') && (
+    <SectionPageView
+      title={t('title')}
+      description={
+        teamCycles
+          ? t.rich('teamMode', {
+              link: (chunks) => (
+                <Link href={homeCyclesPath(ws)} className="text-foreground hover:underline">
+                  {chunks}
+                </Link>
+              ),
+            })
+          : t('projectSubtitle', { project: project.project.name })
+      }
+      actions={
+        canCreate && (
           <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreating(true)}>
             <Plus className="size-3.5" />
             {t('newCycle')}
           </Button>
-        )}
-      </div>
-
-      <div className="min-w-0 px-4 pb-2">
-        <CyclesViewTabs view={view} onSelect={changeView} />
-      </div>
-
-      <CyclesList
-        cycles={cycles}
-        completed={completed}
-        projectKey={projectKey}
-        view={view}
-        isLoading={query.isLoading || completed.isLoading}
-        canCreate={can('cycles', 'create')}
-        onCreate={() => setCreating(true)}
+        )
+      }
+      wide
+      fill
+    >
+      <CyclesViewTabs
+        tabs={TABS}
+        tab={tab}
+        onSelect={(next) => router.push(cyclesTabPath(ws, projectKey, next))}
       />
+      <div className="-mx-(--page-x) flex min-h-0 flex-1 flex-col">
+        {tab === 'cycles' && (
+          <CyclesList source={source} onCreate={canCreate ? () => setCreating(true) : undefined} />
+        )}
+        {tab === 'velocity' && <CyclesVelocity source={source} />}
+      </div>
 
-      {creating && <CycleFormDialog projectKey={projectKey} onClose={() => setCreating(false)} />}
-    </div>
+      {creating && <CycleFormDialog source={source} onClose={() => setCreating(false)} />}
+    </SectionPageView>
   );
 }

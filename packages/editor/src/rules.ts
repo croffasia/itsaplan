@@ -15,10 +15,17 @@ export const DOCUMENT_BLOCK_TYPES = [
   'table',
   'horizontalRule',
   'image',
+  'documentBlock',
 ];
 
 export const isBlockId = (value: unknown): value is string =>
   typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
+
+// A block an extension draws is named by the extension's kind and its own ref there.
+export const isDocumentBlockKind = (value: unknown): value is string =>
+  typeof value === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(value);
+
+export const isDocumentBlockRef = isBlockId;
 
 // A mention is @handle: a member's username, or an agent's. A handle holds letters,
 // digits and . _ -, and never ends on . or -, so a mention that closes a sentence keeps
@@ -61,11 +68,15 @@ export function isSafeLinkHref(value: unknown): value is string {
   return isWebUrl(value);
 }
 
+// A page's own file. A path with a project names the project the page was in when it was added.
 const DOCUMENT_ASSET_PATH =
-  /^\/(?:protected-media\/)?projects\/[A-Za-z0-9._~%+-]+\/documents\/[1-9]\d*\/assets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/raw$/i;
+  /^\/(?:protected-media\/)?(?:projects\/[A-Za-z0-9._~%+-]+\/)?documents\/[1-9]\d*\/assets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/raw$/i;
+const WORKSPACE_FILE_PATH =
+  /^\/protected-media\/workspaces\/[1-9]\d*\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/raw$/i;
 
-// A page shows images from the web and its own uploads. Any other path would be read
-// from the web origin of whoever opens the page.
+// A page shows images from the web, its own uploads and the files its workspace keeps,
+// such as those of a document template. Any other path would be read from the web origin
+// of whoever opens the page.
 export function isSafeDocumentImageSource(value: unknown): value is string {
   if (
     typeof value !== 'string' ||
@@ -74,8 +85,20 @@ export function isSafeDocumentImageSource(value: unknown): value is string {
     hasUnsafeUrlCharacter(value)
   )
     return false;
-  return DOCUMENT_ASSET_PATH.test(value) || isWebUrl(value);
+  return DOCUMENT_ASSET_PATH.test(value) || WORKSPACE_FILE_PATH.test(value) || isWebUrl(value);
 }
+
+// The gallery covers: gradients the web app draws from the palette's chart colours,
+// stored by name so a cover follows the theme it is shown in.
+export const DOCUMENT_COVER_GRADIENTS = Array.from(
+  { length: 8 },
+  (_, index) => `gradient-${index + 1}`,
+);
+
+// A page cover is an image a page may show, or a gallery gradient.
+export const isDocumentCover = (value: unknown): value is string =>
+  isSafeDocumentImageSource(value) ||
+  (typeof value === 'string' && DOCUMENT_COVER_GRADIENTS.includes(value));
 
 export const isHexColor = (value: unknown): value is string =>
   typeof value === 'string' &&

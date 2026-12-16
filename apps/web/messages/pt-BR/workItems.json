@@ -21,6 +21,7 @@
   "subtasksDone": "{done} de {total} subtarefas concluídas",
   "wip": {
     "reached": "{column} está no limite de {limit} issues.",
+    "reachedIn": "{column} em {project} está no limite de {limit} issues.",
     "tooltip": "Limite de trabalho em andamento: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} de {total} / {max}",
@@ -37,10 +38,12 @@
     "labels": "Etiquetas",
     "estimatePoints": "Pontos de história",
     "estimateTime": "Tempo",
+    "loggedTime": "Registrado",
     "startDate": "Início",
     "dueDate": "Vencimento",
     "created": "Criado",
-    "updated": "Atualizado"
+    "updated": "Atualizado",
+    "project": "Projeto"
   },
   "calendar": {
     "previousMonth": "Mês anterior",
@@ -127,5 +130,37 @@
     "noInitiative": "Sem iniciativa",
     "noCycle": "Sem ciclo",
     "noMember": "Sem valor"
+  },
+  "boardDrop": {
+    "otherProject": "Este item está em {project} e não pode ir para {name}.",
+    "noColumn": "{project} não tem a coluna “{name}”.",
+    "noType": "{project} não tem o tipo “{name}”.",
+    "noCycle": "O ciclo “{name}” não está em {project}.",
+    "noMember": "{name} não é membro de {project}.",
+    "moved": "Movido como {identifier}"
+  },
+  "boards": {
+    "title": "Quadros",
+    "newBoard": "Novo quadro",
+    "emptyTitle": "Ainda não há quadros",
+    "emptyDescription": "Um quadro mostra os itens de trabalho de várias equipes e projetos em um só lugar.",
+    "options": "Opções do quadro",
+    "addFavorite": "Adicionar aos favoritos",
+    "removeFavorite": "Remover dos favoritos",
+    "edit": "Editar filtros e exibição",
+    "settings": "Configurações do quadro",
+    "delete": "Excluir quadro",
+    "deleteTitle": "Excluir o quadro?",
+    "deleteText": "“{name}” é excluído para todos que o veem. Os itens continuam nos seus projetos.",
+    "deleted": "Quadro excluído",
+    "saved": "Quadro salvo",
+    "created": "Quadro criado",
+    "name": "Nome",
+    "namePlaceholder": "Lançamento mobile",
+    "workspace": "Workspace",
+    "onlyMe": "Somente eu",
+    "sources": "Equipes e projetos",
+    "wholeTeam": "todos os projetos, inclusive os novos",
+    "create": "Criar quadro"
   }
 }

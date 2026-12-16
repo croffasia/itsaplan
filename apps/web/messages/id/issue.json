@@ -115,7 +115,8 @@
     "archive": "Arsipkan issue",
     "delete": "Hapus issue",
     "shareIssue": "Bagikan issue",
-    "move": "Pindahkan ke proyek lain"
+    "move": "Pindahkan ke proyek lain",
+    "more": "Tindakan lainnya"
   },
   "actions": {
     "deleteTitle": "Hapus issue",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "Tidak ada langkah yang tercatat untuk percobaan ini.",
     "contextTokens": "{size} token",
     "tokensSplit": "{input} masuk · {output} keluar"
-  }
+  },
+  "hiddenParents": "Induk lainnya"
 }

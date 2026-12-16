@@ -5,6 +5,8 @@ import type { Issue } from '@/lib/api/endpoints/issues';
 import { buildMaps, issueColor, type WorkItemsViewProps } from '@/utils/project';
 import { useDndSensors } from '@/lib/dnd';
 import { usePermissions } from '@/hooks/usePermissions';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
+import { toDateStr } from '@/utils/dates';
 import { bucketByDay, isFullWeek, visibleDays } from '../../utils/calendar';
 import { useCalendarDrop } from '../../hooks/useCalendarDrop';
 import { useCalendarSchedule } from '../../hooks/useCalendarSchedule';
@@ -68,6 +70,14 @@ export default function CalendarView({
   // Only the cards of the open unscheduled panel are selectable: the selection is
   // for placing them on the calendar together.
   const selectableIssues = settings.calendarUnscheduledCollapsed ? [] : unscheduled;
+  // The open unscheduled panel comes first, as on a wide screen, then the days in order.
+  const unscheduledShown = readOnly || !settings.calendarUnscheduledCollapsed;
+  usePublishIssueOrder(
+    [
+      ...(unscheduledShown ? unscheduled : []),
+      ...days.flatMap((day) => byDay.get(toDateStr(day)) ?? []),
+    ].map((i) => i.id),
+  );
 
   return (
     <BulkSelection project={project} issues={selectableIssues} readOnly={readOnly}>
@@ -75,7 +85,7 @@ export default function CalendarView({
         {/* The unscheduled panel comes first: at the start on a wide screen, under
           the calendar on a phone. */}
         <div className="flex h-full flex-col-reverse sm:flex-row">
-          {!readOnly && settings.calendarUnscheduledCollapsed ? (
+          {!unscheduledShown ? (
             <CalendarUnscheduledStrip
               dateField={settings.calendarDateField}
               count={unscheduled.length}

@@ -35,6 +35,7 @@
   "fullscreen": "전체 화면",
   "exitFullscreen": "전체 화면 종료",
   "resizePropertiesPanel": "속성 패널 크기 조절",
+  "resizeIssuePanel": "이슈 패널 크기 조정",
   "resizeTitleColumn": "제목 열 너비 조절",
   "today": "오늘",
   "openGeneralSettings": "일반 설정 열기",
@@ -68,7 +69,9 @@
         "toggle": "에이전트 실행 표시 또는 숨기기"
       },
       "issue": {
-        "new": "새 이슈"
+        "new": "새 이슈",
+        "next": "사이드 패널에서 다음 이슈 열기",
+        "prev": "사이드 패널에서 이전 이슈 열기"
       },
       "initiative": {
         "new": "새 이니셔티브"

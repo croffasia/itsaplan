@@ -115,7 +115,8 @@
     "archive": "封存工作項目",
     "delete": "刪除工作項目",
     "shareIssue": "共享工作項目",
-    "move": "移動到其他專案"
+    "move": "移動到其他專案",
+    "more": "更多操作"
   },
   "actions": {
     "deleteTitle": "刪除工作項目",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "此次嘗試沒有記錄步驟。",
     "contextTokens": "{size} Token",
     "tokensSplit": "輸入 {input} · 輸出 {output}"
-  }
+  },
+  "hiddenParents": "更多父工作項目"
 }

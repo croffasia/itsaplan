@@ -35,6 +35,7 @@
   "fullscreen": "Plein écran",
   "exitFullscreen": "Quitter le plein écran",
   "resizePropertiesPanel": "Redimensionner le panneau des propriétés",
+  "resizeIssuePanel": "Redimensionner le panneau du ticket",
   "resizeTitleColumn": "Redimensionner la colonne du titre",
   "today": "Aujourd’hui",
   "openGeneralSettings": "Ouvrir les paramètres généraux",
@@ -68,7 +69,9 @@
         "toggle": "Afficher ou masquer les exécutions d'agents"
       },
       "issue": {
-        "new": "Nouveau ticket"
+        "new": "Nouveau ticket",
+        "next": "Ouvrir le ticket suivant dans le panneau latéral",
+        "prev": "Ouvrir le ticket précédent dans le panneau latéral"
       },
       "initiative": {
         "new": "Nouvelle initiative"

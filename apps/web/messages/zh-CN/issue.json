@@ -115,7 +115,8 @@
     "archive": "归档工作项",
     "delete": "删除工作项",
     "shareIssue": "共享工作项",
-    "move": "移动到其他项目"
+    "move": "移动到其他项目",
+    "more": "更多操作"
   },
   "actions": {
     "deleteTitle": "删除工作项",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "此次尝试没有记录步骤。",
     "contextTokens": "{size} Token",
     "tokensSplit": "输入 {input} · 输出 {output}"
-  }
+  },
+  "hiddenParents": "更多父工作项"
 }

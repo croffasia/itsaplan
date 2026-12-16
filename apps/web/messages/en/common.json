@@ -35,6 +35,7 @@
   "fullscreen": "Fullscreen",
   "exitFullscreen": "Exit fullscreen",
   "resizePropertiesPanel": "Resize the properties panel",
+  "resizeIssuePanel": "Resize the issue panel",
   "resizeTitleColumn": "Resize the title column",
   "today": "Today",
   "openGeneralSettings": "Open General settings",
@@ -68,7 +69,9 @@
         "toggle": "Show or hide agent runs"
       },
       "issue": {
-        "new": "New issue"
+        "new": "New issue",
+        "next": "Open the next issue in the side panel",
+        "prev": "Open the previous issue in the side panel"
       },
       "initiative": {
         "new": "New initiative"

@@ -1,9 +1,18 @@
 'use client';
 
-import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
-import { useIssueBySeqQuery } from '@/services/issues.service';
+import { useIssueBySeqQuery, useIssueQuery } from '@/services/issues.service';
+import { useProjectsQuery } from '@/services/projects.service';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useAgentAccessQuery } from '@/services/aiAgents.service';
 import { useAccountPreferences } from '@/services/preferences.service';
@@ -27,6 +36,7 @@ import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
 import { IssueRefsProvider } from '@/context/issueRefs';
+import { IssueOrderCtx } from '@/context/issueOrderContext';
 import {
   IssueOpenerCtx,
   ShellCtx,
@@ -79,7 +89,40 @@ export default function Shell({
   const { projectKey: routeProjectKey, routeIssueSeq } = route;
   const [focusedProjectKey, setFocusedProjectKey] = useState<string | null>(null);
   const header = useHeaderSlot();
-  const projectKey = route.home ? focusedProjectKey : routeProjectKey;
+  const overlays = useOverlays();
+  const { setOpenIssueId } = overlays;
+  // The project the opener of the panel's issue named: a home list's, or the project of the
+  // issue the panel opened it from. Either is known before the issue loads.
+  const [namedIssue, setNamedIssue] = useState<{ issueId: number; projectRef: string } | null>(
+    null,
+  );
+  const namedProjectKey =
+    namedIssue?.issueId === overlays.openIssueId ? namedIssue.projectRef : null;
+  // On a home list the project is the panel issue's: the named one, else, for an issue the
+  // address opens (a reload, a shared link, the browser's back), the issue's own once it loads.
+  // A board, an initiative and a cycle under Home hold their own projects, and a page that
+  // focuses a project keeps it.
+  const followsIssue =
+    route.home &&
+    route.boardId == null &&
+    route.routeInitiativeId == null &&
+    route.routeCycleId == null &&
+    !focusedProjectKey;
+  const addressIssue = useIssueQuery(
+    followsIssue && !namedProjectKey ? overlays.openIssueId : null,
+  ).data;
+  const projectList = useProjectsQuery().data;
+  // The project list spans every workspace; an issue of another one does not open here.
+  const addressProject = projectList?.find(
+    (p) => p.id === addressIssue?.projectId && p.workspaceSlug === ws,
+  );
+  const projectKey = route.home
+    ? (focusedProjectKey ?? namedProjectKey ?? addressProject?.ref ?? null)
+    : routeProjectKey;
+  const otherWorkspaceIssue = !!addressIssue && !!projectList && !addressProject;
+  useEffect(() => {
+    if (otherWorkspaceIssue) setOpenIssueId(null, true);
+  }, [otherWorkspaceIssue, setOpenIssueId]);
 
   const {
     projects,
@@ -124,7 +167,6 @@ export default function Shell({
 
   const initiativeOptions = useInitiativeOptionsQuery(routeProjectKey).data ?? [];
   const { issueOpenMode, showChatByDefault } = useAccountPreferences();
-  const overlays = useOverlays();
   const panelKey = routeProjectKey ?? (route.home ? HOME_PANEL : null);
   // The home page opens its chat from the ask box, so the preference does not open it there.
   const sidePanel = useSidePanel(panelKey, showChatByDefault && !route.home);
@@ -223,6 +265,12 @@ export default function Shell({
     onOpenFilter: () => window.dispatchEvent(new Event(OPEN_FILTER_MENU_EVENT)),
   });
 
+  // The order the shown layout lists its issues in, for the side panel's next and previous.
+  const issueOrder = useRef<readonly number[]>([]);
+  const publishIssueOrder = useCallback((ids: readonly number[]) => {
+    issueOrder.current = ids;
+  }, []);
+
   // Every view opens an issue through this one callback, so the user's choice
   // between the side panel and a full page is applied here rather than at each call
   // site. `mode` overrides that choice for a call site that means one of them (the
@@ -232,7 +280,6 @@ export default function Shell({
   // the loaded board.
   // A stable callback: the views memoize their cards, and opening or closing the
   // panel renders the Shell again.
-  const { setOpenIssueId } = overlays;
   const openIssue = useCallback(
     (id: number, mode: IssueOpenMode = issueOpenMode) => {
       // On a board the page is the issue's own project's.
@@ -274,6 +321,10 @@ export default function Shell({
       sidePanel.show('runs');
     },
     focusProject: setFocusedProjectKey,
+    onOpenHomeIssue: (projectRef, issueId) => {
+      setNamedIssue({ issueId, projectRef });
+      openIssue(issueId, 'panel');
+    },
     header: { slot: header.slot, claim: header.claim },
   };
 
@@ -329,7 +380,9 @@ export default function Shell({
                   projectsLoaded={projectsLoaded}
                   projectCount={projects.length}
                 >
-                  <IssueRefsProvider refs={issueRefs}>{children}</IssueRefsProvider>
+                  <IssueOrderCtx.Provider value={publishIssueOrder}>
+                    <IssueRefsProvider refs={issueRefs}>{children}</IssueRefsProvider>
+                  </IssueOrderCtx.Provider>
                 </ShellBody>
               </div>
 
@@ -381,6 +434,9 @@ export default function Shell({
               home={route.home}
               newProjectTeamId={newProjectTeamId}
               overlays={overlays}
+              issueOrder={issueOrder}
+              namedProjectKey={namedProjectKey}
+              onNameIssueProject={(issueId, projectRef) => setNamedIssue({ issueId, projectRef })}
             />
           </IssueRefsProvider>
         </SidebarProvider>

@@ -62,7 +62,8 @@ One job imports one board.
   issue. Several files with the same name on one card are kept apart as `image.png`,
   `image (2).png` and so on. A file is skipped when it is larger than this instance's upload
   limit, when its type is one this instance does not accept, or when Trello answers the
-  download with an error. A skipped file is noted in the server log only.
+  download with an error. The job's log, under its details on the job's card, lists each
+  skipped file with the reason.
 
 ## Matching members
 

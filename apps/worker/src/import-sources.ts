@@ -2,7 +2,7 @@ import type { CanonicalStateCategory } from './canonical';
 import { LinearReader, type LinearCredential } from './linear-adapter';
 import { PlaneReader, type PlaneCredential } from './plane-adapter';
 import { TrelloReader, type TrelloCredential } from './trello-adapter';
-import type { SourceReader } from './reader';
+import type { ImportLog, SourceReader } from './reader';
 
 // The import_job.config fields every source shares; the phases read them directly.
 export interface CommonImportConfig {
@@ -33,7 +33,13 @@ export interface TrelloImportConfig extends CommonImportConfig {
 }
 
 export interface ImportSourceDefinition<Credential, Config> {
-  buildReader(credential: Credential, config: Partial<Config>, jobId: number): SourceReader;
+  // `log` is the job's log, for what the reader leaves out.
+  buildReader(
+    credential: Credential,
+    config: Partial<Config>,
+    jobId: number,
+    log: ImportLog,
+  ): SourceReader;
   // The prefix of the source's own issue identifiers ("ROOMS" in "ROOMS-524").
   projectKey(config: Partial<Config>): string | null;
 }
@@ -127,8 +133,12 @@ function definitionOf(job: ImportJobSource): StoredSourceDefinition {
   return definition;
 }
 
-export function readerForJob(job: ImportJobSource, credential: unknown): SourceReader {
-  return definitionOf(job).buildReader(credential, job.config, job.id);
+export function readerForJob(
+  job: ImportJobSource,
+  credential: unknown,
+  log: ImportLog,
+): SourceReader {
+  return definitionOf(job).buildReader(credential, job.config, job.id, log);
 }
 
 export function sourceProjectKeyForJob(job: ImportJobSource): string | null {

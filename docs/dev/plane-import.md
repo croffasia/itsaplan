@@ -100,8 +100,8 @@ object store at all) and once more inside the same advisory lock
 two never both pass a check the project can only actually fit one of. A download that
 answers anything but 2xx is refused before its body is read (`downloadAttachment`,
 `attachment-download.ts`): `pinnedFetch` returns error statuses and redirects as-is, and
-their body is not the file. A rejected attachment (`AttachmentRejectedError`) is logged and
-skipped, not treated as a failed tick that retries. Re-running an import reuses an existing
+their body is not the file. A rejected attachment (`AttachmentRejectedError`) is skipped with a
+warning in the job's log, and the tick goes on. Re-running an import reuses an existing
 attachment by exact
 filename on the same issue, the same reuse-by-content-match philosophy every other entity
 here already has.

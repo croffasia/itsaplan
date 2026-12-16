@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm';
 import { equalJitterBackoffMs } from './backoff';
 import { SourceRateLimitedError } from './reader';
 
@@ -21,7 +22,7 @@ export function tickErrorOutcome(error: unknown, attempts: number): TickErrorOut
       countsAsAttempt: false,
     };
   }
-  const message = error instanceof Error ? error.message : String(error);
+  const message = errorText(error);
   if (attempts >= MAX_ATTEMPTS) return { action: 'fail', lastError: message };
   return {
     action: 'retry',
@@ -29,4 +30,14 @@ export function tickErrorOutcome(error: unknown, attempts: number): TickErrorOut
     lastError: message,
     countsAsAttempt: true,
   };
+}
+
+// A failed query's text holds its SQL and parameters, which may carry the source's data
+// (an email) into last_error and the job's log: Postgres's own message says enough.
+function errorText(error: unknown): string {
+  if (error instanceof DrizzleQueryError) {
+    const cause = error.cause instanceof Error ? error.cause.message : 'unknown error';
+    return `A database query failed: ${cause}`;
+  }
+  return error instanceof Error ? error.message : String(error);
 }

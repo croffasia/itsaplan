@@ -4,6 +4,9 @@ import { LinearReader } from '../../linear-adapter';
 import { PlaneReader } from '../../plane-adapter';
 import { TrelloReader } from '../../trello-adapter';
 import type { SourceReader } from '../../reader';
+import { ImportLogBuffer } from '../../import-log';
+
+const log = new ImportLogBuffer();
 
 const planeCredential = {
   baseUrl: 'https://plane.example.test',
@@ -19,12 +22,12 @@ const trelloConfig = { boardId: 'board1', archivedCards: 'archive' };
 describe('readerForJob', () => {
   it('builds a Plane reader for a Plane job', () => {
     const job = { id: 7, source: 'plane', config: { planeProjectId: 'project-1' } };
-    expect(readerForJob(job, planeCredential)).toBeInstanceOf(PlaneReader);
+    expect(readerForJob(job, planeCredential, log)).toBeInstanceOf(PlaneReader);
   });
 
   it('refuses a Plane job with no source project', () => {
     const job = { id: 7, source: 'plane', config: {} };
-    expect(() => readerForJob(job, planeCredential)).toThrow(
+    expect(() => readerForJob(job, planeCredential, log)).toThrow(
       'import job 7 has no source project configured',
     );
   });
@@ -40,8 +43,8 @@ describe('readerForJob', () => {
       source: 'linear',
       config: { teamId: 'team-1', teamKey: 'ATO', projectFilter: 'none', projectId: null },
     };
-    expect(readerForJob(forProject, linearCredential)).toBeInstanceOf(LinearReader);
-    expect(readerForJob(forNoProject, linearCredential)).toBeInstanceOf(LinearReader);
+    expect(readerForJob(forProject, linearCredential, log)).toBeInstanceOf(LinearReader);
+    expect(readerForJob(forNoProject, linearCredential, log)).toBeInstanceOf(LinearReader);
   });
 
   it.each([
@@ -50,7 +53,7 @@ describe('readerForJob', () => {
     { teamId: 'team-1', teamKey: 'ATO' },
   ])('refuses a Linear job with no complete scope: %o', (config) => {
     const job = { id: 8, source: 'linear', config };
-    expect(() => readerForJob(job, linearCredential)).toThrow(
+    expect(() => readerForJob(job, linearCredential, log)).toThrow(
       'import job 8 has no source project configured',
     );
   });
@@ -65,14 +68,14 @@ describe('readerForJob', () => {
       source: 'linear',
       config: { teamId: 'team-1', teamKey: 'ATO', projectFilter: 'none', projectId: null },
     };
-    expect(() => readerForJob(job, credential as never)).toThrow(
+    expect(() => readerForJob(job, credential as never, log)).toThrow(
       'import job 8 has a credential that is not a Linear API key',
     );
   });
 
   it('builds a Trello reader for a board', () => {
     const job = { id: 9, source: 'trello', config: trelloConfig };
-    expect(readerForJob(job, trelloCredential)).toBeInstanceOf(TrelloReader);
+    expect(readerForJob(job, trelloCredential, log)).toBeInstanceOf(TrelloReader);
   });
 
   it.each([
@@ -81,7 +84,7 @@ describe('readerForJob', () => {
     { boardId: 'board1', archivedCards: 'keep' },
   ])('refuses a Trello job with no complete board config: %o', (config) => {
     const job = { id: 9, source: 'trello', config };
-    expect(() => readerForJob(job, trelloCredential)).toThrow(
+    expect(() => readerForJob(job, trelloCredential, log)).toThrow(
       'import job 9 has no source board configured',
     );
   });
@@ -92,14 +95,14 @@ describe('readerForJob', () => {
     ['an extra field', { ...trelloCredential, baseUrl: 'https://trello.example.test' }],
   ])('refuses a Trello job whose credential is %s', (_name, credential) => {
     const job = { id: 9, source: 'trello', config: trelloConfig };
-    expect(() => readerForJob(job, credential as never)).toThrow(
+    expect(() => readerForJob(job, credential as never, log)).toThrow(
       'import job 9 has a credential that is not a Trello key and token',
     );
   });
 
   it.each(['jira', 'toString', ''])('refuses the unsupported source "%s"', (source) => {
     const job = { id: 7, source, config: { planeProjectId: 'project-1' } };
-    expect(() => readerForJob(job, planeCredential)).toThrow(
+    expect(() => readerForJob(job, planeCredential, log)).toThrow(
       `import job 7 has unsupported source "${source}"`,
     );
   });
@@ -110,16 +113,16 @@ describe('registerImportSource', () => {
     const reader = {} as SourceReader;
     const seen: unknown[] = [];
     registerImportSource<{ token: string }, { boardKey: string }>('registered-test', {
-      buildReader(credential, config, jobId) {
-        seen.push(credential, config, jobId);
+      buildReader(credential, config, jobId, jobLog) {
+        seen.push(credential, config, jobId, jobLog);
         return reader;
       },
       projectKey: (config) => config.boardKey ?? null,
     });
     const job = { id: 11, source: 'registered-test', config: { boardKey: 'KEY' } };
 
-    expect(readerForJob(job, { token: 't' })).toBe(reader);
-    expect(seen).toEqual([{ token: 't' }, { boardKey: 'KEY' }, 11]);
+    expect(readerForJob(job, { token: 't' }, log)).toBe(reader);
+    expect(seen).toEqual([{ token: 't' }, { boardKey: 'KEY' }, 11, log]);
     expect(sourceProjectKeyForJob(job)).toBe('KEY');
   });
 

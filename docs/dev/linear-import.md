@@ -95,7 +95,7 @@ filename on the same issue.
 header is sent only while the host is `uploads.linear.app`, never to the storage host a
 redirect points at. A 2xx returns the final URL (with the key when that URL is still on
 `uploads.linear.app`); a 429 is a rate limit; any other status, a redirect without a location,
-or a fourth redirect is an `AttachmentRejectedError`, logged and skipped.
+or a fourth redirect is an `AttachmentRejectedError`, skipped with a warning in the job's log.
 
 ## Cycles
 

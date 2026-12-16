@@ -3160,6 +3160,29 @@ export const importRecord = pgTable(
   ],
 );
 
+// What an import job did and what it left out, for the people who run it. A line
+// written again adds to its count: `line_key` is a hash of its level and text, so a
+// source that cannot read something on every tick keeps one line.
+export const importJobLog = pgTable(
+  'import_job_log',
+  {
+    id: serial('id').primaryKey(),
+    importJobId: integer('import_job_id')
+      .notNull()
+      .references(() => importJob.id, { onDelete: 'cascade' }),
+    level: text('level').notNull(),
+    message: text('message').notNull(),
+    lineKey: text('line_key').notNull(),
+    count: integer('count').notNull().default(1),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastAt: timestamp('last_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('import_job_log_level_check', sql`${t.level} IN ('info', 'warn', 'error')`),
+    uniqueIndex('import_job_log_job_key_uq').on(t.importJobId, t.lineKey),
+  ],
+);
+
 // Per-user inbox notifications. One row per (recipient, event): a user is notified
 // about an issue they are involved in (assigned to them, mentioned, or watching it
 // when it is commented on or moved), or about a document that mentions them in its

@@ -776,6 +776,14 @@
       "issue_type": "İş türleri",
       "initiative": "Girişimler",
       "worklog": "Zaman günlüğü"
+    },
+    "log": {
+      "title": "Günlük",
+      "lines": "{count, plural, one {# satır} other {# satır}}",
+      "warnings": "{count, plural, one {# uyarı} other {# uyarı}}",
+      "errors": "{count, plural, one {# hata} other {# hata}}",
+      "showEarlier": "{count, plural, one {Önceki # satırı göster} other {Önceki # satırı göster}}",
+      "repeated": "{count} kez yazıldı, en son {time}"
     }
   },
   "issueTemplates": {

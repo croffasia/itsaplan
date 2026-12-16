@@ -776,6 +776,14 @@
       "issue_type": "Типы задач",
       "initiative": "Инициативы",
       "worklog": "Учёт времени"
+    },
+    "log": {
+      "title": "Журнал",
+      "lines": "{count, plural, one {# строка} few {# строки} many {# строк} other {# строки}}",
+      "warnings": "{count, plural, one {# предупреждение} few {# предупреждения} many {# предупреждений} other {# предупреждения}}",
+      "errors": "{count, plural, one {# ошибка} few {# ошибки} many {# ошибок} other {# ошибки}}",
+      "showEarlier": "{count, plural, one {Показать # строку выше} few {Показать # строки выше} many {Показать # строк выше} other {Показать # строки выше}}",
+      "repeated": "Записано {count, plural, one {# раз} few {# раза} many {# раз} other {# раза}}, последний раз {time}"
     }
   },
   "issueTemplates": {

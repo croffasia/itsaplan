@@ -1716,6 +1716,13 @@
       "when": 1797375274097,
       "tag": "0244_favorite_extensions",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1797411152227,
+      "tag": "0245_import_job_log",
+      "breakpoints": true
     }
   ]
 }

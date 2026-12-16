@@ -232,8 +232,25 @@ export const ImportJobResponse = t.Object({
   phase: t.UnionEnum(['discover', 'create', 'link', 'rewrite', 'attachments', 'done']),
   status: t.UnionEnum(['pending', 'running', 'paused', 'completed', 'failed']),
   counts: CountsResponse,
+  log: t.Object(
+    { lines: t.Number(), warnings: t.Number(), errors: t.Number() },
+    { description: "How many lines of each level the job's log holds." },
+  ),
   lastError: t.Nullable(t.String()),
   nextAttemptAt: t.String(),
   createdAt: t.String(),
   updatedAt: t.String(),
+});
+
+export const ImportJobLogResponse = t.Object({
+  lines: t.Array(
+    t.Object({
+      id: t.Number(),
+      level: t.UnionEnum(['info', 'warn', 'error']),
+      message: t.String(),
+      count: t.Number({ description: 'How many times the line was written.' }),
+      createdAt: t.String({ description: 'When the line was first written.' }),
+      lastAt: t.String({ description: 'When it was last written.' }),
+    }),
+  ),
 });

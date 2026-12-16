@@ -21,6 +21,7 @@ import { wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { usePermissions } from '@/hooks/usePermissions';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { useSelection } from '../../context/useSelection';
 import { boardCollision } from '../../utils/kanban';
 import { GroupDot } from '../shared/GroupDot';
@@ -119,6 +120,11 @@ export default function FlatBoard({
   const orderedGroups = pinnedGroup
     ? [pinnedGroup, ...visibleGroups.filter((g) => g !== pinnedGroup)]
     : visibleGroups;
+  usePublishIssueOrder(
+    orderedGroups
+      .filter((g) => !collapsedSet.has(g.key))
+      .flatMap((g) => (issuesByGroup.get(g.key) ?? []).map((i) => i.id)),
+  );
 
   // A drop between two cards only holds when the view is ordered manually; with any
   // other sort the column alone takes the drop (useMoveIssues).

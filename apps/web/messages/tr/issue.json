@@ -115,7 +115,8 @@
     "archive": "İşi arşivle",
     "delete": "İşi sil",
     "shareIssue": "İşi paylaş",
-    "move": "Başka projeye taşı"
+    "move": "Başka projeye taşı",
+    "more": "Diğer işlemler"
   },
   "actions": {
     "deleteTitle": "İşi sil",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "Bu deneme için hiç adım kaydedilmedi.",
     "contextTokens": "{size} token",
     "tokensSplit": "{input} girdi · {output} çıktı"
-  }
+  },
+  "hiddenParents": "Diğer ana işler"
 }

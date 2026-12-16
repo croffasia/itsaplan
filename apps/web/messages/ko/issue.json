@@ -115,7 +115,8 @@
     "archive": "이슈 보관",
     "delete": "이슈 삭제",
     "shareIssue": "이슈 공유",
-    "move": "다른 프로젝트로 이동"
+    "move": "다른 프로젝트로 이동",
+    "more": "추가 작업"
   },
   "actions": {
     "deleteTitle": "이슈 삭제",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "이 시도에는 기록된 단계가 없습니다.",
     "contextTokens": "{size} 토큰",
     "tokensSplit": "입력 {input} · 출력 {output}"
-  }
+  },
+  "hiddenParents": "다른 상위 이슈"
 }

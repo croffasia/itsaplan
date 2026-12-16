@@ -115,7 +115,8 @@
     "archive": "Archive issue",
     "delete": "Delete issue",
     "shareIssue": "Share issue",
-    "move": "Move to another project"
+    "move": "Move to another project",
+    "more": "More actions"
   },
   "actions": {
     "deleteTitle": "Delete issue",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "No steps were recorded for this attempt.",
     "contextTokens": "{size} tokens",
     "tokensSplit": "{input} in · {output} out"
-  }
+  },
+  "hiddenParents": "More parent issues"
 }

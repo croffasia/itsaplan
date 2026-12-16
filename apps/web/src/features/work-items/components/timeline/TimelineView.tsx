@@ -9,6 +9,7 @@ import {
 import { canOnIssue } from '@/utils/mergedProjects';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { SCALE_DAY_W } from '@/utils/timelineTrack';
 import { TimelineBoard, type TimelineTrack } from '@/components/common/timeline/TimelineBoard';
 import { useIssueReorder } from '../../hooks/useIssueReorder';
@@ -81,6 +82,7 @@ export default function TimelineView({
     collapsedGroups,
     canAddTo,
   });
+  usePublishIssueOrder(rows.flatMap((row) => (row.kind === 'issue' ? [row.issue.id] : [])));
 
   function renderRow(row: TimelineRow, track: TimelineTrack) {
     const shown = track.narrow ? [] : columns;

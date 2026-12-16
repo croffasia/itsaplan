@@ -35,6 +35,7 @@
   "fullscreen": "Layar penuh",
   "exitFullscreen": "Keluar dari layar penuh",
   "resizePropertiesPanel": "Ubah ukuran panel properti",
+  "resizeIssuePanel": "Ubah ukuran panel issue",
   "resizeTitleColumn": "Ubah ukuran kolom judul",
   "today": "Hari ini",
   "openGeneralSettings": "Buka pengaturan Umum",
@@ -68,7 +69,9 @@
         "toggle": "Tampilkan atau sembunyikan eksekusi agen"
       },
       "issue": {
-        "new": "Issue baru"
+        "new": "Issue baru",
+        "next": "Buka issue berikutnya di panel samping",
+        "prev": "Buka issue sebelumnya di panel samping"
       },
       "initiative": {
         "new": "Inisiatif baru"

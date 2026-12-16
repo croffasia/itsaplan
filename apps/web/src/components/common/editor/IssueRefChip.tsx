@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { useIssueRefs } from '@/context/issueRefs';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { issuePath, splitProjectRef } from '@/utils/paths';
 import SourceMark from '@/components/common/git/SourceMark';
 import type { ResolvedLinkPreview } from './resolveLinkPreview';
 import { useLinkPreviewQuery } from './useLinkPreviewQuery';
+import { useOpenIssueRef } from './useOpenIssueRef';
 
 // The link an issue identifier is drawn as in read-only text: the state colour, the
 // identifier and the title, read through the same query as the hover card. On a public share page they come
@@ -19,6 +20,7 @@ export default function IssueRefChip({
   const { shared } = useIssueRefs();
   const ws = useWorkspaceSlug();
   const path = issuePath(ws, projectRef, sequence);
+  const openIssueRef = useOpenIssueRef();
   const { data, isError } = useLinkPreviewQuery(
     shared ? undefined : new URL(path, window.location.origin).href,
   );
@@ -29,6 +31,13 @@ export default function IssueRefChip({
   if (isError) shown.current = undefined;
   const preview = shown.current;
   const id = `${splitProjectRef(projectRef).key}-${sequence}`;
+  // The editor leaves the chip's events to it, so a plain click is handled here; a modified
+  // one keeps the browser's new tab or window.
+  const open = (e: MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openIssueRef(path, { projectRef, sequence });
+  };
 
   if (shared) {
     const issue = shared.issues.get(sequence);
@@ -49,7 +58,7 @@ export default function IssueRefChip({
   }
 
   return (
-    <a href={path} className="issue-ref">
+    <a href={path} className="issue-ref" onClick={open}>
       {preview?.status && (
         <span className="issue-ref-dot" style={{ backgroundColor: preview.status.color }} />
       )}

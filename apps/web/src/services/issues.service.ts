@@ -1,9 +1,11 @@
+import { useCallback } from 'react';
 import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 import {
   removeIssueDevelopmentLink,
@@ -145,18 +147,31 @@ export function useIssueCyclesQuery(issueId: number) {
 
 // Resolves an issue by its project-scoped number (the identifier-based URL). Seeds
 // the by-id cache from the result so the detail's useIssueQuery(id) is instant and
-// shares one fetch. Enabled only when a number is present.
+// shares one fetch.
+const issueBySeqQuery = (qc: QueryClient, projectKey: string, seq: number) => ({
+  queryKey: qk.issueBySeq(projectKey, seq),
+  queryFn: async () => {
+    const issue = await getIssueBySeq(projectKey, seq);
+    qc.setQueryData(qk.issue(issue.id), issue);
+    return issue;
+  },
+});
+
 export function useIssueBySeqQuery(projectKey: string | null, seq: number | null) {
   const qc = useQueryClient();
   return useQuery({
-    queryKey: qk.issueBySeq(projectKey ?? '', seq ?? -1),
-    queryFn: async () => {
-      const issue = await getIssueBySeq(projectKey!, seq!);
-      qc.setQueryData(qk.issue(issue.id), issue);
-      return issue;
-    },
+    ...issueBySeqQuery(qc, projectKey ?? '', seq ?? -1),
     enabled: projectKey != null && seq != null,
   });
+}
+
+// The same read once, for a click that needs the issue's id.
+export function useFetchIssueBySeq() {
+  const qc = useQueryClient();
+  return useCallback(
+    (projectKey: string, seq: number) => qc.fetchQuery(issueBySeqQuery(qc, projectKey, seq)),
+    [qc],
+  );
 }
 
 // Everything under the given issues, archived ones included, for a confirmation to

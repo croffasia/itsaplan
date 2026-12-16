@@ -115,7 +115,8 @@
     "archive": "Archivia issue",
     "delete": "Elimina issue",
     "shareIssue": "Condividi issue",
-    "move": "Sposta in un altro progetto"
+    "move": "Sposta in un altro progetto",
+    "more": "Altre azioni"
   },
   "actions": {
     "deleteTitle": "Elimina issue",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "Nessun passo è stato registrato per questo tentativo.",
     "contextTokens": "{size} token",
     "tokensSplit": "{input} in · {output} out"
-  }
+  },
+  "hiddenParents": "Altri genitori"
 }

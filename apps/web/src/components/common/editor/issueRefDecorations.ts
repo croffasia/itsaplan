@@ -8,18 +8,27 @@ import { splitIssueRefs } from './issueRef';
 import { REFRESH_DECORATIONS } from './refreshDecorations';
 import IssueRefChip from './IssueRefChip';
 
+// The issue a link names, which a share page's link leaves out.
+export type IssueRefTarget = { projectRef: string; sequence: number };
+
 type IssueRefOptions = {
   // The workspace the links open in.
   ws: () => string;
   // Project refs of one team: an identifier names a project by its key within the team.
   refs: () => readonly string[];
-  open: (href: string) => void;
+  open: (href: string, issue: IssueRefTarget | null) => void;
   // Read-only text shows the issue's state and title. Editable text keeps the
   // identifier as typed, so the caret moves through characters that are all there.
   rich: () => boolean;
 };
 
 const key = new PluginKey<DecorationSet>('issueRef');
+
+function targetOf(anchor: Element): IssueRefTarget | null {
+  const projectRef = anchor.getAttribute('data-project-ref');
+  const sequence = Number(anchor.getAttribute('data-sequence'));
+  return projectRef && sequence ? { projectRef, sequence } : null;
+}
 
 export const IssueRef = Extension.create<IssueRefOptions>({
   name: 'issueRef',
@@ -82,7 +91,13 @@ export const IssueRef = Extension.create<IssueRefOptions>({
             );
           } else {
             decorations.push(
-              Decoration.inline(from, to, { nodeName: 'a', class: 'issue-ref', href }),
+              Decoration.inline(from, to, {
+                nodeName: 'a',
+                class: 'issue-ref',
+                href,
+                'data-project-ref': projectRef,
+                'data-sequence': String(part.sequence),
+              }),
             );
           }
           from = to;
@@ -114,7 +129,7 @@ export const IssueRef = Extension.create<IssueRefOptions>({
               if (!anchor || event.metaKey || event.ctrlKey || event.button !== 0) return false;
               event.preventDefault();
               const href = anchor.getAttribute('href');
-              if (href) options.open(href);
+              if (href) options.open(href, targetOf(anchor));
               return true;
             },
           },
@@ -125,7 +140,7 @@ export const IssueRef = Extension.create<IssueRefOptions>({
             if (!anchor || event.metaKey || event.ctrlKey || event.button !== 0) return false;
             event.preventDefault();
             const href = anchor.getAttribute('href');
-            if (href) options.open(href);
+            if (href) options.open(href, targetOf(anchor));
             return true;
           },
         },

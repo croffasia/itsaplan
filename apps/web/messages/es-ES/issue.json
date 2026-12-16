@@ -115,7 +115,8 @@
     "archive": "Archivar el ticket",
     "delete": "Eliminar el ticket",
     "shareIssue": "Compartir el ticket",
-    "move": "Mover a otro proyecto"
+    "move": "Mover a otro proyecto",
+    "more": "Más acciones"
   },
   "actions": {
     "deleteTitle": "Eliminar el ticket",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "No se registró ningún paso en este intento.",
     "contextTokens": "{size} tokens",
     "tokensSplit": "{input} de entrada · {output} de salida"
-  }
+  },
+  "hiddenParents": "Más elementos padre"
 }

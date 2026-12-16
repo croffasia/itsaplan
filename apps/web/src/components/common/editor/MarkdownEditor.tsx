@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useEditor, EditorContent, Extension, type Editor } from '@tiptap/react';
 import { MarkdownTable } from '@repo/editor';
 import StarterKit from '@tiptap/starter-kit';
@@ -15,6 +14,7 @@ import { Mention } from '@/lib/tiptap-mention';
 import { useSession } from '@/lib/auth-client';
 import { useIssueRefs } from '@/context/issueRefs';
 import { IssueRef } from './issueRefDecorations';
+import { useOpenIssueRef } from './useOpenIssueRef';
 import { refreshDecorations } from './refreshDecorations';
 import { SlashCommand } from '@/lib/tiptap-slash-command';
 import { TightTaskList } from './tiptap-task-list';
@@ -94,7 +94,6 @@ export default function MarkdownEditor({
   const linkKeyboardHandlers = useMemo(() => createLinkKeyboardHandlers(true), []);
   // Held in a ref because the extensions are built once: the "@" menu reads the
   // roster through it, so a list that arrives later is still offered.
-  const router = useRouter();
   const { data: session } = useSession();
   const issueRefs = useIssueRefs();
   // A read-only text has no "@" menu. A public share page renders one with no session,
@@ -110,8 +109,9 @@ export default function MarkdownEditor({
   const ws = useWorkspaceSlug();
   const wsRef = useRef(ws);
   wsRef.current = ws;
-  const openIssueRefRef = useRef(router.push);
-  openIssueRefRef.current = (href: string) => router.push(href);
+  const openIssueRef = useOpenIssueRef();
+  const openIssueRefRef = useRef(openIssueRef);
+  openIssueRefRef.current = openIssueRef;
   const selfHandle = session?.user.username ?? '';
   const selfHandleRef = useRef(selfHandle);
   selfHandleRef.current = selfHandle;
@@ -191,7 +191,7 @@ export default function MarkdownEditor({
       IssueRef.configure({
         ws: () => wsRef.current,
         refs: () => issueRefsRef.current.refs,
-        open: (href) => openIssueRefRef.current(href),
+        open: (href, issue) => openIssueRefRef.current(href, issue),
         rich: () => issueRefsRef.current.resolve && (!editableRef.current || !focusedRef.current),
       }),
       // Renders video attachments as an inline <video> player.

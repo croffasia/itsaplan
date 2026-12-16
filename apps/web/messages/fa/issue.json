@@ -115,7 +115,8 @@
     "archive": "بایگانی تسک",
     "delete": "حذف تسک",
     "shareIssue": "اشتراک‌گذاری تسک",
-    "move": "انتقال به پروژه دیگر"
+    "move": "انتقال به پروژه دیگر",
+    "more": "اقدامات بیشتر"
   },
   "actions": {
     "deleteTitle": "حذف تسک",
@@ -657,5 +658,6 @@
     "attemptNotRecorded": "هیچ گامی برای این تلاش ثبت نشد.",
     "contextTokens": "{size} توکن",
     "tokensSplit": "{input} ورودی · {output} خروجی"
-  }
+  },
+  "hiddenParents": "والدهای بیشتر"
 }

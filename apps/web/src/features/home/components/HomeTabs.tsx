@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useShell } from '@/context/shellContext';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useOpenHomeIssue } from '../hooks/useOpenHomeIssue';
 import { useAwaitingInitiativesQuery, useHomeCountsQuery } from '../services/home.service';
 import { cycleEndWindow, weekEndOf } from '../utils/homeDue';
 import HomeForYou from './HomeForYou';
@@ -29,7 +29,7 @@ export default function HomeTabs({
   const weekEnd = weekEndOf(now);
   const counts = useHomeCountsQuery(projectIds, weekEnd, cycleEndWindow(now)).data;
   const awaiting = useAwaitingInitiativesQuery(useCurrentWorkspace()?.id, weekEnd).data;
-  const openIssue = useOpenHomeIssue();
+  const openIssue = useShell().onOpenHomeIssue;
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-2">

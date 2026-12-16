@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { X } from 'lucide-react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { IssueRef } from '@/lib/api/endpoints/issues';
@@ -6,6 +5,7 @@ import { issuePath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import PopoverPick from '@/components/common/fields/PopoverPick';
 import ArchivedBadge from '@/components/common/ArchivedBadge';
+import IssueLink from '@/components/common/IssueLink';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import {
   historyScrollRestorationAnchorProps,
@@ -16,15 +16,14 @@ import { AssigneeAvatar } from '@/components/common/IssueBadges';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
 
-// One other issue in the Links or Subtasks panel — the far end of a relation, a
-// subtask, or the parent an issue hangs under — with its status icon and its
-// assignee's avatar, opening its page on click. The icon changes the status, the way the board's does. A done or
-// canceled issue reads muted. onRemove and onChangeState are absent when the member
-// cannot edit; removeLabel names what
-// removing it does, for the screen reader. A public share has no issue pages to
-// link to, so it passes onOpen and the row opens the issue where it stands; a
-// share that cannot open it at all (a single shared issue) passes neither and the
-// row only names it.
+// One other issue in the Links or Subtasks panel — the far end of a relation, a subtask, or
+// the parent an issue hangs under — with its status icon and its assignee's avatar, opening
+// its page on click, or in the side panel when the row is in it. The icon changes the status,
+// the way the board's does. A done or canceled issue reads muted. onRemove and onChangeState
+// are absent when the member cannot edit; removeLabel names what removing it does, for the
+// screen reader. A public share has no issue pages to link to, so it passes onOpen and the
+// row opens the issue where it stands; a share that cannot open it at all (a single shared
+// issue) passes neither and the row only names it.
 export default function IssueRefRow({
   project,
   issue,
@@ -78,14 +77,15 @@ export default function IssueRefRow({
       );
     if (readOnly) return <div className={labelClass}>{label}</div>;
     return (
-      <Link
+      <IssueLink
         {...historyScrollRestorationLinkProps}
         {...historyScrollRestorationAnchorProps(scrollAnchorKey)}
+        issueId={issue.id}
         href={issuePath(project.project.workspaceSlug, project.project.ref, issue.sequenceNumber)}
         className={labelClass}
       >
         {label}
-      </Link>
+      </IssueLink>
     );
   }
 

@@ -15,6 +15,8 @@ export type HotkeyId =
   | 'view.timeline'
   | 'view.calendar'
   | 'issue.new'
+  | 'issue.next'
+  | 'issue.prev'
   | 'initiative.new'
   | 'project.new'
   | 'project.settings'
@@ -94,6 +96,8 @@ export const HOTKEYS: HotkeyDef[] = [
     scope: 'app',
   },
   { id: 'filter.open', group: 'workItems', combo: 'f', scope: 'app' },
+  { id: 'issue.next', group: 'workItems', combo: 'j', scope: 'app' },
+  { id: 'issue.prev', group: 'workItems', combo: 'k', scope: 'app' },
 ];
 
 export type HotkeyCombos = Record<HotkeyId, string>;

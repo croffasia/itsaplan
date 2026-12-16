@@ -17,6 +17,7 @@ import { useBoardDnd } from '../../hooks/useBoardDnd';
 import { useMoveIssues } from '../../hooks/useMoveIssues';
 import { wipStateFor } from '../../utils/wipLimit';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import { useSelection } from '../../context/useSelection';
 import { GroupDot } from '../shared/GroupDot';
 import { WipCount } from './WipCount';
@@ -94,6 +95,13 @@ export default function SwimlaneBoard({
       cells: columns.map((column) => ({ column, issues: inner.get(column.key) ?? [] })),
     });
   }
+
+  // Swimlane by swimlane, each from its first column on.
+  usePublishIssueOrder(
+    rows
+      .filter((row) => !collapsed.values.has(row.swimlane.key))
+      .flatMap((row) => row.cells.flatMap((cell) => cell.issues.map((i) => i.id))),
+  );
 
   // Every visible issue id per column, across swimlanes — the target of a column
   // header's select-all.

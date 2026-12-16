@@ -15,6 +15,7 @@ import { useTableColumnWidths } from '../../hooks/useTableColumnWidths';
 import { useIssueReorder } from '../../hooks/useIssueReorder';
 import { useQuickCreate } from '../../hooks/useQuickCreate';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import {
   buildTableItems,
   collapsedKey,
@@ -86,6 +87,7 @@ export default function TableView({
     collapsed: collapsed.values,
     canAddTo,
   });
+  usePublishIssueOrder(items.flatMap((it) => (it.kind === 'row' ? [it.issue.id] : [])));
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({

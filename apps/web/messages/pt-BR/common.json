@@ -35,6 +35,7 @@
   "fullscreen": "Tela cheia",
   "exitFullscreen": "Sair da tela cheia",
   "resizePropertiesPanel": "Redimensionar o painel de propriedades",
+  "resizeIssuePanel": "Redimensionar o painel da issue",
   "resizeTitleColumn": "Redimensionar a coluna de título",
   "today": "Hoje",
   "openGeneralSettings": "Abrir configurações gerais",
@@ -68,7 +69,9 @@
         "toggle": "Mostrar ou ocultar as execuções de agentes"
       },
       "issue": {
-        "new": "Nova issue"
+        "new": "Nova issue",
+        "next": "Abrir a próxima issue no painel lateral",
+        "prev": "Abrir a issue anterior no painel lateral"
       },
       "initiative": {
         "new": "Nova iniciativa"

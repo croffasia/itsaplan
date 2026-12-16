@@ -120,6 +120,21 @@ export interface CheckEvent {
   url: string | null;
 }
 
+// A review submitted on a pull request: who reviewed, what they decided, and who
+// opened the pull request on the host.
+export type PullRequestReviewState = 'approved' | 'changes_requested' | 'commented';
+
+export interface PullRequestReviewEvent {
+  kind: 'pull_request_review';
+  repo: string;
+  number: number;
+  url: string | null;
+  state: PullRequestReviewState;
+  body: string;
+  reviewer: string;
+  author: string | null;
+}
+
 // A repository issue as it stands after the change a delivery reports. The sync applies
 // the whole state, so every action that changes something becomes 'updated'.
 export interface IssueSnapshot {
@@ -158,7 +173,13 @@ export interface IssueCommentEvent {
 }
 
 export type GitEvent =
-  PullRequestEvent | BranchEvent | PipelineEvent | CheckEvent | IssueEvent | IssueCommentEvent;
+  | PullRequestEvent
+  | PullRequestReviewEvent
+  | BranchEvent
+  | PipelineEvent
+  | CheckEvent
+  | IssueEvent
+  | IssueCommentEvent;
 
 export type DeliveryHeaders = Record<string, string | undefined>;
 
@@ -239,6 +260,17 @@ interface GithubPayload {
     draft?: boolean;
     base?: { ref?: string };
     head?: { ref?: string; sha?: string };
+    user?: { login?: string };
+  };
+  // GitHub sends state, body and user; Gitea and Forgejo send type and content, with
+  // the reviewer as the sender.
+  review?: {
+    state?: string;
+    body?: string | null;
+    html_url?: string;
+    user?: { login?: string };
+    type?: string;
+    content?: string | null;
   };
   check_run?: {
     id?: number;
@@ -442,6 +474,50 @@ function parseGithubCheck(payload: unknown): CheckEvent | null {
   };
 }
 
+// Gitea and Forgejo send a review as one event per decision.
+const GITEA_REVIEW_EVENTS: Record<string, PullRequestReviewState> = {
+  pull_request_approved: 'approved',
+  pull_request_rejected: 'changes_requested',
+  pull_request_comment: 'commented',
+};
+
+function isReviewEvent(event: string | undefined): event is string {
+  return event === 'pull_request_review' || (!!event && event in GITEA_REVIEW_EVENTS);
+}
+
+function githubReviewState(state: string | undefined): PullRequestReviewState | null {
+  const value = state?.toLowerCase();
+  if (value === 'approved' || value === 'changes_requested' || value === 'commented') return value;
+  return null;
+}
+
+// A review as GitHub sends it (one pull_request_review event with the decision in
+// review.state and the text in review.body) or as Gitea and Forgejo send it (the text
+// in review.content, the reviewer as the sender). A comment-only review with no text
+// says nothing to act on.
+function parseGithubReview(payload: unknown, event: string): PullRequestReviewEvent | null {
+  const { action, pull_request: pr, repository, review, sender } = payload as GithubPayload;
+  if (!pr?.number || !repository?.full_name) return null;
+  const fromGithub = event === 'pull_request_review';
+  if (fromGithub && action !== 'submitted') return null;
+  const state = fromGithub ? githubReviewState(review?.state) : GITEA_REVIEW_EVENTS[event];
+  if (!state) return null;
+  const body = (fromGithub ? review?.body : review?.content) ?? '';
+  const reviewer = fromGithub ? review?.user?.login : sender?.login;
+  if (!reviewer) return null;
+  if (state === 'commented' && body.trim() === '') return null;
+  return {
+    kind: 'pull_request_review',
+    repo: repository.full_name,
+    number: pr.number,
+    url: httpUrl(review?.html_url) ?? httpUrl(pr.html_url),
+    state,
+    body,
+    reviewer,
+    author: pr.user?.login ?? null,
+  };
+}
+
 function parseGithubBranch(payload: unknown, headers: DeliveryHeaders): BranchEvent | null {
   const value = payload as GithubPayload;
   const event = headers['x-github-event'] ?? headers['x-gitea-event'] ?? headers['x-forgejo-event'];
@@ -465,6 +541,7 @@ function parseGithubPayload(payload: unknown, headers: DeliveryHeaders): GitEven
   const event = headers['x-github-event'] ?? headers['x-gitea-event'] ?? headers['x-forgejo-event'];
   if (event === 'check_run') return parseGithubCheck(payload);
   if (event === 'create' || event === 'delete') return parseGithubBranch(payload, headers);
+  if (isReviewEvent(event)) return parseGithubReview(payload, event);
   if (event === 'issues') return parseGithubIssue(payload);
   if (event === 'issue_comment') return parseGithubIssueComment(payload);
   return parseGithubPullRequest(payload);

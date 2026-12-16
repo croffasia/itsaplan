@@ -86,6 +86,13 @@ page works in several projects at once.
 - A tool the instance cannot run, such as a tool of a removed integration, stays listed as
   unsupported. No agent gets it.
 
+`agent_forge_identity` holds the logins an agent opens pull requests as, each on a Git provider
+connection of its team. A login is stored lowercased and belongs to one agent per connection. A
+review of a pull request starts a `review` run only for the agent whose identity is the pull
+request's author on the connection the project manages the repository through, and only when the
+provider says the reviewer may write to the repository. The handle is never matched to a login:
+anyone may register a login on a host.
+
 ## MCP
 
 MCP is turned on in the team's MCP settings, for the team and for each of its projects. An MCP

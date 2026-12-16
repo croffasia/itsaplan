@@ -16,6 +16,7 @@ import {
   resolveLinkProvider,
   ensureDevelopmentProvider,
   getProviderProfile,
+  hasRepositoryWriteAccess,
   getProviderPullRequest,
   getProviderRepository,
   installProviderWebhook,
@@ -735,13 +736,27 @@ export async function reconcileManagedWebhooks(
   }
 }
 
-export async function postPullRequestLinkback(
+// Whether the login may write to the repository, through the connection the project
+// manages it with. No connection means nobody vouches for the login.
+export async function reviewerHasWriteAccess(
   projectId: number,
   provider: GitProvider,
   repository: string,
-  number: number,
-  body: string,
+  login: string,
 ): Promise<boolean> {
+  const row = await managedRepositoryConnection(projectId, provider, repository);
+  if (!row) return false;
+  const call = providerCallArgs(row);
+  return (await hasRepositoryWriteAccess(call.input, call.repository, login)) === true;
+}
+
+// The connection a project manages the repository through, with what a provider call
+// on its behalf needs, or undefined when the repository is not connected.
+async function managedRepositoryConnection(
+  projectId: number,
+  provider: GitProvider,
+  repository: string,
+) {
   const [row] = await db
     .select(providerCallColumns)
     .from(gitManagedRepository)
@@ -757,6 +772,17 @@ export async function postPullRequestLinkback(
       ),
     )
     .limit(1);
+  return row;
+}
+
+export async function postPullRequestLinkback(
+  projectId: number,
+  provider: GitProvider,
+  repository: string,
+  number: number,
+  body: string,
+): Promise<boolean> {
+  const row = await managedRepositoryConnection(projectId, provider, repository);
   if (!row) return false;
   const call = providerCallArgs(row);
   await createPullRequestComment(call.input, call.repository, number, body);

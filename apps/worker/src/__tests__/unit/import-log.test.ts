@@ -17,6 +17,16 @@ describe('ImportLogBuffer', () => {
     expect(log.drain()).toEqual([]);
   });
 
+  it('cuts a long line to the length it is stored at before counting it', () => {
+    const log = new ImportLogBuffer();
+    log.warn(`${'x'.repeat(3000)}a`);
+    log.warn(`${'x'.repeat(3000)}b`);
+
+    expect(log.drain()).toEqual([
+      { level: 'warn', message: `${'x'.repeat(1999)}…`, count: 2, once: false },
+    ]);
+  });
+
   it('keeps a line written once at a count of 1', () => {
     const log = new ImportLogBuffer();
     log.warn('Boards were left out', { once: true });

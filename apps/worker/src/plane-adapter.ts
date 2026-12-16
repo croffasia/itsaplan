@@ -1,7 +1,9 @@
 import { pinnedFetch } from '@repo/net';
 import {
+  MAX_SOURCE_RESPONSE_BYTES,
   SourceRateLimitedError,
   type AttachmentDownload,
+  type ImportLog,
   type Page,
   type SourceProject,
   type SourceReader,
@@ -38,7 +40,11 @@ const PER_PAGE = 100;
 // it currently propagates like any other failure — because this milestone
 // doesn't call those version-dependent endpoints (custom fields are not
 // imported yet).
-export class PlaneNotFoundError extends Error {}
+export class PlaneNotFoundError extends Error {
+  constructor(path: string) {
+    super(`Plane request failed: GET ${path} -> HTTP 404`);
+  }
+}
 
 // Plane's GroupEnum uses British spelling ('cancelled') and adds 'triage',
 // which itsaplan's project_column.state_type has no equivalent for.
@@ -64,6 +70,8 @@ const RELATION_KIND_MAP: Record<string, CanonicalRelation['kind']> = {
   duplicate: 'duplicates',
   relates_to: 'relates',
 };
+
+const MIRRORED_KINDS = new Set(['start_after', 'finish_after']);
 
 // Whether next_page_results says there is another page to fetch — the only
 // correct loop-termination signal (not "fewer than per_page came back", not
@@ -234,6 +242,7 @@ export class PlaneReader implements SourceReader {
     private readonly credential: PlaneCredential,
     private readonly projectId: string,
     private readonly fetch: typeof pinnedFetch = pinnedFetch,
+    private readonly log?: ImportLog,
   ) {}
 
   async describeSource(): Promise<SourceProject> {
@@ -271,6 +280,13 @@ export class PlaneReader implements SourceReader {
       end_date: string | null;
       description?: string;
     }>('/cycles/');
+    for (const c of rows) {
+      if (c.start_date && c.end_date) continue;
+      this.log?.warn(
+        `Cycle "${c.name}" has no start or end date in Plane: it is left out, and its work items come without a cycle.`,
+        { once: true },
+      );
+    }
     // Cycles carry full timestamps, not dates; itsaplan's cycle.startDate/
     // endDate are date-only so the time of day is dropped here.
     return rows
@@ -287,6 +303,14 @@ export class PlaneReader implements SourceReader {
   async listIssues(cursor: string | null): Promise<Page<CanonicalIssue>> {
     const query = `per_page=${PER_PAGE}&expand=assignees,labels,state${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
     const envelope = await this.getJson<PlaneListEnvelope<PlaneWorkItem>>(`/work-items/?${query}`);
+    // Discover reads each page once, so a line here counts the work items.
+    for (const raw of envelope.results) {
+      if ((raw.assignees?.length ?? 0) > 1) {
+        this.log?.warn(
+          'A work item has more than one assignee in Plane: the first is its assignee, the others are left out.',
+        );
+      }
+    }
     return {
       items: envelope.results.map(mapWorkItem),
       cursor: nextPageCursor(envelope.next_cursor, envelope.next_page_results),
@@ -309,7 +333,15 @@ export class PlaneReader implements SourceReader {
     );
     return Object.entries(grouped).flatMap(([planeKind, targetIds]) => {
       const kind = RELATION_KIND_MAP[planeKind];
-      if (!kind) return [];
+      if (!kind) {
+        // Plane lists a scheduling relation on both its work items, "start_before" on one and
+        // "start_after" on the other: it is counted from one side.
+        if (MIRRORED_KINDS.has(planeKind)) return [];
+        const text = `A "${planeKind.replace(/_/g, ' ')}" relation is left out: this project has no such kind of link.`;
+        // A key Plane adds may hold anything: it never fails the read.
+        if (Array.isArray(targetIds)) targetIds.forEach(() => this.log?.warn(text));
+        return [];
+      }
       return targetIds.map((targetIssueSourceId) => ({
         kind,
         sourceIssueSourceId: issueSourceId,
@@ -330,6 +362,11 @@ export class PlaneReader implements SourceReader {
     const members = await this.members();
     return rows.map((c) => {
       const author = members.get(c.created_by);
+      if (!author) {
+        this.log?.warn(
+          'The author of a comment is not a member of the Plane project: the comment comes in under "Unknown".',
+        );
+      }
       return {
         sourceId: c.id,
         authorEmail: author?.email ?? null,
@@ -417,6 +454,7 @@ export class PlaneReader implements SourceReader {
     const res = await this.fetch(url, {
       headers: { 'X-Api-Key': this.credential.apiKey },
       timeoutMs: 15_000,
+      maxBytes: MAX_SOURCE_RESPONSE_BYTES,
     });
     const backoff = rateLimitBackoffMs({
       status: res.status,

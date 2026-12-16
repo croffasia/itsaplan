@@ -38,6 +38,7 @@ export { getWebPushConfig, type WebPushConfig } from './domains/web-push';
 export {
   appendImportJobLog,
   countImportJobLog,
+  MAX_IMPORT_LOG_MESSAGE_LENGTH,
   readImportJobLog,
   type ImportLogEntry,
   type ImportLogLevel,

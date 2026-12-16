@@ -13,6 +13,10 @@ import type {
   CanonicalAttachment,
 } from './canonical';
 
+// A source's answer is read up to this many bytes, past which the read fails, so a source
+// that keeps answering stops its job and not the worker every import shares.
+export const MAX_SOURCE_RESPONSE_BYTES = 64 * 1024 * 1024;
+
 // Thrown by a source adapter when the source's rate limit is reached. The worker
 // reschedules the job after retryAfterMs; a rate limit is waited out and does not
 // count toward the attempt limit.

@@ -27,7 +27,8 @@ database: each job waits for a worker that reads it.
   reached. Its `describeSource` names the board, team or project the job reads and
   the address that opens it in the source; Discover stores both on the job as it
   starts (`source_project_name`, `source_project_url`, an http(s) address only),
-  and the job's card shows them.
+  and the job's card shows them. A reader reads a source's answer up to 64 MB; a
+  larger answer fails the read.
 - `import-sources.ts` — one entry per `import_job.source`: its credential and
   config types, how to build its reader, and its issue-key prefix for Rewrite. The
   reader gets the job's log (`ImportLog`) and writes a warning there for each
@@ -112,7 +113,12 @@ a count.
 - The worker writes a warning for each piece of data the job leaves out: a file it
   rejected, a time entry whose author is not a project member, a cycle that no team
   cycle matches.
-- A reader writes what its source did not let it read.
+- A reader writes what its source did not let it read, and what it read but leaves out:
+  a Plane cycle with no dates, a Plane relation kind with no match, a Linear sub-issue
+  whose parent is outside the import, a Trello card a link points to that the token may
+  not open.
+- A read that fails stops the tick, and its warning names the request and the status the
+  source answered.
 - The worker writes a failed tick as a warning and a failed job as an error, with the
   error's text. For a failed database query that text is Postgres's message, without the
   query and its values. A rate limit is one `info` line.

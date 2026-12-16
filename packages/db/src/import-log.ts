@@ -31,7 +31,7 @@ export interface ImportLogLine {
 // A job keeps this many lines; past them a line already there still counts, and one
 // more line says the rest was left out.
 export const MAX_IMPORT_LOG_LINES = 1000;
-const MAX_MESSAGE_LENGTH = 2000;
+export const MAX_IMPORT_LOG_MESSAGE_LENGTH = 2000;
 const FULL: ImportLogEntry = {
   level: 'warn',
   message: `The log reached ${MAX_IMPORT_LOG_LINES} lines; later lines were left out.`,
@@ -45,7 +45,9 @@ function cleanMessage(message: string): string {
     .map((part) => part.trim())
     .filter(Boolean)
     .join(' ');
-  return line.length > MAX_MESSAGE_LENGTH ? `${line.slice(0, MAX_MESSAGE_LENGTH - 1)}…` : line;
+  return line.length > MAX_IMPORT_LOG_MESSAGE_LENGTH
+    ? `${line.slice(0, MAX_IMPORT_LOG_MESSAGE_LENGTH - 1)}…`
+    : line;
 }
 
 function lineKey(level: ImportLogLevel, message: string): string {

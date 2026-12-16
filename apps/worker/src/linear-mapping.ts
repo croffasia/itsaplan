@@ -199,6 +199,14 @@ export function isLinearUploadUrl(url: string): boolean {
   }
 }
 
+// A parent this job does not import: the issue comes without it.
+export function parentOutsideScope(
+  issue: LinearIssueNode,
+  scope: LinearScope,
+): issue is LinearIssueNode & { parent: LinearIssueRef } {
+  return !!issue.parent && !inScope(issue.parent, scope);
+}
+
 function inScope(ref: LinearIssueRef, scope: LinearScope): boolean {
   if (ref.team.id !== scope.teamId) return false;
   return scope.projectFilter === 'none'
@@ -222,7 +230,7 @@ export function linearIssueDescription(issue: LinearIssueNode, scope: LinearScop
     const items = links.map((a) => `- [${escapeLinkText(a.title.trim() || a.url)}](${a.url})`);
     parts.push(['## Links', '', ...items].join('\n'));
   }
-  if (issue.parent && !inScope(issue.parent, scope)) {
+  if (parentOutsideScope(issue, scope)) {
     parts.push(`Parent in Linear: ${issue.parent.identifier}`);
   }
   parts.push(`Imported from Linear: ${issue.identifier}`);

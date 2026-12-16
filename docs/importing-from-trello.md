@@ -57,7 +57,8 @@ One job imports one board.
 - **Links attached to a card** (a URL, a link to another card) are listed at the end of the
   description under a **Links** heading.
 - **Links to other cards of the same board** that are attached to a card also become "related"
-  links between the two issues.
+  links between the two issues. A link to a card your token may not open stays a link, and
+  the job's log, under its details on the job's card, counts these links.
 - **Files uploaded to a card** are downloaded with your key and token and attached to the same
   issue. Several files with the same name on one card are kept apart as `image.png`,
   `image (2).png` and so on. A file is skipped when it is larger than this instance's upload

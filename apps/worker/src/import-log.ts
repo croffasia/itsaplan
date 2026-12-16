@@ -1,4 +1,4 @@
-import type { ImportLogEntry, ImportLogLevel } from '@repo/db';
+import { MAX_IMPORT_LOG_MESSAGE_LENGTH, type ImportLogEntry, type ImportLogLevel } from '@repo/db';
 import type { ImportLog, ImportLogOptions } from './reader';
 import type { ImportEntityType } from './import-store';
 
@@ -19,7 +19,13 @@ export class ImportLogBuffer implements ImportLog {
     this.add('error', message, options);
   }
 
-  private add(level: ImportLogLevel, message: string, options?: ImportLogOptions): void {
+  // A message is cut to the length it is stored at before it is counted, so a source's
+  // long text does not make each line it repeats cost its length.
+  private add(level: ImportLogLevel, text: string, options?: ImportLogOptions): void {
+    const message =
+      text.length > MAX_IMPORT_LOG_MESSAGE_LENGTH
+        ? `${text.slice(0, MAX_IMPORT_LOG_MESSAGE_LENGTH - 1)}…`
+        : text;
     const key = `${level}\n${message}`;
     const entry = this.entries.get(key);
     if (!entry) this.entries.set(key, { level, message, count: 1, once: options?.once ?? false });

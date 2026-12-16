@@ -44,7 +44,8 @@ project, plus one for the team's issues with no project.
   That line is never rewritten to this project's identifier.
 - **A sub-issue whose parent is not part of the same import** (it is in another project or
   another team) cannot keep its parent link. Its description gets a line such as
-  `Parent in Linear: ATO-12` just above the identifier line instead.
+  `Parent in Linear: ATO-12` just above the identifier line instead. The job's log, under
+  its details on the job's card, counts these sub-issues.
 - **Sub-issues nested deeper than 8 levels.** Subtasks nest at most 8 levels deep here. A
   sub-issue whose parent link would go past that is imported without a parent, together
   with its own sub-issues.

@@ -39,9 +39,11 @@ of them affect data you may not notice is missing until later.
 - **Assignees and comment authors** — matched to an existing project member by email. It is
   never assigned to the wrong person, and no placeholder account is created; what happens
   when no member has that email is a choice you make in the mapping review step below.
-- **Comments** — body (converted to Markdown) and reply threading.
+- **Comments** — body (converted to Markdown) and reply threading. A comment whose author
+  is no longer a member of the Plane project comes in under the name "Unknown".
 - **Labels, workflow states, and cycles** — created if they do not already exist by that
-  name.
+  name. A cycle with no start or end date in Plane is left out, and its work items come
+  without a cycle.
 - **Issue relations** — "blocks", "relates to", and "duplicates" only.
 - **Cross-references inside text, when both sides were imported.** A description or
   comment that says "see ROOMS-524" is rewritten to point at this project's own
@@ -69,6 +71,11 @@ of them affect data you may not notice is missing until later.
 - **Time logs, reactions, watchers, and edit/activity history.**
 - **Four of Plane's eight relation kinds** — the scheduling-dependency ones (starts
   before/after, finishes before/after) have no equivalent here and are dropped.
+- **Every assignee but the first** of a work item that has several in Plane.
+
+The job's log, under its details on the job's card, lists the cycles left out by name, and
+counts the work items with several assignees, the relations dropped and the comments that
+came in under "Unknown".
 
 ## Reviewing the mapping before you import
 

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useHomeNavSections } from '@/hooks/useHomeNavSections';
@@ -20,6 +19,7 @@ import {
 import { Sidebar, SidebarRail, useSidebar } from '@/components/ui/sidebar';
 import SidebarNewAgent from '@/components/layout/SidebarNewAgent';
 import SidebarNewProject from '@/components/layout/SidebarNewProject';
+import SidebarProjectHeader from '@/components/layout/SidebarProjectHeader';
 import SidebarProjectPanel from '@/components/layout/SidebarProjectPanel';
 import SidebarResizeGrip from '@/components/layout/SidebarResizeGrip';
 import SidebarSettingsNav from '@/components/layout/SidebarSettingsNav';
@@ -42,8 +42,9 @@ const SPACE_ACTIONS: Record<string, ReactNode> = {
 // its space: a project page the project's own panel, a page under Home the space of its place. A
 // place of its own on the rail, such as the inbox, has no panel: the sidebar keeps the rail and
 // the page takes the room. A space picked on the rail shows until the page changes. On a project
-// settings page the project's panel lists the settings sections. Folded, the sidebar keeps the
-// rail and the panel's icons. A locked workspace keeps only its tile and the tools on the rail.
+// settings page the panel keeps the project's head and lists the settings sections. Folded, the
+// sidebar keeps the rail and the panel's icons. A locked workspace keeps only its tile and the
+// tools on the rail.
 // The panels share the width the user dragged the sidebar to; the wrapper carries it to the
 // sidebar's parts without taking a box of its own.
 export default function AppSidebar({
@@ -55,7 +56,6 @@ export default function AppSidebar({
   projects: Project[];
   currentProjectKey: string | null;
 }) {
-  const t = useTranslations('nav');
   const menu = useHomeNavSections();
   const { sub } = useShellRoute();
   const { setOpen, isMobile, state } = useSidebar();
@@ -87,7 +87,14 @@ export default function AppSidebar({
   if (locked) panel = null;
   else if (space === PROJECT_SPACE && currentProjectKey && settingsMode)
     panel = (
-      <SidebarSpacePanel title={t('projectSettings')}>
+      <SidebarSpacePanel
+        header={
+          <SidebarProjectHeader
+            project={currentProject}
+            onShowProjects={() => showSpace(PROJECTS_SPACE)}
+          />
+        }
+      >
         <SidebarSettingsNav projectKey={currentProjectKey} />
       </SidebarSpacePanel>
     );

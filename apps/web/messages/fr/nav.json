@@ -30,6 +30,7 @@
   "members": "Membres",
   "public": "Liens publics",
   "projectSettings": "Paramètres du projet",
+  "settings": "Paramètres",
   "backToProject": "Retour au projet",
   "apiDocs": "Documentation de l'API",
   "apiDocsHidden": "La documentation de l'API ne vous est pas accessible",

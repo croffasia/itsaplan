@@ -1159,10 +1159,10 @@ describe('share', () => {
       expect(shared.data.document.cover).toBe(
         `/media/share/document/${token}/assets/${own.id}/raw`,
       );
-      expect(shared.data.document.content).toBe(
-        `![own](/media/share/document/${token}/assets/${own.id}/raw)\n\n` +
-          `![beside](/media/share/document/${token}/assets/${beside.id}/raw)`,
-      );
+      const json = JSON.stringify(shared.data.document.contentJson);
+      expect(json).toContain(`"src":"/media/share/document/${token}/assets/${own.id}/raw"`);
+      expect(json).toContain(`"src":"/media/share/document/${token}/assets/${beside.id}/raw"`);
+      expect(shared.data.document.content).not.toContain(token);
 
       const asset = (publicId: string) =>
         api.share.document({ token }).assets({ publicId }).raw.get();
@@ -1179,6 +1179,57 @@ describe('share', () => {
 
       await asOwner.documents({ documentId: root.id }).share.delete();
       expect((await asset(own.id)).status).toBe(404);
+    });
+
+    it('puts the token into no URL of another host', async () => {
+      const { asOwner, root } = await tree();
+      const own = (
+        await asOwner.documents({ documentId: root.id }).assets.post({
+          file: new File(['bytes'], 'shot.png', { type: 'image/png' }),
+        })
+      ).data!;
+      const local = `/protected-media${own.url}`;
+      const external = [
+        `https://other.example/projects/a${own.url}`,
+        `https://other.example${own.url}`,
+        `https://other.example${local}`,
+      ];
+      const sharedAs = async (body: Record<string, unknown>) => {
+        const current = (await asOwner.documents({ documentId: root.id }).get()).data!;
+        await asOwner
+          .documents({ documentId: root.id })
+          .patch({ version: current.version, cover: external[1], ...body });
+        const { token } = (await asOwner.documents({ documentId: root.id }).share.post()).data!;
+        const { document } = (await api.share.document({ token }).get()).data!;
+        const json = JSON.stringify(document.contentJson);
+        expect(document.cover).toBe(external[1]);
+        expect(document.content).not.toContain(token);
+        expect(json.split(token)).toHaveLength(2);
+        expect(json).toContain(`"src":"/media/share/document/${token}/assets/${own.id}/raw"`);
+        for (const url of external) expect(json).toContain(`"${url}"`);
+      };
+
+      await sharedAs({
+        content:
+          `![own](${local})\n\n![a](${external[0]})\n\n[b](${external[1]})\n\n` +
+          `<img src="${external[2]}">`,
+      });
+      const link = (href: string) => ({
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'Link', marks: [{ type: 'link', attrs: { href } }] }],
+      });
+      await sharedAs({
+        content: 'Page',
+        contentJson: {
+          type: 'doc',
+          content: [
+            { type: 'image', attrs: { src: local } },
+            { type: 'image', attrs: { src: external[0] } },
+            link(external[1]),
+            { type: 'image', attrs: { src: external[2] } },
+          ],
+        },
+      });
     });
   });
 });

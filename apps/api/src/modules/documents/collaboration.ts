@@ -2,17 +2,13 @@ import { db, documentCollaboration, documentStep, projectDocument } from '@repo/
 import { and, eq, sql } from 'drizzle-orm';
 import { Step, Mapping } from '@tiptap/pm/transform';
 import { DOCUMENT_BLOCK_TYPES } from '@repo/editor';
-import { markdownToDocumentJson } from '@repo/editor/markdown';
-import { JSDOM } from 'jsdom';
 import { HttpError } from '#shared/lib';
 import { assertValidDocumentContentJson } from './service';
 import { collaborationSchema } from './collaboration-schema';
 import { documentVisibleTo } from './access';
+import { documentJsonOf } from './markdown';
 import { documentMentionHandles, fanOutTextMentions } from './mentions';
 import { inSpace, type DocumentSpace } from './space';
-
-// jsdom runs no scripts and fetches nothing unless asked to.
-const { window } = new JSDOM('');
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export async function lockVisibleDocument(
@@ -46,7 +42,7 @@ export async function openDocumentSession(
       .where(eq(documentCollaboration.documentId, documentId));
     if (existing && document.contentJson) return { ...existing, contentJson: document.contentJson };
     // A page written as Markdown has no editor JSON until its first session.
-    const json = document.contentJson ?? markdownToDocumentJson(document.content, window);
+    const json = document.contentJson ?? documentJsonOf(document.content);
     assertValidDocumentContentJson(json);
     let normalized: Record<string, unknown>;
     try {

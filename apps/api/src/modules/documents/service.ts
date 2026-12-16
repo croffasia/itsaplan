@@ -290,28 +290,26 @@ export function replaceAssetReferences<T>(
 // Rewrites every asset URL in a document body, its Markdown or its Tiptap JSON: those
 // of one document, or of any document when documentId is null. A URL may still name the project
 // the page was in when the file was added: /projects/<ref>/documents/...
+// With `whole`, only a string that is an asset URL from start to end is rewritten: in a longer
+// string the same path can sit inside a URL of another host.
 export function rewriteAssetUrls<T>(
   value: T,
   documentId: number | null,
   replace: (match: string, mediaPrefix: string | undefined, publicId: string) => string,
+  whole = false,
 ): T {
   if (typeof value === 'string') {
-    return value.replace(
-      new RegExp(
-        `(/(?:protected-)?media)?(?:/projects/[^/\\s"']+)?/documents/${documentId ?? '\\d+'}/assets/([0-9a-f-]{36})/raw`,
-        'gi',
-      ),
-      replace,
-    ) as T;
+    const path = `(/(?:protected-)?media)?(?:/projects/[^/\\s"']+)?/documents/${documentId ?? '\\d+'}/assets/([0-9a-f-]{36})/raw`;
+    return value.replace(new RegExp(whole ? `^${path}$` : path, 'gi'), replace) as T;
   }
   if (Array.isArray(value)) {
-    return value.map((item) => rewriteAssetUrls(item, documentId, replace)) as T;
+    return value.map((item) => rewriteAssetUrls(item, documentId, replace, whole)) as T;
   }
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [
         key,
-        rewriteAssetUrls(item, documentId, replace),
+        rewriteAssetUrls(item, documentId, replace, whole),
       ]),
     ) as T;
   }

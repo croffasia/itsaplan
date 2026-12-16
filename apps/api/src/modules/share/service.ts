@@ -40,6 +40,7 @@ import {
 import { getParentRef, listSubtasks, type IssueRef } from '#modules/issues/subtasks';
 import { applyFilters } from '#modules/views/filters';
 import { revokedDocumentShare } from '#modules/documents/access';
+import { documentJsonOf } from '#modules/documents/markdown';
 import { expandDocumentBlocks, rewriteAssetUrls } from '#modules/documents/service';
 import { projectSharingEnabled, spaceSharingEnabled } from '#modules/workspaces/service';
 import {
@@ -681,19 +682,21 @@ export async function getSharedDocument(
     true,
   );
   // Asset URLs need a session. The page reads them through the token instead, from
-  // the web's public /media route.
+  // the web's public /media route. The token goes only into the editor JSON, where each URL is a
+  // value of its own, so a page written as Markdown is sent as JSON too.
   const assetUrl = (_match: string, _prefix: string | undefined, publicId: string) =>
     `/media/share/document/${token}/assets/${publicId}/raw`;
+  const contentJson = row.contentJson ?? documentJsonOf(row.content);
   return {
     space: { name: shared.name, key: project?.key ?? null },
     document: {
       id: row.id,
       title: row.title,
       icon: row.icon,
-      cover: rewriteAssetUrls(row.cover, null, assetUrl),
+      cover: rewriteAssetUrls(row.cover, null, assetUrl, true),
       coverPosition: row.coverPosition,
-      content: rewriteAssetUrls(row.content, null, assetUrl),
-      contentJson: rewriteAssetUrls(row.contentJson, null, assetUrl),
+      content: row.content,
+      contentJson: rewriteAssetUrls(contentJson, null, assetUrl, true),
       fullWidth: row.fullWidth,
       updatedAt: iso(row.updatedAt),
     },

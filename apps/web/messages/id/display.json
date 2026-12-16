@@ -25,6 +25,7 @@
     "statusType": "Tipe status",
     "assignee": "Penerima tugas",
     "delegate": "Delegasi",
+    "source": "Sumber",
     "priority": "Prioritas",
     "type": "Tipe",
     "initiative": "Inisiatif",

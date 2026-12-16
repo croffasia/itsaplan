@@ -25,6 +25,7 @@
     "statusType": "State type",
     "assignee": "Assignee",
     "delegate": "Delegate",
+    "source": "Source",
     "priority": "Priority",
     "type": "Type",
     "initiative": "Initiative",

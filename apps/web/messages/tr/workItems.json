@@ -129,6 +129,7 @@
     "noType": "Tür yok",
     "noInitiative": "Girişim yok",
     "noCycle": "Döngü yok",
+    "noSource": "Kaynak yok",
     "noMember": "Değer yok"
   },
   "boardDrop": {

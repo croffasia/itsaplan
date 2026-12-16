@@ -365,7 +365,7 @@ const patchOnly = (patch: IssuePatch): GroupAssign => ({ patch, fields: [] });
 // One Project column / Table section when grouping by the chosen field. `key` is a
 // stable id (field-prefixed so different groupings never collide). `assign` is
 // what reassigns a issue dropped into this group; null marks a group that takes no
-// drop (the single 'none' group, a finished cycle).
+// drop (the single 'none' group, a finished cycle, a source).
 export interface IssueGroup {
   key: string;
   name: string;
@@ -389,9 +389,11 @@ export interface GroupLabels {
   noType: string;
   noInitiative: string;
   noCycle: string;
+  noSource: string;
   // The "No value" group of a member custom field, which has no name of its own.
   noMember: string;
   priority: (value: string) => string;
+  source: (value: string) => string;
   stateType: (value: StateType) => string;
 }
 
@@ -576,6 +578,22 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
           })),
       ];
     }
+    case 'source': {
+      // No drop can change where an issue came from, so a source group takes none.
+      const sources = new Set<string>();
+      for (const issue of project.issues) if (issue.source) sources.add(issue.source);
+      return [
+        ...[...sources]
+          .map((source) => ({
+            key: `s:${source}`,
+            name: labels.source(source),
+            assign: null,
+            values: [source],
+          }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+        { key: 's-none', name: labels.noSource, assign: null, values: [null] },
+      ];
+    }
     case 'none':
       return [{ key: 'all', name: '', assign: null, values: [] }];
   }
@@ -669,6 +687,8 @@ function groupValueOf(issue: Issue, group: GroupField): FilterValue {
       return issue.assigneeUserId;
     case 'delegate':
       return issue.delegateUserId;
+    case 'source':
+      return issue.source;
     case 'priority':
       return issue.priority || null;
     case 'type':

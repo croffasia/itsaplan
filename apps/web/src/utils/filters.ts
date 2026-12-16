@@ -20,6 +20,7 @@ export type BuiltinFilterField =
   | 'assignee' // assignee id, or null for "no assignee"
   | 'delegate' // delegate agent id, or null for "no delegate"
   | 'creator' // creator user id, or null for "no creator"
+  | 'source' // where the issue came from, such as 'github', or null for one made here
   | 'priority' // priority string, or null for "no priority"
   | 'type' // issue type id, or null for "no type"
   | 'initiative' // initiative id or `status:<status>`, or null for "no initiative"
@@ -214,6 +215,8 @@ function builtinSetValues(issue: Issue, field: BuiltinFilterField, lookup: Looku
       return [issue.delegateUserId];
     case 'creator':
       return [issue.createdByUserId];
+    case 'source':
+      return [issue.source];
     case 'priority':
       return [issue.priority];
     case 'type':

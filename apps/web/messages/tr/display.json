@@ -25,6 +25,7 @@
     "statusType": "Durum türü",
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
+    "source": "Kaynak",
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",

@@ -1,5 +1,6 @@
 import { pointerWithin, type Active, type CollisionDetection } from '@dnd-kit/core';
 import type { Issue } from '@/lib/api/endpoints/issues';
+import type { GroupAssign } from '@/utils/project';
 
 // What a drop target does with the dropped issues. Dragging a selected card or row
 // carries the whole selection, so a target always receives a list. Container
@@ -29,6 +30,12 @@ export function issuesToMove(
   const ids = manualOrder ? issueIds : issueIds.filter((id) => !target.some((i) => i.id === id));
   const rank = new Map(shownOrder.map((issue, index) => [issue.id, index]));
   return [...ids].sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
+}
+
+// Whether a drop into `target` holds. A group that takes no drop, such as a source, keeps its
+// own issues in order and takes none from another group, which could not move there.
+export function takesDrop(issueIds: number[], assign: GroupAssign | null, target: Issue[]) {
+  return assign != null || issueIds.every((id) => target.some((issue) => issue.id === id));
 }
 
 // dnd-kit makes every draggable focusable, so a card or row reached with Tab shows

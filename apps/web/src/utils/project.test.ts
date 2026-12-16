@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
-import { EMPTY_FILTER_SET } from '@/utils/filters';
+import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
 import {
   assignableMembers,
   buildGroups,
   columnOfStateType,
+  groupIssues,
   newIssueInput,
   type GroupLabels,
 } from './project';
@@ -39,8 +40,10 @@ const labels: GroupLabels = {
   noType: 'No type',
   noInitiative: 'No initiative',
   noCycle: 'No cycle',
+  noSource: 'No source',
   noMember: 'Not set',
   priority: (v) => v,
+  source: (v) => `From ${v}`,
   stateType: (v) => v,
 };
 
@@ -123,6 +126,46 @@ describe('buildGroups by assignee', () => {
         { key: 'aex', droppable: false },
         { key: 'a-none', droppable: true },
       ],
+    );
+  });
+});
+
+describe('buildGroups by source', () => {
+  const sourced = {
+    ...project,
+    issues: [
+      { id: 1, source: 'portal' },
+      { id: 2, source: null },
+      { id: 3, source: 'github' },
+      { id: 4, source: 'portal' },
+    ],
+  } as unknown as ProjectDetail;
+
+  it('makes a group per source the issues came from, by name, then one for the rest', () => {
+    const groups = buildGroups(sourced, 'source', labels, EMPTY_FILTER_SET);
+    assert.deepEqual(
+      groups.map((g) => [g.name, g.assign]),
+      [
+        ['From github', null],
+        ['From portal', null],
+        ['No source', null],
+      ],
+    );
+    assert.deepEqual(
+      [...groupIssues(groups, sourced.issues, 'source').values()].map((issues) =>
+        issues.map((i) => i.id),
+      ),
+      [[3], [1, 4], [2]],
+    );
+  });
+
+  it('leaves out the groups a filter on the source excludes', () => {
+    const filters: FilterSet = {
+      conditions: [{ id: '1', field: 'source', op: 'is_not', values: [null] }],
+    };
+    assert.deepEqual(
+      buildGroups(sourced, 'source', labels, filters).map((g) => g.key),
+      ['s:github', 's:portal'],
     );
   });
 });

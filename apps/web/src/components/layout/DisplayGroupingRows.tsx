@@ -26,6 +26,7 @@ const GROUP_FIELDS: BuiltinGroupField[] = [
   'statusType',
   'assignee',
   'delegate',
+  'source',
   'priority',
   'type',
   'initiative',

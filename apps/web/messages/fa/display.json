@@ -25,6 +25,7 @@
     "statusType": "نوع وضعیت",
     "assignee": "مسئول",
     "delegate": "نماینده",
+    "source": "منبع",
     "priority": "اولویت",
     "type": "نوع",
     "initiative": "ابتکار",

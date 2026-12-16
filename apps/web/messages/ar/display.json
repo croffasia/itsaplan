@@ -25,6 +25,7 @@
     "statusType": "نوع الحالة",
     "assignee": "المسؤول",
     "delegate": "المفوَّض",
+    "source": "المصدر",
     "priority": "الأولوية",
     "type": "النوع",
     "initiative": "المبادرة",

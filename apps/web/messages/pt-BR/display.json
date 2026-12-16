@@ -25,6 +25,7 @@
     "statusType": "Tipo de estado",
     "assignee": "Responsável",
     "delegate": "Delegado",
+    "source": "Origem",
     "priority": "Prioridade",
     "type": "Tipo",
     "initiative": "Iniciativa",

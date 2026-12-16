@@ -92,4 +92,18 @@ describe('filter sets', () => {
     };
     assert.deepEqual(requiredConditions(set), [inTodo]);
   });
+
+  it('shows the issues of a source, and the ones made here for no source', () => {
+    const from = (id: number, source: string | null) => ({ ...issue(id, 1), source }) as Issue;
+    const sourced = [from(1, 'github'), from(2, 'portal'), from(3, null)];
+    const shown = (op: 'is' | 'is_not', values: (string | null)[]) =>
+      applyFilters(
+        sourced,
+        { conditions: [{ id: 's', field: 'source', op, values }] },
+        project,
+      ).map((i) => i.id);
+    assert.deepEqual(shown('is', ['portal']), [2]);
+    assert.deepEqual(shown('is', [null]), [3]);
+    assert.deepEqual(shown('is_not', ['github']), [2, 3]);
+  });
 });

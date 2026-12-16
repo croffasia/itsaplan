@@ -49,6 +49,7 @@ import {
 } from '@/lib/api/endpoints/notificationSettings';
 import { DEFAULT_PAGE_SIZE } from '@/hooks/usePaging';
 import { qk } from '@/services/queryKeys';
+import { releaseCachedSlug } from '@/services/slugs.service';
 
 export function useTeamsQuery() {
   return useQuery({ queryKey: qk.teams, queryFn: () => listTeams() });
@@ -176,6 +177,7 @@ export function useCreateTeam() {
   return useMutation({
     mutationFn: (input: { name: string; slug: string; workspaceId: number }) => createTeam(input),
     onSuccess: (team) => {
+      if (team.slug) releaseCachedSlug(qc, team.slug);
       // Put the team in the cached list right away so the switcher shows it before
       // the refetch lands; it has no projects yet, so nothing else has to load.
       qc.setQueryData<Team[]>(qk.teams, (prev) => (prev ? [...prev, team] : [team]));
@@ -212,6 +214,7 @@ export function useUpdateTeam() {
     mutationFn: (input: { teamId: number; name?: string; slug?: string }) =>
       updateTeam(input.teamId, { name: input.name, slug: input.slug }),
     onSuccess: (team) => {
+      if (team.slug) releaseCachedSlug(qc, team.slug);
       // The caller moves to the new slug right away; a list still holding the old one
       // would not find the team on that path.
       qc.setQueryData<Team[]>(qk.teams, (prev) =>

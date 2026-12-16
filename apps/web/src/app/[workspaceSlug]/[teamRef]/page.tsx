@@ -11,9 +11,13 @@ export default function Page() {
 
   return (
     <LegacyRedirect
-      resolve={({ projects }) => {
+      resolve={({ projects, teams }) => {
+        const renamed = teams.find((team) => team.previousSlug === segment);
         const ofTeam = projects.filter(
-          (project) => project.teamRef === segment || String(project.teamId) === segment,
+          (project) =>
+            project.teamRef === segment ||
+            String(project.teamId) === segment ||
+            project.teamId === renamed?.id,
         );
         const first = ofTeam.find((project) => !project.isHidden) ?? ofTeam[0];
         return first

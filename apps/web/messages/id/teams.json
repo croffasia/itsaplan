@@ -73,6 +73,7 @@
     "slug": "URL",
     "slugHint": "Wajib untuk menyimpan perubahan. Huruf kecil, angka, dan tanda hubung.",
     "slugInvalid": "Gunakan 2–40 huruf kecil, angka, atau tanda hubung, diawali huruf.",
+    "slugRedirects": "Tim atau workspace lain pernah memakai URL ini. Tautan lamanya tidak akan berfungsi lagi.",
     "role": "Peran Anda",
     "created": "Dibuat",
     "leads": "Pemilik dan manajer",
@@ -90,6 +91,13 @@
       "description": "<strong>{name}</strong> dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka. Tindakan ini tidak dapat dibatalkan.",
       "deleted": "Tim dihapus"
     }
+  },
+  "slugChange": {
+    "title": "Ubah URL?",
+    "redirect": "Tautan dengan <code>{from}</code> akan membuka <code>{to}</code>.",
+    "lost": "Tautan dengan <code>{previous}</code> tidak akan berfungsi lagi.",
+    "once": "Hanya URL lama terakhir yang disimpan. Setelah perubahan berikutnya, tautan dengan <code>{from}</code> tidak akan berfungsi lagi.",
+    "confirm": "Ubah URL"
   },
   "columns": {
     "project": "Proyek",

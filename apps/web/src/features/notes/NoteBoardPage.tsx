@@ -8,6 +8,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { useShell } from '@/context/shellContext';
 import { ApiError } from '@/lib/api/core/client';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useRenamedTeamRedirect } from '@/hooks/useRenamedTeamRedirect';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { homeNotesPath, notesPath } from '@/utils/paths';
@@ -36,11 +37,12 @@ export default function NoteBoardPage() {
   const known =
     !home ||
     (projects.data?.some((one) => one.ref === projectRef && one.workspaceSlug === ws) ?? false);
+  const moving = useRenamedTeamRedirect(home ? projectRef : null);
   const { project, focusProject } = useShell();
   const { data: board, isError, error } = useNoteBoardQuery(known ? projectRef : null, boardId);
   const gone =
     boardId === null ||
-    (home && projects.isSuccess && !known) ||
+    (home && projects.isSuccess && !known && !moving) ||
     (isError && error instanceof ApiError && error.status === 404);
   const listPath = home ? homeNotesPath(ws) : notesPath(ws, projectRef);
   useDocumentTitle(

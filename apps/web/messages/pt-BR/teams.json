@@ -73,6 +73,7 @@
     "slug": "URL",
     "slugHint": "Obrigatória para salvar as alterações. Letras minúsculas, números e hifens.",
     "slugInvalid": "Use de 2 a 40 letras minúsculas, números ou hifens, começando com uma letra.",
+    "slugRedirects": "Outro time ou workspace usava esta URL. Os links antigos dele vão parar de funcionar.",
     "role": "Sua função",
     "created": "Criado",
     "leads": "Donos e gerentes",
@@ -90,6 +91,13 @@
       "description": "<strong>{name}</strong> é excluído com suas configurações. Os membros mantêm suas contas e seus outros times. Isso não pode ser desfeito.",
       "deleted": "Equipe excluída"
     }
+  },
+  "slugChange": {
+    "title": "Alterar a URL?",
+    "redirect": "Links com <code>{from}</code> vão abrir <code>{to}</code>.",
+    "lost": "Links com <code>{previous}</code> vão parar de funcionar.",
+    "once": "Só a última URL antiga é mantida. Depois da próxima alteração, links com <code>{from}</code> vão parar de funcionar.",
+    "confirm": "Alterar URL"
   },
   "columns": {
     "project": "Projeto",

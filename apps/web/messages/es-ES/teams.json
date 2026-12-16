@@ -73,6 +73,7 @@
     "slug": "URL",
     "slugHint": "Obligatoria para guardar los cambios. Letras minúsculas, números y guiones.",
     "slugInvalid": "Usa de 2 a 40 letras minúsculas, números o guiones, empezando por una letra.",
+    "slugRedirects": "Otro equipo o espacio de trabajo tenía esta URL. Sus enlaces antiguos dejarán de funcionar.",
     "role": "Tu rol",
     "created": "Creada",
     "leads": "Propietarios y administradores",
@@ -90,6 +91,13 @@
       "description": "<strong>{name}</strong> se elimina con su configuración. Los miembros conservan sus cuentas y sus otros equipos. No se puede deshacer.",
       "deleted": "Equipo eliminado"
     }
+  },
+  "slugChange": {
+    "title": "¿Cambiar la URL?",
+    "redirect": "Los enlaces con <code>{from}</code> abrirán <code>{to}</code>.",
+    "lost": "Los enlaces con <code>{previous}</code> dejarán de funcionar.",
+    "once": "Solo se conserva la última URL anterior. Tras el próximo cambio, los enlaces con <code>{from}</code> dejarán de funcionar.",
+    "confirm": "Cambiar URL"
   },
   "columns": {
     "project": "Proyecto",

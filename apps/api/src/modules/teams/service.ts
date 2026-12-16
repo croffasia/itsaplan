@@ -7,6 +7,8 @@ import {
   insertOwnedTeam,
   lockWorkspaceStorage,
   isReservedSlug,
+  previousSlugAfter,
+  releaseSlug,
   slugTaken,
   teamWorkspaceId,
   integrationCredential,
@@ -95,6 +97,8 @@ export interface TeamRow {
   workspaceSlug: string;
   name: string;
   slug: string | null;
+  // The slug before the last change. Web paths with it lead to the current one.
+  previousSlug: string | null;
   image: string | null;
   // How web URLs name the team: the slug, or the id while it has none.
   ref: string;
@@ -263,6 +267,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       workspaceSlug: workspace.slug,
       name: team.name,
       slug: team.slug,
+      previousSlug: team.previousSlug,
       image: team.image,
       mcpEnabled: team.mcpEnabled,
       teamCycles: team.teamCycles,
@@ -374,6 +379,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       workspaceSlug: row.workspaceSlug,
       name: row.name,
       slug: row.slug,
+      previousSlug: row.previousSlug,
       image: row.image,
       ref: teamRef(row),
       mcpEnabled: row.mcpEnabled,
@@ -877,6 +883,7 @@ export async function createTeam(
   await assertSlugFree(slug);
   return withSlugConflict(() =>
     db.transaction(async (tx) => {
+      await releaseSlug(tx, slug);
       const { team: row, membership } = await insertOwnedTeam(tx, workspaceId, name, ownerId, slug);
       const [space] = await tx
         .select({ slug: workspace.slug })
@@ -888,6 +895,7 @@ export async function createTeam(
         workspaceSlug: space.slug,
         name: row.name,
         slug: row.slug,
+        previousSlug: row.previousSlug,
         image: row.image,
         ref: teamRef(row),
         mcpEnabled: row.mcpEnabled,
@@ -936,7 +944,20 @@ export async function updateTeam(
   }
   // Drizzle skips undefined values, and throws when none are left to set.
   if (changes.name !== undefined || changes.slug !== undefined) {
-    await withSlugConflict(() => db.update(team).set(changes).where(eq(team.id, teamId)));
+    await withSlugConflict(() =>
+      db.transaction(async (tx) => {
+        if (changes.slug !== undefined) await releaseSlug(tx, changes.slug);
+        await tx
+          .update(team)
+          .set({
+            ...changes,
+            ...(changes.slug !== undefined && {
+              previousSlug: previousSlugAfter(team, changes.slug),
+            }),
+          })
+          .where(eq(team.id, teamId));
+      }),
+    );
   }
   const [row] = await loadTeamRows(userId, teamId);
   return row;

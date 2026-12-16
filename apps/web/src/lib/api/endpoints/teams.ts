@@ -18,6 +18,8 @@ export interface Team {
   name: string;
   // The team's segment in the app's paths (/acme/ops/MKT). Null until an owner sets one.
   slug: string | null;
+  // The slug before the last change; its paths lead to the current one.
+  previousSlug: string | null;
   // The relative URL of its uploaded avatar; null shows its initials.
   image: string | null;
   // The slug, or the id while there is none: what the paths carry.

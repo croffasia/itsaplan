@@ -44,6 +44,9 @@ export const TeamResponse = t.Object({
   workspaceSlug: t.String({ description: 'The slug of the workspace that holds the team.' }),
   name: t.String(),
   slug: t.Nullable(t.String()),
+  previousSlug: t.Nullable(t.String(), {
+    description: 'The slug before the last change. Web paths with it lead to the current one.',
+  }),
   image: t.Nullable(t.String()),
   ref: t.String({ description: 'How web URLs name the team: its slug, or its id without one.' }),
   mcpEnabled: t.Boolean({

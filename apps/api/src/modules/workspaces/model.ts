@@ -72,6 +72,9 @@ export const WorkspaceListResponse = t.Array(
     id: t.Number(),
     name: t.String(),
     slug: t.String(),
+    previousSlug: t.Nullable(t.String(), {
+      description: 'The slug before the last change. Web paths with it lead to the current one.',
+    }),
     role: t.Nullable(workspaceRole, {
       description: 'Your standing in the workspace; null when you are only in a team of it.',
     }),
@@ -88,6 +91,9 @@ export const WorkspaceResponse = t.Object({
   id: t.Number(),
   name: t.String(),
   slug: t.String(),
+  previousSlug: t.Nullable(t.String(), {
+    description: 'The slug before the last change. Web paths with it lead to the current one.',
+  }),
   role: workspaceRole,
   managerCount: t.Number(),
   color: t.Nullable(t.String()),

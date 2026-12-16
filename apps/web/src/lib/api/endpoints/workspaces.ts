@@ -11,6 +11,8 @@ export interface WorkspaceSummary {
   name: string;
   // Its segment in web paths: /acme/ops/MKT.
   slug: string;
+  // The slug before the last change; its paths lead to the current one (WorkspaceRoute).
+  previousSlug: string | null;
   role: WorkspaceRole | null;
   color: string | null;
   // The relative URL of its uploaded avatar; null shows its initial on its colour.
@@ -33,6 +35,7 @@ export interface Workspace {
   id: number;
   name: string;
   slug: string;
+  previousSlug: string | null;
   role: WorkspaceRole;
   managerCount: number;
   color: string | null;

@@ -26,6 +26,7 @@ import {
   type WorkspaceDiscordSettingsPatch,
 } from '@/lib/api/endpoints/workspaces';
 import { qk } from '@/services/queryKeys';
+import { releaseCachedSlug } from '@/services/slugs.service';
 
 export function useWorkspacesQuery() {
   return useQuery({ queryKey: qk.workspaces, queryFn: () => listWorkspaces() });
@@ -43,12 +44,19 @@ export function useUpdateWorkspace(workspaceId: number) {
   return useMutation({
     mutationFn: (patch: WorkspacePatch) => updateWorkspace(workspaceId, patch),
     onSuccess: (workspace, patch) => {
+      if (patch.slug) releaseCachedSlug(qc, workspace.slug);
       qc.setQueryData(qk.workspace(workspaceId), workspace);
       // At once, so a page moved to a new slug finds the workspace before the list is read again.
       qc.setQueryData<WorkspaceSummary[]>(qk.workspaces, (list) =>
         list?.map((one) =>
           one.id === workspaceId
-            ? { ...one, slug: workspace.slug, name: workspace.name, color: workspace.color }
+            ? {
+                ...one,
+                slug: workspace.slug,
+                previousSlug: workspace.previousSlug,
+                name: workspace.name,
+                color: workspace.color,
+              }
             : one,
         ),
       );

@@ -1,3 +1,4 @@
+import type { Team } from '@/lib/api/endpoints/teams';
 import { transliterate } from '@/utils/transliterate';
 
 // Mirrors the API's rule for a team's or a workspace's slug.
@@ -13,4 +14,12 @@ export function suggestTeamSlug(name: string): string {
     .replace(/^[^a-z]+/, '')
     .slice(0, 40)
     .replace(/-+$/, '');
+}
+
+// Whether a path segment names the team: by its ref, its id or its previous slug.
+export function namesTeam(
+  team: Pick<Team, 'id' | 'ref' | 'previousSlug'>,
+  segment: string,
+): boolean {
+  return team.ref === segment || String(team.id) === segment || team.previousSlug === segment;
 }

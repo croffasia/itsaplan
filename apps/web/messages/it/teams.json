@@ -73,6 +73,7 @@
     "slug": "URL",
     "slugHint": "Necessario per salvare le modifiche. Lettere minuscole, numeri e trattini.",
     "slugInvalid": "Usa 2–40 lettere minuscole, numeri o trattini, iniziando con una lettera.",
+    "slugRedirects": "Un'altra squadra o un altro workspace aveva questo URL. I suoi vecchi link smetteranno di funzionare.",
     "role": "Il tuo ruolo",
     "created": "Creata",
     "leads": "Proprietari e manager",
@@ -90,6 +91,13 @@
       "description": "<strong>{name}</strong> viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre. Non è possibile annullare.",
       "deleted": "Squadra eliminata"
     }
+  },
+  "slugChange": {
+    "title": "Cambiare l'URL?",
+    "redirect": "I link con <code>{from}</code> apriranno <code>{to}</code>.",
+    "lost": "I link con <code>{previous}</code> smetteranno di funzionare.",
+    "once": "Viene conservato solo l'ultimo URL precedente. Dopo la prossima modifica, i link con <code>{from}</code> smetteranno di funzionare.",
+    "confirm": "Cambia URL"
   },
   "columns": {
     "project": "Progetto",

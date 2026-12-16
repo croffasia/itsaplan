@@ -5,6 +5,7 @@ import { setBoardFavorite } from '@/lib/api/endpoints/boards';
 import { setDocumentFavorite } from '@/lib/api/endpoints/documents';
 import {
   arrangeFavorites,
+  clearFavorites,
   createFavoriteFolder,
   deleteFavoriteFolder,
   listFavorites,
@@ -107,6 +108,22 @@ export function useRemoveFavorite() {
         document: [qk.anyDocuments],
         extension: [],
       }[target.kind];
+      for (const queryKey of owners) void qc.invalidateQueries({ queryKey });
+    },
+  });
+}
+
+// Empties the list, folders too. The stars of the objects turn off with it.
+export function useClearFavorites() {
+  const qc = useQueryClient();
+  const cache = useFavoritesCache();
+  return useMutation({
+    mutationFn: () => clearFavorites(cache.workspaceId),
+    onMutate: () => cache.write(() => []),
+    onError: (_err, _vars, previous) => cache.restore(previous),
+    onSettled: () => {
+      void cache.refetch();
+      const owners = [qk.boards, qk.anyInitiative, qk.anyInitiatives, qk.anyViews, qk.anyDocuments];
       for (const queryKey of owners) void qc.invalidateQueries({ queryKey });
     },
   });

@@ -452,6 +452,21 @@ export async function renameFavoriteFolder(
   return row;
 }
 
+// Empties the user's list in the workspace: every favorite, those the user cannot open now too,
+// and every folder. The objects they mark stay.
+export async function clearFavorites(workspaceId: number, userId: string): Promise<void> {
+  await assertSeesWorkspace(workspaceId, userId);
+  await db.transaction(async (tx) => {
+    await lockUser(tx, userId);
+    await tx
+      .delete(favorite)
+      .where(and(eq(favorite.userId, userId), eq(favorite.workspaceId, workspaceId)));
+    await tx
+      .delete(favoriteFolder)
+      .where(and(eq(favoriteFolder.userId, userId), eq(favoriteFolder.workspaceId, workspaceId)));
+  });
+}
+
 // Deleting a folder keeps its favorites: they take its place in the list, in their order.
 export async function deleteFavoriteFolder(folderId: number, userId: string): Promise<void> {
   await db.transaction(async (tx) => {

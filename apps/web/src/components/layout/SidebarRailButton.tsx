@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import Link from 'next/link';
 import { useIconHover } from '@animateicons/react';
 import type { AnimatedIcon } from '@/lib/animatedIcon';
@@ -10,7 +10,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 // A space, a place or a tool on the rail: its icon, named by its tooltip, a count when it has one,
 // and a dot while something works in it. With `href` it is a link; hovering it plays its icon. The
 // tools at the foot of the rail are `small`. A button passes the rest of its props on, so it can
-// open a popover; `hideTooltip` keeps the tooltip off while what it opened is showing.
+// open a popover; `hideTooltip` keeps the tooltip off while what it opened is showing. Each time
+// `play` turns on, the icon plays once, as on hover.
 export default function SidebarRailButton({
   icon: Icon,
   label,
@@ -21,6 +22,8 @@ export default function SidebarRailButton({
   live = false,
   small = false,
   hideTooltip = false,
+  play = false,
+  iconClassName,
   ...props
 }: Omit<ComponentProps<'button'>, 'onClick'> & {
   icon: AnimatedIcon;
@@ -32,8 +35,13 @@ export default function SidebarRailButton({
   live?: boolean;
   small?: boolean;
   hideTooltip?: boolean;
+  play?: boolean;
+  iconClassName?: string;
 }) {
   const { ref, triggerProps } = useIconHover();
+  useEffect(() => {
+    if (play) ref.current?.startAnimation();
+  }, [play, ref]);
   const side = useSidebarFlyoutSide();
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const className = cn(
@@ -43,7 +51,7 @@ export default function SidebarRailButton({
   );
   const content = (
     <>
-      <Icon ref={ref} size={small ? 18 : 20} />
+      <Icon ref={ref} size={small ? 18 : 20} className={iconClassName} />
       {badge != null && badge > 0 && (
         <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sidebar-foreground px-0.5 text-[10px] font-semibold text-sidebar tabular-nums ring-2 ring-sidebar">
           {countBadge(badge)}

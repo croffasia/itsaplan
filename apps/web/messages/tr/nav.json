@@ -7,6 +7,7 @@
   "initiatives": "Girişimler",
   "favorites": {
     "title": "Favoriler",
+    "resize": "Favorileri yeniden boyutlandırmak için sürükleyin, sıfırlamak için çift tıklayın",
     "moreActions": "{name} için diğer işlemler",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "Klasörden çıkar",
     "rename": "Yeniden adlandır",
     "deleteFolder": "Klasörü sil",
+    "clearAll": "Favorileri temizle",
+    "clearTitle": "Favoriler temizlensin mi?",
+    "clearMessage": "Listenizdeki tüm favoriler ve klasörler kaldırılır. İşler, panolar ve sayfalar yerinde kalır.",
+    "clearConfirm": "Temizle",
+    "cleared": "Favoriler temizlendi",
     "empty": "Burada görmek için bir işe, panoya veya girişime yıldız ekleyin.",
     "untitled": "Adsız"
   },

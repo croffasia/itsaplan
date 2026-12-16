@@ -297,6 +297,38 @@ describe('favorites', () => {
     ]);
   });
 
+  it('clears the list, folders and favorites out of reach too, and leaves others alone', async () => {
+    const { asOwner, workspaceId, columnId } = await setup();
+    const member = await addMember(asOwner);
+    const [a, b, c] = [
+      await createIssue(asOwner, columnId),
+      await createIssue(asOwner, columnId),
+      await createIssue(asOwner, columnId),
+    ];
+    await addIssue(member.api, a.id);
+    await addIssue(member.api, b.id);
+    await addIssue(member.api, c.id);
+    await addIssue(asOwner, a.id);
+    const folder = (
+      await member.api.workspaces({ workspaceId }).favorites.folders.post({ name: 'Read' })
+    ).data!;
+    const favorites = await ids(member.api, workspaceId);
+    await member.api.workspaces({ workspaceId }).favorites.layout.put({
+      entries: [{ type: 'folder', id: folder.id, favoriteIds: [favorites.get(`issue:${b.id}`)!] }],
+    });
+    await asOwner.projects({ projectKey: 'MKT' }).members({ userId: member.userId }).delete();
+
+    expect((await member.api.workspaces({ workspaceId }).favorites.delete()).status).toBe(204);
+    await asOwner
+      .projects({ projectKey: 'MKT' })
+      .members.post({ userId: member.userId, role: 'member' });
+    expect(await shape(member.api, workspaceId)).toEqual([]);
+    expect((await member.api.favorites.folders({ folderId: folder.id }).delete()).status).toBe(404);
+    expect(await shape(asOwner, workspaceId)).toEqual([`issue:${a.id}`]);
+    expect((await member.api.issues({ issueId: a.id }).get()).status).toBe(200);
+    expect((await member.api.workspaces({ workspaceId }).favorites.delete()).status).toBe(204);
+  });
+
   it('is closed to a person outside the workspace', async () => {
     const { workspaceId } = await setup();
     const outsider = authedApi((await signUpTestUser()).cookie);
@@ -307,6 +339,7 @@ describe('favorites', () => {
     expect(
       (await outsider.workspaces({ workspaceId }).favorites.folders.post({ name: 'x' })).status,
     ).toBe(404);
+    expect((await outsider.workspaces({ workspaceId }).favorites.delete()).status).toBe(404);
   });
 
   it('needs only work_items:read to add an issue and is refused without it', async () => {

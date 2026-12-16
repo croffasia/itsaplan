@@ -116,6 +116,7 @@ export const qk = {
   gitRepositoryMapping: (projectKey: string, repositoryId: number) =>
     ['gitConnections', projectKey, 'mapping', repositoryId] as const,
   views: (projectKey: string) => ['views', projectKey] as const,
+  anyViews: ['views'] as const,
   // Every action of the project; the quick actions sit under it, so both refresh together.
   actions: (projectKey: string) => ['actions', projectKey] as const,
   quickActions: (projectKey: string) => ['actions', projectKey, 'quick'] as const,

@@ -7,6 +7,7 @@
   "initiatives": "Iniziative",
   "favorites": {
     "title": "Preferiti",
+    "resize": "Trascina per ridimensionare i Preferiti, doppio clic per ripristinare",
     "moreActions": "Altre azioni per {name}",
     "moveUp": "Sposta su",
     "moveDown": "Sposta giù",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "Togli dalla cartella",
     "rename": "Rinomina",
     "deleteFolder": "Elimina cartella",
+    "clearAll": "Svuota Preferiti",
+    "clearTitle": "Svuotare i Preferiti?",
+    "clearMessage": "Tutti i preferiti e le cartelle verranno tolti dalla tua lista. Issue, board e pagine restano dove sono.",
+    "clearConfirm": "Svuota",
+    "cleared": "Preferiti svuotati",
     "empty": "Aggiungi una stella a un'issue, una board o un'iniziativa per vederla qui.",
     "untitled": "Senza titolo"
   },

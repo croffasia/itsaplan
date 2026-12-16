@@ -7,6 +7,7 @@
   "initiatives": "计划",
   "favorites": {
     "title": "收藏",
+    "resize": "拖动以调整收藏的宽度，双击恢复默认",
     "moreActions": "{name} 的更多操作",
     "moveUp": "上移",
     "moveDown": "下移",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "移出文件夹",
     "rename": "重命名",
     "deleteFolder": "删除文件夹",
+    "clearAll": "清空收藏",
+    "clearTitle": "清空收藏？",
+    "clearMessage": "你列表中的所有收藏和文件夹都会被移除。事项、看板和页面本身不受影响。",
+    "clearConfirm": "清空",
+    "cleared": "已清空收藏",
     "empty": "为事项、看板或计划加星标，即可在此看到。",
     "untitled": "无标题"
   },

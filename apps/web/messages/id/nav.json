@@ -7,6 +7,7 @@
   "initiatives": "Inisiatif",
   "favorites": {
     "title": "Favorit",
+    "resize": "Seret untuk mengubah lebar Favorit, klik dua kali untuk mengatur ulang",
     "moreActions": "Tindakan lain untuk {name}",
     "moveUp": "Pindahkan ke atas",
     "moveDown": "Pindahkan ke bawah",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "Keluarkan dari folder",
     "rename": "Ganti nama",
     "deleteFolder": "Hapus folder",
+    "clearAll": "Kosongkan Favorit",
+    "clearTitle": "Kosongkan Favorit?",
+    "clearMessage": "Semua favorit dan folder akan dihapus dari daftar Anda. Isu, papan, dan halaman tetap ada.",
+    "clearConfirm": "Kosongkan",
+    "cleared": "Favorit dikosongkan",
     "empty": "Beri bintang pada isu, papan, atau inisiatif untuk melihatnya di sini.",
     "untitled": "Tanpa judul"
   },

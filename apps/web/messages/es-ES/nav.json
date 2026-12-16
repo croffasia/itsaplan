@@ -7,6 +7,7 @@
   "initiatives": "Iniciativas",
   "favorites": {
     "title": "Favoritos",
+    "resize": "Arrastra para cambiar el ancho de Favoritos; doble clic para restablecerlo",
     "moreActions": "Más acciones para {name}",
     "moveUp": "Mover arriba",
     "moveDown": "Mover abajo",
@@ -19,6 +20,11 @@
     "moveOutOfFolder": "Sacar de la carpeta",
     "rename": "Cambiar nombre",
     "deleteFolder": "Eliminar carpeta",
+    "clearAll": "Vaciar Favoritos",
+    "clearTitle": "¿Vaciar Favoritos?",
+    "clearMessage": "Se quitarán todos los favoritos y carpetas de tu lista. Las incidencias, los tableros y las páginas se mantienen.",
+    "clearConfirm": "Vaciar",
+    "cleared": "Favoritos vaciados",
     "empty": "Marca con estrella una incidencia, un tablero o una iniciativa para verla aquí.",
     "untitled": "Sin título"
   },

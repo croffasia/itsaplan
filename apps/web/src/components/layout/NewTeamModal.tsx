@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Team } from '@/lib/api/endpoints/teams';
+import { useSlugRedirects } from '@/services/slugs.service';
 import { useCreateTeam } from '@/services/teams.service';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,7 @@ export default function NewTeamModal({
   onCreated?: (team: Team) => void;
 }) {
   const t = useTranslations('teams.create');
+  const tInfo = useTranslations('teams.info');
   const createTeam = useCreateTeam();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
@@ -35,6 +37,7 @@ export default function NewTeamModal({
   const slugValid = SLUG_PATTERN.test(slug);
   const nameError = submitted && name.trim() === '';
   const slugError = (submitted || slug !== '') && !slugValid;
+  const redirects = useSlugRedirects(slug, []);
   // The modal opens on a click, so it never renders on the server.
   const host = typeof window === 'undefined' ? '' : window.location.host;
 
@@ -110,6 +113,7 @@ export default function NewTeamModal({
               {t('slugInvalid')}
             </p>
           )}
+          {redirects && <p className="text-xs text-warning">{tInfo('slugRedirects')}</p>}
         </div>
 
         <div className="flex items-center border-t pt-3">

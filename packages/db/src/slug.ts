@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, ne, sql, type SQL } from 'drizzle-orm';
 import type { DbExecutor } from './client';
 import { team, workspace } from './schema';
 
@@ -58,6 +58,29 @@ export async function slugTaken(
   return workspaces > 0;
 }
 
+// Whether a team or a workspace had the slug before its last change, so the web app sends
+// paths with it on to that one's current slug.
+export async function slugRedirects(executor: DbExecutor, slug: string): Promise<boolean> {
+  const teams = await executor.$count(team, eq(team.previousSlug, slug));
+  return teams > 0 || (await executor.$count(workspace, eq(workspace.previousSlug, slug))) > 0;
+}
+
+// Ends the redirect from a slug that a team or a workspace is about to take. Call it in the
+// transaction that writes the slug.
+export async function releaseSlug(executor: DbExecutor, slug: string): Promise<void> {
+  await executor.update(team).set({ previousSlug: null }).where(eq(team.previousSlug, slug));
+  await executor
+    .update(workspace)
+    .set({ previousSlug: null })
+    .where(eq(workspace.previousSlug, slug));
+}
+
+// The previous slug an update that sets `slug` leaves: the slug it replaces. Only the last
+// change is kept, and setting the same slug again keeps the one there.
+export function previousSlugAfter(table: typeof team | typeof workspace, slug: string): SQL {
+  return sql`CASE WHEN ${table.slug} = ${slug} THEN ${table.previousSlug} ELSE ${table.slug} END`;
+}
+
 // The start of a slug made from Latin text: lower case, every run of other characters one
 // dash, from the first letter, at most 36 characters so a dash and a suffix still fit.
 export function slugStem(text: string): string {
@@ -69,8 +92,9 @@ export function slugStem(text: string): string {
     .replace(/-+$/, '');
 }
 
-// A slug no team or workspace has: the stem, or one with a random suffix when the stem is
-// too short, reserved or taken.
+// A slug no team or workspace has or redirects from: the stem, or one with a random suffix
+// when the stem is too short, reserved, taken or a redirect. A slug made for someone never
+// ends a redirect; a slug they type may.
 export async function freeSlug(executor: DbExecutor, stem: string): Promise<string> {
   const valid = new RegExp(SLUG_PATTERN);
   let candidate = stem;
@@ -78,7 +102,8 @@ export async function freeSlug(executor: DbExecutor, stem: string): Promise<stri
     const free =
       valid.test(candidate) &&
       !isReservedSlug(candidate) &&
-      !(await slugTaken(executor, candidate));
+      !(await slugTaken(executor, candidate)) &&
+      !(await slugRedirects(executor, candidate));
     if (free) break;
     candidate = `${stem}-${100 + randomInt(900)}`;
   }

@@ -13,9 +13,9 @@ import { useRouteTeam } from './hooks/useRouteTeam';
 
 // One team, as the last rail of the page and the section open beside it. Each
 // section is a route of its own and loads only what it shows. A path that names the
-// team by its id, or under another workspace, moves to its slug under its own workspace,
-// and a team the account is no longer in falls back to the first one left. The section
-// rail collapses to its icons, and stays so across teams and visits. A team of a locked
+// team by its id or its previous slug, or under another workspace, moves to its slug under its
+// own workspace, and a team the account is no longer in falls back to the first one left. The
+// section rail collapses to its icons, and stays so across teams and visits. A team of a locked
 // workspace shows that it is locked.
 export default function TeamLayout({ children }: { children: ReactNode }) {
   const router = useRouter();

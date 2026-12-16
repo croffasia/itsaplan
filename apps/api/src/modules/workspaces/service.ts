@@ -8,6 +8,8 @@ import {
   lockWorkspaceStorage,
   initiative,
   isReservedSlug,
+  previousSlugAfter,
+  releaseSlug,
   slugStem,
   slugTaken,
   project,
@@ -211,6 +213,7 @@ export async function listWorkspaces(userId: string) {
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,
+      previousSlug: workspace.previousSlug,
       color: workspace.color,
       image: workspace.image,
       teamCreation: workspace.teamCreation,
@@ -254,6 +257,7 @@ export async function getWorkspace(workspaceId: number, role: WorkspaceRole) {
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,
+      previousSlug: workspace.previousSlug,
       managerCount: db.$count(workspaceManager, eq(workspaceManager.workspaceId, workspace.id)),
       color: workspace.color,
       image: workspace.image,
@@ -576,8 +580,17 @@ export async function updateWorkspace(
   if (sharingTeamIds) await assertTeamsOfWorkspace(workspaceId, sharingTeamIds);
   await withSlugConflict(() =>
     db.transaction(async (tx) => {
+      if (columns.slug !== undefined) await releaseSlug(tx, columns.slug);
       if (Object.keys(columns).length > 0) {
-        await tx.update(workspace).set(columns).where(eq(workspace.id, workspaceId));
+        await tx
+          .update(workspace)
+          .set({
+            ...columns,
+            ...(columns.slug !== undefined && {
+              previousSlug: previousSlugAfter(workspace, columns.slug),
+            }),
+          })
+          .where(eq(workspace.id, workspaceId));
       }
       if (sharingTeamIds) {
         await tx
@@ -598,8 +611,8 @@ async function assertSlugFree(slug: string, workspaceId: number): Promise<void> 
   }
 }
 
-// The slug is the only unique column of team and of workspace, so a unique violation on
-// either names it.
+// The slug and the previous slug are the only unique columns of team and of workspace, so a
+// unique violation on either names a slug.
 export async function withSlugConflict<T>(write: () => Promise<T>): Promise<T> {
   try {
     return await write();

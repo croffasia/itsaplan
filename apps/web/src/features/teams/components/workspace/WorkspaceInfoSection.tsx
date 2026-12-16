@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import WorkspaceDeleteSection from './WorkspaceDeleteSection';
+import TeamSlugChangeDialog from '../TeamSlugChangeDialog';
 import TeamSlugField from '../TeamSlugField';
 import WorkspaceSharingSection from './WorkspaceSharingSection';
 import { SLUG_PATTERN } from '@/utils/teamSlug';
@@ -51,6 +52,7 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
   const [color, setColor] = useState<string | null>(null);
   const [teamCreation, setTeamCreation] = useState<TeamCreation | null>(null);
   const [runLimit, setRunLimit] = useState<string | null>(null);
+  const [confirmingSlug, setConfirmingSlug] = useState(false);
 
   if (!workspace) return <SectionPageSkeleton rows={2} />;
 
@@ -81,6 +83,7 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
   const valid =
     nextName !== '' && slugValid && (nextColor === null || HEX.test(nextColor)) && runLimitValid;
   const canSave = valid && Object.keys(patch).length > 0 && !update.isPending;
+  const slugChanges = patch.slug !== undefined;
 
   async function save() {
     // WorkspaceRoute moves the page to a new slug.
@@ -98,7 +101,12 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
       title={t('general')}
       description={t('info.description')}
       actions={
-        <Button size="sm" className="h-8" disabled={!canSave} onClick={() => void save()}>
+        <Button
+          size="sm"
+          className="h-8"
+          disabled={!canSave}
+          onClick={() => (slugChanges ? setConfirmingSlug(true) : void save())}
+        >
           {tCommon('save')}
         </Button>
       }
@@ -137,6 +145,7 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
                 value={slug ?? workspace.slug}
                 invalid={!slugValid}
                 hint={t('info.slugHint')}
+                own={[workspace.slug, workspace.previousSlug]}
                 onChange={setSlug}
               />
             ) : (
@@ -234,6 +243,20 @@ export default function WorkspaceInfoSection({ workspaceId }: { workspaceId: num
 
         {isOwner && <WorkspaceDeleteSection workspace={workspace} />}
       </div>
+
+      {confirmingSlug && (
+        <TeamSlugChangeDialog
+          prefix=""
+          from={workspace.slug}
+          to={nextSlug}
+          previous={workspace.previousSlug}
+          onConfirm={async () => {
+            await save();
+            setConfirmingSlug(false);
+          }}
+          onClose={() => setConfirmingSlug(false)}
+        />
+      )}
     </SectionPageView>
   );
 }

@@ -73,6 +73,7 @@
     "slug": "URL",
     "slugHint": "Required to save changes. Lowercase letters, numbers and hyphens.",
     "slugInvalid": "Use 2–40 lowercase letters, numbers or hyphens, starting with a letter.",
+    "slugRedirects": "Another team or workspace had this URL. Its old links will stop working.",
     "role": "Your role",
     "created": "Created",
     "leads": "Owners and managers",
@@ -90,6 +91,13 @@
       "description": "<strong>{name}</strong> and its settings are deleted. Members keep their accounts and other teams. This cannot be undone.",
       "deleted": "Team deleted"
     }
+  },
+  "slugChange": {
+    "title": "Change the URL?",
+    "redirect": "Links with <code>{from}</code> will open <code>{to}</code>.",
+    "lost": "Links with <code>{previous}</code> will stop working.",
+    "once": "Only the last old URL is kept. After the next change, links with <code>{from}</code> stop working.",
+    "confirm": "Change URL"
   },
   "columns": {
     "project": "Project",

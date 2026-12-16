@@ -59,6 +59,9 @@ export const workspace = pgTable(
     // The first segment of the web app's paths (/acme/ops/MKT). No team has the same one:
     // see slugTaken.
     slug: text('slug').notNull().unique(),
+    // The slug before the last change. The web app sends its paths on to the current one until
+    // another team or workspace takes the slug (releaseSlug).
+    previousSlug: text('previous_slug').unique(),
     // The tile colour in the workspace rails, as #rrggbb; null keeps the neutral tile.
     color: text('color'),
     // The serve URL of its uploaded avatar, as in user.image; null shows the initial tile.
@@ -123,6 +126,8 @@ export const team = pgTable(
     // The team's segment in web URLs (/acme/ops/MKT), after its workspace's. Null until an
     // owner sets one; the team id stands in for it until then.
     slug: text('slug').unique(),
+    // The slug before the last change, as on workspace.
+    previousSlug: text('previous_slug').unique(),
     // The serve URL of its uploaded avatar, as in user.image; null shows the initial tile.
     image: text('image'),
     // Whether the team is reachable through the MCP server at all. Off closes both the

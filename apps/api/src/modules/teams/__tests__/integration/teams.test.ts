@@ -1121,7 +1121,7 @@ describe('teams', () => {
 
       const set = await api.teams({ teamId }).patch({ slug: 'acme' });
       expect(set.status).toBe(200);
-      expect(set.data).toMatchObject({ slug: 'acme', ref: 'acme' });
+      expect(set.data).toMatchObject({ slug: 'acme', ref: 'acme', previousSlug: null });
 
       const cleared = await api.teams({ teamId }).patch({ slug: null as never });
       expect(cleared.status).toBe(400);
@@ -1160,6 +1160,50 @@ describe('teams', () => {
       const teamId = (await api.teams.get()).data![0].id;
 
       expect((await api.teams({ teamId }).patch({ slug: 'account' })).status).toBe(400);
+    });
+
+    it('keeps the slug before the last change only', async () => {
+      const { api } = await signUpClient();
+      const [first] = (await api.teams.get()).data!;
+      const teamId = first!.id;
+
+      const renamed = await api.teams({ teamId }).patch({ slug: 'acme' });
+      expect(renamed.data).toMatchObject({ slug: 'acme', previousSlug: first!.slug });
+      const again = await api.teams({ teamId }).patch({ slug: 'acme-labs' });
+      expect(again.data).toMatchObject({ slug: 'acme-labs', previousSlug: 'acme' });
+      // A save that sends the slug it has keeps the previous one.
+      const kept = await api.teams({ teamId }).patch({ name: 'Labs', slug: 'acme-labs' });
+      expect(kept.data).toMatchObject({ name: 'Labs', previousSlug: 'acme' });
+      expect((await api.teams.get()).data![0]).toMatchObject({ previousSlug: 'acme' });
+
+      const back = await api.teams({ teamId }).patch({ slug: 'acme' });
+      expect(back.status).toBe(200);
+      expect(back.data).toMatchObject({ slug: 'acme', previousSlug: 'acme-labs' });
+    });
+
+    it('lets another team or workspace take the previous slug, which ends the redirect', async () => {
+      const { api } = await signUpClient();
+      const other = await signUpClient();
+      const teamId = (await api.teams.get()).data![0].id;
+      const otherTeamId = (await other.api.teams.get()).data![0].id;
+      const otherWorkspaceId = await ownWorkspaceId(other.api);
+      await api.teams({ teamId }).patch({ slug: 'acme' });
+      await api.teams({ teamId }).patch({ slug: 'acme-labs' });
+
+      const taken = await other.api.teams({ teamId: otherTeamId }).patch({ slug: 'acme' });
+      expect(taken.status).toBe(200);
+      expect((await api.teams.get()).data![0]).toMatchObject({ previousSlug: null });
+
+      await api.teams({ teamId }).patch({ slug: 'acme-group' });
+      const workspace = other.api.workspaces({ workspaceId: otherWorkspaceId });
+      expect((await workspace.patch({ slug: 'acme-labs' })).status).toBe(200);
+      expect((await api.teams.get()).data![0]).toMatchObject({ previousSlug: null });
+      const created = await api.teams.post({
+        name: 'Group',
+        slug: 'acme',
+        workspaceId: await ownWorkspaceId(api),
+      });
+      expect(created.status).toBe(409);
     });
 
     it('rejects a slug another team uses with 409', async () => {

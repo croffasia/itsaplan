@@ -73,6 +73,7 @@
     "slug": "URL",
     "slugHint": "Değişiklikleri kaydetmek için gereklidir. Küçük harfler, rakamlar ve tireler.",
     "slugInvalid": "Harfle başlayan, 2–40 arası küçük harf, rakam veya tire kullanın.",
+    "slugRedirects": "Bu URL daha önce başka bir takım veya çalışma alanına aitti. Eski bağlantıları artık çalışmayacak.",
     "role": "Rolünüz",
     "created": "Oluşturulma",
     "leads": "Sahipler ve yöneticiler",
@@ -90,6 +91,13 @@
       "description": "<strong>{name}</strong> takımı ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur. Bu işlem geri alınamaz.",
       "deleted": "Takım silindi"
     }
+  },
+  "slugChange": {
+    "title": "URL değiştirilsin mi?",
+    "redirect": "<code>{from}</code> içeren bağlantılar <code>{to}</code> adresini açacak.",
+    "lost": "<code>{previous}</code> içeren bağlantılar artık çalışmayacak.",
+    "once": "Yalnızca son eski URL saklanır. Bir sonraki değişiklikten sonra <code>{from}</code> içeren bağlantılar çalışmayacak.",
+    "confirm": "URL'yi değiştir"
   },
   "columns": {
     "project": "Proje",

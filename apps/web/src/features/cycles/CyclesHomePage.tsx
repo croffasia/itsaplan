@@ -9,6 +9,7 @@ import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useHomeProjects } from '@/hooks/useHomeProjects';
 import { useHomeScope } from '@/hooks/useHomeScope';
+import { useRenamedTeamRedirect } from '@/hooks/useRenamedTeamRedirect';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { homeCyclesTabPath, type CyclesTab } from '@/utils/paths';
 import { pickedHomeScopeOptions } from '@/utils/homeScopeOptions';
@@ -52,6 +53,7 @@ export default function CyclesHomePage({ tab, teamRef }: { tab: CyclesTab; teamR
       ? { workspaceId, projectIds: narrowed ? (homeScope.projectIds ?? []) : null }
       : null;
   const oneTeam = tab === 'velocity' && teamRef != null;
+  useRenamedTeamRedirect(oneTeam ? teamRef : null);
   const places = permissions ? cyclePlaces(workspaceTeams ?? [], projects ?? [], permissions) : [];
   // A new cycle starts in what is on screen: the team whose velocity is open, or the first team
   // or project the list is narrowed to.

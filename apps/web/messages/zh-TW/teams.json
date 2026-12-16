@@ -73,6 +73,7 @@
     "slug": "URL",
     "slugHint": "儲存更改前必須填寫。僅限小寫字母、數字和連字元。",
     "slugInvalid": "請使用 2–40 個小寫字母、數字或連字元，並以字母開頭。",
+    "slugRedirects": "另一個團隊或工作區曾使用此 URL。它的舊連結將失效。",
     "role": "你的角色",
     "created": "建立於",
     "leads": "所有者和管理者",
@@ -90,6 +91,13 @@
       "description": "<strong>{name}</strong> 及其設定將被刪除。成員會保留自己的帳號和其他團隊。此操作無法復原。",
       "deleted": "團隊已刪除"
     }
+  },
+  "slugChange": {
+    "title": "變更 URL？",
+    "redirect": "含 <code>{from}</code> 的連結將開啟 <code>{to}</code>。",
+    "lost": "含 <code>{previous}</code> 的連結將失效。",
+    "once": "只保留最近一個舊 URL。下次變更後，含 <code>{from}</code> 的連結將失效。",
+    "confirm": "變更 URL"
   },
   "columns": {
     "project": "專案",

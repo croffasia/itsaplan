@@ -5,7 +5,16 @@ export { getSetting, getOrCreateSetting, setSetting } from './settings';
 export { readSecret, writeSecret } from './secrets';
 export { createWorkspace, projectWorkspaceId, teamWorkspaceId } from './workspace';
 export { insertOwnedTeam } from './team';
-export { SLUG_PATTERN, freeSlug, isReservedSlug, slugStem, slugTaken } from './slug';
+export {
+  SLUG_PATTERN,
+  freeSlug,
+  isReservedSlug,
+  previousSlugAfter,
+  releaseSlug,
+  slugRedirects,
+  slugStem,
+  slugTaken,
+} from './slug';
 export {
   MAX_SUBTASK_DEPTH,
   ancestorIds,

@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import TeamSlugChangeDialog from '../TeamSlugChangeDialog';
 import TeamSlugField from '../TeamSlugField';
 import TeamCyclesSection from './TeamCyclesSection';
 import TeamDeleteSection from './TeamDeleteSection';
@@ -49,6 +50,7 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [slugDraft, setSlugDraft] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [confirmingSlug, setConfirmingSlug] = useState(false);
 
   if (!team) return <SectionPageSkeleton rows={3} />;
 
@@ -60,6 +62,8 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
   const slugValid = SLUG_PATTERN.test(slugValue);
   const slugError = slugValue !== '' && !slugValid;
   const changed = trimmed !== team.name || slugValue !== team.slug;
+  // A team without a slug is in paths by its id, and those keep working.
+  const slugChanges = team.slug !== null && slugValue !== team.slug;
   const canSave = trimmed !== '' && slugValid && changed && !updateTeam.isPending;
 
   async function save() {
@@ -67,7 +71,7 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
     setDraft(null);
     setSlugDraft(null);
     toast.success(t('saved'));
-    // The path names the team by its old slug, which no longer finds it.
+    // The path still names the team by its previous slug.
     if (updated.ref !== team?.ref) router.replace(teamPath(updated.workspaceSlug, updated.ref));
   }
 
@@ -77,7 +81,12 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
       description={tSection('description')}
       actions={
         isOwner ? (
-          <Button size="sm" className="h-8" disabled={!canSave} onClick={() => void save()}>
+          <Button
+            size="sm"
+            className="h-8"
+            disabled={!canSave}
+            onClick={() => (slugChanges ? setConfirmingSlug(true) : void save())}
+          >
             {tCommon('save')}
           </Button>
         ) : undefined
@@ -109,6 +118,7 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
                   placeholder="acme"
                   invalid={slugError}
                   hint={t('slugHint')}
+                  own={[team.slug, team.previousSlug]}
                   onChange={setSlugDraft}
                 />
               </>
@@ -159,6 +169,19 @@ export default function TeamInfoSection({ teamId }: { teamId: number }) {
       </div>
 
       {leaving && <TeamLeaveDialog team={team} onClose={() => setLeaving(false)} />}
+      {confirmingSlug && team.slug && (
+        <TeamSlugChangeDialog
+          prefix={`/${team.workspaceSlug}`}
+          from={team.slug}
+          to={slugValue}
+          previous={team.previousSlug}
+          onConfirm={async () => {
+            await save();
+            setConfirmingSlug(false);
+          }}
+          onClose={() => setConfirmingSlug(false)}
+        />
+      )}
     </SectionPageView>
   );
 }

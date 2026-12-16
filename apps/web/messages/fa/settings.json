@@ -776,6 +776,14 @@
       "issue_type": "انواع تسک",
       "initiative": "ابتکارها",
       "worklog": "گزارش کار"
+    },
+    "log": {
+      "title": "گزارش",
+      "lines": "{count, plural, one {# خط} other {# خط}}",
+      "warnings": "{count, plural, one {# هشدار} other {# هشدار}}",
+      "errors": "{count, plural, one {# خطا} other {# خطا}}",
+      "showEarlier": "{count, plural, one {نمایش # خط قبلی} other {نمایش # خط قبلی}}",
+      "repeated": "{count} بار نوشته شد، آخرین بار {time}"
     }
   },
   "issueTemplates": {

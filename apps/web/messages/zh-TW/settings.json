@@ -776,6 +776,14 @@
       "issue_type": "工作項目類型",
       "initiative": "計畫",
       "worklog": "工時記錄"
+    },
+    "log": {
+      "title": "紀錄",
+      "lines": "{count, plural, other {# 行}}",
+      "warnings": "{count, plural, other {# 則警告}}",
+      "errors": "{count, plural, other {# 個錯誤}}",
+      "showEarlier": "{count, plural, other {顯示前面 # 行}}",
+      "repeated": "寫入 {count} 次，最後一次 {time}"
     }
   },
   "issueTemplates": {

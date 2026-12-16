@@ -39,6 +39,9 @@ import {
 import { runCreate } from '../../import-worker';
 import type { SourceReader } from '../../reader';
 import type { CanonicalComment, CanonicalInitiative, CanonicalIssue } from '../../canonical';
+import { ImportLogBuffer } from '../../import-log';
+
+const log = new ImportLogBuffer();
 
 // Like import-rewrite's tests: the job row is 'paused' so no other test's
 // claimDueImportJobs picks it up, and runCreate is called directly with the job
@@ -243,8 +246,8 @@ describe('runCreate', () => {
       { sourceId: 'checklist-2', title: 'Checklist', items: [] },
     ];
 
-    await runCreate(job, reader);
-    await runCreate(job, reader);
+    await runCreate(job, reader, log);
+    await runCreate(job, reader, log);
 
     const [created] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
     expect(created!.assigneeUserId).toBe(ada);
@@ -373,9 +376,16 @@ describe('runCreate', () => {
       },
     ];
 
-    await runCreate(job, reader);
-    await runCreate(job, reader);
+    const jobLog = new ImportLogBuffer();
+    await runCreate(job, reader, jobLog);
+    await runCreate(job, reader, jobLog);
 
+    expect(jobLog.drain()).toContainEqual({
+      level: 'warn',
+      message: 'A time entry was left out: its author is not a member of this project',
+      count: 2,
+      once: false,
+    });
     const [created] = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
     const [type] = await db.select().from(issueType).where(eq(issueType.id, created!.typeId!));
     expect(type!.name).toBe('Story');
@@ -468,7 +478,7 @@ describe('runCreate', () => {
       { sourceId: 'field-points', name: 'Points', fieldType: 'number', options: [] },
     ];
 
-    await runCreate(job, reader);
+    await runCreate(job, reader, log);
 
     expect(await findImportRecord(job.id, 'custom_field', 'field-size')).toEqual({
       localId: existing!.id,
@@ -492,8 +502,8 @@ describe('runCreate', () => {
     await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
     const reader = readerWithFlakyComments();
 
-    await expect(runCreate(job, reader)).rejects.toThrow('source returned 503');
-    await runCreate(job, reader);
+    await expect(runCreate(job, reader, log)).rejects.toThrow('source returned 503');
+    await runCreate(job, reader, log);
 
     const issues = await db
       .select({ id: issue.id })
@@ -523,9 +533,13 @@ describe('runCreate', () => {
       },
     ];
 
-    await runCreate(job, reader);
+    await runCreate(job, reader, log);
     const [savedJob] = await db.select().from(importJob).where(eq(importJob.id, job.id));
-    await runCreate({ ...job, cursor: savedJob!.cursor as ClaimedImportJob['cursor'] }, reader);
+    await runCreate(
+      { ...job, cursor: savedJob!.cursor as ClaimedImportJob['cursor'] },
+      reader,
+      log,
+    );
 
     const issues = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
     expect(issues).toHaveLength(1);
@@ -573,9 +587,13 @@ describe('runCreate', () => {
       { ...COMMENTS[1]!, replyToSourceId: 'identical-comment' },
     ];
 
-    await runCreate(job, reader);
+    await runCreate(job, reader, log);
     const [savedJob] = await db.select().from(importJob).where(eq(importJob.id, job.id));
-    await runCreate({ ...job, cursor: savedJob!.cursor as ClaimedImportJob['cursor'] }, reader);
+    await runCreate(
+      { ...job, cursor: savedJob!.cursor as ClaimedImportJob['cursor'] },
+      reader,
+      log,
+    );
 
     expect(await findImportRecord(job.id, 'comment', first.sourceId)).toEqual({ localId: firstId });
     expect(await findImportRecord(job.id, 'comment', 'identical-comment')).toEqual({
@@ -610,12 +628,12 @@ describe('runCreate', () => {
       if (id === 'batch-1' && fail) throw new Error('interrupted batch');
       return issues.find((item) => item.sourceId === id)!;
     };
-    await expect(runCreate(job, reader)).rejects.toThrow('interrupted batch');
+    await expect(runCreate(job, reader, log)).rejects.toThrow('interrupted batch');
     const [failedJob] = await db.select().from(importJob).where(eq(importJob.id, job.id));
     expect(failedJob!.cursor).toEqual({});
     fail = false;
     reads.length = 0;
-    await runCreate(job, reader);
+    await runCreate(job, reader, log);
     expect(reads).toHaveLength(15);
     expect(reads[0]).toBe('batch-0');
     const [saved] = await db.select().from(importJob).where(eq(importJob.id, job.id));
@@ -627,14 +645,47 @@ describe('runCreate', () => {
     expect(saved!.cursor).toEqual({ lastRecordId: records[14]!.id });
     job.cursor = saved!.cursor as ClaimedImportJob['cursor'];
     reads.length = 0;
-    await runCreate(job, reader);
+    await runCreate(job, reader, log);
     expect(reads).toEqual(['batch-15']);
     const [last] = await db.select().from(importJob).where(eq(importJob.id, job.id));
     job.cursor = last!.cursor as ClaimedImportJob['cursor'];
-    await runCreate(job, reader);
+    await runCreate(job, reader, log);
     const [finished] = await db.select().from(importJob).where(eq(importJob.id, job.id));
     expect(finished!.phase).toBe('link');
     const imported = await db.select().from(issue).where(eq(issue.projectId, job.projectId));
     expect(imported).toHaveLength(16);
+  });
+
+  it("logs a cycle the team's own cycles leave out, and the phase it goes on to", async () => {
+    const job = await makeCreateJob();
+    const [owner] = await db
+      .select({ teamId: project.teamId })
+      .from(project)
+      .where(eq(project.id, job.projectId));
+    await db.update(team).set({ teamCycles: true }).where(eq(team.id, owner!.teamId));
+    await insertDiscoveredIds(job.id, 'cycle', ['sprint-1']);
+    const reader = readerForIssues([]);
+    reader.listCycles = async () => [
+      { sourceId: 'sprint-1', name: 'Sprint 1', startDate: '2026-01-01', endDate: '2026-01-14' },
+    ];
+    const jobLog = new ImportLogBuffer();
+
+    await runCreate(job, reader, jobLog);
+
+    expect(jobLog.drain()).toEqual([
+      {
+        level: 'warn',
+        message:
+          'Cycle "Sprint 1" was left out: the team uses team cycles, and none of its current cycles has this name',
+        count: 1,
+        once: false,
+      },
+      {
+        level: 'info',
+        message: 'Linking issues to their parents and related issues',
+        count: 1,
+        once: false,
+      },
+    ]);
   });
 });

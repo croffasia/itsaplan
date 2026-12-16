@@ -776,6 +776,14 @@
       "issue_type": "이슈 유형",
       "initiative": "이니셔티브",
       "worklog": "작업 시간"
+    },
+    "log": {
+      "title": "로그",
+      "lines": "{count, plural, other {#줄}}",
+      "warnings": "{count, plural, other {경고 #개}}",
+      "errors": "{count, plural, other {오류 #개}}",
+      "showEarlier": "{count, plural, other {이전 #줄 보기}}",
+      "repeated": "{count}번 기록됨, 마지막: {time}"
     }
   },
   "issueTemplates": {

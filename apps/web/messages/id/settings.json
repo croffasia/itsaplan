@@ -776,6 +776,14 @@
       "issue_type": "Jenis issue",
       "initiative": "Inisiatif",
       "worklog": "Catatan waktu"
+    },
+    "log": {
+      "title": "Log",
+      "lines": "{count, plural, other {# baris}}",
+      "warnings": "{count, plural, other {# peringatan}}",
+      "errors": "{count, plural, other {# kesalahan}}",
+      "showEarlier": "{count, plural, other {Tampilkan # baris sebelumnya}}",
+      "repeated": "Ditulis {count} kali, terakhir pada {time}"
     }
   },
   "issueTemplates": {

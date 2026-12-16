@@ -776,6 +776,14 @@
       "issue_type": "工作项类型",
       "initiative": "计划",
       "worklog": "工时记录"
+    },
+    "log": {
+      "title": "日志",
+      "lines": "{count, plural, other {# 行}}",
+      "warnings": "{count, plural, other {# 条警告}}",
+      "errors": "{count, plural, other {# 个错误}}",
+      "showEarlier": "{count, plural, other {显示前面 # 行}}",
+      "repeated": "写入 {count} 次，最后一次 {time}"
     }
   },
   "issueTemplates": {

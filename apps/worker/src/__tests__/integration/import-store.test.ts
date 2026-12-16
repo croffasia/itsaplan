@@ -46,6 +46,9 @@ import {
   setIssueParentIfUnset,
   type NewLocalIssue,
 } from '../../import-store';
+import { ImportLogBuffer } from '../../import-log';
+
+const log = new ImportLogBuffer();
 
 // Nothing here calls resetDb (the worker has no api to reset for), so every
 // helper below makes its own isolated team/project/user with a random key,
@@ -307,7 +310,7 @@ describe('decryptImportCredential', () => {
     expect(job).toMatchObject({ source: 'plane', phase: 'create', cursor: { lastRecordId: 41 } });
     const decrypted = decryptImportCredential(job!);
     expect(decrypted).toEqual(credential);
-    expect(readerForJob(job!, decrypted)).toBeInstanceOf(PlaneReader);
+    expect(readerForJob(job!, decrypted, log)).toBeInstanceOf(PlaneReader);
     expect(sourceProjectKeyForJob(job!)).toBe('ROOMS');
   });
 });

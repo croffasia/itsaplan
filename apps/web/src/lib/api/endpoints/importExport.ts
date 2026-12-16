@@ -34,6 +34,8 @@ export interface ImportJob {
   phase: ImportJobPhase;
   status: ImportJobStatus;
   counts: Record<ImportEntityType, ImportEntityCount>;
+  // How many lines of each level the job's log holds.
+  log: { lines: number; warnings: number; errors: number };
   lastError: string | null;
   nextAttemptAt: string;
   createdAt: string;
@@ -179,6 +181,19 @@ export const createImportJob = (projectKey: string, input: CreateImportJobInput)
 
 export const listImportJobs = (projectKey: string) =>
   request<ImportJob[]>(`/projects/${projectKey}/import-jobs`);
+
+// A line of the job's log; `count` is how many times it was written.
+export interface ImportJobLogLine {
+  id: number;
+  level: 'info' | 'warn' | 'error';
+  message: string;
+  count: number;
+  createdAt: string;
+  lastAt: string;
+}
+
+export const getImportJobLog = (id: number) =>
+  request<{ lines: ImportJobLogLine[] }>(`/import-jobs/${id}/log`);
 
 export const pauseImportJob = (id: number) =>
   request<ImportJob>(`/import-jobs/${id}/pause`, { method: 'POST' });

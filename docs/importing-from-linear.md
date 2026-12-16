@@ -79,8 +79,8 @@ project, plus one for the team's issues with no project.
   is larger than this instance's own upload limit, when its type is one this instance does
   not accept, or when Linear's file storage answers the download with an error. The type is
   read from the file's name, so a file whose name has no extension counts as a generic
-  binary file, which the default settings do not accept. A skipped file is only noted in the
-  server log, not shown anywhere in this screen today. Re-running an import reuses a file
+  binary file, which the default settings do not accept. The job's log, under its details on
+  the job's card, lists each skipped file with the reason. Re-running an import reuses a file
   already attached with the same name on the same issue, rather than attaching it a second
   time.
 - **Mentions of other issues.** A link to a Linear issue inside a description or comment is

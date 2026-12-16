@@ -776,6 +776,14 @@
       "issue_type": "Tipi di issue",
       "initiative": "Iniziative",
       "worklog": "Work log"
+    },
+    "log": {
+      "title": "Registro",
+      "lines": "{count, plural, one {# riga} other {# righe}}",
+      "warnings": "{count, plural, one {# avviso} other {# avvisi}}",
+      "errors": "{count, plural, one {# errore} other {# errori}}",
+      "showEarlier": "{count, plural, one {Mostra # riga precedente} other {Mostra # righe precedenti}}",
+      "repeated": "Scritta {count} volte, l'ultima il {time}"
     }
   },
   "issueTemplates": {

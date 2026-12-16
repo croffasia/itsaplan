@@ -1,13 +1,14 @@
-import { getStorageSettings, mimeAllowed, MB } from '@repo/db';
+import { appendImportJobLog, getStorageSettings, mimeAllowed, MB } from '@repo/db';
 import { startPollLoop, type WorkerHandle } from './poll-loop';
-import { tickErrorOutcome } from './import-retry';
+import { MAX_ATTEMPTS, tickErrorOutcome } from './import-retry';
+import { ImportLogBuffer, describeCounts } from './import-log';
 import {
   importSourceNames,
   readerForJob,
   sourceProjectKeyForJob,
   type CommonImportConfig,
 } from './import-sources';
-import type { SourceReader } from './reader';
+import type { ImportLog, SourceReader } from './reader';
 import type {
   CanonicalAttachment,
   CanonicalChecklist,
@@ -58,11 +59,13 @@ import {
   createLocalWorklogAndRecord,
   turnOnProjectTracking,
   importedAttachmentPaths,
+  importRecordCounts,
   getInitiativeDescription,
   updateInitiativeDescription,
   AttachmentRejectedError,
   type AttachmentOwner,
   type ClaimedImportJob,
+  type ImportEntityType,
   type NewLocalAttachment,
 } from './import-store';
 
@@ -84,43 +87,101 @@ const ISSUES_PER_TICK = 15;
 async function tick(): Promise<void> {
   const [job] = await claimDueImportJobs(importSourceNames());
   if (!job) return;
+  const log = new ImportLogBuffer();
   try {
-    const reader = buildReader(job);
+    const reader = readerForJob(job, decryptImportCredential(job), log);
     switch (job.phase) {
       case 'discover':
-        await runDiscover(job, reader);
+        await runDiscover(job, reader, log);
         break;
       case 'create':
-        await runCreate(job, reader);
+        await runCreate(job, reader, log);
         break;
       case 'link':
-        await runLink(job, reader);
+        await runLink(job, reader, log);
         break;
       case 'rewrite':
-        await runRewrite(job);
+        await runRewrite(job, log);
         break;
       case 'attachments':
-        await runAttachments(job, reader);
+        await runAttachments(job, reader, log);
         break;
       default:
-        await completeImportJob(job.id);
+        await finishImportJob(job, log);
     }
   } catch (error) {
-    await handleTickError(job, error);
+    await handleTickError(job, error, log);
+  } finally {
+    await writeLog(job.id, log);
   }
 }
 
-async function handleTickError(job: ClaimedImportJob, error: unknown): Promise<void> {
+// The log is for the people who run the import: a write that fails does not stop it.
+async function writeLog(jobId: number, log: ImportLogBuffer): Promise<void> {
+  try {
+    await appendImportJobLog(jobId, log.drain());
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    // The reason may quote the source's text, whose line break would start a forged line in
+    // the worker's output. CodeQL takes this exact replace as the sanitizer of a log line.
+    console.error(`[import ${jobId}] log not written: ${reason}`.replace(/\n|\r/g, ''));
+  }
+}
+
+async function handleTickError(
+  job: ClaimedImportJob,
+  error: unknown,
+  log: ImportLog,
+): Promise<void> {
   const outcome = tickErrorOutcome(error, job.attempts);
   if (outcome.action === 'fail') {
+    log.error(`Stopped after ${MAX_ATTEMPTS} failed tries in a row: ${outcome.lastError}`);
     await failImportJob(job.id, outcome.lastError);
     return;
   }
+  if (outcome.countsAsAttempt) log.warn(`A step failed and is tried again: ${outcome.lastError}`);
+  else log.info("The source's rate limit was reached; the import waits and goes on.");
   await retryImportJobLater(job.id, outcome.delayMs, outcome.lastError, outcome.countsAsAttempt);
 }
 
-function buildReader(job: ClaimedImportJob): SourceReader {
-  return readerForJob(job, decryptImportCredential(job));
+const PHASE_LINES: Record<string, string> = {
+  create: 'Creating the issues, with their comments, checklists and time entries',
+  link: 'Linking issues to their parents and related issues',
+  rewrite: "Replacing the source's issue keys in texts with this project's",
+  attachments: 'Copying files',
+};
+
+async function startPhase(job: ClaimedImportJob, phase: string, log: ImportLog): Promise<void> {
+  await advanceImportJobPhase(job.id, phase, {});
+  const line = PHASE_LINES[phase];
+  if (line) log.info(line);
+}
+
+// What the job created, by kind, in the order the card lists them.
+const SUMMARY_ORDER: ImportEntityType[] = [
+  'issue',
+  'comment',
+  'label',
+  'state',
+  'cycle',
+  'attachment',
+  'checklist',
+  'custom_field',
+  'issue_type',
+  'initiative',
+  'worklog',
+];
+
+async function finishImportJob(job: ClaimedImportJob, log: ImportLog): Promise<void> {
+  const counts = new Map(
+    (await importRecordCounts(job.id)).map((row) => [row.entityType, row.created]),
+  );
+  const created = SUMMARY_ORDER.flatMap((type): [ImportEntityType, number][] => {
+    const n = counts.get(type) ?? 0;
+    return n > 0 ? [[type, n]] : [];
+  });
+  log.info(created.length ? `Done: created ${describeCounts(created)}` : 'Done: nothing to create');
+  await completeImportJob(job.id);
 }
 
 // --- Discover: snapshot every source id up front, writing import_record rows
@@ -134,10 +195,16 @@ interface DiscoverCursor {
   planeCursor: string | null;
 }
 
-async function runDiscover(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+async function runDiscover(
+  job: ClaimedImportJob,
+  reader: SourceReader,
+  log: ImportLog,
+): Promise<void> {
   const cursor = job.cursor as Partial<DiscoverCursor>;
   if (cursor.subphase !== 'issues') {
-    await saveImportJobSourceProject(job.id, await reader.describeSource());
+    const source = await reader.describeSource();
+    log.info(`Reading ${source.name}`);
+    await saveImportJobSourceProject(job.id, source);
     const [states, labels, cycles, customFields, issueTypes, initiatives] = await Promise.all([
       reader.listStates(),
       reader.listLabels(),
@@ -176,6 +243,15 @@ async function runDiscover(job: ClaimedImportJob, reader: SourceReader): Promise
       'initiative',
       initiatives.map((i) => i.sourceId),
     );
+    const found: [ImportEntityType, number][] = [
+      ['state', states.length],
+      ['label', labels.length],
+      ['cycle', cycles.length],
+      ['custom_field', customFields.length],
+    ];
+    if (issueTypes.length) found.push(['issue_type', issueTypes.length]);
+    if (initiatives.length) found.push(['initiative', initiatives.length]);
+    log.info(`Found ${describeCounts(found)}`);
     const next: DiscoverCursor = { subphase: 'issues', planeCursor: null };
     await saveImportJobCursor(job.id, next);
     return;
@@ -188,7 +264,9 @@ async function runDiscover(job: ClaimedImportJob, reader: SourceReader): Promise
     page.items.map((i) => i.sourceId),
   );
   if (page.cursor === null) {
-    await advanceImportJobPhase(job.id, 'create', {});
+    const issues = (await importRecordCounts(job.id)).find((row) => row.entityType === 'issue');
+    log.info(`Found ${describeCounts([['issue', issues?.discovered ?? 0]])}`);
+    await startPhase(job, 'create', log);
     return;
   }
   const next: DiscoverCursor = { subphase: 'issues', planeCursor: page.cursor };
@@ -203,13 +281,17 @@ interface RecordCursor {
   lastRecordId: number;
 }
 
-export async function runCreate(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+export async function runCreate(
+  job: ClaimedImportJob,
+  reader: SourceReader,
+  log: ImportLog,
+): Promise<void> {
   const cursor = job.cursor as Partial<RecordCursor>;
   await materializeStates(job, reader);
   await materializeLabels(job, reader);
   // On the first tick only: under team cycles a cycle that matches no team cycle stays
   // uncreated, and every later tick would ask the source for all cycles again.
-  if (cursor.lastRecordId == null) await materializeCycles(job, reader);
+  if (cursor.lastRecordId == null) await materializeCycles(job, reader, log);
   await materializeCustomFields(job, reader);
   await materializeIssueTypes(job, reader);
   await materializeInitiatives(job, reader);
@@ -217,11 +299,11 @@ export async function runCreate(job: ClaimedImportJob, reader: SourceReader): Pr
   const afterId = cursor.lastRecordId ?? 0;
   const pending = await listImportRecords(job.id, 'issue', afterId, ISSUES_PER_TICK);
   if (pending.length === 0) {
-    await advanceImportJobPhase(job.id, 'link', {});
+    await startPhase(job, 'link', log);
     return;
   }
   for (const record of pending) {
-    await createOneIssue(job, reader, record.sourceId);
+    await createOneIssue(job, reader, record.sourceId, log);
   }
   const next: RecordCursor = { lastRecordId: pending[pending.length - 1]!.id };
   await saveImportJobCursor(job.id, next);
@@ -259,14 +341,23 @@ async function materializeLabels(job: ClaimedImportJob, reader: SourceReader): P
   }
 }
 
-async function materializeCycles(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+async function materializeCycles(
+  job: ClaimedImportJob,
+  reader: SourceReader,
+  log: ImportLog,
+): Promise<void> {
   const pending = await uncreatedRecords(job.id, 'cycle');
   if (pending.length === 0) return;
   const cycles = new Map((await reader.listCycles()).map((c) => [c.sourceId, c]));
   for (const record of pending) {
     const cycle = cycles.get(record.sourceId);
     if (!cycle) continue;
-    await createLocalCycleAndRecord(job.id, record.sourceId, job.projectId, cycle);
+    const localId = await createLocalCycleAndRecord(job.id, record.sourceId, job.projectId, cycle);
+    if (localId == null) {
+      log.warn(
+        `Cycle "${cycle.name}" was left out: the team uses team cycles, and none of its current cycles has this name`,
+      );
+    }
   }
 }
 
@@ -345,6 +436,7 @@ async function createOneIssue(
   job: ClaimedImportJob,
   reader: SourceReader,
   sourceId: string,
+  log: ImportLog,
 ): Promise<void> {
   const canonical = await reader.getIssue(sourceId);
   // Fetch source data before writing local rows; a failed read leaves no partial writes.
@@ -403,8 +495,8 @@ async function createOneIssue(
   await addWatchers(job, localId, canonical.watcherEmails);
   await setCustomFieldValues(job, localId, canonical.customFields);
   await createChecklists(job, localId, checklists);
-  await createComments(job, localId, comments);
-  const logged = await createWorklogs(job, localId, worklogs);
+  await createComments(job, localId, comments, log);
+  const logged = await createWorklogs(job, localId, worklogs, log);
   await turnOnProjectTracking(job.projectId, {
     points: points(canonical.estimatePoints) != null,
     time: minutes(canonical.estimateMinutes) != null,
@@ -464,6 +556,7 @@ async function createWorklogs(
   job: ClaimedImportJob,
   issueLocalId: number,
   worklogs: CanonicalWorklog[],
+  log: ImportLog,
 ): Promise<boolean> {
   let logged = false;
   for (const worklog of worklogs) {
@@ -475,7 +568,10 @@ async function createWorklogs(
     const userId = worklog.authorEmail
       ? await findProjectMemberUserId(job.projectId, worklog.authorEmail)
       : null;
-    if (!userId) continue;
+    if (!userId) {
+      log.warn('A time entry was left out: its author is not a member of this project');
+      continue;
+    }
     await createLocalWorklogAndRecord(job.id, issueLocalId, userId, {
       ...worklog,
       minutes: Math.round(worklog.minutes),
@@ -494,6 +590,7 @@ async function createComments(
   job: ClaimedImportJob,
   issueLocalId: number,
   comments: CanonicalComment[],
+  log: ImportLog,
 ): Promise<void> {
   const unmatchedUserPolicy = (job.config as CommonImportConfig).unmatchedUserPolicy;
   const localIdBySourceId = new Map<string, number>();
@@ -509,7 +606,12 @@ async function createComments(
     // 'skip' drops a comment whose author matched no project member, rather than
     // creating it unattributed. A comment with no authorEmail at all (Plane gave no
     // address to match) is unaffected - there was never a member to match against.
-    if (comment.authorEmail && !authorUserId && unmatchedUserPolicy === 'skip') continue;
+    if (comment.authorEmail && !authorUserId && unmatchedUserPolicy === 'skip') {
+      log.info(
+        'A comment was left out: its author is not a member of this project, and the job skips such comments',
+      );
+      continue;
+    }
     const replyToId = comment.replyToSourceId
       ? (localIdBySourceId.get(comment.replyToSourceId) ?? null)
       : null;
@@ -534,12 +636,12 @@ async function createComments(
 // moment it ran, so a sub-issue processed before its parent existed was left
 // with no parent — by Link, every issue in the job has been created.
 
-async function runLink(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+async function runLink(job: ClaimedImportJob, reader: SourceReader, log: ImportLog): Promise<void> {
   const cursor = job.cursor as Partial<RecordCursor>;
   const afterId = cursor.lastRecordId ?? 0;
   const pending = await listCreatedImportRecords(job.id, 'issue', afterId, ISSUES_PER_TICK);
   if (pending.length === 0) {
-    await advanceImportJobPhase(job.id, 'rewrite', {});
+    await startPhase(job, 'rewrite', log);
     return;
   }
   for (const record of pending) {
@@ -595,10 +697,10 @@ interface OwnerCursor extends RecordCursor {
   owner?: 'initiative';
 }
 
-export async function runRewrite(job: ClaimedImportJob): Promise<void> {
+export async function runRewrite(job: ClaimedImportJob, log: ImportLog): Promise<void> {
   const cursor = job.cursor as Partial<OwnerCursor>;
   if (cursor.owner === 'initiative') {
-    await rewriteInitiatives(job, cursor.lastRecordId ?? 0);
+    await rewriteInitiatives(job, cursor.lastRecordId ?? 0, log);
     return;
   }
   const afterId = cursor.lastRecordId ?? 0;
@@ -632,11 +734,15 @@ export async function runRewrite(job: ClaimedImportJob): Promise<void> {
   await saveImportJobCursor(job.id, next);
 }
 
-async function rewriteInitiatives(job: ClaimedImportJob, afterId: number): Promise<void> {
+async function rewriteInitiatives(
+  job: ClaimedImportJob,
+  afterId: number,
+  log: ImportLog,
+): Promise<void> {
   const pending = await listCreatedImportRecords(job.id, 'initiative', afterId, ISSUES_PER_TICK);
   const sourceProjectKey = sourceProjectKeyForJob(job);
   if (pending.length === 0 || !sourceProjectKey) {
-    await advanceImportJobPhase(job.id, 'attachments', {});
+    await startPhase(job, 'attachments', log);
     return;
   }
   const localProjectKey = await getProjectKey(job.projectId);
@@ -661,7 +767,11 @@ async function rewriteInitiatives(job: ClaimedImportJob, afterId: number): Promi
 // download (see "Attachments" in the notes file), so this phase re-lists each
 // issue's attachments rather than reusing anything captured earlier.
 
-export async function runAttachments(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
+export async function runAttachments(
+  job: ClaimedImportJob,
+  reader: SourceReader,
+  log: ImportLog,
+): Promise<void> {
   const cursor = job.cursor as Partial<OwnerCursor>;
   const owner = cursor.owner === 'initiative' ? 'initiative' : 'issue';
   const afterId = cursor.lastRecordId ?? 0;
@@ -672,7 +782,7 @@ export async function runAttachments(job: ClaimedImportJob, reader: SourceReader
       await saveImportJobCursor(job.id, next);
       return;
     }
-    await completeImportJob(job.id);
+    await finishImportJob(job, log);
     return;
   }
   for (const record of pending) {
@@ -684,6 +794,7 @@ export async function runAttachments(job: ClaimedImportJob, reader: SourceReader
         record.sourceId,
         { issueId: record.localId },
         attachments,
+        log,
       );
       await pointIssueTextAtFiles(job.id, record.localId);
     } else {
@@ -694,6 +805,7 @@ export async function runAttachments(job: ClaimedImportJob, reader: SourceReader
         record.sourceId,
         { initiativeId: record.localId },
         attachments,
+        log,
       );
       await pointInitiativeTextAtFiles(job.id, record.localId);
     }
@@ -711,6 +823,7 @@ async function storeAttachments(
   ownerSourceId: string,
   owner: AttachmentOwner,
   attachments: CanonicalAttachment[],
+  log: ImportLog,
 ): Promise<void> {
   const limits = await getStorageSettings();
   for (const attachment of attachments) {
@@ -744,11 +857,13 @@ async function storeAttachments(
       await createLocalAttachmentAndRecord(job.id, attachment.sourceId, input);
     } catch (error) {
       if (!(error instanceof AttachmentRejectedError)) throw error;
-      // The id and the file name come from the imported tracker. A line break in one
-      // would start a forged line in the worker log. CodeQL takes this exact replace,
-      // with an empty replacement, as the sanitizer of a log line.
-      const line = `[import ${job.id}] attachment ${attachment.sourceId} rejected: ${error.message}`;
-      console.error(line.replace(/\n|\r/g, ''));
+      // Some reasons name the file, others (a failed download) do not.
+      const named = error.message.includes(`"${attachment.filename}"`);
+      log.warn(
+        named
+          ? `File left out: ${error.message}`
+          : `File "${attachment.filename}" left out: ${error.message}`,
+      );
     }
   }
 }

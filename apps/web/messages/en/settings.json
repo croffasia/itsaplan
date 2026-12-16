@@ -776,6 +776,14 @@
       "issue_type": "Issue types",
       "initiative": "Initiatives",
       "worklog": "Work logs"
+    },
+    "log": {
+      "title": "Log",
+      "lines": "{count, plural, one {# line} other {# lines}}",
+      "warnings": "{count, plural, one {# warning} other {# warnings}}",
+      "errors": "{count, plural, one {# error} other {# errors}}",
+      "showEarlier": "{count, plural, one {Show # earlier line} other {Show # earlier lines}}",
+      "repeated": "Written {count} times, last on {time}"
     }
   },
   "issueTemplates": {

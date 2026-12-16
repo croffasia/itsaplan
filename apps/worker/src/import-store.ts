@@ -392,6 +392,22 @@ export interface ImportRecordRow {
   sourceId: string;
 }
 
+// How many of each kind the job found in the source and created here.
+export async function importRecordCounts(
+  jobId: number,
+): Promise<{ entityType: ImportEntityType; discovered: number; created: number }[]> {
+  const rows = await db
+    .select({
+      entityType: importRecord.sourceEntityType,
+      discovered: sql<number>`count(*)::int`,
+      created: sql<number>`count(${importRecord.localId})::int`,
+    })
+    .from(importRecord)
+    .where(eq(importRecord.importJobId, jobId))
+    .groupBy(importRecord.sourceEntityType);
+  return rows.map((row) => ({ ...row, entityType: row.entityType as ImportEntityType }));
+}
+
 export async function listImportRecords(
   jobId: number,
   entityType: ImportEntityType,

@@ -5,6 +5,10 @@ import { emailLinkHint, eventPhrases } from './catalog';
 import { LAYOUT_PLACEHOLDERS, type EmailLayout } from './layout';
 import type { EmailText, EventPhrase } from './types';
 
+// juice takes text like `{{…}}` for template code, which it sets aside and puts back, and a value
+// that holds such text can come out changed. An email holds no template code.
+for (const name of Object.keys(juice.codeBlocks)) delete juice.codeBlocks[name];
+
 // The instance an email comes from. Without a logo, the layout's image of it is left out.
 export interface EmailSite {
   name: string;
@@ -225,11 +229,15 @@ export function renderEmail(input: {
     return raw === undefined ? undefined : escapeHtml(raw).replace(/\n/g, '<br>');
   };
 
+  // A paragraph that is one variable is left out while that variable is empty.
+  const body = text.body.replace(/(^|\n\n)\{(\w+)\}(?=\n\n|$)/g, (paragraph, _, name: string) =>
+    value(name) === '' ? '' : paragraph,
+  );
   const subject = fill(text.subject, (name) => value(name)?.replace(/[\r\n]+/g, ' '));
   const parseOptions = { async: false, walkTokens: fillAddresses(value) } as const;
-  const plain = fill(plainMarkdown.parse(text.body, parseOptions).trim(), value);
+  const plain = fill(plainMarkdown.parse(body, parseOptions).trim(), value);
   const parts: Record<string, string> = {
-    content: fill(htmlMarkdown.parse(text.body, parseOptions), htmlValue),
+    content: fill(htmlMarkdown.parse(body, parseOptions), htmlValue),
     button: url ? actionHtml(fill(text.button, value), url, locale) : '',
     subject: escapeHtml(subject),
     lang: locale,

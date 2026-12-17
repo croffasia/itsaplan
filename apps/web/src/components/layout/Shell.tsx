@@ -31,6 +31,7 @@ import { HOME_PANEL, useSidePanel, type SidePanelTab } from '@/hooks/useSidePane
 import { useAppBadge } from '@/hooks/useAppBadge';
 import { useDesktopNotifications } from '@/hooks/useDesktopNotifications';
 import { useProjectRouteSync } from '@/hooks/useProjectRouteSync';
+import { useRememberReturnPath } from '@/hooks/useRememberReturnPath';
 import { projectPath, issuePath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
@@ -149,6 +150,7 @@ export default function Shell({
   const routedProject = route.home ? null : project;
   useAppBadge();
   useDesktopNotifications();
+  useRememberReturnPath();
   const projectName = project?.project.name ?? t('project');
   // A failed read keeps the last data, so a project that became unreadable is named
   // generically.

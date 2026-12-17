@@ -197,7 +197,7 @@ export const startPagePath = (ws: string, ref: string, startPage: Exclude<StartP
   }
 };
 
-// The standalone Manage teams page, reached from the workspace menu. With no team in
+// The standalone Manage workspace page, reached from the workspace menu. With no team in
 // the URL it opens the first team's settings.
 export const manageTeamsPath = () => '/account/teams';
 

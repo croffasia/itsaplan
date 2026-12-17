@@ -69,7 +69,10 @@ export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { us
     <Tabs asChild value={active.id} onValueChange={pick} className="min-w-0 gap-2">
       <aside>
         <div className="flex items-end justify-between gap-2 border-b">
-          <TabsList variant="line" className="w-auto border-b-0 ps-3">
+          <TabsList
+            variant="line"
+            className="min-w-0 scrollbar-none! overflow-x-auto overflow-y-hidden border-b-0 ps-3"
+          >
             {tabs.map((tab) => (
               <TabsTrigger key={tab.id} value={tab.id}>
                 {tab.label}

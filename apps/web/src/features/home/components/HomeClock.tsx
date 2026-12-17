@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 const STORAGE_KEY = 'home:clock-zone';
 type ClockZone = 'own' | 'utc';
 
-// The time beside the greeting, in the user's zone or in UTC, as last picked in this browser.
+// The time beside the greeting, in the user's zone or in UTC, as last picked in this browser. On
+// a narrow page it continues the line of the date.
 export default function HomeClock() {
   const t = useTranslations('account.preferences');
   const own =
@@ -48,8 +49,11 @@ export default function HomeClock() {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <span dir="ltr" className="text-2xl font-semibold tracking-tight tabular-nums">
+    <div className="flex items-baseline gap-2 @min-[40rem]:col-start-2 @min-[40rem]:row-span-2 @min-[40rem]:row-start-1 @min-[40rem]:flex-col @min-[40rem]:items-end @min-[40rem]:gap-1 @min-[40rem]:self-center">
+      <span
+        dir="ltr"
+        className="text-sm font-medium tabular-nums @min-[40rem]:text-2xl @min-[40rem]:font-semibold @min-[40rem]:tracking-tight"
+      >
         {now.toLocaleTimeString(getIntlLocale(), {
           ...hourOptions(),
           minute: '2-digit',
@@ -70,7 +74,7 @@ export default function HomeClock() {
                 aria-pressed={zone === value}
                 onClick={() => pick(value)}
                 className={cn(
-                  'transition-colors',
+                  'relative transition-colors after:absolute after:-inset-x-1 after:-inset-y-3 @min-[40rem]:after:hidden',
                   zone === value
                     ? 'font-medium text-foreground'
                     : 'text-muted-foreground hover:text-foreground',

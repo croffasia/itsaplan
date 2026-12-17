@@ -131,8 +131,12 @@ export const gitSettingsRoutes = new Elysia({
     {
       teamManager: true,
       params: teamGitProviderConnectionParams,
-      response: { 204: t.Void(), ...commonErrors, ...errors(502) },
-      detail: { summary: 'Disconnect a team Git provider account and its managed webhooks' },
+      response: { 204: t.Void(), ...commonErrors },
+      detail: {
+        summary: 'Disconnect a team Git provider account and its managed webhooks',
+        description:
+          'Delete the connection and remove its webhooks at the provider. A webhook the provider does not remove stays there.',
+      },
     },
   )
   // Read on the same right as issues, whose development links already name these
@@ -251,11 +255,11 @@ export const gitSettingsRoutes = new Elysia({
     {
       permission: ['repositories', 'edit'],
       params: gitManagedRepositoryParams,
-      response: { 204: t.Void(), ...commonErrors, ...errors(502) },
+      response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Disconnect a repository and remove its managed webhook',
         description:
-          'Delete the repository connection and remove the webhook that Plan installed at the provider.',
+          'Delete the repository connection and remove the webhook that Plan installed at the provider. A webhook the provider does not remove stays there.',
       },
     },
   )

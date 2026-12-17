@@ -68,10 +68,8 @@
     }
   },
   "info": {
-    "team": "Squadra",
-    "teamHint": "Il nome sotto cui sono raggruppati i progetti della squadra.",
     "slug": "URL",
-    "slugHint": "Necessario per salvare le modifiche. Lettere minuscole, numeri e trattini.",
+    "slugHint": "I link alla squadra iniziano con questo. Lettere minuscole, numeri e trattini.",
     "slugInvalid": "Usa 2–40 lettere minuscole, numeri o trattini, iniziando con una lettera.",
     "slugRedirects": "Un'altra squadra o un altro workspace aveva questo URL. I suoi vecchi link smetteranno di funzionare.",
     "role": "Il tuo ruolo",
@@ -93,7 +91,6 @@
     }
   },
   "slugChange": {
-    "title": "Cambiare l'URL?",
     "redirect": "I link con <code>{from}</code> apriranno <code>{to}</code>.",
     "lost": "I link con <code>{previous}</code> smetteranno di funzionare.",
     "once": "Viene conservato solo l'ultimo URL precedente. Dopo la prossima modifica, i link con <code>{from}</code> smetteranno di funzionare.",
@@ -825,16 +822,14 @@
     "general": "Generale",
     "roles": {
       "owner": "Proprietario",
-      "admin": "Admin"
+      "admin": "Manager"
     },
     "titles": {
       "owner": "Proprietario del workspace",
-      "admin": "Admin del workspace"
+      "admin": "Manager del workspace"
     },
     "info": {
       "description": "Il workspace che possiede le tue squadre.",
-      "workspace": "Workspace",
-      "workspaceHint": "Il nome che tutti vedono per questo workspace.",
       "slugHint": "I link al workspace iniziano con questo. Lettere minuscole, numeri e trattini.",
       "slugOwnerOnly": "Solo il proprietario cambia l'URL.",
       "role": "Il tuo ruolo",
@@ -847,8 +842,20 @@
       "description": "Chi crea una squadra ne è il proprietario.",
       "ownerOnly": "Solo il proprietario cambia chi crea squadre.",
       "owner": "Solo il proprietario",
-      "managers": "Il proprietario e gli admin",
+      "managers": "Il proprietario e i manager",
       "members": "Tutti i membri delle sue squadre"
+    },
+    "joinRequests": {
+      "title": "Richieste di accesso",
+      "description": "Chi è fuori dal workspace chiede di entrarvi dalla propria schermata iniziale.",
+      "who": "Chi risponde",
+      "whoHint": "Ricevono ogni richiesta nella posta in arrivo e possono aggiungere la persona a qualsiasi progetto.",
+      "ownerOnly": "Solo il proprietario sceglie chi risponde alle richieste.",
+      "owner": "Solo il proprietario",
+      "managers": "Il proprietario e i manager",
+      "chosen": "Responsabili scelti",
+      "noneChosen": "Nessuno è scelto, quindi risponde il proprietario.",
+      "saved": "Impostazioni delle richieste salvate"
     },
     "runLimit": {
       "title": "Esecuzioni degli agenti contemporanee",
@@ -872,20 +879,20 @@
     },
     "managers": {
       "title": "Manager",
-      "description": "Il proprietario e gli admin gestiscono il workspace.",
-      "ownerOnly": "Il proprietario e gli admin gestiscono il workspace. Solo il proprietario aggiunge o rimuove gli admin.",
+      "description": "Il proprietario e i manager gestiscono il workspace.",
+      "ownerOnly": "Il proprietario e i manager gestiscono il workspace. Solo il proprietario aggiunge o rimuove i manager.",
       "person": "Persona",
       "role": "Ruolo",
-      "addAction": "Aggiungi admin",
-      "addTitle": "Aggiungi admin",
+      "addAction": "Aggiungi manager",
+      "addTitle": "Aggiungi manager",
       "addDescription": "Scegli qualcuno dalle squadre del workspace.",
       "search": "Cerca per nome o email",
       "noCandidates": "Nessuno da aggiungere",
-      "added": "{name} è ora un admin",
-      "removeAction": "Rimuovi admin",
-      "removeTitle": "Rimuovo {name} come admin?",
+      "added": "{name} è ora un manager",
+      "removeAction": "Rimuovi manager",
+      "removeTitle": "Rimuovo {name} come manager?",
       "removeDescription": "Resta nelle sue squadre ma non può più gestire il workspace.",
-      "removed": "{name} non è più un admin"
+      "removed": "{name} non è più un manager"
     },
     "scim": {
       "title": "SCIM",
@@ -1036,7 +1043,7 @@
     "teamCycles": "Cicli di squadra",
     "teamCyclesOn": "Tutti i progetti della squadra pianificano negli stessi cicli, creati in Home › Cicli.",
     "teamCyclesOff": "Ogni progetto gestisce i propri cicli.",
-    "managerOnly": "Lo modificano i proprietari e i manager della squadra e gli admin del workspace.",
+    "managerOnly": "Lo modificano i proprietari e i manager della squadra e i manager del workspace.",
     "on": "Attivo",
     "off": "Disattivo",
     "pastKept": "I cicli completati restano come sono.",

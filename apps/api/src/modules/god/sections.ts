@@ -9,6 +9,7 @@ const ROUTE_SECTIONS: Record<string, string[]> = {
   projects: ['projects'],
   roles: ['roles'],
   'auth-settings': ['authentication', 'general.workspaces', 'general.invites'],
+  'join-targets': ['authentication'],
   'project-defaults': ['general.project-defaults'],
   'sharing-settings': ['general.sharing'],
   'agent-settings': ['general.agents'],

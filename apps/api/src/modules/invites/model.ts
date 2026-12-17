@@ -107,7 +107,10 @@ export const receivedInvitesQuery = t.Object(pageQueryFields);
 export const ReceivedInvitePageResponse = pageResponse(
   t.Object({
     token: t.String(),
+    workspaceId: t.Number(),
     workspaceName: t.Nullable(t.String()),
+    workspaceColor: t.Nullable(t.String()),
+    workspaceImage: t.Nullable(t.String()),
     teamName: t.String(),
     teamImage: t.Nullable(t.String()),
     projectKey: t.Nullable(t.String()),

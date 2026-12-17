@@ -3,7 +3,8 @@ import type { StateType } from '@/lib/api/endpoints/columns';
 
 // Inbox notifications. Each row is enriched with the issue or the document and the
 // place it is in, so the list renders without extra calls.
-export type NotificationType = 'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted';
+export type NotificationType =
+  'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted' | 'join_request';
 
 // The issue fields are set on an issue's notification, the document fields on a
 // document's.
@@ -41,6 +42,8 @@ export interface Notification {
   toState: string | null;
   // Only a 'reacted' notification has it.
   reactionEmoji: string | null;
+  // Only a 'join_request' notification has it: the request to join the workspace.
+  joinRequestId: number | null;
 }
 
 export interface NotificationCursor {

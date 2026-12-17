@@ -564,6 +564,36 @@ async function startOnRunningRelease(userId: string, headers?: Headers): Promise
     .onConflictDoNothing();
 }
 
+// What happens to an account once its address may be used: at sign-up, or when it is confirmed
+// where the instance requires confirmation, by the link, a magic link, a provider or god.
+// apps/api sets it (autoJoin in the auth settings): the seat and lock checks it needs are the
+// api's. It runs once per account, marked by readyAt. A failure is logged and never fails the
+// sign-up.
+type AccountReadyHandler = (account: { id: string; email: string }) => Promise<void>;
+let onAccountReady: AccountReadyHandler = async () => {};
+
+export function setAccountReadyHandler(next: AccountReadyHandler): void {
+  onAccountReady = next;
+}
+
+export async function accountReady(account: { id: string; email: string }): Promise<void> {
+  const [first] = await db
+    .update(schema.user)
+    .set({ readyAt: new Date() })
+    .where(and(eq(schema.user.id, account.id), isNull(schema.user.readyAt)))
+    .returning({ id: schema.user.id });
+  if (!first) return;
+  try {
+    await onAccountReady(account);
+  } catch (err) {
+    console.error('[auth] account ready handler failed:', err);
+  }
+}
+
+async function addressUsable(account: { emailVerified: boolean }): Promise<boolean> {
+  return account.emailVerified || !(await getAuthSettings()).requireEmailVerification;
+}
+
 // After an account stops owning a workspace (it deleted or handed over its own), so the
 // next request makes it a fresh one while personal workspaces are on.
 export function forgetPersonalWorkspace(userId: string): void {
@@ -763,6 +793,13 @@ function createAuth() {
           input: false,
           returned: false,
         },
+        // When the account was set up once its address could be used (accountReady).
+        readyAt: {
+          type: 'date',
+          required: false,
+          input: false,
+          returned: false,
+        },
       },
     },
 
@@ -933,6 +970,14 @@ function createAuth() {
           after: async (user, ctx) => {
             await ensurePersonalWorkspace(user);
             await startOnRunningRelease(user.id, ctx?.headers);
+            if (await addressUsable(user)) await accountReady(user);
+          },
+        },
+        // Every confirmation of an address updates the account through here: the link, a magic
+        // link and a provider that vouches for it.
+        update: {
+          after: async (user) => {
+            if (await addressUsable(user)) await accountReady(user);
           },
         },
       },
@@ -1107,9 +1152,17 @@ function createAuth() {
 let instance: ReturnType<typeof createAuth> | undefined;
 const instanceOf = () => (instance ??= createAuth());
 
+// The instance is built on first use. A copy of its keys, as the better-auth CLI makes of the
+// config it loads (auth:generate), reads the built instance too.
 export const auth = new Proxy({} as ReturnType<typeof createAuth>, {
   get: (_target, key) => Reflect.get(instanceOf(), key),
   has: (_target, key) => Reflect.has(instanceOf(), key),
+  ownKeys: () => Reflect.ownKeys(instanceOf()),
+  getOwnPropertyDescriptor: (_target, key) => {
+    const descriptor = Reflect.getOwnPropertyDescriptor(instanceOf(), key);
+    // A proxy may not report a property its empty target lacks as non-configurable.
+    return descriptor && { ...descriptor, configurable: true };
+  },
 });
 
 export type Auth = typeof auth;
@@ -1175,6 +1228,7 @@ export {
 export type {
   RegistrationMode,
   AuthSettings,
+  AutoJoin,
   InstanceEmailDto,
   InstanceEmailPatch,
   EmailTemplateSettings,

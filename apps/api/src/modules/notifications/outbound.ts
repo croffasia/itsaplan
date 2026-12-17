@@ -27,7 +27,7 @@ import { getDiscordUserIds } from '#modules/discord/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
 import { commentUrl, documentUrl, issueUrl, webTeamPath } from '#modules/teams/ref';
-import type { NotificationType, NewNotificationRow } from './service';
+import type { EventType, NewNotificationRow } from './service';
 
 // Outbound notification delivery: turns the inbox notification rows produced by an
 // issue or document event into notification_delivery outbox rows. Delivery is per
@@ -78,7 +78,7 @@ async function readStateChange(activityId: number): Promise<StateChange | null> 
   return { from, to };
 }
 
-const EMAIL_TEMPLATE: Record<NotificationType, CoreEmailKey> = {
+const EMAIL_TEMPLATE: Record<EventType, CoreEmailKey> = {
   assigned: 'assigned',
   mentioned: 'mentioned',
   commented: 'commented',
@@ -91,7 +91,7 @@ const EMAIL_TEMPLATE: Record<NotificationType, CoreEmailKey> = {
 // Issue-centric third person, matching the email copy without repeating the
 // second-person address.
 function eventAction(
-  type: NotificationType,
+  type: EventType,
   actor: string,
   stateChange: StateChange | null,
   emoji: string,
@@ -112,7 +112,7 @@ function eventAction(
   }
 }
 
-const EVENT_EMOJI: Record<NotificationType, string> = {
+const EVENT_EMOJI: Record<EventType, string> = {
   assigned: '📌',
   mentioned: '💬',
   commented: '💬',
@@ -123,7 +123,7 @@ const EVENT_EMOJI: Record<NotificationType, string> = {
 // Telegram copy. Rendered as HTML (parse_mode HTML) with the issue reference as a
 // clickable link, plus a plain-text fallback.
 function telegramPayload(
-  type: NotificationType,
+  type: EventType,
   ref: string,
   title: string,
   action: string,
@@ -250,11 +250,11 @@ function pushPayload(
 }
 
 interface Messages {
-  email: (type: NotificationType, locale: Locale) => Promise<DeliveryPayload>;
-  telegram: (type: NotificationType) => DeliveryPayload;
-  slack: (type: NotificationType) => DeliveryPayload;
-  discord: (type: NotificationType) => DeliveryPayload;
-  push: (type: NotificationType, notificationId: number) => DeliveryPayload;
+  email: (type: EventType, locale: Locale) => Promise<DeliveryPayload>;
+  telegram: (type: EventType) => DeliveryPayload;
+  slack: (type: EventType) => DeliveryPayload;
+  discord: (type: EventType) => DeliveryPayload;
+  push: (type: EventType, notificationId: number) => DeliveryPayload;
 }
 
 // The copy of one event, about the issue or the document its rows point at. Null when
@@ -469,7 +469,7 @@ export async function enqueueOutbound(
 
   // Everyone told the same thing in one language gets the same email, composed once.
   const emails = new Map<string, Promise<DeliveryPayload>>();
-  const emailFor = (type: NotificationType, locale: Locale) => {
+  const emailFor = (type: EventType, locale: Locale) => {
     const key = `${type}:${locale}`;
     const email = emails.get(key) ?? messages.email(type, locale);
     emails.set(key, email);

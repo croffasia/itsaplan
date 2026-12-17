@@ -280,7 +280,28 @@
     "emailRateLimitHint": "Dakikada, şifre sıfırlama ve e-posta doğrulama iletileri için.",
     "magicLinkRateLimit": "Giriş bağlantısı istekleri",
     "magicLinkRateLimitHint": "Dakikada, giriş bağlantısı isteme ve açma için.",
-    "signInLimitInvalid": "1 ile {max} arasında bir tam sayı girin."
+    "signInLimitInvalid": "1 ile {max} arasında bir tam sayı girin.",
+    "autoJoin": {
+      "title": "Yeni hesaplar",
+      "hint": "Davetsiz oluşturulan hesap. Kayıtta ya da onay zorunluysa e-postası onaylanınca katılır.",
+      "mode": "Davet olmadan",
+      "modeHint": "Hesap bir çalışma alanı sahibinden kendisini eklemesini ister ya da kendiliğinden bir takıma katılır.",
+      "request": "Katılma isteği gönderir",
+      "auto": "Takıma katılır",
+      "noTeams": "Önce bir takım oluşturun.",
+      "team": "Takım",
+      "teamHint": "Hesabın katıldığı takım.",
+      "rank": "Takımdaki rütbe",
+      "rankHint": "Yönetici takımda proje oluşturur.",
+      "member": "Üye",
+      "manager": "Yönetici",
+      "project": "Proje",
+      "projectHint": "Hesabın da katıldığı takım projesi.",
+      "noProject": "Proje yok",
+      "role": "Projedeki rol",
+      "roleHint": "Hesabın projede yapabilecekleri.",
+      "defaultRole": "Varsayılan rol"
+    }
   },
   "hotkeys": {
     "saved": "Klavye kısayolları kaydedildi"

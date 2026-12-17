@@ -68,10 +68,8 @@
     }
   },
   "info": {
-    "team": "Équipe",
-    "teamHint": "Le nom sous lequel les projets de l'équipe sont regroupés.",
     "slug": "URL",
-    "slugHint": "Obligatoire pour enregistrer les modifications. Lettres minuscules, chiffres et tirets.",
+    "slugHint": "Les liens vers l’équipe commencent par lui. Lettres minuscules, chiffres et tirets.",
     "slugInvalid": "Utilisez 2 à 40 lettres minuscules, chiffres ou tirets, en commençant par une lettre.",
     "slugRedirects": "Une autre équipe ou un autre espace de travail avait cette URL. Ses anciens liens ne fonctionneront plus.",
     "role": "Votre rôle",
@@ -93,7 +91,6 @@
     }
   },
   "slugChange": {
-    "title": "Changer l'URL ?",
     "redirect": "Les liens avec <code>{from}</code> ouvriront <code>{to}</code>.",
     "lost": "Les liens avec <code>{previous}</code> ne fonctionneront plus.",
     "once": "Seule la dernière ancienne URL est conservée. Après le prochain changement, les liens avec <code>{from}</code> ne fonctionneront plus.",
@@ -825,16 +822,14 @@
     "general": "Général",
     "roles": {
       "owner": "Propriétaire",
-      "admin": "Administrateur"
+      "admin": "Responsable"
     },
     "titles": {
       "owner": "Propriétaire de l'espace",
-      "admin": "Administrateur de l'espace"
+      "admin": "Responsable de l'espace"
     },
     "info": {
       "description": "L'espace de travail auquel appartiennent vos équipes.",
-      "workspace": "Espace de travail",
-      "workspaceHint": "Le nom que tout le monde voit.",
       "slugHint": "Les liens vers l’espace de travail commencent par lui. Lettres minuscules, chiffres et tirets.",
       "slugOwnerOnly": "Seul le propriétaire modifie l'URL.",
       "role": "Votre rôle",
@@ -847,8 +842,20 @@
       "description": "Qui crée une équipe en est le propriétaire.",
       "ownerOnly": "Seul le propriétaire décide qui crée des équipes.",
       "owner": "Seulement le propriétaire",
-      "managers": "Le propriétaire et les administrateurs",
+      "managers": "Le propriétaire et les responsables",
       "members": "Tous les membres de ses équipes"
+    },
+    "joinRequests": {
+      "title": "Demandes d’accès",
+      "description": "Les personnes extérieures à l’espace de travail demandent à le rejoindre depuis leur écran d’accueil.",
+      "who": "Qui répond",
+      "whoHint": "Reçoivent chaque demande dans la boîte de réception et peuvent ajouter la personne à n’importe quel projet.",
+      "ownerOnly": "Seul le propriétaire choisit qui répond aux demandes.",
+      "owner": "Seul le propriétaire",
+      "managers": "Le propriétaire et les responsables",
+      "chosen": "Responsables choisis",
+      "noneChosen": "Personne n’est choisi, c’est donc le propriétaire qui répond.",
+      "saved": "Réglages des demandes enregistrés"
     },
     "runLimit": {
       "title": "Exécutions d'agents simultanées",
@@ -872,20 +879,20 @@
     },
     "managers": {
       "title": "Responsables",
-      "description": "Le propriétaire et les administrateurs gèrent l'espace de travail.",
-      "ownerOnly": "Le propriétaire et les administrateurs gèrent l'espace de travail. Seul le propriétaire ajoute ou retire des administrateurs.",
+      "description": "Le propriétaire et les responsables gèrent l'espace de travail.",
+      "ownerOnly": "Le propriétaire et les responsables gèrent l'espace de travail. Seul le propriétaire ajoute ou retire des responsables.",
       "person": "Personne",
       "role": "Rôle",
-      "addAction": "Ajouter un administrateur",
-      "addTitle": "Ajouter un administrateur",
+      "addAction": "Ajouter un responsable",
+      "addTitle": "Ajouter un responsable",
       "addDescription": "Choisissez quelqu'un dans les équipes de l'espace de travail.",
       "search": "Rechercher par nom ou e-mail",
       "noCandidates": "Personne à ajouter",
-      "added": "{name} est maintenant administrateur",
-      "removeAction": "Retirer l'administrateur",
-      "removeTitle": "Retirer {name} des administrateurs ?",
+      "added": "{name} est maintenant responsable",
+      "removeAction": "Retirer le responsable",
+      "removeTitle": "Retirer {name} des responsables ?",
       "removeDescription": "Cette personne reste dans ses équipes, mais ne peut plus gérer l'espace de travail.",
-      "removed": "{name} n'est plus administrateur"
+      "removed": "{name} n'est plus responsable"
     },
     "scim": {
       "title": "SCIM",
@@ -1036,7 +1043,7 @@
     "teamCycles": "Cycles d'équipe",
     "teamCyclesOn": "Tous les projets de l'équipe planifient dans les mêmes cycles, créés dans Accueil › Cycles.",
     "teamCyclesOff": "Chaque projet gère ses propres cycles.",
-    "managerOnly": "Les propriétaires et les managers de l'équipe et les administrateurs de l'espace le modifient.",
+    "managerOnly": "Les propriétaires et les managers de l'équipe et les responsables de l'espace le modifient.",
     "on": "Activé",
     "off": "Désactivé",
     "pastKept": "Les cycles terminés restent tels quels.",

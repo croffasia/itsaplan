@@ -501,6 +501,6 @@
     "workspaceEveryone": "Everyone in the workspace",
     "selected": "Selected people",
     "teamAdmins": "Owners and managers can always edit.",
-    "workspaceAdmins": "The owner and admins can always edit."
+    "workspaceAdmins": "The owner and managers can always edit."
   }
 }

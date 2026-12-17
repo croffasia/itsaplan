@@ -271,7 +271,7 @@
     },
     "documentTemplates": {
       "title": "範本",
-      "description": "工作區中每個專案都能使用的頁面範本和區塊。只有工作區的所有者和管理員能看到此頁面。",
+      "description": "工作區中每個專案都能使用的頁面範本和區塊。只有工作區的所有者和管理者能看到此頁面。",
       "pages": "頁面範本",
       "pagesPlans": "It's a Plan Pro 的 Team 和 Pro 方案，以及 It's a Plan Cloud 的所有方案中可用。",
       "blocks": "區塊",

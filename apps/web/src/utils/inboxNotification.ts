@@ -15,8 +15,10 @@ import {
 
 type EventMessages = ReturnType<typeof useTranslations<'inbox.event'>>;
 
-// What a notification is about: the document, or the issue by its identifier and title.
+// What a notification is about: the person asking to join, the document, or the issue by its
+// identifier and title.
 export function notificationSubject(n: Notification, untitled: string): string {
+  if (n.joinRequestId != null) return n.actorName ?? '';
   return n.documentId != null
     ? [n.documentIcon, n.documentTitle?.trim() || untitled].filter(Boolean).join(' ')
     : `${n.projectKey}-${n.issueSeq} ${n.issueTitle}`;

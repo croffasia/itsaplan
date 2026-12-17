@@ -68,10 +68,8 @@
     }
   },
   "info": {
-    "team": "团队",
-    "teamHint": "团队项目归属的名称。",
     "slug": "URL",
-    "slugHint": "保存更改前必须填写。仅限小写字母、数字和连字符。",
+    "slugHint": "团队的链接以它开头。小写字母、数字和连字符。",
     "slugInvalid": "请使用 2–40 个小写字母、数字或连字符，并以字母开头。",
     "slugRedirects": "另一个团队或工作区曾使用此 URL。它的旧链接将失效。",
     "role": "你的角色",
@@ -93,7 +91,6 @@
     }
   },
   "slugChange": {
-    "title": "更改 URL？",
     "redirect": "含 <code>{from}</code> 的链接将打开 <code>{to}</code>。",
     "lost": "含 <code>{previous}</code> 的链接将失效。",
     "once": "只保留最近一个旧 URL。下次更改后，含 <code>{from}</code> 的链接将失效。",
@@ -825,16 +822,14 @@
     "general": "常规",
     "roles": {
       "owner": "所有者",
-      "admin": "管理员"
+      "admin": "管理者"
     },
     "titles": {
       "owner": "工作区所有者",
-      "admin": "工作区管理员"
+      "admin": "工作区管理者"
     },
     "info": {
       "description": "你的团队所属的工作区。",
-      "workspace": "工作区",
-      "workspaceHint": "所有人都能看到的名称。",
       "slugHint": "工作区的链接以它开头。小写字母、数字和连字符。",
       "slugOwnerOnly": "只有所有者可以更改 URL。",
       "role": "你的角色",
@@ -847,8 +842,20 @@
       "description": "创建团队的人即为其所有者。",
       "ownerOnly": "只有所有者可以决定谁能创建团队。",
       "owner": "仅所有者",
-      "managers": "所有者和管理员",
+      "managers": "所有者和管理者",
       "members": "其团队中的所有人"
+    },
+    "joinRequests": {
+      "title": "加入请求",
+      "description": "工作区外的人可以在起始页申请加入。",
+      "who": "由谁处理",
+      "whoHint": "他们会在收件箱收到每个请求，并可以把对方加入任意项目。",
+      "ownerOnly": "只有所有者能决定由谁处理请求。",
+      "owner": "仅所有者",
+      "managers": "所有者和管理者",
+      "chosen": "指定的管理者",
+      "noneChosen": "未指定任何人，因此由所有者处理。",
+      "saved": "请求设置已保存"
     },
     "runLimit": {
       "title": "代理同时运行数",
@@ -872,20 +879,20 @@
     },
     "managers": {
       "title": "管理者",
-      "description": "所有者和管理员管理工作区。",
-      "ownerOnly": "所有者和管理员管理工作区。只有所有者可以添加或移除管理员。",
+      "description": "所有者和管理者管理工作区。",
+      "ownerOnly": "所有者和管理者管理工作区。只有所有者可以添加或移除管理者。",
       "person": "成员",
       "role": "角色",
-      "addAction": "添加管理员",
-      "addTitle": "添加管理员",
+      "addAction": "添加管理者",
+      "addTitle": "添加管理者",
       "addDescription": "从工作区的团队中选择一个人。",
       "search": "按姓名或邮箱搜索",
       "noCandidates": "没有可添加的人",
-      "added": "{name} 现在是管理员",
-      "removeAction": "移除管理员",
-      "removeTitle": "将 {name} 从管理员中移除？",
+      "added": "{name} 现在是管理者",
+      "removeAction": "移除管理者",
+      "removeTitle": "将 {name} 从管理者中移除？",
       "removeDescription": "对方仍留在自己的团队中，但无法再管理工作区。",
-      "removed": "{name} 不再是管理员"
+      "removed": "{name} 不再是管理者"
     },
     "scim": {
       "title": "SCIM",
@@ -1036,7 +1043,7 @@
     "teamCycles": "团队周期",
     "teamCyclesOn": "团队的所有项目使用同一组周期，在首页 › 周期中创建。",
     "teamCyclesOff": "每个项目管理自己的周期。",
-    "managerOnly": "由团队所有者和管理者以及工作区管理员更改。",
+    "managerOnly": "由团队所有者和管理者以及工作区管理者更改。",
     "on": "开启",
     "off": "关闭",
     "pastKept": "已完成的周期保持不变。",

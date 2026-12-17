@@ -142,6 +142,7 @@
     "project": "Project",
     "projectHint": "The key prefixes every issue and cannot change.",
     "key": "Key",
+    "ownerOnly": "Only a project owner changes the name and description.",
     "features": "Features",
     "featuresHint": "Sections this project shows. Turning one off hides it and keeps its content.",
     "featureHints": {

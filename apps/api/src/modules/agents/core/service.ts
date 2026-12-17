@@ -1049,9 +1049,15 @@ export async function createAgent(
   const roleId = await getDefaultRoleId();
 
   const agentId = await db.transaction(async (tx) => {
-    await tx
-      .insert(user)
-      .values({ id: userId, name: input.name, email, emailVerified: false, role: 'user' });
+    await tx.insert(user).values({
+      id: userId,
+      name: input.name,
+      email,
+      emailVerified: false,
+      role: 'user',
+      // An agent's account is set up by its team: autoJoin never applies to it.
+      readyAt: new Date(),
+    });
     try {
       const [row] = await tx
         .insert(aiAgent)

@@ -280,7 +280,28 @@
     "emailRateLimitHint": "Per menit, untuk email atur ulang kata sandi dan konfirmasi email.",
     "magicLinkRateLimit": "Permintaan tautan masuk",
     "magicLinkRateLimitHint": "Per menit, untuk meminta dan membuka tautan masuk.",
-    "signInLimitInvalid": "Masukkan bilangan bulat dari 1 sampai {max}."
+    "signInLimitInvalid": "Masukkan bilangan bulat dari 1 sampai {max}.",
+    "autoJoin": {
+      "title": "Akun baru",
+      "hint": "Akun yang dibuat tanpa undangan. Akun bergabung saat mendaftar, atau setelah email dikonfirmasi jika konfirmasi diwajibkan.",
+      "mode": "Tanpa undangan",
+      "modeHint": "Akun meminta pemilik workspace menambahkannya, atau langsung bergabung ke tim.",
+      "request": "Minta bergabung",
+      "auto": "Bergabung ke tim",
+      "noTeams": "Buat tim terlebih dahulu.",
+      "team": "Tim",
+      "teamHint": "Tim yang diikuti akun.",
+      "rank": "Tingkat di tim",
+      "rankHint": "Manajer membuat proyek di tim.",
+      "member": "Anggota",
+      "manager": "Manajer",
+      "project": "Proyek",
+      "projectHint": "Proyek tim yang juga diikuti akun.",
+      "noProject": "Tanpa proyek",
+      "role": "Peran di proyek",
+      "roleHint": "Apa yang boleh dilakukan akun di proyek.",
+      "defaultRole": "Peran bawaan"
+    }
   },
   "hotkeys": {
     "saved": "Pintasan keyboard disimpan"

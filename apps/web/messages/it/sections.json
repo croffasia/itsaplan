@@ -271,7 +271,7 @@
     },
     "documentTemplates": {
       "title": "Modelli",
-      "description": "Modelli di pagina e blocchi da cui può partire ogni progetto del workspace. Solo il proprietario e gli admin del workspace vedono questa pagina.",
+      "description": "Modelli di pagina e blocchi da cui può partire ogni progetto del workspace. Solo il proprietario e i manager del workspace vedono questa pagina.",
       "pages": "Modelli di pagina",
       "pagesPlans": "In It's a Plan Pro con i piani Team e Pro, e in It's a Plan Cloud con qualsiasi piano.",
       "blocks": "Blocchi",

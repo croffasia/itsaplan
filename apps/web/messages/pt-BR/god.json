@@ -280,7 +280,28 @@
     "emailRateLimitHint": "Por minuto, para e-mails de redefinição de senha e de confirmação.",
     "magicLinkRateLimit": "Pedidos de links de login",
     "magicLinkRateLimitHint": "Por minuto, para pedir e abrir links de login.",
-    "signInLimitInvalid": "Informe um número inteiro entre 1 e {max}."
+    "signInLimitInvalid": "Informe um número inteiro entre 1 e {max}.",
+    "autoJoin": {
+      "title": "Novas contas",
+      "hint": "Uma conta criada sem convite. Ela entra no cadastro ou, quando a confirmação é obrigatória, depois de confirmar o e-mail.",
+      "mode": "Sem convite",
+      "modeHint": "A conta pede ao proprietário de um workspace para adicioná-la ou entra sozinha em uma equipe.",
+      "request": "Pede acesso",
+      "auto": "Entra em uma equipe",
+      "noTeams": "Crie uma equipe primeiro.",
+      "team": "Equipe",
+      "teamHint": "A equipe em que a conta entra.",
+      "rank": "Nível na equipe",
+      "rankHint": "Um gerente cria projetos na equipe.",
+      "member": "Membro",
+      "manager": "Gerente",
+      "project": "Projeto",
+      "projectHint": "Um projeto da equipe em que a conta também entra.",
+      "noProject": "Nenhum projeto",
+      "role": "Função no projeto",
+      "roleHint": "O que a conta pode fazer no projeto.",
+      "defaultRole": "Função padrão"
+    }
   },
   "hotkeys": {
     "saved": "Atalhos de teclado salvos"

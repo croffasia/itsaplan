@@ -44,8 +44,27 @@ export const searchPageQuery = t.Object({
   ...pageQueryFields,
 });
 
+const AutoJoin = t.Object(
+  {
+    teamId: t.Integer({ minimum: 1 }),
+    teamRole: t.Union([t.Literal('member'), t.Literal('manager')]),
+    projectId: t.Nullable(
+      t.Integer({ minimum: 1, description: 'A project of the team to join too.' }),
+    ),
+    roleId: t.Nullable(
+      t.Integer({ minimum: 1, description: 'The role in the project. Null: the default role.' }),
+    ),
+  },
+  {
+    description:
+      'Where a new account with no invitation joins on its own, once its address may be used. ' +
+      'Null: it asks to join workspaces.',
+  },
+);
+
 export const AuthSettingsResponse = t.Object({
   registration: t.UnionEnum([...REGISTRATION_MODES]),
+  autoJoin: t.Nullable(AutoJoin),
   requireEmailVerification: t.Boolean(),
   magicLink: t.Boolean(),
   emailPassword: t.Boolean(),
@@ -73,6 +92,7 @@ export const AuthSettingsBody = t.Object({
   // t.UnionEnum defaults to its first value, which would fill in the mode for a request
   // that leaves it out and so reset it; the update is partial.
   registration: t.Optional(t.UnionEnum([...REGISTRATION_MODES], { default: undefined })),
+  autoJoin: t.Optional(t.Nullable(AutoJoin)),
   requireEmailVerification: t.Optional(t.Boolean()),
   magicLink: t.Optional(t.Boolean()),
   emailPassword: t.Optional(t.Boolean()),
@@ -369,5 +389,19 @@ export const InstanceTeamMemberPageResponse = pageResponse(
     isAgent: t.Boolean(),
     role: t.UnionEnum(['owner', 'manager', 'member', 'agent']),
     joinedAt: t.String(),
+  }),
+);
+
+export const JoinTargetListResponse = t.Array(
+  t.Object({
+    id: t.Number(),
+    name: t.String(),
+    image: t.Nullable(t.String()),
+    workspaceId: t.Number(),
+    workspaceName: t.String(),
+    workspaceColor: t.Nullable(t.String()),
+    workspaceImage: t.Nullable(t.String()),
+    projects: t.Array(t.Object({ id: t.Number(), key: t.String(), name: t.String() })),
+    roles: t.Array(t.Object({ id: t.Number(), name: t.String(), isDefault: t.Boolean() })),
   }),
 );

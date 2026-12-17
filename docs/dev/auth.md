@@ -49,7 +49,7 @@ The mail From address falls back to env (`EMAIL_FROM`, then `NOTIFICATIONS_EMAIL
 
 - `app_setting` key `auth` → `{ registration, requireEmailVerification, magicLink,
   emailPassword, trustProviderEmails, personalWorkspaces, inviteTtlDays, inviteSearch,
-  allowedEmailDomains, signInRateLimit, emailRateLimit, magicLinkRateLimit }`.
+  allowedEmailDomains, signInRateLimit, emailRateLimit, magicLinkRateLimit, autoJoin }`.
 - `app_secret` keys `auth.email`, `auth.google`, `auth.oidc` and `auth.scim` → the mail
   provider, Google, the OIDC provider and the instance's SCIM token, set in god mode.
 - `app_secret` key `workspace.<id>.scim` → a workspace's SCIM token, set by the workspace owner.
@@ -110,6 +110,18 @@ With confirmation required, sign-up opens no session. A new address gets its use
 that already has an account gets a made-up user, the same `token: null` and no mail, so the answer
 does not reveal that the address is taken. The web sign-up shows a "confirm your email" screen for
 both instead of entering the app, and the link opens the session (`autoSignInAfterVerification`).
+
+## Account set-up
+
+An account is set up once, when its address may first be used. The api then runs auto-join (see
+[Auto-join](access-model.md#auto-join)).
+
+- Without `requireEmailVerification`, set-up runs at sign-up.
+- With it, set-up runs when the address is confirmed: by the link, a magic link, a Google or OIDC
+  sign-in that confirms it, or god's confirmation in god mode.
+- The `ready_at` column of `user` marks a set-up account, so set-up never runs twice.
+- An account that SCIM or an agent creates is marked at creation and never set up.
+- A failed set-up is logged and does not fail the sign-up.
 
 ## Rate limits on sign-in
 

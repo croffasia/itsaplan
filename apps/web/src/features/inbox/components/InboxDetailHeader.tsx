@@ -18,7 +18,13 @@ export default function InboxDetailHeader({
   refs: NotificationRefs;
   notification: Pick<
     Notification,
-    'projectId' | 'documentTeamId' | 'issueSeq' | 'issueCommentId' | 'documentId' | 'documentTitle'
+    | 'projectId'
+    | 'documentTeamId'
+    | 'issueSeq'
+    | 'issueCommentId'
+    | 'documentId'
+    | 'documentTitle'
+    | 'joinRequestId'
   >;
   isMobile: boolean;
   onBack: () => void;
@@ -29,10 +35,9 @@ export default function InboxDetailHeader({
   const tDocuments = useTranslations('documents');
   const openLabel = tIssue('openAsPage');
   const href = notificationPath(n, ws, refs);
-  const label =
-    n.documentId != null
-      ? n.documentTitle?.trim() || tDocuments('untitled')
-      : `${splitProjectRef(refs.project ?? '').key}-${n.issueSeq}`;
+  let label = `${splitProjectRef(refs.project ?? '').key}-${n.issueSeq}`;
+  if (n.joinRequestId != null) label = t('joinRequest.label');
+  else if (n.documentId != null) label = n.documentTitle?.trim() || tDocuments('untitled');
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4 sm:px-6 xl:px-10">

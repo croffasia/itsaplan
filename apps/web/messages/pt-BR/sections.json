@@ -271,7 +271,7 @@
     },
     "documentTemplates": {
       "title": "Modelos",
-      "description": "Modelos de página e blocos que todo projeto do workspace pode usar como ponto de partida. Só o dono e os administradores do workspace veem esta página.",
+      "description": "Modelos de página e blocos que todo projeto do workspace pode usar como ponto de partida. Só o dono e os gestores do workspace veem esta página.",
       "pages": "Modelos de página",
       "pagesPlans": "No It's a Plan Pro nos planos Team e Pro, e no It's a Plan Cloud em qualquer plano.",
       "blocks": "Blocos",

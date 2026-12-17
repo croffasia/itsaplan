@@ -65,12 +65,7 @@ export default function Home() {
     workspaces?.find((one) => one.role === 'owner') ?? workspaces?.find((one) => one.canCreateTeam);
 
   if (teams && workspaces && !managedTeam && projects?.length === 0) {
-    if (teams.length === 0 && !teamWorkspace)
-      return (
-        <InviteStart>
-          <NoTeamStart />
-        </InviteStart>
-      );
+    if (teams.length === 0 && !teamWorkspace) return <NoTeamStart />;
     return (
       <InviteStart>
         <StartEmpty

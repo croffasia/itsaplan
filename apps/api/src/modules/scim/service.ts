@@ -279,6 +279,8 @@ export async function createScimUser(
           // derives it. The identity provider does not supply one.
           username: await generateUsername(email),
           active: instanceWide ? input.active : true,
+          // The directory sets the account up: autoJoin never applies to it.
+          readyAt: new Date(),
         })
         .returning({ id: user.id });
       id = created!.id;

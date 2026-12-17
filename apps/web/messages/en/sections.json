@@ -271,7 +271,7 @@
     },
     "documentTemplates": {
       "title": "Templates",
-      "description": "Page templates and blocks every project of the workspace can start from. Only the workspace's owner and admins see this page.",
+      "description": "Page templates and blocks every project of the workspace can start from. Only the workspace's owner and managers see this page.",
       "pages": "Page templates",
       "pagesPlans": "In It's a Plan Pro on the Team and Pro plans, and on every plan of It's a Plan Cloud.",
       "blocks": "Blocks",

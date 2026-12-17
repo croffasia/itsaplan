@@ -142,6 +142,7 @@
     "project": "Proje",
     "projectHint": "Proje anahtarı her işin ön eki olur ve değiştirilemez.",
     "key": "Anahtar",
+    "ownerOnly": "Adı ve açıklamayı yalnızca bir proje sahibi değiştirir.",
     "features": "Özellikler",
     "featuresHint": "Bu projenin gösterdiği bölümler. Birini kapatmak onu gizler ancak içeriğini korur.",
     "featureHints": {

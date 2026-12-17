@@ -17,7 +17,8 @@
     "mentioned": "Menzionata",
     "commented": "Commentata",
     "state_changed": "Stato modificato",
-    "reacted": "Reagita"
+    "reacted": "Reagita",
+    "join_request": "Richieste di accesso"
   },
   "actions": {
     "markRead": "Segna come letta",
@@ -35,6 +36,25 @@
     "commented": "{who} ha commentato",
     "stateChanged": "{who} ha cambiato lo stato da {from} a {to}",
     "stateChangedPlain": "{who} ha cambiato lo stato",
-    "reacted": "{who} ha reagito al tuo commento con {emoji}"
+    "reacted": "{who} ha reagito al tuo commento con {emoji}",
+    "join_request": "Chiede di entrare nel workspace"
+  },
+  "joinRequest": {
+    "label": "Richiesta di accesso",
+    "title": "{name} chiede di entrare in {workspace}",
+    "confirmed": "Email confermata",
+    "signedUp": "Registrato il {date}",
+    "project": "Progetto",
+    "role": "Ruolo",
+    "noProjects": "Questo workspace non ha ancora progetti. Creane uno per aggiungere {name}.",
+    "add": "Aggiungi al progetto",
+    "decline": "Rifiuta",
+    "activity": "Attività",
+    "asked": "<b>{name}</b> ha chiesto di entrare in {workspace}",
+    "added": "<b>{who}</b> ha aggiunto {name} a {project} come {role}",
+    "declined": "<b>{who}</b> ha rifiutato la richiesta",
+    "someone": "Qualcuno",
+    "undo": "Annulla",
+    "loadFailed": "Impossibile caricare la richiesta."
   }
 }

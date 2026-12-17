@@ -280,7 +280,28 @@
     "emailRateLimitHint": "Per minute, for password reset and email confirmation messages.",
     "magicLinkRateLimit": "Sign-in link requests",
     "magicLinkRateLimitHint": "Per minute, for requesting and opening sign-in links.",
-    "signInLimitInvalid": "Enter a whole number from 1 to {max}."
+    "signInLimitInvalid": "Enter a whole number from 1 to {max}.",
+    "autoJoin": {
+      "title": "New accounts",
+      "hint": "An account made without an invitation. It joins at sign-up, or once its email is confirmed where confirmation is required.",
+      "mode": "Without an invitation",
+      "modeHint": "The account asks a workspace owner to add it, or joins a team on its own.",
+      "request": "Asks to join",
+      "auto": "Joins a team",
+      "noTeams": "Create a team first.",
+      "team": "Team",
+      "teamHint": "The team the account joins.",
+      "rank": "Rank in the team",
+      "rankHint": "A manager creates projects in the team.",
+      "member": "Member",
+      "manager": "Manager",
+      "project": "Project",
+      "projectHint": "A project of the team the account joins too.",
+      "noProject": "No project",
+      "role": "Role in the project",
+      "roleHint": "What the account may do in the project.",
+      "defaultRole": "Default role"
+    }
   },
   "hotkeys": {
     "saved": "Keyboard shortcuts saved"

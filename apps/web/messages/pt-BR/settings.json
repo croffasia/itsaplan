@@ -142,6 +142,7 @@
     "project": "Projeto",
     "projectHint": "A chave prefixa cada issue e não pode mudar.",
     "key": "Chave",
+    "ownerOnly": "Só um proprietário do projeto altera o nome e a descrição.",
     "features": "Recursos",
     "featuresHint": "Seções que este projeto mostra. Desativar uma a oculta e mantém seu conteúdo.",
     "featureHints": {

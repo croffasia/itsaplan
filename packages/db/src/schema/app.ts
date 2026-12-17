@@ -69,6 +69,9 @@ export const workspace = pgTable(
     // Who creates teams in it: the owner alone, the owner and admins (managers), or
     // anyone in one of its teams (members).
     teamCreation: text('team_creation').notNull().default('owner'),
+    // Who answers its requests to join: the owner, the owner and admins (managers), or the
+    // managers marked with answers_join_requests (chosen), the owner while none is marked.
+    joinRequestResponders: text('join_request_responders').notNull().default('owner'),
     // Runs of its internal agents in flight at once; 0 sets no limit of its own.
     maxConcurrentRuns: integer('max_concurrent_runs').notNull().default(0),
     // Whether its projects may have public links. Its owner and admins set it.
@@ -86,6 +89,10 @@ export const workspace = pgTable(
       sql`${t.teamCreation} IN ('owner', 'managers', 'members')`,
     ),
     check('workspace_max_concurrent_runs_check', sql`${t.maxConcurrentRuns} >= 0`),
+    check(
+      'workspace_join_request_responders_check',
+      sql`${t.joinRequestResponders} IN ('owner', 'managers', 'chosen')`,
+    ),
   ],
 );
 
@@ -101,6 +108,8 @@ export const workspaceManager = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     role: text('role').notNull().default('admin'),
+    // Picked to answer requests to join while the workspace's joinRequestResponders is 'chosen'.
+    answersJoinRequests: boolean('answers_join_requests').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -544,6 +553,40 @@ export const teamInvite = pgTable(
       .where(sql`${t.status} = 'pending' AND ${t.projectId} IS NOT NULL`),
     index('team_invite_team_idx').on(t.teamId),
     index('team_invite_project_idx').on(t.projectId),
+  ],
+);
+
+// A request of someone outside a workspace to join it, answered by those the workspace's
+// join_request_responders names. Accepting puts the person into a project of the workspace on
+// role_id and into the project's team as a member; project_id and role_id keep what was granted.
+// One row per person and workspace: asking again after leaving the workspace puts an accepted
+// row back to pending.
+export const workspaceJoinRequest = pgTable(
+  'workspace_join_request',
+  {
+    id: serial('id').primaryKey(),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    status: text('status').notNull().default('pending'),
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'set null' }),
+    roleId: integer('role_id').references(() => teamRole.id, { onDelete: 'set null' }),
+    respondedByUserId: text('responded_by_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    respondedAt: timestamp('responded_at', { withTimezone: true }),
+  },
+  (t) => [
+    check(
+      'workspace_join_request_status_check',
+      sql`${t.status} IN ('pending', 'accepted', 'declined')`,
+    ),
+    uniqueIndex('workspace_join_request_uq').on(t.workspaceId, t.userId),
+    index('workspace_join_request_user_idx').on(t.userId),
   ],
 );
 
@@ -3190,9 +3233,10 @@ export const importJobLog = pgTable(
 
 // Per-user inbox notifications. One row per (recipient, event): a user is notified
 // about an issue they are involved in (assigned to them, mentioned, or watching it
-// when it is commented on or moved), or about a document that mentions them in its
-// text or in a comment. A row points at either an issue or a document. The actor's own
-// actions never notify the actor. project_id is denormalized from the issue or the
+// when it is commented on or moved), about a document that mentions them in its
+// text or in a comment, or about a request to join a workspace whose requests they
+// answer. A row points at one issue, document or join request. The actor's own actions
+// never notify the actor. project_id is denormalized from the issue or the
 // document so the inbox can filter and scope by project. source_activity_id points at
 // the issue_activity row that produced the notification, document_comment_id at the
 // document comment (each set null if that entry is later removed). type selects the kind.
@@ -3221,6 +3265,9 @@ export const notification = pgTable(
     documentCommentId: uuid('document_comment_id').references(() => documentComment.id, {
       onDelete: 'set null',
     }),
+    joinRequestId: integer('join_request_id').references(() => workspaceJoinRequest.id, {
+      onDelete: 'cascade',
+    }),
     type: text('type').notNull(),
     actorUserId: text('actor_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -3234,12 +3281,15 @@ export const notification = pgTable(
   (t) => [
     check(
       'notification_type_check',
-      sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted')`,
+      sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted', 'join_request')`,
     ),
-    check('notification_target_check', sql`(${t.issueId} IS NULL) <> (${t.documentId} IS NULL)`),
+    check(
+      'notification_target_check',
+      sql`num_nonnulls(${t.issueId}, ${t.documentId}, ${t.joinRequestId}) = 1`,
+    ),
     check(
       'notification_project_check',
-      sql`${t.projectId} IS NOT NULL OR ${t.documentId} IS NOT NULL`,
+      sql`${t.projectId} IS NOT NULL OR ${t.documentId} IS NOT NULL OR ${t.joinRequestId} IS NOT NULL`,
     ),
     // Backs the cascade of a workspace delete.
     index('notification_workspace_idx').on(t.workspaceId),
@@ -3256,6 +3306,9 @@ export const notification = pgTable(
     index('notification_source_activity_idx')
       .on(t.sourceActivityId)
       .where(sql`${t.sourceActivityId} IS NOT NULL`),
+    index('notification_join_request_idx')
+      .on(t.joinRequestId)
+      .where(sql`${t.joinRequestId} IS NOT NULL`),
   ],
 );
 

@@ -271,7 +271,7 @@
     },
     "documentTemplates": {
       "title": "Plantillas",
-      "description": "Plantillas de página y bloques de los que puede partir cualquier proyecto del espacio de trabajo. Solo el propietario y los administradores del espacio de trabajo ven esta página.",
+      "description": "Plantillas de página y bloques de los que puede partir cualquier proyecto del espacio de trabajo. Solo el propietario y los responsables del espacio de trabajo ven esta página.",
       "pages": "Plantillas de página",
       "pagesPlans": "En It's a Plan Pro con los planes Team y Pro, y en cualquier plan de It's a Plan Cloud.",
       "blocks": "Bloques",

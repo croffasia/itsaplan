@@ -51,5 +51,24 @@
     "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
     "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
     "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "Your account is ready",
+    "description": "Tick the invitations to accept and the workspaces to ask, then continue.",
+    "workspaces": "Workspaces",
+    "search": "Find a workspace by name",
+    "noMatches": "No workspace has this name.",
+    "askToJoin": "Ask to join",
+    "askLabel": "Ask {name} to add you",
+    "requested": "Requested",
+    "acceptInvite": "Accept the invitation to {name}",
+    "inviteFrom": "from {name}",
+    "inviteTeamFrom": "{team}, from {name}",
+    "unverified": "Invitations sent to your email show here once it is confirmed. A link from an invitation email works now.",
+    "continue": "Continue",
+    "loading": "Loading…",
+    "loadFailed": "The list could not be loaded.",
+    "retry": "Try again",
+    "anotherAccount": "Use another account"
   }
 }

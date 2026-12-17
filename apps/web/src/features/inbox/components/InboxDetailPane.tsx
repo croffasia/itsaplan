@@ -34,9 +34,7 @@ export default function InboxDetailPane({
     <InboxDetail
       // A document is keyed by the notification: whether its comments open is read when
       // it mounts.
-      key={
-        notification.documentId != null ? `notification-${notification.id}` : notification.issueId
-      }
+      key={notification.issueId ?? `notification-${notification.id}`}
       project={own ? null : project}
       notification={notification}
       isMobile={isMobile}

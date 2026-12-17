@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import GodSectionPage from '../GodSectionPage';
+import GodAutoJoinSection from './GodAutoJoinSection';
 import GodSignInLimitsSection from './GodSignInLimitsSection';
 import RegistrationModePicker from './RegistrationModePicker';
 import { MAX_INVITE_TTL_DAYS, useGodPolicyForm } from '../../hooks/useGodPolicyForm';
@@ -114,6 +115,12 @@ export default function GodAuthenticationForm({
             <p className="text-xs text-muted-foreground">{t('registrationPasswordlessNote')}</p>
           )}
         </SettingsSection>
+
+        {/* With personal workspaces on, a new account starts in its own. */}
+        {policy.registration === 'open' &&
+          !(authSettings.personalWorkspaces && authSettings.personalWorkspacesAvailable) && (
+            <GodAutoJoinSection policy={policy} />
+          )}
 
         <SettingsSection title={t('signIn')}>
           <SettingsCard className="divide-y divide-border/60">

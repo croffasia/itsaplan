@@ -17,7 +17,8 @@
     "mentioned": "Bahsedildi",
     "commented": "Yorum yapıldı",
     "state_changed": "Durum değişti",
-    "reacted": "Tepki"
+    "reacted": "Tepki",
+    "join_request": "Katılma istekleri"
   },
   "actions": {
     "markRead": "Okundu olarak işaretle",
@@ -35,6 +36,25 @@
     "commented": "{who} bir yorum yaptı",
     "stateChanged": "{who} durumu {from} değerinden {to} değerine değiştirdi",
     "stateChangedPlain": "{who} durumu değiştirdi",
-    "reacted": "{who}, yorumunuza {emoji} ile tepki verdi"
+    "reacted": "{who}, yorumunuza {emoji} ile tepki verdi",
+    "join_request": "Çalışma alanına katılmak istiyor"
+  },
+  "joinRequest": {
+    "label": "Katılma isteği",
+    "title": "{name}, {workspace} alanına katılmak istiyor",
+    "confirmed": "E-posta onaylandı",
+    "signedUp": "Kayıt: {date}",
+    "project": "Proje",
+    "role": "Rol",
+    "noProjects": "Bu çalışma alanında henüz proje yok. {name} kişisini eklemek için bir proje oluşturun.",
+    "add": "Projeye ekle",
+    "decline": "Reddet",
+    "activity": "Etkinlik",
+    "asked": "<b>{name}</b>, {workspace} alanına katılmak istedi",
+    "added": "<b>{who}</b>, {name} kişisini {project} projesine {role} olarak ekledi",
+    "declined": "<b>{who}</b> isteği reddetti",
+    "someone": "Biri",
+    "undo": "Geri al",
+    "loadFailed": "İstek yüklenemedi."
   }
 }

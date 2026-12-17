@@ -157,7 +157,10 @@ export const rejectInvite = (token: string) =>
 // into, the role there, who sent it, and until when it works (null when invites do not expire).
 export interface ReceivedInvite {
   token: string;
+  workspaceId: number;
   workspaceName: string | null;
+  workspaceColor: string | null;
+  workspaceImage: string | null;
   teamName: string;
   teamImage: string | null;
   projectKey: string | null;

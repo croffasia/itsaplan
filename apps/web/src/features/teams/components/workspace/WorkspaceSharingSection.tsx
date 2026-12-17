@@ -11,7 +11,6 @@ import SettingsSection from '@/components/common/page/SettingsSection';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
 
-// Each control saves on change. The page's Save button does not cover them.
 export default function WorkspaceSharingSection({ workspace }: { workspace: Workspace }) {
   const t = useTranslations('teams.workspace.sharing');
   const update = useUpdateWorkspace(workspace.id);

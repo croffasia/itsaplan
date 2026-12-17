@@ -271,7 +271,7 @@
     },
     "documentTemplates": {
       "title": "Modèles",
-      "description": "Les modèles de page et les blocs dont chaque projet de l’espace de travail peut partir. Seuls le propriétaire et les admins de l’espace de travail voient cette page.",
+      "description": "Les modèles de page et les blocs dont chaque projet de l’espace de travail peut partir. Seuls le propriétaire et les responsables de l’espace de travail voient cette page.",
       "pages": "Modèles de page",
       "pagesPlans": "Dans It's a Plan Pro avec les offres Team et Pro, et avec toutes les offres d'It's a Plan Cloud.",
       "blocks": "Blocs",

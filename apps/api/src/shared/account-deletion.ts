@@ -1,12 +1,18 @@
-import { aiAgent, db, documentAsset, projectDocument, user } from '@repo/db';
+import { aiAgent, db, documentAsset, projectDocument, user, workspaceManager } from '@repo/db';
 import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { deleteUnusedAvatars } from '#modules/avatars/service';
+import { notifyPendingJoinRequests } from '#modules/join-requests/service';
 import { releaseWorkspaces } from '#modules/teams/service';
 import { lockDocumentTrees } from '#modules/documents/space';
 
 export async function deleteAccount(userId: string): Promise<boolean> {
+  // With the account gone, someone else may answer the requests to join the workspaces it manages.
+  const managed = await db
+    .select({ workspaceId: workspaceManager.workspaceId })
+    .from(workspaceManager)
+    .where(eq(workspaceManager.userId, userId));
   // Before the account goes, so nothing it owned is left without an owner.
   await releaseWorkspaces(userId);
   const result = await db.transaction(async (tx) => {
@@ -112,5 +118,6 @@ export async function deleteAccount(userId: string): Promise<boolean> {
 
   await deleteObjects(result.assetKeys);
   await deleteUnusedAvatars([result.image]);
+  for (const { workspaceId } of managed) await notifyPendingJoinRequests(workspaceId);
   return result.deleted;
 }

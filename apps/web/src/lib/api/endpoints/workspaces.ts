@@ -26,6 +26,10 @@ export interface WorkspaceSummary {
 // one of its teams.
 export type TeamCreation = 'owner' | 'managers' | 'members';
 
+// Who answers requests to join: the owner, the owner and admins, or the ones picked among them
+// (`answersJoinRequests`).
+export type JoinRequestResponders = 'owner' | 'managers' | 'chosen';
+
 // `deletion` says whether the owner may delete it: `work` while it has an initiative or a
 // team of it holds a project or an AI agent. Its Docs pages, `pageCount` of them, go with it.
 // `maxConcurrentRuns` is its own run limit, 0 for none, and `maxConcurrentRunsCap` the highest
@@ -41,6 +45,7 @@ export interface Workspace {
   color: string | null;
   image: string | null;
   teamCreation: TeamCreation;
+  joinRequestResponders: JoinRequestResponders;
   maxConcurrentRuns: number;
   maxConcurrentRunsCap: number;
   sharingAvailable: boolean;
@@ -57,6 +62,8 @@ export interface WorkspacePatch {
   slug?: string;
   color?: string | null;
   teamCreation?: TeamCreation;
+  joinRequestResponders?: JoinRequestResponders;
+  joinRequestResponderIds?: string[];
   maxConcurrentRuns?: number;
   sharingEnabled?: boolean;
   sharingTeamsOnly?: boolean;
@@ -72,6 +79,7 @@ export interface WorkspacePerson {
 
 export interface WorkspaceManager extends WorkspacePerson {
   role: WorkspaceRole;
+  answersJoinRequests: boolean;
 }
 
 export const listWorkspaces = () => request<WorkspaceSummary[]>('/workspaces');

@@ -31,6 +31,7 @@ function render({
   issueCommentId = null as number | null,
   documentId = null as number | null,
   documentTitle = null as string | null,
+  joinRequestId = null as number | null,
   isMobile = false,
 } = {}) {
   act(() =>
@@ -46,6 +47,7 @@ function render({
               issueCommentId,
               documentId,
               documentTitle,
+              joinRequestId,
             }}
             isMobile={isMobile}
             onBack={() => {
@@ -150,5 +152,11 @@ describe('InboxDetailHeader', () => {
     assert.equal(document.querySelector('a'), null);
     render(page);
     assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/-/docs/workspace/12');
+  });
+
+  it('names a request to join and links nowhere', () => {
+    render({ projectId: null, issueSeq: null, joinRequestId: 5 });
+    assert.ok(document.querySelector('#root')?.textContent?.includes(inbox.joinRequest.label));
+    assert.equal(document.querySelector('a'), null);
   });
 });

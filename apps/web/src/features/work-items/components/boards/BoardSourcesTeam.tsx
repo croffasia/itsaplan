@@ -74,7 +74,7 @@ export default function BoardSourcesTeam({
             aria-label={tScope(open ? 'collapse' : 'expand', { name: team.name })}
             onClick={() => setOpen(!open)}
           >
-            <ChevronRight className={cn('size-4 rtl:rotate-180', open && 'rotate-90')} />
+            <ChevronRight className={cn('size-4', open ? 'rotate-90' : 'rtl:rotate-180')} />
           </Button>
         )}
       </div>

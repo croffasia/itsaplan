@@ -1,6 +1,7 @@
 import { t } from 'elysia';
 import { SLUG_PATTERN } from '@repo/db';
 import { MAX_CONCURRENT_RUNS } from '#modules/settings/service';
+import { JOIN_REQUEST_RESPONDERS } from '#shared/join-request-responders';
 import { TEAM_CREATION } from './service';
 
 export const workspaceParams = t.Object({ workspaceId: t.Numeric() });
@@ -57,6 +58,22 @@ export const updateWorkspaceBody = t.Object({
         'the list. Only the owner changes it.',
     }),
   ),
+  joinRequestResponders: t.Optional(
+    t.UnionEnum([...JOIN_REQUEST_RESPONDERS], {
+      default: undefined,
+      description:
+        'Who answers requests to join: the owner, the owner and every admin, or the managers ' +
+        'in joinRequestResponderIds, the owner while that list is empty. One who answers adds ' +
+        'the person to any project of the workspace. Only the owner changes it.',
+    }),
+  ),
+  joinRequestResponderIds: t.Optional(
+    t.Array(t.String(), {
+      description:
+        'The owner and admins who answer while joinRequestResponders is chosen. Replaces the ' +
+        'list. Only the owner changes it.',
+    }),
+  ),
 });
 
 export const addManagerBody = t.Object({ userId: t.String() });
@@ -99,6 +116,7 @@ export const WorkspaceResponse = t.Object({
   color: t.Nullable(t.String()),
   image: t.Nullable(t.String()),
   teamCreation: t.UnionEnum([...TEAM_CREATION]),
+  joinRequestResponders: t.UnionEnum([...JOIN_REQUEST_RESPONDERS]),
   maxConcurrentRuns: t.Number(),
   maxConcurrentRunsCap: t.Number({
     description: 'The highest maxConcurrentRuns the instance allows it; 0 when it sets none.',
@@ -127,7 +145,15 @@ const person = {
   image: t.Nullable(t.String()),
 };
 
-export const WorkspaceManagerListResponse = t.Array(t.Object({ ...person, role: workspaceRole }));
+export const WorkspaceManagerListResponse = t.Array(
+  t.Object({
+    ...person,
+    role: workspaceRole,
+    answersJoinRequests: t.Boolean({
+      description: 'Picked to answer requests to join while joinRequestResponders is chosen.',
+    }),
+  }),
+);
 
 export const WorkspaceCandidateListResponse = t.Array(t.Object(person));
 

@@ -68,10 +68,8 @@
     }
   },
   "info": {
-    "team": "Tim",
-    "teamHint": "Nama tim tempat proyek dikelompokkan.",
     "slug": "URL",
-    "slugHint": "Wajib untuk menyimpan perubahan. Huruf kecil, angka, dan tanda hubung.",
+    "slugHint": "Tautan ke tim diawali dengannya. Huruf kecil, angka, dan tanda hubung.",
     "slugInvalid": "Gunakan 2–40 huruf kecil, angka, atau tanda hubung, diawali huruf.",
     "slugRedirects": "Tim atau workspace lain pernah memakai URL ini. Tautan lamanya tidak akan berfungsi lagi.",
     "role": "Peran Anda",
@@ -93,7 +91,6 @@
     }
   },
   "slugChange": {
-    "title": "Ubah URL?",
     "redirect": "Tautan dengan <code>{from}</code> akan membuka <code>{to}</code>.",
     "lost": "Tautan dengan <code>{previous}</code> tidak akan berfungsi lagi.",
     "once": "Hanya URL lama terakhir yang disimpan. Setelah perubahan berikutnya, tautan dengan <code>{from}</code> tidak akan berfungsi lagi.",
@@ -825,16 +822,14 @@
     "general": "Umum",
     "roles": {
       "owner": "Pemilik",
-      "admin": "Admin"
+      "admin": "Pengelola"
     },
     "titles": {
       "owner": "Pemilik workspace",
-      "admin": "Admin workspace"
+      "admin": "Pengelola workspace"
     },
     "info": {
       "description": "Workspace yang memiliki tim Anda.",
-      "workspace": "Workspace",
-      "workspaceHint": "Nama yang dilihat semua orang.",
       "slugHint": "Tautan ke workspace diawali dengannya. Huruf kecil, angka, dan tanda hubung.",
       "slugOwnerOnly": "Hanya pemilik yang mengubah URL.",
       "role": "Peran Anda",
@@ -847,8 +842,20 @@
       "description": "Pembuat tim menjadi pemiliknya.",
       "ownerOnly": "Hanya pemilik yang menentukan siapa yang membuat tim.",
       "owner": "Hanya pemilik",
-      "managers": "Pemilik dan admin",
+      "managers": "Pemilik dan pengelola",
       "members": "Semua orang di timnya"
+    },
+    "joinRequests": {
+      "title": "Permintaan bergabung",
+      "description": "Orang di luar workspace meminta bergabung dari layar awal mereka.",
+      "who": "Siapa yang menjawab",
+      "whoHint": "Mereka menerima setiap permintaan di kotak masuk dan bisa menambahkan orang itu ke proyek mana pun.",
+      "ownerOnly": "Hanya pemilik yang memilih siapa yang menjawab permintaan.",
+      "owner": "Hanya pemilik",
+      "managers": "Pemilik dan pengelola",
+      "chosen": "Pengelola terpilih",
+      "noneChosen": "Tidak ada yang dipilih, jadi pemilik yang menjawab.",
+      "saved": "Pengaturan permintaan disimpan"
     },
     "runLimit": {
       "title": "Eksekusi agen bersamaan",
@@ -872,20 +879,20 @@
     },
     "managers": {
       "title": "Pengelola",
-      "description": "Pemilik dan admin mengelola workspace.",
-      "ownerOnly": "Pemilik dan admin mengelola workspace. Hanya pemilik yang menambah atau menghapus admin.",
+      "description": "Pemilik dan pengelola mengelola workspace.",
+      "ownerOnly": "Pemilik dan pengelola mengelola workspace. Hanya pemilik yang menambah atau menghapus pengelola.",
       "person": "Orang",
       "role": "Peran",
-      "addAction": "Tambah admin",
-      "addTitle": "Tambah admin",
+      "addAction": "Tambah pengelola",
+      "addTitle": "Tambah pengelola",
       "addDescription": "Pilih seseorang dari tim di workspace.",
       "search": "Cari berdasarkan nama atau email",
       "noCandidates": "Tidak ada yang bisa ditambahkan",
-      "added": "{name} sekarang admin",
-      "removeAction": "Hapus admin",
-      "removeTitle": "Hapus {name} sebagai admin?",
+      "added": "{name} sekarang pengelola",
+      "removeAction": "Hapus pengelola",
+      "removeTitle": "Hapus {name} sebagai pengelola?",
       "removeDescription": "Mereka tetap di tim, tetapi tidak bisa mengelola workspace.",
-      "removed": "{name} bukan admin lagi"
+      "removed": "{name} bukan pengelola lagi"
     },
     "scim": {
       "title": "SCIM",
@@ -1036,7 +1043,7 @@
     "teamCycles": "Cycle tim",
     "teamCyclesOn": "Semua proyek tim merencanakan dalam cycle yang sama, yang dibuat di Beranda › Cycle.",
     "teamCyclesOff": "Setiap proyek menjalankan cycle-nya sendiri.",
-    "managerOnly": "Pemilik dan manajer tim serta admin workspace yang mengubah ini.",
+    "managerOnly": "Pemilik dan manajer tim serta pengelola workspace yang mengubah ini.",
     "on": "Aktif",
     "off": "Nonaktif",
     "pastKept": "Cycle yang sudah selesai tetap seperti semula.",

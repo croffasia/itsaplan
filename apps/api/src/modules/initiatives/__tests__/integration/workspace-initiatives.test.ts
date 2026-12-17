@@ -514,6 +514,53 @@ describe('workspace initiatives', () => {
       expect(await grouped('none')).toEqual([['all', ['Global', 'Own', 'Brand']]]);
     });
 
+    it('groups by label, with the labels of one name in one group', async () => {
+      const { asOwner, workspaceId, core, design, des } = await setup();
+      const labelIn = async (projectKey: string, name: string) =>
+        (await asOwner.projects({ projectKey }).labels.post({ name })).data!.id;
+      const ui = await labelIn('MKT', 'Front End');
+      const uiOfDesign = await labelIn('DES', 'frontend');
+      const api = await labelIn('MKT', 'API');
+      const create = async (title: string, teamId: number | null, labelIds: number[] = []) =>
+        (await workspace(asOwner, workspaceId).post({ title, teamId, labelIds })).data!.id;
+      const both = await create('Both', core, [ui, api]);
+      await create('Brand', design, [uiOfDesign]);
+      await create('Plain', null);
+      // Holding an issue of the other project lets it take that project's label of the same name.
+      await issueIn(asOwner, 'DES', des, both);
+      await asOwner.initiatives({ initiativeId: both }).patch({ labelIds: [ui, api, uiOfDesign] });
+
+      const grouped = async (query: { label?: string; pageSize?: number } = {}) =>
+        (
+          await workspace(asOwner, workspaceId).groups.get({ query: { group: 'label', ...query } })
+        ).data!.map((g) => [g.key, g.total, g.items.map((i) => i.title)]);
+      const uiKey = [ui, uiOfDesign].join(',');
+
+      expect(await grouped()).toEqual([
+        [String(api), 1, ['Both']],
+        [uiKey, 2, ['Both', 'Brand']],
+        ['none', 1, ['Plain']],
+      ]);
+      expect(await grouped({ pageSize: 1 })).toContainEqual([uiKey, 2, ['Both']]);
+      expect(await grouped({ label: String(ui) })).toEqual([[String(ui), 1, ['Both']]]);
+
+      const project = await asOwner
+        .projects({ projectKey: 'DES' })
+        .initiatives.groups.get({ query: { group: 'label' } });
+      expect(project.data!.map((g) => [g.key, g.items.map((i) => i.title)])).toEqual([
+        [String(api), ['Both']],
+        [uiKey, ['Both', 'Brand']],
+      ]);
+
+      // The key of a group is the filter that lists it alone.
+      const titles = async (label: string) =>
+        (await workspace(asOwner, workspaceId).get({ query: { label } })).data!.items.map(
+          (i) => i.title,
+        );
+      expect(await titles(uiKey)).toEqual(['Both', 'Brand']);
+      expect(await titles('none')).toEqual(['Plain']);
+    });
+
     it('filters by lead team or the global ones, and refuses another value', async () => {
       const { asOwner, workspaceId, core } = await setup();
       await workspace(asOwner, workspaceId).post({ title: 'Global' });

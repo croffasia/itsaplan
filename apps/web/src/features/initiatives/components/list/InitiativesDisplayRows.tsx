@@ -23,8 +23,10 @@ export default function InitiativesDisplayRows({
 }) {
   const t = useTranslations('initiatives');
   const tDisplay = useTranslations('display');
-  const groupingLabel = (grouping: InitiativeGrouping) =>
-    grouping === 'none' ? tDisplay('groupFields.none') : t(`columns.${grouping}`);
+  const groupingLabel = (grouping: InitiativeGrouping) => {
+    if (grouping === 'none') return tDisplay('groupFields.none');
+    return t(`columns.${grouping === 'label' ? 'labels' : grouping}`);
+  };
   const sortLabel: Record<InitiativeSort, string> = {
     targetDate: t('dates.target'),
     startDate: t('dates.start'),

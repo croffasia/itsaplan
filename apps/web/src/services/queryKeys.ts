@@ -375,6 +375,8 @@ export const qk = {
   // initiative's activity feed.
   initiatives: (scopeKey: string, params: unknown) =>
     ['initiatives', 'list', scopeKey, params] as const,
+  initiativeGroups: (scopeKey: string, grouping: string, params: unknown) =>
+    ['initiatives', 'list', scopeKey, 'groups', grouping, params] as const,
   initiativeLists: ['initiatives', 'list'] as const,
   // A project's open initiatives, as filter and chart options, narrowed by the typed search.
   initiativeOptions: (projectKey: string, params: Record<string, unknown>) =>

@@ -10,6 +10,7 @@
   "showDescription": "Açıklamayı göster",
   "noDescription": "Açıklama yok.",
   "noOwner": "Sahip atanmamış",
+  "noLabels": "Etiket yok",
   "startDate": "Başlangıç tarihi",
   "targetDate": "Hedef tarih",
   "activity": "Etkinlik",

@@ -10,6 +10,7 @@
   "showDescription": "إظهار الوصف",
   "noDescription": "لا يوجد وصف.",
   "noOwner": "لا يوجد مالك",
+  "noLabels": "لا توجد تصنيفات",
   "startDate": "تاريخ البدء",
   "targetDate": "التاريخ المستهدف",
   "activity": "النشاط",

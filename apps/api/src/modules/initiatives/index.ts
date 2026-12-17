@@ -147,7 +147,7 @@ function filterOf(query: FilterQuery) {
     search: query.search,
     owners: list(query.owner),
     priorities: list(query.priority),
-    labelIds: ids(query.label) ?? undefined,
+    labels: list(query.label),
     healths: list(query.health),
     teams: list(query.team),
     sort: query.sort,

@@ -37,8 +37,8 @@ import {
 } from '@/lib/api/endpoints/initiatives';
 import { qk } from '@/services/queryKeys';
 
-// One group per open status, each with its first page, or a group per status the filter
-// names; keepPreviousData holds the groups on screen while another filter loads.
+// The groups of a list, each with its first page. The groups on screen stay while another
+// filter loads, but not while another grouping does: their keys name nothing in it.
 export function useInitiativeGroupsQuery(
   scope: InitiativeScope | null,
   grouping: InitiativeGrouping,
@@ -46,14 +46,14 @@ export function useInitiativeGroupsQuery(
   pageSize: number,
 ) {
   return useQuery({
-    queryKey: qk.initiatives(scope ? initiativeScopeKey(scope) : '', {
-      groups: grouping,
+    queryKey: qk.initiativeGroups(scope ? initiativeScopeKey(scope) : '', grouping, {
       filter,
       pageSize,
     }),
     queryFn: () => listInitiativeGroups(scope!, grouping, filter, pageSize),
     enabled: scope != null,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[4] === grouping ? previous : undefined,
   });
 }
 

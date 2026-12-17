@@ -23,6 +23,7 @@ import {
   inArray,
   isNull,
   lte,
+  notExists,
   or,
   sql,
   type SQL,
@@ -235,12 +236,12 @@ export type InitiativeSort =
 export interface InitiativeFilter {
   statuses?: string[];
   search?: string;
-  // 'none' matches an initiative without one, in each of these. In `teams`, the lead
-  // team ids, 'none' is a global initiative.
+  // 'none' matches an initiative without one, in each of these. `labels` holds label ids,
+  // `teams` the lead team ids, where 'none' is a global initiative.
   owners?: string[];
   priorities?: string[];
   teams?: string[];
-  labelIds?: number[];
+  labels?: string[];
   healths?: string[];
 }
 
@@ -299,6 +300,23 @@ function inTeams(values: string[] | undefined) {
   );
 }
 
+const labelIdsOf = (values: string[] | undefined) =>
+  (values ?? []).map(Number).filter((id) => Number.isInteger(id));
+
+function inLabels(values: string[] | undefined) {
+  if (!values?.length) return undefined;
+  const ids = labelIdsOf(values);
+  const held = (where?: SQL) =>
+    db
+      .select({ one: sql`1` })
+      .from(initiativeLabel)
+      .where(and(eq(initiativeLabel.initiativeId, initiative.id), where));
+  return or(
+    ids.length ? exists(held(inArray(initiativeLabel.labelId, ids))) : undefined,
+    values.includes('none') ? notExists(held()) : undefined,
+  );
+}
+
 function filterWhere(filter: InitiativeFilter, progress: Progress): SQL | undefined {
   const search = filter.search?.trim();
   return and(
@@ -307,27 +325,48 @@ function filterWhere(filter: InitiativeFilter, progress: Progress): SQL | undefi
     withNone(filter.owners, initiative.ownerUserId),
     withNone(filter.priorities, initiative.priority),
     inTeams(filter.teams),
-    filter.labelIds?.length
-      ? exists(
-          db
-            .select({ one: sql`1` })
-            .from(initiativeLabel)
-            .where(
-              and(
-                eq(initiativeLabel.initiativeId, initiative.id),
-                inArray(initiativeLabel.labelId, filter.labelIds),
-              ),
-            ),
-        )
-      : undefined,
+    inLabels(filter.labels),
     withNone(filter.healths, healthOf(progress)),
   );
 }
 
 type ListOrder = Pick<ListInitiativesOpts, 'sort' | 'dir'>;
 
+// The label groups each initiative is in, one row per group. Labels come from several projects,
+// so those of one name, case and spaces ignored, make one group, whose key is their ids: the
+// `labels` filter that reads the group alone. With that filter set, only its labels make groups.
+function labelGroupsOf(scope: InitiativeScope, filter: InitiativeFilter) {
+  const ids = labelIdsOf(filter.labels);
+  const listed = ids.length ? inArray(label.id, ids) : undefined;
+  const nameKey = sql<string>`lower(regexp_replace(${label.name}, '\\s+', '', 'g'))`;
+  const names = db
+    .select({
+      name: nameKey.as('label_name'),
+      key: sql<string>`array_to_string(array_agg(distinct ${label.id}), ',')`.as('label_key'),
+    })
+    .from(initiative)
+    .innerJoin(initiativeLabel, eq(initiativeLabel.initiativeId, initiative.id))
+    .innerJoin(label, eq(label.id, initiativeLabel.labelId))
+    .where(and(scope.where, listed))
+    .groupBy(nameKey)
+    .as('label_names');
+  return db
+    .selectDistinct({
+      initiativeId: initiativeLabel.initiativeId,
+      name: names.name,
+      key: names.key,
+    })
+    .from(initiativeLabel)
+    .innerJoin(label, eq(label.id, initiativeLabel.labelId))
+    .innerJoin(names, eq(names.name, nameKey))
+    .where(listed)
+    .as('label_groups');
+}
+
+type LabelGroups = ReturnType<typeof labelGroupsOf>;
+
 // The value a grouping splits the list by, 'none' for an initiative without one.
-function groupValue(grouping: InitiativeGrouping): SQL<string> {
+function groupValue(grouping: InitiativeGrouping, labelGroups: LabelGroups): SQL<string> {
   switch (grouping) {
     case 'status':
       return sql`${initiative.status}`;
@@ -337,19 +376,23 @@ function groupValue(grouping: InitiativeGrouping): SQL<string> {
       return sql`coalesce(${initiative.ownerUserId}, 'none')`;
     case 'team':
       return sql`coalesce(${initiative.teamId}::text, 'none')`;
+    case 'label':
+      return sql`coalesce(${labelGroups.key}, 'none')`;
     case 'none':
       return sql`'all'`;
   }
 }
 
-// Owners by name, teams by name after the global initiatives. Status and priority groups
-// keep the fixed order of fixedGroupKeys.
-function groupOrder(grouping: InitiativeGrouping): SQL {
+// Owners and labels by name, teams by name after the global initiatives. Status and priority
+// groups keep the fixed order of fixedGroupKeys.
+function groupOrder(grouping: InitiativeGrouping, labelGroups: LabelGroups): SQL {
   switch (grouping) {
     case 'owner':
       return sql`${user.name} asc nulls last, ${initiative.ownerUserId}`;
     case 'team':
       return sql`${team.name} asc nulls first, ${initiative.teamId}`;
+    case 'label':
+      return sql`${labelGroups.name} asc nulls last`;
     default:
       return sql`1`;
   }
@@ -365,7 +408,8 @@ function rowOrder({ sort, dir }: ListOrder): SQL {
 // The rows of a list in groups, in one query: in each group those ranked after
 // `window.offset`, up to `window.limit`, or every row without a window, with the group's
 // total. Progress is counted for the rows returned only, unless a health filter needs it for
-// every row. A group with no row in the window is left out.
+// every row. A group with no row in the window is left out. An initiative with several labels
+// is in the group of each.
 async function readGroups(
   scope: InitiativeScope,
   grouping: InitiativeGrouping,
@@ -373,13 +417,15 @@ async function readGroups(
   window: { limit: number; offset: number } | null,
   userId?: string | null,
 ): Promise<InitiativeGroup[]> {
-  const value = groupValue(grouping);
+  const labelGroups = labelGroupsOf(scope, opts);
+  const value = groupValue(grouping, labelGroups);
+  const order = groupOrder(grouping, labelGroups);
   const filtering = progressOf(scope.visible);
   let ranked = db
     .select({
       id: sql<number>`${initiative.id}`.as('ranked_id'),
       key: sql<string>`${value}`.as('group_key'),
-      groupRank: sql<number>`dense_rank() over (order by ${groupOrder(grouping)})`.as('group_rank'),
+      groupRank: sql<number>`dense_rank() over (order by ${order})`.as('group_rank'),
       rank: sql<number>`row_number() over (partition by ${value} order by ${rowOrder(opts)})`.as(
         'row_rank',
       ),
@@ -389,6 +435,9 @@ async function readGroups(
     .leftJoin(user, eq(user.id, initiative.ownerUserId))
     .leftJoin(team, eq(team.id, initiative.teamId))
     .$dynamic();
+  if (grouping === 'label') {
+    ranked = ranked.leftJoin(labelGroups, eq(labelGroups.initiativeId, initiative.id));
+  }
   if (opts.healths?.length) ranked = ranked.innerJoinLateral(filtering, sql`true`);
   const page = ranked.where(and(scope.where, filterWhere(opts, filtering))).as('ranked');
 
@@ -500,7 +549,7 @@ export async function listInitiatives(
   return { items: [], total: opts.offset > 0 ? await countInitiatives(scope, opts) : 0 };
 }
 
-export type InitiativeGrouping = 'status' | 'priority' | 'owner' | 'team' | 'none';
+export type InitiativeGrouping = 'status' | 'priority' | 'owner' | 'team' | 'label' | 'none';
 
 export interface InitiativeGroup extends InitiativeListPage {
   key: string;
@@ -531,7 +580,7 @@ function fixedGroupKeys(
 // The first page of each group, for a list that shows its groups one under another and
 // loads more of one through listInitiatives, narrowed by the group's key. Lists the open
 // statuses unless the filter names others. A status or a priority list has a group for
-// each value, empty ones too; an owner or a team list only those with initiatives.
+// each value, empty ones too; an owner, a team or a label list only those with initiatives.
 export async function listInitiativeGroups(
   scope: InitiativeScope,
   grouping: InitiativeGrouping,

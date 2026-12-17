@@ -10,6 +10,7 @@ describe('groupFilter', () => {
       priorities: ['high'],
     });
     assert.deepEqual(groupFilter({}, 'team', 'none').teams, ['none']);
+    assert.deepEqual(groupFilter({ labels: ['4', '7'] }, 'label', '4,9').labels, ['4', '9']);
     assert.deepEqual(groupFilter({}, 'none', 'all').statuses, ['active', 'planned', 'proposed']);
   });
 

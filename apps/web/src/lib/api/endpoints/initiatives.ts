@@ -105,7 +105,7 @@ export const INITIATIVE_SORTS = [
 
 export type InitiativeSort = (typeof INITIATIVE_SORTS)[number];
 
-// What a list of initiatives is narrowed by. 'none' in owners, priorities and healths
+// What a list of initiatives is narrowed by. 'none' in owners, priorities, healths and labels
 // matches an initiative without one. `teams` holds the ids of the lead teams, where 'none'
 // is a global initiative.
 export interface InitiativeFilter {
@@ -151,13 +151,21 @@ const filterQuery = (scope: InitiativeScope, filter: InitiativeFilter) => ({
   ids: scope.kind === 'workspace' ? scope.projectIds?.join(',') : undefined,
 });
 
-export const INITIATIVE_GROUPINGS = ['status', 'priority', 'owner', 'team', 'none'] as const;
+export const INITIATIVE_GROUPINGS = [
+  'status',
+  'priority',
+  'owner',
+  'team',
+  'label',
+  'none',
+] as const;
 
 export type InitiativeGrouping = (typeof INITIATIVE_GROUPINGS)[number];
 
 // One group of a list, with its first page and its total. `key` is the status, priority,
-// owner user id or team id it holds, 'none' for an initiative without one (a global one by
-// team), and 'all' for a list without groups.
+// owner user id or team id it holds, or the comma-separated ids of its labels, which share one
+// name; 'none' for an initiative without one (a global one by team), and 'all' for a list
+// without groups. An initiative with several labels is in the group of each.
 export interface InitiativeGroup {
   key: string;
   items: Initiative[];

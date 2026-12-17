@@ -3,11 +3,10 @@ import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { documentPath, issuePath, splitProjectRef } from '@/utils/paths';
-import Avatar from '@/components/common/Avatar';
 import { runIssueKey } from '../utils/runIssueKey';
 import { waitsForRunner } from '../utils/waitsForRunner';
 import RunnerQueueKindBadge from '../components/RunnerQueueKindBadge';
-import RunnerQueueRunActor from '../components/RunnerQueueRunActor';
+import RunnerQueueRunPerson from '../components/RunnerQueueRunPerson';
 import type { RunFact } from '../types/runFact';
 import RunnerQueueStateIcon from '../components/RunnerQueueStateIcon';
 
@@ -28,16 +27,17 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
     ],
   ];
   if (run.canceledBy) {
-    facts.push(['canceledBy', <RunnerQueueRunActor key="canceledBy" actor={run.canceledBy} />]);
+    facts.push(['canceledBy', <RunnerQueueRunPerson key="canceledBy" {...run.canceledBy} />]);
   }
   facts.push(
     [
       'agent',
       <>
-        <span className="flex min-w-0 items-center gap-1.5">
-          <Avatar name={run.username} image={run.agentImage} />
-          <span className="min-w-0 break-all">@{run.username}</span>
-        </span>
+        <RunnerQueueRunPerson
+          name={run.agentName}
+          image={run.agentImage}
+          agentUsername={run.username}
+        />
         <RunnerQueueKindBadge kind={run.kind} />
       </>,
     ],

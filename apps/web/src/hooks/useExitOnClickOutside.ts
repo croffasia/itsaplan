@@ -13,7 +13,14 @@ import { useEffect, useRef, type RefObject } from 'react';
 // release, so the press decides: a gesture that starts inside the surface keeps it open
 // even when it is released over the page. The handler is kept in a ref so the listeners
 // are registered once and always call the latest onExit.
-export function useExitOnClickOutside(ref: RefObject<HTMLElement | null>, onExit: () => void) {
+//
+// With `capture` the surface closes before the click reaches what it landed on, so a link
+// closes it too, and a click that opens the surface on something else does so after the exit.
+export function useExitOnClickOutside(
+  ref: RefObject<HTMLElement | null>,
+  onExit: () => void,
+  { capture = false }: { capture?: boolean } = {},
+) {
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
 
@@ -42,10 +49,10 @@ export function useExitOnClickOutside(ref: RefObject<HTMLElement | null>, onExit
     }
 
     document.addEventListener('pointerdown', onPointerDown, true);
-    document.addEventListener('click', onClick);
+    document.addEventListener('click', onClick, capture);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true);
-      document.removeEventListener('click', onClick);
+      document.removeEventListener('click', onClick, capture);
     };
-  }, [ref]);
+  }, [ref, capture]);
 }

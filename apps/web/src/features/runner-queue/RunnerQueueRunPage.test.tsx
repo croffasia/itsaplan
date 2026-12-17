@@ -49,6 +49,7 @@ it('shows the run its URL names, stops it while it works, names who stopped it, 
     id: 1,
     agentId: 1,
     username: 'runner',
+    agentName: 'Runner',
     agentImage: null,
     kind: 'external',
     status: 'success',
@@ -178,7 +179,7 @@ it('shows the run its URL names, stops it while it works, names who stopped it, 
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
     assert.ok(document.body.textContent?.includes('Stopped by'));
-    assert.ok(document.body.textContent?.includes('@lead'));
+    assert.ok(document.body.textContent?.includes('Lead'));
     await act(async () => {
       client
         .getQueryCache()

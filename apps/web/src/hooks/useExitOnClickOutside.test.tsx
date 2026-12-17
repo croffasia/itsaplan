@@ -29,11 +29,15 @@ let exits: number;
 let documentListeners: number;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
-function Surface() {
+function Surface({ capture }: { capture?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  useExitOnClickOutside(ref, () => {
-    exits += 1;
-  });
+  useExitOnClickOutside(
+    ref,
+    () => {
+      exits += 1;
+    },
+    { capture },
+  );
 
   return (
     <div ref={ref} data-testid="surface">
@@ -44,8 +48,8 @@ function Surface() {
   );
 }
 
-function render() {
-  act(() => root.render(<Surface />));
+function render(capture?: boolean) {
+  act(() => root.render(<Surface capture={capture} />));
 }
 
 function element(testId: string): HTMLElement {
@@ -55,7 +59,7 @@ function element(testId: string): HTMLElement {
 }
 
 function dispatch(target: HTMLElement, type: string) {
-  act(() => target.dispatchEvent(new window.MouseEvent(type, { bubbles: true })));
+  act(() => target.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true })));
 }
 
 function appendOverlayLayer(): HTMLElement {
@@ -174,10 +178,30 @@ describe('useExitOnClickOutside', () => {
     assert.equal(exits, 1);
   });
 
-  it('removes its document listeners when the surface unmounts', () => {
+  // A link prevents the click it handles.
+  it('leaves a handled click alone, or exits before it is handled with capture', () => {
+    const exitsWhenHandled: number[] = [];
+    element('page').addEventListener('click', (event) => {
+      exitsWhenHandled.push(exits);
+      event.preventDefault();
+    });
     render();
-    assert.equal(documentListeners, 2);
-    act(() => root.render(null));
-    assert.equal(documentListeners, 0);
+    dispatch(element('page'), 'click');
+    assert.equal(exits, 0);
+
+    render(true);
+    dispatch(element('page'), 'click');
+    assert.deepEqual(exitsWhenHandled, [0, 1]);
+    dispatch(element('inside'), 'click');
+    assert.equal(exits, 1);
+  });
+
+  it('removes its document listeners when the surface unmounts', () => {
+    for (const capture of [false, true]) {
+      render(capture);
+      assert.equal(documentListeners, 2);
+      act(() => root.render(null));
+      assert.equal(documentListeners, 0);
+    }
   });
 });

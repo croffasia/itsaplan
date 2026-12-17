@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { act } from 'react';
+import { act, createRef } from 'react';
 import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
@@ -52,6 +52,7 @@ const run = {
   id: 7,
   agentId: 1,
   username: 'runner',
+  agentName: 'Runner',
   kind: 'external',
   status: 'success',
   executionState: 'success',
@@ -113,6 +114,7 @@ async function renderPanel({
   client.setQueryData([...qk.runnerQueue, api, { page: 1, pageSize: 1, runId: 7 }], page);
   client.setQueryData([...qk.runnerQueue, 'initiators', api], []);
   const opened: (number | null)[] = [];
+  const panelRef = createRef<HTMLElement>();
   const { default: RunnerQueuePanel } = await import('./RunnerQueuePanel');
   await act(async () =>
     root.render(
@@ -126,13 +128,17 @@ async function renderPanel({
             >
               <RelativeTimeProvider>
                 <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
-                  <RunnerQueuePanel
-                    projectRef="eng.RUN"
-                    wide={wide}
-                    room={room}
-                    runId={runId}
-                    onOpenRun={(id) => opened.push(id)}
-                  />
+                  <main>Page</main>
+                  <aside ref={panelRef}>
+                    <RunnerQueuePanel
+                      panelRef={panelRef}
+                      projectRef="eng.RUN"
+                      wide={wide}
+                      room={room}
+                      runId={runId}
+                      onOpenRun={(id) => opened.push(id)}
+                    />
+                  </aside>
                 </ShellCtx.Provider>
               </RelativeTimeProvider>
             </NextIntlClientProvider>
@@ -249,6 +255,26 @@ describe('RunnerQueuePanel', () => {
     assert.equal(document.querySelector('section[aria-label="Run"]'), null);
     assert.ok(document.body.textContent?.includes('Selected result'));
     assert.ok(list()!.closest('.hidden'));
+  });
+
+  it('closes a run beside the list on a click on the page, and no other', async () => {
+    const click = (target: Element) =>
+      act(
+        async () =>
+          void target.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })),
+      );
+    const pageBehind = () => document.querySelector('main')!;
+
+    const beside = await renderPanel({ teamRole: 'member', runId: 7 });
+    await click(document.querySelector('section[aria-label="Run"]')!);
+    await click(list()!);
+    assert.deepEqual(beside, []);
+    await click(pageBehind());
+    assert.deepEqual(beside, [null]);
+
+    const inPlace = await renderPanel({ teamRole: 'member', runId: 7, view: 'compact' });
+    await click(pageBehind());
+    assert.deepEqual(inPlace, []);
   });
 
   it('shows a run in place of the list where there is no room for both', async () => {

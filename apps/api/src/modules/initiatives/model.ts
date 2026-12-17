@@ -32,7 +32,9 @@ const filterQueryFields = {
   priority: t.Optional(
     t.String({ description: 'Comma-separated: urgent, high, medium, low, none.' }),
   ),
-  label: t.Optional(t.String({ description: 'Comma-separated label ids: any of them.' })),
+  label: t.Optional(
+    t.String({ description: 'Comma-separated label ids: any of them; "none" for no label.' }),
+  ),
   health: t.Optional(
     t.String({ description: 'Comma-separated: on_track, at_risk, off_track, none.' }),
   ),
@@ -81,6 +83,7 @@ const groupQueryFields = {
         t.Literal('priority'),
         t.Literal('owner'),
         t.Literal('team'),
+        t.Literal('label'),
         t.Literal('none'),
       ],
       { description: 'What the initiatives are grouped by. Default status.' },
@@ -239,9 +242,9 @@ export const InitiativeGroupListResponse = t.Array(
   t.Object({
     key: t.String({
       description:
-        'The status, priority, owner user id or team id the group holds; "none" for ' +
-        'an initiative without one, a global one when grouped by team; "all" without ' +
-        'grouping.',
+        'The status, priority, owner user id or team id the group holds, or the ' +
+        'comma-separated ids of its labels, which share one name; "none" for an initiative ' +
+        'without one, a global one when grouped by team; "all" without grouping.',
     }),
     items: t.Array(InitiativeResponse),
     total: t.Number({ description: 'Every initiative of the group the filter matches.' }),

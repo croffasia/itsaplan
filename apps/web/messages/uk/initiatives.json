@@ -10,6 +10,7 @@
   "showDescription": "Показати опис",
   "noDescription": "Опису немає.",
   "noOwner": "Без власника",
+  "noLabels": "Без міток",
   "startDate": "Дата початку",
   "targetDate": "Цільова дата",
   "activity": "Активність",

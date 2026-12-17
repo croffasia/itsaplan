@@ -22,13 +22,13 @@ import InitiativeTimelineRow from './InitiativeTimelineRow';
 
 type Row =
   | { kind: 'group'; group: InitiativeGroup }
-  | { kind: 'initiative'; initiative: Initiative }
+  | { kind: 'initiative'; groupKey: string; initiative: Initiative }
   | { kind: 'more'; groupKey: string; loading: boolean; onMore: () => void };
 
 const rowKey = (row: Row) => {
   if (row.kind === 'group') return `g-${row.group.key}`;
   if (row.kind === 'more') return `m-${row.groupKey}`;
-  return `i-${row.initiative.id}`;
+  return `i-${row.groupKey}-${row.initiative.id}`;
 };
 const rowHeight = (row: Row) => (row.kind === 'group' ? TIMELINE_GROUP_H : TIMELINE_ROW_H);
 
@@ -63,7 +63,11 @@ export default function InitiativesTimeline({
     const { items, hasMore, loadingMore, loadMore } = groupRows[i];
     return [
       ...(grouping === 'none' ? [] : [{ kind: 'group' as const, group }]),
-      ...items.map((initiative) => ({ kind: 'initiative' as const, initiative })),
+      ...items.map((initiative) => ({
+        kind: 'initiative' as const,
+        groupKey: group.key,
+        initiative,
+      })),
       ...(hasMore
         ? [{ kind: 'more' as const, groupKey: group.key, loading: loadingMore, onMore: loadMore }]
         : []),

@@ -77,7 +77,7 @@
     "leads": "Propriétaires et responsables",
     "leadsHint": "Les personnes qui peuvent gérer cette équipe et ses projets.",
     "saved": "Équipe enregistrée",
-    "leaveHint": "Vous conservez les projets dont vous êtes membre. Pour revenir, un propriétaire doit vous ajouter à nouveau.",
+    "leaveHint": "Vous quittez aussi tous les projets de l'équipe. Pour revenir, un propriétaire doit vous inviter.",
     "delete": {
       "action": "Supprimer l'équipe",
       "hint": "L'équipe est supprimée avec ses paramètres. Les membres conservent leur compte et leurs autres équipes.",

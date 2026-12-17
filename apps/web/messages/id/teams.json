@@ -77,7 +77,7 @@
     "leads": "Pemilik dan manajer",
     "leadsHint": "Orang yang dapat mengelola tim ini beserta proyeknya.",
     "saved": "Tim disimpan",
-    "leaveHint": "Anda tetap menjadi anggota proyek yang Anda ikuti. Untuk bergabung kembali, pemilik harus menambahkan Anda lagi.",
+    "leaveHint": "Anda juga keluar dari semua proyek tim. Untuk bergabung kembali, pemilik harus mengundang Anda.",
     "delete": {
       "action": "Hapus tim",
       "hint": "Tim dihapus beserta pengaturannya. Anggota tetap memiliki akun dan tim lain mereka.",

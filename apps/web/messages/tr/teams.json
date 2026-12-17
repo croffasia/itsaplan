@@ -77,7 +77,7 @@
     "leads": "Sahipler ve yöneticiler",
     "leadsHint": "Bu takımı ve projelerini yönetebilen kişiler.",
     "saved": "Takım kaydedildi",
-    "leaveHint": "Üyesi olduğunuz projelerdeki erişiminiz kalır. Takıma tekrar katılmak için bir sahibin sizi eklemesi gerekir.",
+    "leaveHint": "Takımın tüm projelerinden de ayrılırsınız. Geri dönmek için bir sahibin sizi davet etmesi gerekir.",
     "delete": {
       "action": "Takımı sil",
       "hint": "Takım, ayarlarıyla birlikte silinir. Üyelerin hesapları ve diğer takımları korunur.",

@@ -5,6 +5,7 @@ import {
   resetPassword,
   sendVerificationEmail,
 } from '@/lib/auth-client';
+import type { Locale } from '@/i18n/locales';
 
 // Where a link in an email lands the reader. The auth handler runs on the API
 // origin, so every link it builds needs the web origin passed in explicitly —
@@ -65,12 +66,27 @@ export async function signInWithPassword(input: {
 //
 // On an invite-only instance the API rejects the sign-up unless the address has a
 // pending project invite, with a code the form words.
-export async function signUpWithEmail(input: { email: string; password: string }): Promise<void> {
-  const result = await signUp.email({
-    ...input,
-    name: input.email.split('@')[0] || input.email,
-    callbackURL: appUrl('/login?verified=1'),
-  });
+//
+// The API starts a new account in the language of the request's Accept-Language. `language`
+// replaces the browser's there.
+export async function signUpWithEmail({
+  email,
+  password,
+  language,
+}: {
+  email: string;
+  password: string;
+  language?: Locale;
+}): Promise<void> {
+  const result = await signUp.email(
+    {
+      email,
+      password,
+      name: email.split('@')[0] || email,
+      callbackURL: appUrl('/login?verified=1'),
+    },
+    language && { headers: { 'accept-language': language } },
+  );
   if (result.error) throw authError(result.error);
 }
 

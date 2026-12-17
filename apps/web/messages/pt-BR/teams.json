@@ -77,7 +77,7 @@
     "leads": "Donos e gerentes",
     "leadsHint": "Pessoas que podem gerenciar este time e seus projetos.",
     "saved": "Equipe salva",
-    "leaveHint": "Você mantém os projetos de que é membro. Para entrar de novo, um dono precisa readicioná-lo.",
+    "leaveHint": "Você também sai de todos os projetos do time. Para voltar, um dono precisa convidá-lo.",
     "delete": {
       "action": "Excluir equipe",
       "hint": "O time é excluído com suas configurações. Os membros mantêm suas contas e seus outros times.",

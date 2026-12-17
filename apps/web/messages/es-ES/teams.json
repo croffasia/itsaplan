@@ -77,7 +77,7 @@
     "leads": "Propietarios y administradores",
     "leadsHint": "Personas que pueden gestionar este equipo y sus proyectos.",
     "saved": "Equipo guardado",
-    "leaveHint": "Conservas los proyectos de los que eres miembro. Para volver a unirte, un propietario tiene que añadirte de vuelta.",
+    "leaveHint": "También dejas todos los proyectos del equipo. Para volver, un propietario tiene que invitarte.",
     "delete": {
       "action": "Eliminar equipo",
       "hint": "El equipo se elimina con su configuración. Los miembros conservan sus cuentas y sus otros equipos.",

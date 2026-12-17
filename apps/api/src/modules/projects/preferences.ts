@@ -10,7 +10,7 @@ import { HttpError } from '#shared/lib';
 import { commonErrors } from '#shared/responses';
 import { ProjectPreferencesResponse, updateProjectPreferencesBody } from './model';
 
-async function updatePreferences(
+export async function updateProjectPreferences(
   projectId: number,
   userId: string,
   preferences: typeof updateProjectPreferencesBody.static,
@@ -32,7 +32,7 @@ export const projectPreferences = new Elysia({
   .use(guards)
   .patch(
     '/projects/:projectKey/preferences',
-    ({ project, user, body }) => updatePreferences(project.id, requireUser(user).id, body),
+    ({ project, user, body }) => updateProjectPreferences(project.id, requireUser(user).id, body),
     {
       body: updateProjectPreferencesBody,
       projectMember: true,

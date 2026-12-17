@@ -77,7 +77,7 @@
     "leads": "Owners and managers",
     "leadsHint": "People who can manage this team and its projects.",
     "saved": "Team saved",
-    "leaveHint": "You keep the projects you are a member of. To join again an owner has to add you back.",
+    "leaveHint": "You also leave all projects of the team. To come back, an owner has to invite you.",
     "delete": {
       "action": "Delete team",
       "hint": "The team and its settings are deleted. Members keep their accounts and other teams.",

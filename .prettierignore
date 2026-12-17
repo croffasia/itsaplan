@@ -1,5 +1,9 @@
 # Prettier also respects .gitignore, so node_modules/.next/dist/coverage are already excluded.
 
+# Agent skills, settings and local worktrees
+.agents
+.claude
+
 # Lockfile
 bun.lock
 

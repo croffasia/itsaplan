@@ -237,6 +237,10 @@ the instance. That host must also use HTTPS. When `NODE_ENV` on the instance is 
 `production` or `test`, the instance also accepts `http://` and private addresses, for
 example `http://localhost:4000`.
 
+On Windows, the first start with `listen` opens a Windows Firewall prompt for Node.js. A
+tunnel or a proxy on the same machine reaches the port whatever you answer. A proxy on
+another machine reaches the port only after you click **Allow**.
+
 ## Settings
 
 The runner reads `./itsaplan-runner.json`. For a different file, give the path as an

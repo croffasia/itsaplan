@@ -3,12 +3,14 @@ import { useRouter } from 'next/navigation';
 import { useProjectsQuery } from '@/services/projects.service';
 import { useViewsQuery } from '@/services/views.service';
 import { useBoardsQuery, useUpdateBoard } from '@/services/boards.service';
+import { useHomeDashboardsQuery } from '@/services/homeDashboards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { useInitiativeQuery } from '@/services/initiatives.service';
 import { useCycleQuery } from '@/services/cycles.service';
 import { ApiError } from '@/lib/api/core/client';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { applyFilters } from '@/utils/filters';
+import { withLocalValues, withValueNames } from '@/utils/sameNameFilters';
 import { boardPath, boardsPath, viewPath } from '@/utils/paths';
 import { BOARD_SETTINGS } from '@/utils/viewSettings';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -31,13 +33,22 @@ const NO_FIELDS: never[] = [];
 // board (`boardId`) the project is its projects merged, and the editor's tabs are the
 // workspace's boards. A board of another workspace opens under that workspace. On an
 // initiative under Home (`initiativeId`) it is the projects holding its issues, merged;
-// on a cycle under Home (`cycleId`), the projects of its team or its own project.
+// on a cycle under Home (`cycleId`), the projects of its team or its own project; on a Home
+// dashboard (`dashboardId`), the projects it counts.
 export function useShellProject(
   projectKey: string | null,
   activeViewId: number | null,
-  boardId: number | null,
-  initiativeId: number | null,
-  cycleId: number | null,
+  {
+    boardId,
+    initiativeId,
+    cycleId,
+    dashboardId,
+  }: {
+    boardId: number | null;
+    initiativeId: number | null;
+    cycleId: number | null;
+    dashboardId: number | null;
+  },
 ) {
   const router = useRouter();
   const ws = useWorkspaceSlug();
@@ -92,7 +103,15 @@ export function useShellProject(
         : null,
     [loadedCycleId, cycleName, cycleTeamId, cycleProjectId],
   );
-  const mergedSource = board ?? initiativeSource ?? cycleSource;
+  const dashboard = useHomeDashboardsQuery(dashboardId != null).data?.find(
+    (d) => d.id === dashboardId && d.workspaceId === workspaceId,
+  );
+  const dashboardSource = useMemo<MergedSource | null>(
+    () =>
+      dashboard ? { ...dashboard, key: `dashboard-${dashboard.id}`, section: 'dashboards' } : null,
+    [dashboard],
+  );
+  const mergedSource = board ?? initiativeSource ?? cycleSource ?? dashboardSource;
   const merged = useMergedProject(mergedSource, projects);
   const boardWorkspace =
     routedBoard && !board
@@ -127,15 +146,29 @@ export function useShellProject(
     isMember && can('views', 'read'),
     single.projects?.[0]?.customFields ?? null,
   );
+  // The open board's filters by the ids of the projects the person sees.
+  const boardTabs = useMemo(
+    () =>
+      boards.map((b) =>
+        b.id === boardId ? { ...b, filters: withLocalValues(b.filters, project) } : b,
+      ),
+    [boards, boardId, project],
+  );
   // A board keeps no custom field, so the merged project's empty list is known at once.
   const boardEditor = useViewEditor(
     'boards',
-    boards,
+    boardTabs,
     boardId,
     (id) => id != null && router.push(boardPath(ws, id)),
     false,
     NO_FIELDS,
-    (id, patch) => updateBoard.mutateAsync({ id, patch }),
+    (id, patch) =>
+      updateBoard.mutateAsync({
+        id,
+        patch: patch.filters
+          ? { ...patch, filters: withValueNames(patch.filters, project) }
+          : patch,
+      }),
     BOARD_SETTINGS,
   );
   const editor = boardId != null ? boardEditor : viewEditor;
@@ -187,7 +220,7 @@ export function useShellProject(
   const failure = reachError ?? single.load.failureReason;
   const roleDenied = (e: unknown) => (e instanceof ApiError && e.status === 403 ? null : e);
   const error =
-    (mergedSource ? merged.error : null) ??
+    (mergedSource ? (merged.error ?? roleDenied(merged.issuesError)) : null) ??
     projectsQuery.error ??
     reachError ??
     roleDenied(single.issuesError) ??
@@ -212,6 +245,6 @@ export function useShellProject(
     // workspace's projects out, and the route sync waits for this answer before it leaves.
     locked: failure instanceof ApiError && failure.code === 'WORKSPACE_LOCKED',
     projectAnswered: single.projects != null || failure != null,
-    emptyBoardId: boardId != null && merged.empty ? boardId : null,
+    noProjects: mergedSource != null && projectsQuery.data != null && merged.empty,
   };
 }

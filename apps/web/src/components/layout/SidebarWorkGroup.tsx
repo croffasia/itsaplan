@@ -3,8 +3,8 @@ import { SidebarGroup, SidebarGroupContent, SidebarMenu } from '@/components/ui/
 import SidebarFoldingGroup from '@/components/layout/SidebarFoldingGroup';
 import { useProjectGroupOpen } from './hooks/useProjectGroupOpen';
 
-// One group of a project's sections: folding under its label when it has one. Nothing when none of
-// its entries shows.
+// One group of a panel's sections, of a project or of Home: folding under its label when it has
+// one. Nothing when none of its entries shows.
 export default function SidebarWorkGroup({
   id,
   label,

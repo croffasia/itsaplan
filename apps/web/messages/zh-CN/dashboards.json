@@ -247,6 +247,7 @@
   },
   "agentWorkload": {
     "empty": "此项目暂无代理。",
+    "emptySeveral": "这些项目暂无代理。",
     "agent": "代理",
     "delegated": "已委派",
     "runs": "运行次数",
@@ -261,5 +262,21 @@
     "inProgress": "进行中",
     "backlog": "待办池",
     "unassigned": "未指派"
+  },
+  "allProjects": "全部项目",
+  "home": {
+    "emptyTitle": "还没有仪表盘",
+    "emptyDescription": "这里的仪表盘汇总多个团队和项目的工作。",
+    "namePlaceholder": "公司概览",
+    "settings": "仪表盘设置",
+    "create": "创建仪表盘",
+    "created": "仪表盘已创建",
+    "saved": "仪表盘已保存",
+    "delete": "删除仪表盘",
+    "deleteTitle": "删除仪表盘？",
+    "deleteText": "“{name}”将对所有能看到它的人删除。其中的项目保持不变。",
+    "deleted": "仪表盘已删除",
+    "noProjectsTitle": "没有可显示的项目",
+    "noProjectsDescription": "您无权查看其任何项目的仪表盘。"
   }
 }

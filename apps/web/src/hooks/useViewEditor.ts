@@ -343,7 +343,8 @@ export function useViewEditor(
       openEditNext.current = true;
       onSelectView(target.id); // the load effect fills the filter row for the edit
     } else {
-      setFilters(editRow(target.filters, filters));
+      // From `views`: a board's tab passes the board as stored, with ids another person picked.
+      setFilters(editRow((activeView ?? target).filters, filters));
     }
     beginEdit(target);
   }

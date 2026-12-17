@@ -4,14 +4,14 @@ import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import type { Team } from '@/lib/api/endpoints/teams';
 import { cn } from '@/lib/utils';
+import type { ProjectSources } from '@/utils/projectSources';
 import { MatrixCheckbox } from '@/components/common/permissions/MatrixCheckbox';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { BoardSources } from './BoardSourcesPicker';
 
 // One team of the picker, with its projects under the arrow. The team's own box takes the
 // whole team, the projects added later too.
-export default function BoardSourcesTeam({
+export default function ProjectSourcesTeam({
   team,
   projects,
   value,
@@ -19,15 +19,15 @@ export default function BoardSourcesTeam({
 }: {
   team: Team;
   projects: Project[];
-  value: BoardSources;
-  onChange: (next: BoardSources) => void;
+  value: ProjectSources;
+  onChange: (next: ProjectSources) => void;
 }) {
-  const t = useTranslations('workItems.boards');
+  const t = useTranslations('common.projectSources');
   const tScope = useTranslations('home.scope');
   const whole = value.teamIds.includes(team.id);
   const ids = projects.map((p) => p.id);
   const picked = ids.filter((id) => value.projectIds.includes(id));
-  // Open from the start when only some of its projects are on the board, so they show.
+  // Open from the start when only some of its projects are picked, so they show.
   const [open, setOpen] = useState(!whole && picked.length > 0);
   const otherTeams = value.teamIds.filter((id) => id !== team.id);
   const otherProjects = value.projectIds.filter((id) => !ids.includes(id));

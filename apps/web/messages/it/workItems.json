@@ -156,12 +156,7 @@
     "deleted": "Board eliminata",
     "saved": "Board salvata",
     "created": "Board creata",
-    "name": "Nome",
     "namePlaceholder": "Rilascio mobile",
-    "workspace": "Workspace",
-    "onlyMe": "Solo io",
-    "sources": "Team e progetti",
-    "wholeTeam": "tutti i progetti, anche quelli nuovi",
     "create": "Crea board"
   }
 }

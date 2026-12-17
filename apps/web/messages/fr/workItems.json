@@ -156,12 +156,7 @@
     "deleted": "Tableau supprimé",
     "saved": "Tableau enregistré",
     "created": "Tableau créé",
-    "name": "Nom",
     "namePlaceholder": "Version mobile",
-    "workspace": "Espace de travail",
-    "onlyMe": "Moi uniquement",
-    "sources": "Équipes et projets",
-    "wholeTeam": "tous les projets, y compris les nouveaux",
     "create": "Créer le tableau"
   }
 }

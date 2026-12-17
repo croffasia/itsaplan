@@ -14,10 +14,17 @@ interface Held {
 const readsWorkItems = (access: ProjectAccess) =>
   hasPermission(access.permissions, 'work_items', 'read');
 
-// A board's projects: one the caller may not read work items in, or an archived one, is left out.
-export async function boardProjects(ids: number[], userId: string): Promise<Held[]> {
+// The projects of a board, or of a dashboard under Home: one where the caller may not read
+// `section`, or an archived one, is left out.
+export async function boardProjects(
+  ids: number[],
+  userId: string,
+  section: 'work_items' | 'dashboards' = 'work_items',
+): Promise<Held[]> {
   const accesses = await projectAccesses(userId, { projectIds: [...new Set(ids)] });
-  const readable = [...accesses].filter(([, access]) => readsWorkItems(access)).map(([id]) => id);
+  const readable = [...accesses]
+    .filter(([, access]) => hasPermission(access.permissions, section, 'read'))
+    .map(([id]) => id);
   if (readable.length === 0) return [];
   const projects = await getProjectsByIds(readable);
   return projects.map((project) => ({ project, access: accesses.get(project.id)! }));

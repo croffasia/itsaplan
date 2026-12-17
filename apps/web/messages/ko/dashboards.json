@@ -247,6 +247,7 @@
   },
   "agentWorkload": {
     "empty": "이 프로젝트에는 AI 에이전트가 없습니다.",
+    "emptySeveral": "이 프로젝트들에는 AI 에이전트가 없습니다.",
     "agent": "AI 에이전트",
     "delegated": "위임된 이슈",
     "runs": "실행",
@@ -261,5 +262,21 @@
     "inProgress": "진행 중",
     "backlog": "백로그",
     "unassigned": "담당자 없음"
+  },
+  "allProjects": "모든 프로젝트",
+  "home": {
+    "emptyTitle": "아직 대시보드가 없습니다",
+    "emptyDescription": "이곳의 대시보드는 여러 팀과 프로젝트의 작업을 함께 집계합니다.",
+    "namePlaceholder": "회사 현황",
+    "settings": "대시보드 설정",
+    "create": "대시보드 만들기",
+    "created": "대시보드를 만들었습니다",
+    "saved": "대시보드를 저장했습니다",
+    "delete": "대시보드 삭제",
+    "deleteTitle": "대시보드를 삭제할까요?",
+    "deleteText": "“{name}” 대시보드가 이를 보는 모든 사람에게서 삭제됩니다. 프로젝트는 그대로 유지됩니다.",
+    "deleted": "대시보드를 삭제했습니다",
+    "noProjectsTitle": "표시할 프로젝트가 없습니다",
+    "noProjectsDescription": "이 대시보드의 어느 프로젝트에서도 대시보드를 볼 권한이 없습니다."
   }
 }

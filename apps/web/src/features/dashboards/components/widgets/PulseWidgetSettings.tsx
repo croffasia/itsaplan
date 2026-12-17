@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import type { PulseUnit } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
+import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 
 const UNIT_OPTIONS: PulseUnit[] = ['hour', 'day', 'week'];
 
@@ -13,6 +14,8 @@ export default function PulseWidgetSettings({
   onConfigChange: (config: WidgetConfig) => void;
 }) {
   const t = useTranslations('dashboards.pulse');
+  const tDashboards = useTranslations('dashboards');
+  const { projects: several } = useProjectFeatures();
   const unit = config.granularity ?? 'day';
   return (
     <div className="flex flex-wrap gap-1">
@@ -29,7 +32,7 @@ export default function PulseWidgetSettings({
               : 'text-muted-foreground hover:bg-accent',
           )}
         >
-          {t(`scope.${scope}`)}
+          {several && scope === 'project' ? tDashboards('allProjects') : t(`scope.${scope}`)}
         </button>
       ))}
       {UNIT_OPTIONS.map((option) => (

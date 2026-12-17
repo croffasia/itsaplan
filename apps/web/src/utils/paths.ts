@@ -242,6 +242,11 @@ export const godPath = (section: string) => `/god/${section}`;
 export const boardsPath = (ws: string) => homeSectionPath(ws, 'boards');
 export const boardPath = (ws: string, boardId: number) => `${boardsPath(ws)}/${boardId}`;
 
+// The dashboards under Home, each of them counting several projects of the workspace.
+export const homeDashboardsPath = (ws: string) => homeSectionPath(ws, 'dashboards');
+export const homeDashboardPath = (ws: string, dashboardId: number) =>
+  `${homeDashboardsPath(ws)}/${dashboardId}`;
+
 // The Docs of every project of the workspace, under its Home, those of one team, and a page
 // of one of them there.
 export const homeDocumentsPath = (ws: string) => homeSectionPath(ws, 'docs');

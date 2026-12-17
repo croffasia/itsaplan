@@ -73,6 +73,8 @@ export interface WidgetConfig {
   forecast?: 'line' | 'range';
   // burnup and breakdown — the cycle active now in place of the whole project
   currentCycle?: boolean;
+  // Home dashboards — the project whose cycles a cycle widget shows
+  projectId?: number;
 }
 
 export interface WidgetInstance {

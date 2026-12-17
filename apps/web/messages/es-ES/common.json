@@ -391,5 +391,11 @@
     "tooLarge": "La imagen excede el límite de {mb} MB",
     "formats": "PNG, JPEG, GIF, WebP o AVIF.",
     "maxSize": "Hasta {mb} MB."
+  },
+  "projectSources": {
+    "title": "Equipos y proyectos",
+    "wholeTeam": "todos los proyectos, también los nuevos",
+    "onlyMe": "Solo yo",
+    "workspace": "Espacio de trabajo"
   }
 }

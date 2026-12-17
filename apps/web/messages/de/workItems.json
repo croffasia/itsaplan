@@ -156,12 +156,7 @@
     "deleted": "Board gelöscht",
     "saved": "Board gespeichert",
     "created": "Board erstellt",
-    "name": "Name",
     "namePlaceholder": "Mobile-Release",
-    "workspace": "Workspace",
-    "onlyMe": "Nur ich",
-    "sources": "Teams und Projekte",
-    "wholeTeam": "alle Projekte, auch neue",
     "create": "Board erstellen"
   }
 }

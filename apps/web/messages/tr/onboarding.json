@@ -8,8 +8,8 @@
   "replay": "Ürün turunu aç",
   "slides": {
     "dashboards": {
-      "title": "Kendi panolarınızı oluşturun",
-      "body": "Takip ettiğiniz her konu için bir pano oluşturun ve bileşenlerini seçin: iş sayıları, dağılımlar, burnup, iş hacmi, etkinlik ve ajan çalıştırmaları."
+      "title": "Kendi gösterge panellerinizi oluşturun",
+      "body": "Takip ettiğiniz her konu için bir gösterge paneli oluşturun ve bileşenlerini seçin: iş sayıları, dağılımlar, burnup, iş hacmi, etkinlik ve ajan çalıştırmaları."
     },
     "workItems": {
       "title": "Her görev bir iştir",

@@ -1,5 +1,6 @@
 import { Cell, Pie, PieChart } from 'recharts';
 import { useTranslations } from 'next-intl';
+import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import type { BreakdownBy, WidgetConfig } from '@/utils/dashboardWidgets';
 import { CHART_PALETTE } from '@/utils/chartSpec';
@@ -18,17 +19,17 @@ export const BY_OPTIONS: BreakdownBy[] = ['status', 'priority', 'type', 'assigne
 // BreakdownWidgetSettings) and persisted on save. With a `cycle` it counts that cycle's
 // issues only.
 export default function BreakdownWidget({
-  projectKey,
+  source,
   config,
   cycle,
 }: {
-  projectKey: string;
+  source: AnalyticsSource;
   config: WidgetConfig;
   cycle?: Cycle;
 }) {
   const t = useTranslations('dashboards.breakdown');
   const by = config.by ?? 'status';
-  const { data, isLoading } = useBreakdownQuery(projectKey, by, cycle?.id ?? null);
+  const { data, isLoading } = useBreakdownQuery(source, by, cycle?.id ?? null);
   // An empty status bucket is still a board column, so keep it; other dimensions drop zeros.
   const items = (data ?? []).filter((i) => by === 'status' || i.count > 0);
   const total = items.reduce((sum, i) => sum + i.count, 0);

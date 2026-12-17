@@ -5,6 +5,7 @@ import { BoxIcon } from '@animateicons/react/lucide/box-icon';
 import { HouseIcon } from '@animateicons/react/lucide/house-icon';
 import { InboxIcon } from '@animateicons/react/lucide/inbox-icon';
 import { LayersIcon } from '@animateicons/react/lucide/layers-icon';
+import { LayoutDashboardIcon } from '@animateicons/react/lucide/layout-dashboard-icon';
 import { CirclePlayIcon } from '@animateicons/react/lucide/circle-play-icon';
 import { StickyNoteIcon } from '@animateicons/react/lucide/sticky-note-icon';
 import { Navigation2Icon } from '@animateicons/react/lucide/navigation-2-icon';
@@ -31,12 +32,20 @@ export function useHomeNavSections(): HomeSections {
   const running = useRunningRunsQuery(null, true).data ?? 0;
   return useHomeSections({
     spaces: [
-      { key: HOME_SPACE, label: t('home'), icon: HouseIcon, href: homePath(ws) },
+      {
+        key: HOME_SPACE,
+        label: t('home'),
+        title: t('acrossProjects'),
+        icon: HouseIcon,
+        href: homePath(ws),
+      },
       { key: PROJECTS_SPACE, label: t('projects'), icon: BoxIcon },
       { key: AI_TEAM_SPACE, label: t('aiTeam'), icon: BotIcon, live: running > 0 },
     ],
     groups: [
-      { key: 'projects', space: HOME_SPACE, label: t('acrossProjects') },
+      { key: 'work', space: HOME_SPACE, label: t('work') },
+      { key: 'knowledge', space: HOME_SPACE, label: t('knowledge') },
+      { key: 'insights', space: HOME_SPACE, label: t('insights') },
       { key: 'project-tree', space: PROJECTS_SPACE, Component: SidebarProjectTree },
       { key: 'ai-team', space: AI_TEAM_SPACE },
       { key: 'running', space: AI_TEAM_SPACE, Component: SidebarRunningRuns },
@@ -44,11 +53,12 @@ export function useHomeNavSections(): HomeSections {
     ],
     sections: [
       { slug: 'inbox', label: t('allInbox'), icon: InboxIcon, badge: unread },
-      { slug: 'boards', label: t('boards'), icon: LayersIcon, group: 'projects' },
-      { slug: 'initiatives', label: t('initiatives'), icon: Navigation2Icon, group: 'projects' },
-      { slug: 'cycles', label: t('cycles'), icon: CirclePlayIcon, group: 'projects' },
-      { slug: 'docs', label: t('documents'), icon: FileIcon, group: 'projects' },
-      { slug: 'notes', label: t('notes'), icon: StickyNoteIcon, group: 'projects' },
+      { slug: 'boards', label: t('boards'), icon: LayersIcon, group: 'work' },
+      { slug: 'cycles', label: t('cycles'), icon: CirclePlayIcon, group: 'work' },
+      { slug: 'initiatives', label: t('initiatives'), icon: Navigation2Icon, group: 'work' },
+      { slug: 'docs', label: t('documents'), icon: FileIcon, group: 'knowledge' },
+      { slug: 'notes', label: t('notes'), icon: StickyNoteIcon, group: 'knowledge' },
+      { slug: 'dashboards', label: t('dashboards'), icon: LayoutDashboardIcon, group: 'insights' },
       { slug: 'agents', label: tSections('ai-agents.label'), icon: BotIcon, group: 'ai-team' },
       { slug: 'schedules', label: tSections('schedules.label'), icon: ClockIcon, group: 'ai-team' },
     ],

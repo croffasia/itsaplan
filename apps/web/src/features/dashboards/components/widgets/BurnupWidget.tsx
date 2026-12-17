@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import type { BurnupForecast } from '@/lib/api/endpoints/analytics';
+import type { AnalyticsSource, BurnupForecast } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { formatDate } from '@/utils/dates';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,10 +22,10 @@ const SERIES_COLOR = {
 // window, the initiative, the forecast window and the forecast shape (a line or a
 // range) are configured settings (see BurnupWidgetSettings), not live controls.
 export default function BurnupWidget({
-  projectKey,
+  source,
   config,
 }: {
-  projectKey: string;
+  source: AnalyticsSource;
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards.burnup');
@@ -34,7 +34,7 @@ export default function BurnupWidget({
   const forecastWeeks = config.forecastWeeks ?? 4;
   const initiativeId = config.initiativeId ?? null;
   const range = config.forecast !== 'line';
-  const { data, isLoading } = useBurnupQuery(projectKey, { days, initiativeId, forecastWeeks });
+  const { data, isLoading } = useBurnupQuery(source, { days, initiativeId, forecastWeeks });
 
   const chartConfig: ChartConfig = {
     scope: { label: t('scope'), color: SERIES_COLOR.scope },

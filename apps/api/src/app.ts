@@ -233,6 +233,7 @@ export const app = new Elysia()
               { name: 'Agent Schedules', description: 'Recurring tasks for internal agents' },
               { name: 'Model Prices', description: 'The prices a workspace costs model calls at' },
               { name: 'Dashboards', description: 'Saved analytics dashboards' },
+              { name: 'Home dashboards', description: 'Dashboards over several projects' },
               { name: 'Documents', description: 'Shared project Docs pages' },
               { name: 'Link previews', description: 'Public web link metadata' },
               { name: 'Mentions', description: 'Who an @username reaches where it is written' },

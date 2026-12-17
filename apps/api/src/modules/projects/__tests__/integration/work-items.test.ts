@@ -110,6 +110,24 @@ describe('work items of several projects', () => {
     expect(byId.data).toEqual([]);
   });
 
+  it('loads a dashboard from the projects whose dashboards the caller reads', async () => {
+    const { asOwner, mkt, ops } = await setup();
+    const dashboards = await createRole(asOwner, 'MKT', {
+      name: 'Dashboards only',
+      permissions: { dashboards: { read: true } },
+    });
+    const asMember = await addProjectMember(asOwner, 'MKT', dashboards.data!.id);
+    const ids = `${mkt.id},${ops.id}`;
+
+    const board = await asMember.projects['work-items'].get({ query: { ids } });
+    const dashboard = await asMember.projects['work-items'].get({
+      query: { ids, section: 'dashboards' },
+    });
+
+    expect(board.data).toEqual([]);
+    expect(dashboard.data!.map((one) => [one.project.id, one.issues])).toEqual([[mkt.id, []]]);
+  });
+
   it('serves an archived project opened by address and leaves it off a board', async () => {
     const { asOwner, mkt } = await setup();
     const ref = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.project.ref;

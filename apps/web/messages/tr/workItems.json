@@ -156,12 +156,7 @@
     "deleted": "Pano silindi",
     "saved": "Pano kaydedildi",
     "created": "Pano oluşturuldu",
-    "name": "Ad",
     "namePlaceholder": "Mobil sürüm",
-    "workspace": "Çalışma alanı",
-    "onlyMe": "Yalnızca ben",
-    "sources": "Ekipler ve projeler",
-    "wholeTeam": "tüm projeler, yenileri de",
     "create": "Pano oluştur"
   }
 }

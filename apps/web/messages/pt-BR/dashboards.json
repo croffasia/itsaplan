@@ -247,6 +247,7 @@
   },
   "agentWorkload": {
     "empty": "Nenhum agente neste projeto.",
+    "emptySeveral": "Nenhum agente nestes projetos.",
     "agent": "Agente",
     "delegated": "Delegadas",
     "runs": "Execuções",
@@ -261,5 +262,21 @@
     "inProgress": "Em andamento",
     "backlog": "Backlog",
     "unassigned": "Não atribuídas"
+  },
+  "allProjects": "Todos os projetos",
+  "home": {
+    "emptyTitle": "Ainda não há dashboards",
+    "emptyDescription": "Um dashboard aqui reúne os números de várias equipes e projetos.",
+    "namePlaceholder": "Visão geral da empresa",
+    "settings": "Configurações do dashboard",
+    "create": "Criar dashboard",
+    "created": "Dashboard criado",
+    "saved": "Dashboard salvo",
+    "delete": "Excluir dashboard",
+    "deleteTitle": "Excluir o dashboard?",
+    "deleteText": "“{name}” é excluído para todos que o veem. Os projetos dele continuam como estão.",
+    "deleted": "Dashboard excluído",
+    "noProjectsTitle": "Nenhum projeto para mostrar",
+    "noProjectsDescription": "Você não tem acesso aos dashboards em nenhum dos projetos dele."
   }
 }

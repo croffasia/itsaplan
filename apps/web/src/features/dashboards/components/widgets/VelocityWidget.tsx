@@ -9,17 +9,11 @@ import WidgetEmpty from './WidgetEmpty';
 
 // The issues the last finished cycles planned and got done, against the average done:
 // the chart of the cycles' Velocity tab.
-export default function VelocityWidget({
-  projectKey,
-  project,
-}: {
-  projectKey: string;
-  project: ProjectDetail;
-}) {
+export default function VelocityWidget({ project }: { project: ProjectDetail }) {
   const t = useTranslations('dashboards');
   const tVelocity = useTranslations('cycles.velocity');
   const cyclesOn = projectFeatures(project.project).cycles;
-  const { data, isLoading } = useCycleVelocityQuery(projectKey, cyclesOn);
+  const { data, isLoading } = useCycleVelocityQuery(project.project.ref, cyclesOn);
   const cycles = data?.cycles ?? [];
 
   if (isLoading) return <Skeleton className="h-[180px] w-full" />;

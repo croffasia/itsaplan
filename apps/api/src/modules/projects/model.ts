@@ -270,6 +270,11 @@ export const projectWorkItemsQuery = t.Object({
       description: "Comma-separated ids of a board's projects.",
     }),
   ),
+  section: t.Optional(
+    t.Literal('dashboards', {
+      description: 'With `ids`: keep the projects whose dashboards the caller reads.',
+    }),
+  ),
   refs: t.Optional(
     t.String({
       minLength: 1,

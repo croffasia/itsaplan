@@ -391,5 +391,11 @@
     "tooLarge": "Изображение больше лимита в {mb} МБ",
     "formats": "PNG, JPEG, GIF, WebP или AVIF.",
     "maxSize": "До {mb} МБ."
+  },
+  "projectSources": {
+    "title": "Команды и проекты",
+    "wholeTeam": "все проекты, и новые тоже",
+    "onlyMe": "Только я",
+    "workspace": "Воркспейс"
   }
 }

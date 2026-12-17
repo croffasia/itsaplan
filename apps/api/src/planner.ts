@@ -35,10 +35,12 @@ import { actionRoutes } from './modules/actions';
 import { webhookRoutes } from './modules/webhooks';
 import { gitAccountRoutes, gitSettingsRoutes } from './modules/git';
 import { dashboardRoutes } from './modules/dashboards';
+import { homeDashboardRoutes } from './modules/home-dashboards';
 import { noteBoardRoutes } from './modules/note-boards';
 import { documentRoutes } from './modules/documents';
 import { mentionRoutes } from './modules/mentions';
 import { analyticsRoutes } from './modules/analytics';
+import { homeAnalyticsRoutes } from './modules/analytics/home';
 import { chartRoutes } from './modules/charts';
 import { settingsRoutes } from './modules/settings';
 import { godRoutes } from './modules/god';
@@ -121,10 +123,12 @@ export const planner = new Elysia({ name: 'planner' })
   .use(agentChatRoutes)
   .use(agentInvocationRoutes)
   .use(dashboardRoutes)
+  .use(homeDashboardRoutes)
   .use(noteBoardRoutes)
   .use(documentRoutes)
   .use(mentionRoutes)
   .use(analyticsRoutes)
+  .use(homeAnalyticsRoutes)
   .use(chartRoutes)
   .use(notificationRoutes)
   .use(notificationSettingsRoutes)

@@ -101,11 +101,12 @@ export default function Shell({
     namedIssue?.issueId === overlays.openIssueId ? namedIssue.projectRef : null;
   // On a home list the project is the panel issue's: the named one, else, for an issue the
   // address opens (a reload, a shared link, the browser's back), the issue's own once it loads.
-  // A board, an initiative and a cycle under Home hold their own projects, and a page that
-  // focuses a project keeps it.
+  // A board, a dashboard, an initiative and a cycle under Home hold their own projects, and a
+  // page that focuses a project keeps it.
   const followsIssue =
     route.home &&
     route.boardId == null &&
+    route.homeDashboardId == null &&
     route.routeInitiativeId == null &&
     route.routeCycleId == null &&
     !focusedProjectKey;
@@ -139,14 +140,13 @@ export default function Shell({
     forbidden,
     locked,
     projectAnswered,
-    emptyBoardId,
-  } = useShellProject(
-    projectKey,
-    route.activeViewId,
-    route.boardId,
-    route.home ? route.routeInitiativeId : null,
-    route.home ? route.routeCycleId : null,
-  );
+    noProjects,
+  } = useShellProject(projectKey, route.activeViewId, {
+    boardId: route.boardId,
+    initiativeId: route.home ? route.routeInitiativeId : null,
+    cycleId: route.home ? route.routeCycleId : null,
+    dashboardId: route.homeDashboardId,
+  });
   const routedProject = route.home ? null : project;
   useAppBadge();
   useDesktopNotifications();
@@ -310,7 +310,7 @@ export default function Shell({
     onOpenIssue: openIssue,
     onAddIssue: addIssue,
     newIssueDefaults: filterDefaults,
-    emptyBoardId,
+    noProjects,
     onChatWithAgent: (agentId, open) => {
       setChatRequest({ agentId, prompt: open?.prompt ?? null });
       sidePanel.show('chat');

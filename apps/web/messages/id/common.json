@@ -391,5 +391,11 @@
     "tooLarge": "Gambar melebihi batas {mb} MB",
     "formats": "PNG, JPEG, GIF, WebP, atau AVIF.",
     "maxSize": "Hingga {mb} MB."
+  },
+  "projectSources": {
+    "title": "Tim dan proyek",
+    "wholeTeam": "semua proyek, termasuk yang baru",
+    "onlyMe": "Hanya saya",
+    "workspace": "Workspace"
   }
 }

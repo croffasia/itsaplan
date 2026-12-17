@@ -156,12 +156,7 @@
     "deleted": "Quadro excluído",
     "saved": "Quadro salvo",
     "created": "Quadro criado",
-    "name": "Nome",
     "namePlaceholder": "Lançamento mobile",
-    "workspace": "Workspace",
-    "onlyMe": "Somente eu",
-    "sources": "Equipes e projetos",
-    "wholeTeam": "todos os projetos, inclusive os novos",
     "create": "Criar quadro"
   }
 }

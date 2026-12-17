@@ -247,6 +247,7 @@
   },
   "agentWorkload": {
     "empty": "No hay agentes en este proyecto.",
+    "emptySeveral": "No hay agentes en estos proyectos.",
     "agent": "Agente",
     "delegated": "Delegadas",
     "runs": "Ejecuciones",
@@ -261,5 +262,21 @@
     "inProgress": "En curso",
     "backlog": "Pila de trabajo",
     "unassigned": "Sin asignar"
+  },
+  "allProjects": "Todos los proyectos",
+  "home": {
+    "emptyTitle": "Aún no hay paneles",
+    "emptyDescription": "Un panel reúne aquí los datos de varios equipos y proyectos.",
+    "namePlaceholder": "Resumen de la empresa",
+    "settings": "Ajustes del panel",
+    "create": "Crear panel",
+    "created": "Panel creado",
+    "saved": "Panel guardado",
+    "delete": "Eliminar panel",
+    "deleteTitle": "¿Eliminar el panel?",
+    "deleteText": "«{name}» se elimina para todos los que lo ven. Sus proyectos no cambian.",
+    "deleted": "Panel eliminado",
+    "noProjectsTitle": "No hay proyectos que mostrar",
+    "noProjectsDescription": "No tienes acceso a los paneles en ninguno de sus proyectos."
   }
 }

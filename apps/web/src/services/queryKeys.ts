@@ -1,3 +1,4 @@
+import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { FeedFilter, FeedOrder } from '@/lib/api/endpoints/activity';
 import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import type { InboxScope } from '@/lib/api/endpoints/notifications';
@@ -92,6 +93,8 @@ export const qk = {
   projectsWorkItems: (select: WorkItemsSelect) => ['projectsWorkItems', select] as const,
   // The boards the caller sees, of every workspace.
   boards: ['boards'] as const,
+  // The Home dashboards the caller sees, of every workspace.
+  homeDashboards: ['homeDashboards'] as const,
   // The signed-in user's favorites in a workspace, the list behind the rail's star. The stars of
   // issues read it too.
   favorites: (workspaceId: number) => ['favorites', workspaceId] as const,
@@ -222,8 +225,14 @@ export const qk = {
   usedModelPrices: (workspaceId: number) => ['modelPrices', workspaceId, 'used'] as const,
   modelPriceCatalog: (workspaceId: number, params: unknown) =>
     ['modelPrices', workspaceId, 'catalog', params] as const,
-  analytics: (projectKey: string, kind: string, params?: unknown) =>
-    ['analytics', projectKey, kind, params ?? {}] as const,
+  // The metrics of one project, or of several together under their ids.
+  analytics: (source: AnalyticsSource, kind: string, params?: unknown) =>
+    [
+      'analytics',
+      'projectKey' in source ? source.projectKey : source.projectIds.join(','),
+      kind,
+      params ?? {},
+    ] as const,
   analyticsForProject: (projectKey: string) => ['analytics', projectKey] as const,
   // Project membership and invite links (the Members section).
   members: (projectKey: string) => ['members', projectKey] as const,

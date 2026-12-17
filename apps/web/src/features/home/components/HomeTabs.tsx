@@ -34,7 +34,11 @@ export default function HomeTabs({
   return (
     <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-2">
       <div className="border-b">
-        <TabsList aria-label={t('label')} variant="line" className="w-auto border-b-0 ps-3">
+        <TabsList
+          aria-label={t('label')}
+          variant="line"
+          className="scrollbar-none! overflow-x-auto overflow-y-hidden border-b-0 ps-3"
+        >
           <TabsTrigger value="forYou">
             {t('forYou')}
             <HomeTabCount count={counts?.forYou} />

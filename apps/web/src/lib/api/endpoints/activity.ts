@@ -26,6 +26,7 @@ function feedPageQuery(params: FeedPageParams): string {
 
 export interface ActivityItem {
   id: number;
+  projectId: number;
   issueId: number;
   issueSequence: number;
   issueTitle: string;

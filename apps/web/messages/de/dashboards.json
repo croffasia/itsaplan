@@ -247,6 +247,7 @@
   },
   "agentWorkload": {
     "empty": "Keine Agenten in diesem Projekt.",
+    "emptySeveral": "Keine Agenten in diesen Projekten.",
     "agent": "Agent",
     "delegated": "Delegiert",
     "runs": "Läufe",
@@ -261,5 +262,21 @@
     "inProgress": "In Bearbeitung",
     "backlog": "Backlog",
     "unassigned": "Nicht zugewiesen"
+  },
+  "allProjects": "Alle Projekte",
+  "home": {
+    "emptyTitle": "Noch keine Übersichten",
+    "emptyDescription": "Eine Übersicht zählt hier die Arbeit mehrerer Teams und Projekte zusammen.",
+    "namePlaceholder": "Unternehmen im Überblick",
+    "settings": "Übersichtseinstellungen",
+    "create": "Übersicht erstellen",
+    "created": "Übersicht erstellt",
+    "saved": "Übersicht gespeichert",
+    "delete": "Übersicht löschen",
+    "deleteTitle": "Übersicht löschen?",
+    "deleteText": "„{name}“ wird für alle gelöscht, die sie sehen. Die Projekte bleiben unverändert.",
+    "deleted": "Übersicht gelöscht",
+    "noProjectsTitle": "Keine Projekte zum Anzeigen",
+    "noProjectsDescription": "Du hast in keinem der Projekte Zugriff auf Übersichten."
   }
 }

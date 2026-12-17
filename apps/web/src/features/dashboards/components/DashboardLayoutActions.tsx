@@ -1,19 +1,22 @@
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import type { DashboardEditor } from '../hooks/useDashboardEditor';
+import type { LayoutEditor } from '../hooks/useLayoutEditor';
 
 // The layout buttons beside the dashboard tabs. In edit mode: the add panel toggle,
-// then Discard and Save while the layout has unsaved changes, or Done.
+// then Discard and Save while the layout has unsaved changes, or Done. `unsaved` is the
+// built-in Overview, which saving turns into a dashboard.
 export default function DashboardLayoutActions({
   editor,
+  unsaved,
   editing,
   panelOpen,
   onEdit,
   onTogglePanel,
   onDone,
 }: {
-  editor: DashboardEditor;
+  editor: LayoutEditor;
+  unsaved: boolean;
   editing: boolean;
   panelOpen: boolean;
   onEdit: () => void;
@@ -33,7 +36,7 @@ export default function DashboardLayoutActions({
 
   function saveLabel() {
     if (editor.saving) return tCommon('saving');
-    return editor.isVirtual ? t('saveDashboard') : t('saveChanges');
+    return unsaved ? t('saveDashboard') : t('saveChanges');
   }
 
   return (

@@ -7,7 +7,7 @@
     "global_initiatives": "Genel girişimler",
     "cycles": "Döngüler",
     "team_cycles": "Takım döngüleri",
-    "dashboards": "Panolar",
+    "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "views": "İş görünümü",
     "members_invite": "Davetler",
@@ -39,7 +39,7 @@
   },
   "groups": {
     "workItems": "İş maddeleri",
-    "dashboards": "Panolar",
+    "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "notes": "Notlar",
     "ai": "Yapay Zekâ",

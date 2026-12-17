@@ -156,12 +156,7 @@
     "deleted": "Tablero eliminado",
     "saved": "Tablero guardado",
     "created": "Tablero creado",
-    "name": "Nombre",
     "namePlaceholder": "Lanzamiento móvil",
-    "workspace": "Espacio de trabajo",
-    "onlyMe": "Solo yo",
-    "sources": "Equipos y proyectos",
-    "wholeTeam": "todos los proyectos, también los nuevos",
     "create": "Crear tablero"
   }
 }

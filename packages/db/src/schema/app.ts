@@ -2746,6 +2746,64 @@ export const projectDashboard = pgTable(
   (t) => [index('project_dashboard_project_idx').on(t.projectId, t.position)],
 );
 
+// A dashboard over several projects of one workspace, listed under Home. Its layout is a
+// project dashboard's, and its projects, owner and sharing are a board's (see board).
+export const homeDashboard = pgTable(
+  'home_dashboard',
+  {
+    id: serial('id').primaryKey(),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    layout: jsonb('layout').notNull().default([]),
+    position: doublePrecision('position').notNull().default(0),
+    isPrivate: boolean('is_private').notNull().default(false),
+    ownerUserId: text('owner_user_id').references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('home_dashboard_workspace_idx').on(t.workspaceId, t.position),
+    index('home_dashboard_owner_idx').on(t.ownerUserId),
+    check(
+      'home_dashboard_private_owner_check',
+      sql`${t.isPrivate} = (${t.ownerUserId} is not null)`,
+    ),
+  ],
+);
+
+export const homeDashboardTeam = pgTable(
+  'home_dashboard_team',
+  {
+    dashboardId: integer('dashboard_id')
+      .notNull()
+      .references(() => homeDashboard.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.dashboardId, t.teamId] }),
+    index('home_dashboard_team_team_idx').on(t.teamId),
+  ],
+);
+
+export const homeDashboardProject = pgTable(
+  'home_dashboard_project',
+  {
+    dashboardId: integer('dashboard_id')
+      .notNull()
+      .references(() => homeDashboard.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.dashboardId, t.projectId] }),
+    index('home_dashboard_project_project_idx').on(t.projectId),
+  ],
+);
+
 // Shared Markdown pages arranged as a tree. Version rejects stale autosaves.
 // Private pages are visible only to their owner; the access to the page's space still
 // gates access before that page-level rule is applied.

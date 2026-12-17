@@ -2,7 +2,6 @@ import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
-import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import {
   Select,
   SelectContent,
@@ -10,6 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useBurnupInitiatives } from '../../hooks/useBurnupInitiatives';
+import CycleProjectSelect from './CycleProjectSelect';
 
 const DAY_OPTIONS = [30, 60, 90, 180, 365];
 const FORECAST_OPTIONS = [2, 4, 8];
@@ -17,7 +18,7 @@ const FORECAST_SHAPES = ['line', 'range'] as const;
 const WHOLE_PROJECT = 'all';
 const CURRENT_CYCLE = 'cycle';
 
-// The window in days, the source (the whole project, an initiative or the current
+// The window in days, the source (every issue, an initiative or the current
 // cycle), how many recent weeks the closing rate is taken from, and whether the
 // forecast is drawn as one line or as a range of about ±40% around it. The current
 // cycle has its own days and pace, so the window and the forecast are left out for it.
@@ -30,16 +31,15 @@ export default function BurnupWidgetSettings({
 }) {
   const t = useTranslations('dashboards');
   const { project } = useShell();
-  const { cycles } = useProjectFeatures();
+  const { cycles, projects: several } = useProjectFeatures();
   const days = config.days ?? 90;
   const forecastWeeks = config.forecastWeeks ?? 4;
   const forecast = config.forecast ?? 'range';
   const initiativeId = config.initiativeId ?? null;
   const currentCycle = config.currentCycle ?? false;
   const source = currentCycle ? CURRENT_CYCLE : String(initiativeId ?? WHOLE_PROJECT);
-  const { data: initiatives } = useInitiativeOptionsQuery(project?.project.key ?? null, {
-    include: initiativeId ?? undefined,
-  });
+  const initiatives = useBurnupInitiatives(project, initiativeId);
+  const everything = t(several ? 'allProjects' : 'burnup.wholeProject');
   return (
     <div className="flex flex-wrap items-center gap-2">
       {!currentCycle && (
@@ -67,20 +67,21 @@ export default function BurnupWidgetSettings({
         }
       >
         <SelectTrigger size="sm" className="w-[180px]">
-          <SelectValue placeholder={t('burnup.wholeProject')} />
+          <SelectValue placeholder={everything} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={WHOLE_PROJECT}>{t('burnup.wholeProject')}</SelectItem>
+          <SelectItem value={WHOLE_PROJECT}>{everything}</SelectItem>
           {(cycles || currentCycle) && (
             <SelectItem value={CURRENT_CYCLE}>{t('currentCycle')}</SelectItem>
           )}
-          {(initiatives ?? []).map((i) => (
+          {initiatives.map((i) => (
             <SelectItem key={i.id} value={String(i.id)}>
               {i.title}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
+      {currentCycle && <CycleProjectSelect config={config} onConfigChange={onConfigChange} />}
       {!currentCycle && (
         <>
           <Select

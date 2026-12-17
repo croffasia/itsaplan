@@ -6,8 +6,8 @@ import type { Board } from '@/lib/api/endpoints/boards';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import { boardPath } from '@/utils/paths';
+import { canManageSources } from '@/utils/projectSources';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
-import { canManageBoard } from '../../utils/boards';
 import BoardDialog from './BoardDialog';
 import BoardTab from './BoardTab';
 
@@ -38,7 +38,7 @@ export default function BoardTabs({
             key={board.id}
             board={board}
             active={board.id === activeBoardId}
-            canManage={canManageBoard(board, workspaces)}
+            canManage={canManageSources(board, workspaces)}
             onSelect={() => workspace && router.push(boardPath(workspace.slug, board.id))}
             onEdit={() => onEdit(board)}
           />

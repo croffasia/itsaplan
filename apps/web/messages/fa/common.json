@@ -391,5 +391,11 @@
     "tooLarge": "حجم تصویر از محدودیت {mb} MB بیشتر است",
     "formats": "PNG، JPEG، GIF، WebP یا AVIF.",
     "maxSize": "حداکثر {mb} MB."
+  },
+  "projectSources": {
+    "title": "تیم‌ها و پروژه‌ها",
+    "wholeTeam": "همه پروژه‌ها، پروژه‌های جدید هم",
+    "onlyMe": "فقط من",
+    "workspace": "فضای کاری"
   }
 }

@@ -411,6 +411,14 @@ export function buildGroups(
   return allowedGroups(allGroups(project, group, labels), group, filters);
 }
 
+// The initiatives the loaded issues are in, by status, by title within one status.
+export function issueInitiatives(project: ProjectDetail): InitiativeRef[] {
+  const seen = new Map<number, InitiativeRef>();
+  for (const issue of project.issues)
+    if (issue.initiative) seen.set(issue.initiative.id, issue.initiative);
+  return [...seen.values()].sort(compareByGroupOrder);
+}
+
 function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabels): IssueGroup[] {
   if (isCustomFieldKey(group)) return memberGroups(project, group, labels);
   switch (group) {
@@ -519,10 +527,7 @@ function allGroups(project: ProjectDetail, group: GroupField, labels: GroupLabel
       // carries its initiative). Initiatives with no issue on the board get no lane;
       // the full list is fetched on demand only where a picker needs it. "No
       // initiative" leads, then the lanes by status, by title within one status.
-      const seen = new Map<number, InitiativeRef>();
-      for (const issue of project.issues)
-        if (issue.initiative) seen.set(issue.initiative.id, issue.initiative);
-      const options = [...seen.values()].sort(compareByGroupOrder).map((i) => ({
+      const options = issueInitiatives(project).map((i) => ({
         key: `i${i.id}`,
         name: i.title,
         assign: patchOnly({ initiativeId: i.id }),

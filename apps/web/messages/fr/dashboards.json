@@ -247,6 +247,7 @@
   },
   "agentWorkload": {
     "empty": "Aucun agent dans ce projet.",
+    "emptySeveral": "Aucun agent dans ces projets.",
     "agent": "Agent",
     "delegated": "Délégués",
     "runs": "Exécutions",
@@ -261,5 +262,21 @@
     "inProgress": "En cours",
     "backlog": "Backlog",
     "unassigned": "Non assignés"
+  },
+  "allProjects": "Tous les projets",
+  "home": {
+    "emptyTitle": "Aucun tableau de bord pour l’instant",
+    "emptyDescription": "Un tableau de bord réunit ici les chiffres de plusieurs équipes et projets.",
+    "namePlaceholder": "Vue d’ensemble de l’entreprise",
+    "settings": "Paramètres du tableau de bord",
+    "create": "Créer le tableau de bord",
+    "created": "Tableau de bord créé",
+    "saved": "Tableau de bord enregistré",
+    "delete": "Supprimer le tableau de bord",
+    "deleteTitle": "Supprimer le tableau de bord ?",
+    "deleteText": "« {name} » est supprimé pour tous ceux qui le voient. Ses projets ne changent pas.",
+    "deleted": "Tableau de bord supprimé",
+    "noProjectsTitle": "Aucun projet à afficher",
+    "noProjectsDescription": "Vous n’avez accès aux tableaux de bord dans aucun de ses projets."
   }
 }

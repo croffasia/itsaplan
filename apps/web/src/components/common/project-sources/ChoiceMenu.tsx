@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 // A menu that picks one of a few values, opened by the trigger passed as its child.
-export default function BoardChoiceMenu<T extends string>({
+export default function ChoiceMenu<T extends string>({
   value,
   options,
   onChange,

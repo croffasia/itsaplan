@@ -16,7 +16,7 @@ import {
   WIDGET_DEFAULTS,
   type WidgetType,
 } from '@/utils/dashboardWidgets';
-import type { DashboardEditor } from '../hooks/useDashboardEditor';
+import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import WidgetFrame from './WidgetFrame';
 import WidgetBody from './WidgetBody';
 import WidgetSettings, { hasWidgetSettings } from './WidgetSettings';
@@ -34,7 +34,6 @@ import WidgetSettings, { hasWidgetSettings } from './WidgetSettings';
 // it would land at its default size and adds it on drop. `newIds` are the widgets
 // added from the panel; they carry a "New" badge.
 export default function WidgetGrid({
-  projectKey,
   project,
   editor,
   editing,
@@ -42,9 +41,8 @@ export default function WidgetGrid({
   newIds,
   onDropped,
 }: {
-  projectKey: string;
   project: ProjectDetail;
-  editor: DashboardEditor;
+  editor: LayoutEditor;
   editing: boolean;
   dropType: WidgetType | null;
   newIds: string[];
@@ -141,7 +139,7 @@ export default function WidgetGrid({
                 movable={movable}
                 isNew={newIds.includes(widget.id)}
                 settings={
-                  editing && hasWidgetSettings(widget.type) ? (
+                  editing && hasWidgetSettings(widget.type, project.merged != null) ? (
                     <WidgetSettings
                       widget={widget}
                       onConfigChange={(config) => editor.updateWidget(widget.id, { config })}
@@ -151,7 +149,7 @@ export default function WidgetGrid({
                 onRename={(title) => editor.updateWidget(widget.id, { title })}
                 onRemove={() => editor.removeWidget(widget.id)}
               >
-                <WidgetBody widget={widget} projectKey={projectKey} project={project} />
+                <WidgetBody widget={widget} project={project} />
               </WidgetFrame>
             </div>
           ))}

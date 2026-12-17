@@ -391,5 +391,11 @@
     "tooLarge": "Зображення більше за ліміт у {mb} МБ",
     "formats": "PNG, JPEG, GIF, WebP або AVIF.",
     "maxSize": "До {mb} МБ."
+  },
+  "projectSources": {
+    "title": "Команди та проєкти",
+    "wholeTeam": "усі проєкти, і нові теж",
+    "onlyMe": "Лише я",
+    "workspace": "Воркспейс"
   }
 }

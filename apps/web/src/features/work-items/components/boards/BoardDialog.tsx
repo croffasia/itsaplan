@@ -4,103 +4,47 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { Board } from '@/lib/api/endpoints/boards';
 import { useCreateBoard, useUpdateBoard } from '@/services/boards.service';
-import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
-import { useWorkspacesQuery } from '@/services/workspaces.service';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { boardPath } from '@/utils/paths';
 import type { WorkItemsView } from '@/utils/viewTypes';
-import Modal from '@/components/common/overlay/Modal';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import BoardDialogOptions from './BoardDialogOptions';
-import BoardSourcesPicker, { type BoardSources } from './BoardSourcesPicker';
+import ProjectSourcesDialog, {
+  type ProjectSourcesInput,
+} from '@/components/common/project-sources/ProjectSourcesDialog';
+import BoardLayoutChoice from './BoardLayoutChoice';
 
 // Creates a board in the current workspace, or changes the name, the teams and projects and
-// who sees `board`. A board holds the projects of one workspace. It is private unless its
-// workspace's owner or an admin shares it; a board they make private becomes theirs.
+// who sees `board`.
 export default function BoardDialog({ board, onClose }: { board?: Board; onClose: () => void }) {
   const t = useTranslations('workItems.boards');
   const tCommon = useTranslations('common');
   const router = useRouter();
-  const current = useCurrentWorkspace();
-  const workspaces = useWorkspacesQuery().data ?? [];
-  const [name, setName] = useState(board?.name ?? '');
-  const workspaceId = board?.workspaceId ?? current?.id ?? null;
-  const workspace = workspaces.find((w) => w.id === workspaceId);
-  const [sources, setSources] = useState<BoardSources>({
-    teamIds: board?.teamIds ?? [],
-    projectIds: board?.projectIds ?? [],
-  });
+  const ws = useWorkspaceSlug();
   const [layout, setLayout] = useState<WorkItemsView>('kanban');
-  const [shared, setShared] = useState(board ? !board.isPrivate : false);
   const createBoard = useCreateBoard();
   const updateBoard = useUpdateBoard();
-  const busy = createBoard.isPending || updateBoard.isPending;
-  const ready =
-    !!name.trim() && workspaceId != null && sources.teamIds.length + sources.projectIds.length > 0;
 
-  async function save() {
-    const input = { name: name.trim(), ...sources };
+  async function save(input: ProjectSourcesInput) {
     if (board) {
-      const access = shared === board.isPrivate ? { isPrivate: !shared } : {};
-      await updateBoard.mutateAsync({ id: board.id, patch: { ...input, ...access } });
+      await updateBoard.mutateAsync({ id: board.id, patch: input });
       toast.success(t('saved'));
     } else {
-      const created = await createBoard.mutateAsync({
-        ...input,
-        display: { layout },
-        isPrivate: !shared,
-      });
+      const created = await createBoard.mutateAsync({ ...input, display: { layout } });
       toast.success(t('created'));
-      if (workspace) router.push(boardPath(workspace.slug, created.id));
+      router.push(boardPath(ws, created.id));
     }
     onClose();
   }
 
   return (
-    <Modal
+    <ProjectSourcesDialog
       title={board ? t('settings') : t('newBoard')}
+      submitLabel={board ? tCommon('save') : t('create')}
+      namePlaceholder={t('namePlaceholder')}
+      item={board}
+      options={!board && <BoardLayoutChoice layout={layout} onChange={setLayout} />}
+      busy={createBoard.isPending || updateBoard.isPending}
+      onSubmit={(input) => void save(input)}
       onClose={onClose}
-      className="sm:max-w-[520px]"
-    >
-      <div className="space-y-6">
-        <div className="space-y-2">
-          <Label htmlFor="board-name">{t('name')}</Label>
-          <Input
-            id="board-name"
-            value={name}
-            placeholder={t('namePlaceholder')}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        {workspaceId != null && (
-          <div className="space-y-2">
-            <Label>{t('sources')}</Label>
-            <BoardSourcesPicker
-              key={workspaceId}
-              workspaceId={workspaceId}
-              value={sources}
-              onChange={setSources}
-            />
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <BoardDialogOptions
-            layout={board ? null : layout}
-            onLayoutChange={setLayout}
-            shared={workspace?.role != null ? shared : null}
-            onSharedChange={setShared}
-          />
-          <div className="ms-auto flex gap-2">
-            <Button variant="ghost" onClick={onClose}>
-              {tCommon('cancel')}
-            </Button>
-            <Button disabled={!ready || busy} onClick={() => void save()}>
-              {board ? tCommon('save') : t('create')}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </Modal>
+    />
   );
 }

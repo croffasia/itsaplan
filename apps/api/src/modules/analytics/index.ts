@@ -6,7 +6,6 @@ import { reachesFromProject } from '#modules/initiatives/access';
 import { guards } from '#shared/guards';
 import { mcpTool } from '#mcp/generate';
 import { accessErrors, commonErrors } from '#shared/responses';
-import { instantParam } from '#shared/lib';
 import {
   ActivityPage,
   AgentRunFeedListResponse,
@@ -26,34 +25,24 @@ import {
   pulseQuery,
   throughputQuery,
 } from './model';
+import { activityParams, burnupParams, pulseParams, throughputWeeks, windowDays } from './params';
 import {
   getStats,
   getBreakdown,
   getPulse,
   getThroughput,
   getBurnup,
-  MAX_BURNUP_DAYS,
   listActivity,
   listAgentRunFeed,
   getAgentRunStats,
   getWebhookStats,
   getAgentWorkload,
-  type ActivityCursor,
-  type PulseUnit,
 } from './service';
 
 // Read-only project analytics that back the dashboard widgets. Every route is
 // under /projects/:projectKey/analytics and gated by the dashboards read
 // permission (the analytics feed the dashboards). All figures come from existing
-// tables; see service.ts.
-
-// Caps the generated bucket axis per unit. Hour columns hold 24 cells each, so
-// their cap is the lowest.
-const MAX_PULSE_COLUMNS: Record<PulseUnit, number> = {
-  hour: 140,
-  day: 160,
-  week: 130,
-};
+// tables; see service.ts. The same figures over several projects are in home.ts.
 
 export const analyticsRoutes = new Elysia({
   name: 'analytics',
@@ -64,7 +53,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/stats',
     async ({ project }) => {
-      return getStats(project.id);
+      return getStats([project.id]);
     },
     {
       permission: ['dashboards', 'read'],
@@ -80,7 +69,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/breakdown',
     async ({ project, query }) => {
-      return getBreakdown(project.id, query.by, query.cycleId ?? null);
+      return getBreakdown([project.id], query.by, query.cycleId ?? null);
     },
     {
       query: breakdownQuery,
@@ -97,11 +86,9 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/pulse',
     async ({ project, query, user }) => {
-      const unit = query.unit ?? 'day';
-      const columns =
-        query.columns != null ? Math.min(Math.max(query.columns, 1), MAX_PULSE_COLUMNS[unit]) : 26;
+      const { unit, columns } = pulseParams(query);
       return getPulse(
-        project.id,
+        [project.id],
         unit,
         columns,
         query.scope === 'me' ? requireUser(user).id : undefined,
@@ -124,8 +111,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/throughput',
     async ({ project, query }) => {
-      const weeks = query.weeks != null ? Math.min(Math.max(query.weeks, 1), 52) : 12;
-      return getThroughput(project.id, weeks);
+      return getThroughput([project.id], throughputWeeks(query));
     },
     {
       query: throughputQuery,
@@ -142,16 +128,14 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/burnup',
     async ({ project, query, user, request }) => {
-      const days = query.days != null ? Math.min(Math.max(query.days, 7), MAX_BURNUP_DAYS) : 90;
-      const forecastWeeks =
-        query.forecastWeeks != null ? Math.min(Math.max(query.forecastWeeks, 1), 12) : 4;
-      const initiativeId = query.initiativeId ?? null;
+      const params = burnupParams(query);
+      const { initiativeId } = params;
       if (
         initiativeId != null &&
         !(await reachesFromProject(project.id, initiativeId, requireUser(user).id, request.headers))
       )
         throw new HttpError(404, 'Initiative not found');
-      return getBurnup([project.id], { days, initiativeId, forecastWeeks });
+      return getBurnup([project.id], params);
     },
     {
       query: burnupQuery,
@@ -171,31 +155,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/activity',
     async ({ project, query }) => {
-      const limit = query.limit ?? 25;
-      let before: ActivityCursor | null = null;
-      if (query.cursor) {
-        try {
-          before = JSON.parse(query.cursor);
-        } catch {
-          // Ignore a malformed cursor and serve the first page.
-        }
-      }
-      const issueIds =
-        query.issueIds != null
-          ? query.issueIds
-              .split(',')
-              .map(Number)
-              .filter((n) => Number.isInteger(n))
-          : null;
-      return listActivity(project.id, {
-        before,
-        limit,
-        actorUserId: query.actorUserId ?? null,
-        action: query.action ?? null,
-        issueIds,
-        from: instantParam('from', query.from),
-        to: instantParam('to', query.to),
-      });
+      return listActivity([project.id], activityParams(query));
     },
     {
       query: activityQuery,
@@ -214,8 +174,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/agent-runs',
     async ({ project, query }) => {
-      const limit = query.limit ?? 20;
-      return listAgentRunFeed(project.id, { status: query.status ?? null, limit });
+      return listAgentRunFeed([project.id], { status: query.status, limit: query.limit });
     },
     {
       query: agentRunFeedQuery,
@@ -232,8 +191,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/agent-run-stats',
     async ({ project, query }) => {
-      const days = query.days != null ? Math.min(Math.max(query.days, 1), 90) : 30;
-      return getAgentRunStats(project.id, days);
+      return getAgentRunStats([project.id], windowDays(query));
     },
     {
       query: daysQuery,
@@ -250,8 +208,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/webhook-stats',
     async ({ project, query }) => {
-      const days = query.days != null ? Math.min(Math.max(query.days, 1), 90) : 30;
-      return getWebhookStats(project.id, days);
+      return getWebhookStats([project.id], windowDays(query));
     },
     {
       query: daysQuery,
@@ -268,7 +225,7 @@ export const analyticsRoutes = new Elysia({
   .get(
     '/projects/:projectKey/analytics/agent-workload',
     async ({ project }) => {
-      return getAgentWorkload(project.id);
+      return getAgentWorkload([project.id]);
     },
     {
       permission: ['dashboards', 'read'],

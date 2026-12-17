@@ -50,6 +50,9 @@ export interface FilterCondition {
   op: FilterOperator;
   // The chosen values (OR-ed within the condition). Empty for is_set/is_not_set.
   values: FilterValue[];
+  // The names of the chosen columns, types or labels by id, in a set stored over several
+  // projects (see utils/sameNameFilters).
+  names?: Record<number, string>;
 }
 
 export interface FilterSet {

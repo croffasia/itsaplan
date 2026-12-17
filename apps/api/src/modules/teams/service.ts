@@ -797,7 +797,7 @@ export async function getTeamProject(
 
   const [activity, stats, source] = await Promise.all([
     lastActivityAt(projectId),
-    getStats(projectId),
+    getStats([projectId]),
     getMembershipSource(projectId, userId),
   ]);
 

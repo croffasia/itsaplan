@@ -75,7 +75,8 @@ export default function AppSidebar({
   const [shown, pickSpace] = useSidebarSpace(home ? sectionSpace(menu, sub) : PROJECT_SPACE);
   // The phone's sheet is as wide either way, so it keeps Home's panel rather than a gap.
   const space = shown ?? (isMobile ? HOME_SPACE : null);
-  const title = menu.spaces.find((one) => one.key === space)?.label ?? '';
+  const shownSpace = menu.spaces.find((one) => one.key === space);
+  const title = shownSpace?.title ?? shownSpace?.label;
   // A folded sidebar stays folded from space to space. The project list has no icons to fold to,
   // so picking it opens the sidebar.
   const showSpace = (key: string) => {

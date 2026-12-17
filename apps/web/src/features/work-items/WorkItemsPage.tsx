@@ -6,8 +6,10 @@ import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useShellRoute } from '@/hooks/useShellRoute';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
+import { canManageSources } from '@/utils/projectSources';
 import { countIssuesByColumn } from './utils/wipLimit';
 import {
   restoreHiddenSections,
@@ -26,7 +28,6 @@ import DisplayPopover from '@/components/layout/DisplayPopover';
 import BoardLayout from './components/BoardLayout';
 import BoardEmpty from './components/boards/BoardEmpty';
 import BoardTabs from './components/boards/BoardTabs';
-import { canManageBoard } from './utils/boards';
 
 // The work items page (the index and /view/:viewId child routes of the Shell, and a board
 // in Home › Boards). It renders the saved-view or board tabs, the inline edit bar and the
@@ -45,8 +46,9 @@ export default function WorkItemsPage() {
     onOpenIssue,
     onAddIssue,
     newIssueDefaults,
-    emptyBoardId,
+    noProjects,
   } = useShell();
+  const { boardId: routedBoardId } = useShellRoute();
   const { can, isMember } = usePermissions();
   const features = useProjectFeatures();
 
@@ -69,8 +71,8 @@ export default function WorkItemsPage() {
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
 
   if (!project || !filteredProject) {
-    return emptyBoardId != null ? (
-      <BoardEmpty boardId={emptyBoardId} onEdit={editor.beginEditView} />
+    return noProjects && routedBoardId != null ? (
+      <BoardEmpty boardId={routedBoardId} onEdit={editor.beginEditView} />
     ) : null;
   }
 
@@ -80,7 +82,7 @@ export default function WorkItemsPage() {
   // client-side); only persisting is gated.
   const canCreateProjectView = can('views', 'create');
   const canSaveView = board
-    ? canManageBoard(board, workspaces)
+    ? canManageSources(board, workspaces)
     : !editor.activeView || editor.activeView.isPrivate || can('views', 'edit');
 
   const changeSettings = (next: ViewSettings) =>

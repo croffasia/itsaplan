@@ -146,7 +146,7 @@
     "features": "Özellikler",
     "featuresHint": "Bu projenin gösterdiği bölümler. Birini kapatmak onu gizler ancak içeriğini korur.",
     "featureHints": {
-      "dashboards": "Kayıtlı panolardaki grafikler ve metrikler.",
+      "dashboards": "Kayıtlı gösterge panellerindeki grafikler ve metrikler.",
       "initiatives": "Tek bir çalışma olarak takip edilen iş grupları.",
       "cycles": "İşlerin planlandığı belirli süreli çalışma dilimleri (sprintler).",
       "notes": "Yapışkan notlar için serbest tuvaller.",

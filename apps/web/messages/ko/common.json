@@ -391,5 +391,11 @@
     "tooLarge": "이미지가 {mb}MB 제한을 초과합니다",
     "formats": "PNG, JPEG, GIF, WebP 또는 AVIF.",
     "maxSize": "최대 {mb}MB."
+  },
+  "projectSources": {
+    "title": "팀과 프로젝트",
+    "wholeTeam": "모든 프로젝트, 새 프로젝트 포함",
+    "onlyMe": "나만",
+    "workspace": "워크스페이스"
   }
 }

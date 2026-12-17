@@ -391,5 +391,11 @@
     "tooLarge": "تتجاوز الصورة الحد الأقصى {mb} م.ب",
     "formats": "PNG أو JPEG أو GIF أو WebP أو AVIF.",
     "maxSize": "حتى {mb} م.ب."
+  },
+  "projectSources": {
+    "title": "الفرق والمشاريع",
+    "wholeTeam": "كل المشاريع، والجديدة أيضًا",
+    "onlyMe": "أنا فقط",
+    "workspace": "مساحة العمل"
   }
 }

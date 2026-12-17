@@ -247,6 +247,7 @@
   },
   "agentWorkload": {
     "empty": "Tidak ada agen dalam proyek ini.",
+    "emptySeveral": "Tidak ada agen dalam proyek-proyek ini.",
     "agent": "Agen",
     "delegated": "Didelegasikan",
     "runs": "Eksekusi",
@@ -261,5 +262,21 @@
     "inProgress": "Sedang dikerjakan",
     "backlog": "Backlog",
     "unassigned": "Belum ditugaskan"
+  },
+  "allProjects": "Semua proyek",
+  "home": {
+    "emptyTitle": "Belum ada dasbor",
+    "emptyDescription": "Dasbor di sini menghitung pekerjaan beberapa tim dan proyek sekaligus.",
+    "namePlaceholder": "Ringkasan perusahaan",
+    "settings": "Pengaturan dasbor",
+    "create": "Buat dasbor",
+    "created": "Dasbor dibuat",
+    "saved": "Dasbor disimpan",
+    "delete": "Hapus dasbor",
+    "deleteTitle": "Hapus dasbor?",
+    "deleteText": "“{name}” dihapus untuk semua yang melihatnya. Proyek-proyeknya tidak berubah.",
+    "deleted": "Dasbor dihapus",
+    "noProjectsTitle": "Tidak ada proyek untuk ditampilkan",
+    "noProjectsDescription": "Anda tidak memiliki akses ke dasbor di satu pun proyeknya."
   }
 }

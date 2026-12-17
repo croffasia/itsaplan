@@ -1,21 +1,17 @@
 import { useProjectsQuery } from '@/services/projects.service';
 import { useTeamsQuery } from '@/services/teams.service';
-import BoardSourcesTeam from './BoardSourcesTeam';
+import type { ProjectSources } from '@/utils/projectSources';
+import ProjectSourcesTeam from './ProjectSourcesTeam';
 
-export interface BoardSources {
-  teamIds: number[];
-  projectIds: number[];
-}
-
-// The teams and projects of one workspace a board holds.
-export default function BoardSourcesPicker({
+// Picks the teams and projects of one workspace a board or a Home dashboard holds.
+export default function ProjectSourcesPicker({
   workspaceId,
   value,
   onChange,
 }: {
   workspaceId: number;
-  value: BoardSources;
-  onChange: (next: BoardSources) => void;
+  value: ProjectSources;
+  onChange: (next: ProjectSources) => void;
 }) {
   const teams = (useTeamsQuery().data ?? []).filter((team) => team.workspaceId === workspaceId);
   const projects = (useProjectsQuery().data ?? []).filter((p) => !p.archivedAt);
@@ -23,7 +19,7 @@ export default function BoardSourcesPicker({
   return (
     <div className="max-h-80 overflow-y-auto">
       {teams.map((team) => (
-        <BoardSourcesTeam
+        <ProjectSourcesTeam
           key={team.id}
           team={team}
           projects={projects.filter((p) => p.teamId === team.id)}

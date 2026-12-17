@@ -4,12 +4,10 @@ import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors } from '#shared/responses';
-import { assertWorkspaceOpen } from '#shared/workspace-locks';
 import { addFavorite, removeFavorite } from '#modules/favorites/service';
-import { getWorkspaceRole } from '#modules/workspaces/service';
 import { BoardResponse, boardParams, createBoardBody, updateBoardBody } from './model';
+import { assertManagesShared, assertSourcesChange, sourcesWorkspace } from './sources';
 import {
-  boardWorkspace,
   createBoard,
   deleteBoard,
   getBoard,
@@ -19,15 +17,6 @@ import {
   type BoardRow,
 } from './service';
 
-// A shared board belongs to its workspace: its owner and admins make and change it. A
-// private board is its owner's, and nobody else finds it.
-async function assertManagesShared(workspaceId: number, userId: string) {
-  if (!(await getWorkspaceRole(workspaceId, userId))) {
-    throw new HttpError(403, 'Only an owner or admin of the workspace changes its shared boards');
-  }
-  await assertWorkspaceOpen(workspaceId);
-}
-
 async function visibleBoard(boardId: number, userId: string): Promise<BoardRow> {
   const board = await getBoard(boardId, userId);
   if (!board) throw new HttpError(404, 'Board not found');
@@ -36,7 +25,7 @@ async function visibleBoard(boardId: number, userId: string): Promise<BoardRow> 
 
 async function managedBoard(boardId: number, userId: string): Promise<BoardRow> {
   const board = await visibleBoard(boardId, userId);
-  if (!board.isPrivate) await assertManagesShared(board.workspaceId, userId);
+  if (!board.isPrivate) await assertManagesShared('board', board.workspaceId, userId);
   return board;
 }
 
@@ -63,8 +52,8 @@ export const boardRoutes = new Elysia({ name: 'boards', detail: { tags: ['Boards
     async ({ body, set, user }) => {
       const userId = requireUser(user).id;
       const { isPrivate, ...input } = body;
-      const workspaceId = await boardWorkspace(userId, input.teamIds, input.projectIds);
-      if (!isPrivate) await assertManagesShared(workspaceId, userId);
+      const workspaceId = await sourcesWorkspace('board', userId, input);
+      if (!isPrivate) await assertManagesShared('board', workspaceId, userId);
       const id = await createBoard({
         ...input,
         workspaceId,
@@ -90,25 +79,9 @@ export const boardRoutes = new Elysia({ name: 'boards', detail: { tags: ['Boards
     async ({ params, body, user }) => {
       const userId = requireUser(user).id;
       const board = await managedBoard(params.boardId, userId);
-      if (body.teamIds || body.projectIds) {
-        const teamIds = body.teamIds ?? board.teamIds;
-        const projectIds = body.projectIds ?? board.projectIds;
-        if (teamIds.length === 0 && projectIds.length === 0) {
-          throw new HttpError(400, 'A board holds at least one team or project');
-        }
-        // Only what the update adds is checked: the editor may have lost access to a source
-        // already on the board, and still saves the board.
-        const addedTeams = teamIds.filter((id) => !board.teamIds.includes(id));
-        const addedProjects = projectIds.filter((id) => !board.projectIds.includes(id));
-        if (
-          (addedTeams.length > 0 || addedProjects.length > 0) &&
-          (await boardWorkspace(userId, addedTeams, addedProjects)) !== board.workspaceId
-        ) {
-          throw new HttpError(400, 'A board holds the projects of one workspace');
-        }
-      }
+      await assertSourcesChange('board', userId, board, body);
       if (body.isPrivate === false && board.isPrivate) {
-        await assertManagesShared(board.workspaceId, userId);
+        await assertManagesShared('board', board.workspaceId, userId);
       }
       await updateBoard(board.id, body, userId);
       return written(board.id, userId);

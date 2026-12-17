@@ -156,12 +156,7 @@
     "deleted": "看板已刪除",
     "saved": "看板已儲存",
     "created": "看板已建立",
-    "name": "名稱",
     "namePlaceholder": "行動版發布",
-    "workspace": "工作區",
-    "onlyMe": "僅自己",
-    "sources": "團隊與專案",
-    "wholeTeam": "所有專案，包含新專案",
     "create": "建立看板"
   }
 }

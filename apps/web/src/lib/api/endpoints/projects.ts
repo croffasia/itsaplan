@@ -170,14 +170,15 @@ export const getBoardIssues = (projectKey: string) =>
 
 // Which projects getProjectsWorkItems loads: a board's by id, or projects opened by their
 // address by ref. By id, a project the caller may not read work items in, or an archived one,
-// is left out. By ref, each answers as getProject does, and a role without work items gets the
+// is left out; for a Home dashboard (`section`) it is one whose dashboards they may not read.
+// By ref, each answers as getProject does, and a role without work items gets the
 // setup with no issues.
-export type WorkItemsSelect = { ids: number[] } | { refs: string[] };
+export type WorkItemsSelect = { ids: number[]; section?: 'dashboards' } | { refs: string[] };
 
 // The setup, board issues and planned cycles of several projects in one call.
 export const getProjectsWorkItems = (select: WorkItemsSelect) =>
   request<ProjectDetail[]>(
     'ids' in select
-      ? `/projects/work-items?ids=${select.ids.join(',')}`
+      ? `/projects/work-items?ids=${select.ids.join(',')}${select.section ? `&section=${select.section}` : ''}`
       : `/projects/work-items?refs=${select.refs.map(encodeURIComponent).join(',')}`,
   );

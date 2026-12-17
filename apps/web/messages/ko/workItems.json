@@ -156,12 +156,7 @@
     "deleted": "보드를 삭제했습니다",
     "saved": "보드를 저장했습니다",
     "created": "보드를 만들었습니다",
-    "name": "이름",
     "namePlaceholder": "모바일 릴리스",
-    "workspace": "워크스페이스",
-    "onlyMe": "나만",
-    "sources": "팀과 프로젝트",
-    "wholeTeam": "모든 프로젝트, 새 프로젝트 포함",
     "create": "보드 만들기"
   }
 }

@@ -198,7 +198,7 @@
   "features": {
     "initiatives": "Girişimler",
     "cycles": "Döngüler",
-    "dashboards": "Panolar",
+    "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "notes": "Notlar",
     "subtasks": "Alt işler",
@@ -391,5 +391,11 @@
     "tooLarge": "Görsel boyutu {mb} MB sınırını aşıyor",
     "formats": "PNG, JPEG, GIF, WebP veya AVIF.",
     "maxSize": "En fazla {mb} MB."
+  },
+  "projectSources": {
+    "title": "Ekipler ve projeler",
+    "wholeTeam": "tüm projeler, yenileri de",
+    "onlyMe": "Yalnızca ben",
+    "workspace": "Çalışma alanı"
   }
 }

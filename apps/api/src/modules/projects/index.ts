@@ -145,7 +145,7 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       const held =
         query.refs != null
           ? await openedProjects(query.refs.split(','), user)
-          : await boardProjects(query.ids!.split(',').map(Number), userId);
+          : await boardProjects(query.ids!.split(',').map(Number), userId, query.section);
       return held.length === 0 ? [] : projectWorkItems(held, userId);
     },
     {

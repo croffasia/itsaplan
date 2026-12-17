@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Direction } from 'radix-ui';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { SidePanelMode } from '@/hooks/useSidePanel';
@@ -13,6 +13,7 @@ import ResizeGrip from '@/components/common/ResizeGrip';
 // the full width. Fullscreen takes the panel out of the content row and over the whole
 // viewport, the same way a dialog expands.
 export default function SidePanel({
+  ref,
   label,
   resizeLabel,
   open,
@@ -22,6 +23,7 @@ export default function SidePanel({
   onWidthChange,
   children,
 }: {
+  ref: Ref<HTMLElement>;
   label: string;
   resizeLabel: string;
   open: boolean;
@@ -37,6 +39,7 @@ export default function SidePanel({
 
   return (
     <aside
+      ref={ref}
       aria-label={label}
       className={cn(
         'flex h-full min-h-0 flex-col bg-background',

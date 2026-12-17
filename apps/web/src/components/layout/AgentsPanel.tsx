@@ -56,6 +56,7 @@ export default function AgentsPanel({
     WIDTH.max,
   );
   const row = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const room = useElementWidth(row) - width;
   const isMobile = useIsMobile();
   const wide = panel.fullscreen && !isMobile;
@@ -70,6 +71,7 @@ export default function AgentsPanel({
     <>
       <div ref={row} aria-hidden className="pointer-events-none absolute inset-x-0 top-0" />
       <SidePanel
+        ref={panelRef}
         label={t('agentsPanel')}
         resizeLabel={tChat('resizePanel')}
         open={panel.open}
@@ -106,6 +108,7 @@ export default function AgentsPanel({
             {panel.open && (
               <RunnerQueuePanel
                 key={projectKey}
+                panelRef={panelRef}
                 projectRef={project?.project.ref ?? null}
                 wide={wide}
                 room={room}

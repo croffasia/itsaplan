@@ -51,6 +51,8 @@ describe('runner queue', () => {
     expect(queued.status).toBe(200);
     expect(queued.data).toMatchObject({ total: 1, queued: 1, running: 0 });
     expect(queued.data!.items[0]).toMatchObject({
+      username: 'runner',
+      agentName: 'Runner',
       status: 'pending',
       executionState: 'queued',
       runnerState: 'never',

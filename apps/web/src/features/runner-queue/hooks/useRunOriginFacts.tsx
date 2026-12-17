@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import RunnerQueueRunLink from '../components/RunnerQueueRunLink';
-import RunnerQueueRunActor from '../components/RunnerQueueRunActor';
 import RunnerQueueRunPerson from '../components/RunnerQueueRunPerson';
 import type { RunFact } from '../types/runFact';
 
@@ -24,15 +23,13 @@ export function useRunOriginFacts(run: RunnerQueueRun, listPath?: string): RunFa
   const projectWork = scheduleName ? t('scheduleRun', { name: scheduleName }) : t('projectWork');
   let forWhom: ReactNode = projectWork;
   if (initiator) {
-    forWhom = (
-      <RunnerQueueRunPerson name={initiator.name} image={initiator.image} label={initiator.name} />
-    );
+    forWhom = <RunnerQueueRunPerson name={initiator.name} image={initiator.image} />;
   } else if (projectRoot) {
     forWhom = link(projectRoot, projectWork);
   }
   const facts: RunFact[] = [['initiator', forWhom]];
   if (startedBy) {
-    facts.push(['startedBy', <RunnerQueueRunActor key="startedBy" actor={startedBy} />]);
+    facts.push(['startedBy', <RunnerQueueRunPerson key="startedBy" {...startedBy} />]);
   }
   if (parentRun) facts.push(['fromRun', link(parentRun, `#${parentRun.id}`)]);
   if (rootRun && rootRun.id !== parentRun?.id) {

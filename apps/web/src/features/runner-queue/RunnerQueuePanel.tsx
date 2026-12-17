@@ -1,5 +1,6 @@
 'use client';
 
+import type { RefObject } from 'react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -8,6 +9,7 @@ import { useAccountPreferences, useUpdateAccountPreferences } from '@/services/p
 import ListColumn from '@/components/common/page/ListColumn';
 import RunnerQueueList from './components/RunnerQueueList';
 import RunnerQueueNoRun from './components/RunnerQueueNoRun';
+import RunnerQueuePanelBeside from './components/panel/RunnerQueuePanelBeside';
 import RunnerQueuePanelRun, { type RunPlacement } from './components/panel/RunnerQueuePanelRun';
 import { RunOpenerCtx } from './context/runOpenerContext';
 import { callerQueueScope, projectQueueScope } from './utils/queueScopes';
@@ -22,12 +24,14 @@ const RUN_MIN_W = 400;
 // instead when the account prefers the compact view or there is no room for both. In full
 // screen, `wide`, the list is a column and the run takes the rest of the screen.
 export default function RunnerQueuePanel({
+  panelRef,
   projectRef,
   wide,
   room,
   runId,
   onOpenRun,
 }: {
+  panelRef: RefObject<HTMLElement | null>;
   projectRef: string | null;
   wide: boolean;
   room: number;
@@ -64,13 +68,13 @@ export default function RunnerQueuePanel({
   return (
     <RunOpenerCtx.Provider value={openRun}>
       {beside && openedRun && (
-        <section
-          aria-label={t('facts.run')}
-          className="absolute inset-y-0 end-[calc(100%+1px)] -z-10 flex flex-col bg-background shadow-[var(--side-panel-shadow)] motion-safe:animate-in motion-safe:duration-250 motion-safe:slide-in-from-end-5 motion-safe:fade-in"
-          style={{ width: Math.min(RUN_MAX_W, room) }}
+        <RunnerQueuePanelBeside
+          panelRef={panelRef}
+          width={Math.min(RUN_MAX_W, room)}
+          onClose={() => onOpenRun(null)}
         >
           {openedRun}
-        </section>
+        </RunnerQueuePanelBeside>
       )}
       {placement === 'inPlace' && openedRun}
       {/* Hidden rather than dropped behind a run: that is what keeps its filters and

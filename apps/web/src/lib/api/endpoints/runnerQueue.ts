@@ -10,6 +10,7 @@ export interface RunnerQueuePerson {
 export type RunnerQueueActor = RunnerQueuePerson & { agentUsername: string | null };
 
 export interface RunnerQueueRun extends IssueAgentRun {
+  agentName: string;
   agentImage: string | null;
   issueId: number | null;
   sequenceNumber: number | null;

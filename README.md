@@ -25,6 +25,7 @@ Self-hosted on your own server, or hosted for you in It's a Plan Cloud.
 
 **Trusted by**
 
+<a href="https://www.naaslabs.com/"><img src="assets/teams/naas-labs.svg" alt="NaaS Labs" height="40" /></a>
 <a href="https://originmeals.sa/"><img src="assets/teams/origin-meals.png" alt="ORIGIN MEALS" height="40" /></a>
 <a href="https://locomotive.agency/"><img src="assets/teams/locomotive.svg" alt="LOCOMOTIVE Agency" height="40" /></a>
 <a href="https://www.lawaken.com/"><img src="assets/teams/lawaken.png" alt="Lawaken" height="40" /></a>
@@ -138,14 +139,14 @@ We run it for you, with no server to set up or update. You get a ready address s
 | License included | Team | Team | Pro |
 | People | Unlimited | Unlimited | Unlimited |
 | Issues, docs, notes | Unlimited | Unlimited | Unlimited |
-| Teams | 1 | 5 | 30 |
+| Teams | 3 | Unlimited | Unlimited |
 | Internal agent runs at once | 3 | 10 | 25 |
 | Each run | Up to 20 min | Up to 30 min | Up to 60 min |
 | Schedules | Every hour | Every 15 min | Every 5 min |
 | Run traces kept | 30 days | 90 days | 1 year |
 | Storage | 100 GB | 250 GB | 1.5 TB |
 | One file | Up to 25 MB | Up to 50 MB | Up to 90 MB |
-| API requests per key | 300 a minute | 600 a minute | 1,200 a minute |
+| API requests per key | 300 a minute | 1,000 a minute | 2,000 a minute |
 | SSO, audit log, portal | — | — | ✓ |
 
 Every plan starts with a 7-day free trial. Agents run on your own model keys, and your provider
@@ -175,6 +176,10 @@ Bring the whole team to your own server. Team and Pro add full control over work
 | Import from Plane, Linear, Trello | ✓ | ✓ | ✓ |
 | Import from Jira and Asana | — | ✓ | ✓ |
 | Fast Deploy | — | ✓ | ✓ |
+| **Reports** | | | |
+| Progress of a cycle and an initiative | ✓ | ✓ | ✓ |
+| Cumulative flow, cycle time, issue age | — | ✓ | ✓ |
+| Timesheet and pivot table | — | ✓ | ✓ |
 | **AI agents** | | | |
 | Agents, schedules, MCP | ✓ | ✓ | ✓ |
 | Agent workflows and Pro tools | — | ✓ | ✓ |

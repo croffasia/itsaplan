@@ -406,14 +406,21 @@ async function connectionSecret(id: number, projectId: number): Promise<Connecti
   return teamConnectionSecret(id, await projectTeamId(projectId));
 }
 
-async function teamConnectionSecret(id: number, teamId: number): Promise<ConnectionSecret> {
-  const rows = await db
+async function teamConnection(id: number, teamId: number) {
+  const [row] = await db
     .select()
     .from(gitProviderConnection)
     .where(and(eq(gitProviderConnection.id, id), eq(gitProviderConnection.teamId, teamId)))
     .limit(1);
-  const row = rows[0];
   if (!row) throw new HttpError(404, 'Provider connection not found');
+  return row;
+}
+
+async function teamConnectionSecret(id: number, teamId: number): Promise<ConnectionSecret> {
+  return secretOf(await teamConnection(id, teamId));
+}
+
+function secretOf(row: typeof gitProviderConnection.$inferSelect): ConnectionSecret {
   if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(row.provider)) {
     throw new HttpError(400, 'Unknown Git provider');
   }
@@ -666,8 +673,8 @@ export async function disconnectRepository(
   connectionId: number,
   repositoryId: number,
 ): Promise<void> {
-  const connection = await connectionSecret(connectionId, projectId);
-  const rows = await db
+  const connection = await teamConnection(connectionId, await projectTeamId(projectId));
+  const [row] = await db
     .select()
     .from(gitManagedRepository)
     .where(
@@ -678,39 +685,50 @@ export async function disconnectRepository(
       ),
     )
     .limit(1);
-  const row = rows[0];
   if (!row) throw new HttpError(404, 'Managed repository not found');
-  await deleteProviderWebhook(
-    providerInput(connection),
-    { externalId: row.externalId, fullName: row.fullName, webUrl: row.webUrl, private: false },
-    row.webhookExternalId,
-  );
+  await removeProviderWebhooks(connection, [row]);
   await db.delete(gitManagedRepository).where(eq(gitManagedRepository.id, repositoryId));
 }
 
 export async function disconnectGitProvider(teamId: number, connectionId: number): Promise<void> {
-  const connection = await teamConnectionSecret(connectionId, teamId);
+  const connection = await teamConnection(connectionId, teamId);
   const repositories = await db
     .select()
     .from(gitManagedRepository)
-    .where(eq(gitManagedRepository.connectionId, connectionId));
-  for (const repository of repositories) {
-    await deleteProviderWebhook(
-      providerInput(connection),
-      {
-        externalId: repository.externalId,
-        fullName: repository.fullName,
-        webUrl: repository.webUrl,
-        private: false,
-      },
-      repository.webhookExternalId,
-    );
-  }
-  await db
-    .delete(gitProviderConnection)
-    .where(
-      and(eq(gitProviderConnection.id, connectionId), eq(gitProviderConnection.teamId, teamId)),
-    );
+    .where(eq(gitManagedRepository.connectionId, connection.id));
+  await removeProviderWebhooks(connection, repositories);
+  await db.delete(gitProviderConnection).where(eq(gitProviderConnection.id, connection.id));
+}
+
+// Best-effort: a token that is revoked or cannot be decrypted, or a host that is down, must
+// not keep a connection or a repository from being disconnected. A webhook the host did not
+// remove stays there. The calls run together, so a host that does not answer costs one timeout.
+async function removeProviderWebhooks(
+  connection: typeof gitProviderConnection.$inferSelect,
+  repositories: (typeof gitManagedRepository.$inferSelect)[],
+): Promise<void> {
+  const results = await Promise.allSettled(
+    repositories.map(async (repository) =>
+      deleteProviderWebhook(
+        providerInput(secretOf(connection)),
+        {
+          externalId: repository.externalId,
+          fullName: repository.fullName,
+          webUrl: repository.webUrl,
+          private: false,
+        },
+        repository.webhookExternalId,
+      ),
+    ),
+  );
+  results.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      console.error(
+        `[git] webhook of ${repositories[index]!.fullName} not removed:`,
+        result.reason instanceof Error ? result.reason.message : result.reason,
+      );
+    }
+  });
 }
 
 export async function reconcileManagedWebhooks(

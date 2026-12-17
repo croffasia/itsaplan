@@ -67,7 +67,7 @@ export default function ActivityLine({
         {trailing}
       </span>
       <span
-        className="shrink-0 pt-0.5 text-xs text-muted-foreground/80 tabular-nums"
+        className="shrink-0 pt-0.5 text-xs text-subtle-foreground tabular-nums"
         title={formatDateTime(item.createdAt)}
       >
         {relativeTime(item.createdAt)}

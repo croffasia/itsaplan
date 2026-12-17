@@ -54,11 +54,11 @@ export function CalendarUnscheduledPanel({
   return (
     <CalendarDropZone
       id={UNSCHEDULED_ID}
-      className="flex max-h-48 w-full shrink-0 flex-col border-t p-3 sm:max-h-none sm:w-64 sm:border-e sm:border-t-0"
+      className="flex max-h-48 w-full shrink-0 flex-col border-t border-divider p-3 sm:max-h-none sm:w-64 sm:border-e sm:border-t-0"
     >
       <div className="group/column mb-2 flex items-center gap-2 text-sm font-medium text-muted-foreground">
         {t(`noDate.${key}`)}
-        <span className="text-xs font-normal text-muted-foreground">{issues.length}</span>
+        <span className="text-xs font-normal text-subtle-foreground">{issues.length}</span>
         <div className="ms-auto flex items-center gap-1">
           {selectable && <SelectAllToggle ids={issues.map((i) => i.id)} />}
           {onCollapse && (
@@ -100,7 +100,7 @@ export function CalendarUnscheduledPanel({
           })}
         </div>
         {issues.length === 0 && (
-          <span className="text-xs text-muted-foreground/50">{t(`allDated.${key}`)}</span>
+          <span className="text-xs text-subtle-foreground">{t(`allDated.${key}`)}</span>
         )}
       </div>
     </CalendarDropZone>

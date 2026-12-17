@@ -43,7 +43,7 @@ export default function SidebarProjectPanel({
               <SidebarMenuButton
                 onClick={onShowProjects}
                 tooltip={t('allProjects')}
-                className="h-7 w-auto text-xs text-sidebar-foreground/50 [&>svg]:size-3.5"
+                className="h-7 w-auto text-xs text-subtle-foreground [&>svg]:size-3.5"
               >
                 <ArrowLeft />
                 <span>{t('allProjects')}</span>

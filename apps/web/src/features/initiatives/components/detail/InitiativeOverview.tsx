@@ -38,7 +38,7 @@ export default function InitiativeOverview({
               editable={false}
             />
           ) : (
-            <p className="mt-4 text-sm text-muted-foreground/60 italic">{t('noDescription')}</p>
+            <p className="mt-4 text-sm text-subtle-foreground italic">{t('noDescription')}</p>
           )}
         </div>
         <aside className="flex flex-col gap-6 @4xl:ms-auto @4xl:w-88 @4xl:shrink-0">

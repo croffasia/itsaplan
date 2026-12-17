@@ -21,8 +21,8 @@ import {
   AssigneeAvatar,
   DateBadge,
   DelegateAvatar,
+  FACT,
   LabelBadge,
-  PILL,
   PriorityBadge,
 } from '@/components/common/IssueBadges';
 import { Badge } from '@/components/ui/badge';
@@ -92,7 +92,7 @@ export const IssueCardBody = memo(function IssueCardBody({
               {has('id') && (
                 <IssueIdentifier
                   issue={issue}
-                  className="text-xs text-muted-foreground"
+                  className="text-xs text-subtle-foreground"
                   onOpenAncestor={onOpen}
                 />
               )}
@@ -113,15 +113,21 @@ export const IssueCardBody = memo(function IssueCardBody({
             <TooltipContent>{column.name}</TooltipContent>
           </Tooltip>
         )}
-        <span dir="auto" className="line-clamp-2 text-sm leading-snug text-foreground">
+        <span
+          dir="auto"
+          className={cn(
+            'line-clamp-2 text-sm leading-snug',
+            column?.stateType === 'completed' ? 'text-muted-foreground' : 'text-foreground',
+          )}
+        >
           {issue.title}
         </span>
       </div>
 
       {metaShown && (
-        <div className="flex min-h-[22px] flex-wrap items-center gap-1">
+        <div className="flex min-h-[22px] flex-wrap items-center gap-x-2.5 gap-y-1">
           {project && (
-            <Badge variant="outline" className={PILL}>
+            <Badge variant="outline" className={FACT}>
               <Box className="size-2.5" />
               {project.name}
             </Badge>
@@ -129,7 +135,7 @@ export const IssueCardBody = memo(function IssueCardBody({
           {has('statusAge') && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="outline" className={PILL}>
+                <Badge variant="outline" className={FACT}>
                   <Timer className="size-2.5" />
                   {formatDurationShort(issue.statusSince)}
                 </Badge>
@@ -155,7 +161,7 @@ export const IssueCardBody = memo(function IssueCardBody({
             />
           )}
           {has('type') && type && (
-            <Badge variant="outline" className={PILL}>
+            <Badge variant="outline" className={FACT}>
               <span
                 className="inline-block h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: type.color }}
@@ -164,25 +170,25 @@ export const IssueCardBody = memo(function IssueCardBody({
             </Badge>
           )}
           {has('initiative') && initiative && (
-            <Badge variant="outline" className={cn(PILL, 'max-w-full')}>
+            <Badge variant="outline" className={cn(FACT, 'max-w-full')}>
               <Navigation2 className="size-2.5 shrink-0" />
               <span className="truncate">{initiative.title}</span>
             </Badge>
           )}
           {has('cycle') && cycle && (
-            <Badge variant="outline" className={cn(PILL, 'max-w-full')}>
+            <Badge variant="outline" className={cn(FACT, 'max-w-full')}>
               <CirclePlay className="size-2.5 shrink-0" />
               <span className="truncate">{cycle.name}</span>
             </Badge>
           )}
           {has('estimatePoints') && issue.estimatePoints != null && (
-            <Badge variant="outline" className={PILL}>
+            <Badge variant="outline" className={FACT}>
               <Hash className="size-2.5" />
               {issue.estimatePoints}
             </Badge>
           )}
           {has('estimateTime') && issue.estimateMinutes != null && (
-            <Badge variant="outline" className={PILL}>
+            <Badge variant="outline" className={FACT}>
               <Clock className="size-2.5" />
               {formatMinutes(issue.estimateMinutes)}
             </Badge>
@@ -190,7 +196,7 @@ export const IssueCardBody = memo(function IssueCardBody({
           {has('loggedTime') && issue.loggedMinutes > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Badge variant="outline" className={PILL}>
+                <Badge variant="outline" className={FACT}>
                   <ClipboardClock className="size-2.5" />
                   {formatMinutes(issue.loggedMinutes)}
                 </Badge>
@@ -211,7 +217,7 @@ export const IssueCardBody = memo(function IssueCardBody({
 
       {footerShown && (
         <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="text-[11px] text-muted-foreground/70">
+          <span className="text-[11px] text-subtle-foreground">
             {has('created') && t('createdOn', { date: formatShortDate(issue.createdAt) })}
             {has('created') && has('updated') && ' · '}
             {has('updated') && t('updatedOn', { date: formatShortDate(issue.updatedAt) })}

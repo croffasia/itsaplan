@@ -25,12 +25,12 @@ export function SwimlaneHeader({
         e.stopPropagation();
         onToggle();
       }}
-      className="flex w-full items-center gap-2 bg-muted/30 px-4 py-1.5 text-sm font-medium text-foreground"
+      className="flex w-full items-center gap-2 bg-group-row px-4 py-1.5 text-sm font-medium text-foreground"
     >
-      <Chevron ref={ref} size={14} className="text-muted-foreground" />
+      <Chevron ref={ref} size={14} className="text-subtle-foreground" />
       <GroupDot group={swimlane} />
       {swimlane.name}
-      <span className="text-xs font-normal text-muted-foreground">{count}</span>
+      <span className="text-xs font-normal text-subtle-foreground">{count}</span>
     </button>
   );
 }

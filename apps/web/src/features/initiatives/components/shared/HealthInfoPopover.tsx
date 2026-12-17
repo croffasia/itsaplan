@@ -26,7 +26,7 @@ export default function HealthInfoPopover() {
         <button
           type="button"
           aria-label={t('trigger')}
-          className="text-muted-foreground/60 hover:text-foreground"
+          className="text-subtle-foreground hover:text-foreground"
         >
           <HelpCircle className="size-3.5" />
         </button>

@@ -105,7 +105,7 @@ export default function DocumentLinkList({
               }}
               className="flex min-w-0 flex-1 items-center gap-2.5 rounded focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <span className="grid size-4 shrink-0 place-items-center text-sm leading-none text-muted-foreground/70">
+              <span className="grid size-4 shrink-0 place-items-center text-sm leading-none text-subtle-foreground">
                 {link.icon || <FileText className="size-4" />}
               </span>
               <span className="min-w-0 flex-1 truncate text-sm" dir="auto">
@@ -120,7 +120,7 @@ export default function DocumentLinkList({
                 type="button"
                 variant="ghost"
                 size="icon-xs"
-                className="shrink-0 text-muted-foreground/70 opacity-100 hover:text-destructive sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                className="shrink-0 text-subtle-foreground opacity-100 hover:text-destructive sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                 aria-label={t('remove', { title: link.title || t('untitled') })}
                 disabled={unlinkingId !== null}
                 onClick={() => onUnlink(link)}

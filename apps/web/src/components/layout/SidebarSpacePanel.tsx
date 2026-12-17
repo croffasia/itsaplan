@@ -29,7 +29,7 @@ export default function SidebarSpacePanel({
     <div className="flex min-w-0 flex-1 flex-col">
       {header ?? (
         <SidebarHeader className="h-15 flex-row items-center justify-between gap-2 ps-4 pe-2 group-data-[collapsible=icon]:hidden">
-          <h2 className="truncate text-[15px] font-semibold">{title}</h2>
+          <h2 className="truncate text-[15px] font-semibold text-foreground">{title}</h2>
           {action}
         </SidebarHeader>
       )}

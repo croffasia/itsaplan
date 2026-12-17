@@ -9,7 +9,7 @@ export default function IssueDevelopmentChecks({ checks }: { checks: Development
 
   return (
     <details className="mt-1">
-      <summary className="cursor-pointer text-xs text-muted-foreground/70 select-none hover:text-foreground">
+      <summary className="cursor-pointer text-xs text-subtle-foreground select-none hover:text-foreground">
         {t('checks', { count: checks.length })}
       </summary>
       <div className="mt-1.5 space-y-1">

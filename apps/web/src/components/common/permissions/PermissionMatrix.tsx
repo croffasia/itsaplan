@@ -68,7 +68,7 @@ export default function PermissionMatrix({
                         />
                       ) : (
                         <Minus
-                          className="mx-auto size-3.5 text-muted-foreground/40"
+                          className="mx-auto size-3.5 text-faint-foreground"
                           aria-label={t('notAllowed')}
                         />
                       ))}

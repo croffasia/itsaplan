@@ -72,7 +72,7 @@ export default function AgentRunsWidget({
                   {projectKey}-{r.issueSequence}
                 </Link>
               )}
-              <span className="ml-1 text-xs text-muted-foreground/70">
+              <span className="ml-1 text-xs text-subtle-foreground">
                 {formatDateTime(r.createdAt)}
               </span>
               {r.status === 'failed' && r.lastError && (

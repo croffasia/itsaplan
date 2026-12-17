@@ -129,7 +129,7 @@ export default function AppSidebar({
       data-sidebar-resizing={resizing || undefined}
       style={{ '--sidebar-width': `${width}px` } as CSSProperties}
     >
-      <Sidebar collapsible="icon" side={side}>
+      <Sidebar collapsible="icon" side={side} className="border-divider">
         <div className="flex min-h-0 flex-1" data-sidebar-panel={railOnly ? 'none' : undefined}>
           <SidebarSpaceRail
             menu={menu}

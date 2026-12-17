@@ -101,7 +101,7 @@ export function TableRow({
         {...listeners}
         {...pressProps}
         className={cn(
-          'relative grid cursor-grab gap-3 border-b py-2 pe-4 text-sm transition-colors select-none',
+          'relative grid cursor-grab gap-3 border-b border-divider py-2 pe-4 text-sm transition-colors select-none',
           DRAGGABLE_FOCUS,
           blocked ? 'row-blocked' : 'hover:bg-accent/40',
           selected && 'row-selected',

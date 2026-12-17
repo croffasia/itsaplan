@@ -119,7 +119,7 @@ export default function ActivityFeedWidget({
               <Link href={issuePath(ws, projectKey, a.issueSequence)} className="hover:underline">
                 {projectKey}-{a.issueSequence}
               </Link>
-              <span className="ml-1 text-xs text-muted-foreground/70">
+              <span className="ml-1 text-xs text-subtle-foreground">
                 {formatDateTime(a.createdAt)}
               </span>
             </div>

@@ -67,7 +67,7 @@ export function SettingsLabelGroupSection({
             <p
               className={cn(
                 'py-3 pl-9 text-xs',
-                isOver ? 'text-primary' : 'text-muted-foreground/70',
+                isOver ? 'text-primary' : 'text-subtle-foreground',
               )}
             >
               {t('dropToUngroup')}
@@ -152,7 +152,7 @@ export function SettingsLabelGroupSection({
             <p
               className={cn(
                 'py-3 pl-9 text-xs',
-                isOver ? 'text-primary' : 'text-muted-foreground/70',
+                isOver ? 'text-primary' : 'text-subtle-foreground',
               )}
             >
               {dragging ? t('dropToGroup', { name }) : t('noLabels')}

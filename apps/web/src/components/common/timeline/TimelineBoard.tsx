@@ -140,7 +140,7 @@ export function TimelineBoard<R>({
                   followToday.current = true;
                   setTodayRequest((n) => n + 1);
                 }}
-                className="absolute end-3 top-1.5 rounded px-2 text-xs leading-6 font-medium text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute end-3 top-1.5 rounded px-2 text-xs leading-6 font-medium text-subtle-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {t('today')}
               </button>

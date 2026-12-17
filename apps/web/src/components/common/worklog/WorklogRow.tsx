@@ -35,7 +35,7 @@ export default function WorklogRow({
         {formatMinutes(entry.minutes)}
       </span>
       {!brief && (
-        <span className="shrink-0 text-xs text-muted-foreground/70">
+        <span className="shrink-0 text-xs text-subtle-foreground">
           {formatShortDate(entry.spentOn)}
         </span>
       )}
@@ -44,14 +44,14 @@ export default function WorklogRow({
           {entry.note}
         </span>
       )}
-      <span className="ms-auto shrink-0 text-xs text-muted-foreground/70">{!brief && name}</span>
+      <span className="ms-auto shrink-0 text-xs text-subtle-foreground">{!brief && name}</span>
 
       {canEdit && (
         <>
           <Button
             variant="ghost"
             size="icon"
-            className="size-6 shrink-0 text-muted-foreground/70 opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 max-sm:opacity-100"
+            className="size-6 shrink-0 text-subtle-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 max-sm:opacity-100"
             aria-label={t('edit')}
             onClick={onEdit}
           >
@@ -60,7 +60,7 @@ export default function WorklogRow({
           <Button
             variant="ghost"
             size="icon"
-            className="size-6 shrink-0 text-muted-foreground/70 opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
+            className="size-6 shrink-0 text-subtle-foreground opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
             aria-label={t('remove')}
             onClick={onRemove}
           >

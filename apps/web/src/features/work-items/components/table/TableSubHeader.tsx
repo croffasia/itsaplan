@@ -25,21 +25,17 @@ export function TableSubHeader({
   const { ref, triggerProps } = useIconHover();
   const Chevron = collapsed ? ChevronRightIcon : ChevronDownIcon;
   return (
-    <TableDropZone
-      id={dropId}
-      onDrop={onDrop}
-      className="flex items-center bg-muted/20 py-1 ps-9 pe-4"
-    >
+    <TableDropZone id={dropId} onDrop={onDrop} className="flex items-center py-1 ps-9 pe-4">
       <button
         type="button"
         {...triggerProps}
         onClick={onToggle}
         className="flex items-center gap-2 text-xs font-medium text-muted-foreground"
       >
-        <Chevron ref={ref} size={12} />
+        <Chevron ref={ref} size={12} className="text-subtle-foreground" />
         <GroupDot group={sub} />
         {sub.name}
-        <span className="font-normal text-muted-foreground/70">{count}</span>
+        <span className="font-normal text-subtle-foreground">{count}</span>
       </button>
     </TableDropZone>
   );

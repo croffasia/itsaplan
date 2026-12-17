@@ -18,6 +18,7 @@ export default function ViewTabChrome({
         active
           ? 'bg-secondary font-medium text-foreground'
           : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+        !active && !own && '[&:not(:hover)_svg:first-child]:text-subtle-foreground',
         own &&
           (active
             ? 'bg-primary/15 text-primary'

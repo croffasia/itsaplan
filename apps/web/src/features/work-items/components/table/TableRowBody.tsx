@@ -3,6 +3,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { BoardIssue, IssuePatch } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import { projectOfIssue } from '@/utils/mergedProjects';
+import { cn } from '@/lib/utils';
 import IssueProjectProvider from '@/context/IssueProjectProvider';
 import { useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
@@ -53,11 +54,19 @@ export const TableRowBody = memo(function TableRowBody({
         {showId && (
           <IssueIdentifier
             issue={issue}
-            className="text-xs text-muted-foreground tabular-nums"
+            className="text-xs text-subtle-foreground tabular-nums"
             onOpenAncestor={onOpenIssue}
           />
         )}
-        <span dir="auto" className="truncate text-foreground">
+        <span
+          dir="auto"
+          className={cn(
+            'truncate',
+            maps.columnById.get(issue.columnId)?.stateType === 'completed'
+              ? 'text-muted-foreground'
+              : 'text-foreground',
+          )}
+        >
           {issue.title}
         </span>
         <SubtaskProgress

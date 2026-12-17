@@ -50,7 +50,7 @@ export default function IssueAttachmentRow({
       </span>
     </>
   );
-  const action = 'size-7 text-muted-foreground/70 hover:text-foreground';
+  const action = 'size-7 text-subtle-foreground hover:text-foreground';
 
   return (
     <div
@@ -71,7 +71,7 @@ export default function IssueAttachmentRow({
         <div className="flex min-w-0 flex-1 items-center gap-2.5">{file}</div>
       )}
 
-      <span className="shrink-0 text-xs text-muted-foreground/70 tabular-nums group-focus-within:hidden group-hover:hidden max-sm:hidden">
+      <span className="shrink-0 text-xs text-subtle-foreground tabular-nums group-focus-within:hidden group-hover:hidden max-sm:hidden">
         {formatSize(attachment.sizeBytes)}
       </span>
 
@@ -112,7 +112,7 @@ export default function IssueAttachmentRow({
         </Button>
         {!readOnly && !!attachment.commentCount && (
           <span
-            className="flex h-7 items-center gap-1 px-1.5 text-xs text-muted-foreground/70 tabular-nums"
+            className="flex h-7 items-center gap-1 px-1.5 text-xs text-subtle-foreground tabular-nums"
             title={t('inComments', { count: attachment.commentCount })}
             aria-label={t('inComments', { count: attachment.commentCount })}
           >
@@ -124,7 +124,7 @@ export default function IssueAttachmentRow({
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 text-muted-foreground/70 hover:text-destructive"
+            className="size-7 text-subtle-foreground hover:text-destructive"
             title={tCommon('delete')}
             aria-label={t('deleteFile', { name: attachment.filename })}
             onClick={onDelete}

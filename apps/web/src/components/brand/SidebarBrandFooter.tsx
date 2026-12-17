@@ -47,15 +47,13 @@ export default function SidebarBrandFooter() {
       title={t('replay')}
       className="shrink-0 rounded-md transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-hidden"
     >
-      <BrandMark className="size-9 text-sidebar-foreground" />
+      <BrandMark className="size-9 text-foreground" />
     </button>
   );
 
   const content = (
     <div className="grid text-start leading-none group-data-[collapsible=icon]:hidden">
-      <span className="text-base font-semibold tracking-tight text-sidebar-foreground">
-        {brand.name}
-      </span>
+      <span className="text-base font-semibold tracking-tight text-foreground">{brand.name}</span>
       {newerVersion ? (
         <span className="mt-1 flex items-center gap-1.5 text-[10px] font-medium tracking-wider text-primary uppercase">
           {/* A pulsing ring around the dot, so the update is noticed in a footer
@@ -67,7 +65,7 @@ export default function SidebarBrandFooter() {
           {`v${newerVersion} available`}
         </span>
       ) : (
-        <span className="mt-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+        <span className="mt-1 text-[10px] font-medium tracking-wider text-subtle-foreground uppercase">
           {version ? `v${version}` : 'Self-hosted'}
         </span>
       )}

@@ -17,7 +17,7 @@ export default function IssueSectionAddButton({
     <Button
       variant="ghost"
       size="icon"
-      className="size-7 text-muted-foreground/70 hover:text-foreground"
+      className="size-7 text-subtle-foreground hover:text-foreground"
       title={label}
       aria-label={label}
       {...props}

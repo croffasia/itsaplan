@@ -15,7 +15,7 @@ export default function IssueAddBarButton({
     <Button
       variant="ghost"
       size="sm"
-      className="h-7 gap-1.5 px-2 text-[13px] font-normal text-muted-foreground/70 hover:text-foreground"
+      className="h-7 gap-1.5 px-2 text-[13px] font-normal text-subtle-foreground hover:text-foreground"
       {...props}
       {...triggerProps}
     >

@@ -6,7 +6,7 @@ export function PersonValue({ person }: { person: Assignee | undefined }) {
   if (!person) {
     return (
       <div>
-        <span className="text-muted-foreground/40">—</span>
+        <span className="text-faint-foreground">—</span>
       </div>
     );
   }

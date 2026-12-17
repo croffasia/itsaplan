@@ -1,16 +1,16 @@
-import { CalendarClock } from 'lucide-react';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import { formatDurationShort, formatShortDate, isDueOverdue } from '@/utils/dates';
 import { formatMinutes } from '@/utils/estimate';
+import { cn } from '@/lib/utils';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
-import { AssigneeAvatar, DateBadge, DelegateAvatar } from '@/components/common/IssueBadges';
+import { AssigneeAvatar, DelegateAvatar } from '@/components/common/IssueBadges';
 import { PriorityIcon } from '@/components/common/IssueIcons';
 import StateIcon from '@/components/common/StateIcon';
 import { type TableColumn } from '../../utils/table';
 import { TableLabelsCell } from './TableLabelsCell';
 
-const DASH = <span className="text-muted-foreground/40">—</span>;
+const DASH = <span className="text-faint-foreground">—</span>;
 
 // One built-in property cell in a table row.
 export function TableBuiltinCell({
@@ -138,12 +138,13 @@ export function TableBuiltinCell({
       // Only a missed date stands out; the rest read like the start date beside them.
       const overdue = isDueOverdue(issue.dueDate, maps.columnById.get(issue.columnId)?.stateType);
       return (
-        <div className="text-xs text-muted-foreground">
-          {overdue ? (
-            <DateBadge icon={<CalendarClock className="size-2.5" />} date={issue.dueDate} overdue />
-          ) : (
-            formatShortDate(issue.dueDate)
+        <div
+          className={cn(
+            'text-xs',
+            overdue ? 'font-medium text-destructive-text' : 'text-muted-foreground',
           )}
+        >
+          {formatShortDate(issue.dueDate)}
         </div>
       );
     }

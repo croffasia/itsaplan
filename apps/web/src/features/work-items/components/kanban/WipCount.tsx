@@ -23,7 +23,7 @@ export function WipCount({
   const t = useTranslations('workItems.wip');
 
   if (!wip)
-    return <span className="text-xs font-normal text-muted-foreground">{filteredCount}</span>;
+    return <span className="text-xs font-normal text-subtle-foreground">{filteredCount}</span>;
 
   // Only worth two numbers when the filters actually hide some of the column.
   const partial = filtered && filteredCount !== wip.count;
@@ -34,7 +34,7 @@ export function WipCount({
         <span
           className={cn(
             'text-xs font-normal tabular-nums',
-            wip.full ? WIP_FULL_TEXT[wipFullColor(wip)] : 'text-muted-foreground',
+            wip.full ? WIP_FULL_TEXT[wipFullColor(wip)] : 'text-subtle-foreground',
           )}
         >
           {partial

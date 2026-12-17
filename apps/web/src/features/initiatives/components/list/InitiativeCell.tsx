@@ -40,7 +40,7 @@ export default function InitiativeCell({
           <span className="text-muted-foreground">{priorityLabel(initiative.priority)}</span>
         </span>
       ) : (
-        <Minus className="size-3.5 text-muted-foreground" />
+        <Minus className="size-3.5 text-faint-foreground" />
       );
     case 'owner':
       return initiative.owner ? (
@@ -63,17 +63,17 @@ export default function InitiativeCell({
       return initiative.health ? (
         <HealthBadge health={initiative.health} />
       ) : (
-        <span className="text-xs text-muted-foreground">—</span>
+        <span className="text-xs text-faint-foreground">—</span>
       );
     case 'labels':
       return initiative.labels.length > 0 ? (
-        <span className="flex min-w-0 flex-wrap gap-1">
+        <span className="flex min-w-0 flex-wrap gap-x-2.5 gap-y-1">
           {initiative.labels.map((label) => (
             <LabelBadge key={label.id} color={label.color} name={label.name} />
           ))}
         </span>
       ) : (
-        <span className="text-xs text-muted-foreground">—</span>
+        <span className="text-xs text-faint-foreground">—</span>
       );
   }
 }

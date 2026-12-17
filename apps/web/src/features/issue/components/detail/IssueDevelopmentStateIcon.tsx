@@ -17,8 +17,8 @@ const ICONS = {
 } satisfies Record<DevelopmentLinkState, typeof GitBranch>;
 
 const COLORS = {
-  branch: 'text-muted-foreground/70',
-  draft: 'text-muted-foreground/70',
+  branch: 'text-subtle-foreground',
+  draft: 'text-subtle-foreground',
   merged: 'text-violet-600 dark:text-violet-400',
   closed: 'text-red-600 dark:text-red-400',
   open: 'text-emerald-600 dark:text-emerald-400',

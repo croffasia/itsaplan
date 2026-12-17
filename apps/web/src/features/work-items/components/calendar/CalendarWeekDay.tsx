@@ -28,11 +28,11 @@ export function CalendarWeekDay({
   return (
     <CalendarDropZone
       id={dropId('day', dateKey)}
-      className="group/add flex flex-1 flex-col gap-1 border-b p-1.5 last:border-b-0"
+      className="group/add flex flex-1 flex-col gap-1 border-b border-divider p-1.5 last:border-b-0"
     >
       <span
         className={cn(
-          'w-fit rounded px-1.5 text-xs text-muted-foreground',
+          'w-fit rounded px-1.5 text-xs text-subtle-foreground',
           isToday && 'bg-primary font-medium text-primary-foreground',
         )}
       >

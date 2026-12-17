@@ -49,7 +49,7 @@ export default function InitiativeActions({
           <button
             type="button"
             aria-label={t('options')}
-            className="rounded p-0.5 text-muted-foreground/60 hover:text-foreground"
+            className="rounded p-0.5 text-subtle-foreground hover:text-foreground"
           >
             <MoreHorizontal className="size-4" />
           </button>

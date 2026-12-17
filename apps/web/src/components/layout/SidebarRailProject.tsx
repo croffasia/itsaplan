@@ -7,7 +7,7 @@ import { projectPath } from '@/utils/paths';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import ProjectMark from '@/components/common/ProjectMark';
 
-// A starred project on the rail: its mark, ringed while its panel shows.
+// A starred project on the rail: its mark, filled while its panel shows.
 export default function SidebarRailProject({
   project,
   active,
@@ -28,13 +28,17 @@ export default function SidebarRailProject({
           onClick={onClick}
           aria-label={project.name}
           aria-current={active ? 'page' : undefined}
-          className={cn(
-            'shrink-0 rounded-md transition-shadow outline-none hover:ring-2 hover:ring-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-            active &&
-              'ring-2 ring-sidebar-foreground ring-offset-2 ring-offset-sidebar hover:ring-sidebar-foreground',
-          )}
+          className="shrink-0 rounded-md ring-offset-sidebar transition-shadow outline-none hover:ring-2 hover:ring-sidebar-border focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2"
         >
-          <ProjectMark projectKey={project.key} className="size-8 rounded-md text-xs" />
+          <ProjectMark
+            projectKey={project.key}
+            className={cn(
+              'size-8 rounded-md text-xs',
+              active
+                ? 'bg-sidebar-current text-sidebar'
+                : 'bg-sidebar-accent text-sidebar-foreground',
+            )}
+          />
         </Link>
       </TooltipTrigger>
       <TooltipContent side={side} className="flex items-center gap-2">

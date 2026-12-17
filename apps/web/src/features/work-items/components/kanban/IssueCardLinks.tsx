@@ -63,7 +63,7 @@ export function IssueCardLinks({
                     onOpen && 'cursor-pointer hover:bg-foreground/8',
                   )}
                 >
-                  <span className="flex min-w-0 items-center gap-1.5 text-[10px] tracking-wide text-muted-foreground/70">
+                  <span className="flex min-w-0 items-center gap-1.5 text-[10px] tracking-wide text-subtle-foreground">
                     {named && (
                       <>
                         {/* Being blocked is the one relation that holds the issue
@@ -73,14 +73,14 @@ export function IssueCardLinks({
                             'size-3 shrink-0',
                             link.relation === 'blocked_by'
                               ? 'text-destructive/80'
-                              : 'text-muted-foreground',
+                              : 'text-subtle-foreground',
                           )}
                         />
                         {relationLabel(link.relation)}
                       </>
                     )}
                   </span>
-                  <span className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-foreground/80">
+                  <span className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-muted-foreground">
                     {column && (
                       <span
                         className="size-1.5 shrink-0 rounded-full"

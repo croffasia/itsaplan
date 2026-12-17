@@ -31,7 +31,7 @@ export default function BoardTabs({
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="flex items-center gap-1 border-b px-2 py-1.5 sm:px-3">
+    <div className="flex items-center gap-1 border-b border-divider px-2 py-1.5 sm:px-3">
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {boards.map((board) => (
           <BoardTab

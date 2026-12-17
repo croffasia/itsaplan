@@ -50,7 +50,7 @@ export default function WidgetFrame({
           <button
             type="button"
             title={t('dragToMove')}
-            className="widget-drag-handle -ms-1 cursor-grab touch-none text-muted-foreground/60 hover:text-foreground"
+            className="widget-drag-handle -ms-1 cursor-grab touch-none text-subtle-foreground hover:text-foreground"
           >
             <GripVertical className="size-4" />
           </button>
@@ -61,7 +61,7 @@ export default function WidgetFrame({
             onChange={(e) => onRename(e.target.value)}
             placeholder={defaultTitle}
             aria-label={t('widgetName')}
-            className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-0.5 text-sm font-semibold tracking-tight text-foreground outline-none placeholder:text-muted-foreground/60 focus:bg-accent/50"
+            className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-0.5 text-sm font-semibold tracking-tight text-foreground outline-none placeholder:text-subtle-foreground focus:bg-accent/50"
           />
         ) : (
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-foreground">
@@ -79,7 +79,7 @@ export default function WidgetFrame({
               <button
                 type="button"
                 title={t('widgetSettings')}
-                className="rounded p-0.5 text-muted-foreground/60 hover:text-foreground"
+                className="rounded p-0.5 text-subtle-foreground hover:text-foreground"
               >
                 <SlidersHorizontal className="size-4" />
               </button>
@@ -95,7 +95,7 @@ export default function WidgetFrame({
               <button
                 type="button"
                 title={t('widgetOptions')}
-                className="rounded p-0.5 text-muted-foreground/60 hover:text-foreground"
+                className="rounded p-0.5 text-subtle-foreground hover:text-foreground"
               >
                 <MoreHorizontal className="size-4" />
               </button>

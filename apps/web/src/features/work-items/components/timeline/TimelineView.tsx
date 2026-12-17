@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import { DndContext } from '@dnd-kit/core';
 import {
   buildMaps,
@@ -7,24 +6,24 @@ import {
   type GroupAssign,
   type WorkItemsViewProps,
 } from '@/utils/project';
+import { canOnIssue } from '@/utils/mergedProjects';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
-import { useElementWidth } from '@/hooks/useElementWidth';
-import { usePersistedWidth } from '@/hooks/usePersistedWidth';
-import { LABEL_MAX_W, LABEL_MIN_W, LABEL_NARROW_W, LABEL_W } from '@/utils/timelineTrack';
-import { TimelineHeader } from '@/components/common/timeline/TimelineHeader';
-import { TimelineLabelResizer } from '@/components/common/timeline/TimelineLabelResizer';
-import { useTimelineDrag } from '../../hooks/useTimelineDrag';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
+import { SCALE_DAY_W } from '@/utils/timelineTrack';
+import { TimelineBoard, type TimelineTrack } from '@/components/common/timeline/TimelineBoard';
 import { useIssueReorder } from '../../hooks/useIssueReorder';
 import { useQuickCreate } from '../../hooks/useQuickCreate';
 import { wipAllows, wipStateFor } from '../../utils/wipLimit';
 import {
   buildTimeline,
   labelWidthKey,
-  SCALE_DAY_W,
   timelineColumns,
+  timelineRowHeight,
+  timelineRowKey,
   type TimelineRow,
 } from '../../utils/timeline';
+import { BulkSelection } from '../shared/BulkSelection';
 import { IssueDragOverlay } from '../shared/IssueDragOverlay';
 import { TimelineColumnHeader } from './TimelineColumnHeader';
 import { TimelineGroupRow } from './TimelineGroupRow';
@@ -33,12 +32,11 @@ import { TimelineIssueBlock } from './TimelineIssueBlock';
 import { TimelineIssueRow } from './TimelineIssueRow';
 import { TimelineLinkRows } from './TimelineLinkRows';
 import { TimelineQuickAdd } from './TimelineQuickAdd';
-import { TimelineRows } from './TimelineRows';
 import { TimelineSubtaskRows } from './TimelineSubtaskRows';
 
 interface TimelineViewProps extends WorkItemsViewProps {
-  collapsedGroups?: Set<string>;
-  onToggleGroup?: (groupKey: string) => void;
+  collapsedGroups: Set<string>;
+  onToggleGroup: (groupKey: string) => void;
   // The saved view the timeline is open on, which scopes the label width. Absent
   // where there are no view tabs (an initiative's issues, a public share).
   viewId?: number | null;
@@ -60,62 +58,34 @@ export default function TimelineView({
   const { can } = usePermissions(project);
   const groupLabels = useGroupLabels();
   const barsReadOnly = readOnly || !can('work_items', 'edit');
-  const [localCollapsedGroups, setLocalCollapsedGroups] = useState<Set<string>>(new Set());
-  const activeCollapsedGroups = collapsedGroups ?? localCollapsedGroups;
-  const toggleGroup =
-    onToggleGroup ??
-    ((groupKey: string) => {
-      setLocalCollapsedGroups((current) => {
-        const next = new Set(current);
-        if (next.has(groupKey)) next.delete(groupKey);
-        else next.add(groupKey);
-        return next;
-      });
-    });
-  const DAY_W = SCALE_DAY_W[settings.timelineScale];
-  const { width: titleWidth, setWidth: setTitleWidth } = usePersistedWidth(
-    labelWidthKey(project.project.key, viewId ?? null),
-    LABEL_W,
-    LABEL_MIN_W,
-    LABEL_MAX_W,
-  );
   const maps = buildMaps(project);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const { preview, beginDrag } = useTimelineDrag({ project, dayW: DAY_W, onOpenIssue });
-  const reorder = useIssueReorder({ project, sort: settings.sort, readOnly: barsReadOnly });
+  const reorder = useIssueReorder({
+    project,
+    sort: settings.sort,
+    columnCounts,
+    readOnly: barsReadOnly,
+  });
   const quickCreate = useQuickCreate(project);
   const canCreate = !readOnly && can('work_items', 'create');
   const canAddTo = (assign: GroupAssign | null) =>
     canCreate && wipAllows(wipStateFor(assign, project.columns, columnCounts), 1);
-  // Width of the scroll area, so the track can extend with trailing days until it
-  // fills the viewport instead of leaving empty space on the right.
-  const viewportW = useElementWidth(scrollRef);
-
-  // Narrow the sticky label column on small screens so the day track is usable;
-  // on wider ones the title takes the width the grip was dragged to and the
-  // property columns follow it.
-  const narrow = viewportW < 640;
-  const titleW = narrow ? LABEL_NARROW_W : titleWidth;
-  const columns = narrow ? [] : timelineColumns(settings.properties, customFields);
-  const labelW = titleW + columns.reduce((sum, c) => sum + c.width, 0);
+  const columns = timelineColumns(settings.properties, customFields);
   const subgrouped = settings.group !== 'none' && settings.subgroup !== 'none';
-  const { rows, days, months, trackWidth, todayLeft, todayInRange, dayLines, spanToRect } =
-    buildTimeline({
-      project,
-      filters,
-      group: settings.group,
-      subgroup: settings.subgroup,
-      sort: settings.sort,
-      groupLabels,
-      showEmptyGroups: settings.showEmptyGroups,
-      collapsedGroups: activeCollapsedGroups,
-      canAddTo,
-      viewportW,
-      labelW,
-      dayW: DAY_W,
-    });
+  const { rows, range } = buildTimeline({
+    project,
+    filters,
+    group: settings.group,
+    subgroup: settings.subgroup,
+    sort: settings.sort,
+    groupLabels,
+    showEmptyGroups: settings.showEmptyGroups,
+    collapsedGroups,
+    canAddTo,
+  });
+  usePublishIssueOrder(rows.flatMap((row) => (row.kind === 'issue' ? [row.issue.id] : [])));
 
-  function renderRow(row: TimelineRow) {
+  function renderRow(row: TimelineRow, track: TimelineTrack) {
+    const shown = track.narrow ? [] : columns;
     if (row.kind === 'group') {
       return (
         <TimelineGroupRow
@@ -123,13 +93,15 @@ export default function TimelineView({
           count={row.count}
           collapsed={row.collapsed}
           aggregateRect={
-            row.aggregateSpan ? spanToRect(row.aggregateSpan.start, row.aggregateSpan.end) : null
+            row.aggregateSpan
+              ? track.spanToRect(row.aggregateSpan.start, row.aggregateSpan.end)
+              : null
           }
-          labelW={labelW}
-          trackWidth={trackWidth}
+          track={track}
           disabled={subgrouped && !row.collapsed}
-          onDrop={(id) => reorder.moveIssue(id, row.assign, row.bucket, row.bucket.length)}
-          onToggle={() => toggleGroup(row.group.key)}
+          onDrop={(ids) => reorder.moveIssues(ids, row.assign, row.bucket, row.bucket.length)}
+          onToggle={() => onToggleGroup(row.group.key)}
+          selectIds={readOnly ? null : row.bucket.map((i) => i.id)}
         />
       );
     }
@@ -142,12 +114,13 @@ export default function TimelineView({
           count={row.count}
           collapsed={row.collapsed}
           aggregateRect={
-            row.aggregateSpan ? spanToRect(row.aggregateSpan.start, row.aggregateSpan.end) : null
+            row.aggregateSpan
+              ? track.spanToRect(row.aggregateSpan.start, row.aggregateSpan.end)
+              : null
           }
-          labelW={labelW}
-          trackWidth={trackWidth}
-          onDrop={(id) => reorder.moveIssue(id, row.assign, row.bucket, row.bucket.length)}
-          onToggle={() => toggleGroup(row.groupKey)}
+          track={track}
+          onDrop={(ids) => reorder.moveIssues(ids, row.assign, row.bucket, row.bucket.length)}
+          onToggle={() => onToggleGroup(row.groupKey)}
         />
       );
     }
@@ -156,11 +129,8 @@ export default function TimelineView({
       return (
         <TimelineQuickAdd
           indented={subgrouped}
-          labelW={labelW}
-          trackWidth={trackWidth}
-          dayLines={dayLines}
-          todayInRange={todayInRange}
-          todayLeft={todayLeft}
+          track={track}
+          defaults={groupDefaults(row.assign)}
           onAdd={async (title) => {
             await quickCreate({ ...newIssueDefaults, ...groupDefaults(row.assign), title });
           }}
@@ -169,31 +139,24 @@ export default function TimelineView({
     }
 
     const { issue, span } = row;
-    const active = preview?.issueId === issue.id;
-    const rect = spanToRect(active ? preview!.start : span.start, active ? preview!.end : span.end);
+    const rowReadOnly = barsReadOnly || !canOnIssue(project, issue, 'edit');
     return (
       <TimelineIssueBlock
         issueId={issue.id}
-        disabled={!reorder.manualOrder}
-        onDrop={(draggedId) => reorder.moveIssue(draggedId, row.assign, row.bucket, row.index)}
+        disabled={!reorder.manualOrder || rowReadOnly}
+        onDrop={(ids) => reorder.moveIssues(ids, row.assign, row.bucket, row.index)}
       >
         <TimelineIssueRow
           project={project}
           issue={issue}
           maps={maps}
           span={span}
-          rect={rect}
           color={issueColor(issue, maps)}
-          active={active}
           indented={subgrouped}
-          labelW={labelW}
-          columns={columns}
-          trackWidth={trackWidth}
-          dayLines={dayLines}
-          todayInRange={todayInRange}
-          todayLeft={todayLeft}
-          readOnly={barsReadOnly}
-          onBeginDrag={beginDrag}
+          columns={shown}
+          track={track}
+          readOnly={rowReadOnly}
+          selectable={!readOnly}
           onOpen={onOpenIssue}
         />
         <TimelineSubtaskRows
@@ -201,14 +164,9 @@ export default function TimelineView({
           issueId={issue.id}
           indented={subgrouped}
           maps={maps}
-          labelW={labelW}
-          columns={columns}
-          readOnly={barsReadOnly}
-          trackWidth={trackWidth}
-          dayLines={dayLines}
-          todayInRange={todayInRange}
-          todayLeft={todayLeft}
-          spanToRect={spanToRect}
+          columns={shown}
+          readOnly={rowReadOnly}
+          track={track}
           onOpen={onOpenIssue}
         />
         <TimelineLinkRows
@@ -216,14 +174,9 @@ export default function TimelineView({
           links={issue.links}
           indented={subgrouped}
           maps={maps}
-          labelW={labelW}
-          columns={columns}
-          readOnly={barsReadOnly}
-          trackWidth={trackWidth}
-          dayLines={dayLines}
-          todayInRange={todayInRange}
-          todayLeft={todayLeft}
-          spanToRect={spanToRect}
+          columns={shown}
+          readOnly={rowReadOnly}
+          track={track}
           onOpen={onOpenIssue}
         />
       </TimelineIssueBlock>
@@ -231,30 +184,28 @@ export default function TimelineView({
   }
 
   return (
-    <DndContext
-      sensors={reorder.sensors}
-      collisionDetection={reorder.collisionDetection}
-      onDragStart={reorder.onDragStart}
-      onDragCancel={reorder.onDragCancel}
-      onDragEnd={reorder.onDragEnd}
-    >
-      <div ref={scrollRef} className="h-full overflow-auto">
-        <div className="relative" style={{ width: labelW + trackWidth }}>
-          <TimelineHeader
-            labelW={labelW}
-            trackWidth={trackWidth}
-            dayW={DAY_W}
-            months={months}
-            days={days}
-            corner={columns.length > 0 && <TimelineColumnHeader columns={columns} />}
-          />
-          {!narrow && <TimelineLabelResizer labelW={titleW} onResize={setTitleWidth} />}
+    <BulkSelection project={project} issues={project.issues} readOnly={readOnly}>
+      <DndContext
+        sensors={reorder.sensors}
+        collisionDetection={reorder.collisionDetection}
+        onDragStart={reorder.onDragStart}
+        onDragEnd={reorder.onDragEnd}
+      >
+        <TimelineBoard
+          rows={rows}
+          rowKey={timelineRowKey}
+          rowHeight={timelineRowHeight}
+          renderRow={renderRow}
+          range={range}
+          dayW={SCALE_DAY_W[settings.timelineScale]}
+          labelWidthKey={labelWidthKey(project.project.key, viewId ?? null)}
+          columnsW={columns.reduce((sum, c) => sum + c.width, 0)}
+          corner={columns.length > 0 && <TimelineColumnHeader columns={columns} />}
+          className="h-full"
+        />
 
-          <TimelineRows rows={rows} scrollRef={scrollRef} renderRow={renderRow} />
-        </div>
-      </div>
-
-      <IssueDragOverlay issue={reorder.activeIssue} />
-    </DndContext>
+        <IssueDragOverlay issues={project.issues} />
+      </DndContext>
+    </BulkSelection>
   );
 }

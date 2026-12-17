@@ -50,7 +50,7 @@ describe('god email templates', () => {
     const assigned = res.data!.templates.find((template) => template.key === 'assigned')!;
     expect(assigned).toMatchObject({
       group: 'notifications',
-      variables: ['actor', 'ref', 'title'],
+      variables: ['actor', 'ref', 'title', 'site_name'],
       hasLink: true,
       edits: {},
     });

@@ -17,7 +17,7 @@ export default function NewProjectOption({
       role="radio"
       aria-checked={selected}
       onClick={onSelect}
-      className={`truncate rounded-md px-2 py-1.5 text-start text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+      className={`shrink-0 truncate rounded-md px-2 py-1.5 text-start text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
         selected
           ? 'bg-secondary font-medium text-secondary-foreground'
           : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'

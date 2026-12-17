@@ -8,6 +8,7 @@ import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import { Input } from '@/components/ui/input';
 import { useAddTools } from '../../hooks/useAddTools';
+import { credentialKeyOf, toolRail } from '../../utils/toolCatalog';
 import { CredentialDialog } from '../integrations/CredentialDialog';
 import { ToolAddFooter } from './ToolAddFooter';
 import { ToolIntegrationPane } from './ToolIntegrationPane';
@@ -18,7 +19,9 @@ import { ToolRailSection } from './ToolRailSection';
 // Each integration's tools are added on one of its credentials, picked in the same
 // view, or on none when the integration needs no credential. An integration the team
 // has no credential for offers to add one, in the credential dialog opened over this one.
-// One that comes with another edition is listed last, its tools shown and not selectable.
+// An integration that lists its groups apart is one row that folds an entry per group, all on
+// its credential. The recommended ones come first in each section. One that comes with another
+// edition is listed last, its tools shown and not selectable.
 export function ToolConfigDialog({
   teamId,
   teamName,
@@ -42,7 +45,16 @@ export function ToolConfigDialog({
   });
   const { active } = tools;
   const [connecting, setConnecting] = useState<string | null>(null);
-  const rail = { activeKey: active?.integration.key ?? null, onOpen: tools.open };
+  const rail = {
+    activeKey: active?.integration.key ?? null,
+    searching: tools.query.trim() !== '',
+    onOpen: tools.open,
+  };
+  // The entries of a row share its integration's credential, so they share its section.
+  const rows = toolRail(tools.entries);
+  const ready = rows.filter((r) => r.entries[0].ready);
+  const locked = rows.filter((r) => r.entries[0].integration.locked);
+  const missing = rows.filter((r) => !r.entries[0].ready && !r.entries[0].integration.locked);
 
   return (
     <Modal title={t('add')} scope={teamName} onClose={onClose} wide="xl" flush>
@@ -70,30 +82,20 @@ export function ToolConfigDialog({
           ) : (
             <>
               <nav className="max-h-40 shrink-0 overflow-y-auto border-b px-2 pb-2 sm:max-h-none sm:w-64 sm:border-e sm:border-b-0">
-                <ToolRailSection
-                  title={t('readyToUse')}
-                  entries={tools.entries.filter((e) => e.ready)}
-                  {...rail}
-                />
-                <ToolRailSection
-                  title={t('needsCredential')}
-                  entries={tools.entries.filter((e) => !e.ready && !e.integration.locked)}
-                  {...rail}
-                />
-                <ToolRailSection
-                  title={t('lockedSection')}
-                  entries={tools.entries.filter((e) => e.integration.locked)}
-                  {...rail}
-                />
+                <ToolRailSection title={t('readyToUse')} rows={ready} {...rail} />
+                <ToolRailSection title={t('needsCredential')} rows={missing} {...rail} />
+                <ToolRailSection title={t('lockedSection')} rows={locked} {...rail} />
               </nav>
               <ToolIntegrationPane
                 entry={active}
                 selected={tools.selected}
                 onAddCredential={
-                  canAddCredential ? () => setConnecting(active.integration.key) : undefined
+                  canAddCredential
+                    ? () => setConnecting(credentialKeyOf(active.integration))
+                    : undefined
                 }
                 onToggle={tools.toggle}
-                onCredential={(id) => tools.setCredential(active.integration.key, id)}
+                onCredential={(id) => tools.setCredential(credentialKeyOf(active.integration), id)}
               />
             </>
           )}

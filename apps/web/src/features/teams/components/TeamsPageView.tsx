@@ -8,7 +8,8 @@ import TeamsPageRail from './TeamsPageRail';
 
 // The chrome of the teams page, which is full height and outside the app shell: its
 // own top bar with a back link and a label, then the rail of workspaces, the list
-// beside it and the rest of the columns, which the children bring.
+// beside it, left out while there is none, and the rest of the columns, which the
+// children bring.
 export default function TeamsPageView({
   label,
   rail,
@@ -34,7 +35,7 @@ export default function TeamsPageView({
       <ShellNotice />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
         {rail}
-        <TeamsPageRail className="lg:w-64">{list}</TeamsPageRail>
+        {list && <TeamsPageRail className="lg:w-64">{list}</TeamsPageRail>}
         {children}
       </div>
     </div>

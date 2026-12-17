@@ -1,7 +1,7 @@
 import { Elysia, t } from 'elysia';
 import { noContent } from '#shared/http';
 import { assertMcpAllowed, guards } from '#shared/guards';
-import { errors } from '#shared/responses';
+import { commonErrors, errors } from '#shared/responses';
 import { mcpTool } from '#mcp/generate';
 import { teamParams } from '#modules/teams/model';
 import { workspaceParams } from '#modules/workspaces/model';
@@ -63,7 +63,7 @@ export const projectTemplateRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: WorkspaceProjectTemplateListResponse, ...errors(400, 401, 404) },
+      response: { 200: WorkspaceProjectTemplateListResponse, ...commonErrors },
       detail: {
         summary: 'List the project templates of a workspace',
         description:
@@ -80,7 +80,7 @@ export const projectTemplateRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceTemplateParams,
-      response: { 200: ProjectTemplateDetailResponse, ...errors(400, 401, 404) },
+      response: { 200: ProjectTemplateDetailResponse, ...commonErrors },
       detail: {
         summary: 'Get a project template of a workspace',
         description:
@@ -98,7 +98,7 @@ export const projectTemplateRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceParams,
       body: previewProjectTemplateBody,
-      response: { 200: ProjectTemplateContentsResponse, ...errors(400, 401, 404) },
+      response: { 200: ProjectTemplateContentsResponse, ...commonErrors },
       detail: {
         summary: 'Preview a project template',
         description:
@@ -139,7 +139,7 @@ export const projectTemplateRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceTemplateParams,
-      response: { 200: SharedProjectTemplate, ...errors(400, 401, 404) },
+      response: { 200: SharedProjectTemplate, ...commonErrors },
       detail: {
         summary: 'Export a project template',
         description:
@@ -160,7 +160,7 @@ export const projectTemplateRoutes = new Elysia({
       params: workspaceParams,
       response: {
         200: t.Object({ publisher: t.Nullable(TemplatePublisherResponse) }),
-        ...errors(400, 401, 404),
+        ...commonErrors,
       },
       detail: {
         summary: 'Get the gallery publisher of a workspace',
@@ -235,7 +235,7 @@ export const projectTemplateRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 204: t.Void(), ...errors(400, 401, 404) },
+      response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Unlink a workspace from the gallery',
         description:
@@ -287,7 +287,7 @@ export const projectTemplateRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceParams,
       body: previewImportedTemplateBody,
-      response: { 200: ProjectTemplateContentsResponse, ...errors(400, 401, 404) },
+      response: { 200: ProjectTemplateContentsResponse, ...commonErrors },
       detail: {
         summary: 'Preview an exported project template',
         description:
@@ -307,7 +307,7 @@ export const projectTemplateRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceParams,
       body: importProjectTemplateBody,
-      response: { 201: ProjectTemplateResponse, ...errors(400, 401, 404) },
+      response: { 201: ProjectTemplateResponse, ...commonErrors },
       detail: {
         summary: 'Import a project template',
         description:
@@ -326,7 +326,7 @@ export const projectTemplateRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceTemplateParams,
       body: updateProjectTemplateBody,
-      response: { 200: ProjectTemplateResponse, ...errors(400, 401, 404) },
+      response: { 200: ProjectTemplateResponse, ...commonErrors },
       detail: {
         summary: 'Update a project template',
         description:

@@ -8,6 +8,8 @@
   "closedSubtitle": "Este convite já foi {status, select, accepted {aceito} rejected {recusado} other {encerrado}}",
   "expiredTitle": "Convite expirado",
   "expiredSubtitle": "Peça a quem convidou você que envie um novo",
+  "lockedTitle": "Este espaço de trabalho está bloqueado",
+  "lockedSubtitle": "Você poderá entrar quando ele for desbloqueado",
   "brandSubtitle": "Você foi convidado a colaborar.",
   "teamLabel": "Time",
   "projectLabel": "Projeto",

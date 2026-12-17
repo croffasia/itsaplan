@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "Delete {name}?",
     "confirm": "Delete permanently",
-    "description": "This permanently deletes <strong>{name}</strong> and everything in it: issues, comments, attachments, and settings. This cannot be undone.",
+    "description": "<strong>{name}</strong> is deleted with everything in it. This cannot be undone.",
     "typeToConfirm": "Type <code>{key}</code> to confirm."
   },
   "leaveDialog": {

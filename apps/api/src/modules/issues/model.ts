@@ -1,10 +1,15 @@
-import { t } from 'elysia';
+import { t, type Static } from 'elysia';
 import { MAX_SUBTASK_DEPTH } from '@repo/db';
 import { agentExecutionState, runReceivedAt } from '#modules/agents/model';
 import { ActivityPayloadResponse } from '#shared/activity';
-import { DevelopmentLinkResponse, LinkedRepositoryIssueResponse } from '#modules/git/model';
+import {
+  ActorSourceResponse,
+  DevelopmentLinkResponse,
+  LinkedRepositoryIssueResponse,
+  RepositoryCommentResponse,
+} from '#modules/git/model';
 import { AgentTraceDetailResponse } from '#modules/agents/core/model';
-import { instantQuery, isoDate } from '#shared/schemas';
+import { instantQuery, isoDate, idListQuery } from '#shared/schemas';
 
 // Ceiling of every markdown text written on an issue: the description, a comment
 // and a custom field value. Each of them is scanned for mentions.
@@ -68,13 +73,23 @@ export const DevelopmentBranchPageResponse = t.Object({
 // --- Response DTO schemas (mirror the service interfaces the handlers return) -----
 
 // IssueFieldValueEntry from the service: a compact custom field value on an issue. It
-// holds the scalar value, the end of a datetime_range, and the selected option ids.
+// holds the scalar value, the end of a datetime_range, the selected option ids, and
+// the people a multi_member field holds (only on that type).
 export const IssueFieldValueEntry = t.Object({
   fieldId: t.Number(),
   value: t.Nullable(t.Union([t.String(), t.Number(), t.Boolean()])),
   valueEnd: t.Nullable(t.String()),
   optionIds: t.Array(t.Number()),
+  userIds: t.Optional(t.Array(t.String())),
 });
+
+// Where an issue came from (attachIssueSources in sources.ts).
+export const IssueSource = t.Nullable(
+  t.String({
+    description:
+      'Where the issue came from: the repository host of the repository issue it is synced with, such as github, or a source an extension adds. Null for an issue made here.',
+  }),
+);
 
 // IssueRow from the service.
 export const IssueResponse = t.Object({
@@ -93,6 +108,8 @@ export const IssueResponse = t.Object({
   cycle: t.Nullable(t.Object({ id: t.Number(), name: t.String(), status: t.String() })),
   assigneeUserId: t.Nullable(t.String()),
   delegateUserId: t.Nullable(t.String()),
+  // Who created the issue, or null when the author has no account here. Read-only.
+  createdByUserId: t.Nullable(t.String()),
   columnId: t.Number(),
   // The issue this one is a subtask of, or null. Create and update set it.
   parentId: t.Nullable(t.Number()),
@@ -116,6 +133,7 @@ export const IssueResponse = t.Object({
   shareExpiresAt: t.Nullable(t.String()),
   labelIds: t.Array(t.Number()),
   fieldValues: t.Array(IssueFieldValueEntry),
+  source: IssueSource,
 });
 
 // IssueFieldValueRow from the service: one applicable custom field with its value on
@@ -127,6 +145,7 @@ export const IssueFieldValueRow = t.Object({
   value: t.Nullable(t.Union([t.String(), t.Number(), t.Boolean()])),
   valueEnd: t.Nullable(t.String()),
   optionIds: t.Array(t.Number()),
+  userIds: t.Optional(t.Array(t.String())),
 });
 
 // IssueRef from subtasks.ts: another issue named with the state it is in — an
@@ -138,8 +157,32 @@ export const IssueRefResponse = t.Object({
   title: t.String(),
   columnId: t.Number(),
   typeId: t.Nullable(t.Number()),
+  assigneeUserId: t.Nullable(t.String()),
   archived: t.Boolean(),
+  source: IssueSource,
 });
+
+export const AutomationMoveResponse = t.Object({
+  id: t.Number(),
+  identifier: t.String(),
+  columnId: t.Number(),
+});
+
+export const UpdatedIssueResponse = t.Composite([
+  IssueResponse,
+  t.Object({ movedByAutomation: t.Array(AutomationMoveResponse) }),
+]);
+
+// The compact MCP result of an issue write: the fields a caller acts on next.
+// assigneeUserId is in it because a column can assign the issue on its own.
+export const issueWriteCompact = [
+  'id',
+  'identifier',
+  'columnId',
+  'assigneeUserId',
+  'updatedAt',
+  'movedByAutomation',
+] as const satisfies readonly (keyof Static<typeof UpdatedIssueResponse>)[];
 
 export const SubtreeIssueResponse = t.Composite([
   IssueRefResponse,
@@ -308,14 +351,19 @@ export const IssueWithFieldsResponse = t.Composite([
   }),
 ]);
 
-// The board carries each issue's relations on the issue itself.
+// The board carries each issue's relations on the issue itself. It leaves out the
+// description: no card shows it, and on a large project it is most of the payload.
+// The issue itself (GET /issues/:issueId) carries it.
 export const BoardIssueResponse = t.Composite([
-  IssueResponse,
+  t.Omit(IssueResponse, ['description']),
   t.Object({
     links: t.Array(BoardIssueLinkResponse),
     // How many subtasks the issue has, archived ones included — the board lists
     // only active issues, so it cannot count them from the payload itself.
     subtaskCount: t.Number(),
+    // So the board knows before a move into a completed column whether the project's
+    // rule on closed checklists refuses it. Empty on a public board.
+    checklists: t.Array(ChecklistResponse),
   }),
 ]);
 
@@ -327,6 +375,7 @@ export const IssueSearchHitResponse = t.Object({
   identifier: t.String(),
   title: t.String(),
   columnId: t.Number(),
+  column: t.Object({ name: t.String(), stateType: t.String(), color: t.String() }),
   position: t.Number(),
   typeId: t.Nullable(t.Number()),
   initiativeId: t.Nullable(t.Number()),
@@ -334,6 +383,7 @@ export const IssueSearchHitResponse = t.Object({
   parentId: t.Nullable(t.Number()),
   parent: t.Nullable(t.Object({ id: t.Number(), identifier: t.String(), title: t.String() })),
   assigneeUserId: t.Nullable(t.String()),
+  assignee: t.Nullable(t.Object({ name: t.String(), image: t.Nullable(t.String()) })),
   delegateUserId: t.Nullable(t.String()),
   priority: t.Nullable(t.String()),
   dueDate: t.Nullable(t.String()),
@@ -346,7 +396,30 @@ export const IssueSearchHitResponse = t.Object({
   updatedAt: t.String(),
   statusSince: t.String(),
   completedAt: t.Nullable(t.String()),
+  source: IssueSource,
+  snippet: t.Nullable(
+    t.String({
+      description:
+        'From a text search: the text around the match, when the title lacks a query word.',
+    }),
+  ),
 });
+
+// The compact MCP row of an issue list or search: enough to pick an issue and to set its
+// parent, cycle or initiative.
+export const issueHitCompact = [
+  'id',
+  'identifier',
+  'title',
+  'columnId',
+  'parentId',
+  'assigneeUserId',
+  'labelIds',
+  'cycleId',
+  'initiativeId',
+  'priority',
+  'snippet',
+] as const satisfies readonly (keyof Static<typeof IssueSearchHitResponse>)[];
 
 export const CrossProjectIssueHitResponse = t.Composite([
   IssueSearchHitResponse,
@@ -358,6 +431,12 @@ export const CrossProjectIssueHitResponse = t.Composite([
     teamName: t.String(),
   }),
 ]);
+
+// projectRef is what the project tools take as projectKey.
+export const crossProjectIssueHitCompact = [
+  ...issueHitCompact,
+  'projectRef',
+] as const satisfies readonly (keyof Static<typeof CrossProjectIssueHitResponse>)[];
 
 // CommentReactionRow from reactions.ts: one emoji on a comment and who reacted with it.
 export const CommentReactionResponse = t.Object({
@@ -374,12 +453,14 @@ export const FeedItemResponse = t.Object({
   replyToId: t.Nullable(t.Number()),
   actorUserId: t.Nullable(t.String()),
   actorName: t.Nullable(t.String()),
+  actorSource: ActorSourceResponse,
   body: t.Nullable(t.String()),
   action: t.Nullable(t.String()),
   payload: ActivityPayloadResponse,
   createdAt: t.String(),
   editedAt: t.Nullable(t.String()),
   reactions: t.Array(CommentReactionResponse),
+  repositoryComment: RepositoryCommentResponse,
 });
 
 export const FeedCursorResponse = t.Nullable(t.Object({ ts: t.String(), id: t.Number() }));
@@ -510,61 +591,103 @@ export const createIssueBody = t.Object({
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Label ids from get_project.labels.' })),
 });
 
-export const bulkUpdateIssuesBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to update.' }),
-  patch: t.Object({
-    columnId: t.Optional(t.Integer()),
-    typeId: t.Optional(t.Nullable(t.Integer())),
-    initiativeId: t.Optional(t.Nullable(t.Integer())),
-    cycleId: t.Optional(t.Nullable(t.Integer())),
-    assigneeUserId: t.Optional(t.Nullable(t.String())),
-    delegateUserId: t.Optional(t.Nullable(t.String())),
-    priority: t.Optional(t.Nullable(t.String())),
-    estimatePoints: t.Optional(EstimatePointsSchema),
-    estimateMinutes: t.Optional(EstimateMinutesSchema),
-    startDate: t.Optional(t.Nullable(isoDate())),
-    dueDate: t.Optional(t.Nullable(isoDate())),
-  }),
-});
+const ISSUE_KEY_PATTERN = '^[A-Z][A-Z0-9]*-[1-9][0-9]*$';
+
+// A bulk request names its issues by id or by key, never both (see issueSelection).
+function bulkIssues() {
+  return {
+    ids: t.Optional(t.Array(t.Integer(), { minItems: 1 })),
+    keys: t.Optional(
+      t.Array(t.String({ pattern: ISSUE_KEY_PATTERN }), {
+        minItems: 1,
+        description: 'Issue keys, such as MKT-42.',
+      }),
+    ),
+  };
+}
 
 export const bulkAddLabelsBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to label.' }),
-  add: t.Array(t.Integer(), { minItems: 1, description: 'Label ids to add.' }),
+  ...bulkIssues(),
+  add: t.Array(t.Integer(), { minItems: 1, description: 'Label ids from get_project.labels.' }),
+});
+
+export const completeIssuesBody = t.Object({
+  ...bulkIssues(),
+  columnId: t.Integer({ description: 'Column id from get_project.columns.' }),
+  itemIds: t.Array(t.Integer(), { description: 'Checklist item ids to tick.' }),
 });
 
 export const bulkArchiveIssuesBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to archive.' }),
+  ...bulkIssues(),
   subtasks: t.Optional(SubtaskModeSchema),
   newParentId: t.Optional(NewParentIdSchema),
 });
 
 export const bulkDeleteIssuesBody = t.Object({
-  ids: t.Array(t.Integer(), { minItems: 1, description: 'Issue ids to delete.' }),
+  ...bulkIssues(),
   subtasks: t.Optional(SubtaskModeSchema),
   newParentId: t.Optional(NewParentIdSchema),
+});
+
+// Each issue is named by id or by key, never both (see issueIdInProject).
+export const moveSubtasksBody = t.Object({
+  fromId: t.Optional(t.Integer({ description: 'The issue whose subtasks move.' })),
+  fromKey: t.Optional(
+    t.String({
+      pattern: ISSUE_KEY_PATTERN,
+      description: 'fromId as a key, such as MKT-42.',
+    }),
+  ),
+  toId: t.Optional(
+    t.Nullable(
+      t.Integer({ description: 'The issue they move under, or null to remove their parent.' }),
+    ),
+  ),
+  toKey: t.Optional(
+    t.String({
+      pattern: ISSUE_KEY_PATTERN,
+      description: 'toId as a key, such as MKT-43.',
+    }),
+  ),
 });
 
 export const searchIssuesQuery = t.Object({
   q: t.Optional(
     t.String({
-      description: 'Text to find in the title, description, issue number or custom field text.',
+      maxLength: 200,
+      description:
+        'Text to find in the title, description, comments, issue number or custom field text.',
     }),
   ),
   limit: t.Optional(t.Numeric({ description: '1-500. Default 50.' })),
+  allProjects: t.Optional(
+    t.Union([t.Literal('true'), t.Literal('false')], {
+      description:
+        "'true' when the issues of your other projects are shown beside these: hits hold " +
+        'some of the words only when no issue in any of your projects holds every word.',
+    }),
+  ),
 });
 
 export const searchAllIssuesQuery = t.Object({
   q: t.String({
     minLength: 1,
+    maxLength: 200,
     description:
-      'Text to find in the title, description, issue ' +
+      'Text to find in the title, description, comments, issue ' +
       'number ("KEY-42" or a number) or custom field text.',
   }),
   limit: t.Optional(t.Numeric({ description: '1-50. Default 20.' })),
   perProjectLimit: t.Optional(
     t.Numeric({ description: 'Max results per project, 1-50. Default 5.' }),
   ),
-  excludeProjectId: t.Optional(t.Numeric({ description: "Leave out this project's issues." })),
+  excludeProjectId: t.Optional(
+    t.Numeric({
+      description:
+        "Leave out this project's issues. Its issues with every word still keep out the " +
+        'hits that hold only some.',
+    }),
+  ),
 });
 
 export const listIssuesQuery = t.Object({
@@ -576,6 +699,7 @@ export const listIssuesQuery = t.Object({
   assigneeUserId: t.Optional(t.String()),
   delegateUserId: t.Optional(t.String()),
   priority: t.Optional(t.String()),
+  ids: t.Optional(t.String({ description: 'Comma-separated issue ids. Lists only these.' })),
   labelIds: t.Optional(
     t.String({ description: 'Comma-separated label ids. The issue must have all of them.' }),
   ),
@@ -636,6 +760,18 @@ export const listAllIssuesQuery = t.Composite([
     cycleIds: t.Optional(
       t.String({ description: 'Comma-separated cycle ids. Matches issues in any of them.' }),
     ),
+    cycleEndFrom: t.Optional(
+      t.String({
+        format: 'date',
+        description: 'Matches issues in a running cycle that ends on or after this day.',
+      }),
+    ),
+    cycleEndTo: t.Optional(
+      t.String({
+        format: 'date',
+        description: 'Matches issues in a running cycle that ends on or before this day.',
+      }),
+    ),
     parentIds: t.Optional(
       t.String({ description: 'Comma-separated parent issue ids. Lists their subtasks.' }),
     ),
@@ -645,6 +781,9 @@ export const listAllIssuesQuery = t.Composite([
           'Comma-separated state types: backlog, unstarted, started, completed, canceled. ' +
           "'backlog,unstarted,started' lists open issues.",
       }),
+    ),
+    projectIds: idListQuery(
+      'Comma-separated project ids. Lists only those of them you can read; none when empty.',
     ),
   }),
 ]);
@@ -708,6 +847,23 @@ export const updateIssueBody = t.Object({
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Replaces all labels.' })),
 });
 
+export const bulkUpdateIssuesBody = t.Object({
+  ...bulkIssues(),
+  patch: t.Pick(updateIssueBody, [
+    'columnId',
+    'typeId',
+    'initiativeId',
+    'cycleId',
+    'assigneeUserId',
+    'delegateUserId',
+    'priority',
+    'estimatePoints',
+    'estimateMinutes',
+    'startDate',
+    'dueDate',
+  ]),
+});
+
 export const subtaskDispositionQuery = t.Object({
   subtasks: t.Optional(SubtaskModeSchema),
   newParentId: t.Optional(t.Numeric(NewParentIdSchema)),
@@ -719,6 +875,11 @@ export const setIssueFieldValueBody = t.Object({
   ),
   valueEnd: t.Optional(t.Nullable(t.String())),
   optionIds: t.Optional(t.Array(t.Integer())),
+  userIds: t.Optional(
+    t.Array(t.String(), {
+      description: 'For a multi_member field: everyone it holds. Replaces the current list.',
+    }),
+  ),
 });
 
 export const issueFieldParams = t.Object({ issueId: t.Numeric(), fieldId: t.Numeric() });
@@ -797,6 +958,8 @@ export const BulkArchivedResponse = t.Object({ archived: t.Number() });
 
 export const BulkDeletedResponse = t.Object({ deleted: t.Number() });
 
+export const MovedSubtasksResponse = t.Object({ moved: t.Number() });
+
 export const BoardResponse = t.Object({ issues: t.Array(BoardIssueResponse) });
 
 export const WatchStateResponse = t.Object({ ok: t.Boolean() });
@@ -850,3 +1013,29 @@ export const IssueAgentRunTraceResponse = t.Nullable(
     attempts: t.Number({ description: 'How many attempts of the run recorded a trace.' }),
   }),
 );
+
+export const homeCountsQuery = t.Object({
+  projectIds: idListQuery(
+    'Comma-separated project ids. Empty counts in no project; absent counts in every ' +
+      'project you can read.',
+  ),
+  dueTo: t.String({
+    format: 'date',
+    description: "The last day 'For you' covers: your open issues due on or before it.",
+  }),
+  cycleEndFrom: t.Optional(
+    t.String({
+      format: 'date',
+      description:
+        "With cycleEndTo, 'For you' also covers your open issues in a running cycle " +
+        'that ends between the two days.',
+    }),
+  ),
+  cycleEndTo: t.Optional(t.String({ format: 'date' })),
+});
+
+export const HomeCountsResponse = t.Object({
+  forYou: t.Integer(),
+  myIssues: t.Integer(),
+  invites: t.Integer(),
+});

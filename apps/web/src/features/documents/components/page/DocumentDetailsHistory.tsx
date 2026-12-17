@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import Avatar from '@/components/common/Avatar';
 import { useRelativeTime } from '@/context/relativeTimeContext';
-import { useShell } from '@/context/shellContext';
+import { useDocumentSpace } from '../../context/documentSpace';
 import { cn } from '@/lib/utils';
 import { useDocumentRevisionsQuery } from '../../services/documents.service';
 import DocumentDetailsSection from './DocumentDetailsSection';
@@ -14,20 +14,20 @@ const SHOWN = 4;
 
 // The latest saved versions of the page. Each opens the Version history dialog.
 export default function DocumentDetailsHistory({
-  projectKey,
+  spaceKey,
   documentId,
   version,
   onOpen,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   version: number;
   onOpen: (revisionId?: number) => void;
 }) {
   const t = useTranslations('documents');
   const relativeTime = useRelativeTime();
-  const { project } = useShell();
-  const revisions = useDocumentRevisionsQuery(projectKey, documentId, true);
+  const space = useDocumentSpace();
+  const revisions = useDocumentRevisionsQuery(spaceKey, documentId, true);
   const hint =
     'block w-full rounded-md p-4 text-center text-sm text-muted-foreground outline-1 -outline-offset-1 outline-input outline-dashed';
 
@@ -63,7 +63,7 @@ export default function DocumentDetailsHistory({
       ) : revisions.data?.length ? (
         <ol>
           {revisions.data.slice(0, SHOWN).map((revision) => {
-            const author = project?.assignees.find(
+            const author = space?.people.find(
               (assignee) => assignee.userId === revision.createdByUserId,
             );
             const name = author?.name ?? t('unknownAuthor');

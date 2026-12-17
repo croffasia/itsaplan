@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Assignee, ProjectDetail } from '@/lib/api/endpoints/projects';
-import { EMPTY_FILTER_SET } from '@/utils/filters';
-import { assignableMembers, buildGroups, newIssueInput, type GroupLabels } from './project';
+import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
+import {
+  assignableMembers,
+  buildGroups,
+  columnOfStateType,
+  groupIssues,
+  newIssueInput,
+  type GroupLabels,
+} from './project';
 
 const me = { kind: 'member', userId: 'me', name: 'Me', canAssign: true } as Assignee;
 const activePeer = { kind: 'member', userId: 'peer', name: 'Peer', canAssign: true } as Assignee;
@@ -33,8 +40,11 @@ const labels: GroupLabels = {
   noType: 'No type',
   noInitiative: 'No initiative',
   noCycle: 'No cycle',
+  noSource: 'No source',
   noMember: 'Not set',
   priority: (v) => v,
+  source: (v) => `From ${v}`,
+  stateType: (v) => v,
 };
 
 describe('assignableMembers', () => {
@@ -74,6 +84,37 @@ describe('newIssueInput', () => {
   });
 });
 
+describe('grouping by state type', () => {
+  const typed = {
+    ...project,
+    columns: [
+      { id: 10, stateType: 'unstarted' },
+      { id: 11, stateType: 'started' },
+      { id: 12, stateType: 'started' },
+    ],
+  } as unknown as ProjectDetail;
+
+  it('makes one group per state type the project has, holding its columns', () => {
+    assert.deepEqual(
+      buildGroups(typed, 'statusType', labels, EMPTY_FILTER_SET).map((g) => [g.key, g.values]),
+      [
+        ['st-unstarted', ['unstarted', 10]],
+        ['st-started', ['started', 11, 12]],
+      ],
+    );
+  });
+
+  it('keeps an issue in its column of the type and gives any other the first one', () => {
+    assert.equal(columnOfStateType(typed.columns, 12, 'started'), 12);
+    assert.equal(columnOfStateType(typed.columns, 10, 'started'), 11);
+    assert.equal(columnOfStateType(typed.columns, 10, 'completed'), undefined);
+  });
+
+  it('starts a new issue in the first column of the type', () => {
+    assert.equal(newIssueInput(typed, { stateType: 'started' }, null).columnId, 11);
+  });
+});
+
 describe('buildGroups by assignee', () => {
   it('keeps a read-only lane for a deactivated member who still holds an issue, and drops one who holds none', () => {
     const groups = buildGroups(project, 'assignee', labels, EMPTY_FILTER_SET);
@@ -85,6 +126,46 @@ describe('buildGroups by assignee', () => {
         { key: 'aex', droppable: false },
         { key: 'a-none', droppable: true },
       ],
+    );
+  });
+});
+
+describe('buildGroups by source', () => {
+  const sourced = {
+    ...project,
+    issues: [
+      { id: 1, source: 'portal' },
+      { id: 2, source: null },
+      { id: 3, source: 'github' },
+      { id: 4, source: 'portal' },
+    ],
+  } as unknown as ProjectDetail;
+
+  it('makes a group per source the issues came from, by name, then one for the rest', () => {
+    const groups = buildGroups(sourced, 'source', labels, EMPTY_FILTER_SET);
+    assert.deepEqual(
+      groups.map((g) => [g.name, g.assign]),
+      [
+        ['From github', null],
+        ['From portal', null],
+        ['No source', null],
+      ],
+    );
+    assert.deepEqual(
+      [...groupIssues(groups, sourced.issues, 'source').values()].map((issues) =>
+        issues.map((i) => i.id),
+      ),
+      [[3], [1, 4], [2]],
+    );
+  });
+
+  it('leaves out the groups a filter on the source excludes', () => {
+    const filters: FilterSet = {
+      conditions: [{ id: '1', field: 'source', op: 'is_not', values: [null] }],
+    };
+    assert.deepEqual(
+      buildGroups(sourced, 'source', labels, filters).map((g) => g.key),
+      ['s:github', 's:portal'],
     );
   });
 });

@@ -7,6 +7,7 @@ import { requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
 import {
+  ColumnIssueCountResponse,
   ColumnListResponse,
   ColumnResponse,
   columnParams,
@@ -15,7 +16,14 @@ import {
   reorderColumnsBody,
   updateColumnBody,
 } from './model';
-import { listColumns, createColumn, updateColumn, reorderColumns, deleteColumn } from './service';
+import {
+  listColumns,
+  createColumn,
+  updateColumn,
+  reorderColumns,
+  deleteColumn,
+  countColumnIssues,
+} from './service';
 
 export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Columns'] } })
   .use(authContext)
@@ -76,6 +84,22 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
     },
   )
 
+  .get(
+    '/projects/:projectKey/columns/:columnId/issue-count',
+    ({ params, project }) => countColumnIssues(params.columnId, project.id),
+    {
+      params: columnParams,
+      permission: ['states', 'delete'],
+      response: { 200: ColumnIssueCountResponse, ...commonErrors },
+      detail: {
+        summary: 'Count the issues of a column',
+        description:
+          "The issues deleting the column with mode 'delete' removes: total includes the " +
+          'archived ones, which the board does not show.',
+      },
+    },
+  )
+
   .delete(
     '/projects/:projectKey/columns/:columnId',
     async ({ params, project, body, user }) => {
@@ -91,7 +115,9 @@ export const columnRoutes = new Elysia({ name: 'columns', detail: { tags: ['Colu
         summary: 'Delete a column',
         description:
           "Delete a column. mode 'move' moves its issues to targetColumnId. mode 'delete' " +
-          'deletes them. You cannot delete the last backlog column, or a column whose agent ' +
+          'deletes them, archived ones included; pass issueCount from the issue-count route ' +
+          'to refuse the delete when the column holds other issues by then. You cannot ' +
+          'delete the last backlog column, or a column whose agent ' +
           "schedules have unfinished runs. The column's schedules are deleted with it.",
         ...mcpTool('delete_column'),
       },

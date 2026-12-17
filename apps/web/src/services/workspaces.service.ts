@@ -11,15 +11,22 @@ import {
   listWorkspaceScimGroups,
   listWorkspaces,
   removeWorkspaceAdmin,
+  removeWorkspaceAvatar,
   setWorkspaceScimGroupMappings,
   updateWorkspace,
+  uploadWorkspaceAvatar,
   type WorkspacePatch,
+  type WorkspaceSummary,
   updateWorkspaceScim,
   getWorkspaceSlackSettings,
   updateWorkspaceSlackSettings,
   type WorkspaceSlackSettingsPatch,
+  getWorkspaceDiscordSettings,
+  updateWorkspaceDiscordSettings,
+  type WorkspaceDiscordSettingsPatch,
 } from '@/lib/api/endpoints/workspaces';
 import { qk } from '@/services/queryKeys';
+import { releaseCachedSlug } from '@/services/slugs.service';
 
 export function useWorkspacesQuery() {
   return useQuery({ queryKey: qk.workspaces, queryFn: () => listWorkspaces() });
@@ -36,11 +43,52 @@ export function useUpdateWorkspace(workspaceId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (patch: WorkspacePatch) => updateWorkspace(workspaceId, patch),
-    onSuccess: (workspace) => {
+    onSuccess: (workspace, patch) => {
+      if (patch.slug) releaseCachedSlug(qc, workspace.slug);
       qc.setQueryData(qk.workspace(workspaceId), workspace);
+      // At once, so a page moved to a new slug finds the workspace before the list is read again.
+      qc.setQueryData<WorkspaceSummary[]>(qk.workspaces, (list) =>
+        list?.map((one) =>
+          one.id === workspaceId
+            ? {
+                ...one,
+                slug: workspace.slug,
+                previousSlug: workspace.previousSlug,
+                name: workspace.name,
+                color: workspace.color,
+              }
+            : one,
+        ),
+      );
       void qc.invalidateQueries({ queryKey: qk.workspaces });
+      // Teams and projects carry the slug in their links. Read again even where no page
+      // shows them now, so the next page that does gets no link to the old slug.
+      if (patch.slug) {
+        void qc.invalidateQueries({ queryKey: qk.teams, refetchType: 'all' });
+        void qc.invalidateQueries({ queryKey: qk.projects, refetchType: 'all' });
+      }
     },
   });
+}
+
+// AvatarUpload runs these calls as its own mutations, which toast the result.
+export function useWorkspaceAvatar(workspaceId: number) {
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: qk.workspace(workspaceId) }),
+      qc.invalidateQueries({ queryKey: qk.workspaces }),
+    ]);
+  return {
+    upload: async (file: File) => {
+      await uploadWorkspaceAvatar(workspaceId, file);
+      await refresh();
+    },
+    remove: async () => {
+      await removeWorkspaceAvatar(workspaceId);
+      await refresh();
+    },
+  };
 }
 
 // Its teams go with it, so the team list changes as well as the workspace list.
@@ -158,6 +206,27 @@ export function useUpdateWorkspaceSlackSettings(workspaceId: number) {
     onSuccess: (data) => {
       qc.setQueryData(qk.workspaceSlack(workspaceId), data);
       void qc.invalidateQueries({ queryKey: qk.slackAccounts });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+    },
+  });
+}
+
+// The Discord application the workspace's notifications go through, the same way.
+export function useWorkspaceDiscordSettingsQuery(workspaceId: number) {
+  return useQuery({
+    queryKey: qk.workspaceDiscord(workspaceId),
+    queryFn: () => getWorkspaceDiscordSettings(workspaceId),
+  });
+}
+
+export function useUpdateWorkspaceDiscordSettings(workspaceId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: WorkspaceDiscordSettingsPatch) =>
+      updateWorkspaceDiscordSettings(workspaceId, patch),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.workspaceDiscord(workspaceId), data);
+      void qc.invalidateQueries({ queryKey: qk.discordAccount });
       void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
     },
   });

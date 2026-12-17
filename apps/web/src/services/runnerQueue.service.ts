@@ -16,35 +16,67 @@ import {
   getRunsInFlight,
   type RunnerQueueFilter,
 } from '@/lib/api/endpoints/runnerQueue';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useWorkspaceProjectIds } from '@/hooks/useWorkspaceProjectIds';
 import { qk } from './queryKeys';
 
 // How many runs the history shows at first and adds with each "load older".
 const RUNS_PAGE_SIZE = 15;
+const RUNNING_LIST_SIZE = 5;
 
 // Under the runner queue key, so the queue's live refresh reloads it with the list.
-export function useRunsInFlightQuery(api: string) {
+export function useRunsInFlightQuery(api: string, enabled: boolean) {
   return useQuery({
     queryKey: [...qk.runnerQueue, 'in-flight', api],
     queryFn: () => getRunsInFlight(api),
-  });
-}
-
-// How many runs work in the project now, internal and external.
-export function useRunningRunsQuery(projectRef: string, enabled: boolean) {
-  return useQuery({
-    queryKey: qk.runningRuns(projectRef),
-    queryFn: () =>
-      getRunnerQueue(`/projects/${projectRef}`, { page: 1, pageSize: 1, state: 'active' }),
-    select: (page) => page.running,
     enabled,
   });
 }
 
-// Under the runner queue key too, so a new initiator shows with the run that brings them.
-export function useRunInitiatorOptionsQuery(api: string) {
+// How many runs work now, internal and external: in the project, or with no project the
+// caller's across the current workspace's projects. A workspace with no project asks nothing.
+export function useRunningRunsQuery(projectRef: string | null, enabled: boolean) {
+  const workspaceIds = useWorkspaceProjectIds(useCurrentWorkspace()?.slug ?? '');
+  const projectIds = projectRef ? undefined : workspaceIds;
   return useQuery({
-    queryKey: [...qk.runnerQueue, 'initiators', api],
-    queryFn: () => getRunInitiatorOptions(api),
+    queryKey: projectIds ? [...qk.runningRuns(projectRef), projectIds] : qk.runningRuns(projectRef),
+    queryFn: () =>
+      getRunnerQueue(projectRef ? `/projects/${projectRef}` : '', {
+        page: 1,
+        pageSize: 1,
+        state: 'active',
+        projectIds,
+      }),
+    select: (page) => page.running,
+    enabled: enabled && (projectRef !== null || (projectIds?.length ?? 0) > 0),
+  });
+}
+
+// The first runs working now, in the project or with no project across the current workspace's
+// projects, under the running count's key, so the count's live refresh reloads them with it.
+export function useRunningRunListQuery(projectRef: string | null) {
+  const workspaceIds = useWorkspaceProjectIds(useCurrentWorkspace()?.slug ?? '');
+  const projectIds = projectRef ? undefined : workspaceIds;
+  return useQuery({
+    queryKey: [...qk.runningRuns(projectRef), 'list', projectIds ?? null],
+    queryFn: () =>
+      getRunnerQueue(projectRef ? `/projects/${projectRef}` : '', {
+        page: 1,
+        pageSize: RUNNING_LIST_SIZE,
+        state: 'active',
+        projectIds,
+      }),
+    select: (page) => page.items.filter((run) => run.executionState === 'running'),
+    enabled: projectRef !== null || (projectIds?.length ?? 0) > 0,
+  });
+}
+
+// Under the runner queue key too, so a new initiator shows with the run that brings them.
+export function useRunInitiatorOptionsQuery(api: string, projectIds?: number[], enabled = true) {
+  return useQuery({
+    queryKey: [...qk.runnerQueue, 'initiators', api, projectIds ?? null],
+    queryFn: () => getRunInitiatorOptions(api, projectIds),
+    enabled,
   });
 }
 
@@ -56,7 +88,7 @@ export function useRunProjectOptionsQuery(api: string, enabled: boolean) {
   });
 }
 
-export function useRunnerQueueQuery(api: string, filter: RunnerQueueFilter = {}) {
+export function useRunnerQueueQuery(api: string, filter: RunnerQueueFilter = {}, enabled = true) {
   return useInfiniteQuery({
     queryKey: [...qk.runnerQueue, 'list', api, filter],
     queryFn: ({ pageParam }) =>
@@ -64,6 +96,7 @@ export function useRunnerQueueQuery(api: string, filter: RunnerQueueFilter = {})
     initialPageParam: 1,
     getNextPageParam: nextPageParam,
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

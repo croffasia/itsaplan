@@ -18,6 +18,7 @@ export const CHANNEL_EVENTS = {
   email: 'emailEvents',
   telegram: 'telegramEvents',
   slack: 'slackEvents',
+  discord: 'discordEvents',
   push: 'pushEvents',
 } as const satisfies Record<string, keyof NotificationPreferences>;
 
@@ -35,6 +36,7 @@ export const NO_NOTIFICATIONS: NotificationPreferences = {
   emailEvents: NO_EVENTS,
   telegramEvents: NO_EVENTS,
   slackEvents: NO_EVENTS,
+  discordEvents: NO_EVENTS,
   pushEvents: NO_EVENTS,
 };
 

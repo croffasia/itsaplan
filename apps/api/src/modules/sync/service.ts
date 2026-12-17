@@ -1,5 +1,8 @@
-import { db, project, projectMember, teamRole, revision } from '@repo/db';
-import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { db, initiative, project, projectMember, teamRole, revision } from '@repo/db';
+import { and, eq, inArray, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
+import { getSpaceAccess, teamSpaceOf, workspaceSpaceOf } from '#modules/documents/space';
+import { escapeLike } from '#shared/lib';
+import { seesInitiativeOf } from '#modules/initiatives/access';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
 import { reachedProjectIds } from '#shared/access';
 import { hasPermission, type PermissionResource } from '#shared/permissions';
@@ -18,9 +21,15 @@ export interface ScopeKind {
   resource: PermissionResource | null;
 }
 
-export const scopeKind: Record<string, ScopeKind> = {
+const scopeKind: Record<string, ScopeKind> = {
   board: { key: (projectId) => `board:${projectId}`, resource: 'work_items' },
   documents: { key: (projectId) => `documents:${projectId}`, resource: 'documents' },
+  // A team's own Docs and the workspace's: read through spaceRevs, as they have no project.
+  teamDocuments: { key: (teamId) => `team-documents:${teamId}`, resource: 'documents' },
+  workspaceDocuments: {
+    key: (workspaceId) => `workspace-documents:${workspaceId}`,
+    resource: 'documents',
+  },
   issue: { key: (issueId) => `issue:${issueId}`, resource: 'work_items' },
   initiative: {
     key: (initiativeId) => `initiative:${initiativeId}`,
@@ -29,6 +38,25 @@ export const scopeKind: Record<string, ScopeKind> = {
   agentRuns: { key: (projectId) => `runner-queue:${projectId}`, resource: 'ai_agents' },
   inbox: { key: (projectId, userId) => `inbox:${projectId}:${userId}`, resource: null },
 };
+
+let extensionKinds: Record<string, ScopeKind> = {};
+
+// The scope kinds an extension adds, whose rows its own triggers move with `bump_rev`
+// (migration 0070) under a project. Each call replaces the previous ones, and a kind the
+// core has throws.
+export function setScopeKinds(next: Record<string, ScopeKind> = {}): void {
+  const taken = Object.keys(next).find(
+    (kind) => Object.hasOwn(scopeKind, kind) || kind === 'runnerQueue',
+  );
+  if (taken) throw new Error(`Scope kind '${taken}' is taken`);
+  extensionKinds = next;
+}
+
+// Own properties only: an inherited name like '__proto__' is not a kind.
+export function scopeKindOf(kind: string): ScopeKind | undefined {
+  if (Object.hasOwn(scopeKind, kind)) return scopeKind[kind];
+  return Object.hasOwn(extensionKinds, kind) ? extensionKinds[kind] : undefined;
+}
 
 // A scope with no row has never changed; a client treats it the same as any other
 // unchanged value, so it reads as "0".
@@ -94,12 +122,59 @@ export async function readRevs(
     }
     out[row.scope] = String(row.rev);
   }
+  Object.assign(out, await initiativeRevs(wanted, userId), await spaceRevs(wanted, userId));
   return out;
 }
 
-// One marker for the session user's inbox in every project they can read, so the app
-// badge watches a single scope however many projects there are. It lists each
-// project's marker, so it moves when any inbox moves and when a project is gained or lost.
+// The markers of a team's own Docs and of the workspace's: whoever reads the space reads them.
+async function spaceRevs(wanted: ScopeRead[], userId: string): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const { key } of wanted) {
+    const match = /^(team|workspace)-documents:(\d+)$/.exec(key);
+    if (!match) continue;
+    const id = Number(match[2]);
+    const space = match[1] === 'team' ? await teamSpaceOf(id) : await workspaceSpaceOf(id);
+    if (!space || !(await getSpaceAccess(space, userId))) continue;
+    const [row] = await db
+      .select({ rev: revision.rev })
+      .from(revision)
+      .where(and(eq(revision.scope, key), isNull(revision.projectId)));
+    if (row) out[key] = String(row.rev);
+  }
+  return out;
+}
+
+// An initiative's marker has no project: whoever sees the initiative reads it.
+async function initiativeRevs(
+  wanted: ScopeRead[],
+  userId: string,
+): Promise<Record<string, string>> {
+  const ids = wanted.flatMap((w) => {
+    const match = /^initiative:(\d+)$/.exec(w.key);
+    return match ? [Number(match[1])] : [];
+  });
+  if (ids.length === 0) return {};
+  const rows = await db
+    .select({
+      scope: revision.scope,
+      rev: revision.rev,
+      id: initiative.id,
+      workspaceId: initiative.workspaceId,
+      teamId: initiative.teamId,
+    })
+    .from(initiative)
+    .innerJoin(revision, eq(revision.scope, sql`'initiative:' || ${initiative.id}`))
+    .where(inArray(initiative.id, ids));
+  const out: Record<string, string> = {};
+  for (const row of rows) {
+    if (await seesInitiativeOf(row, userId)) out[row.scope] = String(row.rev);
+  }
+  return out;
+}
+
+// One marker for the session user's inbox in every project they can read, and for the pages of
+// teams and workspaces, so the app badge watches a single scope however many projects there are.
+// It lists each marker, so it moves when any inbox moves and when a project is gained or lost.
 export async function inboxAllRevision(
   userId: string,
   grants: Map<number, ProjectGrant>,
@@ -110,6 +185,19 @@ export async function inboxAllRevision(
     .innerJoin(revision, eq(revision.scope, sql`'inbox:' || ${project.id} || ':' || ${userId}`))
     .where(inArray(project.id, reachedProjectIds(userId, [...grants.keys()])))
     .orderBy(project.id);
-  if (rows.length === 0) return NO_REV;
-  return rows.map((row) => `${row.projectId}=${row.rev}`).join(',');
+  const spaces = await db
+    .select({ scope: revision.scope, rev: revision.rev })
+    .from(revision)
+    .where(
+      and(
+        isNull(revision.projectId),
+        like(revision.scope, `workspace-inbox:%:${escapeLike(userId)}`),
+      ),
+    )
+    .orderBy(revision.scope);
+  const markers = [
+    ...rows.map((row) => `${row.projectId}=${row.rev}`),
+    ...spaces.map((row) => `w${row.scope.split(':')[1]}=${row.rev}`),
+  ];
+  return markers.length === 0 ? NO_REV : markers.join(',');
 }

@@ -9,6 +9,7 @@ import {
   DEFAULT_EMAIL_LAYOUT,
   LAYOUT_PLACEHOLDERS,
   LOCALES,
+  SITE_VARIABLES,
   defaultEmailText,
   emailTemplate,
   emailTemplates,
@@ -36,7 +37,7 @@ export async function getEmailTemplates() {
     templates: emailTemplates().map((template) => ({
       key: template.key,
       group: template.group,
-      variables: Object.keys(template.samples),
+      variables: [...Object.keys(template.samples), ...SITE_VARIABLES],
       hasLink: template.samplePath !== null,
       defaults: Object.fromEntries(
         LOCALES.map((locale) => [locale, defaultEmailText(template, locale)]),
@@ -99,7 +100,7 @@ function renderDraft(draft: EmailDraft) {
 
 export async function previewEmail(draft: EmailDraft) {
   const config = await getInstanceEmailConfig();
-  return { ...renderDraft(draft), from: config ? senderAddress(config) : null };
+  return { ...(await renderDraft(draft)), from: config ? senderAddress(config) : null };
 }
 
 export async function sendTestEmail(recipient: string, draft: EmailDraft) {
@@ -107,6 +108,6 @@ export async function sendTestEmail(recipient: string, draft: EmailDraft) {
   if (!config || !hasEmailProvider(config)) {
     throw new HttpError(400, 'Configure an email provider first');
   }
-  await deliverTestEmail(config, { to: recipient, ...renderDraft(draft) });
+  await deliverTestEmail(config, { to: recipient, ...(await renderDraft(draft)) });
   return { recipient };
 }

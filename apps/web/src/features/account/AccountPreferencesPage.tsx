@@ -9,6 +9,7 @@ import type {
   IssueOpenMode,
   IssueStatsView,
   StartPage,
+  TimeFormat,
 } from '@/lib/api/endpoints/userPreferences';
 import { LOCALES, LOCALE_LABELS } from '@/i18n/locales';
 import {
@@ -16,6 +17,7 @@ import {
   useUpdateAccountPreferences,
   PREFERENCE_DEFAULTS,
 } from '@/services/preferences.service';
+import { formatTimeOfDay } from '@/utils/timeOfDay';
 import FullPageView from '@/components/common/page/FullPageView';
 import { Switch } from '@/components/ui/switch';
 import AccountPreferenceRow from './components/AccountPreferenceRow';
@@ -27,11 +29,22 @@ import AccountPreferencesColorTheme from './components/preferences/AccountPrefer
 import AccountHotkeys from './components/preferences/AccountHotkeys';
 import AccountPreferencesNav from './components/preferences/AccountPreferencesNav';
 
+const TIME_FORMATS: TimeFormat[] = ['system', '12h', '24h'];
 const ISSUE_OPEN_MODES: IssueOpenMode[] = ['panel', 'page'];
 const AGENT_RUNS_VIEWS: AgentRunsView[] = ['full', 'compact'];
 const ISSUE_STATS_VIEWS: IssueStatsView[] = ['compact', 'timeline'];
 const ISSUE_ACTIVITY_VIEWS: IssueActivityView[] = ['flat', 'grouped'];
-const START_PAGES: StartPage[] = ['work-items', 'inbox', 'dashboard', 'initiatives'];
+// In the order of a project's panel, after Home.
+const START_PAGES: StartPage[] = [
+  'home',
+  'inbox',
+  'work-items',
+  'cycles',
+  'initiatives',
+  'documents',
+  'notes',
+  'dashboard',
+];
 
 // Personal interface preferences (/account/preferences). Each choice saves as soon
 // as it is made and applies on every device the user signs in from.
@@ -83,6 +96,17 @@ export default function AccountPreferencesPage() {
             disabled={disabled}
           />
         </AccountPreferenceRow>
+        <AccountPreferenceRow label={t('timeFormat')} description={t('timeFormatDescription')}>
+          <AccountPreferenceSelect
+            value={prefs.timeFormat}
+            options={TIME_FORMATS.map((value) => ({
+              value,
+              label: t(`timeFormatOptions.${value}`, { time: formatTimeOfDay('14:05', value) }),
+            }))}
+            onChange={(timeFormat) => save({ timeFormat })}
+            disabled={disabled}
+          />
+        </AccountPreferenceRow>
       </AccountPreferencesSection>
 
       <AccountPreferencesSection id="navigation" title={t('sections.navigation')}>
@@ -103,6 +127,9 @@ export default function AccountPreferencesPage() {
             options={START_PAGES.map((value) => ({
               value,
               label: t(`startPageOptions.${value}`),
+              group: t(
+                value === 'home' ? 'startPageGroups.workspace' : 'startPageGroups.lastProject',
+              ),
             }))}
             onChange={(startPage) => save({ startPage })}
             disabled={disabled}

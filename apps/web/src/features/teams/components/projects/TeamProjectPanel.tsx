@@ -20,12 +20,14 @@ import TeamProjectStats from './TeamProjectStats';
 export default function TeamProjectPanel({
   teamId,
   teamName,
+  teamImage,
   teamRole,
   project,
   onClose,
 }: {
   teamId: number;
   teamName: string;
+  teamImage: string | null;
   teamRole: TeamRole;
   project: TeamProject;
   onClose: () => void;
@@ -113,6 +115,7 @@ export default function TeamProjectPanel({
                 viewerId={session?.user.id}
                 projectName={project.name}
                 teamName={teamName}
+                teamImage={teamImage}
                 canEdit={canEdit}
                 canDelete={canDelete}
                 canAdd={canAdd}

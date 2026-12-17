@@ -9,7 +9,13 @@ import { shareDocumentPath } from '@/utils/paths';
 
 export const LOCKED_LINK_CLASS = 'share-link-locked';
 
-const DOCUMENT_PATH = /^\/[^/]+\/[^/]+\/docs\/([1-9]\d*)\/?$/;
+// /acme/ops/PG/docs/11, the legacy team-first /ops/PG/docs/11, and a page under Home:
+// /acme/-/docs/ops.PG/11, /acme/-/docs/team/ops/11 and /acme/-/docs/workspace/11. A team named
+// by its id, /acme/-/docs/team/11, is the team's Docs home.
+const DOCUMENT_PATHS = [
+  /^(?:\/[^/]+)?\/[^/]+\/[^/]+\/docs\/([1-9]\d*)\/?$/,
+  /^(?:\/[^/]+)?\/-\/docs\/(?:team\/[^/]+|(?!team\/)[^/]+)\/([1-9]\d*)\/?$/,
+];
 // Routes that already work without a session.
 const PUBLIC_PREFIXES = ['/share/', '/media/'];
 
@@ -30,7 +36,7 @@ export function sharedLinkTarget(
   }
   if (url.origin !== origin) return null;
   if (PUBLIC_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return null;
-  const match = DOCUMENT_PATH.exec(url.pathname);
+  const match = DOCUMENT_PATHS.map((path) => path.exec(url.pathname)).find(Boolean);
   if (match && pageIds.has(Number(match[1]))) return { pageId: Number(match[1]) };
   return 'locked';
 }
@@ -84,6 +90,15 @@ export function rewriteSharedLinks(
   if (!linkType || editor.isDestroyed) return;
   const { tr } = editor.state;
   editor.state.doc.descendants((node, pos) => {
+    // An image holds its link itself. One into the app behind the login is left as it is:
+    // an image has no class or title to mark it with.
+    if (node.type.name === 'image' && typeof node.attrs.href === 'string') {
+      const target = sharedLinkTarget(node.attrs.href, share.origin, share.pageIds);
+      if (target && target !== 'locked') {
+        tr.setNodeAttribute(pos, 'href', sharedPageHref(share.token, target.pageId, share.rootId));
+      }
+      return;
+    }
     if (!node.isText) return;
     const link = node.marks.find((mark: Mark) => mark.type === linkType);
     const href = link?.attrs.href;

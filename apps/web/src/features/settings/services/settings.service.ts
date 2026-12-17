@@ -8,6 +8,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type AutoArchiveSettings,
+  type ChecklistSettings,
   type EstimateSettings,
   type ProjectFeatures,
   type SubtaskAutomationSettings,
@@ -16,6 +17,7 @@ import {
   getSubtaskAutomation,
   updateSubtaskAutomation,
   updateEstimates,
+  updateChecklistSettings,
   updateProjectSettings,
 } from '@/lib/api/endpoints/settings';
 import {
@@ -23,6 +25,7 @@ import {
   updateColumn,
   reorderColumns,
   deleteColumn,
+  getColumnIssueCount,
 } from '@/lib/api/endpoints/columns';
 import {
   createCustomField,
@@ -56,6 +59,7 @@ import {
   testPlaneStatesPreview,
   createImportJob,
   listImportJobs,
+  getImportJobLog,
   pauseImportJob,
   resumeImportJob,
   cancelImportJob,
@@ -105,6 +109,15 @@ export function useReorderColumns(projectKey: string) {
   return useProjectMutation(projectKey, (orderedIds: number[]) =>
     reorderColumns(projectKey, orderedIds),
   );
+}
+
+// Read each time the delete dialog opens: it confirms how many issues a delete removes.
+export function useColumnIssueCountQuery(projectKey: string, columnId: number) {
+  return useQuery({
+    queryKey: qk.columnIssueCount(projectKey, columnId),
+    queryFn: () => getColumnIssueCount(projectKey, columnId),
+    gcTime: 0,
+  });
 }
 
 export function useDeleteColumn(projectKey: string) {
@@ -206,6 +219,13 @@ export function useUpdateSubtaskAutomation(projectKey: string) {
 export function useUpdateEstimates(projectKey: string) {
   return useProjectMutation(projectKey, (input: EstimateSettings) =>
     updateEstimates(projectKey, input),
+  );
+}
+
+// Held on the project row too, so it is written the same way as the estimates.
+export function useUpdateChecklistSettings(projectKey: string) {
+  return useProjectMutation(projectKey, (input: ChecklistSettings) =>
+    updateChecklistSettings(projectKey, input),
   );
 }
 
@@ -367,6 +387,19 @@ export function useImportJobsQuery(projectKey: string) {
       query.state.data?.some((job) => job.status === 'running' || job.status === 'pending')
         ? 2000
         : false,
+  });
+}
+
+// Read while the log is open. A job at work adds lines and counts on every tick; a new
+// line, or a new status, reads it again at once.
+export function useImportJobLogQuery(job: ImportJob, enabled: boolean) {
+  const working = job.status === 'pending' || job.status === 'running';
+  return useQuery({
+    queryKey: [...qk.importJobLog(job.id), job.status, job.log.lines],
+    queryFn: () => getImportJobLog(job.id),
+    enabled,
+    placeholderData: (previous) => previous,
+    refetchInterval: working ? 2000 : false,
   });
 }
 

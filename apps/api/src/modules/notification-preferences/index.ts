@@ -18,12 +18,13 @@ import {
 } from './service';
 
 // A user's own notification preferences: which issue events they want by email, Telegram,
-// Slack and/or Web Push, as defaults for all their projects and per project. Every route
-// is self-scoped to the session user, so bare project membership is enough (no admin
+// Slack, Discord and/or Web Push, as defaults for all their projects and per project. Every
+// route is self-scoped to the session user, so bare project membership is enough (no admin
 // gate). The project's provider credentials are a separate, owner-only concern
 // (notification-settings), and where the member is reached comes from their linked
-// Telegram account (/telegram/account), their Slack accounts (/slack/accounts) and their
-// browsers (/push/subscriptions), not from here.
+// Telegram account (/telegram/account), their Slack accounts (/slack/accounts), their
+// Discord account (/discord/account) and their browsers (/push/subscriptions), not from
+// here.
 export const notificationPreferenceRoutes = new Elysia({
   name: 'notification-preferences',
   detail: { tags: ['Settings'] },

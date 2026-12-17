@@ -35,6 +35,21 @@ it('keeps messages in order and joins each tool input, result and duration by it
   ]);
 });
 
+it('keeps reasoning apart from the answer and joins its deltas', () => {
+  const receivedAt = '2026-01-01T00:00:00Z';
+  const events: ExternalRunTrace['events'] = [
+    { type: 'THINKING_TEXT_MESSAGE_START', messageId: 'm1' },
+    { type: 'THINKING_TEXT_MESSAGE_CONTENT', delta: 'Check ' },
+    { type: 'THINKING_TEXT_MESSAGE_CONTENT', delta: 'the file.' },
+    { type: 'THINKING_TEXT_MESSAGE_END', messageId: 'm1' },
+    { type: 'TEXT_MESSAGE_CONTENT', delta: 'Done' },
+  ].map((event) => ({ event, receivedAt }));
+  assert.deepEqual(externalTraceParts(events), [
+    { type: 'thinking', text: 'Check the file.', receivedAt },
+    { type: 'text', text: 'Done', receivedAt },
+  ]);
+});
+
 it('keeps the error a run stopped with apart from its messages', () => {
   const receivedAt = '2026-01-01T00:00:00Z';
   const events: ExternalRunTrace['events'] = [

@@ -1,6 +1,8 @@
 {
   "title": "ابتکارها",
   "newInitiative": "ابتکار جدید",
+  "workspaceSubtitle": "ابتکارهایی که در {workspace} می‌بینید",
+  "projectSubtitle": "ابتکارهای {project}",
   "notFound": "ابتکار پیدا نشد.",
   "options": "گزینه‌های ابتکار",
   "addFavorite": "افزودن به موردعلاقه‌ها",
@@ -10,39 +12,56 @@
   "noOwner": "بدون مسئول",
   "startDate": "تاریخ شروع",
   "targetDate": "تاریخ هدف",
-  "progress": "پیشرفت",
   "activity": "فعالیت",
   "noActivity": "هنوز فعالیتی نیست.",
-  "noIssuesLinked": "هنوز تسکی متصل نشده است.",
-  "inProgress": "در حال انجام",
   "emptyTitle": "هنوز ابتکاری نیست",
   "emptyDescription": "ابتکار تسک‌های مرتبط را زیر یک هدف گروه‌بندی می‌کند.",
-  "emptyTabDescription": "ابتکارها با تغییر وضعیتشان بین تب‌ها جابه‌جا می‌شوند.",
-  "emptyTab": {
-    "active": "ابتکار فعالی نیست",
-    "planned": "ابتکار برنامه‌ریزی‌شده‌ای نیست",
-    "proposed": "ابتکار پیشنهادی‌ای نیست",
-    "completed": "ابتکار تکمیل‌شده‌ای نیست"
+  "emptyFilteredTitle": "هیچ ابتکاری مطابقت ندارد",
+  "emptyFilteredDescription": "فیلترها را تغییر دهید یا پاک کنید.",
+  "showMore": "نمایش بیشتر",
+  "global": {
+    "chip": "سراسری",
+    "tooltipTitle": "ابتکار سراسری",
+    "tooltipProjects": "شامل تسک‌هایی از {projects} است.",
+    "tooltipNoProjects": "هنوز تسکی ندارد."
   },
-  "tabs": {
-    "active": "فعال",
-    "planned": "برنامه‌ریزی‌شده",
-    "proposed": "پیشنهادی",
-    "completed": "تکمیل‌شده",
-    "all": "همه ابتکارها"
+  "dates": {
+    "from": "از {date}",
+    "target": "تاریخ هدف",
+    "start": "تاریخ شروع",
+    "late": "{days, plural, other {# روز تأخیر}}"
+  },
+  "team": {
+    "label": "تیم مسئول",
+    "find": "یافتن تیم",
+    "empty": "تیمی پیدا نشد.",
+    "globalHint": "کل فضای کاری",
+    "globalTooltip": "کل فضای کاری آن را می‌بیند. نقش‌هایی با مجوز «ابتکارهای سراسری» می‌توانند آن را تغییر دهند.",
+    "hint": "تیم مسئول این ابتکار را می‌بیند و ویرایش می‌کند."
   },
   "detailTabs": {
     "overview": "نمای کلی",
     "progress": "پیشرفت",
     "issues": "تسک‌ها"
   },
+  "issuesEmpty": {
+    "title": "هنوز تسکی نیست",
+    "description": "تسک‌هایی را اضافه کنید که این ابتکار را پیش می‌برند.",
+    "add": "افزودن تسک",
+    "pickTitle": "افزودن تسک به ابتکار",
+    "prompt": "جستجوی تسک‌ها برای افزودن…",
+    "addExisting": "افزودن کار موجود"
+  },
   "columns": {
     "name": "نام",
     "priority": "اولویت",
     "owner": "مسئول",
-    "target": "هدف",
     "progress": "پیشرفت",
-    "health": "سلامت"
+    "health": "سلامت",
+    "team": "تیم",
+    "dates": "تاریخ‌ها",
+    "status": "وضعیت",
+    "labels": "برچسب‌ها"
   },
   "status": {
     "proposed": "پیشنهادی",
@@ -82,67 +101,42 @@
     "trailAtRisk": "۱۰-۲۵% عقب‌ماندگی",
     "trailOffTrack": "بیش از ۲۵% عقب‌ماندگی"
   },
-  "timeline": {
-    "title": "خط زمانی",
-    "started": "شروع‌شده",
-    "target": "هدف",
-    "remaining": "باقی‌مانده",
-    "overdue": "{days} روز تأخیر",
-    "dueToday": "سررسید امروز",
-    "left": "{days} روز باقی‌مانده",
-    "timeElapsed": "زمان سپری‌شده",
-    "workDone": "کار انجام‌شده",
-    "noTargetDate": "برای پیگیری سرعت، تاریخ هدف تعیین کنید."
-  },
   "form": {
     "titlePlaceholder": "راه‌اندازی Q3",
     "descriptionPlaceholder": "این ابتکار درباره چیست؟",
     "create": "ایجاد ابتکار",
     "creating": "در حال ایجاد…",
     "editTitle": "ویرایش ابتکار",
-    "save": "ذخیره تغییرات"
-  },
-  "pagination": {
-    "range": "{from}–{to} از {total}",
-    "previous": "صفحه قبلی",
-    "next": "صفحه بعدی"
+    "save": "ذخیره تغییرات",
+    "name": "نام",
+    "description": "توضیحات"
   },
   "select": {
     "label": "ابتکار",
     "search": "اتصال به ابتکار…",
     "empty": "ابتکاری نیست.",
     "none": "بدون ابتکار",
-    "create": "ایجاد ابتکار"
+    "create": "ایجاد ابتکار",
+    "recent": "اخیر",
+    "noMatches": "ابتکاری پیدا نشد."
   },
   "feed": {
     "system": "سیستم",
     "createdInitiative": "ابتکار را ایجاد کرد",
-    "createdIssue": "تسک را ایجاد کرد",
     "renamed": "به «{title}» تغییر نام داد",
     "descriptionUpdated": "توضیحات را به‌روزرسانی کرد",
     "descriptionCleared": "توضیحات را پاک کرد",
     "statusSet": "وضعیت را به {status} تغییر داد",
-    "statusMoved": "از {from} به {to} منتقل کرد",
     "prioritySet": "اولویت را به {priority} تغییر داد",
     "priorityRemoved": "اولویت را حذف کرد",
     "ownerSet": "مسئول را به {name} تغییر داد",
     "ownerRemoved": "مسئول {name} را حذف کرد",
-    "assigneeSet": "به {name} واگذار کرد",
-    "assigneeRemoved": "مسئول {name} را حذف کرد",
-    "delegateSet": "به {name} تفویض کرد",
-    "delegateRemoved": "نماینده {name} را حذف کرد",
     "targetDateSet": "تاریخ هدف را به {date} تغییر داد",
     "targetDateRemoved": "تاریخ هدف را حذف کرد",
     "startDateSet": "تاریخ شروع را به {date} تغییر داد",
     "startDateRemoved": "تاریخ شروع را حذف کرد",
-    "dueDateSet": "تاریخ سررسید را به {date} تغییر داد",
-    "dueDateRemoved": "تاریخ سررسید را حذف کرد",
-    "labelAdded": "برچسب {label} را اضافه کرد",
-    "labelRemoved": "برچسب {label} را حذف کرد",
-    "typeSet": "نوع را به {type} تغییر داد",
-    "typeRemoved": "نوع را حذف کرد",
-    "linked": "به {name} متصل کرد",
-    "unlinked": "از ابتکار جدا کرد"
+    "teamSet": "تیم مسئول را {team} کرد",
+    "teamRemoved": "ابتکار را سراسری کرد"
   },
   "attachments": {
     "title": "پیوست‌ها",
@@ -166,5 +160,29 @@
     "loadFailed": "بارگذاری مستندات متصل ممکن نشد. دوباره تلاش کنید.",
     "untitled": "بدون عنوان",
     "remove": "جدا کردن {title}"
-  }
+  },
+  "report": {
+    "byState": "بر اساس وضعیت",
+    "ofScope": "از {scope}",
+    "pace": "سرعت",
+    "perWeek": "در هفته، {days} روز اخیر",
+    "doneBy": "پایان پیش‌بینی‌شده",
+    "atPace": "با سرعت فعلی",
+    "afterTarget": "{days} روز بعد از هدف",
+    "beforeTarget": "{days} روز قبل از هدف",
+    "onTarget": "در تاریخ هدف",
+    "noForecast": "در {days} روز اخیر چیزی انجام نشده",
+    "projection": "با سرعت فعلی",
+    "band": "بازه محتمل: {from} تا {to}",
+    "target": "هدف",
+    "targetOn": "هدف: {date}",
+    "burnupLabel": {
+      "forecast": "نمودار Burnup: {done} از {scope} انجام شد، باقی تا {date} با سرعت فعلی",
+      "none": "نمودار Burnup: {done} از {scope} انجام شد"
+    },
+    "emptyTitle": "هنوز تسکی وجود ندارد",
+    "emptyDescription": "تسک‌ها را به این ابتکار متصل کنید تا روند آن را ببینید.",
+    "inProgress": "در حال انجام · {count}"
+  },
+  "searchPlaceholder": "جستجوی ابتکارها…"
 }

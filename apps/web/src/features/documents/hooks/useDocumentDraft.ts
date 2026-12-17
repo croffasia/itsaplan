@@ -17,8 +17,8 @@ interface StoredDocumentDraft {
   collaborative?: boolean;
 }
 
-function draftStorageKey(projectKey: string, documentId: number, userId: string) {
-  return `itsaplan:document-draft:${userId}:${projectKey}:${documentId}`;
+function draftStorageKey(spaceKey: string, documentId: number, userId: string) {
+  return `itsaplan:document-draft:${userId}:${spaceKey}:${documentId}`;
 }
 
 function storedDraft(value: string | null): StoredDocumentDraft | null {
@@ -77,19 +77,19 @@ function removeOwnedStoredDraft(storageKey: string | null, writerId: string) {
 }
 
 export function useDocumentDraft({
-  projectKey,
+  spaceKey,
   document,
   editable,
   userId,
   collaborative = false,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   editable: boolean;
   userId: string | null;
   collaborative?: boolean;
 }) {
-  const { mutateAsync } = useUpdateDocument(projectKey);
+  const { mutateAsync } = useUpdateDocument(spaceKey);
   const versionRef = useRef(document.version);
   const savingRef = useRef(false);
   const writerIdRef = useRef(uuid());
@@ -107,11 +107,13 @@ export function useDocumentDraft({
   const [saveState, setSaveState] = useState<DocumentSaveState>('saved');
   const [editorRevision, setEditorRevision] = useState(0);
   const [restoredStorageKey, setRestoredStorageKey] = useState<string | null>(null);
+  // The pending save can change the server copy even if the user has undone the edit.
   const dirty =
+    saveState === 'saving' ||
     title !== saved.title ||
     (!collaborative &&
       (content !== saved.content || JSON.stringify(contentJson) !== saved.contentJson));
-  const storageKey = userId ? draftStorageKey(projectKey, document.id, userId) : null;
+  const storageKey = userId ? draftStorageKey(spaceKey, document.id, userId) : null;
 
   // Keep an on-device recovery copy. Unlike beforeunload, this also survives
   // App Router links and browser Back/Forward, where React can unmount the editor

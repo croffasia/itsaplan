@@ -8,19 +8,20 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
 import { cn } from '@/lib/utils';
-import { documentPath } from '@/utils/paths';
+import { useDocumentLinks } from '../../context/documentLinks';
 import DocumentIconButton from '../DocumentIconButton';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 
 // The whole row is the drag handle for a pointer. From the keyboard, Space on the link picks
 // the page up, and Move up, Move down and Move to in its menu do the same.
 export default function SortableDocumentRow({
-  projectKey,
+  spaceKey,
   document,
+  privateTree,
   depth,
   active,
   shared,
-  collapsed,
+  expanded,
   hasChildren,
   canCreate,
   draggable,
@@ -29,12 +30,13 @@ export default function SortableDocumentRow({
   onToggle,
   onCreate,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocumentSummary;
+  privateTree: boolean;
   depth: number;
   active: boolean;
   shared: boolean;
-  collapsed: boolean;
+  expanded: boolean;
   hasChildren: boolean;
   canCreate: boolean;
   draggable: boolean;
@@ -44,7 +46,24 @@ export default function SortableDocumentRow({
   onCreate: () => void;
 }) {
   const t = useTranslations('documents');
-  const sortable = useSortable({ id: document.id, disabled: !draggable });
+  const links = useDocumentLinks();
+  const sortable = useSortable({
+    id: document.id,
+    disabled: !draggable,
+    data: {
+      spaceKey,
+      isPrivate: document.isPrivate,
+      privateTree,
+      ownerUserId: document.ownerUserId,
+      title: document.title,
+      icon: document.icon,
+    },
+  });
+  // A page of other Docs over this row, which takes it after a confirmation. Rows of one tree make
+  // room for a dragged page instead.
+  const dragged = sortable.active?.data.current;
+  const receiving =
+    sortable.isOver && dragged?.spaceKey !== spaceKey && dragged?.privateTree === privateTree;
   const title = document.title.trim() || t('untitled');
 
   return (
@@ -57,8 +76,8 @@ export default function SortableDocumentRow({
       role="treeitem"
       aria-level={depth + 1}
       aria-selected={active}
-      aria-expanded={hasChildren ? !collapsed : undefined}
-      className={cn(sortable.isDragging && 'relative z-20')}
+      aria-expanded={hasChildren ? expanded : undefined}
+      className={cn(sortable.isDragging && 'opacity-40')}
     >
       <div
         {...sortable.listeners}
@@ -66,7 +85,7 @@ export default function SortableDocumentRow({
         className={cn(
           'group/row relative flex h-8 items-center rounded-md pe-1 text-sm transition-colors duration-100 hover:bg-accent has-[[data-state=open]]:bg-accent',
           active && 'bg-accent font-medium',
-          sortable.isDragging && 'cursor-grabbing bg-accent shadow-[var(--overlay-shadow)]',
+          receiving && 'bg-accent ring-1 ring-primary/40',
         )}
       >
         <button
@@ -76,21 +95,21 @@ export default function SortableDocumentRow({
             !hasChildren && 'invisible',
           )}
           tabIndex={hasChildren ? 0 : -1}
-          aria-label={collapsed ? t('expand', { title }) : t('collapse', { title })}
-          aria-expanded={hasChildren ? !collapsed : undefined}
+          aria-label={expanded ? t('collapse', { title }) : t('expand', { title })}
+          aria-expanded={hasChildren ? expanded : undefined}
           onClick={onToggle}
         >
           <ChevronRight
             className={cn(
               'size-3.5 transition-transform duration-200 rtl:rotate-180',
-              !collapsed && 'rotate-90 rtl:rotate-90',
+              expanded && 'rotate-90 rtl:rotate-90',
             )}
           />
         </button>
 
         <Link
           ref={sortable.setActivatorNodeRef}
-          href={documentPath(projectKey, document.id)}
+          href={links.page(spaceKey, document.id)}
           draggable={false}
           aria-describedby={draggable ? sortable.attributes['aria-describedby'] : undefined}
           className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm pe-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"

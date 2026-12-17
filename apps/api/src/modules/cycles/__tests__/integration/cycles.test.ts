@@ -187,6 +187,80 @@ describe('cycles', () => {
       expect((await cycles(asOwner).completed.get({ query: { page: 0 } })).status).toBe(400);
     });
 
+    it('lists the cycles in status groups, empty groups too', async () => {
+      const { asOwner } = await setup();
+      await fourCycles(asOwner);
+
+      const res = await cycles(asOwner).groups.get({ query: {} });
+      expect(res.status).toBe(200);
+      expect(res.data!.map((g) => [g.key, g.total, g.items.map((c) => c.name)])).toEqual([
+        ['active', 1, ['Current']],
+        ['upcoming', 1, ['Next']],
+        ['completed', 2, ['Last', 'Old']],
+      ]);
+      expect(res.data![1].items[0]).toMatchObject({ name: 'Next', overCapacity: false });
+      expect(res.data![2].items[0]).toMatchObject({ name: 'Last', movedOn: 0 });
+    });
+
+    it('keeps the status groups of a list without cycles', async () => {
+      const { asOwner } = await setup();
+
+      const res = await cycles(asOwner).groups.get({ query: {} });
+      expect(res.data).toEqual([
+        { key: 'active', items: [], total: 0 },
+        { key: 'upcoming', items: [], total: 0 },
+        { key: 'completed', items: [], total: 0 },
+      ]);
+    });
+
+    it('lists the upcoming cycles from the one that starts first', async () => {
+      const { asOwner } = await setup();
+      await createCycle(asOwner, { name: 'Later', startDate: day(15), endDate: day(21) });
+      await createCycle(asOwner, { name: 'Sooner', startDate: day(1), endDate: day(7) });
+
+      const res = await cycles(asOwner).groups.get({ query: {} });
+      expect(res.data![1].items.map((c) => c.name)).toEqual(['Sooner', 'Later']);
+    });
+
+    it('pages one group by its key', async () => {
+      const { asOwner } = await setup();
+      await fourCycles(asOwner);
+
+      const first = await cycles(asOwner).groups.get({ query: { pageSize: 1 } });
+      expect(first.data!.find((g) => g.key === 'completed')).toMatchObject({ total: 2 });
+      expect(first.data!.find((g) => g.key === 'completed')!.items.map((c) => c.name)).toEqual([
+        'Last',
+      ]);
+
+      const second = await cycles(asOwner).groups.get({
+        query: { key: 'completed', page: 2, pageSize: 1 },
+      });
+      expect(second.data!.map((g) => [g.key, g.items.map((c) => c.name)])).toEqual([
+        ['completed', ['Old']],
+      ]);
+
+      const past = await cycles(asOwner).groups.get({
+        query: { key: 'completed', page: 3, pageSize: 1 },
+      });
+      expect(past.data).toEqual([]);
+    });
+
+    it('rejects an unknown group key', async () => {
+      const { asOwner } = await setup();
+      const res = await cycles(asOwner).groups.get({
+        // @ts-expect-error a group is a status
+        query: { key: 'all' },
+      });
+      expect(res.status).toBe(400);
+    });
+
+    it('denies a non-member the groups', async () => {
+      await setup();
+      const outsider = authedApi((await signUpTestUser()).cookie);
+      const res = await outsider.projects({ projectKey: 'MKT' }).cycles.groups.get({ query: {} });
+      expect(res.status).toBe(403);
+    });
+
     it('denies a non-member the archive', async () => {
       await setup();
       const outsider = authedApi((await signUpTestUser()).cookie);

@@ -17,8 +17,7 @@
       "cron": "За розкладом",
       "status": "Коли задача потрапляє в статус"
     },
-    "moreTypes": "Більше тригерів у Cloud і Pro",
-    "moreTypesHint": "Нові задачі, призначення, мітки й коментарі",
+    "moreTypes": "Доступно в It's a Plan Pro",
     "taskOptional": "Задача (необов'язково)",
     "issueTaskPlaceholder": "Опиши критерії приймання в описі задачі.",
     "issueTaskHint": "Агент отримує задачу і те, що з нею сталося. Додай, що з нею зробити.",
@@ -40,8 +39,8 @@
     "showPresets": "Показати готові розклади",
     "presetEvery15Minutes": "Кожні 15 хвилин",
     "presetEveryHour": "Щогодини",
-    "presetEveryWeekdayAt9": "У будні о 9:00",
-    "presetEveryDayAt9": "Щодня о 9:00",
+    "presetEveryWeekdayAt9": "У будні о {time}",
+    "presetEveryDayAt9": "Щодня о {time}",
     "inputPlaceholder": "Every weekday at 9:00 AM або 0 9 * * 1-5",
     "runs": "Запуск: {description}",
     "clockLabel": "Часовий пояс",
@@ -51,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "Активний",
     "statusPaused": "На паузі",
-    "unavailable": "Потрібен Cloud або Pro",
-    "unavailableHint": "Створено в Cloud або Pro. Збережено як є, але тут не запускається.",
+    "unavailable": "Потрібен It's a Plan Pro",
+    "unavailableHint": "Створено в It's a Plan Pro. Збережено як є, але тут не запускається.",
     "viewTask": "Переглянути задачу",
     "noRunsShort": "Запусків ще немає",
     "pause": "Призупинити розклад",
@@ -87,7 +86,38 @@
     "createAgent": "Створити агента",
     "empty": "Розкладів ще немає",
     "emptyHint": "Виберіть агента, задачу і як часто вона запускається.",
-    "deleteMessage": "Розклад <v>{name}</v> та його історію запусків буде видалено. Цю дію не можна скасувати."
+    "deleteMessage": "Розклад <v>{name}</v> та його історію запусків буде видалено. Цю дію не можна скасувати.",
+    "search": "Знайти за назвою або завданням",
+    "noMatch": "Розкладів не знайдено",
+    "noMatchHint": "Змініть запит або фільтри.",
+    "filterType": "Запуск",
+    "filterStatus": "Статус",
+    "home": {
+      "subtitle": "Розклади агентів у всіх доступних вам проєктах {workspace}.",
+      "emptyHint": "Розклад запускає завдання для агента одного з ваших проєктів.",
+      "team": "Команда",
+      "project": "Проєкт"
+    },
+    "events": {
+      "issue": {
+        "created": "Задачу створено",
+        "assigned": "Задачі призначено виконавця",
+        "label_added": "Додано мітку"
+      },
+      "comment": {
+        "created": "Додано коментар"
+      },
+      "request": {
+        "received": "Надійшла заявка",
+        "accepted": "Заявку прийнято",
+        "merged": "Заявку об’єднано",
+        "declined": "Заявку відхилено"
+      }
+    },
+    "groups": {
+      "issue": "Задача",
+      "request": "Заявка"
+    }
   },
   "agents": {
     "empty": "Агентів поки немає",
@@ -118,7 +148,7 @@
       "dashboards": "Графіки та метрики на збережених дашбордах.",
       "initiatives": "Групи задач, які ведуться як одна робота.",
       "cycles": "Обмежені в часі періоди роботи, у які плануються задачі.",
-      "notes": "Вільні дошки зі стікерами.",
+      "notes": "Вільні полотна зі стікерами.",
       "subtasks": "Задачі, розбиті на підзадачі під батьківською.",
       "checklists": "Списки кроків усередині задачі.",
       "issueStats": "Скільки часу задача пробула в кожному статусі.",
@@ -143,6 +173,12 @@
     "timeEstimateHint": "Вводиться годинами та хвилинами, наприклад 1h 30m.",
     "timeLogging": "Облік часу",
     "timeLoggingHint": "Учасники записують час, витрачений на задачу.",
+    "checklists": "Чек-листи",
+    "checklistsHint": "Коли задачу можна завершити.",
+    "requireClosedChecklists": "Завершувати задачу, лише коли чек-листи виконано",
+    "requireClosedChecklistsHint": "Задачу з невідміченим пунктом не можна перевести в завершений статус.",
+    "statusOn": "Увімкнено",
+    "statusOff": "Вимкнено",
     "archive": "Архів",
     "archiveHint": "Архівувати застояні закриті задачі, щоб дошка залишалася чистою.",
     "completedIssues": "Виконані задачі",
@@ -162,12 +198,14 @@
     "deleteTitle": "Видалити статус «{name}»",
     "deleteConfirm": "Видалити статус",
     "moveAndDelete": "Перенести і видалити статус",
+    "deleteWithIssues": "{count, plural, one {Видалити статус і # задачу} few {Видалити статус і # задачі} many {Видалити статус і # задач} other {Видалити статус і # задач}}",
     "deleteNoIssues": "У цьому статусі немає задач. Його буде видалено.",
     "deleteHasIssues": "У цьому статусі {count, plural, one {# задача} few {# задачі} many {# задач} other {# задач}}. Виберіть, що з ними зробити.",
+    "deleteHasArchived": "{count, plural, =1 {У цьому статусі 1 задача, вона в архіві. Виберіть, що з нею зробити.} one {У цьому статусі # задача, з них в архіві: {archived}. Виберіть, що з ними зробити.} few {У цьому статусі # задачі, з них в архіві: {archived}. Виберіть, що з ними зробити.} many {У цьому статусі # задач, з них в архіві: {archived}. Виберіть, що з ними зробити.} other {У цьому статусі # задач, з них в архіві: {archived}. Виберіть, що з ними зробити.}}",
     "moveIssues": "Перенести задачі в інший статус",
     "selectState": "Виберіть статус",
-    "stateOption": "{name} ({type})",
     "deleteIssues": "Видалити задачі назавжди",
+    "deleteIssuesHint": "{count, plural, =1 {Задача видаляється разом із коментарями та історією.} other {Усі задачі ({count}) видаляються разом із коментарями та історією.}}",
     "menu": "Імпорт і експорт статусів",
     "copy": "Скопіювати статуси",
     "paste": "Вставити статуси",
@@ -272,7 +310,8 @@
       "datetime_range": "дата й діапазон часу",
       "select": "вибір",
       "multi_select": "мультивибір",
-      "member": "учасник"
+      "member": "учасник",
+      "multi_member": "учасники"
     },
     "global": "Загальні (усі типи)",
     "globalShort": "Загальне",
@@ -329,6 +368,7 @@
       "thenSet": "Встановлює"
     },
     "when": "Коли",
+    "whenAny": "Коли будь-яке з",
     "alwaysAvailable": "Доступна завжди",
     "noChanges": "Без змін",
     "edit": "Редагувати дію",
@@ -339,15 +379,14 @@
     "deleteMessage": "Дію буде прибрано з усіх задач. Це не можна скасувати.",
     "dialogNew": "Нова дія",
     "dialogEdit": "Редагувати дію",
-    "dialogHint": "Виберіть іконку, назвіть дію і вкажіть, до яких задач вона застосовується та що змінює.",
     "namePlaceholder": "Назва дії (напр. Погодити)",
     "availableWhen": "Доступна коли",
-    "noConditions": "Умов немає. Доступна завжди.",
+    "addCondition": "Умова",
     "thenSet": "Встановити",
+    "preview": "На задачі:",
     "create": "Створити дію",
     "creating": "Створення…",
     "save": "Зберегти дію",
-    "addField": "Додати поле",
     "removeField": "Прибрати поле",
     "icon": "Іконка дії",
     "searchIcons": "Пошук іконок",
@@ -359,11 +398,11 @@
     "emptyTitle": "Вебхуків ще немає",
     "emptyHint": "Вкажіть URL і виберіть, які події надсилати.",
     "columns": {
-      "endpoint": "Ендпоїнт",
+      "endpoint": "URL",
       "events": "Події"
     },
     "active": "Активний",
-    "disabled": "Вимкнений",
+    "disabled": "Неактивний",
     "hideSecret": "Сховати секрет",
     "revealSecret": "Показати секрет",
     "copySecret": "Скопіювати секрет",
@@ -379,8 +418,8 @@
     "deleteMessage": "Доставки на <v>{url}</v> припиняться. Це не можна скасувати.",
     "dialogNew": "Новий вебхук",
     "dialogEdit": "Редагувати вебхук",
-    "dialogHint": "Вкажіть URL і виберіть, які події проєкту надсилати.",
-    "payloadUrl": "URL для запитів",
+    "dialogHint": "Кожна вибрана подія надсилається на URL підписаним POST-запитом.",
+    "payloadUrl": "URL",
     "events": "Події",
     "create": "Створити вебхук",
     "creating": "Створення…",
@@ -390,14 +429,74 @@
     "endOfHistory": "Кінець історії",
     "queued": "У черзі",
     "attempts": "·{count} спроб",
-    "sent": "Надіслано",
+    "sent": "Запит",
     "response": "Відповідь",
     "responseWithStatus": "Відповідь · HTTP {status}",
-    "noResponse": "(без відповіді)",
+    "noResponse": "Порожньо",
     "statuses": {
       "success": "Успіх",
       "failed": "Помилка",
       "pending": "Очікує"
+    },
+    "signingSecret": "Секрет підпису",
+    "showExample": "Приклад {event}",
+    "exampleSignature": "Кожен запит містить <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> — час Unix у секундах. <c>v1</c> — HMAC-SHA256 у hex від <c>t</c>, крапки й вихідного тіла, ключ — секрет підпису.",
+    "eventGroups": {
+      "issue": "Задачі",
+      "comment": "Коментарі",
+      "agent_run": "Запуски агентів"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "Створено",
+          "hint": "Створено задачу."
+        },
+        "updated": {
+          "label": "Змінено",
+          "hint": "Змінилося будь-яке поле задачі. Архівування й відновлення теж рахуються."
+        },
+        "deleted": {
+          "label": "Видалено",
+          "hint": "Задачу видалено. У тілі — задача в останньому вигляді."
+        },
+        "assigned": {
+          "label": "Призначено",
+          "hint": "Змінився виконавець. issue.updated теж надсилається."
+        },
+        "state_changed": {
+          "label": "Змінився статус",
+          "hint": "Задача перейшла в іншу колонку. issue.updated теж надсилається."
+        },
+        "label_changed": {
+          "label": "Змінилися мітки",
+          "hint": "Мітки додано або знято. Їхній список — у labelChange."
+        },
+        "link_changed": {
+          "label": "Змінилися зв’язки",
+          "hint": "Зв’язок між двома задачами додано або видалено. Надсилається по одному разу для кожної задачі. issue.updated не надсилається."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "Створено",
+          "hint": "Опубліковано коментар."
+        },
+        "updated": {
+          "label": "Змінено",
+          "hint": "Змінився текст коментаря."
+        },
+        "deleted": {
+          "label": "Видалено",
+          "hint": "Коментар видалено."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "Завершено",
+          "hint": "Запуск агента завершився: success, failed або canceled. Відповідь агента до тіла не входить."
+        }
+      }
     }
   },
   "git": {
@@ -414,31 +513,32 @@
     "hintGithub": "У репозиторії додайте webhook і ввімкніть <b>Pull requests</b>, <b>Check runs</b> та події створення/видалення гілок.",
     "hintGitlab": "У проєкті додайте webhook і ввімкніть події <b>Merge request</b>, <b>Pipeline</b> та <b>Push</b>.",
     "hintGitea": "Додайте webhook типу <b>Gitea</b> або <b>Forgejo</b> і ввімкніть pull request та створення/видалення гілок.",
-    "hintBitbucket": "Додайте webhook і ввімкніть події pull request, створення та видалення гілок.",
+    "hintBitbucket": "Додайте webhook і ввімкніть події Repository Push і Pull Request: Created, Updated, Merged, Declined.",
     "cliHint": "Потрібен <link>GitHub CLI</link>. Замініть <code>{placeholder}</code> на свій репозиторій і виконайте команду в терміналі.",
     "gitlabCliHint": "Потрібен <link>GitLab CLI</link>. Виконайте команду з каталогу репозиторію.",
     "commandCopied": "Команду скопійовано. Замініть owner/repo і виконайте її.",
     "nativeConnections": "Підключення провайдерів",
-    "nativeConnectionsRecommended": "Підключення провайдерів · Рекомендовано",
+    "nativeDescription": "Акаунти в сервісах репозиторіїв. Проєкти вибирають із них свої репозиторії.",
+    "nativeEmpty": "Поки нічого не підключено. Проєкти синхронізуються з репозиторіями через акаунти, підключені тут.",
     "nativeConnectionsHint": "Авторизуйте Git-провайдера, виберіть репозиторії, а Plan налаштує їхні webhooks.",
-    "nativeConnectProvider": "Підключити {provider}",
     "nativeAskTeamManager": "Попросіть власника або менеджера команди підключити обліковий запис провайдера.",
-    "nativeConnectTitle": "Підключити {provider}",
+    "nativeConnectHostTitle": "Підключити сервіс репозиторіїв",
+    "nativeConnectHostHint": "Проєкти вибиратимуть репозиторії з цього акаунта.",
     "nativeTokenHint": {
-      "github": "Використовуйте fine-grained token із правами Metadata read, Webhooks write, Pull requests write і Issues write для репозиторіїв, які хочете підключити.",
-      "gitlab": "Використовуйте personal access token із доступом API. У списку будуть лише проєкти, де ви Maintainer або Owner.",
-      "gitea": "Використовуйте токен доступу з правом керувати webhooks і задачами в репозиторіях, які підключаєте.",
-      "forgejo": "Використовуйте токен доступу з правом керувати webhooks і задачами в репозиторіях, які підключаєте.",
-      "bitbucket": "Використовуйте токен Bitbucket Cloud, який може читати користувача, робочі простори й репозиторії, керувати webhooks репозиторіїв та коментувати pull requests."
+      "github": "Fine-grained токен із правом читання Metadata і запису Webhooks, Pull requests та Issues.",
+      "gitlab": "Personal access token із доступом до API. Показуються проєкти, де ви Maintainer або Owner.",
+      "gitea": "Токен із правом керувати webhooks і писати задачі в репозиторіях.",
+      "forgejo": "Токен із правом керувати webhooks і писати задачі в репозиторіях.",
+      "bitbucket": "API-токен Atlassian зі scope {scopes}. Або токен доступу з правами Repositories read, Pull requests write і Webhooks."
     },
-    "nativeBaseUrl": "Адреса провайдера",
+    "bitbucketWorkspace": "Робочий простір (необов'язково)",
+    "bitbucketWorkspaceHint": "Лише для токена доступу: ID робочого простору з адреси на bitbucket.org.",
     "nativeAccessToken": "Токен доступу",
-    "nativeTokenStored": "Токен зберігається в зашифрованому вигляді й ніколи не повертається через API.",
+    "nativeTokenStored": "Зберігається зашифрованим.",
     "nativeCancel": "Скасувати",
     "nativeConnect": "Підключити",
     "nativeConnecting": "Підключення…",
     "nativeConnected": "{provider} підключено",
-    "nativeConnectFailed": "Не вдалося підключити провайдера.",
     "nativeChooseRepositories": "Вибрати репозиторії",
     "nativeChooseRepositoriesHint": "Репозиторії облікового запису {account}, де дозволено керування webhooks.",
     "nativeSearchRepositories": "Пошук репозиторіїв…",
@@ -454,12 +554,13 @@
     "nativeRepositoryLimit": "За один раз можна підключити не більше 50 репозиторіїв.",
     "nativeWebhookActive": "Webhook активний",
     "nativeWebhookError": "Потребує уваги",
-    "nativeDisconnectProvider": "Відключити провайдера",
+    "nativeDisconnectProvider": "Відключити {provider}",
+    "nativeDisconnect": "Відключити",
+    "nativeDisconnectTitle": "Відключити {provider}?",
+    "nativeDisconnectWarning": "Проєкти перестануть синхронізувати задачі й pull requests з його репозиторіями. Plan видалить створені ним webhooks.",
     "nativeDisconnectRepository": "Відключити репозиторій",
-    "nativeDisconnectConfirm": "Відключити {provider} і видалити всі webhooks, якими керує Plan?",
     "nativeDisconnected": "{provider} відключено",
     "nativeRepositoryDisconnected": "Репозиторій відключено",
-    "nativeDisconnectFailed": "Не вдалося відключити інтеграцію.",
     "gitlabCommandCopied": "Команду скопійовано. Виконайте її з каталогу репозиторію.",
     "copied": "{label} скопійовано",
     "repositories": "Підключені репозиторії",
@@ -472,7 +573,7 @@
     "onMergeHint": "Для «Fixes», «Closes» та інших слів закриття, під час мерджу в гілку за замовчуванням.",
     "onMergeNone": "Перший статус групи «Виконано»",
     "onOpen": "Під час відкриття",
-    "onOpenHint": "Переносить лише задачі, які ще не почато.",
+    "onOpenHint": "Переносить задачі на дошці лише вперед.",
     "onOpenNone": "Нічого не робити",
     "changeState": "Змінити статус…",
     "noState": "Немає статусів.",
@@ -503,7 +604,7 @@
     "issueColumnHint": "Сюди ж потрапляють імпортовані задачі. Під час двосторонньої синхронізації — і знову відкриті.",
     "issueColumnNone": "Перша колонка",
     "issueComments": "Копіювати коментарі",
-    "issueCommentsHint": "Нові коментарі з репозиторію копіюються в задачу на дошці. Коментарі, написані на дошці, залишаються там.",
+    "issueCommentsHint": "Нові коментарі з репозиторію копіюються в задачу на дошці.",
     "importIssues": "Імпорт відкритих задач",
     "importIssuesHint": "Задачі, які вже є на дошці, пропускаються.",
     "importIssuesAction": "Імпортувати",
@@ -522,12 +623,33 @@
     "changeType": "Змінити тип…",
     "noType": "Немає типу.",
     "noRepositoryLabels": "У цьому репозиторії немає міток.",
-    "manualSetupHint": "Для репозиторію, до якого не має доступу жоден обліковий запис провайдера. Так задачі не синхронізуються."
+    "manualSetupHint": "Для репозиторію, до якого не має доступу жоден обліковий запис провайдера. Так задачі не синхронізуються.",
+    "issueCommentsPush": "Надсилати коментарі в репозиторій",
+    "issueCommentsPushHint": "Коментарі, написані тут, публікуються в задачі репозиторію від акаунта їхнього автора.",
+    "issueCommentsPushAs": "Ваші надсилаються від {login}.",
+    "issueCommentsPushNotice": "Коментарі надсилаються лише від учасників, які підключили акаунт {provider} у профілі. Ваші залишаються тут.",
+    "accountConnectAction": "Підключити акаунт {provider}",
+    "accountConnectTitle": "Підключити акаунт репозиторію",
+    "accountConnectHint": "Коментарі до синхронізованих задач публікуватимуться від вашого імені.",
+    "accountHost": "Сервіс",
+    "accountAddress": "Адреса",
+    "accountCreateToken": "Створити токен",
+    "accountNoRepositories": "Токену не доступний жоден репозиторій.",
+    "syncedRepositoriesEmpty": "Поки жоден проєкт не синхронізується з його репозиторіями.",
+    "allRepositories": "Усі репозиторії",
+    "allRepositoriesTeamHint": "Репозиторії, де токен може керувати webhooks.",
+    "allRepositoriesAccountHint": "Репозиторії, які токен може читати, разом із публічними.",
+    "accountTokenHint": "Потрібен доступ на запис коментарів до задач. Зберігається зашифрованим.",
+    "accountCheck": "Перевірити токен",
+    "accountSignsInAs": "Токен входить як {login}.",
+    "accountConnectThis": "Підключити",
+    "accountCheckFailed": "Не вдалося перевірити токен.",
+    "accountConnected": "Акаунт {provider} підключено"
   },
   "importExport": {
     "jiraPreview": {
       "title": "Імпорт із Jira",
-      "description": "Перенесення проєкту з Jira Cloud або Data Center разом з історією. Доступно в Cloud і в Pro-версії для власного сервера.",
+      "description": "Перенесення проєкту з Jira Cloud або Data Center разом з історією. Доступно в It's a Plan Pro.",
       "items": {
         "hierarchy": "Типи задач, підзадачі та зв’язки між задачами",
         "initiatives": "Епіки як ініціативи, якщо ви це оберете",
@@ -540,7 +662,7 @@
     },
     "asanaPreview": {
       "title": "Імпорт з Asana",
-      "description": "Перенесення проєкту з Asana разом з історією. Доступно в Cloud і в Pro-версії для власного сервера.",
+      "description": "Перенесення проєкту з Asana разом з історією. Доступно в It's a Plan Pro.",
       "items": {
         "hierarchy": "Підзадачі, віхи, погодження та залежності",
         "sections": "Розділи як мітки або ініціативи, якщо ви це оберете",
@@ -654,6 +776,14 @@
       "issue_type": "Типи задач",
       "initiative": "Ініціативи",
       "worklog": "Облік часу"
+    },
+    "log": {
+      "title": "Журнал",
+      "lines": "{count, plural, one {# рядок} few {# рядки} many {# рядків} other {# рядка}}",
+      "warnings": "{count, plural, one {# попередження} few {# попередження} many {# попереджень} other {# попередження}}",
+      "errors": "{count, plural, one {# помилка} few {# помилки} many {# помилок} other {# помилки}}",
+      "showEarlier": "{count, plural, one {Показати # рядок вище} few {Показати # рядки вище} many {Показати # рядків вище} other {Показати # рядка вище}}",
+      "repeated": "Записано {count, plural, one {# раз} few {# рази} many {# разів} other {# рази}}, востаннє {time}"
     }
   },
   "issueTemplates": {

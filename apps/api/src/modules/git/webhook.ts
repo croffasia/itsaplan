@@ -1,5 +1,6 @@
 import { Elysia } from 'elysia';
 import { HttpError } from '#shared/lib';
+import { isProjectLocked } from '#shared/workspace-locks';
 import { errors } from '#shared/responses';
 import { getProjectById } from '#modules/projects/service';
 import { handleGitEvent } from './handler';
@@ -32,6 +33,7 @@ async function receive({
   if (!provider) throw new HttpError(400, 'Unknown provider');
   if (!provider.verify(found.settings.secret, body, headers))
     throw new HttpError(401, 'Invalid signature');
+  if (await isProjectLocked(found.projectId)) return { ok: true, handled: 'locked' };
 
   let payload: unknown;
   try {
@@ -39,13 +41,16 @@ async function receive({
   } catch {
     throw new HttpError(400, 'Invalid JSON payload');
   }
-  const providerLabel = provider.label(headers);
-  const providerKey = provider.key(headers);
+  const origin = {
+    key: provider.key(headers),
+    label: provider.label(headers),
+    sender: provider.sender(payload),
+  };
   const repo = provider.repo(payload);
-  if (repo) await recordGitEvent(found.projectId, repo, providerLabel);
+  if (repo) await recordGitEvent(found.projectId, repo, origin.label);
 
-  const event = provider.parse(payload, headers);
-  if (!event) return { ok: true, handled: 'ignored' };
+  const events = provider.parse(payload, headers);
+  if (events.length === 0) return { ok: true, handled: 'ignored' };
   if (!found.settings.enabled) return { ok: true, handled: 'disabled' };
   const project = await getProjectById(found.projectId);
   if (!project) throw new HttpError(404, 'Unknown webhook');
@@ -55,13 +60,10 @@ async function receive({
   if (deliveryId && !(await claimGitDelivery(found.projectId, deliveryId)))
     return { ok: true, handled: 'duplicate' };
   try {
-    const handled = await handleGitEvent(
-      project,
-      found.settings,
-      providerKey,
-      providerLabel,
-      event,
-    );
+    let handled = 'ignored';
+    for (const event of events) {
+      handled = await handleGitEvent(project, found.settings, origin, event);
+    }
     return { ok: true, handled };
   } catch (err) {
     if (deliveryId) await releaseGitDelivery(found.projectId, deliveryId);

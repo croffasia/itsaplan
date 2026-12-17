@@ -2,10 +2,13 @@ import { useParams, usePathname } from 'next/navigation';
 import { parseIssueIdentifier, projectRefOf } from '@/utils/paths';
 
 export type ShellRoute = {
+  // The workspace's home pages (/<ws>, /<ws>/-/…), which belong to no project: the home
+  // page and the places under it, such as the inbox of the workspace's projects.
+  home: boolean;
   // The routed project's ref, "<teamRef>.<key>" — what the API takes as {projectKey}.
   projectKey: string | null;
   // The segment after the project key: 'view', 'settings', 'issue', 'members', …
-  // null on the project root.
+  // null on the project root. On a home page, the segment after '-'.
   sub: string | null;
   activeViewId: number | null;
   section: string | null;
@@ -15,7 +18,12 @@ export type ShellRoute = {
   routeIssueSeq: number | null;
   routeInitiativeId: number | null;
   routeCycleId: number | null;
-  // The work items routes, where the layout and selection commands apply.
+  // The board a /<ws>/-/boards/:boardId page shows.
+  boardId: number | null;
+  // The note board a Notes page shows, under Home (/<ws>/-/notes/:projectRef/:boardId) or in its
+  // project (…/notes/:boardId), with its project's ref.
+  noteBoard: { projectRef: string; boardId: number } | null;
+  // The work items routes and a board, where the layout and selection commands apply.
   onBoard: boolean;
 };
 
@@ -25,7 +33,7 @@ const numericSegment = (value: string | undefined) =>
 // The parts of the current route the Shell renders from. The open view, settings
 // section and issue live in deeper segments than this layout, so they are read
 // from the pathname rather than useParams. An issue is routed under its team
-// (/acme/issue/MKT-42), so its project comes from the identifier.
+// (/acme/ops/issue/MKT-42), so its project comes from the identifier.
 export function useShellRoute(): ShellRoute {
   const params = useParams<{ teamRef?: string; projectKey?: string; identifier?: string }>();
   const pathname = usePathname();
@@ -37,20 +45,40 @@ export function useShellRoute(): ShellRoute {
   const key = issue?.key ?? (params.projectKey ? decodeURIComponent(params.projectKey) : null);
   const projectKey = teamRef && key ? projectRefOf(teamRef, key) : null;
 
-  const segs = pathname.split('/').filter(Boolean); // [team, key, sub?, id?, tab?]
-  const sub = issue ? 'issue' : (segs[2] ?? null);
+  // [team, key, sub?, id?, tab?], or nothing (the home page), or ['-', sub, id?], after the
+  // workspace.
+  const segs = pathname.split('/').filter(Boolean).slice(1);
+  const home = segs.length === 0 || segs[0] === '-';
+  let sub: string | null;
+  if (home) sub = segs[1] ?? null;
+  else if (issue) sub = 'issue';
+  else sub = segs[2] ?? null;
+
+  const boardId = home && sub === 'boards' ? numericSegment(segs[2]) : null;
+  const noteBoardId = sub === 'notes' ? numericSegment(segs[3]) : null;
+  // The segment after 'initiatives' / 'cycles' is a list layout when it is a word and a record
+  // when it is a number.
+  let routeInitiativeId: number | null = null;
+  if (sub === 'initiatives') routeInitiativeId = numericSegment(segs[home ? 2 : 3]);
 
   return {
+    home,
     projectKey,
     sub,
     activeViewId: sub === 'view' ? numericSegment(segs[3]) : null,
     section: sub === 'settings' ? (segs[3] ?? null) : null,
     aiTeamSection: sub === 'agents' ? (segs[3] ?? null) : null,
     routeIssueSeq: issue?.sequenceNumber ?? null,
-    // The segment after 'initiatives' / 'cycles' is a list tab when it is a word
-    // and a record when it is a number.
-    routeInitiativeId: sub === 'initiatives' ? numericSegment(segs[3]) : null,
-    routeCycleId: sub === 'cycles' ? numericSegment(segs[3]) : null,
-    onBoard: sub == null || sub === 'view',
+    routeInitiativeId,
+    routeCycleId: sub === 'cycles' ? numericSegment(segs[home ? 2 : 3]) : null,
+    boardId,
+    noteBoard:
+      noteBoardId != null
+        ? {
+            projectRef: home ? decodeURIComponent(segs[2]) : (projectKey ?? ''),
+            boardId: noteBoardId,
+          }
+        : null,
+    onBoard: boardId != null || (!home && (sub == null || sub === 'view')),
   };
 }

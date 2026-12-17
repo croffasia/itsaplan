@@ -35,7 +35,9 @@
   "fullscreen": "Fullscreen",
   "exitFullscreen": "Exit fullscreen",
   "resizePropertiesPanel": "Resize the properties panel",
+  "resizeIssuePanel": "Resize the issue panel",
   "resizeTitleColumn": "Resize the title column",
+  "today": "Today",
   "openGeneralSettings": "Open General settings",
   "noSectionAccess": "You do not have access to this section.",
   "brandSubtitle": "Plan issues on a board. Sign in to open your projects.",
@@ -60,13 +62,16 @@
         "toggle": "Show or hide sidebar"
       },
       "chat": {
-        "toggle": "Show or hide AI chat"
+        "toggle": "Show or hide AI chat",
+        "stop": "Stop the agent's reply"
       },
       "runs": {
         "toggle": "Show or hide agent runs"
       },
       "issue": {
-        "new": "New issue"
+        "new": "New issue",
+        "next": "Open the next issue in the side panel",
+        "prev": "Open the previous issue in the side panel"
       },
       "initiative": {
         "new": "New initiative"
@@ -79,6 +84,9 @@
       },
       "board": {
         "select-all": "Select all issues on the board"
+      },
+      "filter": {
+        "open": "Open the filter menu"
       }
     },
     "conflict": "Also used by {command}. Change one of them."
@@ -90,6 +98,7 @@
     "send": "Send",
     "sendHint": "Enter to send, ⌘/Ctrl+Enter for a new line",
     "stop": "Stop",
+    "stopHint": "Esc to stop",
     "stopped": "Stopped",
     "loadingEarlier": "Loading earlier messages…",
     "messages": "Conversation messages",
@@ -177,6 +186,7 @@
   "removeFilter": "Remove the {filter} filter",
   "search": "Search",
   "nothingFound": "Nothing found",
+  "findProject": "Find a project",
   "shownFilters": "Shown:",
   "copy": "Copy",
   "copied": "Copied",
@@ -199,6 +209,17 @@
   "toggleSidebar": "Toggle sidebar",
   "system": "System",
   "genericError": "Something went wrong",
+  "checklistGate": {
+    "title": "Move to {column}",
+    "rule": "This project closes an issue only when its checklists are done. Tick what is finished.",
+    "ruleMany": "Some issues have open checklist items. Tick what is finished, or move the ready ones now.",
+    "left": "{count, plural, one {# item left} other {# items left}}",
+    "allTicked": "All items ticked",
+    "issueLeft": "{count} left",
+    "ready": "Ready",
+    "moveReady": "Move ready ({count})",
+    "moveAll": "Move all ({count})"
+  },
   "commandPalette": "Command palette",
   "commandPaletteHint": "Search for a command to run…",
   "scrollToEnd": "Scroll to end",
@@ -206,6 +227,10 @@
   "editor": {
     "linkUrl": "Link URL",
     "codeBlock": "Code block",
+    "diagram": "Diagram",
+    "diagramCode": "Code",
+    "diagramView": "Diagram",
+    "diagramError": "Could not draw the diagram:",
     "table": "Table",
     "tableAddRow": "Add row",
     "tableDeleteRow": "Delete row",
@@ -217,6 +242,8 @@
     "noImages": "No images attached yet. Upload one from the Attachments panel, or drop it straight onto the editor.",
     "image": "Image",
     "linkPreview": "Link preview",
+    "personCard": "Person card",
+    "openIssues": "{count, plural, one {# open issue} other {# open issues}}",
     "loadingPreview": "Loading preview…",
     "previewUnavailable": "A preview is not available. Open the link to view this page.",
     "internalPage": "ItsAPlan page",
@@ -340,5 +367,29 @@
     "redirectUrlHint": "Add it in Slack under OAuth & Permissions → Redirect URLs.",
     "workspace": "Slack workspace",
     "workspaceHint": "The Slack workspace the app is installed in. Only accounts in it can connect."
+  },
+  "discordApp": {
+    "setup": "Create an application at discord.com/developers/applications. Copy the bot token from Bot, and the client secret from OAuth2, where you also add the redirect URL. Then add the bot to your Discord server: it can message only people who share a server with it.",
+    "botToken": "Bot token",
+    "botTokenHint": "On the Bot page of the application. Discord checks it when you save.",
+    "clientSecret": "Client secret",
+    "clientSecretHint": "Under OAuth2. Members connect their Discord account with it.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Add it in Discord under OAuth2 → Redirects.",
+    "application": "Discord application",
+    "applicationHint": "The application the bot token belongs to. Members see its name when they connect."
+  },
+  "fromHost": "From {host}",
+  "findTeam": "Find a team",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Upload",
+    "change": "Change",
+    "uploading": "Uploading…",
+    "updated": "Avatar updated",
+    "removed": "Avatar removed",
+    "tooLarge": "Image exceeds the {mb} MB limit",
+    "formats": "PNG, JPEG, GIF, WebP, or AVIF.",
+    "maxSize": "Up to {mb} MB."
   }
 }

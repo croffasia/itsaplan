@@ -7,7 +7,7 @@ import { HttpError, rethrowDuplicate } from '#shared/lib';
 import {
   PERMISSION_RESOURCES,
   PERMISSION_ACTIONS,
-  extendedFrom,
+  permissionExtension,
   resourceActions,
 } from '#shared/permissions';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -48,11 +48,17 @@ export const roleRoutes = new Elysia({ name: 'roles', detail: { tags: ['Roles'] 
   .get(
     '/permission-catalog',
     () => ({
-      resources: PERMISSION_RESOURCES.map((key) => ({
-        key,
-        actions: [...resourceActions(key)],
-        from: extendedFrom(key),
-      })),
+      resources: PERMISSION_RESOURCES.map((key) => {
+        const extension = permissionExtension(key);
+        return {
+          key,
+          actions: [...resourceActions(key)],
+          after: extension?.after,
+          before: extension?.before,
+          from: extension?.from,
+          grants: extension?.grants && [...extension.grants],
+        };
+      }),
       actions: [...PERMISSION_ACTIONS],
     }),
     {
@@ -61,7 +67,8 @@ export const roleRoutes = new Elysia({ name: 'roles', detail: { tags: ['Roles'] 
         summary: 'List the permission catalog',
         description:
           "List the resources and actions of a role's permission matrix. Each resource lists its " +
-          'supported actions. Unlisted actions are always denied. ai_agents is an admin ' +
+          'supported actions. Unlisted actions are always denied. `actions` is in granting order: ' +
+          'granting an action requires every supported one before it. ai_agents is an admin ' +
           'resource: it also lets a role attach an agent ' +
           "to any team project and read an agent's API key.",
         ...mcpTool('list_permission_catalog'),

@@ -16,6 +16,9 @@ export const projectAgentParams = t.Object({
   agentId: t.Numeric({ description: 'Agent id from list_ai_agents.' }),
 });
 
+// The same, for the routes of a chat held outside any project, from the home page.
+export const homeAgentParams = t.Object({ agentId: t.Numeric() });
+
 // What started a run, in the run history and in the queue a runner drains.
 export const agentRunTrigger = t.Union([
   t.Literal('mention'),
@@ -59,6 +62,12 @@ export const contextUsageBody = t.Optional(
     }),
   ),
 );
+
+// A coding agent session a runner reports, which a later run or chat message hands back for
+// the runner to resume. The runner passes it to its command as an argument, so it cannot
+// start with a dash and read as an option. Shared by the chat and the run result.
+export const reportedSessionId = (description: string) =>
+  t.Optional(t.String({ maxLength: 200, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]*$', description }));
 
 // The transcript of a chat, shared by both kinds of agent: an internal agent's
 // conversations are held by the runtime's memory, an external agent's by the feed its
@@ -138,9 +147,13 @@ export const agentExecutionState = t.Union([
 // than sending a request per token, and this bounds how much one event may carry.
 const DELTA_LIMIT = 12_000;
 
-// The longest arguments or result accepted for one tool call. A runner reports each of
-// them whole, and cutting one breaks the JSON the chat indents and highlights.
-const TOOL_TEXT_LIMIT = 32_000;
+// The longest arguments or result accepted for one tool call. Cutting one breaks the JSON
+// the chat indents and highlights, so the limit only catches an outsized call: the runner
+// and `chat-parts.ts` keep its start and its end.
+export const TOOL_TEXT_LIMIT = 32_000;
+
+// The longest error accepted in a RUN_ERROR event and kept for a failed run or answer.
+export const ERROR_LIMIT = 2000;
 
 const RunStartedEvent = t.Object({
   type: t.Literal('RUN_STARTED'),
@@ -156,7 +169,7 @@ const RunFinishedEvent = t.Object({
 
 const RunErrorEvent = t.Object({
   type: t.Literal('RUN_ERROR'),
-  message: t.String({ maxLength: 2000 }),
+  message: t.String({ maxLength: ERROR_LIMIT }),
   code: t.Optional(t.String({ maxLength: 200 })),
 });
 
@@ -174,6 +187,22 @@ const TextMessageContentEvent = t.Object({
 
 const TextMessageEndEvent = t.Object({
   type: t.Literal('TEXT_MESSAGE_END'),
+  messageId: t.String({ maxLength: 200 }),
+});
+
+const ThinkingTextMessageStartEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_START'),
+  messageId: t.String({ maxLength: 200 }),
+});
+
+const ThinkingTextMessageContentEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_CONTENT'),
+  messageId: t.String({ maxLength: 200 }),
+  delta: t.String({ maxLength: DELTA_LIMIT }),
+});
+
+const ThinkingTextMessageEndEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_END'),
   messageId: t.String({ maxLength: 200 }),
 });
 
@@ -210,6 +239,9 @@ export const AgUiEvent = t.Union([
   TextMessageStartEvent,
   TextMessageContentEvent,
   TextMessageEndEvent,
+  ThinkingTextMessageStartEvent,
+  ThinkingTextMessageContentEvent,
+  ThinkingTextMessageEndEvent,
   ToolCallStartEvent,
   ToolCallArgsEvent,
   ToolCallEndEvent,

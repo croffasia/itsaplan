@@ -50,6 +50,7 @@ export default function MembersPage() {
           projectName={project.project.name}
           teamId={project.project.teamId}
           teamName={project.project.teamName}
+          teamImage={project.project.teamImage}
           canAdd={canAdd}
           canInvite={canInvite}
           canGrantOwner={isAdmin}

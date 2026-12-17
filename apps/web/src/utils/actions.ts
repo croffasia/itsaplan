@@ -3,7 +3,8 @@
 // (its value may be null, meaning "clear it" on apply), and an absent key leaves
 // the field unchanged.
 
-import type { ActionDef, ActionEffect } from '@/lib/api/endpoints/actions';
+import type { ComponentType } from 'react';
+import type { ActionDef, ActionEffect, ActionBlocks } from '@/lib/api/endpoints/actions';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { EffectText } from '@/hooks/useEffectText';
@@ -32,6 +33,43 @@ export function isEmptyEffect(effect: ActionEffect): boolean {
   return effectFieldKeys(effect).length === 0;
 }
 
+// Whether the action holds a block of an edition's extension, run after its effect.
+export function hasBlocks(extensions: ActionBlocks): boolean {
+  return Object.keys(extensions).length > 0;
+}
+
+// An extension of a project's actions an edition adds (the api's setActionExtensions), from
+// useActionExtensions: its block of the action's `extensions`, under its key, in each screen
+// of the action.
+export interface ActionExtensionEntry {
+  key: string;
+  // Edits the block in the action's dialog, below what the action sets. `value` is
+  // undefined while the action has no block; onChange(undefined) takes it off.
+  Editor: ComponentType<{
+    project: ProjectDetail;
+    value: unknown;
+    onChange: (value: unknown) => void;
+  }>;
+  // On the actions list and as the action is applied.
+  Summary: ComponentType<{ project: ProjectDetail; value: unknown }>;
+  // Asks the person for what the block needs as they apply the action, sent as its input.
+  Confirm?: ComponentType<{
+    project: ProjectDetail;
+    issue: Issue;
+    value: unknown;
+    input: unknown;
+    onInput: (input: unknown) => void;
+  }>;
+}
+
+// The extensions whose block the action holds.
+export function extensionsOf(
+  extensions: ActionBlocks,
+  entries: ActionExtensionEntry[],
+): ActionExtensionEntry[] {
+  return entries.filter((entry) => entry.key in extensions);
+}
+
 export function availableActionEffect(
   effect: ActionEffect,
   project: ProjectDetail,
@@ -52,7 +90,9 @@ export function availableActionEffect(
 }
 
 // The project's manual actions whose condition matches this issue, in saved
-// order. Shared by the issue detail Actions block and the context menu.
+// order. Shared by the issue detail Actions block and the context menu. An action
+// with an extension's block always does something; the api lists only those the
+// extensions offer the reader.
 export function matchedActions(
   actions: ActionDef[],
   project: ProjectDetail,
@@ -60,6 +100,7 @@ export function matchedActions(
 ): ActionDef[] {
   return actions.filter((a) => {
     if (!matchesFilterSet(issue, a.condition, project)) return false;
+    if (hasBlocks(a.extensions)) return true;
     const { assigneeUserId, ...otherFields } = availableActionEffect(a.effect, project, issue);
     return (
       !isEmptyEffect(otherFields) ||

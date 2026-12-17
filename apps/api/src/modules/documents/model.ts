@@ -1,19 +1,17 @@
 import { t } from 'elysia';
 import { AttachmentContent, ViewAttachmentsResponse } from '#modules/attachments/model';
+import { IssueSource } from '#modules/issues/model';
+import { ViewerResponse } from '#modules/projects/model';
+import { PermissionMatrixSchema } from '#shared/permissions';
 
-export const documentParams = t.Object({
-  projectKey: t.String(),
-  documentId: t.Numeric(),
-});
+export const documentParams = t.Object({ documentId: t.Numeric() });
 
 export const documentRevisionParams = t.Object({
-  projectKey: t.String(),
   documentId: t.Numeric(),
   revisionId: t.Numeric(),
 });
 
 export const documentAssetParams = t.Object({
-  projectKey: t.String(),
   documentId: t.Numeric(),
   publicId: t.String({
     format: 'uuid',
@@ -21,20 +19,33 @@ export const documentAssetParams = t.Object({
   }),
 });
 
+const spaceColumns = {
+  workspaceId: t.Number(),
+  teamId: t.Nullable(t.Number({ description: 'The team of a team page or of a project page.' })),
+  projectId: t.Nullable(
+    t.Number({ description: 'null for a page of a team or of the workspace.' }),
+  ),
+};
+
 const DocumentSummaryResponse = t.Object({
   id: t.Number(),
-  projectId: t.Number(),
+  ...spaceColumns,
   parentId: t.Nullable(t.Number()),
   title: t.String(),
   icon: t.Nullable(t.String()),
+  cover: t.Nullable(t.String()),
+  coverPosition: t.Number(),
   metadata: t.Record(t.String(), t.Any()),
   fullWidth: t.Boolean(),
   isPrivate: t.Boolean(),
   visibility: t.Union([t.Literal('public'), t.Literal('private'), t.Literal('restricted')]),
   isLocked: t.Boolean(),
   isPinned: t.Boolean({
-    description: 'Shown first among its siblings to everyone in the project.',
+    description: 'Shown on the Docs home to everyone in the project.',
   }),
+  pinPosition: t.Nullable(
+    t.Number({ description: 'The place of a pinned page on the Docs home, lowest first.' }),
+  ),
   isFavorite: t.Boolean(),
   archivedAt: t.Nullable(t.String()),
   position: t.Number(),
@@ -56,10 +67,43 @@ export const DocumentResponse = t.Composite([
     shareExpiresAt: t.Nullable(t.String()),
     shareIncludeChildren: t.Boolean(),
     shareIncludeIssues: t.Boolean(),
+    hasSubpages: t.Boolean({
+      description: 'Whether the page has subpages, those hidden from the caller included.',
+    }),
+    accessFromParent: t.Boolean({
+      description:
+        'Whether the page takes its access from its parent page, which the caller may not see. Its own access cannot be changed then.',
+    }),
   }),
 ]);
 
 export const DocumentSummaryListResponse = t.Array(DocumentSummaryResponse);
+
+const projectsOfHome = t.Optional(
+  t.String({
+    pattern: '^\\d+(,\\d+)*$',
+    description: 'Comma-separated ids of the projects whose pages to show.',
+  }),
+);
+
+export const documentsHomeQuery = t.Object({
+  projects: projectsOfHome,
+  opened: t.Optional(
+    t.String({
+      pattern: '^\\d+(,\\d+)*$',
+      description: 'Comma-separated ids of the pages the caller opened last.',
+    }),
+  ),
+});
+
+export const documentsSearchQuery = t.Object({
+  projects: projectsOfHome,
+  q: t.Optional(t.String({ maxLength: 200 })),
+});
+
+export const linkableDocumentsQuery = t.Object({
+  q: t.Optional(t.String({ maxLength: 200 })),
+});
 
 export const listDocumentsQuery = t.Object({
   q: t.Optional(t.String({ maxLength: 200 })),
@@ -75,6 +119,24 @@ const documentFields = {
   content: t.Optional(t.String({ maxLength: 250_000 })),
   contentJson: t.Optional(t.Nullable(t.Record(t.String(), t.Any()))),
   icon: t.Optional(t.Nullable(t.String({ maxLength: 64 }))),
+  cover: t.Optional(
+    t.Nullable(
+      t.String({
+        maxLength: 4096,
+        description:
+          'The banner above the title: an http(s) image URL, the embedUrl of a file from ' +
+          'add_document_asset, or a gallery gradient, gradient-1 to gradient-8. null removes it.',
+      }),
+    ),
+  ),
+  coverPosition: t.Optional(
+    t.Integer({
+      minimum: 0,
+      maximum: 100,
+      description:
+        'The part of a cover image in view, from 0 (its top edge) to 100 (its bottom edge).',
+    }),
+  ),
   metadata: t.Optional(t.Record(t.String(), t.Any())),
   fullWidth: t.Optional(t.Boolean()),
 };
@@ -98,27 +160,87 @@ export const documentVersionBody = t.Object({
   version: t.Integer({ minimum: 1 }),
 });
 
+export const moveDocumentBody = t.Object({
+  version: t.Integer({ minimum: 1 }),
+  projectId: t.Optional(t.Integer({ minimum: 1, description: 'The project to move the page to.' })),
+  teamId: t.Optional(
+    t.Integer({
+      minimum: 1,
+      description:
+        "The team whose own Docs take the page. Leave out projectId and teamId for the workspace's own Docs.",
+    }),
+  ),
+  parentId: t.Nullable(t.Integer({ minimum: 1 })),
+  previousSiblingId: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),
+  nextSiblingId: t.Optional(t.Nullable(t.Integer({ minimum: 1 }))),
+});
+
+export const DocumentLocationResponse = t.Object({
+  ...spaceColumns,
+  workspaceSlug: t.String(),
+  teamRef: t.Nullable(t.String()),
+  projectRef: t.Nullable(t.String()),
+});
+
+const editorsMode = t.Union([t.Literal('everyone'), t.Literal('selected')]);
+
+const documentRights = t.Object({
+  read: t.Boolean(),
+  create: t.Boolean(),
+  edit: t.Boolean(),
+  delete: t.Boolean(),
+});
+
+// Who edits a team's own Docs or the workspace's: its admins always, the rest as `editors` says.
+export const documentSpaceSettingsBody = t.Object({
+  editors: editorsMode,
+  editorIds: t.Optional(
+    t.Array(t.String(), {
+      description:
+        'Who edits when editors is "selected". It replaces the list, which is kept while ' +
+        'editors is "everyone". Left out, the list stays.',
+    }),
+  ),
+});
+
 export const documentAccessBody = t.Object({
   version: t.Integer({ minimum: 1 }),
   isPrivate: t.Boolean(),
   memberIds: t.Optional(
     t.Array(t.String(), {
       description:
-        'User ids of the project members a private document is shared with. ' +
+        'User ids of the people who read these Docs that a private document is shared with. ' +
         'It replaces the list. Leave it out to keep the list.',
     }),
   ),
 });
 
-export const DocumentAccessCandidateListResponse = t.Array(
-  t.Object({
-    userId: t.String(),
-    name: t.String(),
-    image: t.Nullable(t.String()),
-    kind: t.Union([t.Literal('member'), t.Literal('agent')]),
-    canAccess: t.Boolean(),
+const DocumentAccessCandidateResponse = t.Object({
+  userId: t.String(),
+  name: t.String(),
+  image: t.Nullable(t.String()),
+  kind: t.Union([t.Literal('member'), t.Literal('agent')]),
+  canAccess: t.Boolean(),
+});
+
+export const DocumentAccessCandidateListResponse = t.Array(DocumentAccessCandidateResponse);
+
+export const DocumentSpaceSettingsResponse = t.Object({
+  editors: editorsMode,
+  editorIds: t.Array(t.String(), {
+    description: 'The chosen editors. The list is kept while editors is "everyone".',
   }),
-);
+  rights: documentRights,
+  manage: t.Boolean({
+    description: 'Whether the caller runs these Docs and may change who edits.',
+  }),
+  sharingEnabled: t.Boolean({ description: 'Whether a page of these Docs may get a public link.' }),
+  people: t.Array(DocumentAccessCandidateResponse, {
+    description:
+      "The people who may be picked as editors: the team's members, or for the workspace's " +
+      'Docs the members of its teams.',
+  }),
+});
 
 export const documentOwnershipBody = t.Object({
   version: t.Integer({ minimum: 1 }),
@@ -139,12 +261,17 @@ export const DocumentPreferenceResponse = t.Object({ isFavorite: t.Boolean() });
 
 export const documentPinBody = t.Object({
   isPinned: t.Boolean(),
+  afterId: t.Optional(
+    t.Integer({ minimum: 1, description: 'The pinned page to put this page right after.' }),
+  ),
+  beforeId: t.Optional(
+    t.Integer({ minimum: 1, description: 'The pinned page to put this page right before.' }),
+  ),
 });
 
 export const DocumentPinResponse = t.Object({ isPinned: t.Boolean() });
 
 export const documentIssueParams = t.Object({
-  projectKey: t.String(),
   documentId: t.Numeric(),
   issueId: t.Numeric(),
 });
@@ -159,7 +286,6 @@ export const linkDocumentIssueBody = t.Object({
 });
 
 export const documentInitiativeParams = t.Object({
-  projectKey: t.String(),
   documentId: t.Numeric(),
   initiativeId: t.Numeric(),
 });
@@ -169,23 +295,28 @@ export const initiativeDocumentsParams = t.Object({
   initiativeId: t.Numeric(),
 });
 
+export const initiativeDocumentsAcrossParams = t.Object({ initiativeId: t.Numeric() });
+
 export const linkDocumentInitiativeBody = t.Object({
   initiativeId: t.Integer({ minimum: 1 }),
 });
 
 export const DocumentIssueLinkResponse = t.Object({
   issueId: t.Number(),
+  projectId: t.Number(),
   sequenceNumber: t.Number(),
   identifier: t.String(),
   title: t.String(),
   archived: t.Boolean(),
   createdAt: t.String(),
+  source: IssueSource,
 });
 
 export const DocumentIssueLinkListResponse = t.Array(DocumentIssueLinkResponse);
 
 export const IssueDocumentLinkResponse = t.Object({
   documentId: t.Number(),
+  ...spaceColumns,
   title: t.String(),
   icon: t.Nullable(t.String()),
   isPrivate: t.Boolean(),
@@ -194,6 +325,10 @@ export const IssueDocumentLinkResponse = t.Object({
 });
 
 export const IssueDocumentLinkListResponse = t.Array(IssueDocumentLinkResponse);
+
+export const InitiativeDocumentLinkListResponse = t.Array(
+  t.Object({ ...IssueDocumentLinkResponse.properties, projectRef: t.Nullable(t.String()) }),
+);
 
 export const DocumentInitiativeLinkListResponse = t.Array(
   t.Object({
@@ -219,6 +354,8 @@ export const DocumentRevisionResponse = t.Composite([
     content: t.String(),
     contentJson: t.Nullable(t.Record(t.String(), t.Any())),
     icon: t.Nullable(t.String()),
+    cover: t.Nullable(t.String()),
+    coverPosition: t.Number(),
     metadata: t.Record(t.String(), t.Any()),
     fullWidth: t.Boolean(),
     isPrivate: t.Boolean(),
@@ -293,8 +430,14 @@ export const collaborationStepsResponse = t.Object({
   hasMore: t.Boolean(),
   steps: t.Array(t.Object({ clientId: t.String(), step: t.Record(t.String(), t.Any()) })),
 });
+// What a save changed on the page. The editor holds the text it sent.
+export const collaborationSaveResponse = t.Object({
+  version: t.Number(),
+  title: t.String(),
+  updatedAt: t.String(),
+  updatedByUserId: t.Nullable(t.String()),
+});
 export const documentCommentParams = t.Object({
-  projectKey: t.String(),
   documentId: t.Numeric(),
   commentId: t.String({ format: 'uuid' }),
 });
@@ -302,7 +445,7 @@ export const documentCommentBody = t.Object({
   body: t.String({
     minLength: 1,
     maxLength: 10_000,
-    description: 'Tag a project member or AI agent with @username.',
+    description: 'Tag someone who reads the document, or an AI agent, with @username.',
   }),
   parentId: t.Optional(
     t.String({
@@ -343,6 +486,7 @@ export const documentCommentResponse = t.Object({
 });
 export const documentThreadForYouResponse = t.Object({
   threadId: t.String({ description: "The thread's first comment." }),
+  ...spaceColumns,
   documentId: t.Number(),
   documentTitle: t.String(),
   documentIcon: t.Nullable(t.String()),
@@ -355,3 +499,18 @@ export const documentThreadForYouResponse = t.Object({
   }),
   createdAt: t.String(),
 });
+
+// The caller's access comes with each space's pages: it decides what the pages offer. A project
+// space also carries the caller's place in the project and its role matrix.
+export const DocumentsHomeResponse = t.Array(
+  t.Object({
+    ...spaceColumns,
+    rights: documentRights,
+    manage: t.Boolean(),
+    viewer: t.Nullable(ViewerResponse),
+    permissions: t.Nullable(PermissionMatrixSchema),
+    hasPages: t.Boolean(),
+    documents: DocumentSummaryListResponse,
+    forYou: t.Array(documentThreadForYouResponse),
+  }),
+);

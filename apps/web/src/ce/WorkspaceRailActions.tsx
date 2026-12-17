@@ -1,16 +1,25 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import UpgradeToProButton from '@/components/common/UpgradeToProButton';
+import { useSession } from '@/lib/auth-client';
 import { workspaceRowClass, workspaceTileClass } from '@/components/layout/utils/workspaceTile';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
-// Below the workspaces of a rail of tiles or of a list of rows. On a self-hosted
-// instance a person owns one workspace, made at sign-up, so the button says where more
-// are available; the hosted build creates a workspace instead.
+// Below the workspaces of a rail of tiles or of a list of rows. A self-hosted instance
+// gives more workspaces only with a license, which its owner holds, so the button is the
+// owner's and says where they are available; the hosted build creates a workspace instead.
 export default function WorkspaceRailActions({ variant = 'tile' }: { variant?: 'tile' | 'row' }) {
   const t = useTranslations('teams.workspace');
+  const { data: session } = useSession();
+  // The session is read after mount, so the first client render matches the server's.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted || session?.user.role !== 'god') return null;
 
   return (
     <Popover>

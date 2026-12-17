@@ -2,7 +2,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { documentsArchivePath } from '@/utils/paths';
+import { useDocumentLinks } from '../context/documentLinks';
 import {
   useArchiveDocument,
   useMoveDocument,
@@ -11,15 +11,16 @@ import {
 import type { DocumentPlacement } from '../utils/documentMove';
 import { useDocumentPin } from './useDocumentPin';
 
-// The writes a row of the page tree makes. A reorder and a favorite show in the rail, so only
-// the others toast.
-export function useDocumentTreeActions(projectKey: string, activeId: number | null) {
+// The writes a row of the page tree makes. A reorder shows in the rail, so only the others toast.
+export function useDocumentTreeActions(spaceKey: string, activeId: number | null) {
   const t = useTranslations('documents');
+  const tFavorites = useTranslations('nav.favorites');
+  const links = useDocumentLinks();
   const router = useRouter();
-  const move = useMoveDocument(projectKey);
-  const favorite = useSetDocumentFavorite(projectKey);
-  const pin = useDocumentPin(projectKey);
-  const archive = useArchiveDocument(projectKey);
+  const move = useMoveDocument(spaceKey);
+  const favorite = useSetDocumentFavorite(spaceKey);
+  const pin = useDocumentPin(spaceKey);
+  const archive = useArchiveDocument(spaceKey);
   const name = (document: ProjectDocumentSummary) => document.title.trim() || t('untitled');
   const ref = (document: ProjectDocumentSummary) => ({
     documentId: document.id,
@@ -44,13 +45,18 @@ export function useDocumentTreeActions(projectKey: string, activeId: number | nu
         },
       ),
     toggleFavorite: (document: ProjectDocumentSummary) =>
-      favorite.mutate({ documentId: document.id, isFavorite: !document.isFavorite }),
+      favorite.mutate(
+        { documentId: document.id, isFavorite: !document.isFavorite },
+        {
+          onSuccess: () => toast.success(tFavorites(document.isFavorite ? 'removed' : 'added')),
+        },
+      ),
     togglePinned: (document: ProjectDocumentSummary) => pin.setPinned(document, !document.isPinned),
     archive: (document: ProjectDocumentSummary) =>
       archive.mutate(ref(document), {
         onSuccess: () => {
           toast.success(t('archivedPage', { title: name(document) }));
-          if (document.id === activeId) router.push(documentsArchivePath(projectKey));
+          if (document.id === activeId) router.push(links.archived(spaceKey));
         },
       }),
   };

@@ -5,6 +5,7 @@ import { SlackApiError, slackCall } from './client';
 export const slackAddReaction: CustomToolEntry = {
   key: 'slack_add_reaction',
   label: 'Slack Add Reaction',
+  group: 'Messages',
   description: 'Add an emoji reaction from the bot to a Slack message.',
   scopes: ['reactions:write'],
   inputSchema: z.object({

@@ -33,15 +33,18 @@ export function readOnlyPermissions(): Permissions {
   return matrix;
 }
 
-// The admin's matrix is built when it is read, so it holds the resources a build adds.
-const grants = new Map<string, WorkspaceGrant | (() => Permissions)>([
+// A function grant builds its matrix when it is read, so the matrix holds the resources a
+// build adds after startup.
+type RoleGrant = WorkspaceGrant | (() => Permissions);
+
+const grants = new Map<string, RoleGrant>([
   ['owner', 'owner'],
   ['admin', readOnlyPermissions],
 ]);
 
 // Sets what a workspace role grants, or with null that it grants nothing. A build that
 // adds roles of its own, or grants the core's differently, calls it at startup.
-export function setWorkspaceRoleGrant(role: string, grant: WorkspaceGrant | null): void {
+export function setWorkspaceRoleGrant(role: string, grant: RoleGrant | null): void {
   if (grant) grants.set(role, grant);
   else grants.delete(role);
 }

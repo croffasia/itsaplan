@@ -19,6 +19,7 @@ describe('god API key settings', () => {
     const { god } = await setup();
     expect((await god.api.god['api-key-settings'].get()).data).toEqual({
       requestsPerMinute: 1200,
+      requestsPerMinuteCap: 0,
     });
 
     const put = await god.api.god['api-key-settings'].put({ requestsPerMinute: 100_000 });
@@ -26,6 +27,7 @@ describe('god API key settings', () => {
     expect(put.status).toBe(200);
     expect((await god.api.god['api-key-settings'].get()).data).toEqual({
       requestsPerMinute: 100_000,
+      requestsPerMinuteCap: 0,
     });
   });
 

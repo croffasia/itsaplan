@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Copy, EyeOff, Globe, MoreHorizontal, Pencil, Star, Trash2, Users } from 'lucide-react';
+import { Copy, EyeOff, Globe, MoreHorizontal, Pencil, Star, Trash, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { View } from '@/lib/api/endpoints/views';
 import { enableViewShare, disableViewShare, type ShareOptions } from '@/lib/api/endpoints/share';
@@ -186,7 +186,7 @@ export default function SavedViewTab({
                 }}
                 className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm text-destructive hover:bg-destructive/10"
               >
-                <Trash2 className="size-3.5 shrink-0" /> {tCommon('delete')}
+                <Trash className="size-3.5 shrink-0" /> {tCommon('delete')}
               </button>
             )}
           </PopoverContent>

@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Aucun regroupement",
     "status": "État",
+    "statusType": "Type d'état",
     "assignee": "Responsable",
     "delegate": "Délégué",
+    "source": "Source",
     "priority": "Priorité",
     "type": "Type",
     "initiative": "Initiative",
-    "cycle": "Cycle"
+    "cycle": "Cycle",
+    "project": "Projet"
   },
   "properties": {
+    "source": "Source",
     "id": "ID",
     "status": "État",
     "priority": "Priorité",
@@ -41,11 +45,13 @@
     "labels": "Étiquettes",
     "estimatePoints": "Story points",
     "estimateTime": "Estimation de temps",
+    "loggedTime": "Temps enregistré",
     "startDate": "Date de début",
     "dueDate": "Échéance",
     "created": "Date de création",
     "updated": "Date de mise à jour",
-    "statusAge": "Temps dans l'état"
+    "statusAge": "Temps dans l'état",
+    "project": "Projet"
   },
   "stateTypes": {
     "backlog": "Backlog",
@@ -63,6 +69,11 @@
     "month": "Mois",
     "byDay": "Par jour",
     "byWeek": "Par semaine"
+  },
+  "subtaskFilters": {
+    "all": "Toutes",
+    "open": "Ouvertes seulement",
+    "parentStatus": "Même état que le parent"
   },
   "weekStart": {
     "6": "Samedi",
@@ -89,6 +100,7 @@
     "nestedInCard": "Dans la carte parente",
     "nestedInRow": "Dans la ligne parente",
     "subtasksCollapsed": "Réduites au départ",
+    "subtaskFilter": "Afficher",
     "groupsCollapsed": "Groupes réduits au départ",
     "placeBy": "Positionner selon",
     "mode": "Mode",
@@ -108,7 +120,8 @@
     "subtasks": "Sous-tâches",
     "cardProperties": "Propriétés de la carte",
     "columns": "Colonnes",
-    "dates": "Dates"
+    "dates": "Dates",
+    "properties": "Propriétés"
   },
   "layoutCommand": "Affichage {layout}"
 }

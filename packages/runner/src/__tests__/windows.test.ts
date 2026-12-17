@@ -275,13 +275,14 @@ describe.skipIf(process.platform !== 'win32')('execute on Windows', () => {
     const args = ['--model', 'with "quotes" and spaces', '', 'C:\\dir with space\\', '100%'];
     // Claude Code reads the task on stdin, omp as the last argument.
     for (const agent of ['claude', 'omp'] as const) {
-      const result = await execute(config(agent, 'echo', 10_000, args), {
-        prompt,
-        systemPrompt,
-        env: {},
-      });
+      seen = '';
+      const result = await execute(
+        config(agent, 'echo', 10_000, args),
+        { prompt, systemPrompt, env: {} },
+        { onData },
+      );
       expect(result.status).toBe('success');
-      expect(JSON.parse(result.output)).toEqual({
+      expect(JSON.parse(seen)).toEqual({
         argv: presetArgv(PRESETS[agent], null, systemPrompt, args, prompt),
         stdin: PRESETS[agent].promptVia === 'stdin' ? prompt : '',
       });
@@ -291,7 +292,7 @@ describe.skipIf(process.platform !== 'win32')('execute on Windows', () => {
   it('ends the CLI and the process it started on the timeout', async () => {
     const result = await execute(config('claude', 'tree', 2000), task, { onData });
     expect(result).toMatchObject({ status: 'failed', error: 'Timed out after 2000ms' });
-    const { pid, child } = pidsIn(result.output);
+    const { pid, child } = pidsIn(seen);
     expect(await gone(pid)).toBe(true);
     expect(await gone(child)).toBe(true);
   }, 15_000);
@@ -306,7 +307,7 @@ describe.skipIf(process.platform !== 'win32')('execute on Windows', () => {
       },
     });
     expect(result.status).toBe('failed');
-    const { pid, child } = pidsIn(result.output);
+    const { pid, child } = pidsIn(seen);
     expect(await gone(pid)).toBe(true);
     expect(await gone(child)).toBe(true);
   }, 15_000);
@@ -318,7 +319,7 @@ describe.skipIf(process.platform !== 'win32')('execute on Windows', () => {
     const result = await execute(config('claude', 'leave', 1000), task, { onData });
     expect(Date.now() - started).toBeLessThan(5000);
     expect(result.status).toBe('success');
-    expect(alive(pidsIn(result.output).child)).toBe(true);
+    expect(alive(pidsIn(seen).child)).toBe(true);
   }, 15_000);
 
   it('does not wait for a process that outlived its parent when the CLI is ended', async () => {
@@ -326,6 +327,6 @@ describe.skipIf(process.platform !== 'win32')('execute on Windows', () => {
     const result = await execute(config('claude', 'orphan', 2000), task, { onData });
     expect(Date.now() - started).toBeLessThan(6000);
     expect(result).toMatchObject({ status: 'failed', error: 'Timed out after 2000ms' });
-    expect(alive(pidsIn(result.output).child)).toBe(true);
+    expect(alive(pidsIn(seen).child)).toBe(true);
   }, 15_000);
 });

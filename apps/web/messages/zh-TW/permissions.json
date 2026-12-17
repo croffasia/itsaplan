@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "工作項目",
     "initiatives": "計畫",
+    "global_initiatives": "全域計畫",
     "cycles": "週期",
+    "team_cycles": "團隊週期",
     "dashboards": "儀表板",
     "documents": "文件",
     "views": "工作項目檢視",
@@ -25,7 +27,7 @@
     "actions": "操作",
     "webhooks": "Webhook",
     "repositories": "程式碼存放庫",
-    "note_boards": "筆記板",
+    "note_boards": "筆記畫布",
     "import_export": "匯入/匯出",
     "danger_zone": "危險操作"
   },
@@ -61,5 +63,10 @@
     "cellAria": "{resource}：{action}",
     "saveRole": "儲存角色",
     "createRole": "新建角色"
+  },
+  "gaps": {
+    "title": "權限順序不正確",
+    "description": "每項權限都需要同一列中它之前的所有權限。請修正標記的列後再儲存角色。",
+    "hint": "部分權限的順序不正確。請編輯角色進行修正。"
   }
 }

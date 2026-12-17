@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "Ticket {provider} · Ouvert",
+  "repositoryIssueClosed": "Ticket {provider} · Fermé",
   "system": "Système",
   "viewValue": "voir",
   "notFound": "Ticket introuvable.",
@@ -29,12 +31,14 @@
     "timeOverBy": "{time} de dépassement",
     "startDate": "Date de début",
     "dueDate": "Échéance",
+    "noDueDate": "Aucune échéance",
     "properties": "Propriétés",
     "groupState": "État",
     "groupPeople": "Personnes",
     "groupPlanning": "Planification",
     "groupLabels": "Étiquettes",
-    "groupCustom": "Champs personnalisés",
+    "groupCustom": "Champs du projet",
+    "groupSummary": "Résumé",
     "empty": "Vide",
     "openInNewTab": "Ouvrir dans un nouvel onglet"
   },
@@ -46,6 +50,7 @@
     "assignee": "Responsable",
     "delegate": "Délégué",
     "initiative": "Initiative",
+    "changeInitiative": "Changer d'initiative",
     "cycle": "Cycle",
     "dueDate": "Échéance",
     "clearDueDate": "Effacer l'échéance",
@@ -110,7 +115,8 @@
     "archive": "Archiver le ticket",
     "delete": "Supprimer le ticket",
     "shareIssue": "Partager le ticket",
-    "move": "Déplacer vers un autre projet"
+    "move": "Déplacer vers un autre projet",
+    "more": "Plus d’actions"
   },
   "actions": {
     "deleteTitle": "Supprimer le ticket",
@@ -128,7 +134,7 @@
     "moveChooseProject": "Choisir un projet",
     "moveColumn": "Statut",
     "moveColumnMatching": "Statut correspondant",
-    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle, l’initiative et les liens vers des tickets de ce projet sont supprimés.",
+    "moveCarriedOver": "Le type, les étiquettes et les champs personnalisés sont conservés si le projet cible en a un du même nom. Le cycle et les liens vers des tickets de ce projet sont supprimés. L’initiative est conservée.",
     "deleteQuestion": "Supprimer {issue} ?",
     "archiveQuestion": "Archiver {issue} ?"
   },
@@ -142,14 +148,23 @@
     "submit": "Créer le ticket",
     "template": "Modèle",
     "applyTemplate": "Appliquer un modèle…",
-    "noTemplates": "Aucun modèle."
+    "noTemplates": "Aucun modèle.",
+    "pickProject": "Choisir un projet",
+    "noProject": "Aucun projet trouvé"
+  },
+  "addBar": {
+    "subtask": "Sous-tâche",
+    "checklist": "Checklist",
+    "link": "Lier un ticket",
+    "doc": "Document",
+    "file": "Fichier",
+    "development": "Branche ou PR",
+    "worklog": "Saisir du temps"
   },
   "attachments": {
     "title": "Pièces jointes",
     "add": "Ajouter",
     "uploading": "Envoi…",
-    "empty": "Aucune pièce jointe pour l'instant.",
-    "emptyHint": "Déposez des fichiers ici, ou utilisez Ajouter pour les envoyer.",
     "dropToUpload": "Déposez des fichiers pour les envoyer",
     "uploadFailed": "Échec de l'envoi",
     "uploadFailedCount": "{count, plural, one {Impossible d'envoyer le fichier} other {Impossible d'envoyer # fichiers}}",
@@ -165,6 +180,7 @@
     "deleteFile": "Supprimer {name}",
     "deleteTitle": "Supprimer la pièce jointe",
     "deleteConfirmation": "Supprimer {name} ? Le fichier est aussi retiré de la description partout où il est intégré. Cette action est irréversible.",
+    "inComments": "{count, plural, one {Dans un commentaire. Retirez-le du commentaire pour supprimer le fichier.} other {Dans # commentaires. Retirez-le de ces commentaires pour supprimer le fichier.}}",
     "preview": "Aperçu de {name}",
     "remove": "Retirer {name}",
     "removeShort": "Retirer",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "Checklists",
-    "empty": "Aucune checklist pour l'instant.",
-    "emptyHint": "Utilisez Ajouter pour suivre de petites étapes sans créer de sous-tâches.",
     "titlePlaceholder": "Titre de la checklist…",
     "addItem": "Ajouter un élément…",
     "dragToReorder": "Faites glisser pour réordonner",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "Temps enregistré",
-    "empty": "Aucun temps enregistré pour l'instant.",
-    "emptyHint": "Utilisez Ajouter pour enregistrer le temps passé sur ce ticket.",
     "time": "Temps passé",
     "timePlaceholder": "1h 30m",
     "note": "Note",
@@ -200,7 +212,6 @@
   "links": {
     "title": "Liens",
     "remove": "Retirer le lien vers {issue}",
-    "emptyHint": "Utilisez Ajouter pour lier un ticket qui bloque celui-ci, en est un doublon ou s'y rapporte.",
     "newIssue": "Nouveau ticket"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "Parent",
     "newSubtask": "Nouvelle sous-tâche",
     "addExisting": "Ajouter un ticket existant comme sous-tâche",
-    "empty": "Aucune sous-tâche pour l'instant.",
-    "emptyHint": "Utilisez Ajouter pour découper ce ticket en sous-tâches.",
     "detach": "Détacher {subtask}",
     "detachFromParent": "Détacher de {parent}",
     "subtaskOf": "Sous-tâche de {issue}",
@@ -269,9 +278,16 @@
     "deleteComment": "Supprimer le commentaire",
     "deleteCommentTitle": "Supprimer ce commentaire ?",
     "deleteCommentConfirmation": "Le commentaire et ses réponses seront définitivement supprimés.",
+    "deleteSyncedCommentConfirmation": "Le commentaire sera définitivement supprimé. Ses réponses sont conservées.",
     "reactions": "Réactions",
     "addReaction": "Ajouter une réaction",
-    "reactedBy": "{names} a réagi avec {emoji}"
+    "reactedBy": "{names} a réagi avec {emoji}",
+    "unsentTitle": "Ce commentaire n'arrivera pas sur {provider}",
+    "unsentBody": "Les commentaires de ce ticket partent sur {provider} avec le compte de chaque auteur. Vous n'avez pas connecté le vôtre : celui-ci reste ici.",
+    "unsentHide": "Ne plus afficher",
+    "unsentPostHere": "Publier ici seulement",
+    "unsentConnect": "Connecter {provider}",
+    "openOnHost": "Ouvrir dans {provider}"
   },
   "stats": {
     "title": "Statistiques",
@@ -289,7 +305,10 @@
     "startTime": "Heure de début",
     "endTime": "Heure de fin",
     "pickOption": "Choisir une option…",
-    "noOption": "Aucune option"
+    "noOption": "Aucune option",
+    "addField": "Ajouter un champ",
+    "findField": "Rechercher un champ…",
+    "noFields": "Aucun champ trouvé."
   },
   "editor": {
     "descriptionPlaceholder": "Ajouter une description…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "a retiré du cycle <v>{cycle}</v>",
     "cycleMoved": "a déplacé du cycle <v>{from}</v> vers <v>{to}</v>",
     "cycleSet": "a planifié dans le cycle <v>{cycle}</v>",
+    "initiativeRemoved": "a retiré de l'initiative <v>{initiative}</v>",
+    "initiativeMoved": "a déplacé de l'initiative <v>{from}</v> vers <v>{to}</v>",
+    "initiativeSet": "a ajouté à l'initiative <v>{initiative}</v>",
     "startDateSet": "a défini la date de début au <v>{date}</v>",
     "startDateRemoved": "a retiré la date de début",
     "dueDateSet": "a défini l'échéance au <v>{date}</v>",
@@ -354,6 +376,7 @@
     "parentSet": "en a fait une sous-tâche de <v>{parent}</v>",
     "subtaskAdded": "a ajouté la sous-tâche <v>{subtask}</v>",
     "subtaskRemoved": "a retiré la sous-tâche <v>{subtask}</v>",
+    "subtaskDeleted": "a supprimé la sous-tâche <v>{subtask}</v>",
     "checklistAdded": "a ajouté la checklist <v>« {checklist} »</v>",
     "checklistRenamed": "a renommé la checklist <v>« {from} »</v> en <v>« {to} »</v>",
     "checklistRemoved": "a retiré la checklist <v>« {checklist} »</v>",
@@ -381,7 +404,6 @@
     "unlink": "Délier l'élément de développement",
     "branch": "Branche",
     "add": "Ajouter",
-    "empty": "Lier une pull request existante ou en créer une depuis une branche",
     "linkExisting": "Lier une pull request",
     "linkExistingDescription": "Choisissez une pull request ou une merge request dans un dépôt connecté.",
     "createPullRequest": "Créer une pull request",
@@ -419,7 +441,6 @@
     "createdSuccess": "Pull request créée et liée",
     "createFailed": "Impossible de créer cette pull request",
     "draft": "Brouillon",
-    "ready": "Prête",
     "open": "Ouverte",
     "merged": "Fusionnée",
     "closed": "Fermée",
@@ -433,8 +454,7 @@
       "failed": "En échec",
       "canceled": "Annulé",
       "skipped": "Ignoré"
-    },
-    "repositoryIssue": "Ticket {provider}"
+    }
   },
   "documents": {
     "title": "Documents",
@@ -445,6 +465,7 @@
     "untitled": "Sans titre"
   },
   "archived": "Archivé",
+  "saved": "Enregistré",
   "activityHeading": "Activité",
   "feedTabAll": "Tout",
   "feedTabComments": "Commentaires",
@@ -476,7 +497,6 @@
     "state": "État",
     "type": "Type",
     "labels": "Étiquettes",
-    "labelCount": "{count, plural, one {# étiquette} other {# étiquettes}}",
     "noMember": "Non défini",
     "pickMember": "Choisir quelqu'un…",
     "noCandidates": "Personne à choisir."
@@ -491,6 +511,10 @@
     "add": "Ajouter {name} aux abonnés",
     "remove": "Retirer {name} des abonnés",
     "watchingCount": "{count, plural, =0 {Aucun abonné} one {# abonné} other {# abonnés}}"
+  },
+  "favorite": {
+    "add": "Ajouter aux favoris",
+    "remove": "Retirer des favoris"
   },
   "effects": {
     "cleared": "Effacé",
@@ -559,6 +583,7 @@
     "toolTime": "outils {duration}",
     "stepErrors": "{count, plural, one {# erreur} other {# erreurs}}",
     "modelCall": "Appel de modèle",
+    "thinking": "Réflexion",
     "runsCount": "{count, plural, one {# exécution} other {# exécutions}}",
     "noResultYet": "Le résultat apparaît quand l'agent répond.",
     "noResult": "L'exécution s'est terminée sans réponse.",
@@ -633,5 +658,6 @@
     "attemptNotRecorded": "Aucune étape n'a été enregistrée pour cette tentative.",
     "contextTokens": "{size} tokens",
     "tokensSplit": "{input} en entrée · {output} en sortie"
-  }
+  },
+  "hiddenParents": "Autres parents"
 }

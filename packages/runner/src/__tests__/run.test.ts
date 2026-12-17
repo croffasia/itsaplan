@@ -43,7 +43,7 @@ it('captures Codex command starts, MCP calls and file changes without duplicate 
     },
   ])
     stream.write(JSON.stringify(event) + '\n');
-  await stream.finish('');
+  await stream.finish();
   expect(stream.startedSession()).toBe(sessionId);
   expect(events.filter((e) => e.type === 'TOOL_CALL_START')).toHaveLength(3);
   expect(events).toContainEqual(
@@ -113,6 +113,51 @@ it('executes a queued task and reports its session and tool events before the fi
       status: 'success',
       attempt: 2,
       output: 'Done',
+      sessionId,
+    });
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+it('reports the session it was given to resume with the result', async () => {
+  const original = globalThis.fetch;
+  const posts: { path: string; body: Record<string, unknown> }[] = [];
+  globalThis.fetch = (async (input, init) => {
+    posts.push({ path: new URL(String(input)).pathname, body: JSON.parse(String(init?.body)) });
+    return Response.json({ nextOffset: 100, truncated: false });
+  }) as typeof fetch;
+  const output = JSON.stringify({
+    type: 'item.completed',
+    item: { id: 'msg', type: 'agent_message', text: 'Done' },
+  });
+  const config: RunnerConfig = {
+    name: '',
+    url: 'http://plan.test',
+    apiKey: 'test',
+    command: `printf '%s' '${output}'`,
+    args: [],
+    env: {},
+    concurrency: 1,
+    pollIntervalMs: 1000,
+    timeoutMs: 5000,
+    outputFormat: 'codex-jsonl',
+  };
+  const run: Run = {
+    id: 1,
+    attempts: 1,
+    trigger: 'manual',
+    prompt: 'Next step',
+    systemPrompt: '',
+    issueId: null,
+    issueIdentifier: null,
+    sessionId,
+  };
+  try {
+    await handleRun(config, new Client(config), () => {}, run);
+    expect(posts[posts.length - 1]).toMatchObject({
+      path: '/agent-runs/1/result',
+      body: { status: 'success', output: 'Done', sessionId },
     });
   } finally {
     globalThis.fetch = original;
@@ -230,33 +275,57 @@ it('retries a transient final event failure before reporting the successful comm
   }
 });
 
-it('warns about an unavailable final trace without replacing the command outcome', async () => {
+it('reports a long plain text answer whole, leaving the cut to the instance', async () => {
   const original = globalThis.fetch;
-  const warning = spyOn(console, 'error').mockImplementation(() => {});
   const reports: Record<string, unknown>[] = [];
-  let finalAttempts = 0;
   globalThis.fetch = (async (input, init) => {
-    const body = JSON.parse(String(init?.body));
-    if (String(input).endsWith('/events') && isFinalBatch(body)) {
-      finalAttempts++;
-      return new Response('Temporary failure', { status: 503 });
-    }
-    if (String(input).endsWith('/result')) reports.push(body);
-    return Response.json({ nextOffset: 100, truncated: false });
+    if (String(input).endsWith('/result')) reports.push(JSON.parse(String(init?.body)));
+    return Response.json({ nextOffset: 0, truncated: false });
   }) as typeof fetch;
+  const config = {
+    ...shortTaskConfig,
+    command: "printf 'START'; head -c 20000 /dev/zero | tr '\\000' x; printf 'END'",
+  };
   try {
-    await handleRun(shortTaskConfig, new Client(shortTaskConfig), () => {}, shortRun);
-    expect(finalAttempts).toBe(2);
-    expect(reports).toEqual([
-      expect.objectContaining({ status: 'success', output: 'Done', attempt: 2 }),
-    ]);
-    expect(warning).toHaveBeenCalledTimes(1);
-    expect(warning.mock.calls[0]?.[0]).toContain('trace upload failed');
+    await handleRun(config, new Client(config), () => {}, shortRun);
+    expect(reports).toEqual([expect.objectContaining({ status: 'success' })]);
+    const output = reports[0].output as string;
+    expect(output).toBe(`START${'x'.repeat(20_000)}END`);
   } finally {
     globalThis.fetch = original;
-    warning.mockRestore();
   }
 });
+
+// 400 is a batch an older replica cannot read while an upgrade rolls out.
+for (const status of [503, 400]) {
+  it(`warns about a final trace answered ${status} without replacing the command outcome`, async () => {
+    const original = globalThis.fetch;
+    const warning = spyOn(console, 'error').mockImplementation(() => {});
+    const reports: Record<string, unknown>[] = [];
+    let finalAttempts = 0;
+    globalThis.fetch = (async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (String(input).endsWith('/events') && isFinalBatch(body)) {
+        finalAttempts++;
+        return new Response('Refused', { status });
+      }
+      if (String(input).endsWith('/result')) reports.push(body);
+      return Response.json({ nextOffset: 100, truncated: false });
+    }) as typeof fetch;
+    try {
+      await handleRun(shortTaskConfig, new Client(shortTaskConfig), () => {}, shortRun);
+      expect(finalAttempts).toBe(2);
+      expect(reports).toEqual([
+        expect.objectContaining({ status: 'success', output: 'Done', attempt: 2 }),
+      ]);
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(warning.mock.calls[0]?.[0]).toContain('trace upload failed');
+    } finally {
+      globalThis.fetch = original;
+      warning.mockRestore();
+    }
+  });
+}
 
 it('keeps a run whose stored batch was answered as a failure', async () => {
   const original = globalThis.fetch;

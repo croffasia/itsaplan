@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "{provider} 이슈 · 열림",
+  "repositoryIssueClosed": "{provider} 이슈 · 종료됨",
   "system": "시스템",
   "viewValue": "보기",
   "notFound": "이슈를 찾을 수 없습니다.",
@@ -29,12 +31,14 @@
     "timeOverBy": "{time} 초과",
     "startDate": "시작일",
     "dueDate": "마감일",
+    "noDueDate": "마감일 없음",
     "properties": "속성",
     "groupState": "상태",
     "groupPeople": "사용자",
     "groupPlanning": "계획",
     "groupLabels": "라벨",
-    "groupCustom": "사용자 지정 필드",
+    "groupCustom": "프로젝트 필드",
+    "groupSummary": "요약",
     "empty": "비어 있음",
     "openInNewTab": "새 탭에서 열기"
   },
@@ -46,6 +50,7 @@
     "assignee": "담당자",
     "delegate": "위임 대상",
     "initiative": "이니셔티브",
+    "changeInitiative": "이니셔티브 변경",
     "cycle": "사이클",
     "dueDate": "마감일",
     "clearDueDate": "마감일 지우기",
@@ -110,7 +115,8 @@
     "archive": "이슈 보관",
     "delete": "이슈 삭제",
     "shareIssue": "이슈 공유",
-    "move": "다른 프로젝트로 이동"
+    "move": "다른 프로젝트로 이동",
+    "more": "추가 작업"
   },
   "actions": {
     "deleteTitle": "이슈 삭제",
@@ -128,7 +134,7 @@
     "moveChooseProject": "프로젝트 선택",
     "moveColumn": "상태",
     "moveColumnMatching": "일치하는 상태",
-    "moveCarriedOver": "대상 프로젝트에 같은 이름의 유형, 라벨 또는 사용자 지정 필드가 있으면 해당 값이 유지됩니다. 사이클, 이니셔티브 및 현재 프로젝트의 이슈와 연결된 링크는 제거됩니다.",
+    "moveCarriedOver": "대상 프로젝트에 같은 이름의 유형, 라벨 또는 사용자 지정 필드가 있으면 해당 값이 유지됩니다. 사이클 및 현재 프로젝트의 이슈와 연결된 링크는 제거됩니다. 이니셔티브는 유지됩니다.",
     "deleteQuestion": "{issue} 이슈를 삭제하시겠습니까?",
     "archiveQuestion": "{issue} 이슈를 보관하시겠습니까?"
   },
@@ -142,14 +148,23 @@
     "submit": "이슈 생성",
     "template": "템플릿",
     "applyTemplate": "템플릿 적용…",
-    "noTemplates": "템플릿이 없습니다."
+    "noTemplates": "템플릿이 없습니다.",
+    "pickProject": "프로젝트 선택",
+    "noProject": "프로젝트를 찾을 수 없습니다"
+  },
+  "addBar": {
+    "subtask": "하위 이슈",
+    "checklist": "체크리스트",
+    "link": "이슈 연결",
+    "doc": "문서",
+    "file": "파일",
+    "development": "브랜치 또는 PR",
+    "worklog": "시간 기록"
   },
   "attachments": {
     "title": "첨부 파일",
     "add": "추가",
     "uploading": "업로드 중…",
-    "empty": "아직 첨부 파일이 없습니다.",
-    "emptyHint": "파일을 여기에 끌어다 놓거나 추가를 눌러 업로드하세요.",
     "dropToUpload": "파일을 놓아 업로드",
     "uploadFailed": "업로드에 실패했습니다.",
     "uploadFailedCount": "{count, plural, one {파일을 업로드할 수 없습니다.} other {파일 #개를 업로드할 수 없습니다.}}",
@@ -165,6 +180,7 @@
     "deleteFile": "{name} 삭제",
     "deleteTitle": "첨부 파일 삭제",
     "deleteConfirmation": "{name}을(를) 삭제하시겠습니까? 설명에 삽입된 해당 파일도 모두 제거됩니다. 이 작업은 되돌릴 수 없습니다.",
+    "inComments": "{count, plural, one {댓글에 삽입된 파일입니다. 파일을 삭제하려면 댓글에서 먼저 제거하세요.} other {댓글 #개에 삽입된 파일입니다. 파일을 삭제하려면 댓글에서 먼저 제거하세요.}}",
     "preview": "{name} 미리보기",
     "remove": "{name} 제거",
     "removeShort": "제거",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "체크리스트",
-    "empty": "아직 체크리스트가 없습니다.",
-    "emptyHint": "하위 이슈를 생성하지 않고 간단한 작업 단계를 관리하려면 추가를 사용하세요.",
     "titlePlaceholder": "체크리스트 제목…",
     "addItem": "항목 추가…",
     "dragToReorder": "드래그하여 순서 변경",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "기록된 작업 시간",
-    "empty": "아직 기록된 작업 시간이 없습니다.",
-    "emptyHint": "이 이슈에 사용한 시간을 기록하려면 추가를 사용하세요.",
     "time": "작업 시간",
     "timePlaceholder": "1h 30m",
     "note": "메모",
@@ -200,7 +212,6 @@
   "links": {
     "title": "링크",
     "remove": "{issue} 링크 제거",
-    "emptyHint": "차단, 중복 또는 관련 관계를 설정하려면 이슈를 연결하세요.",
     "newIssue": "새 이슈"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "상위 이슈",
     "newSubtask": "새 하위 이슈",
     "addExisting": "기존 이슈를 하위 이슈로 추가",
-    "empty": "아직 하위 이슈가 없습니다.",
-    "emptyHint": "이 이슈를 더 작은 작업으로 나누려면 하위 이슈를 추가하세요.",
     "detach": "{subtask} 연결 해제",
     "detachFromParent": "{parent}에서 연결 해제",
     "subtaskOf": "{issue}의 하위 이슈",
@@ -269,9 +278,16 @@
     "deleteComment": "댓글 삭제",
     "deleteCommentTitle": "이 댓글을 삭제하시겠습니까?",
     "deleteCommentConfirmation": "댓글과 해당 답글이 영구적으로 삭제됩니다.",
+    "deleteSyncedCommentConfirmation": "댓글이 영구적으로 삭제됩니다. 답글은 남습니다.",
     "reactions": "반응",
     "addReaction": "반응 추가",
-    "reactedBy": "{names} 님이 {emoji} 반응을 남겼습니다"
+    "reactedBy": "{names} 님이 {emoji} 반응을 남겼습니다",
+    "unsentTitle": "이 댓글은 {provider}에 전달되지 않습니다",
+    "unsentBody": "이 이슈의 댓글은 작성자 본인의 계정으로 {provider}에 보내집니다. 계정을 연결하지 않아 이 댓글은 여기에만 남습니다.",
+    "unsentHide": "다시 표시하지 않기",
+    "unsentPostHere": "여기에만 게시",
+    "unsentConnect": "{provider} 연결",
+    "openOnHost": "{provider}에서 열기"
   },
   "stats": {
     "title": "통계",
@@ -289,7 +305,10 @@
     "startTime": "시작 시간",
     "endTime": "종료 시간",
     "pickOption": "옵션 선택…",
-    "noOption": "옵션 없음"
+    "noOption": "옵션 없음",
+    "addField": "필드 추가",
+    "findField": "필드 찾기…",
+    "noFields": "필드를 찾을 수 없습니다."
   },
   "editor": {
     "descriptionPlaceholder": "설명 추가…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "님이 <v>{cycle}</v> 사이클에서 제거하였습니다",
     "cycleMoved": "님이 <v>{from}</v> 사이클에서 <v>{to}</v> 사이클로 이동하였습니다",
     "cycleSet": "님이 <v>{cycle}</v> 사이클에 계획하였습니다",
+    "initiativeRemoved": "님이 <v>{initiative}</v> 이니셔티브에서 제거하였습니다",
+    "initiativeMoved": "님이 <v>{from}</v> 이니셔티브에서 <v>{to}</v> 이니셔티브로 이동하였습니다",
+    "initiativeSet": "님이 <v>{initiative}</v> 이니셔티브에 추가하였습니다",
     "startDateSet": "님이 시작일을 <v>{date}</v>(으)로 설정하였습니다",
     "startDateRemoved": "님이 시작일을 제거하였습니다",
     "dueDateSet": "님이 마감일을 <v>{date}</v>(으)로 설정하였습니다",
@@ -354,6 +376,7 @@
     "parentSet": "님이 <v>{parent}</v>의 하위 이슈로 설정하였습니다",
     "subtaskAdded": "님이 하위 이슈 <v>{subtask}</v>을(를) 추가하였습니다",
     "subtaskRemoved": "님이 하위 이슈 <v>{subtask}</v>을(를) 제거하였습니다",
+    "subtaskDeleted": "님이 하위 이슈 <v>{subtask}</v>을(를) 삭제하였습니다",
     "checklistAdded": "님이 체크리스트 <v>“{checklist}”</v>을(를) 추가하였습니다",
     "checklistRenamed": "님이 체크리스트 <v>“{from}”</v>의 이름을 <v>“{to}”</v>(으)로 변경하였습니다",
     "checklistRemoved": "님이 체크리스트 <v>“{checklist}”</v>을(를) 제거하였습니다",
@@ -381,7 +404,6 @@
     "unlink": "개발 항목 연결 해제",
     "branch": "브랜치",
     "add": "추가",
-    "empty": "기존 Pull Request를 연결하거나 브랜치에서 새로 생성하세요.",
     "linkExisting": "기존 항목 연결",
     "linkExistingDescription": "연결된 저장소에서 Pull Request 또는 Merge Request를 선택하세요.",
     "createPullRequest": "Pull Request 생성",
@@ -419,7 +441,6 @@
     "createdSuccess": "Pull Request가 생성되고 연결되었습니다.",
     "createFailed": "이 Pull Request를 생성할 수 없습니다.",
     "draft": "초안",
-    "ready": "준비됨",
     "open": "열림",
     "merged": "병합됨",
     "closed": "종료됨",
@@ -433,8 +454,7 @@
       "failed": "실패",
       "canceled": "취소됨",
       "skipped": "건너뜀"
-    },
-    "repositoryIssue": "{provider} 이슈"
+    }
   },
   "documents": {
     "title": "문서",
@@ -445,6 +465,7 @@
     "untitled": "제목 없음"
   },
   "archived": "보관됨",
+  "saved": "저장됨",
   "activityHeading": "활동",
   "feedTabAll": "전체",
   "feedTabComments": "댓글",
@@ -476,7 +497,6 @@
     "state": "상태",
     "type": "유형",
     "labels": "라벨",
-    "labelCount": "{count, plural, one {라벨 #개} other {라벨 #개}}",
     "noMember": "설정되지 않음",
     "pickMember": "멤버 선택…",
     "noCandidates": "선택할 수 있는 멤버가 없습니다."
@@ -491,6 +511,10 @@
     "add": "{name}을(를) 구독자로 추가",
     "remove": "{name}을(를) 구독자에서 제거",
     "watchingCount": "{count, plural, =0 {구독자 없음} one {구독자 #명} other {구독자 #명}}"
+  },
+  "favorite": {
+    "add": "즐겨찾기에 추가",
+    "remove": "즐겨찾기에서 제거"
   },
   "effects": {
     "cleared": "지워짐",
@@ -559,6 +583,7 @@
     "toolTime": "도구 {duration}",
     "stepErrors": "{count, plural, other {오류 #개}}",
     "modelCall": "모델 호출",
+    "thinking": "사고 과정",
     "runsCount": "{count, plural, other {#회 실행}}",
     "noResultYet": "에이전트가 응답하면 결과가 표시됩니다.",
     "noResult": "응답 없이 실행이 종료되었습니다.",
@@ -633,5 +658,6 @@
     "attemptNotRecorded": "이 시도에는 기록된 단계가 없습니다.",
     "contextTokens": "{size} 토큰",
     "tokensSplit": "입력 {input} · 출력 {output}"
-  }
+  },
+  "hiddenParents": "다른 상위 이슈"
 }

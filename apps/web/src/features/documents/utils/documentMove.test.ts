@@ -6,6 +6,8 @@ import {
   applyOptimisticDocumentMove,
   documentMoveParents,
   documentMoveToParent,
+  documentStepTarget,
+  documentSubpages,
   projectedDocumentMove,
 } from './documentMove';
 
@@ -13,6 +15,37 @@ const page = (id: number, parentId: number | null, position: number): ProjectDoc
   ({ id, parentId, position, version: 1, title: `Page ${id}` }) as ProjectDocumentSummary;
 
 describe('projectedDocumentMove', () => {
+  it('places a page from another tree on the side of the target it was dropped on', () => {
+    const one = page(1, null, 0);
+    const two = page(2, null, 1);
+    const incoming = page(9, null, 0);
+    const move = (after: boolean) =>
+      projectedDocumentMove({
+        source: incoming,
+        target: two,
+        deltaX: 0,
+        ordered: [one, two],
+        byParent: new Map([[null, [one, two]]]),
+        byId: new Map([
+          [1, one],
+          [2, two],
+        ]),
+        after,
+      });
+    assert.deepEqual(move(false), {
+      parentId: null,
+      position: 0.5,
+      previousSiblingId: 1,
+      nextSiblingId: 2,
+    });
+    assert.deepEqual(move(true), {
+      parentId: null,
+      position: 2,
+      previousSiblingId: 2,
+      nextSiblingId: null,
+    });
+  });
+
   it('indents a page below the target when dragged toward the content', () => {
     const one = page(1, null, 0);
     const two = page(2, null, 1);
@@ -122,6 +155,69 @@ describe('projectedDocumentMove', () => {
       previousSiblingId: target.id,
       nextSiblingId: next.id,
     });
+  });
+});
+
+describe('a page whose parent is not in the tree', () => {
+  const first = page(1, null, 1024);
+  const loose = page(3, 99, 1500);
+  const second = page(2, null, 2048);
+  const last = page(4, null, 3072);
+  const tree = {
+    ordered: [first, loose, second, last],
+    byParent: new Map<number | null, ProjectDocumentSummary[]>([
+      [null, [first, loose, second, last]],
+    ]),
+    byId: new Map([first, loose, second, last].map((item) => [item.id, item])),
+  };
+
+  it('anchors a drop beside it at the top level', () => {
+    assert.deepEqual(projectedDocumentMove({ source: last, target: loose, deltaX: 0, ...tree }), {
+      parentId: null,
+      position: 1262,
+      previousSiblingId: 1,
+      nextSiblingId: 3,
+    });
+  });
+
+  it('steps among the pages at the top level', () => {
+    assert.deepEqual(adjacentDocumentMove({ source: loose, direction: -1, ...tree }), {
+      parentId: null,
+      position: 1023,
+      previousSiblingId: null,
+      nextSiblingId: 1,
+    });
+  });
+});
+
+describe('pinned pages', () => {
+  // Shown first among their siblings, so the list reads pinned, first, last.
+  const pinned = { ...page(5, null, 2048), isPinned: true, pinPosition: 0 };
+  const first = page(1, null, 1024);
+  const last = page(2, null, 3072);
+  const tree = {
+    ordered: [pinned, first, last],
+    byParent: new Map<number | null, ProjectDocumentSummary[]>([[null, [pinned, first, last]]]),
+    byId: new Map([pinned, first, last].map((item) => [item.id, item])),
+  };
+
+  it('takes no page beside a pinned one and keeps a pinned page in its place', () => {
+    assert.equal(projectedDocumentMove({ source: last, target: pinned, deltaX: 0, ...tree }), null);
+    assert.equal(projectedDocumentMove({ source: pinned, target: last, deltaX: 0, ...tree }), null);
+  });
+
+  it('still nests a page under a pinned one', () => {
+    assert.equal(
+      projectedDocumentMove({ source: last, target: pinned, deltaX: 32, ...tree })?.parentId,
+      pinned.id,
+    );
+  });
+
+  it('steps only among the pages that are not pinned', () => {
+    const siblings = tree.byParent.get(null)!;
+    assert.equal(documentStepTarget(first, -1, siblings), null);
+    assert.equal(documentStepTarget(last, -1, siblings), first);
+    assert.equal(documentStepTarget(pinned, 1, siblings), null);
   });
 });
 
@@ -335,5 +431,13 @@ describe('documentMoveToParent', () => {
       previousSiblingId: 2,
       nextSiblingId: null,
     });
+  });
+});
+
+describe('documentSubpages', () => {
+  it('lists the pages under a page at any depth', () => {
+    const pages = [page(1, null, 0), page(2, 1, 0), page(3, 2, 0), page(4, 1, 1), page(5, null, 1)];
+    assert.equal(documentSubpages(1, pages).length, 3);
+    assert.deepEqual(documentSubpages(5, pages), []);
   });
 });

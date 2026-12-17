@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Hash } from 'lucide-react';
 import type { IssueSearchHit } from '@/lib/api/endpoints/issues';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useIssueSearchQuery } from '@/services/issues.service';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import { useIssueSearchQuery, useOtherProjectIssueSearch } from '@/services/issues.service';
+import { useProjectsQuery } from '@/services/projects.service';
 import {
   CommandDialog,
   CommandEmpty,
@@ -12,11 +14,13 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import ArchivedBadge from '@/components/common/ArchivedBadge';
+import SourceMark from '@/components/common/git/SourceMark';
 import { useTranslations } from 'next-intl';
 
-// Picks one of the project's issues, searched server-side (archived included).
-// `exclude` drops the issues this particular pick cannot accept, so only the
-// choices the caller can act on are offered.
+// Picks one of the project's issues, searched server-side (archived included). With no
+// `projectKey` it searches every project of the current workspace. `exclude` drops the issues
+// this particular pick cannot accept, so only the choices the caller can act on are offered.
+// `onPick` also gets the ref of the picked issue's project.
 export default function IssuePickerDialog({
   projectKey,
   title,
@@ -25,11 +29,11 @@ export default function IssuePickerDialog({
   onPick,
   onClose,
 }: {
-  projectKey: string;
+  projectKey: string | null;
   title: string;
   prompt: string;
-  exclude?: (hit: IssueSearchHit) => boolean;
-  onPick: (hit: IssueSearchHit) => void;
+  exclude?: (hit: IssueSearchHit, projectRef: string) => boolean;
+  onPick: (hit: IssueSearchHit, projectRef: string) => void;
   onClose: () => void;
 }) {
   const t = useTranslations('issue.linkDialog');
@@ -37,8 +41,21 @@ export default function IssuePickerDialog({
 
   // One request per burst of keystrokes, as in the command palette.
   const debounced = useDebouncedValue(query, 250);
-  const search = useIssueSearchQuery(projectKey, debounced, { enabled: true });
-  const hits = (search.data ?? []).filter((hit) => !exclude?.(hit));
+  const ws = useWorkspaceSlug();
+  const inProject = useIssueSearchQuery(projectKey, debounced, { enabled: true });
+  const inWorkspace = useOtherProjectIssueSearch(
+    debounced,
+    { key: null, id: null },
+    { enabled: projectKey == null },
+  );
+  const projects = useProjectsQuery().data;
+  const found: (IssueSearchHit & { projectRef: string })[] =
+    projectKey == null
+      ? inWorkspace.hits.filter((hit) =>
+          projects?.some((one) => one.ref === hit.projectRef && one.workspaceSlug === ws),
+        )
+      : (inProject.data ?? []).map((hit) => ({ ...hit, projectRef: projectKey }));
+  const hits = found.filter((hit) => !exclude?.(hit, hit.projectRef));
 
   return (
     // The results are already filtered and ordered by the server, so cmdk must not
@@ -55,10 +72,15 @@ export default function IssuePickerDialog({
         <CommandEmpty>{query.trim() ? t('noMatches') : t('typeToSearch')}</CommandEmpty>
         <CommandGroup>
           {hits.map((hit) => (
-            <CommandItem key={hit.id} value={String(hit.id)} onSelect={() => onPick(hit)}>
+            <CommandItem
+              key={hit.id}
+              value={String(hit.id)}
+              onSelect={() => onPick(hit, hit.projectRef)}
+            >
               <Hash />
               <span className="flex-1 truncate">{hit.title}</span>
               {hit.archived && <ArchivedBadge />}
+              {hit.source && <SourceMark source={hit.source} />}
               <span className="shrink-0 font-mono text-xs text-muted-foreground">
                 {hit.identifier}
               </span>

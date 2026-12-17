@@ -9,9 +9,11 @@ import {
   deleteAttachment,
 } from '@/lib/api/endpoints/attachments';
 import { qk } from '@/services/queryKeys';
+import { useMediaVersions } from '@/context/mediaVersions';
 
-export function useAttachmentsQuery(id: number) {
-  return useQuery({ queryKey: qk.attachments(id), queryFn: () => listAttachments(id) });
+// With `enabled` false it only reads what another reader loaded, and follows its updates.
+export function useAttachmentsQuery(id: number, enabled = true) {
+  return useQuery({ queryKey: qk.attachments(id), queryFn: () => listAttachments(id), enabled });
 }
 
 export function useUploadAttachment() {
@@ -24,12 +26,17 @@ export function useUploadAttachment() {
   });
 }
 
+// On the hook, not on a call: the image editor that saves closes before the upload ends.
 export function useReplaceAttachment(issueId: number) {
   const qc = useQueryClient();
+  const { markReplaced } = useMediaVersions();
   return useMutation({
     mutationFn: ({ publicId, file }: { publicId: string; file: File }): Promise<Attachment> =>
       replaceAttachment(publicId, file),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.attachments(issueId) }),
+    onSuccess: (attachment) => {
+      markReplaced(attachment.url);
+      void qc.invalidateQueries({ queryKey: qk.attachments(issueId) });
+    },
   });
 }
 

@@ -6,8 +6,7 @@ import { clearLimits, setLimits } from '#tests/helpers/limits';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
 
-// GET /initiatives/search: title search over every project the caller may read
-// initiatives in.
+// GET /initiatives/search: title search over the initiatives the caller sees.
 
 async function setup() {
   await signUpTestUser();
@@ -37,7 +36,16 @@ describe('initiative search', () => {
   beforeEach(resetDb);
   afterEach(clearLimits);
 
-  it('matches titles in every project of the caller, newest first, each with its project', async () => {
+  it('refuses a query longer than 200 characters and searches a NUL as text', async () => {
+    const { api } = await setup();
+    expect((await search(api, { q: 'a'.repeat(200) })).status).toBe(200);
+    expect((await search(api, { q: 'a'.repeat(201) })).status).toBe(400);
+    const nul = await search(api, { q: 'a\u0000b' });
+    expect(nul.status).toBe(200);
+    expect(nul.data).toEqual([]);
+  });
+
+  it('matches titles across the caller’s teams, newest first, each with its lead team', async () => {
     const { api } = await setup();
     const launch = await createInitiative(api, 'MKT', 'Zephyr launch');
     await createInitiative(api, 'OPS', 'zephyr rollout');
@@ -49,9 +57,8 @@ describe('initiative search', () => {
     expect(res.data![1]).toEqual({
       id: launch.id,
       title: 'Zephyr launch',
-      projectId: launch.projectId,
-      projectRef: expect.stringMatching(/\.MKT$/),
-      projectKey: 'MKT',
+      workspaceId: launch.workspaceId,
+      teamId: launch.teamId,
     });
 
     await api.initiatives({ initiativeId: launch.id }).patch({ title: 'Zephyr launch v2' });
@@ -69,13 +76,21 @@ describe('initiative search', () => {
     expect(titles(await search(api, { q: '50%' }))).toEqual(['Grow 50% faster']);
   });
 
-  it('narrows to one project with projectId', async () => {
-    const { api } = await setup();
+  it('narrows to the list of one project with projectId', async () => {
+    const { user, api } = await setup();
     await createInitiative(api, 'MKT', 'Shared goal');
     await createInitiative(api, 'OPS', 'Shared goal ops');
+    const design = (
+      await api.teams.post({ name: 'Design', slug: 'design', workspaceId: user.workspaceId! })
+    ).data!;
+    await api.teams({ teamId: design.id }).projects.post({ key: 'DES', name: 'Design' });
+    await createInitiative(api, 'DES', 'Shared goal design');
 
     const mkt = await projectId(api, 'MKT');
-    expect(titles(await search(api, { q: 'shared', projectId: mkt }))).toEqual(['Shared goal']);
+    expect(titles(await search(api, { q: 'shared', projectId: mkt }))).toEqual([
+      'Shared goal ops',
+      'Shared goal',
+    ]);
   });
 
   it("leaves out another person's projects, also when named by projectId", async () => {
@@ -103,17 +118,22 @@ describe('initiative search', () => {
     const asReader = await addProjectMember(api, 'MKT', reader.data!.id);
     const asIssuesOnly = await addProjectMember(api, 'OPS', issuesOnly.data!.id);
 
-    expect(titles(await search(asReader, { q: 'shared' }))).toEqual(['Shared plan']);
+    // Both are led by the team of MKT.
+    expect(titles(await search(asReader, { q: 'shared' }))).toEqual([
+      'Shared runbook',
+      'Shared plan',
+    ]);
     expect((await search(asIssuesOnly, { q: 'shared' })).data).toEqual([]);
   });
 
-  it('leaves out a project with initiatives turned off', async () => {
+  it('finds nothing for a person whose only project has initiatives turned off', async () => {
     const { api } = await setup();
-    await createInitiative(api, 'MKT', 'Quiet plan');
     await createInitiative(api, 'OPS', 'Quiet runbook');
-    await api.projects({ projectKey: 'OPS' }).settings.patch({ features: { initiatives: false } });
+    const asMember = await addProjectMember(api, 'OPS');
+    expect(titles(await search(asMember, { q: 'quiet' }))).toEqual(['Quiet runbook']);
 
-    expect(titles(await search(api, { q: 'quiet' }))).toEqual(['Quiet plan']);
+    await api.projects({ projectKey: 'OPS' }).settings.patch({ features: { initiatives: false } });
+    expect((await search(asMember, { q: 'quiet' })).data).toEqual([]);
   });
 
   it('leaves out a workspace whose limits block initiatives, whatever the project stored', async () => {
@@ -124,13 +144,13 @@ describe('initiative search', () => {
     expect((await search(api, { q: 'paid' })).data).toEqual([]);
   });
 
-  it('finds the initiatives of an archived project only when it is named', async () => {
+  it('keeps finding a team’s initiative made in a project archived since', async () => {
     const { api } = await setup();
     await createInitiative(api, 'MKT', 'Old plan');
     const mkt = (await api.projects({ projectKey: 'MKT' }).get()).data!.project;
     await api.teams({ teamId: mkt.teamId }).projects({ projectId: mkt.id }).archive.post();
 
-    expect((await search(api, { q: 'old' })).data).toEqual([]);
+    expect(titles(await search(api, { q: 'old' }))).toEqual(['Old plan']);
     expect(titles(await search(api, { q: 'old', projectId: mkt.id }))).toEqual(['Old plan']);
   });
 

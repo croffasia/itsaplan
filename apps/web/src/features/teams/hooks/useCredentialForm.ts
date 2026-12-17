@@ -41,6 +41,23 @@ function seedValues(
   return out;
 }
 
+// The body a check or a save sends. A blank secret keeps the stored one. A plain field
+// emptied on edit is sent empty, which clears its stored value.
+export function credentialBody(
+  schema: ConfigField[],
+  values: Record<string, CredentialFieldValue>,
+  existing: IntegrationCredential | null,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const field of schema) {
+    const v = values[field.key];
+    if (field.type === 'boolean') out[field.key] = v === true;
+    else if (typeof v === 'string' && v.trim() !== '') out[field.key] = v.trim();
+    else if (field.type !== 'secret' && existing?.redacted[field.key] != null) out[field.key] = '';
+  }
+  return out;
+}
+
 // The credential form of the integration `meta`, built from its credentialSchema.
 // Each integration keeps its own draft, so picking another one in the catalog and
 // coming back keeps what was typed. A credential is validated with its service before it
@@ -92,16 +109,6 @@ export function useCredentialForm(
   const canCheck = filled && !busy && !checking;
   const canSubmit = filled && !busy && !checking && passed;
 
-  function buildCredential(schema: ConfigField[]): Record<string, unknown> {
-    const out: Record<string, unknown> = {};
-    for (const field of schema) {
-      const v = values[field.key];
-      if (field.type === 'boolean') out[field.key] = v === true;
-      else if (typeof v === 'string' && v.trim() !== '') out[field.key] = v.trim();
-    }
-    return out;
-  }
-
   async function validate() {
     if (!canCheck || !meta || !draft) return;
     const key = meta.key;
@@ -110,7 +117,7 @@ export function useCredentialForm(
       const result = await checkCredential.mutateAsync({
         integrationKey: key,
         credentialId: existing?.id ?? null,
-        credential: buildCredential(meta.credentialSchema),
+        credential: credentialBody(meta.credentialSchema, values, existing),
       });
       // An answer about values edited while it was on its way says nothing about them.
       setDrafts((prev) => {
@@ -128,7 +135,7 @@ export function useCredentialForm(
     if (!canSubmit || !meta || !draft) return;
     setBusy(true);
     const label = draft.label.trim() || null;
-    const credential = buildCredential(meta.credentialSchema);
+    const credential = credentialBody(meta.credentialSchema, values, existing);
     try {
       if (isEdit) {
         await update.mutateAsync({ id: existing.id, patch: { label, credential } });

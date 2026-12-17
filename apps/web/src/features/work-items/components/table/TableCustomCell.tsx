@@ -3,6 +3,7 @@ import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import { formatDateTimeRange, formatShortDate } from '@/utils/dates';
+import Avatar from '@/components/common/Avatar';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { PersonValue } from '../shared/PersonValue';
 import { MarkdownCell } from './MarkdownCell';
@@ -50,6 +51,26 @@ export function TableCustomCell({
       <PersonValue
         person={typeof entry?.value === 'string' ? maps.assigneeById.get(entry.value) : undefined}
       />
+    );
+  }
+
+  if (field.fieldType === 'multi_member') {
+    const people = (entry?.userIds ?? []).flatMap((id) => maps.assigneeById.get(id) ?? []);
+    if (people.length <= 1) return <PersonValue person={people[0]} />;
+    return (
+      <div className="flex min-w-0 items-center gap-1.5 text-xs">
+        <span className="flex shrink-0 -space-x-1.5 rtl:space-x-reverse">
+          {people.slice(0, 4).map((person) => (
+            <Avatar
+              key={person.userId}
+              name={person.name}
+              image={person.image}
+              className="size-4 text-[8px] ring-2 ring-background"
+            />
+          ))}
+        </span>
+        <span className="truncate">{people.map((person) => person.name).join(', ')}</span>
+      </div>
     );
   }
 

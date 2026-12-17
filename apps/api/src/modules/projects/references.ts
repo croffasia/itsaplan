@@ -51,6 +51,7 @@ function valueKind(field: unknown, refs: References): ReferenceKind | null {
       return 'label';
     case 'assignee':
     case 'delegate':
+    case 'creator':
       return 'person';
     case 'initiative':
       return 'initiative';
@@ -61,7 +62,7 @@ function valueKind(field: unknown, refs: References): ReferenceKind | null {
   if (fieldId == null) return null;
   const type = refs.fieldType(fieldId);
   if (type === 'select' || type === 'multi_select') return 'option';
-  return type === 'member' ? 'person' : null;
+  return type === 'member' || type === 'multi_member' ? 'person' : null;
 }
 
 // A condition on a dropped field goes, and so does one that loses every value it had. A
@@ -95,9 +96,10 @@ const GROUP_KINDS: Record<string, ReferenceKind> = {
   d: 'person',
 };
 
-// The keys of groupKeyOf in the web app: c<columnId>, t<typeId>, i<initiativeId>,
+// The group keys of buildGroups in the web app: c<columnId>, t<typeId>, i<initiativeId>,
 // y<cycleId>, a<userId>, d<userId>, f<fieldId>u<userId> and f<fieldId>-none name
-// something; 'all', a priority (p<priority>) and the other *-none buckets do not.
+// something; 'all', a priority (p<priority>), a source (s:<source>) and the other *-none
+// buckets do not.
 function mapGroupKey(key: unknown, refs: References): unknown {
   if (typeof key !== 'string' || key === 'all') return key;
   const member = /^f(\d+)(?:u(.+)|-none)$/.exec(key);

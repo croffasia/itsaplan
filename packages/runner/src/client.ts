@@ -13,6 +13,11 @@ export interface Run {
   systemPrompt: string;
   issueId: number | null;
   issueIdentifier: string | null;
+  // The session to resume for a run that continues its thread; absent from an older server.
+  sessionId?: string | null;
+  // Whether the server accepts reasoning events; absent from an older server, which
+  // refuses them.
+  thinkingEvents?: boolean;
 }
 
 // `prompt` carries the conversation so far framed into a task — unless `sessionId` is set,
@@ -95,6 +100,7 @@ export class Client {
       output?: string;
       error?: string;
       usage?: ContextUsage | null;
+      sessionId?: string;
     },
   ): Promise<void> {
     await this.post(`/agent-runs/${runId}/result`, result);

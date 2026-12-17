@@ -1,13 +1,13 @@
 import {
   Blocks,
-  BookOpenText,
+  File,
   ChevronRight,
-  FolderKanban,
+  Box,
   Lock,
-  RefreshCw,
-  SquareKanban,
+  CirclePlay,
+  Copy,
   StickyNote,
-  Target,
+  Navigation2,
   type LucideIcon,
 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -20,12 +20,12 @@ import { agentActionGroupIcons } from '@/cloud';
 import { AgentActionRow } from './AgentActionRow';
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
-  issues: SquareKanban,
-  initiatives: Target,
-  cycles: RefreshCw,
-  documents: BookOpenText,
+  issues: Copy,
+  initiatives: Navigation2,
+  cycles: CirclePlay,
+  documents: File,
   notes: StickyNote,
-  project: FolderKanban,
+  project: Box,
   ...agentActionGroupIcons,
 };
 

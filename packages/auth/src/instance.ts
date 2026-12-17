@@ -157,6 +157,24 @@ export function admittedPastGate(
   return registrationAdmission(email, ctx);
 }
 
+// Whether a person other than god may get a workspace of their own, as personalWorkspaces in
+// the auth settings asks. Off until a build that lets people own workspaces turns it on;
+// while off, everyone but god works in the teams they are added to, and the workspaces
+// people already own stay as they are.
+let personalWorkspacesAllowed = false;
+
+export function setPersonalWorkspaces(on = true): void {
+  personalWorkspacesAllowed = on;
+}
+
+export function personalWorkspacesAvailable(): boolean {
+  return personalWorkspacesAllowed;
+}
+
+export async function personalWorkspacesOn(): Promise<boolean> {
+  return personalWorkspacesAllowed && (await getAuthSettings()).personalWorkspaces;
+}
+
 export async function getAuthSettings(): Promise<AuthSettings> {
   const stored = await getSetting<Partial<AuthSettings>>(AUTH_SETTING_KEY);
   // Merge over the default so a value written before a field was added stays valid.
@@ -535,17 +553,18 @@ export interface ScimSettingsDto {
 }
 
 // The instance's provider is god's and acts on the whole instance: it sees and
-// deactivates every account, and a deactivated account cannot sign in. A hosted build
-// also lets every workspace owner set up a provider of their own, which decides who is
-// in their workspace, nothing more.
-let scimPerWorkspace = false;
+// deactivates every account, and a deactivated account cannot sign in. A build may also
+// let workspace owners set up a provider of their own, which decides who is in their
+// workspace, nothing more: in every workspace, or in those a function picks, as a build
+// whose workspaces are on plans of their own does.
+let scimPerWorkspace: (workspaceId: number) => boolean = () => false;
 
-export function setWorkspaceScim(on = true): void {
-  scimPerWorkspace = on;
+export function setWorkspaceScim(on: boolean | ((workspaceId: number) => boolean) = true): void {
+  scimPerWorkspace = typeof on === 'function' ? on : () => on;
 }
 
-export function workspaceScim(): boolean {
-  return scimPerWorkspace;
+export function workspaceScim(workspaceId: number): boolean {
+  return scimPerWorkspace(workspaceId);
 }
 
 // True for an account the instance's identity provider or god deactivated
@@ -564,9 +583,9 @@ export async function accountsManagedByScim(): Promise<boolean> {
 }
 
 // The workspaces that set up SCIM of their own, read from the redacted mirror. Their own
-// provider decides who is in them, so the instance's groups grant nothing there.
+// provider decides who is in them, so the instance's groups grant nothing there, also while
+// the build takes their tokens only for removals (verifyScimToken).
 export async function workspacesWithOwnScim(): Promise<number[]> {
-  if (!scimPerWorkspace) return [];
   const rows = await db
     .select({ key: appSecret.key })
     .from(appSecret)
@@ -644,15 +663,18 @@ async function tokenOpens(workspaceId: number | null, candidate: string): Promis
 }
 
 // The provider a token opens: the instance's (workspaceId null) or a workspace's, or
-// null when it opens none.
+// null when it opens none. While SCIM per workspace is off, a workspace's token only takes
+// people and group members out (removalsOnly), so a provider that set people up there can
+// still take them out.
 export async function verifyScimToken(
   candidate: string,
-): Promise<{ workspaceId: number | null } | null> {
-  if (await tokenOpens(null, candidate)) return { workspaceId: null };
+): Promise<{ workspaceId: number | null; removalsOnly: boolean } | null> {
+  if (await tokenOpens(null, candidate)) return { workspaceId: null, removalsOnly: false };
   const named = candidate.match(SCIM_TOKEN_WORKSPACE)?.[1];
-  if (!scimPerWorkspace || !named) return null;
+  if (!named) return null;
   const workspaceId = Number(named);
-  return (await tokenOpens(workspaceId, candidate)) ? { workspaceId } : null;
+  if (!(await tokenOpens(workspaceId, candidate))) return null;
+  return { workspaceId, removalsOnly: !scimPerWorkspace(workspaceId) };
 }
 
 // ── Invites ───────────────────────────────────────────────────────────────────

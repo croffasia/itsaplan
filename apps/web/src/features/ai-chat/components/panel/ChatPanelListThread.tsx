@@ -12,14 +12,16 @@ export function ChatPanelListThread({
   projectKey,
   thread,
   agentName,
+  agentImage,
   active,
   query,
   onSelect,
   onDelete,
 }: {
-  projectKey: string;
+  projectKey: string | null;
   thread: AiChatThread;
   agentName: string;
+  agentImage: string | null;
   active: boolean;
   query: string;
   onSelect: () => void;
@@ -39,6 +41,7 @@ export function ChatPanelListThread({
     <ChatPanelListItem
       title={thread.title ?? t('untitledThread')}
       agentName={agentName}
+      agentImage={agentImage}
       snippet={thread.snippet}
       when={isToday ? formatTime(thread.updatedAt) : formatShortDate(thread.updatedAt)}
       active={active}

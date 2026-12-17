@@ -76,6 +76,11 @@ resolves it.
      credential is saved unchecked.
    - `credentialOptional`: its tools also run with no credential, on the service's
      keyless tier.
+   - `groups`: groups of its tools, named as the tools' `group`, that the add-tool dialog
+     folds under the integration's row, each with a description and an icon. Their tools
+     are added on the integration's one credential, as for a service that reads many
+     platforms on one key.
+   - `recommended`: lists it first in its section of the add-tool dialog, with a star.
    - `help` on a credential field: markdown shown behind a "?" by the field's label.
 
 2. Register it in `src/registry.ts`. This is the one manual step: import the

@@ -22,6 +22,7 @@ import {
   type WorkspaceSlackConfig,
 } from '@repo/db';
 import { HttpError, iso, pgErrorCode } from '#shared/lib';
+import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 
 // Slack notifications. The instance app is set up in god mode, and a workspace may send
 // through an app of its own instead; the stored shapes and the reader that picks the app
@@ -203,6 +204,7 @@ export async function slackAppsByWorkspace(workspaceIds: number[]): Promise<Map<
 async function slackAppsForUser(
   userId: string,
 ): Promise<Map<string, { app: SlackApp; projectId: number }>> {
+  const open = await outsideLockedWorkspaces(project.id);
   const rows = await db
     .select({
       workspaceId: team.workspaceId,
@@ -211,7 +213,7 @@ async function slackAppsForUser(
     .from(projectMember)
     .innerJoin(project, eq(project.id, projectMember.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(and(eq(projectMember.userId, userId), isNull(project.archivedAt)))
+    .where(and(eq(projectMember.userId, userId), isNull(project.archivedAt), open))
     .groupBy(team.workspaceId);
   const apps = await slackAppsByWorkspace(rows.map((row) => row.workspaceId));
   return new Map(

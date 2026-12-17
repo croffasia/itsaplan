@@ -1,13 +1,14 @@
 import { useRouter } from 'next/navigation';
 import {
-  BookOpenText,
+  File,
   Braces,
+  House,
   Inbox,
   LayoutDashboard,
   Server,
   Shield,
-  SquareKanban,
-  Target,
+  Copy,
+  Navigation2,
   Users,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -20,18 +21,20 @@ import {
   dashboardsPath,
   documentsPath,
   godPath,
+  homePath,
   inboxPath,
   initiativesPath,
   manageTeamsPath,
   mcpServerPath,
   membersPath,
   projectPath,
+  workSectionPath,
 } from '@/utils/paths';
-import { accountPath } from '@/utils/accountSections';
-import { AI_AGENTS_SECTION } from '@/utils/settingsSections';
-import { useAccountSections } from '@/hooks/useAccountSections';
-import { useAiTeamSections } from '@/hooks/useSettingsNavGroups';
+import { accountPath, ACCOUNT_SECTIONS } from '@/utils/accountSections';
+import { AI_AGENTS_SECTION, workSectionsAfter, type WorkAnchor } from '@/utils/settingsSections';
+import { useAiTeamSections, useWorkSections } from '@/hooks/useSettingsNavGroups';
 import { GOD_SECTIONS } from '@/utils/godSections';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
@@ -41,26 +44,28 @@ import {
   useSettingsSectionText,
 } from '@/hooks/useSectionLabels';
 import type { Command, CommandSection } from '@/utils/commands';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 // Every place the palette can navigate to, filtered by what the viewer may read.
-// The destinations mirror the sidebars one-to-one: the main nav (SidebarMainNav),
-// the project settings nav (useSettingsNavGroups, which already applies the
-// permission gate), the sidebar footer, the account pages and god mode. Grouped
-// under one "Sections" heading so a search separates them from commands and
-// issues.
+// The destinations mirror the sidebars one-to-one: the project panel, the project
+// settings nav (useSettingsNavGroups, which already applies the permission gate),
+// the rail tools, the account pages and god mode. Grouped under one "Sections"
+// heading so a search separates them from commands and issues.
 export function useNavigationCommands(projectKey: string | null): CommandSection | null {
   const t = useTranslations('nav');
   const sectionText = useSettingsSectionText();
   const godText = useGodSectionText();
   const accountLabel = useAccountSectionLabel();
-  const accountSections = useAccountSections();
   const router = useRouter();
+  const ws = useWorkspaceSlug();
   const { can } = usePermissions();
   const aiTeamSections = useAiTeamSections();
+  const workSections = useWorkSections();
   const features = useProjectFeatures();
   const { data: session } = useSession();
   const { groups } = useSettingsNavGroups(projectKey);
   const isGod = session?.user.role === 'god';
+  const godSectionOn = useGodSectionOn();
   const showApiDocs = useApiDocsVisibilityQuery().data?.visible === true;
 
   const items: Command[] = [];
@@ -69,35 +74,55 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
     items.push({ id, label, icon, keywords, run: () => router.push(href) });
   }
 
+  add('nav.home', t('home'), <House />, homePath(ws), 'start workspace');
+
   if (projectKey) {
     const key = projectKey;
-    add('nav.inbox', t('inbox'), <Inbox />, inboxPath(key), 'notifications unread');
+    add('nav.inbox', t('inbox'), <Inbox />, inboxPath(ws, key), 'notifications unread');
+    const addWork = (anchor: WorkAnchor) => {
+      for (const s of workSectionsAfter(workSections, anchor)) {
+        if (can(s.resource, s.viewAction ?? 'read'))
+          add(
+            `nav.work.${s.slug}`,
+            sectionText(s.slug).label,
+            <s.icon />,
+            workSectionPath(ws, key, s.slug),
+          );
+      }
+    };
+    addWork('inbox');
     if (features.dashboards && can('dashboards', 'read'))
-      add('nav.dashboards', t('dashboards'), <LayoutDashboard />, dashboardsPath(key), 'charts');
-    add(
-      'nav.work-items',
-      t('workItems'),
-      <SquareKanban />,
-      projectPath(key),
-      'board issues kanban',
-    );
+      add(
+        'nav.dashboards',
+        t('dashboards'),
+        <LayoutDashboard />,
+        dashboardsPath(ws, key),
+        'charts',
+      );
+    addWork('dashboards');
+    add('nav.work-items', t('workItems'), <Copy />, projectPath(ws, key), 'board issues kanban');
+    addWork('work-items');
     if (features.initiatives && can('initiatives', 'read'))
-      add('nav.initiatives', t('initiatives'), <Target />, initiativesPath(key), 'epics');
+      add('nav.initiatives', t('initiatives'), <Navigation2 />, initiativesPath(ws, key), 'epics');
+    addWork('initiatives');
+    addWork('cycles');
     if (features.documents && can('documents', 'read'))
       add(
         'nav.documents',
         t('documents'),
-        <BookOpenText />,
-        documentsPath(key),
+        <File />,
+        documentsPath(ws, key),
         'docs pages documentation',
       );
+    addWork('documents');
+    addWork('notes');
     for (const s of aiTeamSections) {
       if (can(s.resource, 'read'))
         add(
           `nav.ai-team.${s.slug}`,
           sectionText(s.slug).label,
           <s.icon />,
-          aiTeamPath(key, s.slug),
+          aiTeamPath(ws, key, s.slug),
           'ai team',
         );
     }
@@ -106,10 +131,10 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
         `nav.ai.${AI_AGENTS_SECTION.slug}`,
         sectionText(AI_AGENTS_SECTION.slug).label,
         <AI_AGENTS_SECTION.icon />,
-        aiAgentsPath(key),
+        aiAgentsPath(ws, key),
         'ai team agents',
       );
-    add('nav.members', t('members'), <Users />, membersPath(key), 'team people invite');
+    add('nav.members', t('members'), <Users />, membersPath(ws, key), 'team people invite');
     // The settings destinations, already permission-filtered by the hook the
     // settings sidebar uses. The group label is a keyword so "workflow" or
     // "automation" finds its sections.
@@ -124,10 +149,10 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
         });
       }
     }
-    if (showApiDocs) add('nav.api', t('apiDocs'), <Braces />, apiDocsPath(key), 'rest openapi');
-    add('nav.mcp', t('mcpServer'), <Server />, mcpServerPath(key), 'model context protocol');
+    add('nav.mcp', t('mcpServer'), <Server />, mcpServerPath(ws, key), 'model context protocol');
   }
 
+  if (showApiDocs) add('nav.api', t('apiDocs'), <Braces />, apiDocsPath(ws), 'rest openapi');
   add(
     'nav.manage-teams',
     t('manageTeams'),
@@ -135,7 +160,7 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
     manageTeamsPath(),
     'account rename leave projects delete copy',
   );
-  for (const s of accountSections) {
+  for (const s of ACCOUNT_SECTIONS) {
     add(
       `nav.account.${s.slug}`,
       accountLabel(s.slug),
@@ -147,8 +172,8 @@ export function useNavigationCommands(projectKey: string | null): CommandSection
 
   // Instance administration, owner account only. The API enforces the same, so
   // hiding it here is about noise, not access.
-  if (isGod) {
-    for (const s of GOD_SECTIONS) {
+  if (isGod && godSectionOn) {
+    for (const s of GOD_SECTIONS.filter((section) => godSectionOn(section.slug))) {
       add(
         `nav.god.${s.slug}`,
         t('godModeSection', { section: godText.section(s.slug).label }),

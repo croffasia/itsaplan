@@ -62,6 +62,10 @@
       "label": "Slack",
       "description": "Sends notifications as Slack direct messages."
     },
+    "discord": {
+      "label": "Discord",
+      "description": "Sends notifications as Discord direct messages."
+    },
     "email": {
       "label": "Email provider",
       "description": "The mail provider the instance sends through: password resets, address confirmation, and sign-in links."
@@ -125,8 +129,8 @@
       "description": "Send project events to external URLs, signed with a per-webhook secret."
     },
     "forms": {
-      "label": "Forms",
-      "description": "Let anyone with a link file an issue here."
+      "label": "Requests",
+      "description": "How people outside the team send the project requests."
     },
     "git": {
       "label": "Repositories",
@@ -142,7 +146,7 @@
     }
   },
   "previews": {
-    "available": "Available in Cloud and self-hosted Pro.",
+    "available": "Available in It's a Plan Pro.",
     "dashboard": {
       "title": "Dashboard",
       "description": "Activity across the teams and projects of this workspace.",
@@ -211,20 +215,21 @@
       }
     },
     "forms": {
-      "new": "New form",
-      "columns": {
-        "form": "Form",
-        "link": "Link"
+      "channels": "Channels",
+      "channelsHint": "A form on a link or your site, or the API.",
+      "queueHint": "A project page to reply to requests and turn them into issues.",
+      "queueTabs": {
+        "queued": "Waiting",
+        "snoozed": "Snoozed",
+        "decided": "Decided"
       },
-      "enabled": "Takes requests",
-      "tabs": {
-        "form": "Form",
-        "questions": "Questions",
-        "issue": "Issue",
-        "design": "Design"
+      "dock": {
+        "reply": "Reply",
+        "accept": "Accept",
+        "merge": "Merge",
+        "decline": "Decline",
+        "snooze": "Snooze"
       },
-      "questionsHint": "Name and email are always asked.",
-      "preview": "Preview",
       "name": "Your name",
       "email": "Email"
     },
@@ -253,7 +258,7 @@
       "description": "The page where people send requests to the workspace's projects and follow them.",
       "general": "General",
       "forms": "Public forms",
-      "formsHint": "The workspace's projects can publish forms anyone with the link fills in. Off, their forms and portals stop opening and the projects lose their Forms settings; nothing is deleted.",
+      "formsHint": "The workspace's projects can publish forms anyone with the link fills in. Off, their forms and portals stop opening and the projects lose their Requests settings; nothing is deleted.",
       "name": "Name",
       "nameHint": "What people see on the portal and in its emails in place of the workspace's name. Empty shows the workspace's name.",
       "address": "Address",
@@ -263,6 +268,28 @@
       "logoHint": "Shown on the portal and on the forms in place of the portal's name. One logo serves both themes.",
       "light": "Light theme",
       "dark": "Dark theme"
+    },
+    "documentTemplates": {
+      "title": "Templates",
+      "description": "Page templates and blocks every project of the workspace can start from. Only the workspace's owner and admins see this page.",
+      "pages": "Page templates",
+      "pagesPlans": "In It's a Plan Pro on the Team and Pro plans, and on every plan of It's a Plan Cloud.",
+      "blocks": "Blocks",
+      "blocksPlans": "In It's a Plan Pro on the Pro plan, and on the Business plan of It's a Plan Cloud.",
+      "columns": {
+        "name": "Name",
+        "offeredIn": "Offered in",
+        "updatedBy": "Changed by",
+        "updated": "Changed"
+      },
+      "samples": {
+        "meeting": "Meeting notes",
+        "brief": "Project brief",
+        "postmortem": "Incident postmortem",
+        "decision": "Decision record",
+        "risks": "Risks and mitigations",
+        "checklist": "Release checklist"
+      }
     }
   }
 }

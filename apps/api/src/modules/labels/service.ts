@@ -17,7 +17,7 @@ export interface LabelRow {
   color: string;
 }
 
-function mapLabel(row: typeof label.$inferSelect): LabelRow {
+export function mapLabel(row: typeof label.$inferSelect): LabelRow {
   return {
     id: row.id,
     projectId: row.projectId,
@@ -101,7 +101,7 @@ export interface LabelGroupRow {
   color: string;
 }
 
-function mapLabelGroup(row: typeof labelGroup.$inferSelect): LabelGroupRow {
+export function mapLabelGroup(row: typeof labelGroup.$inferSelect): LabelGroupRow {
   return { id: row.id, projectId: row.projectId, name: row.name, color: row.color };
 }
 

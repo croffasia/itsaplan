@@ -1,50 +1,64 @@
 import type { Cycle } from '@/lib/api/endpoints/cycles';
-import { buildDayTrack, type DayTrack } from '@/utils/timelineTrack';
-import { cycleSpan, type CycleSpan } from './cycleDates';
-import { groupCycles, type CycleGroup } from './cycleGroups';
+import { cycleSpan, type CycleSpan } from '@/utils/cycleDates';
 
 export const CYCLE_DAY_W = 12; // px per day: a two-week cycle is a legible bar
-export const CYCLE_ROW_H = 40;
-export const CYCLE_GROUP_H = 30;
 
-// The dragged label-column width is a client-only preference, kept per project.
-export function cycleLabelWidthKey(projectKey: string): string {
-  return `cycles-timeline-label-width:${projectKey}`;
+// The dragged label-column width is a client-only preference, kept per workspace.
+export function cycleLabelWidthKey(place: string): string {
+  return `cycles-timeline-label-width:${place}`;
 }
 
-// One entry per group header, then its cycles, so the sticky labels and the day
-// track share the same row order.
-export type CycleTimelineItem =
-  { kind: 'group'; group: CycleGroup } | { kind: 'cycle'; cycle: Cycle; span: CycleSpan };
-
-export interface CycleTimelineModel extends DayTrack {
-  rows: CycleTimelineItem[];
+// The cycles of one owner: a project's own cycles, or a team's team cycles, under the
+// owner's path (team, then project). The app keeps one owner's cycles apart, but an import
+// can bring cycles whose dates overlap: a cycle that overlaps an earlier one goes on a further
+// line of the lane, so no bar covers another. `line` is the cycle's line, `lines` how many the
+// lane has.
+export interface CycleLane {
+  key: string;
+  path: string[];
+  lines: number;
+  cycles: { cycle: Cycle; span: CycleSpan; line: number }[];
 }
 
-export function buildCycleTimeline({
-  cycles,
-  viewportW,
-  labelW,
-  dayW,
-}: {
-  cycles: Cycle[];
-  viewportW: number;
-  labelW: number;
-  dayW: number;
-}): CycleTimelineModel {
-  const rows: CycleTimelineItem[] = [];
+// A team's own lane before its projects' lanes, teams and projects by name.
+function byPath(a: string[], b: string[]): number {
+  return (
+    (a[0] ?? '').localeCompare(b[0] ?? '') ||
+    a.length - b.length ||
+    (a[1] ?? '').localeCompare(b[1] ?? '')
+  );
+}
+
+// The lanes of `cycles` and the dates they cover.
+export function buildCycleLanes(
+  cycles: Cycle[],
+  path: (cycle: Cycle) => string[],
+): { lanes: CycleLane[]; range: { min: Date | null; max: Date | null } } {
+  const lanes = new Map<string, CycleLane>();
   let min: Date | null = null;
   let max: Date | null = null;
-  for (const group of groupCycles(cycles)) {
-    rows.push({ kind: 'group', group });
-    for (const cycle of group.cycles) {
-      const span = cycleSpan(cycle);
-      if (!span) continue;
-      if (!min || span.start < min) min = span.start;
-      if (!max || span.end > max) max = span.end;
-      rows.push({ kind: 'cycle', cycle, span });
-    }
+  for (const cycle of cycles) {
+    const span = cycleSpan(cycle);
+    if (!span) continue;
+    if (!min || span.start < min) min = span.start;
+    if (!max || span.end > max) max = span.end;
+    const key = cycle.projectId != null ? `p${cycle.projectId}` : `t${cycle.teamId}`;
+    const lane = lanes.get(key) ?? { key, path: path(cycle), lines: 1, cycles: [] };
+    lane.cycles.push({ cycle, span, line: 0 });
+    lanes.set(key, lane);
   }
-
-  return { rows, ...buildDayTrack({ min, max, viewportW, labelW, dayW }) };
+  for (const lane of lanes.values()) {
+    lane.cycles.sort((a, b) => a.span.start.getTime() - b.span.start.getTime());
+    const lineEnds: Date[] = [];
+    for (const item of lane.cycles) {
+      const free = lineEnds.findIndex((end) => end < item.span.start);
+      item.line = free === -1 ? lineEnds.length : free;
+      lineEnds[item.line] = item.span.end;
+    }
+    lane.lines = lineEnds.length;
+  }
+  return {
+    lanes: [...lanes.values()].sort((a, b) => byPath(a.path, b.path)),
+    range: { min, max },
+  };
 }

@@ -17,8 +17,7 @@
       "cron": "حسب جدولة",
       "status": "لما مهمة تدخل حالة"
     },
-    "moreTypes": "مشغّلات أكثر في Cloud وPro",
-    "moreTypesHint": "مهام جديدة، إسنادات، وسوم، وتعليقات",
+    "moreTypes": "متاح في It's a Plan Pro",
     "taskOptional": "المهمة (اختياري)",
     "issueTaskPlaceholder": "اكتب معايير القبول في وصف المهمة.",
     "issueTaskHint": "الوكيل بيستلم المهمة واللي حصل لها. ضيف المطلوب يعمله بيها.",
@@ -40,8 +39,8 @@
     "showPresets": "عرض الجدولات الجاهزة",
     "presetEvery15Minutes": "كل 15 دقيقة",
     "presetEveryHour": "كل ساعة",
-    "presetEveryWeekdayAt9": "كل يوم عمل في 9:00 صباحًا",
-    "presetEveryDayAt9": "كل يوم في 9:00 صباحًا",
+    "presetEveryWeekdayAt9": "كل يوم عمل في {time}",
+    "presetEveryDayAt9": "كل يوم في {time}",
     "inputPlaceholder": "Every weekday at 9:00 AM أو 0 9 * * 1-5",
     "runs": "التشغيل: {description}",
     "clockLabel": "المنطقة الزمنية",
@@ -51,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "نشطة",
     "statusPaused": "متوقفة مؤقتًا",
-    "unavailable": "يتطلب Cloud أو Pro",
-    "unavailableHint": "أُنشئ باستخدام Cloud أو Pro. محفوظ كما هو، لكنه لا يعمل هنا.",
+    "unavailable": "يتطلب It's a Plan Pro",
+    "unavailableHint": "أُنشئ باستخدام It's a Plan Pro. محفوظ كما هو، لكنه لا يعمل هنا.",
     "viewTask": "عرض المهمة",
     "noRunsShort": "لا توجد تشغيلات بعد",
     "pause": "إيقاف الجدولة مؤقتًا",
@@ -87,7 +86,38 @@
     "createAgent": "إنشاء وكيل",
     "empty": "لا توجد جدولات بعد",
     "emptyHint": "اختار الوكيل والمهمة وكل قد إيه تشتغل.",
-    "deleteMessage": "الجدولة <v>{name}</v> وسجل تشغيلها هيتشالوا. مش هينفع ترجع في ده."
+    "deleteMessage": "الجدولة <v>{name}</v> وسجل تشغيلها هيتشالوا. مش هينفع ترجع في ده.",
+    "search": "ابحث بالاسم أو المهمة",
+    "noMatch": "لم يتم العثور على جدولات",
+    "noMatchHint": "جرّب بحثًا آخر أو غيّر عوامل التصفية.",
+    "filterType": "المشغّل",
+    "filterStatus": "الحالة",
+    "home": {
+      "subtitle": "جدولات الوكلاء في كل المشاريع التي يمكنك فتحها في {workspace}.",
+      "emptyHint": "تشغّل الجدولة مهمة لوكيل في أحد مشاريعك.",
+      "team": "الفريق",
+      "project": "المشروع"
+    },
+    "events": {
+      "issue": {
+        "created": "مهمة اتعملت",
+        "assigned": "مهمة اتسندت لحد",
+        "label_added": "تصنيف اتضاف"
+      },
+      "comment": {
+        "created": "تعليق اتضاف"
+      },
+      "request": {
+        "received": "طلب وصل",
+        "accepted": "طلب اتقبل",
+        "merged": "طلب اتدمج",
+        "declined": "طلب اترفض"
+      }
+    },
+    "groups": {
+      "issue": "المهمة",
+      "request": "الطلب"
+    }
   },
   "agents": {
     "empty": "لا يوجد وكلاء بعد",
@@ -118,7 +148,7 @@
       "dashboards": "رسوم بيانية ومقاييس على لوحات المعلومات المحفوظة.",
       "initiatives": "مجموعات مهام بتتابعها كشغل واحد.",
       "cycles": "فترات شغل محدّدة المدة بتتخطّط المهام جواها.",
-      "notes": "لوحات حرة من الملاحظات اللاصقة.",
+      "notes": "سبورات حرة من الملاحظات اللاصقة.",
       "subtasks": "مهام بتتقسّم لمهام فرعية تحت مهمة أصل.",
       "checklists": "قوايم خطوات بتتابعها جوه المهمة.",
       "issueStats": "المدة اللي قضتها المهمة في كل حالة.",
@@ -143,6 +173,12 @@
     "timeEstimateHint": "بيتكتب بالساعات والدقايق، مثلاً 1h 30m.",
     "timeLogging": "تسجيل الوقت",
     "timeLoggingHint": "يسجّل الأعضاء الوقت الذي يقضونه على المهمة.",
+    "checklists": "قوائم التحقق",
+    "checklistsHint": "متى يمكن إكمال المهمة.",
+    "requireClosedChecklists": "إكمال المهمة فقط عند اكتمال قوائم التحقق",
+    "requireClosedChecklistsHint": "لا يمكن نقل مهمة فيها بند غير محدَّد إلى حالة مكتملة.",
+    "statusOn": "مُفعّل",
+    "statusOff": "مُعطّل",
     "archive": "الأرشفة",
     "archiveHint": "أرشف المهام المقفولة الواقفة من زمان عشان اللوحة تفضل واضحة.",
     "completedIssues": "المهام المكتملة",
@@ -162,12 +198,14 @@
     "deleteTitle": "حذف الحالة \"{name}\"",
     "deleteConfirm": "حذف الحالة",
     "moveAndDelete": "نقل وحذف الحالة",
+    "deleteWithIssues": "{count, plural, one {حذف الحالة ومهمة واحدة} two {حذف الحالة ومهمتين} few {حذف الحالة و# مهام} other {حذف الحالة و# مهمة}}",
     "deleteNoIssues": "الحالة دي مفيهاش مهام، فهتتشال على طول.",
     "deleteHasIssues": "الحالة دي فيها {count, plural, zero {لا مهام} one {مهمة واحدة} two {مهمتين} few {# مهام} many {# مهمة} other {# مهمة}}. اختار يحصلها إيه.",
+    "deleteHasArchived": "{count, plural, =1 {الحالة دي فيها مهمة واحدة مؤرشفة. اختار يحصلها إيه.} two {الحالة دي فيها مهمتين، منهم {archived} مؤرشفة. اختار يحصلهم إيه.} few {الحالة دي فيها # مهام، منهم {archived} مؤرشفة. اختار يحصلهم إيه.} other {الحالة دي فيها # مهمة، منهم {archived} مؤرشفة. اختار يحصلهم إيه.}}",
     "moveIssues": "نقل المهام إلى حالة أخرى",
     "selectState": "اختيار حالة",
-    "stateOption": "{name} ({type})",
     "deleteIssues": "حذف المهام نهائيًا",
+    "deleteIssuesHint": "{count, plural, =1 {المهمة هتتحذف مع تعليقاتها وسجلها.} two {المهمتين هيتحذفوا مع تعليقاتهم وسجلهم.} few {الـ# مهام هيتحذفوا مع تعليقاتهم وسجلهم.} other {الـ# مهمة هيتحذفوا مع تعليقاتهم وسجلهم.}}",
     "menu": "استيراد الحالات وتصديرها",
     "copy": "نسخ الحالات",
     "paste": "لصق الحالات",
@@ -272,7 +310,8 @@
       "datetime_range": "نطاق تاريخ ووقت",
       "select": "اختيار",
       "multi_select": "اختيار متعدد",
-      "member": "عضو"
+      "member": "عضو",
+      "multi_member": "أعضاء"
     },
     "global": "عام (كل الأنواع)",
     "globalShort": "عام",
@@ -329,6 +368,7 @@
       "thenSet": "ثم يضبط"
     },
     "when": "متى",
+    "whenAny": "عند تحقق أي من",
     "alwaysAvailable": "متاح دائمًا",
     "noChanges": "لا تغييرات",
     "edit": "تعديل الإجراء",
@@ -339,15 +379,14 @@
     "deleteMessage": "الإجراء ده هيتشال من كل المهام. مش هينفع ترجع في ده.",
     "dialogNew": "إجراء جديد",
     "dialogEdit": "تعديل الإجراء",
-    "dialogHint": "اختار أيقونة، وسمّي الإجراء، وحدد المهام اللي هيشتغل عليها وهيغيّر إيه.",
     "namePlaceholder": "اسم الإجراء (مثل: موافقة)",
     "availableWhen": "متاح عندما",
-    "noConditions": "لا توجد شروط. متاح دائمًا.",
+    "addCondition": "شرط",
     "thenSet": "ثم يضبط",
+    "preview": "على مهمة:",
     "create": "إنشاء إجراء",
     "creating": "جارٍ الإنشاء…",
     "save": "حفظ الإجراء",
-    "addField": "إضافة حقل",
     "removeField": "إزالة الحقل",
     "icon": "أيقونة الإجراء",
     "searchIcons": "بحث في الأيقونات",
@@ -357,13 +396,13 @@
   "webhooks": {
     "new": "خطاف ويب جديد",
     "emptyTitle": "لا توجد خطافات ويب بعد",
-    "emptyHint": "حدد رابط الحمولة واختار الأحداث اللي عايز تبعتها.",
+    "emptyHint": "حدد عنوان URL واختر الأحداث التي تريد إرسالها.",
     "columns": {
-      "endpoint": "نقطة النهاية",
+      "endpoint": "URL",
       "events": "الأحداث"
     },
     "active": "نشط",
-    "disabled": "معطّل",
+    "disabled": "غير نشط",
     "hideSecret": "إخفاء السر",
     "revealSecret": "إظهار السر",
     "copySecret": "نسخ السر",
@@ -379,8 +418,8 @@
     "deleteMessage": "التسليم لـ <v>{url}</v> هيقف. مش هينفع ترجع في ده.",
     "dialogNew": "خطاف ويب جديد",
     "dialogEdit": "تعديل خطاف الويب",
-    "dialogHint": "حدد رابط الحمولة واختار أحداث المشروع اللي عايز تبعتها.",
-    "payloadUrl": "رابط الحمولة",
+    "dialogHint": "يُرسَل كل حدث مختار إلى عنوان URL كطلب POST موقّع.",
+    "payloadUrl": "URL",
     "events": "الأحداث",
     "create": "إنشاء خطاف ويب",
     "creating": "جارٍ الإنشاء…",
@@ -390,14 +429,74 @@
     "endOfHistory": "نهاية السجل",
     "queued": "في الطابور",
     "attempts": "·{count} محاولة",
-    "sent": "أُرسل",
+    "sent": "الطلب",
     "response": "الاستجابة",
     "responseWithStatus": "الاستجابة · HTTP {status}",
-    "noResponse": "(لا استجابة)",
+    "noResponse": "فارغ",
     "statuses": {
       "success": "نجح",
       "failed": "فشل",
       "pending": "قيد الانتظار"
+    },
+    "signingSecret": "سر التوقيع",
+    "showExample": "مثال على {event}",
+    "exampleSignature": "يحمل كل طلب <c>X-Itsaplan-Signature: t=…,v1=…</c>. <c>t</c> هو وقت Unix بالثواني. <c>v1</c> هو HMAC-SHA256 بصيغة hex لـ <c>t</c> ونقطة والجسم الخام، ومفتاحه سر التوقيع.",
+    "eventGroups": {
+      "issue": "عناصر العمل",
+      "comment": "التعليقات",
+      "agent_run": "تشغيلات الوكلاء"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "إنشاء",
+          "hint": "أُنشئ عنصر عمل."
+        },
+        "updated": {
+          "label": "تحديث",
+          "hint": "تغيّر أي حقل في عنصر العمل، ويشمل ذلك الأرشفة والاستعادة."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "حُذف عنصر عمل. يحمل الطلب العنصر كما كان آخر مرة."
+        },
+        "assigned": {
+          "label": "إسناد",
+          "hint": "تغيّر المسؤول. يُرسَل issue.updated أيضًا."
+        },
+        "state_changed": {
+          "label": "تغيير الحالة",
+          "hint": "انتقل العنصر إلى عمود آخر. يُرسَل issue.updated أيضًا."
+        },
+        "label_changed": {
+          "label": "تغيير التسميات",
+          "hint": "أُضيفت تسميات أو أُزيلت. يسردها labelChange."
+        },
+        "link_changed": {
+          "label": "تغيير الروابط",
+          "hint": "أُضيف ربط بين عنصرين أو أُزيل. يُرسَل مرة لكل عنصر. لا يُرسَل issue.updated."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "إنشاء",
+          "hint": "نُشر تعليق."
+        },
+        "updated": {
+          "label": "تحديث",
+          "hint": "تغيّر نص تعليق."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "حُذف تعليق."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "انتهاء",
+          "hint": "انتهى تشغيل وكيل: success أو failed أو canceled. لا يتضمن ما أعاده الوكيل."
+        }
+      }
     }
   },
   "git": {
@@ -414,31 +513,32 @@
     "hintGithub": "أضف webhook وفعّل <b>Pull requests</b> و<b>Check runs</b> وأحداث إنشاء/حذف الفروع.",
     "hintGitlab": "أضف webhook وفعّل أحداث <b>Merge request</b> و<b>Pipeline</b> و<b>Push</b>.",
     "hintGitea": "أضف webhook من نوع <b>Gitea</b> أو <b>Forgejo</b> وفعّل طلبات السحب وإنشاء/حذف الفروع.",
-    "hintBitbucket": "أضف webhook وفعّل أحداث طلبات السحب وإنشاء الفروع وحذفها.",
+    "hintBitbucket": "أضف webhook وفعّل أحداث Repository Push وأحداث Pull Request: Created وUpdated وMerged وDeclined.",
     "cliHint": "محتاج <link>GitHub CLI</link>. حط اسم مستودعك مكان <code>{placeholder}</code> وشغّل الأمر في الطرفية.",
     "gitlabCliHint": "محتاج <link>GitLab CLI</link>. شغّل الأمر من مجلد المستودع.",
     "commandCopied": "الأمر اتنسخ. حط اسم مستودعك مكان owner/repo وشغّله.",
     "nativeConnections": "اتصالات مزوّدي Git",
-    "nativeConnectionsRecommended": "اتصالات مزوّدي Git · موصى به",
+    "nativeDescription": "حسابات على خدمات المستودعات. تختار المشاريع مستودعاتها منها.",
+    "nativeEmpty": "لا توجد خدمات متصلة بعد. تتزامن المشاريع مع المستودعات عبر الحسابات المتصلة هنا.",
     "nativeConnectionsHint": "فوّض مزوّد Git، واختر المستودعات، ودع Plan يضبط خطافات الويب تلقائيًا.",
-    "nativeConnectProvider": "ربط {provider}",
     "nativeAskTeamManager": "اطلب من مالك الفريق أو مديره ربط حساب مزوّد.",
-    "nativeConnectTitle": "ربط {provider}",
+    "nativeConnectHostTitle": "ربط خدمة مستودعات",
+    "nativeConnectHostHint": "تختار المشاريع مستودعاتها من هذا الحساب.",
     "nativeTokenHint": {
-      "github": "استخدم رمزًا دقيق الصلاحيات يملك قراءة Metadata وكتابة Webhooks وPull requests وIssues للمستودعات التي تريد ربطها.",
-      "gitlab": "استخدم رمز وصول شخصيًا بصلاحية API. ستظهر فقط المشاريع التي تكون فيها Maintainer أو Owner.",
-      "gitea": "استخدم رمز وصول يمكنه إدارة خطافات الويب وتعديل المهام في المستودعات التي تريد ربطها.",
-      "forgejo": "استخدم رمز وصول يمكنه إدارة خطافات الويب وتعديل المهام في المستودعات التي تريد ربطها.",
-      "bitbucket": "استخدم رمز Bitbucket Cloud يمكنه قراءة المستخدم ومساحات العمل والمستودعات، وإدارة خطافات ويب المستودعات، والتعليق على طلبات السحب."
+      "github": "رمز fine-grained بصلاحية قراءة Metadata وكتابة Webhooks وPull requests وIssues.",
+      "gitlab": "رمز وصول شخصي بصلاحية الوصول إلى API. تظهر المشاريع التي أنت فيها Maintainer أو Owner.",
+      "gitea": "رمز يمكنه إدارة خطافات الويب وكتابة المهام في المستودعات.",
+      "forgejo": "رمز يمكنه إدارة خطافات الويب وكتابة المهام في المستودعات.",
+      "bitbucket": "رمز API من Atlassian بالنطاقات {scopes}. أو رمز وصول بصلاحيات Repositories read وPull requests write وWebhooks."
     },
-    "nativeBaseUrl": "عنوان المزوّد",
+    "bitbucketWorkspace": "مساحة العمل (اختياري)",
+    "bitbucketWorkspaceHint": "لرمز الوصول فقط: معرّف مساحة العمل من عنوانها على bitbucket.org.",
     "nativeAccessToken": "رمز الوصول",
-    "nativeTokenStored": "يُخزَّن الرمز مشفّرًا ولا تعيده واجهة API أبدًا.",
+    "nativeTokenStored": "يُخزَّن مشفّرًا.",
     "nativeCancel": "إلغاء",
     "nativeConnect": "ربط",
     "nativeConnecting": "جارٍ الربط…",
     "nativeConnected": "تم ربط {provider}",
-    "nativeConnectFailed": "تعذّر ربط المزوّد.",
     "nativeChooseRepositories": "اختيار المستودعات",
     "nativeChooseRepositoriesHint": "المستودعات المتاحة للحساب {account} مع صلاحية إدارة خطافات الويب.",
     "nativeSearchRepositories": "البحث في المستودعات…",
@@ -454,12 +554,13 @@
     "nativeRepositoryLimit": "يمكن ربط ما يصل إلى 50 مستودعًا في كل مرة.",
     "nativeWebhookActive": "خطاف الويب نشط",
     "nativeWebhookError": "يتطلب الانتباه",
-    "nativeDisconnectProvider": "فصل المزوّد",
+    "nativeDisconnectProvider": "فصل {provider}",
+    "nativeDisconnect": "فصل",
+    "nativeDisconnectTitle": "فصل {provider}؟",
+    "nativeDisconnectWarning": "تتوقف المشاريع عن مزامنة المهام وطلبات الدمج مع مستودعاته. يزيل Plan خطافات الويب التي أنشأها هناك.",
     "nativeDisconnectRepository": "فصل المستودع",
-    "nativeDisconnectConfirm": "هل تريد فصل {provider} وإزالة كل خطافات الويب التي يديرها Plan؟",
     "nativeDisconnected": "تم فصل {provider}",
     "nativeRepositoryDisconnected": "تم فصل المستودع",
-    "nativeDisconnectFailed": "تعذّر فصل التكامل.",
     "gitlabCommandCopied": "الأمر اتنسخ. شغّله من مجلد المستودع.",
     "copied": "نُسخ {label}",
     "repositories": "المستودعات المتصلة",
@@ -472,7 +573,7 @@
     "onMergeHint": "ينطبق على “Fixes” و“Closes” وكلمات الإغلاق الأخرى، عند الدمج في الفرع الافتراضي.",
     "onMergeNone": "أول حالة مكتملة",
     "onOpen": "عند الفتح",
-    "onOpenHint": "ينقل فقط المهام التي لم تبدأ بعد.",
+    "onOpenHint": "ينقل المهام للأمام فقط على اللوحة.",
     "onOpenNone": "لا إجراء",
     "changeState": "تغيير الحالة…",
     "noState": "لا توجد حالة.",
@@ -503,7 +604,7 @@
     "issueColumnHint": "تأتي المهام المستوردة إلى هنا أيضًا. وفي المزامنة في الاتجاهين، المهام المعاد فتحها أيضًا.",
     "issueColumnNone": "العمود الأول",
     "issueComments": "نسخ التعليقات",
-    "issueCommentsHint": "تُنسخ التعليقات الجديدة في المستودع إلى المهمة على اللوحة. التعليقات المكتوبة على اللوحة تبقى هناك.",
+    "issueCommentsHint": "تُنسخ تعليقات المستودع الجديدة إلى مشكلة اللوحة.",
     "importIssues": "استيراد المهام المفتوحة",
     "importIssuesHint": "يتم تخطي المهام الموجودة على اللوحة.",
     "importIssuesAction": "استيراد",
@@ -522,12 +623,33 @@
     "changeType": "تغيير النوع…",
     "noType": "لا يوجد نوع.",
     "noRepositoryLabels": "لا توجد وسوم في هذا المستودع.",
-    "manualSetupHint": "لمستودع لا يصل إليه أي حساب مزوّد. بهذه الطريقة لا تُزامَن المهام."
+    "manualSetupHint": "لمستودع لا يصل إليه أي حساب مزوّد. بهذه الطريقة لا تُزامَن المهام.",
+    "issueCommentsPush": "إرسال التعليقات إلى المستودع",
+    "issueCommentsPushHint": "تُنشر التعليقات المكتوبة هنا في مشكلة المستودع بحساب كاتبها نفسه.",
+    "issueCommentsPushAs": "تُرسل تعليقاتك باسم {login}.",
+    "issueCommentsPushNotice": "تُرسل التعليقات فقط من الأعضاء الذين ربطوا حساب {provider} في ملفهم الشخصي. تبقى تعليقاتك هنا.",
+    "accountConnectAction": "ربط حساب {provider}",
+    "accountConnectTitle": "ربط حساب مستودع",
+    "accountConnectHint": "انشر تعليقاتك على المهام المتزامنة باسمك.",
+    "accountHost": "الخدمة",
+    "accountAddress": "العنوان",
+    "accountCreateToken": "إنشاء رمز",
+    "accountNoRepositories": "لا يصل الرمز إلى أي مستودع.",
+    "syncedRepositoriesEmpty": "لا يتزامن أي مشروع مع مستودعاته بعد.",
+    "allRepositories": "كل المستودعات",
+    "allRepositoriesTeamHint": "المستودعات التي يمكن للرمز إدارة خطافات الويب فيها.",
+    "allRepositoriesAccountHint": "المستودعات التي يمكن للرمز قراءتها، بما فيها العامة.",
+    "accountTokenHint": "يحتاج إلى صلاحية كتابة تعليقات المهام. يُحفظ مشفَّرًا.",
+    "accountCheck": "التحقق من الرمز",
+    "accountSignsInAs": "يسجّل الرمز الدخول باسم {login}.",
+    "accountConnectThis": "ربط",
+    "accountCheckFailed": "تعذّر التحقق من الرمز.",
+    "accountConnected": "تم ربط حساب {provider}"
   },
   "importExport": {
     "jiraPreview": {
       "title": "الاستيراد من Jira",
-      "description": "انقل مشروعًا من Jira Cloud أو Data Center مع سجله. متاح في Cloud وفي نسخة Pro للاستضافة الذاتية.",
+      "description": "انقل مشروعًا من Jira Cloud أو Data Center مع سجله. متاح في It's a Plan Pro.",
       "items": {
         "hierarchy": "أنواع المهام والمهام الفرعية والروابط بين المهام",
         "initiatives": "الملاحم كمبادرات، إذا اخترت ذلك",
@@ -540,7 +662,7 @@
     },
     "asanaPreview": {
       "title": "الاستيراد من Asana",
-      "description": "انقل مشروعًا من Asana مع سجله. متاح في Cloud وفي نسخة Pro للاستضافة الذاتية.",
+      "description": "انقل مشروعًا من Asana مع سجله. متاح في It's a Plan Pro.",
       "items": {
         "hierarchy": "المهام الفرعية والمعالم والموافقات والتبعيات",
         "sections": "الأقسام كوسوم أو مبادرات، إذا اخترت ذلك",
@@ -654,6 +776,14 @@
       "issue_type": "أنواع المهام",
       "initiative": "المبادرات",
       "worklog": "سجل الوقت"
+    },
+    "log": {
+      "title": "السجل",
+      "lines": "{count, plural, zero {لا أسطر} one {سطر واحد} two {سطران} few {# أسطر} many {# سطرًا} other {# سطر}}",
+      "warnings": "{count, plural, zero {لا تحذيرات} one {تحذير واحد} two {تحذيران} few {# تحذيرات} many {# تحذيرًا} other {# تحذير}}",
+      "errors": "{count, plural, zero {لا أخطاء} one {خطأ واحد} two {خطآن} few {# أخطاء} many {# خطأً} other {# خطأ}}",
+      "showEarlier": "{count, plural, one {عرض السطر السابق} two {عرض السطرين السابقين} few {عرض # أسطر سابقة} many {عرض # سطرًا سابقًا} other {عرض # سطر سابق}}",
+      "repeated": "كُتب {count} مرة، آخرها في {time}"
     }
   },
   "issueTemplates": {

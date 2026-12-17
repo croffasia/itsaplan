@@ -3,6 +3,8 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { groupInOrder } from '@/utils/groupInOrder';
+import { pickGroupHeading, pickGroupKey } from '../../utils/agentPickGroup';
+import { AgentPickChips } from './AgentPickChips';
 import { AgentPicker } from './AgentPicker';
 import { AgentPickRow } from './AgentPickRow';
 
@@ -10,9 +12,13 @@ import { AgentPickRow } from './AgentPickRow';
 export interface AgentPickItem {
   id: number;
   name: string;
-  // The heading it sits under in the picker.
+  // An item with a group shows as a chip under it, one without as a row.
   group?: string;
-  // What its row says beside the name.
+  // The quieter rest of its group's name: the account of a tool's integration.
+  groupNote?: string;
+  // Keeps apart two groups with the same name and note.
+  groupKey?: string;
+  // What its row says beside the name, outside a group.
   note?: string;
   // The square in front of it, at the size the class sets.
   icon?: (className: string) => ReactNode;
@@ -23,9 +29,9 @@ export interface AgentPickItem {
   warning?: string;
 }
 
-// What a section has turned on, kept together by group under a heading, and the picker that
-// turns the rest on and off. `footer` is given a way to close the picker, so an action in it
-// can open its own dialog.
+// What a section has turned on, a group of chips per group and a row per item outside one,
+// and the picker that turns the rest on and off. `footer` is given a way to close the picker,
+// so an action in it can open its own dialog.
 export function AgentPickList({
   items,
   selected,
@@ -48,10 +54,9 @@ export function AgentPickList({
   footer?: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const picked = groupInOrder(
-    items.filter((item) => selected.includes(item.id)),
-    (item) => item.group ?? '',
-  ).flatMap(([, members]) => members);
+  const isOn = (item: AgentPickItem) => selected.includes(item.id);
+  const picked = items.filter(isOn);
+  const groups = groupInOrder(items, pickGroupKey).filter(([, members]) => members.some(isOn));
 
   return (
     <div className="space-y-2">
@@ -83,15 +88,30 @@ export function AgentPickList({
       {picked.length === 0 ? (
         <p className="ps-2 text-xs text-muted-foreground">{noneText}</p>
       ) : (
-        <div>
-          {picked.map((item) => (
-            <AgentPickRow
-              key={item.id}
-              item={item}
-              removeLabel={removeLabel(item.name)}
-              onRemove={() => onToggle([item.id], false)}
-            />
-          ))}
+        <div className="@container">
+          {groups.map(([key, members]) =>
+            key ? (
+              <AgentPickChips
+                key={key}
+                heading={pickGroupHeading(members[0])}
+                items={members}
+                selected={selected}
+                onToggle={onToggle}
+                removeLabel={removeLabel}
+              />
+            ) : (
+              members
+                .filter(isOn)
+                .map((item) => (
+                  <AgentPickRow
+                    key={item.id}
+                    item={item}
+                    removeLabel={removeLabel(item.name)}
+                    onRemove={() => onToggle([item.id], false)}
+                  />
+                ))
+            ),
+          )}
         </div>
       )}
     </div>

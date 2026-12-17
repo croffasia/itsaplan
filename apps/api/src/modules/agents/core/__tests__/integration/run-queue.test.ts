@@ -63,6 +63,30 @@ describe('agent_run queue store', () => {
     expect(await readRun(runId)).toMatchObject({ status: 'pending', attempts: 0, lastError: null });
   });
 
+  it('queues a run in the thread of its issue, and one on no issue in a thread of its own', async () => {
+    const { asOwner, columnId } = await setup();
+    const { agent, issue, runId } = await enqueueRun(asOwner, columnId);
+    expect(await readRun(runId)).toMatchObject({
+      threadId: `issue:${issue.id}:${agent.id}`,
+      continuesThread: false,
+    });
+    const own = await enqueueAgentRun({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      issueId: null,
+      sourceActivityId: null,
+      prompt: 'research',
+      trigger: 'api',
+    });
+    expect((await readRun(own)).threadId).toMatch(/^run:[0-9a-f-]{36}$/);
+
+    const claimed = await claimDueRuns();
+    expect(claimed.find((r) => r.id === runId)).toMatchObject({
+      threadId: `issue:${issue.id}:${agent.id}`,
+      continuesThread: false,
+    });
+  });
+
   it('claims a due run, bumps attempts, and holds the lease so it is not re-claimed', async () => {
     const { asOwner, columnId } = await setup();
     const { runId } = await enqueueRun(asOwner, columnId);
@@ -170,11 +194,12 @@ describe('agent_run queue store', () => {
     expect(row.nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
   });
 
-  it('truncates a long error to the column limit', async () => {
+  it('keeps the end of a long error up to 2,000 characters', async () => {
     const { asOwner, columnId } = await setup();
     const { runId } = await enqueueRun(asOwner, columnId);
-    await markRunFailed(runId, 'x'.repeat(600));
-    expect((await readRun(runId)).lastError).toHaveLength(500);
+    const error = `${'x'.repeat(2500)}end`;
+    await markRunFailed(runId, error);
+    expect((await readRun(runId)).lastError).toBe(`…${error.slice(-1999)}`);
   });
 
   it('saves the start of an output up to the instance answer limit', async () => {

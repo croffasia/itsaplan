@@ -32,8 +32,9 @@ On a machine with [Bun](https://bun.sh), the setup script generates them instead
 write the files: it prints `.env` and `apps/web/.env` for you to copy onto the server.
 
 That starts the whole stack: Postgres, RustFS, api, worker, bot, and web. The four services
-run from the images published on each release. `VERSION` in `.env` pins one release instead
-of the newest. The `migrate` service applies migrations before the api starts, and the first account you register
+run from the images published on each release. `VERSION` in `.env` pins a release instead
+of `latest` — an exact version (`1.12.0`), a minor line (`1.12`), or a major line (`1`).
+The `migrate` service applies migrations before the api starts, and the first account you register
 becomes the instance admin.
 
 For the Pro edition, start the stack with `docker compose -f docker-compose.pro.yml up -d`.
@@ -164,10 +165,10 @@ refused token is reported as rejected credentials and is not retried.
 
 ## Push notifications
 
-Members can get their notifications as Web Push, next to email, Telegram and Slack, in each browser
-they turn it on in: Chrome, Edge and Firefox, Safari on macOS, and Safari on iOS and iPadOS
-16.4 or later once the app is added to the Home Screen. Push needs three variables, set on the
-api and on the worker:
+Members can get their notifications as Web Push, next to email, Telegram, Slack and Discord, in
+each browser they turn it on in: Chrome, Edge and Firefox, Safari on macOS, and Safari on iOS and
+iPadOS 16.4 or later once the app is added to the Home Screen. Push needs three variables, set on
+the api and on the worker:
 
 | Variable                     | Value                                                       |
 | ---------------------------- | ----------------------------------------------------------- |
@@ -228,6 +229,36 @@ workspace.
 The Slack tools of an agent use a separate credential in **Integrations**. Each tool lists the
 bot scopes that it needs.
 
+## Discord notifications
+
+A Discord bot sends notifications to members as direct messages. Each member connects their
+Discord account in their notification settings. Discord delivers a direct message from a bot
+only to a person who shares a server with it, so the bot must be on your team's Discord server.
+
+Configure the application for the instance:
+
+1. At [discord.com/developers/applications](https://discord.com/developers/applications),
+   select **New Application**.
+2. On **Bot**, select **Reset Token** and copy the token.
+3. On **OAuth2**, copy the **Client Secret**. Under **Redirects**, add
+   `https://plan.example.com/discord/connect`. Replace `https://plan.example.com` with your
+   `APP_URL`.
+4. Add the bot to your Discord server: on **OAuth2** → **URL Generator**, select the `bot`
+   scope, open the generated address and choose the server. Direct messages need no
+   permissions.
+5. In god mode, open **Discord**. Paste the bot token and the client secret, set **Enabled**
+   and save. Discord checks both when you save.
+
+A member who shares no server with the bot, or who turned off direct messages from server
+members, gets no Discord notifications. Such a delivery fails and is not retried.
+
+A workspace owner can send through an application of their own: create it with the same steps
+and paste its values in the workspace settings → **Discord**.
+
+The Discord tools of an agent use a separate credential in **Integrations**: a bot token. Each
+tool lists the permissions the bot needs in the channel. To let the bot read what people
+write, turn on **Message Content Intent** on the **Bot** page.
+
 ## Single sign-on
 
 Any provider with an OpenID Connect discovery document works: Keycloak, Authentik, KanIDM,
@@ -282,10 +313,9 @@ provider decides which accounts are active, and god mode cannot deactivate or re
 Deactivating someone at the provider (`active: false`) keeps their teams and projects, but the
 account cannot sign in, and its sessions and API keys are refused until it is reactivated.
 Reactivating gives them the projects their groups grant. Deleting someone deletes the
-account. The delete is refused while they are the only owner of a project outside their own
-workspaces: deactivate them instead, or hand the project to another owner first. The instance
-owner is outside SCIM's reach, and a repeated create for an address the provider already
-linked answers "already exists" rather than overwriting the link.
+account, and the teams and projects they owned alone pass to the owner of their workspace. The
+instance owner is outside SCIM's reach, and a repeated create for an address the provider
+already linked answers "already exists" rather than overwriting the link.
 
 A pushed group grants nothing until you say what it is for: on the same page, open a group
 and add the projects its members should join, and the role they join on. A project belongs
@@ -302,6 +332,57 @@ payload embeds a `groups` attribute instead of being assigned through a separate
 push, and anyone who signs in through OIDC while their identity provider puts a `groups`
 claim on the token — set that up as a claim mapping on the OIDC client if the provider
 supports one. Either way, map the group the same way once it shows up.
+
+## Custom agent tools
+
+On the Team or Pro plan, the Pro stack runs agent tools written with
+[`@itsaplan/tools`](https://www.npmjs.com/package/@itsaplan/tools). To add them, open
+**Custom AI tools** in god mode, click **Upload**, pick a zip of their sources, then click
+**Turn on** for each. Each integration is listed as Offered.
+
+The api runs the integrations itself, as the user `bun`, which cannot read the api's secrets.
+They share the api's network, memory and processor. To run them in the `tools` service instead,
+which reaches neither the database nor the object store:
+
+1. In `.env`, set `COMPOSE_PROFILES=tools` and `CUSTOM_TOOLS_TOKEN`. Generate the token with
+   `openssl rand -hex 32`.
+2. Start the stack with `docker compose -f docker-compose.pro.yml up -d`.
+3. Optional: put integration builds in `./tools`, then click **Reload** in god mode.
+   `CUSTOM_TOOLS_PATH` in `.env` sets another folder.
+
+The runner installs the packages of uploaded sources from the npm registry, so the api, or the
+`tools` service, needs to reach it.
+
+The tools folder, the limits and the troubleshooting are in
+[Custom agent tools](https://itsaplan.dev/deploy/custom-tools).
+
+## External S3 storage
+
+The stack stores attachments in the bundled RustFS unless `S3_EXTERNAL_ENDPOINT` is set. To
+store them in an external S3-compatible store, such as AWS S3 or Cloudflare R2:
+
+1. Create a bucket in the store and an access key that can read and write it.
+2. Set these values in `.env`:
+
+   | Variable                                   | Value                                                                                    |
+   | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+   | `S3_EXTERNAL_ENDPOINT`                     | URL of the store, for example `https://s3.eu-central-1.amazonaws.com`                    |
+   | `S3_BUCKET`                                | name of the bucket                                                                       |
+   | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | the access key                                                                           |
+   | `S3_REGION`                                | region of the bucket, `us-east-1` by default                                             |
+   | `S3_FORCE_PATH_STYLE`                      | `false` for a store that serves only virtual-host-style buckets, such as Cloudflare R2   |
+
+3. Run `docker compose up -d`.
+4. Attach a file to an issue to check the store.
+
+The compose file does not pass `S3_ENDPOINT` from `.env` to the services: that value is the
+address for local development.
+
+### Limitations
+
+- Attachments uploaded to RustFS do not open after the switch. To keep them, copy the
+  objects of the RustFS bucket to the new bucket before step 3.
+- RustFS keeps running and stores no new files.
 
 ## Updating
 

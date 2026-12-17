@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "Eliminare {name}?",
     "confirm": "Elimina definitivamente",
-    "description": "Questo elimina definitivamente <strong>{name}</strong> e tutto ciò che contiene: issue, commenti, allegati e impostazioni. L'operazione non può essere annullata.",
+    "description": "<strong>{name}</strong> viene eliminato con tutto il suo contenuto. L'operazione non può essere annullata.",
     "typeToConfirm": "Digita <code>{key}</code> per confermare."
   },
   "leaveDialog": {

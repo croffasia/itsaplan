@@ -1,5 +1,7 @@
-import { request } from '@/lib/api/core/client';
+import { request, uploadFile } from '@/lib/api/core/client';
 import type { SlackApp, SlackAppPatch } from '@/lib/api/endpoints/slack';
+import type { DiscordApp, DiscordAppPatch } from '@/lib/api/endpoints/discord';
+import type { AvatarResponse } from '@/lib/api/endpoints/avatars';
 
 export type WorkspaceRole = 'owner' | 'admin';
 
@@ -7,25 +9,37 @@ export type WorkspaceRole = 'owner' | 'admin';
 export interface WorkspaceSummary {
   id: number;
   name: string;
+  // Its segment in web paths: /acme/ops/MKT.
+  slug: string;
+  // The slug before the last change; its paths lead to the current one (WorkspaceRoute).
+  previousSlug: string | null;
   role: WorkspaceRole | null;
   color: string | null;
+  // The relative URL of its uploaded avatar; null shows its initial on its colour.
+  image: string | null;
   canCreateTeam: boolean;
+  // Its owner has more workspaces than the instance allows one person: nothing in it opens.
+  locked: boolean;
 }
 
 // Who creates teams in a workspace: the owner alone, the owner and admins, or anyone in
 // one of its teams.
 export type TeamCreation = 'owner' | 'managers' | 'members';
 
-// `deletion` says whether the owner may delete it: `work` while a team of it holds a
-// project or an AI agent. `maxConcurrentRuns` is its own run limit, 0 for none, and
-// `maxConcurrentRunsCap` the highest the instance allows it, 0 for no ceiling.
-// `sharingAvailable` is the instance's switch: off, the workspace's own do not apply.
+// `deletion` says whether the owner may delete it: `work` while it has an initiative or a
+// team of it holds a project or an AI agent. Its Docs pages, `pageCount` of them, go with it.
+// `maxConcurrentRuns` is its own run limit, 0 for none, and `maxConcurrentRunsCap` the highest
+// the instance allows it, 0 for no ceiling. `sharingAvailable` is the instance's switch: off,
+// the workspace's own do not apply.
 export interface Workspace {
   id: number;
   name: string;
+  slug: string;
+  previousSlug: string | null;
   role: WorkspaceRole;
   managerCount: number;
   color: string | null;
+  image: string | null;
   teamCreation: TeamCreation;
   maxConcurrentRuns: number;
   maxConcurrentRunsCap: number;
@@ -34,10 +48,13 @@ export interface Workspace {
   sharingTeamsOnly: boolean;
   sharingTeams: { id: number; name: string; selected: boolean }[];
   deletion: 'allowed' | 'work';
+  pageCount: number;
+  privatePageCount: number;
 }
 
 export interface WorkspacePatch {
   name?: string;
+  slug?: string;
   color?: string | null;
   teamCreation?: TeamCreation;
   maxConcurrentRuns?: number;
@@ -70,6 +87,12 @@ export const updateWorkspace = (workspaceId: number, input: WorkspacePatch) =>
 
 export const deleteWorkspace = (workspaceId: number) =>
   request<void>(`/workspaces/${workspaceId}`, { method: 'DELETE' });
+
+export const uploadWorkspaceAvatar = (workspaceId: number, file: File) =>
+  uploadFile<AvatarResponse>(`/workspaces/${workspaceId}/avatar`, 'POST', file);
+
+export const removeWorkspaceAvatar = (workspaceId: number) =>
+  request<void>(`/workspaces/${workspaceId}/avatar`, { method: 'DELETE' });
 
 export const listWorkspaceManagers = (workspaceId: number) =>
   request<WorkspaceManager[]>(`/workspaces/${workspaceId}/managers`);
@@ -179,6 +202,31 @@ export const updateWorkspaceSlackSettings = (
   patch: WorkspaceSlackSettingsPatch,
 ) =>
   request<WorkspaceSlackSettings>(`/workspaces/${workspaceId}/slack-settings`, {
+    method: 'PUT',
+    body: JSON.stringify(patch),
+  });
+
+// The same for Discord: the instance application, named by `instanceApplicationName` (null
+// while god mode has none on), or the workspace's own (`own`).
+export interface WorkspaceDiscordSettings extends DiscordApp {
+  enabled: boolean;
+  own: boolean;
+  instanceApplicationName: string | null;
+}
+
+export interface WorkspaceDiscordSettingsPatch extends DiscordAppPatch {
+  enabled: boolean;
+  own: boolean;
+}
+
+export const getWorkspaceDiscordSettings = (workspaceId: number) =>
+  request<WorkspaceDiscordSettings>(`/workspaces/${workspaceId}/discord-settings`);
+
+export const updateWorkspaceDiscordSettings = (
+  workspaceId: number,
+  patch: WorkspaceDiscordSettingsPatch,
+) =>
+  request<WorkspaceDiscordSettings>(`/workspaces/${workspaceId}/discord-settings`, {
     method: 'PUT',
     body: JSON.stringify(patch),
   });

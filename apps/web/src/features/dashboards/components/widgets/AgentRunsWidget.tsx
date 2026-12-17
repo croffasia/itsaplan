@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { formatDateTime } from '@/utils/dates';
 import { issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { AgentRunFeedItem } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgentRunsQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 // The run statuses the feed can be narrowed to. Their labels are messages under
 // `dashboards.agentRuns.filters`.
@@ -34,6 +36,7 @@ export default function AgentRunsWidget({
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards.agentRuns');
+  const ws = useWorkspaceSlug();
   const status = config.runStatus ?? null;
   const limit = config.limit ?? 20;
   const { data, isLoading } = useAgentRunsQuery(projectKey, { status, limit });
@@ -52,7 +55,7 @@ export default function AgentRunsWidget({
       );
     }
     if (items.length === 0) {
-      return <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+      return <WidgetEmpty>{t('empty')}</WidgetEmpty>;
     }
     return (
       <ul className="space-y-2">
@@ -65,7 +68,7 @@ export default function AgentRunsWidget({
               <span className="text-foreground/80">{r.agentName}</span>{' '}
               <span className="text-muted-foreground">{t(`trigger.${r.trigger}`)}</span>{' '}
               {r.issueId != null && r.issueSequence != null && (
-                <Link href={issuePath(projectKey, r.issueSequence)} className="hover:underline">
+                <Link href={issuePath(ws, projectKey, r.issueSequence)} className="hover:underline">
                   {projectKey}-{r.issueSequence}
                 </Link>
               )}
@@ -83,7 +86,7 @@ export default function AgentRunsWidget({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex h-full flex-col gap-3">
       <p className="text-xs text-muted-foreground">{caption}</p>
       {feed()}
     </div>

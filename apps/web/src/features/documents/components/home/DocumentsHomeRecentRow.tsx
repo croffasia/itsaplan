@@ -4,28 +4,30 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import Avatar from '@/components/common/Avatar';
 import { useRelativeTime } from '@/context/relativeTimeContext';
-import { useShell } from '@/context/shellContext';
 import { useSession } from '@/lib/auth-client';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { documentPath } from '@/utils/paths';
+import { useDocumentLinks } from '../../context/documentLinks';
+import { useDocumentSpace } from '../../context/documentSpace';
 import type { DocumentHomeRecentItem } from '../../utils/documentHome';
 import { documentAncestors } from '../../utils/documentTree';
+import DocumentsSpaceLabel from '../DocumentsSpaceLabel';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 
 export default function DocumentsHomeRecentRow({
-  projectKey,
+  spaceKey,
   documents,
   item,
   showAuthor,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documents: ProjectDocumentSummary[];
   item: DocumentHomeRecentItem;
   showAuthor: boolean;
 }) {
   const t = useTranslations('documents');
+  const links = useDocumentLinks();
   const relativeTime = useRelativeTime();
-  const { project } = useShell();
+  const space = useDocumentSpace();
   const userId = useSession().data?.user.id;
   const { document, at } = item;
   const ancestors = documentAncestors(document, documents);
@@ -33,15 +35,18 @@ export default function DocumentsHomeRecentRow({
     ancestors.map((ancestor) => ancestor.title.trim() || t('untitled')).join(' / ') ||
     (document.visibility === 'private' ? t('privatePages') : '');
   const authorId = document.updatedByUserId;
-  const author = project?.assignees.find((candidate) => candidate.userId === authorId);
+  // The people of the open space name the author; a list across spaces shows none.
+  const people = space?.key === spaceKey ? space.people : null;
+  const author = people?.find((candidate) => candidate.userId === authorId);
   const authorName =
     authorId === userId ? t('home.you') : (author?.name ?? t('comments.unknownAuthor'));
 
   return (
     <Link
-      href={documentPath(projectKey, document.id)}
+      href={links.page(spaceKey, document.id)}
       className="flex h-10 min-w-0 items-center gap-3 rounded-md px-2 transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
     >
+      {links.inHome && <DocumentsSpaceLabel spaceKey={spaceKey} className="w-12" />}
       <DocumentsRailIcon icon={document.icon} />
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="truncate text-sm font-medium" dir="auto">
@@ -53,7 +58,7 @@ export default function DocumentsHomeRecentRow({
           </span>
         )}
       </span>
-      {showAuthor && authorId && (
+      {showAuthor && people && authorId && (
         <span className="shrink-0" title={authorName}>
           <Avatar name={author?.name ?? authorName} image={author?.image} />
           <span className="sr-only" dir="auto">

@@ -1,53 +1,78 @@
-import { FileText, Folder, Globe } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { FileText, Folder } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { useShell } from '@/context/shellContext';
-import { formatShortDate } from '@/utils/dates';
+import { useDocumentLinks, useHomeDocumentSpaces } from '../../context/documentLinks';
+import { useDocumentSpace } from '../../context/documentSpace';
 import { DOCUMENT_ACCESS_ICON } from '../../utils/documentAccess';
 import DocumentDetailsGroup from './DocumentDetailsGroup';
 import DocumentDetailsOwner from './DocumentDetailsOwner';
+import DocumentDetailsProject from './DocumentDetailsProject';
+import DocumentDetailsPublicLink from './DocumentDetailsPublicLink';
+import DocumentDetailsTeam from './DocumentDetailsTeam';
 import DocumentDetailsValue from './DocumentDetailsValue';
 
-// Who owns and sees the page, and where it sits.
+// Who owns and sees the page, and where it sits. Under Home, where pages of every space share one
+// list, that includes its team and project.
 export default function DocumentDetailsAccessGroup({
-  projectKey,
+  spaceKey,
   document,
   parent,
-  open,
-  onToggle,
   onTransferOwner,
   onOpenAccess,
   onMove,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   parent: ProjectDocumentSummary | null;
-  open: boolean;
-  onToggle: () => void;
   onTransferOwner?: (userId: string) => void;
   onOpenAccess?: () => void;
   onMove?: () => void;
 }) {
   const t = useTranslations('documents');
-  const { project } = useShell();
+  const space = useDocumentSpace();
+  const { inHome } = useDocumentLinks();
+  const home = useHomeDocumentSpaces().find((one) => one.key === spaceKey);
   const archived = document.archivedAt !== null;
   const AccessIcon = DOCUMENT_ACCESS_ICON[document.visibility];
   const LocationIcon = parent ? FileText : Folder;
-  const shared = Boolean(document.shareToken) && !archived && Boolean(project?.sharingEnabled);
-  const owner =
-    project?.assignees.find((assignee) => assignee.userId === document.ownerUserId) ?? null;
+  const shared = Boolean(document.shareToken) && !archived && Boolean(space?.sharingEnabled);
+  const owner = space?.people.find((person) => person.userId === document.ownerUserId) ?? null;
+  const homeRows: [string, ReactNode][] = [];
+  if (inHome && home?.teamName) {
+    homeRows.push([
+      t('inspector.team'),
+      <DocumentDetailsTeam
+        key="team"
+        name={home.teamName}
+        image={home.teamImage}
+        onMove={home.kind === 'team' ? onMove : undefined}
+      />,
+    ]);
+  }
+  if (inHome && home?.kind === 'project') {
+    homeRows.push([
+      t('inspector.project'),
+      <DocumentDetailsProject
+        key="project"
+        projectRef={home.key}
+        name={home.name}
+        onMove={onMove}
+      />,
+    ]);
+  }
 
   return (
     <DocumentDetailsGroup
+      id="access"
       label={t('privacy')}
-      open={open}
-      onToggle={onToggle}
       rows={[
         [
           t('owner'),
           <DocumentDetailsOwner
             key="owner"
-            projectKey={projectKey}
+            spaceKey={spaceKey}
+            documentId={document.id}
             ownerId={document.ownerUserId}
             name={owner?.name ?? t('unknownAuthor')}
             image={owner?.image ?? null}
@@ -71,26 +96,14 @@ export default function DocumentDetailsAccessGroup({
         ],
         [
           t('publicLink.title'),
-          shared ? (
-            <DocumentDetailsValue
-              key="link"
-              interactive={Boolean(onOpenAccess)}
-              onClick={onOpenAccess}
-            >
-              <Globe />
-              {t('publicLink.on')}
-              <span className="truncate text-muted-foreground">
-                {document.shareExpiresAt
-                  ? t('inspector.until', { date: formatShortDate(document.shareExpiresAt) })
-                  : t('inspector.noExpiry')}
-              </span>
-            </DocumentDetailsValue>
-          ) : (
-            <DocumentDetailsValue key="link" interactive={false}>
-              <span className="truncate text-muted-foreground">{t('inspector.off')}</span>
-            </DocumentDetailsValue>
-          ),
+          <DocumentDetailsPublicLink
+            key="link"
+            shared={shared}
+            expiresAt={document.shareExpiresAt}
+            onOpenAccess={onOpenAccess}
+          />,
         ],
+        ...homeRows,
         [
           t('inspector.location'),
           <DocumentDetailsValue

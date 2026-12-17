@@ -1,6 +1,7 @@
 import { createTool } from '@mastra/core/tools';
 import type { RunnableTool } from '../../../tools/service';
 import { errorMessage } from '../../helpers/errors';
+import { imageModelOutput } from './route-tools';
 
 // Builds Mastra tools for the configured tools enabled on an agent. Each one already has
 // its credential bound, so the model only supplies the call-time input. A name one of the
@@ -17,6 +18,7 @@ export function buildCustomTools(
       id: item.name,
       description: item.description,
       inputSchema: item.inputSchema,
+      toModelOutput: item.images ? imageModelOutput : undefined,
       execute: async (input) => {
         try {
           return await item.run(input as Record<string, unknown>);

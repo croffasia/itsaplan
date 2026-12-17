@@ -4,6 +4,7 @@ import { authContext } from './shared/auth-context';
 import { projectRoutes } from './modules/projects';
 import { teamRoutes } from './modules/teams';
 import { workspaceRoutes } from './modules/workspaces';
+import { slugRoutes } from './modules/slugs';
 import { memberRoutes } from './modules/members';
 import { roleRoutes } from './modules/roles';
 import { inviteRoutes } from './modules/invites';
@@ -26,10 +27,12 @@ import { importRoutes } from './modules/imports';
 import { importExportRoutes } from './modules/import-export';
 import { avatarRoutes } from './modules/avatars';
 import { viewRoutes } from './modules/views';
+import { boardRoutes } from './modules/boards';
+import { favoriteRoutes } from './modules/favorites';
 import { shareRoutes } from './modules/share';
 import { actionRoutes } from './modules/actions';
 import { webhookRoutes } from './modules/webhooks';
-import { gitSettingsRoutes } from './modules/git';
+import { gitAccountRoutes, gitSettingsRoutes } from './modules/git';
 import { dashboardRoutes } from './modules/dashboards';
 import { noteBoardRoutes } from './modules/note-boards';
 import { documentRoutes } from './modules/documents';
@@ -51,6 +54,7 @@ import { userPreferenceRoutes } from './modules/user-preferences';
 import { connectedAppRoutes } from './modules/connected-apps';
 import { telegramRoutes } from './modules/telegram';
 import { slackRoutes } from './modules/slack';
+import { discordRoutes } from './modules/discord';
 import { pushRoutes } from './modules/push';
 import { syncRoutes } from './modules/sync';
 import { linkPreviewRoutes } from './modules/link-previews';
@@ -79,6 +83,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(teamRoutes)
   .use(projectTemplateRoutes)
   .use(workspaceRoutes)
+  .use(slugRoutes)
   .use(memberRoutes)
   .use(roleRoutes)
   .use(inviteRoutes)
@@ -100,10 +105,13 @@ export const planner = new Elysia({ name: 'planner' })
   .use(importExportRoutes)
   .use(avatarRoutes)
   .use(viewRoutes)
+  .use(boardRoutes)
+  .use(favoriteRoutes)
   .use(shareRoutes)
   .use(actionRoutes)
   .use(webhookRoutes)
   .use(gitSettingsRoutes)
+  .use(gitAccountRoutes)
   .use(agentScheduleRoutes)
   .use(modelPriceRoutes)
   .use(agentRunnerRoutes)
@@ -123,6 +131,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(connectedAppRoutes)
   .use(telegramRoutes)
   .use(slackRoutes)
+  .use(discordRoutes)
   .use(pushRoutes)
   .use(syncRoutes)
   .use(linkPreviewRoutes)

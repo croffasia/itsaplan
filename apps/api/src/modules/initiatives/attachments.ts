@@ -2,10 +2,10 @@ import { db, initiative, initiativeAttachment } from '@repo/db';
 import { eq, sql } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
 import {
-  assertAttachmentStorageCapacity,
-  lockAttachmentStorage,
+  assertInitiativeStorageCapacity,
   stripAttachmentEmbeds,
 } from '#modules/attachments/storage';
+import type { InitiativeOwner } from './access';
 
 // Data access for initiative attachments, the counterpart of the issue one in
 // #modules/attachments/service.
@@ -33,7 +33,7 @@ function mapRow(row: typeof initiativeAttachment.$inferSelect): InitiativeAttach
 }
 
 export async function createInitiativeAttachment(input: {
-  projectId: number;
+  workspaceId: number;
   initiativeId: number;
   s3Key: string;
   filename: string;
@@ -41,8 +41,7 @@ export async function createInitiativeAttachment(input: {
   sizeBytes: number;
 }): Promise<InitiativeAttachmentRow> {
   return db.transaction(async (tx) => {
-    await lockAttachmentStorage(tx, input.projectId);
-    await assertAttachmentStorageCapacity(input.projectId, input.sizeBytes, 0, tx);
+    await assertInitiativeStorageCapacity(input.workspaceId, input.sizeBytes, tx);
     const [row] = await tx
       .insert(initiativeAttachment)
       .values({
@@ -78,14 +77,16 @@ export async function getInitiativeAttachment(
   return rows[0] ? mapRow(rows[0]) : null;
 }
 
-// The project an attachment belongs to, for the route guard.
-export async function getInitiativeAttachmentProjectId(publicId: string): Promise<number | null> {
-  const rows = await db
-    .select({ projectId: initiative.projectId })
+// The initiative an attachment belongs to, as the route guard reads it.
+export async function getInitiativeAttachmentOwner(
+  publicId: string,
+): Promise<InitiativeOwner | null> {
+  const [row] = await db
+    .select({ id: initiative.id, workspaceId: initiative.workspaceId, teamId: initiative.teamId })
     .from(initiativeAttachment)
     .innerJoin(initiative, eq(initiative.id, initiativeAttachment.initiativeId))
     .where(eq(initiativeAttachment.publicId, publicId));
-  return rows[0]?.projectId ?? null;
+  return row ?? null;
 }
 
 // Deletes the row and returns it, so the caller can remove the object it names

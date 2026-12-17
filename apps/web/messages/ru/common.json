@@ -35,7 +35,9 @@
   "fullscreen": "На весь экран",
   "exitFullscreen": "Выйти из полноэкранного режима",
   "resizePropertiesPanel": "Изменить ширину блока свойств",
+  "resizeIssuePanel": "Изменить ширину панели задачи",
   "resizeTitleColumn": "Изменить ширину колонки названий",
+  "today": "Сегодня",
   "openGeneralSettings": "Открыть общие настройки",
   "noSectionAccess": "У вас нет доступа к этому разделу.",
   "brandSubtitle": "Планируйте задачи на доске. Войдите, чтобы открыть свои проекты.",
@@ -60,13 +62,16 @@
         "toggle": "Показать или скрыть боковую панель"
       },
       "chat": {
-        "toggle": "Показать или скрыть ИИ-чат"
+        "toggle": "Показать или скрыть ИИ-чат",
+        "stop": "Остановить ответ агента"
       },
       "runs": {
         "toggle": "Показать или скрыть запуски агентов"
       },
       "issue": {
-        "new": "Новая задача"
+        "new": "Новая задача",
+        "next": "Открыть в панели следующую задачу",
+        "prev": "Открыть в панели предыдущую задачу"
       },
       "initiative": {
         "new": "Новая инициатива"
@@ -79,6 +84,9 @@
       },
       "board": {
         "select-all": "Выбрать все задачи на доске"
+      },
+      "filter": {
+        "open": "Открыть меню фильтров"
       }
     },
     "conflict": "Также используется для «{command}». Измените одно из двух."
@@ -90,6 +98,7 @@
     "send": "Отправить",
     "sendHint": "Enter — отправить, ⌘/Ctrl+Enter — новая строка",
     "stop": "Остановить",
+    "stopHint": "Esc — остановить",
     "stopped": "Остановлено",
     "loadingEarlier": "Загрузка предыдущих сообщений…",
     "messages": "Сообщения разговора",
@@ -177,6 +186,7 @@
   "removeFilter": "Убрать фильтр «{filter}»",
   "search": "Поиск",
   "nothingFound": "Ничего не найдено",
+  "findProject": "Найти проект",
   "shownFilters": "Показаны:",
   "copy": "Скопировать",
   "copied": "Скопировано",
@@ -199,6 +209,17 @@
   "toggleSidebar": "Показать или скрыть боковую панель",
   "system": "Системная",
   "genericError": "Что-то пошло не так",
+  "checklistGate": {
+    "title": "Перенести в {column}",
+    "rule": "В этом проекте задача завершается, только когда её чек-листы выполнены. Отметьте готовые пункты.",
+    "ruleMany": "В части задач есть открытые пункты. Отметьте готовые пункты или перенесите готовые задачи сейчас.",
+    "left": "{count, plural, one {Остался # пункт} few {Осталось # пункта} many {Осталось # пунктов} other {Осталось # пункта}}",
+    "allTicked": "Все пункты отмечены",
+    "issueLeft": "ещё {count}",
+    "ready": "Готово",
+    "moveReady": "Перенести готовые ({count})",
+    "moveAll": "Перенести все ({count})"
+  },
   "commandPalette": "Палитра команд",
   "commandPaletteHint": "Найдите команду для выполнения…",
   "scrollToEnd": "Прокрутить вниз",
@@ -206,6 +227,10 @@
   "editor": {
     "linkUrl": "URL ссылки",
     "codeBlock": "Блок кода",
+    "diagram": "Диаграмма",
+    "diagramCode": "Код",
+    "diagramView": "Диаграмма",
+    "diagramError": "Не удалось нарисовать диаграмму:",
     "table": "Таблица",
     "tableAddRow": "Добавить строку",
     "tableDeleteRow": "Удалить строку",
@@ -217,6 +242,8 @@
     "noImages": "Изображений пока нет. Загрузите из панели вложений или перетащите прямо в редактор.",
     "image": "Изображение",
     "linkPreview": "Link preview",
+    "personCard": "Карточка участника",
+    "openIssues": "{count, plural, one {# открытая задача} few {# открытые задачи} many {# открытых задач} other {# открытой задачи}}",
     "loadingPreview": "Loading preview…",
     "previewUnavailable": "A preview is not available. Open the link to view this page.",
     "internalPage": "ItsAPlan page",
@@ -340,5 +367,29 @@
     "redirectUrlHint": "Добавьте его в Slack: OAuth & Permissions → Redirect URLs.",
     "workspace": "Рабочее пространство Slack",
     "workspaceHint": "Рабочее пространство Slack, в которое установлено приложение. Подключить можно только аккаунты из него."
+  },
+  "discordApp": {
+    "setup": "Создайте приложение на discord.com/developers/applications. Скопируйте токен бота в разделе Bot и секрет приложения в разделе OAuth2. Там же добавьте Redirect URL. Затем добавьте бота на свой сервер Discord: бот может писать только тем, кто состоит с ним на одном сервере.",
+    "botToken": "Токен бота",
+    "botTokenHint": "На странице Bot приложения. Discord проверит токен при сохранении.",
+    "clientSecret": "Секрет приложения",
+    "clientSecretHint": "В разделе OAuth2. С ним участники подключают свой аккаунт Discord.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Добавьте его в Discord: OAuth2 → Redirects.",
+    "application": "Приложение Discord",
+    "applicationHint": "Приложение, которому принадлежит токен бота. Участники видят его название при подключении."
+  },
+  "fromHost": "Из {host}",
+  "findTeam": "Найти команду",
+  "avatar": {
+    "title": "Аватар",
+    "upload": "Загрузить",
+    "change": "Изменить",
+    "uploading": "Загрузка…",
+    "updated": "Аватар обновлён",
+    "removed": "Аватар убран",
+    "tooLarge": "Изображение больше лимита в {mb} МБ",
+    "formats": "PNG, JPEG, GIF, WebP или AVIF.",
+    "maxSize": "До {mb} МБ."
   }
 }

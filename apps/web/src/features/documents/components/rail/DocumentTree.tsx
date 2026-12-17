@@ -1,12 +1,15 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSession } from '@/lib/auth-client';
 import { useDocumentTreeActions } from '../../hooks/useDocumentTreeActions';
-import { useDocumentTreeCollapsed } from '../../hooks/useDocumentTreeCollapsed';
+import { useDocumentTreeExpanded } from '../../hooks/useDocumentTreeExpanded';
 import { useDocumentTreeLayout } from '../../hooks/useDocumentTreeLayout';
+import { useDocumentTreeReveal } from '../../hooks/useDocumentTreeReveal';
 import { useSharedDocumentIds } from '../../services/documents.service';
 import type { DocumentSort } from '../../utils/documentList';
 import { managesDocument } from '../../utils/documentAccess';
@@ -16,31 +19,43 @@ import DocumentTreeDnd from './DocumentTreeDnd';
 import SortableDocumentRow from './SortableDocumentRow';
 
 export default function DocumentTree({
-  projectKey,
+  spaceKey,
   label,
   documents,
   activeId,
   sortBy,
   sortDirection,
   reorderEnabled,
+  privateTree,
+  access,
+  locate,
   onCreate,
+  onLocated,
 }: {
-  projectKey: string;
+  spaceKey: string;
   label: string;
   documents: ProjectDocumentSummary[];
   activeId: number | null;
   sortBy: DocumentSort;
   sortDirection: 'asc' | 'desc';
   reorderEnabled: boolean;
+  privateTree: boolean;
+  // The caller's access to the tree's space, where it is not the Shell's project.
+  access?: Pick<ProjectScaffold, 'viewer' | 'permissions'>;
+  // Scroll to the open page once its branches are expanded, then report it through onLocated.
+  locate?: boolean;
   onCreate: (parentId: number, isPrivate: boolean) => void;
+  onLocated?: () => void;
 }) {
-  const { can, isOwner } = usePermissions();
+  const { can, isOwner } = usePermissions(access);
   const userId = useSession().data?.user.id ?? null;
   const isPhone = useIsPhone();
-  const actions = useDocumentTreeActions(projectKey, activeId);
-  const { collapsed, toggle } = useDocumentTreeCollapsed(projectKey, activeId, documents);
+  const actions = useDocumentTreeActions(spaceKey, activeId);
+  const { expanded, expand, toggle } = useDocumentTreeExpanded(spaceKey);
+  useDocumentTreeReveal(activeId, documents, expand, locate);
+  const tree = useRef<HTMLUListElement>(null);
   const { byId, byParent, ordered } = useDocumentTreeLayout(documents, sortBy, sortDirection);
-  const shared = useSharedDocumentIds(projectKey).data;
+  const shared = useSharedDocumentIds(spaceKey).data;
   const canEdit = can('documents', 'edit');
   const canCreate = can('documents', 'create');
   const steppable = reorderEnabled && !actions.movePending;
@@ -56,35 +71,48 @@ export default function DocumentTree({
   const collectVisible = (parentId: number | null) => {
     for (const item of byParent.get(parentId) ?? []) {
       visibleIds.push(item.id);
-      if (!collapsed.has(item.id)) collectVisible(item.id);
+      if (expanded.has(item.id)) collectVisible(item.id);
     }
   };
   collectVisible(null);
 
+  useEffect(() => {
+    if (!locate || activeId === null || !visibleIds.includes(activeId)) return;
+    tree.current
+      ?.querySelector('[role=treeitem][aria-selected=true]')
+      ?.scrollIntoView({ block: 'center' });
+    onLocated?.();
+  });
+
   function renderRows(parentId: number | null, depth: number) {
     const siblings = byParent.get(parentId) ?? [];
     return (
-      <ul role={depth === 0 ? 'tree' : 'group'} aria-label={depth === 0 ? label : undefined}>
+      <ul
+        ref={depth === 0 ? tree : undefined}
+        role={depth === 0 ? 'tree' : 'group'}
+        aria-label={depth === 0 ? label : undefined}
+      >
         {siblings.map((item) => {
           const children = byParent.get(item.id) ?? [];
-          const isCollapsed = collapsed.has(item.id);
+          const isExpanded = expanded.has(item.id);
           const creatable = canCreate && item.archivedAt === null;
           const create = () => onCreate(item.id, item.isPrivate);
           return (
             <SortableDocumentRow
               key={item.id}
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               document={item}
+              privateTree={privateTree}
               depth={depth}
               active={activeId === item.id}
               shared={shared?.has(item.id) ?? false}
-              collapsed={isCollapsed}
+              expanded={isExpanded}
               hasChildren={children.length > 0}
               canCreate={creatable}
               draggable={draggable && !item.isLocked}
               menu={
                 <DocumentRowMenu
-                  projectKey={projectKey}
+                  spaceKey={spaceKey}
                   document={item}
                   canCreate={creatable}
                   canPin={canEdit}
@@ -104,7 +132,7 @@ export default function DocumentTree({
               onToggle={() => toggle(item.id)}
               onCreate={create}
             >
-              {!isCollapsed && children.length > 0 && renderRows(item.id, depth + 1)}
+              {isExpanded && children.length > 0 && renderRows(item.id, depth + 1)}
             </SortableDocumentRow>
           );
         })}
@@ -114,12 +142,17 @@ export default function DocumentTree({
 
   return (
     <DocumentTreeDnd
+      spaceKey={spaceKey}
       byId={byId}
       byParent={byParent}
       ordered={ordered}
       visibleIds={visibleIds}
+      privateTree={privateTree}
       enabled={draggable}
-      onReorder={actions.reorder}
+      onReorder={(source, placement) => {
+        if (placement.parentId !== null) expand([placement.parentId]);
+        actions.reorder(source, placement);
+      }}
     >
       {renderRows(null, 0)}
     </DocumentTreeDnd>

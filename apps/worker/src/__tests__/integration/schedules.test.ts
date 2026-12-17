@@ -28,7 +28,7 @@ describe('enqueueDueSchedules', () => {
   it('queues a due schedule of an active project and skips one of an archived project', async () => {
     const [ws] = await db
       .insert(workspace)
-      .values({ name: 'Schedulers' })
+      .values({ name: 'Schedulers', slug: `schedulers-${crypto.randomUUID()}` })
       .returning({ id: workspace.id });
     const [teamRow] = await db
       .insert(team)
@@ -47,10 +47,10 @@ describe('enqueueDueSchedules', () => {
     await enqueueDueSchedules();
 
     const runs = await db
-      .select({ scheduleId: agentRun.scheduleId })
+      .select({ scheduleId: agentRun.scheduleId, threadId: agentRun.threadId })
       .from(agentRun)
       .where(inArray(agentRun.scheduleId, [active, archived]));
-    expect(runs).toEqual([{ scheduleId: active }]);
+    expect(runs).toEqual([{ scheduleId: active, threadId: `schedule:${active}` }]);
     const [skipped] = await db
       .select({ lastRunAt: agentSchedule.lastRunAt })
       .from(agentSchedule)

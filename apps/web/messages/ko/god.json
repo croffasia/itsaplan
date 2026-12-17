@@ -69,16 +69,9 @@
     "deleteHint": "이슈와 댓글은 유지되며 작성자는 지정되지 않은 상태가 됩니다.",
     "deleteTitle": "계정 삭제",
     "deleteConfirm": "계정 삭제",
-    "deleteConfirmWithProjects": "{count, plural, one {계정 및 프로젝트 삭제} other {계정 및 프로젝트 삭제}}",
     "deleteMessage": "<strong>{name}</strong> 계정은 이 인스턴스에 더 이상 접근할 수 없습니다. 이 계정이 작성한 이슈와 댓글은 유지되며 작성자는 지정되지 않은 상태가 됩니다. 이 작업은 되돌릴 수 없습니다.",
-    "deleteWorkspaceNote": "이 계정이 소유한 워크스페이스에 프로젝트와 AI 에이전트가 없으면 계정과 함께 삭제됩니다. 그렇지 않으면 해당 계정이 단독으로 소유하던 항목과 함께 워크스페이스 소유권이 나에게 이전됩니다.",
-    "soleOwnerTitle": "{count, plural, one {프로젝트의 유일한 소유자} other {#개 프로젝트의 유일한 소유자}}",
-    "soleOwnerHint": "{count, plural, one {이 계정을 삭제하면 해당 프로젝트를 관리할 수 있는 사람이 없습니다.} other {이 계정을 삭제하면 해당 프로젝트들을 관리할 수 있는 사람이 없습니다.}}",
-    "deleteWithProjects": "{count, plural, one {계정과 함께 프로젝트 삭제} other {계정과 함께 프로젝트 삭제}}",
-    "deleteWithProjectsOn": "프로젝트 내부의 모든 항목도 함께 삭제됩니다.",
-    "deleteWithProjectsOff": "또는 취소한 후 다른 소유자를 먼저 추가하세요.",
-    "deleted": "계정이 삭제되었습니다",
-    "deletedWithProjects": "계정과 프로젝트가 삭제되었습니다"
+    "deleteWorkspaceNote": "이 계정이 소유한 워크스페이스에 프로젝트와 AI 에이전트가 없으면 계정과 함께 삭제됩니다. 그렇지 않으면 해당 계정이 단독으로 소유하던 항목과 함께 워크스페이스 소유권이 나에게 이전됩니다. 다른 워크스페이스에서는 이 계정이 단독으로 소유하던 팀과 프로젝트가 해당 워크스페이스 소유자에게 이전됩니다.",
+    "deleted": "계정이 삭제되었습니다"
   },
   "projects": {
     "empty": "검색 결과와 일치하는 프로젝트가 없습니다.",
@@ -193,6 +186,7 @@
     "workspaces": "워크스페이스",
     "personalWorkspaces": "개인 워크스페이스",
     "personalWorkspacesHint": "모든 사용자에게 본인 이름으로 된 개인 워크스페이스가 생성됩니다. 끄면 새 계정에는 생성되지 않고, 사용자는 자신이 추가된 워크스페이스에서만 작업합니다. 기존 워크스페이스는 그대로 유지됩니다.",
+    "personalWorkspacesLocked": "새 계정은 자신의 워크스페이스를 받지 않고 초대받은 팀에서 일합니다. 기존 워크스페이스는 그대로 남습니다. 사람마다 워크스페이스를 두는 기능은 It's a Plan Pro에서 제공됩니다.",
     "invites": "초대",
     "inviteSearch": "초대할 때 사용자 추천",
     "inviteSearchHint": "팀 소유자와 관리자가 모든 워크스페이스의 계정을 이름이나 이메일로 찾을 수 있습니다. 초대 창에 입력하는 동안 일치하는 계정이 표시됩니다. 끄면 전체 주소를 입력해야 합니다.",
@@ -214,6 +208,7 @@
     "apiKeysSaved": "API 키 설정을 저장했습니다",
     "keyRequestsPerMinute": "분당 요청 수",
     "keyRequestsPerMinuteHint": "키 하나가 1분에 보낼 수 있는 요청 수입니다. MCP 도구 호출도 포함됩니다. API 복제본마다 따로 셉니다. 0이면 제한이 없습니다.",
+    "keyRequestsPerMinuteHintCapped": "키 하나가 1분에 보낼 수 있는 요청 수이며 최대 {max}입니다. MCP 도구 호출도 포함됩니다. API 복제본마다 따로 셉니다. 0이면 제한은 {max}입니다.",
     "keyRequestsPerMinuteInvalid": "0에서 {max} 사이의 정수를 입력하세요.",
     "agents": "AI 에이전트",
     "agentsSaved": "AI 에이전트 설정이 저장되었습니다",
@@ -295,7 +290,7 @@
     "fileSize": "파일 크기",
     "fileSizeHint": "한 번에 업로드할 수 있는 파일의 최대 크기입니다. 이보다 큰 파일은 저장되기 전에 거부됩니다.",
     "attachmentMb": "첨부 파일 크기 (MB)",
-    "attachmentHint": "이슈 첨부 파일, 설명에 붙여넣은 파일 및 AI 에이전트가 추가한 첨부 파일에 적용됩니다.",
+    "attachmentHint": "이슈 첨부 파일, 설명에 붙여넣은 파일, AI 에이전트가 추가하거나 여는 파일에 적용됩니다. .xlsx 또는 .docx 파일도 압축을 풀었을 때 이 크기를 넘을 수 없습니다.",
     "avatarMb": "프로필 이미지 크기 (MB)",
     "avatarHint": "사용자가 계정에 업로드하는 프로필 이미지입니다.",
     "mimeTypes": "허용할 첨부 파일 유형",
@@ -415,6 +410,12 @@
     "app": "Slack 앱",
     "appConfigured": "켜면 멤버가 알림 설정에서 Slack 계정을 연결할 수 있습니다.",
     "appMissing": "앱을 켜려면 봇 토큰, Client ID, 클라이언트 시크릿을 추가하세요."
+  },
+  "discord": {
+    "saved": "Discord 설정이 저장되었습니다",
+    "app": "Discord 애플리케이션",
+    "appConfigured": "켜면 멤버가 알림 설정에서 Discord 계정을 연결할 수 있습니다.",
+    "appMissing": "애플리케이션을 켜려면 봇 토큰과 클라이언트 시크릿을 추가하세요."
   },
   "email": {
     "saved": "이메일 서비스 공급자 설정이 저장되었습니다",
@@ -566,7 +567,8 @@
       "inviter": "초대한 사람",
       "project": "프로젝트 이름",
       "team": "팀 이름",
-      "role": "참여 후 역할"
+      "role": "참여 후 역할",
+      "site_name": "인스턴스 이름"
     }
   },
   "authProvider": {

@@ -33,8 +33,13 @@
   "removeWidget": "Supprimer le widget",
   "lastDays": "{days} derniers jours",
   "showRows": "Afficher {count}",
+  "currentCycle": "Cycle en cours",
+  "noActiveCycle": "Aucun cycle en cours.",
+  "cycleEmpty": "Aucun ticket dans ce cycle pour l’instant.",
+  "cyclesOff": "Les cycles sont désactivés dans ce projet.",
   "widgetGroups": {
     "issues": "Tickets",
+    "cycles": "Cycles",
     "agents": "Agents IA et webhooks"
   },
   "widgets": {
@@ -81,10 +86,23 @@
     "agent_workload": {
       "label": "Charge des agents",
       "description": "Par agent : tickets délégués ouverts et exécutions réussies"
+    },
+    "velocity": {
+      "label": "Vélocité",
+      "description": "Tickets prévus et terminés dans les derniers cycles finis"
+    },
+    "cycle_people": {
+      "label": "Personnes du cycle",
+      "description": "Avancement du cycle en cours par personne ou étiquette"
+    },
+    "cycle_time": {
+      "label": "Temps par colonne",
+      "description": "Temps passé dans chaque colonne par les tickets terminés du cycle en cours"
     }
   },
   "breakdown": {
     "empty": "Aucun ticket pour l'instant.",
+    "wholeProject": "Projet entier",
     "by": {
       "status": "État",
       "priority": "Priorité",

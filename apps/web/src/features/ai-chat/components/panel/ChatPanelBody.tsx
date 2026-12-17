@@ -3,7 +3,12 @@
 import { memo, useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
+import type { ChatRequest } from '@/context/shellContext';
 import { useProjectAgents } from '@/hooks/useProjectAgents';
+import { useSession } from '@/lib/auth-client';
+import { useHomeChatAgentsQuery } from '@/services/aiAgents.service';
+import { offersChat } from '@/utils/chatAgents';
 import ListColumn from '@/components/common/page/ListColumn';
 import { Button } from '@/components/ui/button';
 import { AiChatThreadSkeleton } from '../shared/AiChatThreadSkeleton';
@@ -16,24 +21,28 @@ import { useChatSessions } from '../../hooks/useChatSessions';
 // The chat of the side panel: the row that says which conversation is open, and that
 // conversation. In full screen the conversations stand in a column beside it. Memoised
 // because resizing the panel re-renders it on every pointer move, and a render here
-// reaches every transcript.
+// reaches every transcript. Without a project (the home page) it chats with the agents of
+// every project the user may chat in.
 export const ChatPanelBody = memo(function ChatPanelBody({
   projectKey,
   wide,
-  newChatAgentId,
-  onNewChatHandled,
+  chatRequest,
+  onChatRequestHandled,
 }: {
-  projectKey: string;
+  projectKey: string | null;
   wide: boolean;
-  newChatAgentId: number | null;
-  onNewChatHandled: () => void;
+  chatRequest: ChatRequest | null;
+  onChatRequestHandled: () => void;
 }) {
   const t = useTranslations('aiChat');
-  const agentsQuery = useProjectAgents();
-  const agents = agentsQuery.data ?? [];
-  // Only these are offered; `agents` stays whole so a session already open on a disabled
-  // one keeps its transcript.
-  const chatAgents = agents.filter((agent) => agent.chatEnabled);
+  const projectAgents = useProjectAgents(projectKey != null);
+  const homeAgents = useHomeChatAgentsQuery(projectKey == null);
+  const agentsQuery = projectKey != null ? projectAgents : homeAgents;
+  const agents: ChatAgent[] = agentsQuery.data ?? [];
+  const userId = useSession().data?.user.id ?? null;
+  // Only these are offered; `agents` stays whole so a session already open on another one
+  // keeps its transcript.
+  const chatAgents = agents.filter((agent) => offersChat(agent, userId));
   const chats = useChatSessions(
     projectKey,
     chatAgents.map((agent) => agent.id),
@@ -44,12 +53,12 @@ export const ChatPanelBody = memo(function ChatPanelBody({
   // A page asked for a chat with one agent. The agents come after the page, so it is kept
   // until they are there.
   useEffect(() => {
-    if (newChatAgentId == null || agentsQuery.isLoading) return;
-    newChat(newChatAgentId);
-    onNewChatHandled();
+    if (chatRequest == null || agentsQuery.isLoading) return;
+    newChat(chatRequest.agentId, chatRequest.prompt);
+    onChatRequestHandled();
     // Once per request: newChat changes with every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newChatAgentId, agentsQuery.isLoading, onNewChatHandled]);
+  }, [chatRequest, agentsQuery.isLoading, onChatRequestHandled]);
 
   // The kept conversation may be with an agent that has left the project since.
   const lost = agentsQuery.isSuccess && active != null && !works(active.agentId);
@@ -119,6 +128,7 @@ export const ChatPanelBody = memo(function ChatPanelBody({
                 onThreadCreated={chats.setThread}
                 onThreadMissing={chats.dropThread}
                 onStateChange={chats.setState}
+                onPromptSent={chats.promptSent}
                 onSelectAgent={chats.pickAgent}
               />
             );

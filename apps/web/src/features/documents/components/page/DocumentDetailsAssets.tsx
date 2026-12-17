@@ -17,13 +17,13 @@ import DocumentDetailsSection from './DocumentDetailsSection';
 
 // The files uploaded to the page, with upload by button or drop, insert and delete.
 export default function DocumentDetailsAssets({
-  projectKey,
+  spaceKey,
   documentId,
   editor,
   canUpload,
   canDelete,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   editor: Editor | null;
   canUpload: boolean;
@@ -32,8 +32,8 @@ export default function DocumentDetailsAssets({
   const t = useTranslations('documents');
   const fileInput = useRef<HTMLInputElement>(null);
   const [deleting, setDeleting] = useState<DocumentAsset | null>(null);
-  const assets = useDocumentAssetsQuery(projectKey, documentId);
-  const upload = useUploadDocumentAsset(projectKey, documentId);
+  const assets = useDocumentAssetsQuery(spaceKey, documentId);
+  const upload = useUploadDocumentAsset(spaceKey, documentId);
   const items = assets.data ?? [];
   const canInsert = canUpload && Boolean(editor?.isEditable);
 
@@ -73,7 +73,6 @@ export default function DocumentDetailsAssets({
     <DocumentDetailsSection
       id="assets"
       title={t('assets')}
-      count={items.length}
       className={cn(
         draggedFiles !== null &&
           'rounded-md outline-2 outline-offset-4 outline-ring outline-dashed',
@@ -127,7 +126,7 @@ export default function DocumentDetailsAssets({
 
       {deleting && (
         <DocumentAssetDeleteDialog
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={documentId}
           asset={deleting}
           onDeleted={() => removeFromPage(deleting)}

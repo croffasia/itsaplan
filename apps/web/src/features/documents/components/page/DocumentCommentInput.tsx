@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 // The text box of a document comment, with the "@" menu of who a comment on the
 // document reaches.
 export default function DocumentCommentInput({
-  projectKey,
+  spaceKey,
   documentId,
   value,
   onValueChange,
@@ -16,13 +16,13 @@ export default function DocumentCommentInput({
   className,
   ...props
 }: Omit<ComponentProps<typeof Textarea>, 'value' | 'onChange' | 'ref'> & {
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
   value: string;
   onValueChange: (value: string) => void;
 }) {
   const candidates = useMentionCandidates({
-    projectKey,
+    spaceKey,
     on: 'document',
     documentId,
     place: 'comment',

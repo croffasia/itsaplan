@@ -5,9 +5,11 @@ import type { FeedItem } from '@/lib/api/endpoints/activity';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { formatDateTime } from '@/utils/dates';
-import { ACTION_ICON } from '../../utils/activityIcons';
-import { useActivityText } from '../../hooks/useActivityText';
+import { ACTION_ICON } from '@/utils/activityIcons';
+import { useActivityText } from '@/hooks/useActivityText';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
+import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
+import { activityActionIcons } from '@/cloud';
 
 // One change-log entry in an activity list: icon, actor, the sentence describing
 // the change, and how long ago it happened. A change with a long value (a new
@@ -28,7 +30,8 @@ export default function ActivityLine({
   const t = useTranslations('issue');
   const relativeTime = useRelativeTime();
   const describeActivity = useActivityText();
-  const Icon = (item.action && ACTION_ICON[item.action]) || CircleDot;
+  const Icon =
+    (item.action && (ACTION_ICON[item.action] || activityActionIcons[item.action])) || CircleDot;
   const { line, popover } = describeActivity(item);
   const actor = item.actorName ?? t('system');
   return (
@@ -41,7 +44,11 @@ export default function ActivityLine({
         </span>
       )}
       <span className="min-w-0 flex-1 pt-0.5 text-muted-foreground">
-        <span className="font-medium text-foreground/85">{actor}</span> {line}
+        <span className="font-medium text-foreground/85">{actor}</span>
+        {item.actorSource && (
+          <ActorSourceIcon source={item.actorSource} className="ms-1 inline align-[-1px]" />
+        )}{' '}
+        {line}
         {popover && (
           <Popover>
             <PopoverTrigger asChild>

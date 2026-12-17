@@ -11,6 +11,7 @@ import {
   getWebPushConfig,
   isInstanceBotUsable,
   slackAppForProject,
+  discordAppForProject,
   type DeliveryPayload,
   type NotificationConfig,
 } from '@repo/db';
@@ -21,7 +22,7 @@ import { encryptPushPayload, vapidAuthorization } from './web-push';
 
 // Sends one claimed notification_delivery row over its channel. Email transport lives
 // in @repo/mailer (shared with the authentication mail sent from @repo/auth); Telegram,
-// Slack and Web Push are only used here, so they stay in this file, with the push
+// Slack, Discord and Web Push are only used here, so they stay in this file, with the push
 // encryption in web-push.ts. A team that set no bot token of its own sends through the
 // instance bot, the same one members link their Telegram accounts through. Each channel
 // is a branch here and a compose function in the api's outbound.ts. The result tells the
@@ -180,6 +181,79 @@ async function sendSlack(input: SendInput): Promise<SendResult> {
   };
 }
 
+const DISCORD_API = 'https://discord.com/api/v10';
+
+// Discord flags on a message: no link previews.
+const SUPPRESS_EMBEDS = 1 << 2;
+
+// JSON codes Discord answers with when the person cannot be reached: no server shared with
+// the bot, or direct messages from server members turned off.
+const DISCORD_UNREACHABLE = new Set([50007, 50278]);
+
+interface DiscordAnswer {
+  id?: string;
+  code?: number;
+  message?: string;
+}
+
+async function discordPost(
+  botToken: string,
+  path: string,
+  body: unknown,
+): Promise<{ res: Response; answer: DiscordAnswer }> {
+  const res = await fetch(`${DISCORD_API}${path}`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bot ${botToken}`,
+      'content-type': 'application/json',
+      'user-agent': 'DiscordBot (https://itsaplan.dev, 1.0)',
+    },
+    signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify(body),
+  });
+  return { res, answer: (await res.json().catch(() => ({}))) as DiscordAnswer };
+}
+
+// A 429 or 5xx is Discord's side, so the send is tried again; anything else (a refused
+// token, a person the bot cannot reach) is permanent.
+function discordFailure(step: string, res: Response, answer: DiscordAnswer): SendResult {
+  const why = DISCORD_UNREACHABLE.has(answer.code ?? 0)
+    ? 'the member shares no server with the bot or does not take direct messages'
+    : `${answer.message ?? `HTTP ${res.status}`}${answer.code ? ` (code ${answer.code})` : ''}`;
+  return {
+    ok: false,
+    retryable: res.status === 429 || res.status >= 500,
+    error: `Discord ${step}: ${why}`,
+  };
+}
+
+// A member is reached by direct message at the Discord account they connected: the bot
+// opens its conversation with that user id, then writes to it. Discord lets a bot do that
+// only while the person shares a server with it. Mentions in the text notify nobody.
+async function sendDiscord(input: SendInput): Promise<SendResult> {
+  const app = await discordAppForProject(input.projectId);
+  if (!app) return { ok: false, retryable: false, error: 'discord not configured' };
+  if (!input.recipient) return { ok: false, retryable: false, error: 'no discord user id' };
+  const content =
+    input.payload.markdown ??
+    (input.payload.url ? `${input.payload.text}\n\n${input.payload.url}` : input.payload.text);
+  try {
+    const dm = await discordPost(app.botToken, '/users/@me/channels', {
+      recipient_id: input.recipient,
+    });
+    if (!dm.res.ok || !dm.answer.id) return discordFailure('direct message', dm.res, dm.answer);
+    const sent = await discordPost(app.botToken, `/channels/${dm.answer.id}/messages`, {
+      content,
+      flags: SUPPRESS_EMBEDS,
+      allowed_mentions: { parse: [] },
+    });
+    return sent.res.ok ? { ok: true } : discordFailure('message', sent.res, sent.answer);
+  } catch (err) {
+    const error = err instanceof Error ? err.message : 'discord request failed';
+    return { ok: false, retryable: true, error };
+  }
+}
+
 export type PushFetch = typeof pinnedFetch;
 
 // How long the push service keeps a message for a browser that is offline.
@@ -278,6 +352,7 @@ async function sendDelivery(input: SendInput): Promise<SendResult> {
   if (input.channel === 'email') return sendNotificationEmail(input);
   if (input.channel === 'telegram') return sendTelegram(input);
   if (input.channel === 'slack') return sendSlack(input);
+  if (input.channel === 'discord') return sendDiscord(input);
   if (input.channel === 'push') return sendPush(input.recipient, input.payload);
   return { ok: false, retryable: false, error: `unknown channel: ${input.channel}` };
 }

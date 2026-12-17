@@ -1,8 +1,11 @@
 import { useTranslations } from 'next-intl';
-import type { ViewSettings } from '@/utils/viewSettings';
+import { byKey } from '@/utils/messageKey';
+import { SUBTASK_FILTERS, type SubtaskFilter, type ViewSettings } from '@/utils/viewSettings';
 import type { WorkItemsView } from '@/utils/viewTypes';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import DisplaySection from '@/components/layout/DisplaySection';
+import DisplaySettingsRow from '@/components/layout/DisplaySettingsRow';
+import DisplaySettingsSelect from '@/components/layout/DisplaySettingsSelect';
 import DisplayToggleRow from '@/components/layout/DisplayToggleRow';
 
 export default function DisplaySubtaskRows({
@@ -15,6 +18,7 @@ export default function DisplaySubtaskRows({
   onChange: (patch: Partial<ViewSettings>) => void;
 }) {
   const t = useTranslations('display');
+  const filterLabel = byKey(useTranslations('display.subtaskFilters'));
   const features = useProjectFeatures();
   if (!features.subtasks) return null;
 
@@ -36,6 +40,13 @@ export default function DisplaySubtaskRows({
         checked={settings.collapseSubtasks}
         onCheckedChange={(collapseSubtasks) => onChange({ collapseSubtasks })}
       />
+      <DisplaySettingsRow label={t('rows.subtaskFilter')}>
+        <DisplaySettingsSelect
+          value={settings.subtaskFilter}
+          onChange={(v) => onChange({ subtaskFilter: v as SubtaskFilter })}
+          options={SUBTASK_FILTERS.map((value) => ({ value, label: filterLabel(value) }))}
+        />
+      </DisplaySettingsRow>
     </DisplaySection>
   );
 }

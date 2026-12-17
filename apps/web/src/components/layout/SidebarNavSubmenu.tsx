@@ -1,6 +1,8 @@
 'use client';
 
+import type { ReactElement } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import type { AnimatedIcon } from '@/lib/animatedIcon';
 import { useSidebar } from '@/components/ui/sidebar';
 import SidebarNavSubmenuCollapsible from '@/components/layout/SidebarNavSubmenuCollapsible';
 import SidebarNavSubmenuMenu from '@/components/layout/SidebarNavSubmenuMenu';
@@ -8,7 +10,8 @@ import SidebarNavSubmenuMenu from '@/components/layout/SidebarNavSubmenuMenu';
 export type SidebarNavSubmenuItem = {
   key: string;
   href: string;
-  icon: LucideIcon;
+  // A lucide icon, or a mark of its own such as an issue's state.
+  icon: LucideIcon | ReactElement;
   label: string;
   active: boolean;
 };
@@ -21,7 +24,7 @@ export default function SidebarNavSubmenu({
   label,
   items,
 }: {
-  icon: LucideIcon;
+  icon: AnimatedIcon;
   label: string;
   items: SidebarNavSubmenuItem[];
 }) {

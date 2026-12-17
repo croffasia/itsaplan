@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { groupInOrder } from '@/utils/groupInOrder';
-import { AgentItemInfo } from './AgentItemInfo';
+import { pickGroupHeading, pickGroupKey } from '../../utils/agentPickGroup';
 import { AgentListSearch } from './AgentListSearch';
 import type { AgentPickItem } from './AgentPickList';
+import { AgentPickerGroup } from './AgentPickerGroup';
 
 // Every item a section offers, by group, each with a box that turns it on or off for the agent
 // and, when it has one, its description behind an "i". Select all and Clear all act on what
-// the search leaves. `footer` holds the ways to add an item the team does not have yet.
+// the search leaves, over the whole list and in each group of more than one item. `footer`
+// holds the ways to add an item the team does not have yet.
 export function AgentPicker({
   items,
   selected,
@@ -29,11 +30,11 @@ export function AgentPicker({
   const matches = items.filter(
     (item) =>
       !q ||
-      [item.name, item.group, item.note, item.description, item.search].some((text) =>
-        text?.toLowerCase().includes(q),
+      [item.name, item.group, item.groupNote, item.note, item.description, item.search].some(
+        (text) => text?.toLowerCase().includes(q),
       ),
   );
-  const groups = groupInOrder(matches, (item) => item.group ?? '');
+  const groups = groupInOrder(matches, pickGroupKey);
   const ids = matches.map((item) => item.id);
 
   return (
@@ -71,37 +72,15 @@ export function AgentPicker({
             {t('noMatch', { query: query.trim() })}
           </p>
         )}
-        {groups.map(([group, members], index) => (
-          <div key={group} className={index > 0 ? 'mt-1 border-t border-border/60 pt-1' : ''}>
-            {group && (
-              <div className="flex items-center gap-2 p-2">
-                {members[0].icon?.('size-4 rounded-sm')}
-                <span className="truncate text-xs font-medium text-muted-foreground">{group}</span>
-              </div>
-            )}
-            {members.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-2 rounded-sm pe-2 text-sm hover:bg-accent"
-              >
-                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1.5 ps-2">
-                  <Checkbox
-                    checked={selected.includes(item.id)}
-                    onCheckedChange={(on) => onToggle([item.id], on === true)}
-                  />
-                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                  {item.warning && (
-                    <span className="shrink-0 text-xs font-medium text-warning">
-                      {item.warning}
-                    </span>
-                  )}
-                </label>
-                {item.description && (
-                  <AgentItemInfo name={item.name} description={item.description} />
-                )}
-              </div>
-            ))}
-          </div>
+        {groups.map(([key, members], index) => (
+          <AgentPickerGroup
+            key={key}
+            heading={pickGroupHeading(members[0])}
+            items={members}
+            selected={selected}
+            onToggle={onToggle}
+            className={index > 0 ? 'mt-1 border-t border-border/60 pt-1' : undefined}
+          />
         ))}
       </div>
       {footer}

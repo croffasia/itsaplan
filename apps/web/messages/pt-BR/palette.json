@@ -2,7 +2,7 @@
   "placeholder": "Digite um comando ou busque…",
   "noResults": "Nenhum resultado encontrado.",
   "issues": "Issues",
-  "otherProjectIssues": "Issues de outros projetos",
+  "recentIssues": "Issues recentes",
   "initiatives": "Iniciativas",
   "searchScope": "Escopo da busca",
   "scopeCurrent": "Este projeto",
@@ -16,5 +16,6 @@
   "toggleRuns": "Mostrar ou ocultar as execuções de agentes",
   "board": "Quadro",
   "commands": "Comandos",
-  "switchProject": "Trocar projeto"
+  "switchProject": "Trocar projeto",
+  "switchWorkspace": "Trocar de workspace"
 }

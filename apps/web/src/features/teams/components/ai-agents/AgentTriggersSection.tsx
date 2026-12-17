@@ -6,10 +6,10 @@ import type { CustomField } from '@/lib/api/endpoints/customFields';
 import { getProject } from '@/lib/api/endpoints/projects';
 import { qk } from '@/services/queryKeys';
 import { Switch } from '@/components/ui/switch';
-import { isMemberField } from '@/utils/memberFields';
+import { holdsMembers } from '@/utils/memberFields';
 import type { AgentFormValue } from '../../utils/agentForm';
 import { AgentDelayInput } from './AgentDelayInput';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import { useTranslations } from 'next-intl';
 
 // A member field an agent can be set into, with the project it belongs to: an agent
@@ -47,7 +47,7 @@ export default function AgentTriggersSection({
   });
   const memberFields: ProjectField[] = scaffolds.flatMap((scaffold, index) =>
     (scaffold.data?.customFields ?? [])
-      .filter((field) => isMemberField(field) && field.memberScope !== 'humans')
+      .filter((field) => holdsMembers(field) && field.memberScope !== 'humans')
       .map((field) => ({ field, project: attached[index] })),
   );
 
@@ -73,7 +73,7 @@ export default function AgentTriggersSection({
   }
 
   return (
-    <AgentFormSection
+    <TeamFormSection
       open={open}
       onOpenChange={onOpenChange}
       icon={Zap}
@@ -138,6 +138,6 @@ export default function AgentTriggersSection({
           </Fragment>
         );
       })}
-    </AgentFormSection>
+    </TeamFormSection>
   );
 }

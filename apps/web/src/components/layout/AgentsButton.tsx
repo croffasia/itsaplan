@@ -7,13 +7,24 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import WorkingCount from '@/components/common/WorkingCount';
 
-// The header's way to the project's agents, with how many of their runs work now.
-export default function AgentsButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+// The header's way to the project's agents, with how many of their runs work now. On the
+// home page (`home`) it is shown to whoever may chat with an agent in some project.
+export default function AgentsButton({
+  open,
+  home,
+  onToggle,
+}: {
+  open: boolean;
+  home: boolean;
+  onToggle: () => void;
+}) {
   const t = useTranslations('nav');
   const { can } = usePermissions();
-  const running = useRunningRuns(useShell().project);
+  // On the home pages the shell's project is the one the inbox focused, not the page's.
+  const { project } = useShell();
+  const running = useRunningRuns(home ? null : project, home);
 
-  if (!can('ai_agents', 'read')) return null;
+  if (!home && !can('ai_agents', 'read')) return null;
   return (
     <Tooltip>
       <TooltipTrigger asChild>

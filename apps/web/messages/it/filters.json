@@ -4,6 +4,10 @@
   "valuePlaceholder": "valore",
   "noOptions": "Nessuna opzione",
   "selected": "{count} selezionati",
+  "me": "Io",
+  "isAnyOf": "è uno tra",
+  "menuPlaceholder": "Filtra…",
+  "fieldPlaceholder": "{field}…",
   "operators": {
     "is": "è",
     "is_not": "non è",
@@ -13,6 +17,11 @@
     "is_not_set": "non è impostato",
     "contains": "contiene",
     "not_contains": "non contiene"
+  },
+  "match": {
+    "label": "Corrispondenza",
+    "all": "Tutte le condizioni",
+    "any": "Almeno una condizione"
   },
   "boolean": {
     "true": "Vero",
@@ -32,6 +41,8 @@
     "statusType": "Tipo di stato",
     "assignee": "Assegnatario",
     "delegate": "Delegato",
+    "creator": "Creatore",
+    "source": "Origine",
     "priority": "Priorità",
     "type": "Tipo",
     "initiative": "Iniziativa",
@@ -40,11 +51,14 @@
     "dueDate": "Data di scadenza",
     "startDate": "Data di inizio",
     "created": "Creato",
-    "updated": "Aggiornato"
+    "updated": "Aggiornato",
+    "project": "Progetto"
   },
   "unset": {
     "assignee": "Nessun assegnatario",
     "delegate": "Nessun delegato",
+    "creator": "Nessun creatore",
+    "source": "Nessuna origine",
     "type": "Nessun tipo",
     "initiative": "Nessuna iniziativa",
     "cycle": "Nessun ciclo",

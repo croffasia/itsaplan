@@ -16,7 +16,7 @@ export function ChatPanelFavorite({
   projectKey,
   thread,
 }: {
-  projectKey: string;
+  projectKey: string | null;
   thread: Pick<AiChatThread, 'id' | 'agentId'>;
 }) {
   const t = useTranslations('aiChat');

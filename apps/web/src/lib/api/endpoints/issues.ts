@@ -1,5 +1,6 @@
 import type { CycleStatus } from '@/lib/api/endpoints/cycles';
-import type { ActionEffect } from '@/lib/api/endpoints/actions';
+import type { StateType } from '@/lib/api/endpoints/columns';
+import type { ActionEffect, ActionBlocks, ActionInputs } from '@/lib/api/endpoints/actions';
 import type { InitiativeStatus } from '@/lib/api/endpoints/initiatives';
 import { request } from '@/lib/api/core/client';
 import type { AgentRunTrigger } from '@/lib/api/endpoints/agents';
@@ -25,6 +26,8 @@ export interface IssueFieldValueEntry {
   value: string | number | boolean | null;
   valueEnd: string | null;
   optionIds: number[];
+  // The people a multi_member field holds; absent on every other type.
+  userIds?: string[];
 }
 
 export interface Issue {
@@ -43,6 +46,8 @@ export interface Issue {
   cycle: CycleRef | null;
   assigneeUserId: string | null;
   delegateUserId: string | null;
+  // Who created the issue, or null when the author has no account here.
+  createdByUserId: string | null;
   columnId: number;
   // The issue this one is a subtask of, or null when it stands on its own. The
   // views render a subtask under its parent instead of on its own, so an issue
@@ -78,6 +83,9 @@ export interface Issue {
   shareExpiresAt: string | null;
   labelIds: number[];
   fieldValues: IssueFieldValueEntry[];
+  // Where the issue came from: a repository host, such as 'github', or a source an edition
+  // adds. Null for an issue made here, and on a public share.
+  source: string | null;
 }
 
 // A light search result from GET /projects/:key/issues/search: enough to list and
@@ -88,16 +96,22 @@ export interface IssueSearchHit {
   identifier: string;
   title: string;
   columnId: number;
+  column: { name: string; stateType: StateType; color: string };
   typeId: number | null;
   initiativeId: number | null;
   cycleId: number | null;
   parentId: number | null;
   assigneeUserId: string | null;
+  assignee: { name: string; image: string | null } | null;
   delegateUserId: string | null;
   priority: string | null;
   dueDate: string | null;
   labelIds: number[];
   archived: boolean;
+  // The issue's source, as on Issue.
+  source: string | null;
+  // The text around the match when the title lacks a word of the search.
+  snippet: string | null;
 }
 
 export interface CrossProjectIssueHit extends IssueSearchHit {
@@ -115,6 +129,8 @@ export interface IssueFieldValue {
   value: string | number | boolean | null;
   valueEnd: string | null;
   optionIds: number[];
+  // The people a multi_member field holds; absent on every other type.
+  userIds?: string[];
 }
 
 // A custom field value on the way in (setFieldValue). `value` carries the
@@ -124,6 +140,8 @@ export interface IssueFieldValueInput {
   value?: string | number | boolean | null;
   valueEnd?: string | null;
   optionIds?: number[];
+  // Everyone a multi_member field holds; replaces the current list.
+  userIds?: string[];
 }
 
 // How an issue carries the initiative and the cycle it belongs to: the id plus
@@ -155,13 +173,17 @@ export interface CycleRef {
 
 // An issue as a board carries it: with its relations to the project's other active
 // issues. The board payload and the public share bundle have them; a write response
-// returns a plain Issue.
+// returns a plain Issue. The board payload leaves the description out: read it with
+// getIssue.
 export interface BoardIssue extends Issue {
   links: IssueLinkRef[];
   // How many subtasks the issue has, archived ones included. The board carries
   // only active issues, so an archived subtask shows up nowhere else — and a
   // delete or an archive still has to ask about it.
   subtaskCount: number;
+  // So a move into a completed column can be checked against the project's rule on
+  // closed checklists before it is sent. Empty on a public board.
+  checklists: Checklist[];
 }
 
 export interface BoardIssues {
@@ -219,7 +241,10 @@ export interface IssueRef {
   title: string;
   columnId: number;
   typeId: number | null;
+  assigneeUserId: string | null;
   archived: boolean;
+  // The issue's source, as on Issue.
+  source: string | null;
 }
 
 // An issue under the ones a delete, an archive or a move acts on, with the issue it
@@ -328,10 +353,17 @@ export const getIssueBySeq = (projectKey: string, seq: number, signal?: AbortSig
 
 export const listIssueCycles = (id: number) => request<IssueCycleEntry[]>(`/issues/${id}/cycles`);
 
-export const applyIssueAction = (id: number, actionId: number, effect: ActionEffect) =>
+// The action as the person confirmed it: what it sets, its blocks, and what they gave the blocks.
+export interface AppliedAction {
+  effect: ActionEffect;
+  extensions?: ActionBlocks;
+  inputs?: ActionInputs;
+}
+
+export const applyIssueAction = (id: number, actionId: number, applied: AppliedAction) =>
   request<Issue>(`/issues/${id}/actions/${actionId}`, {
     method: 'POST',
-    body: JSON.stringify({ effect }),
+    body: JSON.stringify(applied),
   });
 
 export const updateIssue = (id: number, patch: IssuePatch) =>
@@ -356,6 +388,20 @@ export const bulkUpdateIssues = (projectKey: string, ids: number[], patch: BulkI
   request<{ updated: number }>(`/projects/${projectKey}/issues/bulk`, {
     method: 'PATCH',
     body: JSON.stringify({ ids, patch }),
+  });
+
+export interface CompleteIssuesInput {
+  ids: number[];
+  columnId: number;
+  // Checklist items of those issues to tick before the move.
+  itemIds: number[];
+}
+
+// Ticks the given checklist items of the issues, then moves the issues to the column.
+export const completeIssues = (projectKey: string, input: CompleteIssuesInput) =>
+  request<{ updated: number }>(`/projects/${projectKey}/issues/bulk/complete`, {
+    method: 'POST',
+    body: JSON.stringify(input),
   });
 
 export const bulkAddLabels = (projectKey: string, ids: number[], add: number[]) =>
@@ -397,12 +443,23 @@ export const restoreIssue = (id: number) =>
 
 // Server-side text search for the command palette. Always returns all matches,
 // archived included (each hit carries an `archived` flag).
-export const searchIssues = (projectKey: string, params: { q?: string; limit?: number }) => {
+// allProjects: the other projects' hits are shown beside these, so a hit with only some
+// of the words comes back only when no issue in any project holds every word.
+export const searchIssues = (
+  projectKey: string,
+  params: { q?: string; limit?: number; allProjects?: boolean },
+) => {
   const qs = new URLSearchParams();
   if (params.q) qs.set('q', params.q);
   if (params.limit != null) qs.set('limit', String(params.limit));
+  if (params.allProjects) qs.set('allProjects', 'true');
   return request<IssueSearchHit[]>(`/projects/${projectKey}/issues/search?${qs.toString()}`);
 };
+
+export const listIssuesByIds = (projectKey: string, ids: number[]) =>
+  request<IssueSearchHit[]>(
+    `/projects/${encodeURIComponent(projectKey)}/issues?ids=${ids.join(',')}`,
+  );
 
 export const listSubtree = (projectKey: string, ids: number[]) =>
   request<SubtreeIssue[]>(
@@ -422,6 +479,53 @@ export const searchAllIssues = (params: {
   return request<CrossProjectIssueHit[]>(`/issues/search?${qs.toString()}`);
 };
 
+// Issues across every project the caller can read, by field filters. `projectIds`
+// narrows them to those projects.
+export interface AllIssuesQuery {
+  assigneeUserId?: string;
+  stateTypes?: StateType[];
+  dueTo?: string;
+  // In a running cycle that ends between these days.
+  cycleEndFrom?: string;
+  cycleEndTo?: string;
+  projectIds?: number[];
+  sort?: 'updated' | 'dueDate' | 'priority';
+  dir?: 'asc' | 'desc';
+  limit?: number;
+}
+
+export const listAllIssues = (params: AllIssuesQuery) => {
+  const qs = new URLSearchParams();
+  if (params.assigneeUserId) qs.set('assigneeUserId', params.assigneeUserId);
+  if (params.stateTypes?.length) qs.set('stateTypes', params.stateTypes.join(','));
+  if (params.dueTo) qs.set('dueTo', params.dueTo);
+  if (params.cycleEndFrom) qs.set('cycleEndFrom', params.cycleEndFrom);
+  if (params.cycleEndTo) qs.set('cycleEndTo', params.cycleEndTo);
+  if (params.projectIds?.length) qs.set('projectIds', params.projectIds.join(','));
+  if (params.sort) qs.set('sort', params.sort);
+  if (params.dir) qs.set('dir', params.dir);
+  if (params.limit != null) qs.set('limit', String(params.limit));
+  return request<CrossProjectIssueHit[]>(`/issues?${qs.toString()}`);
+};
+
+// What the tabs of the home page count: "For you" covers the open issues due by `dueTo` and
+// those in a running cycle that ends between the days of `cycleEnd`.
+export interface HomeCounts {
+  forYou: number;
+  myIssues: number;
+  invites: number;
+}
+
+export const getHomeCounts = (
+  projectIds: number[] | null,
+  dueTo: string,
+  cycleEnd: { from: string; to: string },
+) => {
+  const qs = new URLSearchParams({ dueTo, cycleEndFrom: cycleEnd.from, cycleEndTo: cycleEnd.to });
+  if (projectIds) qs.set('projectIds', projectIds.join(','));
+  return request<HomeCounts>(`/me/home/counts?${qs.toString()}`);
+};
+
 // Relations between issues. The relation reads from the issue in the path: it
 // blocks / relates to / duplicates targetIssueId. Both ends show it.
 export const linkIssues = (issueId: number, targetIssueId: number, kind: IssueLinkInputKind) =>
@@ -432,6 +536,9 @@ export const linkIssues = (issueId: number, targetIssueId: number, kind: IssueLi
 
 export const unlinkIssues = (issueId: number, linkId: number) =>
   request<void>(`/issues/${issueId}/links/${linkId}`, { method: 'DELETE' });
+
+export const setIssueFavorite = (issueId: number, favorite: boolean) =>
+  request<void>(`/issues/${issueId}/favorite`, { method: favorite ? 'PUT' : 'DELETE' });
 
 // Following an issue. The singular routes act on the signed-in user; the
 // watcher routes let an editor curate other project members. Every route

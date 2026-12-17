@@ -1,13 +1,6 @@
-import { randomInt } from 'node:crypto';
-import {
-  TEAM_SLUG_PATTERN,
-  createWorkspace,
-  db,
-  insertOwnedTeam,
-  isReservedSlug,
-  type DbExecutor,
-} from '@repo/db';
-import { and, eq, gt, isNull, sql, type SQL } from 'drizzle-orm';
+import { createHash, randomInt } from 'node:crypto';
+import { createWorkspace, db, freeSlug, insertOwnedTeam, slugStem } from '@repo/db';
+import { and, eq, gt, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { createAuthMiddleware, APIError } from 'better-auth/api';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -25,6 +18,7 @@ import * as schema from '@repo/db/schema';
 import rootPackage from '../../../package.json';
 import {
   getAuthSettings,
+  personalWorkspacesOn,
   admittedPastGate,
   registrationEmailAllowed,
   hasPendingInvite,
@@ -40,7 +34,16 @@ import { readAuthExtensions } from './extensions';
 import { trustedOrigins } from './origins';
 
 export { trustedOrigins };
-export { composeEmail, composeEmailDraft, emailLocale, savedLocaleOf, savedLocales } from './mail';
+export {
+  composeEmail,
+  composeEmailDraft,
+  emailLocale,
+  savedLocaleOf,
+  savedLocales,
+  instanceName,
+  setInstanceBrand,
+  type InstanceBrand,
+} from './mail';
 
 // Parent domain for a cross-subdomain session cookie (".example.com" from
 // "app.example.com"). Returns undefined for localhost, IPs, or apex domains, where
@@ -244,6 +247,28 @@ async function isClientConnected(userId: string, clientId: string): Promise<bool
     )
     .limit(1);
   return Boolean(refresh);
+}
+
+// better-auth refreshes without checking the session, so the new token would carry the `sid` of an
+// expired session, which verifyMcpAccessToken refuses. Deleting it, as better-auth does with an
+// expired session it reads, leaves the refresh token without a session, as signing out does.
+// The token is hashed the way better-auth stores it by default, a base64url SHA-256.
+async function deleteExpiredRefreshSession(refreshToken: string): Promise<void> {
+  const token = createHash('sha256').update(refreshToken).digest('base64url');
+  await db
+    .delete(schema.session)
+    .where(
+      and(
+        lte(schema.session.expiresAt, new Date()),
+        inArray(
+          schema.session.id,
+          db
+            .select({ id: schema.oauthRefreshToken.sessionId })
+            .from(schema.oauthRefreshToken)
+            .where(eq(schema.oauthRefreshToken.token, token)),
+        ),
+      ),
+    );
 }
 
 // An error better-auth cannot hand back to the page that started the flow lands here.
@@ -465,8 +490,8 @@ function randomSuffix(): string {
 // and nothing in the database.
 const settled = new Set<string>();
 
-// The personal workspace of an account that owns none, named after the person: the
-// instance owner's always, anyone else's while personal workspaces are on. Sign-up calls
+// The personal workspace of an account that owns none, named after the person: god's
+// always, anyone else's while personal workspaces are on (personalWorkspacesOn). Sign-up calls
 // it, and apps/api on every request, so an account made before personal workspaces, by
 // SCIM, or while they were off gets its own without signing in again. Nothing in the API
 // creates a workspace; an edition that lets a person own more mounts a route of its own.
@@ -482,7 +507,7 @@ export async function ensurePersonalWorkspace(account: {
 }): Promise<void> {
   const userId = account.id;
   if (settled.has(userId)) return;
-  if (account.role !== 'god' && !(await getAuthSettings()).personalWorkspaces) return;
+  if (account.role !== 'god' && !(await personalWorkspacesOn())) return;
   // Read before the transaction: inside it, a pool query can wait forever for a connection.
   const invited = await hasPendingInvite(account.email);
   await db.transaction(async (tx) => {
@@ -507,10 +532,12 @@ export async function ensurePersonalWorkspace(account: {
       .limit(1);
     if (owned || agent) return;
     const local = person.email.split('@')[0]!;
+    const stem = slugStem(local) || 'team';
     const workspaceId = await createWorkspace(
       tx,
       (person.name.trim() || local).slice(0, 60),
       userId,
+      await freeSlug(tx, stem),
     );
     const [inTeam] = await tx
       .select({ n: sql`1` })
@@ -518,35 +545,9 @@ export async function ensurePersonalWorkspace(account: {
       .where(eq(schema.teamMember.userId, userId))
       .limit(1);
     if (inTeam || invited) return;
-    const slug = await freeTeamSlug(tx, local);
-    await insertOwnedTeam(tx, workspaceId, local.slice(0, 60), userId, slug);
+    await insertOwnedTeam(tx, workspaceId, local.slice(0, 60), userId, await freeSlug(tx, stem));
   });
   settled.add(userId);
-}
-
-// The slug of a first team, made from the local part of an address the way the web app
-// suggests one from a name. One that is too short, reserved or taken gets a random
-// suffix, and the check repeats until the slug is free. The stem is cut to 36 characters
-// so a dash and the suffix fit in the 40 a slug may have.
-async function freeTeamSlug(executor: DbExecutor, local: string): Promise<string> {
-  const stem =
-    local
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^[^a-z]+/, '')
-      .slice(0, 36)
-      .replace(/-+$/, '') || 'team';
-  const valid = new RegExp(TEAM_SLUG_PATTERN);
-  let candidate = stem;
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const free =
-      valid.test(candidate) &&
-      !isReservedSlug(candidate) &&
-      (await executor.$count(schema.team, eq(schema.team.slug, candidate))) === 0;
-    if (free) break;
-    candidate = `${stem}-${randomSuffix()}`;
-  }
-  return candidate;
 }
 
 // A new account has already seen the release it signed up on, so the "what's new" screen
@@ -779,6 +780,14 @@ function createAuth() {
           throw new APIError('FORBIDDEN', {
             message: 'An API key cannot manage the account. Sign in to do this.',
           });
+        }
+
+        if (ctx.path === '/oauth2/token') {
+          const body = ctx.body as { grant_type?: string; refresh_token?: string } | undefined;
+          if (body?.grant_type === 'refresh_token' && body.refresh_token) {
+            await deleteExpiredRefreshSession(body.refresh_token);
+          }
+          return;
         }
 
         // Read here so the two sign-in endpoints, which also go through the
@@ -1157,6 +1166,9 @@ export {
   setWorkspaceScim,
   workspaceScim,
   workspacesWithOwnScim,
+  setPersonalWorkspaces,
+  personalWorkspacesAvailable,
+  personalWorkspacesOn,
   isAccountDeactivated,
   accountsManagedByScim,
 } from './instance';

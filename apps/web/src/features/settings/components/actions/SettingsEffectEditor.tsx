@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Fragment } from 'react';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ActionEffect } from '@/lib/api/endpoints/actions';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -11,8 +11,7 @@ import LabelsSelect from '@/components/common/fields/LabelsSelect';
 import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import StatusSelect from '@/components/common/fields/StatusSelect';
 import TypeSelect from '@/components/common/fields/TypeSelect';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { SettingsActionAdd } from './SettingsActionField';
 
 // The default value used when a field is first added to an effect. null on a
 // nullable field means "clear it" on apply; the user then picks a real value.
@@ -106,7 +105,6 @@ export function SettingsEffectEditor({
 }) {
   const t = useTranslations('settings.actions');
   const effectText = useEffectText();
-  const [addOpen, setAddOpen] = useState(false);
   const setKeys = effectFieldKeys(effect);
   const available = EFFECT_FIELD_KEYS.filter((k) => !(k in effect));
 
@@ -117,10 +115,8 @@ export function SettingsEffectEditor({
     delete next[key];
     onChange(next);
   };
-  const addKey = (key: EffectFieldKey) => {
+  const addKey = (key: EffectFieldKey) =>
     onChange({ ...effect, [key]: defaultEffectValue(key, project) });
-    setAddOpen(false);
-  };
 
   return (
     <div>
@@ -150,30 +146,13 @@ export function SettingsEffectEditor({
         </div>
       )}
       {available.length > 0 && (
-        <Popover open={addOpen} onOpenChange={setAddOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`h-8 gap-1.5 px-2 text-muted-foreground hover:text-foreground ${setKeys.length > 0 ? 'mt-2' : ''}`}
-            >
-              <Plus className="size-4" />
-              {t('addField')}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-44 p-1">
-            {available.map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => addKey(key)}
-                className="w-full truncate rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
-              >
-                {effectText.field(key)}
-              </button>
-            ))}
-          </PopoverContent>
-        </Popover>
+        <div className={`flex flex-wrap gap-1.5 ${setKeys.length > 0 ? 'mt-3' : ''}`}>
+          {available.map((key) => (
+            <SettingsActionAdd key={key} onClick={() => addKey(key)}>
+              {effectText.field(key)}
+            </SettingsActionAdd>
+          ))}
+        </div>
       )}
     </div>
   );

@@ -247,6 +247,7 @@ describe('Repository webhook', () => {
     const prEntry = items.find((i: { action: string | null }) => i.action === 'git_pr');
     expect(prEntry).toMatchObject({
       actorName: 'GitHub',
+      actorSource: 'github',
       payload: {
         subject: { value: 'merged' },
         from: { value: 'acme/site#42', repo: 'acme/site', number: 42 },
@@ -256,6 +257,7 @@ describe('Repository webhook', () => {
     const statusEntry = items.find((i: { action: string | null }) => i.action === 'status');
     expect(statusEntry).toMatchObject({
       actorName: 'GitHub',
+      actorSource: 'github',
       payload: { to: { value: done.name, id: done.id } },
     });
   });
@@ -442,6 +444,7 @@ describe('Repository webhook', () => {
     const prEntry = feed.data!.items.find((i: { action: string | null }) => i.action === 'git_pr');
     expect(prEntry).toMatchObject({
       actorName: 'GitHub',
+      actorSource: 'github',
       payload: { subject: { value: 'opened' } },
     });
     expect((await issueState(asOwner, issue.id)).development).toMatchObject([
@@ -767,6 +770,57 @@ describe('Repository webhook', () => {
     expect((await issueState(asOwner, issue.id)).columnId).toBe(started.id);
   });
 
+  it('moves a started issue to a column further right on PR open', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const started = columns.find((c) => c.stateType === 'started')!;
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const review = (await project.columns.post({ name: 'In review', stateType: 'started' })).data!;
+    await project.settings.git.patch({ onOpenColumnId: review.id });
+    const issue = (await createIssue(asOwner, started.id)).data!;
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'opened', merged: false, body: `Fixes MKT-${issue.sequenceNumber}` }),
+    );
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(review.id);
+  });
+
+  it('does not move an issue back to a target left of it on the board', async () => {
+    const { asOwner, webhookId, secret } = await setupProject();
+    const project = asOwner.projects({ projectKey: 'MKT' });
+    const review = (await project.columns.post({ name: 'In review', stateType: 'started' })).data!;
+    // Added after "In review", so its position is higher, but the board shows it left of every
+    // started column.
+    const ready = (await project.columns.post({ name: 'Ready', stateType: 'unstarted' })).data!;
+    await project.settings.git.patch({ onOpenColumnId: ready.id });
+    const issue = (await createIssue(asOwner, review.id)).data!;
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'opened', merged: false, body: `Fixes MKT-${issue.sequenceNumber}` }),
+    );
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(review.id);
+  });
+
+  it('does not move a closed issue on PR open', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const done = columns.find((c) => c.stateType === 'completed')!;
+    const canceled = columns.find((c) => c.stateType === 'canceled')!;
+    await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.patch({ onOpenColumnId: canceled.id });
+    const issue = (await createIssue(asOwner, done.id)).data!;
+
+    await deliver(
+      webhookId,
+      secret,
+      prPayload({ action: 'opened', merged: false, body: `Fixes MKT-${issue.sequenceNumber}` }),
+    );
+    expect((await issueState(asOwner, issue.id)).columnId).toBe(done.id);
+  });
+
   it('denies the repository settings to a member without repositories edit', async () => {
     const { asOwner } = await setupProject();
     // A custom role with no permissions, assigned to an invited member.
@@ -933,6 +987,7 @@ describe('Repository webhook', () => {
     expect((await issueState(asOwner, issue.id)).columnId).toBe(done.id);
     expect(await prActor(asOwner, issue.id)).toMatchObject({
       actorName: 'GitLab',
+      actorSource: 'gitlab',
       payload: { subject: { value: 'merged' }, from: { value: 'acme/site#7' } },
     });
   });
@@ -1186,7 +1241,10 @@ describe('Repository webhook', () => {
     });
     expect(res.data).toMatchObject({ handled: 'merged' });
     expect((await issueState(asOwner, issue.id)).columnId).toBe(done.id);
-    expect(await prActor(asOwner, issue.id)).toMatchObject({ actorName: 'Gitea' });
+    expect(await prActor(asOwner, issue.id)).toMatchObject({
+      actorName: 'Gitea',
+      actorSource: 'gitea',
+    });
   });
 
   it('closes an issue on a merged Bitbucket pull request', async () => {
@@ -1202,7 +1260,46 @@ describe('Repository webhook', () => {
     });
     expect(res.data).toMatchObject({ handled: 'merged' });
     expect((await issueState(asOwner, issue.id)).columnId).toBe(done.id);
-    expect(await prActor(asOwner, issue.id)).toMatchObject({ actorName: 'Bitbucket' });
+    expect(await prActor(asOwner, issue.id)).toMatchObject({
+      actorName: 'Bitbucket',
+      actorSource: 'bitbucket',
+    });
+  });
+
+  it('links every issue whose branch one Bitbucket push created', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const first = (await createIssue(asOwner, columns[0].id)).data!;
+    const second = (await createIssue(asOwner, columns[0].id)).data!;
+    const created = (name: string) => ({
+      new: { type: 'branch', name, target: { hash: 'abc123' } },
+      old: null,
+      created: true,
+    });
+    const payload = {
+      push: {
+        changes: [
+          created(`MKT-${first.sequenceNumber}-summary`),
+          created(`MKT-${second.sequenceNumber}-summary`),
+        ],
+      },
+      repository: { full_name: 'acme/site' },
+    };
+
+    const res = await deliverRaw(webhookId, payload, {
+      'x-event-key': 'repo:push',
+      'x-hub-signature': `sha256=${createHmac('sha256', secret).update(JSON.stringify(payload)).digest('hex')}`,
+      'x-request-uuid': crypto.randomUUID(),
+    });
+    expect(res.data).toMatchObject({ handled: 'branch' });
+    for (const issue of [first, second]) {
+      expect((await issueState(asOwner, issue.id)).development).toMatchObject([
+        {
+          kind: 'branch',
+          repository: 'acme/site',
+          sourceBranch: `MKT-${issue.sequenceNumber}-summary`,
+        },
+      ]);
+    }
   });
 
   it('rejects a Bitbucket delivery with no signature', async () => {
@@ -1231,7 +1328,71 @@ describe('Repository webhook', () => {
       'x-forgejo-delivery': crypto.randomUUID(),
     });
     expect(res.data).toMatchObject({ handled: 'merged' });
-    expect(await prActor(asOwner, issue.id)).toMatchObject({ actorName: 'Forgejo' });
+    expect(await prActor(asOwner, issue.id)).toMatchObject({
+      actorName: 'Forgejo',
+      actorSource: 'forgejo',
+    });
+  });
+
+  it('names the account that acted, with its host, as the actor', async () => {
+    const { asOwner, webhookId, secret, columns } = await setupProject();
+    const sign = (payload: unknown) =>
+      createHmac('sha256', secret).update(JSON.stringify(payload)).digest('hex');
+    const cases = [
+      {
+        source: 'github',
+        name: 'octocat',
+        send: (body: string) =>
+          deliver(webhookId, secret, { ...prPayload({ body }), sender: { login: 'octocat' } }),
+      },
+      {
+        source: 'gitea',
+        name: 'teapot',
+        send: (body: string) => {
+          const payload = { ...prPayload({ number: 43, body }), sender: { login: 'teapot' } };
+          return deliverRaw(webhookId, payload, {
+            'x-gitea-event': 'pull_request',
+            'x-gitea-signature': sign(payload),
+            'x-gitea-delivery': crypto.randomUUID(),
+          });
+        },
+      },
+      {
+        source: 'gitlab',
+        name: 'tanuki',
+        send: (body: string) =>
+          deliverRaw(
+            webhookId,
+            { ...gitlabPayload(body), user: { username: 'tanuki' } },
+            {
+              'x-gitlab-event': 'Merge Request Hook',
+              'x-gitlab-token': secret,
+              'x-gitlab-event-uuid': crypto.randomUUID(),
+            },
+          ),
+      },
+      {
+        source: 'bitbucket',
+        name: 'bucketeer',
+        send: (body: string) => {
+          const payload = { ...bitbucketPayload(body), actor: { nickname: 'bucketeer' } };
+          return deliverRaw(webhookId, payload, {
+            'x-event-key': 'pullrequest:fulfilled',
+            'x-hub-signature': `sha256=${sign(payload)}`,
+            'x-request-uuid': crypto.randomUUID(),
+          });
+        },
+      },
+    ];
+    for (const { source, name, send } of cases) {
+      const issue = (await createIssue(asOwner, columns[0].id)).data!;
+      const res = await send(`Fixes MKT-${issue.sequenceNumber}`);
+      expect(res.data).toMatchObject({ handled: 'merged' });
+      expect(await prActor(asOwner, issue.id)).toMatchObject({
+        actorName: name,
+        actorSource: source,
+      });
+    }
   });
 
   it('rejects a delivery no provider recognises', async () => {

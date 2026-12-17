@@ -6,7 +6,7 @@
     "accounts": "계정",
     "security": "보안",
     "api-keys": "API 키",
-    "invitations": "Invitations"
+    "invitations": "초대"
   },
   "godGroups": {
     "management": "관리",
@@ -61,6 +61,10 @@
     "slack": {
       "label": "Slack",
       "description": "알림을 Slack 다이렉트 메시지로 보냅니다."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "알림을 Discord 다이렉트 메시지로 보냅니다."
     },
     "email": {
       "label": "이메일 서비스 공급자",
@@ -125,8 +129,8 @@
       "description": "프로젝트 이벤트를 외부 URL로 전송하고 웹훅별 시크릿으로 서명합니다."
     },
     "forms": {
-      "label": "양식",
-      "description": "링크가 있는 누구나 여기에 이슈를 만듭니다."
+      "label": "요청",
+      "description": "팀 외부 사람이 프로젝트에 요청을 보내는 방법입니다."
     },
     "git": {
       "label": "저장소",
@@ -142,7 +146,7 @@
     }
   },
   "previews": {
-    "available": "Cloud 및 셀프 호스팅 Pro에서 사용할 수 있습니다.",
+    "available": "It's a Plan Pro에서 사용할 수 있습니다.",
     "dashboard": {
       "title": "대시보드",
       "description": "이 워크스페이스의 팀과 프로젝트 활동입니다.",
@@ -211,20 +215,21 @@
       }
     },
     "forms": {
-      "new": "새 양식",
-      "columns": {
-        "form": "양식",
-        "link": "링크"
+      "channels": "채널",
+      "channelsHint": "링크나 사이트에 넣는 양식, 또는 API.",
+      "queueHint": "요청에 답하고 이슈로 만드는 프로젝트 페이지.",
+      "queueTabs": {
+        "queued": "대기 중",
+        "snoozed": "나중에",
+        "decided": "처리됨"
       },
-      "enabled": "요청 받기",
-      "tabs": {
-        "form": "양식",
-        "questions": "질문",
-        "issue": "이슈",
-        "design": "디자인"
+      "dock": {
+        "reply": "답장",
+        "accept": "수락",
+        "merge": "병합",
+        "decline": "거절",
+        "snooze": "나중에 알림"
       },
-      "questionsHint": "이름과 이메일은 항상 묻습니다.",
-      "preview": "미리 보기",
       "name": "이름",
       "email": "이메일"
     },
@@ -253,7 +258,7 @@
       "description": "워크스페이스 프로젝트에 요청을 보내고 확인하는 페이지입니다.",
       "general": "일반",
       "forms": "공개 양식",
-      "formsHint": "워크스페이스의 프로젝트가 링크를 가진 누구나 작성하는 양식을 게시할 수 있습니다. 끄면 해당 양식과 포털이 열리지 않고 프로젝트 설정에서 양식 섹션이 사라집니다. 삭제되는 것은 없습니다.",
+      "formsHint": "워크스페이스의 프로젝트가 링크를 가진 누구나 작성하는 양식을 게시할 수 있습니다. 끄면 해당 양식과 포털이 열리지 않고 프로젝트 설정에서 요청 섹션이 사라집니다. 삭제되는 것은 없습니다.",
       "name": "이름",
       "nameHint": "포털과 포털 이메일에서 워크스페이스 이름 대신 보이는 이름입니다. 비워 두면 워크스페이스 이름이 보입니다.",
       "address": "주소",
@@ -263,6 +268,28 @@
       "logoHint": "포털과 양식에서 포털 이름 대신 표시됩니다. 로고 하나로 두 테마에 모두 쓸 수 있습니다.",
       "light": "라이트 테마",
       "dark": "다크 테마"
+    },
+    "documentTemplates": {
+      "title": "템플릿",
+      "description": "워크스페이스의 모든 프로젝트가 시작점으로 쓸 수 있는 페이지 템플릿과 블록입니다. 워크스페이스 소유자와 관리자만 이 페이지를 볼 수 있습니다.",
+      "pages": "페이지 템플릿",
+      "pagesPlans": "It's a Plan Pro에서는 Team과 Pro 플랜, It's a Plan Cloud에서는 모든 플랜에 포함됩니다.",
+      "blocks": "블록",
+      "blocksPlans": "It's a Plan Pro에서는 Pro 플랜, It's a Plan Cloud에서는 Business 플랜에 포함됩니다.",
+      "columns": {
+        "name": "이름",
+        "offeredIn": "사용 범위",
+        "updatedBy": "수정한 사람",
+        "updated": "수정일"
+      },
+      "samples": {
+        "meeting": "회의록",
+        "brief": "프로젝트 개요",
+        "postmortem": "장애 사후 분석",
+        "decision": "결정 기록",
+        "risks": "위험 요소와 완화 방안",
+        "checklist": "릴리스 체크리스트"
+      }
     }
   }
 }

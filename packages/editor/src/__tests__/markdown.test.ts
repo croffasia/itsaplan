@@ -29,7 +29,16 @@ const mention = (username: string, marks?: unknown[]) => ({
 });
 const image = (src: string, attrs: Record<string, unknown> = {}) => ({
   type: 'image',
-  attrs: { blockId: null, src, alt: null, title: null, width: null, style: null, ...attrs },
+  attrs: {
+    blockId: null,
+    src,
+    alt: null,
+    title: null,
+    width: null,
+    style: null,
+    href: null,
+    ...attrs,
+  },
 });
 const cell = (type: string, align: string, content: unknown[]) => ({
   type,
@@ -41,6 +50,26 @@ const json = (markdown: string) =>
   JSON.parse(JSON.stringify(markdownToDocumentJson(markdown, window)));
 
 describe('markdownToDocumentJson', () => {
+  it("reads an extension's block, empty or expanded, and skips the text inside it", () => {
+    const block = (ref: string) => ({
+      type: 'documentBlock',
+      attrs: { blockId: null, kind: 'template', ref },
+    });
+    expect(
+      json(
+        '<div data-document-block="template" data-ref="a1"></div>\n\n<div data-document-block="template" data-ref="b2">\n\n## Inside\n\nold text\n\n</div>\n\nafter',
+      ),
+    ).toEqual({ type: 'doc', content: [block('a1'), block('b2'), p([text('after')])] });
+  });
+
+  it('drops a block whose kind or ref is not a name', () => {
+    expect(
+      json(
+        '<div data-document-block="Bad Kind" data-ref="1"></div>\n\n<div data-document-block="ok" data-ref="a b"></div>\n\nafter',
+      ),
+    ).toEqual({ type: 'doc', content: [p([text('after')])] });
+  });
+
   it('keeps safe links and leaves an unsafe one as text', () => {
     expect(
       json(
@@ -104,6 +133,27 @@ describe('markdownToDocumentJson', () => {
         p([text('text before')]),
         image('https://img.example.com/c.png'),
         p([text('text after')]),
+      ],
+    });
+  });
+
+  it('reads a linked image with its link, out of the paragraph it sits in', () => {
+    expect(
+      json(
+        '[![logo](https://img.example.com/a.png)](https://x.y/page)\n\n' +
+          'see <a href="https://x.y/b"><img src="https://img.example.com/b.png" width="120"></a> here\n\n' +
+          '[![bad](https://img.example.com/c.png)](javascript:alert(1))',
+      ),
+    ).toEqual({
+      type: 'doc',
+      content: [
+        image('https://img.example.com/a.png', { alt: 'logo', href: 'https://x.y/page' }),
+        p([text('see')]),
+        image('https://img.example.com/b.png', { width: 120, href: 'https://x.y/b' }),
+        p([text('here')]),
+        p([text('[')]),
+        image('https://img.example.com/c.png', { alt: 'bad' }),
+        p([text('](javascript:alert(1))')]),
       ],
     });
   });

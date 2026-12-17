@@ -1,10 +1,10 @@
 {
-  "label": "Benvenuto in It's a Plan",
+  "label": "Benvenuto in {app}",
   "goTo": "Vai alla diapositiva {number}",
   "next": "Avanti",
   "start": "Inizia",
   "getInPro": "Disponibile in Pro",
-  "proNote": "Disponibile in Cloud e Self-hosted Pro.",
+  "proNote": "Disponibile in It's a Plan Pro.",
   "replay": "Apri il tour del prodotto",
   "slides": {
     "dashboards": {
@@ -28,8 +28,8 @@
       "body": "Tieni spec e decisioni nei documenti. Collegali a issue e iniziative, discutili nei commenti e ripristina qualsiasi revisione precedente."
     },
     "notes": {
-      "title": "Bozzetta idee su una board",
-      "body": "Una board delle note è una tela libera per note adesive. Tieni una board per te o condividila con il progetto."
+      "title": "Bozzetta idee su una tela",
+      "body": "Una tela è uno spazio libero per note adesive. Tieni una tela per te o condividila con il progetto."
     },
     "agents": {
       "title": "Affida il lavoro a un agente AI",

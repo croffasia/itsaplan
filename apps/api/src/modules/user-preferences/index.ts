@@ -4,6 +4,7 @@ import { getProjectAccess, requireUser } from '#shared/access';
 import { authContext } from '#shared/auth-context';
 import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
+import { seesWorkspace } from '#modules/workspaces/service';
 import { PreferencePatch, PreferenceResponse } from './model';
 import { getPreferences, isValidTimezone, updatePreferences } from './service';
 
@@ -46,6 +47,12 @@ export const userPreferenceRoutes = new Elysia({
       }
       if (body.lastProjectId != null && !(await getProjectAccess(body.lastProjectId, current.id))) {
         throw new HttpError(403, 'You do not have access to this project');
+      }
+      if (
+        body.lastWorkspaceId != null &&
+        !(await seesWorkspace(body.lastWorkspaceId, current.id))
+      ) {
+        throw new HttpError(403, 'You do not have access to this workspace');
       }
       return updatePreferences(
         current.id,

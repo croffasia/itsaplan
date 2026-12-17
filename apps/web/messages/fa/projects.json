@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "حذف {name}؟",
     "confirm": "حذف دائمی",
-    "description": "این کار <strong>{name}</strong> و همه‌چیز داخلش را برای همیشه حذف می‌کند: تسک‌ها، دیدگاه‌ها، پیوست‌ها و تنظیمات. این کار قابل بازگشت نیست.",
+    "description": "<strong>{name}</strong> با همه محتوایش حذف می‌شود. این کار قابل بازگشت نیست.",
     "typeToConfirm": "برای تأیید، <code>{key}</code> را تایپ کنید."
   },
   "leaveDialog": {

@@ -1,4 +1,6 @@
-type JsonSchema = Record<string, unknown>;
+import type { ViewedAttachments } from './generate';
+
+export type JsonSchema = Record<string, unknown>;
 
 export type StructuredResult =
   | { ok: true; status: number; data: unknown }
@@ -19,7 +21,7 @@ export interface McpOutputSchema {
   anyOf: JsonSchema[];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
@@ -32,6 +34,22 @@ export function toolError(
     status,
     error: { code: `HTTP_${status}`, message, retryable: false, retryAfterSeconds: null },
   };
+}
+
+// The images of an image tool follow a text block that names them in the same order and
+// lists the attachments left out. There is no structuredContent (nor an outputSchema to
+// require one): Claude Code gives the model structuredContent in place of the text
+// block when it is present, and earlier versions dropped the images as well.
+export function imageContent({ images, others }: ViewedAttachments) {
+  const named = images.map(({ id, filename, contentType }) => ({ id, filename, contentType }));
+  return [
+    { type: 'text' as const, text: JSON.stringify({ images: named, others }) },
+    ...images.map((image) => ({
+      type: 'image' as const,
+      data: image.data,
+      mimeType: image.contentType,
+    })),
+  ];
 }
 
 // The result of a call that failed before it reached a route.

@@ -49,15 +49,9 @@ export default function DocumentsRailSearch({
         value={value}
         autoComplete="off"
         placeholder={t('search')}
-        className="peer h-8 border-transparent bg-muted/80 ps-7.5 pe-8 shadow-none hover:bg-muted focus-visible:border-input focus-visible:bg-background focus-visible:ring-0"
+        className="h-8 border-transparent bg-muted/80 ps-7.5 pe-2.5 shadow-none hover:bg-muted focus-visible:border-input focus-visible:bg-background focus-visible:ring-0"
         onChange={(event) => onChange(event.target.value)}
       />
-      <kbd
-        className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded bg-background px-1.25 py-0.75 font-sans text-[11px] leading-none font-medium text-muted-foreground ring-1 ring-border peer-focus:hidden"
-        aria-hidden
-      >
-        /
-      </kbd>
     </label>
   );
 }

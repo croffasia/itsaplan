@@ -33,8 +33,13 @@
   "removeWidget": "حذف ویجت",
   "lastDays": "{days} روز اخیر",
   "showRows": "نمایش {count}",
+  "currentCycle": "سیکل جاری",
+  "noActiveCycle": "سیکل فعالی وجود ندارد.",
+  "cycleEmpty": "هنوز هیچ کاری در این چرخه نیست.",
+  "cyclesOff": "سیکل‌ها در این پروژه غیرفعال هستند.",
   "widgetGroups": {
     "issues": "تسک‌ها",
+    "cycles": "سیکل‌ها",
     "agents": "ایجنت‌های AI و وب‌هوک‌ها"
   },
   "widgets": {
@@ -81,10 +86,23 @@
     "agent_workload": {
       "label": "بار کاری ایجنت",
       "description": "برای هر ایجنت: تسک‌های باز واگذارشده و اجراهای موفق"
+    },
+    "velocity": {
+      "label": "سرعت",
+      "description": "تسک‌های برنامه‌ریزی‌شده و انجام‌شده در آخرین سیکل‌های تمام‌شده"
+    },
+    "cycle_people": {
+      "label": "افراد در سیکل",
+      "description": "پیشرفت سیکل جاری بر اساس فرد یا برچسب"
+    },
+    "cycle_time": {
+      "label": "زمان در ستون‌ها",
+      "description": "مدتی که تسک‌های انجام‌شدهٔ سیکل جاری در هر ستون ماندند"
     }
   },
   "breakdown": {
     "empty": "هنوز تسکی وجود ندارد.",
+    "wholeProject": "کل پروژه",
     "by": {
       "status": "وضعیت",
       "priority": "اولویت",

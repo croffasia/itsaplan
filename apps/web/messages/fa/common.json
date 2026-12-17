@@ -35,7 +35,9 @@
   "fullscreen": "تمام‌صفحه",
   "exitFullscreen": "خروج از تمام‌صفحه",
   "resizePropertiesPanel": "تغییر اندازه پنل ویژگی‌ها",
+  "resizeIssuePanel": "تغییر اندازهٔ پنل تسک",
   "resizeTitleColumn": "تغییر اندازه ستون عنوان",
+  "today": "امروز",
   "openGeneralSettings": "باز کردن تنظیمات عمومی",
   "noSectionAccess": "شما به این بخش دسترسی ندارید.",
   "brandSubtitle": "تسک‌ها را روی برد برنامه‌ریزی کنید. برای باز کردن پروژه‌هایتان وارد شوید.",
@@ -60,13 +62,16 @@
         "toggle": "نمایش یا پنهان کردن نوار کناری"
       },
       "chat": {
-        "toggle": "نمایش یا پنهان کردن چت هوش مصنوعی"
+        "toggle": "نمایش یا پنهان کردن چت هوش مصنوعی",
+        "stop": "توقف پاسخ ایجنت"
       },
       "runs": {
         "toggle": "نمایش یا پنهان کردن اجراهای ایجنت"
       },
       "issue": {
-        "new": "تسک جدید"
+        "new": "تسک جدید",
+        "next": "باز کردن تسک بعدی در پنل کناری",
+        "prev": "باز کردن تسک قبلی در پنل کناری"
       },
       "initiative": {
         "new": "ابتکار جدید"
@@ -79,6 +84,9 @@
       },
       "board": {
         "select-all": "انتخاب همه تسک‌های روی برد"
+      },
+      "filter": {
+        "open": "باز کردن منوی فیلتر"
       }
     },
     "conflict": "{command} هم از آن استفاده می‌کند. یکی از آن دو را تغییر دهید."
@@ -90,6 +98,7 @@
     "send": "ارسال",
     "sendHint": "Enter برای ارسال، ⌘/Ctrl+Enter برای خط جدید",
     "stop": "توقف",
+    "stopHint": "Esc برای توقف",
     "stopped": "متوقف شد",
     "loadingEarlier": "در حال بارگذاری پیام‌های قبلی…",
     "messages": "پیام‌های گفتگو",
@@ -177,6 +186,7 @@
   "removeFilter": "حذف فیلتر {filter}",
   "search": "جستجو",
   "nothingFound": "چیزی یافت نشد",
+  "findProject": "یافتن پروژه",
   "shownFilters": "نمایش:",
   "copy": "کپی",
   "copied": "کپی شد",
@@ -199,6 +209,17 @@
   "toggleSidebar": "تغییر نوار کناری",
   "system": "سیستم",
   "genericError": "مشکلی پیش آمد",
+  "checklistGate": {
+    "title": "انتقال به {column}",
+    "rule": "در این پروژه، تسک فقط وقتی تکمیل می‌شود که چک‌لیست‌هایش انجام شده باشد. موارد انجام‌شده را تیک بزنید.",
+    "ruleMany": "بعضی تسک‌ها موارد باز دارند. موارد انجام‌شده را تیک بزنید یا تسک‌های آماده را همین حالا منتقل کنید.",
+    "left": "{count} مورد مانده",
+    "allTicked": "همهٔ موارد تیک خورده‌اند",
+    "issueLeft": "{count} مانده",
+    "ready": "آماده",
+    "moveReady": "انتقال آماده‌ها ({count})",
+    "moveAll": "انتقال همه ({count})"
+  },
   "commandPalette": "پالت فرمان",
   "commandPaletteHint": "جستجوی فرمان برای اجرا…",
   "scrollToEnd": "رفتن به انتها",
@@ -206,6 +227,10 @@
   "editor": {
     "linkUrl": "نشانی پیوند",
     "codeBlock": "بلوک کد",
+    "diagram": "نمودار",
+    "diagramCode": "کد",
+    "diagramView": "نمودار",
+    "diagramError": "رسم نمودار ممکن نشد:",
     "table": "جدول",
     "tableAddRow": "افزودن سطر",
     "tableDeleteRow": "حذف سطر",
@@ -217,6 +242,8 @@
     "noImages": "هنوز تصویری پیوست نشده است. یکی را از پنل پیوست‌ها بارگذاری کنید یا آن را مستقیم روی ویرایشگر رها کنید.",
     "image": "تصویر",
     "linkPreview": "پیش‌نمایش پیوند",
+    "personCard": "کارت فرد",
+    "openIssues": "{count, plural, one {# کار باز} other {# کار باز}}",
     "loadingPreview": "در حال بارگذاری پیش‌نمایش…",
     "previewUnavailable": "پیش‌نمایش در دسترس نیست. پیوند را باز کنید تا این صفحه را ببینید.",
     "internalPage": "صفحه ItsAPlan",
@@ -340,5 +367,29 @@
     "redirectUrlHint": "آن را در Slack، در OAuth & Permissions → Redirect URLs اضافه کنید.",
     "workspace": "فضای کاری Slack",
     "workspaceHint": "فضای کاری Slack که برنامه در آن نصب شده است. فقط حساب‌های همین فضا می‌توانند وصل شوند."
+  },
+  "discordApp": {
+    "setup": "در discord.com/developers/applications یک برنامه بسازید. توکن ربات را از Bot و Client secret را از OAuth2 کپی کنید و Redirect URL را هم در OAuth2 اضافه کنید. سپس ربات را به سرور Discord خود اضافه کنید: ربات فقط به کسانی پیام می‌دهد که با آن در یک سرور هستند.",
+    "botToken": "توکن ربات",
+    "botTokenHint": "در صفحه Bot برنامه. Discord هنگام ذخیره آن را بررسی می‌کند.",
+    "clientSecret": "Client secret",
+    "clientSecretHint": "در بخش OAuth2. اعضا حساب Discord خود را با آن وصل می‌کنند.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "آن را در Discord، در OAuth2 → Redirects اضافه کنید.",
+    "application": "برنامه Discord",
+    "applicationHint": "برنامه‌ای که توکن ربات به آن تعلق دارد. اعضا هنگام اتصال نام آن را می‌بینند."
+  },
+  "fromHost": "از {host}",
+  "findTeam": "یافتن تیم",
+  "avatar": {
+    "title": "آواتار",
+    "upload": "بارگذاری",
+    "change": "تغییر",
+    "uploading": "در حال بارگذاری…",
+    "updated": "تصویر پروفایل به‌روزرسانی شد",
+    "removed": "تصویر پروفایل حذف شد",
+    "tooLarge": "حجم تصویر از محدودیت {mb} MB بیشتر است",
+    "formats": "PNG، JPEG، GIF، WebP یا AVIF.",
+    "maxSize": "حداکثر {mb} MB."
   }
 }

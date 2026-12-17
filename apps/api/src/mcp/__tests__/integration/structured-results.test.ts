@@ -205,4 +205,176 @@ describe('MCP structured results through the SDK client', () => {
       error: { code: 'HTTP_404', retryable: false },
     });
   });
+
+  describe('compact results', () => {
+    async function setup() {
+      const owner = await signUpTestUser();
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+      const columns = (await api.projects({ projectKey: 'MKT' }).get()).data!.columns;
+      const issue = (
+        await api.projects({ projectKey: 'MKT' }).issues.post({
+          columnId: columns[0].id,
+          title: 'Release',
+          description: 'A long specification the caller already has.',
+        })
+      ).data!;
+      const client = await connect(owner.userId);
+      await client.listTools();
+      return { api, client, columns, issue };
+    }
+
+    // The text block and structuredContent carry the same data.
+    function dataOf(result: Awaited<ReturnType<typeof callTool>>) {
+      const text = result.content[0];
+      expect(text.type).toBe('text');
+      if (text.type === 'text')
+        expect(JSON.parse(text.text)).toEqual(result.structuredContent?.data);
+      return result.structuredContent?.data;
+    }
+
+    it('returns the compact result of an update by default, without empty values', async () => {
+      const { client, columns, issue } = await setup();
+
+      const result = await callTool(client, {
+        name: 'update_issue',
+        arguments: { issueId: issue.id, columnId: columns[1].id },
+      });
+
+      expect(result.isError).toBe(false);
+      expect(dataOf(result)).toEqual({
+        id: issue.id,
+        identifier: issue.identifier,
+        columnId: columns[1].id,
+        updatedAt: expect.any(String),
+      });
+    });
+
+    it('returns the compact result of a create, an archive, a restore and a move', async () => {
+      const { api, client, columns } = await setup();
+      const target = (await createProject(api, { key: 'OPS', name: 'Operations' })).data!;
+      const short = {
+        id: expect.any(Number),
+        identifier: expect.any(String),
+        columnId: expect.any(Number),
+        updatedAt: expect.any(String),
+      };
+
+      const created = dataOf(
+        await callTool(client, {
+          name: 'create_issue',
+          arguments: { projectKey: 'MKT', columnId: columns[0].id, title: 'Draft' },
+        }),
+      ) as { id: number };
+      expect(created).toEqual(short);
+      for (const name of ['archive_issue', 'restore_issue']) {
+        expect(
+          dataOf(await callTool(client, { name, arguments: { issueId: created.id } })),
+        ).toEqual(short);
+      }
+      const moved = dataOf(
+        await callTool(client, {
+          name: 'move_issue',
+          arguments: { issueId: created.id, projectId: target.id },
+        }),
+      );
+      expect(moved).toEqual(short);
+      expect(moved).toMatchObject({ identifier: expect.stringMatching(/^OPS-/) });
+    });
+
+    it('returns the full issue when the call sets view full', async () => {
+      const { client, columns, issue } = await setup();
+
+      const result = await callTool(client, {
+        name: 'update_issue',
+        arguments: { issueId: issue.id, columnId: columns[1].id, view: 'full' },
+      });
+
+      expect(result.isError).toBe(false);
+      expect(dataOf(result)).toMatchObject({
+        id: issue.id,
+        columnId: columns[1].id,
+        title: 'Release',
+        description: 'A long specification the caller already has.',
+        movedByAutomation: [],
+      });
+    });
+
+    it('lists the issues the subtask automations moved in the compact result', async () => {
+      const { api, client, columns, issue } = await setup();
+      const subtask = (
+        await api
+          .projects({ projectKey: 'MKT' })
+          .issues.post({ columnId: columns[0].id, title: 'Step', parentId: issue.id })
+      ).data!;
+      await api
+        .projects({ projectKey: 'MKT' })
+        .settings.subtasks.patch({ completeParent: false, closeSubtasks: true });
+      const done = columns.find((column) => column.stateType === 'completed')!;
+
+      const result = await callTool(client, {
+        name: 'update_issue',
+        arguments: { issueId: issue.id, columnId: done.id },
+      });
+
+      expect(dataOf(result)).toMatchObject({
+        id: issue.id,
+        columnId: done.id,
+        movedByAutomation: [{ id: subtask.id, identifier: subtask.identifier, columnId: done.id }],
+      });
+    });
+
+    it('cuts every row of an issue list unless the call sets view full', async () => {
+      const { api, client, columns, issue } = await setup();
+      const label = (
+        await api.projects({ projectKey: 'MKT' }).labels.post({ name: 'Launch', color: '#ff0000' })
+      ).data!;
+      await api.issues({ issueId: issue.id }).patch({ labelIds: [label.id], priority: 'high' });
+
+      const compact = dataOf(
+        await callTool(client, { name: 'list_issues', arguments: { projectKey: 'MKT' } }),
+      );
+      expect(compact).toEqual([
+        {
+          id: issue.id,
+          identifier: issue.identifier,
+          title: 'Release',
+          columnId: columns[0].id,
+          labelIds: [label.id],
+          priority: 'high',
+        },
+      ]);
+
+      const full = dataOf(
+        await callTool(client, {
+          name: 'list_issues',
+          arguments: { projectKey: 'MKT', view: 'full' },
+        }),
+      );
+      expect(full).toEqual([
+        expect.objectContaining({ id: issue.id, column: expect.any(Object), parentId: null }),
+      ]);
+    });
+
+    it('offers the view argument on compact tools only', async () => {
+      const { client } = await setup();
+      const { tools } = await client.listTools();
+      const withView = tools
+        .filter((tool) => 'view' in (tool.inputSchema.properties ?? {}))
+        .map((tool) => tool.name)
+        .sort();
+
+      expect(withView).toEqual([
+        'archive_issue',
+        'create_issue',
+        'list_issues',
+        'list_issues_all_projects',
+        'move_issue',
+        'restore_issue',
+        'search_issues',
+        'search_issues_all_projects',
+        'update_issue',
+      ]);
+    });
+  });
 });

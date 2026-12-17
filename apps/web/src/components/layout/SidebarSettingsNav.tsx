@@ -1,35 +1,45 @@
+import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { projectPath } from '@/utils/paths';
+import { stillMenuIcon } from '@/lib/menuIcon';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useSettingsNavGroups } from '@/hooks/useSettingsNavGroups';
 import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
 
-// The project settings sidebar body: a "Back to project" link, then the
-// Configuration groups (AI Team, Workflow) as flat lists under their labels —
+// The project settings sidebar body: a "Back to project" link, quiet like the one to all
+// projects, then the Configuration groups (AI Team, Workflow) as flat lists under their labels —
 // every item reachable directly, no collapsing.
-export default function SidebarSettingsNav({ projectKey }: { projectKey: string | null }) {
+export default function SidebarSettingsNav({ projectKey }: { projectKey: string }) {
   const t = useTranslations('nav');
-  const disabled = !projectKey;
+  const ws = useWorkspaceSlug();
   const { groups } = useSettingsNavGroups(projectKey);
 
   return (
     <>
-      <SidebarGroup>
+      <SidebarGroup className="pb-0">
         <SidebarGroupContent>
           <SidebarMenu>
-            <SidebarNavItem
-              href={projectKey ? projectPath(projectKey) : '#'}
-              icon={ArrowLeft}
-              label={t('backToProject')}
-              active={false}
-              disabled={disabled}
-            />
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                tooltip={t('backToProject')}
+                className="h-7 text-xs text-sidebar-foreground/50 [&>svg]:size-3.5"
+              >
+                <Link href={projectPath(ws, projectKey)}>
+                  <ArrowLeft />
+                  <span>{t('backToProject')}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
@@ -43,10 +53,9 @@ export default function SidebarSettingsNav({ projectKey }: { projectKey: string 
                 <SidebarNavItem
                   key={item.key}
                   href={item.href}
-                  icon={item.icon}
+                  icon={stillMenuIcon(item.icon)}
                   label={item.label}
                   active={item.active}
-                  disabled={disabled}
                 />
               ))}
             </SidebarMenu>

@@ -1,200 +1,176 @@
 import { usePathname } from 'next/navigation';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useTranslations } from 'next-intl';
-import {
-  BookOpenText,
-  Inbox,
-  LayoutDashboard,
-  RefreshCw,
-  SquareKanban,
-  StickyNote,
-  Target,
-} from 'lucide-react';
+import { FileIcon } from '@animateicons/react/lucide/file-icon';
+import { InboxIcon } from '@animateicons/react/lucide/inbox-icon';
+import { CopyIcon } from '@animateicons/react/lucide/copy-icon';
+import { LayoutDashboardIcon } from '@animateicons/react/lucide/layout-dashboard-icon';
+import { CirclePlayIcon } from '@animateicons/react/lucide/circle-play-icon';
+import { StickyNoteIcon } from '@animateicons/react/lucide/sticky-note-icon';
+import { Navigation2Icon } from '@animateicons/react/lucide/navigation-2-icon';
 import {
   cyclesPath,
   dashboardsPath,
   documentsPath,
   inboxPath,
-  initiativePath,
   initiativesPath,
   notesPath,
   projectPath,
-  viewPath,
+  workSectionPath,
 } from '@/utils/paths';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
-import { useFavoriteInitiativesQuery } from '@/services/initiatives.service';
-import { useViewsQuery } from '@/services/views.service';
-import { viewIcon } from '@/utils/viewIcons';
-import { SidebarGroup, SidebarGroupContent, SidebarMenu } from '@/components/ui/sidebar';
+import { useSettingsSectionText } from '@/hooks/useSectionLabels';
+import { useWorkSections } from '@/hooks/useSettingsNavGroups';
+import { stillMenuIcon } from '@/lib/menuIcon';
+import { workSectionsAfter, type WorkAnchor } from '@/utils/settingsSections';
 import SidebarNavItem from '@/components/layout/SidebarNavItem';
-import SidebarNavSubmenu from '@/components/layout/SidebarNavSubmenu';
+import SidebarWorkGroup from '@/components/layout/SidebarWorkGroup';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
-// The top sidebar group. An entry appears only when its project feature is on and
-// the user may read the section.
+// The sections of the open project, at the top of its panel: the inbox, then work, knowledge and
+// insights folding under their labels. An entry appears only when its project feature is on and
+// the user may read the section; a 'work' section follows the entry it names, and a group shows
+// while any of its entries does.
 export default function SidebarWorkNav({
   projectKey,
   projectId,
 }: {
-  projectKey: string | null;
+  projectKey: string;
   projectId: number | null;
 }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
+  const ws = useWorkspaceSlug();
   const routeSub = useShellRoute().sub;
   const { can } = usePermissions();
   const features = useProjectFeatures();
-  const disabled = !projectKey;
-  const { data: inboxUnread } = useInboxUnread(projectKey, projectId);
-  const { data: views } = useViewsQuery(projectKey);
-  const favorites = views?.filter((v) => v.favorite) ?? [];
+  const sectionText = useSettingsSectionText();
+  const workSections = useWorkSections().filter((s) => can(s.resource, s.viewAction ?? 'read'));
+  const { data: inboxUnread } = useInboxUnread(
+    projectId == null ? null : { projectIds: [projectId] },
+  );
   const canReadInitiatives = features.initiatives && can('initiatives', 'read');
-  const { data: favoriteInitiatives } = useFavoriteInitiativesQuery(projectKey, canReadInitiatives);
 
   // "Work items" is the default view: active on the project root and any segment
   // that is not one of the other top-level destinations.
   const onWorkItems =
-    !!projectKey &&
-    (pathname === projectPath(projectKey) ||
-      pathname.startsWith(`${projectPath(projectKey)}/view`) ||
-      routeSub === 'issue');
+    pathname === projectPath(ws, projectKey) ||
+    pathname.startsWith(`${projectPath(ws, projectKey)}/view`) ||
+    routeSub === 'issue';
 
-  // With favorites, Work items becomes a sub-list: the unfiltered board plus one
-  // entry per favorite view.
-  const workItemsSubmenu =
-    projectKey && favorites.length > 0
-      ? [
-          {
-            key: 'all',
-            href: projectPath(projectKey),
-            icon: SquareKanban,
-            label: t('allWorkItems'),
-            // Also the entry for a saved view that is not a favorite: it has no
-            // row of its own, and the group would otherwise show nothing active.
-            active: onWorkItems && !favorites.some((v) => pathname === viewPath(projectKey, v.id)),
-          },
-          ...favorites.map((v) => ({
-            key: String(v.id),
-            href: viewPath(projectKey, v.id),
-            icon: viewIcon(v.icon),
-            label: v.name,
-            active: pathname === viewPath(projectKey, v.id),
-          })),
-        ]
-      : null;
+  const onInitiatives = pathname.startsWith(initiativesPath(ws, projectKey));
+  // By the segment after the project key: a team's ref such as "cycles-qa" holds the same words.
+  const onSection = (sub: string) => routeSub === sub;
+  const after = (anchor: WorkAnchor) =>
+    workSectionsAfter(workSections, anchor).map((s) => (
+      <SidebarNavItem
+        key={s.slug}
+        href={workSectionPath(ws, projectKey, s.slug)}
+        icon={stillMenuIcon(s.icon)}
+        label={sectionText(s.slug).label}
+        active={routeSub === s.slug}
+        badge={s.badge}
+      />
+    ));
 
-  const onInitiatives = !!projectKey && pathname.startsWith(initiativesPath(projectKey));
-  const isFavoriteInitiativeActive = (id: number) => {
-    if (!projectKey) return false;
-    const base = initiativePath(projectKey, id);
-    return pathname === base || pathname.startsWith(`${base}/`);
-  };
-
-  // With favorites, Initiatives becomes a sub-list: all initiatives plus one
-  // entry per favorite initiative.
-  const initiativesSubmenu =
-    projectKey && favoriteInitiatives && favoriteInitiatives.length > 0
-      ? [
-          {
-            key: 'all',
-            href: initiativesPath(projectKey),
-            icon: Target,
-            label: t('allInitiatives'),
-            active:
-              onInitiatives && !favoriteInitiatives.some((i) => isFavoriteInitiativeActive(i.id)),
-          },
-          ...favoriteInitiatives.map((i) => ({
-            key: String(i.id),
-            href: initiativePath(projectKey, i.id),
-            icon: Target,
-            label: i.title,
-            active: isFavoriteInitiativeActive(i.id),
-          })),
-        ]
-      : null;
+  const workItems = (
+    <SidebarNavItem
+      key="work-items"
+      href={projectPath(ws, projectKey)}
+      icon={CopyIcon}
+      label={t('workItems')}
+      active={onWorkItems}
+    />
+  );
 
   return (
-    <SidebarGroup>
-      <SidebarGroupContent>
-        <SidebarMenu>
+    <>
+      <SidebarWorkGroup
+        id="main"
+        items={[
           <SidebarNavItem
-            href={projectKey ? inboxPath(projectKey) : '#'}
-            icon={Inbox}
+            key="inbox"
+            href={inboxPath(ws, projectKey)}
+            icon={InboxIcon}
             label={t('inbox')}
             active={pathname.endsWith('/inbox')}
-            disabled={disabled}
             badge={inboxUnread}
-          />
-          {features.dashboards && can('dashboards', 'read') && (
+          />,
+          ...after('inbox'),
+        ]}
+      />
+      <SidebarWorkGroup
+        id="work"
+        label={t('work')}
+        items={[
+          workItems,
+          ...after('work-items'),
+          features.cycles && can('cycles', 'read') && (
             <SidebarNavItem
-              href={projectKey ? dashboardsPath(projectKey) : '#'}
-              icon={LayoutDashboard}
-              label={t('dashboards')}
-              active={pathname.includes('/dashboard')}
-              disabled={disabled}
-            />
-          )}
-          {workItemsSubmenu ? (
-            <SidebarNavSubmenu
-              icon={SquareKanban}
-              label={t('workItems')}
-              items={workItemsSubmenu}
-            />
-          ) : (
-            <SidebarNavItem
-              href={projectKey ? projectPath(projectKey) : '#'}
-              icon={SquareKanban}
-              label={t('workItems')}
-              active={onWorkItems}
-              disabled={disabled}
-            />
-          )}
-          {canReadInitiatives &&
-            (initiativesSubmenu ? (
-              <SidebarNavSubmenu
-                icon={Target}
-                label={t('initiatives')}
-                items={initiativesSubmenu}
-              />
-            ) : (
-              <SidebarNavItem
-                href={projectKey ? initiativesPath(projectKey) : '#'}
-                icon={Target}
-                label={t('initiatives')}
-                active={onInitiatives}
-                disabled={disabled}
-              />
-            ))}
-          {features.cycles && can('cycles', 'read') && (
-            <SidebarNavItem
-              href={projectKey ? cyclesPath(projectKey) : '#'}
-              icon={RefreshCw}
+              key="cycles"
+              href={cyclesPath(ws, projectKey)}
+              icon={CirclePlayIcon}
               label={t('cycles')}
-              active={pathname.includes('/cycles')}
-              disabled={disabled}
+              active={onSection('cycles')}
             />
-          )}
-          {features.documents && can('documents', 'read') && (
+          ),
+          ...after('cycles'),
+          canReadInitiatives && (
             <SidebarNavItem
-              href={projectKey ? documentsPath(projectKey) : '#'}
-              icon={BookOpenText}
+              key="initiatives"
+              href={initiativesPath(ws, projectKey)}
+              icon={Navigation2Icon}
+              label={t('initiatives')}
+              active={onInitiatives}
+            />
+          ),
+          ...after('initiatives'),
+        ]}
+      />
+      <SidebarWorkGroup
+        id="knowledge"
+        label={t('knowledge')}
+        items={[
+          features.documents && can('documents', 'read') && (
+            <SidebarNavItem
+              key="documents"
+              href={documentsPath(ws, projectKey)}
+              icon={FileIcon}
               label={t('documents')}
-              active={pathname.includes('/docs')}
-              disabled={disabled}
+              active={onSection('docs')}
             />
-          )}
-          {features.notes && can('note_boards', 'read') && (
+          ),
+          ...after('documents'),
+          features.notes && can('note_boards', 'read') && (
             <SidebarNavItem
-              href={projectKey ? notesPath(projectKey) : '#'}
-              icon={StickyNote}
+              key="notes"
+              href={notesPath(ws, projectKey)}
+              icon={StickyNoteIcon}
               label={t('notes')}
-              active={pathname.includes('/notes')}
-              disabled={disabled}
+              active={onSection('notes')}
             />
-          )}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+          ),
+          ...after('notes'),
+        ]}
+      />
+      <SidebarWorkGroup
+        id="insights"
+        label={t('insights')}
+        items={[
+          features.dashboards && can('dashboards', 'read') && (
+            <SidebarNavItem
+              key="dashboards"
+              href={dashboardsPath(ws, projectKey)}
+              icon={LayoutDashboardIcon}
+              label={t('dashboards')}
+              active={onSection('dashboards')}
+            />
+          ),
+          ...after('dashboards'),
+        ]}
+      />
+    </>
   );
 }

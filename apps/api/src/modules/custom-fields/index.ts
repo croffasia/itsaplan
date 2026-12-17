@@ -85,7 +85,8 @@ export const customFieldRoutes = new Elysia({
       detail: {
         summary: 'Update a custom field',
         description:
-          'Update a custom field. Changing its type clears all its values on issues. Narrowing ' +
+          'Update a custom field. Changing its type clears all its values on issues, except that ' +
+          'a member field becoming multi_member keeps the person it holds. Narrowing ' +
           'the member scope clears the values it no longer allows. An option missing from ' +
           '`options` is deleted with all its selections.',
         ...mcpTool('update_custom_field', { destructiveHint: true }),

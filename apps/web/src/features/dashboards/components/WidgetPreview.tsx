@@ -39,6 +39,20 @@ const RING = 2 * Math.PI * 12;
 
 const THROUGHPUT = [14, 10, 10, 12, 20, 14, 12, 14, 16, 12, 12, 18, 22, 16, 14, 20];
 
+// Planned and done per cycle.
+const VELOCITY = [
+  [22, 18],
+  [26, 20],
+  [20, 19],
+  [28, 22],
+];
+
+const TIME_IN_COLUMNS = [
+  { x: 8, w: 30, color: INDIGO },
+  { x: 40, w: 18, color: AMBER },
+  { x: 60, w: 28, color: PINK },
+];
+
 const PREVIEW: Record<WidgetType, ReactNode> = {
   stat: (
     <>
@@ -156,6 +170,43 @@ const PREVIEW: Record<WidgetType, ReactNode> = {
       {bar(74, y - 1.5, 14)}
     </g>
   )),
+  velocity: (
+    <>
+      {VELOCITY.map(([planned, done], i) => (
+        <g key={i}>
+          <rect
+            x={10 + i * 20}
+            y={36 - planned}
+            width={6}
+            height={planned}
+            rx={1}
+            fill={INDIGO}
+            fillOpacity={0.35}
+          />
+          <rect x={17 + i * 20} y={36 - done} width={6} height={done} rx={1} fill={GREEN} />
+        </g>
+      ))}
+      <path d="M6 16h84" className="stroke-muted-foreground" strokeDasharray="3 2" />
+    </>
+  ),
+  cycle_people: [10, 20, 30].map((y, i) => (
+    <g key={y}>
+      <circle cx={9} cy={y} r={3.5} fill={[INDIGO, PINK, AMBER][i]} />
+      {bar(16, y - 1.5, [26, 20, 30][i], TEXT)}
+      {bar(52, y - 1.5, 36)}
+      <rect x={52} y={y - 1.5} width={[28, 14, 22][i]} height={3} rx={1.5} fill={GREEN} />
+    </g>
+  )),
+  cycle_time: (
+    <>
+      {TIME_IN_COLUMNS.map((c) => (
+        <rect key={c.x} x={c.x} y={7} width={c.w} height={4} rx={1} fill={c.color} />
+      ))}
+      <rect x={8} y={18} width={80} height={16} rx={2} className="fill-muted-foreground/15" />
+      {bar(12, 24.5, 40, TEXT)}
+      {bar(70, 24.5, 14)}
+    </>
+  ),
 };
 
 // A small drawing of what a widget shows, for the widget picker. It is not the

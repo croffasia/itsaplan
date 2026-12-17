@@ -9,10 +9,11 @@ import {
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { iso } from '#shared/lib';
+import { teamLockReason } from '#shared/workspace-locks';
 import { deleteContextUsage, recordContextUsage, type ContextUsage } from '../chat-usage';
 import { deleteFavorite } from '../chat-favorites';
 import { appendTextPart } from '../chat-parts';
-import { limitAnswer } from '../core/answer-limit';
+import { limitAnswer, limitError } from '../core/answer-limit';
 import { attachmentPreamble, chartPreamble, projectsPreamble } from '../core/prompt/framing';
 import { peoplePreamble, type Person } from '../core/prompt/run-context';
 import type { ChatMessagePage, ChatPart } from '../model';
@@ -288,9 +289,10 @@ export async function claimNextMessage(agent: RunnerAgent): Promise<ClaimedChat 
   await touchRunner(agent.id);
   const { agentChat: chat } = await getJobSettings();
   await expireExhausted(agent.id, chat);
+  const locked = await failLockedMessages(agent);
   const deadline = Date.now() + chat.claimWaitMs;
   for (;;) {
-    const message = await claimMessage(agent, chat);
+    const message = locked ? null : await claimMessage(agent, chat);
     if (message) return message;
     if (Date.now() >= deadline) return null;
     await sleep(Math.min(chat.claimPollMs, Math.max(0, deadline - Date.now())));
@@ -302,7 +304,21 @@ export async function claimNextMessage(agent: RunnerAgent): Promise<ClaimedChat 
 export async function takeNextMessage(agent: RunnerAgent): Promise<ClaimedChat | null> {
   const { agentChat: chat } = await getJobSettings();
   await expireExhausted(agent.id, chat);
+  if (await failLockedMessages(agent)) return null;
   return claimMessage(agent, chat);
+}
+
+// Fails the answers an agent whose team is in a locked workspace has not started instead of
+// handing them out, as its runs are (takeNextRun), and says whether it did. One it is writing
+// goes on, as a run under way does.
+async function failLockedMessages(agent: RunnerAgent): Promise<boolean> {
+  const lockReason = await teamLockReason(agent.teamId);
+  if (lockReason === null) return false;
+  await db
+    .update(agentChatMessage)
+    .set({ status: 'failed', lastError: lockReason, finishedAt: new Date() })
+    .where(and(eq(agentChatMessage.agentId, agent.id), eq(agentChatMessage.status, 'pending')));
+  return true;
 }
 
 // Takes the agent's next due answer, or null when it has none. Claiming clears whatever
@@ -446,9 +462,9 @@ function buildSystemPrompt(agent: RunnerAgent, requester: Person): string {
   return (
     projectsPreamble(agent.projects) +
     chatModePreamble() +
+    peoplePreamble({ requester }) +
     chartPreamble() +
     attachmentPreamble() +
-    peoplePreamble({ requester }) +
     (instructions ? `## Instructions\n${instructions}\n` : '')
   );
 }
@@ -589,8 +605,7 @@ export async function finishMessage(
     .update(agentChatMessage)
     .set({
       status: result.status,
-      lastError:
-        result.status === 'failed' ? (result.error?.slice(0, 500) ?? 'Answer failed') : null,
+      lastError: result.status === 'failed' ? limitError(result.error ?? 'Answer failed') : null,
       finishedAt: new Date(),
     })
     .where(liveAnswer(agentId, messageId))

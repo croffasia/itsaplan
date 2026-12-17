@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Sin agrupación",
     "status": "Estado",
+    "statusType": "Tipo de estado",
     "assignee": "Asignatario",
     "delegate": "Delegado",
+    "source": "Origen",
     "priority": "Prioridad",
     "type": "Tipo",
     "initiative": "Iniciativa",
-    "cycle": "Ciclo"
+    "cycle": "Ciclo",
+    "project": "Proyecto"
   },
   "properties": {
+    "source": "Origen",
     "id": "ID",
     "status": "Estado",
     "priority": "Prioridad",
@@ -41,11 +45,13 @@
     "labels": "Etiquetas",
     "estimatePoints": "Puntos de historia",
     "estimateTime": "Estimación de tiempo",
+    "loggedTime": "Tiempo registrado",
     "startDate": "Fecha de inicio",
     "dueDate": "Fecha de vencimiento",
     "created": "Creada",
     "updated": "Actualizada",
-    "statusAge": "Tiempo en el estado"
+    "statusAge": "Tiempo en el estado",
+    "project": "Proyecto"
   },
   "stateTypes": {
     "backlog": "Pila de trabajo",
@@ -63,6 +69,11 @@
     "month": "Mes",
     "byDay": "Por día",
     "byWeek": "Por semana"
+  },
+  "subtaskFilters": {
+    "all": "Todas",
+    "open": "Solo abiertas",
+    "parentStatus": "Mismo estado que el padre"
   },
   "weekStart": {
     "6": "Sábado",
@@ -89,6 +100,7 @@
     "nestedInCard": "Dentro de la tarjeta padre",
     "nestedInRow": "Dentro de la fila padre",
     "subtasksCollapsed": "Empezar contraídas",
+    "subtaskFilter": "Mostrar",
     "groupsCollapsed": "Grupos contraídos al inicio",
     "placeBy": "Situar por",
     "mode": "Modo",
@@ -108,7 +120,8 @@
     "subtasks": "Subtareas",
     "cardProperties": "Propiedades de la tarjeta",
     "columns": "Columnas",
-    "dates": "Fechas"
+    "dates": "Fechas",
+    "properties": "Propiedades"
   },
   "layoutCommand": "Disposición {layout}"
 }

@@ -28,10 +28,13 @@ import {
 import { getAgentSettings } from '#modules/settings/service';
 import { iso } from '#shared/lib';
 import type { AgentRunTrigger } from '../model';
-import { limitAnswer } from './answer-limit';
+import { limitAnswer, limitError } from './answer-limit';
 import { documentVisibleTo } from '#modules/documents/access';
 import { equalJitterBackoffMs } from './helpers/backoff';
+import type { Conversation } from './conversations';
 import { emitRunsFinished } from './run-finished';
+import { runThreadId } from './runtime/thread-ids';
+import { actorText } from '#modules/git/providers';
 
 // The agent_run outbox: data access for triggered runs and run history. The api's
 // run poller claims pending rows, runs them, and records the outcome.
@@ -61,8 +64,8 @@ export const runTurn = sql`NOT EXISTS (
       OR (o.next_attempt_at <= now() AND o.id < q.id))
 )`;
 
-// A run started in a document reads as missing to a viewer the document is now private
-// from, as the run of an issue that moved to another project does.
+// A run started in a document reads as missing once the document moved to another project or
+// is private from the viewer, as the run of an issue that moved to another project does.
 export function runDocumentVisibleTo(viewerId: string) {
   return or(
     isNull(agentRun.documentId),
@@ -70,7 +73,13 @@ export function runDocumentVisibleTo(viewerId: string) {
       db
         .select({ id: projectDocument.id })
         .from(projectDocument)
-        .where(and(eq(projectDocument.id, agentRun.documentId), documentVisibleTo(viewerId))),
+        .where(
+          and(
+            eq(projectDocument.id, agentRun.documentId),
+            eq(projectDocument.projectId, agentRun.projectId),
+            documentVisibleTo(viewerId),
+          ),
+        ),
     ),
   );
 }
@@ -153,29 +162,34 @@ export function rootRunOf(parentRunId: number | null | undefined) {
     : sql<number>`(SELECT coalesce(root_run_id, id) FROM agent_run WHERE id = ${parentRunId})`;
 }
 
-export async function enqueueAgentRun(input: {
-  agentId: number;
-  // The project the run works in: the issue's, the document's, or the one an API task
-  // was sent in. An agent works in several projects, so the run carries its own rather
-  // than reading the agent's.
-  projectId: number;
-  issueId: number | null;
-  sourceActivityId: number | null;
-  // Where the run comes from (see run-initiator.ts); none for the project's own work.
-  requestedByUserId?: string | null;
-  startedByUserId?: string | null;
-  parentRunId?: number | null;
-  // A mention in a document comment: the document and the comment, with no issue.
-  documentId?: number;
-  sourceDocumentCommentId?: string;
-  prompt: string;
-  trigger?: 'mention' | 'delegation' | 'field' | 'api';
-  // Seconds the run stays unclaimable after it is queued, so the issue can still be
-  // edited before the agent reads it.
-  delaySeconds?: number;
-}): Promise<number> {
+export async function enqueueAgentRun(
+  input: {
+    agentId: number;
+    // The project the run works in: the issue's, the document's, or the one an API task
+    // was sent in. An agent works in several projects, so the run carries its own rather
+    // than reading the agent's.
+    projectId: number;
+    issueId: number | null;
+    sourceActivityId: number | null;
+    // Where the run comes from (see run-initiator.ts); none for the project's own work.
+    requestedByUserId?: string | null;
+    startedByUserId?: string | null;
+    parentRunId?: number | null;
+    // A mention in a document comment: the document and the comment, with no issue.
+    documentId?: number;
+    sourceDocumentCommentId?: string;
+    prompt: string;
+    trigger?: AgentRunTrigger;
+    // The conversation the run goes on in; by default its issue's, its document's or its own.
+    conversation?: Conversation;
+    // Seconds the run stays unclaimable after it is queued, so the issue can still be
+    // edited before the agent reads it.
+    delaySeconds?: number;
+  },
+  executor: DbExecutor = db,
+): Promise<number> {
   const delay = Math.max(0, Math.trunc(input.delaySeconds ?? 0));
-  const [run] = await db
+  const [run] = await executor
     .insert(agentRun)
     .values({
       agentId: input.agentId,
@@ -189,6 +203,14 @@ export async function enqueueAgentRun(input: {
       documentId: input.documentId,
       sourceDocumentCommentId: input.sourceDocumentCommentId,
       prompt: input.prompt,
+      threadId:
+        input.conversation?.id ??
+        runThreadId({
+          agentId: input.agentId,
+          issueId: input.issueId,
+          documentId: input.documentId,
+        }),
+      continuesThread: input.conversation?.continues ?? false,
       trigger: input.trigger ?? (input.sourceActivityId == null ? 'delegation' : 'mention'),
       nextAttemptAt: delay > 0 ? sql`now() + make_interval(secs => ${delay})` : undefined,
     })
@@ -204,6 +226,9 @@ export interface ClaimedRun {
   scheduleId: number | null;
   trigger: AgentRunTrigger;
   prompt: string;
+  // The conversation the run recalls, and whether it recalls it without the agent's memory.
+  threadId: string;
+  continuesThread: boolean;
   attempts: number;
   // The source comment id when the run was triggered by a mention, null for a
   // delegation. The poller frames the task differently for each.
@@ -310,6 +335,8 @@ export async function claimDueRuns(): Promise<ClaimedRun[]> {
         r.schedule_id AS "scheduleId",
         r.trigger,
         r.prompt,
+        r.thread_id AS "threadId",
+        r.continues_thread AS "continuesThread",
         r.attempts,
         r.source_activity_id AS "sourceActivityId",
         r.document_id AS "documentId",
@@ -428,20 +455,27 @@ async function loadThreadContext(sourceActivityId: number | null): Promise<strin
   if (sourceActivityId == null) return null;
   const rows = await db.execute(sql`
     WITH RECURSIVE chain AS (
-      SELECT a.id, a.reply_to_id, a.actor_name, a.body, 0 AS depth
+      SELECT a.id, a.reply_to_id, a.actor_name, a.actor_source, a.body, 0 AS depth
         FROM issue_activity a
        WHERE a.id = ${sourceActivityId}
       UNION ALL
-      SELECT p.id, p.reply_to_id, p.actor_name, p.body, c.depth + 1
+      SELECT p.id, p.reply_to_id, p.actor_name, p.actor_source, p.body, c.depth + 1
         FROM issue_activity p
         JOIN chain c ON p.id = c.reply_to_id
        WHERE c.depth < ${THREAD_CONTEXT_DEPTH}
     )
-    SELECT actor_name AS "actorName", body FROM chain WHERE depth > 0 ORDER BY depth DESC
+    SELECT actor_name AS "actorName", actor_source AS "actorSource", body
+      FROM chain WHERE depth > 0 ORDER BY depth DESC
   `);
-  const ancestors = rows as unknown as { actorName: string | null; body: string | null }[];
+  const ancestors = rows as unknown as {
+    actorName: string | null;
+    actorSource: string | null;
+    body: string | null;
+  }[];
   if (ancestors.length === 0) return null;
-  return ancestors.map((a) => `${a.actorName ?? 'Unknown'}: ${a.body ?? ''}`).join('\n\n');
+  return ancestors
+    .map((a) => `${actorText(a.actorName, a.actorSource) ?? 'Unknown'}: ${a.body ?? ''}`)
+    .join('\n\n');
 }
 
 // True once the run is no longer waiting or at work: canceled, or deleted with its issue.
@@ -489,7 +523,7 @@ export async function scheduleRunRetry(id: number, delayMs: number, error: strin
       executionStartedAt: null,
       claimedAt: null,
       nextAttemptAt: sql`now() + make_interval(secs => ${delaySeconds})`,
-      lastError: error.slice(0, 500),
+      lastError: limitError(error),
     })
     .where(and(eq(agentRun.id, id), eq(agentRun.status, 'pending')));
 }
@@ -500,7 +534,7 @@ export async function markRunFailed(id: number, error: string, output?: string):
     .set({
       status: 'failed',
       executionStartedAt: null,
-      lastError: error.slice(0, 500),
+      lastError: limitError(error),
       ...(output ? { output: await limitAnswer(output) } : {}),
       finishedAt: new Date(),
     })

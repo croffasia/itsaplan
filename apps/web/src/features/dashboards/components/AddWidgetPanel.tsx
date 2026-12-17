@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { WidgetType } from '@/utils/dashboardWidgets';
 import { useExitOnEscape } from '@/hooks/useExitOnEscape';
+import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { WIDGET_GROUPS, type WidgetGroupKey } from '../utils/widgetCatalog';
@@ -37,10 +38,13 @@ export default function AddWidgetPanel({
   const tCommon = useTranslations('common');
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<WidgetGroupKey | null>(null);
+  const { cycles } = useProjectFeatures();
   useExitOnEscape(onClose);
 
+  const offered = WIDGET_GROUPS.filter((g) => cycles || g.key !== 'cycles');
   const q = query.trim().toLowerCase();
-  const groups = WIDGET_GROUPS.filter((g) => group == null || g.key === group)
+  const groups = offered
+    .filter((g) => group == null || g.key === group)
     .map((g) => ({
       key: g.key,
       types: g.types.filter(
@@ -80,6 +84,7 @@ export default function AddWidgetPanel({
       </div>
 
       <AddWidgetPanelFilters
+        groups={offered.map((g) => g.key)}
         query={query}
         onQueryChange={setQuery}
         group={group}

@@ -5,12 +5,11 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { cn } from '@/lib/utils';
 
-// One collapsible section of the page details, shaped like the sections of the issue
-// sidebar. The action shows only while the section is open.
+// One collapsible section of the page details. The action shows only while the section is
+// open, and folded sections stack close together.
 export default function DocumentDetailsSection({
   id,
   title,
-  count,
   action,
   className,
   children,
@@ -18,7 +17,6 @@ export default function DocumentDetailsSection({
 }: Omit<ComponentProps<'section'>, 'title'> & {
   id: string;
   title: string;
-  count?: number;
   action?: ReactNode;
 }) {
   const { open, toggle } = usePersistedOpen(`document-details-${id}-open`);
@@ -26,23 +24,23 @@ export default function DocumentDetailsSection({
   return (
     <section
       id={`document-details-${id}`}
+      data-folded={open ? undefined : ''}
       className={cn(
-        'relative mt-6 scroll-mt-2 border-t pt-5 first:mt-0 first:border-t-0 first:pt-1',
-        !open && '-mb-2',
+        'relative mt-7 scroll-mt-2 first:mt-0',
+        !open && '[[data-folded]+&]:mt-1',
         className,
       )}
       {...props}
     >
-      <div className={cn('flex h-7 items-center justify-between gap-3', open && 'mb-3')}>
+      <div className={cn('flex h-7 items-center justify-between gap-3', open && 'mb-1')}>
         <button
           type="button"
           aria-expanded={open}
-          className="flex items-center gap-1 text-xs font-medium tracking-wide text-muted-foreground uppercase transition-colors hover:text-foreground"
+          className="flex items-center gap-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
           onClick={toggle}
         >
-          <Chevron className="size-3.5" />
           {title}
-          {count ? <span className="tabular-nums">{count}</span> : null}
+          <Chevron className="size-3 opacity-60" />
         </button>
         {open && action}
       </div>

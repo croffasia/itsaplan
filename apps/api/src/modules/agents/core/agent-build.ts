@@ -12,13 +12,14 @@ import type { AgentRunTrigger } from '../model';
 export interface AgentWork {
   agentId: number;
   teamId: number;
-  projectId: number;
+  // Null for a chat across several projects, from the home page.
+  projectId: number | null;
   // The queued run the agent does and what triggered it; absent for a chat answer.
   runId?: number;
   trigger?: AgentRunTrigger;
   issueId?: number | null;
-  // Tools for the routes tagged mcpTool() under these names, bound to the agent's project
-  // and called with its key, as its own route tools are. A name no route has is left out.
+  // Tools for the routes tagged mcpTool() under these names, bound to the projects of the
+  // work and called with its key, as its own route tools are. A name no route has is left out.
   routeTools: (names: string[]) => Record<string, ReturnType<typeof createTool>>;
 }
 

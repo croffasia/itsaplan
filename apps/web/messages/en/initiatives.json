@@ -1,6 +1,8 @@
 {
   "title": "Initiatives",
   "newInitiative": "New initiative",
+  "workspaceSubtitle": "Initiatives you can see in {workspace}",
+  "projectSubtitle": "Initiatives of {project}",
   "notFound": "Initiative not found.",
   "options": "Initiative options",
   "addFavorite": "Add to favorites",
@@ -10,39 +12,56 @@
   "noOwner": "No owner",
   "startDate": "Start date",
   "targetDate": "Target date",
-  "progress": "Progress",
   "activity": "Activity",
   "noActivity": "No activity yet.",
-  "noIssuesLinked": "No issues linked yet.",
-  "inProgress": "In progress",
   "emptyTitle": "No initiatives yet",
   "emptyDescription": "An initiative groups related issues under one goal.",
-  "emptyTabDescription": "Initiatives move between tabs as their status changes.",
-  "emptyTab": {
-    "active": "No active initiatives",
-    "planned": "No planned initiatives",
-    "proposed": "No proposed initiatives",
-    "completed": "No completed initiatives"
+  "emptyFilteredTitle": "No initiatives match",
+  "emptyFilteredDescription": "Change the filters or clear them to see more.",
+  "showMore": "Show more",
+  "global": {
+    "chip": "Global",
+    "tooltipTitle": "Global initiative",
+    "tooltipProjects": "Holds issues from {projects}.",
+    "tooltipNoProjects": "Holds no issues yet."
   },
-  "tabs": {
-    "active": "Active",
-    "planned": "Planned",
-    "proposed": "Proposed",
-    "completed": "Completed",
-    "all": "All initiatives"
+  "dates": {
+    "from": "From {date}",
+    "target": "Target date",
+    "start": "Start date",
+    "late": "{days, plural, one {# day late} other {# days late}}"
+  },
+  "team": {
+    "label": "Lead team",
+    "find": "Find a team",
+    "empty": "No teams found.",
+    "globalHint": "Whole workspace",
+    "globalTooltip": "The whole workspace sees it. Roles with the Global initiatives permission can change it.",
+    "hint": "The lead team sees and edits this initiative."
   },
   "detailTabs": {
     "overview": "Overview",
     "progress": "Progress",
     "issues": "Issues"
   },
+  "issuesEmpty": {
+    "title": "No issues yet",
+    "description": "Add the issues that move this initiative forward.",
+    "add": "Add issue",
+    "pickTitle": "Add an issue to the initiative",
+    "prompt": "Search issues to add…",
+    "addExisting": "Add existing issue"
+  },
   "columns": {
     "name": "Name",
     "priority": "Priority",
     "owner": "Owner",
-    "target": "Target",
     "progress": "Progress",
-    "health": "Health"
+    "health": "Health",
+    "team": "Team",
+    "dates": "Dates",
+    "status": "Status",
+    "labels": "Labels"
   },
   "status": {
     "proposed": "Proposed",
@@ -82,67 +101,42 @@
     "trailAtRisk": "10-25% behind",
     "trailOffTrack": "over 25% behind"
   },
-  "timeline": {
-    "title": "Timeline",
-    "started": "Started",
-    "target": "Target",
-    "remaining": "Remaining",
-    "overdue": "{days}d overdue",
-    "dueToday": "Due today",
-    "left": "{days}d left",
-    "timeElapsed": "Time elapsed",
-    "workDone": "Work done",
-    "noTargetDate": "Set a target date to track pace."
-  },
   "form": {
     "titlePlaceholder": "Q3 Launch",
     "descriptionPlaceholder": "What is this initiative about?",
     "create": "Create initiative",
     "creating": "Creating…",
     "editTitle": "Edit initiative",
-    "save": "Save changes"
-  },
-  "pagination": {
-    "range": "{from}–{to} of {total}",
-    "previous": "Previous page",
-    "next": "Next page"
+    "save": "Save changes",
+    "name": "Name",
+    "description": "Description"
   },
   "select": {
     "label": "Initiative",
     "search": "Link to initiative…",
     "empty": "No initiatives.",
     "none": "No initiative",
-    "create": "Create initiative"
+    "create": "Create initiative",
+    "recent": "Recent",
+    "noMatches": "No initiatives found."
   },
   "feed": {
     "system": "System",
     "createdInitiative": "created the initiative",
-    "createdIssue": "created the issue",
     "renamed": "renamed to “{title}”",
     "descriptionUpdated": "updated the description",
     "descriptionCleared": "cleared the description",
     "statusSet": "set status to {status}",
-    "statusMoved": "moved from {from} to {to}",
     "prioritySet": "set priority to {priority}",
     "priorityRemoved": "removed priority",
     "ownerSet": "set owner to {name}",
     "ownerRemoved": "removed owner {name}",
-    "assigneeSet": "assigned to {name}",
-    "assigneeRemoved": "removed assignee {name}",
-    "delegateSet": "delegated to {name}",
-    "delegateRemoved": "removed delegate {name}",
     "targetDateSet": "set target date to {date}",
     "targetDateRemoved": "removed target date",
     "startDateSet": "set start date to {date}",
     "startDateRemoved": "removed start date",
-    "dueDateSet": "set due date to {date}",
-    "dueDateRemoved": "removed due date",
-    "labelAdded": "added label {label}",
-    "labelRemoved": "removed label {label}",
-    "typeSet": "set type to {type}",
-    "typeRemoved": "removed type",
-    "linked": "linked to {name}",
-    "unlinked": "unlinked from the initiative"
+    "teamSet": "set lead team to {team}",
+    "teamRemoved": "made the initiative global"
   },
   "attachments": {
     "title": "Attachments",
@@ -166,5 +160,29 @@
     "loadFailed": "Could not load the linked Docs. Retry.",
     "untitled": "Untitled",
     "remove": "Unlink {title}"
-  }
+  },
+  "report": {
+    "byState": "By state",
+    "ofScope": "of {scope}",
+    "pace": "Pace",
+    "perWeek": "per week, last {days, plural, one {# day} other {# days}}",
+    "doneBy": "Expected finish",
+    "atPace": "at the current pace",
+    "afterTarget": "{days, plural, one {# day} other {# days}} after the target",
+    "beforeTarget": "{days, plural, one {# day} other {# days}} before the target",
+    "onTarget": "on the target date",
+    "noForecast": "nothing done in the last {days, plural, one {# day} other {# days}}",
+    "projection": "At the current pace",
+    "band": "Likely range, {from} to {to}",
+    "target": "Target",
+    "targetOn": "Target, {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} of {scope} done, the rest by {date} at the current pace",
+      "none": "Burnup: {done} of {scope} done"
+    },
+    "emptyTitle": "No issues yet",
+    "emptyDescription": "Link issues to this initiative to see how it is going.",
+    "inProgress": "In progress · {count}"
+  },
+  "searchPlaceholder": "Search initiatives…"
 }

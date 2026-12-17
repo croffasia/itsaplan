@@ -1,5 +1,7 @@
-import { request } from '@/lib/api/core/client';
+import { request, uploadFile } from '@/lib/api/core/client';
+import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 import type { PermissionAction, PermissionResource } from '@/lib/api/endpoints/roles';
+import type { AvatarResponse } from '@/lib/api/endpoints/avatars';
 
 // One member custom field an agent reacts to, with the seconds its run waits.
 export interface AgentFieldTrigger {
@@ -39,6 +41,8 @@ export interface AiAgent {
   userId: string;
   name: string;
   username: string;
+  // The relative URL of its uploaded avatar, its user's image; null shows its initial.
+  image: string | null;
   kind: 'external' | 'internal';
   // The integration_credential (kind 'llm') the model runs on, or null.
   modelCredentialId: number | null;
@@ -215,8 +219,105 @@ export const listAiAgents = (teamId: number, projectId?: number) =>
     `/teams/${teamId}/ai-agents${projectId != null ? `?projectId=${projectId}` : ''}`,
   );
 
+export type AgentTriggerKind = 'mention' | 'delegation' | 'field';
+
+// What a list of a workspace's agents is narrowed by: an agent matches any value of a filter
+// and every filter given.
+export interface WorkspaceAgentFilter {
+  search: string | undefined;
+  kinds: AiAgent['kind'][];
+  triggers: AgentTriggerKind[];
+  providers: string[];
+  newProjects: ('on' | 'off')[];
+}
+
+export interface AgentProviderOption {
+  key: string;
+  label: string;
+}
+
+// The teams and projects a list of a workspace's agents keeps to: the agents of `teamIds` and
+// those working in a project of `projectIds`.
+export interface WorkspaceAgentPick {
+  teamIds: number[];
+  projectIds: number[];
+}
+
+function pickFields(pick: WorkspaceAgentPick | null): Record<string, string> {
+  const fields: Record<string, string> = {};
+  if (pick?.teamIds.length) fields.teamIds = pick.teamIds.join(',');
+  if (pick?.projectIds.length) fields.projectIds = pick.projectIds.join(',');
+  return fields;
+}
+
+// One page of the agents of the workspace's teams, as each team's agent list shows them, of the
+// `pick` when one is given.
+export const listWorkspaceAiAgents = (
+  workspaceId: number,
+  pick: WorkspaceAgentPick | null,
+  filter: WorkspaceAgentFilter,
+  params: PageParams,
+) =>
+  request<Page<AiAgent>>(
+    `/workspaces/${workspaceId}/ai-agents${pageQuery(params, {
+      search: filter.search,
+      kind: filter.kinds.join(','),
+      trigger: filter.triggers.join(','),
+      provider: filter.providers.join(','),
+      newProjects: filter.newProjects.join(','),
+      ...pickFields(pick),
+    })}`,
+  );
+
+export const listWorkspaceAgentProviders = (
+  workspaceId: number,
+  pick: WorkspaceAgentPick | null,
+) => {
+  const query = new URLSearchParams(pickFields(pick)).toString();
+  return request<AgentProviderOption[]>(
+    `/workspaces/${workspaceId}/ai-agents/providers/options${query ? `?${query}` : ''}`,
+  );
+};
+
+// What a chat needs of an agent. The chat in a project reads it from the team's list. The
+// chat on the home page reads it from GET /ai-agents, with the team and workspace that group
+// agents of several teams.
+export type ChatAgent = Pick<
+  AiAgent,
+  | 'id'
+  | 'teamId'
+  | 'projects'
+  | 'name'
+  | 'username'
+  | 'image'
+  | 'kind'
+  | 'model'
+  | 'modelProvider'
+  | 'chatEnabled'
+  | 'memoryEnabled'
+  | 'invocationUrl'
+  | 'lastSeenAt'
+  | 'ownerUserId'
+  | 'runnerScope'
+> & { teamName?: string; workspaceId?: number; workspaceName?: string };
+
+// An agent to chat with from the home page, chat on or not. `projects` are those where the
+// caller may chat with agents, which are what the chat works in.
+export type HomeChatAgent = Required<ChatAgent>;
+
+export const listHomeChatAgents = () => request<HomeChatAgent[]>('/ai-agents');
+
+// What the caller may do with agents outside a project: chat with them in some project, and
+// create one in these teams.
+export interface AgentAccess {
+  chat: boolean;
+  createTeamIds: number[];
+}
+
+export const getAgentAccess = () => request<AgentAccess>('/ai-agents/access');
+
 // What a screen needs to name an agent; any member of the project reads it.
-export type ProjectAgent = Pick<AiAgent, 'id' | 'name' | 'kind' | 'model'>;
+export type ProjectAgent = Pick<AiAgent, 'id' | 'name' | 'image' | 'kind' | 'model'>;
 
 export const listProjectAgents = (projectKey: string) =>
   request<ProjectAgent[]>(`/projects/${projectKey}/ai-agents/options`);
@@ -235,6 +336,12 @@ export const updateAiAgent = (teamId: number, agentId: number, patch: AiAgentPat
     method: 'PATCH',
     body: JSON.stringify(patch),
   });
+
+export const uploadAiAgentAvatar = (teamId: number, agentId: number, file: File) =>
+  uploadFile<AvatarResponse>(`/teams/${teamId}/ai-agents/${agentId}/avatar`, 'POST', file);
+
+export const removeAiAgentAvatar = (teamId: number, agentId: number) =>
+  request<void>(`/teams/${teamId}/ai-agents/${agentId}/avatar`, { method: 'DELETE' });
 
 export const regenerateAiAgentKey = (teamId: number, agentId: number) =>
   request<{ apiKey: string }>(`/teams/${teamId}/ai-agents/${agentId}/regenerate-key`, {
@@ -279,6 +386,7 @@ export interface ExternalRunEvent {
   type: string;
   toolCallId?: string;
   toolCallName?: string;
+  messageId?: string;
   delta?: string;
   content?: string;
   message?: string;

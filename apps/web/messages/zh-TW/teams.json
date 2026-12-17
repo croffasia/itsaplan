@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "收合區塊",
     "expand": "展開區塊",
+    "groups": {
+      "team": "團隊",
+      "connections": "連線"
+    },
     "info": {
       "title": "資訊",
       "description": "團隊及你在其中的角色。"
@@ -69,6 +73,7 @@
     "slug": "URL",
     "slugHint": "儲存更改前必須填寫。僅限小寫字母、數字和連字元。",
     "slugInvalid": "請使用 2–40 個小寫字母、數字或連字元，並以字母開頭。",
+    "slugRedirects": "另一個團隊或工作區曾使用此 URL。它的舊連結將失效。",
     "role": "你的角色",
     "created": "建立於",
     "leads": "所有者和管理者",
@@ -77,12 +82,22 @@
     "leaveHint": "你仍保留你參與的專案。若要重新加入，需由所有者再次新增你。",
     "delete": {
       "action": "刪除團隊",
-      "hint": "其成員、角色、專案範本、邀請、技能、工具和整合會一併刪除。成員會保留自己的帳號和其他團隊。",
+      "hint": "團隊及其設定將被刪除。成員會保留自己的帳號和其他團隊。",
       "blocked": "請先刪除該團隊的專案和 AI 代理。",
+      "blockedPages": "請先移動或刪除該團隊的文件頁面，或請工作區所有者處理。",
+      "pagesDeleted": "其文件頁面也會一併刪除：{count}。",
+      "pagesPrivate": "其中僅作者可見的私人頁面：{count}。",
       "title": "刪除 {name}？",
-      "description": "<strong>{name}</strong> 及其成員、角色、專案範本、邀請、技能、工具和整合將被刪除。成員會保留自己的帳號和其他團隊。此操作無法復原。",
+      "description": "<strong>{name}</strong> 及其設定將被刪除。成員會保留自己的帳號和其他團隊。此操作無法復原。",
       "deleted": "團隊已刪除"
     }
+  },
+  "slugChange": {
+    "title": "變更 URL？",
+    "redirect": "含 <code>{from}</code> 的連結將開啟 <code>{to}</code>。",
+    "lost": "含 <code>{previous}</code> 的連結將失效。",
+    "once": "只保留最近一個舊 URL。下次變更後，含 <code>{from}</code> 的連結將失效。",
+    "confirm": "變更 URL"
   },
   "columns": {
     "project": "專案",
@@ -129,6 +144,9 @@
   "manage": {
     "label": "管理團隊",
     "teams": "團隊",
+    "yourTeams": "我的團隊",
+    "otherTeams": "其他團隊",
+    "noOtherTeams": "沒有其他團隊",
     "empty": "你還沒有加入任何團隊。",
     "newTeam": "新建團隊",
     "leaveAction": "退出團隊",
@@ -177,7 +195,8 @@
       "actions": {
         "create": "新建",
         "update": "覆蓋",
-        "skip": "跳過（系統角色）"
+        "skip": "跳過（系統角色）",
+        "invalid": "跳過（權限順序不正確）"
       }
     },
     "transferErrors": {
@@ -338,8 +357,8 @@
     "noKindMatches": "所選群組中沒有認證資訊。",
     "group": "群組",
     "connected": "已新增認證資訊",
-    "locked": "需要 Cloud 或 Pro",
-    "lockedHint": "它的工具可在 Cloud 和自託管 Pro 版中使用。認證資訊會保留，但在這裡不會被任何代理使用。",
+    "locked": "需要 It's a Plan Pro",
+    "lockedHint": "它的工具可在 It's a Plan Pro 中使用。認證資訊會保留，但在這裡不會被任何代理使用。",
     "alreadyConnected": "團隊已有 {integration} 的認證資訊",
     "alreadyConnectedHint": "可為另一個帳號再新增一組認證資訊，用標籤區分。",
     "agentTools": "可用工具",
@@ -460,14 +479,15 @@
     "noAccess": "你沒有權限檢視該團隊的工具。",
     "unavailable": "無法使用",
     "unavailableHint": "此執行個體沒有這個工具。它會按原樣保留，但不會提供給任何代理。",
-    "locked": "需要 Cloud 或 Pro",
-    "lockedHint": "使用 Cloud 或 Pro 建立。按原樣保留，但在這裡不會提供給任何代理。",
-    "lockedSection": "Cloud 和 Pro 版提供",
-    "lockedIntegration": "{integration} 可在 Cloud 和 Pro 版中使用",
-    "lockedIntegrationHint": "在 Cloud 和自託管 Pro 版中，AI 代理可以使用它的工具。你可以在這裡查看每個工具的作用。",
+    "locked": "需要 It's a Plan Pro",
+    "lockedHint": "使用 It's a Plan Pro 建立。按原樣保留，但在這裡不會提供給任何代理。",
+    "lockedSection": "It's a Plan Pro 提供",
+    "recommended": "推薦",
+    "lockedIntegration": "{integration} 可在 It's a Plan Pro 中使用",
+    "lockedIntegrationHint": "在 It's a Plan Pro 中，AI 代理可以使用它的工具。你可以在這裡查看每個工具的作用。",
     "ownTool": "建立 HTTP 工具",
     "ownToolUnavailableTitle": "讓 AI 代理呼叫任何 API",
-    "ownToolUnavailableHint": "AI 代理也能呼叫你自己的服務，使用你設定的位址和 API 金鑰。可在 Cloud 和自託管 Pro 版中使用。",
+    "ownToolUnavailableHint": "AI 代理也能呼叫你自己的服務，使用你設定的位址和 API 金鑰。可在 It's a Plan Pro 中使用。",
     "ownToolPreview": {
       "heading": "新增 HTTP 工具",
       "title": "標題",
@@ -637,13 +657,21 @@
       "initiatives": "計畫",
       "cycles": "週期",
       "documents": "文件",
-      "notes": "筆記板",
+      "notes": "筆記畫布",
       "project": "專案"
     },
     "loadingActions": "正在載入操作…",
     "noActions": "暫無可用操作。",
     "clearAll": "全部清除",
     "selectAll": "全選",
+    "selectAllIn": "全選 {group}",
+    "clearAllIn": "清除 {group} 中的全部",
+    "turnOffAllIn": "關閉 {group} 中的全部",
+    "turnOffConfirm": "關閉 {name}？",
+    "turnOffAllConfirm": "關閉 {group} 中的全部？",
+    "turnOffConfirmHint": "儲存代理後變更生效。",
+    "turnOffAction": "關閉",
+    "chooseMoreIn": "{group} 中還有 {count} 個",
     "skills": "技能",
     "skillsHint": "代理可以載入的可重複使用指令",
     "noSkills": "尚無技能",
@@ -757,7 +785,15 @@
     "triggerFieldCount": "{count, plural, other {# 個欄位}}",
     "projectsCount": "參與 {count, plural, other {# 個專案}}",
     "showAllProjects": "顯示全部 {count} 個專案",
-    "changeProjects": "變更專案"
+    "changeProjects": "變更專案",
+    "home": {
+      "subtitle": "{workspace} 中你可使用的 AI 代理。",
+      "team": "團隊",
+      "loadFailed": "無法載入代理",
+      "loadFailedHint": "請檢查連線後重試。",
+      "noMatch": "找不到代理",
+      "noMatchHint": "請嘗試其他搜尋或變更篩選條件。"
+    }
   },
   "members": {
     "roleSaved": "{name} 現在是{role}",
@@ -785,7 +821,7 @@
     "rail": "工作區",
     "create": "新建工作區",
     "createUnavailableTitle": "更多工作區",
-    "createUnavailableHint": "每人擁有多個工作區的功能可在 Cloud 和自託管 Pro 版中使用。",
+    "createUnavailableHint": "每人擁有多個工作區的功能可在 It's a Plan Pro 中使用。",
     "general": "一般",
     "roles": {
       "owner": "所有者",
@@ -796,10 +832,11 @@
       "admin": "工作區管理員"
     },
     "info": {
-      "title": "工作區",
       "description": "你的團隊所屬的工作區。",
       "workspace": "工作區",
       "workspaceHint": "所有人都能看到的名稱。",
+      "slugHint": "工作區的連結以它開頭。小寫字母、數字和連字號。",
+      "slugOwnerOnly": "只有擁有者可以變更 URL。",
       "role": "你的角色",
       "saved": "工作區已儲存",
       "color": "顏色",
@@ -900,7 +937,9 @@
     "delete": {
       "action": "刪除工作區",
       "hint": "其中的團隊會一併刪除。成員會保留自己的帳號和其他團隊。",
-      "blocked": "請先刪除其團隊中的專案和 AI 代理。",
+      "blocked": "請先刪除其團隊中的專案和 AI 代理，以及其計畫。",
+      "pagesDeleted": "其文件頁面也會一併刪除：{count}。",
+      "pagesPrivate": "其中僅作者可見的私人頁面：{count}。",
       "title": "刪除 {name}？",
       "description": "<strong>{name}</strong> 及其團隊將被刪除。成員會保留自己的帳號和其他團隊。此操作無法復原。",
       "deleted": "工作區已刪除"
@@ -910,6 +949,11 @@
       "description": "所有團隊的代理在模型上的花費。"
     },
     "settingsGroup": "設定",
+    "settingsGroups": {
+      "workspace": "工作區",
+      "integrations": "整合",
+      "access": "存取權限"
+    },
     "modelPrices": {
       "title": "模型價格",
       "description": "AI 用量按這些價格（每 1M token）計算每次模型呼叫的花費。修改後，過去的呼叫也會重新計算。",
@@ -964,8 +1008,56 @@
       "instanceAppHint": "由執行個體管理員設定。成員需要有 Slack 工作區 {workspace} 的帳號。",
       "instanceMissing": "執行個體管理員尚未設定 Slack 應用程式。選擇「自有應用程式」即可在此設定。"
     },
+    "discord": {
+      "title": "Discord",
+      "description": "本工作區的專案用來傳送通知的 Discord 應用程式。",
+      "saved": "Discord 設定已儲存",
+      "notifications": "Discord 通知",
+      "notificationsHint": "開啟後，已連結 Discord 帳號的成員會以私訊收到所選事件的通知。",
+      "app": "Discord 應用程式",
+      "instanceApp": "執行個體應用程式",
+      "ownApp": "自有應用程式",
+      "instanceAppHint": "由執行個體管理員設定。成員與 {application} 機器人在同一 Discord 伺服器中時，會收到它的訊息。",
+      "instanceMissing": "執行個體管理員尚未設定 Discord 應用程式。選擇「自有應用程式」即可在此設定。"
+    },
     "queue": {
       "title": "代理執行"
+    },
+    "locked": {
+      "title": "此工作區已鎖定",
+      "description": "其擁有者擁有的工作區超過此執行個體允許的數量。內容不會被刪除，使用 It's a Plan Pro 即可重新開啟。",
+      "badge": "已鎖定",
+      "named": "{name}（已鎖定）"
+    }
+  },
+  "cycles": {
+    "title": "週期",
+    "hint": "團隊的專案如何按週期規劃工作。",
+    "teamCycles": "團隊週期",
+    "teamCyclesOn": "團隊的所有專案使用同一組週期，在首頁 › 週期中建立。",
+    "teamCyclesOff": "每個專案管理自己的週期。",
+    "managerOnly": "由團隊擁有者和管理者以及工作區管理員變更。",
+    "on": "開啟",
+    "off": "關閉",
+    "pastKept": "已完成的週期保持不變。",
+    "switchOn": {
+      "title": "切換到團隊週期",
+      "description": "團隊的所有專案將使用同一組週期規劃。週期在首頁 › 週期中建立，專案不能再建立自己的週期。",
+      "finishing": "{count, plural, other {# 個進行中的專案週期今天結束。}}",
+      "moving": "{count, plural, other {# 個未完成事項移入第一個團隊週期。}}",
+      "deleting": "{count, plural, other {# 個即將開始的專案週期被刪除。}}",
+      "firstCycle": "第一個團隊週期",
+      "submit": "切換到團隊週期",
+      "done": "團隊現在使用團隊週期規劃"
+    },
+    "switchOff": {
+      "title": "切換到專案週期",
+      "description": "團隊的每個專案將重新管理自己的週期。",
+      "finishing": "{count, plural, one {進行中的團隊週期今天結束。} other {# 個進行中的團隊週期今天結束。}}",
+      "moving": "{count, plural, other {# 個未完成事項將不再屬於任何週期。}}",
+      "deleting": "{count, plural, other {# 個即將開始的團隊週期被刪除。}}",
+      "submit": "切換到專案週期",
+      "done": "每個專案管理自己的週期"
     }
   }
 }

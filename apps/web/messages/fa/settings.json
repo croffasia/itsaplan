@@ -17,8 +17,7 @@
       "cron": "طبق زمان‌بندی",
       "status": "وقتی تسک وارد یک وضعیت می‌شود"
     },
-    "moreTypes": "تریگرهای بیشتر در Cloud و Pro",
-    "moreTypesHint": "تسک‌های جدید، تخصیص‌ها، برچسب‌ها و دیدگاه‌ها",
+    "moreTypes": "در It's a Plan Pro موجود است",
     "taskOptional": "وظیفه (اختیاری)",
     "issueTaskPlaceholder": "معیارهای پذیرش را در توضیحات تسک بنویس.",
     "issueTaskHint": "ایجنت تسک و اتفاقی که برایش افتاده را دریافت می‌کند. اضافه کن که با آن چه کار کند.",
@@ -40,8 +39,8 @@
     "showPresets": "نمایش زمان‌بندی‌های آماده",
     "presetEvery15Minutes": "هر ۱۵ دقیقه",
     "presetEveryHour": "هر ساعت",
-    "presetEveryWeekdayAt9": "هر روز کاری ساعت 9:00 AM",
-    "presetEveryDayAt9": "هر روز ساعت 9:00 AM",
+    "presetEveryWeekdayAt9": "هر روز کاری ساعت {time}",
+    "presetEveryDayAt9": "هر روز ساعت {time}",
     "inputPlaceholder": "هر روز کاری ساعت 9:00 AM یا 0 9 * * 1-5",
     "runs": "اجراها: {description}",
     "clockLabel": "منطقه زمانی",
@@ -51,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "فعال",
     "statusPaused": "متوقف",
-    "unavailable": "نیازمند Cloud یا Pro",
-    "unavailableHint": "با Cloud یا Pro تنظیم کنید. همان‌طور که هست می‌ماند، اما اینجا اجرا نمی‌شود.",
+    "unavailable": "نیازمند It's a Plan Pro",
+    "unavailableHint": "با It's a Plan Pro تنظیم کنید. همان‌طور که هست می‌ماند، اما اینجا اجرا نمی‌شود.",
     "viewTask": "مشاهده وظیفه",
     "noRunsShort": "هنوز اجرایی نیست",
     "pause": "توقف زمان‌بندی",
@@ -87,7 +86,38 @@
     "createAgent": "ایجاد ایجنت",
     "empty": "هنوز زمان‌بندی‌ای نیست",
     "emptyHint": "یک ایجنت، یک وظیفه و میزان تکرار آن را انتخاب کنید.",
-    "deleteMessage": "زمان‌بندی <v>{name}</v> و تاریخچه اجرای آن حذف می‌شود. این کار قابل بازگشت نیست."
+    "deleteMessage": "زمان‌بندی <v>{name}</v> و تاریخچه اجرای آن حذف می‌شود. این کار قابل بازگشت نیست.",
+    "search": "جستجو بر اساس نام یا وظیفه",
+    "noMatch": "زمان‌بندی‌ای پیدا نشد",
+    "noMatchHint": "جستجوی دیگری امتحان کنید یا فیلترها را تغییر دهید.",
+    "filterType": "راه‌انداز",
+    "filterStatus": "وضعیت",
+    "home": {
+      "subtitle": "زمان‌بندی‌های ایجنت‌ها در همه پروژه‌هایی که می‌توانید در {workspace} باز کنید.",
+      "emptyHint": "زمان‌بندی، وظیفه‌ای را برای ایجنتِ یکی از پروژه‌های شما اجرا می‌کند.",
+      "team": "تیم",
+      "project": "پروژه"
+    },
+    "events": {
+      "issue": {
+        "created": "تسکی ایجاد می‌شود",
+        "assigned": "تسکی تخصیص داده می‌شود",
+        "label_added": "برچسبی اضافه می‌شود"
+      },
+      "comment": {
+        "created": "دیدگاهی اضافه می‌شود"
+      },
+      "request": {
+        "received": "درخواستی می‌رسد",
+        "accepted": "درخواستی پذیرفته می‌شود",
+        "merged": "درخواستی ادغام می‌شود",
+        "declined": "درخواستی رد می‌شود"
+      }
+    },
+    "groups": {
+      "issue": "تسک",
+      "request": "درخواست"
+    }
   },
   "agents": {
     "empty": "هنوز ایجنتی نیست",
@@ -118,7 +148,7 @@
       "dashboards": "نمودارها و معیارها در داشبوردهای ذخیره‌شده.",
       "initiatives": "گروه‌هایی از تسک‌ها که به‌عنوان یک واحد کار پیگیری می‌شوند.",
       "cycles": "بازه‌های زمانی کار که تسک‌ها در آن‌ها برنامه‌ریزی می‌شوند.",
-      "notes": "تخته‌های آزاد یادداشت‌های چسبان.",
+      "notes": "بوم‌های آزاد یادداشت‌های چسبان.",
       "subtasks": "تسک‌هایی که به زیرتسک‌ها زیر یک تسک والد تقسیم می‌شوند.",
       "checklists": "فهرست‌هایی از مراحل که داخل یک تسک پیگیری می‌شوند.",
       "issueStats": "مدت زمانی که یک تسک در هر وضعیت سپری کرده است.",
@@ -143,6 +173,12 @@
     "timeEstimateHint": "به‌صورت ساعت و دقیقه وارد می‌شود، مثلاً 1h 30m.",
     "timeLogging": "ثبت زمان",
     "timeLoggingHint": "اعضا زمانی را که روی یک تسک صرف می‌کنند ثبت می‌کنند.",
+    "checklists": "چک‌لیست‌ها",
+    "checklistsHint": "چه زمانی می‌توان تسک را تکمیل کرد.",
+    "requireClosedChecklists": "تکمیل تسک فقط وقتی چک‌لیست‌هایش انجام شده باشد",
+    "requireClosedChecklistsHint": "تسکی که مورد تیک‌نخورده دارد به وضعیت تکمیل‌شده منتقل نمی‌شود.",
+    "statusOn": "روشن",
+    "statusOff": "خاموش",
     "archive": "بایگانی",
     "archiveHint": "تسک‌های بسته قدیمی را بایگانی کنید تا تخته مرتب بماند.",
     "completedIssues": "تسک‌های تکمیل‌شده",
@@ -162,12 +198,14 @@
     "deleteTitle": "حذف وضعیت «{name}»",
     "deleteConfirm": "حذف وضعیت",
     "moveAndDelete": "جابه‌جایی و حذف وضعیت",
+    "deleteWithIssues": "{count, plural, one {حذف وضعیت و # تسک} other {حذف وضعیت و # تسک}}",
     "deleteNoIssues": "این وضعیت هیچ تسکی ندارد. حذف خواهد شد.",
     "deleteHasIssues": "این وضعیت {count, plural, one {# تسک} other {# تسک}} دارد. انتخاب کنید چه اتفاقی برای آن‌ها بیفتد.",
+    "deleteHasArchived": "{count, plural, =1 {این وضعیت ۱ تسک بایگانی‌شده دارد. انتخاب کنید چه اتفاقی برای آن بیفتد.} other {این وضعیت # تسک دارد که {archived, number} تا از آن‌ها بایگانی شده‌اند. انتخاب کنید چه اتفاقی برای آن‌ها بیفتد.}}",
     "moveIssues": "انتقال تسک‌ها به وضعیت دیگر",
     "selectState": "یک وضعیت انتخاب کنید",
-    "stateOption": "{name} ({type})",
     "deleteIssues": "حذف همیشگی تسک‌ها",
+    "deleteIssuesHint": "{count, plural, =1 {تسک با دیدگاه‌ها و تاریخچه‌اش حذف می‌شود.} other {هر # تسک با دیدگاه‌ها و تاریخچه‌شان حذف می‌شوند.}}",
     "menu": "ورود و خروج وضعیت‌ها",
     "copy": "کپی وضعیت‌ها",
     "paste": "چسباندن وضعیت‌ها",
@@ -272,7 +310,8 @@
       "datetime_range": "بازه تاریخ و زمان",
       "select": "انتخابی",
       "multi_select": "چندانتخابی",
-      "member": "عضو"
+      "member": "عضو",
+      "multi_member": "اعضا"
     },
     "global": "سراسری (همه انواع)",
     "globalShort": "سراسری",
@@ -329,6 +368,7 @@
       "thenSet": "سپس تنظیم کن"
     },
     "when": "زمانی که",
+    "whenAny": "وقتی یکی از",
     "alwaysAvailable": "همیشه در دسترس",
     "noChanges": "بدون تغییر",
     "edit": "ویرایش اکشن",
@@ -339,15 +379,14 @@
     "deleteMessage": "این اکشن از همه تسک‌ها حذف می‌شود. این کار قابل بازگشت نیست.",
     "dialogNew": "اکشن جدید",
     "dialogEdit": "ویرایش اکشن",
-    "dialogHint": "یک آیکون انتخاب کنید، اکشن را نام‌گذاری کنید و مشخص کنید روی کدام تسک‌ها اعمال شود و چه چیزی را تغییر دهد.",
     "namePlaceholder": "نام اکشن (مثلاً تأیید)",
     "availableWhen": "در دسترس زمانی که",
-    "noConditions": "بدون شرط. همیشه در دسترس.",
+    "addCondition": "شرط",
     "thenSet": "سپس تنظیم کن",
+    "preview": "روی تسک:",
     "create": "ساخت اکشن",
     "creating": "در حال ساخت…",
     "save": "ذخیره اکشن",
-    "addField": "افزودن فیلد",
     "removeField": "حذف فیلد",
     "icon": "آیکون اکشن",
     "searchIcons": "جستجوی آیکون‌ها",
@@ -357,9 +396,9 @@
   "webhooks": {
     "new": "وب‌هوک جدید",
     "emptyTitle": "هنوز وب‌هوکی نیست",
-    "emptyHint": "یک نشانی payload تنظیم کنید و انتخاب کنید کدام رویدادها ارسال شوند.",
+    "emptyHint": "یک URL تنظیم کنید و انتخاب کنید کدام رویدادها ارسال شوند.",
     "columns": {
-      "endpoint": "نقطه پایانی",
+      "endpoint": "URL",
       "events": "رویدادها"
     },
     "active": "فعال",
@@ -379,8 +418,8 @@
     "deleteMessage": "ارسال‌ها به <v>{url}</v> متوقف می‌شود. این کار قابل بازگشت نیست.",
     "dialogNew": "وب‌هوک جدید",
     "dialogEdit": "ویرایش وب‌هوک",
-    "dialogHint": "نشانی payload را تنظیم کنید و انتخاب کنید کدام رویدادهای پروژه ارسال شوند.",
-    "payloadUrl": "نشانی payload",
+    "dialogHint": "هر رویداد انتخاب‌شده به‌صورت یک درخواست POST امضاشده به URL فرستاده می‌شود.",
+    "payloadUrl": "URL",
     "events": "رویدادها",
     "create": "ساخت وب‌هوک",
     "creating": "در حال ساخت…",
@@ -390,14 +429,74 @@
     "endOfHistory": "پایان تاریخچه",
     "queued": "در صف",
     "attempts": "·{count} تلاش",
-    "sent": "ارسال شد",
+    "sent": "درخواست",
     "response": "پاسخ",
     "responseWithStatus": "پاسخ · HTTP {status}",
-    "noResponse": "(بدون پاسخ)",
+    "noResponse": "خالی",
     "statuses": {
       "success": "موفق",
       "failed": "ناموفق",
       "pending": "در انتظار"
+    },
+    "signingSecret": "رمز امضا",
+    "showExample": "نمونهٔ {event}",
+    "exampleSignature": "هر درخواست <c>X-Itsaplan-Signature: t=…,v1=…</c> دارد. <c>t</c> زمان Unix به ثانیه است. <c>v1</c> مقدار HMAC-SHA256 به‌صورت hex از <c>t</c>، یک نقطه و بدنهٔ خام است، با رمز امضا به‌عنوان کلید.",
+    "eventGroups": {
+      "issue": "تسک‌ها",
+      "comment": "دیدگاه‌ها",
+      "agent_run": "اجراهای ایجنت"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "ایجاد",
+          "hint": "یک تسک ایجاد می‌شود."
+        },
+        "updated": {
+          "label": "به‌روزرسانی",
+          "hint": "هر فیلدی از تسک تغییر می‌کند. بایگانی و بازگردانی هم حساب می‌شوند."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "یک تسک حذف می‌شود. بدنه، تسک را همان‌طور که آخرین بار بود دارد."
+        },
+        "assigned": {
+          "label": "واگذاری",
+          "hint": "مسئول تغییر می‌کند. issue.updated هم فرستاده می‌شود."
+        },
+        "state_changed": {
+          "label": "تغییر وضعیت",
+          "hint": "تسک به ستون دیگری می‌رود. issue.updated هم فرستاده می‌شود."
+        },
+        "label_changed": {
+          "label": "تغییر برچسب‌ها",
+          "hint": "برچسب‌هایی افزوده یا برداشته می‌شوند. labelChange آن‌ها را فهرست می‌کند."
+        },
+        "link_changed": {
+          "label": "تغییر پیوندها",
+          "hint": "پیوندی بین دو تسک افزوده یا برداشته می‌شود. برای هر تسک یک بار فرستاده می‌شود. issue.updated فرستاده نمی‌شود."
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "ایجاد",
+          "hint": "دیدگاهی فرستاده می‌شود."
+        },
+        "updated": {
+          "label": "به‌روزرسانی",
+          "hint": "متن یک دیدگاه تغییر می‌کند."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "دیدگاهی حذف می‌شود."
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "پایان",
+          "hint": "اجرای یک ایجنت پایان می‌یابد: success، failed یا canceled. آنچه ایجنت برگرداند در آن نیست."
+        }
+      }
     }
   },
   "git": {
@@ -414,31 +513,32 @@
     "hintGithub": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید، نوع محتوا را روی <code>application/json</code> بگذارید، سپس <b>Pull requests</b>، <b>Check runs</b> و رویدادهای <b>Create</b>/<b>Delete</b> شاخه را انتخاب کنید.",
     "hintGitlab": "در پروژه <b>Settings → Webhooks → Add new webhook</b>. آدرس را جای‌گذاری کنید، کلید را در <b>Secret token</b> بگذارید و رویدادهای <b>Merge request</b>، <b>Pipeline</b> و <b>Push</b> را فعال کنید.",
     "hintGitea": "در مخزن <b>Settings → Webhooks → Add webhook</b>، نوع <b>Gitea</b> (در Forgejo نوع <b>Forgejo</b>). هر دو مقدار بالا را جای‌گذاری کنید و رویدادهای پول‌ریکوئست و ساخت/حذف شاخه را فعال کنید.",
-    "hintBitbucket": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید و رویدادهای پول‌ریکوئست و ساخت/حذف شاخه را انتخاب کنید.",
+    "hintBitbucket": "در مخزن <b>Settings → Webhooks → Add webhook</b>. هر دو مقدار بالا را جای‌گذاری کنید و در Triggers رویداد Repository <b>Push</b> و رویدادهای Pull Request یعنی <b>Created</b>، <b>Updated</b>، <b>Merged</b> و <b>Declined</b> را انتخاب کنید.",
     "cliHint": "به <link>GitHub CLI</link> نیاز دارد. <code>{placeholder}</code> را با مخزن خود جایگزین کنید و آن را در ترمینال اجرا کنید.",
     "gitlabCliHint": "به <link>GitLab CLI</link> نیاز دارد. این دستور را از دایرکتوری مخزن اجرا کنید.",
     "commandCopied": "دستور کپی شد. owner/repo را جایگزین کنید، سپس آن را اجرا کنید.",
     "nativeConnections": "اتصال‌های ارائه‌دهنده",
-    "nativeConnectionsRecommended": "اتصال‌های ارائه‌دهنده · پیشنهادی",
+    "nativeDescription": "حساب‌ها در سرویس‌های مخزن. پروژه‌ها مخزن‌هایشان را از این حساب‌ها انتخاب می‌کنند.",
+    "nativeEmpty": "هنوز سرویسی متصل نشده است. پروژه‌ها از طریق حساب‌های متصل‌شده در اینجا با مخزن‌ها همگام می‌شوند.",
     "nativeConnectionsHint": "یک ارائه‌دهنده Git را مجاز کنید، مخازن را انتخاب کنید و بگذارید Plan وب‌هوک‌های آن‌ها را پیکربندی کند.",
-    "nativeConnectProvider": "اتصال {provider}",
     "nativeAskTeamManager": "از یک مالک یا مدیر تیم بخواهید یک حساب ارائه‌دهنده متصل کند.",
-    "nativeConnectTitle": "اتصال {provider}",
+    "nativeConnectHostTitle": "اتصال سرویس مخزن",
+    "nativeConnectHostHint": "پروژه‌ها مخزن‌هایشان را از این حساب انتخاب می‌کنند.",
     "nativeTokenHint": {
-      "github": "از یک توکن fine-grained با دسترسی Metadata read، Webhooks write، Pull requests write و Issues write برای مخازنی که می‌خواهید متصل کنید استفاده کنید.",
-      "gitlab": "از یک personal access token با دسترسی API استفاده کنید. فقط پروژه‌هایی که در آن‌ها Maintainer یا Owner هستید فهرست می‌شوند.",
-      "gitea": "از یک access token استفاده کنید که در مخازنی که می‌خواهید متصل کنید بتواند هوک‌ها را مدیریت و تسک‌ها را ویرایش کند.",
-      "forgejo": "از یک access token استفاده کنید که در مخازنی که می‌خواهید متصل کنید بتواند هوک‌ها را مدیریت و تسک‌ها را ویرایش کند.",
-      "bitbucket": "از یک access token در Bitbucket Cloud استفاده کنید که بتواند کاربر، فضای کار و مخازن شما را بخواند، وب‌هوک‌های مخزن را مدیریت کند و روی پول‌ریکوئست‌ها دیدگاه بگذارد."
+      "github": "یک توکن fine-grained با دسترسی خواندن Metadata و نوشتن Webhooks، Pull requests و Issues.",
+      "gitlab": "یک personal access token با دسترسی API. پروژه‌هایی که در آن‌ها Maintainer یا Owner هستید نمایش داده می‌شوند.",
+      "gitea": "یک توکن که بتواند هوک‌ها را مدیریت کند و در مخزن‌ها تسک بنویسد.",
+      "forgejo": "یک توکن که بتواند هوک‌ها را مدیریت کند و در مخزن‌ها تسک بنویسد.",
+      "bitbucket": "یک API token اتلسین با scopeهای {scopes}. یا یک access token با دسترسی‌های Repositories read، Pull requests write و Webhooks."
     },
-    "nativeBaseUrl": "آدرس ارائه‌دهنده",
+    "bitbucketWorkspace": "فضای کاری (اختیاری)",
+    "bitbucketWorkspaceHint": "فقط برای access token: شناسه فضای کاری از نشانی آن در bitbucket.org.",
     "nativeAccessToken": "Access token",
-    "nativeTokenStored": "توکن به‌صورت رمزنگاری‌شده ذخیره می‌شود و هرگز از طریق API بازگردانده نمی‌شود.",
+    "nativeTokenStored": "به‌صورت رمزنگاری‌شده ذخیره می‌شود.",
     "nativeCancel": "لغو",
     "nativeConnect": "اتصال",
     "nativeConnecting": "در حال اتصال…",
     "nativeConnected": "{provider} متصل شد",
-    "nativeConnectFailed": "اتصال ارائه‌دهنده ممکن نشد.",
     "nativeChooseRepositories": "انتخاب مخازن",
     "nativeChooseRepositoriesHint": "مخازن در دسترس {account} با مجوز مدیریت وب‌هوک.",
     "nativeSearchRepositories": "جست‌وجوی مخازن…",
@@ -454,12 +554,13 @@
     "nativeRepositoryLimit": "حداکثر ۵۰ مخزن را هم‌زمان متصل کنید.",
     "nativeWebhookActive": "وب‌هوک فعال",
     "nativeWebhookError": "نیاز به بررسی",
-    "nativeDisconnectProvider": "قطع اتصال ارائه‌دهنده",
+    "nativeDisconnectProvider": "قطع اتصال {provider}",
+    "nativeDisconnect": "قطع اتصال",
+    "nativeDisconnectTitle": "اتصال {provider} قطع شود؟",
+    "nativeDisconnectWarning": "پروژه‌ها دیگر تسک‌ها و pull requestها را با مخزن‌های آن همگام نمی‌کنند. Plan وب‌هوک‌هایی را که آنجا ساخته حذف می‌کند.",
     "nativeDisconnectRepository": "قطع اتصال مخزن",
-    "nativeDisconnectConfirm": "اتصال {provider} قطع شود و تمام وب‌هوک‌های مدیریت‌شده توسط Plan حذف شوند؟",
     "nativeDisconnected": "اتصال {provider} قطع شد",
     "nativeRepositoryDisconnected": "اتصال مخزن قطع شد",
-    "nativeDisconnectFailed": "قطع اتصال یکپارچه‌سازی ممکن نشد.",
     "gitlabCommandCopied": "دستور کپی شد. آن را از دایرکتوری مخزن اجرا کنید.",
     "copied": "{label} کپی شد",
     "repositories": "مخزن‌های متصل",
@@ -472,7 +573,7 @@
     "onMergeHint": "برای «Fixes»، «Closes» و دیگر کلمات بستن، هنگام ادغام در شاخه پیش‌فرض.",
     "onMergeNone": "نخستین وضعیت تکمیل‌شده",
     "onOpen": "هنگام باز شدن",
-    "onOpenHint": "فقط تسک‌هایی را جابه‌جا می‌کند که هنوز شروع نشده‌اند.",
+    "onOpenHint": "تسک‌ها را روی تخته فقط به جلو جابه‌جا می‌کند.",
     "onOpenNone": "بدون اقدام",
     "changeState": "تغییر وضعیت…",
     "noState": "بدون وضعیت.",
@@ -503,7 +604,7 @@
     "issueColumnHint": "تسک‌های واردشده هم به اینجا می‌آیند. در همگام‌سازی دوطرفه، تسک‌های بازگشایی‌شده هم.",
     "issueColumnNone": "ستون اول",
     "issueComments": "کپی دیدگاه‌ها",
-    "issueCommentsHint": "دیدگاه‌های جدید مخزن در تسک روی برد کپی می‌شوند. دیدگاه‌هایی که روی برد نوشته می‌شوند همان‌جا می‌مانند.",
+    "issueCommentsHint": "نظرهای جدید مخزن به مسئلهٔ تخته کپی می‌شوند.",
     "importIssues": "وارد کردن تسک‌های باز",
     "importIssuesHint": "تسک‌هایی که روی برد هستند رد می‌شوند.",
     "importIssuesAction": "وارد کردن",
@@ -522,12 +623,33 @@
     "changeType": "تغییر نوع…",
     "noType": "نوعی وجود ندارد.",
     "noRepositoryLabels": "این مخزن هیچ برچسبی ندارد.",
-    "manualSetupHint": "برای مخزنی که هیچ حساب ارائه‌دهنده‌ای به آن دسترسی ندارد. با این روش تسک‌ها همگام نمی‌شوند."
+    "manualSetupHint": "برای مخزنی که هیچ حساب ارائه‌دهنده‌ای به آن دسترسی ندارد. با این روش تسک‌ها همگام نمی‌شوند.",
+    "issueCommentsPush": "ارسال نظرها به مخزن",
+    "issueCommentsPushHint": "نظرهایی که اینجا نوشته می‌شوند با حساب خود نویسنده در مسئلهٔ مخزن منتشر می‌شوند.",
+    "issueCommentsPushAs": "نظرهای شما با نام {login} ارسال می‌شوند.",
+    "issueCommentsPushNotice": "فقط نظرهای اعضایی ارسال می‌شود که حساب {provider} خود را در نمایه وصل کرده‌اند. نظرهای شما اینجا می‌مانند.",
+    "accountConnectAction": "اتصال حساب {provider}",
+    "accountConnectTitle": "اتصال حساب مخزن",
+    "accountConnectHint": "نظرهای خود را روی تسک‌های همگام‌شده با نام خودتان ارسال کنید.",
+    "accountHost": "سرویس",
+    "accountAddress": "آدرس",
+    "accountCreateToken": "ساخت توکن",
+    "accountNoRepositories": "این توکن به هیچ مخزنی دسترسی ندارد.",
+    "syncedRepositoriesEmpty": "هنوز هیچ پروژه‌ای با مخزن‌های آن همگام نمی‌شود.",
+    "allRepositories": "همه مخزن‌ها",
+    "allRepositoriesTeamHint": "مخزن‌هایی که توکن می‌تواند وب‌هوک‌هایشان را مدیریت کند.",
+    "allRepositoriesAccountHint": "مخزن‌هایی که توکن می‌تواند بخواند، از جمله عمومی‌ها.",
+    "accountTokenHint": "به دسترسی نوشتن نظر روی تسک‌ها نیاز دارد. رمزگذاری‌شده ذخیره می‌شود.",
+    "accountCheck": "بررسی توکن",
+    "accountSignsInAs": "این توکن با نام {login} وارد می‌شود.",
+    "accountConnectThis": "اتصال",
+    "accountCheckFailed": "بررسی توکن ممکن نشد.",
+    "accountConnected": "حساب {provider} وصل شد"
   },
   "importExport": {
     "jiraPreview": {
       "title": "درون‌ریزی از Jira",
-      "description": "یک پروژه Jira Cloud یا Data Center را همراه با تاریخچه‌اش منتقل کنید. در Cloud و Pro خودمیزبان موجود است.",
+      "description": "یک پروژه Jira Cloud یا Data Center را همراه با تاریخچه‌اش منتقل کنید. در It's a Plan Pro موجود است.",
       "items": {
         "hierarchy": "انواع تسک، زیرتسک‌ها و پیوند بین تسک‌ها",
         "initiatives": "اپیک‌ها به‌عنوان ابتکار، اگر انتخاب کنید",
@@ -540,7 +662,7 @@
     },
     "asanaPreview": {
       "title": "درون‌ریزی از Asana",
-      "description": "یک پروژه Asana را همراه با تاریخچه‌اش منتقل کنید. در Cloud و Pro خودمیزبان موجود است.",
+      "description": "یک پروژه Asana را همراه با تاریخچه‌اش منتقل کنید. در It's a Plan Pro موجود است.",
       "items": {
         "hierarchy": "زیرتسک‌ها، نقاط عطف، تأییدها و وابستگی‌ها",
         "sections": "بخش‌ها به‌عنوان برچسب یا ابتکار، اگر انتخاب کنید",
@@ -654,6 +776,14 @@
       "issue_type": "انواع تسک",
       "initiative": "ابتکارها",
       "worklog": "گزارش کار"
+    },
+    "log": {
+      "title": "گزارش",
+      "lines": "{count, plural, one {# خط} other {# خط}}",
+      "warnings": "{count, plural, one {# هشدار} other {# هشدار}}",
+      "errors": "{count, plural, one {# خطا} other {# خطا}}",
+      "showEarlier": "{count, plural, one {نمایش # خط قبلی} other {نمایش # خط قبلی}}",
+      "repeated": "{count} بار نوشته شد، آخرین بار {time}"
     }
   },
   "issueTemplates": {

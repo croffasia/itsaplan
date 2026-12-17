@@ -5,9 +5,9 @@ import { getUnreadCount } from '@/lib/api/endpoints/notifications';
 import { qk } from '@/services/queryKeys';
 import { revScope } from '@/utils/revScopes';
 
-// Shows the signed-in user's unread notifications, across every project, on the app
+// Shows the signed-in user's unread notifications, across every workspace, on the app
 // icon through the Badging API: the Dock or taskbar badge of the installed web app, or
-// of a desktop shell that forwards it. Refetched when the inbox of any project moves.
+// of a desktop shell that forwards it. Refetched when any inbox moves.
 // Where the browser has no Badging API it does nothing and fetches nothing.
 export function useAppBadge() {
   const supported = typeof navigator !== 'undefined' && 'setAppBadge' in navigator;

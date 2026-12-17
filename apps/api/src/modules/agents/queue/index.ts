@@ -1,4 +1,4 @@
-import { assertProjectReachable, guards, requiresPermission } from '#shared/guards';
+import { assertReachable, guards, requiresPermission } from '#shared/guards';
 import { HttpError } from '#shared/lib';
 import { externalTraceQuery, ExternalTraceResponse, runParams } from '../runner/model';
 import { visibleRun, readRunTrace } from '../runner/run-events';
@@ -17,6 +17,7 @@ import { getAgentRunResult } from '../core/run-queue';
 import {
   AgentRunResultResponse,
   internalTraceQuery,
+  callerInitiatorsQuery,
   queueQuery,
   RunnerQueueResponse,
   RunsInFlightResponse,
@@ -93,9 +94,9 @@ export const runnerQueueRoutes = new Elysia({
           const run = await visibleRun(Number((params as { runId: string }).runId), viewer.id);
           if (!run) throw new HttpError(404, 'Run not found');
           const { projectId } = run;
-          await assertPermission(projectId, viewer, 'ai_agents', 'read');
+          const project = await assertPermission(projectId, viewer, 'ai_agents', 'read');
           if (part !== 'answer') await assertManagesRun(run, viewer.id);
-          await assertProjectReachable(projectId, request);
+          assertReachable(project, request);
           return { projectId, agentId: run.agentId, issueId: run.issueId };
         },
       };
@@ -209,6 +210,40 @@ export const runnerQueueRoutes = new Elysia({
           'Active and past runs of internal and external agents across projects where the caller may read agents, ' +
           'with where each run comes from. A run started in a private document shows only to whoever may read it. ' +
           'Running leases first, waiting runs by due time, then newest past runs.',
+      },
+    },
+  )
+  .get(
+    '/agent-runs/initiators/options',
+    ({ user, query, request }) =>
+      listRunInitiators(
+        requireUser(user).id,
+        {
+          mcpOnly: isMcpRequest(request.headers),
+          projectIds: query.projectIds?.split(',').map(Number),
+        },
+        false,
+      ),
+    {
+      query: callerInitiatorsQuery,
+      response: { 200: RunInitiatorOptionsResponse, ...commonErrors },
+      detail: {
+        summary: 'List the initiators of your runner queue',
+        description:
+          'Everyone who started a run of your runner queue, for its filter. `projectIds` narrows ' +
+          'it to the runs of those projects.',
+      },
+    },
+  )
+  .get(
+    '/agent-runs/projects/options',
+    ({ user, request }) =>
+      listRunProjects(requireUser(user).id, { mcpOnly: isMcpRequest(request.headers) }),
+    {
+      response: { 200: RunProjectOptionsResponse, ...commonErrors },
+      detail: {
+        summary: 'List the projects of your runner queue',
+        description: 'The projects of your runner queue, for its filter.',
       },
     },
   )
@@ -349,7 +384,7 @@ export const runnerQueueRoutes = new Elysia({
       workspaceManager: true,
       params: workspaceParams,
       query: queueQuery,
-      response: { 200: RunnerQueueResponse, ...errors(400, 401, 404) },
+      response: { 200: RunnerQueueResponse, ...commonErrors },
       detail: {
         summary: "Read a workspace's run queue",
         description:
@@ -368,7 +403,7 @@ export const runnerQueueRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: RunInitiatorOptionsResponse, ...errors(401, 404) },
+      response: { 200: RunInitiatorOptionsResponse, ...accessErrors },
       detail: {
         summary: "List the initiators of a workspace's runs",
         description: "Everyone a run of the workspace's queue works for, for its filter.",
@@ -386,7 +421,7 @@ export const runnerQueueRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: RunProjectOptionsResponse, ...errors(401, 404) },
+      response: { 200: RunProjectOptionsResponse, ...accessErrors },
       detail: {
         summary: "List the projects of a workspace's run queue",
         description: "The projects of the workspace's queue, for its filter.",
@@ -399,7 +434,7 @@ export const runnerQueueRoutes = new Elysia({
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: RunsInFlightResponse, ...errors(401, 404) },
+      response: { 200: RunsInFlightResponse, ...accessErrors },
       detail: {
         summary: 'Read how many internal agent runs are in flight',
         description:

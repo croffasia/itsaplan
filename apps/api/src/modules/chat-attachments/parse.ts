@@ -1,5 +1,7 @@
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import mammoth from 'mammoth';
+import { getStorageSettings, MB } from '@repo/db';
 import { HttpError } from '#shared/lib';
 
 // Turns an uploaded file into a flat table: the first non-empty row is the header,
@@ -227,11 +229,41 @@ function fromTable(table: string[][], emptyMessage: string): ParsedSheet {
   };
 }
 
+// A .xlsx or .docx file is a zip archive, and a small one can unpack to gigabytes, which
+// the parsers would hold in memory. They unpack it with JSZip, so it is unpacked here
+// first as a stream with the same reader, and refused once its content passes the
+// instance's attachment size limit.
+async function assertUnpackedSize(bytes: Buffer): Promise<void> {
+  const { maxAttachmentMb } = await getStorageSettings();
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(bytes);
+  } catch {
+    return; // The parser reports a file that is not a zip archive.
+  }
+  let unpacked = 0;
+  for (const entry of Object.values(zip.files)) {
+    if (entry.dir) continue;
+    await new Promise<void>((resolve, reject) => {
+      const stream = entry.nodeStream('nodebuffer');
+      stream.on('data', (chunk: Buffer) => {
+        unpacked += chunk.length;
+        if (unpacked <= maxAttachmentMb * MB) return;
+        stream.pause();
+        reject(new HttpError(413, `The file unpacks to more than ${maxAttachmentMb} MB`));
+      });
+      stream.on('end', resolve);
+      stream.on('error', reject);
+    });
+  }
+}
+
 export async function parseImportFile(bytes: Buffer, filename: string): Promise<ParsedSheet> {
   const lower = filename.toLowerCase();
-  if (lower.endsWith('.xlsx')) return parseXlsx(bytes);
   if (lower.endsWith('.csv'))
     return fromTable(parseCsv(bytes.toString('utf8')), 'The CSV file is empty');
+  if (lower.endsWith('.xlsx') || lower.endsWith('.docx')) await assertUnpackedSize(bytes);
+  if (lower.endsWith('.xlsx')) return parseXlsx(bytes);
   if (lower.endsWith('.docx')) return parseDocx(bytes);
   throw new HttpError(
     400,

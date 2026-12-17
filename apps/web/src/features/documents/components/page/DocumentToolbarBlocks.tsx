@@ -1,20 +1,29 @@
 import type { Editor } from '@tiptap/react';
-import { List, ListOrdered, Minus, Quote, SquareCheck, SquareCode, Table } from 'lucide-react';
+import {
+  List,
+  ListOrdered,
+  Minus,
+  Quote,
+  SquareCheck,
+  SquareCode,
+  Table,
+  Workflow,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import DocumentImageMenu from './DocumentImageMenu';
+import { isDiagram, toggleDiagram } from '@/components/common/editor/toggleDiagram';
+import type { UploadDocumentImage } from '../DocumentMarkdownEditor';
+import DocumentImageMenu, { type DocumentImagePage } from './DocumentImageMenu';
 import DocumentToolbarActions from './DocumentToolbarActions';
 import DocumentToolbarGroup from './DocumentToolbarGroup';
 
 export default function DocumentToolbarBlocks({
   editor,
-  projectKey,
-  documentId,
-  canUpload,
+  page,
+  onUploadImage,
 }: {
   editor: Editor;
-  projectKey: string;
-  documentId: number;
-  canUpload: boolean;
+  page?: DocumentImagePage;
+  onUploadImage?: UploadDocumentImage;
 }) {
   const t = useTranslations('documents.toolbar');
   const chain = () => editor.chain().focus();
@@ -53,6 +62,12 @@ export default function DocumentToolbarBlocks({
             active: editor.isActive('codeBlock'),
             run: () => chain().toggleCodeBlock().run(),
           },
+          {
+            label: t('diagram'),
+            icon: Workflow,
+            active: isDiagram(editor),
+            run: () => toggleDiagram(editor),
+          },
           { label: t('divider'), icon: Minus, run: () => chain().setHorizontalRule().run() },
           {
             label: t('table'),
@@ -65,12 +80,7 @@ export default function DocumentToolbarBlocks({
           },
         ]}
       />
-      <DocumentImageMenu
-        editor={editor}
-        projectKey={projectKey}
-        documentId={documentId}
-        canUpload={canUpload}
-      />
+      <DocumentImageMenu editor={editor} page={page} onUploadImage={onUploadImage} />
     </DocumentToolbarGroup>
   );
 }

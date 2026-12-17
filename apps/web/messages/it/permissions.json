@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "Elementi di lavoro",
     "initiatives": "Iniziative",
+    "global_initiatives": "Iniziative globali",
     "cycles": "Cicli",
+    "team_cycles": "Cicli di squadra",
     "dashboards": "Dashboard",
     "documents": "Documenti",
     "views": "Viste degli elementi di lavoro",
@@ -25,7 +27,7 @@
     "actions": "Azioni",
     "webhooks": "Webhook",
     "repositories": "Repository",
-    "note_boards": "Board delle note",
+    "note_boards": "Tele delle note",
     "import_export": "Importa/Esporta",
     "danger_zone": "Zona pericolosa"
   },
@@ -61,5 +63,10 @@
     "cellAria": "{resource}: {action}",
     "saveRole": "Salva ruolo",
     "createRole": "Crea ruolo"
+  },
+  "gaps": {
+    "title": "Permessi fuori ordine",
+    "description": "Ogni permesso richiede tutti quelli che lo precedono nella riga. Correggi le righe evidenziate per salvare il ruolo.",
+    "hint": "Alcuni permessi sono fuori ordine. Modifica il ruolo per correggerli."
   }
 }

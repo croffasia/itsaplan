@@ -29,6 +29,7 @@ import {
   sharedViewIssueParams,
 } from './model';
 import { getSharedViewCalendar } from './calendar';
+import { spaceGuard, type DocumentSpace } from '#modules/documents/space';
 import {
   enableIssueShare,
   disableIssueShare,
@@ -45,7 +46,8 @@ import {
   listIssueDocumentShares,
   listProjectShares,
   revokeProjectShares,
-  shareableDocumentProjectId,
+  documentSharingEnabled,
+  shareableDocumentSpace,
   type ShareExpiry,
 } from './service';
 
@@ -74,8 +76,11 @@ const viewProjectId = async (params: Record<string, string>, user: GuardUser) =>
   return view && !view.isPrivate ? view.projectId : null;
 };
 
-const documentProjectId = (params: Record<string, string>) =>
-  shareableDocumentProjectId(Number(params.documentId));
+async function assertDocumentSharingEnabled(space: DocumentSpace): Promise<void> {
+  if (!(await documentSharingEnabled(space))) {
+    throw new HttpError(403, 'Sharing is turned off for these Docs');
+  }
+}
 
 export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share'] } })
   .use(authContext)
@@ -86,7 +91,11 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
   .macro({
     workItem: entityGuard('work_items', 'Issue not found', issueProjectId),
     savedView: entityGuard('views', 'View not found', viewProjectId),
-    sharedDocument: entityGuard('documents', 'Document not found', documentProjectId),
+    sharedDocument: spaceGuard(
+      'Document not found',
+      (params) => shareableDocumentSpace(Number(params.documentId)),
+      { whileOff: true },
+    ),
     // A new link takes sharing on for the project and, for a document, the Docs section.
     // Revoking takes neither, so a closed link can still be removed.
     newIssueShare: entityGuard(
@@ -103,12 +112,10 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
       undefined,
       assertSharingEnabled,
     ),
-    newDocumentShare: entityGuard(
-      'documents',
+    newDocumentShare: spaceGuard(
       'Document not found',
-      documentProjectId,
-      'documents',
-      assertSharingEnabled,
+      (params) => shareableDocumentSpace(Number(params.documentId)),
+      { check: assertDocumentSharingEnabled },
     ),
   })
 
@@ -197,10 +204,15 @@ export const shareRoutes = new Elysia({ name: 'share', detail: { tags: ['Share']
 
   .post(
     '/documents/:documentId/share',
-    async ({ params, body, projectId, user }) => {
+    async ({ params, body, docs, user }) => {
       // Linked issues open through the link, so turning them on takes the right to share
-      // an issue.
-      if (body?.includeIssues) await assertPermission(projectId, user, 'work_items', 'edit');
+      // an issue. A page in no project names no issues a link could open.
+      if (body?.includeIssues) {
+        if (docs.space.projectId === null) {
+          throw new HttpError(400, 'Only a project page shows linked issues');
+        }
+        await assertPermission(docs.space.projectId, user, 'work_items', 'edit');
+      }
       const share = await enableDocumentShare(
         params.documentId,
         body?.includeChildren,

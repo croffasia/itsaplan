@@ -1,8 +1,12 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { db, agentRun } from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent, teamOf } from '#tests/helpers/agents';
+import { conversationHolds } from '../../../core/conversations';
+import { enqueueAgentRun } from '../../../core/run-queue';
 
 // The runner queue: a process on the operator's machine authenticates with the
 // external agent's API key, claims one run at a time, and reports the result. Runs
@@ -188,6 +192,29 @@ describe('agent runner queue', () => {
     expect(history.data!.items[0].output).toBe('a😀');
   });
 
+  it('saves an output and an error that carry a NUL character, which text cannot hold', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    await queueRun(asOwner, columnId, agent.username);
+    const run = (await asRunner['agent-runs'].claim.post()).data!.run!;
+
+    const res = await asRunner['agent-runs']({ runId: run.id }).result.post({
+      status: 'failed',
+      output: 'cat image.png\n\u0000PNG',
+      error: 'exit\u00001',
+    });
+
+    expect(res.status).toBe(204);
+    const history = await asOwner
+      .teams({ teamId: await teamOf(asOwner, 'MKT') })
+      ['ai-agents']({ agentId: agent.id })
+      .runs.get({ query: {} });
+    expect(history.data!.items[0]).toMatchObject({
+      status: 'failed',
+      output: 'cat image.png\n\uFFFDPNG',
+      lastError: 'exit\uFFFD1',
+    });
+  });
+
   it('saves an output whole when the answer limit is 0', async () => {
     const { asOwner, asRunner, agent, columnId } = await setup();
     await asOwner.god['agent-settings'].put({ maxAnswerChars: 0 });
@@ -222,6 +249,21 @@ describe('agent runner queue', () => {
       status: 'failed',
       lastError: 'claude exited with 1',
     });
+  });
+
+  it('keeps the end of an error up to 2,000 characters, as the runner cuts stderr', async () => {
+    const { asOwner, asRunner, agent, columnId } = await setup();
+    await queueRun(asOwner, columnId, agent.username);
+    const run = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    const error = `start${'x'.repeat(3000)}end`;
+
+    await asRunner['agent-runs']({ runId: run.id }).result.post({ status: 'failed', error });
+
+    const history = await asOwner
+      .teams({ teamId: await teamOf(asOwner, 'MKT') })
+      ['ai-agents']({ agentId: agent.id })
+      .runs.get({ query: {} });
+    expect(history.data!.items[0].lastError).toBe(`…${error.slice(-1999)}`);
   });
 
   it('rejects a result for a run that is already finished', async () => {
@@ -336,5 +378,72 @@ describe('agent runner queue', () => {
     const run = (await asRunner['agent-runs'].claim.post()).data!.run!;
     expect(run).toMatchObject({ trigger: 'manual', issueId: null, issueIdentifier: null });
     expect(run.prompt).toContain('Triage the new issues.');
+  });
+});
+
+describe('agent runner sessions', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  function queueThreadRun(agent: { id: number; projects: { id: number }[] }, continues: boolean) {
+    return enqueueAgentRun({
+      agentId: agent.id,
+      projectId: agent.projects[0].id,
+      issueId: null,
+      sourceActivityId: null,
+      trigger: 'manual',
+      prompt: 'Next step',
+      conversation: { id: 'thread:1', continues },
+    });
+  }
+
+  it('resumes the session an earlier run of the thread reported', async () => {
+    const { asRunner, agent } = await setup();
+    await queueThreadRun(agent, true);
+    expect(await conversationHolds('thread:1', agent.id)).toBe(false);
+    const first = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    expect(first.sessionId).toBeNull();
+    expect(first.systemPrompt).toContain('Run mode');
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      output: 'Done',
+      sessionId: 'ses-1',
+    });
+    const [stored] = await db.select().from(agentRun).where(eq(agentRun.id, first.id));
+    expect(stored.sessionId).toBe('ses-1');
+    expect(await conversationHolds('thread:1', agent.id)).toBe(true);
+
+    await queueThreadRun(agent, true);
+    const next = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    expect(next.sessionId).toBe('ses-1');
+    expect(next.systemPrompt).toContain('Run mode');
+  });
+
+  it('refuses a session id the command would read as an option', async () => {
+    const { asRunner, agent } = await setup();
+    await queueThreadRun(agent, true);
+    const run = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    const refused = await asRunner['agent-runs']({ runId: run.id }).result.post({
+      status: 'success',
+      output: 'Done',
+      sessionId: '--dangerously-skip-permissions',
+    });
+    expect(refused.status).toBe(400);
+  });
+
+  it('starts a new session for a run that does not continue its thread', async () => {
+    const { asRunner, agent } = await setup();
+    await queueThreadRun(agent, true);
+    const first = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    await asRunner['agent-runs']({ runId: first.id }).result.post({
+      status: 'success',
+      sessionId: 'ses-1',
+    });
+
+    await queueThreadRun(agent, false);
+    const next = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    expect(next.sessionId).toBeNull();
+    expect(next.systemPrompt).toContain('Run mode');
   });
 });

@@ -8,10 +8,12 @@ import {
 } from '@repo/db';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
+import { outsideLockedWorkspaces } from '#shared/workspace-locks';
 import { slackAppsByWorkspace } from '#modules/slack/service';
+import { discordWorkspaces } from '#modules/discord/service';
 
 // A user's own notification preferences: for each issue event type, whether they want it
-// by email, Telegram, Slack and/or Web Push. A project they set has a row of its own;
+// by email, Telegram, Slack, Discord and/or Web Push. A project they set has a row of its own;
 // every other project follows their defaults. Without either they receive nothing
 // (opt-in).
 
@@ -23,6 +25,7 @@ export interface NotificationPreferenceDto {
   emailEvents: EventToggles;
   telegramEvents: EventToggles;
   slackEvents: EventToggles;
+  discordEvents: EventToggles;
   pushEvents: EventToggles;
 }
 
@@ -31,6 +34,7 @@ export interface ProjectPreferenceDto {
   name: string;
   team: { id: number; name: string };
   slackTeamId: string | null;
+  discord: boolean;
   // Null while the project follows the defaults.
   preferences: NotificationPreferenceDto | null;
 }
@@ -54,6 +58,7 @@ export interface ProjectPreferenceInput {
   telegramEvents: EventTogglesInput;
   // Left out, what the project sends there now is kept.
   slackEvents?: EventTogglesInput;
+  discordEvents?: EventTogglesInput;
   pushEvents?: EventTogglesInput;
 }
 
@@ -74,12 +79,14 @@ function toDto(row?: {
   emailEvents: unknown;
   telegramEvents: unknown;
   slackEvents: unknown;
+  discordEvents: unknown;
   pushEvents: unknown;
 }): NotificationPreferenceDto {
   return {
     emailEvents: toToggles(row?.emailEvents),
     telegramEvents: toToggles(row?.telegramEvents),
     slackEvents: toToggles(row?.slackEvents),
+    discordEvents: toToggles(row?.discordEvents),
     pushEvents: toToggles(row?.pushEvents),
   };
 }
@@ -88,6 +95,7 @@ const eventColumns = {
   emailEvents: userNotificationPreference.emailEvents,
   telegramEvents: userNotificationPreference.telegramEvents,
   slackEvents: userNotificationPreference.slackEvents,
+  discordEvents: userNotificationPreference.discordEvents,
   pushEvents: userNotificationPreference.pushEvents,
 };
 
@@ -95,14 +103,16 @@ const defaultColumns = {
   emailEvents: userNotificationDefault.emailEvents,
   telegramEvents: userNotificationDefault.telegramEvents,
   slackEvents: userNotificationDefault.slackEvents,
+  discordEvents: userNotificationDefault.discordEvents,
   pushEvents: userNotificationDefault.pushEvents,
 };
 
 // The defaults and every project the user is a member of, hidden ones included: those
-// notify too. An archived project sends nothing.
+// notify too. An archived project, or one in a locked workspace, sends nothing.
 export async function getAccountPreferences(
   userId: string,
 ): Promise<AccountNotificationPreferencesDto> {
+  const open = await outsideLockedWorkspaces(project.id);
   const [[defaults], rows] = await Promise.all([
     db
       .select(defaultColumns)
@@ -127,10 +137,14 @@ export async function getAccountPreferences(
           eq(userNotificationPreference.userId, userId),
         ),
       )
-      .where(and(eq(projectMember.userId, userId), isNull(project.archivedAt)))
+      .where(and(eq(projectMember.userId, userId), isNull(project.archivedAt), open))
       .orderBy(sql`lower(${team.name})`, team.id, sql`lower(${project.name})`, project.id),
   ]);
-  const slackApps = await slackAppsByWorkspace([...new Set(rows.map((r) => r.workspaceId))]);
+  const workspaceIds = [...new Set(rows.map((r) => r.workspaceId))];
+  const [slackApps, discord] = await Promise.all([
+    slackAppsByWorkspace(workspaceIds),
+    discordWorkspaces(workspaceIds),
+  ]);
   return {
     defaults: toDto(defaults),
     projects: rows.map((row) => ({
@@ -138,6 +152,7 @@ export async function getAccountPreferences(
       name: row.name,
       team: { id: row.teamId, name: row.teamName },
       slackTeamId: slackApps.get(row.workspaceId)?.slackTeamId ?? null,
+      discord: discord.has(row.workspaceId),
       preferences: row.preferences && toDto(row.preferences),
     })),
   };
@@ -154,6 +169,7 @@ export async function updateAccountPreferences(
   const own = [...byProject].flatMap(([projectId, preferences]) =>
     preferences ? [{ userId, projectId, ...toDto(preferences) }] : [],
   );
+  const open = await outsideLockedWorkspaces(project.id);
   await db.transaction(async (tx) => {
     if (projectIds.length > 0) {
       const memberships = await tx
@@ -165,6 +181,7 @@ export async function updateAccountPreferences(
             eq(projectMember.userId, userId),
             inArray(projectMember.projectId, projectIds),
             isNull(project.archivedAt),
+            open,
           ),
         );
       if (memberships.length < projectIds.length) {
@@ -209,6 +226,7 @@ export async function updateAccountPreferences(
             emailEvents: sql`excluded.email_events`,
             telegramEvents: sql`excluded.telegram_events`,
             slackEvents: sql`excluded.slack_events`,
+            discordEvents: sql`excluded.discord_events`,
             pushEvents: sql`excluded.push_events`,
             updatedAt: sql`now()`,
           },

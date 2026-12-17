@@ -11,11 +11,13 @@ export interface NotificationEventToggles {
 
 // Which issue events go to each channel. Email is sent to the account address, Telegram to
 // the linked account, Slack to the account connected in the Slack workspace the project
-// sends to, push to every browser the user turned it on in.
+// sends to, Discord to the connected account, push to every browser the user turned it on
+// in.
 export interface NotificationPreferences {
   emailEvents: NotificationEventToggles;
   telegramEvents: NotificationEventToggles;
   slackEvents: NotificationEventToggles;
+  discordEvents: NotificationEventToggles;
   pushEvents: NotificationEventToggles;
 }
 
@@ -25,6 +27,8 @@ export interface ProjectNotificationPreferences {
   team: { id: number; name: string };
   // The Slack workspace the project sends to, null while Slack is off for it.
   slackTeamId: string | null;
+  // Whether the project sends to Discord.
+  discord: boolean;
   // Null while the project follows the defaults.
   preferences: NotificationPreferences | null;
 }

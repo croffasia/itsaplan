@@ -1,18 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { signOut, useSession } from '@/lib/auth-client';
-import { accountPath } from '@/utils/accountSections';
-import { useAccountSections } from '@/hooks/useAccountSections';
+import { accountPath, ACCOUNT_SECTION_GROUPS } from '@/utils/accountSections';
 import { useAccountSectionLabel } from '@/hooks/useSectionLabels';
 import Avatar from '@/components/common/Avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -27,7 +27,6 @@ export default function UserMenu() {
   const t = useTranslations('nav');
   const tCommon = useTranslations('common');
   const sectionLabel = useAccountSectionLabel();
-  const sections = useAccountSections();
   const { data: session, isPending } = useSession();
 
   // better-auth reads the session on the client, so the server renders no user and
@@ -64,14 +63,20 @@ export default function UserMenu() {
           <span className="truncate text-sm font-medium">{user.email}</span>
           <span className="text-xs text-muted-foreground capitalize">{t('role', { role })}</span>
         </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {sections.map(({ slug, icon: Icon }) => (
-          <DropdownMenuItem key={slug} asChild>
-            <Link href={accountPath(slug)}>
-              <Icon />
-              {sectionLabel(slug)}
-            </Link>
-          </DropdownMenuItem>
+        {ACCOUNT_SECTION_GROUPS.map((group) => (
+          <Fragment key={group[0].slug}>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {group.map(({ slug, icon: Icon }) => (
+                <DropdownMenuItem key={slug} asChild>
+                  <Link href={accountPath(slug)}>
+                    <Icon />
+                    {sectionLabel(slug)}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </Fragment>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onSignOut}>

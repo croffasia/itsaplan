@@ -1,10 +1,12 @@
 import { db, issue, issueLink, project as projectTable } from '@repo/db';
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { HttpError } from '#shared/lib';
 import { recordActivityEntries, rowSide, textSide, type ActivityInput } from './activity';
 import { emitIssueEvents } from './webhook-payload';
 import { getIssues } from './service';
+import { issueSources } from './sources';
+import type { IssueRef } from './subtasks';
 
 // Relations between issues of one project. A relation is one row (issue_link);
 // which side of it an issue sits on decides how the relation reads for that
@@ -29,15 +31,7 @@ export interface IssueLinkRow {
   kind: IssueLinkKind;
   direction: IssueLinkDirection;
   // The issue on the other end of the relation.
-  issue: {
-    id: number;
-    sequenceNumber: number;
-    identifier: string;
-    title: string;
-    columnId: number;
-    typeId: number | null;
-    archived: boolean;
-  };
+  issue: IssueRef;
 }
 
 // How a relation reads from the other end, used as the activity feed's subject so
@@ -81,6 +75,7 @@ export async function listIssueLinks(issueId: number): Promise<IssueLinkRow[]> {
       title: issue.title,
       columnId: issue.columnId,
       typeId: issue.typeId,
+      assigneeUserId: issue.assigneeUserId,
       archivedAt: issue.archivedAt,
     })
     .from(issueLink)
@@ -107,7 +102,9 @@ export async function listIssueLinks(issueId: number): Promise<IssueLinkRow[]> {
       title: row.title,
       columnId: row.columnId,
       typeId: row.typeId,
+      assigneeUserId: row.assigneeUserId,
       archived: row.archivedAt !== null,
+      source: null,
     },
   }));
 }
@@ -121,13 +118,35 @@ export interface BoardIssueLink {
   issueId: number;
 }
 
+// An active issue's relations as a column of a query over issue. A relation whose other end
+// is archived is left out, as in attachBoardLinks. The other end is in the issue's own
+// project: addIssueLink enforces it.
+export const boardLinks = sql<
+  { id: number; kind: IssueLinkKind; issueId: number; inverse: boolean }[]
+>`(
+  SELECT coalesce(json_agg(json_build_object(
+           'id', l.id, 'kind', l.kind, 'issueId', o.id, 'inverse', l.target_issue_id = ${issue}.id)), '[]')
+    FROM ${issueLink} l
+    JOIN ${issue} o ON o.id = CASE WHEN l.source_issue_id = ${issue}.id
+                                   THEN l.target_issue_id ELSE l.source_issue_id END
+   WHERE (l.source_issue_id = ${issue}.id OR l.target_issue_id = ${issue}.id)
+     AND o.archived_at IS NULL)`;
+
+export function toBoardLinks(rows: (typeof boardLinks)['_']['type']): BoardIssueLink[] {
+  return rows.map(({ id, kind, issueId, inverse }) => ({
+    id,
+    relation: inverse ? INVERSE_KIND[kind] : kind,
+    issueId,
+  }));
+}
+
 // Puts each of the board's issues together with its relations. A relation whose
 // other end is archived is left out — the board does not list that issue, so
 // nothing there could name it — which also keeps an issue's relations from
 // growing as it ages into an archive full of finished work.
 export async function attachBoardLinks<T extends { id: number }>(
   issues: T[],
-  projectId: number,
+  projectIds: number[],
 ): Promise<(T & { links: BoardIssueLink[] })[]> {
   const source = alias(issue, 'source_issue');
   const target = alias(issue, 'target_issue');
@@ -144,7 +163,11 @@ export async function attachBoardLinks<T extends { id: number }>(
     .innerJoin(source, eq(source.id, issueLink.sourceIssueId))
     .innerJoin(target, eq(target.id, issueLink.targetIssueId))
     .where(
-      and(eq(source.projectId, projectId), isNull(source.archivedAt), isNull(target.archivedAt)),
+      and(
+        inArray(source.projectId, projectIds),
+        isNull(source.archivedAt),
+        isNull(target.archivedAt),
+      ),
     );
 
   const byIssue = new Map<number, BoardIssueLink[]>();
@@ -207,6 +230,7 @@ interface EndRow {
   title: string;
   columnId: number;
   typeId: number | null;
+  assigneeUserId: string | null;
   archived: boolean;
   linkId: number | null;
 }
@@ -243,6 +267,7 @@ export async function addIssueLink(
                i.title,
                i.column_id as "columnId",
                i.type_id as "typeId",
+               i.assignee_user_id as "assigneeUserId",
                i.archived_at is not null as archived
           from ${issue} i
           join ${projectTable} p on p.id = i.project_id
@@ -296,7 +321,9 @@ export async function addIssueLink(
       title: target.title,
       columnId: target.columnId,
       typeId: target.typeId,
+      assigneeUserId: target.assigneeUserId,
       archived: target.archived,
+      source: (await issueSources([target.id])).get(target.id) ?? null,
     },
   };
 }

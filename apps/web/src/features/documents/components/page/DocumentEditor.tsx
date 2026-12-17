@@ -28,7 +28,7 @@ import DocumentPageProperties from './DocumentPageProperties';
 import DocumentSubpages from './DocumentSubpages';
 
 export default function DocumentEditor({
-  projectKey,
+  spaceKey,
   projectName,
   document,
   ancestors,
@@ -50,7 +50,7 @@ export default function DocumentEditor({
   onDelete,
   onReload,
 }: {
-  projectKey: string;
+  spaceKey: string;
   projectName: string;
   document: ProjectDocument;
   ancestors: ProjectDocumentSummary[];
@@ -58,7 +58,7 @@ export default function DocumentEditor({
   owner: { name: string; image: string | null } | null;
   authorNames: Record<string, string>;
   canEdit: boolean;
-  // The role may manage public links; `sharingEnabled` says whether the project allows them.
+  // The role may manage public links; `sharingEnabled` says whether the space allows them.
   canShare: boolean;
   sharingEnabled: boolean;
   canReadWorkItems: boolean;
@@ -99,7 +99,7 @@ export default function DocumentEditor({
   const canManageLifecycle = canDelete && managesPage;
   const { stickyToolbar, setStickyToolbar } = useDocumentEditorPreferences();
   const draft = useDocumentDraft({
-    projectKey,
+    spaceKey,
     document,
     editable: editorEditable,
     userId: currentUserId,
@@ -109,7 +109,7 @@ export default function DocumentEditor({
   const sessionShown = editable && !legacyDraft;
   const collaboration = useDocumentCollaboration({
     editor,
-    projectKey,
+    spaceKey,
     document,
     userId: currentUserId,
     enabled: sessionShown,
@@ -117,7 +117,7 @@ export default function DocumentEditor({
   });
   useDocumentCommentMarks(
     editor,
-    projectKey,
+    spaceKey,
     document.id,
     panels.showThread,
     editable ? collaboration.version : document.version,
@@ -128,7 +128,7 @@ export default function DocumentEditor({
   // page's own version instead of waiting for a session that may never open.
   const usesSession = editable && !collaboration.openFailed;
   const actions = useDocumentEditorActions({
-    projectKey,
+    spaceKey,
     document,
     gate: documentAction,
     draft,
@@ -170,7 +170,7 @@ export default function DocumentEditor({
     <main className="relative flex min-w-0 flex-1 overflow-hidden bg-background">
       <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <DocumentEditorHeader
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           projectName={projectName}
           document={document}
           ancestors={ancestors}
@@ -191,6 +191,7 @@ export default function DocumentEditor({
             title,
             content: () => editor?.storage.markdown.getMarkdown() ?? content,
             richHtml: () => editor?.getHTML() ?? '',
+            editor,
             stickyToolbar,
             canEdit,
             canManage,
@@ -219,7 +220,7 @@ export default function DocumentEditor({
         />
 
         <DocumentEditorCanvas
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           document={document}
           title={title}
           content={content}
@@ -250,7 +251,7 @@ export default function DocumentEditor({
           }
           properties={
             <DocumentPageProperties
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               document={document}
               owner={owner}
               ownerIsYou={ownsPage}
@@ -263,7 +264,7 @@ export default function DocumentEditor({
           }
           subpages={
             <DocumentSubpages
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               pages={documentChildren(document.id, documents)}
               onCreate={
                 canCreate && !archived ? () => onCreate(document.id, document.isPrivate) : undefined
@@ -286,6 +287,7 @@ export default function DocumentEditor({
           onTitleChange={draft.setTitle}
           onTitleSave={() => void save()}
           onIconChange={actions.setIcon}
+          onCoverChange={actions.setCover}
           onContentChange={({ markdown, json }) => draft.setContent(markdown, json)}
           onContentBlur={() => {
             void collaboration.flush();
@@ -298,7 +300,7 @@ export default function DocumentEditor({
       {panels.commentsOpen && (
         <DocumentCommentsPanel
           editor={editor}
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documentId={document.id}
           version={version}
           selection={panels.commentSelection}
@@ -313,7 +315,7 @@ export default function DocumentEditor({
       )}
       {panels.inspectorOpen && (
         <DocumentEditorInspector
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           document={{ ...document, title, content, contentJson, version }}
           ancestors={ancestors}
           editor={editor}
@@ -357,8 +359,9 @@ export default function DocumentEditor({
       )}
       <DocumentHistoryDialog
         open={historyOpen}
-        projectKey={projectKey}
+        spaceKey={spaceKey}
         documentId={document.id}
+        title={title}
         version={version}
         initialRevisionId={historyRevisionId}
         authorNames={authorNames}

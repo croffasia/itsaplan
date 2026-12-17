@@ -7,27 +7,28 @@ import type {
   ProjectDocumentSummary,
 } from '@/lib/api/endpoints/documents';
 import { Button } from '@/components/ui/button';
-import { usePermissions } from '@/hooks/usePermissions';
-import { documentPath } from '@/utils/paths';
+import { useDocumentPermissions } from '../../hooks/useDocumentPermissions';
+import { useDocumentLinks } from '../../context/documentLinks';
 import { useDocumentsRailView } from '../../hooks/useDocumentsRailView';
-import { compareDocuments, documentGroup, documentMatchesFilters } from '../../utils/documentList';
+import { comparePinnedFirst, documentMatchesFilters } from '../../utils/documentList';
+import { privateTreeIds } from '../../utils/documentTree';
 import DocumentTree from './DocumentTree';
 import DocumentsRailEmpty from './DocumentsRailEmpty';
 import DocumentsRailGroup from './DocumentsRailGroup';
 import DocumentsRailIcon from '../DocumentsRailIcon';
 import DocumentsRailLink from './DocumentsRailLink';
 
-// Favorites, then the project's pages and the private ones as two trees. Pages that only some
+// The pinned pages, then the space's pages and the private ones as two trees. Pages that only some
 // people can open count as private, as in Move to, so a drag never crosses the two.
 export default function DocumentsRailPages({
-  projectKey,
+  spaceKey,
   documents,
   activeId,
   canCreate,
   creating,
   onCreate,
 }: {
-  projectKey: string;
+  spaceKey: string;
   documents: ProjectDocumentSummary[];
   activeId: number | null;
   canCreate: boolean;
@@ -35,8 +36,9 @@ export default function DocumentsRailPages({
   onCreate: (input: NewProjectDocumentInput) => void;
 }) {
   const t = useTranslations('documents');
-  const { can } = usePermissions();
-  const view = useDocumentsRailView(projectKey);
+  const links = useDocumentLinks();
+  const { can } = useDocumentPermissions();
+  const view = useDocumentsRailView(spaceKey);
   const now = Date.now();
   const shown = documents.filter((document) =>
     documentMatchesFilters(document, view.creatorId, view.range, now),
@@ -61,13 +63,12 @@ export default function DocumentsRailPages({
     );
   }
 
-  const favorites = shown
-    .filter((document) => document.isFavorite)
-    .sort((a, b) => compareDocuments(a, b, view.sort, view.direction));
+  const pinned = shown.filter((document) => document.isPinned).sort(comparePinnedFirst);
   const reorder = can('documents', 'edit') && view.sort === 'position' && view.filterCount === 0;
+  const privateIds = privateTreeIds(shown);
   const tree = (label: string, isPrivate: boolean) => {
-    const group = documentGroup(shown.filter((document) => document.isPrivate === isPrivate));
-    if (group.documents.length === 0 && isPrivate && view.filterCount > 0) return null;
+    const group = shown.filter((document) => privateIds.has(document.id) === isPrivate);
+    if (group.length === 0 && isPrivate && view.filterCount > 0) return null;
     return (
       <DocumentsRailGroup
         label={label}
@@ -82,15 +83,16 @@ export default function DocumentsRailPages({
             : undefined
         }
       >
-        {group.documents.length > 0 && (
+        {group.length > 0 && (
           <DocumentTree
-            projectKey={projectKey}
+            spaceKey={spaceKey}
             label={label}
-            documents={group.documents}
+            documents={group}
             activeId={activeId}
             sortBy={view.sort}
             sortDirection={view.direction}
-            reorderEnabled={reorder && group.reorderSafe}
+            reorderEnabled={reorder}
+            privateTree={isPrivate}
             onCreate={(parentId, isPrivate) => onCreate({ parentId, isPrivate })}
           />
         )}
@@ -100,12 +102,12 @@ export default function DocumentsRailPages({
 
   return (
     <>
-      {favorites.length > 0 && (
-        <DocumentsRailGroup label={t('favoritePages')}>
-          {favorites.map((document) => (
+      {pinned.length > 0 && (
+        <DocumentsRailGroup label={t('pinnedPages')}>
+          {pinned.map((document) => (
             <DocumentsRailLink
               key={document.id}
-              href={documentPath(projectKey, document.id)}
+              href={links.page(spaceKey, document.id)}
               active={document.id === activeId}
               icon={<DocumentsRailIcon icon={document.icon} />}
               title={document.title.trim() || t('untitled')}

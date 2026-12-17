@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import type { IssueGroup } from '@/utils/project';
-import type { ViewSettings } from '@/utils/viewSettings';
-import { buildTableItems, type FlatItem } from './table';
+import type { ViewSettings, PropertyKey } from '@/utils/viewSettings';
+import {
+  buildTableItems,
+  COLUMN_META,
+  columnFloor,
+  orderedColumns,
+  resolveColumns,
+  type FlatItem,
+} from './table';
 
 const column = (id: number, takesIssues = true): IssueGroup => ({
   key: `c${id}`,
@@ -60,5 +67,24 @@ describe('buildTableItems', () => {
       buildTableItems({ ...base, settings: settings('none'), canAddTo: () => canAdd });
     assert.deepEqual(items(true).map(describeItem), ['add:all']);
     assert.deepEqual(items(false), []);
+  });
+});
+
+describe('loggedTime column', () => {
+  const columns: PropertyKey[] = ['priority', 'loggedTime', 'estimateTime', 'dueDate'];
+  const columnNames = (ordered: ReturnType<typeof orderedColumns>) =>
+    ordered.map((c) => (c.kind === 'builtin' ? c.col : 'custom'));
+
+  it('keeps the chosen position in the ordered columns', () => {
+    assert.deepEqual(columnNames(orderedColumns(columns, [])), columns);
+  });
+
+  it('uses an 88px track and an 88px floor', () => {
+    assert.equal(COLUMN_META.loggedTime.width, '88px');
+    assert.equal(columnFloor({ kind: 'builtin', col: 'loggedTime' }), 88);
+
+    const layout = resolveColumns(columns, [], {});
+    assert.deepEqual(columnNames(layout.columns), columns);
+    assert.equal(layout.gridTemplate, 'minmax(220px,1fr) 88px 88px 88px 96px');
   });
 });

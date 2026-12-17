@@ -5,6 +5,7 @@ import { messagesOf, slackCall } from './client';
 export const slackGetThread: CustomToolEntry = {
   key: 'slack_get_thread',
   label: 'Slack Get Thread',
+  group: 'Messages',
   description:
     'Read a Slack thread: the message that starts it, then its replies, oldest first. Reply to it with slack_send_message and threadTs.',
   scopes: ['channels:history', 'groups:history'],

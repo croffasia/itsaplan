@@ -1,9 +1,10 @@
 import { useTranslations } from 'next-intl';
-import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsBlocked } from '../../context/useIssueLinks';
-import { type TimelineDragMode } from '../../hooks/useTimelineDrag';
+import { useTimelineDrag } from '../../hooks/useTimelineDrag';
 import { MIN_TITLED_BAR_W, type Span } from '../../utils/timeline';
 
 const BLOCKED_HATCH =
@@ -13,35 +14,38 @@ const BLOCKED_HATCH =
 // whole span, or one end from the handles that appear on hover. It never moves
 // the row between sections: that is the label column's drag.
 export function TimelineBar({
+  project,
   issue,
   span,
-  rect,
   color,
-  active,
+  dayW,
+  spanToRect,
   readOnly,
-  onBeginDrag,
   onOpen,
 }: {
+  project: ProjectDetail;
   issue: BoardIssue;
   span: Span;
-  rect: { left: number; width: number };
   color: string;
-  // A drag on this bar is in progress, so `rect` is the previewed span.
-  active: boolean;
+  dayW: number;
+  spanToRect: (start: Date, end: Date) => { left: number; width: number };
   // In a read-only share the bar cannot be dragged or resized; a click on it
   // still opens the issue.
   readOnly?: boolean;
-  onBeginDrag: (e: React.PointerEvent, issue: Issue, mode: TimelineDragMode) => void;
   onOpen: (id: number) => void;
 }) {
   const t = useTranslations('workItems.timeline');
   const blocked = useIsBlocked(issue);
+  const { preview, beginDrag } = useTimelineDrag({ project, issue, dayW, onOpenIssue: onOpen });
+  // While the bar is dragged it sits on the previewed span.
+  const shown = preview ?? span;
+  const rect = spanToRect(shown.start, shown.end);
   let cursor = 'cursor-ew-resize';
   if (readOnly) cursor = 'cursor-pointer';
-  else if (active) cursor = 'cursor-grabbing';
+  else if (preview) cursor = 'cursor-grabbing';
   const bar = (
     <div
-      onPointerDown={readOnly ? undefined : (e) => onBeginDrag(e, issue, 'move')}
+      onPointerDown={readOnly ? undefined : (e) => beginDrag(e, 'move')}
       // A drag ends in a click too, so both modes mark it handled and the detail
       // panel keeps it rather than reading it as a click outside.
       onClick={(e) => {
@@ -67,7 +71,7 @@ export function TimelineBar({
     >
       {!readOnly && (
         <span
-          onPointerDown={(e) => onBeginDrag(e, issue, 'start')}
+          onPointerDown={(e) => beginDrag(e, 'start')}
           className="absolute start-0 top-0 h-full w-1.5 cursor-ew-resize opacity-0 group-hover:opacity-100"
           style={{ background: 'rgba(255,255,255,0.4)' }}
         />
@@ -79,7 +83,7 @@ export function TimelineBar({
       )}
       {!readOnly && (
         <span
-          onPointerDown={(e) => onBeginDrag(e, issue, 'end')}
+          onPointerDown={(e) => beginDrag(e, 'end')}
           className="absolute end-0 top-0 h-full w-1.5 cursor-ew-resize opacity-0 group-hover:opacity-100"
           style={{ background: 'rgba(255,255,255,0.4)' }}
         />

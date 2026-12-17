@@ -7,20 +7,18 @@
     "completed": "Concluído"
   },
   "views": {
-    "table": "Tabela",
-    "timeline": "Linha do tempo"
+    "cycles": "Ciclos",
+    "timeline": "Linha do tempo",
+    "velocity": "Velocidade"
   },
   "columns": {
     "name": "Nome",
     "dates": "Datas",
-    "length": "Duração",
-    "issues": "Issues",
-    "progress": "Progresso"
+    "progress": "Progresso",
+    "health": "Saúde"
   },
   "emptyTitle": "Nenhum ciclo ainda",
   "emptyDescription": "Um ciclo é um período delimitado no qual o time planeja suas issues.",
-  "nothingPlannedTitle": "Nada planejado",
-  "nothingPlannedDescription": "A linha do tempo mostra ciclos ativos e próximos. Os finalizados estão na tabela.",
   "options": "Opções do ciclo",
   "transferIssues": "{count, plural, one {Mover # issue não concluída} other {Mover # issues não concluídas}}",
   "finishedEarly": "Concluído antes do previsto, planejado para terminar em {date}",
@@ -62,15 +60,105 @@
   },
   "delete": {
     "title": "Excluir ciclo",
-    "description": "{cycle} é excluído permanentemente. {count, plural, =0 {Ele não contém issues.} one {# issue permanece no projeto, sem ciclo.} other {# issues permanecem no projeto, sem ciclo.}}"
+    "description": "{cycle} é excluído permanentemente. {count, plural, =0 {Ele não contém issues.} one {# issue fica sem ciclo.} other {# issues ficam sem ciclo.}}"
   },
-  "details": "Detalhes do ciclo",
-  "goal": "Objetivo",
-  "noGoal": "Nenhum objetivo definido.",
-  "progress": "Progresso",
-  "openCycle": "Abrir ciclo",
   "dragFailed": "Não foi possível mover o ciclo",
   "notFound": "Ciclo não encontrado.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Issues concluídas"
+  "tabs": {
+    "issues": "Issues",
+    "progress": "Progresso"
+  },
+  "openProgress": "Abrir progresso",
+  "behind": "{count} atrasadas",
+  "daysLeft": "{days}d restantes",
+  "startsIn": "em {days}d",
+  "movedCount": "{count} movidas",
+  "overCapacity": "Acima da capacidade",
+  "report": {
+    "scope": "Escopo",
+    "addedNote": "+{count} após o início",
+    "started": "Iniciadas",
+    "done": "Concluídas",
+    "behindPace": "Atraso em relação ao ritmo",
+    "expected": "{count} esperadas até hoje",
+    "planned": "Planejadas",
+    "added": "Adicionadas após o início",
+    "movedTo": "Movidas para {cycle}",
+    "movedOn": "Movidas adiante",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: {done} de {scope} concluídas, a linha de ritmo está em {pace} hoje",
+      "completed": "Burnup: {done} de {scope} concluídas ao fim do ciclo"
+    },
+    "pace": "Ritmo",
+    "today": "Hoje",
+    "people": "Pessoas",
+    "labels": "Etiquetas",
+    "storyPoints": "Pontos de história",
+    "estimated": "Estimado",
+    "logged": "Registrado",
+    "loggedOfEstimate": "Registrado / estimado",
+    "noAssignee": "Sem responsável",
+    "formerMember": "Ex-membro",
+    "showIssues": "Mostrar estas issues",
+    "upcomingTitle": "Ainda não começou",
+    "upcomingDescription": "O progresso aparece aqui quando o ciclo começar.",
+    "loadFailed": "Não foi possível carregar o relatório.",
+    "timeInColumns": "Tempo em cada coluna",
+    "cycleTime": "Tempo de ciclo",
+    "waiting": "Esperando há mais tempo",
+    "cycleTimeHint": "Da primeira coluna iniciada até a conclusão, em média por issue",
+    "noneDone": "Nenhuma issue concluída ainda.",
+    "noneStarted": "Nenhuma issue concluída passou por uma coluna iniciada.",
+    "waitingIn": "{time} em {column}",
+    "pointsOver": "{points, plural, one {# ponto de história} other {# pontos de história}}, normalmente {usual} por ciclo",
+    "timeOver": "{time} estimadas, normalmente {usual} por ciclo",
+    "loggedOver": "{logged} registradas de {estimate} estimadas",
+    "pointsValue": "{value} SP",
+    "estimateValue": "{value} est.",
+    "loggedValue": "{value} registradas"
+  },
+  "velocity": {
+    "donePerCycle": "Issues concluídas por ciclo",
+    "plannedPerCycle": "Issues planejadas por ciclo",
+    "averageOver": "{count, plural, one {do último ciclo} other {média dos últimos #}}",
+    "doneOfPlanned": "Concluído do planejado",
+    "movedPerCycle": "Movidas por ciclo",
+    "lastCycles": "{count, plural, one {Último ciclo} other {Últimos # ciclos}}",
+    "chartLabel": "Issues planejadas e concluídas {count, plural, =1 {em {first}} other {de {first} a {last}}}",
+    "cycle": "Ciclo",
+    "planned": "Planejadas",
+    "added": "Adicionadas",
+    "done": "Concluídas",
+    "movedOn": "Movidas",
+    "plannedPoints": "SP planejados",
+    "donePoints": "SP concluídos",
+    "averageDone": "Média concluída",
+    "emptyTitle": "Nenhum ciclo concluído ainda",
+    "emptyDescription": "A velocidade mostra quanto cada ciclo planejou e concluiu, assim que um terminar.",
+    "everyOwner": "Todas as equipes e projetos"
+  },
+  "hiddenIssues": "{count, plural, one {# tarefa em projetos que você não vê} other {# tarefas em projetos que você não vê}}",
+  "teamMode": "O time gerencia os ciclos deste projeto em <link>Espaço de trabalho › Ciclos</link>.",
+  "homeSubtitle": "Ciclos de times e projetos em {workspace}.",
+  "projectSubtitle": "Ciclos de {project}",
+  "capacity": {
+    "label": "Carga",
+    "unit": {
+      "minutes": "tempo estimado",
+      "points": "pontos de história",
+      "issues": "issues"
+    },
+    "over": "{amount} acima do habitual",
+    "noUsual": "Ainda não há ciclos concluídos para comparar.",
+    "usualNote": "~ é a média concluída {count, plural, one {no último ciclo} other {nos últimos # ciclos}}."
+  },
+  "place": {
+    "label": "Equipe ou projeto",
+    "find": "Encontrar uma equipe ou projeto",
+    "empty": "Nenhuma equipe ou projeto encontrado.",
+    "teams": "Equipes",
+    "projects": "Projetos"
+  }
 }

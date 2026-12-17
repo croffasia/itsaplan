@@ -4,17 +4,20 @@ import { type Maps } from '@/utils/project';
 import { noDragProps } from '@/lib/dnd';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import SourceMark from '@/components/common/git/SourceMark';
+import StateIcon from '@/components/common/StateIcon';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
 
 // One subtask under a card. The tooltip opens only when the row cuts the title short.
 export function IssueCardSubtaskRow({
   subtask,
   maps,
+  showSource,
   onOpen,
 }: {
   subtask: Issue;
   maps: Maps;
+  showSource: boolean;
   onOpen?: (id: number) => void;
 }) {
   const titleRef = useRef<HTMLSpanElement>(null);
@@ -52,6 +55,7 @@ export function IssueCardSubtaskRow({
               className="size-3 shrink-0"
             />
           )}
+          {showSource && subtask.source && <SourceMark source={subtask.source} />}
           <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
             {subtask.identifier}
           </span>

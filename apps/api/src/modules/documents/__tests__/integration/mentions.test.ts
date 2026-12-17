@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
-import { createAgent, projectIdOf, setAgentProjectRole, teamOf } from '#tests/helpers/agents';
+import { createAgent, setAgentProjectRole, teamOf } from '#tests/helpers/agents';
 import { createRole } from '#tests/helpers/roles';
 import { claimDueRuns } from '#modules/agents/core/run-queue';
 import { addDocumentComment } from '../../comments';
@@ -60,7 +60,7 @@ async function documentWithThread(owner: Member) {
       contentJson: paragraph(text('Hello world')),
     })
   ).data!;
-  const doc = documents({ documentId: created.id });
+  const doc = owner.api.documents({ documentId: created.id });
   const root = (
     await doc.comments.post({
       body: 'Is this right?',
@@ -75,6 +75,12 @@ async function documentWithThread(owner: Member) {
 
 const mentions = async (member: Member) =>
   (await member.api.notifications.get({ query: { types: 'mentioned' } })).data!.items;
+
+// The space a page is in, as the service functions take it.
+async function spaceOf(owner: Member, documentId: number) {
+  const page = (await owner.api.documents({ documentId }).get()).data!;
+  return { workspaceId: page.workspaceId, teamId: page.teamId, projectId: page.projectId };
+}
 
 const runsFor = (documentId: number) =>
   db.select().from(agentRun).where(eq(agentRun.documentId, documentId));
@@ -131,7 +137,6 @@ describe('document mentions', () => {
     const { id, doc, rootId } = await documentWithThread(owner);
     const current = (await doc.get()).data!;
     await owner.api
-      .projects({ projectKey: 'DOC' })
       .documents({ documentId: id })
       .access.post({ version: current.version, isPrivate: true, memberIds: [guest.userId] });
 
@@ -238,8 +243,10 @@ describe('document mentions', () => {
     const { owner } = await setup();
     const agent = await createInternalAgent(owner);
     const { id, doc, rootId } = await documentWithThread(owner);
-    const projectId = await projectIdOf(owner.api, 'DOC');
-    await addDocumentComment(projectId, id, agent.userId, { parentId: rootId, body: 'Done.' });
+    await addDocumentComment(await spaceOf(owner, id), id, agent.userId, {
+      parentId: rootId,
+      body: 'Done.',
+    });
 
     const answer = (await doc.comments.post({ parentId: rootId, body: 'Thanks, now the summary' }))
       .data!;
@@ -255,9 +262,7 @@ describe('document mentions', () => {
     const { owner } = await setup();
     const agent = await createInternalAgent(owner);
     const { id, rootId } = await documentWithThread(owner);
-    const projectId = await projectIdOf(owner.api, 'DOC');
-
-    await addDocumentComment(projectId, id, agent.userId, {
+    await addDocumentComment(await spaceOf(owner, id), id, agent.userId, {
       parentId: rootId,
       body: `@${agent.username} again`,
     });
@@ -300,7 +305,7 @@ describe('document mentions', () => {
     ).data!;
     expect(await mentions(member)).toHaveLength(0);
 
-    const doc = documents({ documentId: created.id });
+    const doc = owner.api.documents({ documentId: created.id });
     const withMention = paragraph(text('picked '), mention(member.username));
     const updated = (
       await doc.patch({
@@ -323,7 +328,7 @@ describe('document mentions', () => {
     const member = await addMember(owner);
     const created = (await documents.post({ title: 'Notes', content: 'Draft' })).data!;
 
-    await documents({ documentId: created.id }).patch({
+    await owner.api.documents({ documentId: created.id }).patch({
       version: created.version,
       content: `@${member.username} review`,
     });
@@ -343,7 +348,7 @@ describe('document mentions', () => {
         isPrivate: true,
       })
     ).data!;
-    const doc = documents({ documentId: created.id });
+    const doc = owner.api.documents({ documentId: created.id });
 
     await doc.comments.post({
       body: `@${member.username} @${agent.username}`,

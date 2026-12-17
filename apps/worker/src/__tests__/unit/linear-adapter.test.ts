@@ -8,6 +8,7 @@ import {
   linearUploadHeaders,
 } from '../../linear-adapter';
 import type { LinearIssueNode, LinearScope } from '../../linear-mapping';
+import { ImportLogBuffer } from '../../import-log';
 import { SourceRateLimitedError } from '../../reader';
 
 const API_KEY = 'lin_api_test';
@@ -25,14 +26,24 @@ interface GraphqlCall {
   variables: Record<string, unknown>;
 }
 
-function readerAnswering(responses: Response[], sent: SentRequest[] = [], scope = SCOPE) {
+function readerAnswering(
+  responses: Response[],
+  sent: SentRequest[] = [],
+  scope = SCOPE,
+  log?: ImportLogBuffer,
+) {
   const queue = [...responses];
-  return new LinearReader({ apiKey: API_KEY }, scope, async (url, init) => {
-    sent.push({ url, init });
-    const next = queue.shift();
-    if (!next) throw new Error(`unexpected request ${url}`);
-    return next;
-  });
+  return new LinearReader(
+    { apiKey: API_KEY },
+    scope,
+    async (url, init) => {
+      sent.push({ url, init });
+      const next = queue.shift();
+      if (!next) throw new Error(`unexpected request ${url}`);
+      return next;
+    },
+    log,
+  );
 }
 
 function graphqlCall(request: SentRequest): GraphqlCall {
@@ -129,6 +140,7 @@ describe('LinearReader requests', () => {
       method: 'POST',
       headers: { Authorization: API_KEY, 'Content-Type': 'application/json' },
       timeoutMs: 15_000,
+      maxBytes: 64 * 1024 * 1024,
     });
     expect(sent.map((r) => graphqlCall(r).variables)).toEqual([
       { teamId: 'team-ato', after: null },
@@ -177,6 +189,54 @@ describe('LinearReader requests', () => {
 
     expect(result.items.map((i) => i.sourceId)).toEqual(['issue-505']);
     expect(graphqlCall(sent[0]!).query).toContain('trashed');
+  });
+
+  it('logs an issue whose parent is not in the import', async () => {
+    const log = new ImportLogBuffer();
+    const inProject = {
+      id: 'issue-1',
+      identifier: 'ATO-1',
+      team: { id: 'team-ato' },
+      project: { id: 'proj-tool' },
+    };
+    const elsewhere = {
+      id: 'issue-2',
+      identifier: 'ATO-2',
+      team: { id: 'team-ato' },
+      project: { id: 'proj-other' },
+    };
+    const reader = readerAnswering(
+      [
+        Response.json({
+          data: {
+            connection: page(
+              [
+                issueNode({ id: 'a', parent: inProject }),
+                issueNode({ id: 'b', parent: elsewhere }),
+                issueNode({ id: 'c' }),
+              ],
+              null,
+              false,
+            ),
+          },
+        }),
+      ],
+      [],
+      SCOPE,
+      log,
+    );
+
+    await reader.listIssues(null);
+
+    expect(log.drain()).toEqual([
+      {
+        level: 'warn',
+        message:
+          "An issue's parent is not in this import: the issue comes without a parent, and its description names the parent in Linear.",
+        count: 1,
+        once: false,
+      },
+    ]);
   });
 
   it("lists the team's issues with no project for a no-project job", async () => {
@@ -308,13 +368,13 @@ describe('LinearReader errors', () => {
       ),
     ]);
     await expect(reader.listStates()).rejects.toThrow(
-      'Linear request failed: Authentication required, not authenticated',
+      'Linear request States failed: Authentication required, not authenticated',
     );
   });
 
   it('fails the tick on an HTTP error with no GraphQL body', async () => {
     const reader = readerAnswering([new Response('<html>bad gateway</html>', { status: 502 })]);
-    await expect(reader.listStates()).rejects.toThrow('Linear request failed: HTTP 502');
+    await expect(reader.listStates()).rejects.toThrow('Linear request States failed: HTTP 502');
   });
 });
 

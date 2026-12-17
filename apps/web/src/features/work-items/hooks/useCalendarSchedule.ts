@@ -2,6 +2,7 @@ import type { Issue } from '@/lib/api/endpoints/issues';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { NewIssueDefaults } from '@/utils/project';
 import type { DateField } from '@/utils/viewSettings';
+import { projectOfIssue } from '@/utils/mergedProjects';
 import { useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
 import {
   calendarBuiltinField,
@@ -31,7 +32,11 @@ export function useCalendarSchedule({
 
   function reschedule(issue: Issue, day: string | null) {
     if (!custom) {
-      updateIssue.mutate({ id: issue.id, patch: { [builtin]: day } });
+      updateIssue.mutate({
+        id: issue.id,
+        patch: { [builtin]: day },
+        projectKey: projectOfIssue(project, issue.projectId).project.ref,
+      });
       return;
     }
     setFieldValue.mutate({
@@ -49,7 +54,7 @@ export function useCalendarSchedule({
       title,
       ...(custom ? {} : { [builtin]: day }),
     });
-    if (custom) reschedule(created, day);
+    if (custom && created) reschedule(created, day);
   }
 
   return {

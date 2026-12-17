@@ -5,8 +5,9 @@ import { formatDate } from '@/utils/dates';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ChartConfig } from '@/components/ui/chart';
 import { useBurnupQuery } from '../../services/analytics.service';
-import { buildBurnupPoints } from '../../utils/burnupSeries';
+import { buildBurnupPoints } from '@/utils/burnupSeries';
 import BurnupChart from './BurnupChart';
+import WidgetEmpty from './WidgetEmpty';
 
 const SERIES_COLOR = {
   scope: '#94a3b8',
@@ -69,7 +70,7 @@ export default function BurnupWidget({
     if (isLoading) return <Skeleton className="h-[180px] w-full" />;
     const today = data?.days.at(-1);
     if (!data || !today || data.days.every((d) => d.scope === 0)) {
-      return <p className="py-10 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+      return <WidgetEmpty>{t('empty')}</WidgetEmpty>;
     }
     return (
       <>

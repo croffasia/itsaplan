@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, importJob } from '@repo/db';
+import { appendImportJobLog, db, importJob, user } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { decryptSecret } from '@repo/crypto';
 import { authedApi, createProject } from '#tests/helpers/app';
@@ -285,6 +285,57 @@ describe('import jobs', () => {
       expect((await entity(api, 999999).pause.post()).status).toBe(404);
       expect((await entity(api, 999999).resume.post()).status).toBe(404);
       expect((await entity(api, 999999).cancel.post()).status).toBe(404);
+    });
+  });
+
+  describe('log', () => {
+    it('names who created, paused, resumed and canceled the job, in order', async () => {
+      const { api, userId } = await setupOwnerProject();
+      const [owner] = await db.select({ name: user.name }).from(user).where(eq(user.id, userId));
+      const created = (await jobs(api).post(validBody)).data!;
+      await entity(api, created.id).pause.post();
+      await entity(api, created.id).resume.post();
+      const canceled = await entity(api, created.id).cancel.post();
+
+      const res = await entity(api, created.id).log.get();
+      expect(res.status).toBe(200);
+      expect(
+        res.data!.lines.map(({ level, message, count }) => ({ level, message, count })),
+      ).toEqual(
+        ['Created', 'Paused', 'Resumed', 'Canceled'].map((action) => ({
+          level: 'info',
+          message: `${action} by ${owner!.name}`,
+          count: 1,
+        })),
+      );
+      expect(canceled.data!.log).toEqual({ lines: 4, warnings: 0, errors: 0 });
+    });
+
+    it('counts a line written again, and the warnings and errors on the job', async () => {
+      const { api } = await setupOwnerProject();
+      const created = (await jobs(api).post(validBody)).data!;
+      const leftOut = { level: 'warn' as const, message: 'Sprints were left out' };
+      await appendImportJobLog(created.id, [leftOut, { ...leftOut, count: 2 }]);
+      await appendImportJobLog(created.id, [{ level: 'error', message: 'Stopped' }]);
+
+      const log = (await entity(api, created.id).log.get()).data!;
+      expect(
+        log.lines.slice(1).map(({ level, message, count }) => ({ level, message, count })),
+      ).toEqual([
+        { level: 'warn', message: 'Sprints were left out', count: 3 },
+        { level: 'error', message: 'Stopped', count: 1 },
+      ]);
+      const job = (await entity(api, created.id).get()).data!;
+      expect(job.log).toEqual({ lines: 3, warnings: 1, errors: 1 });
+    });
+
+    it('answers 404 for an unknown job and 403 to a member without import_export', async () => {
+      const { api } = await setupOwnerProject();
+      const created = (await jobs(api).post(validBody)).data!;
+      const member = await addMember(api);
+
+      expect((await entity(api, 999999).log.get()).status).toBe(404);
+      expect((await entity(member, created.id).log.get()).status).toBe(403);
     });
   });
 

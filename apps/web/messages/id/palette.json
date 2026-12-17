@@ -2,7 +2,7 @@
   "placeholder": "Ketik perintah atau cari…",
   "noResults": "Tidak ada hasil yang ditemukan.",
   "issues": "Issue",
-  "otherProjectIssues": "Issue di proyek lain",
+  "recentIssues": "Issue terbaru",
   "initiatives": "Inisiatif",
   "searchScope": "Cakupan pencarian",
   "scopeCurrent": "Proyek ini",
@@ -16,5 +16,6 @@
   "toggleRuns": "Tampilkan atau sembunyikan eksekusi agen",
   "board": "Papan",
   "commands": "Perintah",
-  "switchProject": "Ganti proyek"
+  "switchProject": "Ganti proyek",
+  "switchWorkspace": "Ganti workspace"
 }

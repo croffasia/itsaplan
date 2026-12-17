@@ -1,7 +1,9 @@
+import { Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { IntegrationIcon } from '@/components/common/IntegrationIcon';
+import { Badge } from '@/components/ui/badge';
 import type { ToolIntegrationEntry } from '../../hooks/useAddTools';
-import { toolSections } from '../../utils/toolCatalog';
+import { integrationLabelOf, toolSections } from '../../utils/toolCatalog';
 import { IntegrationWebsiteLink } from '../IntegrationWebsiteLink';
 import { ToolLockedNotice } from '../ToolLockedNotice';
 import { ToolCredentialBar } from './ToolCredentialBar';
@@ -28,13 +30,25 @@ export function ToolIntegrationPane({
   const t = useTranslations('teams.tools');
   const { integration, tools, added, ready } = entry;
   const total = integration.tools.length;
+  // A group listed apart is named with its integration, whose credential it takes.
+  const owner = integrationLabelOf(integration);
+  const title = owner === integration.label ? owner : `${owner} · ${integration.label}`;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex items-center gap-3 px-4 pt-5 pb-3 sm:px-6">
         <IntegrationIcon integration={{ ...integration, kind: 'tool' }} />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold text-foreground">{integration.label}</h3>
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="truncate text-sm font-semibold text-foreground">{title}</h3>
+            {/* Marked on the integration, so not on each group listed apart. */}
+            {integration.recommended && !integration.of && (
+              <Badge variant="secondary" className="shrink-0 text-[10px] font-normal">
+                <Star aria-hidden className="fill-current text-amber-500" />
+                {t('recommended')}
+              </Badge>
+            )}
+          </div>
           {integration.description && (
             <p className="text-xs text-muted-foreground">{integration.description}</p>
           )}
@@ -52,14 +66,12 @@ export function ToolIntegrationPane({
           />
         )}
         {integration.website && (
-          <IntegrationWebsiteLink integration={integration.label} href={integration.website} />
+          <IntegrationWebsiteLink integration={owner} href={integration.website} />
         )}
       </div>
-      {integration.locked && (
-        <ToolLockedNotice integration={integration.label} className="mx-4 mb-2 sm:mx-6" />
-      )}
+      {integration.locked && <ToolLockedNotice integration={owner} className="mx-4 mb-2 sm:mx-6" />}
       {!ready && !integration.locked && (
-        <ToolCredentialNotice integration={integration.label} onAdd={onAddCredential} />
+        <ToolCredentialNotice integration={owner} onAdd={onAddCredential} />
       )}
       <div className="min-h-0 flex-1 overflow-y-auto px-2 sm:px-4">
         {toolSections(tools).map((section) => (

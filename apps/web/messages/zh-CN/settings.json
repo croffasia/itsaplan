@@ -17,8 +17,7 @@
       "cron": "按定时",
       "status": "工作项进入某状态时"
     },
-    "moreTypes": "Cloud 和 Pro 中的更多触发方式",
-    "moreTypesHint": "新工作项、指派、标签和评论",
+    "moreTypes": "在 It's a Plan Pro 中可用",
     "taskOptional": "任务（可选）",
     "issueTaskPlaceholder": "在工作项描述中写下验收标准。",
     "issueTaskHint": "代理会收到该工作项及其发生的变化。可补充要对它做什么。",
@@ -40,8 +39,8 @@
     "showPresets": "显示预设时间",
     "presetEvery15Minutes": "每 15 分钟",
     "presetEveryHour": "每小时",
-    "presetEveryWeekdayAt9": "每个工作日 9:00",
-    "presetEveryDayAt9": "每天 9:00",
+    "presetEveryWeekdayAt9": "每个工作日 {time}",
+    "presetEveryDayAt9": "每天 {time}",
     "inputPlaceholder": "每个工作日早上 9:00 或 0 9 * * 1-5",
     "runs": "运行时间：{description}",
     "clockLabel": "时区",
@@ -51,8 +50,8 @@
     "runsSuffix": "{description} UTC",
     "statusActive": "已启用",
     "statusPaused": "已暂停",
-    "unavailable": "需要 Cloud 或 Pro",
-    "unavailableHint": "使用 Cloud 或 Pro 创建。按原样保留，但不会在此运行。",
+    "unavailable": "需要 It's a Plan Pro",
+    "unavailableHint": "使用 It's a Plan Pro 创建。按原样保留，但不会在此运行。",
     "viewTask": "查看任务",
     "noRunsShort": "暂无运行记录",
     "pause": "暂停定时任务",
@@ -87,7 +86,38 @@
     "createAgent": "新建代理",
     "empty": "暂无定时任务",
     "emptyHint": "选择代理、任务和运行频率。",
-    "deleteMessage": "定时任务 <v>{name}</v> 及其运行记录将被删除。此操作无法撤销。"
+    "deleteMessage": "定时任务 <v>{name}</v> 及其运行记录将被删除。此操作无法撤销。",
+    "search": "按名称或任务查找",
+    "noMatch": "未找到定时任务",
+    "noMatchHint": "请尝试其他搜索或更改筛选条件。",
+    "filterType": "触发方式",
+    "filterStatus": "状态",
+    "home": {
+      "subtitle": "{workspace} 中你可打开的所有项目的代理定时任务。",
+      "emptyHint": "定时任务会为你某个项目中的代理运行任务。",
+      "team": "团队",
+      "project": "项目"
+    },
+    "events": {
+      "issue": {
+        "created": "创建工作项",
+        "assigned": "指派工作项",
+        "label_added": "添加标签"
+      },
+      "comment": {
+        "created": "添加评论"
+      },
+      "request": {
+        "received": "收到请求",
+        "accepted": "请求被接受",
+        "merged": "请求被合并",
+        "declined": "请求被拒绝"
+      }
+    },
+    "groups": {
+      "issue": "工作项",
+      "request": "请求"
+    }
   },
   "agents": {
     "empty": "还没有代理",
@@ -143,6 +173,12 @@
     "timeEstimateHint": "按小时和分钟填写，例如 1h 30m。",
     "timeLogging": "工时记录",
     "timeLoggingHint": "成员记录他们在事项上花费的时间。",
+    "checklists": "检查清单",
+    "checklistsHint": "工作项何时可以完成。",
+    "requireClosedChecklists": "检查清单全部完成后才能完成工作项",
+    "requireClosedChecklistsHint": "有未勾选项的工作项不能移到已完成状态。",
+    "statusOn": "已开启",
+    "statusOff": "已关闭",
     "archive": "归档",
     "archiveHint": "归档已关闭的工作项，使看板保持整洁。",
     "completedIssues": "已完成的工作项",
@@ -162,12 +198,14 @@
     "deleteTitle": "删除状态“{name}”",
     "deleteConfirm": "删除状态",
     "moveAndDelete": "移动工作项并删除状态",
+    "deleteWithIssues": "{count, plural, other {删除状态和 # 个工作项}}",
     "deleteNoIssues": "此状态下没有工作项，将删除该状态。",
     "deleteHasIssues": "此状态下有 {count, plural, other {# 个工作项}}。请选择如何处理。",
+    "deleteHasArchived": "{count, plural, =1 {此状态下有 1 个已归档的工作项。请选择如何处理。} other {此状态下有 # 个工作项，其中 {archived} 个已归档。请选择如何处理。}}",
     "moveIssues": "将工作项移至另一个状态",
     "selectState": "选择状态",
-    "stateOption": "{name}（{type}）",
     "deleteIssues": "永久删除工作项",
+    "deleteIssuesHint": "{count, plural, =1 {该工作项将连同其评论和历史记录一起删除。} other {全部 # 个工作项将连同其评论和历史记录一起删除。}}",
     "menu": "状态导入与导出",
     "copy": "复制状态",
     "paste": "粘贴状态",
@@ -272,7 +310,8 @@
       "datetime_range": "日期和时间范围",
       "select": "单选",
       "multi_select": "多选",
-      "member": "成员"
+      "member": "成员",
+      "multi_member": "多个成员"
     },
     "global": "全局（所有类型）",
     "globalShort": "全局",
@@ -329,6 +368,7 @@
       "thenSet": "设置为"
     },
     "when": "适用条件",
+    "whenAny": "满足任一条件时",
     "alwaysAvailable": "始终可用",
     "noChanges": "无更改",
     "edit": "编辑操作",
@@ -339,15 +379,14 @@
     "deleteMessage": "此操作将从所有工作项中删除。此操作无法撤销。",
     "dialogNew": "新建操作",
     "dialogEdit": "编辑操作",
-    "dialogHint": "选择图标和名称，并设置操作适用的工作项及要更改的字段。",
     "namePlaceholder": "操作名称（例如：批准）",
     "availableWhen": "适用条件",
-    "noConditions": "无条件，始终可用。",
+    "addCondition": "条件",
     "thenSet": "设置为",
+    "preview": "在工作项上：",
     "create": "新建操作",
     "creating": "正在创建…",
     "save": "保存操作",
-    "addField": "添加字段",
     "removeField": "移除字段",
     "icon": "操作图标",
     "searchIcons": "搜索图标",
@@ -357,13 +396,13 @@
   "webhooks": {
     "new": "新建 Webhook",
     "emptyTitle": "暂无 Webhook",
-    "emptyHint": "设置请求地址并选择要发送的事件。",
+    "emptyHint": "设置 URL 并选择要发送的事件。",
     "columns": {
-      "endpoint": "端点",
+      "endpoint": "URL",
       "events": "事件"
     },
     "active": "已启用",
-    "disabled": "已禁用",
+    "disabled": "未启用",
     "hideSecret": "隐藏密钥",
     "revealSecret": "显示密钥",
     "copySecret": "复制密钥",
@@ -379,8 +418,8 @@
     "deleteMessage": "向 <v>{url}</v> 的投递将停止。此操作无法撤销。",
     "dialogNew": "新建 Webhook",
     "dialogEdit": "编辑 Webhook",
-    "dialogHint": "设置请求地址并选择要发送的项目事件。",
-    "payloadUrl": "请求地址",
+    "dialogHint": "每个选中的事件都会以签名的 POST 请求发送到该 URL。",
+    "payloadUrl": "URL",
     "events": "事件",
     "create": "新建 Webhook",
     "creating": "正在创建…",
@@ -390,14 +429,74 @@
     "endOfHistory": "已显示全部记录",
     "queued": "已排队",
     "attempts": "· {count} 次尝试",
-    "sent": "已发送",
+    "sent": "请求",
     "response": "响应",
     "responseWithStatus": "响应 · HTTP {status}",
-    "noResponse": "（无响应）",
+    "noResponse": "空",
     "statuses": {
       "success": "成功",
       "failed": "失败",
       "pending": "待处理"
+    },
+    "signingSecret": "签名密钥",
+    "showExample": "{event} 示例",
+    "exampleSignature": "每个请求都带有 <c>X-Itsaplan-Signature: t=…,v1=…</c>。<c>t</c> 是以秒为单位的 Unix 时间。<c>v1</c> 是以签名密钥为键，对 <c>t</c>、一个点和原始请求体计算的十六进制 HMAC-SHA256。",
+    "eventGroups": {
+      "issue": "工作项",
+      "comment": "评论",
+      "agent_run": "代理运行"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "已创建",
+          "hint": "创建了工作项。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "工作项的任一字段发生变化，归档和恢复也算在内。"
+        },
+        "deleted": {
+          "label": "已删除",
+          "hint": "删除了工作项。请求体是该工作项最后的样子。"
+        },
+        "assigned": {
+          "label": "已指派",
+          "hint": "负责人变更。同时也会发送 issue.updated。"
+        },
+        "state_changed": {
+          "label": "状态变更",
+          "hint": "工作项移到了另一列。同时也会发送 issue.updated。"
+        },
+        "label_changed": {
+          "label": "标签变更",
+          "hint": "添加或移除了标签，labelChange 中列出它们。"
+        },
+        "link_changed": {
+          "label": "关联变更",
+          "hint": "两个工作项之间的关联被添加或移除。每个工作项各发送一次。不发送 issue.updated。"
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "已创建",
+          "hint": "发布了评论。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "评论内容发生变化。"
+        },
+        "deleted": {
+          "label": "已删除",
+          "hint": "删除了评论。"
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "已结束",
+          "hint": "代理运行结束：success、failed 或 canceled。不包含代理返回的内容。"
+        }
+      }
     }
   },
   "git": {
@@ -414,31 +513,32 @@
     "hintGithub": "添加 webhook，并启用 <b>Pull requests</b>、<b>Check runs</b> 以及分支创建/删除事件。",
     "hintGitlab": "添加 webhook，并启用 <b>Merge request</b>、<b>Pipeline</b> 和 <b>Push</b> 事件。",
     "hintGitea": "添加 <b>Gitea</b> 或 <b>Forgejo</b> webhook，并启用 pull request 和分支创建/删除事件。",
-    "hintBitbucket": "添加 webhook，并启用 pull request 以及分支创建和删除事件。",
+    "hintBitbucket": "添加 webhook，并启用 Repository Push 以及 Pull Request 的 Created、Updated、Merged 和 Declined 事件。",
     "cliHint": "需要 <link>GitHub CLI</link>。把 <code>{placeholder}</code> 换成你的仓库，在终端中运行。",
     "gitlabCliHint": "需要 <link>GitLab CLI</link>。请在仓库目录中运行此命令。",
     "commandCopied": "命令已复制。替换 owner/repo 后运行。",
     "nativeConnections": "代码托管平台连接",
-    "nativeConnectionsRecommended": "代码托管平台连接 · 推荐",
+    "nativeDescription": "仓库服务上的账号。项目从这里选择自己的仓库。",
+    "nativeEmpty": "还没有连接任何服务。项目通过这里连接的账号与仓库同步。",
     "nativeConnectionsHint": "授权 Git 代码托管平台，选择仓库，然后由 Plan 自动配置 webhook。",
-    "nativeConnectProvider": "连接 {provider}",
     "nativeAskTeamManager": "请联系团队所有者或管理员连接代码托管平台账户。",
-    "nativeConnectTitle": "连接 {provider}",
+    "nativeConnectHostTitle": "连接仓库服务",
+    "nativeConnectHostHint": "项目将从这个账号中选择仓库。",
     "nativeTokenHint": {
-      "github": "请使用对目标仓库具有 Metadata 读取权限，以及 Webhooks、Pull requests 和 Issues 写入权限的 fine-grained token。",
-      "gitlab": "请使用具有 API 权限的 personal access token。列表仅显示你拥有 Maintainer 或 Owner 权限的项目。",
-      "gitea": "请使用能够在目标仓库中管理 webhook 并写入工作项的访问令牌。",
-      "forgejo": "请使用能够在目标仓库中管理 webhook 并写入工作项的访问令牌。",
-      "bitbucket": "请使用可读取用户、工作区和仓库、管理仓库 webhook 并评论拉取请求的 Bitbucket Cloud 访问令牌。"
+      "github": "具有 Metadata 读取权限，以及 Webhooks、Pull requests 和 Issues 写入权限的细粒度令牌。",
+      "gitlab": "具有 API 权限的个人访问令牌。会列出你担任 Maintainer 或 Owner 的项目。",
+      "gitea": "能够在仓库中管理 webhook 并写入工作项的令牌。",
+      "forgejo": "能够在仓库中管理 webhook 并写入工作项的令牌。",
+      "bitbucket": "带有 {scopes} 权限范围的 Atlassian API 令牌。或者具有 Repositories read、Pull requests write 和 Webhooks 权限的访问令牌。"
     },
-    "nativeBaseUrl": "平台地址",
+    "bitbucketWorkspace": "工作区（可选）",
+    "bitbucketWorkspaceHint": "仅用于访问令牌：bitbucket.org 地址中的工作区 ID。",
     "nativeAccessToken": "访问令牌",
-    "nativeTokenStored": "令牌会加密存储，API 绝不会将其返回。",
+    "nativeTokenStored": "加密存储。",
     "nativeCancel": "取消",
     "nativeConnect": "连接",
     "nativeConnecting": "正在连接…",
     "nativeConnected": "已连接 {provider}",
-    "nativeConnectFailed": "无法连接代码托管平台。",
     "nativeChooseRepositories": "选择仓库",
     "nativeChooseRepositoriesHint": "账户 {account} 中允许管理 webhook 的仓库。",
     "nativeSearchRepositories": "搜索仓库…",
@@ -454,12 +554,13 @@
     "nativeRepositoryLimit": "每次最多连接 50 个仓库。",
     "nativeWebhookActive": "Webhook 已启用",
     "nativeWebhookError": "需要处理",
-    "nativeDisconnectProvider": "断开平台连接",
+    "nativeDisconnectProvider": "断开 {provider}",
+    "nativeDisconnect": "断开连接",
+    "nativeDisconnectTitle": "要断开 {provider} 吗？",
+    "nativeDisconnectWarning": "项目将停止与其仓库同步工作项和拉取请求。Plan 会删除它在那里创建的 webhook。",
     "nativeDisconnectRepository": "断开仓库连接",
-    "nativeDisconnectConfirm": "要断开 {provider} 并删除所有由 Plan 管理的 webhook 吗？",
     "nativeDisconnected": "已断开 {provider}",
     "nativeRepositoryDisconnected": "已断开仓库连接",
-    "nativeDisconnectFailed": "无法断开集成。",
     "gitlabCommandCopied": "命令已复制。请在仓库目录中运行。",
     "copied": "已复制 {label}",
     "repositories": "已连接的仓库",
@@ -472,7 +573,7 @@
     "onMergeHint": "适用于“Fixes”“Closes”等关闭关键词，仅限合并到默认分支。",
     "onMergeNone": "第一个已完成状态",
     "onOpen": "打开时",
-    "onOpenHint": "只移动尚未开始的工作项。",
+    "onOpenHint": "只在看板上向前移动工作项。",
     "onOpenNone": "不执行操作",
     "changeState": "更改状态…",
     "noState": "无状态。",
@@ -503,7 +604,7 @@
     "issueColumnHint": "导入的工作项也会放在这里。双向同步时，重新打开的工作项也是。",
     "issueColumnNone": "第一列",
     "issueComments": "复制评论",
-    "issueCommentsHint": "仓库中的新评论会复制到看板上的工作项。在看板上发表的评论只保留在看板上。",
+    "issueCommentsHint": "仓库中的新评论会复制到看板上的事项。",
     "importIssues": "导入未关闭的工作项",
     "importIssuesHint": "已在看板上的工作项会被跳过。",
     "importIssuesAction": "导入",
@@ -522,12 +623,33 @@
     "changeType": "更改类型…",
     "noType": "没有类型。",
     "noRepositoryLabels": "此仓库没有标签。",
-    "manualSetupHint": "用于任何代码托管平台账户都无法访问的仓库。此方式不会同步工作项。"
+    "manualSetupHint": "用于任何代码托管平台账户都无法访问的仓库。此方式不会同步工作项。",
+    "issueCommentsPush": "将评论发送到仓库",
+    "issueCommentsPushHint": "在这里写的评论会以作者本人的账号发布到仓库事项。",
+    "issueCommentsPushAs": "你的评论以 {login} 的身份发送。",
+    "issueCommentsPushNotice": "只有在个人资料中连接了 {provider} 账号的成员，其评论才会发送。你的评论只保留在这里。",
+    "accountConnectAction": "连接 {provider} 账号",
+    "accountConnectTitle": "连接仓库账号",
+    "accountConnectHint": "以你的名义在同步的工作项上发布评论。",
+    "accountHost": "服务",
+    "accountAddress": "地址",
+    "accountCreateToken": "创建令牌",
+    "accountNoRepositories": "该令牌无法访问任何仓库。",
+    "syncedRepositoriesEmpty": "还没有项目与它的仓库同步。",
+    "allRepositories": "全部仓库",
+    "allRepositoriesTeamHint": "令牌可以管理 webhook 的仓库。",
+    "allRepositoriesAccountHint": "令牌可以读取的仓库，包括公开仓库。",
+    "accountTokenHint": "需要写入事项评论的权限。加密保存。",
+    "accountCheck": "检查令牌",
+    "accountSignsInAs": "该令牌以 {login} 登录。",
+    "accountConnectThis": "连接",
+    "accountCheckFailed": "无法检查令牌。",
+    "accountConnected": "已连接 {provider} 账号"
   },
   "importExport": {
     "jiraPreview": {
       "title": "从 Jira 导入",
-      "description": "迁移 Jira Cloud 或 Data Center 项目及其历史记录。可在 Cloud 和自托管 Pro 版中使用。",
+      "description": "迁移 Jira Cloud 或 Data Center 项目及其历史记录。可在 It's a Plan Pro 中使用。",
       "items": {
         "hierarchy": "工作项类型、子任务和工作项之间的链接",
         "initiatives": "可选择将史诗导入为计划",
@@ -540,7 +662,7 @@
     },
     "asanaPreview": {
       "title": "从 Asana 导入",
-      "description": "迁移 Asana 项目及其历史记录。可在 Cloud 和自托管 Pro 版中使用。",
+      "description": "迁移 Asana 项目及其历史记录。可在 It's a Plan Pro 中使用。",
       "items": {
         "hierarchy": "子任务、里程碑、审批和依赖关系",
         "sections": "可选择将分区导入为标签或计划",
@@ -654,6 +776,14 @@
       "issue_type": "工作项类型",
       "initiative": "计划",
       "worklog": "工时记录"
+    },
+    "log": {
+      "title": "日志",
+      "lines": "{count, plural, other {# 行}}",
+      "warnings": "{count, plural, other {# 条警告}}",
+      "errors": "{count, plural, other {# 个错误}}",
+      "showEarlier": "{count, plural, other {显示前面 # 行}}",
+      "repeated": "写入 {count} 次，最后一次 {time}"
     }
   },
   "issueTemplates": {

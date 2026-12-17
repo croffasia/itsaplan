@@ -56,8 +56,16 @@ export const workspace = pgTable(
   {
     id: serial('id').primaryKey(),
     name: text('name').notNull(),
+    // The first segment of the web app's paths (/acme/ops/MKT). No team has the same one:
+    // see slugTaken.
+    slug: text('slug').notNull().unique(),
+    // The slug before the last change. The web app sends its paths on to the current one until
+    // another team or workspace takes the slug (releaseSlug).
+    previousSlug: text('previous_slug').unique(),
     // The tile colour in the workspace rails, as #rrggbb; null keeps the neutral tile.
     color: text('color'),
+    // The serve URL of its uploaded avatar, as in user.image; null shows the initial tile.
+    image: text('image'),
     // Who creates teams in it: the owner alone, the owner and admins (managers), or
     // anyone in one of its teams (members).
     teamCreation: text('team_creation').notNull().default('owner'),
@@ -67,6 +75,9 @@ export const workspace = pgTable(
     sharingEnabled: boolean('sharing_enabled').notNull().default(true),
     // Whether only the teams with team.sharing_selected may. Its owner sets it.
     sharingTeamsOnly: boolean('sharing_teams_only').notNull().default(false),
+    // True while the instance owner holds it because the account that owned it was deleted
+    // (releaseWorkspaces). Such a workspace counts against no limit on owned workspaces.
+    inherited: boolean('inherited').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -112,9 +123,13 @@ export const team = pgTable(
       .notNull()
       .references(() => workspace.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    // The team's segment in web URLs (/acme/MKT). Null until an owner sets one; the
-    // team id stands in for it until then.
+    // The team's segment in web URLs (/acme/ops/MKT), after its workspace's. Null until an
+    // owner sets one; the team id stands in for it until then.
     slug: text('slug').unique(),
+    // The slug before the last change, as on workspace.
+    previousSlug: text('previous_slug').unique(),
+    // The serve URL of its uploaded avatar, as in user.image; null shows the initial tile.
+    image: text('image'),
     // Whether the team is reachable through the MCP server at all. Off closes both the
     // team's own resources (agents, skills, tools, roles, integrations) and every
     // project it owns, whatever each project's own flag says.
@@ -122,6 +137,9 @@ export const team = pgTable(
     // Whether the workspace owner chose this team for sharing. Read only while
     // workspace.sharing_teams_only is on.
     sharingSelected: boolean('sharing_selected').notNull().default(false),
+    // Whether the team plans in team cycles, which span its projects, instead of each
+    // project keeping cycles of its own. The two kinds never run in one team at once.
+    teamCycles: boolean('team_cycles').notNull().default(false),
     defaultAgentIds: jsonb('default_agent_ids').$type<number[]>().notNull().default([]),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -198,6 +216,10 @@ export const project = pgTable(
     // the same place. Independent of the time estimate: a team can log time without
     // estimating first. Turning it off hides the entries and keeps them.
     timeLoggingEnabled: boolean('time_logging_enabled').notNull().default(false),
+    // Whether an issue enters a completed column only once every item of its
+    // checklists is ticked, set in Settings -> Configuration. Off by default, and
+    // not enforced while checklists are turned off.
+    requireClosedChecklists: boolean('require_closed_checklists').notNull().default(false),
     // When set, the project is archived: read-only, left out of the members' project
     // lists, and its agent schedules do not run. Its rows are kept and it can be restored.
     archivedAt: timestamp('archived_at', { withTimezone: true }),
@@ -286,12 +308,15 @@ export const projectSetting = pgTable(
 // A user's own interface preferences, held per account rather than per project so
 // the same choices apply on every device. timezone is an IANA zone name used by the
 // web app to render stored UTC timestamps; the API keeps storing and returning UTC.
+// time_format is the clock the web app writes times on: 'system' (the browser's
+// convention), '12h' or '24h'.
 // locale is the interface language, also used for the emails and the Telegram bot
 // messages this user receives; it has no CHECK, unlike the columns below, so adding a
 // language costs no migration.
 // theme is 'light' | 'dark' | 'system', issue_open_mode is 'panel' | 'page' (how a
-// clicked issue opens), start_page is the section the app root lands on. Absent row
-// means the user has not changed anything and the defaults below apply.
+// clicked issue opens), start_page is where the app root lands: 'home', or a section of
+// the project the user was in last. Absent row means the user has not changed anything
+// and the defaults below apply.
 // last_project_id is the project the user was in last, so the app root reopens it
 // after signing in on any device; the FK clears it when that project is deleted.
 // show_chat_by_default opens the side panel on the AI chat in a project the user has not
@@ -320,15 +345,17 @@ export const userPreference = pgTable(
       .primaryKey()
       .references(() => user.id, { onDelete: 'cascade' }),
     timezone: text('timezone').notNull().default('UTC'),
+    timeFormat: text('time_format').notNull().default('system'),
     locale: text('locale').notNull().default('en'),
     theme: text('theme').notNull().default('system'),
     issueOpenMode: text('issue_open_mode').notNull().default('panel'),
-    startPage: text('start_page').notNull().default('work-items'),
+    startPage: text('start_page').notNull().default('home'),
     showChatByDefault: boolean('show_chat_by_default').notNull().default(false),
     agentRunsView: text('agent_runs_view').notNull().default('full'),
     issueStatsOpen: boolean('issue_stats_open').notNull().default(true),
     issueStatsView: text('issue_stats_view').notNull().default('compact'),
     issueActivityView: text('issue_activity_view').notNull().default('flat'),
+    documentCommentsSort: text('document_comments_sort').notNull().default('position'),
     autoWatch: boolean('auto_watch').notNull().default(true),
     palette: text('palette').notNull().default('default'),
     customTheme: jsonb('custom_theme').$type<{
@@ -341,11 +368,19 @@ export const userPreference = pgTable(
     onboardingSeen: boolean('onboarding_seen').notNull().default(false),
     // Whether the instance owner closed the request to list the company on itsaplan.dev.
     showcaseSeen: boolean('showcase_seen').notNull().default(false),
+    // Whether the user turned off the notice that a comment on a synced issue stays
+    // here because they have no account connected on the repository host.
+    unsentCommentNoticeHidden: boolean('unsent_comment_notice_hidden').notNull().default(false),
     // The user's own keyboard shortcut overrides, as { hotkeyId: combo }. Only the
     // bindings they changed are stored; the rest come from the instance defaults
     // (app_setting key 'hotkeys') and then the built-in ones.
     hotkeys: jsonb('hotkeys').$type<Record<string, string>>(),
     lastProjectId: integer('last_project_id').references(() => project.id, {
+      onDelete: 'set null',
+    }),
+    // The workspace the user was in last, which the web app opens where a path names no
+    // workspace.
+    lastWorkspaceId: integer('last_workspace_id').references(() => workspace.id, {
       onDelete: 'set null',
     }),
     // The release whose "what's new" screen this user has closed. Null until they
@@ -356,10 +391,11 @@ export const userPreference = pgTable(
   },
   (t) => [
     check('user_preference_theme_check', sql`${t.theme} IN ('light', 'dark', 'system')`),
+    check('user_preference_time_format_check', sql`${t.timeFormat} IN ('system', '12h', '24h')`),
     check('user_preference_issue_open_mode_check', sql`${t.issueOpenMode} IN ('panel', 'page')`),
     check(
       'user_preference_start_page_check',
-      sql`${t.startPage} IN ('inbox', 'dashboard', 'work-items', 'initiatives')`,
+      sql`${t.startPage} IN ('home', 'inbox', 'work-items', 'cycles', 'initiatives', 'documents', 'notes', 'dashboard')`,
     ),
     check('user_preference_agent_runs_view_check', sql`${t.agentRunsView} IN ('full', 'compact')`),
     check(
@@ -369,6 +405,10 @@ export const userPreference = pgTable(
     check(
       'user_preference_issue_activity_view_check',
       sql`${t.issueActivityView} IN ('flat', 'grouped')`,
+    ),
+    check(
+      'user_preference_document_comments_sort_check',
+      sql`${t.documentCommentsSort} IN ('position', 'created')`,
     ),
   ],
 );
@@ -795,7 +835,7 @@ export const agentRun = pgTable(
       .references(() => project.id, { onDelete: 'cascade' }),
     issueId: integer('issue_id').references(() => issue.id, { onDelete: 'cascade' }),
     scheduleId: integer('schedule_id').references(() => agentSchedule.id, { onDelete: 'cascade' }),
-    // 'event' is a run an extension queued on an issue for a schedule of its own type.
+    // 'event' is a run an extension queued for a schedule of its own type, on an issue or on none.
     // 'api' is a task sent through POST /run or run_ai_agent: no issue, document or schedule.
     trigger: text('trigger').notNull().default('delegation'),
     scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
@@ -836,6 +876,14 @@ export const agentRun = pgTable(
     ),
     // The mention comment body at enqueue time, framed into the agent's prompt.
     prompt: text('prompt').notNull(),
+    // The conversation the run belongs to, named by whoever queues it (runThreadId in the
+    // api). An internal agent recalls it while its memory is on. With `continuesThread` an
+    // internal agent recalls it whatever its memory setting, and an external agent resumes
+    // the session its runner reported for an earlier run of the thread.
+    threadId: text('thread_id').notNull(),
+    continuesThread: boolean('continues_thread').notNull().default(false),
+    // The session an external agent's runner worked in, as it reported it with the result.
+    sessionId: text('session_id'),
     // pending -> success | failed | canceled. Like webhook_delivery, a claim keeps the row
     // 'pending' and pushes next_attempt_at forward by a lease, so a run whose poller
     // crashes mid-flight becomes claimable again after the lease expires.
@@ -872,7 +920,8 @@ export const agentRun = pgTable(
     uniqueIndex('agent_run_schedule_fire_uq').on(t.scheduleId, t.scheduledFor),
     index('agent_run_due_idx').on(t.status, t.nextAttemptAt),
     index('agent_run_schedule_idx').on(t.scheduleId),
-    index('agent_run_project_idx').on(t.projectId),
+    // Backs the dashboard reads of a project's runs over the last days.
+    index('agent_run_project_created_idx').on(t.projectId, t.createdAt),
     // Back an issue's run list and the cascades of an issue or comment delete.
     index('agent_run_issue_idx')
       .on(t.issueId, t.id.desc())
@@ -887,6 +936,9 @@ export const agentRun = pgTable(
     index('agent_run_root_run_idx')
       .on(t.rootRunId)
       .where(sql`${t.rootRunId} IS NOT NULL`),
+    // Back the lookups of an agent's runs in a conversation: the session a run that continues
+    // it resumes, and whether it holds the agent's earlier turns.
+    index('agent_run_thread_idx').on(t.threadId, t.agentId),
   ],
 );
 
@@ -1076,6 +1128,9 @@ export const gitProviderConnection = pgTable(
     provider: text('provider').notNull(),
     baseUrl: text('base_url').notNull(),
     accountLogin: text('account_login').notNull(),
+    // The Bitbucket workspace of an access token, which reads that workspace and has no
+    // user account. Null for a token that signs in as a user.
+    workspace: text('workspace'),
     ciphertext: text('ciphertext').notNull(),
     iv: text('iv').notNull(),
     authTag: text('auth_tag').notNull(),
@@ -1110,6 +1165,9 @@ export const gitManagedRepository = pgTable(
       onDelete: 'set null',
     }),
     issueComments: boolean('issue_comments').notNull().default(false),
+    // In 'two_way' mode with issueComments, a comment written here also goes to the
+    // repository issue, under the author's own account on the host (user_git_account).
+    issueCommentsPush: boolean('issue_comments_push').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1160,6 +1218,53 @@ export const gitIssueLink = pgTable(
   (t) => [unique().on(t.repositoryId, t.number)],
 );
 
+// A comment here and its copy on a repository issue, whichever side it was written
+// on, so an edit or a delete on one side reaches the other.
+export const gitCommentLink = pgTable(
+  'git_comment_link',
+  {
+    id: serial('id').primaryKey(),
+    repositoryId: integer('repository_id')
+      .notNull()
+      .references(() => gitManagedRepository.id, { onDelete: 'cascade' }),
+    activityId: integer('activity_id')
+      .notNull()
+      .unique()
+      .references(() => issueActivity.id, { onDelete: 'cascade' }),
+    externalId: text('external_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.repositoryId, t.externalId)],
+);
+
+// A member's own account on a repository host, used to write their comments on a
+// synced repository issue as them. One per host; the token is stored encrypted
+// (AES-256-GCM, @repo/crypto).
+export const userGitAccount = pgTable(
+  'user_git_account',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    baseUrl: text('base_url').notNull(),
+    // The account's id on the host. A comment there is matched to a member by it: a login
+    // can pass to someone else after a rename.
+    accountId: text('account_id').notNull(),
+    accountLogin: text('account_login').notNull(),
+    ciphertext: text('ciphertext').notNull(),
+    iv: text('iv').notNull(),
+    authTag: text('auth_tag').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique().on(t.userId, t.baseUrl),
+    index('user_git_account_account_idx').on(t.baseUrl, t.accountId),
+  ],
+);
+
 // Per-team notification provider credentials: the outbound channels every project
 // of the team delivers through (SMTP or Resend for email, a Telegram bot). One row
 // per team, managed by its owner. The config carries secrets (SMTP password, Resend
@@ -1184,13 +1289,14 @@ export const teamNotificationSetting = pgTable('team_notification_setting', {
 });
 
 // A member's own notification preferences for one project: for each issue event
-// type, whether they want it by email, Telegram, Slack and/or Web Push. One row per
-// (user, project); absent means the member follows their user_notification_default.
-// email_events/telegram_events/slack_events/push_events are EventToggles jsonb keyed by
-// the inbox notification types. Email is sent to the member's account address; Telegram
-// to the chat of the account they linked in user_telegram_account; Slack to the account
-// they connected in user_slack_account; push to every browser in push_subscription. The
-// Telegram link and the browsers are instance-wide rather than per project.
+// type, whether they want it by email, Telegram, Slack, Discord and/or Web Push. One row
+// per (user, project); absent means the member follows their user_notification_default.
+// email_events/telegram_events/slack_events/discord_events/push_events are EventToggles
+// jsonb keyed by the inbox notification types. Email is sent to the member's account
+// address; Telegram to the chat of the account they linked in user_telegram_account;
+// Slack to the account they connected in user_slack_account; Discord to the account in
+// user_discord_account; push to every browser in push_subscription. The Telegram and
+// Discord links and the browsers are instance-wide rather than per project.
 export const userNotificationPreference = pgTable(
   'user_notification_preference',
   {
@@ -1204,6 +1310,7 @@ export const userNotificationPreference = pgTable(
     emailEvents: jsonb('email_events').notNull().default({}),
     telegramEvents: jsonb('telegram_events').notNull().default({}),
     slackEvents: jsonb('slack_events').notNull().default({}),
+    discordEvents: jsonb('discord_events').notNull().default({}),
     pushEvents: jsonb('push_events').notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1220,6 +1327,7 @@ export const userNotificationDefault = pgTable('user_notification_default', {
   emailEvents: jsonb('email_events').notNull().default({}),
   telegramEvents: jsonb('telegram_events').notNull().default({}),
   slackEvents: jsonb('slack_events').notNull().default({}),
+  discordEvents: jsonb('discord_events').notNull().default({}),
   pushEvents: jsonb('push_events').notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1310,6 +1418,51 @@ export const slackLinkRequest = pgTable('slack_link_request', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
 
+// A workspace's own Discord application for notifications, used in place of the instance
+// application in app_secret key 'discord.app'. Stored encrypted like
+// workspace_slack_setting. No row means the workspace sends through the instance
+// application.
+export const workspaceDiscordSetting = pgTable('workspace_discord_setting', {
+  workspaceId: integer('workspace_id')
+    .primaryKey()
+    .references(() => workspace.id, { onDelete: 'cascade' }),
+  ciphertext: text('ciphertext').notNull(),
+  iv: text('iv').notNull(),
+  authTag: text('auth_tag').notNull(),
+  redacted: jsonb('redacted').notNull().default({}),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The Discord account a user connected, instance-wide: a Discord user id is the same in
+// every server, so whichever application sends reaches it while the person shares a
+// server with its bot. Connected with Discord OAuth through an application that serves
+// one of the user's projects. One Discord account serves one product account.
+export const userDiscordAccount = pgTable('user_discord_account', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  discordUserId: text('discord_user_id').notNull().unique(),
+  // Display only, refreshed on every connection: so the user can tell which account it is.
+  username: text('username').notNull(),
+  name: text('name'),
+  linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// A Discord connection a user started and Discord has not answered yet. `code` is the
+// OAuth state. The project names the application that serves it. A user keeps one:
+// starting another replaces it.
+export const discordLinkRequest = pgTable('discord_link_request', {
+  code: text('code').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .unique()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  projectId: integer('project_id')
+    .notNull()
+    .references(() => project.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
 // A browser a user turned push notifications on in, instance-wide like the Telegram
 // link. The endpoint is the URL the browser's push service issued for it; p256dh and
 // auth are the browser's keys the payload is encrypted to (RFC 8291). vapid_public_key
@@ -1337,22 +1490,23 @@ export const pushSubscription = pgTable(
 );
 
 // Outbox for outbound notification delivery. One row per (recipient, channel,
-// message) to send for an issue event: an email, a Telegram or Slack message or a push
-// message to one member. Rows are enqueued when inbox notifications are created (see
+// message) to send for an issue event: an email, a Telegram, Slack or Discord message or
+// a push message to one member. Rows are enqueued when inbox notifications are created (see
 // apps/api/src/modules/notifications/outbound.ts) and drained by the worker
 // following the same claim/retry pattern as webhook_delivery. The message text is
 // composed at enqueue time and stored in `payload`; the channel credentials are read
 // from team_notification_setting at send time, and the push keys from the instance
-// environment. channel is 'email' | 'telegram' | 'slack' | 'push' ('email' picks SMTP or
-// Resend from the team config). recipient is the member's email address for email rows,
-// their Telegram chat id for telegram rows, their Slack user id for slack rows, or a
-// push_subscription id for push rows. The Slack app is the one that serves the project's
-// workspace (domains/slack.ts).
+// environment. channel is 'email' | 'telegram' | 'slack' | 'discord' | 'push' ('email'
+// picks SMTP or Resend from the team config). recipient is the member's email address for
+// email rows, their Telegram chat id for telegram rows, their Slack user id for slack
+// rows, their Discord user id for discord rows, or a push_subscription id for push rows.
+// The Slack app and the Discord application are the ones that serve the project's
+// workspace (domains/slack.ts, domains/discord.ts).
 // The stored message on a notification_delivery row, composed at enqueue time by the
 // api and read by the worker that sends it. Email uses `subject` and sends `html` as composed;
 // for a row without `html` the sender appends `url` to `text` and wraps it. Telegram sends
-// `html` (parse_mode HTML) and falls back to `text`. Slack sends `mrkdwn` and falls back to
-// `text`. Push sends `{ title, body: text, url, tag }` to the service worker. `dedupeKey`
+// `html` (parse_mode HTML) and falls back to `text`. Slack sends `mrkdwn` and Discord sends
+// `markdown`, each falling back to `text`. Push sends `{ title, body: text, url, tag }` to the service worker. `dedupeKey`
 // is what the enqueue side matches to avoid queuing the same message twice;
 // `projectInviteId` ties an invite email to its invite, so a delivery whose invite is no
 // longer pending is dropped instead of sent.
@@ -1361,6 +1515,7 @@ export interface DeliveryPayload {
   text: string;
   html?: string;
   mrkdwn?: string;
+  markdown?: string;
   url?: string;
   title?: string;
   tag?: string;
@@ -1389,7 +1544,7 @@ export const notificationDelivery = pgTable(
   (t) => [
     check(
       'notification_delivery_channel_check',
-      sql`${t.channel} IN ('email', 'telegram', 'slack', 'push')`,
+      sql`${t.channel} IN ('email', 'telegram', 'slack', 'discord', 'push')`,
     ),
     // Backs the worker's claim query: due pending rows ordered by next_attempt_at.
     index('notification_delivery_due_idx')
@@ -1510,8 +1665,8 @@ export const customField = pgTable(
     }),
     name: text('name').notNull(),
     fieldType: text('field_type').notNull(),
-    // Who a 'member' field may hold: every candidate, the people only, or the
-    // agents only. NULL for every other field type.
+    // Who a 'member' or 'multi_member' field may hold: every candidate, the people
+    // only, or the agents only. NULL for every other field type.
     memberScope: text('member_scope'),
     // When true the field renders in the issue body (under the description),
     // like a second description; when false it renders as a Properties row.
@@ -1522,11 +1677,11 @@ export const customField = pgTable(
   (t) => [
     check(
       'custom_field_field_type_check',
-      sql`${t.fieldType} IN ('text', 'markdown', 'url', 'number', 'boolean', 'date', 'datetime', 'datetime_range', 'select', 'multi_select', 'member')`,
+      sql`${t.fieldType} IN ('text', 'markdown', 'url', 'number', 'boolean', 'date', 'datetime', 'datetime_range', 'select', 'multi_select', 'member', 'multi_member')`,
     ),
     check(
       'custom_field_member_scope_check',
-      sql`(${t.fieldType} = 'member') = (${t.memberScope} IS NOT NULL) AND (${t.memberScope} IS NULL OR ${t.memberScope} IN ('all', 'humans', 'agents'))`,
+      sql`(${t.fieldType} IN ('member', 'multi_member')) = (${t.memberScope} IS NOT NULL) AND (${t.memberScope} IS NULL OR ${t.memberScope} IN ('all', 'humans', 'agents'))`,
     ),
   ],
 );
@@ -1608,19 +1763,23 @@ export const issueTemplateLabel = pgTable(
   (t) => [primaryKey({ columns: [t.templateId, t.labelId] })],
 );
 
-// A strategic grouping of issues inside a project (project-scoped, not
-// cross-project). Issues point at it through issue.initiative_id. status is a
-// fixed lifecycle enum; health is not stored — it is computed on the fly from the
-// initiative's issue progress against its timeline. owner_user_id is the person
-// accountable. start_date/target_date bound the timeline (start defaults to
-// created_at when null); priority mirrors issue.priority (free text).
+// A strategic grouping of issues of any project of its workspace. team_id is its lead team:
+// the team whose projects list it and whose roles change it. One without a lead team (a
+// global initiative) belongs to the whole workspace. Issues point at it through
+// issue.initiative_id. status is a fixed lifecycle enum; health is not stored — it is
+// computed on the fly from the initiative's issue progress against its timeline.
+// owner_user_id is the person accountable. start_date/target_date bound the timeline
+// (start defaults to created_at when null); priority mirrors issue.priority (free text).
 export const initiative = pgTable(
   'initiative',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
+    // The workspace of the lead team too: no team leaves its workspace.
+    workspaceId: integer('workspace_id')
       .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    // A team is deleted only once it has no projects; its initiatives then become global.
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     description: text('description').notNull().default(''),
     status: text('status').notNull().default('planned'),
@@ -1639,7 +1798,8 @@ export const initiative = pgTable(
       'initiative_status_check',
       sql`${t.status} IN ('proposed', 'planned', 'active', 'completed', 'canceled')`,
     ),
-    index('initiative_project_idx').on(t.projectId, t.position),
+    index('initiative_team_idx').on(t.teamId, t.position),
+    index('initiative_workspace_idx').on(t.workspaceId, t.position),
   ],
 );
 
@@ -1678,39 +1838,20 @@ export const initiativeAttachment = pgTable(
   (t) => [index('initiative_attachment_initiative_idx').on(t.initiativeId)],
 );
 
-// The initiatives a user marked as favorite. Favorites are personal: they mark the
-// initiative with a star and list it under Initiatives in the sidebar, for that user
-// only.
-export const initiativeFavorite = pgTable(
-  'initiative_favorite',
-  {
-    initiativeId: integer('initiative_id')
-      .notNull()
-      .references(() => initiative.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-  },
-  (t) => [
-    primaryKey({ columns: [t.initiativeId, t.userId] }),
-    index('initiative_favorite_user_idx').on(t.userId),
-  ],
-);
-
-// A time-boxed period of work inside a project (a sprint). Issues point at it
-// through issue.cycle_id. The state of a cycle — upcoming, active, completed — is
-// not stored: it follows from start_date/end_date against the current date, so a
-// cycle never has to be started or closed by hand. completed_at is the one override:
-// a cycle finished ahead of its dates counts as completed from that moment on.
-// Cycles of one project may not overlap, which is what makes at most one of them
-// active; the API enforces that.
+// A time-boxed period of work (a sprint) of one project, or of a team that runs team
+// cycles (team.team_cycles), which take issues of any of its projects. Exactly one of
+// project_id and team_id is set. Issues point at it through issue.cycle_id. The state
+// of a cycle — upcoming, active, completed — is not stored: it follows from
+// start_date/end_date against the current date, so a cycle never has to be started or
+// closed by hand. completed_at is the one override: a cycle finished ahead of its dates
+// counts as completed from that moment on. Cycles of one owner may not overlap, which
+// is what makes at most one of them active; the API enforces that.
 export const cycle = pgTable(
   'cycle',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
-      .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     // What the team commits to in this cycle (the sprint goal). Empty when unset.
     goal: text('goal').notNull().default(''),
@@ -1720,12 +1861,17 @@ export const cycle = pgTable(
     // runs on its dates; once set it is never cleared, and end_date keeps the date
     // the cycle was planned to run until.
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    // When cycles/rollover.ts moved the cycle's unfinished issues on after it ended on its
+    // dates, also set when it had none.
+    rolledOverAt: timestamp('rolled_over_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     check('cycle_dates_check', sql`${t.endDate} >= ${t.startDate}`),
+    check('cycle_owner_check', sql`(${t.projectId} IS NULL) <> (${t.teamId} IS NULL)`),
     index('cycle_project_idx').on(t.projectId, t.startDate),
+    index('cycle_team_idx').on(t.teamId, t.startDate),
   ],
 );
 
@@ -1740,13 +1886,13 @@ export const issue = pgTable(
     typeId: integer('type_id').references(() => issueType.id, {
       onDelete: 'set null',
     }),
-    // The initiative this issue belongs to (project-scoped). Nullable; deleting an
+    // The initiative this issue belongs to, one of its workspace. Nullable; deleting an
     // initiative unlinks its issues rather than deleting them (like type_id).
     initiativeId: integer('initiative_id').references(() => initiative.id, {
       onDelete: 'set null',
     }),
-    // The cycle this issue is planned into (project-scoped). Nullable; deleting a
-    // cycle unlinks its issues rather than deleting them.
+    // The cycle this issue is planned into: one of its project, or of its team. Nullable;
+    // deleting a cycle unlinks its issues rather than deleting them.
     cycleId: integer('cycle_id').references(() => cycle.id, {
       onDelete: 'set null',
     }),
@@ -1768,6 +1914,11 @@ export const issue = pgTable(
     // agent. Setting a delegate on an internal agent with trigger_on_assign enqueues
     // an agent run.
     delegateUserId: text('delegate_user_id').references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    // Who created the issue: a member, an API key's owner or an agent's bot user.
+    // NULL when the author has no account here (a repository sync, an import).
+    createdByUserId: text('created_by_user_id').references(() => user.id, {
       onDelete: 'set null',
     }),
     title: text('title').notNull(),
@@ -1824,6 +1975,10 @@ export const issue = pgTable(
     index('issue_initiative_idx')
       .on(t.initiativeId)
       .where(sql`${t.initiativeId} IS NOT NULL`),
+    // Back the text search: a trigram index serves ~* for a word of three letters or
+    // more, and <% for a title word typed with a typo.
+    index('issue_title_trgm_idx').using('gin', t.title.op('gin_trgm_ops')),
+    index('issue_description_trgm_idx').using('gin', t.description.op('gin_trgm_ops')),
   ],
 );
 
@@ -1984,6 +2139,71 @@ export const issueWatcher = pgTable(
   (t) => [primaryKey({ columns: [t.issueId, t.userId] })],
 );
 
+// The folders a user groups their favorites in, a set of their own in each workspace. A
+// folder is ordered by position among the favorites that are in no folder.
+export const favoriteFolder = pgTable(
+  'favorite_folder',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    position: doublePrecision('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('favorite_folder_user_idx').on(t.userId, t.workspaceId)],
+);
+
+// A user's favorites: their own shortcuts under the star of the sidebar rail, kept per
+// workspace. A row marks exactly one issue, board, initiative, saved view or Docs page and
+// goes with it, or an object of a kind an extension of the api adds (extension_kind, with its
+// id in extension_id), which the extension resolves and the row does not reference. position
+// orders the row inside its folder, or, in no folder, among the folders and the other
+// favorites in no folder.
+export const favorite = pgTable(
+  'favorite',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    folderId: integer('folder_id').references(() => favoriteFolder.id, { onDelete: 'set null' }),
+    issueId: integer('issue_id').references(() => issue.id, { onDelete: 'cascade' }),
+    boardId: integer('board_id').references(() => board.id, { onDelete: 'cascade' }),
+    initiativeId: integer('initiative_id').references(() => initiative.id, {
+      onDelete: 'cascade',
+    }),
+    viewId: integer('view_id').references(() => projectView.id, { onDelete: 'cascade' }),
+    documentId: integer('document_id').references(() => projectDocument.id, {
+      onDelete: 'cascade',
+    }),
+    extensionKind: text('extension_kind'),
+    extensionId: integer('extension_id'),
+    position: doublePrecision('position').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('favorite_user_idx').on(t.userId, t.workspaceId),
+    uniqueIndex('favorite_issue_idx').on(t.issueId, t.userId),
+    uniqueIndex('favorite_board_idx').on(t.boardId, t.userId),
+    uniqueIndex('favorite_initiative_idx').on(t.initiativeId, t.userId),
+    uniqueIndex('favorite_view_idx').on(t.viewId, t.userId),
+    uniqueIndex('favorite_document_idx').on(t.documentId, t.userId),
+    uniqueIndex('favorite_extension_idx').on(t.extensionKind, t.extensionId, t.userId),
+    check(
+      'favorite_target_check',
+      sql`num_nonnulls(${t.issueId}, ${t.boardId}, ${t.initiativeId}, ${t.viewId}, ${t.documentId}, ${t.extensionId}) = 1 and (${t.extensionKind} is null) = (${t.extensionId} is null)`,
+    ),
+  ],
+);
+
 export const issueFieldValue = pgTable(
   'issue_field_value',
   {
@@ -2006,7 +2226,11 @@ export const issueFieldValue = pgTable(
     // issue keeps the rest of its values.
     valueUserId: text('value_user_id').references(() => user.id, { onDelete: 'set null' }),
   },
-  (t) => [unique().on(t.issueId, t.fieldId)],
+  (t) => [
+    unique().on(t.issueId, t.fieldId),
+    // Backs the text search in custom field text.
+    index('issue_field_value_text_trgm_idx').using('gin', t.valueText.op('gin_trgm_ops')),
+  ],
 );
 
 export const issueFieldOption = pgTable(
@@ -2025,6 +2249,24 @@ export const issueFieldOption = pgTable(
   (t) => [primaryKey({ columns: [t.issueId, t.fieldId, t.optionId] })],
 );
 
+// The people and agents a 'multi_member' field holds on an issue, one row each. A
+// 'member' field keeps its one person in issue_field_value instead.
+export const issueFieldMember = pgTable(
+  'issue_field_member',
+  {
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    fieldId: integer('field_id')
+      .notNull()
+      .references(() => customField.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.issueId, t.fieldId, t.userId] })],
+);
+
 // File attachments on issues. Bytes live in the S3-compatible object store;
 // this table holds metadata and the object key. public_id is the unguessable id
 // used in the public download URL.
@@ -2040,6 +2282,9 @@ export const issueAttachment = pgTable(
     filename: text('filename').notNull(),
     contentType: text('content_type').notNull(),
     sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+    // The address of the file this one was copied from, such as an image of a synced
+    // repository issue. The same text synced again reuses the copy.
+    sourceUrl: text('source_url'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('issue_attachment_issue_idx').on(t.issueId)],
@@ -2268,6 +2513,11 @@ export const issueActivity = pgTable(
       onDelete: 'set null',
     }),
     actorName: text('actor_name'),
+    // Where an entry by someone without an account here came from: a repository host (a
+    // synced issue or comment, or a change a repository webhook made), or a source an
+    // extension of the api adds (setActorSources). Without a user, actor_name holds the
+    // account on that host or the name the source gave.
+    actorSource: text('actor_source'),
     body: text('body'),
     action: text('action'),
     payload: jsonb('payload').$type<ActivityPayload>().notNull().default({}),
@@ -2285,6 +2535,14 @@ export const issueActivity = pgTable(
     index('issue_activity_issue_idx').on(t.issueId, t.createdAt.desc(), t.id.desc()),
     index('issue_activity_reply_idx').on(t.replyToId),
     index('issue_activity_initiative_idx').on(t.initiativeId, t.createdAt.desc(), t.id.desc()),
+    // Backs the count of issues created per week: one entry per issue.
+    index('issue_activity_creation_idx')
+      .on(t.createdAt)
+      .where(sql`${t.action} = 'created'`),
+    // Backs the text search in comments.
+    index('issue_activity_comment_trgm_idx')
+      .using('gin', t.body.op('gin_trgm_ops'))
+      .where(sql`${t.kind} = 'comment'`),
   ],
 );
 
@@ -2348,22 +2606,6 @@ export const projectView = pgTable(
   ],
 );
 
-// The saved views a user marked as favorite. Favorites are personal: they mark the
-// view's tab with a star and list it under Work items in the sidebar, for that user
-// only.
-export const projectViewFavorite = pgTable(
-  'project_view_favorite',
-  {
-    viewId: integer('view_id')
-      .notNull()
-      .references(() => projectView.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-  },
-  (t) => [primaryKey({ columns: [t.viewId, t.userId] })],
-);
-
 // Each user's own tab row: where they placed a view and whether they hid it. A view
 // without a position follows the last view of its kind in the row, so a view added to the
 // project shows up in rows already arranged. Only a project's view can be hidden.
@@ -2380,6 +2622,65 @@ export const projectViewPreference = pgTable(
     isHidden: boolean('is_hidden').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.viewId, t.userId] })],
+);
+
+// A board shows the work items of several projects of one workspace, listed under Home. It
+// holds the projects of its teams, those created later too, and the projects picked one by
+// one. filters and display are the UI's jsonb blobs, as on a saved view. A private board is
+// its owner's; any other belongs to the workspace.
+export const board = pgTable(
+  'board',
+  {
+    id: serial('id').primaryKey(),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    icon: text('icon'),
+    filters: jsonb('filters').notNull().default({}),
+    display: jsonb('display').notNull().default({}),
+    position: doublePrecision('position').notNull().default(0),
+    isPrivate: boolean('is_private').notNull().default(false),
+    ownerUserId: text('owner_user_id').references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('board_workspace_idx').on(t.workspaceId, t.position),
+    index('board_owner_idx').on(t.ownerUserId),
+    check('board_private_owner_check', sql`${t.isPrivate} = (${t.ownerUserId} is not null)`),
+  ],
+);
+
+export const boardTeam = pgTable(
+  'board_team',
+  {
+    boardId: integer('board_id')
+      .notNull()
+      .references(() => board.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.boardId, t.teamId] }),
+    index('board_team_team_idx').on(t.teamId),
+  ],
+);
+
+export const boardProject = pgTable(
+  'board_project',
+  {
+    boardId: integer('board_id')
+      .notNull()
+      .references(() => board.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.boardId, t.projectId] }),
+    index('board_project_project_idx').on(t.projectId),
+  ],
 );
 
 // Saved dashboards (the analytics tabs of a project). layout is a jsonb blob
@@ -2403,15 +2704,20 @@ export const projectDashboard = pgTable(
 );
 
 // Shared Markdown pages arranged as a tree. Version rejects stale autosaves.
-// Private pages are visible only to their owner; project permissions still gate
-// access before that page-level rule is applied.
+// Private pages are visible only to their owner; the access to the page's space still
+// gates access before that page-level rule is applied.
+// A Docs page is in one space: a project (project_id set), a team (team_id set, no
+// project) or the workspace (neither). A trigger fills team_id and workspace_id from the
+// project and the team, so they always match.
 export const projectDocument = pgTable(
   'project_document',
   {
     id: serial('id').primaryKey(),
-    projectId: integer('project_id')
+    workspaceId: integer('workspace_id')
       .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'cascade' }),
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
     parentId: integer('parent_id').references((): AnyPgColumn => projectDocument.id, {
       onDelete: 'set null',
     }),
@@ -2419,13 +2725,18 @@ export const projectDocument = pgTable(
     content: text('content').notNull().default(''),
     contentJson: jsonb('content_json').$type<Record<string, unknown>>(),
     icon: text('icon'),
+    // An image URL or the name of a gallery gradient. NULL means no cover.
+    cover: text('cover'),
+    // The part of a cover image in view: 0 shows its top edge, 100 its bottom edge.
+    coverPosition: integer('cover_position').notNull().default(50),
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     fullWidth: boolean('full_width').notNull().default(false),
     isPrivate: boolean('is_private').notNull().default(false),
     isLocked: boolean('is_locked').notNull().default(false),
-    // Shown first among its siblings to everyone in the project, while the page is public and
-    // active.
+    // Shown on the Docs home to everyone in the project, while the page is public and active.
     isPinned: boolean('is_pinned').notNull().default(false),
+    // The place of a pinned page on the Docs home, lowest first.
+    pinPosition: doublePrecision('pin_position'),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
     archivedByAncestorId: integer('archived_by_ancestor_id').references(
       (): AnyPgColumn => projectDocument.id,
@@ -2456,9 +2767,20 @@ export const projectDocument = pgTable(
   },
   (t) => [
     index('project_document_project_tree_idx').on(t.projectId, t.parentId, t.position, t.id),
+    index('project_document_team_tree_idx')
+      .on(t.teamId, t.parentId, t.position, t.id)
+      .where(sql`${t.projectId} IS NULL`),
+    index('project_document_workspace_tree_idx')
+      .on(t.workspaceId, t.parentId, t.position, t.id)
+      .where(sql`${t.teamId} IS NULL`),
     index('project_document_owner_idx').on(t.ownerUserId),
     index('project_document_project_archive_idx').on(t.projectId, t.archivedAt),
     check('project_document_version_check', sql`${t.version} > 0`),
+    check('project_document_space_check', sql`${t.projectId} IS NULL OR ${t.teamId} IS NOT NULL`),
+    check(
+      'project_document_pin_position_check',
+      sql`${t.isPinned} = (${t.pinPosition} is not null)`,
+    ),
   ],
 );
 
@@ -2478,6 +2800,8 @@ export const projectDocumentRevision = pgTable(
     content: text('content').notNull(),
     contentJson: jsonb('content_json').$type<Record<string, unknown>>(),
     icon: text('icon'),
+    cover: text('cover'),
+    coverPosition: integer('cover_position').notNull().default(50),
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     fullWidth: boolean('full_width').notNull().default(false),
     isPrivate: boolean('is_private').notNull().default(false),
@@ -2513,26 +2837,6 @@ export const projectDocumentMember = pgTable(
   (t) => [
     primaryKey({ columns: [t.documentId, t.userId] }),
     index('project_document_member_user_idx').on(t.userId),
-  ],
-);
-
-// Per-user page preferences. Keeping favorites outside the shared page row means
-// one person's sidebar choices never affect another project member.
-export const projectDocumentPreference = pgTable(
-  'project_document_preference',
-  {
-    documentId: integer('document_id')
-      .notNull()
-      .references(() => projectDocument.id, { onDelete: 'cascade' }),
-    userId: text('user_id')
-      .notNull()
-      .references(() => user.id, { onDelete: 'cascade' }),
-    isFavorite: boolean('is_favorite').notNull().default(false),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.documentId, t.userId] }),
-    index('project_document_preference_user_idx').on(t.userId),
   ],
 );
 
@@ -2579,6 +2883,48 @@ export const projectDocumentInitiative = pgTable(
   (t) => [
     primaryKey({ columns: [t.documentId, t.initiativeId] }),
     index('project_document_initiative_initiative_idx').on(t.initiativeId, t.documentId),
+  ],
+);
+
+// Who edits the pages of a team space (team_id set) or of the workspace space (team_id null).
+// Everyone who reads the space edits it while `editors` is 'everyone'; with 'selected' only the
+// people in document_space_editor do. The space's admins edit it either way. A space with no
+// row here is 'everyone'.
+export const documentSpace = pgTable(
+  'document_space',
+  {
+    id: serial('id').primaryKey(),
+    workspaceId: integer('workspace_id')
+      .notNull()
+      .references(() => workspace.id, { onDelete: 'cascade' }),
+    teamId: integer('team_id').references(() => team.id, { onDelete: 'cascade' }),
+    editors: text('editors').notNull().default('everyone'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('document_space_team_unique')
+      .on(t.teamId)
+      .where(sql`${t.teamId} IS NOT NULL`),
+    uniqueIndex('document_space_workspace_unique')
+      .on(t.workspaceId)
+      .where(sql`${t.teamId} IS NULL`),
+    check('document_space_editors_check', sql`${t.editors} IN ('everyone', 'selected')`),
+  ],
+);
+
+export const documentSpaceEditor = pgTable(
+  'document_space_editor',
+  {
+    spaceId: integer('space_id')
+      .notNull()
+      .references(() => documentSpace.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.spaceId, t.userId] }),
+    index('document_space_editor_user_idx').on(t.userId),
   ],
 );
 
@@ -2663,6 +3009,8 @@ export const projectAction = pgTable(
     icon: text('icon').notNull().default(''),
     condition: jsonb('condition').notNull().default({}),
     effect: jsonb('effect').notNull().default({}),
+    // The blocks the api's extensions keep on the action (setActionExtensions in apps/api).
+    extensions: jsonb('extensions').notNull().default({}),
     position: doublePrecision('position').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -2722,7 +3070,8 @@ export const webhookDelivery = pgTable(
     index('webhook_delivery_due_idx')
       .on(t.nextAttemptAt)
       .where(sql`${t.status} = 'pending'`),
-    index('webhook_delivery_webhook_idx').on(t.webhookId),
+    // Backs the dashboard read of a webhook's deliveries over the last days.
+    index('webhook_delivery_webhook_created_idx').on(t.webhookId, t.createdAt),
   ],
 );
 
@@ -2816,6 +3165,29 @@ export const importRecord = pgTable(
   ],
 );
 
+// What an import job did and what it left out, for the people who run it. A line
+// written again adds to its count: `line_key` is a hash of its level and text, so a
+// source that cannot read something on every tick keeps one line.
+export const importJobLog = pgTable(
+  'import_job_log',
+  {
+    id: serial('id').primaryKey(),
+    importJobId: integer('import_job_id')
+      .notNull()
+      .references(() => importJob.id, { onDelete: 'cascade' }),
+    level: text('level').notNull(),
+    message: text('message').notNull(),
+    lineKey: text('line_key').notNull(),
+    count: integer('count').notNull().default(1),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastAt: timestamp('last_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check('import_job_log_level_check', sql`${t.level} IN ('info', 'warn', 'error')`),
+    uniqueIndex('import_job_log_job_key_uq').on(t.importJobId, t.lineKey),
+  ],
+);
+
 // Per-user inbox notifications. One row per (recipient, event): a user is notified
 // about an issue they are involved in (assigned to them, mentioned, or watching it
 // when it is commented on or moved), or about a document that mentions them in its
@@ -2834,9 +3206,11 @@ export const notification = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    projectId: integer('project_id')
+    // The project of an issue or a project page; null for a page of a team or of the workspace.
+    projectId: integer('project_id').references(() => project.id, { onDelete: 'cascade' }),
+    workspaceId: integer('workspace_id')
       .notNull()
-      .references(() => project.id, { onDelete: 'cascade' }),
+      .references(() => workspace.id, { onDelete: 'cascade' }),
     issueId: integer('issue_id').references(() => issue.id, { onDelete: 'cascade' }),
     sourceActivityId: integer('source_activity_id').references(() => issueActivity.id, {
       onDelete: 'set null',
@@ -2863,6 +3237,12 @@ export const notification = pgTable(
       sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted')`,
     ),
     check('notification_target_check', sql`(${t.issueId} IS NULL) <> (${t.documentId} IS NULL)`),
+    check(
+      'notification_project_check',
+      sql`${t.projectId} IS NOT NULL OR ${t.documentId} IS NOT NULL`,
+    ),
+    // Backs the cascade of a workspace delete.
+    index('notification_workspace_idx').on(t.workspaceId),
     // Backs the inbox list: a user's notifications newest first.
     index('notification_user_idx').on(t.userId, t.createdAt.desc(), t.id.desc()),
     // Backs the unread count and the unread-only inbox view.
@@ -2889,12 +3269,13 @@ export const notification = pgTable(
 // project_id carries no foreign key on purpose. Deleting a project cascades into
 // its issues, and each of those deletes fires a trigger that inserts a row here
 // for a project that is already gone — a foreign key would abort the delete. The
-// rows are removed by the trigger on project instead.
+// rows are removed by the trigger on project instead. A global initiative's row has
+// none: the api checks it against the initiative's workspace.
 export const revision = pgTable(
   'revision',
   {
     scope: text('scope').primaryKey(),
-    projectId: integer('project_id').notNull(),
+    projectId: integer('project_id'),
     rev: bigint('rev', { mode: 'number' }).notNull().default(0),
   },
   // Backs both the project cleanup and the membership join the read does.
@@ -2907,7 +3288,6 @@ export const documentCollaboration = pgTable('document_collaboration', {
     .references(() => projectDocument.id, { onDelete: 'cascade' }),
   epoch: uuid('epoch').notNull().defaultRandom(),
   version: integer('version').notNull().default(0),
-  contentJson: jsonb('content_json').$type<Record<string, unknown>>().notNull(),
 });
 
 export const documentStep = pgTable(

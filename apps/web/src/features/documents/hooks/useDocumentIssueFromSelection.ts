@@ -7,6 +7,7 @@ import { linkDocumentIssue } from '@/lib/api/endpoints/documents';
 import { useShell } from '@/context/shellContext';
 import { qk } from '@/services/queryKeys';
 import { documentPath, issuePath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 
 // Opens the new work item dialog with the selected text. The created work item is linked
 // to the page, and its key replaces the selection. The modal keeps the editor from
@@ -14,19 +15,20 @@ import { documentPath, issuePath } from '@/utils/paths';
 // key goes in before the link request, since the selection can move once the modal closes.
 export function useDocumentIssueFromSelection({
   editor,
-  projectKey,
+  spaceKey,
   documentId,
 }: {
   editor: Editor;
-  projectKey: string;
+  spaceKey: string;
   documentId: number;
 }) {
   const t = useTranslations('documents.workItem');
+  const ws = useWorkspaceSlug();
   const qc = useQueryClient();
   const { onAddIssue } = useShell();
 
   const linkToSelection = async (issue: Issue, quote: string) => {
-    const key = `${projectKey}-${issue.sequenceNumber}`;
+    const key = `${spaceKey}-${issue.sequenceNumber}`;
     if (!editor.isDestroyed && editor.isEditable) {
       const { from, to } = editor.state.selection;
       const unchanged = editor.state.doc.textBetween(from, to, '\n') === quote;
@@ -42,7 +44,7 @@ export function useDocumentIssueFromSelection({
               {
                 type: 'link',
                 attrs: {
-                  href: issuePath(projectKey, issue.sequenceNumber),
+                  href: issuePath(ws, spaceKey, issue.sequenceNumber),
                   class: 'document-issue-link',
                 },
               },
@@ -52,17 +54,17 @@ export function useDocumentIssueFromSelection({
         .run();
     }
     try {
-      await linkDocumentIssue(projectKey, documentId, issue.id);
+      await linkDocumentIssue(documentId, issue.id);
     } catch {
       toast.error(t('linkFailed', { key }));
       return;
     }
-    void qc.invalidateQueries({ queryKey: qk.documentIssueLinks(projectKey, documentId) });
+    void qc.invalidateQueries({ queryKey: qk.documentIssueLinks(spaceKey, documentId) });
     toast.success(t('created', { key }));
   };
 
   return (quote: string) => {
-    const pageUrl = new URL(documentPath(projectKey, documentId), window.location.origin);
+    const pageUrl = new URL(documentPath(ws, spaceKey, documentId), window.location.origin);
     onAddIssue(
       {
         title: quote.replace(/\s+/g, ' ').trim().slice(0, 255),

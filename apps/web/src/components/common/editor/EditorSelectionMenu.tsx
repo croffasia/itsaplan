@@ -17,20 +17,26 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { Transaction } from '@tiptap/pm/state';
+import { isTextSelection } from '@tiptap/core';
+import { NodeSelection, type Transaction } from '@tiptap/pm/state';
 import type { Messages } from '@/i18n/messages';
 import EditorLinkForm from './EditorLinkForm';
 import EditorToolbarButton from './EditorToolbarButton';
 import { EDIT_LINK } from './editLink';
+import { selectedImage } from './selectedImage';
 
-// `name` plus `attrs` is the mark or node the button toggles, which is also what lights it up.
-const ITEMS: {
+type Item = {
   name: string;
   label: keyof Messages['common']['editor'];
   attrs?: { level: 1 | 2 };
   icon: LucideIcon;
   run: (editor: Editor, openLink: () => void) => void;
-}[] = [
+  // When `name` plus `attrs` is not all that lights the button up.
+  active?: (editor: Editor) => boolean;
+};
+
+// `name` plus `attrs` is the mark or node the button toggles, which is also what lights it up.
+const ITEMS: Item[] = [
   {
     name: 'heading',
     label: 'heading1',
@@ -75,7 +81,13 @@ const ITEMS: {
     icon: SquareCode,
     run: (editor) => editor.chain().focus().toggleCodeBlock().run(),
   },
-  { name: 'link', label: 'link', icon: LinkIcon, run: (_editor, openLink) => openLink() },
+  {
+    name: 'link',
+    label: 'link',
+    icon: LinkIcon,
+    run: (_editor, openLink) => openLink(),
+    active: (editor) => editor.isActive('link') || !!selectedImage(editor.state)?.attrs.href,
+  },
   {
     name: 'blockquote',
     label: 'quote',
@@ -96,16 +108,43 @@ const ITEMS: {
   },
 ];
 
+const isItemActive = (editor: Editor, item: Item) =>
+  item.active ? item.active(editor) : editor.isActive(item.name, item.attrs);
+
 const menuHasFocus = () => !!document.activeElement?.closest('[data-selection-menu]');
+
+// The plugin's own test, less a selected node such as an image or a video.
+function overText({
+  editor,
+  view,
+  state,
+  from,
+  to,
+}: {
+  editor: Editor;
+  view: Editor['view'];
+  state: Editor['state'];
+  from: number;
+  to: number;
+}) {
+  const { selection } = state;
+  if (selection.empty || selection instanceof NodeSelection || !editor.isEditable) return false;
+  if (!view.hasFocus() && !menuHasFocus()) return false;
+  return !isTextSelection(selection) || state.doc.textBetween(from, to).length > 0;
+}
 
 export default function EditorSelectionMenu({
   editor,
   placement = 'top',
   taskList = false,
+  textOnly = false,
   children,
 }: {
   editor: Editor;
   children?: ReactNode;
+  // Hidden over a selected image or video, where nothing here applies and the menu would
+  // only cover the text around it.
+  textOnly?: boolean;
   // Above the selection by default. A field with a label right over it passes
   // "bottom" so the menu does not cover the label.
   placement?: 'top' | 'bottom';
@@ -118,9 +157,7 @@ export default function EditorSelectionMenu({
   useEditorState({
     editor,
     selector: ({ editor: current }) =>
-      ITEMS.map((item) => current.isActive(item.name, item.attrs)).concat(
-        current.isActive('taskList'),
-      ),
+      ITEMS.map((item) => isItemActive(current, item)).concat(current.isActive('taskList')),
   });
   // A new object would re-send the options to the plugin on every render.
   const options = useMemo(() => ({ placement, onHide: () => setLinkOpen(false) }), [placement]);
@@ -141,6 +178,7 @@ export default function EditorSelectionMenu({
     <BubbleMenu
       editor={editor}
       options={options}
+      shouldShow={textOnly ? overText : undefined}
       data-selection-menu=""
       className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-0.5 rounded-lg border border-border/55 bg-popover p-1 shadow-[var(--overlay-shadow)]"
     >
@@ -152,7 +190,7 @@ export default function EditorSelectionMenu({
             <EditorToolbarButton
               key={item.label}
               title={t(item.label)}
-              active={editor.isActive(item.name, item.attrs)}
+              active={isItemActive(editor, item)}
               onClick={() => item.run(editor, () => setLinkOpen(true))}
             >
               <item.icon />

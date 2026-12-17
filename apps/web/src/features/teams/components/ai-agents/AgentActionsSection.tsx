@@ -5,7 +5,7 @@ import { ListChecks } from 'lucide-react';
 import type { AgentTool } from '@/lib/api/endpoints/agents';
 import { groupInOrder } from '@/utils/groupInOrder';
 import { grantedToolCount } from '../../utils/agentForm';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import { AgentActionGroup } from './AgentActionGroup';
 import { AgentListSearch, SEARCH_THRESHOLD } from './AgentListSearch';
 import { useTranslations } from 'next-intl';
@@ -65,7 +65,7 @@ export default function AgentActionsSection({
   }
 
   return (
-    <AgentFormSection
+    <TeamFormSection
       open={open}
       onOpenChange={onOpenChange}
       icon={ListChecks}
@@ -128,6 +128,6 @@ export default function AgentActionsSection({
           )}
         </div>
       )}
-    </AgentFormSection>
+    </TeamFormSection>
   );
 }

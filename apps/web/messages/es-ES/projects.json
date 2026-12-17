@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "¿Eliminar {name}?",
     "confirm": "Eliminar definitivamente",
-    "description": "Esto elimina de forma definitiva <strong>{name}</strong> y todo lo que contiene: tickets, comentarios, adjuntos y ajustes. No se puede deshacer.",
+    "description": "<strong>{name}</strong> se elimina con todo su contenido. No se puede deshacer.",
     "typeToConfirm": "Escribe <code>{key}</code> para confirmar."
   },
   "leaveDialog": {

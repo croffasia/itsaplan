@@ -30,7 +30,7 @@ describe('GET /projects/:projectKey/ai-agents/options', () => {
     const { status, data } = await agents(member);
     expect(status).toBe(200);
     expect(data).toEqual([
-      { id: expect.any(Number), name: 'Writer', kind: 'external', model: null },
+      { id: expect.any(Number), name: 'Writer', image: null, kind: 'external', model: null },
     ]);
   });
 

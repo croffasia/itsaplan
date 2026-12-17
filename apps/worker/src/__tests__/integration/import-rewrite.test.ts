@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { db, workspace, team, project, projectColumn, issue, importJob, user } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import {
+  AttachmentRejectedError,
   createLocalInitiativeAndRecord,
   createLocalIssueAndRecord,
   getInitiativeDescription,
@@ -10,6 +11,9 @@ import {
 } from '../../import-store';
 import { runAttachments, runRewrite } from '../../import-worker';
 import type { SourceReader } from '../../reader';
+import { ImportLogBuffer } from '../../import-log';
+
+const log = new ImportLogBuffer();
 
 // Each test makes its own team, project and job, like import-store.test.ts. The job
 // row is 'paused' so no other test's claimDueImportJobs picks it up; runRewrite is
@@ -24,7 +28,7 @@ interface LinearJob {
 async function makeLinearJob(teamKey: string): Promise<LinearJob> {
   const [ws] = await db
     .insert(workspace)
-    .values({ name: 'Importers' })
+    .values({ name: 'Importers', slug: `importers-${crypto.randomUUID()}` })
     .returning({ id: workspace.id });
   const [teamRow] = await db
     .insert(team)
@@ -108,7 +112,7 @@ describe('runRewrite', () => {
     );
     const second = await importIssue(linear, 'issue-506', 506, 'Imported from Linear: ATO-506');
 
-    await runRewrite(linear.job);
+    await runRewrite(linear.job, log);
 
     const target = await issueRow(second);
     expect((await issueRow(first)).description).toBe(
@@ -128,7 +132,7 @@ describe('runRewrite', () => {
       'Parent in Linear: ATO-12\n\nImported from Linear: ATO-505',
     );
 
-    await runRewrite(linear.job);
+    await runRewrite(linear.job, log);
 
     expect((await issueRow(child)).description).toBe(
       'Parent in Linear: ATO-12\n\nImported from Linear: ATO-505',
@@ -149,13 +153,38 @@ describe('runRewrite', () => {
     const first = await importIssue(linear, 'issue-505', 505, description);
     await importIssue(linear, 'issue-506', 506, 'Imported from Linear: ATO-506');
 
-    await runRewrite(linear.job);
+    await runRewrite(linear.job, log);
 
     expect((await issueRow(first)).description).toBe(description);
   });
 });
 
 describe('runAttachments', () => {
+  it('names a file the source refused in the log line', async () => {
+    const linear = await makeLinearJob('ATF');
+    await importIssue(linear, 'issue-1', 1, '');
+    const reader = {
+      listIssueAttachments: async () => [
+        { sourceId: 'file-1', filename: 'spec.pdf', contentType: 'application/pdf', sizeBytes: 10 },
+      ],
+      resolveAttachmentDownload: async () => {
+        throw new AttachmentRejectedError('the download answered HTTP 404');
+      },
+    } as unknown as SourceReader;
+    const jobLog = new ImportLogBuffer();
+
+    await runAttachments({ ...linear.job, phase: 'attachments' }, reader, jobLog);
+
+    expect(jobLog.drain()).toEqual([
+      {
+        level: 'warn',
+        message: 'File "spec.pdf" left out: the download answered HTTP 404',
+        count: 1,
+        once: false,
+      },
+    ]);
+  });
+
   it('drops the file links of an initiative whose source lists no files for it', async () => {
     const { job } = await makeLinearJob('ATO');
     const initiativeId = await createLocalInitiativeAndRecord(
@@ -177,14 +206,37 @@ describe('runAttachments', () => {
     );
     const reader = { listIssueAttachments: async () => [] } as unknown as SourceReader;
 
-    await runAttachments({ ...job, phase: 'attachments' }, reader);
+    await runAttachments({ ...job, phase: 'attachments' }, reader, log);
     const [row] = await db
       .select({ cursor: importJob.cursor })
       .from(importJob)
       .where(eq(importJob.id, job.id));
     const cursor = row!.cursor as Record<string, unknown>;
-    await runAttachments({ ...job, phase: 'attachments', cursor }, reader);
+    await runAttachments({ ...job, phase: 'attachments', cursor }, reader, log);
 
     expect(await getInitiativeDescription(initiativeId)).toBe('See spec.pdf');
+    const [last] = await db
+      .select({ cursor: importJob.cursor })
+      .from(importJob)
+      .where(eq(importJob.id, job.id));
+    const jobLog = new ImportLogBuffer();
+    await runAttachments(
+      { ...job, phase: 'attachments', cursor: last!.cursor as Record<string, unknown> },
+      reader,
+      jobLog,
+    );
+    const [done] = await db
+      .select({ status: importJob.status })
+      .from(importJob)
+      .where(eq(importJob.id, job.id));
+    expect(done!.status).toBe('completed');
+    expect(jobLog.drain()).toEqual([
+      {
+        level: 'info',
+        message: expect.stringMatching(/^Done: created .*1 initiative/),
+        count: 1,
+        once: false,
+      },
+    ]);
   });
 });

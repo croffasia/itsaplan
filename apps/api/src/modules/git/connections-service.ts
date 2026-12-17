@@ -6,7 +6,7 @@ import {
   project,
 } from '@repo/db';
 import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import {
   createProviderPullRequest,
@@ -15,7 +15,7 @@ import {
   DEVELOPMENT_PROVIDERS,
   resolveLinkProvider,
   ensureDevelopmentProvider,
-  getProviderAccount,
+  getProviderProfile,
   getProviderPullRequest,
   getProviderRepository,
   installProviderWebhook,
@@ -33,6 +33,7 @@ import {
   type ProviderPullRequestDetails,
   type ProviderPullRequestPage,
   type ProviderRepository,
+  type ProviderRepositoryPage,
 } from './connections-provider';
 import { assertProjectColumn, getOrCreateGitSettings, type GitSettings } from './service';
 import { assertIssueLabels, assertIssueType } from '#modules/issues/service';
@@ -59,6 +60,7 @@ export interface GitManagedRepositoryDto {
   issueSync: IssueSyncMode;
   issueColumnId: number | null;
   issueComments: boolean;
+  issueCommentsPush: boolean;
 }
 
 export interface RepositoryLabelMapping {
@@ -75,10 +77,76 @@ export interface DevelopmentRepositoryDto {
   webUrl: string;
 }
 
+// A repository a token reaches, with the projects that sync with it.
+export interface ReachableRepositoryDto {
+  externalId: string;
+  fullName: string;
+  webUrl: string;
+  projects: { id: number; name: string }[];
+}
+
+export interface ReachableRepositoryPageDto {
+  repositories: ReachableRepositoryDto[];
+  nextPage: number | null;
+}
+
+// A repository and one project that syncs with it.
+export const syncedRepositoryColumns = {
+  externalId: gitManagedRepository.externalId,
+  fullName: gitManagedRepository.fullName,
+  webUrl: gitManagedRepository.webUrl,
+  projectId: project.id,
+  projectName: project.name,
+};
+
+interface SyncedRepositoryRow {
+  externalId: string;
+  fullName: string;
+  webUrl: string;
+  projectId: number;
+  projectName: string;
+}
+
+export function groupSyncedRepositories(rows: SyncedRepositoryRow[]): ReachableRepositoryDto[] {
+  const repositories = new Map<string, ReachableRepositoryDto>();
+  for (const { externalId, fullName, webUrl, projectId, projectName } of rows) {
+    const repository = repositories.get(externalId) ?? {
+      externalId,
+      fullName,
+      webUrl,
+      projects: [],
+    };
+    repository.projects.push({ id: projectId, name: projectName });
+    repositories.set(externalId, repository);
+  }
+  return [...repositories.values()];
+}
+
+// Puts beside each repository of the host's page the projects of `rows` that sync with it,
+// matched by the repository's id on the host.
+export function withSyncedProjects(
+  page: ProviderRepositoryPage,
+  rows: SyncedRepositoryRow[],
+): ReachableRepositoryPageDto {
+  const projects = new Map(
+    groupSyncedRepositories(rows).map((repository) => [repository.externalId, repository.projects]),
+  );
+  return {
+    repositories: page.repositories.map(({ externalId, fullName, webUrl }) => ({
+      externalId,
+      fullName,
+      webUrl,
+      projects: projects.get(externalId) ?? [],
+    })),
+    nextPage: page.nextPage,
+  };
+}
+
 interface ConnectionSecret {
   provider: GitProvider;
   baseUrl: string;
   token: string;
+  workspace: string | null;
 }
 
 const repositoryColumns = {
@@ -91,6 +159,7 @@ const repositoryColumns = {
   issueSync: gitManagedRepository.issueSync,
   issueColumnId: gitManagedRepository.issueColumnId,
   issueComments: gitManagedRepository.issueComments,
+  issueCommentsPush: gitManagedRepository.issueCommentsPush,
 };
 
 function mapRepository(row: {
@@ -103,6 +172,7 @@ function mapRepository(row: {
   issueSync: string;
   issueColumnId: number | null;
   issueComments: boolean;
+  issueCommentsPush: boolean;
 }): GitManagedRepositoryDto {
   return {
     ...row,
@@ -351,6 +421,7 @@ async function teamConnectionSecret(id: number, teamId: number): Promise<Connect
     provider: row.provider as GitProvider,
     baseUrl: row.baseUrl,
     token: decryptSecret(row),
+    workspace: row.workspace,
   };
 }
 
@@ -359,17 +430,20 @@ function providerInput(connection: ConnectionSecret): ProviderConnectionInput {
     provider: connection.provider,
     baseUrl: connection.baseUrl,
     token: connection.token,
+    workspace: connection.workspace,
   };
 }
 
 export async function connectGitProvider(
   teamId: number,
-  input: { provider: GitProvider; baseUrl?: string; token: string },
+  input: { provider: GitProvider; baseUrl?: string; token: string; workspace?: string },
 ): Promise<GitProviderConnectionDto> {
   const token = input.token.trim();
   if (!token) throw new HttpError(400, 'token is required');
   const baseUrl = await normalizeProviderBaseUrl(input.provider, input.baseUrl);
-  const accountLogin = await getProviderAccount({ provider: input.provider, baseUrl, token });
+  const workspace = (input.provider === 'bitbucket' && input.workspace?.trim()) || null;
+  const connectionInput = { provider: input.provider, baseUrl, token, workspace };
+  const { login: accountLogin } = await getProviderProfile(connectionInput);
   const encrypted = encryptSecret(token);
   // A team can hold several connections of one account: the migration from
   // project-owned connections keeps each project's token. Saving the account
@@ -383,19 +457,24 @@ export async function connectGitProvider(
         eq(gitProviderConnection.provider, input.provider),
         eq(gitProviderConnection.baseUrl, baseUrl),
         eq(gitProviderConnection.accountLogin, accountLogin),
+        // A personal workspace has its owner's name, so a workspace's access token and its
+        // owner's API token are separate connections.
+        workspace
+          ? eq(gitProviderConnection.workspace, workspace)
+          : isNull(gitProviderConnection.workspace),
       ),
     )
     .returning({ id: gitProviderConnection.id });
   if (rows.length === 0) {
     rows = await db
       .insert(gitProviderConnection)
-      .values({ teamId, provider: input.provider, baseUrl, accountLogin, ...encrypted })
+      .values({ teamId, provider: input.provider, baseUrl, accountLogin, workspace, ...encrypted })
       .returning({ id: gitProviderConnection.id });
   }
   const connectionId = rows[0]?.id;
   if (!connectionId) throw new HttpError(500, 'Provider connection was not stored');
   for (const row of rows) {
-    await reconcileConnectionWebhooks(row.id, { provider: input.provider, baseUrl, token });
+    await reconcileConnectionWebhooks(row.id, connectionInput);
   }
   const connections = await listTeamGitProviderConnections(teamId);
   const connection = connections.find((item) => item.id === connectionId);
@@ -482,6 +561,53 @@ export async function listAvailableRepositories(
     })),
     nextPage: result.nextPage,
   };
+}
+
+// The team's projects that sync with a repository through a connection, for every
+// repository or for those among `externalIds`.
+function connectionSyncedRows(connectionId: number, externalIds?: string[]) {
+  return db
+    .select(syncedRepositoryColumns)
+    .from(gitManagedRepository)
+    .innerJoin(project, eq(project.id, gitManagedRepository.projectId))
+    .where(
+      and(
+        eq(gitManagedRepository.connectionId, connectionId),
+        externalIds && inArray(gitManagedRepository.externalId, externalIds),
+      ),
+    )
+    .orderBy(asc(gitManagedRepository.fullName), asc(project.name));
+}
+
+// The repositories the team's projects sync with through a connection, read without
+// asking the host.
+export async function listConnectionSyncedRepositories(
+  teamId: number,
+  connectionId: number,
+): Promise<ReachableRepositoryDto[]> {
+  const [connection] = await db
+    .select({ id: gitProviderConnection.id })
+    .from(gitProviderConnection)
+    .where(
+      and(eq(gitProviderConnection.id, connectionId), eq(gitProviderConnection.teamId, teamId)),
+    )
+    .limit(1);
+  if (!connection) throw new HttpError(404, 'Provider connection not found');
+  return groupSyncedRepositories(await connectionSyncedRows(connectionId));
+}
+
+// The repositories whose webhooks a team connection manages, with the team's projects
+// that sync with each.
+export async function listConnectionRepositories(
+  teamId: number,
+  connectionId: number,
+  page: number,
+  search: string,
+): Promise<ReachableRepositoryPageDto> {
+  const connection = await teamConnectionSecret(connectionId, teamId);
+  const result = await listProviderRepositories(providerInput(connection), page, search.trim());
+  const externalIds = result.repositories.map((repository) => repository.externalId);
+  return withSyncedProjects(result, await connectionSyncedRows(connectionId, externalIds));
 }
 
 export async function connectRepositories(
@@ -680,6 +806,7 @@ export async function updateManagedRepository(
     issueSync?: IssueSyncMode;
     issueColumnId?: number | null;
     issueComments?: boolean;
+    issueCommentsPush?: boolean;
     labelMappings?: RepositoryLabelMapping[];
   },
 ): Promise<GitManagedRepositoryDto> {
@@ -716,6 +843,7 @@ export async function updateManagedRepository(
   if (patch.issueSync !== undefined) fields.issueSync = patch.issueSync;
   if (patch.issueColumnId !== undefined) fields.issueColumnId = patch.issueColumnId;
   if (patch.issueComments !== undefined) fields.issueComments = patch.issueComments;
+  if (patch.issueCommentsPush !== undefined) fields.issueCommentsPush = patch.issueCommentsPush;
   const [updated] = await db
     .update(gitManagedRepository)
     .set({ ...fields, updatedAt: new Date() })

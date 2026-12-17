@@ -9,11 +9,15 @@ import type {
 } from './types';
 import { ToolConfigError } from './errors';
 import { exa } from './tools/exa';
+import { scrapecreators } from './tools/scrapecreators';
 import { jina } from './tools/jina';
 import { firecrawl } from './tools/firecrawl';
 import { telegram } from './tools/telegram';
 import { slack } from './tools/slack';
+import { discord } from './tools/discord';
+import { email, microsoftMail } from './tools/email';
 import { threads } from './tools/threads';
+import { x } from './tools/x';
 import { instagram } from './tools/instagram';
 import { notion } from './tools/notion';
 import { baserow } from './tools/baserow';
@@ -32,7 +36,11 @@ export const INTEGRATIONS: Integration[] = [
   firecrawl,
   telegram,
   slack,
+  discord,
+  email,
+  microsoftMail,
   threads,
+  x,
   instagram,
   notion,
   baserow,
@@ -46,7 +54,7 @@ export const INTEGRATIONS: Integration[] = [
 ];
 
 // Listed locked until setExtraIntegrations adds one with the same key.
-export const LOCKED_INTEGRATIONS: IntegrationListing[] = [exa];
+export const LOCKED_INTEGRATIONS: IntegrationListing[] = [exa, scrapecreators];
 
 type ToolIndex = Map<string, { integration: Integration; tool: CustomToolEntry }>;
 
@@ -150,6 +158,8 @@ export function integrationDescriptors(): IntegrationDescriptor[] {
       scopes: t.scopes,
       group: t.group,
     })),
+    groups: i.groups,
+    recommended: i.recommended,
   }));
   const locked = lockedListings().map((l) => ({ ...l, kind: 'tool' as const, locked: true }));
   return [...running, ...locked];

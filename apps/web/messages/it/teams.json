@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Comprimi le sezioni",
     "expand": "Espandi le sezioni",
+    "groups": {
+      "team": "Squadra",
+      "connections": "Connessioni"
+    },
     "info": {
       "title": "Info",
       "description": "La squadra e il tuo posto in essa."
@@ -69,6 +73,7 @@
     "slug": "URL",
     "slugHint": "Necessario per salvare le modifiche. Lettere minuscole, numeri e trattini.",
     "slugInvalid": "Usa 2–40 lettere minuscole, numeri o trattini, iniziando con una lettera.",
+    "slugRedirects": "Un'altra squadra o un altro workspace aveva questo URL. I suoi vecchi link smetteranno di funzionare.",
     "role": "Il tuo ruolo",
     "created": "Creata",
     "leads": "Proprietari e manager",
@@ -77,12 +82,22 @@
     "leaveHint": "Mantieni i progetti di cui fai parte. Per rientrare, un proprietario deve riaggiungerti.",
     "delete": {
       "action": "Elimina squadra",
-      "hint": "Vengono eliminati insieme a essa i suoi membri, ruoli, modelli di progetto, inviti, skill, strumenti e integrazioni. Le persone mantengono i propri account e le altre squadre.",
+      "hint": "La squadra viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre.",
       "blocked": "Elimina prima i progetti e gli agenti AI della squadra.",
+      "blockedPages": "Sposta o elimina prima le pagine di Documenti della squadra, oppure chiedi al proprietario del workspace.",
+      "pagesDeleted": "Vengono eliminate anche le sue pagine di Documenti: {count}.",
+      "pagesPrivate": "Private, visibili solo ai loro autori: {count}.",
       "title": "Elimino {name}?",
-      "description": "<strong>{name}</strong> viene eliminata con i suoi membri, ruoli, modelli di progetto, inviti, skill, strumenti e integrazioni. Le persone mantengono i propri account e le altre squadre. Non è possibile annullare.",
+      "description": "<strong>{name}</strong> viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre. Non è possibile annullare.",
       "deleted": "Squadra eliminata"
     }
+  },
+  "slugChange": {
+    "title": "Cambiare l'URL?",
+    "redirect": "I link con <code>{from}</code> apriranno <code>{to}</code>.",
+    "lost": "I link con <code>{previous}</code> smetteranno di funzionare.",
+    "once": "Viene conservato solo l'ultimo URL precedente. Dopo la prossima modifica, i link con <code>{from}</code> smetteranno di funzionare.",
+    "confirm": "Cambia URL"
   },
   "columns": {
     "project": "Progetto",
@@ -129,6 +144,9 @@
   "manage": {
     "label": "Gestisci squadre",
     "teams": "Squadre",
+    "yourTeams": "Le tue squadre",
+    "otherTeams": "Altre squadre",
+    "noOtherTeams": "Nessun'altra squadra",
     "empty": "Non fai ancora parte di nessuna squadra.",
     "newTeam": "Nuova squadra",
     "leaveAction": "Lascia la squadra",
@@ -177,7 +195,8 @@
       "actions": {
         "create": "Nuovo",
         "update": "Sovrascrivi",
-        "skip": "Salta (ruolo di sistema)"
+        "skip": "Salta (ruolo di sistema)",
+        "invalid": "Salta (permessi fuori ordine)"
       }
     },
     "transferErrors": {
@@ -338,8 +357,8 @@
     "noKindMatches": "Nessuna credenziale nei gruppi selezionati.",
     "group": "Gruppo",
     "connected": "Credenziale aggiunta",
-    "locked": "Richiede Cloud o Pro",
-    "lockedHint": "I suoi strumenti funzionano in Cloud e Pro self-hosted. La credenziale resta salvata, ma qui nessun agente la usa.",
+    "locked": "Richiede It's a Plan Pro",
+    "lockedHint": "I suoi strumenti funzionano in It's a Plan Pro. La credenziale resta salvata, ma qui nessun agente la usa.",
     "alreadyConnected": "La squadra ha già una credenziale per {integration}",
     "alreadyConnectedHint": "Aggiungi un'altra credenziale per un secondo account. L'etichetta le distingue.",
     "agentTools": "Strumenti disponibili",
@@ -460,14 +479,15 @@
     "noAccess": "Non hai accesso agli strumenti di questa squadra.",
     "unavailable": "Non disponibile",
     "unavailableHint": "Questa istanza non ha questo strumento. Resta com'è, ma nessun agente lo riceve.",
-    "locked": "Richiede Cloud o Pro",
-    "lockedHint": "Creato con Cloud o Pro. Resta com'è, ma nessun agente lo riceve qui.",
-    "lockedSection": "In Cloud e Pro",
-    "lockedIntegration": "{integration} è disponibile in Cloud e Pro",
-    "lockedIntegrationHint": "In Cloud e Pro self-hosted gli agenti ricevono i suoi strumenti. Qui puoi vedere cosa fanno.",
+    "locked": "Richiede It's a Plan Pro",
+    "lockedHint": "Creato con It's a Plan Pro. Resta com'è, ma nessun agente lo riceve qui.",
+    "lockedSection": "In It's a Plan Pro",
+    "recommended": "Consigliato",
+    "lockedIntegration": "{integration} è disponibile in It's a Plan Pro",
+    "lockedIntegrationHint": "In It's a Plan Pro gli agenti ricevono i suoi strumenti. Qui puoi vedere cosa fanno.",
     "ownTool": "Crea strumento HTTP",
     "ownToolUnavailableTitle": "Fai chiamare qualsiasi API agli agenti",
-    "ownToolUnavailableHint": "Gli agenti possono chiamare anche i tuoi servizi, con l'indirizzo e l'API key che imposti. Disponibile in Cloud e Pro self-hosted.",
+    "ownToolUnavailableHint": "Gli agenti possono chiamare anche i tuoi servizi, con l'indirizzo e l'API key che imposti. Disponibile in It's a Plan Pro.",
     "ownToolPreview": {
       "heading": "Nuovo strumento HTTP",
       "title": "Titolo",
@@ -637,13 +657,21 @@
       "initiatives": "Iniziative",
       "cycles": "Cicli",
       "documents": "Documenti",
-      "notes": "Bacheche di note",
+      "notes": "Tele delle note",
       "project": "Progetto"
     },
     "loadingActions": "Carico le azioni…",
     "noActions": "Nessuna azione disponibile.",
     "clearAll": "Azzera tutto",
     "selectAll": "Seleziona tutto",
+    "selectAllIn": "Seleziona tutto in {group}",
+    "clearAllIn": "Azzera tutto in {group}",
+    "turnOffAllIn": "Disattiva tutto in {group}",
+    "turnOffConfirm": "Disattivare {name}?",
+    "turnOffAllConfirm": "Disattivare tutto in {group}?",
+    "turnOffConfirmHint": "La modifica si applica quando salvi l'agente.",
+    "turnOffAction": "Disattiva",
+    "chooseMoreIn": "Altri {count} in {group}",
     "skills": "Skill",
     "skillsHint": "Istruzioni riutilizzabili che l'agente può caricare",
     "noSkills": "Nessuna skill",
@@ -757,7 +785,15 @@
     "triggerFieldCount": "{count, plural, one {# campo} other {# campi}}",
     "projectsCount": "Lavora in {count, plural, one {# progetto} other {# progetti}}",
     "showAllProjects": "Mostra tutti i {count} progetti",
-    "changeProjects": "Cambia progetti"
+    "changeProjects": "Cambia progetti",
+    "home": {
+      "subtitle": "Agenti AI a tua disposizione in {workspace}.",
+      "team": "Team",
+      "loadFailed": "Impossibile caricare gli agenti",
+      "loadFailedHint": "Controlla la tua connessione e riprova.",
+      "noMatch": "Nessun agente trovato",
+      "noMatchHint": "Prova un'altra ricerca o cambia i filtri."
+    }
   },
   "members": {
     "roleSaved": "{name} è ora {role}",
@@ -785,7 +821,7 @@
     "rail": "Workspace",
     "create": "Nuovo workspace",
     "createUnavailableTitle": "Più workspace",
-    "createUnavailableHint": "Più workspace per persona sono disponibili in Cloud e Pro self-hosted.",
+    "createUnavailableHint": "Più workspace per persona sono disponibili in It's a Plan Pro.",
     "general": "Generale",
     "roles": {
       "owner": "Proprietario",
@@ -796,10 +832,11 @@
       "admin": "Admin del workspace"
     },
     "info": {
-      "title": "Workspace",
       "description": "Il workspace che possiede le tue squadre.",
       "workspace": "Workspace",
       "workspaceHint": "Il nome che tutti vedono per questo workspace.",
+      "slugHint": "I link al workspace iniziano con questo. Lettere minuscole, numeri e trattini.",
+      "slugOwnerOnly": "Solo il proprietario cambia l'URL.",
       "role": "Il tuo ruolo",
       "saved": "Workspace salvato",
       "color": "Colore",
@@ -900,7 +937,9 @@
     "delete": {
       "action": "Elimina workspace",
       "hint": "Le sue squadre vengono eliminate con esso. Le persone mantengono i propri account e le altre squadre.",
-      "blocked": "Elimina prima i progetti e gli agenti AI delle sue squadre.",
+      "blocked": "Elimina prima i progetti e gli agenti AI delle sue squadre e le sue iniziative.",
+      "pagesDeleted": "Vengono eliminate anche le sue pagine di Documenti: {count}.",
+      "pagesPrivate": "Private, visibili solo ai loro autori: {count}.",
       "title": "Elimino {name}?",
       "description": "<strong>{name}</strong> e le sue squadre vengono eliminati. Le persone mantengono i propri account e le altre squadre. Non è possibile annullare.",
       "deleted": "Workspace eliminato"
@@ -910,6 +949,11 @@
       "description": "Quanto gli agenti di ogni squadra hanno speso sui modelli."
     },
     "settingsGroup": "Impostazioni",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrazioni",
+      "access": "Accesso"
+    },
     "modelPrices": {
       "title": "Prezzi dei modelli",
       "description": "L'utilizzo AI tariffa ogni chiamata di modello a questi prezzi, per 1M di token. Una modifica ricontabilizza anche le chiamate passate.",
@@ -964,8 +1008,56 @@
       "instanceAppHint": "Configurata dall'amministratore dell'istanza. I membri devono avere un account nel workspace Slack {workspace}.",
       "instanceMissing": "L'amministratore dell'istanza non ha configurato un'app Slack. Scegli App propria per configurarne una qui."
     },
+    "discord": {
+      "title": "Discord",
+      "description": "L'applicazione Discord tramite cui i progetti di questo workspace inviano le notifiche.",
+      "saved": "Impostazioni Discord salvate",
+      "notifications": "Notifiche Discord",
+      "notificationsHint": "Se attive, i membri che connettono il proprio account Discord ricevono messaggi diretti per gli eventi che scelgono.",
+      "app": "Applicazione Discord",
+      "instanceApp": "Applicazione dell'istanza",
+      "ownApp": "Applicazione propria",
+      "instanceAppHint": "Configurata dall'amministratore dell'istanza. I membri ricevono messaggi dal bot {application} se condividono con lui un server Discord.",
+      "instanceMissing": "L'amministratore dell'istanza non ha configurato un'applicazione Discord. Scegli Applicazione propria per configurarne una qui."
+    },
     "queue": {
       "title": "Esecuzioni degli agenti"
+    },
+    "locked": {
+      "title": "Questo workspace è bloccato",
+      "description": "Il suo proprietario ha più workspace di quanti ne consenta questa istanza. Non viene eliminato nulla: si riapre con It's a Plan Pro.",
+      "badge": "Bloccato",
+      "named": "{name} (bloccato)"
+    }
+  },
+  "cycles": {
+    "title": "Cicli",
+    "hint": "Come i progetti della squadra pianificano il lavoro in cicli.",
+    "teamCycles": "Cicli di squadra",
+    "teamCyclesOn": "Tutti i progetti della squadra pianificano negli stessi cicli, creati in Home › Cicli.",
+    "teamCyclesOff": "Ogni progetto gestisce i propri cicli.",
+    "managerOnly": "Lo modificano i proprietari e i manager della squadra e gli admin del workspace.",
+    "on": "Attivo",
+    "off": "Disattivo",
+    "pastKept": "I cicli completati restano come sono.",
+    "switchOn": {
+      "title": "Passa ai cicli di squadra",
+      "description": "Tutti i progetti della squadra pianificheranno negli stessi cicli. Si creano in Home › Cicli e i progetti non possono più crearne di propri.",
+      "finishing": "{count, plural, one {# ciclo di progetto in corso termina oggi.} other {# cicli di progetto in corso terminano oggi.}}",
+      "moving": "{count, plural, one {# issue aperta passa al primo ciclo di squadra.} other {# issue aperte passano al primo ciclo di squadra.}}",
+      "deleting": "{count, plural, one {# ciclo di progetto imminente viene eliminato.} other {# cicli di progetto imminenti vengono eliminati.}}",
+      "firstCycle": "Il primo ciclo di squadra",
+      "submit": "Passa ai cicli di squadra",
+      "done": "La squadra pianifica in cicli di squadra"
+    },
+    "switchOff": {
+      "title": "Passa ai cicli di progetto",
+      "description": "Ogni progetto della squadra tornerà a gestire i propri cicli.",
+      "finishing": "{count, plural, one {Il ciclo di squadra in corso termina oggi.} other {# cicli di squadra in corso terminano oggi.}}",
+      "moving": "{count, plural, one {# issue aperta resta senza ciclo.} other {# issue aperte restano senza ciclo.}}",
+      "deleting": "{count, plural, one {# ciclo di squadra imminente viene eliminato.} other {# cicli di squadra imminenti vengono eliminati.}}",
+      "submit": "Passa ai cicli di progetto",
+      "done": "Ogni progetto gestisce i propri cicli"
     }
   }
 }

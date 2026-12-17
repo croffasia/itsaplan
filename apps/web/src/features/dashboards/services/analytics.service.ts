@@ -20,10 +20,10 @@ import {
 import type { BreakdownBy } from '@/utils/dashboardWidgets';
 import { qk } from '@/services/queryKeys';
 
-export function useBreakdownQuery(projectKey: string, by: BreakdownBy) {
+export function useBreakdownQuery(projectKey: string, by: BreakdownBy, cycleId: number | null) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'breakdown', { by }),
-    queryFn: () => getBreakdown(projectKey, by),
+    queryKey: qk.analytics(projectKey, 'breakdown', { by, cycleId }),
+    queryFn: () => getBreakdown(projectKey, by, cycleId),
   });
 }
 
@@ -37,7 +37,7 @@ export function usePulseQuery(
   return useQuery({
     queryKey: qk.analytics(projectKey, 'pulse', { unit, columns, scope, currentUserId }),
     queryFn: () => getPulse(projectKey, unit, columns, scope),
-    enabled: scope !== 'me' || Boolean(currentUserId),
+    enabled: columns > 0 && (scope !== 'me' || Boolean(currentUserId)),
   });
 }
 

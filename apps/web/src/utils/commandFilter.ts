@@ -1,26 +1,35 @@
-// Issue results are filtered and ranked by the server, so their command values
-// carry this prefix and their list index. substringFilter recognises the prefix
+// Server results come filtered and ranked, so their command values carry one of these
+// prefixes and their list index. substringFilter recognises the prefix
 // and keeps them all visible in server order, bypassing the client-side match it
 // applies to the static action items. cmdk trims an item's value, so the prefix
 // cannot rely on surrounding whitespace to keep it apart from a command value; the
 // colon does that instead, since a command id never contains one.
-export const DOCUMENT_PREFIX = 'document-hit:';
 export const ISSUE_PREFIX = 'issue-hit:';
+export const DOCUMENT_PREFIX = 'document-hit:';
 export const INITIATIVE_PREFIX = 'initiative-hit:';
+export const OTHER_ISSUE_PREFIX = 'other-issue-hit:';
+
+// cmdk moves each group to its best score, and the results arrive one request at a
+// time. A fixed score per kind, below any matching command, keeps the groups in this
+// order whatever answers first: the open project's issues, its documents, the
+// initiatives, then the other projects' issues.
+const RESULT_SCORES: [string, number][] = [
+  [ISSUE_PREFIX, 0.9],
+  [DOCUMENT_PREFIX, 0.8],
+  [INITIATIVE_PREFIX, 0.7],
+  [OTHER_ISSUE_PREFIX, 0.6],
+];
 
 // Match/rank the static action items. cmdk's default scorer is a fuzzy
 // subsequence match; this requires the typed text to appear as a substring. The
 // score is the number of occurrences of the query in the value, with a fractional
-// tiebreak (< 1) favouring an earlier hit. Server-provided items are handled
-// separately: they always show (score > 0), ordered by their list index.
+// tiebreak (< 1) favouring an earlier hit. Server-provided items always show, ordered
+// by their kind and then their list index.
 export function substringFilter(value: string, search: string): number {
-  if (
-    value.startsWith(ISSUE_PREFIX) ||
-    value.startsWith(DOCUMENT_PREFIX) ||
-    value.startsWith(INITIATIVE_PREFIX)
-  ) {
-    const index = Number(value.slice(value.indexOf(':') + 1)) || 0;
-    return 1 - index / 1e6;
+  const result = RESULT_SCORES.find(([prefix]) => value.startsWith(prefix));
+  if (result) {
+    const index = Number(value.slice(result[0].length)) || 0;
+    return result[1] - index / 1e6;
   }
   // cmdk calls this at item registration with the current (on open: empty)
   // search. An empty needle has length 0, which would make the count loop below

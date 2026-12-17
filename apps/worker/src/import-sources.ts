@@ -1,8 +1,9 @@
+import { pinnedFetch } from '@repo/net';
 import type { CanonicalStateCategory } from './canonical';
 import { LinearReader, type LinearCredential } from './linear-adapter';
 import { PlaneReader, type PlaneCredential } from './plane-adapter';
 import { TrelloReader, type TrelloCredential } from './trello-adapter';
-import type { SourceReader } from './reader';
+import type { ImportLog, SourceReader } from './reader';
 
 // The import_job.config fields every source shares; the phases read them directly.
 export interface CommonImportConfig {
@@ -33,7 +34,13 @@ export interface TrelloImportConfig extends CommonImportConfig {
 }
 
 export interface ImportSourceDefinition<Credential, Config> {
-  buildReader(credential: Credential, config: Partial<Config>, jobId: number): SourceReader;
+  // `log` is the job's log, for what the reader leaves out.
+  buildReader(
+    credential: Credential,
+    config: Partial<Config>,
+    jobId: number,
+    log: ImportLog,
+  ): SourceReader;
   // The prefix of the source's own issue identifiers ("ROOMS" in "ROOMS-524").
   projectKey(config: Partial<Config>): string | null;
 }
@@ -54,17 +61,17 @@ export function registerImportSource<Credential, Config>(
 }
 
 registerImportSource<PlaneCredential, PlaneImportConfig>('plane', {
-  buildReader(credential, config, jobId) {
+  buildReader(credential, config, jobId, log) {
     if (!config.planeProjectId) {
       throw new Error(`import job ${jobId} has no source project configured`);
     }
-    return new PlaneReader(credential, config.planeProjectId);
+    return new PlaneReader(credential, config.planeProjectId, pinnedFetch, log);
   },
   projectKey: (config) => config.planeProjectKey ?? null,
 });
 
 registerImportSource<LinearCredential, LinearImportConfig>('linear', {
-  buildReader(credential, config, jobId) {
+  buildReader(credential, config, jobId, log) {
     // The registry types do not tie a decrypted credential to its job's source.
     // Exactly { apiKey }: a Plane credential also has an apiKey, plus baseUrl and workspaceSlug.
     const keys = credential && typeof credential === 'object' ? Object.keys(credential) : [];
@@ -75,17 +82,22 @@ registerImportSource<LinearCredential, LinearImportConfig>('linear', {
     if (!teamId || !(projectFilter === 'none' || (projectFilter === 'project' && projectId))) {
       throw new Error(`import job ${jobId} has no source project configured`);
     }
-    return new LinearReader(credential, {
-      teamId,
-      projectFilter,
-      projectId: projectFilter === 'project' ? (projectId ?? null) : null,
-    });
+    return new LinearReader(
+      credential,
+      {
+        teamId,
+        projectFilter,
+        projectId: projectFilter === 'project' ? (projectId ?? null) : null,
+      },
+      pinnedFetch,
+      log,
+    );
   },
   projectKey: (config) => config.teamKey ?? null,
 });
 
 registerImportSource<TrelloCredential, TrelloImportConfig>('trello', {
-  buildReader(credential, config, jobId) {
+  buildReader(credential, config, jobId, log) {
     const keys = credential && typeof credential === 'object' ? Object.keys(credential) : [];
     const isTrello =
       keys.length === 2 &&
@@ -100,11 +112,12 @@ registerImportSource<TrelloCredential, TrelloImportConfig>('trello', {
     if (!boardId || (archivedCards !== 'archive' && archivedCards !== 'skip')) {
       throw new Error(`import job ${jobId} has no source board configured`);
     }
-    return new TrelloReader(credential, {
-      boardId,
-      archivedCards,
-      memberEmails: config.memberEmails ?? {},
-    });
+    return new TrelloReader(
+      credential,
+      { boardId, archivedCards, memberEmails: config.memberEmails ?? {} },
+      pinnedFetch,
+      log,
+    );
   },
   // A Trello card has no key-style identifier; another card is referred to by its URL.
   projectKey: () => null,
@@ -127,8 +140,12 @@ function definitionOf(job: ImportJobSource): StoredSourceDefinition {
   return definition;
 }
 
-export function readerForJob(job: ImportJobSource, credential: unknown): SourceReader {
-  return definitionOf(job).buildReader(credential, job.config, job.id);
+export function readerForJob(
+  job: ImportJobSource,
+  credential: unknown,
+  log: ImportLog,
+): SourceReader {
+  return definitionOf(job).buildReader(credential, job.config, job.id, log);
 }
 
 export function sourceProjectKeyForJob(job: ImportJobSource): string | null {

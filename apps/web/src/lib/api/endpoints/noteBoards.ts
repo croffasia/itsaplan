@@ -1,4 +1,5 @@
 import { request } from '@/lib/api/core/client';
+import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 
 // One sticky note on the canvas. body is markdown (may contain task-list items).
 // color keys a background swatch defined by the UI. Declared as a type alias (not
@@ -54,10 +55,6 @@ export interface NoteBoard {
   updatedAt: string;
 }
 
-// A board without its canvas or member list — what the switcher and MRU tabs list.
-// The canvas is loaded one board at a time via getNoteBoard when the board is opened.
-export type NoteBoardSummary = Omit<NoteBoard, 'canvas' | 'memberIds'>;
-
 export interface NewNoteBoardInput {
   name: string;
   visibility?: Exclude<NoteBoardVisibility, 'restricted'>;
@@ -82,20 +79,8 @@ export interface NoteBoardAccessCandidate {
   canAccess: boolean;
 }
 
-export interface NoteBoardListParams {
-  q?: string;
-  limit?: number;
-  offset?: number;
-}
-
-// Note boards — all ops are project-scoped (a board that is not public is
-// filtered to who may see it server-side), so board ops take projectKey plus the
-// board id. The list feeds the switcher, which shows every board, so it comes whole
-// with `q` narrowing it; a single board carries its canvas.
-export const listNoteBoards = (projectKey: string, params: { q?: string } = {}) =>
-  request<NoteBoardSummary[]>(
-    `/projects/${projectKey}/note-boards${params.q ? `?q=${encodeURIComponent(params.q)}` : ''}`,
-  );
+// A board's own ops are project-scoped (a board that is not public is filtered to who may see
+// it server-side), so they take projectKey plus the board id. A single board carries its canvas.
 
 export const getNoteBoard = (projectKey: string, boardId: number, signal?: AbortSignal) =>
   request<NoteBoard>(`/projects/${encodeURIComponent(projectKey)}/note-boards/${boardId}`, {
@@ -103,19 +88,76 @@ export const getNoteBoard = (projectKey: string, boardId: number, signal?: Abort
   });
 
 export const listNoteBoardAccessCandidates = (projectKey: string) =>
-  request<NoteBoardAccessCandidate[]>(`/projects/${projectKey}/note-boards/access-candidates`);
+  request<NoteBoardAccessCandidate[]>(
+    `/projects/${encodeURIComponent(projectKey)}/note-boards/access-candidates`,
+  );
 
 export const createNoteBoard = (projectKey: string, input: NewNoteBoardInput) =>
-  request<NoteBoard>(`/projects/${projectKey}/note-boards`, {
+  request<NoteBoard>(`/projects/${encodeURIComponent(projectKey)}/note-boards`, {
     method: 'POST',
     body: JSON.stringify(input),
   });
 
 export const updateNoteBoard = (projectKey: string, boardId: number, patch: NoteBoardPatch) =>
-  request<NoteBoard>(`/projects/${projectKey}/note-boards/${boardId}`, {
+  request<NoteBoard>(`/projects/${encodeURIComponent(projectKey)}/note-boards/${boardId}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
   });
 
 export const deleteNoteBoard = (projectKey: string, boardId: number) =>
-  request<void>(`/projects/${projectKey}/note-boards/${boardId}`, { method: 'DELETE' });
+  request<void>(`/projects/${encodeURIComponent(projectKey)}/note-boards/${boardId}`, {
+    method: 'DELETE',
+  });
+
+export interface NoteBoardCreator {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+// A row of a Notes list, with what the caller may do with the board.
+export interface NoteBoardListItem {
+  id: number;
+  projectId: number;
+  name: string;
+  visibility: NoteBoardVisibility;
+  creator: NoteBoardCreator | null;
+  updatedAt: string;
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+export type NoteBoardListSort = 'name' | 'team' | 'project' | 'createdBy' | 'updated';
+
+export interface NoteBoardListFilters {
+  search: string;
+  visibility: string[];
+  createdBy: string[];
+  sort: NoteBoardListSort;
+  dir: 'asc' | 'desc';
+}
+
+// One page of the boards of several projects: those with notes on whose notes the caller reads.
+export const listProjectsNoteBoards = (
+  ids: number[],
+  params: PageParams,
+  { search, visibility, createdBy, sort, dir }: NoteBoardListFilters,
+) =>
+  request<Page<NoteBoardListItem>>(
+    `/projects/note-boards${pageQuery(params, {
+      ids: ids.join(','),
+      search,
+      visibility: visibility.join(','),
+      createdBy: createdBy.join(','),
+      sort,
+      dir,
+    })}`,
+  );
+
+// Who created a board the caller sees in these projects.
+export const listNoteBoardCreatorOptions = (ids: number[]) =>
+  request<NoteBoardCreator[]>(`/projects/note-boards/creators/options?ids=${ids.join(',')}`);
+
+// The ids of the projects among these that the caller may create a board in.
+export const listNoteBoardProjectOptions = (ids: number[]) =>
+  request<number[]>(`/projects/note-boards/projects/options?ids=${ids.join(',')}`);

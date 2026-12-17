@@ -44,13 +44,16 @@ export interface SharedDocumentPage {
 }
 
 // A shared page, or one of its subpages. Asset URLs in the content already point at
-// the token-scoped media route.
+// the token-scoped media route. `space` names where the page is: its project with its key, or its
+// team or workspace with none.
 export interface SharedDocumentBundle {
-  project: { name: string; key: string };
+  space: { name: string; key: string | null };
   document: {
     id: number;
     title: string;
     icon: string | null;
+    cover: string | null;
+    coverPosition: number;
     content: string;
     contentJson: Record<string, unknown> | null;
     fullWidth: boolean;

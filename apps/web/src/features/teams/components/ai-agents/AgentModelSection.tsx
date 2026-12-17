@@ -9,7 +9,7 @@ import type {
 import { manageTeamsPath } from '@/utils/paths';
 import type { AgentFormValue } from '../../utils/agentForm';
 import { integrationOf } from '@/utils/integrationLabels';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import { AgentEmptyNotice } from './AgentEmptyNotice';
 import AgentCredentialField from './AgentCredentialField';
 import AgentModelField from './AgentModelField';
@@ -44,7 +44,7 @@ export default function AgentModelSection({
   };
 
   return (
-    <AgentFormSection
+    <TeamFormSection
       open={open}
       onOpenChange={onOpenChange}
       icon={Cpu}
@@ -89,6 +89,6 @@ export default function AgentModelSection({
           </div>
         </div>
       )}
-    </AgentFormSection>
+    </TeamFormSection>
   );
 }

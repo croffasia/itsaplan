@@ -44,6 +44,9 @@ export default function InviteAcceptPage({ token }: { token: string }) {
     } else if (invite.expired) {
       title = t('expiredTitle');
       subtitle = t('expiredSubtitle');
+    } else if (invite.locked) {
+      title = t('lockedTitle');
+      subtitle = t('lockedSubtitle');
     }
     body = (
       <div className="flex flex-col gap-6">

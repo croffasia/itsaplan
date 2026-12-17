@@ -14,6 +14,10 @@ export type SidePanelState = ReturnType<typeof useSidePanel>;
 // its owner left it.
 export const sidePanelWidthKey = (projectKey: string) => `aiChat:panel:width:${projectKey}`;
 
+// What the home page's panel is kept under. Project keys are upper case, so it cannot
+// collide with one.
+export const HOME_PANEL = 'home';
+
 const openKey = (projectKey: string) => `aiChat:panel:open:${projectKey}`;
 const tabKey = (projectKey: string) => `aiChat:panel:tab:${projectKey}`;
 const modeKey = (projectKey: string) => `aiChat:panel:mode:${projectKey}`;

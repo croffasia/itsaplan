@@ -1,5 +1,5 @@
 import { getProviderConfig } from '@mastra/core/llm';
-import type { ConfigField, IntegrationIcon } from '@repo/agent-tools';
+import type { ConfigField, IntegrationGroup, IntegrationIcon } from '@repo/agent-tools';
 import { integrationDescriptors } from '@repo/agent-tools';
 import { AI_PROVIDERS } from './llm-providers';
 
@@ -39,6 +39,8 @@ export interface UnifiedIntegration {
     scopes?: string[];
     group?: string;
   }[];
+  groups?: IntegrationGroup[];
+  recommended?: boolean;
   locked?: boolean;
 }
 
@@ -82,6 +84,8 @@ export function integrationCatalog(): UnifiedIntegration[] {
     credentialSchema: d.credentialSchema,
     credentialOptional: d.credentialOptional,
     tools: d.tools,
+    groups: d.groups,
+    recommended: d.recommended,
     locked: d.locked,
   }));
   return [...LLM_INTEGRATIONS, ...tools];

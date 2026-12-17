@@ -16,3 +16,11 @@ export function jumpToComment(editor: Editor | null, comment: DocumentComment): 
   editor.chain().setTextSelection({ from: comment.from, to: comment.to }).scrollIntoView().run();
   return true;
 }
+
+// Sorts threads in the order their text comes in the page. Threads on the whole page and
+// threads whose text is gone come after them, oldest first.
+export function byPlaceInPage(a: DocumentComment, b: DocumentComment): number {
+  const place = (comment: DocumentComment) =>
+    comment.orphaned || comment.from === null ? Number.MAX_SAFE_INTEGER : comment.from;
+  return place(a) - place(b) || a.createdAt.localeCompare(b.createdAt);
+}

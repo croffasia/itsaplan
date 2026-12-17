@@ -35,7 +35,9 @@
   "fullscreen": "Schermo intero",
   "exitFullscreen": "Esci dal schermo intero",
   "resizePropertiesPanel": "Ridimensiona il pannello delle proprietà",
+  "resizeIssuePanel": "Ridimensiona il pannello dell’issue",
   "resizeTitleColumn": "Ridimensiona la colonna del titolo",
+  "today": "Oggi",
   "openGeneralSettings": "Apri impostazioni Generali",
   "noSectionAccess": "Non hai accesso a questa sezione.",
   "brandSubtitle": "Pianifica issue su una board. Accedi per aprire i tuoi progetti.",
@@ -60,13 +62,16 @@
         "toggle": "Mostra o nasconde la barra laterale"
       },
       "chat": {
-        "toggle": "Mostra o nasconde la chat AI"
+        "toggle": "Mostra o nasconde la chat AI",
+        "stop": "Ferma la risposta dell'agente"
       },
       "runs": {
         "toggle": "Mostra o nasconde le esecuzioni degli agenti"
       },
       "issue": {
-        "new": "Nuova issue"
+        "new": "Nuova issue",
+        "next": "Apri l’issue successiva nel pannello laterale",
+        "prev": "Apri l’issue precedente nel pannello laterale"
       },
       "initiative": {
         "new": "Nuova iniziativa"
@@ -79,6 +84,9 @@
       },
       "board": {
         "select-all": "Seleziona tutte le issue sulla board"
+      },
+      "filter": {
+        "open": "Apri il menu dei filtri"
       }
     },
     "conflict": "Usata anche da {command}. Modifica una delle due."
@@ -90,6 +98,7 @@
     "send": "Invia",
     "sendHint": "Invio per inviare, ⌘/Ctrl+Invio per un nuovo rigo",
     "stop": "Ferma",
+    "stopHint": "Esc per fermare",
     "stopped": "Fermato",
     "loadingEarlier": "Caricamento messaggi precedenti…",
     "messages": "Messaggi della conversazione",
@@ -177,6 +186,7 @@
   "removeFilter": "Rimuovi il filtro {filter}",
   "search": "Cerca",
   "nothingFound": "Nessun risultato",
+  "findProject": "Trova un progetto",
   "shownFilters": "Mostrati:",
   "copy": "Copia",
   "copied": "Copiato",
@@ -199,6 +209,17 @@
   "toggleSidebar": "Mostra o nasconde la barra laterale",
   "system": "Sistema",
   "genericError": "Qualcosa è andato storto",
+  "checklistGate": {
+    "title": "Sposta in {column}",
+    "rule": "In questo progetto un'issue si chiude solo quando le sue checklist sono completate. Spunta ciò che è fatto.",
+    "ruleMany": "Alcune issue hanno voci aperte. Spunta ciò che è fatto o sposta subito quelle pronte.",
+    "left": "{count, plural, one {Manca # voce} other {Mancano # voci}}",
+    "allTicked": "Tutto spuntato",
+    "issueLeft": "ne mancano {count}",
+    "ready": "Pronta",
+    "moveReady": "Sposta pronte ({count})",
+    "moveAll": "Sposta tutte ({count})"
+  },
   "commandPalette": "Palette comandi",
   "commandPaletteHint": "Cerca un comando da eseguire…",
   "scrollToEnd": "Vai alla fine",
@@ -206,6 +227,10 @@
   "editor": {
     "linkUrl": "URL del link",
     "codeBlock": "Blocco di codice",
+    "diagram": "Diagramma",
+    "diagramCode": "Codice",
+    "diagramView": "Diagramma",
+    "diagramError": "Impossibile disegnare il diagramma:",
     "table": "Tabella",
     "tableAddRow": "Aggiungi riga",
     "tableDeleteRow": "Elimina riga",
@@ -217,6 +242,8 @@
     "noImages": "Nessuna immagine allegata ancora. Caricala dal pannello Allegati, oppure trascinala direttamente nell'editor.",
     "image": "Immagine",
     "linkPreview": "Anteprima del link",
+    "personCard": "Scheda della persona",
+    "openIssues": "{count, plural, one {# attività aperta} other {# attività aperte}}",
     "loadingPreview": "Caricamento anteprima…",
     "previewUnavailable": "Un'anteprima non è disponibile. Apri il link per vedere questa pagina.",
     "internalPage": "Pagina ItsAPlan",
@@ -340,5 +367,29 @@
     "redirectUrlHint": "Aggiungilo in Slack in OAuth & Permissions → Redirect URLs.",
     "workspace": "Workspace Slack",
     "workspaceHint": "Il workspace Slack in cui è installata l'app. Solo gli account di quel workspace possono connettersi."
+  },
+  "discordApp": {
+    "setup": "Crea un'applicazione su discord.com/developers/applications. Copia il bot token da Bot e il client secret da OAuth2, dove aggiungi anche l'URL di reindirizzamento. Poi aggiungi il bot al tuo server Discord: può scrivere solo alle persone che condividono un server con lui.",
+    "botToken": "Bot token",
+    "botTokenHint": "Nella pagina Bot dell'applicazione. Discord lo verifica al salvataggio.",
+    "clientSecret": "Client secret",
+    "clientSecretHint": "In OAuth2. I membri lo usano per connettere il proprio account Discord.",
+    "redirectUrl": "URL di reindirizzamento",
+    "redirectUrlHint": "Aggiungilo in Discord in OAuth2 → Redirects.",
+    "application": "Applicazione Discord",
+    "applicationHint": "L'applicazione a cui appartiene il bot token. I membri ne vedono il nome quando si connettono."
+  },
+  "fromHost": "Da {host}",
+  "findTeam": "Trova un team",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Carica",
+    "change": "Cambia",
+    "uploading": "Caricamento…",
+    "updated": "Avatar aggiornato",
+    "removed": "Avatar rimosso",
+    "tooLarge": "L'immagine supera il limite di {mb} MB",
+    "formats": "PNG, JPEG, GIF, WebP o AVIF.",
+    "maxSize": "Fino a {mb} MB."
   }
 }

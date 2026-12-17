@@ -2,7 +2,7 @@
   "placeholder": "輸入命令或搜尋…",
   "noResults": "未找到結果。",
   "issues": "工作項目",
-  "otherProjectIssues": "其他專案的工作項目",
+  "recentIssues": "最近的工作項目",
   "initiatives": "計畫",
   "searchScope": "搜尋範圍",
   "scopeCurrent": "目前專案",
@@ -16,5 +16,6 @@
   "toggleRuns": "顯示或隱藏代理執行",
   "board": "看板",
   "commands": "命令",
-  "switchProject": "切換專案"
+  "switchProject": "切換專案",
+  "switchWorkspace": "切換工作區"
 }

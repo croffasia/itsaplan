@@ -2,6 +2,7 @@ import { AnswerStream, UsageReader } from './agui';
 import { RequestError, type Client, type Run } from './client';
 import type { RunnerConfig } from './config';
 import { execute } from './execute';
+import { usableSession } from './presets';
 
 // `stop` is aborted when the server says someone stopped the run, on the events report
 // here or on the heartbeat. The server has already ended the run by then, so the command
@@ -27,6 +28,7 @@ export async function runTask(
       if (await client.runEvents(run, offset, events, sessionId)) stop.abort();
       offset += events.length;
     },
+    run.thinkingEvents === true,
   );
   const usage = new UsageReader(config.outputFormat);
   const timer = setInterval(() => {
@@ -38,6 +40,7 @@ export async function runTask(
       {
         prompt: run.prompt,
         systemPrompt: run.systemPrompt,
+        sessionId: run.sessionId ?? null,
         env: {
           ITSAPLAN_RUN_ID: String(run.id),
           ITSAPLAN_TRIGGER: run.trigger,
@@ -57,8 +60,8 @@ export async function runTask(
     clearInterval(timer);
     usage.end();
     try {
-      if (outcome.status === 'success') await stream.finish(outcome.output);
-      else await stream.fail(outcome.error ?? 'The command failed', outcome.output);
+      if (outcome.status === 'success') await stream.finish();
+      else await stream.fail(outcome.error ?? 'The command failed');
     } catch (error) {
       if (!isTransientEventError(error)) throw error;
       try {
@@ -71,14 +74,15 @@ export async function runTask(
       }
     }
     if (stop.signal.aborted) return outcome;
-    // A stream format's stdout is its raw event lines; the run reports the answer read out
-    // of them. Plain text is the answer as printed.
-    const output = config.outputFormat === 'text' ? outcome.output : stream.answer();
+    // Sent whole: the instance's answer limit decides how much of it is saved. The session
+    // is reported so a later run of the same thread can resume it.
+    const sessionId = usableSession(stream.startedSession() ?? run.sessionId);
     await client.report(run.id, {
       ...outcome,
-      output,
+      output: stream.answer(),
       ...(run.traceEvents && { attempt: run.attempts }),
       usage: usage.value(),
+      ...(sessionId && { sessionId }),
     });
     return outcome;
   } finally {
@@ -86,9 +90,14 @@ export async function runTask(
   }
 }
 
+// A 400 is a batch this instance cannot read, such as reasoning sent to an older replica
+// while an upgrade rolls out. Another replica may read it, and the command's result does not
+// depend on its transcript.
 function isTransientEventError(error: unknown): boolean {
   if (error instanceof RequestError) {
-    return error.status === 408 || error.status === 429 || error.status >= 500;
+    return (
+      error.status === 400 || error.status === 408 || error.status === 429 || error.status >= 500
+    );
   }
   return (
     error instanceof TypeError ||

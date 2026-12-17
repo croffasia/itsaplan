@@ -5,7 +5,7 @@ import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
 import { paginate } from '#shared/pagination';
-import { errors } from '#shared/responses';
+import { accessErrors, errors } from '#shared/responses';
 import { isMcpRequest } from '#shared/mcp-request';
 import { mcpTool } from '#mcp/generate';
 import {
@@ -21,6 +21,7 @@ import {
   updateProject,
 } from '#modules/projects/service';
 import { copyProject } from '#modules/projects/copy';
+import { AvatarResponse, uploadAvatarBody } from '#modules/avatars/model';
 import { createProjectFromTemplate } from '#modules/project-templates/service';
 import {
   TeamDetailResponse,
@@ -45,6 +46,7 @@ import {
   updateTeamProjectDefaultsBody,
 } from './model';
 import {
+  clearTeamAvatar,
   createTeam,
   deleteTeam,
   getTeam,
@@ -56,6 +58,7 @@ import {
   listTeamProjects,
   listTeams,
   removeTeamMember,
+  replaceTeamAvatar,
   updateTeam,
   setTeamMcp,
   getTeamProjectDefaults,
@@ -102,7 +105,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 200: TeamDetailResponse, ...errors(401, 404) },
+      response: { 200: TeamDetailResponse, ...accessErrors },
       detail: {
         summary: 'Get a team',
         description:
@@ -127,7 +130,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamParams,
       query: memberListQuery,
-      response: { 200: TeamMemberPageResponse, ...errors(401, 404) },
+      response: { 200: TeamMemberPageResponse, ...accessErrors },
       detail: {
         summary: 'List team members',
         description:
@@ -151,7 +154,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamParams,
       query: teamProjectListQuery,
-      response: { 200: TeamProjectPageResponse, ...errors(401, 404) },
+      response: { 200: TeamProjectPageResponse, ...accessErrors },
       detail: {
         summary: 'List team projects',
         description:
@@ -171,7 +174,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 200: TeamProjectOptionListResponse, ...errors(401, 404) },
+      response: { 200: TeamProjectOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List team project options',
         description: 'Every project the reader has in the team: id, key, name and MCP reach.',
@@ -189,7 +192,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamProjectParams,
-      response: { 200: TeamProjectDetailResponse, ...errors(401, 404) },
+      response: { 200: TeamProjectDetailResponse, ...accessErrors },
       detail: {
         summary: 'Get a project the team owns',
         description:
@@ -215,7 +218,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
       teamMember: true,
       params: teamProjectParams,
       query: memberListQuery,
-      response: { 200: TeamProjectMemberPageResponse, ...errors(401, 404) },
+      response: { 200: TeamProjectMemberPageResponse, ...accessErrors },
       detail: {
         summary: "List a project's members",
         description:
@@ -306,10 +309,43 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     },
   )
 
+  .post(
+    '/teams/:teamId/avatar',
+    async ({ membership, body }) => ({
+      image: await replaceTeamAvatar(membership.teamId, body.file),
+    }),
+    {
+      teamOwner: true,
+      params: teamParams,
+      body: uploadAvatarBody,
+      response: { 200: AvatarResponse, ...errors(400, 401, 403, 404, 413, 502) },
+      detail: {
+        summary: "Upload a team's avatar",
+        description:
+          'Set the image a team you own shows in place of its initial: a PNG, JPEG, GIF, WebP ' +
+          'or AVIF file.',
+      },
+    },
+  )
+
+  .delete(
+    '/teams/:teamId/avatar',
+    async ({ membership }) => {
+      await clearTeamAvatar(membership.teamId);
+      return noContent();
+    },
+    {
+      teamOwner: true,
+      params: teamParams,
+      response: { 204: t.Void(), ...accessErrors },
+      detail: { summary: "Remove a team's avatar" },
+    },
+  )
+
   .delete(
     '/teams/:teamId',
     async ({ membership }) => {
-      await deleteTeam(membership.teamId);
+      await deleteTeam(membership.teamId, membership.userId);
       return noContent();
     },
     {
@@ -320,8 +356,9 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
         summary: 'Delete a team',
         description:
           'Delete a team you own, with its members, roles, invites, skills, tools and ' +
-          'integrations. A team that holds a project or an AI agent is refused until those ' +
-          'are gone. Irreversible.',
+          'integrations. A team that holds a project or an AI agent is refused until those are ' +
+          "gone. The owner of the team's workspace deletes it with its Docs pages, private ones " +
+          'included; anyone else is refused while it has one. Irreversible.',
       },
     },
   )
@@ -508,7 +545,7 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
     {
       teamMember: true,
       params: teamParams,
-      response: { 204: t.Void(), ...errors(401, 404, 409) },
+      response: { 204: t.Void(), ...accessErrors, ...errors(409) },
       detail: {
         summary: 'Leave a team',
         description:

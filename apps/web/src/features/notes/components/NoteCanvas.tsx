@@ -23,7 +23,8 @@ import { useNoteBoardAccess } from '../hooks/useNoteBoardAccess';
 
 // The board canvas: a React Flow surface of sticky-note nodes. Changes autosave
 // (see useCanvasAutosave). Keyed by board id by the host, so the state resets when
-// the board changes.
+// the board changes. The header names the board; fullscreen covers the header, so
+// the canvas then names it itself.
 export default function NoteCanvas({
   projectKey,
   board,
@@ -52,8 +53,8 @@ export default function NoteCanvas({
   const setVisibility = useSetNoteBoardVisibility(projectKey);
   const { canEdit, canChangeVisibility } = useNoteBoardAccess(board);
 
-  // The canvas autosave and the access changes report through one status line
-  // after the board name, so changing who sees the board shows Saving…/Saved too.
+  // The canvas autosave and the access changes report through one status line, so
+  // changing who sees the board shows Saving…/Saved too.
   const canvasStatus = useCanvasAutosave(projectKey, board.id, nodes, edges, canEdit);
   let saveStatus: SaveStatus = 'saved';
   if (canvasStatus === 'saving' || setVisibility.isPending) saveStatus = 'saving';
@@ -90,7 +91,7 @@ export default function NoteCanvas({
       className={cn('relative flex-1', fullscreen && 'fixed inset-0 z-50 bg-background')}
       onDoubleClick={onDoubleClick}
     >
-      <NoteCanvasTitle board={board} saveStatus={saveStatus} />
+      <NoteCanvasTitle board={board} saveStatus={saveStatus} showName={fullscreen} />
 
       <NoteCanvasControls
         projectKey={projectKey}

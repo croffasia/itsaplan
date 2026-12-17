@@ -2,19 +2,20 @@ import Link from 'next/link';
 import { ArrowLeft, CloudOff, FileX2, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { documentsPath } from '@/utils/paths';
+import { useDocumentLinks } from '../../context/documentLinks';
 
 // A page that failed to load, or one that no longer exists for this user.
 export default function DocumentLoadError({
-  projectKey,
+  spaceKey,
   notFound,
   onRetry,
 }: {
-  projectKey: string;
+  spaceKey: string;
   notFound: boolean;
   onRetry: () => void;
 }) {
   const t = useTranslations('documents');
+  const links = useDocumentLinks();
   const Icon = notFound ? FileX2 : CloudOff;
 
   return (
@@ -31,7 +32,7 @@ export default function DocumentLoadError({
         </p>
         {notFound ? (
           <Button variant="ghost" asChild>
-            <Link href={documentsPath(projectKey)}>
+            <Link href={links.home(spaceKey)}>
               <ArrowLeft className="rtl:rotate-180" />
               {t('backToDocuments')}
             </Link>

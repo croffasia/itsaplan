@@ -6,6 +6,7 @@ import { history } from '@tiptap/pm/history';
 import { collab, getVersion, receiveTransaction, sendableSteps } from 'prosemirror-collab';
 import { ApiError } from '@/lib/api/core/client';
 import {
+  type DocumentSaveResult,
   type ProjectDocument,
   getDocument,
   getDocumentChanges,
@@ -25,14 +26,14 @@ export type DocumentSyncState =
 
 export function useDocumentCollaboration({
   editor,
-  projectKey,
+  spaceKey,
   document,
   userId,
   enabled,
   onSaved,
 }: {
   editor: Editor | null;
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   userId: string | null;
   enabled: boolean;
@@ -45,10 +46,13 @@ export function useDocumentCollaboration({
   const saving = useRef<Promise<ProjectDocument | null> | null>(null);
   const latest = useRef({ document, onSaved });
   latest.current = { document, onSaved };
-  const storageKey = `document-steps:${userId}:${projectKey}:${document.id}`;
+  const storageKey = `document-steps:${userId}:${spaceKey}:${document.id}`;
   const [attempt, setAttempt] = useState(0);
   const [recoveryConflict, setRecoveryConflict] = useState(false);
   const confirmedVersion = useRef(document.version);
+  const backOff = useRef(0);
+  // A new object each time, so a retry at the 60 s cap still schedules the next one.
+  const [retry, setRetry] = useState<{ delay: number } | null>(null);
 
   const persist = useCallback(
     () => persistDocumentRecovery(storageKey, state.current),
@@ -61,7 +65,6 @@ export function useDocumentCollaboration({
     let more = true;
     while (more) {
       const result = await getDocumentChanges(
-        projectKey,
         document.id,
         state.current.epoch,
         getVersion(editor.state),
@@ -99,66 +102,106 @@ export function useDocumentCollaboration({
       more = result.hasMore;
     }
     persist();
-  }, [document.id, editor, persist, projectKey]);
+  }, [document.id, editor, persist]);
 
   const flush = useCallback((): Promise<ProjectDocument | null> => {
     if (saving.current) return saving.current;
     if (!enabled || !editor || editor.isDestroyed || !state.current) return Promise.resolve(null);
     const activeSession = state.current;
+    const stale = () => editor.isDestroyed || state.current !== activeSession;
+    // A restored draft is not retried: its session is reopened instead.
+    const retryLater = () => {
+      if (activeSession.recovering) {
+        setStatus('error');
+        return;
+      }
+      backOff.current = Math.min(backOff.current * 2 || 200, 60_000);
+      setStatus(backOff.current > 1000 ? 'error' : savingUnlessFailed);
+      setRetry({ delay: backOff.current });
+    };
     const operation = async () => {
       persist();
       if (!navigator.onLine) {
         setStatus('offline');
         return null;
       }
-      setStatus('saving');
+      setStatus(savingUnlessFailed);
       try {
+        await receive();
+        if (stale()) return null;
         let saved: ProjectDocument | null = null;
-        for (let retry = 0; retry < 5; retry++) {
-          await receive();
-          if (editor.isDestroyed || state.current !== activeSession) return null;
+        // Only refused saves count: a save that went through while the user kept typing is progress.
+        for (let conflicts = 0; conflicts < 5;) {
           const pending = sendableSteps(editor.state);
-          if (!pending) {
-            saved ??= latest.current.document;
-            if (saved.version < confirmedVersion.current) {
-              saved = await getDocument(projectKey, document.id);
-              if (editor.isDestroyed || state.current !== activeSession) return null;
-              latest.current.onSaved(saved);
+          if (!pending) break;
+          const batch = pending.steps.slice(0, 1000);
+          let snapshot = editor.state.doc;
+          if (batch.length !== pending.steps.length) {
+            snapshot = activeSession.confirmed;
+            for (const step of batch) {
+              const applied = step.apply(snapshot);
+              if (!applied.doc) throw new Error('Invalid local document change');
+              snapshot = applied.doc;
             }
-            setStatus('saved');
-            return saved;
           }
+          const content = editor.storage.markdown.serializer.serialize(snapshot);
+          let result: DocumentSaveResult;
           try {
-            const batch = pending.steps.slice(0, 1000);
-            let snapshot = editor.state.doc;
-            if (batch.length !== pending.steps.length) {
-              snapshot = activeSession.confirmed;
-              for (const step of batch) {
-                const applied = step.apply(snapshot);
-                if (!applied.doc) throw new Error('Invalid local document change');
-                snapshot = applied.doc;
-              }
-            }
-            saved = await saveDocumentChanges(projectKey, document.id, {
-              epoch: state.current.epoch,
+            result = await saveDocumentChanges(document.id, {
+              epoch: activeSession.epoch,
               version: pending.version,
-              clientId: state.current.clientId,
+              clientId: activeSession.clientId,
               steps: batch.map((step) => step.toJSON()),
-              content: editor.storage.markdown.serializer.serialize(snapshot),
+              content,
             });
-            if (editor.isDestroyed || state.current !== activeSession) return null;
-            latest.current.onSaved(saved);
-            qc.setQueryData(qk.document(projectKey, document.id), saved);
           } catch (error) {
             if (!(error instanceof ApiError && error.status === 409)) throw error;
+            conflicts++;
+            await receive();
+            if (stale()) return null;
+            continue;
           }
+          if (stale()) return null;
+          // The api stored exactly this batch, so it is acknowledged without reading it back.
+          activeSession.confirmed = snapshot;
+          confirmedVersion.current = result.version;
+          editor.view.dispatch(
+            receiveTransaction(
+              editor.state,
+              batch,
+              batch.map(() => pending.clientID),
+            ),
+          );
+          activeSession.snapshot = editor.state;
+          // The api answers with what the save changed; the text is the one just sent.
+          const key = qk.document(spaceKey, document.id);
+          saved = {
+            ...(qc.getQueryData<ProjectDocument>(key) ?? saved ?? latest.current.document),
+            ...result,
+            content,
+            contentJson: snapshot.toJSON(),
+          };
+          qc.setQueryData(key, saved);
+          latest.current.onSaved(saved);
+          backOff.current = 0;
+          setStatus('saving');
         }
-        await receive();
-        if (editor.isDestroyed || state.current !== activeSession) return null;
-        setStatus(sendableSteps(editor.state) ? 'error' : 'saved');
-        return sendableSteps(editor.state) ? null : saved;
+        if (sendableSteps(editor.state)) {
+          retryLater();
+          return null;
+        }
+        saved ??= latest.current.document;
+        if (saved.version < confirmedVersion.current) {
+          saved = await getDocument(document.id);
+          if (stale()) return null;
+          latest.current.onSaved(saved);
+        }
+        backOff.current = 0;
+        setRetry(null);
+        setStatus('saved');
+        return saved;
       } catch (error) {
-        if (editor.isDestroyed || state.current !== activeSession) return null;
+        if (stale()) return null;
         if (error instanceof ApiError && error.status === 409 && !sendableSteps(editor.state)) {
           setReady(false);
           setAttempt((value) => value + 1);
@@ -168,13 +211,14 @@ export function useDocumentCollaboration({
           setRecoveryConflict(true);
           setReady(false);
         }
-        setStatus(
-          !navigator.onLine
-            ? 'offline'
-            : error instanceof ApiError && [403, 404, 409].includes(error.status)
+        if (!navigator.onLine) setStatus('offline');
+        else if (transient(error)) retryLater();
+        else
+          setStatus(
+            error instanceof ApiError && [403, 404, 409].includes(error.status)
               ? 'conflict'
               : 'error',
-        );
+          );
         return null;
       } finally {
         persist();
@@ -185,7 +229,7 @@ export function useDocumentCollaboration({
     });
     saving.current = pending;
     return pending;
-  }, [document.id, editor, enabled, persist, projectKey, qc, receive]);
+  }, [document.id, editor, enabled, persist, spaceKey, qc, receive]);
 
   useEffect(() => {
     if (!editor || !userId || !enabled) return;
@@ -193,7 +237,7 @@ export function useDocumentCollaboration({
     const start = async () => {
       setStatus('connecting');
       try {
-        const session = await openDocumentSession(projectKey, document.id);
+        const session = await openDocumentSession(document.id);
         if (cancelled || editor.isDestroyed) return;
         const recovery = readDocumentRecovery(storageKey);
         const canRecover = recovery?.epoch === session.epoch;
@@ -276,23 +320,34 @@ export function useDocumentCollaboration({
       setReady(false);
       if (!editor.isDestroyed) editor.unregisterPlugin('collab');
     };
-  }, [attempt, document.id, editor, enabled, flush, persist, projectKey, storageKey, userId]);
+  }, [attempt, document.id, editor, enabled, flush, persist, storageKey, userId]);
 
   useEffect(() => {
     if (!editor || !ready) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let maxTimer: ReturnType<typeof setTimeout> | undefined;
+    const clearSaveTimers = () => {
+      clearTimeout(idleTimer);
+      clearTimeout(maxTimer);
+      maxTimer = undefined;
+    };
+    const savePending = () => {
+      clearSaveTimers();
+      if (!state.current || editor.isDestroyed || !sendableSteps(editor.state)) return;
+      persist();
+      void flush();
+    };
     // A menu or selection update must not retry a refused save.
     const changed = () => {
       if (!state.current || editor.isDestroyed || editor.state.doc === state.current.snapshot.doc)
         return;
       state.current.snapshot = editor.state;
       if (!sendableSteps(editor.state)) return;
-      setStatus('saving');
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        persist();
-        void flush();
-      }, 350);
+      setStatus(savingUnlessFailed);
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(savePending, 350);
+      // An uninterrupted edit still needs to reach the server periodically.
+      maxTimer ??= setTimeout(savePending, 1500);
     };
     const beforeUnload = (event: BeforeUnloadEvent) => {
       persist();
@@ -310,7 +365,7 @@ export function useDocumentCollaboration({
     window.addEventListener('beforeunload', beforeUnload);
     void flush();
     return () => {
-      clearTimeout(timer);
+      clearSaveTimers();
       persist();
       editor.off('transaction', changed);
       window.removeEventListener('online', online);
@@ -323,6 +378,11 @@ export function useDocumentCollaboration({
   useEffect(() => {
     if (ready) void flush();
   }, [document.version, flush, ready]);
+  useEffect(() => {
+    if (!ready || !retry) return;
+    const timer = setTimeout(() => void flush(), retry.delay);
+    return () => clearTimeout(timer);
+  }, [flush, ready, retry]);
   useEffect(() => {
     if (ready || recoveryConflict) return;
     const reconnect = () => setAttempt((value) => value + 1);
@@ -348,6 +408,19 @@ export function useDocumentCollaboration({
       else setAttempt((value) => value + 1);
     },
   };
+}
+
+// Another attempt does not hide the error: only a save that went through clears it.
+function savingUnlessFailed(current: DocumentSyncState): DocumentSyncState {
+  return current === 'error' ? current : 'saving';
+}
+
+// A dropped connection or a failing server can recover; a refused change cannot.
+function transient(error: unknown) {
+  return (
+    error instanceof TypeError ||
+    (error instanceof ApiError && (error.status >= 500 || error.status === 429))
+  );
 }
 
 function sameStepJson(left: unknown, right: unknown): boolean {

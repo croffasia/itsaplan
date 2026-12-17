@@ -31,13 +31,13 @@ export default function DocumentSidePanel({
       }}
     >
       <header className="flex h-12 shrink-0 items-center gap-2 ps-4 pe-2">
-        <h2 className="text-sm font-semibold">{label}</h2>
+        <h2 className="flex-1 text-sm font-semibold">{label}</h2>
         {actions}
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="ms-auto text-muted-foreground"
+          className="text-muted-foreground"
           aria-label={closeLabel}
           title={closeLabel}
           onClick={onClose}

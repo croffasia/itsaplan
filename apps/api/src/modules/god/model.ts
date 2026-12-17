@@ -44,12 +44,6 @@ export const searchPageQuery = t.Object({
   ...pageQueryFields,
 });
 
-export const deleteUserQuery = t.Object({
-  // Delete the projects this user owns alone along with the account. Every
-  // issue, comment and attachment in them goes too.
-  withProjects: t.Optional(t.Boolean()),
-});
-
 export const AuthSettingsResponse = t.Object({
   registration: t.UnionEnum([...REGISTRATION_MODES]),
   requireEmailVerification: t.Boolean(),
@@ -69,6 +63,10 @@ export const AuthSettingsResponse = t.Object({
   // Password sign-in cannot be turned off without another way in, and the UI
   // explains why.
   hasSsoProvider: t.Boolean(),
+  personalWorkspacesAvailable: t.Boolean({
+    description:
+      'Whether this build gives people workspaces of their own. While false, personalWorkspaces has no effect and only god gets one.',
+  }),
 });
 
 export const AuthSettingsBody = t.Object({
@@ -280,7 +278,6 @@ export const InstanceUserDetailResponse = t.Composite([
         roleName: t.Nullable(t.String()),
         permissions: PermissionMatrixSchema,
         ownerCount: t.Number(),
-        inOwnWorkspace: t.Boolean(),
         joinedAt: t.String(),
       }),
     ),

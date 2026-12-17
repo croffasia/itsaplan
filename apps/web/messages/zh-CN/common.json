@@ -35,7 +35,9 @@
   "fullscreen": "全屏",
   "exitFullscreen": "退出全屏",
   "resizePropertiesPanel": "调整属性面板宽度",
+  "resizeIssuePanel": "调整工作项面板大小",
   "resizeTitleColumn": "调整标题列宽",
+  "today": "今天",
   "openGeneralSettings": "打开常规设置",
   "noSectionAccess": "你无权访问此部分。",
   "brandSubtitle": "在看板中规划工作项。登录后打开你的项目。",
@@ -60,13 +62,16 @@
         "toggle": "显示或隐藏侧边栏"
       },
       "chat": {
-        "toggle": "显示或隐藏 AI 聊天"
+        "toggle": "显示或隐藏 AI 聊天",
+        "stop": "停止代理的回复"
       },
       "runs": {
         "toggle": "显示或隐藏代理运行"
       },
       "issue": {
-        "new": "新建工作项"
+        "new": "新建工作项",
+        "next": "在侧边栏中打开下一个工作项",
+        "prev": "在侧边栏中打开上一个工作项"
       },
       "initiative": {
         "new": "新建计划"
@@ -79,6 +84,9 @@
       },
       "board": {
         "select-all": "选择看板中的所有工作项"
+      },
+      "filter": {
+        "open": "打开筛选菜单"
       }
     },
     "conflict": "“{command}”也在使用。请更改其中一个。"
@@ -90,6 +98,7 @@
     "send": "发送",
     "sendHint": "Enter 发送，⌘/Ctrl+Enter 换行",
     "stop": "停止",
+    "stopHint": "Esc 停止",
     "stopped": "已停止",
     "loadingEarlier": "正在加载更早的消息…",
     "messages": "对话消息",
@@ -177,6 +186,7 @@
   "removeFilter": "移除“{filter}”筛选",
   "search": "搜索",
   "nothingFound": "未找到结果",
+  "findProject": "查找项目",
   "shownFilters": "显示：",
   "copy": "复制",
   "copied": "已复制",
@@ -199,6 +209,17 @@
   "toggleSidebar": "切换侧边栏",
   "system": "系统",
   "genericError": "出现错误",
+  "checklistGate": {
+    "title": "移到{column}",
+    "rule": "在此项目中，检查清单全部完成后工作项才能完成。请勾选已完成的项。",
+    "ruleMany": "部分工作项还有未完成的项。请勾选已完成的项，或现在移动已就绪的工作项。",
+    "left": "还剩 {count} 项",
+    "allTicked": "已全部勾选",
+    "issueLeft": "剩 {count} 项",
+    "ready": "就绪",
+    "moveReady": "移动已就绪 ({count})",
+    "moveAll": "全部移动 ({count})"
+  },
   "commandPalette": "命令面板",
   "commandPaletteHint": "搜索要运行的命令…",
   "scrollToEnd": "滚动到底部",
@@ -206,6 +227,10 @@
   "editor": {
     "linkUrl": "链接 URL",
     "codeBlock": "代码块",
+    "diagram": "图表",
+    "diagramCode": "代码",
+    "diagramView": "图表",
+    "diagramError": "无法绘制图表：",
     "table": "表格",
     "tableAddRow": "添加行",
     "tableDeleteRow": "删除行",
@@ -217,6 +242,8 @@
     "noImages": "暂无已附加图片。请从附件面板上传，或直接拖入编辑器。",
     "image": "图片",
     "linkPreview": "Link preview",
+    "personCard": "人员卡片",
+    "openIssues": "{count, plural, other {# 个未完成的事项}}",
     "loadingPreview": "Loading preview…",
     "previewUnavailable": "A preview is not available. Open the link to view this page.",
     "internalPage": "ItsAPlan page",
@@ -340,5 +367,29 @@
     "redirectUrlHint": "在 Slack 的 OAuth & Permissions → Redirect URLs 中添加它。",
     "workspace": "Slack 工作区",
     "workspaceHint": "应用所安装的 Slack 工作区。只有该工作区的账号可以连接。"
+  },
+  "discordApp": {
+    "setup": "在 discord.com/developers/applications 创建应用。从 Bot 复制机器人令牌，从 OAuth2 复制客户端密钥，并在 OAuth2 中添加 Redirect URL。然后将机器人添加到你的 Discord 服务器：它只能给与它在同一服务器中的人发消息。",
+    "botToken": "机器人令牌",
+    "botTokenHint": "位于应用的 Bot 页面。保存时 Discord 会校验它。",
+    "clientSecret": "客户端密钥",
+    "clientSecretHint": "位于 OAuth2。成员用它连接自己的 Discord 账号。",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "在 Discord 的 OAuth2 → Redirects 中添加它。",
+    "application": "Discord 应用",
+    "applicationHint": "机器人令牌所属的应用。成员连接时会看到它的名称。"
+  },
+  "fromHost": "来自 {host}",
+  "findTeam": "查找团队",
+  "avatar": {
+    "title": "头像",
+    "upload": "上传",
+    "change": "更换",
+    "uploading": "正在上传…",
+    "updated": "头像已更新",
+    "removed": "头像已移除",
+    "tooLarge": "图片超过 {mb} MB 限制",
+    "formats": "支持 PNG、JPEG、GIF、WebP 或 AVIF。",
+    "maxSize": "最大 {mb} MB。"
   }
 }

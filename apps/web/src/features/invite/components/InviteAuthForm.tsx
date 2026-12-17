@@ -90,7 +90,9 @@ export default function InviteAuthForm({
           registerFailed: t('registerFailed'),
         });
         router.push(
-          result.projectKey ? projectPath(projectRefOf(result.teamRef, result.projectKey)) : '/',
+          result.projectKey
+            ? projectPath(result.workspaceSlug, projectRefOf(result.teamRef, result.projectKey))
+            : '/',
         );
         router.refresh();
       } else {

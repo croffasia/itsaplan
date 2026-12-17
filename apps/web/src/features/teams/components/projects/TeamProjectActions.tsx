@@ -1,16 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import {
-  Archive,
-  ArchiveRestore,
-  Copy,
-  LayoutTemplate,
-  LogOut,
-  Pencil,
-  Trash2,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, Copy, LayoutTemplate, LogOut, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { AccessVia } from '@/lib/api/endpoints/projects';
@@ -19,7 +10,6 @@ import { useSession } from '@/lib/auth-client';
 import { useSetTeamProjectArchived } from '@/services/projects.service';
 import { useTeam } from '@/services/teams.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
-import { projectPath } from '@/utils/paths';
 import RowAction from '@/components/common/RowAction';
 import NewProjectModal from '@/components/layout/NewProjectModal';
 import TeamProjectDeleteDialog from './TeamProjectDeleteDialog';
@@ -45,7 +35,6 @@ export default function TeamProjectActions({
   viewer: { via: AccessVia; source: 'invite' | 'scim' } | null;
 }) {
   const t = useTranslations('projects');
-  const router = useRouter();
   const { data: session } = useSession();
   const [editing, setEditing] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -100,7 +89,7 @@ export default function TeamProjectActions({
       )}
       {canDelete && (
         <RowAction
-          icon={Trash2}
+          icon={Trash}
           label={t('deleteAction')}
           destructive
           onClick={() => setDeleting(true)}
@@ -112,15 +101,7 @@ export default function TeamProjectActions({
       )}
 
       {copying && (
-        <NewProjectModal
-          teamId={teamId}
-          copyFrom={project}
-          onClose={() => setCopying(false)}
-          onCreated={(key) => {
-            setCopying(false);
-            router.push(projectPath(key));
-          }}
-        />
+        <NewProjectModal teamId={teamId} copyFrom={project} onClose={() => setCopying(false)} />
       )}
 
       {templating && workspaceId !== undefined && (

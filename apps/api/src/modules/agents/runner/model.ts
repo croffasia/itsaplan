@@ -1,5 +1,5 @@
 import { t } from 'elysia';
-import { agentRunTrigger, contextUsageBody, AgUiEvent } from '../model';
+import { agentRunTrigger, contextUsageBody, AgUiEvent, reportedSessionId } from '../model';
 
 // The run handed to a runner (RunnerRun from the service). `prompt` is the framed
 // task, `systemPrompt` the instructions about the run itself; a runner passes the
@@ -11,8 +11,20 @@ export const RunnerRunResponse = t.Object({
   systemPrompt: t.String(),
   attempts: t.Number(),
   traceEvents: t.Boolean(),
+  thinkingEvents: t.Boolean({
+    description:
+      'Always true. The server accepts THINKING_TEXT_MESSAGE_* events in the run transcript; ' +
+      'an older one omits the field and refuses the whole batch that holds one.',
+  }),
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),
+  sessionId: t.Nullable(
+    t.String({
+      description:
+        'The coding agent session to resume, which an earlier run of the same thread reported. ' +
+        'Null starts a new session.',
+    }),
+  ),
 });
 
 // The claim result. The run is wrapped so an empty queue is an explicit null rather
@@ -33,6 +45,9 @@ export const resultBody = t.Object({
   output: t.Optional(t.Nullable(t.String({ description: 'What the run produced, for history.' }))),
   error: t.Optional(t.Nullable(t.String({ description: 'Why the run failed.' }))),
   usage: contextUsageBody,
+  sessionId: reportedSessionId(
+    'The session the run worked in, so a later run that continues the same thread resumes it.',
+  ),
 });
 
 export const runEventsBody = t.Object({

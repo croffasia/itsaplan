@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "Задача в {provider} · Відкрита",
+  "repositoryIssueClosed": "Задача в {provider} · Закрита",
   "system": "Система",
   "viewValue": "переглянути",
   "notFound": "Задачу не знайдено.",
@@ -29,12 +31,14 @@
     "timeOverBy": "{time} понад",
     "startDate": "Дата початку",
     "dueDate": "Дедлайн",
+    "noDueDate": "Без дедлайну",
     "properties": "Властивості",
     "groupState": "Статус",
     "groupPeople": "Люди",
     "groupPlanning": "Планування",
     "groupLabels": "Мітки",
-    "groupCustom": "Власні поля",
+    "groupCustom": "Поля проєкту",
+    "groupSummary": "Зведення",
     "empty": "Порожньо",
     "openInNewTab": "Відкрити в новій вкладці"
   },
@@ -46,6 +50,7 @@
     "assignee": "Виконавець",
     "delegate": "Делегат",
     "initiative": "Ініціатива",
+    "changeInitiative": "Змінити ініціативу",
     "cycle": "Цикл",
     "dueDate": "Дедлайн",
     "clearDueDate": "Прибрати дедлайн",
@@ -110,7 +115,8 @@
     "archive": "Архівувати задачу",
     "delete": "Видалити задачу",
     "shareIssue": "Поділитися задачею",
-    "move": "Перенести в інший проєкт"
+    "move": "Перенести в інший проєкт",
+    "more": "Інші дії"
   },
   "actions": {
     "deleteTitle": "Видалити задачу",
@@ -128,7 +134,7 @@
     "moveChooseProject": "Виберіть проєкт",
     "moveColumn": "Статус",
     "moveColumnMatching": "Відповідний статус",
-    "moveCarriedOver": "Тип, мітки та користувацькі поля зберігаються, якщо в цільовому проєкті є такі самі за назвою. Цикл, ініціатива та зв’язки із задачами цього проєкту видаляються.",
+    "moveCarriedOver": "Тип, мітки та користувацькі поля зберігаються, якщо в цільовому проєкті є такі самі за назвою. Цикл і зв’язки із задачами цього проєкту видаляються. Ініціатива залишається.",
     "deleteQuestion": "Видалити {issue}?",
     "archiveQuestion": "Архівувати {issue}?"
   },
@@ -142,14 +148,23 @@
     "submit": "Створити задачу",
     "template": "Шаблон",
     "applyTemplate": "Застосувати шаблон…",
-    "noTemplates": "Шаблонів немає."
+    "noTemplates": "Шаблонів немає.",
+    "pickProject": "Виберіть проєкт",
+    "noProject": "Проєкт не знайдено"
+  },
+  "addBar": {
+    "subtask": "Підзадача",
+    "checklist": "Чекліст",
+    "link": "Пов’язати задачу",
+    "doc": "Документ",
+    "file": "Файл",
+    "development": "Гілка або PR",
+    "worklog": "Записати час"
   },
   "attachments": {
     "title": "Вкладення",
     "add": "Додати",
     "uploading": "Завантаження…",
-    "empty": "Вкладень ще немає.",
-    "emptyHint": "Перетягніть файли сюди або натисніть «Додати».",
     "dropToUpload": "Відпустіть файли для завантаження",
     "uploadFailed": "Не вдалося завантажити",
     "uploadFailedCount": "{count, plural, one {Не вдалося завантажити файл} few {Не вдалося завантажити # файли} many {Не вдалося завантажити # файлів} other {Не вдалося завантажити # файла}}",
@@ -165,6 +180,7 @@
     "deleteFile": "Видалити {name}",
     "deleteTitle": "Видалити вкладення",
     "deleteConfirmation": "Видалити {name}? Файл також буде прибрано з опису всюди, де він вбудований. Дію неможливо скасувати.",
+    "inComments": "{count, plural, =1 {Файл вставлено в коментар. Щоб видалити файл, приберіть його з коментаря.} one {Файл вставлено в # коментар. Щоб видалити файл, приберіть його з коментарів.} few {Файл вставлено в # коментарі. Щоб видалити файл, приберіть його з коментарів.} many {Файл вставлено в # коментарів. Щоб видалити файл, приберіть його з коментарів.} other {Файл вставлено в # коментаря. Щоб видалити файл, приберіть його з коментарів.}}",
     "preview": "Переглянути {name}",
     "remove": "Прибрати {name}",
     "removeShort": "Прибрати",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "Чеклісти",
-    "empty": "Чеклістів ще немає.",
-    "emptyHint": "Натисніть «Додати», щоб фіксувати дрібні кроки без окремих підзадач.",
     "titlePlaceholder": "Назва чекліста…",
     "addItem": "Додати пункт…",
     "dragToReorder": "Перетягніть, щоб змінити порядок",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "Витрачений час",
-    "empty": "Час ще не записано.",
-    "emptyHint": "Натисніть «Додати», щоб записати час, витрачений на задачу.",
     "time": "Витрачено",
     "timePlaceholder": "1h 30m",
     "note": "Нотатка",
@@ -200,7 +212,6 @@
   "links": {
     "title": "Зв'язки",
     "remove": "Прибрати зв'язок з {issue}",
-    "emptyHint": "Натисніть «Додати», щоб зв'язати задачу, яка блокує, дублює або стосується цієї.",
     "newIssue": "Нова задача"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "Батьківська задача",
     "newSubtask": "Нова підзадача",
     "addExisting": "Додати наявну задачу як підзадачу",
-    "empty": "Підзадач ще немає.",
-    "emptyHint": "Натисніть «Додати», щоб розбити задачу на підзадачі.",
     "detach": "Відв'язати {subtask}",
     "detachFromParent": "Відв'язати від {parent}",
     "subtaskOf": "Підзадача {issue}",
@@ -269,9 +278,16 @@
     "deleteComment": "Видалити коментар",
     "deleteCommentTitle": "Видалити цей коментар?",
     "deleteCommentConfirmation": "Коментар і відповіді на нього буде видалено безповоротно.",
+    "deleteSyncedCommentConfirmation": "Коментар буде видалено безповоротно. Відповіді на нього залишаться.",
     "reactions": "Реакції",
     "addReaction": "Додати реакцію",
-    "reactedBy": "{names}: реакція {emoji}"
+    "reactedBy": "{names}: реакція {emoji}",
+    "unsentTitle": "Цей коментар не потрапить у {provider}",
+    "unsentBody": "Коментарі до цієї задачі надсилаються в {provider} від акаунта кожного автора. Ви свій не підключили, тож цей залишиться тут.",
+    "unsentHide": "Більше не показувати",
+    "unsentPostHere": "Надіслати лише сюди",
+    "unsentConnect": "Підключити {provider}",
+    "openOnHost": "Відкрити в {provider}"
   },
   "stats": {
     "title": "Статистика",
@@ -289,7 +305,10 @@
     "startTime": "Початок",
     "endTime": "Завершення",
     "pickOption": "Виберіть варіант…",
-    "noOption": "Не вибрано"
+    "noOption": "Не вибрано",
+    "addField": "Додати поле",
+    "findField": "Знайти поле…",
+    "noFields": "Поля не знайдено."
   },
   "editor": {
     "descriptionPlaceholder": "Додайте опис…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "прибрав(-ла) з циклу <v>{cycle}</v>",
     "cycleMoved": "перемістив(-ла) з циклу <v>{from}</v> до <v>{to}</v>",
     "cycleSet": "запланував(-ла) в цикл <v>{cycle}</v>",
+    "initiativeRemoved": "прибрав(-ла) з ініціативи <v>{initiative}</v>",
+    "initiativeMoved": "переніс(-ла) з ініціативи <v>{from}</v> до <v>{to}</v>",
+    "initiativeSet": "додав(-ла) до ініціативи <v>{initiative}</v>",
     "startDateSet": "встановив(-ла) дату початку <v>{date}</v>",
     "startDateRemoved": "прибрав(-ла) дату початку",
     "dueDateSet": "встановив(-ла) дедлайн <v>{date}</v>",
@@ -354,6 +376,7 @@
     "parentSet": "зробив(-ла) підзадачею <v>{parent}</v>",
     "subtaskAdded": "додав(-ла) підзадачу <v>{subtask}</v>",
     "subtaskRemoved": "прибрав(-ла) підзадачу <v>{subtask}</v>",
+    "subtaskDeleted": "видалив(-ла) підзадачу <v>{subtask}</v>",
     "checklistAdded": "додав(-ла) чекліст <v>«{checklist}»</v>",
     "checklistRenamed": "перейменував(-ла) чекліст <v>«{from}»</v> на <v>«{to}»</v>",
     "checklistRemoved": "видалив(-ла) чекліст <v>«{checklist}»</v>",
@@ -381,7 +404,6 @@
     "unlink": "Видалити зв’язок із розробкою",
     "branch": "Гілка",
     "add": "Додати",
-    "empty": "Прив’язати наявний PR/MR або створити новий із гілки",
     "linkExisting": "Прив’язати наявний",
     "linkExistingDescription": "Виберіть pull request або merge request із підключеного репозиторію.",
     "createPullRequest": "Створити PR/MR",
@@ -419,7 +441,6 @@
     "createdSuccess": "PR/MR створено та прив’язано",
     "createFailed": "Не вдалося створити PR/MR",
     "draft": "Чернетка",
-    "ready": "Готово до злиття",
     "open": "Відкрито",
     "merged": "Змерджено",
     "closed": "Закрито",
@@ -433,8 +454,7 @@
       "failed": "Помилка",
       "canceled": "Скасовано",
       "skipped": "Пропущено"
-    },
-    "repositoryIssue": "Задача в {provider}"
+    }
   },
   "documents": {
     "title": "Документи",
@@ -445,6 +465,7 @@
     "untitled": "Без назви"
   },
   "archived": "Архівовано",
+  "saved": "Збережено",
   "activityHeading": "Активність",
   "feedTabAll": "Усі",
   "feedTabComments": "Коментарі",
@@ -476,7 +497,6 @@
     "state": "Статус",
     "type": "Тип",
     "labels": "Мітки",
-    "labelCount": "{count, plural, one {# мітка} few {# мітки} many {# міток} other {# мітки}}",
     "noMember": "Не задано",
     "pickMember": "Вибрати…",
     "noCandidates": "Нема кого вибрати."
@@ -491,6 +511,10 @@
     "add": "Додати {name} до спостерігачів",
     "remove": "Прибрати {name} зі спостерігачів",
     "watchingCount": "{count, plural, =0 {Ніхто не стежить} one {# спостерігач} few {# спостерігачі} many {# спостерігачів} other {# спостерігача}}"
+  },
+  "favorite": {
+    "add": "Додати до обраного",
+    "remove": "Прибрати з обраного"
   },
   "effects": {
     "cleared": "Очищено",
@@ -559,6 +583,7 @@
     "toolTime": "інструменти {duration}",
     "stepErrors": "{count, plural, one {# помилка} few {# помилки} many {# помилок} other {# помилки}}",
     "modelCall": "Виклик моделі",
+    "thinking": "Міркування",
     "runsCount": "{count, plural, one {# запуск} few {# запуски} many {# запусків} other {# запуску}}",
     "noResultYet": "Результат з’явиться, коли агент відповість.",
     "noResult": "Запуск завершився без відповіді.",
@@ -633,5 +658,6 @@
     "attemptNotRecorded": "Для цієї спроби кроки не записано.",
     "contextTokens": "{size} токенів",
     "tokensSplit": "{input} на вході · {output} на виході"
-  }
+  },
+  "hiddenParents": "Інші батьківські задачі"
 }

@@ -16,7 +16,10 @@ import type { z } from 'zod';
 // configured tools are bound to no credential.
 
 // A field of an integration's credential form. `type` "secret" marks a value stored
-// encrypted and masked in the redacted view; other types are stored in plaintext.
+// encrypted and masked in the redacted view; other types are stored in plaintext. A
+// "url" field decides where the secrets are used: an instance URL, a server address,
+// or the mailbox or tenant they sign in to. The api takes a new value only together
+// with the secrets, and the form shows it as plain text.
 export type ConfigFieldType = 'string' | 'secret' | 'url' | 'number' | 'boolean';
 
 export interface ConfigField {
@@ -27,6 +30,8 @@ export interface ConfigField {
   placeholder?: string;
   // Markdown, shown behind a "?" by the field's label.
   help?: string;
+  // The section of the form the field is listed under.
+  group?: string;
 }
 
 // A resolved credential: the decrypted field values keyed by field key.
@@ -59,6 +64,16 @@ export interface CustomToolEntry {
   inputSchema: z.ZodTypeAny;
   // Runs the tool with the integration's decrypted credential and the model input.
   execute: (credential: ToolConfig, input: Record<string, unknown>) => Promise<unknown>;
+  // execute answers with a ToolFile.
+  returnsFile?: boolean;
+}
+
+// A file a tool hands back. The api opens it the way it opens an attachment: an image
+// reaches the model as the image, a PDF, text or table file as its content.
+export interface ToolFile {
+  filename: string;
+  contentType: string;
+  data: Buffer;
 }
 
 // What the service said about a credential. "rejected" is a clear refusal of the secret.
@@ -73,6 +88,19 @@ export type CredentialCheck = 'valid' | 'rejected' | 'unavailable' | 'unknown';
 export interface IntegrationIcon {
   path: string;
   color?: string;
+}
+
+// A group of an integration's tools that the add-tool dialog lists as an entry of its own,
+// its tools added on the integration's credential like the rest. One integration holds one
+// service, and its groups are the parts people pick apart: the platforms of a scraping
+// service, the apps of one account.
+export interface IntegrationGroup {
+  // The `group` its tools carry.
+  name: string;
+  // What its tools do, in one sentence.
+  description?: string;
+  // Left out, the entry shows the group's first letters.
+  icon?: IntegrationIcon;
 }
 
 // 'tool' by default. A 'service' integration has no tools of its own: its credential is
@@ -93,6 +121,11 @@ export interface Integration {
   // Its tools also run with no credential, on the service's keyless tier.
   credentialOptional?: boolean;
   tools: CustomToolEntry[];
+  // The groups listed apart in the add-tool dialog. A tool of no group named here stays in
+  // the integration's own entry.
+  groups?: IntegrationGroup[];
+  // Listed first in the add-tool dialog, with a star, before the rest by name.
+  recommended?: boolean;
   // Asks the service whether it accepts the credential, with one request that spends
   // nothing. Left out when the service offers no such request.
   verify?: (credential: ToolConfig, signal: AbortSignal) => Promise<CredentialCheck>;
@@ -120,6 +153,8 @@ export interface IntegrationDescriptor {
   credentialSchema: ConfigField[];
   credentialOptional?: boolean;
   tools: ToolDescriptor[];
+  groups?: IntegrationGroup[];
+  recommended?: boolean;
   // Another edition runs it: nothing of it can be added here.
   locked?: boolean;
 }

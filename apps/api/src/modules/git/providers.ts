@@ -4,13 +4,76 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 // recognises a delivery by its headers, verifies it with the credential its
 // platform sends, and normalizes pull request, CI and issue events for the handler.
 
-// A pull request delivery in provider-neutral form. `defaultBranch` is null when
-// the payload does not carry it, which turns off the merged-into-default-branch
-// check for that delivery.
-export type GitProviderKey = 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'bitbucket';
+export const GIT_PROVIDER_KEYS = ['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'] as const;
+export type GitProviderKey = (typeof GIT_PROVIDER_KEYS)[number];
+
+export const PROVIDER_LABEL: Record<GitProviderKey, string> = {
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  gitea: 'Gitea',
+  forgejo: 'Forgejo',
+  bitbucket: 'Bitbucket',
+};
+
+// Where a delivery came from: the host, its name, and the account whose action sent it.
+export interface DeliveryOrigin {
+  key: GitProviderKey;
+  label: string;
+  sender: string | null;
+}
+
+// A source of activity entries an extension of the api adds, such as a public form: its key
+// in `issue_activity.actor_source`, and its name in text that shows no icon.
+export interface ActorSourceDefinition {
+  key: string;
+  label: string;
+}
+
+let extensionSources: ActorSourceDefinition[] = [];
+
+// Replaces the sources an extension adds. An entry of a source taken away keeps it, and shows
+// its author's name alone. A key a repository host or another source has throws.
+export function setActorSources(next: ActorSourceDefinition[] = []): void {
+  const taken = new Set<string>(GIT_PROVIDER_KEYS);
+  for (const one of next) {
+    if (taken.has(one.key)) throw new Error(`Actor source '${one.key}' is taken`);
+    taken.add(one.key);
+  }
+  extensionSources = next;
+}
+
+function sourceLabel(source: string): string | undefined {
+  return (
+    PROVIDER_LABEL[source as GitProviderKey] ??
+    extensionSources.find((one) => one.key === source)?.label
+  );
+}
+
+export function isActorSource(source: string): boolean {
+  return sourceLabel(source) !== undefined;
+}
+
+// An activity entry's actor as one line of text, for places that show no source icon:
+// "octocat (GitHub)".
+export function actorText(name: string | null, source: string | null): string | null {
+  const where = source ? sourceLabel(source) : undefined;
+  return name && where && name !== where ? `${name} (${where})` : name;
+}
+
+// The activity actor for an account on the host, or the host itself when there is none.
+export function hostActor(
+  name: string | null,
+  origin: Pick<DeliveryOrigin, 'key' | 'label'>,
+): { system: string; source: GitProviderKey } {
+  return { system: name ?? origin.label, source: origin.key };
+}
+
 export type PullRequestState = 'open' | 'merged' | 'closed';
 export type PipelineStatus = 'pending' | 'running' | 'success' | 'failed' | 'canceled' | 'skipped';
 
+// A pull request delivery in provider-neutral form. `defaultBranch` is null when
+// the payload does not carry it, which turns off the merged-into-default-branch
+// check for that delivery.
 export interface PullRequestEvent {
   kind: 'pull_request';
   action: 'opened' | 'updated' | 'merged' | 'closed';
@@ -84,10 +147,14 @@ export interface IssueEvent extends IssueSnapshot {
 
 export interface IssueCommentEvent {
   kind: 'issue_comment';
+  action: 'created' | 'edited' | 'deleted';
   repo: string;
   number: number;
+  id: string;
+  // Empty on a deleted comment.
   body: string;
   author: string | null;
+  authorId: string | null;
 }
 
 export type GitEvent =
@@ -105,7 +172,20 @@ export interface GitProvider {
   deliveryId(headers: DeliveryHeaders): string | undefined;
   // The repository the delivery came from, recorded as telemetry for any event.
   repo(payload: unknown): string | undefined;
-  parse(payload: unknown, headers: DeliveryHeaders): GitEvent | null;
+  // The account whose action sent the delivery, null when the payload names none.
+  sender(payload: unknown): string | null;
+  // Bitbucket reports every branch one push created or deleted in a single delivery.
+  parse(payload: unknown, headers: DeliveryHeaders): GitEvent[];
+}
+
+// A parser for a host that sends one event per delivery.
+function single(
+  parse: (payload: unknown, headers: DeliveryHeaders) => GitEvent | null,
+): GitProvider['parse'] {
+  return (payload, headers) => {
+    const event = parse(payload, headers);
+    return event ? [event] : [];
+  };
 }
 
 // An HMAC-SHA256 hex digest of the raw body, with or without the "sha256=" prefix
@@ -173,9 +253,10 @@ interface GithubPayload {
   };
   repository?: { full_name?: string; default_branch?: string; html_url?: string };
   issue?: GithubIssue;
-  comment?: { body?: string | null; user?: { login?: string } };
+  comment?: { id?: number; body?: string | null; user?: { id?: number; login?: string } };
   // Gitea and Forgejo send comments on pull requests as issue_comment too.
   is_pull?: boolean;
+  sender?: { login?: string };
   changes?: { title?: unknown; body?: unknown };
 }
 
@@ -252,21 +333,32 @@ function parseGithubIssue(payload: unknown): IssueEvent | null {
   };
 }
 
+const COMMENT_ACTIONS = ['created', 'edited', 'deleted'] as const;
+
 function parseGithubIssueComment(payload: unknown): IssueCommentEvent | null {
   const { action, issue, comment, repository, is_pull: isPull } = payload as GithubPayload;
-  if (action !== 'created' || isPull || issue?.pull_request || !issue?.number) return null;
-  if (!comment?.body || !repository?.full_name) return null;
+  const commentAction = COMMENT_ACTIONS.find((known) => known === action);
+  if (!commentAction || isPull || issue?.pull_request || !issue?.number) return null;
+  if (!comment?.id || !repository?.full_name) return null;
+  if (commentAction !== 'deleted' && !comment.body) return null;
   return {
     kind: 'issue_comment',
+    action: commentAction,
     repo: repository.full_name,
     number: issue.number,
-    body: comment.body,
+    id: String(comment.id),
+    body: comment.body ?? '',
     author: comment.user?.login ?? null,
+    authorId: comment.user?.id ? String(comment.user.id) : null,
   };
 }
 
 function githubRepo(payload: unknown): string | undefined {
   return (payload as GithubPayload).repository?.full_name;
+}
+
+function githubSender(payload: unknown): string | null {
+  return (payload as GithubPayload).sender?.login ?? null;
 }
 
 export function pipelineStatus(status: string | undefined): PipelineStatus | null {
@@ -385,7 +477,8 @@ const github: GitProvider = {
   verify: (secret, body, h) => hmacValid(secret, body, h['x-hub-signature-256']),
   deliveryId: (h) => h['x-github-delivery'],
   repo: githubRepo,
-  parse: parseGithubPayload,
+  sender: githubSender,
+  parse: single(parseGithubPayload),
 };
 
 // Gitea and Forgejo send GitHub-shaped payloads under their own headers, plus
@@ -404,7 +497,8 @@ const gitea: GitProvider = {
     ),
   deliveryId: (h) => h['x-forgejo-delivery'] ?? h['x-gitea-delivery'],
   repo: githubRepo,
-  parse: parseGithubPayload,
+  sender: githubSender,
+  parse: single(parseGithubPayload),
 };
 
 interface GitlabPayload {
@@ -440,7 +534,7 @@ interface GitlabPayload {
   merge_request?: { iid?: number; source_branch?: string };
   issue?: { iid?: number; confidential?: boolean };
   labels?: { title?: string }[];
-  user?: { username?: string };
+  user?: { id?: number; username?: string };
   changes?: {
     draft?: { previous?: boolean; current?: boolean };
     title?: unknown;
@@ -480,19 +574,23 @@ function parseGitlabIssue(payload: GitlabPayload): IssueEvent | null {
 }
 
 // GitLab sends a note without an action before 16.x and with 'create' or 'update'
-// after; only a new note becomes a comment.
+// after. It sends nothing when a note is deleted.
 function parseGitlabNote(payload: GitlabPayload): IssueCommentEvent | null {
   const { object_attributes: note, project, issue, user } = payload;
-  if (note?.noteable_type !== 'Issue' || !note.note || !issue?.iid || issue.confidential)
-    return null;
-  if (note.action != null && note.action !== 'create') return null;
+  if (note?.noteable_type !== 'Issue' || !note.note || !note.id || !issue?.iid) return null;
+  if (issue.confidential) return null;
+  const action = note.action == null || note.action === 'create' ? 'created' : note.action;
+  if (action !== 'created' && action !== 'update') return null;
   if (!project?.path_with_namespace) return null;
   return {
     kind: 'issue_comment',
+    action: action === 'update' ? 'edited' : 'created',
     repo: project.path_with_namespace,
     number: issue.iid,
+    id: String(note.id),
     body: note.note,
     author: user?.username ?? null,
+    authorId: user?.id ? String(user.id) : null,
   };
 }
 
@@ -533,7 +631,8 @@ const gitlab: GitProvider = {
   // turn share its value, so it cannot identify a delivery on its own.
   deliveryId: (h) => h['idempotency-key'] ?? h['x-gitlab-event-uuid'],
   repo: (payload) => (payload as GitlabPayload).project?.path_with_namespace,
-  parse: (payload) => {
+  sender: (payload) => (payload as GitlabPayload).user?.username ?? null,
+  parse: single((payload) => {
     const { object_kind: kind, object_attributes: mr, project, changes } = payload as GitlabPayload;
     if (!project?.path_with_namespace) return null;
     if (kind === 'push') {
@@ -603,33 +702,19 @@ const gitlab: GitProvider = {
       defaultBranch: project.default_branch ?? null,
       draft: mr.draft === true || mr.work_in_progress === true,
     };
-  },
+  }),
 };
 
+interface BitbucketRef {
+  type?: string;
+  name?: string;
+  target?: { hash?: string };
+  links?: { html?: { href?: string } };
+}
+
 interface BitbucketPayload {
-  branch?: {
-    name?: string;
-    target?: { hash?: string };
-    links?: { html?: { href?: string } };
-  };
-  // Bitbucket documents branch lifecycle payloads using the same change shape
-  // as a repository push. Some deliveries also expose the branch directly.
-  push?: {
-    changes?: {
-      new?: {
-        type?: string;
-        name?: string;
-        target?: { hash?: string };
-        links?: { html?: { href?: string } };
-      } | null;
-      old?: {
-        type?: string;
-        name?: string;
-        target?: { hash?: string };
-        links?: { html?: { href?: string } };
-      } | null;
-    }[];
-  };
+  actor?: { nickname?: string; display_name?: string };
+  push?: { changes?: { new?: BitbucketRef | null; old?: BitbucketRef | null }[] };
   pullrequest?: {
     id?: number;
     title?: string;
@@ -642,6 +727,30 @@ interface BitbucketPayload {
   repository?: { full_name?: string; mainbranch?: { name?: string } };
 }
 
+// Bitbucket has no branch events: a push reports every reference it changed, with
+// `old` null for a new one and `new` null for a deleted one.
+function parseBitbucketPush(value: BitbucketPayload): BranchEvent[] {
+  const repo = value.repository?.full_name;
+  if (!repo) return [];
+  return (value.push?.changes ?? []).flatMap((change): BranchEvent[] => {
+    const created = !change.old && change.new?.type === 'branch';
+    const deleted = !change.new && change.old?.type === 'branch';
+    const ref = created ? change.new : deleted ? change.old : null;
+    if (!ref?.name) return [];
+    return [
+      {
+        kind: 'branch',
+        action: created ? 'created' : 'deleted',
+        repo,
+        branch: ref.name,
+        url: httpUrl(ref.links?.html?.href),
+        headSha: created ? (ref.target?.hash ?? null) : null,
+        defaultBranch: value.repository?.mainbranch?.name ?? null,
+      },
+    ];
+  });
+}
+
 const bitbucket: GitProvider = {
   key: () => 'bitbucket',
   label: () => 'Bitbucket',
@@ -651,32 +760,21 @@ const bitbucket: GitProvider = {
   verify: (secret, body, h) => hmacValid(secret, body, h['x-hub-signature']),
   deliveryId: (h) => h['x-request-uuid'] ?? h['x-request-id'],
   repo: (payload) => (payload as BitbucketPayload).repository?.full_name,
+  sender: (payload) => {
+    const actor = (payload as BitbucketPayload).actor;
+    return actor?.nickname ?? actor?.display_name ?? null;
+  },
   parse: (payload, headers) => {
     const key = headers['x-event-key'];
-    if (key === 'repo:branch_created' || key === 'repo:branch_deleted') {
-      const value = payload as BitbucketPayload;
-      const deleted = key === 'repo:branch_deleted';
-      const change = value.push?.changes?.[0];
-      const branch = value.branch ?? (deleted ? change?.old : change?.new);
-      if (!branch?.name || !value.repository?.full_name) return null;
-      return {
-        kind: 'branch',
-        action: deleted ? 'deleted' : 'created',
-        repo: value.repository.full_name,
-        branch: branch.name,
-        url: httpUrl(branch.links?.html?.href),
-        headSha: deleted ? null : (branch.target?.hash ?? null),
-        defaultBranch: value.repository.mainbranch?.name ?? null,
-      };
-    }
+    if (key === 'repo:push') return parseBitbucketPush(payload as BitbucketPayload);
     const opened = key === 'pullrequest:created';
     const merged = key === 'pullrequest:fulfilled';
     const closed = key === 'pullrequest:rejected';
     const updated = key === 'pullrequest:updated';
-    if (!opened && !merged && !closed && !updated) return null;
+    if (!opened && !merged && !closed && !updated) return [];
     const { pullrequest: pr, repository } = payload as BitbucketPayload;
-    if (!pr?.id || !repository?.full_name) return null;
-    return {
+    if (!pr?.id || !repository?.full_name) return [];
+    const event: PullRequestEvent = {
       kind: 'pull_request',
       action: merged ? 'merged' : closed ? 'closed' : opened ? 'opened' : 'updated',
       number: pr.id,
@@ -692,6 +790,7 @@ const bitbucket: GitProvider = {
       defaultBranch: repository.mainbranch?.name ?? null,
       draft: pr.draft === true,
     };
+    return [event];
   },
 };
 

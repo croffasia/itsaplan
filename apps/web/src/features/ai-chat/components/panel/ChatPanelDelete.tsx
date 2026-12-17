@@ -10,7 +10,7 @@ export function ChatPanelDelete({
   onDeleted,
   onClose,
 }: {
-  projectKey: string;
+  projectKey: string | null;
   thread: AiChatThread;
   onDeleted: () => void;
   onClose: () => void;

@@ -1,4 +1,6 @@
-import { ArrowDownUp, Layers } from 'lucide-react';
+import { useIconHover } from '@animateicons/react';
+import { ArrowDownUpIcon } from '@animateicons/react/lucide/arrow-down-up-icon';
+import { LayersIcon } from '@animateicons/react/lucide/layers-icon';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -23,6 +25,8 @@ export default function IssueActivityToolbar({
 }) {
   const t = useTranslations('issue');
   const counts = useFeedCountsQuery(issueId).data;
+  const statusIcon = useIconHover();
+  const orderIcon = useIconHover();
 
   return (
     <div className="flex items-center gap-2">
@@ -51,9 +55,10 @@ export default function IssueActivityToolbar({
             aria-pressed={view.grouped}
             title={t('feedGroupByStatus')}
             onClick={() => view.setGrouped(!view.grouped)}
+            {...statusIcon.triggerProps}
             className="h-7 gap-1.5 px-2 text-xs text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
           >
-            <Layers className="size-3.5" />
+            <LayersIcon ref={statusIcon.ref} size={14} />
             {t('feedStatus')}
           </Button>
           <Button
@@ -61,9 +66,10 @@ export default function IssueActivityToolbar({
             size="sm"
             title={t('feedChangeOrder')}
             onClick={() => view.setOrder(view.order === 'desc' ? 'asc' : 'desc')}
+            {...orderIcon.triggerProps}
             className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
           >
-            <ArrowDownUp className="size-3.5" />
+            <ArrowDownUpIcon ref={orderIcon.ref} size={14} />
             {t(view.order === 'desc' ? 'feedNewest' : 'feedOldest')}
           </Button>
         </>

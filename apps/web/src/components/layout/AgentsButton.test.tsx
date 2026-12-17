@@ -48,6 +48,8 @@ async function renderButton({
     permissions: { ai_agents: { read: readsAgents } },
   };
   client.setQueryData(qk.runningRuns('eng.RUN'), { running });
+  client.setQueryData(qk.projects, []);
+  client.setQueryData(qk.workspaces, []);
   const { default: AgentsButton } = await import('./AgentsButton');
   await act(async () =>
     root.render(
@@ -55,7 +57,7 @@ async function renderButton({
         <SyncProvider>
           <NextIntlClientProvider locale="en" timeZone="UTC" messages={{ nav }}>
             <ShellCtx.Provider value={{ project } as unknown as ShellContext}>
-              <AgentsButton open={false} onToggle={() => {}} />
+              <AgentsButton open={false} home={false} onToggle={() => {}} />
             </ShellCtx.Provider>
           </NextIntlClientProvider>
         </SyncProvider>

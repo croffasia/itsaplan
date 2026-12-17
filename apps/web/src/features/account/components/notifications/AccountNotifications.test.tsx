@@ -12,6 +12,7 @@ import type {
   AccountNotificationPreferencesPatch,
   NotificationPreferences,
 } from '@/lib/api/endpoints/notificationPreferences';
+import type { DiscordAccount } from '@/lib/api/endpoints/discord';
 import type { SlackAccount } from '@/lib/api/endpoints/slack';
 import type { TelegramAccount } from '@/lib/api/endpoints/telegram';
 import account from '../../../../../messages/en/account.json';
@@ -42,6 +43,7 @@ const none: NotificationPreferences = {
   emailEvents: off,
   telegramEvents: off,
   slackEvents: off,
+  discordEvents: off,
   pushEvents: off,
 };
 const assignedByEmail = { ...none, emailEvents: { ...off, assigned: true } };
@@ -61,6 +63,7 @@ let restoreSession: () => void;
 let stored: AccountNotificationPreferences;
 let telegram: TelegramAccount;
 let slack: SlackAccount[];
+let discord: DiscordAccount;
 let devices: number;
 // Refuses every request for the preferences.
 let down: boolean;
@@ -73,7 +76,8 @@ const project = (
   name: string,
   preferences: NotificationPreferences | null,
   slackTeamId: string | null = null,
-) => ({ id, name, team: { id: 1, name: 'Product' }, slackTeamId, preferences });
+  discord = false,
+) => ({ id, name, team: { id: 1, name: 'Product' }, slackTeamId, discord, preferences });
 
 function store(patch: AccountNotificationPreferencesPatch) {
   stored = {
@@ -176,6 +180,7 @@ beforeEach(async () => {
   };
   telegram = { botUsername: null, link: null };
   slack = [];
+  discord = { available: false, link: null };
   devices = 0;
   down = false;
   held = Promise.resolve();
@@ -194,6 +199,7 @@ beforeEach(async () => {
     }
     if (pathname === '/telegram/account') return Response.json(telegram);
     if (pathname === '/slack/accounts') return Response.json(slack);
+    if (pathname === '/discord/account') return Response.json(discord);
     if (pathname === '/push/config')
       return Response.json({ enabled: devices > 0, publicKey: devices > 0 ? 'key' : null });
     if (pathname === '/push/subscriptions')
@@ -243,7 +249,7 @@ describe('AccountNotificationsPage', () => {
     await click(button(labels.defaults));
 
     assert.ok(box(labels.defaults, labels.events.assigned, labels.email));
-    for (const channel of [labels.telegram, labels.slack, labels.push])
+    for (const channel of [labels.telegram, labels.slack, labels.discord, labels.push])
       assert.equal(box(labels.defaults, labels.events.assigned, channel), null);
   });
 
@@ -285,6 +291,33 @@ describe('AccountNotificationsPage', () => {
     assert.ok(text().includes('Not connected to Acme'));
     assert.ok(button(labels.connectChannel.replace('{channel}', labels.slack)));
     assert.equal(box('Billing', labels.events.assigned, labels.slack), null);
+  });
+
+  it('has a Discord column only in a project that sends to Discord', async () => {
+    discord = {
+      available: true,
+      link: { username: 'ann', name: 'Ann', linkedAt: '2026-11-24T00:00:00.000Z' },
+    };
+    stored.projects = [
+      project(1, 'Billing', null, null, true),
+      project(2, 'Mobile', null, null, false),
+    ];
+    await render();
+    await click(button('Billing'));
+    await click(button('Mobile'));
+
+    assert.ok(box('Billing', labels.events.assigned, labels.discord));
+    assert.equal(box('Mobile', labels.events.assigned, labels.discord), null);
+  });
+
+  it('offers to connect Discord, without a column until then', async () => {
+    discord = { available: true, link: null };
+    stored.projects = [project(1, 'Billing', null, null, true)];
+    await render();
+    await click(button('Billing'));
+
+    assert.ok(button(labels.connectChannel.replace('{channel}', labels.discord)));
+    assert.equal(box('Billing', labels.events.assigned, labels.discord), null);
   });
 
   it('gives a project settings of its own from the defaults when a checkbox changes', async () => {

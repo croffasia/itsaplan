@@ -1,15 +1,25 @@
 import { isDeepStrictEqual } from 'node:util';
-import { db, issue, projectAction } from '@repo/db';
+import { db, projectAction } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
+import type { AuthUser } from '#shared/access';
 import { HttpError, iso, num } from '#shared/lib';
-import { assertIssueLabels, setIssueLabels, updateIssue } from '#modules/issues/service';
+import { assertIssueLabels, getIssue, setIssueLabels, updateIssue } from '#modules/issues/service';
 import { columnAutoAssignee } from '#modules/columns/service';
 import { getAssignmentEligibility } from '#modules/members/service';
 import { actionEffectValidator, type ActionEffect } from './model';
+import {
+  checkBlocks,
+  actionOffered,
+  runBlocks,
+  validateBlocks,
+  type ActionBlocks,
+  type ActionInputs,
+} from './extensions';
 
 // Manual actions: saved macros on a project. condition is a filter set deciding
 // which issues the action applies to (empty = always); effect is a partial issue
-// patch. The saved definition is stored verbatim and validated when run.
+// patch; extensions are the blocks the api's extensions keep on it (./extensions.ts). The
+// condition and the effect are stored verbatim and validated when run.
 
 export interface ActionRow {
   id: number;
@@ -18,6 +28,7 @@ export interface ActionRow {
   icon: string;
   condition: unknown;
   effect: unknown;
+  extensions: ActionBlocks;
   position: number;
   createdAt: string;
 }
@@ -30,6 +41,7 @@ function mapAction(row: typeof projectAction.$inferSelect): ActionRow {
     icon: row.icon,
     condition: row.condition,
     effect: row.effect,
+    extensions: row.extensions as ActionBlocks,
     position: num(row.position),
     createdAt: iso(row.createdAt),
   };
@@ -44,15 +56,38 @@ export async function listActions(projectId: number): Promise<ActionRow[]> {
   return rows.map(mapAction);
 }
 
+// The project's actions the extensions offer this person, for the issue quick actions.
+export async function listQuickActions(projectId: number, user: AuthUser): Promise<ActionRow[]> {
+  const actions = await listActions(projectId);
+  const offered = await Promise.all(
+    actions.map((action) => actionOffered({ projectId, user, action })),
+  );
+  return actions.filter((_, i) => offered[i]);
+}
+
 // New actions go to the end of the list (max position + 1). condition/effect are
-// stored verbatim in the jsonb columns.
+// stored verbatim in the jsonb columns; each block of the extensions is checked by its
+// extension, as the caller saves it.
 export async function createAction(input: {
   projectId: number;
+  user: AuthUser;
   name: string;
   icon?: string;
   condition?: unknown;
   effect?: unknown;
+  extensions?: ActionBlocks;
 }): Promise<ActionRow> {
+  await validateBlocks({
+    projectId: input.projectId,
+    user: input.user,
+    action: {
+      id: null,
+      name: input.name,
+      condition: input.condition ?? {},
+      effect: input.effect ?? {},
+      extensions: input.extensions ?? {},
+    },
+  });
   const [{ pos }] = await db
     .select({ pos: sql<number>`COALESCE(MAX(${projectAction.position}) + 1, 0)` })
     .from(projectAction)
@@ -65,6 +100,7 @@ export async function createAction(input: {
       icon: input.icon ?? '',
       condition: input.condition ?? {},
       effect: input.effect ?? {},
+      extensions: input.extensions ?? {},
       position: Number(pos),
     })
     .returning();
@@ -80,18 +116,15 @@ export async function applyAction(
   projectId: number,
   issueId: number,
   actionId: number,
-  actorUserId: string,
-  confirmedEffect: ActionEffect,
+  actor: AuthUser,
+  confirmed: { effect: ActionEffect; extensions?: ActionBlocks; inputs?: ActionInputs },
 ) {
   const action = await getAction(actionId);
   if (!action || action.projectId !== projectId) throw new HttpError(404, 'Action not found');
   const effect = actionEffectValidator.safeParse(action.effect);
   if (!effect.success) throw new HttpError(400, 'Invalid action effect');
-  const [current] = await db
-    .select({ columnId: issue.columnId })
-    .from(issue)
-    .where(and(eq(issue.id, issueId), eq(issue.projectId, projectId)));
-  if (!current) throw new HttpError(404, 'Issue not found');
+  const current = await getIssue(issueId);
+  if (!current || current.projectId !== projectId) throw new HttpError(404, 'Issue not found');
 
   const { assigneeUserId, ...otherFields } = effect.data;
   const effective: ActionEffect = otherFields;
@@ -107,7 +140,13 @@ export async function applyAction(
     if (autoAssignee) effective.assigneeUserId = autoAssignee;
   }
 
-  if (!isDeepStrictEqual(effective, confirmedEffect)) {
+  const context = { projectId, user: actor, action };
+  // Before the comparison, so someone the action is not offered to learns nothing of it.
+  await checkBlocks({ ...context, issue: current }, confirmed.inputs);
+  if (
+    !isDeepStrictEqual(effective, confirmed.effect) ||
+    !isDeepStrictEqual(action.extensions, confirmed.extensions ?? {})
+  ) {
     throw new HttpError(
       409,
       'Action changes are out of date. Open the action again to review them.',
@@ -117,22 +156,48 @@ export async function applyAction(
 
   const { labelIds, ...patch } = effective;
   await assertIssueLabels(projectId, labelIds);
-  const updated = await updateIssue(issueId, patch, actorUserId, { skipAutoAssignee: true });
+  // An action of blocks alone changes no field, so the issue is not written.
+  const writes = Object.keys(patch).length > 0 || labelIds !== undefined;
+  const updated = writes
+    ? await updateIssue(issueId, patch, actor.id, { skipAutoAssignee: true })
+    : current;
   if (!updated) throw new HttpError(404, 'Issue not found');
   if (labelIds) {
-    await setIssueLabels(projectId, issueId, labelIds, actorUserId);
+    await setIssueLabels(projectId, issueId, labelIds, actor.id);
     updated.labelIds = labelIds;
   }
+  await runBlocks({ ...context, issue: updated }, confirmed.inputs, writes);
   return updated;
 }
 
-// Updates only the provided fields. condition/effect are replaced wholesale (not
-// merged), since the UI always sends the full blob.
+// Updates only the provided fields. condition/effect/extensions are replaced wholesale
+// (not merged), since the UI always sends the full blob. Of the extensions, only a block
+// that changed is checked, as the one saving it.
 export async function updateAction(
   id: number,
-  patch: { name?: string; icon?: string; condition?: unknown; effect?: unknown },
+  user: AuthUser,
+  patch: {
+    name?: string;
+    icon?: string;
+    condition?: unknown;
+    effect?: unknown;
+    extensions?: ActionBlocks;
+  },
 ): Promise<ActionRow | null> {
   const set: Partial<typeof projectAction.$inferInsert> = {};
+  if (patch.extensions !== undefined) {
+    const saved = await getAction(id);
+    if (!saved) return null;
+    const action = {
+      id,
+      name: patch.name ?? saved.name,
+      condition: patch.condition ?? saved.condition,
+      effect: patch.effect ?? saved.effect,
+      extensions: patch.extensions,
+    };
+    await validateBlocks({ projectId: saved.projectId, user, action }, saved.extensions);
+    set.extensions = patch.extensions;
+  }
   if (patch.name !== undefined) set.name = patch.name;
   if (patch.icon !== undefined) set.icon = patch.icon;
   if (patch.condition !== undefined) set.condition = patch.condition;

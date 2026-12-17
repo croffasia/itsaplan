@@ -6,7 +6,7 @@
     "accounts": "關聯帳號",
     "security": "安全",
     "api-keys": "API 金鑰",
-    "invitations": "Invitations"
+    "invitations": "邀請"
   },
   "godGroups": {
     "management": "管理",
@@ -61,6 +61,10 @@
     "slack": {
       "label": "Slack",
       "description": "以 Slack 私訊傳送通知。"
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "以 Discord 私訊傳送通知。"
     },
     "email": {
       "label": "郵件服務供應商",
@@ -125,8 +129,8 @@
       "description": "將專案事件傳送到外部 URL，並使用每個 Webhook 獨立的金鑰簽章。"
     },
     "forms": {
-      "label": "表單",
-      "description": "任何持有連結的人都能在這裡建立工作項目。"
+      "label": "請求",
+      "description": "團隊外的人如何向專案提交請求。"
     },
     "git": {
       "label": "存放庫",
@@ -142,7 +146,7 @@
     }
   },
   "previews": {
-    "available": "可在 Cloud 和自託管 Pro 版中使用。",
+    "available": "可在 It's a Plan Pro 中使用。",
     "dashboard": {
       "title": "儀表板",
       "description": "此工作區中各團隊和專案的動態。",
@@ -211,20 +215,21 @@
       }
     },
     "forms": {
-      "new": "新增表單",
-      "columns": {
-        "form": "表單",
-        "link": "連結"
+      "channels": "管道",
+      "channelsHint": "連結或你網站上的表單，或 API。",
+      "queueHint": "專案頁面，用於回覆請求並將其轉為工作項目。",
+      "queueTabs": {
+        "queued": "待處理",
+        "snoozed": "已延後",
+        "decided": "已處理"
       },
-      "enabled": "接收請求",
-      "tabs": {
-        "form": "表單",
-        "questions": "問題",
-        "issue": "工作項目",
-        "design": "外觀"
+      "dock": {
+        "reply": "回覆",
+        "accept": "接受",
+        "merge": "合併",
+        "decline": "拒絕",
+        "snooze": "稍後提醒"
       },
-      "questionsHint": "一律會詢問姓名和電子郵件。",
-      "preview": "預覽",
       "name": "你的姓名",
       "email": "電子郵件"
     },
@@ -253,7 +258,7 @@
       "description": "讓人向此工作區的專案提出請求並追蹤的頁面。",
       "general": "一般",
       "forms": "公開表單",
-      "formsHint": "此工作區的專案可以發布任何持有連結的人都能填寫的表單。關閉後，這些表單和入口網站將無法開啟，專案設定中的表單區段也會隱藏；不會刪除任何內容。",
+      "formsHint": "此工作區的專案可以發布任何持有連結的人都能填寫的表單。關閉後，這些表單和入口網站將無法開啟，專案設定中的請求區段也會隱藏；不會刪除任何內容。",
       "name": "名稱",
       "nameHint": "人們在入口網站及其郵件中看到的名稱，代替工作區名稱。留空則顯示工作區名稱。",
       "address": "網址",
@@ -263,6 +268,28 @@
       "logoHint": "在入口網站和表單上代替入口網站名稱顯示。一個標誌可用於兩種主題。",
       "light": "淺色主題",
       "dark": "深色主題"
+    },
+    "documentTemplates": {
+      "title": "範本",
+      "description": "工作區中每個專案都能使用的頁面範本和區塊。只有工作區的所有者和管理員能看到此頁面。",
+      "pages": "頁面範本",
+      "pagesPlans": "It's a Plan Pro 的 Team 和 Pro 方案，以及 It's a Plan Cloud 的所有方案中可用。",
+      "blocks": "區塊",
+      "blocksPlans": "It's a Plan Pro 的 Pro 方案，以及 It's a Plan Cloud 的 Business 方案中可用。",
+      "columns": {
+        "name": "名稱",
+        "offeredIn": "可用範圍",
+        "updatedBy": "修改者",
+        "updated": "修改時間"
+      },
+      "samples": {
+        "meeting": "會議紀錄",
+        "brief": "專案簡介",
+        "postmortem": "事故檢討",
+        "decision": "決策紀錄",
+        "risks": "風險與因應措施",
+        "checklist": "發布檢查清單"
+      }
     }
   }
 }

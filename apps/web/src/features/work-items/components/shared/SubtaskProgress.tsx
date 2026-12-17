@@ -7,11 +7,12 @@ import { type Maps } from '@/utils/project';
 import { subtaskProgress } from '@/utils/subtasks';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useSubtasks } from '../../context/useSubtasks';
+import { useListedSubtasks, useSubtasks } from '../../context/useSubtasks';
 
 // How far an issue's subtasks have got, shown next to its title on its row or
 // subtask row. With onToggle it also folds the subtask rows away, which is what the
-// chevron says. Renders nothing when the issue has no subtasks, when
+// chevron says; with no rows listed there is nothing to fold and no chevron. Renders
+// nothing when the issue has no subtasks, when
 // every one of them is canceled, or while the Subtasks display option is off.
 export function SubtaskProgress({
   issueId,
@@ -26,6 +27,7 @@ export function SubtaskProgress({
 }) {
   const t = useTranslations('workItems');
   const subtasks = useSubtasks(issueId);
+  const listed = useListedSubtasks(issueId, maps.columnById);
   const { done, total } = subtaskProgress(subtasks, maps.columnById);
   const hover = useIconHover({
     trigger: [
@@ -48,7 +50,7 @@ export function SubtaskProgress({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        {onToggle ? (
+        {onToggle && listed.length > 0 ? (
           <button
             type="button"
             {...hover.trigger}

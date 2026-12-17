@@ -6,7 +6,7 @@
     "accounts": "Akun",
     "security": "Keamanan",
     "api-keys": "Kunci API",
-    "invitations": "Invitations"
+    "invitations": "Undangan"
   },
   "godGroups": {
     "management": "Manajemen",
@@ -61,6 +61,10 @@
     "slack": {
       "label": "Slack",
       "description": "Mengirim notifikasi sebagai pesan langsung Slack."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Mengirim notifikasi sebagai pesan langsung Discord."
     },
     "email": {
       "label": "Penyedia email",
@@ -125,8 +129,8 @@
       "description": "Kirim peristiwa proyek ke URL eksternal, ditandatangani dengan rahasia per-webhook."
     },
     "forms": {
-      "label": "Formulir",
-      "description": "Siapa saja yang punya tautan bisa membuat issue di sini."
+      "label": "Permintaan",
+      "description": "Cara orang di luar tim mengirim permintaan ke proyek."
     },
     "git": {
       "label": "Repositori",
@@ -142,7 +146,7 @@
     }
   },
   "previews": {
-    "available": "Tersedia di Cloud dan Pro self-hosted.",
+    "available": "Tersedia di It's a Plan Pro.",
     "dashboard": {
       "title": "Dasbor",
       "description": "Aktivitas tim dan proyek di workspace ini.",
@@ -211,20 +215,21 @@
       }
     },
     "forms": {
-      "new": "Formulir baru",
-      "columns": {
-        "form": "Formulir",
-        "link": "Tautan"
+      "channels": "Kanal",
+      "channelsHint": "Formulir di tautan atau di situs Anda, atau API.",
+      "queueHint": "Halaman proyek untuk membalas permintaan dan menjadikannya issue.",
+      "queueTabs": {
+        "queued": "Menunggu",
+        "snoozed": "Ditunda",
+        "decided": "Diputuskan"
       },
-      "enabled": "Menerima permintaan",
-      "tabs": {
-        "form": "Formulir",
-        "questions": "Pertanyaan",
-        "issue": "Issue",
-        "design": "Tampilan"
+      "dock": {
+        "reply": "Balas",
+        "accept": "Terima",
+        "merge": "Gabungkan",
+        "decline": "Tolak",
+        "snooze": "Tunda"
       },
-      "questionsHint": "Nama dan email selalu ditanyakan.",
-      "preview": "Pratinjau",
       "name": "Nama Anda",
       "email": "Email"
     },
@@ -253,7 +258,7 @@
       "description": "Halaman tempat orang mengirim permintaan ke proyek ruang kerja ini dan mengikutinya.",
       "general": "Umum",
       "forms": "Formulir publik",
-      "formsHint": "Proyek di ruang kerja ini bisa menerbitkan formulir yang diisi siapa saja yang punya tautan. Jika dimatikan, formulir dan portalnya tidak lagi terbuka dan bagian Formulir hilang dari pengaturan proyek; tidak ada yang dihapus.",
+      "formsHint": "Proyek di ruang kerja ini bisa menerbitkan formulir yang diisi siapa saja yang punya tautan. Jika dimatikan, formulir dan portalnya tidak lagi terbuka dan bagian Permintaan hilang dari pengaturan proyek; tidak ada yang dihapus.",
       "name": "Nama",
       "nameHint": "Yang dilihat orang di portal dan emailnya sebagai pengganti nama ruang kerja. Kosong menampilkan nama ruang kerja.",
       "address": "Alamat",
@@ -263,6 +268,28 @@
       "logoHint": "Ditampilkan di portal dan formulir sebagai pengganti nama portal. Satu logo berlaku untuk kedua tema.",
       "light": "Tema terang",
       "dark": "Tema gelap"
+    },
+    "documentTemplates": {
+      "title": "Templat",
+      "description": "Templat halaman dan blok yang bisa menjadi titik awal setiap proyek di workspace. Hanya pemilik dan admin workspace yang melihat halaman ini.",
+      "pages": "Templat halaman",
+      "pagesPlans": "Di It's a Plan Pro pada paket Team dan Pro, serta di semua paket It's a Plan Cloud.",
+      "blocks": "Blok",
+      "blocksPlans": "Di It's a Plan Pro pada paket Pro, serta pada paket Business di It's a Plan Cloud.",
+      "columns": {
+        "name": "Nama",
+        "offeredIn": "Tersedia di",
+        "updatedBy": "Diubah oleh",
+        "updated": "Diubah"
+      },
+      "samples": {
+        "meeting": "Catatan rapat",
+        "brief": "Ringkasan proyek",
+        "postmortem": "Postmortem insiden",
+        "decision": "Catatan keputusan",
+        "risks": "Risiko dan mitigasi",
+        "checklist": "Daftar periksa rilis"
+      }
     }
   }
 }

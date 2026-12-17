@@ -75,7 +75,10 @@ describe('readActivity', () => {
   it('counts the use of the last 24 hours, and people over 7 and 30 days', async () => {
     const before = await readActivity();
 
-    const [ws] = await db.insert(workspace).values({ name: 'Activity' }).returning();
+    const [ws] = await db
+      .insert(workspace)
+      .values({ name: 'Activity', slug: `activity-${crypto.randomUUID()}` })
+      .returning();
     const [busyTeam] = await db
       .insert(team)
       .values({ workspaceId: ws!.id, name: 'Busy' })
@@ -105,7 +108,10 @@ describe('readActivity', () => {
       actorUserId: null,
       action: 'archived',
     });
-    await db.insert(projectDocument).values({ projectId: documented.projectId, title: 'Notes' });
+    await db.insert(projectDocument).values([
+      { workspaceId: ws!.id, projectId: documented.projectId, title: 'Notes' },
+      { workspaceId: ws!.id, teamId: quietTeam!.id, title: 'Team notes' },
+    ]);
 
     await db.insert(issueStatus).values([
       { issueId: await makeIssue(quiet, internalUser), stateType: 'completed' },
@@ -113,7 +119,7 @@ describe('readActivity', () => {
       { issueId: await makeIssue(quiet), stateType: 'completed', enteredAt: ago(2 * DAY) },
     ]);
 
-    const run = { projectId: commented.projectId, prompt: 'Work' };
+    const run = { projectId: commented.projectId, prompt: 'Work', threadId: 'run:test' };
     await db.insert(agentRun).values([
       { ...run, agentId: internal, trigger: 'mention' },
       { ...run, agentId: internal, trigger: 'delegation' },

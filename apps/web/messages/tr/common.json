@@ -35,7 +35,9 @@
   "fullscreen": "Tam ekran",
   "exitFullscreen": "Tam ekrandan çık",
   "resizePropertiesPanel": "Özellikler panelini yeniden boyutlandır",
+  "resizeIssuePanel": "İş paneli boyutunu değiştir",
   "resizeTitleColumn": "Başlık sütununu yeniden boyutlandır",
+  "today": "Bugün",
   "openGeneralSettings": "Genel ayarları aç",
   "noSectionAccess": "Bu bölüme erişiminiz yok.",
   "brandSubtitle": "İşleri bir pano üzerinde planlayın. Projelerinizi açmak için giriş yapın.",
@@ -60,13 +62,16 @@
         "toggle": "Kenar çubuğunu göster veya gizle"
       },
       "chat": {
-        "toggle": "Yapay zekâ sohbetini göster veya gizle"
+        "toggle": "Yapay zekâ sohbetini göster veya gizle",
+        "stop": "Ajanın yanıtını durdur"
       },
       "runs": {
         "toggle": "Ajan çalıştırmalarını göster veya gizle"
       },
       "issue": {
-        "new": "Yeni iş"
+        "new": "Yeni iş",
+        "next": "Yan panelde sonraki işi aç",
+        "prev": "Yan panelde önceki işi aç"
       },
       "initiative": {
         "new": "Yeni girişim"
@@ -79,6 +84,9 @@
       },
       "board": {
         "select-all": "Panodaki tüm işleri seç"
+      },
+      "filter": {
+        "open": "Filtre menüsünü aç"
       }
     },
     "conflict": "{command} komutu da bunu kullanıyor. İkisinden birini değiştirin."
@@ -90,6 +98,7 @@
     "send": "Gönder",
     "sendHint": "Göndermek için Enter, yeni satır için ⌘/Ctrl+Enter",
     "stop": "Durdur",
+    "stopHint": "Durdurmak için Esc",
     "stopped": "Durduruldu",
     "loadingEarlier": "Önceki mesajlar yükleniyor…",
     "messages": "Sohbet mesajları",
@@ -177,6 +186,7 @@
   "removeFilter": "{filter} filtresini kaldır",
   "search": "Ara",
   "nothingFound": "Sonuç bulunamadı",
+  "findProject": "Proje bul",
   "shownFilters": "Gösterilenler:",
   "copy": "Kopyala",
   "copied": "Kopyalandı",
@@ -199,6 +209,17 @@
   "toggleSidebar": "Kenar çubuğunu aç/kapat",
   "system": "Sistem",
   "genericError": "Bir sorun oluştu",
+  "checklistGate": {
+    "title": "{column} durumuna taşı",
+    "rule": "Bu projede bir iş, kontrol listeleri bitmeden kapanmaz. Biten maddeleri işaretleyin.",
+    "ruleMany": "Bazı işlerde açık maddeler var. Bitenleri işaretleyin veya hazır olanları şimdi taşıyın.",
+    "left": "{count} madde kaldı",
+    "allTicked": "Tüm maddeler işaretli",
+    "issueLeft": "{count} kaldı",
+    "ready": "Hazır",
+    "moveReady": "Hazırları taşı ({count})",
+    "moveAll": "Tümünü taşı ({count})"
+  },
   "commandPalette": "Komut paleti",
   "commandPaletteHint": "Çalıştırmak için bir komut arayın…",
   "scrollToEnd": "Sona kaydır",
@@ -206,6 +227,10 @@
   "editor": {
     "linkUrl": "Bağlantı URL'si",
     "codeBlock": "Kod bloğu",
+    "diagram": "Diyagram",
+    "diagramCode": "Kod",
+    "diagramView": "Diyagram",
+    "diagramError": "Diyagram çizilemedi:",
     "table": "Tablo",
     "tableAddRow": "Satır ekle",
     "tableDeleteRow": "Satır sil",
@@ -217,6 +242,8 @@
     "noImages": "Henüz görsel eklenmedi. Ekler panelinden bir görsel yükleyin veya doğrudan düzenleyicinin üzerine bırakın.",
     "image": "Görsel",
     "linkPreview": "Bağlantı önizlemesi",
+    "personCard": "Kişi kartı",
+    "openIssues": "{count, plural, other {# açık iş}}",
     "loadingPreview": "Önizleme yükleniyor…",
     "previewUnavailable": "Önizleme mevcut değil. Sayfayı görüntülemek için bağlantıyı açın.",
     "internalPage": "ItsAPlan sayfası",
@@ -340,5 +367,29 @@
     "redirectUrlHint": "Slack'te OAuth & Permissions → Redirect URLs altına ekleyin.",
     "workspace": "Slack çalışma alanı",
     "workspaceHint": "Uygulamanın yüklü olduğu Slack çalışma alanı. Yalnızca bu çalışma alanındaki hesaplar bağlanabilir."
+  },
+  "discordApp": {
+    "setup": "discord.com/developers/applications adresinde bir uygulama oluşturun. Bot jetonunu Bot sayfasından, istemci parolasını OAuth2'den kopyalayın ve Redirect URL'yi de OAuth2'ye ekleyin. Ardından botu Discord sunucunuza ekleyin: bot yalnızca kendisiyle aynı sunucuda olan kişilere mesaj gönderebilir.",
+    "botToken": "Bot jetonu (token)",
+    "botTokenHint": "Uygulamanın Bot sayfasında. Discord, kaydettiğinizde jetonu doğrular.",
+    "clientSecret": "İstemci Parolası (Client Secret)",
+    "clientSecretHint": "OAuth2 altında. Üyeler Discord hesaplarını bununla bağlar.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Discord'da OAuth2 → Redirects altına ekleyin.",
+    "application": "Discord uygulaması",
+    "applicationHint": "Bot jetonunun ait olduğu uygulama. Üyeler bağlanırken uygulamanın adını görür."
+  },
+  "fromHost": "{host} kaynaklı",
+  "findTeam": "Ekip bul",
+  "avatar": {
+    "title": "Avatar",
+    "upload": "Yükle",
+    "change": "Değiştir",
+    "uploading": "Yükleniyor…",
+    "updated": "Profil resmi güncellendi",
+    "removed": "Profil resmi kaldırıldı",
+    "tooLarge": "Görsel boyutu {mb} MB sınırını aşıyor",
+    "formats": "PNG, JPEG, GIF, WebP veya AVIF.",
+    "maxSize": "En fazla {mb} MB."
   }
 }

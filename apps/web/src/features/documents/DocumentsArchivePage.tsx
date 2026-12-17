@@ -4,12 +4,13 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { useShell } from '@/context/shellContext';
+import { useDocumentSpace } from './context/documentSpace';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useDocumentPermissions } from './hooks/useDocumentPermissions';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useSession } from '@/lib/auth-client';
 import { EmptyState } from '@/components/common/page/EmptyState';
+import PageHeader from '@/components/common/page/PageHeader';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import DocumentDeleteDialog from './components/DocumentDeleteDialog';
 import DocumentTopBar from './components/DocumentTopBar';
@@ -17,34 +18,27 @@ import DocumentsArchiveRow from './components/archive/DocumentsArchiveRow';
 import DocumentsArchiveTable from './components/archive/DocumentsArchiveTable';
 import DocumentsCrumbs from './components/DocumentsCrumbs';
 import DocumentsState from './components/DocumentsState';
-import {
-  useDeleteDocument,
-  useDocumentsQuery,
-  useRestoreDocument,
-} from './services/documents.service';
+import { useDeleteDocument, useRestoreDocument } from './services/documents.service';
+import { useDocumentsQuery } from '@/services/documents.service';
 import { managesDocument } from './utils/documentAccess';
 import { documentAncestors } from './utils/documentTree';
 
 export default function DocumentsArchivePage() {
   const t = useTranslations('documents');
-  const projectKey = useShellRoute().projectKey ?? '';
-  const { project } = useShell();
-  const { can, isOwner } = usePermissions();
+  const spaceKey = useShellRoute().projectKey ?? '';
+  const space = useDocumentSpace();
+  const { can, isOwner } = useDocumentPermissions();
   const userId = useSession().data?.user.id ?? null;
-  const archived = useDocumentsQuery(projectKey, '', true);
-  const live = useDocumentsQuery(projectKey);
-  const restore = useRestoreDocument(projectKey);
-  const remove = useDeleteDocument(projectKey);
+  const archived = useDocumentsQuery(spaceKey, '', true);
+  const live = useDocumentsQuery(spaceKey);
+  const restore = useRestoreDocument(spaceKey);
+  const remove = useDeleteDocument(spaceKey);
   const [deleting, setDeleting] = useState<ProjectDocumentSummary | null>(null);
-  useDocumentTitle(titlePath(project?.project.name, t('archivedPages')));
+  useDocumentTitle(titlePath(space?.name, t('archivedPages')));
 
   if (archived.isError) {
     return (
-      <DocumentsState
-        projectKey={projectKey}
-        kind="failed"
-        onRetry={() => void archived.refetch()}
-      />
+      <DocumentsState spaceKey={spaceKey} kind="failed" onRetry={() => void archived.refetch()} />
     );
   }
 
@@ -52,7 +46,7 @@ export default function DocumentsArchivePage() {
     (a, b) => Date.parse(b.archivedAt ?? '') - Date.parse(a.archivedAt ?? ''),
   );
   const all = [...(live.data ?? []), ...pages];
-  const assignees = new Map((project?.assignees ?? []).map((person) => [person.userId, person]));
+  const assignees = new Map((space?.people ?? []).map((person) => [person.userId, person]));
   const name = (document: ProjectDocumentSummary) => document.title.trim() || t('untitled');
   const canManage = (document: ProjectDocumentSummary) =>
     can('documents', 'delete') && managesDocument(document, userId, isOwner);
@@ -64,16 +58,15 @@ export default function DocumentsArchivePage() {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <DocumentTopBar>
-        <DocumentsCrumbs projectKey={projectKey} current={t('archivedPages')} />
+        <DocumentsCrumbs spaceKey={spaceKey} current={t('archivedPages')} />
       </DocumentTopBar>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="slide-in-from-bottom-1.5 flex animate-in flex-col gap-10 px-[clamp(16px,2.5vw,32px)] pt-8 pb-24 fade-in-0 max-md:gap-8 max-md:pt-6">
-          <header>
-            <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.025em]">
-              {t('archivedPages')}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">{t('archiveDescription')}</p>
-          </header>
+        <div className="slide-in-from-bottom-1.5 flex animate-in flex-col gap-10 px-4 pt-4 pb-24 fade-in-0 max-md:gap-8 sm:px-6 sm:pt-6 lg:px-7 lg:pt-7">
+          <PageHeader
+            className="mb-0"
+            title={t('archivedPages')}
+            description={t('archiveDescription')}
+          />
           {archived.isLoading ? (
             <ListSkeleton rows={4} rowClassName="h-12" />
           ) : pages.length > 0 ? (
@@ -81,7 +74,7 @@ export default function DocumentsArchivePage() {
               {pages.map((document) => (
                 <DocumentsArchiveRow
                   key={document.id}
-                  projectKey={projectKey}
+                  spaceKey={spaceKey}
                   document={document}
                   path={documentAncestors(document, all).map(name).join(' / ')}
                   archivedBy={

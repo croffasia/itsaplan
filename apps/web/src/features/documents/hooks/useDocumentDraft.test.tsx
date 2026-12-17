@@ -35,12 +35,16 @@ function stubSave(update: Promise<ProjectDocument>): void {
 function projectDocument(version: number, content: string): ProjectDocument {
   return {
     id: 42,
+    workspaceId: 1,
+    teamId: null,
     projectId: 7,
     parentId: null,
     title: 'Runbook',
     content,
     contentJson: null,
     icon: null,
+    cover: null,
+    coverPosition: 50,
     metadata: {},
     fullWidth: false,
     isPrivate: false,
@@ -48,6 +52,7 @@ function projectDocument(version: number, content: string): ProjectDocument {
     memberIds: [],
     isLocked: false,
     isPinned: false,
+    pinPosition: null,
     isFavorite: false,
     archivedAt: null,
     position: 0,
@@ -61,6 +66,8 @@ function projectDocument(version: number, content: string): ProjectDocument {
     shareExpiresAt: null,
     shareIncludeChildren: false,
     shareIncludeIssues: false,
+    hasSubpages: false,
+    accessFromParent: false,
   };
 }
 
@@ -78,7 +85,7 @@ function Probe({
   onController?: (value: DocumentDraftController) => void;
 }) {
   const value = useDocumentDraft({
-    projectKey: 'SEKTA',
+    spaceKey: 'SEKTA',
     document,
     editable,
     userId: 'user-1',
@@ -231,6 +238,39 @@ describe('useDocumentDraft', () => {
     render(projectDocument(2, 'Snapshot A'));
 
     assert.equal(controller!.content, 'Newer draft B');
+    assert.equal(controller!.dirty, true);
+    assert.equal(controller!.saveState, 'saved');
+  });
+
+  it('recovers a reverted title after leaving during a save', async () => {
+    const original = projectDocument(1, 'Body');
+    render(original, true, true);
+    let resolveUpdate!: (document: ProjectDocument) => void;
+    stubSave(
+      new Promise((resolve) => {
+        resolveUpdate = resolve;
+      }),
+    );
+
+    act(() => controller!.setTitle('Edited title'));
+    let savePromise!: Promise<ProjectDocument | null>;
+    act(() => {
+      savePromise = controller!.save();
+    });
+    act(() => controller!.setTitle(original.title));
+    act(() => root.unmount());
+
+    const updated = { ...original, title: 'Edited title', version: 2 };
+    resolveUpdate(updated);
+    await savePromise;
+
+    const { createRoot } = await import('react-dom/client');
+    const rootElement = document.querySelector('#root');
+    assert.ok(rootElement);
+    root = createRoot(rootElement);
+    render(updated, true, true);
+
+    assert.equal(controller!.title, original.title);
     assert.equal(controller!.dirty, true);
     assert.equal(controller!.saveState, 'saved');
   });

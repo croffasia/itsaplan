@@ -14,23 +14,21 @@ import {
 } from '@xyflow/react';
 import type { NoteSticker } from '@/lib/api/endpoints/noteBoards';
 import { useShell } from '@/context/shellContext';
-import { usePermissions } from '@/hooks/usePermissions';
 import { stickerColorValue } from '../utils/stickerColors';
 import { stickerToIssue } from '../utils/stickerToIssue';
 import StickerEditor from './StickerEditor';
+import { useNoteBoardAccess } from '../hooks/useNoteBoardAccess';
 import StickerToolbar from './StickerToolbar';
 
 export type StickerNodeType = Node<NoteSticker, 'sticker'>;
 
 // One sticky note on the canvas. Edits are written straight back into the React
-// Flow node; the canvas persists the whole board. Without note_boards edit the
-// card is read-only.
+// Flow node; the canvas persists the whole board. Without note_boards edit, or in an
+// archived project, the card is read-only.
 export default function StickerNode({ id, data, selected }: NodeProps<StickerNodeType>) {
   const { setNodes, setEdges } = useReactFlow();
   const { onAddIssue } = useShell();
-  const { can } = usePermissions();
-  const canCreateIssue = can('work_items', 'create');
-  const canEdit = can('note_boards', 'edit');
+  const { canEdit, canCreateIssue } = useNoteBoardAccess(null);
   const [editor, setEditor] = useState<Editor | null>(null);
   const t = useTranslations('notes');
 

@@ -11,6 +11,10 @@
   "sections": {
     "collapse": "Collapse sections",
     "expand": "Expand sections",
+    "groups": {
+      "team": "Team",
+      "connections": "Connections"
+    },
     "info": {
       "title": "Info",
       "description": "The team and your place in it."
@@ -69,6 +73,7 @@
     "slug": "URL",
     "slugHint": "Required to save changes. Lowercase letters, numbers and hyphens.",
     "slugInvalid": "Use 2–40 lowercase letters, numbers or hyphens, starting with a letter.",
+    "slugRedirects": "Another team or workspace had this URL. Its old links will stop working.",
     "role": "Your role",
     "created": "Created",
     "leads": "Owners and managers",
@@ -77,12 +82,22 @@
     "leaveHint": "You keep the projects you are a member of. To join again an owner has to add you back.",
     "delete": {
       "action": "Delete team",
-      "hint": "Its members, roles, project templates, invites, skills, tools and integrations are deleted with it. People keep their accounts and their other teams.",
+      "hint": "The team and its settings are deleted. Members keep their accounts and other teams.",
       "blocked": "Delete the projects and AI agents of the team first.",
+      "blockedPages": "Move or delete the team's Docs pages first, or ask the workspace owner.",
+      "pagesDeleted": "Its Docs pages are deleted too: {count}.",
+      "pagesPrivate": "Private ones, seen only by their authors: {count}.",
       "title": "Delete {name}?",
-      "description": "<strong>{name}</strong> is deleted with its members, roles, project templates, invites, skills, tools and integrations. People keep their accounts and their other teams. This cannot be undone.",
+      "description": "<strong>{name}</strong> and its settings are deleted. Members keep their accounts and other teams. This cannot be undone.",
       "deleted": "Team deleted"
     }
+  },
+  "slugChange": {
+    "title": "Change the URL?",
+    "redirect": "Links with <code>{from}</code> will open <code>{to}</code>.",
+    "lost": "Links with <code>{previous}</code> will stop working.",
+    "once": "Only the last old URL is kept. After the next change, links with <code>{from}</code> stop working.",
+    "confirm": "Change URL"
   },
   "columns": {
     "project": "Project",
@@ -129,6 +144,9 @@
   "manage": {
     "label": "Manage teams",
     "teams": "Teams",
+    "yourTeams": "Your teams",
+    "otherTeams": "Other teams",
+    "noOtherTeams": "No other teams",
     "empty": "You do not belong to any team yet.",
     "newTeam": "New team",
     "leaveAction": "Leave team",
@@ -177,7 +195,8 @@
       "actions": {
         "create": "New",
         "update": "Overwrite",
-        "skip": "Skip (system role)"
+        "skip": "Skip (system role)",
+        "invalid": "Skip (permissions out of order)"
       }
     },
     "transferErrors": {
@@ -338,8 +357,8 @@
     "noKindMatches": "No credentials in the chosen groups.",
     "group": "Group",
     "connected": "Credential added",
-    "locked": "Needs Cloud or Pro",
-    "lockedHint": "Its tools work in Cloud and self-hosted Pro. The credential is kept, but no agent uses it here.",
+    "locked": "Needs It's a Plan Pro",
+    "lockedHint": "Its tools work in It's a Plan Pro. The credential is kept, but no agent uses it here.",
     "alreadyConnected": "The team already has a credential for {integration}",
     "alreadyConnectedHint": "Add another credential for a second account. The label tells them apart.",
     "agentTools": "Available tools",
@@ -460,14 +479,15 @@
     "noAccess": "You do not have access to the tools of this team.",
     "unavailable": "Unavailable",
     "unavailableHint": "This instance does not have this tool. It is kept as it is, but no agent gets it.",
-    "locked": "Needs Cloud or Pro",
-    "lockedHint": "Made with Cloud or Pro. It is kept as it is, but no agent gets it here.",
-    "lockedSection": "In Cloud and Pro",
-    "lockedIntegration": "{integration} is available in Cloud and Pro",
-    "lockedIntegrationHint": "Agents get its tools in Cloud and self-hosted Pro. Here you can see what they do.",
+    "locked": "Needs It's a Plan Pro",
+    "lockedHint": "Made with It's a Plan Pro. It is kept as it is, but no agent gets it here.",
+    "lockedSection": "In It's a Plan Pro",
+    "recommended": "Recommended",
+    "lockedIntegration": "{integration} is available in It's a Plan Pro",
+    "lockedIntegrationHint": "Agents get its tools in It's a Plan Pro. Here you can see what they do.",
     "ownTool": "Create HTTP tool",
     "ownToolUnavailableTitle": "Let agents call any API",
-    "ownToolUnavailableHint": "Agents can call your own services too, with the address and API key you set. Available in Cloud and self-hosted Pro.",
+    "ownToolUnavailableHint": "Agents can call your own services too, with the address and API key you set. Available in It's a Plan Pro.",
     "ownToolPreview": {
       "heading": "New HTTP tool",
       "title": "Title",
@@ -637,13 +657,21 @@
       "initiatives": "Initiatives",
       "cycles": "Cycles",
       "documents": "Docs",
-      "notes": "Note boards",
+      "notes": "Note canvases",
       "project": "Project"
     },
     "loadingActions": "Loading actions…",
     "noActions": "No actions available.",
     "clearAll": "Clear all",
     "selectAll": "Select all",
+    "selectAllIn": "Select all in {group}",
+    "clearAllIn": "Clear all in {group}",
+    "turnOffAllIn": "Turn off all in {group}",
+    "turnOffConfirm": "Turn off {name}?",
+    "turnOffAllConfirm": "Turn off all in {group}?",
+    "turnOffConfirmHint": "The change takes effect when you save the agent.",
+    "turnOffAction": "Turn off",
+    "chooseMoreIn": "{count} more in {group}",
     "skills": "Skills",
     "skillsHint": "Reusable instructions the agent can load",
     "noSkills": "No skills yet",
@@ -757,7 +785,15 @@
     "triggerFieldCount": "{count, plural, one {# field} other {# fields}}",
     "projectsCount": "Works in {count, plural, one {# project} other {# projects}}",
     "showAllProjects": "Show all {count} projects",
-    "changeProjects": "Change projects"
+    "changeProjects": "Change projects",
+    "home": {
+      "subtitle": "AI agents available to you in {workspace}.",
+      "team": "Team",
+      "loadFailed": "Could not load the agents",
+      "loadFailedHint": "Check your connection and try again.",
+      "noMatch": "No agents found",
+      "noMatchHint": "Try another search or change the filters."
+    }
   },
   "members": {
     "roleSaved": "{name} is now {role}",
@@ -785,7 +821,7 @@
     "rail": "Workspaces",
     "create": "New workspace",
     "createUnavailableTitle": "More workspaces",
-    "createUnavailableHint": "More workspaces per person are available in Cloud and self-hosted Pro.",
+    "createUnavailableHint": "More workspaces per person are available in It's a Plan Pro.",
     "general": "General",
     "roles": {
       "owner": "Owner",
@@ -796,10 +832,11 @@
       "admin": "Workspace admin"
     },
     "info": {
-      "title": "Workspace",
       "description": "The workspace that owns your teams.",
       "workspace": "Workspace",
       "workspaceHint": "The name everyone sees for this workspace.",
+      "slugHint": "Links to the workspace start with it. Lowercase letters, numbers and hyphens.",
+      "slugOwnerOnly": "Only the owner changes the URL.",
       "role": "Your role",
       "saved": "Workspace saved",
       "color": "Color",
@@ -900,7 +937,9 @@
     "delete": {
       "action": "Delete workspace",
       "hint": "Its teams are deleted with it. People keep their accounts and their other teams.",
-      "blocked": "Delete the projects and AI agents of its teams first.",
+      "blocked": "Delete the projects and AI agents of its teams and its initiatives first.",
+      "pagesDeleted": "Its Docs pages are deleted too: {count}.",
+      "pagesPrivate": "Private ones, seen only by their authors: {count}.",
       "title": "Delete {name}?",
       "description": "<strong>{name}</strong> and its teams are deleted. People keep their accounts and their other teams. This cannot be undone.",
       "deleted": "Workspace deleted"
@@ -910,6 +949,11 @@
       "description": "What the agents of every team spent on models."
     },
     "settingsGroup": "Settings",
+    "settingsGroups": {
+      "workspace": "Workspace",
+      "integrations": "Integrations",
+      "access": "Access"
+    },
     "modelPrices": {
       "title": "Model prices",
       "description": "AI usage costs each model call at these prices, per 1M tokens. A change recounts past calls too.",
@@ -964,8 +1008,56 @@
       "instanceAppHint": "Set up by the instance administrator. Members need an account in the {workspace} Slack workspace.",
       "instanceMissing": "The instance administrator has not set up a Slack app. Choose Own app to set one up here."
     },
+    "discord": {
+      "title": "Discord",
+      "description": "The Discord application this workspace's projects send notifications through.",
+      "saved": "Discord settings saved",
+      "notifications": "Discord notifications",
+      "notificationsHint": "When on, members who connect their Discord account get direct messages for the events they choose.",
+      "app": "Discord application",
+      "instanceApp": "Instance application",
+      "ownApp": "Own application",
+      "instanceAppHint": "Set up by the instance administrator. Members get messages from the {application} bot when they share a Discord server with it.",
+      "instanceMissing": "The instance administrator has not set up a Discord application. Choose Own application to set one up here."
+    },
     "queue": {
       "title": "Agent runs"
+    },
+    "locked": {
+      "title": "This workspace is locked",
+      "description": "Its owner has more workspaces than this instance allows. Nothing is deleted, and it opens again with It's a Plan Pro.",
+      "badge": "Locked",
+      "named": "{name} (locked)"
+    }
+  },
+  "cycles": {
+    "title": "Cycles",
+    "hint": "How the team's projects plan work in cycles.",
+    "teamCycles": "Team cycles",
+    "teamCyclesOn": "Every project of the team plans in the same cycles, created in Home › Cycles.",
+    "teamCyclesOff": "Each project runs its own cycles.",
+    "managerOnly": "Team owners, team managers and workspace admins change this.",
+    "on": "On",
+    "off": "Off",
+    "pastKept": "Finished cycles stay as they are.",
+    "switchOn": {
+      "title": "Switch to team cycles",
+      "description": "Every project of the team will plan in the same cycles. They are created in Home › Cycles, and projects can no longer create their own.",
+      "finishing": "{count, plural, one {# running project cycle finishes today.} other {# running project cycles finish today.}}",
+      "moving": "{count, plural, one {# open issue moves to the first team cycle.} other {# open issues move to the first team cycle.}}",
+      "deleting": "{count, plural, one {# upcoming project cycle is deleted.} other {# upcoming project cycles are deleted.}}",
+      "firstCycle": "The first team cycle",
+      "submit": "Switch to team cycles",
+      "done": "The team plans in team cycles"
+    },
+    "switchOff": {
+      "title": "Switch to project cycles",
+      "description": "Each project of the team will run its own cycles again.",
+      "finishing": "{count, plural, one {The running team cycle finishes today.} other {# running team cycles finish today.}}",
+      "moving": "{count, plural, one {# open issue is left without a cycle.} other {# open issues are left without a cycle.}}",
+      "deleting": "{count, plural, one {# upcoming team cycle is deleted.} other {# upcoming team cycles are deleted.}}",
+      "submit": "Switch to project cycles",
+      "done": "Each project runs its own cycles"
     }
   }
 }

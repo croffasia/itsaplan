@@ -2,7 +2,7 @@
   "placeholder": "اكتب أمرًا أو ابحث…",
   "noResults": "لا توجد نتائج.",
   "issues": "المهام",
-  "otherProjectIssues": "المهام في المشاريع الأخرى",
+  "recentIssues": "المهام الأخيرة",
   "initiatives": "المبادرات",
   "searchScope": "نطاق البحث",
   "scopeCurrent": "هذا المشروع",
@@ -16,5 +16,6 @@
   "toggleRuns": "إظهار تشغيلات الوكلاء أو إخفاؤها",
   "board": "اللوحة",
   "commands": "الأوامر",
-  "switchProject": "تبديل المشروع"
+  "switchProject": "تبديل المشروع",
+  "switchWorkspace": "تبديل مساحة العمل"
 }

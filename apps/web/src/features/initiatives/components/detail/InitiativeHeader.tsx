@@ -2,9 +2,13 @@
 
 import { Info } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Initiative, InitiativePatch } from '@/lib/api/endpoints/initiatives';
-import { useSetInitiativeFavorite, useUpdateInitiative } from '@/services/initiatives.service';
+import {
+  useInitiativeLabelOptionsQuery,
+  useInitiativeOwnerOptionsQuery,
+  useSetInitiativeFavorite,
+  useUpdateInitiative,
+} from '@/services/initiatives.service';
 import { parseDate } from '@/utils/dates';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
@@ -12,25 +16,33 @@ import DatePill from '@/components/common/fields/DatePill';
 import LabelsSelect from '@/components/common/fields/LabelsSelect';
 import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import InitiativeStatusSelect from '@/components/common/fields/InitiativeStatusSelect';
-import HealthBadge from '../shared/HealthBadge';
+import HealthBadge from '@/components/common/HealthBadge';
 import HealthInfoPopover from '../shared/HealthInfoPopover';
 import InitiativeFavoriteButton from '../shared/InitiativeFavoriteButton';
+import InitiativeTeamPill from '../shared/InitiativeTeamPill';
 import ProgressBar from '@/components/common/ProgressBar';
 import InitiativeActions from './InitiativeActions';
+import InitiativeHeaderTitle from './InitiativeHeaderTitle';
 
 // The initiative detail header. The pills patch the initiative inline; title and
 // description are read-only here and edited from the overflow menu dialog, which
-// is also the only way in on a narrow screen, where the pills are not shown.
+// is also the only way in on a narrow screen, where the pills are not shown. Its owner is one
+// of the workspace's people; its labels come from the projects of its lead team and of its
+// issues. `projectKey` is the project it is open in, or null under Home.
 export default function InitiativeHeader({
   initiative,
-  project,
+  projectKey,
 }: {
   initiative: Initiative;
-  project: ProjectDetail;
+  projectKey: string | null;
 }) {
   const t = useTranslations('initiatives');
-  const update = useUpdateInitiative(project.project.ref);
-  const setFavorite = useSetInitiativeFavorite(project.project.ref);
+  const update = useUpdateInitiative(projectKey);
+  const setFavorite = useSetInitiativeFavorite();
+  const people = useInitiativeOwnerOptionsQuery(initiative.workspaceId).data;
+  const labelOptions = useInitiativeLabelOptionsQuery(initiative.workspaceId, {
+    initiativeId: initiative.id,
+  }).data;
   const hasDescription = initiative.description.trim().length > 0;
   // The calendars grey out days that would put one date on the wrong side of the
   // other. Equal dates are allowed.
@@ -47,12 +59,10 @@ export default function InitiativeHeader({
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b px-6 py-2.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1">
-          <span className="text-sm font-semibold" dir="auto">
-            {initiative.title}
-          </span>
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b px-4 py-2.5 sm:px-6 lg:px-7">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1">
+          <InitiativeHeaderTitle title={initiative.title} />
           {hasDescription && (
             <Popover>
               <PopoverTrigger asChild>
@@ -79,12 +89,13 @@ export default function InitiativeHeader({
         <div className="hidden flex-wrap items-center gap-2 md:flex">
           <span className="mx-1 h-4 w-px bg-border" />
 
+          <InitiativeTeamPill initiative={initiative} onChange={(teamId) => patch({ teamId })} />
           <InitiativeStatusSelect
             value={initiative.status}
             onChange={(status) => patch({ status })}
           />
           <AssigneeSelect
-            assignees={project.assignees}
+            people={people}
             value={initiative.ownerUserId}
             onChange={(ownerUserId) => patch({ ownerUserId })}
             placeholder={t('noOwner')}
@@ -105,12 +116,14 @@ export default function InitiativeHeader({
             onChange={(v) => patch({ targetDate: v })}
             disabled={earliestTarget ? { before: earliestTarget } : undefined}
           />
-          <LabelsSelect
-            labels={project.labels}
-            groups={project.labelGroups}
-            value={initiative.labelIds}
-            onToggle={toggleLabel}
-          />
+          {labelOptions && labelOptions.labels.length > 0 && (
+            <LabelsSelect
+              labels={labelOptions.labels}
+              groups={labelOptions.groups}
+              value={initiative.labelIds}
+              onToggle={toggleLabel}
+            />
+          )}
         </div>
       </div>
 
@@ -125,7 +138,7 @@ export default function InitiativeHeader({
           disabled={setFavorite.isPending}
           onToggle={() => setFavorite.mutate({ id: initiative.id, favorite: !initiative.favorite })}
         />
-        <InitiativeActions initiative={initiative} projectKey={project.project.ref} />
+        <InitiativeActions initiative={initiative} projectKey={projectKey} />
       </div>
     </div>
   );

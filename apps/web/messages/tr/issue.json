@@ -1,4 +1,6 @@
 {
+  "repositoryIssueOpen": "{provider} işi · Açık",
+  "repositoryIssueClosed": "{provider} işi · Kapatıldı",
   "system": "Sistem",
   "viewValue": "görünüm",
   "notFound": "İş bulunamadı.",
@@ -29,12 +31,14 @@
     "timeOverBy": "{time} aşıldı",
     "startDate": "Başlangıç tarihi",
     "dueDate": "Bitiş tarihi",
+    "noDueDate": "Bitiş tarihi yok",
     "properties": "Özellikler",
     "groupState": "Durum",
     "groupPeople": "Kişiler",
     "groupPlanning": "Planlama",
     "groupLabels": "Etiketler",
-    "groupCustom": "Özel alanlar",
+    "groupCustom": "Proje alanları",
+    "groupSummary": "Özet",
     "empty": "Boş",
     "openInNewTab": "Yeni sekmede aç"
   },
@@ -46,6 +50,7 @@
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
     "initiative": "Girişim",
+    "changeInitiative": "Girişimi değiştir",
     "cycle": "Döngü",
     "dueDate": "Bitiş tarihi",
     "clearDueDate": "Bitiş tarihini temizle",
@@ -110,7 +115,8 @@
     "archive": "İşi arşivle",
     "delete": "İşi sil",
     "shareIssue": "İşi paylaş",
-    "move": "Başka projeye taşı"
+    "move": "Başka projeye taşı",
+    "more": "Diğer işlemler"
   },
   "actions": {
     "deleteTitle": "İşi sil",
@@ -128,7 +134,7 @@
     "moveChooseProject": "Bir proje seçin",
     "moveColumn": "Durum",
     "moveColumnMatching": "Eşleşen durum",
-    "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü, girişim ve bu projedeki işlerle olan bağlantılar kaldırılır.",
+    "moveCarriedOver": "Hedef projede aynı ada sahip bir karşılığı varsa tür, etiketler ve özel alanlar korunur. Döngü ve bu projedeki işlerle olan bağlantılar kaldırılır. Girişim korunur.",
     "deleteQuestion": "{issue} silinsin mi?",
     "archiveQuestion": "{issue} arşivlensin mi?"
   },
@@ -142,14 +148,23 @@
     "submit": "İş oluştur",
     "template": "Şablon",
     "applyTemplate": "Şablon uygula…",
-    "noTemplates": "Şablon yok."
+    "noTemplates": "Şablon yok.",
+    "pickProject": "Bir proje seçin",
+    "noProject": "Proje bulunamadı"
+  },
+  "addBar": {
+    "subtask": "Alt iş",
+    "checklist": "Kontrol listesi",
+    "link": "İş bağla",
+    "doc": "Belge",
+    "file": "Dosya",
+    "development": "Dal veya PR",
+    "worklog": "Süre kaydet"
   },
   "attachments": {
     "title": "Ekler",
     "add": "Ekle",
     "uploading": "Yükleniyor…",
-    "empty": "Henüz ek yok.",
-    "emptyHint": "Dosyaları buraya bırakın veya yüklemek için Ekle butonunu kullanın.",
     "dropToUpload": "Yüklemek için dosyaları bırakın",
     "uploadFailed": "Yükleme başarısız",
     "uploadFailedCount": "{count, plural, one {Dosya yüklenemedi} other {# dosya yüklenemedi}}",
@@ -165,6 +180,7 @@
     "deleteFile": "{name} sil",
     "deleteTitle": "Eki sil",
     "deleteConfirmation": "{name} silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz.",
+    "inComments": "{count, plural, one {Bir yorumda kullanılıyor. Dosyayı silmek için önce yorumdan kaldırın.} other {# yorumda kullanılıyor. Dosyayı silmek için önce yorumlardan kaldırın.}}",
     "preview": "{name} önizle",
     "remove": "{name} kaldır",
     "removeShort": "Kaldır",
@@ -177,8 +193,6 @@
   },
   "checklists": {
     "title": "Kontrol Listeleri",
-    "empty": "Henüz kontrol listesi yok.",
-    "emptyHint": "Alt iş oluşturmadan küçük adımları takip etmek için Ekle'yi kullanın.",
     "titlePlaceholder": "Kontrol listesi başlığı…",
     "addItem": "Öğe ekle…",
     "dragToReorder": "Sıralamak için sürükleyin",
@@ -188,8 +202,6 @@
   },
   "worklog": {
     "title": "Kaydedilen süre",
-    "empty": "Henüz süre kaydedilmedi.",
-    "emptyHint": "Bu işe harcadığınız süreyi kaydetmek için Ekle'yi kullanın.",
     "time": "Harcanan süre",
     "timePlaceholder": "1sa 30dk",
     "note": "Not",
@@ -200,7 +212,6 @@
   "links": {
     "title": "Bağlantılar",
     "remove": "{issue} bağlantısını kaldır",
-    "emptyHint": "Bu işi engelleyen, yineleyen veya ilgili olan bir işe bağlamak için Ekle'yi kullanın.",
     "newIssue": "Yeni iş"
   },
   "linkDialog": {
@@ -215,8 +226,6 @@
     "parent": "Ana İş",
     "newSubtask": "Yeni alt iş",
     "addExisting": "Mevcut bir işi alt iş olarak ekle",
-    "empty": "Henüz alt iş yok.",
-    "emptyHint": "Bu işi alt işlere bölmek için Ekle'yi kullanın.",
     "detach": "{subtask} bağını ayır",
     "detachFromParent": "{parent} ana işinden ayır",
     "subtaskOf": "{issue} alt işi",
@@ -269,9 +278,16 @@
     "deleteComment": "Yorumu sil",
     "deleteCommentTitle": "Bu yorum silinsin mi?",
     "deleteCommentConfirmation": "Yorum ve yanıtları kalıcı olarak silinecektir.",
+    "deleteSyncedCommentConfirmation": "Yorum kalıcı olarak silinecektir. Yanıtları kalır.",
     "reactions": "Tepkiler",
     "addReaction": "Tepki ekle",
-    "reactedBy": "{names}, {emoji} ile tepki verdi"
+    "reactedBy": "{names}, {emoji} ile tepki verdi",
+    "unsentTitle": "Bu yorum {provider} tarafına ulaşmayacak",
+    "unsentBody": "Bu işteki yorumlar her yazarın kendi hesabıyla {provider} tarafına gider. Hesabınızı bağlamadınız, bu yorum burada kalır.",
+    "unsentHide": "Bir daha gösterme",
+    "unsentPostHere": "Yalnızca burada gönder",
+    "unsentConnect": "{provider} bağla",
+    "openOnHost": "{provider} üzerinde aç"
   },
   "stats": {
     "title": "İstatistikler",
@@ -289,7 +305,10 @@
     "startTime": "Başlangıç saati",
     "endTime": "Bitiş saati",
     "pickOption": "Bir seçenek seçin…",
-    "noOption": "Seçenek yok"
+    "noOption": "Seçenek yok",
+    "addField": "Alan ekle",
+    "findField": "Alan bul…",
+    "noFields": "Alan bulunamadı."
   },
   "editor": {
     "descriptionPlaceholder": "Açıklama ekleyin…"
@@ -341,6 +360,9 @@
     "cycleRemoved": "<v>{cycle}</v> döngüsünden çıkardı",
     "cycleMoved": "<v>{from}</v> döngüsünden <v>{to}</v> döngüsüne taşıdı",
     "cycleSet": "<v>{cycle}</v> döngüsüne planladı",
+    "initiativeRemoved": "<v>{initiative}</v> girişiminden çıkardı",
+    "initiativeMoved": "<v>{from}</v> girişiminden <v>{to}</v> girişimine taşıdı",
+    "initiativeSet": "<v>{initiative}</v> girişimine ekledi",
     "startDateSet": "başlangıç tarihini <v>{date}</v> yaptı",
     "startDateRemoved": "başlangıç tarihini kaldırdı",
     "dueDateSet": "bitiş tarihini <v>{date}</v> yaptı",
@@ -354,6 +376,7 @@
     "parentSet": "bunu <v>{parent}</v> işinin bir alt işi yaptı",
     "subtaskAdded": "<v>{subtask}</v> alt işini ekledi",
     "subtaskRemoved": "<v>{subtask}</v> alt işini kaldırdı",
+    "subtaskDeleted": "<v>{subtask}</v> alt işini sildi",
     "checklistAdded": "<v>“{checklist}”</v> kontrol listesini ekledi",
     "checklistRenamed": "<v>“{from}”</v> kontrol listesini <v>“{to}”</v> olarak yeniden adlandırdı",
     "checklistRemoved": "<v>“{checklist}”</v> kontrol listesini kaldırdı",
@@ -381,7 +404,6 @@
     "unlink": "Geliştirme bağlantısını kaldır",
     "branch": "Dal (Branch)",
     "add": "Ekle",
-    "empty": "Mevcut bir pull request'i bağlayın veya bir daldan yeni oluşturun",
     "linkExisting": "Mevcut olanı bağla",
     "linkExistingDescription": "Bağlı bir kod deposundan bir pull request veya merge request seçin.",
     "createPullRequest": "Pull request oluştur",
@@ -419,7 +441,6 @@
     "createdSuccess": "Pull request oluşturuldu ve bağlandı",
     "createFailed": "Bu pull request oluşturulamadı",
     "draft": "Taslak",
-    "ready": "Hazır",
     "open": "Açık",
     "merged": "Birleşti",
     "closed": "Kapatıldı",
@@ -433,8 +454,7 @@
       "failed": "Başarısız",
       "canceled": "İptal edildi",
       "skipped": "Atlandı"
-    },
-    "repositoryIssue": "{provider} işi"
+    }
   },
   "documents": {
     "title": "Belgeler",
@@ -445,6 +465,7 @@
     "untitled": "Başlıksız"
   },
   "archived": "Arşivlendi",
+  "saved": "Kaydedildi",
   "activityHeading": "Etkinlik",
   "feedTabAll": "Tümü",
   "feedTabComments": "Yorumlar",
@@ -476,7 +497,6 @@
     "state": "Durum",
     "type": "Tür",
     "labels": "Etiketler",
-    "labelCount": "{count, plural, one {# etiket} other {# etiket}}",
     "noMember": "Belirlenmemiş",
     "pickMember": "Birini seçin…",
     "noCandidates": "Seçilecek kimse yok."
@@ -491,6 +511,10 @@
     "add": "{name} kişisini takipçi olarak ekle",
     "remove": "{name} kişisini takipçilerden çıkar",
     "watchingCount": "{count, plural, =0 {Takipçi yok} one {# takipçi} other {# takipçi}}"
+  },
+  "favorite": {
+    "add": "Favorilere ekle",
+    "remove": "Favorilerden çıkar"
   },
   "effects": {
     "cleared": "Temizlendi",
@@ -559,6 +583,7 @@
     "toolTime": "araçlar {duration}",
     "stepErrors": "{count, plural, other {# hata}}",
     "modelCall": "Model çağrısı",
+    "thinking": "Düşünme",
     "runsCount": "{count, plural, other {# çalıştırma}}",
     "noResultYet": "Sonuç, ajan yanıt verdiğinde görünür.",
     "noResult": "Çalıştırma yanıt olmadan sona erdi.",
@@ -633,5 +658,6 @@
     "attemptNotRecorded": "Bu deneme için hiç adım kaydedilmedi.",
     "contextTokens": "{size} token",
     "tokensSplit": "{input} girdi · {output} çıktı"
-  }
+  },
+  "hiddenParents": "Diğer ana işler"
 }

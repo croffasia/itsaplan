@@ -8,11 +8,12 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/compon
 import { cn } from '@/lib/utils';
 import { useDocumentsRailView } from '../../hooks/useDocumentsRailView';
 import DocumentIconButton from '../DocumentIconButton';
+import DocumentsRailTreeToggle from './DocumentsRailTreeToggle';
 import DocumentsRailViewMenu from './DocumentsRailViewMenu';
 
 // The popover spans the rail under its header rather than hanging off the button.
 export default function DocumentsRailHeader({
-  projectKey,
+  spaceKey,
   count,
   documents,
   showTools,
@@ -21,7 +22,7 @@ export default function DocumentsRailHeader({
   onCreate,
   onUpload,
 }: {
-  projectKey: string;
+  spaceKey: string;
   count: number | null;
   documents: ProjectDocumentSummary[];
   showTools: boolean;
@@ -31,20 +32,21 @@ export default function DocumentsRailHeader({
   onUpload: (file: File) => void;
 }) {
   const t = useTranslations('documents');
-  const { filterCount } = useDocumentsRailView(projectKey);
+  const { filterCount } = useDocumentsRailView(spaceKey);
   const [open, setOpen] = useState(false);
   const uploadInput = useRef<HTMLInputElement>(null);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div className="flex h-12 shrink-0 items-center gap-1.5 ps-4 pe-2">
+        <div className="flex h-12 shrink-0 items-center gap-1.5 ps-4 pe-3">
           <h2 className="text-sm font-semibold tracking-[-0.01em]">{t('title')}</h2>
           {count !== null && (
             <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
           )}
           {showTools && (
             <div className="ms-auto flex gap-0.5">
+              <DocumentsRailTreeToggle spaceKey={spaceKey} documents={documents} />
               <PopoverTrigger asChild>
                 <DocumentIconButton
                   label={
@@ -96,7 +98,7 @@ export default function DocumentsRailHeader({
       </PopoverAnchor>
       <PopoverContent align="center" sideOffset={-4} className="w-64 rounded-lg p-1">
         <DocumentsRailViewMenu
-          projectKey={projectKey}
+          spaceKey={spaceKey}
           documents={documents}
           onClose={() => setOpen(false)}
         />

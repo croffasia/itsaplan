@@ -16,29 +16,39 @@ import {
 // hosted stores that only serve virtual-host-style buckets set
 // S3_FORCE_PATH_STYLE=false. region is sent but ignored by RustFS; a value is
 // still required by the SDK.
+//
+// With S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY both empty, the SDK's default
+// credential chain signs the requests: AWS_* env vars, an IAM role for a Kubernetes
+// service account (IRSA), an ECS task role or an EC2 instance profile.
 
 let cached: { client: S3Client; bucket: string } | null = null;
 
-function getClient(): { client: S3Client; bucket: string } {
-  if (cached) return cached;
+export function createS3Client(): { client: S3Client; bucket: string } {
   const endpoint = process.env.S3_ENDPOINT;
   const bucket = process.env.S3_BUCKET;
   const accessKeyId = process.env.S3_ACCESS_KEY_ID;
   const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY;
-  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
+  if (!endpoint || !bucket) {
+    throw new Error('S3 storage is not configured: set S3_ENDPOINT and S3_BUCKET.');
+  }
+  if (Boolean(accessKeyId) !== Boolean(secretAccessKey)) {
     throw new Error(
-      'S3 storage is not configured: set S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY.',
+      'S3 storage is misconfigured: set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither to use the AWS default credential chain.',
     );
   }
-  cached = {
+  return {
     client: new S3Client({
       endpoint,
       region: process.env.S3_REGION || 'us-east-1',
-      credentials: { accessKeyId, secretAccessKey },
+      ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
       forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
     }),
     bucket,
   };
+}
+
+function getClient(): { client: S3Client; bucket: string } {
+  cached ??= createS3Client();
   return cached;
 }
 
@@ -113,9 +123,24 @@ export function attachmentObjectKey(
   ownerId: number | null,
   filename: string,
 ): string {
+  return `projects/${projectId}/${namespace}/${ownedObjectName(ownerId, filename)}`;
+}
+
+// The same for an attachment of something that belongs to a workspace and no project:
+// an initiative, a Docs page of a team or of the workspace.
+export function workspaceAttachmentObjectKey(
+  workspaceId: number,
+  namespace: 'initiatives' | 'documents',
+  ownerId: number,
+  filename: string,
+): string {
+  return `workspaces/${workspaceId}/${namespace}/${ownedObjectName(ownerId, filename)}`;
+}
+
+function ownedObjectName(ownerId: number | null, filename: string): string {
   const safeName = safeAttachmentFilename(filename)
     .replace(/[^\w.-]+/g, '_')
     .slice(-100);
   const ownerPath = ownerId === null ? '' : `${ownerId}/`;
-  return `projects/${projectId}/${namespace}/${ownerPath}${randomUUID()}-${safeName}`;
+  return `${ownerPath}${randomUUID()}-${safeName}`;
 }

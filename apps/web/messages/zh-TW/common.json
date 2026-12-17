@@ -35,7 +35,9 @@
   "fullscreen": "全螢幕",
   "exitFullscreen": "結束全螢幕",
   "resizePropertiesPanel": "調整屬性面板寬度",
+  "resizeIssuePanel": "調整工作項目面板大小",
   "resizeTitleColumn": "調整標題欄寬",
+  "today": "今天",
   "openGeneralSettings": "開啟一般設定",
   "noSectionAccess": "你無權存取此部分。",
   "brandSubtitle": "在看板中規劃工作項目。登入後開啟你的專案。",
@@ -60,13 +62,16 @@
         "toggle": "顯示或隱藏側邊欄"
       },
       "chat": {
-        "toggle": "顯示或隱藏 AI 聊天"
+        "toggle": "顯示或隱藏 AI 聊天",
+        "stop": "停止代理的回覆"
       },
       "runs": {
         "toggle": "顯示或隱藏代理執行"
       },
       "issue": {
-        "new": "新建工作項目"
+        "new": "新建工作項目",
+        "next": "在側邊面板中開啟下一個工作項目",
+        "prev": "在側邊面板中開啟上一個工作項目"
       },
       "initiative": {
         "new": "新建計畫"
@@ -79,6 +84,9 @@
       },
       "board": {
         "select-all": "選擇看板中的所有工作項目"
+      },
+      "filter": {
+        "open": "開啟篩選選單"
       }
     },
     "conflict": "「{command}」也在使用。請更改其中一個。"
@@ -90,6 +98,7 @@
     "send": "傳送",
     "sendHint": "Enter 傳送，⌘/Ctrl+Enter 換行",
     "stop": "停止",
+    "stopHint": "Esc 停止",
     "stopped": "已停止",
     "loadingEarlier": "正在載入更早的訊息…",
     "messages": "對話訊息",
@@ -177,6 +186,7 @@
   "removeFilter": "移除「{filter}」篩選",
   "search": "搜尋",
   "nothingFound": "找不到結果",
+  "findProject": "尋找專案",
   "shownFilters": "顯示：",
   "copy": "複製",
   "copied": "已複製",
@@ -199,6 +209,17 @@
   "toggleSidebar": "切換側邊欄",
   "system": "系統",
   "genericError": "出現錯誤",
+  "checklistGate": {
+    "title": "移到{column}",
+    "rule": "在此專案中，檢查清單全部完成後工作項目才能完成。請勾選已完成的項目。",
+    "ruleMany": "部分工作項目還有未完成的項目。請勾選已完成的項目，或現在移動已就緒的工作項目。",
+    "left": "還剩 {count} 項",
+    "allTicked": "已全部勾選",
+    "issueLeft": "剩 {count} 項",
+    "ready": "就緒",
+    "moveReady": "移動已就緒 ({count})",
+    "moveAll": "全部移動 ({count})"
+  },
   "commandPalette": "命令面板",
   "commandPaletteHint": "搜尋要執行的命令…",
   "scrollToEnd": "捲動到底部",
@@ -206,6 +227,10 @@
   "editor": {
     "linkUrl": "連結 URL",
     "codeBlock": "程式碼區塊",
+    "diagram": "圖表",
+    "diagramCode": "程式碼",
+    "diagramView": "圖表",
+    "diagramError": "無法繪製圖表：",
     "table": "表格",
     "tableAddRow": "新增列",
     "tableDeleteRow": "刪除列",
@@ -217,6 +242,8 @@
     "noImages": "暫無已附加圖片。請從附件面板上傳，或直接拖入編輯器。",
     "image": "圖片",
     "linkPreview": "連結預覽",
+    "personCard": "人員卡片",
+    "openIssues": "{count, plural, other {# 個未完成的事項}}",
     "loadingPreview": "正在載入預覽…",
     "previewUnavailable": "無法預覽。開啟連結檢視此頁面。",
     "internalPage": "ItsAPlan 頁面",
@@ -340,5 +367,29 @@
     "redirectUrlHint": "在 Slack 的 OAuth & Permissions → Redirect URLs 中加入它。",
     "workspace": "Slack 工作區",
     "workspaceHint": "應用程式所安裝的 Slack 工作區。只有該工作區的帳號可以連結。"
+  },
+  "discordApp": {
+    "setup": "在 discord.com/developers/applications 建立應用程式。從 Bot 複製機器人權杖，從 OAuth2 複製用戶端金鑰，並在 OAuth2 中加入 Redirect URL。然後將機器人加入你的 Discord 伺服器：它只能傳訊息給與它在同一伺服器中的人。",
+    "botToken": "機器人權杖",
+    "botTokenHint": "位於應用程式的 Bot 頁面。儲存時 Discord 會驗證它。",
+    "clientSecret": "用戶端金鑰",
+    "clientSecretHint": "位於 OAuth2。成員用它連結自己的 Discord 帳號。",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "在 Discord 的 OAuth2 → Redirects 中加入它。",
+    "application": "Discord 應用程式",
+    "applicationHint": "機器人權杖所屬的應用程式。成員連結時會看到它的名稱。"
+  },
+  "fromHost": "來自 {host}",
+  "findTeam": "尋找團隊",
+  "avatar": {
+    "title": "頭像",
+    "upload": "上傳",
+    "change": "更換",
+    "uploading": "正在上傳…",
+    "updated": "大頭貼已更新",
+    "removed": "大頭貼已移除",
+    "tooLarge": "圖片超過 {mb} MB 限制",
+    "formats": "支援 PNG、JPEG、GIF、WebP 或 AVIF。",
+    "maxSize": "最大 {mb} MB。"
   }
 }

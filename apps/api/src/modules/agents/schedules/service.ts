@@ -1,6 +1,18 @@
 import { db, agentRun, agentSchedule, aiAgent, projectColumn, user } from '@repo/db';
-import { and, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
-import { HttpError, iso, rethrowDuplicate } from '#shared/lib';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  ilike,
+  inArray,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { HttpError, iso, likePattern, rethrowDuplicate } from '#shared/lib';
 import { getTeamLimits } from '#shared/limits';
 import { minCronIntervalSeconds, nextCronRun } from './cron';
 import { isScheduleSupported, type ScheduleOptions } from './extension';
@@ -9,6 +21,7 @@ import { contextTokensOf, executionState, rootRunOf } from '../core/run-queue';
 import { runOrigin } from '../core/run-initiator';
 import { emitRunsCanceled } from '../core/run-finished';
 import { deleteThreadsWhere } from '../core/runtime/memory';
+import { runThreadId } from '../core/runtime/thread-ids';
 
 export type AgentScheduleStatus = 'active' | 'paused';
 // 'cron', 'status', or a type an extension adds (./extension).
@@ -16,8 +29,10 @@ export type AgentScheduleType = string;
 
 export interface AgentScheduleRow {
   id: number;
+  projectId: number;
   agentId: number;
   agentName: string;
+  agentImage: string | null;
   name: string;
   type: AgentScheduleType;
   prompt: string;
@@ -44,8 +59,10 @@ export interface AgentScheduleRow {
 
 const columns = {
   id: agentSchedule.id,
+  projectId: agentSchedule.projectId,
   agentId: agentSchedule.agentId,
   agentName: user.name,
+  agentImage: user.image,
   name: agentSchedule.name,
   type: agentSchedule.type,
   prompt: agentSchedule.prompt,
@@ -99,27 +116,68 @@ function mapSchedule(row: SelectedSchedule, actorUserId: string): AgentScheduleR
   };
 }
 
-// One page of the project's schedules, newest first, with how many it holds in total.
+// What narrows a list of schedules: text in the name or the task, and the types, agents and
+// statuses it keeps. A schedule matches any value of a filter and every filter given.
+export interface ScheduleFilter {
+  search?: string;
+  types?: string[];
+  agentIds?: number[];
+  statuses?: AgentScheduleStatus[];
+}
+
+function filterWhere(projectIds: number[], filter: ScheduleFilter): SQL | undefined {
+  const term = filter.search?.trim();
+  return and(
+    inArray(agentSchedule.projectId, projectIds),
+    term
+      ? or(
+          ilike(agentSchedule.name, likePattern(term)),
+          ilike(agentSchedule.prompt, likePattern(term)),
+        )
+      : undefined,
+    filter.types?.length ? inArray(agentSchedule.type, filter.types) : undefined,
+    filter.agentIds?.length ? inArray(agentSchedule.agentId, filter.agentIds) : undefined,
+    filter.statuses?.length ? inArray(agentSchedule.status, filter.statuses) : undefined,
+  );
+}
+
+// One page of the schedules of the projects given that the filter keeps, newest first, with
+// how many it keeps in total.
 export async function listAgentSchedules(
-  projectId: number,
+  projectIds: number[],
   actorUserId: string,
   window: { limit: number; offset: number },
+  filter: ScheduleFilter = {},
 ): Promise<{ items: AgentScheduleRow[]; total: number }> {
+  if (projectIds.length === 0) return { items: [], total: 0 };
+  const where = filterWhere(projectIds, filter);
   const [rows, counted] = await Promise.all([
     baseQuery()
-      .where(eq(agentSchedule.projectId, projectId))
+      .where(where)
       .orderBy(desc(agentSchedule.id))
       .limit(window.limit)
       .offset(window.offset),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(agentSchedule)
-      .where(eq(agentSchedule.projectId, projectId)),
+      .where(where),
   ]);
   return {
     items: rows.map((row) => mapSchedule(row, actorUserId)),
     total: counted[0]?.count ?? 0,
   };
+}
+
+// The agents of the schedules of the projects given, by name.
+export async function scheduleAgents(projectIds: number[]) {
+  if (projectIds.length === 0) return [];
+  return db
+    .selectDistinct({ id: aiAgent.id, name: user.name, image: user.image })
+    .from(agentSchedule)
+    .innerJoin(aiAgent, eq(aiAgent.id, agentSchedule.agentId))
+    .innerJoin(user, eq(user.id, aiAgent.userId))
+    .where(inArray(agentSchedule.projectId, projectIds))
+    .orderBy(asc(user.name), asc(aiAgent.id));
 }
 
 // Every schedule of the project, newest first. Not exposed over HTTP — a project copy
@@ -318,8 +376,10 @@ export async function deleteAgentSchedule(
 ): Promise<boolean> {
   const current = await getAgentSchedule(projectId, scheduleId, actorUserId);
   if (!current) return false;
-  await db.delete(agentSchedule).where(eq(agentSchedule.id, scheduleId));
-  await deleteThreadsWhere({ scheduleId });
+  await db.transaction(async (tx) => {
+    await tx.delete(agentSchedule).where(eq(agentSchedule.id, scheduleId));
+    await deleteThreadsWhere(tx, 'scheduleId', [scheduleId]);
+  });
   return true;
 }
 
@@ -342,6 +402,7 @@ export async function enqueueManualScheduleRun(
       projectId,
       scheduleId,
       trigger: 'manual',
+      threadId: runThreadId({ agentId: schedule.agentId, scheduleId }),
       startedByUserId,
       parentRunId,
       rootRunId: rootRunOf(parentRunId),

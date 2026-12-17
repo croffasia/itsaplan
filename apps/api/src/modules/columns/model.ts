@@ -61,7 +61,19 @@ export const reorderColumnsBody = t.Object({
   orderedIds: t.Array(t.Integer(), { minItems: 1 }),
 });
 
+export const ColumnIssueCountResponse = t.Object({ total: t.Number(), archived: t.Number() });
+
 export const deleteColumnBody = t.Union([
   t.Object({ mode: t.Literal('move'), targetColumnId: t.Integer() }),
-  t.Object({ mode: t.Literal('delete') }),
+  t.Object({
+    mode: t.Literal('delete'),
+    issueCount: t.Optional(
+      t.Integer({
+        minimum: 0,
+        description:
+          'The issue count the caller confirmed, from the issue-count route. The delete is ' +
+          'refused with 409 when the column holds a different number.',
+      }),
+    ),
+  }),
 ]);

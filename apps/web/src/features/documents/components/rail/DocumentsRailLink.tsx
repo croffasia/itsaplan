@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
-// A flat row of the rail: Home, a favorite or a search result. It lines up with the titles of
+// A flat row of the rail: Home, a pinned page or a search result. It lines up with the titles of
 // the tree rows.
 export default function DocumentsRailLink({
   href,

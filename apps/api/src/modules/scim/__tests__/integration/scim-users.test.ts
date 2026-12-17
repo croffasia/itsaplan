@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, beforeEach } from 'bun:test';
 import { setWorkspaceScim } from '@repo/auth';
-import { createWorkspace, db, notificationDelivery, team, teamMember } from '@repo/db';
+import { createWorkspace, db, freeSlug, notificationDelivery, team, teamMember } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { app, authedApi, ownWorkspaceId, createProject } from '#tests/helpers/app';
 import { resetDb } from '#tests/helpers/db';
@@ -597,7 +597,7 @@ describe('SCIM users', () => {
       expect(members).toEqual([expect.objectContaining({ userId: god.id, role: 'owner' })]);
     });
 
-    it('refuses the only owner of a project outside their own workspace', async () => {
+    it("hands a project they own alone in another workspace to that workspace's owner", async () => {
       const { god, scim } = await setupScim();
       const owner = await addUser({ email: 'owner@example.com' });
       const [ownerTeam] = await teamsOf(owner);
@@ -610,10 +610,9 @@ describe('SCIM users', () => {
 
       const res = await scim.scim.v2.Users({ id: owner.id }).delete();
 
-      expect(res.status).toBe(409);
-      expect(res.error!.value).toMatchObject({
-        detail: expect.stringContaining('only owner of a project'),
-      });
+      expect(res.status).toBe(204);
+      const members = (await god.api.projects({ projectKey: 'SOL' }).members.get()).data!.items;
+      expect(members).toEqual([expect.objectContaining({ userId: god.id, role: 'owner' })]);
     });
 
     it('404s an unknown id', async () => {
@@ -632,17 +631,59 @@ describe('SCIM users', () => {
       const [outsiderTeam] = await teamsOf(outsider);
       await db
         .update(team)
-        .set({ workspaceId: await createWorkspace(db, 'Other', outsider.id) })
+        .set({
+          workspaceId: await createWorkspace(db, 'Other', outsider.id, await freeSlug(db, 'other')),
+        })
         .where(eq(team.id, outsiderTeam!.id));
 
       expect((await scim.scim.v2.Users({ id: outsider.id }).get()).status).toBe(200);
     });
 
-    it("refuses another workspace's token", async () => {
+    // A workspace whose provider set people up keeps taking them out once the build no longer
+    // sets SCIM up per workspace.
+    it("takes only removals from a workspace's token", async () => {
       const { god } = await setupScim();
-      const other = await setupOtherWorkspace(god);
+      const owner = await addUser({ email: 'owner@example.com' });
+      const person = await addUser({ email: 'person@example.com' });
+      const [ownerTeam] = await teamsOf(owner);
+      await createProject(owner.api, { name: 'Sales', key: 'SAL' });
+      await joinProject(owner, person, 'SAL', 'member');
+      const other = await setupOtherWorkspace(owner, [ownerTeam!.id]);
+      setWorkspaceScim();
+      const group = await other.scim.scim.v2.Groups.post({
+        schemas: ['urn:ietf:params:scim:schemas:core:2.0:Group'],
+        displayName: 'Sales',
+        members: [{ value: person.id }],
+      });
+      setWorkspaceScim(false);
+      const users = other.scim.scim.v2.Users;
+      const groupOps = other.scim.scim.v2.Groups({ id: group.data!.id });
 
-      expect((await other.scim.scim.v2.Users.get({ query: {} })).status).toBe(401);
+      expect((await users.get({ query: {} })).status).toBe(200);
+      expect((await users.post(scimUserBody())).status).toBe(403);
+      const rename = patchOps([{ op: 'replace', path: 'externalId', value: 'x' }]);
+      expect((await users({ id: person.id }).patch(rename)).status).toBe(403);
+      const add = patchOps([{ op: 'add', path: 'members', value: [{ value: god.id }] }]);
+      expect((await groupOps.patch(add)).status).toBe(403);
+      const remove = patchOps([{ op: 'remove', path: 'members', value: [{ value: person.id }] }]);
+      expect((await groupOps.patch(remove)).status).toBe(200);
+      const deactivate = patchOps([{ op: 'replace', path: 'active', value: false }]);
+      expect((await users({ id: person.id }).patch(deactivate)).status).toBe(200);
+      expect(await memberIdsOf(owner, 'SAL')).not.toContain(person.id);
+    });
+
+    // A build that sets SCIM up in some workspaces takes only removals from the others.
+    it('takes everything from a workspace the build picks and removals from the rest', async () => {
+      const owner = await addUser({ email: 'owner@example.com' });
+      const other = await setupOtherWorkspace(owner);
+      const users = other.scim.scim.v2.Users;
+
+      setWorkspaceScim((workspaceId) => workspaceId === other.workspaceId);
+      expect((await users.post(scimUserBody())).status).toBe(201);
+
+      setWorkspaceScim((workspaceId) => workspaceId !== other.workspaceId);
+      expect((await users.post(scimUserBody({ userName: 'bob@example.com' }))).status).toBe(403);
+      setWorkspaceScim(false);
     });
   });
 

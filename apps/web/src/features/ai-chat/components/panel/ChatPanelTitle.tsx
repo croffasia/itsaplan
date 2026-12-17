@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import WorkingCount from '@/components/common/WorkingCount';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -21,8 +21,8 @@ export function ChatPanelTitle({
   active,
   wide,
 }: {
-  projectKey: string;
-  agents: AiAgent[];
+  projectKey: string | null;
+  agents: ChatAgent[];
   chats: ChatSessions;
   active: ChatSession;
   wide: boolean;

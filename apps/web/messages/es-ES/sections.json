@@ -6,7 +6,7 @@
     "accounts": "Cuentas",
     "security": "Seguridad",
     "api-keys": "Claves de API",
-    "invitations": "Invitations"
+    "invitations": "Invitaciones"
   },
   "godGroups": {
     "management": "Gestión",
@@ -61,6 +61,10 @@
     "slack": {
       "label": "Slack",
       "description": "Envía las notificaciones como mensajes directos de Slack."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Envía las notificaciones como mensajes directos de Discord."
     },
     "email": {
       "label": "Proveedor de correo",
@@ -125,8 +129,8 @@
       "description": "Enviar eventos del proyecto a URLs externas, firmados con un secreto para cada webhook."
     },
     "forms": {
-      "label": "Formularios",
-      "description": "Cualquiera con el enlace crea aquí un ticket."
+      "label": "Solicitudes",
+      "description": "Cómo envía solicitudes al proyecto la gente de fuera del equipo."
     },
     "git": {
       "label": "Repositorios",
@@ -142,7 +146,7 @@
     }
   },
   "previews": {
-    "available": "Disponible en Cloud y en Pro autoalojado.",
+    "available": "Disponible en It's a Plan Pro.",
     "dashboard": {
       "title": "Panel",
       "description": "La actividad de los equipos y proyectos de este espacio de trabajo.",
@@ -211,20 +215,21 @@
       }
     },
     "forms": {
-      "new": "Nuevo formulario",
-      "columns": {
-        "form": "Formulario",
-        "link": "Enlace"
+      "channels": "Canales",
+      "channelsHint": "Un formulario en un enlace o en tu web, o la API.",
+      "queueHint": "Una página del proyecto para responder solicitudes y convertirlas en tickets.",
+      "queueTabs": {
+        "queued": "En espera",
+        "snoozed": "Pospuestas",
+        "decided": "Resueltas"
       },
-      "enabled": "Acepta solicitudes",
-      "tabs": {
-        "form": "Formulario",
-        "questions": "Preguntas",
-        "issue": "Ticket",
-        "design": "Diseño"
+      "dock": {
+        "reply": "Responder",
+        "accept": "Aceptar",
+        "merge": "Fusionar",
+        "decline": "Rechazar",
+        "snooze": "Posponer"
       },
-      "questionsHint": "El nombre y el correo se piden siempre.",
-      "preview": "Vista previa",
       "name": "Tu nombre",
       "email": "Correo"
     },
@@ -253,7 +258,7 @@
       "description": "La página donde las personas envían solicitudes a los proyectos del espacio de trabajo y las siguen.",
       "general": "General",
       "forms": "Formularios públicos",
-      "formsHint": "Los proyectos del espacio de trabajo pueden publicar formularios que rellena cualquiera con el enlace. Desactivado, sus formularios y portales dejan de abrirse y los proyectos pierden su sección Formularios; no se borra nada.",
+      "formsHint": "Los proyectos del espacio de trabajo pueden publicar formularios que rellena cualquiera con el enlace. Desactivado, sus formularios y portales dejan de abrirse y los proyectos pierden su sección Solicitudes; no se borra nada.",
       "name": "Nombre",
       "nameHint": "Lo que ven las personas en el portal y en sus correos en lugar del nombre del espacio de trabajo. Vacío muestra el nombre del espacio de trabajo.",
       "address": "Dirección",
@@ -263,6 +268,28 @@
       "logoHint": "Se muestra en el portal y en los formularios en lugar del nombre del portal. Un logotipo sirve para ambos temas.",
       "light": "Tema claro",
       "dark": "Tema oscuro"
+    },
+    "documentTemplates": {
+      "title": "Plantillas",
+      "description": "Plantillas de página y bloques de los que puede partir cualquier proyecto del espacio de trabajo. Solo el propietario y los administradores del espacio de trabajo ven esta página.",
+      "pages": "Plantillas de página",
+      "pagesPlans": "En It's a Plan Pro con los planes Team y Pro, y en cualquier plan de It's a Plan Cloud.",
+      "blocks": "Bloques",
+      "blocksPlans": "En It's a Plan Pro con el plan Pro, y en el plan Business de It's a Plan Cloud.",
+      "columns": {
+        "name": "Nombre",
+        "offeredIn": "Disponible en",
+        "updatedBy": "Modificado por",
+        "updated": "Modificado"
+      },
+      "samples": {
+        "meeting": "Notas de reunión",
+        "brief": "Resumen del proyecto",
+        "postmortem": "Análisis posterior al incidente",
+        "decision": "Registro de decisión",
+        "risks": "Riesgos y mitigaciones",
+        "checklist": "Lista de verificación del lanzamiento"
+      }
     }
   }
 }

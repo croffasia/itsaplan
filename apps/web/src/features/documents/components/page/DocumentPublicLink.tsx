@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDocument, ProjectDocumentSummary } from '@/lib/api/endpoints/documents';
-import { documentPath } from '@/utils/paths';
+import { useDocumentLinks } from '../../context/documentLinks';
 import {
   useDisableDocumentShare,
   useDocumentsSharedWithSubpages,
@@ -19,33 +19,37 @@ const NOTE = 'mt-2.5 text-[13px] leading-[1.45] text-muted-foreground';
 
 // The page's public link: anyone with it can read the page without an account.
 export default function DocumentPublicLink({
-  projectKey,
+  spaceKey,
   document,
   ancestors,
   sharingEnabled,
   projectPagesOnly,
   onClose,
 }: {
-  projectKey: string;
+  spaceKey: string;
   document: ProjectDocument;
   ancestors: ProjectDocumentSummary[];
   sharingEnabled: boolean;
-  // The page, or the change waiting for confirmation, is not open to the whole project.
+  // The page, or the change waiting for confirmation, is not open to everyone who reads its space.
   projectPagesOnly: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('documents');
-  const enable = useEnableDocumentShare(projectKey, document.id);
-  const disable = useDisableDocumentShare(projectKey, document.id);
+  const links = useDocumentLinks();
+  const enable = useEnableDocumentShare(spaceKey, document.id);
+  const disable = useDisableDocumentShare(spaceKey, document.id);
   const on = document.shareToken !== null;
   const available = sharingEnabled && !projectPagesOnly;
   const { data: sharedWithSubpages } = useDocumentsSharedWithSubpages(
-    projectKey,
+    spaceKey,
     available && !on && ancestors.length > 0,
   );
   const via =
     !on && sharedWithSubpages ? sharedThroughAncestor(ancestors, sharedWithSubpages) : null;
   const busy = enable.isPending || disable.isPending;
+  let badge: string | null = null;
+  if (!available) badge = t('publicLink.off');
+  else if (on) badge = t('publicLink.on');
 
   function setShared(next: boolean) {
     if (next) {
@@ -59,10 +63,7 @@ export default function DocumentPublicLink({
   }
 
   return (
-    <DocumentAccessSection
-      label={t('publicLink.title')}
-      badge={on && available ? t('publicLink.on') : null}
-    >
+    <DocumentAccessSection label={t('publicLink.title')} badge={badge}>
       {!sharingEnabled ? (
         <p className={NOTE}>{t('publicLink.turnedOff')}</p>
       ) : projectPagesOnly ? (
@@ -82,7 +83,7 @@ export default function DocumentPublicLink({
                 title: via.title || t('untitled'),
                 page: (chunks) => (
                   <Link
-                    href={documentPath(projectKey, via.id)}
+                    href={links.page(spaceKey, via.id)}
                     dir="auto"
                     className="font-medium text-foreground underline-offset-4 hover:underline"
                     onClick={onClose}
@@ -95,7 +96,7 @@ export default function DocumentPublicLink({
           )}
           {document.shareToken !== null && (
             <DocumentPublicLinkSettings
-              projectKey={projectKey}
+              spaceKey={spaceKey}
               document={document}
               token={document.shareToken}
               busy={busy}

@@ -1,10 +1,14 @@
 import { Elysia, t } from 'elysia';
 import { mcpImageTool, mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
-import { guards, entityGuard, requiresPermission } from '#shared/guards';
+import { guards, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
-import { readableProjectIds, requireUser } from '#shared/access';
+import { assertPermission, readableProjectIds, requireUser } from '#shared/access';
+import { projectWorkspaceId } from '@repo/db';
 import { HttpError } from '#shared/lib';
+import { lockedWorkspaceIds } from '#shared/workspace-locks';
+import { addFavorite, removeFavorite } from '#modules/favorites/service';
+import { listWorkspacePeople, seesWorkspace } from '#modules/workspaces/service';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { deleteObjects } from '@repo/storage';
@@ -17,8 +21,9 @@ import {
   ViewAttachmentsResponse,
 } from '#modules/attachments/model';
 import {
-  assertAttachmentUploadAllowed,
-  attachmentObjectKey,
+  assertAttachmentFileAllowed,
+  assertInitiativeStorageCapacity,
+  workspaceAttachmentObjectKey,
   attachmentObjectResponse,
   deleteAttachmentObject,
   safeAttachmentFilename,
@@ -28,44 +33,72 @@ import {
 } from '#modules/attachments/storage';
 import {
   FeedPageResponse,
-  InitiativeCountsResponse,
+  InitiativePermissionsResponse,
+  InitiativeGroupListResponse,
+  InitiativeLabelOptionsResponse,
   InitiativeOptionListResponse,
+  InitiativeOwnerOptionListResponse,
   InitiativePageResponse,
+  InitiativeReportResponse,
   InitiativeResponse,
   InitiativeSearchHitListResponse,
+  InitiativeListResponse,
+  LinkableInitiativeListResponse,
+  awaitingInitiativesQuery,
   createInitiativeBody,
+  createWorkspaceInitiativeBody,
+  homeInitiativeGroupsQuery,
   initiativeFeedQuery,
+  initiativeGroupsQuery,
+  initiativeLabelOptionsQuery,
   initiativeOptionsQuery,
   initiativeParams,
+  linkableInitiativesQuery,
+  listHomeInitiativesQuery,
   listInitiativesQuery,
+  ownerOptionsQuery,
   searchInitiativesQuery,
   updateInitiativeBody,
+  workspaceInitiativesParams,
 } from './model';
 import {
-  listInitiatives,
-  listFavoriteInitiatives,
-  listInitiativeOptions,
-  searchInitiativesInProjects,
-  initiativeStatusCounts,
-  getInitiative,
-  getInitiativeProjectId,
   createInitiative,
-  updateInitiative,
   deleteInitiative,
-  addFavoriteInitiative,
-  removeFavoriteInitiative,
+  getInitiative,
+  homeScope,
+  initiativeLabelOptions,
+  listInitiativeGroups,
+  listInitiativeOptions,
+  listInitiatives,
+  listInitiativesAwaitingOwner,
+  pickInitiatives,
+  projectPlace,
+  projectScope,
+  searchInitiatives,
+  updateInitiative,
+  type InitiativeSort,
 } from './service';
+import {
+  assertCreatesInitiative,
+  assertReadsInitiatives,
+  getInitiativeOwner,
+  seesInitiativeOf,
+  initiativeGuard,
+  initiativeIssueProjects,
+  initiativePermissions,
+} from './access';
 import {
   createInitiativeAttachment,
   deleteInitiativeAttachment,
   getInitiativeAttachment,
-  getInitiativeAttachmentProjectId,
+  getInitiativeAttachmentOwner,
   initiativeAttachmentKeys,
   listInitiativeAttachments,
   removeInitiativeAttachmentEmbeds,
   type InitiativeAttachmentRow,
 } from './attachments';
 import { listFeed } from './activity';
+import { getInitiativeReport } from './report';
 
 // Public shape returned to the UI, identical to an issue attachment's: never the
 // object key. `url` is the public, no-auth download route, so it can be embedded
@@ -81,6 +114,49 @@ function attachmentDto(a: InitiativeAttachmentRow) {
   };
 }
 
+function list(value?: string): string[] | undefined {
+  const items = value
+    ?.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return items?.length ? items : undefined;
+}
+
+function ids(value?: string): number[] | null {
+  const items = list(value)
+    ?.map(Number)
+    .filter((n) => Number.isInteger(n));
+  return items ?? null;
+}
+
+type FilterQuery = {
+  status?: string;
+  search?: string;
+  owner?: string;
+  priority?: string;
+  label?: string;
+  health?: string;
+  team?: string;
+  sort?: InitiativeSort;
+  dir?: 'asc' | 'desc';
+};
+
+function filterOf(query: FilterQuery) {
+  return {
+    statuses: list(query.status),
+    search: query.search,
+    owners: list(query.owner),
+    priorities: list(query.priority),
+    labelIds: ids(query.label) ?? undefined,
+    healths: list(query.health),
+    teams: list(query.team),
+    sort: query.sort,
+    dir: query.dir,
+  };
+}
+
+const GROUP_PAGE_SIZE = 25;
+
 export const initiativeRoutes = new Elysia({
   name: 'initiatives',
   detail: { tags: ['Initiatives'] },
@@ -90,41 +166,21 @@ export const initiativeRoutes = new Elysia({
   // Guard for routes that address an initiative by its own id (no :projectKey in
   // the path). Set `initiative: "<action>"` in the route options.
   .macro({
-    initiative: entityGuard(
-      'initiatives',
-      'Initiative not found',
-      (p) => getInitiativeProjectId(Number(p.initiativeId)),
-      'initiatives',
+    initiative: initiativeGuard('Initiative not found', (p) =>
+      getInitiativeOwner(Number(p.initiativeId)),
     ),
-    initiativeAttachment: entityGuard(
-      'initiatives',
-      'Attachment not found',
-      (p) => getInitiativeAttachmentProjectId(p.publicId),
-      'initiatives',
+    initiativeAttachment: initiativeGuard('Attachment not found', (p) =>
+      getInitiativeAttachmentOwner(p.publicId),
     ),
   })
 
   .get(
     '/projects/:projectKey/initiatives',
-    ({ project, query, user }) => {
-      const statuses = query.status
-        ? query.status
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : undefined;
+    async ({ project, query, user, request }) => {
+      const userId = requireUser(user).id;
+      const scope = await projectScope(project.id, userId, request.headers);
       return paginate(query, (window) =>
-        listInitiatives(
-          project.id,
-          {
-            statuses,
-            search: query.search,
-            sort: query.sort,
-            dir: query.dir,
-            ...window,
-          },
-          requireUser(user).id,
-        ),
+        listInitiatives(scope, { ...filterOf(query), ...window }, userId),
       );
     },
     {
@@ -134,28 +190,43 @@ export const initiativeRoutes = new Elysia({
       response: { 200: InitiativePageResponse, ...commonErrors },
       detail: {
         summary: 'List initiatives',
-        description: "List a project's initiatives.",
+        description:
+          "List a project's initiatives: those its team leads and those holding its issues.",
         ...mcpTool('list_initiatives'),
       },
     },
   )
 
   .get(
-    '/projects/:projectKey/initiatives/favorites',
-    ({ project, user }) => listFavoriteInitiatives(project.id, requireUser(user).id),
+    '/projects/:projectKey/initiatives/groups',
+    async ({ project, query, user, request }) => {
+      const userId = requireUser(user).id;
+      const scope = await projectScope(project.id, userId, request.headers);
+      return listInitiativeGroups(
+        scope,
+        query.group ?? 'status',
+        { ...filterOf(query), limit: query.pageSize ?? GROUP_PAGE_SIZE },
+        userId,
+      );
+    },
     {
+      query: initiativeGroupsQuery,
       permission: ['initiatives', 'read'],
       feature: 'initiatives',
-      response: { 200: InitiativeOptionListResponse, ...accessErrors },
+      response: { 200: InitiativeGroupListResponse, ...commonErrors },
       detail: {
-        summary: 'List favorite initiatives',
-        description: "List the caller's favorite initiatives in a project.",
+        summary: 'List initiatives in groups',
+        description:
+          "The first page of each group of a project's initiatives: by status unless " +
+          '`group` names another field. Lists active, planned and proposed initiatives, or ' +
+          'the statuses `status` names. Load more of one group from the paged list, ' +
+          'filtered by its key.',
       },
     },
   )
 
-  // Fills the initiative picker on an issue. Read under work items: linking an issue
-  // needs the titles, not the initiative pages the `initiatives` resource gates.
+  // Fills the initiative filters and widgets of a project. Read under work items: they
+  // need the titles, not the initiative pages the `initiatives` resource gates.
   .get(
     '/projects/:projectKey/initiatives/options',
     async ({ project, query }) => listInitiativeOptions(project.id, query),
@@ -166,30 +237,23 @@ export const initiativeRoutes = new Elysia({
       response: { 200: InitiativeOptionListResponse, ...commonErrors },
       detail: {
         summary: 'List initiative options',
-        description: 'The initiatives an issue can be linked to: id, title and status.',
-      },
-    },
-  )
-
-  .get(
-    '/projects/:projectKey/initiatives/counts',
-    async ({ project }) => initiativeStatusCounts(project.id),
-    {
-      permission: ['initiatives', 'read'],
-      feature: 'initiatives',
-      response: { 200: InitiativeCountsResponse, ...commonErrors },
-      detail: {
-        summary: 'Initiative status counts',
-        description: "Per-status initiative counts for a project, for the list's tabs.",
+        description:
+          'The open initiatives of a project, those its team leads and those holding its ' +
+          'issues: id, title and status.',
       },
     },
   )
 
   .post(
     '/projects/:projectKey/initiatives',
-    async ({ project, body, user, set }) => {
+    async ({ project, body, user, set, request }) => {
       set.status = 201;
-      return createInitiative(project.id, body, requireUser(user).id);
+      return createInitiative(
+        await projectPlace(project.id),
+        body,
+        requireUser(user).id,
+        request.headers,
+      );
     },
     {
       body: createInitiativeBody,
@@ -198,8 +262,213 @@ export const initiativeRoutes = new Elysia({
       response: { 201: InitiativeResponse, ...commonErrors },
       detail: {
         summary: 'Create an initiative',
-        description: 'Create an initiative in a project.',
+        description: "Create an initiative in a project, led by the project's team.",
         ...mcpTool('create_initiative'),
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/initiatives',
+    async ({ params, query, user, request }) => {
+      const userId = requireUser(user).id;
+      const scope = await homeScope(params.workspaceId, userId, ids(query.ids), request.headers);
+      return paginate(query, (window) =>
+        listInitiatives(scope, { ...filterOf(query), ...window }, userId),
+      );
+    },
+    {
+      params: workspaceInitiativesParams,
+      query: listHomeInitiativesQuery,
+      response: { 200: InitiativePageResponse, ...commonErrors },
+      detail: {
+        summary: 'List the initiatives of a workspace',
+        description:
+          'The initiatives of the workspace you see: those of the teams whose projects you ' +
+          'read them in, those holding issues of these projects, and the global ones.',
+        ...requiresPermission(['initiatives', 'read']),
+        ...mcpTool('list_workspace_initiatives'),
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/initiatives/groups',
+    async ({ params, query, user, request }) => {
+      const userId = requireUser(user).id;
+      const scope = await homeScope(params.workspaceId, userId, ids(query.ids), request.headers);
+      return listInitiativeGroups(
+        scope,
+        query.group ?? 'status',
+        { ...filterOf(query), limit: query.pageSize ?? GROUP_PAGE_SIZE },
+        userId,
+      );
+    },
+    {
+      params: workspaceInitiativesParams,
+      query: homeInitiativeGroupsQuery,
+      response: { 200: InitiativeGroupListResponse, ...commonErrors },
+      detail: {
+        summary: 'List the initiatives of a workspace in groups',
+        description:
+          'The first page of each group of the workspace’s initiatives, as the project ' +
+          'groups route gives them.',
+        ...requiresPermission(['initiatives', 'read']),
+      },
+    },
+  )
+
+  // Home's "For you" tab lists these beside the issues that wait for the viewer.
+  .get(
+    '/workspaces/:workspaceId/initiatives/awaiting',
+    async ({ params, query, user, request }) => {
+      const userId = requireUser(user).id;
+      const scope = await homeScope(params.workspaceId, userId, null, request.headers);
+      return listInitiativesAwaitingOwner(scope, userId, query.dueTo);
+    },
+    {
+      params: workspaceInitiativesParams,
+      query: awaitingInitiativesQuery,
+      response: { 200: InitiativeListResponse, ...commonErrors },
+      detail: {
+        summary: 'List the initiatives that wait for you',
+        description:
+          'The open initiatives of the workspace you own that are off track or whose target ' +
+          'date is on or before dueTo, the soonest target first.',
+        ...requiresPermission(['initiatives', 'read']),
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/initiatives/permissions',
+    async ({ params, user, request }) => {
+      const userId = requireUser(user).id;
+      if (!(await seesWorkspace(params.workspaceId, userId))) {
+        throw new HttpError(404, 'Workspace not found');
+      }
+      return initiativePermissions(params.workspaceId, userId, request.headers);
+    },
+    {
+      params: workspaceInitiativesParams,
+      response: { 200: InitiativePermissionsResponse, ...accessErrors },
+      detail: {
+        summary: 'Your permissions on initiatives',
+        description:
+          'Whether you read initiatives in the workspace, whether you create, edit and delete ' +
+          'its global initiatives, and the teams you create initiatives for.',
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/initiatives/owners/options',
+    async ({ params, query, user, request }) => {
+      await assertReadsInitiatives(params.workspaceId, user, request);
+      return listWorkspacePeople(params.workspaceId, query.search);
+    },
+    {
+      params: workspaceInitiativesParams,
+      query: ownerOptionsQuery,
+      response: { 200: InitiativeOwnerOptionListResponse, ...commonErrors },
+      detail: {
+        summary: 'List the people who may own an initiative',
+        description: 'The people of the workspace, by name.',
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/initiatives/labels/options',
+    async ({ params, query, user, request }) => {
+      const userId = requireUser(user).id;
+      await assertReadsInitiatives(params.workspaceId, user, request);
+      let teamId = query.teamId ?? null;
+      if (query.initiativeId != null) {
+        const owner = await getInitiativeOwner(query.initiativeId);
+        if (
+          !owner ||
+          owner.workspaceId !== params.workspaceId ||
+          !(await seesInitiativeOf(owner, userId, request.headers))
+        ) {
+          throw new HttpError(404, 'Initiative not found');
+        }
+        teamId = owner.teamId;
+      }
+      return initiativeLabelOptions(
+        params.workspaceId,
+        userId,
+        { teamId, initiativeId: query.initiativeId ?? null },
+        request.headers,
+      );
+    },
+    {
+      params: workspaceInitiativesParams,
+      query: initiativeLabelOptionsQuery,
+      response: { 200: InitiativeLabelOptionsResponse, ...commonErrors },
+      detail: {
+        summary: 'List the labels an initiative may take',
+        description:
+          'The labels of the projects of its lead team and of the projects holding its issues, ' +
+          'in the projects you read issues in, with their groups, and the labels it has.',
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/initiatives/linkable',
+    async ({ params, query, user, request }) => {
+      const userId = requireUser(user).id;
+      if (query.projectId != null) {
+        await assertPermission(query.projectId, user, 'work_items', 'read');
+        if ((await projectWorkspaceId(query.projectId)) !== params.workspaceId)
+          throw new HttpError(404, 'Project not found');
+      } else {
+        await assertReadsInitiatives(params.workspaceId, user, request);
+      }
+      return pickInitiatives(params.workspaceId, userId, query, request.headers);
+    },
+    {
+      params: workspaceInitiativesParams,
+      query: linkableInitiativesQuery,
+      response: { 200: LinkableInitiativeListResponse, ...commonErrors },
+      detail: {
+        summary: 'List the initiatives an issue can join',
+        description:
+          'The open initiatives of the workspace an issue can be added to, most recently ' +
+          'active first. Without search, the 5 of the project projectId names, or of the ' +
+          'workspace; a search, up to 20, runs over every one you see and those of the project.',
+        ...requiresPermission(['work_items', 'read']),
+      },
+    },
+  )
+
+  .post(
+    '/workspaces/:workspaceId/initiatives',
+    async ({ params, body, user, set, request }) => {
+      const { teamId = null, ...input } = body;
+      await assertCreatesInitiative(params.workspaceId, teamId, user, request);
+      set.status = 201;
+      return createInitiative(
+        { workspaceId: params.workspaceId, teamId },
+        input,
+        requireUser(user).id,
+        request.headers,
+      );
+    },
+    {
+      params: workspaceInitiativesParams,
+      body: createWorkspaceInitiativeBody,
+      response: { 201: InitiativeResponse, ...commonErrors },
+      detail: {
+        summary: 'Create an initiative of a workspace',
+        description:
+          'Create an initiative led by teamId, which takes a role that creates initiatives in ' +
+          'a project of that team. Without teamId it is a global initiative of the workspace, ' +
+          'which takes an owner or admin of the workspace or a role granting global ' +
+          'initiatives. It holds issues of any project of the workspace.',
+        ...requiresPermission(['initiatives', 'create']),
+        ...mcpTool('create_global_initiative'),
       },
     },
   )
@@ -209,15 +478,14 @@ export const initiativeRoutes = new Elysia({
   .get(
     '/initiatives/search',
     async ({ user, query }) => {
-      // An archived project stays readable, so its own initiatives are found once it is
-      // named; the search over every project leaves it out, as the issue search does.
-      const ids = await readableProjectIds(requireUser(user).id, [['initiatives', 'read']], {
+      const userId = requireUser(user).id;
+      // An archived project stays readable, so its initiatives are found once it is named;
+      // the search over every workspace leaves it out, as the issue search does.
+      const readable = await readableProjectIds(userId, [['initiatives', 'read']], {
         includeArchived: query.projectId != null,
       });
-      return searchInitiativesInProjects(
-        ids.filter((id) => query.projectId == null || id === query.projectId),
-        query.q,
-      );
+      if (query.projectId != null && !readable.includes(query.projectId)) return [];
+      return searchInitiatives(userId, readable, query.q, query.projectId);
     },
     {
       query: searchInitiativesQuery,
@@ -225,8 +493,8 @@ export const initiativeRoutes = new Elysia({
       detail: {
         summary: 'Search initiatives in all projects',
         description:
-          'Search the initiatives of every project you can read them in by title, the 20 most ' +
-          'recently updated first. projectId narrows the search to one project.',
+          'Search by title the initiatives you see in every workspace, the 20 most recently ' +
+          'updated first. projectId narrows the search to that project’s list.',
         ...requiresPermission(['initiatives', 'read']),
       },
     },
@@ -234,8 +502,8 @@ export const initiativeRoutes = new Elysia({
 
   .get(
     '/initiatives/:initiativeId',
-    async ({ params, user }) => {
-      const found = await getInitiative(params.initiativeId, requireUser(user).id);
+    async ({ params, user, request }) => {
+      const found = await getInitiative(params.initiativeId, requireUser(user).id, request.headers);
       if (!found) throw new HttpError(404, 'Initiative not found');
       return found;
     },
@@ -255,7 +523,7 @@ export const initiativeRoutes = new Elysia({
   .put(
     '/initiatives/:initiativeId/favorite',
     async ({ params, user }) => {
-      await addFavoriteInitiative(params.initiativeId, requireUser(user).id);
+      await addFavorite(requireUser(user).id, 'initiative', params.initiativeId);
       return noContent();
     },
     {
@@ -264,7 +532,7 @@ export const initiativeRoutes = new Elysia({
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Favorite an initiative',
-        description: "Add an initiative to the caller's favorites.",
+        description: "Add an initiative to the caller's favorites. A new favorite goes last.",
       },
     },
   )
@@ -272,7 +540,7 @@ export const initiativeRoutes = new Elysia({
   .delete(
     '/initiatives/:initiativeId/favorite',
     async ({ params, user }) => {
-      await removeFavoriteInitiative(params.initiativeId, requireUser(user).id);
+      await removeFavorite(requireUser(user).id, 'initiative', params.initiativeId);
       return noContent();
     },
     {
@@ -288,9 +556,17 @@ export const initiativeRoutes = new Elysia({
 
   .patch(
     '/initiatives/:initiativeId',
-    async ({ params, body, user }) => {
+    async ({ params, body, user, initiativeOwner, request }) => {
       const actorUserId = requireUser(user).id;
-      const updated = await updateInitiative(params.initiativeId, body, actorUserId);
+      if (body.teamId !== undefined && body.teamId !== initiativeOwner.teamId) {
+        await assertCreatesInitiative(initiativeOwner.workspaceId, body.teamId, user, request);
+      }
+      const updated = await updateInitiative(
+        params.initiativeId,
+        body,
+        actorUserId,
+        request.headers,
+      );
       if (!updated) throw new HttpError(404, 'Initiative not found');
       return updated;
     },
@@ -301,7 +577,9 @@ export const initiativeRoutes = new Elysia({
       response: { 200: InitiativeResponse, ...commonErrors },
       detail: {
         summary: 'Update an initiative',
-        description: 'Update an initiative. labelIds replaces its labels.',
+        description:
+          'Update an initiative. labelIds replaces its labels. A new teamId also takes the ' +
+          'right to create initiatives for that team, or global ones for null.',
         ...mcpTool('update_initiative'),
       },
     },
@@ -331,7 +609,7 @@ export const initiativeRoutes = new Elysia({
 
   .get(
     '/initiatives/:initiativeId/feed',
-    async ({ params, query }) => {
+    async ({ params, query, user, initiativeOwner, request }) => {
       const limit = query.limit != null ? Number(query.limit) : undefined;
       let before = null;
       if (query.cursor) {
@@ -341,7 +619,12 @@ export const initiativeRoutes = new Elysia({
           // Ignore a malformed cursor and serve the first page.
         }
       }
-      return listFeed(params.initiativeId, { before, limit });
+      const projectIds = await initiativeIssueProjects(
+        initiativeOwner.workspaceId,
+        requireUser(user).id,
+        request.headers,
+      );
+      return listFeed(params.initiativeId, { before, limit, projectIds });
     },
     {
       params: initiativeParams,
@@ -352,6 +635,42 @@ export const initiativeRoutes = new Elysia({
         summary: 'Get an initiative feed',
         description: "Get an initiative's activity feed.",
         ...mcpTool('list_initiative_activity'),
+      },
+    },
+  )
+
+  .get(
+    '/initiatives/:initiativeId/report',
+    // The report names issues and totals them per assignee and label, so it reads the
+    // issues of the projects where the reader has work item read, as the cycle report does.
+    async ({ params, initiativeOwner, user, request }) => {
+      const visible = await initiativeIssueProjects(
+        initiativeOwner.workspaceId,
+        requireUser(user).id,
+        request.headers,
+      );
+      return getInitiativeReport(params.initiativeId, visible);
+    },
+    {
+      params: initiativeParams,
+      initiative: 'read',
+      response: { 200: InitiativeReportResponse, ...commonErrors },
+      detail: {
+        summary: 'Get an initiative report',
+        description:
+          "An initiative's progress, read now. summary counts the linked issues that are not " +
+          'canceled and how many are completed; people and labels give the same per assignee ' +
+          'and per label. Every count gives issues and story points. burnup gives scope, ' +
+          "started and completed per day from the initiative's start, with a completion date " +
+          'forecast from the closing rate of the last 4 weeks and the target date. ' +
+          'timeInColumns gives the average days a completed issue spent in each started ' +
+          'column and the cycle time. waiting lists the open issues longest in a started ' +
+          'column. workload gives story points and estimate minutes per assignee. logged ' +
+          "gives the minutes logged on each assignee's issues, by anyone, against the " +
+          'estimate of those issues. Labels and columns belong to one project, so labels, the ' +
+          'columns of timeInColumns and waiting are empty while the issues are in several ' +
+          'projects.',
+        ...mcpTool('get_initiative_report'),
       },
     },
   )
@@ -393,22 +712,29 @@ export const initiativeRoutes = new Elysia({
   // object store, and records the metadata.
   .post(
     '/initiatives/:initiativeId/attachments',
-    async ({ params, body, set, projectId }) => {
+    async ({ params, body, set, initiativeOwner }) => {
       const file = body.file;
       if (!(file instanceof File)) throw new HttpError(400, 'No file uploaded (form field "file")');
       if (file.size === 0) throw new HttpError(400, 'Uploaded file is empty');
 
       const filename = safeAttachmentFilename(file.name);
       const contentType = file.type || 'application/octet-stream';
-      await assertAttachmentUploadAllowed(projectId, file.size, contentType);
+      const { workspaceId } = initiativeOwner;
+      await assertAttachmentFileAllowed(file.size, contentType);
+      await assertInitiativeStorageCapacity(workspaceId, file.size);
 
-      const key = attachmentObjectKey(projectId, 'initiatives', params.initiativeId, filename);
+      const key = workspaceAttachmentObjectKey(
+        workspaceId,
+        'initiatives',
+        params.initiativeId,
+        filename,
+      );
       await storeAttachmentObject(key, Buffer.from(await file.arrayBuffer()), contentType);
 
       let row;
       try {
         row = await createInitiativeAttachment({
-          projectId,
+          workspaceId,
           initiativeId: params.initiativeId,
           s3Key: key,
           filename,
@@ -457,7 +783,10 @@ export const initiativeRoutes = new Elysia({
     '/initiative-attachments/:publicId/raw',
     async ({ params, query, request }) => {
       const row = await getInitiativeAttachment(params.publicId);
-      if (!row) throw new HttpError(404, 'Attachment not found');
+      const owner = row && (await getInitiativeAttachmentOwner(row.publicId));
+      if (!row || !owner || (await lockedWorkspaceIds()).has(owner.workspaceId)) {
+        throw new HttpError(404, 'Attachment not found');
+      }
 
       return attachmentObjectResponse({
         s3Key: row.s3Key,

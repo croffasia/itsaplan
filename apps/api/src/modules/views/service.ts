@@ -1,12 +1,15 @@
 import {
   db,
+  favorite,
+  project,
   projectMember,
   projectView,
-  projectViewFavorite,
   projectViewPreference,
+  team,
 } from '@repo/db';
 import { and, eq, exists, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { iso, num, shareLive } from '#shared/lib';
+import { projectRefSql } from '#modules/teams/ref';
 
 export interface ViewRow {
   id: number;
@@ -78,15 +81,12 @@ export async function listViews(projectId: number, userId: string): Promise<User
   const rows = await db
     .select({
       row: projectView,
-      favoriteUserId: projectViewFavorite.userId,
+      favoriteId: favorite.id,
       placedAt: projectViewPreference.position,
       hidden: projectViewPreference.isHidden,
     })
     .from(projectView)
-    .leftJoin(
-      projectViewFavorite,
-      and(eq(projectViewFavorite.viewId, projectView.id), eq(projectViewFavorite.userId, userId)),
-    )
+    .leftJoin(favorite, and(eq(favorite.viewId, projectView.id), eq(favorite.userId, userId)))
     .leftJoin(
       projectViewPreference,
       and(
@@ -96,8 +96,8 @@ export async function listViews(projectId: number, userId: string): Promise<User
     )
     .where(and(eq(projectView.projectId, projectId), visibleTo(userId)))
     .orderBy(projectView.isPrivate, projectView.position, projectView.id);
-  const views = rows.map(({ row, favoriteUserId, placedAt, hidden }) => ({
-    view: { ...mapView(row), favorite: favoriteUserId !== null, hidden: hidden ?? false },
+  const views = rows.map(({ row, favoriteId, placedAt, hidden }) => ({
+    view: { ...mapView(row), favorite: favoriteId !== null, hidden: hidden ?? false },
     placedAt,
   }));
   const tabRow = views
@@ -194,20 +194,44 @@ export async function setViewHidden(viewId: number, userId: string, hidden: bool
 
 export async function isFavoriteView(viewId: number, userId: string): Promise<boolean> {
   const rows = await db
-    .select({ viewId: projectViewFavorite.viewId })
-    .from(projectViewFavorite)
-    .where(and(eq(projectViewFavorite.viewId, viewId), eq(projectViewFavorite.userId, userId)));
+    .select({ id: favorite.id })
+    .from(favorite)
+    .where(and(eq(favorite.viewId, viewId), eq(favorite.userId, userId)));
   return rows.length > 0;
 }
 
-export async function addFavoriteView(viewId: number, userId: string): Promise<void> {
-  await db.insert(projectViewFavorite).values({ viewId, userId }).onConflictDoNothing();
+// A saved view among a user's favorites, with the project its page is in.
+export interface FavoriteView {
+  id: number;
+  name: string;
+  icon: string | null;
+  projectRef: string;
 }
 
-export async function removeFavoriteView(viewId: number, userId: string): Promise<void> {
-  await db
-    .delete(projectViewFavorite)
-    .where(and(eq(projectViewFavorite.viewId, viewId), eq(projectViewFavorite.userId, userId)));
+// The views among ids in the given projects that the user sees.
+export async function favoriteViews(
+  ids: number[],
+  projectIds: number[],
+  userId: string,
+): Promise<FavoriteView[]> {
+  if (ids.length === 0 || projectIds.length === 0) return [];
+  return db
+    .select({
+      id: projectView.id,
+      name: projectView.name,
+      icon: projectView.icon,
+      projectRef: projectRefSql,
+    })
+    .from(projectView)
+    .innerJoin(project, eq(project.id, projectView.projectId))
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(
+      and(
+        inArray(projectView.id, ids),
+        inArray(projectView.projectId, projectIds),
+        visibleTo(userId),
+      ),
+    );
 }
 
 export async function createView(input: {

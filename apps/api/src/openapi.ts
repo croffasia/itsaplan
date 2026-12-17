@@ -12,6 +12,9 @@ const MULTIPART_OPERATIONS = new Set([
   'POST /issues/{issueId}/attachments',
   'PUT /attachments/{publicId}',
   'POST /me/avatar',
+  'POST /workspaces/{workspaceId}/avatar',
+  'POST /teams/{teamId}/avatar',
+  'POST /teams/{teamId}/ai-agents/{agentId}/avatar',
   'POST /teams/{teamId}/agent-skills/{skillId}/references',
 ]);
 

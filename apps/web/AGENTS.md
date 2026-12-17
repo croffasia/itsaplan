@@ -92,7 +92,8 @@ segment. Files are `messages/<locale>/<namespace>.json`; namespaces are domains,
 - After a re-add, re-apply the local edits. `chart.tsx`: `debounce` on `ResponsiveContainer`, or a
   chart in a resizing container loops until "Maximum update depth exceeded", and the `sized` gate.
 - Local edits in other components: `sidebar.tsx` (translated labels, `isTypingTarget` on Ctrl+B),
-  `calendar.tsx` (`useDateFnsLocale`), `command.tsx` and `message-scroller.tsx` (translated labels).
+  `calendar.tsx` (`useDateFnsLocale`), `command.tsx` (translated labels, Home/End kept in
+  `CommandInput`), `message-scroller.tsx` (translated labels).
 - Tailwind v4: no `tailwind.config`. Tokens are in `src/app/globals.css`.
 - Do not remove `output: "standalone"` + `outputFileTracingRoot` from `next.config`: the Docker
   image depends on them.

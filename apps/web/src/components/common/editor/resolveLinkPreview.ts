@@ -9,6 +9,7 @@ import { normalizeSavedDisplay } from '@/utils/viewSettings';
 import { internalLinkTarget } from './internalLinkTarget';
 import { previewExcerpt } from './previewExcerpt';
 import { viewPreviewFilters, type PreviewFilter } from './viewPreviewFilters';
+import { isAnyMatch } from '@/utils/filters';
 
 type ProjectLoader = (projectKey: string, signal: AbortSignal) => ReturnType<typeof getProject>;
 
@@ -16,10 +17,13 @@ export type ResolvedLinkPreview = LinkPreview & {
   kind?: 'project' | 'issue' | 'notes' | 'document' | 'view';
   issueTitle?: string;
   status?: { name: string; color: string };
+  source?: string | null;
   updatedAt?: string;
   noteCount?: number;
   layout?: string;
   filters?: PreviewFilter[];
+  // The view shows the issues that meet any of its filters rather than all of them.
+  filtersMatchAny?: boolean;
 };
 
 async function resolveInternalLinkPreview(
@@ -36,6 +40,16 @@ async function resolveInternalLinkPreview(
   };
   const target = internalLinkTarget(url);
   if (!target) return empty;
+  if (target.kind === 'documentId') {
+    const document = await getDocument(target.id, signal);
+    return {
+      ...empty,
+      kind: 'document',
+      title: document.title,
+      description: previewExcerpt(document.content),
+      updatedAt: document.updatedAt,
+    };
+  }
   if (target.kind === 'issue' || target.kind === 'issueId') {
     const issue =
       target.kind === 'issue'
@@ -52,6 +66,7 @@ async function resolveInternalLinkPreview(
       description: previewExcerpt(issue.description),
       siteName: project.project.name,
       status: project.columns.find((column) => column.id === issue.columnId),
+      source: issue.source,
       updatedAt: issue.updatedAt,
     };
   }
@@ -67,7 +82,7 @@ async function resolveInternalLinkPreview(
         siteName: project.project.key,
       };
     case 'document': {
-      const document = await getDocument(target.projectKey, target.id, signal);
+      const document = await getDocument(target.id, signal);
       return {
         ...base,
         kind: 'document',
@@ -105,6 +120,7 @@ async function resolveInternalLinkPreview(
         description: null,
         layout: normalizeSavedDisplay(view.display).layout,
         filters: viewPreviewFilters(view, project),
+        filtersMatchAny: isAnyMatch(view.filters),
       };
     }
   }

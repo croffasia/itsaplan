@@ -3,14 +3,21 @@ import {
   agentTool,
   aiAgent,
   db,
+  documentAsset,
   insertOwnedTeam,
+  lockWorkspaceStorage,
   isReservedSlug,
+  previousSlugAfter,
+  releaseSlug,
+  slugTaken,
   teamWorkspaceId,
   integrationCredential,
   issue,
   issueActivity,
   project,
   projectColumn,
+  projectDocument,
+  projectDocumentMember,
   projectMember,
   team,
   teamInvite,
@@ -20,11 +27,18 @@ import {
   workspace,
   workspaceManager,
 } from '@repo/db';
-import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
-import { HttpError, iso, pgErrorCode } from '#shared/lib';
+import { and, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
+import { HttpError, iso } from '#shared/lib';
 import { projectRefSql, teamRef } from './ref';
 import { getLimits } from '#shared/limits';
-import { fullPermissions, type Permissions } from '#shared/permissions';
+import { forgetWorkspaceLocks, lockedWorkspaceIds } from '#shared/workspace-locks';
+import {
+  fullPermissions,
+  hasPermission,
+  type PermissionAction,
+  type PermissionResource,
+  type Permissions,
+} from '#shared/permissions';
 import {
   dropShares,
   getMemberContext,
@@ -39,13 +53,21 @@ import {
 } from '#modules/members/service';
 import { getStats, type StatsDto } from '#modules/analytics/service';
 import { teamSkillObjectKeys } from '#modules/agents/skills/service';
+import {
+  deleteUnusedAvatars,
+  removeAvatarImage,
+  uploadAvatarImage,
+} from '#modules/avatars/service';
 import { deleteObjects } from '@repo/storage';
 import {
   assertMayCreateTeam,
   projectGrant,
   workspaceGrant,
   workspaceGrants,
+  getWorkspaceRole,
+  workspaceAvatars,
   workspaceHoldsWork,
+  withSlugConflict,
 } from '#modules/workspaces/service';
 import {
   mergePermissions,
@@ -72,13 +94,19 @@ export function runsTeam(standing: TeamStanding | null): boolean {
 export interface TeamRow {
   id: number;
   workspaceId: number;
+  workspaceSlug: string;
   name: string;
   slug: string | null;
+  // The slug before the last change. Web paths with it lead to the current one.
+  previousSlug: string | null;
+  image: string | null;
   // How web URLs name the team: the slug, or the id while it has none.
   ref: string;
   // Whether the team is reachable over MCP at all. Off closes its own resources and
   // every project it owns, whichever projects it covers.
   mcpEnabled: boolean;
+  // Whether the team plans in team cycles instead of cycles of each project.
+  teamCycles: boolean;
   // The caller's standing in the team, not a property of the team itself. An agent
   // reading its own team is 'agent', which runs nothing.
   role: TeamStanding;
@@ -101,6 +129,10 @@ export interface TeamRow {
   agentCount: number;
   skillCount: number;
   toolCount: number;
+  // Pages of the team's own Docs, outside its projects. Only the team's owners see the counts,
+  // which say what deleting the team takes; anyone else gets 0.
+  pageCount: number;
+  privatePageCount: number;
   createdAt: string;
 }
 
@@ -232,15 +264,20 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
     .select({
       id: team.id,
       workspaceId: team.workspaceId,
+      workspaceSlug: workspace.slug,
       name: team.name,
       slug: team.slug,
+      previousSlug: team.previousSlug,
+      image: team.image,
       mcpEnabled: team.mcpEnabled,
+      teamCycles: team.teamCycles,
       role: teamMember.role,
       source: teamMember.source,
       joinedAt: teamMember.createdAt,
       createdAt: team.createdAt,
     })
     .from(team)
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
     .where(
       and(
@@ -263,6 +300,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
     agentCounts,
     skillCounts,
     toolCounts,
+    pageCounts,
   ] = await Promise.all([
     db
       .select({
@@ -311,6 +349,15 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       .from(agentTool)
       .where(inArray(agentTool.teamId, ids))
       .groupBy(agentTool.teamId),
+    db
+      .select({
+        teamId: projectDocument.teamId,
+        count: sql<number>`count(*)::int`,
+        private: sql<number>`count(*) filter (where ${projectDocument.isPrivate})::int`,
+      })
+      .from(projectDocument)
+      .where(and(inArray(projectDocument.teamId, ids), isNull(projectDocument.projectId)))
+      .groupBy(projectDocument.teamId),
   ]);
   const projects = new Map(projectCounts.map((r) => [r.teamId, r]));
   const members = new Map(memberCounts.map((r) => [r.teamId, r]));
@@ -319,6 +366,7 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
   const agents = new Map(agentCounts.map((r) => [r.teamId, r.count]));
   const skills = new Map(skillCounts.map((r) => [r.teamId, r.count]));
   const tools = new Map(toolCounts.map((r) => [r.teamId, r.count]));
+  const pages = new Map(pageCounts.map((r) => [r.teamId, r]));
 
   return rows.map((row) => {
     const grant = grants.get(row.id) ?? null;
@@ -328,10 +376,14 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
     return {
       id: row.id,
       workspaceId: row.workspaceId,
+      workspaceSlug: row.workspaceSlug,
       name: row.name,
       slug: row.slug,
+      previousSlug: row.previousSlug,
+      image: row.image,
       ref: teamRef(row),
       mcpEnabled: row.mcpEnabled,
+      teamCycles: row.teamCycles,
       role: standing,
       via: access.via,
       source: (row.source as MemberSource | null) ?? 'invite',
@@ -344,6 +396,8 @@ async function loadTeamRows(userId: string, teamId?: number): Promise<TeamRow[]>
       agentCount: agents.get(row.id) ?? 0,
       skillCount: skills.get(row.id) ?? 0,
       toolCount: tools.get(row.id) ?? 0,
+      pageCount: standing === 'owner' ? (pages.get(row.id)?.count ?? 0) : 0,
+      privatePageCount: standing === 'owner' ? (pages.get(row.id)?.private ?? 0) : 0,
       createdAt: iso(row.createdAt),
     };
   });
@@ -463,14 +517,40 @@ export async function getTeam(teamId: number, userId: string): Promise<TeamDetai
   if (!row) return null;
 
   const [permissions, leads] = await Promise.all([
-    runsTeam(row.role)
-      ? fullPermissions()
-      : Promise.all([getTeamPermissions(teamId, userId), workspaceGrant(teamId, userId)]).then(
-          ([own, grant]) => mergePermissions(own, grant === 'owner' ? null : grant),
-        ),
+    callerTeamPermissions(row, userId),
     listTeamLeads(teamId),
   ]);
   return { ...row, permissions, leads };
+}
+
+async function callerTeamPermissions(
+  row: { id: number; role: TeamStanding },
+  userId: string,
+): Promise<Permissions> {
+  if (runsTeam(row.role)) return fullPermissions();
+  const [own, grant] = await Promise.all([
+    getTeamPermissions(row.id, userId),
+    workspaceGrant(row.id, userId),
+  ]);
+  return mergePermissions(own, grant === 'owner' ? null : grant);
+}
+
+// The teams outside locked workspaces where the caller holds the permission, for a picker
+// that offers only those. Each team costs a read of the caller's roles in it, which is why
+// the team list itself carries no permissions.
+export async function teamIdsWithPermission(
+  userId: string,
+  resource: PermissionResource,
+  action: PermissionAction,
+): Promise<number[]> {
+  const [rows, locked] = await Promise.all([loadTeamRows(userId), lockedWorkspaceIds()]);
+  const open = rows.filter((row) => !locked.has(row.workspaceId));
+  const allowed = await Promise.all(
+    open.map(async (row) =>
+      hasPermission(await callerTeamPermissions(row, userId), resource, action),
+    ),
+  );
+  return open.filter((_, i) => allowed[i]).map((row) => row.id);
 }
 
 // The owners and the managers of the team, owners first, then by name. Agents are left
@@ -800,17 +880,26 @@ export async function createTeam(
   if (maxTeams > 0 && (await db.$count(team, eq(team.workspaceId, workspaceId))) >= maxTeams) {
     throw new HttpError(409, `The workspace already has ${maxTeams} teams`);
   }
-  assertSlugAllowed(slug);
+  await assertSlugFree(slug);
   return withSlugConflict(() =>
     db.transaction(async (tx) => {
+      await releaseSlug(tx, slug);
       const { team: row, membership } = await insertOwnedTeam(tx, workspaceId, name, ownerId, slug);
+      const [space] = await tx
+        .select({ slug: workspace.slug })
+        .from(workspace)
+        .where(eq(workspace.id, workspaceId));
       return {
         id: row.id,
         workspaceId: row.workspaceId,
+        workspaceSlug: space.slug,
         name: row.name,
         slug: row.slug,
+        previousSlug: row.previousSlug,
+        image: row.image,
         ref: teamRef(row),
         mcpEnabled: row.mcpEnabled,
+        teamCycles: row.teamCycles,
         role: 'owner',
         via: 'member',
         source: 'invite',
@@ -823,26 +912,21 @@ export async function createTeam(
         agentCount: 0,
         skillCount: 0,
         toolCount: 0,
+        pageCount: 0,
+        privatePageCount: 0,
         createdAt: iso(row.createdAt),
       };
     }),
   );
 }
 
-function assertSlugAllowed(slug: string | undefined): void {
-  if (slug && isReservedSlug(slug)) {
+async function assertSlugFree(slug: string | undefined, teamId?: number): Promise<void> {
+  if (!slug) return;
+  if (isReservedSlug(slug)) {
     throw new HttpError(400, `'${slug}' is reserved and cannot be a team slug`);
   }
-}
-
-// slug is the only unique column of team, so a unique violation names it.
-async function withSlugConflict<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write();
-  } catch (err) {
-    if (pgErrorCode(err) === '23505')
-      throw new HttpError(409, 'Another team already uses this slug');
-    throw err;
+  if (await slugTaken(db, slug, { teamId })) {
+    throw new HttpError(409, 'Another team or workspace already uses this slug');
   }
 }
 
@@ -851,7 +935,7 @@ export async function updateTeam(
   changes: { name?: string; slug?: string },
   userId: string,
 ): Promise<TeamRow> {
-  assertSlugAllowed(changes.slug);
+  await assertSlugFree(changes.slug, teamId);
   if (changes.slug === undefined) {
     const [current] = await db.select({ slug: team.slug }).from(team).where(eq(team.id, teamId));
     if (current?.slug === null) {
@@ -860,30 +944,89 @@ export async function updateTeam(
   }
   // Drizzle skips undefined values, and throws when none are left to set.
   if (changes.name !== undefined || changes.slug !== undefined) {
-    await withSlugConflict(() => db.update(team).set(changes).where(eq(team.id, teamId)));
+    await withSlugConflict(() =>
+      db.transaction(async (tx) => {
+        if (changes.slug !== undefined) await releaseSlug(tx, changes.slug);
+        await tx
+          .update(team)
+          .set({
+            ...changes,
+            ...(changes.slug !== undefined && {
+              previousSlug: previousSlugAfter(team, changes.slug),
+            }),
+          })
+          .where(eq(team.id, teamId));
+      }),
+    );
   }
   const [row] = await loadTeamRows(userId, teamId);
   return row;
 }
 
 // A team holding a project or an AI agent is kept: those are people's work, and the
-// delete cascades to everything the team owns.
-export async function deleteTeam(teamId: number): Promise<void> {
+// delete cascades to everything the team owns. Its Docs pages go with it only when the
+// workspace's owner deletes it, since a private page is seen by its author alone.
+export async function deleteTeam(teamId: number, userId: string): Promise<void> {
+  const [owner] = await db
+    .select({ workspaceId: team.workspaceId })
+    .from(team)
+    .where(eq(team.id, teamId));
+  if (!owner) return;
+  const takesPages = (await getWorkspaceRole(owner.workspaceId, userId)) === 'owner';
   const skillKeys = await teamSkillObjectKeys(teamId);
-  const deleted = await db
-    .delete(team)
-    .where(
-      and(
-        eq(team.id, teamId),
-        sql`not exists (select 1 from ${project} where ${project.teamId} = ${team.id})`,
-        sql`not exists (select 1 from ${aiAgent} where ${aiAgent.teamId} = ${team.id})`,
-      ),
-    )
-    .returning({ id: team.id });
-  if (deleted.length === 0) {
-    throw new HttpError(409, 'Delete the projects and AI agents of the team first');
+  const deleted = await db.transaction(async (tx) => {
+    // Taken as an upload to a page takes it, so no file is stored between the read and the delete.
+    await lockWorkspaceStorage(tx, owner.workspaceId);
+    const assets = await tx
+      .select({ s3Key: documentAsset.s3Key })
+      .from(documentAsset)
+      .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
+      .where(eq(projectDocument.teamId, teamId));
+    const [row] = await tx
+      .delete(team)
+      .where(
+        and(
+          eq(team.id, teamId),
+          sql`not exists (select 1 from ${project} where ${project.teamId} = ${team.id})`,
+          sql`not exists (select 1 from ${aiAgent} where ${aiAgent.teamId} = ${team.id})`,
+          takesPages
+            ? undefined
+            : sql`not exists (select 1 from ${projectDocument} where ${projectDocument.teamId} = ${team.id})`,
+        ),
+      )
+      .returning({ image: team.image });
+    return row ? { pageKeys: assets.map((asset) => asset.s3Key), image: row.image } : null;
+  });
+  if (deleted === null) {
+    const holdsWork =
+      (await db.$count(project, eq(project.teamId, teamId))) > 0 ||
+      (await db.$count(aiAgent, eq(aiAgent.teamId, teamId))) > 0;
+    throw new HttpError(
+      409,
+      holdsWork
+        ? 'Delete the projects and AI agents of the team first'
+        : 'Move or delete the Docs pages of the team first, or ask the owner of its workspace',
+    );
   }
-  await deleteObjects(skillKeys);
+  await deleteObjects([...skillKeys, ...deleted.pageKeys]);
+  await deleteUnusedAvatars([deleted.image]);
+}
+
+async function teamImage(teamId: number): Promise<string | null> {
+  const [row] = await db.select({ image: team.image }).from(team).where(eq(team.id, teamId));
+  return row?.image ?? null;
+}
+
+async function setTeamImage(teamId: number, image: string | null): Promise<void> {
+  await db.update(team).set({ image }).where(eq(team.id, teamId));
+}
+
+export async function replaceTeamAvatar(teamId: number, file: unknown): Promise<string> {
+  return uploadAvatarImage(await teamImage(teamId), file, (image) => setTeamImage(teamId, image));
+}
+
+export async function clearTeamAvatar(teamId: number): Promise<void> {
+  await removeAvatarImage(await teamImage(teamId), (image) => setTeamImage(teamId, image));
 }
 
 async function membershipInTransaction(
@@ -981,6 +1124,51 @@ async function assertLeavesNoProjectOwnerless(
   );
 }
 
+// Drops the person's shares of the pages they stop reading: the team's own pages, or every page of
+// the workspace outside its projects when this was their last team there. The workspace's owner
+// and admins read every space, so they keep their shares.
+async function dropSpaceShares(tx: Transaction, teamId: number, userId: string): Promise<void> {
+  const [owner] = await tx
+    .select({ workspaceId: team.workspaceId })
+    .from(team)
+    .where(eq(team.id, teamId));
+  if (!owner) return;
+  const [manager] = await tx
+    .select({ userId: workspaceManager.userId })
+    .from(workspaceManager)
+    .where(
+      and(eq(workspaceManager.workspaceId, owner.workspaceId), eq(workspaceManager.userId, userId)),
+    );
+  if (manager) return;
+  const [otherTeam] = await tx
+    .select({ teamId: teamMember.teamId })
+    .from(teamMember)
+    .innerJoin(team, eq(team.id, teamMember.teamId))
+    .where(
+      and(
+        eq(teamMember.userId, userId),
+        eq(team.workspaceId, owner.workspaceId),
+        ne(teamMember.teamId, teamId),
+      ),
+    )
+    .limit(1);
+  const pages = otherTeam
+    ? eq(projectDocument.teamId, teamId)
+    : eq(projectDocument.workspaceId, owner.workspaceId);
+  await tx.delete(projectDocumentMember).where(
+    and(
+      eq(projectDocumentMember.userId, userId),
+      inArray(
+        projectDocumentMember.documentId,
+        tx
+          .select({ id: projectDocument.id })
+          .from(projectDocument)
+          .where(and(isNull(projectDocument.projectId), pages)),
+      ),
+    ),
+  );
+}
+
 // Ends a team membership: the member leaves the team and every project it owns. What
 // they already did in those projects stays — issues keep their assignee and their
 // author.
@@ -993,6 +1181,7 @@ async function dropTeamMembership(tx: Transaction, teamId: number, userId: strin
     .delete(projectMember)
     .where(and(eq(projectMember.userId, userId), inArray(projectMember.projectId, teamProjects)));
   await dropShares(tx, userId, teamProjects);
+  await dropSpaceShares(tx, teamId, userId);
   // A pending invite this member created outlives them otherwise, keeping the
   // registration gate open on their behalf after they were removed.
   await tx
@@ -1086,16 +1275,15 @@ export async function leaveTeam(teamId: number, userId: string): Promise<void> {
   });
 }
 
-// The workspaces an account owns, as it is deleted. One holding no project and no AI
-// agent goes with the account, teams and all. Any other passes to the instance owner,
-// with the teams and projects the account owned alone in it, so its people keep a
-// workspace somebody manages.
-export async function releaseOwnedWorkspaces(userId: string): Promise<void> {
+// What an account leaves in the workspaces, as it is deleted. A workspace it owns that holds
+// none of people's work (workspaceHoldsWork) goes with the account, teams and all; any other
+// passes to the instance owner, so its people keep a workspace somebody manages. In every workspace, the
+// teams and projects it owned alone pass to the workspace's owner.
+export async function releaseWorkspaces(userId: string): Promise<void> {
   const owned = await db
     .select({ workspaceId: workspaceManager.workspaceId })
     .from(workspaceManager)
     .where(and(eq(workspaceManager.userId, userId), eq(workspaceManager.role, 'owner')));
-  if (owned.length === 0) return;
   const [instanceOwner] = await db
     .select({ id: user.id })
     .from(user)
@@ -1105,7 +1293,9 @@ export async function releaseOwnedWorkspaces(userId: string): Promise<void> {
   const successor = instanceOwner?.id;
   for (const { workspaceId } of owned) {
     if (!(await workspaceHoldsWork(workspaceId))) {
+      const avatars = await workspaceAvatars(workspaceId);
       await db.delete(workspace).where(eq(workspace.id, workspaceId));
+      await deleteUnusedAvatars(avatars);
       continue;
     }
     if (!successor || successor === userId) continue;
@@ -1122,9 +1312,16 @@ export async function releaseOwnedWorkspaces(userId: string): Promise<void> {
           target: [workspaceManager.workspaceId, workspaceManager.userId],
           set: { role: 'owner' },
         });
+      await tx.update(workspace).set({ inherited: true }).where(eq(workspace.id, workspaceId));
     });
-    await dropWorkspaceMemberships(workspaceId, userId);
   }
+  const joined = await db
+    .selectDistinct({ workspaceId: team.workspaceId })
+    .from(team)
+    .innerJoin(teamMember, eq(teamMember.teamId, team.id))
+    .where(eq(teamMember.userId, userId));
+  for (const { workspaceId } of joined) await dropWorkspaceMemberships(workspaceId, userId);
+  forgetWorkspaceLocks();
 }
 
 // Takes a person out of every team of the workspace, and with that out of all of its

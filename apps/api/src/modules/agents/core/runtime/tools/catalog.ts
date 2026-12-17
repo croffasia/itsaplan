@@ -619,6 +619,15 @@ export const ALWAYS_ON_ACTIONS: ToolMeta[] = [
     always: true,
   },
   {
+    key: 'get_initiative_report',
+    group: 'initiatives',
+    label: 'Read an initiative report',
+    description:
+      'View how an initiative is going: done of scope by day with a forecast finish date, ' +
+      'by person and label, with time in columns and logged time.',
+    always: true,
+  },
+  {
     key: 'list_cycles',
     group: 'cycles',
     label: 'List cycles',
@@ -630,6 +639,29 @@ export const ALWAYS_ON_ACTIONS: ToolMeta[] = [
     group: 'cycles',
     label: 'Read a cycle',
     description: 'View one cycle with its dates and progress.',
+    always: true,
+  },
+  {
+    key: 'get_cycle_report',
+    group: 'cycles',
+    label: 'Read a cycle report',
+    description:
+      'View what a cycle planned, added, finished and moved on, by day, person and label, ' +
+      'with time in columns, workload and logged time.',
+    always: true,
+  },
+  {
+    key: 'get_cycle_velocity',
+    group: 'cycles',
+    label: 'Read cycle velocity',
+    description: 'View how much the last finished cycles planned and finished.',
+    always: true,
+  },
+  {
+    key: 'get_cycle_capacity',
+    group: 'cycles',
+    label: 'Read cycle capacity',
+    description: 'View what a cycle holds against what the team and each person usually finish.',
     always: true,
   },
 ];

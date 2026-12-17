@@ -9,9 +9,10 @@ export {
   fullPermissions,
   defaultMemberPermissions,
   normalizePermissions,
+  permissionGaps,
   hasPermission,
   resourceActions,
-  extendedFrom,
+  permissionExtension,
   setPermissionExtensions,
 } from '@repo/db';
 export type {

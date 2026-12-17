@@ -15,6 +15,7 @@ import { useTableColumnWidths } from '../../hooks/useTableColumnWidths';
 import { useIssueReorder } from '../../hooks/useIssueReorder';
 import { useQuickCreate } from '../../hooks/useQuickCreate';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
+import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import {
   buildTableItems,
   collapsedKey,
@@ -23,6 +24,7 @@ import {
   type FlatItem,
 } from '../../utils/table';
 import { wipAllows, wipStateFor } from '../../utils/wipLimit';
+import { BulkSelection } from '../shared/BulkSelection';
 import { IssueDragOverlay } from '../shared/IssueDragOverlay';
 import { WorkItemsEmpty } from '../shared/WorkItemsEmpty';
 import { TableColumnHeader } from './TableColumnHeader';
@@ -52,7 +54,7 @@ export default function TableView({
   const groupLabels = useGroupLabels();
   const { can } = usePermissions();
   const cellsReadOnly = !!readOnly || !can('work_items', 'edit');
-  const reorder = useIssueReorder({ project, sort: settings.sort, readOnly });
+  const reorder = useIssueReorder({ project, sort: settings.sort, columnCounts, readOnly });
   const quickCreate = useQuickCreate(project);
   const canCreate = !readOnly && can('work_items', 'create');
   const canAddTo = (assign: GroupAssign | null) =>
@@ -85,6 +87,7 @@ export default function TableView({
     collapsed: collapsed.values,
     canAddTo,
   });
+  usePublishIssueOrder(items.flatMap((it) => (it.kind === 'row' ? [it.issue.id] : [])));
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
@@ -117,8 +120,9 @@ export default function TableView({
             collapsed={isCollapsed}
             disabled={subgrouped && !isCollapsed}
             dropId={`sec:${item.dropKey}`}
-            onDrop={(id) => reorder.moveIssue(id, item.assign, item.bucket, item.bucket.length)}
+            onDrop={(ids) => reorder.moveIssues(ids, item.assign, item.bucket, item.bucket.length)}
             onToggle={() => collapsed.toggle(item.group.key)}
+            selectIds={readOnly ? null : item.bucket.map((i) => i.id)}
             onAddIssue={() => onAddIssue(groupDefaults(item.group.assign))}
             canAdd={item.group.assign != null && canAddTo(item.group.assign)}
           />
@@ -131,7 +135,7 @@ export default function TableView({
             count={item.count}
             collapsed={collapsed.values.has(item.dropKey)}
             dropId={`sec:${item.dropKey}`}
-            onDrop={(id) => reorder.moveIssue(id, item.assign, item.bucket, item.bucket.length)}
+            onDrop={(ids) => reorder.moveIssues(ids, item.assign, item.bucket, item.bucket.length)}
             onToggle={() => collapsed.toggle(item.dropKey)}
           />
         );
@@ -142,16 +146,15 @@ export default function TableView({
             issue={item.issue}
             orderedColumns={columns}
             maps={maps}
+            showSource={settings.properties.includes('source')}
             showId={settings.properties.includes('id')}
             alignTop={alignTop}
             indented={subgrouped}
             gridTemplate={gridTemplate}
             dropDisabled={!reorder.manualOrder && grouped}
             readOnly={cellsReadOnly}
-            onDrop={(draggedId) =>
-              reorder.moveIssue(draggedId, item.assign, item.bucket, item.index)
-            }
-            onClick={() => onOpenIssue(item.issue.id)}
+            selectable={!readOnly}
+            onDrop={(ids) => reorder.moveIssues(ids, item.assign, item.bucket, item.index)}
             onOpenIssue={onOpenIssue}
           />
         );
@@ -160,6 +163,7 @@ export default function TableView({
           <TableQuickAdd
             indented={subgrouped}
             gridTemplate={gridTemplate}
+            defaults={groupDefaults(item.assign)}
             onAdd={async (title) => {
               await quickCreate({ ...newIssueDefaults, ...groupDefaults(item.assign), title });
             }}
@@ -172,50 +176,51 @@ export default function TableView({
   if (items.every((it) => it.kind === 'add')) return <WorkItemsEmpty filters={filters} />;
 
   return (
-    <DndContext
-      sensors={reorder.sensors}
-      collisionDetection={reorder.collisionDetection}
-      onDragStart={reorder.onDragStart}
-      onDragCancel={reorder.onDragCancel}
-      onDragEnd={reorder.onDragEnd}
-    >
-      <div ref={scrollRef} className="h-full overflow-y-auto">
-        <TableColumnHeader
-          columns={columns}
-          gridTemplate={gridTemplate}
-          minWidth={minWidth}
-          onResize={setWidth}
-          onResizeEnd={persistWidths}
-        />
+    <BulkSelection project={project} issues={project.issues} readOnly={readOnly}>
+      <DndContext
+        sensors={reorder.sensors}
+        collisionDetection={reorder.collisionDetection}
+        onDragStart={reorder.onDragStart}
+        onDragEnd={reorder.onDragEnd}
+      >
+        <div ref={scrollRef} className="h-full overflow-y-auto">
+          <TableColumnHeader
+            columns={columns}
+            gridTemplate={gridTemplate}
+            minWidth={minWidth}
+            onResize={setWidth}
+            onResizeEnd={persistWidths}
+          />
 
-        <div
-          style={{
-            height: virtualizer.getTotalSize(),
-            position: 'relative',
-            width: '100%',
-            minWidth,
-          }}
-        >
-          {virtualizer.getVirtualItems().map((vi) => (
-            <div
-              key={vi.key}
-              data-index={vi.index}
-              ref={virtualizer.measureElement}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                transform: `translateY(${vi.start}px)`,
-              }}
-            >
-              {renderItem(items[vi.index])}
-            </div>
-          ))}
+          <div
+            style={{
+              height: virtualizer.getTotalSize(),
+              position: 'relative',
+              width: '100%',
+              minWidth,
+            }}
+          >
+            {virtualizer.getVirtualItems().map((vi) => (
+              <div
+                key={vi.key}
+                data-index={vi.index}
+                ref={virtualizer.measureElement}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  transform: `translateY(${vi.start}px)`,
+                }}
+              >
+                {renderItem(items[vi.index])}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <IssueDragOverlay issue={reorder.activeIssue} />
-    </DndContext>
+        <IssueDragOverlay issues={project.issues} />
+      </DndContext>
+    </BulkSelection>
   );
 }

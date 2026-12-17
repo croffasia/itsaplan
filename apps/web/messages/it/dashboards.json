@@ -33,8 +33,13 @@
   "removeWidget": "Rimuovi widget",
   "lastDays": "Ultimi {days} giorni",
   "showRows": "Mostra {count}",
+  "currentCycle": "Ciclo attuale",
+  "noActiveCycle": "Nessun ciclo attivo.",
+  "cycleEmpty": "Ancora nessuna issue in questo ciclo.",
+  "cyclesOff": "I cicli sono disattivati in questo progetto.",
   "widgetGroups": {
     "issues": "Issue",
+    "cycles": "Cicli",
     "agents": "Agenti AI e webhooks"
   },
   "widgets": {
@@ -81,10 +86,23 @@
     "agent_workload": {
       "label": "Carico degli agenti",
       "description": "Per ogni agente: issue delegate aperte ed esecuzioni riuscite"
+    },
+    "velocity": {
+      "label": "Velocità",
+      "description": "Issue pianificate e completate negli ultimi cicli conclusi"
+    },
+    "cycle_people": {
+      "label": "Persone nel ciclo",
+      "description": "Avanzamento del ciclo attuale per persona o etichetta"
+    },
+    "cycle_time": {
+      "label": "Tempo nelle colonne",
+      "description": "Quanto tempo le issue completate del ciclo attuale sono rimaste in ogni colonna"
     }
   },
   "breakdown": {
     "empty": "Nessuna issue.",
+    "wholeProject": "Progetto intero",
     "by": {
       "status": "Stato",
       "priority": "Priorità",

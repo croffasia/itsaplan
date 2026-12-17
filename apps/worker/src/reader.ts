@@ -13,6 +13,10 @@ import type {
   CanonicalAttachment,
 } from './canonical';
 
+// A source's answer is read up to this many bytes, past which the read fails, so a source
+// that keeps answering stops its job and not the worker every import shares.
+export const MAX_SOURCE_RESPONSE_BYTES = 64 * 1024 * 1024;
+
 // Thrown by a source adapter when the source's rate limit is reached. The worker
 // reschedules the job after retryAfterMs; a rate limit is waited out and does not
 // count toward the attempt limit.
@@ -23,6 +27,20 @@ export class SourceRateLimitedError extends Error {
   ) {
     super(message);
   }
+}
+
+// The job's log, which the people who run the import read on its card. A source
+// writes what it left out and why, as a warning; a line written again is counted.
+export interface ImportLogOptions {
+  // A fact about the job, such as data the source would not let it read: written again,
+  // by a later tick too, it keeps a count of 1.
+  once?: boolean;
+}
+
+export interface ImportLog {
+  info(message: string, options?: ImportLogOptions): void;
+  warn(message: string, options?: ImportLogOptions): void;
+  error(message: string, options?: ImportLogOptions): void;
 }
 
 // headers is for a source whose file host needs the source's own credential; the

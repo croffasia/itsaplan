@@ -5,6 +5,7 @@ import { useShell } from '@/context/shellContext';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
 import { integrationOf } from '@/utils/integrationLabels';
 import { AgentRunnerStatus } from '@/components/common/agent-chat/AgentRunnerStatus';
+import AgentTile from '@/components/common/agent-chat/AgentTile';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
 import { EmptyState } from '@/components/common/page/EmptyState';
@@ -79,9 +80,12 @@ export default function ProjectAiAgents() {
               <TableRow key={agent.id} className="group/item">
                 <TableCell className="px-3 py-3 align-middle whitespace-normal">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
-                      <KindIcon className="size-4" />
-                    </div>
+                    <AgentTile
+                      size="lg"
+                      icon={KindIcon}
+                      image={agent.image}
+                      className="rounded-md border bg-background text-muted-foreground"
+                    />
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate text-sm font-medium">{agent.name}</span>
                       <span className="truncate text-xs text-muted-foreground">

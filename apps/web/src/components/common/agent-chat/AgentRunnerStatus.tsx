@@ -1,6 +1,6 @@
 import { Radio, Webhook } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { cn } from '@/lib/utils';
 import { formatDurationShort } from '@/utils/dates';
 import { isRunnerOnline } from './runnerOnline';
@@ -18,7 +18,7 @@ export function AgentRunnerStatus({
   compact = false,
 }: {
   // Null while the agent is still being created: nothing can have connected yet.
-  agent: AiAgent | null;
+  agent: ChatAgent | null;
   compact?: boolean;
 }) {
   const t = useTranslations('teams.agents');

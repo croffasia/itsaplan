@@ -35,7 +35,9 @@
   "fullscreen": "전체 화면",
   "exitFullscreen": "전체 화면 종료",
   "resizePropertiesPanel": "속성 패널 크기 조절",
+  "resizeIssuePanel": "이슈 패널 크기 조정",
   "resizeTitleColumn": "제목 열 너비 조절",
+  "today": "오늘",
   "openGeneralSettings": "일반 설정 열기",
   "noSectionAccess": "이 섹션에 접근할 수 없습니다.",
   "brandSubtitle": "보드에서 이슈를 계획하세요. 로그인하여 프로젝트를 확인하세요.",
@@ -60,13 +62,16 @@
         "toggle": "사이드바 표시 또는 숨기기"
       },
       "chat": {
-        "toggle": "AI 채팅 표시 또는 숨기기"
+        "toggle": "AI 채팅 표시 또는 숨기기",
+        "stop": "에이전트 답변 중지"
       },
       "runs": {
         "toggle": "에이전트 실행 표시 또는 숨기기"
       },
       "issue": {
-        "new": "새 이슈"
+        "new": "새 이슈",
+        "next": "사이드 패널에서 다음 이슈 열기",
+        "prev": "사이드 패널에서 이전 이슈 열기"
       },
       "initiative": {
         "new": "새 이니셔티브"
@@ -79,6 +84,9 @@
       },
       "board": {
         "select-all": "보드의 모든 이슈 선택"
+      },
+      "filter": {
+        "open": "필터 메뉴 열기"
       }
     },
     "conflict": "{command}에서도 사용 중입니다. 둘 중 하나를 변경하세요."
@@ -90,6 +98,7 @@
     "send": "전송",
     "sendHint": "Enter로 전송, ⌘/Ctrl+Enter로 줄바꿈",
     "stop": "중지",
+    "stopHint": "Esc로 중지",
     "stopped": "중지됨",
     "loadingEarlier": "이전 메시지를 불러오는 중…",
     "messages": "대화 메시지",
@@ -177,6 +186,7 @@
   "removeFilter": "{filter} 필터 제거",
   "search": "검색",
   "nothingFound": "결과 없음",
+  "findProject": "프로젝트 찾기",
   "shownFilters": "표시:",
   "copy": "복사",
   "copied": "복사됨",
@@ -199,6 +209,17 @@
   "toggleSidebar": "사이드바 전환",
   "system": "시스템",
   "genericError": "문제가 발생했습니다.",
+  "checklistGate": {
+    "title": "{column}(으)로 이동",
+    "rule": "이 프로젝트에서는 체크리스트가 모두 끝나야 이슈를 완료할 수 있습니다. 끝난 항목을 체크하세요.",
+    "ruleMany": "일부 이슈에 남은 항목이 있습니다. 끝난 항목을 체크하거나 준비된 이슈를 지금 옮기세요.",
+    "left": "{count}개 남음",
+    "allTicked": "모든 항목 체크됨",
+    "issueLeft": "{count}개 남음",
+    "ready": "준비됨",
+    "moveReady": "준비된 이슈 이동 ({count})",
+    "moveAll": "모두 이동 ({count})"
+  },
   "commandPalette": "명령 팔레트",
   "commandPaletteHint": "실행할 명령 검색…",
   "scrollToEnd": "맨 아래로 스크롤",
@@ -206,6 +227,10 @@
   "editor": {
     "linkUrl": "링크 URL",
     "codeBlock": "코드 블록",
+    "diagram": "다이어그램",
+    "diagramCode": "코드",
+    "diagramView": "다이어그램",
+    "diagramError": "다이어그램을 그릴 수 없습니다:",
     "table": "테이블",
     "tableAddRow": "행 추가",
     "tableDeleteRow": "행 삭제",
@@ -217,6 +242,8 @@
     "noImages": "아직 첨부된 이미지가 없습니다. 첨부 파일 패널에서 이미지를 업로드하거나 에디터에 직접 끌어다 놓으세요.",
     "image": "이미지",
     "linkPreview": "링크 미리보기",
+    "personCard": "사용자 카드",
+    "openIssues": "{count, plural, other {열린 이슈 #개}}",
     "loadingPreview": "미리보기 불러오는 중…",
     "previewUnavailable": "미리보기를 사용할 수 없습니다. 링크를 열어 페이지를 확인하세요.",
     "internalPage": "ItsAPlan 페이지",
@@ -340,5 +367,29 @@
     "redirectUrlHint": "Slack의 OAuth & Permissions → Redirect URLs에 추가하세요.",
     "workspace": "Slack 워크스페이스",
     "workspaceHint": "앱이 설치된 Slack 워크스페이스입니다. 이 워크스페이스의 계정만 연결할 수 있습니다."
+  },
+  "discordApp": {
+    "setup": "discord.com/developers/applications에서 애플리케이션을 만드세요. Bot에서 봇 토큰을, OAuth2에서 클라이언트 시크릿을 복사하고 OAuth2에 Redirect URL도 추가하세요. 그런 다음 봇을 Discord 서버에 추가하세요. 봇은 같은 서버에 있는 사람에게만 메시지를 보낼 수 있습니다.",
+    "botToken": "봇 토큰",
+    "botTokenHint": "애플리케이션의 Bot 페이지에 있습니다. 저장하면 Discord가 확인합니다.",
+    "clientSecret": "클라이언트 시크릿",
+    "clientSecretHint": "OAuth2에 있습니다. 멤버는 이것으로 Discord 계정을 연결합니다.",
+    "redirectUrl": "Redirect URL",
+    "redirectUrlHint": "Discord의 OAuth2 → Redirects에 추가하세요.",
+    "application": "Discord 애플리케이션",
+    "applicationHint": "봇 토큰이 속한 애플리케이션입니다. 멤버는 연결할 때 이 이름을 봅니다."
+  },
+  "fromHost": "{host}에서",
+  "findTeam": "팀 찾기",
+  "avatar": {
+    "title": "아바타",
+    "upload": "업로드",
+    "change": "변경",
+    "uploading": "업로드 중…",
+    "updated": "프로필 이미지가 변경되었습니다",
+    "removed": "프로필 이미지가 삭제되었습니다",
+    "tooLarge": "이미지가 {mb}MB 제한을 초과합니다",
+    "formats": "PNG, JPEG, GIF, WebP 또는 AVIF.",
+    "maxSize": "최대 {mb}MB."
   }
 }

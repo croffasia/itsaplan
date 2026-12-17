@@ -1,5 +1,6 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Clock, SquareKanban } from 'lucide-react';
+import { hourOptions } from '@/utils/dates';
 import { CARD, SUB, sampleDate } from '../../utils/art';
 import OnboardingArtText from './OnboardingArtText';
 import OnboardingEventSchedule from './OnboardingEventSchedule';
@@ -14,10 +15,10 @@ export default function OnboardingSchedulesArt() {
   const t = useTranslations('onboarding.art.schedules');
   const tStates = useTranslations('onboarding.art.states');
   const locale = useLocale();
-  const time = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+  const time = new Intl.DateTimeFormat(locale, { ...hourOptions(), minute: '2-digit' });
   const when = new Intl.DateTimeFormat(locale, {
     weekday: 'short',
-    hour: 'numeric',
+    ...hourOptions(),
     minute: '2-digit',
   });
   const schedules = [

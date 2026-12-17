@@ -1,5 +1,6 @@
 import { db } from '@repo/db';
 import { sql } from 'drizzle-orm';
+import { lockedProjectIds, lockedWorkspaceIds } from '#shared/workspace-locks';
 import { recordActivityForIssues } from './activity';
 import { getIssues } from './service';
 import { emitIssueEvents } from './webhook-payload';
@@ -9,6 +10,9 @@ import { emitIssueEvents } from './webhook-payload';
 // terminal column bumps it, and any later edit resets the clock, so an issue is
 // archived only after the full period with no activity.
 export async function sweepStaleIssues(): Promise<number> {
+  // A locked workspace changes nothing by itself.
+  const locked = await lockedWorkspaceIds();
+  const open = locked.size > 0 ? sql`AND p.id NOT IN ${lockedProjectIds(locked)}` : sql``;
   // The threshold lives in project_setting under key 'auto_archive' as
   // { completedDays, canceledDays } (kept in sync with getAutoArchiveSettings in
   // modules/projects/service.ts); a positive day count enables archiving for that state
@@ -22,6 +26,7 @@ export async function sweepStaleIssues(): Promise<number> {
       AND i.project_id = s.project_id
       AND p.id = i.project_id
       AND p.archived_at IS NULL
+      ${open}
       AND s.key = 'auto_archive'
       AND i.archived_at IS NULL
       AND (

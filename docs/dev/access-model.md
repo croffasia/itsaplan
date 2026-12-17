@@ -70,14 +70,14 @@ or on the request body is checked in the handler or the service.
 - **Entity-by-id routes** (`PATCH /issues/:issueId`): define a local macro with
   `entityGuard(resource, notFound, resolveProjectId, feature?)` and set it in the route options
   (`workItem: "edit"`). It injects `projectId` and runs `assertPermission` and
-  `assertProjectReachable`.
+  `assertReachable`.
 - **A handler that checks a permission itself** spreads `requiresPermission([...])` into its
   `detail`, so the MCP tool table still reports the requirement: `GET /issues/:issueId`, and
   `PATCH` and `DELETE /views/:viewId`.
 - **A route that resolves the project itself** runs one of two checks on it.
-  `assertProjectReachable` covers the run binding, the MCP toggle, the optional section and writes
-  to an archived project. `assertMcpAllowed` covers only the run binding and the MCP toggle, so a
-  route that writes and uses it also calls `assertWritable`, as `moveTarget` does.
+  `assertReachable` covers the run binding, the MCP toggle, the optional section and writes to an
+  archived project. `assertMcpAllowed` covers only the run binding and the MCP toggle, so a route
+  that writes and uses it also calls `assertWritable`.
 - **`POST /issues/:issueId/move`** checks the target project in the `moveTarget` macro, which reads
   `projectId` from the body and asserts `work_items` `create`. `GET
 /projects/:projectKey/issues/:sequenceNumber` asserts the read permission on the issue's project
@@ -85,9 +85,11 @@ or on the request body is checked in the handler or the service.
 - **MCP toggle** (`assertMcpEnabled`): the team switch, then the project flag. It applies only to
   calls through `POST /mcp`, and an internal agent's run skips it. Team macros apply only the team
   switch. Workspace macros apply neither.
-- **Run binding:** the run's tool dispatch sets `x-agent-project`, and a check above refuses an
-  object outside that project (403). On `:projectKey` routes the dispatch sets `projectKey` to the
-  run's project. Cross-project lists filter by `boundProjectId`.
+- **Run binding:** the run's tool dispatch sets `x-agent-project` to the run's projects: one for a
+  run in a project, several for a chat across projects. A check above refuses an object outside
+  them (403). On `:projectKey` routes the dispatch sets `projectKey` for a run with one project; a
+  chat across projects passes the key the model chose. The dispatch refuses a path parameter of `.`
+  or `..` (400). Cross-project lists and `GET /projects` filter by `boundProjectIds`.
 - **`x-permission`:** a guard built on one matrix pair publishes it on the route's OpenAPI detail,
   and `mcp/generate.ts` reads it there. These are `permission`, `memberAdmin`, `memberSelfOrAdmin`,
   `teamPermission` and `entityGuard`. Guards that check only a standing publish nothing, and
@@ -109,20 +111,43 @@ or on the request body is checked in the handler or the service.
   sets `sharingTeamsOnly` and the chosen teams. While any of them closes a project, its links
   answer 404 and a new link gets 403. Revoking still works. The tokens stay, so the same links open
   when sharing is on again.
-- **Personal workspaces:** no route creates a workspace. While `personalWorkspaces` is on in the
-  auth settings (the default), a person who owns none gets one at sign-up, or on the next request
-  through `ensurePersonalWorkspace` in `authContext`. While it is off, only the instance owner gets
-  one, and anyone else works in the teams they are added to. An agent's bot user never owns one.
+- **Personal workspaces:** no route creates a workspace. While a build allows them
+  (`setPersonalWorkspaces`, off by default) and `personalWorkspaces` is on in the auth settings (the
+  default), a person who owns none gets one at sign-up, or on the next request through
+  `ensurePersonalWorkspace` in `authContext`. Otherwise only god gets one, anyone else works in the
+  teams they are added to, and the workspaces people already own stay. God mode shows the setting
+  locked while the build does not allow them (`personalWorkspacesAvailable`). An agent's bot user
+  never owns one.
 - **Account deletion** (`deleteAccount`): god and the instance's SCIM provider delete an account.
   There is no self-delete, and the instance owner cannot be deleted. A workspace the account owned
-  is deleted while it holds no project and no AI agent, with all its teams. Any other passes to the
-  instance owner, with the teams and projects the account owned alone in it
-  (`releaseOwnedWorkspaces` in `modules/teams/service.ts`). This is the only way a workspace changes
-  owner. God mode asks about sole-owned projects only outside the account's own workspaces: 400
-  unless `?withProjects=true`, which deletes them.
+  is deleted with all its teams while it holds no project, AI agent, initiative or Docs page. Any
+  other passes to the instance owner. No core route changes a workspace's owner otherwise. In every
+  workspace, the teams and projects the account owned alone pass to the workspace's owner
+  (`releaseWorkspaces` in `modules/teams/service.ts`).
 - **Workspace deletion** (`DELETE /workspaces/:workspaceId`, `workspaceDeletion` in
-  `modules/workspaces/service.ts`): the owner deletes a workspace that holds no project and no AI
-  agent. Any other answers 409.
+  `modules/workspaces/service.ts`): the owner deletes a workspace that has no initiative and whose
+  teams hold no project and no AI agent. Any other answers 409. Its Docs pages are deleted with it,
+  private ones included.
+- **Team deletion** (`DELETE /teams/:teamId`): a team owner deletes a team that holds no project
+  and no AI agent. The workspace's owner deletes it with its Docs pages, private ones included. For
+  any other team owner, a team with a Docs page answers 409.
+- **Locked workspaces** (`shared/workspace-locks.ts`): a person owns as many workspaces as
+  `getOwnedWorkspaceLimit` gives, one unless a build raises it. Past it, the oldest stay open and
+  the rest are locked: their teams, projects and settings answer 403 `WORKSPACE_LOCKED` to whoever
+  has access to them, they are left out of the project list, the lists across projects, the inbox
+  and what an account links to its projects (notification settings, git accounts, Slack and
+  Discord), their public links and file addresses answer 404, their invites are not listed and
+  cannot be accepted, and an invite's link says the workspace is locked, and their git webhooks
+  change nothing. Their agent runs and chat answers fail, external ones too, unless already under
+  way, their schedules run nothing and their issues are not archived by themselves. `GET
+  /workspaces` marks them `locked`, with no team to create. Nothing in them is deleted, and they
+  open again once the limit is raised. A workspace the instance owner took over from a deleted
+  account (`workspace.inherited`) counts against no limit; handed over, it counts against the new
+  owner's. A build may lock workspaces of its own as well (`setWorkspaceLocks`: the ids, asked on
+  every check, and its reason), as one whose workspaces are paid for one by one locks those not
+  paid for. They are locked in the same way, a request or a run there is told the build's reason
+  in place of the limit's, and the web app shows `WorkspaceLocked` of `@/cloud` in their pages,
+  which such a build replaces.
 - **SCIM** is set up in god mode (`/god/scim`) for the instance. The `workspaceScim` routes are the
   workspace owner's, and answer 403 unless SCIM is set up per workspace. See `docs/dev/scim.md`.
 

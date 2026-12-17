@@ -16,7 +16,7 @@ export interface IssueTypeRow {
   position: number;
 }
 
-function mapIssueType(row: typeof issueType.$inferSelect): IssueTypeRow {
+export function mapIssueType(row: typeof issueType.$inferSelect): IssueTypeRow {
   return {
     id: row.id,
     projectId: row.projectId,

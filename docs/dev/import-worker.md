@@ -27,9 +27,12 @@ database: each job waits for a worker that reads it.
   reached. Its `describeSource` names the board, team or project the job reads and
   the address that opens it in the source; Discover stores both on the job as it
   starts (`source_project_name`, `source_project_url`, an http(s) address only),
-  and the job's card shows them.
+  and the job's card shows them. A reader reads a source's answer up to 64 MB; a
+  larger answer fails the read.
 - `import-sources.ts` — one entry per `import_job.source`: its credential and
-  config types, how to build its reader, and its issue-key prefix for Rewrite. A
+  config types, how to build its reader, and its issue-key prefix for Rewrite. The
+  reader gets the job's log (`ImportLog`) and writes a warning there for each
+  piece of data it leaves out, with the reason. A
   new source needs an entry here and a `SourceReader` adapter; the phases do not
   change. It also needs a job type and routes in
   `apps/api/src/modules/import-export`, and a connect form with its strings and
@@ -93,7 +96,38 @@ database: each job waits for a worker that reads it.
   size limit is cut off there (`attachment-download.ts`): Linear reports no
   size, so that is its only size check. A rejected attachment
   (`AttachmentRejectedError`: size, type, quota, or a refusal from the file
-  host) is logged and skipped. Any other error fails the tick, including an
+  host) is skipped with a warning in the job's log. Any other error fails the tick, including an
   SSRF refusal (`UrlNotAllowedError`), a network error and a Plane resolve
   failure. The cursor is saved after the whole chunk, so the next tick repeats
   that chunk, and `MAX_ATTEMPTS` failed ticks in a row fail the job.
+
+## The job's log
+
+Each import job has a log that the people who run the import read on the job's card, and
+copy from there. A line has a level (`info`, `warn` or `error`), its text in English and
+a count.
+
+- The api writes who created, paused, resumed or canceled the job.
+- The worker writes each phase as it starts, what Discover found and what the job
+  created at the end.
+- The worker writes a warning for each piece of data the job leaves out: a file it
+  rejected, a time entry whose author is not a project member, a cycle that no team
+  cycle matches.
+- A reader writes what its source did not let it read, and what it read but leaves out:
+  a Plane cycle with no dates, a Plane relation kind with no match, a Linear sub-issue
+  whose parent is outside the import, a Trello card a link points to that the token may
+  not open.
+- A read that fails stops the tick, and its warning names the request and the status the
+  source answered.
+- The worker writes a failed tick as a warning and a failed job as an error, with the
+  error's text. For a failed database query that text is Postgres's message, without the
+  query and its values. A rate limit is one `info` line.
+
+The worker writes a tick's lines when the tick ends, a failed tick too. A line with the
+same level and text as one the job has adds to that line's count. A line on the job as a
+whole, such as data the source did not let a reader read, keeps a count of 1, however many
+ticks write it. A line on one item, such as an issue's watchers the source refused, counts
+each time. A job
+keeps 1,000 lines. Past them, a line the job has still counts, and one more line says
+that later lines were left out. A log that the worker cannot write leaves the import
+running, with the error in the worker's output. The log is deleted with its job.

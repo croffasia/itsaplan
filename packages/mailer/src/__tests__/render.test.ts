@@ -82,6 +82,12 @@ describe('renderEmail', () => {
     expect(email.text).toBe('{ref} WEB-1');
   });
 
+  it('keeps template code of other languages in a value as typed', () => {
+    const token = (index: number) => `JUICE_CODE_BLOCK_${index}_`;
+    const reply = [1, 2, 3, 4].map((index) => `{{${token(index).repeat(2)}}}`).join('');
+    expect(render({ body: '{reply}' }, { vars: { reply } }).html).toContain(`<p>${reply}</p>`);
+  });
+
   it('leaves a name with no value in place, also one every object inherits', () => {
     expect(render({ body: '{nothing} {constructor}' }).text).toBe('{nothing} {constructor}');
   });
@@ -94,6 +100,19 @@ describe('renderEmail', () => {
   it('keeps the line breaks of a value in the HTML', () => {
     const email = render({ body: '{quote}' }, { vars: { quote: 'one\ntwo' } });
     expect(email.html).toContain('one<br>two');
+  });
+
+  it('leaves out a paragraph that is one empty variable', () => {
+    const body = 'Declined.\n\n{reason}\n\nBye, {name}.';
+    const url = 'https://plan.test';
+    const without = render({ body }, { vars: { reason: '', name: '' }, url });
+    expect(without.text).toBe(`Declined.\n\nBye, .\n\n${url}`);
+    expect(without.html).toContain('<p>Declined.</p>\n<p>Bye, .</p>');
+    const last = render({ body: 'Declined.\n\n{reason}' }, { vars: { reason: '' }, url });
+    expect(last.text).toBe(`Declined.\n\n${url}`);
+    expect(render({ body }, { vars: { reason: 'Late', name: 'Bo' } }).text).toBe(
+      'Declined.\n\nLate\n\nBye, Bo.',
+    );
   });
 
   it('renders the Markdown of the text, and leaves plain words in the text part', () => {

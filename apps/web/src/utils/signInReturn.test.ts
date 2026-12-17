@@ -31,7 +31,10 @@ describe('signInLanding', () => {
     }
   });
 
-  it('refuses the sign-in screen', () => {
-    assert.equal(signInLanding('/login?expired=1'), '/');
+  it('refuses the screens for signed-out people', () => {
+    for (const next of ['/login?expired=1', '/login/acme?expired=1', '/register?expired=1']) {
+      assert.equal(signInLanding(next), '/', next);
+    }
+    assert.equal(signInLanding('/login-page/-/board'), '/login-page/-/board');
   });
 });

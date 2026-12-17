@@ -221,24 +221,24 @@
     "divider": "分隔线",
     "undo": "撤销",
     "redo": "重做",
-    "editorLabel": "Document content",
+    "editorLabel": "文档内容",
     "textStyle": "文本样式",
     "commentSelection": "评论所选内容",
     "uploadImageHint": "从电脑中选择文件",
     "linePlaceholder": "按 / 打开命令，按 @ 提及成员",
     "uploadingImage": "正在上传图片…"
   },
-  "recentAndFavorites": "Recent and favorites",
-  "searching": "Searching documents…",
+  "recentAndFavorites": "最近和收藏",
+  "searching": "正在搜索文档…",
   "blocks": {
-    "actions": "Block actions",
-    "up": "Move up",
-    "down": "Move down",
-    "duplicate": "Duplicate block or section",
-    "delete": "Delete block or section",
-    "copyLink": "Copy link to block",
-    "linkCopied": "Link copied",
-    "copyFailed": "Could not copy the link"
+    "actions": "块操作",
+    "up": "上移",
+    "down": "下移",
+    "duplicate": "复制块或章节",
+    "delete": "删除块或章节",
+    "copyLink": "复制块链接",
+    "linkCopied": "链接已复制",
+    "copyFailed": "无法复制链接"
   },
   "sync": {
     "connecting": "正在连接到文档…",
@@ -256,7 +256,7 @@
     "linkFailed": "已创建 {key}，但未能关联到此页面。",
     "created": "已创建 {key} 并关联到此页面"
   },
-  "selectionActions": "Selection actions",
+  "selectionActions": "所选内容操作",
   "comments": {
     "title": "评论",
     "add": "评论",

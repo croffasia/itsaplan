@@ -221,7 +221,7 @@
     "alignRight": "Rata kanan",
     "undo": "Urungkan",
     "redo": "Ulangi",
-    "editorLabel": "Document content",
+    "editorLabel": "Isi dokumen",
     "textStyle": "Gaya teks",
     "commentSelection": "Komentari pilihan",
     "uploadImageHint": "Pilih file dari komputer Anda",
@@ -229,14 +229,14 @@
     "uploadingImage": "Mengunggah gambar…"
   },
   "blocks": {
-    "actions": "Block actions",
-    "up": "Move up",
-    "down": "Move down",
-    "duplicate": "Duplicate block or section",
-    "delete": "Delete block or section",
-    "copyLink": "Copy link to block",
-    "linkCopied": "Link copied",
-    "copyFailed": "Could not copy the link"
+    "actions": "Tindakan blok",
+    "up": "Pindahkan ke atas",
+    "down": "Pindahkan ke bawah",
+    "duplicate": "Gandakan blok atau bagian",
+    "delete": "Hapus blok atau bagian",
+    "copyLink": "Salin tautan ke blok",
+    "linkCopied": "Tautan disalin",
+    "copyFailed": "Tidak dapat menyalin tautan"
   },
   "sync": {
     "connecting": "Menghubungkan ke dokumen…",
@@ -290,9 +290,9 @@
     "resolvedBy": "Diselesaikan oleh {name}, {time}",
     "resolvedAt": "Diselesaikan {time}"
   },
-  "selectionActions": "Selection actions",
-  "recentAndFavorites": "Recent and favorites",
-  "searching": "Searching documents…",
+  "selectionActions": "Tindakan pilihan",
+  "recentAndFavorites": "Terbaru dan favorit",
+  "searching": "Mencari dokumen…",
   "access": {
     "nothingFound": "Tidak ada yang ditemukan.",
     "members": "Anggota",

@@ -41,16 +41,16 @@
   "registerFailed": "Hesabınız oluşturulamadı.",
   "signInFailed": "Giriş yapılamadı.",
   "received": {
-    "title": "Your invitations",
-    "description": "Review an invitation to see the team, project and role before joining.",
-    "review": "Review invitation",
-    "continue": "Continue without joining",
-    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
-    "retry": "Try again",
-    "loading": "Loading invitations…",
-    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
-    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
-    "loadFailedAccount": "Could not load invitations. Please try again."
+    "title": "Davetleriniz",
+    "description": "Katılmadan önce takımı, projeyi ve rolü görmek için daveti inceleyin.",
+    "review": "Daveti incele",
+    "continue": "Katılmadan devam et",
+    "loadFailed": "Davetler yüklenemedi. Tekrar deneyin veya katılmadan devam edin.",
+    "retry": "Tekrar dene",
+    "loading": "Davetler yükleniyor…",
+    "empty": "Bekleyen davet yok. Doğrulanmış e-postanıza gönderilen yeni davetler burada görünür.",
+    "verifyRequired": "Davetleri otomatik olarak bulmak için e-posta adresinizi doğrulayın. Sizinle paylaşılan bir davet bağlantısını yine de açabilirsiniz.",
+    "loadFailedAccount": "Davetler yüklenemedi. Tekrar deneyin."
   },
   "start": {
     "title": "Hesabınız hazır",

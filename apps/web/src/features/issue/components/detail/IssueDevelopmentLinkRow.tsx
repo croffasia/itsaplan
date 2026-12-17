@@ -54,7 +54,7 @@ export default function IssueDevelopmentLinkRow({
             {link.title}
           </p>
         )}
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground/70">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-subtle-foreground">
           <span dir="ltr" className="truncate">
             {link.repository}
             {link.number == null ? '' : `#${link.number}`}
@@ -76,7 +76,7 @@ export default function IssueDevelopmentLinkRow({
             <Button
               variant="ghost"
               size="icon-xs"
-              className="shrink-0 text-muted-foreground/70 opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
+              className="shrink-0 text-subtle-foreground opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
               aria-label={t('unlink')}
               disabled={removeLink.isPending}
               onClick={() => removeLink.mutate(link.id)}

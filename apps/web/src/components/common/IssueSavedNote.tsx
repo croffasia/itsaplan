@@ -39,7 +39,7 @@ export default function IssueSavedNote({
   }, [last]);
 
   return (
-    <span role="status" className={cn('text-xs text-muted-foreground/60', className)}>
+    <span role="status" className={cn('text-xs text-subtle-foreground', className)}>
       {shown && <span className="animate-in duration-300 fade-in">{t('saved')}</span>}
     </span>
   );

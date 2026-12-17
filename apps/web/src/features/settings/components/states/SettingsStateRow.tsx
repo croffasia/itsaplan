@@ -51,7 +51,7 @@ export function SettingsStateRow({
           type="button"
           {...attributes}
           {...listeners}
-          className="-ml-1 cursor-grab touch-none text-muted-foreground/50 group-hover/item:text-muted-foreground"
+          className="-ml-1 cursor-grab touch-none text-subtle-foreground group-hover/item:text-muted-foreground"
           title={t('dragToReorder')}
         >
           <GripVertical className="size-4" />

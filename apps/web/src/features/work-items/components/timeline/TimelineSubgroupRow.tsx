@@ -41,10 +41,8 @@ export function TimelineSubgroupRow({
       track={track}
       height={SUBGROUP_H}
       rowRef={setNodeRef}
-      className={cn('bg-muted/20', isDrop && 'bg-accent/60')}
-      labelClassName={
-        isDrop ? 'bg-accent' : 'bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]'
-      }
+      className={cn('bg-background', isDrop && 'bg-accent/60')}
+      labelClassName={isDrop ? 'bg-accent' : 'bg-background'}
       label={
         <Tooltip>
           <TooltipTrigger asChild>
@@ -53,12 +51,15 @@ export function TimelineSubgroupRow({
               {...triggerProps}
               aria-label={collapsed ? t('expandGroup') : t('collapseGroup')}
               onClick={onToggle}
-              className="flex min-w-0 flex-1 items-center gap-2 self-stretch ps-7 pe-3 text-start text-xs font-medium text-muted-foreground"
+              className={cn(
+                'flex min-w-0 flex-1 items-center gap-2 self-stretch ps-7 pe-3 text-start text-xs font-medium',
+                count === 0 ? 'text-subtle-foreground' : 'text-muted-foreground',
+              )}
             >
-              <Chevron ref={ref} size={12} className="shrink-0" />
+              <Chevron ref={ref} size={12} className="shrink-0 text-subtle-foreground" />
               <GroupDot group={sub} />
               <span className="min-w-0 truncate">{sub.name}</span>
-              <span className="shrink-0 font-normal text-muted-foreground/70">{count}</span>
+              <span className="shrink-0 font-normal text-subtle-foreground">{count}</span>
             </button>
           </TooltipTrigger>
           <TooltipContent>{collapsed ? t('expandGroup') : t('collapseGroup')}</TooltipContent>

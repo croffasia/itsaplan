@@ -45,7 +45,7 @@ export default function SidebarRailButton({
   const side = useSidebarFlyoutSide();
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const className = cn(
-    'relative flex items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+    'relative flex items-center justify-center rounded-md text-subtle-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring',
     small ? 'size-9' : 'size-10',
     active && 'bg-sidebar-accent text-sidebar-accent-foreground',
   );
@@ -53,7 +53,7 @@ export default function SidebarRailButton({
     <>
       <Icon ref={ref} size={small ? 18 : 20} className={iconClassName} />
       {badge != null && badge > 0 && (
-        <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sidebar-foreground px-0.5 text-[10px] font-semibold text-sidebar tabular-nums ring-2 ring-sidebar">
+        <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-sidebar-badge px-0.5 text-[10px] font-semibold text-sidebar tabular-nums ring-2 ring-sidebar">
           {countBadge(badge)}
         </span>
       )}

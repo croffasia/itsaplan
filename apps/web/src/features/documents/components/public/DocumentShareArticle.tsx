@@ -83,7 +83,7 @@ export default function DocumentShareArticle({
           {t('updated', { time: relativeTime(document.updatedAt) })}
         </p>
         {!document.content.trim() && (
-          <p className="text-base text-muted-foreground/70">{t('sharedPageEmpty')}</p>
+          <p className="text-base text-subtle-foreground">{t('sharedPageEmpty')}</p>
         )}
         <DocumentMarkdownEditor
           key={document.id}

@@ -31,7 +31,7 @@ export default function CycleMiniBurnup({ cycle, report }: { cycle: Cycle; repor
         stroke="currentColor"
         strokeWidth={1.5}
         strokeDasharray="3 3"
-        className="text-muted-foreground/50"
+        className="text-subtle-foreground"
       />
       <polyline
         points={line((p) => p.scope ?? p.scopeAhead)}

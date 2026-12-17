@@ -30,11 +30,11 @@ export default function InitiativeTableGroup({
   return (
     <>
       {grouping !== 'none' && (
-        <TableRow className="bg-muted/40 hover:bg-muted/40">
+        <TableRow className="bg-group-row hover:bg-group-row">
           <TableCell colSpan={span} className="px-3 py-1.5">
             <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
               <InitiativeGroupLabel grouping={grouping} group={group} />
-              <span className="font-normal text-muted-foreground tabular-nums">{group.total}</span>
+              <span className="font-normal text-subtle-foreground tabular-nums">{group.total}</span>
             </span>
           </TableCell>
         </TableRow>

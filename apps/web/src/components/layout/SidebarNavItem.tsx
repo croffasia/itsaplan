@@ -26,7 +26,9 @@ export default function SidebarNavItem({
           <span>{label}</span>
         </Link>
       </SidebarMenuButton>
-      {badge != null && badge > 0 && <SidebarMenuBadge>{badge}</SidebarMenuBadge>}
+      {badge != null && badge > 0 && (
+        <SidebarMenuBadge className="text-sidebar-accent-foreground">{badge}</SidebarMenuBadge>
+      )}
     </SidebarMenuItem>
   );
 }

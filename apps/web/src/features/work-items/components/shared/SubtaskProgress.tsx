@@ -44,7 +44,7 @@ export function SubtaskProgress({
     </>
   );
   const className =
-    'flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground tabular-nums';
+    'flex shrink-0 items-center gap-1 text-[11px] text-subtle-foreground tabular-nums';
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
 
   return (

@@ -32,7 +32,7 @@ export default function SidebarSettingsNav({ projectKey }: { projectKey: string 
               <SidebarMenuButton
                 asChild
                 tooltip={t('backToProject')}
-                className="h-7 text-xs text-sidebar-foreground/50 [&>svg]:size-3.5"
+                className="h-7 text-xs text-subtle-foreground [&>svg]:size-3.5"
               >
                 <Link href={projectPath(ws, projectKey)}>
                   <ArrowLeft />

@@ -59,7 +59,7 @@ export default function WorklogForm({
           placeholder={t('timePlaceholder')}
           aria-label={t('time')}
           dir="ltr"
-          className="w-16 shrink-0 bg-transparent font-medium tabular-nums outline-none placeholder:font-normal placeholder:text-muted-foreground/70"
+          className="w-16 shrink-0 bg-transparent font-medium tabular-nums outline-none placeholder:font-normal placeholder:text-subtle-foreground"
           onChange={(e) => setTime(e.target.value)}
           onKeyDown={onKeyDown}
         />
@@ -70,7 +70,7 @@ export default function WorklogForm({
           aria-label={t('note')}
           maxLength={NOTE_MAX}
           dir="auto"
-          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
+          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-subtle-foreground"
           onChange={(e) => setNote(e.target.value)}
           onKeyDown={onKeyDown}
         />

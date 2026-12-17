@@ -11,8 +11,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 // Small issue display badges shared by the board card, the table cells and the
 // initiatives list.
 
-// Outline pill styling shared by the label and date badges and the board card's pills.
-export const PILL = 'text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px]';
+// One fact in a row of them: a label, a date, an estimate. Its icon is quieter than its value.
+export const FACT = 'border-0 p-0 text-[10px] text-muted-foreground [&>svg]:text-subtle-foreground';
 
 // Priority glyph with a "<priority> priority" tooltip.
 export function PriorityBadge({
@@ -36,21 +36,18 @@ export function PriorityBadge({
   );
 }
 
-// A single label as a colored-dot pill.
+// A single label behind its colored dot.
 export function LabelBadge({ color, name }: { color: string; name: string }) {
   return (
-    <Badge variant="outline" className={PILL}>
+    <Badge variant="outline" className={FACT}>
       <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
       {name}
     </Badge>
   );
 }
 
-// A date pill: a calendar icon (passed in, since start vs due use different
-// glyphs) plus the short date. `overdue` fills it red (used for a past due date): an
-// outline alone is lost on the rose surface of a blocked card.
-// `label` names which date it is, in a tooltip; the table column heading already
-// says it, so its cells pass none.
+// A calendar icon (passed in, since start vs due use different glyphs) plus the short
+// date, red when overdue. `label` names which date it is, in a tooltip.
 export function DateBadge({
   icon,
   date,
@@ -59,25 +56,20 @@ export function DateBadge({
 }: {
   icon: ReactNode;
   date: string;
-  label?: string;
+  label: string;
   overdue?: boolean;
 }) {
-  const badge = (
-    <Badge
-      variant="outline"
-      className={cn(
-        PILL,
-        overdue && 'border-transparent bg-overdue font-medium text-destructive-text',
-      )}
-    >
-      {icon}
-      {formatShortDate(date)}
-    </Badge>
-  );
-  if (!label) return badge;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{badge}</TooltipTrigger>
+      <TooltipTrigger asChild>
+        <Badge
+          variant="outline"
+          className={cn(FACT, overdue && 'text-destructive-text [&>svg]:text-destructive-text')}
+        >
+          {icon}
+          {formatShortDate(date)}
+        </Badge>
+      </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );

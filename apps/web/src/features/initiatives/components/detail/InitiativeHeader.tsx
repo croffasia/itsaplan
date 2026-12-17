@@ -69,7 +69,7 @@ export default function InitiativeHeader({
                 <button
                   type="button"
                   aria-label={t('showDescription')}
-                  className="rounded p-0.5 text-muted-foreground/60 hover:text-foreground"
+                  className="rounded p-0.5 text-subtle-foreground hover:text-foreground"
                 >
                   <Info className="size-3.5" />
                 </button>

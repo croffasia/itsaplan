@@ -22,7 +22,7 @@ export function TableQuickAdd({
   const t = useTranslations('workItems');
   const { ref, triggerProps } = useIconHover();
   const [open, setOpen] = useState(false);
-  const rowFrame = cn('border-b pe-4', indented ? 'ps-9' : 'ps-4');
+  const rowFrame = cn('border-b border-divider pe-4', indented ? 'ps-9' : 'ps-4');
 
   if (open) {
     return (
@@ -46,7 +46,7 @@ export function TableQuickAdd({
       {...triggerProps}
       onClick={() => setOpen(true)}
       className={cn(
-        'flex w-full items-center gap-1.5 py-1.5 text-xs text-muted-foreground/60 transition-colors hover:bg-accent/40 hover:text-foreground',
+        'flex w-full items-center gap-1.5 py-1.5 text-xs text-subtle-foreground transition-colors hover:bg-accent/40 hover:text-foreground',
         rowFrame,
       )}
     >

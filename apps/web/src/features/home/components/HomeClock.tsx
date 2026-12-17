@@ -61,7 +61,7 @@ export default function HomeClock() {
           {(['own', 'utc'] as const).map((value, index) => (
             <Fragment key={value}>
               {index > 0 && (
-                <span aria-hidden className="text-muted-foreground/50">
+                <span aria-hidden className="text-subtle-foreground">
                   ·
                 </span>
               )}

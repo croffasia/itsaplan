@@ -141,7 +141,7 @@ export default function IssueLinksPanel({
         <IssueRefList className="gap-y-3">
           {groups.map((group) => (
             <div key={group.relation} className="col-span-full grid grid-cols-subgrid">
-              <h4 className="col-span-full mb-1 px-2 text-xs font-medium text-muted-foreground/70">
+              <h4 className="col-span-full mb-1 px-2 text-xs font-medium text-subtle-foreground">
                 {relationLabel(group.relation)}
               </h4>
               {group.links.map((link) => (

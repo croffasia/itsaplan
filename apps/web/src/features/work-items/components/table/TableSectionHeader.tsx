@@ -43,7 +43,7 @@ export function TableSectionHeader({
       id={dropId}
       disabled={disabled}
       onDrop={onDrop}
-      className="group/column flex items-center justify-between bg-muted/40 px-4 py-1.5"
+      className="group/column flex items-center justify-between bg-group-row px-4 py-1.5"
     >
       <button
         type="button"
@@ -51,10 +51,10 @@ export function TableSectionHeader({
         onClick={onToggle}
         className="flex items-center gap-2 text-sm font-medium text-foreground"
       >
-        <Chevron ref={ref} size={14} className="text-muted-foreground" />
+        <Chevron ref={ref} size={14} className="text-subtle-foreground" />
         <GroupDot group={group} />
         {group.name}
-        <span className="text-xs font-normal text-muted-foreground">{count}</span>
+        <span className="text-xs font-normal text-subtle-foreground">{count}</span>
       </button>
       <div className="flex items-center gap-1">
         {selectIds && <SelectAllToggle ids={selectIds} />}

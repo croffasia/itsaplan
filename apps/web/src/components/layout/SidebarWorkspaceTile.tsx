@@ -34,7 +34,7 @@ export default function SidebarWorkspaceTile({
           className="size-9 text-sm"
         />
       ) : (
-        brand.mark && <BrandMark className="size-9 text-sidebar-foreground" />
+        brand.mark && <BrandMark className="size-9 text-foreground" />
       )}
     </button>
   );

@@ -56,15 +56,15 @@ export function IssueCardSubtaskRow({
             />
           )}
           {showSource && subtask.source && <SourceMark source={subtask.source} />}
-          <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+          <span className="shrink-0 font-mono text-[10px] text-subtle-foreground">
             {subtask.identifier}
           </span>
           <span
             ref={titleRef}
             dir="auto"
             className={cn(
-              'truncate text-[11px] text-foreground/85',
-              column?.stateType === 'completed' && 'text-muted-foreground/70 line-through',
+              'truncate text-[11px] text-muted-foreground',
+              column?.stateType === 'completed' && 'line-through',
             )}
           >
             {subtask.title}

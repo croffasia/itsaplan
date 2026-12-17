@@ -75,7 +75,7 @@ export default function DocumentPageTitle({
             spellCheck={false}
             className={cn(
               TITLE,
-              '[field-sizing:content] resize-none overflow-hidden bg-transparent outline-none placeholder:text-muted-foreground/60',
+              '[field-sizing:content] resize-none overflow-hidden bg-transparent outline-none placeholder:text-subtle-foreground',
             )}
             onChange={(event) => onChange(event.target.value.replace(/[\r\n]+/g, ''))}
             onBlur={onSave}

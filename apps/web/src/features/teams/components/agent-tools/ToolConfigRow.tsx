@@ -49,7 +49,7 @@ export function ToolConfigRow({
             {tool.description && (
               <ClampedDescription text={tool.description} className="pe-10 text-xs" />
             )}
-            <span className="truncate text-xs text-muted-foreground/70">{on}</span>
+            <span className="truncate text-xs text-subtle-foreground">{on}</span>
             {!tool.supported &&
               (locked ? (
                 <NeedsProLink

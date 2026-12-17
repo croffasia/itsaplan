@@ -42,7 +42,10 @@ export default function SidebarProjectHeader({
                   className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 >
                   <div className="grid min-w-0 flex-1 gap-1 text-start text-sm leading-tight">
-                    <span dir="auto" className="truncate font-semibold tracking-tight">
+                    <span
+                      dir="auto"
+                      className="truncate font-semibold tracking-tight text-foreground"
+                    >
                       {project.name}
                     </span>
                     <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -63,7 +66,7 @@ export default function SidebarProjectHeader({
                       </span>
                     </span>
                   </div>
-                  <ChevronsUpDown className="ms-auto" />
+                  <ChevronsUpDown className="ms-auto text-subtle-foreground" />
                 </SidebarMenuButton>
               </PopoverTrigger>
               <SidebarProjectTeamMenu

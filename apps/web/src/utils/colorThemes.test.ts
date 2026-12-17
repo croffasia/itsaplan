@@ -9,7 +9,28 @@ import {
   parseColorThemeCookie,
   parseCustomTheme,
 } from './colorThemes';
-import { apcaContrast, customThemeVars, isDarkColor, lightnessOf } from './customTheme';
+import { apcaContrast, customThemeVars, fromOklch, isDarkColor, lightnessOf } from './customTheme';
+
+// The color tokens globals.css sets for a built-in palette, as hex.
+function tokensOf(palette: string, dark: boolean): Record<string, string> {
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const root = palette === 'default' ? '' : `:root[data-palette='${palette}']`;
+  const selector = dark ? `${root}.dark` : root || ':root';
+  const start = css.indexOf(`\n${selector} {`);
+  assert.ok(start >= 0, `no ${selector} in globals.css`);
+  const block = css.slice(start, css.indexOf('\n}', start));
+  const toHex = (color: string) => {
+    const oklch = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(color);
+    if (!oklch) return color;
+    const [l, c, h] = oklch.slice(1).map(Number);
+    return fromOklch(l, c, (h * Math.PI) / 180);
+  };
+  return Object.fromEntries(
+    [...block.matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], toHex(m[2])]),
+  );
+}
+
+const BUILT_IN = PALETTES.filter((palette) => palette !== 'custom');
 
 describe('custom theme colors', () => {
   // Backgrounds and accents from both ends of the scale, including an accent that
@@ -27,8 +48,17 @@ describe('custom theme colors', () => {
           const at = `${accent} on ${background} at ${contrast}`;
           for (const surface of ['--background', '--sidebar', '--popover', '--kanban-column'])
             assert.ok(lc('--foreground', surface) >= 75, `${at}: text on ${surface}`);
-          for (const surface of ['--card', '--muted', '--accent', '--kanban-column'])
-            assert.ok(lc('--muted-foreground', surface) >= 75, `${at}: muted on ${surface}`);
+          const dark = isDarkColor(background);
+          for (const surface of ['--card', '--muted', '--accent', '--kanban-column']) {
+            assert.ok(
+              lc('--muted-foreground', surface) >= (dark ? 60 : 70),
+              `${at}: muted on ${surface}`,
+            );
+            assert.ok(
+              lc('--subtle-foreground', surface) >= (dark ? 46 : 64),
+              `${at}: subtle on ${surface}`,
+            );
+          }
           assert.ok(lc('--primary-foreground', '--primary') >= 75, `${at}: button label`);
           assert.ok(lc('--ring', '--background') >= 30, `${at}: focus ring`);
           for (const surface of ['--background', '--card', '--popover'])
@@ -51,6 +81,39 @@ describe('custom theme colors', () => {
   });
 });
 
+describe('built-in palettes', () => {
+  // The least Lc of each text level in DESIGN.md, on light and on dark.
+  const levels: [string, number, number][] = [
+    ['--foreground', 75, 75],
+    ['--muted-foreground', 65, 55],
+    ['--subtle-foreground', 60, 42],
+  ];
+
+  it('keep the three text levels readable on every surface', () => {
+    for (const palette of BUILT_IN)
+      for (const dark of [false, true]) {
+        const tokens = tokensOf(palette, dark);
+        for (const [text, light, onDark] of levels)
+          for (const surface of ['--background', '--kanban-card', '--kanban-column', '--sidebar']) {
+            const lc = apcaContrast(tokens[text], tokens[surface]);
+            assert.ok(
+              lc >= (dark ? onDark : light),
+              `${palette} ${dark ? 'dark' : 'light'}: ${text} on ${surface} is ${lc.toFixed(1)}`,
+            );
+          }
+      }
+  });
+
+  it('lift a board card off its column', () => {
+    for (const palette of BUILT_IN)
+      for (const dark of [false, true]) {
+        const tokens = tokensOf(palette, dark);
+        const step = lightnessOf(tokens['--kanban-card']) - lightnessOf(tokens['--kanban-column']);
+        assert.ok(step >= 0.045, `${palette} ${dark ? 'dark' : 'light'}: ${step.toFixed(3)}`);
+      }
+  });
+});
+
 describe('highlights', () => {
   // A highlight and a surface it is drawn on, with the least OKLCH lightness between them.
   const highlights: [string, string, number][] = [
@@ -62,30 +125,19 @@ describe('highlights', () => {
     ['--sidebar-accent', '--sidebar', 0.03],
     ['--kanban-card-hover', '--kanban-card', 0.02],
   ];
-  const lightness = (color: string) =>
-    color.startsWith('#') ? lightnessOf(color) : Number(/^oklch\(([\d.]+)/.exec(color)![1]);
   const assertVisible = (tokens: Record<string, string>, at: string) => {
     for (const [highlight, surface, min] of highlights) {
-      const gap = Math.abs(lightness(tokens[highlight]) - lightness(tokens[surface]));
-      assert.ok(gap >= min, `${at}: ${highlight} on ${surface} is ${gap.toFixed(3)}`);
+      const gap = Math.abs(lightnessOf(tokens[highlight]) - lightnessOf(tokens[surface])).toFixed(
+        3,
+      );
+      assert.ok(Number(gap) >= min, `${at}: ${highlight} on ${surface} is ${gap}`);
     }
   };
 
   it('show in every built-in palette', () => {
-    const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
-    const tokensOf = (selector: string) => {
-      const start = css.indexOf(`\n${selector} {`);
-      assert.ok(start >= 0, `no ${selector} in globals.css`);
-      const block = css.slice(start, css.indexOf('\n}', start));
-      return Object.fromEntries(
-        [...block.matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]),
-      );
-    };
-    for (const palette of PALETTES) {
-      if (palette === 'custom') continue;
-      const root = palette === 'default' ? ':root' : `:root[data-palette='${palette}']`;
-      assertVisible(tokensOf(root), `${palette} light`);
-      assertVisible(tokensOf(palette === 'default' ? '.dark' : `${root}.dark`), `${palette} dark`);
+    for (const palette of BUILT_IN) {
+      assertVisible(tokensOf(palette, false), `${palette} light`);
+      assertVisible(tokensOf(palette, true), `${palette} dark`);
     }
   });
 

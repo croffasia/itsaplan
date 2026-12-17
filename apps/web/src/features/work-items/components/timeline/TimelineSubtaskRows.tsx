@@ -74,13 +74,12 @@ export function TimelineSubtaskRows({
                 >
                   {/* Marks the row as nested under the issue row above: the sub-rows
                       are otherwise only indented, which reads as a link row. */}
-                  <CornerDownRight className="size-3 shrink-0 text-muted-foreground/60 rtl:-scale-x-100" />
+                  <CornerDownRight className="size-3 shrink-0 text-subtle-foreground rtl:-scale-x-100" />
                   {subtask.source && <ActorSourceIcon source={subtask.source} />}
-                  <span className="shrink-0 tabular-nums">{subtask.identifier}</span>
-                  <span
-                    dir="auto"
-                    className={cn('truncate', done && 'text-muted-foreground/60 line-through')}
-                  >
+                  <span className="shrink-0 text-subtle-foreground tabular-nums">
+                    {subtask.identifier}
+                  </span>
+                  <span dir="auto" className={cn('truncate', done && 'line-through')}>
                     {subtask.title}
                   </span>
                   <SubtaskProgress issueId={subtask.id} maps={maps} />

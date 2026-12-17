@@ -21,6 +21,11 @@ export const PALETTES = [
   'one',
   'tomorrow',
   'nightfox',
+  'dracula',
+  'tokyo-night',
+  'gruvbox',
+  'rose-pine',
+  'everforest',
   'custom',
 ] as const;
 export const ISSUE_OPEN_MODES = ['panel', 'page'] as const;

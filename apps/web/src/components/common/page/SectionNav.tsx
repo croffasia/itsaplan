@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 export const sectionNavItemClass =
   'flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60';
 
-export const sectionNavIdleClass = 'text-foreground/85 hover:bg-accent/60 hover:text-foreground';
+export const sectionNavIdleClass = 'text-muted-foreground hover:bg-accent/60 hover:text-foreground';
 
 export interface SectionNavItem {
   id: string;

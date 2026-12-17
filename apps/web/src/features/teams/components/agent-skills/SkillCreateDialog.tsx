@@ -250,9 +250,7 @@ export function SkillCreateDialog({
                         {c.description}
                       </div>
                     )}
-                    {c.subpath && (
-                      <div className="text-xs text-muted-foreground/70">{c.subpath}</div>
-                    )}
+                    {c.subpath && <div className="text-xs text-subtle-foreground">{c.subpath}</div>}
                   </div>
                 </label>
               ))

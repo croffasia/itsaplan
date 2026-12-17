@@ -60,7 +60,7 @@ export default function IssueStatusTimeline({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-xs text-muted-foreground/70 hover:text-foreground"
+              className="h-7 px-2 text-xs text-subtle-foreground hover:text-foreground"
               onClick={() => setTimelineHere(!showTimeline)}
             >
               {showTimeline ? t('compact') : t('timeline')}

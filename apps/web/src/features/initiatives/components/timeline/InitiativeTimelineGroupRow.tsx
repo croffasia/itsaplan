@@ -20,7 +20,7 @@ export default function InitiativeTimelineGroupRow({
       label={
         <>
           <InitiativeGroupLabel grouping={grouping} group={group} />
-          <span className="font-normal text-muted-foreground tabular-nums">{group.total}</span>
+          <span className="font-normal text-subtle-foreground tabular-nums">{group.total}</span>
         </>
       }
     />

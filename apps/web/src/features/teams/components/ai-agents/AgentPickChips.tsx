@@ -49,7 +49,7 @@ export function AgentPickChips({
           <span
             key={item.id}
             title={item.warning}
-            className={`group/chip inline-flex h-7 max-w-full items-center gap-1 rounded-md ps-2.5 pe-1 text-sm ${item.warning ? 'bg-muted/30 text-muted-foreground/70' : 'bg-muted/60'}`}
+            className={`group/chip inline-flex h-7 max-w-full items-center gap-1 rounded-md ps-2.5 pe-1 text-sm ${item.warning ? 'bg-muted/30 text-subtle-foreground' : 'bg-muted/60'}`}
           >
             <span className="truncate">{item.name}</span>
             <Button

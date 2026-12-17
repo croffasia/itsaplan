@@ -52,7 +52,7 @@ export default function GodShell({
     <SidebarProvider defaultOpen={defaultSidebarOpen} className="h-svh overflow-hidden">
       <GodSidebar />
       <SidebarInset className="min-w-0">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-4">
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider px-2 sm:px-4">
           <SidebarTrigger />
           <Separator orientation="vertical" className="mr-1 h-4" />
           <div className="min-w-0 truncate text-sm font-medium">{t('godMode')}</div>

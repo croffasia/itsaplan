@@ -45,7 +45,7 @@ export function TimelineQuickAdd({
             type="button"
             {...triggerProps}
             onClick={() => setOpen(true)}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground/60 transition-colors hover:text-foreground"
+            className="flex items-center gap-1.5 text-xs text-subtle-foreground transition-colors hover:text-foreground"
           >
             <PlusIcon ref={ref} size={12} />
             {t('addWorkItem')}

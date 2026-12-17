@@ -40,7 +40,7 @@ export default function GodSidebar() {
   const groups = [...new Set(sections.map((s) => s.group))];
 
   return (
-    <Sidebar collapsible="icon" side={side}>
+    <Sidebar collapsible="icon" side={side} className="border-divider">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>

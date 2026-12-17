@@ -55,15 +55,15 @@ export function TimelineHeader({
   }, [scrollRef, findPushedMonth]);
 
   return (
-    <div className="sticky top-0 z-20 flex border-b bg-background">
+    <div className="sticky top-0 z-20 flex border-b border-divider bg-background">
       <div
-        className="sticky start-0 z-10 shrink-0 border-e bg-background"
+        className="sticky start-0 z-10 shrink-0 border-e border-divider bg-background"
         style={{ width: labelW }}
       >
         {corner}
       </div>
       <div className="relative" style={{ width: trackWidth, height: 72 }}>
-        <div className="relative h-9 border-b">
+        <div className="relative h-9 border-b border-divider">
           {months.map((m, i) => (
             <div
               key={m.left}
@@ -109,7 +109,7 @@ export function TimelineHeader({
                 key={i}
                 className={cn(
                   'flex shrink-0 items-center justify-center text-[11px]',
-                  weekend ? 'text-muted-foreground/50' : 'text-muted-foreground',
+                  weekend ? 'text-faint-foreground' : 'text-subtle-foreground',
                   isToday && 'font-semibold text-primary',
                 )}
                 style={{ width: dayW }}

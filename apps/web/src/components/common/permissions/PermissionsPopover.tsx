@@ -83,7 +83,7 @@ export function PermissionsPopover({
                         {permissions[r]?.[a] ? (
                           <Check className="mx-auto size-3.5 text-foreground" />
                         ) : (
-                          <span className="text-muted-foreground/30">·</span>
+                          <span className="text-faint-foreground">·</span>
                         )}
                       </td>
                     ))}

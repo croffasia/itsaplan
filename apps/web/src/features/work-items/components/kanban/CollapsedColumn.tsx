@@ -68,7 +68,7 @@ export function CollapsedColumn({
         <span
           className={cn(
             'text-xs font-normal',
-            showLimit && wip?.full ? WIP_FULL_TEXT[wipFullColor(wip)] : 'text-muted-foreground',
+            showLimit && wip?.full ? WIP_FULL_TEXT[wipFullColor(wip)] : 'text-subtle-foreground',
           )}
         >
           {count}

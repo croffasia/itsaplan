@@ -51,12 +51,12 @@ export default function IssueRefRow({
   const assignee = project.assignees.find((a) => a.userId === issue.assigneeUserId);
   const label = (
     <>
-      <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground/70 tabular-nums">
+      <span className="flex items-center gap-1.5 text-[13px] text-subtle-foreground tabular-nums">
         {issue.source && <ActorSourceIcon source={issue.source} />}
         {issue.identifier}
       </span>
       <span className="flex min-w-0 items-center gap-2">
-        <span className={cn('truncate text-sm', closed && 'text-muted-foreground/70')}>
+        <span className={cn('truncate text-sm', closed && 'text-subtle-foreground')}>
           {issue.title}
         </span>
         {issue.archived && <ArchivedBadge />}
@@ -128,7 +128,7 @@ export default function IssueRefRow({
         <Button
           variant="ghost"
           size="icon"
-          className="col-start-4 size-6 text-muted-foreground/70 opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
+          className="col-start-4 size-6 text-subtle-foreground opacity-0 group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100 max-sm:opacity-100"
           aria-label={removeLabel}
           onClick={onRemove}
         >

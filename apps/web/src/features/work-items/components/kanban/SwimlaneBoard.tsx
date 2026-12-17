@@ -164,7 +164,7 @@ export default function SwimlaneBoard({
         <div style={{ width: innerWidth }}>
           {/* Column header row, sticky so it stays put while swimlanes scroll. */}
           <div
-            className="sticky top-0 z-10 flex gap-3 border-b bg-background px-4 py-2"
+            className="sticky top-0 z-10 flex gap-3 border-b border-divider bg-background px-4 py-2"
             onClick={(e) => e.stopPropagation()}
           >
             {columns.map((column) => (

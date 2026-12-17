@@ -36,7 +36,7 @@ export default function InterfaceMenu() {
             <Button
               variant="outline"
               size="icon"
-              className="size-8 shrink-0"
+              className="size-8 shrink-0 text-muted-foreground"
               aria-label={tCommon('interface')}
             >
               <MonitorCog />

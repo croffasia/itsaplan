@@ -17,7 +17,8 @@
     "mentioned": "Mentionné",
     "commented": "Commenté",
     "state_changed": "Changement d'état",
-    "reacted": "Réaction"
+    "reacted": "Réaction",
+    "join_request": "Demandes d'accès"
   },
   "actions": {
     "markRead": "Marquer comme lu",
@@ -35,6 +36,25 @@
     "commented": "{who} a commenté",
     "stateChanged": "{who} a fait passer l'état de {from} à {to}",
     "stateChangedPlain": "{who} a changé l'état",
-    "reacted": "{who} a réagi à votre commentaire avec {emoji}"
+    "reacted": "{who} a réagi à votre commentaire avec {emoji}",
+    "join_request": "Demande à rejoindre l'espace de travail"
+  },
+  "joinRequest": {
+    "label": "Demande d'accès",
+    "title": "{name} demande à rejoindre {workspace}",
+    "confirmed": "Adresse confirmée",
+    "signedUp": "Inscrit le {date}",
+    "project": "Projet",
+    "role": "Rôle",
+    "noProjects": "Cet espace de travail n'a pas encore de projet. Créez-en un pour y ajouter {name}.",
+    "add": "Ajouter au projet",
+    "decline": "Refuser",
+    "activity": "Activité",
+    "asked": "<b>{name}</b> a demandé à rejoindre {workspace}",
+    "added": "<b>{who}</b> a ajouté {name} à {project} avec le rôle {role}",
+    "declined": "<b>{who}</b> a refusé la demande",
+    "someone": "Quelqu'un",
+    "undo": "Annuler",
+    "loadFailed": "Impossible de charger la demande."
   }
 }

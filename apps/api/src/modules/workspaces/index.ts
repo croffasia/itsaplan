@@ -98,8 +98,8 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
         summary: 'Update a workspace',
         description:
           'Rename or recolour a workspace you manage, or turn sharing on or off. Its slug, who ' +
-          'creates teams in it, how many of its agents run at once and which teams may share ' +
-          'are set by its owner only.',
+          'creates teams in it, who answers its requests to join, how many of its agents run at ' +
+          'once and which teams may share are set by its owner only.',
       },
     },
   )

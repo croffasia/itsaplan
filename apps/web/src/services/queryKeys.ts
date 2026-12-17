@@ -11,6 +11,9 @@ const scimKey = (workspaceId: number | null) =>
 // invalidate another service's queries by the same key.
 export const qk = {
   receivedInvites: ['receivedInvites'] as const,
+  joinableWorkspaces: ['joinableWorkspaces'] as const,
+  joinableWorkspacesSearch: (search: string) => ['joinableWorkspaces', search] as const,
+  joinRequest: (id: number) => ['joinRequest', id] as const,
   receivedInvitesPage: (userId: string, email: string, params: unknown) =>
     ['receivedInvites', userId, email, params] as const,
   externalRunTrace: (runId: number) => ['externalRunTrace', runId] as const,
@@ -482,6 +485,7 @@ export const qk = {
   // Instance administration (god mode): the sign-in policy, the mail provider, the
   // sign-in providers (Google and OIDC) and the Telegram bot. Not scoped to a project.
   instanceAuthSettings: ['instanceAuthSettings'] as const,
+  joinTargets: ['joinTargets'] as const,
   instanceEmailSettings: ['instanceEmailSettings'] as const,
   instanceGoogleSettings: ['instanceGoogleSettings'] as const,
   instanceOidcSettings: ['instanceOidcSettings'] as const,

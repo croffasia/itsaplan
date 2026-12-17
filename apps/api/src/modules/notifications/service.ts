@@ -26,6 +26,7 @@ import {
   sql,
   isNull,
 } from 'drizzle-orm';
+import { answersJoinRequestsOf } from '#shared/join-request-responders';
 import { addedMentionHandles, resolveMentionHandles, type MentionedUsers } from '#shared/mentions';
 import { autoWatchIssue, isEligibleIssueWatcher, watcherUserIds } from '#modules/issues/watchers';
 import { mentionReach } from '#modules/mentions/service';
@@ -44,6 +45,7 @@ import { documentVisibleTo } from '#modules/documents/access';
 // notified about their own action, and only project members receive notifications,
 // so agent bot users (assigned via delegate, not members) are excluded. A page of a team
 // or of the workspace has no project: its notifications go to the readers of its space.
+// A request to join a workspace ('join_request') goes to those who answer the workspace's requests.
 
 export const NOTIFICATION_TYPES = [
   'assigned',
@@ -51,8 +53,11 @@ export const NOTIFICATION_TYPES = [
   'commented',
   'state_changed',
   'reacted',
+  'join_request',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+// The events about an issue or a page: the ones the delivery channels carry.
+export type EventType = Exclude<NotificationType, 'join_request'>;
 
 // Points at an issue, or at a document: then documentId is set and issueId is null. A page of a
 // team or of the workspace has no project and names its workspace; the rest take the workspace
@@ -65,7 +70,7 @@ export interface NewNotificationRow {
   sourceActivityId: number | null;
   documentId?: number;
   documentCommentId?: string | null;
-  type: NotificationType;
+  type: EventType;
   actorUserId: string | null;
   // The emoji of a 'reacted' row.
   reactionEmoji?: string;
@@ -364,6 +369,32 @@ export async function notifyDocumentMentions(input: {
   );
 }
 
+// Tells those who answer a workspace's requests that someone asks to join it, except the person
+// who asks. The inbox alone carries it: the delivery channels and their preferences belong to a
+// project.
+export async function notifyJoinRequest(input: {
+  workspaceId: number;
+  joinRequestId: number;
+  recipientIds: string[];
+  requesterId: string;
+}): Promise<void> {
+  const recipientIds = input.recipientIds.filter((id) => id !== input.requesterId);
+  if (recipientIds.length === 0) return;
+  const name = await actorName(input.requesterId);
+  await db.insert(notification).values(
+    recipientIds.map((userId) => ({
+      userId,
+      projectId: null,
+      workspaceId: input.workspaceId,
+      issueId: null,
+      joinRequestId: input.joinRequestId,
+      type: 'join_request',
+      actorUserId: input.requesterId,
+      actorName: name,
+    })),
+  );
+}
+
 // --- Inbox read + mutations ------------------------------------------------------
 
 // A notification enriched with the issue or the document and the project it points at,
@@ -403,6 +434,8 @@ export interface NotificationRow {
   toState: string | null;
   // Only a 'reacted' event has it.
   reactionEmoji: string | null;
+  // Only a 'join_request' event has it.
+  joinRequestId: number | null;
 }
 
 export interface NotificationCursor {
@@ -479,11 +512,16 @@ async function outsideLockedWorkspaces() {
 
 // Who still reads what a notification points at: a member of its project, or a reader of the
 // space of its page — a member of the page's team, anyone in a team of the workspace for the
-// workspace's own pages, and the workspace's owner and admins. `projectDocument` is the page the
-// query joined.
+// workspace's own pages, and the workspace's owner and admins. A request to join a workspace is
+// read by those who answer the workspace's requests. `projectDocument` is the page the query
+// joined.
 function stillReads(userId: string) {
   return or(
     isNotNull(projectMember.userId),
+    and(
+      isNotNull(notification.joinRequestId),
+      answersJoinRequestsOf(notification.workspaceId, userId),
+    ),
     and(
       isNull(notification.projectId),
       or(
@@ -577,6 +615,7 @@ function mapRow(r: {
   documentTeamName: string | null;
   payload: ActivityPayload | null;
   reactionEmoji: string | null;
+  joinRequestId: number | null;
 }): NotificationRow {
   const stateChange = r.type === 'state_changed';
   return {
@@ -606,6 +645,7 @@ function mapRow(r: {
     fromState: stateChange ? (r.payload?.from?.value ?? null) : null,
     toState: stateChange ? (r.payload?.to?.value ?? null) : null,
     reactionEmoji: r.reactionEmoji,
+    joinRequestId: r.joinRequestId,
   };
 }
 
@@ -616,8 +656,12 @@ function visibleDocument(userId: string) {
   return and(eq(projectDocument.id, notification.documentId), documentVisibleTo(userId));
 }
 
-// A notification whose issue or document the user can still see.
-const hasTarget = or(isNotNull(notification.issueId), isNotNull(projectDocument.id));
+// A notification whose issue, document or join request the user can still see.
+const hasTarget = or(
+  isNotNull(notification.issueId),
+  isNotNull(projectDocument.id),
+  isNotNull(notification.joinRequestId),
+);
 
 // One page of a user's inbox, newest first, keyset-paged on (created_at, id).
 // Only projects and spaces the user still reads: the row carries the issue title, its
@@ -668,6 +712,7 @@ export async function listNotifications(
       documentTeamName: team.name,
       payload: issueActivity.payload,
       reactionEmoji: notification.reactionEmoji,
+      joinRequestId: notification.joinRequestId,
     })
     .from(notification)
     .leftJoin(projectMember, memberOfProject(userId))

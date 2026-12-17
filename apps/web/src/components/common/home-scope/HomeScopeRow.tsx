@@ -62,7 +62,7 @@ export default function HomeScopeRow({
             }}
             className="-m-1 flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
           >
-            <ChevronRight className={cn('size-4 rtl:rotate-180', open && 'rotate-90')} />
+            <ChevronRight className={cn('size-4', open ? 'rotate-90' : 'rtl:rotate-180')} />
           </button>
         ))}
       <Checkbox

@@ -172,6 +172,15 @@ async function initiativeRevs(
   return out;
 }
 
+// The session user's requests to join workspaces: it moves when one is asked or answered.
+export async function joinRequestsRevision(userId: string): Promise<string> {
+  const [row] = await db
+    .select({ rev: revision.rev })
+    .from(revision)
+    .where(eq(revision.scope, `join-requests:${userId}`));
+  return row ? String(row.rev) : NO_REV;
+}
+
 // One marker for the session user's inbox in every project they can read, and for the pages of
 // teams and workspaces, so the app badge watches a single scope however many projects there are.
 // It lists each marker, so it moves when any inbox moves and when a project is gained or lost.

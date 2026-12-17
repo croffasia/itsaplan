@@ -40,6 +40,7 @@ import { deleteObjects } from '@repo/storage';
 import { transliterate } from 'transliteration';
 import { requireUser, type AuthUser } from '#shared/access';
 import { HttpError, likePattern, pgErrorCode } from '#shared/lib';
+import type { JoinRequestResponders } from '#shared/join-request-responders';
 import { getLimits, getOwnedWorkspaceLimit, tightestLimit } from '#shared/limits';
 import {
   assertWorkspaceOpen,
@@ -58,6 +59,7 @@ import {
   type ProjectGrant,
   type WorkspaceGrant,
 } from '#shared/workspace-roles';
+import { notifyPendingJoinRequests } from '#modules/join-requests/service';
 import type { TeamStanding } from '#modules/teams/service';
 
 export type WorkspaceRole = 'owner' | 'admin';
@@ -262,6 +264,7 @@ export async function getWorkspace(workspaceId: number, role: WorkspaceRole) {
       color: workspace.color,
       image: workspace.image,
       teamCreation: workspace.teamCreation,
+      joinRequestResponders: workspace.joinRequestResponders,
       maxConcurrentRuns: workspace.maxConcurrentRuns,
       sharingEnabled: workspace.sharingEnabled,
       sharingTeamsOnly: workspace.sharingTeamsOnly,
@@ -285,6 +288,7 @@ export async function getWorkspace(workspaceId: number, role: WorkspaceRole) {
   return {
     ...row,
     teamCreation: row.teamCreation as TeamCreation,
+    joinRequestResponders: row.joinRequestResponders as JoinRequestResponders,
     maxConcurrentRunsCap: await runLimitCap(workspaceId),
     sharingAvailable,
     sharingTeams,
@@ -533,9 +537,9 @@ export async function createOwnWorkspace(current: AuthUser, name: string): Promi
 }
 
 // A manager renames and recolours it and turns sharing on or off; its slug, who creates
-// teams, how many agents run at once and which teams may share are the owner's to decide, so
-// an admin cannot let themselves create teams. Sharing has nothing to set while the instance
-// has it off.
+// teams, who answers requests to join, how many agents run at once and which teams may share
+// are the owner's to decide, so an admin cannot let themselves create teams. Sharing has
+// nothing to set while the instance has it off.
 export async function updateWorkspace(
   workspaceId: number,
   role: WorkspaceRole,
@@ -548,12 +552,20 @@ export async function updateWorkspace(
     sharingEnabled?: boolean;
     sharingTeamsOnly?: boolean;
     sharingTeamIds?: number[];
+    joinRequestResponders?: JoinRequestResponders;
+    joinRequestResponderIds?: string[];
   },
 ): Promise<void> {
-  const { sharingTeamIds, ...columns } = patch;
+  const { sharingTeamIds, joinRequestResponderIds, ...columns } = patch;
   if (patch.teamCreation !== undefined && role !== 'owner') {
     throw new HttpError(403, 'Only the workspace owner decides who creates teams');
   }
+  const setsResponders =
+    patch.joinRequestResponders !== undefined || joinRequestResponderIds !== undefined;
+  if (setsResponders && role !== 'owner') {
+    throw new HttpError(403, 'Only the workspace owner decides who answers requests to join');
+  }
+  if (joinRequestResponderIds) await assertManagers(workspaceId, joinRequestResponderIds);
   if (patch.slug !== undefined) {
     if (role !== 'owner') throw new HttpError(403, 'Only the workspace owner changes its slug');
     await assertSlugFree(patch.slug, workspaceId);
@@ -592,6 +604,12 @@ export async function updateWorkspace(
           })
           .where(eq(workspace.id, workspaceId));
       }
+      if (joinRequestResponderIds) {
+        await tx
+          .update(workspaceManager)
+          .set({ answersJoinRequests: inArray(workspaceManager.userId, joinRequestResponderIds) })
+          .where(eq(workspaceManager.workspaceId, workspaceId));
+      }
       if (sharingTeamIds) {
         await tx
           .update(team)
@@ -600,6 +618,22 @@ export async function updateWorkspace(
       }
     }),
   );
+  if (setsResponders) await notifyPendingJoinRequests(workspaceId);
+}
+
+async function assertManagers(workspaceId: number, userIds: string[]): Promise<void> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return;
+  const found = await db.$count(
+    workspaceManager,
+    and(eq(workspaceManager.workspaceId, workspaceId), inArray(workspaceManager.userId, ids)),
+  );
+  if (found !== ids.length) {
+    throw new HttpError(
+      400,
+      'Only the owner and managers of the workspace answer requests to join',
+    );
+  }
 }
 
 async function assertSlugFree(slug: string, workspaceId: number): Promise<void> {
@@ -668,6 +702,7 @@ export async function transferWorkspace(
   });
   forgetPersonalWorkspace(ownerId);
   forgetWorkspaceLocks();
+  await notifyPendingJoinRequests(workspaceId);
 }
 
 export async function listManagers(workspaceId: number) {
@@ -678,6 +713,7 @@ export async function listManagers(workspaceId: number) {
       email: user.email,
       image: user.image,
       role: workspaceManager.role,
+      answersJoinRequests: workspaceManager.answersJoinRequests,
     })
     .from(workspaceManager)
     .innerJoin(user, eq(user.id, workspaceManager.userId))
@@ -759,6 +795,7 @@ export async function addAdmin(workspaceId: number, userId: string): Promise<voi
     .onConflictDoNothing()
     .returning({ userId: workspaceManager.userId });
   if (inserted.length === 0) throw new HttpError(409, 'This person already manages the workspace');
+  await notifyPendingJoinRequests(workspaceId);
 }
 
 export async function removeAdmin(workspaceId: number, userId: string): Promise<void> {
@@ -768,4 +805,6 @@ export async function removeAdmin(workspaceId: number, userId: string): Promise<
   await db
     .delete(workspaceManager)
     .where(and(eq(workspaceManager.workspaceId, workspaceId), eq(workspaceManager.userId, userId)));
+  // The owner answers again once the last one chosen is gone.
+  await notifyPendingJoinRequests(workspaceId);
 }

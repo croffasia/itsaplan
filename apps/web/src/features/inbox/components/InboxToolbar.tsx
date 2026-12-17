@@ -22,6 +22,7 @@ const TYPES: NotificationType[] = [
   'commented',
   'state_changed',
   'reacted',
+  'join_request',
 ];
 
 // The inbox list header: title with unread count, a type filter, display toggles

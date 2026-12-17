@@ -142,6 +142,7 @@
     "project": "Proyecto",
     "projectHint": "La clave que prefija cada ticket y no puede cambiar.",
     "key": "Clave",
+    "ownerOnly": "Solo un propietario del proyecto cambia el nombre y la descripción.",
     "features": "Características",
     "featuresHint": "Las secciones que este proyecto muestra. Apagar una la oculta y conserva su contenido.",
     "featureHints": {

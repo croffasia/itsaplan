@@ -501,6 +501,6 @@
     "workspaceEveryone": "Tutti nello spazio di lavoro",
     "selected": "Persone scelte",
     "teamAdmins": "I proprietari e i manager possono sempre modificare.",
-    "workspaceAdmins": "Il proprietario e gli amministratori possono sempre modificare."
+    "workspaceAdmins": "Il proprietario e i manager possono sempre modificare."
   }
 }

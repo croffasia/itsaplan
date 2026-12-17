@@ -6,10 +6,19 @@ import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { errors } from '#shared/responses';
-import { inboxAllRevision, NO_REV, readRevs, scopeKindOf, type ScopeRead } from './service';
+import {
+  inboxAllRevision,
+  joinRequestsRevision,
+  NO_REV,
+  readRevs,
+  scopeKindOf,
+  type ScopeRead,
+} from './service';
 import { RevResponse, revQuery } from './model';
 
 const MAX_SCOPES = 20;
+// Scopes that belong to the session user rather than to an entity.
+const PERSONAL_SCOPES = ['runnerQueue:1', 'inbox:all', 'joinRequests:1'];
 
 // Live refresh: the change markers of everything one client is watching, in a
 // single request. A screen registers the scopes it depends on, the client polls
@@ -34,7 +43,7 @@ export const syncRoutes = new Elysia({ name: 'sync', detail: { tags: ['Sync'] } 
       // knowing how a scope is stored.
       const reads = new Map<string, ScopeRead>();
       for (const scope of requested) {
-        if (scope === 'runnerQueue:1' || scope === 'inbox:all') continue;
+        if (PERSONAL_SCOPES.includes(scope)) continue;
         const [kind, rawId] = scope.split(':');
         const spec = kind ? scopeKindOf(kind) : undefined;
         const id = Number(rawId);
@@ -45,18 +54,20 @@ export const syncRoutes = new Elysia({ name: 'sync', detail: { tags: ['Sync'] } 
       }
 
       const grants = await projectGrants(userId);
-      const [found, runnerQueue, inboxAll] = await Promise.all([
+      const [found, runnerQueue, inboxAll, joinRequests] = await Promise.all([
         readRevs([...reads.values()], userId, grants),
         requested.includes('runnerQueue:1')
           ? runnerQueueRevision(userId, grants, isMcpRequest(request.headers))
           : null,
         requested.includes('inbox:all') ? inboxAllRevision(userId, grants) : null,
+        requested.includes('joinRequests:1') ? joinRequestsRevision(userId) : null,
       ]);
       const revs = Object.fromEntries(
         [...reads].map(([scope, read]) => [scope, found[read.key] ?? NO_REV]),
       );
       if (runnerQueue !== null) revs['runnerQueue:1'] = runnerQueue;
       if (inboxAll !== null) revs['inbox:all'] = inboxAll;
+      if (joinRequests !== null) revs['joinRequests:1'] = joinRequests;
       return { revs };
     },
     {

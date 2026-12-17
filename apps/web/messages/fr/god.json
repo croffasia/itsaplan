@@ -280,7 +280,28 @@
     "emailRateLimitHint": "Par minute, pour les e-mails de réinitialisation du mot de passe et de confirmation.",
     "magicLinkRateLimit": "Demandes de liens de connexion",
     "magicLinkRateLimitHint": "Par minute, pour la demande et l'ouverture de liens de connexion.",
-    "signInLimitInvalid": "Saisissez un nombre entier entre 1 et {max}."
+    "signInLimitInvalid": "Saisissez un nombre entier entre 1 et {max}.",
+    "autoJoin": {
+      "title": "Nouveaux comptes",
+      "hint": "Un compte créé sans invitation. Il rejoint à l'inscription, ou une fois son adresse confirmée si la confirmation est requise.",
+      "mode": "Sans invitation",
+      "modeHint": "Le compte demande au propriétaire d'un espace de travail de l'ajouter, ou rejoint une équipe de lui-même.",
+      "request": "Demande à rejoindre",
+      "auto": "Rejoint une équipe",
+      "noTeams": "Créez d'abord une équipe.",
+      "team": "Équipe",
+      "teamHint": "L'équipe que le compte rejoint.",
+      "rank": "Rang dans l'équipe",
+      "rankHint": "Un manager crée des projets dans l'équipe.",
+      "member": "Membre",
+      "manager": "Manager",
+      "project": "Projet",
+      "projectHint": "Un projet de l'équipe que le compte rejoint aussi.",
+      "noProject": "Aucun projet",
+      "role": "Rôle dans le projet",
+      "roleHint": "Ce que le compte peut faire dans le projet.",
+      "defaultRole": "Rôle par défaut"
+    }
   },
   "hotkeys": {
     "saved": "Raccourcis clavier enregistrés"

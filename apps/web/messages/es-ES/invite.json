@@ -51,5 +51,24 @@
     "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
     "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
     "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "Tu cuenta está lista",
+    "description": "Marca las invitaciones que aceptas y los espacios de trabajo a los que quieres unirte y continúa.",
+    "workspaces": "Espacios de trabajo",
+    "search": "Buscar un espacio de trabajo por nombre",
+    "noMatches": "Ningún espacio de trabajo tiene este nombre.",
+    "askToJoin": "Solicitar acceso",
+    "askLabel": "Pedir a {name} que te añada",
+    "requested": "Solicitado",
+    "acceptInvite": "Aceptar la invitación a {name}",
+    "inviteFrom": "de {name}",
+    "inviteTeamFrom": "{team}, de {name}",
+    "unverified": "Las invitaciones enviadas a tu correo aparecerán aquí cuando lo confirmes. El enlace de un correo de invitación ya funciona.",
+    "continue": "Continuar",
+    "loading": "Cargando…",
+    "loadFailed": "No se ha podido cargar la lista.",
+    "retry": "Reintentar",
+    "anotherAccount": "Usar otra cuenta"
   }
 }

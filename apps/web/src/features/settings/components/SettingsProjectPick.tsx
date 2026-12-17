@@ -1,7 +1,6 @@
 import { ChevronDown } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
-import PopoverPick from '@/components/common/fields/PopoverPick';
+import ProjectPick from '@/components/common/fields/ProjectPick';
 import ProjectMark from '@/components/common/ProjectMark';
 
 // The project something new under Home is created in, in the dialog's title where a project's
@@ -18,7 +17,6 @@ export function SettingsProjectPick({
   label: string;
   onChange: (project: Project) => void;
 }) {
-  const t = useTranslations('common');
   const name = (
     <>
       <ProjectMark projectKey={value.key} />
@@ -29,13 +27,12 @@ export function SettingsProjectPick({
   );
   if (projects.length < 2) return <span className="flex items-center gap-1.5">{name}</span>;
 
-  const teams = new Map<number, Project[]>();
-  for (const project of projects) {
-    teams.set(project.teamId, [...(teams.get(project.teamId) ?? []), project]);
-  }
-
   return (
-    <PopoverPick
+    <ProjectPick
+      value={value}
+      projects={projects}
+      onChange={onChange}
+      contentClassName="w-96"
       trigger={
         <button
           type="button"
@@ -46,20 +43,6 @@ export function SettingsProjectPick({
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
       }
-      inputPlaceholder={t('findProject')}
-      emptyText={t('nothingFound')}
-      contentClassName="w-96"
-      groups={[...teams.values()].map((team) => ({
-        heading: team[0].teamName,
-        items: team.map((project) => ({
-          key: String(project.id),
-          search: `${project.name} ${project.key} ${project.teamName}`,
-          icon: <ProjectMark projectKey={project.key} />,
-          label: project.name,
-          selected: project.id === value.id,
-          onSelect: () => onChange(project),
-        })),
-      }))}
     />
   );
 }

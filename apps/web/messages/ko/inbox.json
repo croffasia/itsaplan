@@ -17,7 +17,8 @@
     "mentioned": "멘션됨",
     "commented": "댓글",
     "state_changed": "상태 변경",
-    "reacted": "반응"
+    "reacted": "반응",
+    "join_request": "참여 요청"
   },
   "actions": {
     "markRead": "읽음으로 표시",
@@ -35,6 +36,25 @@
     "commented": "{who}님이 댓글을 작성했습니다",
     "stateChanged": "{who}님이 상태를 {from}에서 {to}(으)로 변경했습니다",
     "stateChangedPlain": "{who}님이 상태를 변경했습니다",
-    "reacted": "{who}님이 내 댓글에 {emoji} 반응을 남겼습니다"
+    "reacted": "{who}님이 내 댓글에 {emoji} 반응을 남겼습니다",
+    "join_request": "워크스페이스 참여를 요청함"
+  },
+  "joinRequest": {
+    "label": "참여 요청",
+    "title": "{name} 님이 {workspace} 참여를 요청함",
+    "confirmed": "이메일 인증됨",
+    "signedUp": "{date} 가입",
+    "project": "프로젝트",
+    "role": "역할",
+    "noProjects": "이 워크스페이스에는 아직 프로젝트가 없습니다. {name} 님을 추가하려면 프로젝트를 만드세요.",
+    "add": "프로젝트에 추가",
+    "decline": "거절",
+    "activity": "활동",
+    "asked": "<b>{name}</b> 님이 {workspace} 참여를 요청함",
+    "added": "<b>{who}</b> 님이 {name} 님을 {project}에 {role}(으)로 추가함",
+    "declined": "<b>{who}</b> 님이 요청을 거절함",
+    "someone": "누군가",
+    "undo": "실행 취소",
+    "loadFailed": "요청을 불러오지 못했습니다."
   }
 }

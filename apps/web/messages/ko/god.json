@@ -280,7 +280,28 @@
     "emailRateLimitHint": "분당, 비밀번호 재설정 메일과 이메일 확인 메일.",
     "magicLinkRateLimit": "로그인 링크 요청",
     "magicLinkRateLimitHint": "분당, 로그인 링크 요청과 열기.",
-    "signInLimitInvalid": "1에서 {max} 사이의 정수를 입력하세요."
+    "signInLimitInvalid": "1에서 {max} 사이의 정수를 입력하세요.",
+    "autoJoin": {
+      "title": "새 계정",
+      "hint": "초대 없이 만든 계정입니다. 가입할 때, 또는 인증이 필수이면 이메일 인증 후에 참여합니다.",
+      "mode": "초대가 없을 때",
+      "modeHint": "계정이 워크스페이스 소유자에게 추가를 요청하거나 팀에 바로 참여합니다.",
+      "request": "참여 요청",
+      "auto": "팀에 참여",
+      "noTeams": "먼저 팀을 만드세요.",
+      "team": "팀",
+      "teamHint": "계정이 참여하는 팀입니다.",
+      "rank": "팀 내 등급",
+      "rankHint": "매니저는 팀에서 프로젝트를 만듭니다.",
+      "member": "멤버",
+      "manager": "매니저",
+      "project": "프로젝트",
+      "projectHint": "계정이 함께 참여하는 팀의 프로젝트입니다.",
+      "noProject": "프로젝트 없음",
+      "role": "프로젝트 역할",
+      "roleHint": "계정이 프로젝트에서 할 수 있는 일입니다.",
+      "defaultRole": "기본 역할"
+    }
   },
   "hotkeys": {
     "saved": "키보드 단축키가 저장되었습니다"

@@ -15,6 +15,7 @@ import {
   setWorkspaceScimGroupMappings,
   updateWorkspace,
   uploadWorkspaceAvatar,
+  type WorkspaceManager,
   type WorkspacePatch,
   type WorkspaceSummary,
   updateWorkspaceScim,
@@ -61,6 +62,12 @@ export function useUpdateWorkspace(workspaceId: number) {
         ),
       );
       void qc.invalidateQueries({ queryKey: qk.workspaces });
+      const responderIds = patch.joinRequestResponderIds;
+      if (responderIds) {
+        qc.setQueryData<WorkspaceManager[]>(qk.workspaceManagers(workspaceId), (list) =>
+          list?.map((one) => ({ ...one, answersJoinRequests: responderIds.includes(one.userId) })),
+        );
+      }
       // Teams and projects carry the slug in their links. Read again even where no page
       // shows them now, so the next page that does gets no link to the old slug.
       if (patch.slug) {

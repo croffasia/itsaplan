@@ -17,7 +17,8 @@
     "mentioned": "منشن‌شده",
     "commented": "دیدگاه داده",
     "state_changed": "وضعیت تغییر کرد",
-    "reacted": "واکنش"
+    "reacted": "واکنش",
+    "join_request": "درخواست‌های پیوستن"
   },
   "actions": {
     "markRead": "علامت‌گذاری به‌عنوان خوانده‌شده",
@@ -35,6 +36,25 @@
     "commented": "{who} دیدگاه داد",
     "stateChanged": "{who} وضعیت را از {from} به {to} تغییر داد",
     "stateChangedPlain": "{who} وضعیت را تغییر داد",
-    "reacted": "{who} با {emoji} به دیدگاه شما واکنش نشان داد"
+    "reacted": "{who} با {emoji} به دیدگاه شما واکنش نشان داد",
+    "join_request": "درخواست پیوستن به فضای کار دارد"
+  },
+  "joinRequest": {
+    "label": "درخواست پیوستن",
+    "title": "{name} درخواست پیوستن به {workspace} دارد",
+    "confirmed": "ایمیل تأیید شده",
+    "signedUp": "ثبت‌نام در {date}",
+    "project": "پروژه",
+    "role": "نقش",
+    "noProjects": "این فضای کار هنوز پروژه‌ای ندارد. برای افزودن {name} یک پروژه بسازید.",
+    "add": "افزودن به پروژه",
+    "decline": "رد کردن",
+    "activity": "فعالیت",
+    "asked": "<b>{name}</b> درخواست پیوستن به {workspace} داد",
+    "added": "<b>{who}</b>، {name} را با نقش {role} به {project} افزود",
+    "declined": "<b>{who}</b> درخواست را رد کرد",
+    "someone": "کسی",
+    "undo": "واگرد",
+    "loadFailed": "درخواست بارگیری نشد."
   }
 }

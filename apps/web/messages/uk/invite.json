@@ -51,5 +51,24 @@
     "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
     "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
     "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "Акаунт готовий",
+    "description": "Позначте запрошення, які приймаєте, і воркспейси, куди хочете потрапити, потім натисніть «Продовжити».",
+    "workspaces": "Воркспейси",
+    "search": "Знайти воркспейс за назвою",
+    "noMatches": "Воркспейсу з такою назвою немає.",
+    "askToJoin": "Запросити доступ",
+    "askLabel": "Попросити {name} додати вас",
+    "requested": "Запит надіслано",
+    "acceptInvite": "Прийняти запрошення до {name}",
+    "inviteFrom": "від {name}",
+    "inviteTeamFrom": "{team}, від {name}",
+    "unverified": "Запрошення на вашу пошту з'являться тут після її підтвердження. Посилання з листа із запрошенням працює вже зараз.",
+    "continue": "Продовжити",
+    "loading": "Завантаження…",
+    "loadFailed": "Не вдалося завантажити список.",
+    "retry": "Повторити",
+    "anotherAccount": "Увійти в інший акаунт"
   }
 }

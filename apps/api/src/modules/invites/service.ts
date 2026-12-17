@@ -645,6 +645,16 @@ async function receivedInvitesWhere(email: string) {
   );
 }
 
+// The workspaces an email holds an invitation to that it may still accept.
+export async function invitedWorkspaceIds(email: string): Promise<number[]> {
+  const rows = await db
+    .selectDistinct({ id: team.workspaceId })
+    .from(teamInvite)
+    .innerJoin(team, eq(team.id, teamInvite.teamId))
+    .where(await receivedInvitesWhere(email));
+  return rows.map((row) => row.id);
+}
+
 export async function countReceivedInvites(email: string): Promise<number> {
   const [row] = await db
     .select({ total: sql<number>`count(*)::int` })
@@ -662,7 +672,10 @@ export async function listReceivedInvites(
     db
       .select({
         token: teamInvite.token,
+        workspaceId: team.workspaceId,
         workspaceName: workspace.name,
+        workspaceColor: workspace.color,
+        workspaceImage: workspace.image,
         teamName: team.name,
         teamImage: team.image,
         projectKey: project.key,

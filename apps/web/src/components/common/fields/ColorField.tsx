@@ -33,14 +33,12 @@ const PRESET_COLORS = [
 ];
 
 // Built from the app's own tokens so it follows the light/dark theme.
-export default function SettingsColorField({
+export default function ColorField({
   value,
   onChange,
-  className,
 }: {
   value: string;
   onChange: (hex: string) => void;
-  className?: string;
 }) {
   const t = useTranslations('common');
   const [open, setOpen] = useState(false);
@@ -51,10 +49,7 @@ export default function SettingsColorField({
         <button
           type="button"
           aria-label={t('pickColor')}
-          className={cn(
-            'size-6 shrink-0 cursor-pointer rounded-full border border-input shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-            className,
-          )}
+          className="size-6 shrink-0 cursor-pointer rounded-full border border-input shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
           style={{ backgroundColor: value }}
         />
       </PopoverTrigger>

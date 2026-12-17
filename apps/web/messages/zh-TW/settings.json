@@ -142,6 +142,7 @@
     "project": "專案",
     "projectHint": "專案代碼是工作項目編號的字首，建立後無法更改。",
     "key": "專案代碼",
+    "ownerOnly": "只有專案所有者可以變更名稱和描述。",
     "features": "功能",
     "featuresHint": "選擇此專案顯示的功能區。關閉功能只會隱藏入口，不會刪除內容。",
     "featureHints": {

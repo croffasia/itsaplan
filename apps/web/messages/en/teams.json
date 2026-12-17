@@ -68,10 +68,8 @@
     }
   },
   "info": {
-    "team": "Team",
-    "teamHint": "The name the team's projects are grouped under.",
     "slug": "URL",
-    "slugHint": "Required to save changes. Lowercase letters, numbers and hyphens.",
+    "slugHint": "Links to the team start with it. Lowercase letters, numbers and hyphens.",
     "slugInvalid": "Use 2–40 lowercase letters, numbers or hyphens, starting with a letter.",
     "slugRedirects": "Another team or workspace had this URL. Its old links will stop working.",
     "role": "Your role",
@@ -93,7 +91,6 @@
     }
   },
   "slugChange": {
-    "title": "Change the URL?",
     "redirect": "Links with <code>{from}</code> will open <code>{to}</code>.",
     "lost": "Links with <code>{previous}</code> will stop working.",
     "once": "Only the last old URL is kept. After the next change, links with <code>{from}</code> stop working.",
@@ -825,16 +822,14 @@
     "general": "General",
     "roles": {
       "owner": "Owner",
-      "admin": "Admin"
+      "admin": "Manager"
     },
     "titles": {
       "owner": "Workspace owner",
-      "admin": "Workspace admin"
+      "admin": "Workspace manager"
     },
     "info": {
       "description": "The workspace that owns your teams.",
-      "workspace": "Workspace",
-      "workspaceHint": "The name everyone sees for this workspace.",
       "slugHint": "Links to the workspace start with it. Lowercase letters, numbers and hyphens.",
       "slugOwnerOnly": "Only the owner changes the URL.",
       "role": "Your role",
@@ -847,8 +842,20 @@
       "description": "Whoever creates a team owns it.",
       "ownerOnly": "Only the owner changes who creates teams.",
       "owner": "Only the owner",
-      "managers": "The owner and admins",
+      "managers": "The owner and managers",
       "members": "Everyone in its teams"
+    },
+    "joinRequests": {
+      "title": "Requests to join",
+      "description": "People outside the workspace ask to join it from their start screen.",
+      "who": "Who answers",
+      "whoHint": "They get each request in the inbox and can add the person to any project.",
+      "ownerOnly": "Only the owner chooses who answers requests to join.",
+      "owner": "Only the owner",
+      "managers": "The owner and managers",
+      "chosen": "Chosen managers",
+      "noneChosen": "No one is chosen, so the owner answers.",
+      "saved": "Request settings saved"
     },
     "runLimit": {
       "title": "Agent runs at once",
@@ -872,20 +879,20 @@
     },
     "managers": {
       "title": "Managers",
-      "description": "The owner and admins manage the workspace.",
-      "ownerOnly": "The owner and admins manage the workspace. Only the owner adds or removes admins.",
+      "description": "The owner and managers run the workspace.",
+      "ownerOnly": "The owner and managers run the workspace. Only the owner adds or removes managers.",
       "person": "Person",
       "role": "Role",
-      "addAction": "Add admin",
-      "addTitle": "Add admin",
+      "addAction": "Add manager",
+      "addTitle": "Add manager",
       "addDescription": "Pick someone from the workspace's teams.",
       "search": "Search by name or email",
       "noCandidates": "No one to add",
-      "added": "{name} is now an admin",
-      "removeAction": "Remove admin",
-      "removeTitle": "Remove {name} as admin?",
+      "added": "{name} is now a manager",
+      "removeAction": "Remove manager",
+      "removeTitle": "Remove {name} as manager?",
       "removeDescription": "They stay in their teams but can't manage the workspace.",
-      "removed": "{name} is no longer an admin"
+      "removed": "{name} is no longer a manager"
     },
     "scim": {
       "title": "SCIM",
@@ -1036,7 +1043,7 @@
     "teamCycles": "Team cycles",
     "teamCyclesOn": "Every project of the team plans in the same cycles, created in Home › Cycles.",
     "teamCyclesOff": "Each project runs its own cycles.",
-    "managerOnly": "Team owners, team managers and workspace admins change this.",
+    "managerOnly": "Team owners, team managers and workspace managers change this.",
     "on": "On",
     "off": "Off",
     "pastKept": "Finished cycles stay as they are.",

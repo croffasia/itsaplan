@@ -42,7 +42,10 @@ describe('received invitations', () => {
     expect(result.data?.items).toEqual([
       {
         token: invite.token,
+        workspaceId: expect.any(Number),
         workspaceName: expect.any(String),
+        workspaceColor: null,
+        workspaceImage: null,
         teamName: expect.any(String),
         teamImage: null,
         projectKey: 'MKT',

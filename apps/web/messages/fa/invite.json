@@ -51,5 +51,24 @@
     "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
     "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
     "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "حساب شما آماده است",
+    "description": "دعوت‌هایی را که می‌پذیرید و فضاهای کاری که می‌خواهید به آن‌ها بپیوندید علامت بزنید و ادامه دهید.",
+    "workspaces": "فضاهای کار",
+    "search": "جست‌وجوی فضای کار با نام",
+    "noMatches": "فضای کاری با این نام نیست.",
+    "askToJoin": "درخواست پیوستن",
+    "askLabel": "از {name} بخواهید شما را اضافه کند",
+    "requested": "درخواست شد",
+    "acceptInvite": "پذیرفتن دعوت به {name}",
+    "inviteFrom": "از {name}",
+    "inviteTeamFrom": "{team}، از {name}",
+    "unverified": "دعوت‌های ارسال‌شده به ایمیل شما پس از تأیید آن اینجا نمایش داده می‌شوند. پیوند ایمیل دعوت از همین حالا کار می‌کند.",
+    "continue": "ادامه",
+    "loading": "در حال بارگیری…",
+    "loadFailed": "فهرست بارگیری نشد.",
+    "retry": "تلاش دوباره",
+    "anotherAccount": "استفاده از حساب دیگر"
   }
 }

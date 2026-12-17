@@ -7,7 +7,10 @@ import invite from '../../../../messages/en/invite.json';
 import ReceivedInvitesList from './ReceivedInvitesList';
 
 const base = {
+  workspaceId: 1,
   workspaceName: 'Acme',
+  workspaceColor: null,
+  workspaceImage: null,
   teamImage: null,
   projectKey: null,
   teamRole: 'member' as const,

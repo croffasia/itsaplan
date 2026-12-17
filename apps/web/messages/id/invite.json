@@ -51,5 +51,24 @@
     "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
     "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
     "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "Akun Anda siap",
+    "description": "Centang undangan yang diterima dan workspace yang ingin dimasuki, lalu lanjutkan.",
+    "workspaces": "Workspace",
+    "search": "Cari workspace berdasarkan nama",
+    "noMatches": "Tidak ada workspace dengan nama ini.",
+    "askToJoin": "Minta bergabung",
+    "askLabel": "Minta {name} menambahkan Anda",
+    "requested": "Sudah diminta",
+    "acceptInvite": "Terima undangan ke {name}",
+    "inviteFrom": "dari {name}",
+    "inviteTeamFrom": "{team}, dari {name}",
+    "unverified": "Undangan ke email Anda muncul di sini setelah email dikonfirmasi. Tautan dari email undangan sudah bisa dipakai.",
+    "continue": "Lanjutkan",
+    "loading": "Memuat…",
+    "loadFailed": "Daftar tidak dapat dimuat.",
+    "retry": "Coba lagi",
+    "anotherAccount": "Gunakan akun lain"
   }
 }

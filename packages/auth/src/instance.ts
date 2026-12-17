@@ -52,8 +52,20 @@ const scimSecretKey = (workspaceId: number | null) =>
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
 
+// Where a new account that holds no invitation joins on its own: the team on teamRole, and
+// projectId on roleId when it names a project (null roleId: the default role).
+export interface AutoJoin {
+  teamId: number;
+  teamRole: 'member' | 'manager';
+  projectId: number | null;
+  roleId: number | null;
+}
+
 export interface AuthSettings {
   registration: RegistrationMode;
+  // Puts a new account with no invitation into a team once its address may be used: at sign-up,
+  // or once confirmed where confirmation is required. Null: it asks to join workspaces instead.
+  autoJoin: AutoJoin | null;
   // Require a confirmed email address before the account gets a session. Needs a
   // mail provider: the api rejects turning it on while none is configured, and
   // setEmailSettings clears it when the provider is removed.
@@ -95,6 +107,7 @@ export interface AuthSettings {
 function defaultAuthSettings(): AuthSettings {
   return {
     registration: 'open',
+    autoJoin: null,
     requireEmailVerification: false,
     magicLink: false,
     emailPassword: true,

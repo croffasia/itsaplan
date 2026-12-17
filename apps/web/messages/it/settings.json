@@ -142,6 +142,7 @@
     "project": "Progetto",
     "projectHint": "La key è il prefisso di ogni issue e non può cambiare.",
     "key": "Key",
+    "ownerOnly": "Solo un proprietario del progetto cambia nome e descrizione.",
     "features": "Funzionalità",
     "featuresHint": "Le sezioni che questo progetto mostra. Disattivarne una la nasconde e ne mantiene il contenuto.",
     "featureHints": {

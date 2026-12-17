@@ -51,5 +51,24 @@
     "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
     "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
     "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "حسابك جاهز",
+    "description": "حدّد الدعوات التي تقبلها ومساحات العمل التي تطلب الانضمام إليها، ثم تابع.",
+    "workspaces": "مساحات العمل",
+    "search": "ابحث عن مساحة عمل بالاسم",
+    "noMatches": "لا توجد مساحة عمل بهذا الاسم.",
+    "askToJoin": "طلب الانضمام",
+    "askLabel": "اطلب من {name} إضافتك",
+    "requested": "تم الطلب",
+    "acceptInvite": "اقبل الدعوة إلى {name}",
+    "inviteFrom": "من {name}",
+    "inviteTeamFrom": "{team}، من {name}",
+    "unverified": "تظهر هنا الدعوات المرسلة إلى بريدك بعد تأكيده. رابط رسالة الدعوة يعمل الآن.",
+    "continue": "متابعة",
+    "loading": "جارٍ التحميل…",
+    "loadFailed": "تعذّر تحميل القائمة.",
+    "retry": "أعد المحاولة",
+    "anotherAccount": "استخدم حسابًا آخر"
   }
 }

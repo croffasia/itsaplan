@@ -68,10 +68,8 @@
     }
   },
   "info": {
-    "team": "Takım",
-    "teamHint": "Takım projelerinin altında toplandığı ad.",
     "slug": "URL",
-    "slugHint": "Değişiklikleri kaydetmek için gereklidir. Küçük harfler, rakamlar ve tireler.",
+    "slugHint": "Takımın bağlantıları bununla başlar. Küçük harf, rakam ve kısa çizgi.",
     "slugInvalid": "Harfle başlayan, 2–40 arası küçük harf, rakam veya tire kullanın.",
     "slugRedirects": "Bu URL daha önce başka bir takım veya çalışma alanına aitti. Eski bağlantıları artık çalışmayacak.",
     "role": "Rolünüz",
@@ -93,7 +91,6 @@
     }
   },
   "slugChange": {
-    "title": "URL değiştirilsin mi?",
     "redirect": "<code>{from}</code> içeren bağlantılar <code>{to}</code> adresini açacak.",
     "lost": "<code>{previous}</code> içeren bağlantılar artık çalışmayacak.",
     "once": "Yalnızca son eski URL saklanır. Bir sonraki değişiklikten sonra <code>{from}</code> içeren bağlantılar çalışmayacak.",
@@ -833,8 +830,6 @@
     },
     "info": {
       "description": "Takımlarınızın bağlı olduğu çalışma alanı.",
-      "workspace": "Çalışma alanı",
-      "workspaceHint": "Herkesin bu çalışma alanı için gördüğü ad.",
       "slugHint": "Çalışma alanının bağlantıları bununla başlar. Küçük harf, rakam ve kısa çizgi.",
       "slugOwnerOnly": "URL'yi yalnızca sahip değiştirir.",
       "role": "Rolünüz",
@@ -849,6 +844,18 @@
       "owner": "Yalnızca sahip",
       "managers": "Sahip ve yöneticiler",
       "members": "Takımlardaki herkes"
+    },
+    "joinRequests": {
+      "title": "Katılma istekleri",
+      "description": "Çalışma alanının dışındaki kişiler başlangıç ekranından katılmak ister.",
+      "who": "Kim yanıtlar",
+      "whoHint": "Her isteği gelen kutusunda alır ve kişiyi herhangi bir projeye ekleyebilir.",
+      "ownerOnly": "İsteklere kimin yanıt vereceğini yalnızca sahip seçer.",
+      "owner": "Yalnızca sahip",
+      "managers": "Sahip ve yöneticiler",
+      "chosen": "Seçilen yöneticiler",
+      "noneChosen": "Kimse seçilmedi, bu yüzden sahip yanıtlar.",
+      "saved": "İstek ayarları kaydedildi"
     },
     "runLimit": {
       "title": "Aynı anda ajan çalıştırma",

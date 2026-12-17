@@ -51,5 +51,24 @@
     "empty": "Nessun invito pendente. I nuovi inviti inviati alla tua email verificata appariranno qui.",
     "verifyRequired": "Verifica il tuo indirizzo email per scoprire gli inviti automaticamente. Puoi comunque aprire un link di invito condiviso con te.",
     "loadFailedAccount": "Impossibile caricare gli inviti. Riprova."
+  },
+  "start": {
+    "title": "Il tuo account è pronto",
+    "description": "Seleziona gli inviti da accettare e i workspace a cui chiedere l'accesso, poi continua.",
+    "workspaces": "Workspace",
+    "search": "Cerca un workspace per nome",
+    "noMatches": "Nessun workspace ha questo nome.",
+    "askToJoin": "Chiedi di entrare",
+    "askLabel": "Chiedi a {name} di aggiungerti",
+    "requested": "Richiesta inviata",
+    "acceptInvite": "Accetta l'invito a {name}",
+    "inviteFrom": "da {name}",
+    "inviteTeamFrom": "{team}, da {name}",
+    "unverified": "Gli inviti inviati alla tua email compaiono qui dopo la conferma. Il link di un'email di invito funziona già.",
+    "continue": "Continua",
+    "loading": "Caricamento…",
+    "loadFailed": "Impossibile caricare l'elenco.",
+    "retry": "Riprova",
+    "anotherAccount": "Usa un altro account"
   }
 }

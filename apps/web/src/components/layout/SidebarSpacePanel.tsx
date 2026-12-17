@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react';
 import { SidebarFooterAction } from '@/cloud';
-import { SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
+import {
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarSeparator,
+} from '@/components/ui/sidebar';
 import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
 
 // The panel beside the rail: the space's name with its action, or a header of its own, what it
-// lists, then below the scroll the space's own foot and the product. The head is as tall as the
-// rail's top tile with its margin, so the name lines up with the tile. Folded, the panel drops its
-// head and keeps its icons in a column from the top.
+// lists, then below the scroll the space's own foot, a line, and the product. The head is as tall
+// as the rail's top tile with its margin, so the name lines up with the tile. Folded, the panel
+// drops its head and keeps its icons in a column from the top.
 export default function SidebarSpacePanel({
   title,
   action,
@@ -30,7 +35,12 @@ export default function SidebarSpacePanel({
       )}
       <SidebarContent>{children}</SidebarContent>
       <SidebarFooter>
-        {foot}
+        {foot && (
+          <>
+            {foot}
+            <SidebarSeparator />
+          </>
+        )}
         <SidebarFooterAction />
         <SidebarBrandFooter />
       </SidebarFooter>

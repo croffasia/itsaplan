@@ -51,5 +51,24 @@
     "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
     "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
     "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "你的账号已就绪",
+    "description": "勾选要接受的邀请和要申请加入的工作区，然后继续。",
+    "workspaces": "工作区",
+    "search": "按名称查找工作区",
+    "noMatches": "没有这个名称的工作区。",
+    "askToJoin": "申请加入",
+    "askLabel": "请 {name} 添加你",
+    "requested": "已申请",
+    "acceptInvite": "接受加入 {name} 的邀请",
+    "inviteFrom": "来自 {name}",
+    "inviteTeamFrom": "{team}，来自 {name}",
+    "unverified": "发到你邮箱的邀请会在邮箱验证后显示在这里。邀请邮件中的链接现在就能用。",
+    "continue": "继续",
+    "loading": "加载中…",
+    "loadFailed": "无法加载列表。",
+    "retry": "重试",
+    "anotherAccount": "使用其他账号"
   }
 }

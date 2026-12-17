@@ -57,8 +57,12 @@ export default function InboxView({
 
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
 
-  // The unread count refreshes itself through useInboxUnread; this covers the list.
-  useLiveRefresh({ scope: scope && revScope.inbox(scope), targets: [['notifications']] });
+  // The unread count refreshes itself through useInboxUnread; this covers the list and an open
+  // request to join, which another responder may answer.
+  useLiveRefresh({
+    scope: scope && revScope.inbox(scope),
+    targets: [['notifications'], ['joinRequest']],
+  });
 
   // Leaving the inbox of all projects leaves no project behind.
   useEffect(() => {

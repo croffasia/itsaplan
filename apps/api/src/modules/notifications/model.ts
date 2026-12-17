@@ -32,6 +32,9 @@ const NotificationResponse = t.Object({
   fromState: t.Nullable(t.String()),
   toState: t.Nullable(t.String()),
   reactionEmoji: t.Nullable(t.String()),
+  joinRequestId: t.Nullable(
+    t.Number({ description: 'The request to join the workspace a join_request event is about.' }),
+  ),
 });
 
 export const NotificationPageResponse = t.Object({
@@ -106,6 +109,7 @@ export const markAllReadBody = t.Optional(
           t.Literal('commented'),
           t.Literal('state_changed'),
           t.Literal('reacted'),
+          t.Literal('join_request'),
         ]),
         { minItems: 1 },
       ),

@@ -51,5 +51,24 @@
     "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
     "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
     "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "Hesabınız hazır",
+    "description": "Kabul edeceğiniz davetleri ve katılmak istediğiniz çalışma alanlarını işaretleyip devam edin.",
+    "workspaces": "Çalışma alanları",
+    "search": "Ada göre çalışma alanı bul",
+    "noMatches": "Bu adda bir çalışma alanı yok.",
+    "askToJoin": "Katılma isteği",
+    "askLabel": "{name} sizi eklesin diye iste",
+    "requested": "İstendi",
+    "acceptInvite": "{name} davetini kabul et",
+    "inviteFrom": "gönderen: {name}",
+    "inviteTeamFrom": "{team}, gönderen: {name}",
+    "unverified": "E-postanıza gelen davetler, adresiniz onaylanınca burada görünür. Davet e-postasındaki bağlantı şimdiden çalışır.",
+    "continue": "Devam",
+    "loading": "Yükleniyor…",
+    "loadFailed": "Liste yüklenemedi.",
+    "retry": "Tekrar dene",
+    "anotherAccount": "Başka bir hesap kullan"
   }
 }

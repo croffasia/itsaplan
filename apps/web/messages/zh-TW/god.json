@@ -280,7 +280,28 @@
     "emailRateLimitHint": "每分鐘，針對重設密碼郵件和電子郵件確認郵件。",
     "magicLinkRateLimit": "登入連結請求",
     "magicLinkRateLimitHint": "每分鐘，針對請求和開啟登入連結。",
-    "signInLimitInvalid": "請輸入 1 到 {max} 之間的整數。"
+    "signInLimitInvalid": "請輸入 1 到 {max} 之間的整數。",
+    "autoJoin": {
+      "title": "新帳號",
+      "hint": "沒有邀請就建立的帳號。註冊時加入；如果要求驗證信箱，則在驗證後加入。",
+      "mode": "沒有邀請時",
+      "modeHint": "帳號請工作區擁有者新增自己，或直接加入一個團隊。",
+      "request": "申請加入",
+      "auto": "加入團隊",
+      "noTeams": "請先建立團隊。",
+      "team": "團隊",
+      "teamHint": "帳號加入的團隊。",
+      "rank": "團隊中的等級",
+      "rankHint": "經理可以在團隊中建立專案。",
+      "member": "成員",
+      "manager": "經理",
+      "project": "專案",
+      "projectHint": "帳號同時加入的團隊專案。",
+      "noProject": "不加入專案",
+      "role": "專案中的角色",
+      "roleHint": "帳號在專案中可以做什麼。",
+      "defaultRole": "預設角色"
+    }
   },
   "hotkeys": {
     "saved": "鍵盤快捷鍵已儲存"

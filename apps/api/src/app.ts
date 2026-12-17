@@ -10,6 +10,7 @@ import {
   hasConfiguredOidc,
   getOidcLabel,
   isAccountDeactivated,
+  setAccountReadyHandler,
 } from '@repo/auth';
 import { db, hasConfiguredEmailProvider, user } from '@repo/db';
 import { cors } from '@elysiajs/cors';
@@ -24,6 +25,7 @@ import { currentUserRoutes } from './modules/current-user';
 import { EmbedSitesSchema } from './modules/settings/model';
 import { apiDocsVisible, getEmbedSites } from './modules/settings/service';
 import { syncOidcGroupsAfterCallback } from './modules/scim/oidc-sync';
+import { joinNewAccount } from './modules/join-requests/auto-join';
 import { normalizeOpenApiResponse } from './openapi';
 import { requestTracking } from './shared/request-tracker';
 import { requestUser } from './shared/auth-context';
@@ -161,6 +163,10 @@ export const app = new Elysia()
               { name: 'Members', description: 'Project membership and roles' },
               { name: 'Roles', description: 'Project roles and their permissions' },
               { name: 'Invites', description: 'Project invites (create, accept, reject)' },
+              {
+                name: 'Join requests',
+                description: 'Requests to join a workspace, and answering them',
+              },
               { name: 'Columns', description: 'Work items columns and their order' },
               { name: 'Issue Types', description: 'Per-project issue types' },
               { name: 'Labels', description: 'Labels and label groups' },
@@ -431,6 +437,9 @@ mountMcp(app);
 // tools from the same mcpTool() routes and dispatches them in process. It cannot
 // import this module without a cycle, so the reference is passed here.
 setMcpApp(app);
+
+// A new account joins the team the auth settings name, through the api's seat and lock checks.
+setAccountReadyHandler(joinNewAccount);
 
 // App type — useful for Eden Treaty (type-safe client) on the frontend and in tests.
 export type App = typeof app;

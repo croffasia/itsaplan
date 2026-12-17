@@ -15,6 +15,8 @@ export const revScope = {
       ? `inbox:${scope.projectIds[0]}`
       : 'inbox:all',
   inboxAll: 'inbox:all',
+  // The session user's requests to join workspaces.
+  joinRequests: 'joinRequests:1',
   documents: (projectId: number) => `documents:${projectId}`,
   teamDocuments: (teamId: number) => `teamDocuments:${teamId}`,
   workspaceDocuments: (workspaceId: number) => `workspaceDocuments:${workspaceId}`,

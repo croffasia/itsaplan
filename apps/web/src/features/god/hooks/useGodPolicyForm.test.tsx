@@ -29,6 +29,7 @@ let originalFetch: typeof fetch;
 
 const settings = {
   registration: 'invite',
+  autoJoin: null,
   requireEmailVerification: false,
   magicLink: false,
   emailPassword: false,
@@ -212,5 +213,20 @@ describe('useGodPolicyForm sign-in rate limits', () => {
     assert.equal(saved.length, 1);
     assert.equal(saved[0].signInRateLimit, 10);
     assert.equal(saved[0].magicLinkRateLimit, 5);
+  });
+});
+
+describe('useGodPolicyForm auto-join', () => {
+  it('leaves the stored target out of a save that does not change it', async () => {
+    await render();
+
+    await act(async () => form.setInviteTtlDays('3'));
+    await act(async () => form.save());
+    assert.equal('autoJoin' in saved[0], false);
+
+    const target = { teamId: 1, teamRole: 'member' as const, projectId: null, roleId: null };
+    await act(async () => form.setAutoJoin(target));
+    await act(async () => form.save());
+    assert.deepEqual(saved[1].autoJoin, target);
   });
 });

@@ -29,6 +29,7 @@ import { accessErrors, commonErrors, errors } from '#shared/responses';
 import { paginate } from '#shared/pagination';
 import { noContent } from '#shared/http';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
+import { listJoinTargets, resolveJoinTarget } from '#modules/join-requests/auto-join';
 import {
   MappableProjectListResponse,
   ScimGroupMappingsBody,
@@ -59,6 +60,7 @@ import {
 import {
   AuthSettingsBody,
   AuthSettingsResponse,
+  JoinTargetListResponse,
   EmailSettingsBody,
   EmailSettingsResponse,
   EmailDraftBody,
@@ -229,6 +231,7 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       if (body.emailPassword === false && !sso) {
         throw new HttpError(400, 'Configure a single sign-on provider first');
       }
+      if (body.autoJoin) await resolveJoinTarget(body.autoJoin);
       const next = await setAuthSettings(body);
       return {
         ...next,
@@ -247,6 +250,15 @@ export const godRoutes = new Elysia({ name: 'god', detail: { tags: ['God'] } })
       },
     },
   )
+
+  .get('/god/join-targets', () => listJoinTargets(), {
+    response: { 200: JoinTargetListResponse, ...errors(401, 403) },
+    detail: {
+      summary: 'List where new accounts may join',
+      description:
+        'Every team with its workspace, its open projects and the roles it assigns, for autoJoin.',
+    },
+  })
 
   .get('/god/email-settings', () => getEmailSettings(), {
     response: { 200: EmailSettingsResponse, ...errors(401, 403) },

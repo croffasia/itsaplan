@@ -17,7 +17,8 @@
     "mentioned": "Упоминание",
     "commented": "Прокомментировано",
     "state_changed": "Статус изменён",
-    "reacted": "Реакция"
+    "reacted": "Реакция",
+    "join_request": "Запросы на вступление"
   },
   "actions": {
     "markRead": "Отметить прочитанным",
@@ -35,6 +36,25 @@
     "commented": "{who} оставил(а) комментарий",
     "stateChanged": "{who} изменил(а) статус с {from} на {to}",
     "stateChangedPlain": "{who} изменил(а) статус",
-    "reacted": "{who}: реакция {emoji} на ваш комментарий"
+    "reacted": "{who}: реакция {emoji} на ваш комментарий",
+    "join_request": "Просит добавить в воркспейс"
+  },
+  "joinRequest": {
+    "label": "Запрос на вступление",
+    "title": "{name} просит добавить в {workspace}",
+    "confirmed": "Почта подтверждена",
+    "signedUp": "Зарегистрирован(а) {date}",
+    "project": "Проект",
+    "role": "Роль",
+    "noProjects": "В этом воркспейсе пока нет проектов. Создайте проект, чтобы добавить в него {name}.",
+    "add": "Добавить в проект",
+    "decline": "Отклонить",
+    "activity": "История",
+    "asked": "<b>{name}</b> попросил(а) добавить в {workspace}",
+    "added": "<b>{who}</b> добавил(а) {name} в {project} с ролью {role}",
+    "declined": "<b>{who}</b> отклонил(а) запрос",
+    "someone": "Кто-то",
+    "undo": "Отменить",
+    "loadFailed": "Не удалось загрузить запрос."
   }
 }

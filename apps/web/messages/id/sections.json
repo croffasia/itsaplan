@@ -271,7 +271,7 @@
     },
     "documentTemplates": {
       "title": "Templat",
-      "description": "Templat halaman dan blok yang bisa menjadi titik awal setiap proyek di workspace. Hanya pemilik dan admin workspace yang melihat halaman ini.",
+      "description": "Templat halaman dan blok yang bisa menjadi titik awal setiap proyek di workspace. Hanya pemilik dan pengelola workspace yang melihat halaman ini.",
       "pages": "Templat halaman",
       "pagesPlans": "Di It's a Plan Pro pada paket Team dan Pro, serta di semua paket It's a Plan Cloud.",
       "blocks": "Blok",

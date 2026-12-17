@@ -155,8 +155,9 @@ or on the request body is checked in the handler or the service.
 
 - **A member of the team** is added directly (`POST /projects/:projectKey/members`, with
   `members_manage` `create`). Someone outside the team gets 400.
-- **Anyone else** joins through an invite, which puts them in the team as well. Creating a project,
-  attaching an agent, SCIM and the hand-over of sole ownership write rows without an invite.
+- **Anyone else** joins through an invite, an accepted request to join or auto-join, which put
+  them in the team as well. Creating a project, attaching an agent, SCIM and the hand-over of sole
+  ownership write rows without any of them.
 - **Who invites:** a project invite takes `memberAdmin: ["members_invite", "create"]`, a team
   invite (`POST /teams/:teamId/invites`) takes `teamManager`.
 - An invite belongs to its address: accepting takes a session with that email, otherwise 403.
@@ -175,6 +176,63 @@ or on the request body is checked in the handler or the service.
   so an invite can go to an address that cannot register on a closed instance.
   `GET /teams/:teamId/invites/candidates` leaves out whom the policy refuses, and answers 403 while
   `inviteSearch` is off (the default).
+
+## Requests to join a workspace
+
+A person outside a workspace asks to join it. The workspace's responders accept or decline the
+request in the inbox.
+
+### Who may ask
+
+- An account asks only while personal workspaces are off. Otherwise the api answers 403.
+- Where `requireEmailVerification` is on, the address must be confirmed first. Otherwise the api
+  answers 403.
+- An agent's bot user never asks. The api answers 403.
+- The account asks a workspace that is not locked and has an owner. The account is in none of the
+  workspace's teams and holds no role in it. Any other workspace answers 409.
+- A workspace that the confirmed address holds an invite to answers 409 too: the invite is the way
+  in.
+- When the person asks again, a pending or declined request stays as it is. An accepted request
+  becomes pending again, because the person has left since.
+
+### Who answers
+
+The workspace setting `joinRequestResponders` names the responders. Only the workspace's owner
+changes it.
+
+| `joinRequestResponders` | Responders                                                     |
+| ----------------------- | -------------------------------------------------------------- |
+| `owner` (the default)   | the owner                                                      |
+| `managers`              | the owner and every admin                                      |
+| `chosen`                | the admins the owner marks, or the owner while none is marked  |
+
+- Nobody answers their own request. That includes an admin who asked before being appointed.
+- Responders get the request in the inbox and through no other channel.
+- When the responders change, the new ones get every pending request. They change with the
+  setting, an admin added or removed, a transfer of the workspace and a deleted account.
+- In a locked workspace, the api answers 403 to the responders.
+
+### Answers
+
+- Accepting names an open project of the workspace and a role of its team. Without a role, the
+  person gets the team's default role.
+- The person joins the team as a `member` and the project on that role.
+- A responder accepts with the owner's rights, so an admin needs no grant of their own. The seat
+  limit applies.
+- A responder declines a pending request and reopens a declined one. A second answer gets 409.
+
+## Auto-join
+
+God names a target in the auth setting `autoJoin`: a team, a rank in it (`member` or `manager`),
+and optionally an open project of the team with a role. Saving a target that does not exist
+answers 400.
+
+- A new account joins the target once, when the account is set up (see
+  [Account set-up](auth.md#account-set-up)).
+- The account does not join while personal workspaces are on, while its address holds an invite,
+  or when it is in a team already.
+- A target deleted or archived since, a locked workspace or no free seat leaves the account
+  outside. The person then asks to join. Set-up does not run again.
 
 ## Member lists
 

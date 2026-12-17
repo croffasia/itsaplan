@@ -8,6 +8,7 @@ import { slugRoutes } from './modules/slugs';
 import { memberRoutes } from './modules/members';
 import { roleRoutes } from './modules/roles';
 import { inviteRoutes } from './modules/invites';
+import { joinRequestRoutes } from './modules/join-requests';
 import { columnRoutes } from './modules/columns';
 import { issueTypeRoutes } from './modules/issue-types';
 import { labelRoutes } from './modules/labels';
@@ -87,6 +88,7 @@ export const planner = new Elysia({ name: 'planner' })
   .use(memberRoutes)
   .use(roleRoutes)
   .use(inviteRoutes)
+  .use(joinRequestRoutes)
   .use(columnRoutes)
   .use(issueTypeRoutes)
   .use(labelRoutes)

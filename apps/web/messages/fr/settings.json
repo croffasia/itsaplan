@@ -142,6 +142,7 @@
     "project": "Projet",
     "projectHint": "La clé préfixe chaque ticket et ne peut pas être modifiée.",
     "key": "Clé",
+    "ownerOnly": "Seul un propriétaire du projet modifie le nom et la description.",
     "features": "Sections",
     "featuresHint": "Les sections que ce projet affiche. En désactiver une la masque et conserve son contenu.",
     "featureHints": {

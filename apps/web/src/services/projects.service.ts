@@ -11,6 +11,7 @@ import {
 import {
   type Project,
   type ProjectPreferencePatch,
+  type ProjectScaffold,
   type WorkItemsSelect,
   listProjects,
   getProject,
@@ -159,6 +160,15 @@ export function useUpdateProject() {
         prev?.map((p) =>
           p.ref === projectKey ? { ...p, name: updated.name, description: updated.description } : p,
         ),
+      );
+      // The settings fields read the detail: it holds the new value before they drop their draft.
+      qc.setQueryData<ProjectScaffold>(qk.project(projectKey), (prev) =>
+        prev
+          ? {
+              ...prev,
+              project: { ...prev.project, name: updated.name, description: updated.description },
+            }
+          : prev,
       );
       void qc.invalidateQueries({ queryKey: qk.projects });
       void qc.invalidateQueries({ queryKey: qk.project(projectKey) });

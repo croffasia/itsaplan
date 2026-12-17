@@ -1,9 +1,7 @@
 import { useIconHover } from '@animateicons/react';
 import { ChevronDownIcon } from '@animateicons/react/lucide/chevron-down-icon';
-import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
-import { projectLabel } from '@/utils/mergedProjects';
-import PopoverPick from '@/components/common/fields/PopoverPick';
+import ProjectPick from '@/components/common/fields/ProjectPick';
 import TeamMark from '@/components/common/TeamMark';
 
 // The project a board is created in under Home: a field listing the projects by team, or the one
@@ -17,7 +15,6 @@ export default function NotesProjectPick({
   picked: Project;
   onChange: (project: Project) => void;
 }) {
-  const t = useTranslations('common');
   const { ref, triggerProps } = useIconHover();
   const value = (
     <>
@@ -42,13 +39,12 @@ export default function NotesProjectPick({
     );
   }
 
-  const teams = new Map<number, Project[]>();
-  for (const project of projects) {
-    teams.set(project.teamId, [...(teams.get(project.teamId) ?? []), project]);
-  }
-
   return (
-    <PopoverPick
+    <ProjectPick
+      value={picked}
+      projects={projects}
+      onChange={onChange}
+      contentClassName="w-(--radix-popover-trigger-width)"
       trigger={
         <button
           type="button"
@@ -60,20 +56,6 @@ export default function NotesProjectPick({
           <ChevronDownIcon ref={ref} size={16} className="ms-auto shrink-0 text-muted-foreground" />
         </button>
       }
-      inputPlaceholder={t('findProject')}
-      emptyText={t('nothingFound')}
-      contentClassName="w-(--radix-popover-trigger-width)"
-      groups={[...teams.values()].map((team) => ({
-        heading: team[0].teamName,
-        items: team.map((project) => ({
-          key: String(project.id),
-          search: `${project.name} ${project.key}`,
-          icon: null,
-          label: projectLabel(project),
-          selected: project.id === picked.id,
-          onSelect: () => onChange(project),
-        })),
-      }))}
     />
   );
 }

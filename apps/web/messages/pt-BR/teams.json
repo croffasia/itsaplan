@@ -68,10 +68,8 @@
     }
   },
   "info": {
-    "team": "Time",
-    "teamHint": "O nome sob o qual os projetos do time são agrupados.",
     "slug": "URL",
-    "slugHint": "Obrigatória para salvar as alterações. Letras minúsculas, números e hifens.",
+    "slugHint": "Os links do time começam com ele. Letras minúsculas, números e hífens.",
     "slugInvalid": "Use de 2 a 40 letras minúsculas, números ou hifens, começando com uma letra.",
     "slugRedirects": "Outro time ou workspace usava esta URL. Os links antigos dele vão parar de funcionar.",
     "role": "Sua função",
@@ -93,7 +91,6 @@
     }
   },
   "slugChange": {
-    "title": "Alterar a URL?",
     "redirect": "Links com <code>{from}</code> vão abrir <code>{to}</code>.",
     "lost": "Links com <code>{previous}</code> vão parar de funcionar.",
     "once": "Só a última URL antiga é mantida. Depois da próxima alteração, links com <code>{from}</code> vão parar de funcionar.",
@@ -825,16 +822,14 @@
     "general": "Geral",
     "roles": {
       "owner": "Proprietário",
-      "admin": "Administrador"
+      "admin": "Gestor"
     },
     "titles": {
       "owner": "Proprietário do workspace",
-      "admin": "Administrador do workspace"
+      "admin": "Gestor do workspace"
     },
     "info": {
       "description": "O workspace ao qual suas equipes pertencem.",
-      "workspace": "Workspace",
-      "workspaceHint": "O nome que todos veem.",
       "slugHint": "Os links do workspace começam com ele. Letras minúsculas, números e hífens.",
       "slugOwnerOnly": "Só o proprietário muda a URL.",
       "role": "Sua função",
@@ -847,8 +842,20 @@
       "description": "Quem cria um time é o dono dele.",
       "ownerOnly": "Só o dono decide quem cria times.",
       "owner": "Só o dono",
-      "managers": "O dono e os admins",
+      "managers": "O proprietário e os gestores",
       "members": "Todos dos times dele"
+    },
+    "joinRequests": {
+      "title": "Pedidos de entrada",
+      "description": "Pessoas de fora do workspace pedem para entrar pela tela inicial.",
+      "who": "Quem responde",
+      "whoHint": "Recebem cada pedido na caixa de entrada e podem adicionar a pessoa a qualquer projeto.",
+      "ownerOnly": "Só o proprietário escolhe quem responde aos pedidos.",
+      "owner": "Só o proprietário",
+      "managers": "O proprietário e os gestores",
+      "chosen": "Gestores escolhidos",
+      "noneChosen": "Ninguém foi escolhido, então o proprietário responde.",
+      "saved": "Configurações de pedidos salvas"
     },
     "runLimit": {
       "title": "Execuções de agentes simultâneas",
@@ -872,20 +879,20 @@
     },
     "managers": {
       "title": "Gestores",
-      "description": "O proprietário e os administradores gerenciam o workspace.",
-      "ownerOnly": "O proprietário e os administradores gerenciam o workspace. Só o proprietário adiciona ou remove administradores.",
+      "description": "O proprietário e os gestores gerenciam o workspace.",
+      "ownerOnly": "O proprietário e os gestores gerenciam o workspace. Só o proprietário adiciona ou remove gestores.",
       "person": "Pessoa",
       "role": "Função",
-      "addAction": "Adicionar administrador",
-      "addTitle": "Adicionar administrador",
+      "addAction": "Adicionar gestor",
+      "addTitle": "Adicionar gestor",
       "addDescription": "Escolha alguém das equipes do workspace.",
       "search": "Buscar por nome ou e-mail",
       "noCandidates": "Ninguém para adicionar",
-      "added": "{name} agora é administrador",
-      "removeAction": "Remover administrador",
-      "removeTitle": "Remover {name} como administrador?",
+      "added": "{name} agora é gestor",
+      "removeAction": "Remover gestor",
+      "removeTitle": "Remover {name} como gestor?",
       "removeDescription": "A pessoa continua nas equipes, mas não pode gerenciar o workspace.",
-      "removed": "{name} não é mais administrador"
+      "removed": "{name} não é mais gestor"
     },
     "scim": {
       "title": "SCIM",
@@ -1036,7 +1043,7 @@
     "teamCycles": "Ciclos do time",
     "teamCyclesOn": "Todos os projetos do time planejam nos mesmos ciclos, criados em Início › Ciclos.",
     "teamCyclesOff": "Cada projeto tem seus próprios ciclos.",
-    "managerOnly": "Donos e gerentes do time e administradores do workspace alteram isso.",
+    "managerOnly": "Donos e gerentes do time e gestores do workspace alteram isso.",
     "on": "Ativado",
     "off": "Desativado",
     "pastKept": "Ciclos concluídos continuam como estão.",

@@ -280,7 +280,28 @@
     "emailRateLimitHint": "每分钟，针对重置密码邮件和邮箱确认邮件。",
     "magicLinkRateLimit": "登录链接请求",
     "magicLinkRateLimitHint": "每分钟，针对请求和打开登录链接。",
-    "signInLimitInvalid": "请输入 1 到 {max} 之间的整数。"
+    "signInLimitInvalid": "请输入 1 到 {max} 之间的整数。",
+    "autoJoin": {
+      "title": "新账号",
+      "hint": "没有邀请就创建的账号。注册时加入；如果要求验证邮箱，则在验证后加入。",
+      "mode": "没有邀请时",
+      "modeHint": "账号请工作区所有者添加自己，或直接加入一个团队。",
+      "request": "申请加入",
+      "auto": "加入团队",
+      "noTeams": "请先创建团队。",
+      "team": "团队",
+      "teamHint": "账号加入的团队。",
+      "rank": "团队中的级别",
+      "rankHint": "经理可以在团队中创建项目。",
+      "member": "成员",
+      "manager": "经理",
+      "project": "项目",
+      "projectHint": "账号同时加入的团队项目。",
+      "noProject": "不加入项目",
+      "role": "项目中的角色",
+      "roleHint": "账号在项目中可以做什么。",
+      "defaultRole": "默认角色"
+    }
   },
   "hotkeys": {
     "saved": "键盘快捷键已保存"

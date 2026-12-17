@@ -16,10 +16,34 @@ import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 // Who may create an account on this instance.
 export type RegistrationMode = 'open' | 'invite' | 'closed';
 
+// Where a new account with no invitation joins on its own: the team on teamRole, and projectId on
+// roleId when it names a project (null roleId: the team's default role).
+export interface AutoJoin {
+  teamId: number;
+  teamRole: 'member' | 'manager';
+  projectId: number | null;
+  roleId: number | null;
+}
+
+// A team a new account may join, with its workspace, its open projects and the roles it assigns.
+export interface JoinTarget {
+  id: number;
+  name: string;
+  image: string | null;
+  workspaceId: number;
+  workspaceName: string;
+  workspaceColor: string | null;
+  workspaceImage: string | null;
+  projects: { id: number; key: string; name: string }[];
+  roles: { id: number; name: string; isDefault: boolean }[];
+}
+
 // The instance sign-in policy. hasEmailProvider tells whether outbound mail works;
 // the options that depend on it cannot be turned on without one.
 export interface InstanceAuthSettings {
   registration: RegistrationMode;
+  // Null: a new account with no invitation asks to join workspaces.
+  autoJoin: AutoJoin | null;
   requireEmailVerification: boolean;
   magicLink: boolean;
   emailPassword: boolean;
@@ -45,6 +69,7 @@ export interface InstanceAuthSettings {
 
 export interface InstanceAuthSettingsPatch {
   registration?: RegistrationMode;
+  autoJoin?: AutoJoin | null;
   requireEmailVerification?: boolean;
   magicLink?: boolean;
   emailPassword?: boolean;
@@ -271,6 +296,8 @@ export const updateInstanceAuthSettings = (patch: InstanceAuthSettingsPatch) =>
     method: 'PUT',
     body: JSON.stringify(patch),
   });
+
+export const listJoinTargets = () => request<JoinTarget[]>('/god/join-targets');
 
 export const getInstanceEmailSettings = () => request<InstanceEmailSettings>('/god/email-settings');
 

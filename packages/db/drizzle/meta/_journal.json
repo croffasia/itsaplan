@@ -1730,6 +1730,34 @@
       "when": 1797426741940,
       "tag": "0246_previous_slug",
       "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1797449507743,
+      "tag": "0247_workspace_join_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797459091377,
+      "tag": "0248_join_request_responders",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797465078215,
+      "tag": "0249_inbox_marker_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1797467117598,
+      "tag": "0250_account_ready_at",
+      "breakpoints": true
     }
   ]
 }

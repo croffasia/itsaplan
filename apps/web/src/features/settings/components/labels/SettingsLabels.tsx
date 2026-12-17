@@ -6,7 +6,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { useDndSensors } from '@/lib/dnd';
 import { DEFAULT_COLOR } from '@/utils/project';
 import { colorDot } from '@/components/common/fields/colorDot';
-import SettingsColorField from '../crud/SettingsColorField';
+import ColorField from '@/components/common/fields/ColorField';
 import { SettingsInlineForm } from '../crud/SettingsInlineForm';
 import { useSettingsCan } from '../../context/settingsPermission';
 import {
@@ -164,7 +164,7 @@ export default function SettingsLabels({ project }: { project: ProjectDetail }) 
       submitLabel={labelForm?.mode === 'edit' ? tCommon('save') : tCommon('add')}
       onSubmit={() => void submitLabel()}
       onCancel={() => setLabelForm(null)}
-      leading={<SettingsColorField value={lColor} onChange={setLColor} />}
+      leading={<ColorField value={lColor} onChange={setLColor} />}
     />
   );
 
@@ -198,7 +198,7 @@ export default function SettingsLabels({ project }: { project: ProjectDetail }) 
       submitLabel={groupForm?.mode === 'edit' ? tCommon('save') : tCommon('add')}
       onSubmit={() => void submitGroup()}
       onCancel={() => setGroupForm(null)}
-      leading={<SettingsColorField value={gColor} onChange={setGColor} />}
+      leading={<ColorField value={gColor} onChange={setGColor} />}
     />
   );
 

@@ -1,11 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { InviteView } from '@/lib/api/endpoints/invites';
 import { signOut, useSession } from '@/lib/auth-client';
-import { projectRefOf } from '@/utils/paths';
+import { projectPath, projectRefOf } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import InviteActions from './InviteActions';
 import InviteAuthForm from './InviteAuthForm';
@@ -17,15 +16,13 @@ import InviteNotice from './InviteNotice';
 export default function InviteStep({ token, invite }: { token: string; invite: InviteView }) {
   const t = useTranslations('invite');
   const tCommon = useTranslations('common');
-  const router = useRouter();
   const { data: session, isPending: sessionPending } = useSession();
 
-  async function switchAccount() {
-    await signOut();
-    router.refresh();
+  function switchAccount() {
+    void signOut('here');
   }
 
-  if (invite.status !== 'pending' || invite.expired) {
+  if (invite.status !== 'pending' || invite.expired || invite.locked) {
     return (
       <InviteNotice>
         <Button asChild variant="outline">
@@ -48,7 +45,10 @@ export default function InviteStep({ token, invite }: { token: string; invite: I
     return (
       <InviteActions
         token={token}
-        projectKey={invite.projectKey && projectRefOf(invite.teamRef, invite.projectKey)}
+        projectHref={
+          invite.projectKey &&
+          projectPath(invite.workspaceSlug, projectRefOf(invite.teamRef, invite.projectKey))
+        }
       />
     );
   }

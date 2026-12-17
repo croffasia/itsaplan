@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useShellRoute } from '@/hooks/useShellRoute';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { ProjectFeatures } from '@/lib/api/endpoints/settings';
 import { settingsPath } from '@/utils/paths';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -28,6 +29,7 @@ export default function RequireFeature({
   const features = useProjectFeatures();
   const { isOwner } = usePermissions();
   const { projectKey } = useShellRoute();
+  const ws = useWorkspaceSlug();
 
   if (features[feature]) return <>{children}</>;
 
@@ -38,7 +40,7 @@ export default function RequireFeature({
     >
       {isOwner && projectKey && (
         <Button size="sm" asChild>
-          <Link href={settingsPath(projectKey, 'general')}>{t('openGeneralSettings')}</Link>
+          <Link href={settingsPath(ws, projectKey, 'general')}>{t('openGeneralSettings')}</Link>
         </Button>
       )}
     </EmptyState>

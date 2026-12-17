@@ -1,159 +1,56 @@
 'use client';
 
-import { toast } from 'sonner';
-import { useTranslations } from 'next-intl';
-import SettingsCard from '@/components/common/page/SettingsCard';
-import SettingsRow from '@/components/common/page/SettingsRow';
-import SettingsSection from '@/components/common/page/SettingsSection';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import GodSectionPage from './components/GodSectionPage';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import GodSettingsGate from './components/GodSettingsGate';
+import GodGeneralForm from './components/general/GodGeneralForm';
 import {
   useInstanceAgentSettingsQuery,
+  useInstanceApiDocsSettingsQuery,
+  useInstanceApiKeySettingsQuery,
   useInstanceAuthSettingsQuery,
+  useInstanceEmbedSitesQuery,
   useInstanceProjectDefaultsQuery,
-  useUpdateInstanceAgentSettings,
-  useUpdateInstanceAuthSettings,
-  useUpdateInstanceProjectDefaults,
+  useInstanceSharingSettingsQuery,
 } from './services/god.service';
-import type { AgentSettings, InstanceAuthSettings } from '@/lib/api/endpoints/god';
-import type { ProjectDefaults } from '@/lib/api/endpoints/projects';
 
-// The trace windows offered; a window stored through the API outside them is offered too.
-const TRACE_DAYS = [7, 30, 90, 365];
-
+// Each block of the page is one the instance may turn off as general.<block>; the page reads
+// the settings of the blocks that are on.
 export default function GodGeneralPage() {
-  const defaults = useInstanceProjectDefaultsQuery().data;
-  const auth = useInstanceAuthSettingsQuery().data;
-  const agents = useInstanceAgentSettingsQuery().data;
+  const sectionOn = useGodSectionOn();
+  const on = (block: string) => sectionOn?.(`general.${block}`) === true;
+  const workspaces = on('workspaces');
+  const invites = on('invites');
+  const auth = useInstanceAuthSettingsQuery(workspaces || invites).data;
+  const defaults = useInstanceProjectDefaultsQuery(on('project-defaults')).data;
+  const agents = useInstanceAgentSettingsQuery(on('agents')).data;
+  const sharing = useInstanceSharingSettingsQuery(on('sharing')).data;
+  const apiDocs = useInstanceApiDocsSettingsQuery(on('api-docs')).data;
+  const apiKeys = useInstanceApiKeySettingsQuery(on('api-keys')).data;
+  const embed = useInstanceEmbedSitesQuery(on('embed-sites')).data;
+  const ready =
+    sectionOn !== undefined &&
+    (
+      [
+        [workspaces || invites, auth],
+        [on('project-defaults'), defaults],
+        [on('agents'), agents],
+        [on('sharing'), sharing],
+        [on('api-docs'), apiDocs],
+        [on('api-keys'), apiKeys],
+        [on('embed-sites'), embed],
+      ] as const
+    ).every(([needed, data]) => !needed || data !== undefined);
 
   return (
     <GodSettingsGate
       slug="general"
-      data={defaults && auth && agents ? { defaults, auth, agents } : undefined}
+      data={
+        ready
+          ? { workspaces, invites, auth, defaults, agents, sharing, apiDocs, apiKeys, embed }
+          : undefined
+      }
     >
-      {(data) => <GeneralForm {...data} />}
+      {(data) => <GodGeneralForm {...data} />}
     </GodSettingsGate>
-  );
-}
-
-// Personal workspaces are stored with the auth settings, because sign-up reads them;
-// the switch sits here, since it is about how people work, not how they sign in.
-function GeneralForm({
-  defaults,
-  auth,
-  agents,
-}: {
-  defaults: ProjectDefaults;
-  auth: InstanceAuthSettings;
-  agents: AgentSettings;
-}) {
-  const t = useTranslations('god.general');
-  const update = useUpdateInstanceProjectDefaults();
-  const updateAuth = useUpdateInstanceAuthSettings();
-  const updateAgents = useUpdateInstanceAgentSettings();
-  const traceDays = [...new Set([...TRACE_DAYS, agents.traceRetentionDays])]
-    .filter((days) => days > 0)
-    .sort((a, b) => a - b);
-
-  // Single toggles, so each saves on change rather than behind a Save button.
-  async function setMcpEnabled(mcpEnabled: boolean) {
-    try {
-      await update.mutateAsync({ ...defaults, mcpEnabled });
-      toast.success(t('saved'));
-    } catch {
-      // The failure already surfaced through the global mutation error toast.
-    }
-  }
-
-  async function setPersonalWorkspaces(personalWorkspaces: boolean) {
-    try {
-      await updateAuth.mutateAsync({ personalWorkspaces });
-      toast.success(t('workspacesSaved'));
-    } catch {
-      // The failure already surfaced through the global mutation error toast.
-    }
-  }
-
-  async function setTraceRetention(traceRetentionDays: number) {
-    try {
-      await updateAgents.mutateAsync({ traceRetentionDays });
-      toast.success(t('agentsSaved'));
-    } catch {
-      // The failure already surfaced through the global mutation error toast.
-    }
-  }
-
-  return (
-    <GodSectionPage slug="general">
-      <div className="space-y-10">
-        <SettingsSection title={t('workspaces')}>
-          <SettingsCard>
-            <SettingsRow
-              title={t('personalWorkspaces')}
-              description={t('personalWorkspacesHint')}
-              control={
-                <Switch
-                  checked={auth.personalWorkspaces}
-                  disabled={updateAuth.isPending}
-                  onCheckedChange={(checked) => void setPersonalWorkspaces(checked)}
-                />
-              }
-            />
-          </SettingsCard>
-        </SettingsSection>
-
-        <SettingsSection title={t('projectDefaults')}>
-          <SettingsCard>
-            <SettingsRow
-              title={t('mcpEnabled')}
-              description={t('mcpEnabledHint')}
-              control={
-                <Switch
-                  checked={defaults.mcpEnabled}
-                  disabled={update.isPending}
-                  onCheckedChange={(checked) => void setMcpEnabled(checked)}
-                />
-              }
-            />
-          </SettingsCard>
-        </SettingsSection>
-
-        <SettingsSection title={t('agents')}>
-          <SettingsCard>
-            <SettingsRow
-              title={t('traceRetention')}
-              description={t('traceRetentionHint')}
-              control={
-                <Select
-                  value={String(agents.traceRetentionDays)}
-                  disabled={updateAgents.isPending}
-                  onValueChange={(value) => void setTraceRetention(Number(value))}
-                >
-                  <SelectTrigger className="w-36" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {traceDays.map((days) => (
-                      <SelectItem key={days} value={String(days)}>
-                        {t('traceDays', { days })}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value="0">{t('traceForever')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              }
-            />
-          </SettingsCard>
-        </SettingsSection>
-      </div>
-    </GodSectionPage>
   );
 }

@@ -1,6 +1,6 @@
 import { db } from '@repo/db';
 import { sql } from 'drizzle-orm';
-import { getStore } from './store';
+import { getStore, spansTableExists } from './store';
 import { toIso } from '../helpers/dates';
 import type { AgentRunTrigger } from '../../model';
 
@@ -160,4 +160,41 @@ export async function getAgentTrace(
       attributes: span.attributes ?? null,
     }));
   return { trace: toSummary(root), spans };
+}
+
+// Retries share a queued run id, and each attempt records a trace. One is picked by its id,
+// by its place among the recorded attempts (oldest is 1), or else the latest. It links to
+// the attempt before it. A run on no issue, such as a cron schedule's, records no issue id.
+export async function getRunTrace(
+  agentId: number,
+  runId: number,
+  projectId: number,
+  issueId: number | null,
+  viewerId: string,
+  { traceId, attempt }: { traceId?: string; attempt?: number } = {},
+) {
+  const picked = traceId != null || attempt != null;
+  if (!(await spansTableExists())) return picked ? undefined : null;
+  const rows = await db.execute<{ traceId: string }>(sql`
+    SELECT r."traceId" FROM mastra_ai_spans r
+    WHERE r."parentSpanId" IS NULL
+      AND r.metadata->>'agentId' = ${String(agentId)}
+      AND r.metadata->>'runId' = ${String(runId)}
+      AND r.metadata->>'projectId' = ${String(projectId)}
+      AND ${issueId == null ? sql`r.metadata->>'issueId' IS NULL` : sql`r.metadata->>'issueId' = ${String(issueId)}`}
+      AND (r.metadata->>'userId' IS NULL OR r.metadata->>'userId' = ${viewerId})
+    ORDER BY r."startedAtZ" ASC, r."traceId" ASC`);
+  const ids = Array.from(rows, (row) => row.traceId);
+  let index = ids.length - 1;
+  if (traceId != null) index = ids.indexOf(traceId);
+  else if (attempt != null) index = attempt - 1;
+  const id = ids[index];
+  const detail = id == null ? null : await getAgentTrace(agentId, id, viewerId);
+  if (!detail) return picked ? undefined : null;
+  return {
+    ...detail,
+    previousTraceId: ids[index - 1] ?? null,
+    attempt: index + 1,
+    attempts: ids.length,
+  };
 }

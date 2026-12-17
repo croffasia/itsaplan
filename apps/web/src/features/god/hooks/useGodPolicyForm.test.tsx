@@ -29,13 +29,19 @@ let originalFetch: typeof fetch;
 
 const settings = {
   registration: 'invite',
+  autoJoin: null,
   requireEmailVerification: false,
   magicLink: false,
   emailPassword: false,
   trustProviderEmails: false,
   personalWorkspaces: true,
+  personalWorkspacesAvailable: true,
   inviteTtlDays: 7,
+  inviteSearch: false,
   allowedEmailDomains: ['company.com'],
+  signInRateLimit: 3,
+  emailRateLimit: 3,
+  magicLinkRateLimit: 5,
   hasEmailProvider: true,
   hasSsoProvider: true,
 } satisfies InstanceAuthSettings;
@@ -172,5 +178,55 @@ describe('useGodPolicyForm allowed email domains', () => {
       'sub.company.com',
     ]);
     assert.deepEqual(saved[1].allowedEmailDomains, []);
+  });
+});
+
+describe('useGodPolicyForm sign-in rate limits', () => {
+  it('starts clean on the stored limits', async () => {
+    await render();
+
+    assert.deepEqual(form.limits, {
+      signInRateLimit: '3',
+      emailRateLimit: '3',
+      magicLinkRateLimit: '5',
+    });
+    assert.equal(form.dirty, false);
+  });
+
+  it('refuses a limit that is not a whole number from 1 to 1000', async () => {
+    await render();
+
+    for (const value of ['0', '1001', '2.5', '', 'abc']) {
+      await act(async () => form.setLimit('emailRateLimit', value));
+      assert.equal(form.limitValid('emailRateLimit'), false, value);
+      assert.equal(form.limitsValid, false, value);
+    }
+  });
+
+  it('saves the limits as numbers along with the rest of the page', async () => {
+    await render();
+
+    await act(async () => form.setLimit('signInRateLimit', '10'));
+    assert.equal(form.dirty, true);
+    await act(async () => form.save());
+
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0].signInRateLimit, 10);
+    assert.equal(saved[0].magicLinkRateLimit, 5);
+  });
+});
+
+describe('useGodPolicyForm auto-join', () => {
+  it('leaves the stored target out of a save that does not change it', async () => {
+    await render();
+
+    await act(async () => form.setInviteTtlDays('3'));
+    await act(async () => form.save());
+    assert.equal('autoJoin' in saved[0], false);
+
+    const target = { teamId: 1, teamRole: 'member' as const, projectId: null, roleId: null };
+    await act(async () => form.setAutoJoin(target));
+    await act(async () => form.save());
+    assert.deepEqual(saved[1].autoJoin, target);
   });
 });

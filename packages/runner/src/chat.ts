@@ -2,6 +2,7 @@ import { AnswerStream } from './agui';
 import type { ChatMessage, Client } from './client';
 import type { RunnerConfig } from './config';
 import { execute } from './execute';
+import { usableSession } from './presets';
 
 // The command is the same one that handles a queued run; what differs is that its output
 // is reported while it is still being written, so the person waiting in the chat reads the
@@ -33,7 +34,8 @@ export async function answer(
     message.threadId,
     String(message.id),
     async (events) => {
-      const started = reported ? undefined : (stream.startedSession() ?? undefined);
+      if (stop.signal.aborted) return;
+      const started = reported ? undefined : (usableSession(stream.startedSession()) ?? undefined);
       if (started) reported = true;
       if (await client.chatEvents(message.id, events, started)) stop.abort();
     },
@@ -63,11 +65,11 @@ export async function answer(
   // the output is parsed. An answer that failed reports it too: what the command read
   // before it broke is still the size of its session's context.
   if (outcome.status === 'success') {
-    await stream.finish(outcome.output);
+    await stream.finish();
     await client.chatResult(message.id, { status: 'success', usage: stream.contextUsage() });
     return;
   }
   const error = outcome.error ?? 'The command failed';
-  await stream.fail(error, outcome.output);
+  await stream.fail(error);
   await client.chatResult(message.id, { status: 'failed', error, usage: stream.contextUsage() });
 }

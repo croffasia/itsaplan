@@ -7,20 +7,18 @@
     "completed": "Abgeschlossen"
   },
   "views": {
-    "table": "Tabelle",
-    "timeline": "Zeitleiste"
+    "cycles": "Zyklen",
+    "timeline": "Zeitleiste",
+    "velocity": "Velocity"
   },
   "columns": {
     "name": "Name",
     "dates": "Daten",
-    "length": "Dauer",
-    "issues": "Vorgänge",
-    "progress": "Fortschritt"
+    "progress": "Fortschritt",
+    "health": "Zustand"
   },
   "emptyTitle": "Noch keine Zyklen",
   "emptyDescription": "Ein Zyklus ist ein zeitlich begrenzter Zeitraum, in den das Team seine Vorgänge plant.",
-  "nothingPlannedTitle": "Nichts geplant",
-  "nothingPlannedDescription": "Die Zeitleiste zeigt aktive und kommende Zyklen. Abgeschlossene finden Sie in der Tabelle.",
   "options": "Zyklusoptionen",
   "transferIssues": "{count, plural, one {# unerledigten Vorgang verschieben} other {# unerledigte Vorgänge verschieben}}",
   "finishedEarly": "Früh beendet, geplant bis {date}",
@@ -62,15 +60,105 @@
   },
   "delete": {
     "title": "Zyklus löschen",
-    "description": "{cycle} wird endgültig gelöscht. {count, plural, =0 {Er enthält keine Vorgänge.} one {# Vorgang bleibt im Projekt, ohne Zyklus.} other {# Vorgänge bleiben im Projekt, ohne Zyklus.}}"
+    "description": "{cycle} wird endgültig gelöscht. {count, plural, =0 {Er enthält keine Vorgänge.} one {# Vorgang bleibt ohne Zyklus.} other {# Vorgänge bleiben ohne Zyklus.}}"
   },
-  "details": "Zyklusdetails",
-  "goal": "Ziel",
-  "noGoal": "Kein Ziel festgelegt.",
-  "progress": "Fortschritt",
-  "openCycle": "Zyklus öffnen",
   "dragFailed": "Zyklus konnte nicht verschoben werden",
   "notFound": "Zyklus nicht gefunden.",
   "defaultName": "Sprint {n}",
-  "issuesDone": "Vorgänge erledigt"
+  "tabs": {
+    "issues": "Vorgänge",
+    "progress": "Fortschritt"
+  },
+  "openProgress": "Fortschritt öffnen",
+  "behind": "{count} im Rückstand",
+  "daysLeft": "{days}d verbleibend",
+  "startsIn": "in {days}d",
+  "movedCount": "{count} verschoben",
+  "overCapacity": "Kapazität überschritten",
+  "report": {
+    "scope": "Umfang",
+    "addedNote": "+{count} nach dem Start",
+    "started": "Gestartet",
+    "done": "Erledigt",
+    "behindPace": "Hinter dem Soll-Tempo",
+    "expected": "{count} bis heute erwartet",
+    "planned": "Geplant",
+    "added": "Nach dem Start hinzugefügt",
+    "movedTo": "In {cycle} verschoben",
+    "movedOn": "Übertragen",
+    "burnup": "Burnup",
+    "burnupLabel": {
+      "active": "Burnup: {done} von {scope} erledigt, die Soll-Linie liegt heute bei {pace}",
+      "completed": "Burnup: {done} von {scope} bis zum Ende des Zyklus erledigt"
+    },
+    "pace": "Soll-Tempo",
+    "today": "Heute",
+    "people": "Personen",
+    "labels": "Labels",
+    "storyPoints": "Story Points",
+    "estimated": "Geschätzt",
+    "logged": "Erfasst",
+    "loggedOfEstimate": "Erfasst / geschätzt",
+    "noAssignee": "Kein Zuständiger",
+    "formerMember": "Ehemaliges Mitglied",
+    "showIssues": "Diese Vorgänge anzeigen",
+    "upcomingTitle": "Noch nicht gestartet",
+    "upcomingDescription": "Der Fortschritt erscheint hier, sobald der Zyklus startet.",
+    "loadFailed": "Der Bericht konnte nicht geladen werden.",
+    "timeInColumns": "Zeit in jeder Spalte",
+    "cycleTime": "Cycle Time",
+    "waiting": "Am längsten wartend",
+    "cycleTimeHint": "Von der ersten gestarteten Spalte bis zur Erledigung, Durchschnitt pro Vorgang",
+    "noneDone": "Noch ist kein Vorgang erledigt.",
+    "noneStarted": "Kein erledigter Vorgang hat eine gestartete Spalte durchlaufen.",
+    "waitingIn": "{time} in {column}",
+    "pointsOver": "{points, plural, one {# Story Point} other {# Story Points}}, üblich sind {usual} pro Zyklus",
+    "timeOver": "{time} geschätzt, üblich sind {usual} pro Zyklus",
+    "loggedOver": "{logged} von geschätzten {estimate} erfasst",
+    "pointsValue": "{value} SP",
+    "estimateValue": "{value} gesch.",
+    "loggedValue": "{value} erfasst"
+  },
+  "velocity": {
+    "donePerCycle": "Erledigte Vorgänge pro Zyklus",
+    "plannedPerCycle": "Geplante Vorgänge pro Zyklus",
+    "averageOver": "{count, plural, one {aus dem letzten Zyklus} other {Durchschnitt der letzten #}}",
+    "doneOfPlanned": "Erledigt von geplant",
+    "movedPerCycle": "Übertragen pro Zyklus",
+    "lastCycles": "{count, plural, one {Letzter Zyklus} other {Letzte # Zyklen}}",
+    "chartLabel": "Geplante und erledigte Vorgänge {count, plural, =1 {in {first}} other {von {first} bis {last}}}",
+    "cycle": "Zyklus",
+    "planned": "Geplant",
+    "added": "Hinzugefügt",
+    "done": "Erledigt",
+    "movedOn": "Übertragen",
+    "plannedPoints": "Geplante SP",
+    "donePoints": "Erledigte SP",
+    "averageDone": "Durchschnittlich erledigt",
+    "emptyTitle": "Noch keine abgeschlossenen Zyklen",
+    "emptyDescription": "Die Velocity zeigt, wie viel jeder Zyklus geplant und erledigt hat, sobald einer beendet ist.",
+    "everyOwner": "Alle Teams und Projekte"
+  },
+  "hiddenIssues": "{count, plural, one {# Vorgang in Projekten, die Sie nicht sehen können} other {# Vorgänge in Projekten, die Sie nicht sehen können}}",
+  "teamMode": "Die Zyklen dieses Projekts werden von seinem Team unter <link>Workspace › Zyklen</link> verwaltet.",
+  "homeSubtitle": "Team- und Projektzyklen in {workspace}.",
+  "projectSubtitle": "Zyklen von {project}",
+  "capacity": {
+    "label": "Auslastung",
+    "unit": {
+      "minutes": "geschätzte Zeit",
+      "points": "Story Points",
+      "issues": "Vorgänge"
+    },
+    "over": "{amount} über dem Üblichen",
+    "noUsual": "Noch kein abgeschlossener Zyklus zum Vergleich.",
+    "usualNote": "~ ist der Durchschnitt, der {count, plural, one {im letzten Zyklus} other {in den letzten # Zyklen}} erledigt wurde."
+  },
+  "place": {
+    "label": "Team oder Projekt",
+    "find": "Team oder Projekt suchen",
+    "empty": "Keine Teams oder Projekte gefunden.",
+    "teams": "Teams",
+    "projects": "Projekte"
+  }
 }

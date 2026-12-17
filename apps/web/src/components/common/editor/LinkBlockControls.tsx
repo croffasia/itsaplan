@@ -5,8 +5,19 @@ import type { LinkPreviewItem } from './LinkPreviewDialog';
 import LinkPreviewThumbnail from './LinkPreviewThumbnail';
 import { useVisibleLinkPreview } from './useVisibleLinkPreview';
 import { linkDestination } from './linkPresentation';
-import { internalLinkTarget } from './internalLinkTarget';
+import { internalLinkTarget, type InternalLinkTarget } from './internalLinkTarget';
 import styles from './LinkPresentation.module.css';
+
+function previewKind(target: InternalLinkTarget | null) {
+  switch (target?.kind) {
+    case 'issueId':
+      return 'issue';
+    case 'documentId':
+      return 'document';
+    default:
+      return target?.kind;
+  }
+}
 
 function preventEditorFocus(event: MouseEvent<HTMLElement>) {
   // Safari can focus the editing host and remove this widget before its click.
@@ -32,7 +43,7 @@ export default function LinkBlockControls({
   const name = preview?.title || destination.hostname;
   const url = new URL(link.url, window.location.origin);
   const internal = url.origin === window.location.origin ? internalLinkTarget(url) : null;
-  const kind = internal?.kind === 'issueId' ? 'issue' : internal?.kind;
+  const kind = previewKind(internal);
   let detail = destination.pathname === '/' ? '\u00a0' : destination.pathname;
   if (preview?.title) detail = destination.hostname;
   return (

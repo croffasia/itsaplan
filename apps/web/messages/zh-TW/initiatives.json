@@ -1,0 +1,189 @@
+{
+  "title": "計畫",
+  "newInitiative": "新建計畫",
+  "workspaceSubtitle": "你在 {workspace} 中可見的計畫",
+  "projectSubtitle": "{project} 的計畫",
+  "notFound": "未找到計畫。",
+  "options": "計畫選項",
+  "addFavorite": "新增到收藏",
+  "removeFavorite": "從收藏中移除",
+  "showDescription": "顯示描述",
+  "noDescription": "暫無描述。",
+  "noOwner": "無負責人",
+  "noLabels": "無標籤",
+  "startDate": "開始日期",
+  "targetDate": "目標日期",
+  "activity": "活動記錄",
+  "noActivity": "暫無活動記錄。",
+  "emptyTitle": "暫無計畫",
+  "emptyDescription": "計畫將相關工作項目歸入同一目標。",
+  "emptyFilteredTitle": "沒有符合的計畫",
+  "emptyFilteredDescription": "變更或清除篩選以查看更多。",
+  "showMore": "顯示更多",
+  "global": {
+    "chip": "全域",
+    "tooltipTitle": "全域計畫",
+    "tooltipProjects": "包含來自 {projects} 的工作項目。",
+    "tooltipNoProjects": "暫無工作項目。"
+  },
+  "dates": {
+    "from": "自 {date} 起",
+    "target": "目標日期",
+    "start": "開始日期",
+    "late": "{days, plural, other {已逾期 # 天}}"
+  },
+  "team": {
+    "label": "主導團隊",
+    "find": "尋找團隊",
+    "empty": "找不到團隊。",
+    "globalHint": "整個工作區",
+    "globalTooltip": "整個工作區都能看到它。擁有「全域計畫」權限的角色可以修改它。",
+    "hint": "主導團隊可以檢視和編輯此計畫。"
+  },
+  "detailTabs": {
+    "overview": "概覽",
+    "progress": "進度",
+    "issues": "工作項目"
+  },
+  "issuesEmpty": {
+    "title": "暫無工作項目",
+    "description": "新增推動此計畫的工作項目。",
+    "add": "新增工作項目",
+    "pickTitle": "將工作項目新增至計畫",
+    "prompt": "搜尋要新增的工作項目…",
+    "addExisting": "新增既有事項"
+  },
+  "columns": {
+    "name": "名稱",
+    "priority": "優先順序",
+    "owner": "負責人",
+    "progress": "進度",
+    "health": "進展狀態",
+    "team": "團隊",
+    "dates": "日期",
+    "status": "狀態",
+    "labels": "標籤"
+  },
+  "status": {
+    "proposed": "提議中",
+    "planned": "已規劃",
+    "active": "進行中",
+    "completed": "已完成",
+    "canceled": "已取消"
+  },
+  "stateGroups": {
+    "backlog": "待辦事項",
+    "unstarted": "待辦",
+    "started": "進行中",
+    "completed": "已完成",
+    "canceled": "已取消"
+  },
+  "health": {
+    "on_track": "進展正常",
+    "at_risk": "存在風險",
+    "off_track": "進度偏離",
+    "unknown": "暫無評估"
+  },
+  "healthInfo": {
+    "trigger": "如何計算進展狀態？",
+    "title": "進展狀態",
+    "description": "比較已完成工作比例和已用時間比例，並自動更新。",
+    "legend": {
+      "on_track": "工作進度與時間計畫基本一致。",
+      "at_risk": "工作進度落後於時間計畫。",
+      "off_track": "工作進度明顯落後，或目標日期已過。",
+      "unknown": "資料不足：沒有工作項目或未設定目標日期。"
+    },
+    "howCalculated": "計算方式",
+    "workDone": "已完成工作",
+    "timeElapsed": "已用時間",
+    "trail": "工作進度落後於時間的比例",
+    "trailOnTrack": "落後不超過 10%",
+    "trailAtRisk": "落後 10%–25%",
+    "trailOffTrack": "落後超過 25%"
+  },
+  "form": {
+    "titlePlaceholder": "第三季度發布",
+    "descriptionPlaceholder": "此計畫的目標是什麼？",
+    "create": "新建計畫",
+    "creating": "正在建立…",
+    "editTitle": "編輯計畫",
+    "save": "儲存更改",
+    "name": "名稱",
+    "description": "描述"
+  },
+  "select": {
+    "label": "計畫",
+    "search": "關聯計畫…",
+    "empty": "暫無計畫。",
+    "none": "無計畫",
+    "create": "新建計畫",
+    "recent": "最近",
+    "noMatches": "找不到計畫。"
+  },
+  "feed": {
+    "system": "系統",
+    "createdInitiative": "建立了計畫",
+    "renamed": "重新命名為「{title}」",
+    "descriptionUpdated": "更新了描述",
+    "descriptionCleared": "清除了描述",
+    "statusSet": "將狀態設為 {status}",
+    "prioritySet": "將優先順序設為 {priority}",
+    "priorityRemoved": "移除了優先順序",
+    "ownerSet": "將負責人設為 {name}",
+    "ownerRemoved": "移除了負責人 {name}",
+    "targetDateSet": "將目標日期設為 {date}",
+    "targetDateRemoved": "移除了目標日期",
+    "startDateSet": "將開始日期設為 {date}",
+    "startDateRemoved": "移除了開始日期",
+    "teamSet": "將主導團隊設為 {team}",
+    "teamRemoved": "將計畫設為全域"
+  },
+  "attachments": {
+    "title": "附件",
+    "add": "新增",
+    "uploading": "上傳中…",
+    "empty": "暫無附件。",
+    "emptyHint": "將檔案拖到此處，或點選「新增」上傳。",
+    "dropToUpload": "鬆開以上傳檔案",
+    "uploadFailed": "上傳失敗",
+    "open": "開啟 {name}",
+    "download": "下載",
+    "downloadFile": "下載 {name}",
+    "deleteFile": "刪除 {name}",
+    "deleteTitle": "刪除附件",
+    "deleteConfirmation": "刪除 {name}？它也會從描述中所有嵌入的位置移除。此操作無法復原。"
+  },
+  "documents": {
+    "title": "文件",
+    "add": "關聯文件",
+    "empty": "尚未關聯文件。",
+    "loadFailed": "無法載入關聯的文件，請重試。",
+    "untitled": "未命名",
+    "remove": "取消關聯 {title}"
+  },
+  "report": {
+    "byState": "依狀態",
+    "ofScope": "/ {scope}",
+    "pace": "速度",
+    "perWeek": "每週，最近 {days} 天",
+    "doneBy": "預計完成",
+    "atPace": "依目前速度",
+    "afterTarget": "比目標晚 {days} 天",
+    "beforeTarget": "比目標早 {days} 天",
+    "onTarget": "正好在目標日期",
+    "noForecast": "最近 {days} 天沒有完成任何工作項目",
+    "projection": "依目前速度",
+    "band": "可能範圍：{from} 至 {to}",
+    "target": "目標",
+    "targetOn": "目標：{date}",
+    "burnupLabel": {
+      "forecast": "燃起圖：已完成 {done}/{scope}，依目前速度其餘將在 {date} 完成",
+      "none": "燃起圖：已完成 {done}/{scope}"
+    },
+    "emptyTitle": "暫無工作項目",
+    "emptyDescription": "將工作項目關聯到此計畫，即可查看進展。",
+    "inProgress": "進行中 · {count}"
+  },
+  "searchPlaceholder": "搜尋計畫…"
+}

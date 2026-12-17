@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "بلا تجميع",
     "status": "الحالة",
+    "statusType": "نوع الحالة",
     "assignee": "المسؤول",
     "delegate": "المفوَّض",
+    "source": "المصدر",
     "priority": "الأولوية",
     "type": "النوع",
     "initiative": "المبادرة",
-    "cycle": "الدورة"
+    "cycle": "الدورة",
+    "project": "المشروع"
   },
   "properties": {
+    "source": "المصدر",
     "id": "المعرّف",
     "status": "الحالة",
     "priority": "الأولوية",
@@ -41,11 +45,13 @@
     "labels": "الوسوم",
     "estimatePoints": "نقاط القصة",
     "estimateTime": "تقدير الوقت",
+    "loggedTime": "الوقت المسجّل",
     "startDate": "تاريخ البدء",
     "dueDate": "تاريخ الاستحقاق",
     "created": "الإنشاء",
     "updated": "التحديث",
-    "statusAge": "المدة في الحالة"
+    "statusAge": "المدة في الحالة",
+    "project": "المشروع"
   },
   "stateTypes": {
     "backlog": "قائمة الانتظار",
@@ -59,7 +65,18 @@
     "month": "شهر",
     "quarter": "ربع سنة"
   },
+  "calendarModes": {
+    "month": "شهر",
+    "byDay": "حسب اليوم",
+    "byWeek": "حسب الأسبوع"
+  },
+  "subtaskFilters": {
+    "all": "الكل",
+    "open": "المفتوحة فقط",
+    "parentStatus": "نفس حالة المهمة الأصل"
+  },
   "weekStart": {
+    "6": "السبت",
     "0": "الأحد",
     "1": "الإثنين"
   },
@@ -75,21 +92,36 @@
     "ordering": "الترتيب",
     "ascending": "تصاعدي",
     "descending": "تنازلي",
-    "showEmptyColumns": "إظهار الأعمدة الفارغة",
-    "showEmptyGroups": "إظهار المجموعات الفارغة",
-    "showLinks": "إظهار الروابط",
-    "separateSubtaskCards": "إظهار المهام الفرعية كبطاقات منفصلة",
-    "separateSubtaskRows": "إظهار المهام الفرعية كصفوف منفصلة",
-    "startSubtasksCollapsed": "البدء بمهام فرعية مطوية",
-    "showNestedSubtasks": "إظهار المهام الفرعية المتداخلة",
-    "nestedSubtasks": "المهام الفرعية المتداخلة",
-    "displayProperties": "خصائص العرض",
+    "emptyColumns": "الأعمدة الفارغة",
+    "emptyGroups": "المجموعات الفارغة",
+    "links": "الروابط",
+    "separateCards": "كبطاقات منفصلة",
+    "separateRows": "كصفوف منفصلة",
+    "nestedInCard": "داخل البطاقة الأم",
+    "nestedInRow": "داخل الصف الأم",
+    "subtasksCollapsed": "البدء مطوية",
+    "subtaskFilter": "عرض",
+    "groupsCollapsed": "البدء بمجموعات مطوية",
     "placeBy": "الترتيب حسب",
-    "startWeekOn": "بداية الأسبوع",
-    "startCollapsed": "البدء بمجموعات مطوية",
+    "mode": "طريقة العرض",
+    "daysShown": "عدد الأيام المعروضة",
+    "weeksShown": "عدد الأسابيع المعروضة",
+    "splitByDay": "التقسيم حسب اليوم",
+    "weekStartsOn": "بداية الأسبوع",
     "scale": "المقياس",
-    "addCustomField": "إضافة حقل مخصّص",
+    "dragToReorder": "اسحب لإعادة الترتيب",
+    "customField": "حقل مخصّص",
     "viewIcon": "أيقونة العرض"
+  },
+  "sections": {
+    "board": "اللوحة",
+    "rows": "الصفوف",
+    "show": "إظهار",
+    "subtasks": "المهام الفرعية",
+    "cardProperties": "خصائص البطاقة",
+    "columns": "الأعمدة",
+    "dates": "التواريخ",
+    "properties": "الخصائص"
   },
   "layoutCommand": "تخطيط {layout}"
 }

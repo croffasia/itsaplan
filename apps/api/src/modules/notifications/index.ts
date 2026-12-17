@@ -3,7 +3,10 @@ import { noContent } from '#shared/http';
 import { authContext } from '#shared/auth-context';
 import { requireUser } from '#shared/access';
 import { HttpError } from '#shared/lib';
+import { idList } from '#shared/schemas';
 import { errors } from '#shared/responses';
+import { mcpTool } from '#mcp/generate';
+import { isMcpRequest } from '#shared/mcp-request';
 import {
   AffectedCountResponse,
   NotificationPageResponse,
@@ -30,6 +33,8 @@ import {
   type DeleteScope,
 } from './service';
 
+// The query pattern admits only a list of positive ids.
+
 // Inbox: the session user's own notifications across every project they are a
 // member of. Every route is scoped to that user (no project permission needed to
 // read your own inbox); single-notification actions only touch a row that belongs
@@ -42,7 +47,7 @@ export const notificationRoutes = new Elysia({
 
   .get(
     '/notifications',
-    async ({ user, query }) => {
+    async ({ user, query, request }) => {
       const userId = requireUser(user).id;
       const limit = query.limit != null ? Number(query.limit) : 30;
       let before = null;
@@ -64,48 +69,76 @@ export const notificationRoutes = new Elysia({
       }
       if (query.from) filters.fromUserId = query.from;
       if (query.projectId) filters.projectId = Number(query.projectId);
+      filters.projectIds = idList(query.projectIds);
+      filters.teamIds = idList(query.teamIds);
+      filters.workspaceId = query.workspaceId;
       filters.includeRead = query.includeRead !== 'false';
       filters.includeSnoozed = query.includeSnoozed === 'true';
+      filters.mcpOnly = isMcpRequest(request.headers);
       return listNotifications(userId, { before, limit, filters });
     },
     {
       query: listNotificationsQuery,
       response: { 200: NotificationPageResponse, ...errors(401) },
-      detail: { summary: 'List inbox notifications' },
+      detail: {
+        summary: 'List inbox notifications',
+        description: 'List your inbox notifications, newest first.',
+        ...mcpTool('list_notifications'),
+      },
     },
   )
 
   // The badge count. Refetched when the inbox scope of GET /sync/rev moves.
   .get(
     '/notifications/unread',
-    async ({ user, query }) => {
+    async ({ user, query, request }) => {
       const userId = requireUser(user).id;
-      const projectId = query.projectId ? Number(query.projectId) : undefined;
-      return { unread: await unreadCount(userId, projectId) };
+      const unread = await unreadCount(userId, {
+        projectId: query.projectId ? Number(query.projectId) : undefined,
+        projectIds: idList(query.projectIds),
+        teamIds: idList(query.teamIds),
+        workspaceId: query.workspaceId,
+        mcpOnly: isMcpRequest(request.headers),
+      });
+      return { unread };
     },
     {
       query: unreadCountQuery,
       response: { 200: UnreadCountResponse, ...errors(401) },
-      detail: { summary: 'Get unread notification count' },
+      detail: {
+        summary: 'Get unread notification count',
+        description: 'Count your unread inbox notifications, in all projects, one or several.',
+        ...mcpTool('get_unread_notification_count'),
+      },
     },
   )
 
   .post(
     '/notifications/read-all',
-    async ({ user, body }) => {
+    async ({ user, body, request }) => {
       const userId = requireUser(user).id;
       const count = await markAllRead(userId, body?.projectId, {
+        projectIds: body?.projectIds,
+        teamIds: body?.teamIds,
+        workspaceId: body?.workspaceId,
         types: body?.types,
         fromUserId: body?.from,
         includeRead: body?.includeRead,
         includeSnoozed: body?.includeSnoozed ?? true,
+        mcpOnly: isMcpRequest(request.headers),
       });
       return { count };
     },
     {
       body: markAllReadBody,
       response: { 200: AffectedCountResponse, ...errors(401) },
-      detail: { summary: 'Mark all notifications read' },
+      detail: {
+        summary: 'Mark all notifications read',
+        description:
+          'Mark your unread inbox notifications as read, in ' +
+          'all projects or one. Returns the number changed.',
+        ...mcpTool('mark_all_notifications_read'),
+      },
     },
   )
 
@@ -123,6 +156,9 @@ export const notificationRoutes = new Elysia({
         types = supplied as NotificationType[];
       }
       const count = await deleteNotifications(userId, scope, projectId, {
+        projectIds: idList(query.projectIds),
+        teamIds: idList(query.teamIds),
+        workspaceId: query.workspaceId,
         types,
         fromUserId: query.from,
         includeRead: query.includeRead !== 'false',
@@ -133,16 +169,22 @@ export const notificationRoutes = new Elysia({
     {
       query: deleteNotificationsQuery,
       response: { 200: AffectedCountResponse, ...errors(400, 401) },
-      detail: { summary: 'Delete inbox notifications' },
+      detail: {
+        summary: 'Delete inbox notifications',
+        description:
+          'Delete the caller’s notifications by scope. completed includes read and unread ' +
+          'notifications on completed or canceled issues; read-completed keeps only read ones. ' +
+          'The type, actor and snooze filters narrow either scope.',
+      },
     },
   )
 
   .post(
     '/notifications/:id/read',
-    async ({ user, params, body }) => {
+    async ({ user, params, body, request }) => {
       const userId = requireUser(user).id;
       const read = body?.read ?? true;
-      const ok = await setNotificationRead(userId, params.id, read);
+      const ok = await setNotificationRead(userId, params.id, read, isMcpRequest(request.headers));
       if (!ok) throw new HttpError(404, 'Notification not found');
       return noContent();
     },
@@ -150,7 +192,11 @@ export const notificationRoutes = new Elysia({
       params: notificationParams,
       body: setNotificationReadBody,
       response: { 204: t.Void(), ...errors(401, 404) },
-      detail: { summary: 'Mark a notification read or unread' },
+      detail: {
+        summary: 'Mark a notification read or unread',
+        description: 'Mark one of your inbox notifications as read, or as unread with read false.',
+        ...mcpTool('mark_notification_read'),
+      },
     },
   )
 

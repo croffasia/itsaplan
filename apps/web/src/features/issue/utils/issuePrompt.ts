@@ -2,18 +2,36 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { issuePath } from '@/utils/paths';
 
-// A git-branch-safe handle from the current user: the email local part (or name)
-// with everything but letters and digits removed. "poluosmak.a@gmail.com" ->
-// "poluosmaka". Empty when there is no user, which drops the branch prefix.
-function userHandle(name: string | null | undefined, email: string | null | undefined): string {
-  const base = email ? email.split('@')[0] : (name ?? '');
-  return base.toLowerCase().replace(/[^a-z0-9]+/g, '');
+type BranchUser = { name?: string | null; email?: string | null; username?: string | null };
+
+// Usernames allow letters, digits, dots and underscores, and git accepts those in a
+// branch name except a leading dot, "..", and a ".lock" ending.
+function isGitSafeUsername(username: string): boolean {
+  return (
+    /^[a-z0-9._]+$/.test(username) && !/^\.|\.\./.test(username) && !username.endsWith('.lock')
+  );
 }
 
-// A kebab slug from the issue title for the branch name: lowercase, non-alphanumeric
-// runs collapsed to a single dash, trimmed, capped so the branch stays short.
-function titleSlug(title: string): string {
-  return title
+function alphanumeric(transliterate: (text: string) => string, text: string): string {
+  return transliterate(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+// A git-branch-safe handle from the current user: the username as typed when git
+// accepts it (else its letters and digits), else the email local part
+// ("poluosmak.a@gmail.com" -> "poluosmaka"), else the name. Empty when there is no
+// user, which drops the branch prefix.
+function userHandle(transliterate: (text: string) => string, user?: BranchUser): string {
+  const username = user?.username?.toLowerCase() ?? '';
+  if (isGitSafeUsername(username)) return username;
+  const fromUsername = alphanumeric(transliterate, username);
+  if (fromUsername) return fromUsername;
+  return alphanumeric(transliterate, user?.email ? user.email.split('@')[0] : (user?.name ?? ''));
+}
+
+function titleSlug(transliterate: (text: string) => string, title: string): string {
+  return transliterate(title)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -21,12 +39,15 @@ function titleSlug(title: string): string {
     .replace(/-+$/, '');
 }
 
-export function buildIssueBranchName(
+export async function buildIssueBranchName(
   issue: Pick<Issue, 'identifier' | 'title'>,
-  user?: { name?: string | null; email?: string | null },
-): string {
-  const handle = userHandle(user?.name, user?.email);
-  const slug = titleSlug(issue.title);
+  user?: BranchUser,
+): Promise<string> {
+  // Every project page renders the copy actions, so the large transliteration tables
+  // load on the first copy instead of with the page.
+  const { transliterate } = await import('@/utils/transliterate');
+  const handle = userHandle(transliterate, user);
+  const slug = titleSlug(transliterate, issue.title);
   const id = issue.identifier.toLowerCase();
   return `${handle ? `${handle}/` : ''}${slug ? `${id}-${slug}` : id}`;
 }
@@ -36,11 +57,11 @@ export function buildIssueBranchName(
 // full Markdown description inside <description>. IDs (status, assignee, labels,
 // ...) are resolved to human-readable names via the project. Called in the
 // browser, so window.location.origin gives the absolute issue URL.
-export function buildIssuePrompt(
+export async function buildIssuePrompt(
   issue: Issue,
   project: ProjectDetail,
-  user?: { name?: string | null; email?: string | null },
-): string {
+  user?: BranchUser,
+): Promise<string> {
   const status = project.columns.find((c) => c.id === issue.columnId)?.name;
   const type =
     issue.typeId != null ? project.issueTypes.find((t) => t.id === issue.typeId)?.name : undefined;
@@ -53,9 +74,13 @@ export function buildIssuePrompt(
   const labels = issue.labelIds
     .map((id) => project.labels.find((l) => l.id === id)?.name)
     .filter((name): name is string => Boolean(name));
-  const url = `${window.location.origin}${issuePath(project.project.ref, issue.sequenceNumber)}`;
+  const url = `${window.location.origin}${issuePath(
+    project.project.workspaceSlug,
+    project.project.ref,
+    issue.sequenceNumber,
+  )}`;
 
-  const branch = buildIssueBranchName(issue, user);
+  const branch = await buildIssueBranchName(issue, user);
 
   const tags: string[] = [
     `<issue identifier="${issue.identifier}">`,

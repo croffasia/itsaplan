@@ -18,8 +18,10 @@ const VIEW_HOTKEYS: [HotkeyId, WorkItemsView][] = [
 // key that would land in the text being typed.
 export function useKeyboardShortcuts(opts: {
   hasProject: boolean;
-  // Whether this project has a chat panel to show at all.
-  hasChat: boolean;
+  // True on the work items routes, where the filter menu is.
+  onBoard: boolean;
+  // Whether the side panel has the project's agents to show at all.
+  hasAgents: boolean;
   // True while any modal/overlay is open, which suppresses the app bindings.
   overlayOpen: boolean;
   onToggleCommand: () => void;
@@ -29,10 +31,13 @@ export function useKeyboardShortcuts(opts: {
   onNewProject: () => void;
   onSettings: () => void;
   onToggleChat: () => void;
+  onToggleRuns: () => void;
+  onOpenFilter: () => void;
 }) {
   const {
     hasProject,
-    hasChat,
+    onBoard,
+    hasAgents,
     overlayOpen,
     onToggleCommand,
     onChangeView,
@@ -41,6 +46,8 @@ export function useKeyboardShortcuts(opts: {
     onNewProject,
     onSettings,
     onToggleChat,
+    onToggleRuns,
+    onOpenFilter,
   } = opts;
   const matches = useHotkeyMatch();
 
@@ -82,16 +89,28 @@ export function useKeyboardShortcuts(opts: {
         onSettings();
         return;
       }
-      if (hasChat && matches(e, 'chat.toggle')) {
+      if (hasAgents && matches(e, 'chat.toggle')) {
         e.preventDefault();
         onToggleChat();
+        return;
+      }
+      if (hasAgents && matches(e, 'runs.toggle')) {
+        e.preventDefault();
+        onToggleRuns();
+        return;
+      }
+      // Last, so a key someone already gave another command keeps running that one.
+      if (hasProject && onBoard && matches(e, 'filter.open')) {
+        e.preventDefault();
+        onOpenFilter();
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     hasProject,
-    hasChat,
+    onBoard,
+    hasAgents,
     overlayOpen,
     matches,
     onToggleCommand,
@@ -101,5 +120,7 @@ export function useKeyboardShortcuts(opts: {
     onNewProject,
     onSettings,
     onToggleChat,
+    onToggleRuns,
+    onOpenFilter,
   ]);
 }

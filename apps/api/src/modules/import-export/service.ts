@@ -1,16 +1,26 @@
-import { db, importJob, importRecord, type ImportSource } from '@repo/db';
+import {
+  appendImportJobLog,
+  countImportJobLog,
+  db,
+  importJob,
+  importRecord,
+  readImportJobLog,
+  user,
+  type ImportLogLevel,
+} from '@repo/db';
 import { desc, eq, sql } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
 import { HttpError, iso } from '#shared/lib';
 import { pinnedFetch } from '#shared/net';
 import { linearJobFields, type CreateLinearImportJobInput } from './linear';
+import { trelloJobFields, type CreateTrelloImportJobInput } from './trello';
 
 // Data access and the Plane connection check for import jobs (Linear's is in
-// linear.ts). Creating a job only encrypts and stores the submitted credential and
-// leaves the row 'pending' for the worker (apps/worker/src/import-worker.ts) to pick
-// up and drive through its phases — this module never talks to the worker or reads
-// the credential back. Progress is read from import_record, the worker's own
-// source-id-to-local-id mapping table.
+// linear.ts, Trello's in trello.ts). Creating a job only encrypts and stores the
+// submitted credential and leaves the row 'pending' for the worker
+// (apps/worker/src/import-worker.ts) to pick up and drive through its phases — this
+// module never talks to the worker or reads the credential back. Progress is read
+// from import_record, the worker's own source-id-to-local-id mapping table.
 
 // Mirrors import_record_source_entity_type_check in packages/db/src/schema/app.ts.
 export const IMPORT_ENTITY_TYPES = [
@@ -20,6 +30,11 @@ export const IMPORT_ENTITY_TYPES = [
   'state',
   'cycle',
   'attachment',
+  'checklist',
+  'custom_field',
+  'issue_type',
+  'initiative',
+  'worklog',
 ] as const;
 export type ImportEntityType = (typeof IMPORT_ENTITY_TYPES)[number];
 
@@ -36,10 +51,12 @@ interface EntityCount {
 export interface ImportJobDto {
   id: number;
   projectId: number;
-  source: ImportSource;
+  source: string;
+  sourceProject: { name: string; url: string | null } | null;
   phase: ImportJobPhase;
   status: ImportJobStatus;
   counts: Record<ImportEntityType, EntityCount>;
+  log: { lines: number; warnings: number; errors: number };
   lastError: string | null;
   nextAttemptAt: string;
   createdAt: string;
@@ -70,14 +87,28 @@ async function entityCounts(jobId: number): Promise<Record<ImportEntityType, Ent
   return counts;
 }
 
-function toDto(row: ImportJobRow, counts: Record<ImportEntityType, EntityCount>): ImportJobDto {
+interface JobCounts {
+  counts: Record<ImportEntityType, EntityCount>;
+  log: ImportJobDto['log'];
+}
+
+async function jobCounts(jobId: number): Promise<JobCounts> {
+  const [counts, log] = await Promise.all([entityCounts(jobId), countImportJobLog(jobId)]);
+  return { counts, log };
+}
+
+function toDto(row: ImportJobRow, { counts, log }: JobCounts): ImportJobDto {
   return {
     id: row.id,
     projectId: row.projectId,
-    source: row.source as ImportSource,
+    source: row.source,
+    sourceProject: row.sourceProjectName
+      ? { name: row.sourceProjectName, url: row.sourceProjectUrl }
+      : null,
     phase: row.phase as ImportJobPhase,
     status: row.status as ImportJobStatus,
     counts,
+    log,
     lastError: row.lastError,
     nextAttemptAt: iso(row.nextAttemptAt),
     createdAt: iso(row.createdAt),
@@ -100,7 +131,7 @@ export async function getImportJobProjectId(id: number): Promise<number | null> 
 
 export async function getImportJobDto(id: number): Promise<ImportJobDto | null> {
   const row = await getRow(id);
-  return row ? toDto(row, await entityCounts(id)) : null;
+  return row ? toDto(row, await jobCounts(id)) : null;
 }
 
 // Not paged: a project accumulates at most a handful of import jobs, never a list
@@ -111,7 +142,7 @@ export async function listImportJobs(projectId: number): Promise<ImportJobDto[]>
     .from(importJob)
     .where(eq(importJob.projectId, projectId))
     .orderBy(desc(importJob.createdAt));
-  return Promise.all(rows.map(async (row) => toDto(row, await entityCounts(row.id))));
+  return Promise.all(rows.map(async (row) => toDto(row, await jobCounts(row.id))));
 }
 
 // Normalizes and validates a base URL without resolving it — the worker's own
@@ -130,7 +161,7 @@ function normalizePlaneBaseUrl(raw: string): string {
   return url.origin;
 }
 
-interface ImportJobChoices {
+export interface ImportJobChoices {
   unmatchedUserPolicy?: UnmatchedUserPolicy;
   stateOverrides?: Record<string, StateCategory>;
 }
@@ -146,7 +177,7 @@ export interface CreatePlaneImportJobInput {
 }
 
 export type CreateImportJobInput = ImportJobChoices &
-  (CreatePlaneImportJobInput | CreateLinearImportJobInput);
+  (CreatePlaneImportJobInput | CreateLinearImportJobInput | CreateTrelloImportJobInput);
 
 function planeJobFields(input: CreatePlaneImportJobInput) {
   const baseUrl = normalizePlaneBaseUrl(input.baseUrl);
@@ -165,28 +196,48 @@ function planeJobFields(input: CreatePlaneImportJobInput) {
   };
 }
 
-// Stores the submitted credential encrypted and leaves the job 'pending' — the
-// worker picks it up on its next poll. The plaintext token exists only in this
-// function's local variables; it is never persisted or logged.
 export async function createImportJob(
   projectId: number,
   actorUserId: string,
   input: CreateImportJobInput,
 ): Promise<ImportJobDto> {
-  const { source, credential, config } =
-    input.source === 'linear' ? linearJobFields(input) : planeJobFields(input);
-  const encrypted = encryptSecret(JSON.stringify(credential));
+  switch (input.source) {
+    case 'linear':
+      return insertImportJob(projectId, actorUserId, linearJobFields(input), input);
+    case 'trello':
+      return insertImportJob(
+        projectId,
+        actorUserId,
+        await trelloJobFields(projectId, input),
+        input,
+      );
+    default:
+      return insertImportJob(projectId, actorUserId, planeJobFields(input), input);
+  }
+}
+
+// Stores the credential encrypted and leaves the job 'pending' — the worker picks it up
+// on its next poll and reads `source` to pick its adapter. The plaintext token exists
+// only in local variables; it is never persisted or logged. A build's own import routes
+// call this for a source they add.
+export async function insertImportJob(
+  projectId: number,
+  actorUserId: string,
+  fields: { source: string; credential: object; config: object },
+  choices: ImportJobChoices,
+): Promise<ImportJobDto> {
+  const encrypted = encryptSecret(JSON.stringify(fields.credential));
   const [row] = await db
     .insert(importJob)
     .values({
       projectId,
       createdByUserId: actorUserId,
-      source,
+      source: fields.source,
       config: {
-        ...config,
-        unmatchedUserPolicy: input.unmatchedUserPolicy ?? 'unassigned',
-        ...(input.stateOverrides && Object.keys(input.stateOverrides).length > 0
-          ? { stateOverrides: input.stateOverrides }
+        ...fields.config,
+        unmatchedUserPolicy: choices.unmatchedUserPolicy ?? 'unassigned',
+        ...(choices.stateOverrides && Object.keys(choices.stateOverrides).length > 0
+          ? { stateOverrides: choices.stateOverrides }
           : {}),
       },
       credentialCiphertext: encrypted.ciphertext,
@@ -194,12 +245,13 @@ export async function createImportJob(
       credentialAuthTag: encrypted.authTag,
     })
     .returning();
-  return toDto(row!, await entityCounts(row!.id));
+  await logBy(row!.id, 'Created', actorUserId);
+  return toDto(row!, await jobCounts(row!.id));
 }
 
 // Only import_job.status values the worker's claim query (status = 'pending') will
 // ever pick up are eligible to pause; a job the worker has already finished cannot.
-export async function pauseImportJob(id: number): Promise<ImportJobDto> {
+export async function pauseImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
   const row = await getRow(id);
   if (!row) throw new HttpError(404, 'Import job not found');
   if (row.status !== 'pending' && row.status !== 'running') {
@@ -210,7 +262,8 @@ export async function pauseImportJob(id: number): Promise<ImportJobDto> {
     .set({ status: 'paused', updatedAt: new Date() })
     .where(eq(importJob.id, id))
     .returning();
-  return toDto(updated!, await entityCounts(id));
+  await logBy(id, 'Paused', actorUserId);
+  return toDto(updated!, await jobCounts(id));
 }
 
 // Resets attempts so the job gets a fresh run of retries. next_attempt_at is only
@@ -221,7 +274,7 @@ export async function pauseImportJob(id: number): Promise<ImportJobDto> {
 // entirely: the external rate limit it was waiting out has not actually cleared
 // just because the job was paused, so the immediate retry only gets rate-limited
 // again right away, with a fresh countdown that reads as if resume broke something.
-export async function resumeImportJob(id: number): Promise<ImportJobDto> {
+export async function resumeImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
   const row = await getRow(id);
   if (!row) throw new HttpError(404, 'Import job not found');
   if (row.status !== 'paused')
@@ -233,13 +286,14 @@ export async function resumeImportJob(id: number): Promise<ImportJobDto> {
     .set({ status: 'pending', attempts: 0, nextAttemptAt, updatedAt: now })
     .where(eq(importJob.id, id))
     .returning();
-  return toDto(updated!, await entityCounts(id));
+  await logBy(id, 'Resumed', actorUserId);
+  return toDto(updated!, await jobCounts(id));
 }
 
 // import_job_status_check has no 'canceled' value, so a cancel lands on 'failed' —
 // the terminal status the worker already treats as done, clearing the credential
 // the same way completeImportJob/failImportJob do.
-export async function cancelImportJob(id: number): Promise<ImportJobDto> {
+export async function cancelImportJob(id: number, actorUserId: string): Promise<ImportJobDto> {
   const row = await getRow(id);
   if (!row) throw new HttpError(404, 'Import job not found');
   if (row.status === 'completed' || row.status === 'failed') {
@@ -257,7 +311,37 @@ export async function cancelImportJob(id: number): Promise<ImportJobDto> {
     })
     .where(eq(importJob.id, id))
     .returning();
-  return toDto(updated!, await entityCounts(id));
+  await logBy(id, 'Canceled', actorUserId);
+  return toDto(updated!, await jobCounts(id));
+}
+
+// A line of the job's log naming who acted on it, by their name when the line is written.
+async function logBy(jobId: number, action: string, actorUserId: string): Promise<void> {
+  const [actor] = await db.select({ name: user.name }).from(user).where(eq(user.id, actorUserId));
+  await appendImportJobLog(jobId, [
+    { level: 'info', message: actor ? `${action} by ${actor.name}` : action },
+  ]);
+}
+
+export interface ImportJobLogLineDto {
+  id: number;
+  level: ImportLogLevel;
+  message: string;
+  count: number;
+  createdAt: string;
+  lastAt: string;
+}
+
+// Not paged: a job keeps at most 1,000 lines.
+export async function getImportJobLog(id: number): Promise<{ lines: ImportJobLogLineDto[] }> {
+  const lines = await readImportJobLog(id);
+  return {
+    lines: lines.map((line) => ({
+      ...line,
+      createdAt: iso(line.createdAt),
+      lastAt: iso(line.lastAt),
+    })),
+  };
 }
 
 export interface PlaneProjectOption {

@@ -13,7 +13,14 @@ import {
   type InstanceEmailConfig,
 } from '@repo/db';
 import { and, eq, gte, like, lt, sql } from 'drizzle-orm';
-import { hasEmailProvider, type SmtpAuth, type SmtpConfig } from '@repo/mailer';
+import {
+  hasEmailProvider,
+  type EmailLayout,
+  type EmailText,
+  type Locale,
+  type SmtpAuth,
+  type SmtpConfig,
+} from '@repo/mailer';
 import type { GenericEndpointContext } from 'better-auth';
 
 // Authentication settings: who may register, whether email has to be confirmed,
@@ -33,6 +40,7 @@ import type { GenericEndpointContext } from 'better-auth';
 const AUTH_SETTING_KEY = 'auth';
 const GOOGLE_SECRET_KEY = 'auth.google';
 const OIDC_SECRET_KEY = 'auth.oidc';
+const EMAIL_TEMPLATES_SETTING_KEY = 'email_templates';
 
 const scimSecretKey = (workspaceId: number | null) =>
   workspaceId === null ? 'auth.scim' : `workspace.${workspaceId}.scim`;
@@ -44,13 +52,26 @@ const scimSecretKey = (workspaceId: number | null) =>
 export const REGISTRATION_MODES = ['open', 'invite', 'closed'] as const;
 export type RegistrationMode = (typeof REGISTRATION_MODES)[number];
 
+// Where a new account that holds no invitation joins on its own: the team on teamRole, and
+// projectId on roleId when it names a project (null roleId: the default role).
+export interface AutoJoin {
+  teamId: number;
+  teamRole: 'member' | 'manager';
+  projectId: number | null;
+  roleId: number | null;
+}
+
 export interface AuthSettings {
   registration: RegistrationMode;
+  // Puts a new account with no invitation into a team once its address may be used: at sign-up,
+  // or once confirmed where confirmation is required. Null: it asks to join workspaces instead.
+  autoJoin: AutoJoin | null;
   // Require a confirmed email address before the account gets a session. Needs a
   // mail provider: the api rejects turning it on while none is configured, and
   // setEmailSettings clears it when the provider is removed.
   requireEmailVerification: boolean;
-  // Offer sign-in by emailed link alongside the password.
+  // Offer sign-in by emailed link alongside the password. Needs a mail provider, under
+  // the same rule as requireEmailVerification.
   magicLink: boolean;
   // Offer the email/password form at all. Turning it off leaves single sign-on (and
   // passkeys, which are added to an account that already exists) as the way in, so
@@ -69,21 +90,35 @@ export interface AuthSettings {
   // pending invite older than this neither gates registration nor can be accepted.
   // 0 disables the limit (invites never expire).
   inviteTtlDays: number;
+  // Let whoever may invite to a team find accounts of the instance by name or address.
+  // Off by default: the search reaches accounts in every workspace.
+  inviteSearch: boolean;
   // The domains a new account's address must be at, lowercase. Empty admits any address.
   // Accounts that already exist keep signing in.
   allowedEmailDomains: string[];
+  // Requests one client address may send: sign-in, sign-up and password or email changes
+  // per 10 seconds, password reset and confirmation emails per minute, and sign-in links
+  // (requesting and opening one) per minute. Read by authRateLimitRules in ./index.ts.
+  signInRateLimit: number;
+  emailRateLimit: number;
+  magicLinkRateLimit: number;
 }
 
 function defaultAuthSettings(): AuthSettings {
   return {
     registration: 'open',
+    autoJoin: null,
     requireEmailVerification: false,
     magicLink: false,
     emailPassword: true,
     trustProviderEmails: false,
     personalWorkspaces: true,
     inviteTtlDays: 7,
+    inviteSearch: false,
     allowedEmailDomains: [],
+    signInRateLimit: 3,
+    emailRateLimit: 3,
+    magicLinkRateLimit: 5,
   };
 }
 
@@ -133,6 +168,24 @@ export function admittedPastGate(
   ctx: GenericEndpointContext | null,
 ): Promise<boolean> {
   return registrationAdmission(email, ctx);
+}
+
+// Whether a person other than god may get a workspace of their own, as personalWorkspaces in
+// the auth settings asks. Off until a build that lets people own workspaces turns it on;
+// while off, everyone but god works in the teams they are added to, and the workspaces
+// people already own stay as they are.
+let personalWorkspacesAllowed = false;
+
+export function setPersonalWorkspaces(on = true): void {
+  personalWorkspacesAllowed = on;
+}
+
+export function personalWorkspacesAvailable(): boolean {
+  return personalWorkspacesAllowed;
+}
+
+export async function personalWorkspacesOn(): Promise<boolean> {
+  return personalWorkspacesAllowed && (await getAuthSettings()).personalWorkspaces;
 }
 
 export async function getAuthSettings(): Promise<AuthSettings> {
@@ -272,12 +325,38 @@ export async function setEmailSettings(patch: InstanceEmailPatch): Promise<Insta
   const next = await resolveEmailConfig(patch);
   const redacted = toEmailDto(next);
   await writeSecret(INSTANCE_EMAIL_SECRET_KEY, next, redacted);
-  // Without a provider no confirmation link can be sent, so the requirement goes
-  // with it rather than locking every new account out.
-  if (!hasEmailProvider(next) && (await getAuthSettings()).requireEmailVerification) {
-    await setAuthSettings({ requireEmailVerification: false });
+  // Without a provider no confirmation link or sign-in link can be sent, so both
+  // settings go with it rather than locking every new account out or answering a
+  // magic-link request with a mail that never leaves.
+  if (!hasEmailProvider(next)) {
+    const settings = await getAuthSettings();
+    if (settings.requireEmailVerification || settings.magicLink) {
+      await setAuthSettings({ requireEmailVerification: false, magicLink: false });
+    }
   }
   return redacted;
+}
+
+// ── Email templates ───────────────────────────────────────────────────────────
+
+// What god changed in the emails. Only the changes are stored: a template and language with no
+// entry, and a null layout, send the built-in ones from @repo/mailer.
+export interface EmailTemplateSettings {
+  texts: Record<string, Partial<Record<Locale, EmailText>>>;
+  layout: EmailLayout | null;
+}
+
+export async function getEmailTemplateSettings(): Promise<EmailTemplateSettings> {
+  return (
+    (await getSetting<EmailTemplateSettings>(EMAIL_TEMPLATES_SETTING_KEY)) ?? {
+      texts: {},
+      layout: null,
+    }
+  );
+}
+
+export async function setEmailTemplateSettings(settings: EmailTemplateSettings): Promise<void> {
+  await setSetting(EMAIL_TEMPLATES_SETTING_KEY, settings);
 }
 
 // ── Google OAuth ──────────────────────────────────────────────────────────────
@@ -487,17 +566,18 @@ export interface ScimSettingsDto {
 }
 
 // The instance's provider is god's and acts on the whole instance: it sees and
-// deactivates every account, and a deactivated account cannot sign in. A hosted build
-// also lets every workspace owner set up a provider of their own, which decides who is
-// in their workspace, nothing more.
-let scimPerWorkspace = false;
+// deactivates every account, and a deactivated account cannot sign in. A build may also
+// let workspace owners set up a provider of their own, which decides who is in their
+// workspace, nothing more: in every workspace, or in those a function picks, as a build
+// whose workspaces are on plans of their own does.
+let scimPerWorkspace: (workspaceId: number) => boolean = () => false;
 
-export function setWorkspaceScim(on = true): void {
-  scimPerWorkspace = on;
+export function setWorkspaceScim(on: boolean | ((workspaceId: number) => boolean) = true): void {
+  scimPerWorkspace = typeof on === 'function' ? on : () => on;
 }
 
-export function workspaceScim(): boolean {
-  return scimPerWorkspace;
+export function workspaceScim(workspaceId: number): boolean {
+  return scimPerWorkspace(workspaceId);
 }
 
 // True for an account the instance's identity provider or god deactivated
@@ -516,9 +596,9 @@ export async function accountsManagedByScim(): Promise<boolean> {
 }
 
 // The workspaces that set up SCIM of their own, read from the redacted mirror. Their own
-// provider decides who is in them, so the instance's groups grant nothing there.
+// provider decides who is in them, so the instance's groups grant nothing there, also while
+// the build takes their tokens only for removals (verifyScimToken).
 export async function workspacesWithOwnScim(): Promise<number[]> {
-  if (!scimPerWorkspace) return [];
   const rows = await db
     .select({ key: appSecret.key })
     .from(appSecret)
@@ -596,15 +676,18 @@ async function tokenOpens(workspaceId: number | null, candidate: string): Promis
 }
 
 // The provider a token opens: the instance's (workspaceId null) or a workspace's, or
-// null when it opens none.
+// null when it opens none. While SCIM per workspace is off, a workspace's token only takes
+// people and group members out (removalsOnly), so a provider that set people up there can
+// still take them out.
 export async function verifyScimToken(
   candidate: string,
-): Promise<{ workspaceId: number | null } | null> {
-  if (await tokenOpens(null, candidate)) return { workspaceId: null };
+): Promise<{ workspaceId: number | null; removalsOnly: boolean } | null> {
+  if (await tokenOpens(null, candidate)) return { workspaceId: null, removalsOnly: false };
   const named = candidate.match(SCIM_TOKEN_WORKSPACE)?.[1];
-  if (!scimPerWorkspace || !named) return null;
+  if (!named) return null;
   const workspaceId = Number(named);
-  return (await tokenOpens(workspaceId, candidate)) ? { workspaceId } : null;
+  if (!(await tokenOpens(workspaceId, candidate))) return null;
+  return { workspaceId, removalsOnly: !scimPerWorkspace(workspaceId) };
 }
 
 // ── Invites ───────────────────────────────────────────────────────────────────

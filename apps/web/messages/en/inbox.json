@@ -10,12 +10,15 @@
   "showSnoozed": "Show snoozed",
   "markAllRead": "Mark all as read",
   "deleteAllRead": "Delete all read",
-  "deleteAllReadCompleted": "Delete all read for completed issues",
+  "deleteAllCompleted": "Delete for completed issues",
+  "deleteAllCompletedDescription": "This deletes the notifications for completed or canceled issues that match the current filters, including unread ones. This cannot be undone.",
   "types": {
     "assigned": "Assigned",
     "mentioned": "Mentioned",
     "commented": "Commented",
-    "state_changed": "Status changed"
+    "state_changed": "Status changed",
+    "reacted": "Reacted",
+    "join_request": "Requests to join"
   },
   "actions": {
     "markRead": "Mark as read",
@@ -32,6 +35,26 @@
     "mentioned": "{who} mentioned you",
     "commented": "{who} commented",
     "stateChanged": "{who} changed the status from {from} to {to}",
-    "stateChangedPlain": "{who} changed the status"
+    "stateChangedPlain": "{who} changed the status",
+    "reacted": "{who} reacted to your comment with {emoji}",
+    "join_request": "Asks to join the workspace"
+  },
+  "joinRequest": {
+    "label": "Request to join",
+    "title": "{name} asks to join {workspace}",
+    "confirmed": "Email confirmed",
+    "signedUp": "Signed up {date}",
+    "project": "Project",
+    "role": "Role",
+    "noProjects": "This workspace has no project yet. Create one to add {name} to it.",
+    "add": "Add to project",
+    "decline": "Decline",
+    "activity": "Activity",
+    "asked": "<b>{name}</b> asked to join {workspace}",
+    "added": "<b>{who}</b> added {name} to {project} as {role}",
+    "declined": "<b>{who}</b> declined the request",
+    "someone": "Someone",
+    "undo": "Undo",
+    "loadFailed": "The request could not be loaded."
   }
 }

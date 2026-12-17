@@ -1,0 +1,127 @@
+{
+  "title": "نمایش",
+  "layouts": {
+    "kanban": "کانبان",
+    "table": "جدول",
+    "timeline": "خط زمانی",
+    "calendar": "تقویم"
+  },
+  "sortFields": {
+    "manual": "دستی",
+    "title": "عنوان",
+    "identifier": "شماره تسک",
+    "status": "وضعیت",
+    "priority": "اولویت",
+    "assignee": "مسئول",
+    "type": "نوع",
+    "startDate": "تاریخ شروع",
+    "dueDate": "تاریخ سررسید",
+    "created": "ایجاد شده",
+    "updated": "به‌روزرسانی شده"
+  },
+  "groupFields": {
+    "none": "بدون گروه‌بندی",
+    "status": "وضعیت",
+    "statusType": "نوع وضعیت",
+    "assignee": "مسئول",
+    "delegate": "نماینده",
+    "source": "منبع",
+    "priority": "اولویت",
+    "type": "نوع",
+    "initiative": "ابتکار",
+    "cycle": "سیکل",
+    "project": "پروژه"
+  },
+  "properties": {
+    "source": "منبع",
+    "id": "شناسه",
+    "status": "وضعیت",
+    "priority": "اولویت",
+    "type": "نوع",
+    "assignee": "مسئول",
+    "delegate": "نماینده",
+    "initiative": "ابتکار",
+    "cycle": "سیکل",
+    "labels": "برچسب‌ها",
+    "estimatePoints": "استوری پوینت",
+    "estimateTime": "برآورد زمان",
+    "loggedTime": "زمان ثبت‌شده",
+    "startDate": "تاریخ شروع",
+    "dueDate": "تاریخ سررسید",
+    "created": "ایجاد شده",
+    "updated": "به‌روزرسانی شده",
+    "statusAge": "زمان در وضعیت",
+    "project": "پروژه"
+  },
+  "stateTypes": {
+    "backlog": "بک‌لاگ",
+    "unstarted": "شروع‌نشده",
+    "started": "شروع‌شده",
+    "completed": "تکمیل‌شده",
+    "canceled": "لغو‌شده"
+  },
+  "timelineScales": {
+    "week": "هفته",
+    "month": "ماه",
+    "quarter": "فصل"
+  },
+  "calendarModes": {
+    "month": "ماه",
+    "byDay": "روزانه",
+    "byWeek": "هفتگی"
+  },
+  "subtaskFilters": {
+    "all": "همه",
+    "open": "فقط باز",
+    "parentStatus": "همان وضعیت والد"
+  },
+  "weekStart": {
+    "6": "شنبه",
+    "0": "یکشنبه",
+    "1": "دوشنبه"
+  },
+  "dateFields": {
+    "dueDate": "تاریخ سررسید",
+    "startDate": "تاریخ شروع"
+  },
+  "rows": {
+    "columns": "ستون‌ها",
+    "grouping": "گروه‌بندی",
+    "swimlanes": "Swimlane‌ها",
+    "subGrouping": "زیرگروه‌بندی",
+    "ordering": "ترتیب",
+    "ascending": "صعودی",
+    "descending": "نزولی",
+    "emptyColumns": "ستون‌های خالی",
+    "emptyGroups": "گروه‌های خالی",
+    "links": "پیوندها",
+    "separateCards": "به‌صورت کارت‌های جداگانه",
+    "separateRows": "به‌صورت ردیف‌های جداگانه",
+    "nestedInCard": "داخل کارت والد",
+    "nestedInRow": "داخل ردیف والد",
+    "subtasksCollapsed": "شروع به‌صورت جمع‌شده",
+    "subtaskFilter": "نمایش",
+    "groupsCollapsed": "شروع با گروه‌های جمع‌شده",
+    "placeBy": "قرارگیری بر اساس",
+    "mode": "نما",
+    "daysShown": "تعداد روزها",
+    "weeksShown": "تعداد هفته‌ها",
+    "splitByDay": "تفکیک بر اساس روز",
+    "weekStartsOn": "شروع هفته از",
+    "scale": "مقیاس",
+    "dragToReorder": "برای تغییر ترتیب بکشید",
+    "customField": "فیلد سفارشی",
+    "viewIcon": "آیکون نما"
+  },
+  "sections": {
+    "board": "برد",
+    "rows": "ردیف‌ها",
+    "show": "نمایش",
+    "subtasks": "زیرتسک‌ها",
+    "cardProperties": "ویژگی‌های کارت",
+    "columns": "ستون‌ها",
+    "dates": "تاریخ‌ها",
+    "properties": "ویژگی‌ها"
+  },
+  "layoutCommand": "چیدمان {layout}"
+}

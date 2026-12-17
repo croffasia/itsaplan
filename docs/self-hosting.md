@@ -32,9 +32,17 @@ On a machine with [Bun](https://bun.sh), the setup script generates them instead
 write the files: it prints `.env` and `apps/web/.env` for you to copy onto the server.
 
 That starts the whole stack: Postgres, RustFS, api, worker, bot, and web. The four services
-run from the images published on each release. `VERSION` in `.env` pins one release instead
-of the newest. The `migrate` service applies migrations before the api starts, and the first account you register
+run from the images published on each release. `VERSION` in `.env` pins a release instead
+of `latest` — an exact version (`1.12.0`), a minor line (`1.12`), or a major line (`1`).
+The `migrate` service applies migrations before the api starts, and the first account you register
 becomes the instance admin.
+
+For the Pro edition, start the stack with `docker compose -f docker-compose.pro.yml up -d`.
+It takes the same `.env` and runs the Pro images. Without a valid license they run as the core
+does; the license key is entered in god mode, under **License**. The project name and the
+volumes are those of `docker-compose.yml`, so an existing instance moves to Pro on the same
+data. [Fast Deploy](https://itsaplan.dev/pro#fast-deploy) in your Pro account installs this
+stack with Caddy for HTTPS on a new server in your Hetzner, Vultr or DigitalOcean account.
 
 `.env.example` documents every variable, including the optional ones: legal document URLs,
 passkey and cookie settings, telemetry opt-out, and worker tuning.
@@ -76,6 +84,65 @@ The OAuth redirect URIs that god mode shows include the path. An api on a differ
 registrable domain than the web app (`api.other.com`) does not work: the session cookie
 cannot be shared across sites.
 
+### Git webhooks on a private instance
+
+GitHub, GitLab, Gitea, Forgejo and Bitbucket deliver repository webhooks to
+`<API_URL>/webhooks/git/<id>`. When `API_URL` is reachable only over a VPN or a private
+network, expose that one route on a public hostname at the reverse proxy and set
+`GIT_WEBHOOK_BASE_URL` to its origin:
+
+```
+GIT_WEBHOOK_BASE_URL=https://hooks.example.com
+https://hooks.example.com/webhooks/git/*  ->  api:3000/webhooks/git/*
+```
+
+It changes only the payload URL: the settings page shows it, and the webhooks the instance
+manages through a provider connection are created with it. A connected repository's existing
+webhook is updated in place on the next reconcile: saving the provider token again, or
+regenerating the project's webhook secret. Deliveries are still authenticated by the
+project's secret. Auth, email links, the browser and MCP keep using `API_URL`.
+
+### Client IP
+
+The api rate-limits authentication per client address: sign-in, sign-up, password change and
+email change to 3 requests per 10 seconds, sign-in links (requesting and opening one) to 5 per
+minute, password reset and confirmation emails to 3 per minute. Change these numbers in god mode
+under **Authentication → Request limits**; each is at least 1. Each api replica counts on its
+own. It reads the address from `X-Forwarded-For` and takes it only when the header holds
+one address. When it finds no address it can use, every client shares one limit per route,
+and the api logs `Rate limiting could not determine a client IP` once.
+
+Caddy, Traefik, and ingress-nginx in its default configuration drop the `X-Forwarded-For` a
+client sends and write the address they see, so they need no setting. These setups do:
+
+- **nginx** writes no `X-Forwarded-For` unless told to. Set
+  `proxy_set_header X-Forwarded-For $remote_addr;`. The common
+  `$proxy_add_x_forwarded_for` appends the address to the one the client sent; with it, list
+  the nginx address in `TRUSTED_PROXIES`.
+- **Cloudflare** in front of the proxy: set `CLIENT_IP_HEADER=cf-connecting-ip`. Cloudflare
+  puts the client address in that header, and the proxy behind it sees only Cloudflare's.
+  The proxy must then accept connections from Cloudflare alone: a request sent to it directly
+  carries any value in that header.
+- **A chain of proxies that append**: list their addresses or CIDR ranges, comma-separated,
+  in `TRUSTED_PROXIES`. The chain is read from the right, the listed addresses are skipped,
+  and the first other one is the client.
+
+`CLIENT_IP_HEADER` names any header the proxy writes itself, such as `x-real-ip` when nginx
+sets `proxy_set_header X-Real-IP $remote_addr;`. A header the proxy passes on unchanged lets a
+client pick its own address: Caddy passes `X-Real-IP` on as the client sent it.
+
+A client that reaches the api without the proxy writes any of these headers itself.
+`docker-compose.yml` publishes the api on `API_PORT` of the host; keep that port closed to
+everything but the proxy.
+
+### API key rate limit
+
+One API key may send 1200 requests a minute. Each MCP message, such as a tool call, is one request. Change the limit
+in god mode under **General → API keys**; 0 turns it off. A key over the limit gets HTTP 429
+with a `Retry-After` header that says how many seconds remain in its minute. Each key has its
+own count, and with several api replicas each replica counts on its own. A new limit applies at
+once on the replica that saved it and within a minute on the others.
+
 ## Mail
 
 The instance sends password resets, address confirmations, sign-in links and invites through
@@ -95,6 +162,102 @@ and sends as the mailbox over XOAUTH2. An empty server is filled with
 
 Then paste the tenant ID, the client ID and the secret into the page and send a test. A
 refused token is reported as rejected credentials and is not retried.
+
+## Push notifications
+
+Members can get their notifications as Web Push, next to email, Telegram, Slack and Discord, in
+each browser they turn it on in: Chrome, Edge and Firefox, Safari on macOS, and Safari on iOS and
+iPadOS 16.4 or later once the app is added to the Home Screen. Push needs three variables, set on
+the api and on the worker:
+
+| Variable                     | Value                                                       |
+| ---------------------------- | ----------------------------------------------------------- |
+| `WEB_PUSH_VAPID_PUBLIC_KEY`  | from `bun run web-push:keys`                                |
+| `WEB_PUSH_VAPID_PRIVATE_KEY` | from `bun run web-push:keys`; a secret                      |
+| `WEB_PUSH_SUBJECT`           | a `mailto:` or `https:` contact the push services can reach |
+
+While any of them is unset, push is off and the app does not offer it. Generate the key pair
+once: a new pair ends every existing subscription, and members turn push on again in each
+browser. The worker sends to the browsers' push services (Google, Mozilla, Apple), so it needs
+outbound HTTPS. [docs/dev/web-push.md](dev/web-push.md) describes the whole path.
+
+## Slack notifications
+
+A Slack app sends notifications to members as direct messages. Each member connects their Slack
+account with Sign in with Slack.
+
+Configure the app for the instance:
+
+1. At [api.slack.com/apps](https://api.slack.com/apps), select **Create New App** → **From a
+   manifest**. Select your Slack workspace and paste the manifest below. Replace
+   `https://plan.example.com` with your `APP_URL`.
+2. Install the app to the Slack workspace.
+3. Copy the **Bot User OAuth Token** (`xoxb-…`) from **OAuth & Permissions**. Copy the **Client
+   ID** and the **Client Secret** from **Basic Information**.
+4. In god mode, open **Slack**. Paste the three values, set **Enabled** and save. Slack checks the
+   token when you save.
+
+```yaml
+display_information:
+  name: It's a Plan
+features:
+  bot_user:
+    display_name: It's a Plan
+    always_online: true
+  app_home:
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: true
+oauth_config:
+  redirect_urls:
+    - https://plan.example.com/slack/connect
+  scopes:
+    bot:
+      - chat:write
+settings:
+  token_rotation_enabled: false
+```
+
+Keep token rotation off. A rotated token expires after 12 hours.
+
+If the members of a workspace use a different Slack workspace, the workspace owner creates a
+separate app with the same steps. The owner pastes its values in the workspace settings →
+**Slack**.
+
+Members connect their Slack account in their notification settings, once for each Slack
+workspace.
+
+The Slack tools of an agent use a separate credential in **Integrations**. Each tool lists the
+bot scopes that it needs.
+
+## Discord notifications
+
+A Discord bot sends notifications to members as direct messages. Each member connects their
+Discord account in their notification settings. Discord delivers a direct message from a bot
+only to a person who shares a server with it, so the bot must be on your team's Discord server.
+
+Configure the application for the instance:
+
+1. At [discord.com/developers/applications](https://discord.com/developers/applications),
+   select **New Application**.
+2. On **Bot**, select **Reset Token** and copy the token.
+3. On **OAuth2**, copy the **Client Secret**. Under **Redirects**, add
+   `https://plan.example.com/discord/connect`. Replace `https://plan.example.com` with your
+   `APP_URL`.
+4. Add the bot to your Discord server: on **OAuth2** → **URL Generator**, select the `bot`
+   scope, open the generated address and choose the server. Direct messages need no
+   permissions.
+5. In god mode, open **Discord**. Paste the bot token and the client secret, set **Enabled**
+   and save. Discord checks both when you save.
+
+A member who shares no server with the bot, or who turned off direct messages from server
+members, gets no Discord notifications. Such a delivery fails and is not retried.
+
+A workspace owner can send through an application of their own: create it with the same steps
+and paste its values in the workspace settings → **Discord**.
+
+The Discord tools of an agent use a separate credential in **Integrations**: a bot token. Each
+tool lists the permissions the bot needs in the channel. To let the bot read what people
+write, turn on **Message Content Intent** on the **Bot** page.
 
 ## Single sign-on
 
@@ -150,10 +313,9 @@ provider decides which accounts are active, and god mode cannot deactivate or re
 Deactivating someone at the provider (`active: false`) keeps their teams and projects, but the
 account cannot sign in, and its sessions and API keys are refused until it is reactivated.
 Reactivating gives them the projects their groups grant. Deleting someone deletes the
-account. The delete is refused while they are the only owner of a project outside their own
-workspaces: deactivate them instead, or hand the project to another owner first. The instance
-owner is outside SCIM's reach, and a repeated create for an address the provider already
-linked answers "already exists" rather than overwriting the link.
+account, and the teams and projects they owned alone pass to the owner of their workspace. The
+instance owner is outside SCIM's reach, and a repeated create for an address the provider
+already linked answers "already exists" rather than overwriting the link.
 
 A pushed group grants nothing until you say what it is for: on the same page, open a group
 and add the projects its members should join, and the role they join on. A project belongs
@@ -170,6 +332,57 @@ payload embeds a `groups` attribute instead of being assigned through a separate
 push, and anyone who signs in through OIDC while their identity provider puts a `groups`
 claim on the token — set that up as a claim mapping on the OIDC client if the provider
 supports one. Either way, map the group the same way once it shows up.
+
+## Custom agent tools
+
+On the Team or Pro plan, the Pro stack runs agent tools written with
+[`@itsaplan/tools`](https://www.npmjs.com/package/@itsaplan/tools). To add them, open
+**Custom AI tools** in god mode, click **Upload**, pick a zip of their sources, then click
+**Turn on** for each. Each integration is listed as Offered.
+
+The api runs the integrations itself, as the user `bun`, which cannot read the api's secrets.
+They share the api's network, memory and processor. To run them in the `tools` service instead,
+which reaches neither the database nor the object store:
+
+1. In `.env`, set `COMPOSE_PROFILES=tools` and `CUSTOM_TOOLS_TOKEN`. Generate the token with
+   `openssl rand -hex 32`.
+2. Start the stack with `docker compose -f docker-compose.pro.yml up -d`.
+3. Optional: put integration builds in `./tools`, then click **Reload** in god mode.
+   `CUSTOM_TOOLS_PATH` in `.env` sets another folder.
+
+The runner installs the packages of uploaded sources from the npm registry, so the api, or the
+`tools` service, needs to reach it.
+
+The tools folder, the limits and the troubleshooting are in
+[Custom agent tools](https://itsaplan.dev/deploy/custom-tools).
+
+## External S3 storage
+
+The stack stores attachments in the bundled RustFS unless `S3_EXTERNAL_ENDPOINT` is set. To
+store them in an external S3-compatible store, such as AWS S3 or Cloudflare R2:
+
+1. Create a bucket in the store and an access key that can read and write it.
+2. Set these values in `.env`:
+
+   | Variable                                   | Value                                                                                    |
+   | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+   | `S3_EXTERNAL_ENDPOINT`                     | URL of the store, for example `https://s3.eu-central-1.amazonaws.com`                    |
+   | `S3_BUCKET`                                | name of the bucket                                                                       |
+   | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | the access key                                                                           |
+   | `S3_REGION`                                | region of the bucket, `us-east-1` by default                                             |
+   | `S3_FORCE_PATH_STYLE`                      | `false` for a store that serves only virtual-host-style buckets, such as Cloudflare R2   |
+
+3. Run `docker compose up -d`.
+4. Attach a file to an issue to check the store.
+
+The compose file does not pass `S3_ENDPOINT` from `.env` to the services: that value is the
+address for local development.
+
+### Limitations
+
+- Attachments uploaded to RustFS do not open after the switch. To keep them, copy the
+  objects of the RustFS bucket to the new bucket before step 3.
+- RustFS keeps running and stores no new files.
 
 ## Updating
 

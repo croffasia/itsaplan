@@ -1,70 +1,54 @@
 'use client';
 
-import { useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { Bot, Settings } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Settings } from 'lucide-react';
 import type { WorkspaceSummary } from '@/lib/api/endpoints/workspaces';
-import { cn } from '@/lib/utils';
-import { workspacePath } from '@/utils/paths';
-import { useWorkspaceSettingsSections } from '../../hooks/useWorkspaceSettingsSections';
-import type { WorkspaceSectionGroup } from '../../types/workspaceSection';
-import {
-  SectionNav,
-  sectionNavIdleClass,
-  sectionNavItemClass,
-  type SectionNavItem,
-} from '@/components/common/page/SectionNav';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { SectionNav, type SectionNavItem } from '@/components/common/page/SectionNav';
+import { useWorkspaceSectionLinks } from '../../hooks/useWorkspaceSectionLinks';
+import { isWorkspaceSettingsGroup } from '../../types/workspaceSection';
 
-// The overview sections at the top of the menu, then the settings folded into a group,
-// as the team menu folds its AI sections. With no overview to sit under there is nothing
-// to fold, and the settings are listed as they are.
+// The workspace's menu: the overview sections in their order, AI Team where its first
+// section is, and Settings below a divider. AI Team and Settings open on their first
+// section, and WorkspaceGroupRail lists all of theirs beside the menu.
 export default function WorkspaceSectionNav({ workspace }: { workspace: WorkspaceSummary }) {
   const t = useTranslations('teams.workspace');
-  const pathname = usePathname();
-  const sections = useWorkspaceSettingsSections(workspace);
-  const items = (group: WorkspaceSectionGroup): SectionNavItem[] =>
-    sections
-      .filter((section) => section.group === group)
-      .map(({ id, label, icon, badge }) => ({
-        id,
-        label,
-        icon,
-        badge,
-        href: workspacePath(workspace.id, id),
-      }));
-  const overview = items('overview');
-  const settings = items('settings');
-  const activeId = [...overview, ...settings].find((entry) => entry.href === pathname)?.id ?? null;
-  // Null until the user opens or closes the group themselves; until then it follows
-  // whichever section is open.
-  const [toggled, setToggled] = useState<boolean | null>(null);
-  const settingsOpen = toggled ?? settings.some((entry) => entry.id === activeId);
+  const tNav = useTranslations('nav');
+  const { sections, active } = useWorkspaceSectionLinks(workspace);
+  useDocumentTitle(titlePath(workspace.name, active?.label));
 
-  if (overview.length === 0) {
-    return <SectionNav sections={settings} activeId={activeId} label={workspace.name} />;
-  }
+  const firstAi = sections.find((section) => section.group === 'ai');
+  const firstSetting = sections.find((section) => isWorkspaceSettingsGroup(section.group));
+  const entries = sections.flatMap((section): SectionNavItem[] => {
+    if (section.group === 'overview') return [section];
+    if (section !== firstAi) return [];
+    return [{ id: 'ai', label: tNav('aiTeam'), icon: Bot, href: section.href, chevron: true }];
+  });
+  let activeId: string | null = null;
+  if (active?.group === 'overview') activeId = active.id;
+  else if (active?.group === 'ai') activeId = 'ai';
+  else if (active) activeId = 'settings';
 
   return (
-    <div className="space-y-0.5">
-      <SectionNav sections={overview} activeId={activeId} label={workspace.name} />
-      {settings.length > 0 && (
-        <Collapsible open={settingsOpen} onOpenChange={setToggled}>
-          <CollapsibleTrigger className={cn(sectionNavItemClass, sectionNavIdleClass)}>
-            <Settings className="size-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate">{t('settingsGroup')}</span>
-            <ChevronRight
-              className={cn(
-                'size-4 shrink-0 text-muted-foreground transition-transform duration-150',
-                settingsOpen && 'rotate-90',
-              )}
-            />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="ps-4">
-            <SectionNav sections={settings} activeId={activeId} label={t('settingsGroup')} />
-          </CollapsibleContent>
-        </Collapsible>
+    <div className="space-y-2">
+      <SectionNav sections={entries} activeId={activeId} label={workspace.name} />
+      {firstSetting && (
+        <>
+          <div className="mx-2 h-px bg-border" />
+          <SectionNav
+            sections={[
+              {
+                id: 'settings',
+                label: t('settingsGroup'),
+                icon: Settings,
+                href: firstSetting.href,
+                chevron: true,
+              },
+            ]}
+            activeId={activeId}
+            label={t('settingsGroup')}
+          />
+        </>
       )}
     </div>
   );

@@ -1,0 +1,189 @@
+{
+  "title": "Girişimler",
+  "newInitiative": "Yeni girişim",
+  "workspaceSubtitle": "{workspace} içinde görebildiğiniz girişimler",
+  "projectSubtitle": "{project} içindeki girişimler",
+  "notFound": "Girişim bulunamadı.",
+  "options": "Girişim seçenekleri",
+  "addFavorite": "Favorilere ekle",
+  "removeFavorite": "Favorilerden çıkar",
+  "showDescription": "Açıklamayı göster",
+  "noDescription": "Açıklama yok.",
+  "noOwner": "Sahip atanmamış",
+  "noLabels": "Etiket yok",
+  "startDate": "Başlangıç tarihi",
+  "targetDate": "Hedef tarih",
+  "activity": "Etkinlik",
+  "noActivity": "Henüz etkinlik yok.",
+  "emptyTitle": "Henüz girişim yok",
+  "emptyDescription": "Bir girişim, bir hedef altındaki ilgili işleri bir araya toplar.",
+  "emptyFilteredTitle": "Eşleşen girişim yok",
+  "emptyFilteredDescription": "Daha fazlasını görmek için filtreleri değiştirin ya da temizleyin.",
+  "showMore": "Daha fazla göster",
+  "global": {
+    "chip": "Genel",
+    "tooltipTitle": "Genel girişim",
+    "tooltipProjects": "{projects} projelerinden işler içerir.",
+    "tooltipNoProjects": "Henüz iş içermiyor."
+  },
+  "dates": {
+    "from": "{date} itibarıyla",
+    "target": "Hedef tarih",
+    "start": "Başlangıç tarihi",
+    "late": "{days, plural, other {# gün gecikti}}"
+  },
+  "team": {
+    "label": "Lider ekip",
+    "find": "Ekip bul",
+    "empty": "Ekip bulunamadı.",
+    "globalHint": "Tüm çalışma alanı",
+    "globalTooltip": "Tüm çalışma alanı onu görür. Genel girişimler iznine sahip roller onu değiştirebilir.",
+    "hint": "Lider ekip bu girişimi görür ve düzenler."
+  },
+  "detailTabs": {
+    "overview": "Genel Bakış",
+    "progress": "İlerleme",
+    "issues": "İşler"
+  },
+  "issuesEmpty": {
+    "title": "Henüz iş yok",
+    "description": "Bu girişimi ilerleten işleri ekleyin.",
+    "add": "İş ekle",
+    "pickTitle": "Girişime iş ekle",
+    "prompt": "Eklenecek işleri arayın…",
+    "addExisting": "Mevcut iş ekle"
+  },
+  "columns": {
+    "name": "Ad",
+    "priority": "Öncelik",
+    "owner": "Sahip",
+    "progress": "İlerleme",
+    "health": "Sağlık Durumu",
+    "team": "Ekip",
+    "dates": "Tarihler",
+    "status": "Durum",
+    "labels": "Etiketler"
+  },
+  "status": {
+    "proposed": "Önerilen",
+    "planned": "Planlanan",
+    "active": "Aktif",
+    "completed": "Tamamlanan",
+    "canceled": "İptal Edilen"
+  },
+  "stateGroups": {
+    "backlog": "İş Havuzu",
+    "unstarted": "Yapılacak",
+    "started": "Devam Ediyor",
+    "completed": "Tamamlandı",
+    "canceled": "İptal Edildi"
+  },
+  "health": {
+    "on_track": "Yolunda",
+    "at_risk": "Risk altında",
+    "off_track": "Gecikmede",
+    "unknown": "Güncelleme yok"
+  },
+  "healthInfo": {
+    "trigger": "Sağlık durumu nasıl hesaplanır?",
+    "title": "Sağlık Durumu",
+    "description": "Tamamlanan işi geçen süreyle karşılaştırır. Otomatik olarak güncellenir.",
+    "legend": {
+      "on_track": "İlerleme planlanan takvime uygun gidiyor.",
+      "at_risk": "İlerleme takvimin biraz gerisinde kalıyor.",
+      "off_track": "İşler belirgin şekilde geride veya hedef tarih aşıldı.",
+      "unknown": "Yeterli veri yok: Henüz iş veya hedef tarih tanımlanmamış."
+    },
+    "howCalculated": "Nasıl hesaplanır?",
+    "workDone": "Tamamlanan iş",
+    "timeElapsed": "Geçen süre",
+    "trail": "İşin süreden sapma oranı",
+    "trailOnTrack": "%10'a kadar geride",
+    "trailAtRisk": "%10-25 arası geride",
+    "trailOffTrack": "%25'ten fazla geride"
+  },
+  "form": {
+    "titlePlaceholder": "3. Çeyrek Lansmanı",
+    "descriptionPlaceholder": "Bu girişim ne hakkında?",
+    "create": "Girişim oluştur",
+    "creating": "Oluşturuluyor…",
+    "editTitle": "Girişimi düzenle",
+    "save": "Değişiklikleri kaydet",
+    "name": "Ad",
+    "description": "Açıklama"
+  },
+  "select": {
+    "label": "Girişim",
+    "search": "Girişime bağla…",
+    "empty": "Girişim yok.",
+    "none": "Girişim yok",
+    "create": "Girişim oluştur",
+    "recent": "Son kullanılanlar",
+    "noMatches": "Girişim bulunamadı."
+  },
+  "feed": {
+    "system": "Sistem",
+    "createdInitiative": "girişimi oluşturdu",
+    "renamed": "başlığı “{title}” olarak değiştirdi",
+    "descriptionUpdated": "açıklamayı güncelledi",
+    "descriptionCleared": "açıklamayı temizledi",
+    "statusSet": "durumu {status} yaptı",
+    "prioritySet": "önceliği {priority} yaptı",
+    "priorityRemoved": "önceliği kaldırdı",
+    "ownerSet": "sahibi {name} olarak atadı",
+    "ownerRemoved": "sahip {name} kişisini kaldırdı",
+    "targetDateSet": "hedef tarihi {date} yaptı",
+    "targetDateRemoved": "hedef tarihi kaldırdı",
+    "startDateSet": "başlangıç tarihini {date} yaptı",
+    "startDateRemoved": "başlangıç tarihini kaldırdı",
+    "teamSet": "lider ekibi {team} olarak ayarladı",
+    "teamRemoved": "girişimi genel yaptı"
+  },
+  "attachments": {
+    "title": "Ekler",
+    "add": "Ekle",
+    "uploading": "Yükleniyor…",
+    "empty": "Henüz ek yok.",
+    "emptyHint": "Dosyaları buraya bırakın veya yüklemek için Ekle butonunu kullanın.",
+    "dropToUpload": "Yüklemek için dosyaları bırakın",
+    "uploadFailed": "Yükleme başarısız",
+    "open": "{name} dosyasını aç",
+    "download": "İndir",
+    "downloadFile": "{name} dosyasını indir",
+    "deleteFile": "{name} dosyasını sil",
+    "deleteTitle": "Eki sil",
+    "deleteConfirmation": "{name} silinsin mi? Açıklamada gömülü olduğu her yerden de kaldırılacaktır. Bu işlem geri alınamaz."
+  },
+  "documents": {
+    "title": "Belgeler",
+    "add": "Belge bağla",
+    "empty": "Henüz bağlı belge yok.",
+    "loadFailed": "Bağlı belgeler yüklenemedi. Tekrar deneyin.",
+    "untitled": "Başlıksız",
+    "remove": "{title} bağlantısını kaldır"
+  },
+  "report": {
+    "byState": "Duruma göre",
+    "ofScope": "/ {scope}",
+    "pace": "Tempo",
+    "perWeek": "haftada, son {days} gün",
+    "doneBy": "Tahmini bitiş",
+    "atPace": "mevcut tempoyla",
+    "afterTarget": "hedeften {days} gün sonra",
+    "beforeTarget": "hedeften {days} gün önce",
+    "onTarget": "hedef tarihte",
+    "noForecast": "son {days} günde hiçbir iş tamamlanmadı",
+    "projection": "Mevcut tempoyla",
+    "band": "Olası aralık: {from} – {to}",
+    "target": "Hedef",
+    "targetOn": "Hedef: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup Grafiği: {scope} içinden {done} tamamlandı, kalanı mevcut tempoyla {date} tarihinde",
+      "none": "Burnup Grafiği: {scope} içinden {done} tamamlandı"
+    },
+    "emptyTitle": "Henüz iş yok",
+    "emptyDescription": "Gidişatını görmek için bu girişime iş bağlayın.",
+    "inProgress": "Devam ediyor · {count}"
+  },
+  "searchPlaceholder": "Girişimlerde ara…"
+}

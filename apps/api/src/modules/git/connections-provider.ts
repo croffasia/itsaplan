@@ -1,9 +1,18 @@
+import { instanceName } from '@repo/auth';
 import { HttpError } from '#shared/lib';
 import { assertPublicHttpUrl, pinnedFetch } from '#shared/net';
-import { pipelineStatus } from './providers';
-import type { PipelineEvent, PullRequestEvent, PullRequestState } from './providers';
+import {
+  PROVIDER_LABEL,
+  githubIssueSnapshot,
+  gitlabIssueSnapshot,
+  pipelineStatus,
+} from './providers';
+import type { IssueSnapshot, PipelineEvent, PullRequestEvent, PullRequestState } from './providers';
 
 export type GitProvider = 'github' | 'gitlab' | 'gitea' | 'forgejo' | 'bitbucket';
+
+export const DEVELOPMENT_PROVIDERS = ['github', 'gitlab', 'gitea', 'forgejo'] as const;
+export type DevelopmentProvider = (typeof DEVELOPMENT_PROVIDERS)[number];
 
 export interface ProviderRepository {
   externalId: string;
@@ -22,6 +31,9 @@ export interface ProviderConnectionInput {
   provider: GitProvider;
   baseUrl: string;
   token: string;
+  // The Bitbucket workspace of an access token. Such a token belongs to a workspace,
+  // project or repository, not to a user, so Bitbucket refuses it every /user route.
+  workspace?: string | null;
 }
 
 export interface ProviderPullRequest {
@@ -136,14 +148,6 @@ function providerHeaders(provider: GitProvider, token: string): Headers {
   return headers;
 }
 
-const PROVIDER_LABEL: Record<GitProvider, string> = {
-  github: 'GitHub',
-  gitlab: 'GitLab',
-  gitea: 'Gitea',
-  forgejo: 'Forgejo',
-  bitbucket: 'Bitbucket',
-};
-
 export function providerErrorMessage(
   provider: GitProvider,
   status: number,
@@ -173,8 +177,10 @@ export function providerErrorMessage(
   if (status === 404) {
     return `${label} could not find this repository, or the token cannot access it.`;
   }
-  if (status === 422) {
-    return `${label} rejected the webhook configuration. Check repository permissions and existing hooks.`;
+  if (status === 400 || status === 422) {
+    return message
+      ? `${label} rejected the request: ${message}`
+      : `${label} rejected the webhook configuration. Check repository permissions and existing hooks.`;
   }
   return `${label} request failed with status ${status}.`;
 }
@@ -182,10 +188,11 @@ export function providerErrorMessage(
 async function providerRequest(
   input: ProviderConnectionInput,
   path: string,
-  init: RequestInit = {},
+  init: RequestInit & { allowMissing?: boolean; allowForbidden?: boolean; accept?: string } = {},
 ): Promise<Response> {
   const headers = providerHeaders(input.provider, input.token);
   if (init.body !== undefined) headers.set('content-type', 'application/json');
+  if (init.accept) headers.set('accept', init.accept);
   let response: Response;
   try {
     response = await pinnedFetch(`${apiBase(input.provider, input.baseUrl)}${path}`, {
@@ -201,15 +208,32 @@ async function providerRequest(
       `${PROVIDER_LABEL[input.provider]} could not be reached. Check the provider URL and network access.`,
     );
   }
-  const missingDelete = init.method === 'DELETE' && response.status === 404;
-  if (!response.ok && !missingDelete) {
+  const missing = response.status === 404 && (init.method === 'DELETE' || init.allowMissing);
+  const forbidden = response.status === 403 && init.allowForbidden;
+  if (!response.ok && !missing && !forbidden) {
     const body = record(
       await response
         .clone()
         .json()
         .catch(() => null),
     );
-    const message = text(body?.message) ?? text(body?.error_description) ?? text(body?.error) ?? '';
+    // GitHub answers a 422 with "Validation Failed" and gives the reason only in `errors`.
+    const reasons = (Array.isArray(body?.errors) ? body.errors : []).map(
+      (item: unknown) =>
+        text(item) ??
+        text(record(item)?.message) ??
+        [record(item)?.resource, record(item)?.field, record(item)?.code].filter(text).join(' '),
+    );
+    const message = [
+      text(body?.message) ??
+        text(body?.error_description) ??
+        text(body?.error) ??
+        // Bitbucket: { "type": "error", "error": { "message": "..." } }
+        text(record(body?.error)?.message),
+      ...reasons,
+    ]
+      .filter(Boolean)
+      .join(': ');
     const actionable = [401, 403, 404, 422].includes(response.status);
     throw new HttpError(
       actionable ? 400 : 502,
@@ -224,25 +248,80 @@ async function providerRequest(
   return response;
 }
 
-export async function getProviderAccount(input: ProviderConnectionInput): Promise<string> {
-  const response = await providerRequest(input, '/user');
-  const body = record(await response.json());
-  const login =
-    input.provider === 'bitbucket'
-      ? (text(body?.nickname) ?? text(body?.username) ?? text(body?.display_name))
-      : text(body?.[input.provider === 'gitlab' ? 'username' : 'login']);
-  if (!login) throw new HttpError(502, `${input.provider} returned an invalid account`);
-  return login;
+export interface ProviderProfile {
+  // The account's id on the host. A login can pass to someone else after a rename; the
+  // id cannot.
+  id: string;
+  login: string;
+  name: string | null;
+  avatarUrl: string | null;
 }
 
+// The Bitbucket account a token signs in as. A connection with an access token is named
+// after its workspace, once the token has read the workspace's repositories.
+async function getBitbucketProfile(input: ProviderConnectionInput): Promise<ProviderProfile> {
+  if (input.workspace) {
+    const response = await providerRequest(
+      input,
+      `/repositories/${encodeURIComponent(input.workspace)}?pagelen=1`,
+      { allowMissing: true },
+    );
+    if (response.status === 404) {
+      throw new HttpError(400, `Bitbucket has no workspace "${input.workspace}".`);
+    }
+    return { id: input.workspace, login: input.workspace, name: null, avatarUrl: null };
+  }
+  const response = await providerRequest(input, '/user', { allowForbidden: true });
+  if (response.status === 403) {
+    throw new HttpError(
+      400,
+      'Bitbucket did not return the account of this token. An API token needs the ' +
+        'read:user:bitbucket scope. For an access token, enter its workspace.',
+    );
+  }
+  const body = record(await response.json());
+  const id = text(body?.uuid);
+  const login = text(body?.nickname) ?? text(body?.username) ?? text(body?.display_name);
+  if (!id || !login) throw new HttpError(502, 'bitbucket returned an invalid account');
+  return {
+    id,
+    login,
+    name: text(body?.display_name),
+    avatarUrl: httpUrl(record(record(body?.links)?.avatar)?.href),
+  };
+}
+
+// The account a token signs in as.
+export async function getProviderProfile(input: ProviderConnectionInput): Promise<ProviderProfile> {
+  if (input.provider === 'bitbucket') return getBitbucketProfile(input);
+  const response = await providerRequest(input, '/user');
+  const body = record(await response.json());
+  const id = numericId(body);
+  const login = text(body?.[input.provider === 'gitlab' ? 'username' : 'login']);
+  if (!id || !login) throw new HttpError(502, `${input.provider} returned an invalid account`);
+  return {
+    id,
+    login,
+    name: text(
+      body?.[input.provider === 'gitlab' || input.provider === 'github' ? 'name' : 'full_name'],
+    ),
+    avatarUrl: httpUrl(body?.avatar_url),
+  };
+}
+
+// A GitHub, Gitea or Forgejo repository whose webhooks the token manages.
 export function githubRepository(value: unknown): ProviderRepository | null {
+  if (!bool(record(record(value)?.permissions)?.admin)) return null;
+  return readableRepository(value);
+}
+
+// A GitHub, Gitea or Forgejo repository the token reaches, whatever its rights there.
+function readableRepository(value: unknown): ProviderRepository | null {
   const row = record(value);
   const id = row?.id;
   const fullName = text(row?.full_name);
   const webUrl = httpUrl(row?.html_url);
-  const permissions = record(row?.permissions);
   if ((typeof id !== 'number' && typeof id !== 'string') || !fullName || !webUrl) return null;
-  if (!bool(permissions?.admin)) return null;
   const defaultBranch = text(row?.default_branch);
   return {
     externalId: String(id),
@@ -285,12 +364,45 @@ export function bitbucketRepository(value: unknown): ProviderRepository | null {
   return { externalId: fullName, fullName, webUrl, private: row?.is_private !== false };
 }
 
+// An access token has no role of its own in a repository, so its list is every
+// repository of the workspace the token reads.
+async function listBitbucketWorkspaceRepositories(
+  input: ProviderConnectionInput,
+  workspace: string,
+  page: number,
+  search: string,
+  perPage: number,
+): Promise<ProviderRepositoryPage> {
+  const params = new URLSearchParams({
+    pagelen: String(perPage),
+    page: String(page),
+    sort: 'full_name',
+  });
+  const needle = search.replace(/["\\]/g, '');
+  if (needle) params.set('q', `full_name ~ "${needle}"`);
+  const response = await providerRequest(
+    input,
+    `/repositories/${encodeURIComponent(workspace)}?${params}`,
+  );
+  const body = record(await response.json());
+  if (!Array.isArray(body?.values))
+    throw new HttpError(502, 'bitbucket returned an invalid repository list');
+  return {
+    repositories: body.values
+      .map(bitbucketRepository)
+      .filter((repo): repo is ProviderRepository => repo !== null),
+    nextPage: text(body.next) !== null ? page + 1 : null,
+  };
+}
+
 async function listBitbucketRepositories(
   input: ProviderConnectionInput,
   page: number,
   search: string,
   perPage: number,
 ): Promise<ProviderRepositoryPage> {
+  if (input.workspace)
+    return listBitbucketWorkspaceRepositories(input, input.workspace, page, search, perPage);
   const workspacesResponse = await providerRequest(input, '/user/workspaces?pagelen=100');
   const workspaceRows = record(await workspacesResponse.json())?.values;
   if (!Array.isArray(workspaceRows))
@@ -303,11 +415,7 @@ async function listBitbucketRepositories(
     let permissionPage = 1;
     let hasNext = true;
     while (hasNext && permissionPage <= 10) {
-      const params = new URLSearchParams({
-        pagelen: '100',
-        page: String(permissionPage),
-        q: 'permission="admin"',
-      });
+      const params = new URLSearchParams({ pagelen: '100', page: String(permissionPage) });
       const response = await providerRequest(
         input,
         `/user/workspaces/${encodeURIComponent(slug)}/permissions/repositories?${params}`,
@@ -316,8 +424,11 @@ async function listBitbucketRepositories(
       const values = body?.values;
       if (!Array.isArray(values))
         throw new HttpError(502, 'bitbucket returned an invalid repository permission list');
+      // Filtered here: Bitbucket's q=permission="admin" leaves out admin rights that come
+      // from a project or the workspace, while each value still reports them.
       repositories.push(
         ...values
+          .filter((item) => record(item)?.permission === 'admin')
           .map((item) => bitbucketRepository(record(item)?.repository))
           .filter((repo): repo is ProviderRepository => repo !== null),
       );
@@ -338,10 +449,14 @@ async function listBitbucketRepositories(
   };
 }
 
+// `reach` picks the repositories: `admin` those whose webhooks the token manages, `any`
+// every one it can read. Bitbucket is listed only by `admin`: no account of a member
+// is on Bitbucket.
 export async function listProviderRepositories(
   input: ProviderConnectionInput,
   page: number,
   search: string,
+  reach: 'admin' | 'any' = 'admin',
 ): Promise<ProviderRepositoryPage> {
   const perPage = 30;
   if (input.provider === 'bitbucket')
@@ -350,7 +465,8 @@ export async function listProviderRepositories(
   if (input.provider === 'gitlab') {
     params.set('per_page', String(perPage));
     params.set('membership', 'true');
-    params.set('min_access_level', '40');
+    // 40 is Maintainer, the least that manages webhooks; 10 is Guest.
+    params.set('min_access_level', reach === 'admin' ? '40' : '10');
     params.set('simple', 'true');
     params.set('order_by', 'last_activity_at');
     params.set('sort', 'desc');
@@ -370,12 +486,8 @@ export async function listProviderRepositories(
   const body = responseBody;
   if (!Array.isArray(body))
     throw new HttpError(502, `${input.provider} returned an invalid repository list`);
-  const map =
-    input.provider === 'github'
-      ? githubRepository
-      : input.provider === 'gitlab'
-        ? gitlabRepository
-        : giteaRepository;
+  let map = gitlabRepository;
+  if (input.provider !== 'gitlab') map = reach === 'admin' ? githubRepository : readableRepository;
   let repositories = body.map(map).filter((repo): repo is ProviderRepository => repo !== null);
   if (
     (input.provider === 'github' || input.provider === 'gitea' || input.provider === 'forgejo') &&
@@ -384,13 +496,7 @@ export async function listProviderRepositories(
     const needle = search.toLowerCase();
     repositories = repositories.filter((repo) => repo.fullName.toLowerCase().includes(needle));
   }
-  const providerNext = response.headers.get('x-next-page');
-  const nextPage = providerNext
-    ? Number(providerNext) || null
-    : body.length === perPage
-      ? page + 1
-      : null;
-  return { repositories, nextPage };
+  return { repositories, nextPage: nextPageNumber(response, page, body.length, perPage) };
 }
 
 export async function getProviderRepository(
@@ -548,9 +654,51 @@ function githubWorkflowRun(
   };
 }
 
-function ensureDevelopmentProvider(provider: GitProvider): asserts provider is 'github' | 'gitlab' {
-  if (provider !== 'github' && provider !== 'gitlab')
-    throw new HttpError(400, 'Creating and linking pull requests supports GitHub and GitLab');
+export function ensureDevelopmentProvider(
+  provider: string,
+): asserts provider is DevelopmentProvider {
+  if (!(DEVELOPMENT_PROVIDERS as readonly string[]).includes(provider))
+    throw new HttpError(
+      400,
+      'Creating and linking pull requests supports GitHub, GitLab, Gitea and Forgejo',
+    );
+}
+
+// A Forgejo server labels its webhook deliveries 'forgejo' even on a connection saved as
+// Gitea, and a development link is matched to later deliveries by that label. Only Forgejo
+// serves this route and Gitea answers 404. Any other answer, such as a proxy refusing the
+// path, keeps the provider the connection was saved as.
+export async function resolveLinkProvider(
+  input: ProviderConnectionInput & { provider: DevelopmentProvider },
+): Promise<DevelopmentProvider> {
+  if (input.provider !== 'gitea' && input.provider !== 'forgejo') return input.provider;
+  const response = await pinnedFetch(`${input.baseUrl}/api/forgejo/v1/version`, {
+    headers: providerHeaders(input.provider, input.token),
+    timeoutMs: 15_000,
+  }).catch(() => null);
+  if (response?.ok) return 'forgejo';
+  if (response?.status === 404) return 'gitea';
+  return input.provider;
+}
+
+// Gitea and Forgejo cap the page size on the server and name the next page only in the
+// Link header, so a page shorter than requested is not always the last one.
+function nextPageNumber(
+  response: Response,
+  page: number,
+  count: number,
+  perPage: number,
+): number | null {
+  // A next page that does not advance would repeat pages forever.
+  const providerNext = Number(response.headers.get('x-next-page'));
+  if (providerNext) return providerNext > page ? providerNext : null;
+  const link = response.headers.get('link');
+  if (link) return link.includes('rel="next"') ? page + 1 : null;
+  return count === perPage ? page + 1 : null;
+}
+
+function pageSizeParam(provider: DevelopmentProvider): 'limit' | 'per_page' {
+  return provider === 'gitea' || provider === 'forgejo' ? 'limit' : 'per_page';
 }
 
 export async function listProviderPullRequests(
@@ -563,39 +711,34 @@ export async function listProviderPullRequests(
   const perPage = 50;
   const params = new URLSearchParams({
     page: String(page),
-    per_page: String(perPage),
+    [pageSizeParam(input.provider)]: String(perPage),
   });
-  if (input.provider === 'github') {
-    params.set('state', state);
-    params.set('sort', 'updated');
-    params.set('direction', 'desc');
-  } else {
+  if (input.provider === 'gitlab') {
     params.set('scope', 'all');
     params.set('state', state === 'open' ? 'opened' : 'all');
     params.set('order_by', 'updated_at');
     params.set('sort', 'desc');
+  } else if (input.provider === 'github') {
+    params.set('state', state);
+    params.set('sort', 'updated');
+    params.set('direction', 'desc');
+  } else {
+    params.set('state', state);
+    params.set('sort', 'recentupdate');
   }
   const path =
-    input.provider === 'github'
-      ? `${githubRepoPath(repository.fullName)}/pulls?${params}`
-      : `/projects/${encodeURIComponent(repository.externalId)}/merge_requests?${params}`;
+    input.provider === 'gitlab'
+      ? `/projects/${encodeURIComponent(repository.externalId)}/merge_requests?${params}`
+      : `${githubRepoPath(repository.fullName)}/pulls?${params}`;
   const response = await providerRequest(input, path);
   const body: unknown = await response.json();
   if (!Array.isArray(body))
     throw new HttpError(502, `${input.provider} returned an invalid pull request list`);
-  const normalize = input.provider === 'github' ? githubPullRequest : gitlabPullRequest;
+  const normalize = input.provider === 'gitlab' ? gitlabPullRequest : githubPullRequest;
   const pullRequests = body
     .map(normalize)
     .filter((pullRequest): pullRequest is ProviderPullRequest => pullRequest !== null);
-  const providerNext = response.headers.get('x-next-page');
-  return {
-    pullRequests,
-    nextPage: providerNext
-      ? Number(providerNext) || null
-      : body.length === perPage
-        ? page + 1
-        : null,
-  };
+  return { pullRequests, nextPage: nextPageNumber(response, page, body.length, perPage) };
 }
 
 export async function getProviderPullRequest(
@@ -606,20 +749,21 @@ export async function getProviderPullRequest(
   ensureDevelopmentProvider(input.provider);
   const currentRepository = await getProviderRepository(input, repository.externalId);
   const path =
-    input.provider === 'github'
-      ? `${githubRepoPath(repository.fullName)}/pulls/${number}`
-      : `/projects/${encodeURIComponent(repository.externalId)}/merge_requests/${number}`;
+    input.provider === 'gitlab'
+      ? `/projects/${encodeURIComponent(repository.externalId)}/merge_requests/${number}`
+      : `${githubRepoPath(repository.fullName)}/pulls/${number}`;
   const response = await providerRequest(input, path);
   const body = record(await response.json());
   if (!body) throw new HttpError(502, `${input.provider} returned an invalid pull request`);
   const pullRequest =
-    input.provider === 'github' ? githubPullRequest(body) : gitlabPullRequest(body);
+    input.provider === 'gitlab' ? gitlabPullRequest(body) : githubPullRequest(body);
   if (!pullRequest) throw new HttpError(502, `${input.provider} returned an invalid pull request`);
 
+  // No CI status for Gitea and Forgejo: their webhooks are not subscribed to it either.
   let run: PipelineEvent | null = null;
   if (input.provider === 'gitlab') {
     run = gitlabPipeline(body.head_pipeline, currentRepository, pullRequest);
-  } else if (pullRequest.headSha) {
+  } else if (input.provider === 'github' && pullRequest.headSha) {
     try {
       const params = new URLSearchParams({ head_sha: pullRequest.headSha, per_page: '1' });
       const runsResponse = await providerRequest(
@@ -647,11 +791,14 @@ export async function listProviderBranches(
   ensureDevelopmentProvider(input.provider);
   const perPage = 100;
   const currentRepository = await getProviderRepository(input, repository.externalId);
-  const params = new URLSearchParams({ page: String(page), per_page: String(perPage) });
+  const params = new URLSearchParams({
+    page: String(page),
+    [pageSizeParam(input.provider)]: String(perPage),
+  });
   const path =
-    input.provider === 'github'
-      ? `${githubRepoPath(repository.fullName)}/branches?${params}`
-      : `/projects/${encodeURIComponent(repository.externalId)}/repository/branches?${params}`;
+    input.provider === 'gitlab'
+      ? `/projects/${encodeURIComponent(repository.externalId)}/repository/branches?${params}`
+      : `${githubRepoPath(repository.fullName)}/branches?${params}`;
   const response = await providerRequest(input, path);
   const body: unknown = await response.json();
   if (!Array.isArray(body))
@@ -659,16 +806,18 @@ export async function listProviderBranches(
   const branches = body
     .map((item) => text(record(item)?.name))
     .filter((name): name is string => name !== null);
-  const providerNext = response.headers.get('x-next-page');
   return {
     branches,
     defaultBranch: currentRepository.defaultBranch ?? null,
-    nextPage: providerNext
-      ? Number(providerNext) || null
-      : body.length === perPage
-        ? page + 1
-        : null,
+    nextPage: nextPageNumber(response, page, body.length, perPage),
   };
+}
+
+function draftTitle(provider: DevelopmentProvider, title: string): string {
+  if (provider === 'github') return title;
+  if (provider === 'gitlab') return /^(draft:|wip:)/i.test(title) ? title : `Draft: ${title}`;
+  // Gitea and Forgejo have no draft flag on create; these are their default draft prefixes.
+  return /^(wip:|\[wip\])/i.test(title) ? title : `WIP: ${title}`;
 }
 
 export async function createProviderPullRequest(
@@ -678,29 +827,27 @@ export async function createProviderPullRequest(
 ): Promise<ProviderPullRequestDetails> {
   ensureDevelopmentProvider(input.provider);
   const path =
-    input.provider === 'github'
-      ? `${githubRepoPath(repository.fullName)}/pulls`
-      : `/projects/${encodeURIComponent(repository.externalId)}/merge_requests`;
-  const title =
-    input.provider === 'gitlab' && values.draft && !/^(draft:|wip:)/i.test(values.title)
-      ? `Draft: ${values.title}`
-      : values.title;
+    input.provider === 'gitlab'
+      ? `/projects/${encodeURIComponent(repository.externalId)}/merge_requests`
+      : `${githubRepoPath(repository.fullName)}/pulls`;
+  const title = values.draft ? draftTitle(input.provider, values.title) : values.title;
   const body =
-    input.provider === 'github'
+    input.provider === 'gitlab'
       ? {
-          title,
-          body: values.description,
-          head: values.sourceBranch,
-          base: values.targetBranch,
-          draft: values.draft,
-          maintainer_can_modify: true,
-        }
-      : {
           title,
           description: values.description,
           source_branch: values.sourceBranch,
           target_branch: values.targetBranch,
           allow_collaboration: true,
+        }
+      : {
+          title,
+          body: values.description,
+          head: values.sourceBranch,
+          base: values.targetBranch,
+          ...(input.provider === 'github'
+            ? { draft: values.draft, maintainer_can_modify: true }
+            : {}),
         };
   const response = await providerRequest(input, path, {
     method: 'POST',
@@ -709,7 +856,7 @@ export async function createProviderPullRequest(
   const created = record(await response.json());
   if (!created) throw new HttpError(502, `${input.provider} returned an invalid pull request`);
   const pullRequest =
-    input.provider === 'github' ? githubPullRequest(created) : gitlabPullRequest(created);
+    input.provider === 'gitlab' ? gitlabPullRequest(created) : githubPullRequest(created);
   if (!pullRequest) throw new HttpError(502, `${input.provider} returned an invalid pull request`);
   return {
     pullRequest,
@@ -721,81 +868,79 @@ export async function createProviderPullRequest(
   };
 }
 
-export async function installProviderWebhook(
-  input: ProviderConnectionInput,
+interface ProviderWebhookApi {
+  hooksPath: string;
+  listQuery: string;
+  updateMethod: 'PATCH' | 'PUT';
+  hooks(body: unknown): unknown[];
+  url(hook: Record<string, unknown> | null): string | null;
+  id(hook: Record<string, unknown> | null): string | null;
+  body(create: boolean): unknown;
+}
+
+function numericId(row: Record<string, unknown> | null): string | null {
+  const id = row?.id;
+  return typeof id === 'number' || typeof id === 'string' ? String(id) : null;
+}
+
+// `issueEvents` adds the issue and comment events a repository with issue sync needs.
+function providerWebhookApi(
+  provider: GitProvider,
   repository: ProviderRepository,
   payloadUrl: string,
   secret: string,
-): Promise<string> {
-  if (input.provider === 'gitlab') {
-    const hooksPath = `/projects/${encodeURIComponent(repository.externalId)}/hooks`;
-    const hooksResponse = await providerRequest(input, `${hooksPath}?per_page=100`);
-    const hooks: unknown = await hooksResponse.json();
-    const existing = Array.isArray(hooks)
-      ? hooks.map(record).find((hook) => text(hook?.url) === payloadUrl)
-      : undefined;
-    const existingId = existing?.id;
-    const path =
-      typeof existingId === 'number' || typeof existingId === 'string'
-        ? `${hooksPath}/${encodeURIComponent(String(existingId))}`
-        : hooksPath;
-    const response = await providerRequest(input, path, {
-      method: existing ? 'PUT' : 'POST',
-      body: JSON.stringify({
+  issueEvents: boolean,
+  name: string,
+): ProviderWebhookApi {
+  const issueHooks = issueEvents ? ['issues', 'issue_comment'] : [];
+  const arrayBody = (body: unknown) => (Array.isArray(body) ? body : []);
+  const configUrl = (hook: Record<string, unknown> | null) => text(record(hook?.config)?.url);
+  if (provider === 'gitlab') {
+    return {
+      hooksPath: `/projects/${encodeURIComponent(repository.externalId)}/hooks`,
+      listQuery: '?per_page=100',
+      updateMethod: 'PUT',
+      hooks: arrayBody,
+      url: (hook) => text(hook?.url),
+      id: numericId,
+      body: () => ({
         url: payloadUrl,
         token: secret,
         merge_requests_events: true,
         pipeline_events: true,
         push_events: true,
+        issues_events: issueEvents,
+        note_events: issueEvents,
         enable_ssl_verification: true,
       }),
-    });
-    const id = record(await response.json())?.id;
-    if (typeof id !== 'number' && typeof id !== 'string')
-      throw new HttpError(502, 'GitLab returned an invalid webhook');
-    return String(id);
+    };
   }
-
-  if (input.provider === 'gitea' || input.provider === 'forgejo') {
-    const hooksPath = `${githubRepoPath(repository.fullName)}/hooks`;
-    const hooksResponse = await providerRequest(input, `${hooksPath}?limit=100`);
-    const hooks: unknown = await hooksResponse.json();
-    const existing = Array.isArray(hooks)
-      ? hooks.map(record).find((hook) => text(record(hook?.config)?.url) === payloadUrl)
-      : undefined;
-    const existingId = existing?.id;
-    const path =
-      typeof existingId === 'number' || typeof existingId === 'string'
-        ? `${hooksPath}/${encodeURIComponent(String(existingId))}`
-        : hooksPath;
-    const response = await providerRequest(input, path, {
-      method: existing ? 'PATCH' : 'POST',
-      body: JSON.stringify({
-        ...(existing ? {} : { type: 'gitea' }),
+  if (provider === 'gitea' || provider === 'forgejo') {
+    return {
+      hooksPath: `${githubRepoPath(repository.fullName)}/hooks`,
+      listQuery: '?limit=100',
+      updateMethod: 'PATCH',
+      hooks: arrayBody,
+      url: configUrl,
+      id: numericId,
+      body: (create) => ({
+        ...(create ? { type: 'gitea' } : {}),
         active: true,
-        events: ['pull_request', 'create', 'delete'],
+        events: ['pull_request', 'create', 'delete', ...issueHooks],
         config: { url: payloadUrl, content_type: 'json', secret },
       }),
-    });
-    const id = record(await response.json())?.id;
-    if (typeof id !== 'number' && typeof id !== 'string')
-      throw new HttpError(502, `${input.provider} returned an invalid webhook`);
-    return String(id);
+    };
   }
-
-  if (input.provider === 'bitbucket') {
-    const hooksPath = `${bitbucketRepoPath(repository.fullName)}/hooks`;
-    const hooksResponse = await providerRequest(input, `${hooksPath}?pagelen=100`);
-    const hooks = record(await hooksResponse.json())?.values;
-    const existing = Array.isArray(hooks)
-      ? hooks.map(record).find((hook) => text(hook?.url) === payloadUrl)
-      : undefined;
-    const existingId = text(existing?.uuid);
-    const path = existingId ? `${hooksPath}/${encodeURIComponent(existingId)}` : hooksPath;
-    const response = await providerRequest(input, path, {
-      method: existing ? 'PUT' : 'POST',
-      body: JSON.stringify({
-        description: "It's a Plan",
+  if (provider === 'bitbucket') {
+    return {
+      hooksPath: `${bitbucketRepoPath(repository.fullName)}/hooks`,
+      listQuery: '?pagelen=100',
+      updateMethod: 'PUT',
+      hooks: (body) => arrayBody(record(body)?.values),
+      url: (hook) => text(hook?.url),
+      id: (hook) => text(hook?.uuid),
+      body: () => ({
+        description: name,
         url: payloadUrl,
         active: true,
         secret,
@@ -804,40 +949,72 @@ export async function installProviderWebhook(
           'pullrequest:updated',
           'pullrequest:fulfilled',
           'pullrequest:rejected',
-          'repo:branch_created',
-          'repo:branch_deleted',
+          'repo:push',
         ],
       }),
-    });
-    const id = text(record(await response.json())?.uuid);
-    if (!id) throw new HttpError(502, 'Bitbucket returned an invalid webhook');
-    return id;
+    };
   }
-
-  const hooksPath = `${githubRepoPath(repository.fullName)}/hooks`;
-  const hooksResponse = await providerRequest(input, `${hooksPath}?per_page=100`);
-  const hooks: unknown = await hooksResponse.json();
-  const existing = Array.isArray(hooks)
-    ? hooks.map(record).find((hook) => text(record(hook?.config)?.url) === payloadUrl)
-    : undefined;
-  const existingId = existing?.id;
-  const path =
-    typeof existingId === 'number' || typeof existingId === 'string'
-      ? `${hooksPath}/${encodeURIComponent(String(existingId))}`
-      : hooksPath;
-  const response = await providerRequest(input, path, {
-    method: existing ? 'PATCH' : 'POST',
-    body: JSON.stringify({
-      ...(existing ? {} : { name: 'web' }),
+  return {
+    hooksPath: `${githubRepoPath(repository.fullName)}/hooks`,
+    listQuery: '?per_page=100',
+    updateMethod: 'PATCH',
+    hooks: arrayBody,
+    url: configUrl,
+    id: numericId,
+    body: (create) => ({
+      ...(create ? { name: 'web' } : {}),
       active: true,
-      events: ['pull_request', 'check_run', 'create', 'delete'],
+      events: ['pull_request', 'check_run', 'create', 'delete', ...issueHooks],
       config: { url: payloadUrl, content_type: 'json', insecure_ssl: '0', secret },
     }),
+  };
+}
+
+// Updates the hook stored as `webhookExternalId` in place, whatever URL it has now.
+// Without a stored id (first install) it reuses a hook with this exact URL. A stored
+// hook the provider no longer has is created again.
+export async function installProviderWebhook(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  payloadUrl: string,
+  secret: string,
+  webhookExternalId: string | null,
+  issueEvents: boolean,
+): Promise<string> {
+  const api = providerWebhookApi(
+    input.provider,
+    repository,
+    payloadUrl,
+    secret,
+    issueEvents,
+    await instanceName(),
+  );
+  let existingId = webhookExternalId;
+  if (existingId === null) {
+    const hooksResponse = await providerRequest(input, `${api.hooksPath}${api.listQuery}`);
+    const existing = api
+      .hooks(await hooksResponse.json())
+      .map(record)
+      .find((hook) => api.url(hook) === payloadUrl);
+    existingId = existing ? api.id(existing) : null;
+  }
+  let response: Response | null = null;
+  if (existingId !== null) {
+    response = await providerRequest(input, `${api.hooksPath}/${encodeURIComponent(existingId)}`, {
+      method: api.updateMethod,
+      body: JSON.stringify(api.body(false)),
+      allowMissing: true,
+    });
+    if (response.status === 404) response = null;
+  }
+  response ??= await providerRequest(input, api.hooksPath, {
+    method: 'POST',
+    body: JSON.stringify(api.body(true)),
   });
-  const id = record(await response.json())?.id;
-  if (typeof id !== 'number' && typeof id !== 'string')
-    throw new HttpError(502, 'GitHub returned an invalid webhook');
-  return String(id);
+  const id = api.id(record(await response.json()));
+  if (!id)
+    throw new HttpError(502, `${PROVIDER_LABEL[input.provider]} returned an invalid webhook`);
+  return id;
 }
 
 export async function deleteProviderWebhook(
@@ -872,4 +1049,347 @@ export async function createPullRequestComment(
     method: 'POST',
     body: JSON.stringify(input.provider === 'bitbucket' ? { content: { raw: body } } : { body }),
   });
+}
+
+function repositoryApiPath(input: ProviderConnectionInput, repository: ProviderRepository): string {
+  return input.provider === 'gitlab'
+    ? `/projects/${encodeURIComponent(repository.externalId)}`
+    : githubRepoPath(repository.fullName);
+}
+
+// One page of the repository's open issues, oldest first, so a page read later still
+// starts after the issues an earlier page held.
+export async function listProviderOpenIssues(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  page: number,
+): Promise<{ issues: (IssueSnapshot & { hasComments: boolean })[]; nextPage: number | null }> {
+  ensureDevelopmentProvider(input.provider);
+  const perPage = 50;
+  const params = new URLSearchParams({
+    page: String(page),
+    [pageSizeParam(input.provider)]: String(perPage),
+  });
+  if (input.provider === 'gitlab') {
+    params.set('state', 'opened');
+    params.set('order_by', 'created_at');
+    params.set('sort', 'asc');
+  } else if (input.provider === 'github') {
+    params.set('state', 'open');
+    params.set('sort', 'created');
+    params.set('direction', 'asc');
+  } else {
+    params.set('state', 'open');
+    params.set('type', 'issues');
+  }
+  const response = await providerRequest(
+    input,
+    `${repositoryApiPath(input, repository)}/issues?${params}`,
+  );
+  const body: unknown = await response.json();
+  if (!Array.isArray(body))
+    throw new HttpError(502, `${PROVIDER_LABEL[input.provider]} returned an invalid issue list`);
+  const normalize = input.provider === 'gitlab' ? gitlabIssueSnapshot : githubIssueSnapshot;
+  return {
+    issues: body.flatMap((item) => {
+      const issue = normalize(item);
+      // A count the provider did not send is not taken as zero.
+      const count = record(item)?.comments ?? record(item)?.user_notes_count;
+      return issue ? [{ ...issue, hasComments: typeof count !== 'number' || count > 0 }] : [];
+    }),
+    nextPage: nextPageNumber(response, page, body.length, perPage),
+  };
+}
+
+export interface ProviderIssueComment {
+  id: string;
+  body: string;
+  author: string | null;
+  authorId: string | null;
+}
+
+function issueCommentsPath(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+): string {
+  const kind = input.provider === 'gitlab' ? 'notes' : 'comments';
+  return `${repositoryApiPath(input, repository)}/issues/${number}/${kind}`;
+}
+
+// GitLab keeps a note under its issue; GitHub, Gitea and Forgejo name a comment by its
+// id alone.
+function issueCommentPath(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+  id: string,
+): string {
+  return input.provider === 'gitlab'
+    ? `${issueCommentsPath(input, repository, number)}/${encodeURIComponent(id)}`
+    : `${githubRepoPath(repository.fullName)}/issues/comments/${encodeURIComponent(id)}`;
+}
+
+// The comments of one repository issue, oldest first, up to 20 pages. Gitea and Forgejo
+// do not page this list and send every comment at once. GitLab system notes and internal
+// notes are left out.
+export async function listProviderIssueComments(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+): Promise<ProviderIssueComment[]> {
+  ensureDevelopmentProvider(input.provider);
+  const gitlab = input.provider === 'gitlab';
+  const paged = gitlab || input.provider === 'github';
+  const path = issueCommentsPath(input, repository, number);
+  const perPage = 100;
+  const comments: ProviderIssueComment[] = [];
+  for (let page: number | null = 1; page !== null && page <= 20;) {
+    const params = new URLSearchParams(
+      paged ? { page: String(page), per_page: String(perPage) } : {},
+    );
+    if (gitlab) {
+      params.set('order_by', 'created_at');
+      params.set('sort', 'asc');
+    }
+    const query = params.toString();
+    const response = await providerRequest(input, query ? `${path}?${query}` : path);
+    const body: unknown = await response.json();
+    if (!Array.isArray(body))
+      throw new HttpError(
+        502,
+        `${PROVIDER_LABEL[input.provider]} returned an invalid comment list`,
+      );
+    for (const item of body) {
+      const row = record(item);
+      const id = numericId(row);
+      const content = text(row?.body);
+      if (!row || !id || !content || row.system === true || row.internal === true) continue;
+      const author = record(gitlab ? row.author : row.user);
+      comments.push({
+        id,
+        body: content,
+        author: text(gitlab ? author?.username : author?.login),
+        authorId: numericId(author),
+      });
+    }
+    page = paged ? nextPageNumber(response, page, body.length, perPage) : null;
+  }
+  return comments;
+}
+
+// Writes a comment on a repository issue and returns its id there.
+export async function createProviderIssueComment(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+  body: string,
+): Promise<string> {
+  ensureDevelopmentProvider(input.provider);
+  const response = await providerRequest(input, issueCommentsPath(input, repository, number), {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  });
+  const id = numericId(record(await response.json()));
+  if (!id)
+    throw new HttpError(502, `${PROVIDER_LABEL[input.provider]} returned an invalid comment`);
+  return id;
+}
+
+export async function updateProviderIssueComment(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+  id: string,
+  body: string,
+): Promise<void> {
+  ensureDevelopmentProvider(input.provider);
+  await providerRequest(input, issueCommentPath(input, repository, number, id), {
+    method: input.provider === 'gitlab' ? 'PUT' : 'PATCH',
+    body: JSON.stringify({ body }),
+  });
+}
+
+// A comment the repository no longer has counts as deleted.
+export async function deleteProviderIssueComment(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+  id: string,
+): Promise<void> {
+  ensureDevelopmentProvider(input.provider);
+  await providerRequest(input, issueCommentPath(input, repository, number, id), {
+    method: 'DELETE',
+  });
+}
+
+export interface ProviderLabel {
+  name: string;
+  // "#rrggbb", or null when the provider sent no usable color.
+  color: string | null;
+}
+
+function labelColor(value: unknown): string | null {
+  const hex = text(value)?.replace(/^#/, '');
+  return hex && /^[0-9a-f]{6}$/i.test(hex) ? `#${hex.toLowerCase()}` : null;
+}
+
+// The repository's labels, by name, up to 20 pages (1,000 labels): a server that keeps
+// naming a next page cannot hold the request.
+export async function listProviderLabels(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+): Promise<ProviderLabel[]> {
+  ensureDevelopmentProvider(input.provider);
+  const perPage = 50;
+  const labels = new Map<string, ProviderLabel>();
+  for (let page: number | null = 1; page !== null && page <= 20;) {
+    const params = new URLSearchParams({
+      page: String(page),
+      [pageSizeParam(input.provider)]: String(perPage),
+    });
+    const response = await providerRequest(
+      input,
+      `${repositoryApiPath(input, repository)}/labels?${params}`,
+    );
+    const body: unknown = await response.json();
+    if (!Array.isArray(body))
+      throw new HttpError(502, `${PROVIDER_LABEL[input.provider]} returned an invalid label list`);
+    for (const item of body) {
+      const name = text(record(item)?.name);
+      if (name) labels.set(name, { name, color: labelColor(record(item)?.color) });
+    }
+    page = nextPageNumber(response, page, body.length, perPage);
+  }
+  return [...labels.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function setProviderIssueState(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  number: number,
+  state: 'open' | 'closed',
+  reason: 'completed' | 'not_planned',
+): Promise<void> {
+  ensureDevelopmentProvider(input.provider);
+  const path = `${repositoryApiPath(input, repository)}/issues/${number}`;
+  if (input.provider === 'gitlab') {
+    await providerRequest(input, path, {
+      method: 'PUT',
+      body: JSON.stringify({ state_event: state === 'closed' ? 'close' : 'reopen' }),
+    });
+    return;
+  }
+  await providerRequest(input, path, {
+    method: 'PATCH',
+    body: JSON.stringify(
+      input.provider === 'github' && state === 'closed'
+        ? { state, state_reason: reason }
+        : { state },
+    ),
+  });
+}
+
+export interface ProviderFileRequest {
+  url: string;
+  headers?: Record<string, string>;
+}
+
+const FILE_UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+// A GitLab upload's name as one path segment. The URL parser reads `\` as `/` and resolves
+// `..` and `%2e%2e`, so a name left as written could send the token to another API route.
+function uploadName(written: string): string | null {
+  let name: string;
+  try {
+    name = decodeURIComponent(written);
+  } catch {
+    return null;
+  }
+  if (name === '.' || name === '..' || /[\\/]/.test(name)) return null;
+  return encodeURIComponent(name);
+}
+
+function onHost(url: string, baseUrl: string): boolean {
+  return url.startsWith('/') ? !url.startsWith('//') : url.startsWith(`${baseUrl}/`);
+}
+
+// How to download a file an issue or a comment on the host embeds by `url`, in the order
+// to try; null when the url is not a file attached on this host. GitLab and Gitea write
+// it as a path on the host.
+export function providerFileRequests(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  url: string,
+): ProviderFileRequest[] | null {
+  if (input.provider === 'github') {
+    const attached =
+      url.startsWith(`${input.baseUrl}/user-attachments/`) ||
+      url.startsWith(`${repository.webUrl}/assets/`) ||
+      url.startsWith('https://user-images.githubusercontent.com/');
+    return attached ? [{ url }] : null;
+  }
+  if (input.provider === 'gitlab') {
+    const upload = url.match(/\/uploads\/([0-9a-f]{32})\/([^?#\s/]+)$/);
+    if (!upload || !onHost(url, input.baseUrl)) return null;
+    const [, secret, written] = upload;
+    const filename = uploadName(written!);
+    if (!filename) return null;
+    return [
+      {
+        url: `${apiBase(input.provider, input.baseUrl)}/projects/${encodeURIComponent(repository.externalId)}/uploads/${secret}/${filename}`,
+        headers: { 'private-token': input.token },
+      },
+      // GitLab before 17.4 has no download route; a public project serves the file to anyone.
+      { url: `${repository.webUrl}/uploads/${secret}/${filename}` },
+    ];
+  }
+  if (input.provider === 'gitea' || input.provider === 'forgejo') {
+    const attachment = url.match(/\/attachments\/([0-9a-f-]{36})$/i);
+    if (!attachment || !onHost(url, input.baseUrl)) return null;
+    return [
+      {
+        url: `${input.baseUrl}/attachments/${attachment[1]}`,
+        headers: { authorization: `token ${input.token}` },
+      },
+    ];
+  }
+  return null;
+}
+
+// The storage GitHub signs file addresses on. Another link in the rendered text that
+// carries a file's id is one the author wrote, to any server.
+const SIGNED_FILE_ORIGIN = 'https://private-user-images.githubusercontent.com';
+
+// GitHub renders an issue or a comment with signed addresses of its files, valid for a
+// few minutes and readable without a token. The markdown names a file by an address a
+// token cannot read on a private repository. Keyed by the file's id.
+export async function providerSignedFiles(
+  input: ProviderConnectionInput,
+  repository: ProviderRepository,
+  where: { number: number } | { commentId: string },
+): Promise<Map<string, string>> {
+  const signed = new Map<string, string>();
+  if (input.provider !== 'github') return signed;
+  const repoPath = githubRepoPath(repository.fullName);
+  const path =
+    'number' in where
+      ? `${repoPath}/issues/${where.number}`
+      : `${repoPath}/issues/comments/${encodeURIComponent(where.commentId)}`;
+  const response = await providerRequest(input, path, {
+    accept: 'application/vnd.github.full+json',
+  });
+  const html = text(record(await response.json())?.body_html) ?? '';
+  const trusted = [SIGNED_FILE_ORIGIN, new URL(input.baseUrl).origin];
+  for (const match of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) {
+    const address = match[1]!.replaceAll('&amp;', '&');
+    if (!URL.canParse(address) || !trusted.includes(new URL(address).origin)) continue;
+    const id = address.match(FILE_UUID)?.[0]?.toLowerCase();
+    if (id && !address.includes('/user-attachments/') && !signed.has(id)) signed.set(id, address);
+  }
+  return signed;
+}
+
+export function providerFileId(url: string): string | null {
+  return url.match(FILE_UUID)?.[0]?.toLowerCase() ?? null;
 }

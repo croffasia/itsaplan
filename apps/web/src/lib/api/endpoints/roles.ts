@@ -8,7 +8,9 @@ export type PermissionAction = 'create' | 'edit' | 'read' | 'delete';
 export type PermissionResource =
   | 'work_items'
   | 'initiatives'
+  | 'global_initiatives'
   | 'cycles'
+  | 'team_cycles'
   | 'dashboards'
   | 'documents'
   | 'views'
@@ -18,6 +20,7 @@ export type PermissionResource =
   | 'issue_types'
   | 'labels'
   | 'ai_agents'
+  | 'agent_schedules'
   | 'integrations'
   | 'agent_skills'
   | 'agent_tools'
@@ -36,12 +39,14 @@ export type ResourcePermissions = Record<PermissionAction, boolean>;
 
 export type Permissions = Record<PermissionResource, ResourcePermissions>;
 
-// A project's custom role: a named permission matrix that can be assigned to a
-// member. `isDefault` marks the fallback role new members get; it cannot be deleted.
+// A named permission matrix a project member is put on: a custom role of the team, or
+// a system role (`system`), which every team assigns and only god mode edits.
+// `isDefault` marks the system role new members get when none is chosen.
 export interface Role {
   id: number;
   name: string;
   isDefault: boolean;
+  system: boolean;
   permissions: Permissions;
   createdAt: string;
 }
@@ -63,11 +68,17 @@ export interface RoleUsage {
 
 // The resources and actions the role editor renders. Fetched so the UI matches the
 // API's matrix without hardcoding the list in two places. `actions` is the full
-// column set; a resource lists the subset it supports, and a cell outside that
-// subset is always denied.
+// column set in granting order; a resource lists the subset it supports, and a cell
+// outside that subset is always denied.
 export interface PermissionCatalogResource {
   key: PermissionResource;
   actions: PermissionAction[];
+  // Set on a resource a build adds: where it is listed, and what a role that holds nothing of
+  // it yet holds.
+  after?: PermissionResource;
+  before?: PermissionResource;
+  from?: PermissionResource;
+  grants?: PermissionAction[];
 }
 
 export interface PermissionCatalog {

@@ -1,14 +1,14 @@
 // React Query hooks for everything the settings feature reads and writes: the
 // project's structural entities (columns, issue types, labels and label groups,
-// custom fields, issue templates), the workflow configuration, and the session
-// member's own notification preferences. Structural writes go through
-// useProjectMutation and invalidate the project detail; the settings and
-// notification writes return the stored result and put it straight into the cache.
+// custom fields, issue templates) and the workflow configuration. Structural writes go
+// through useProjectMutation and invalidate the project detail; the settings writes
+// return the stored result and put it straight into the cache.
 // This module wraps the low-level fetch client (api.ts).
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type AutoArchiveSettings,
+  type ChecklistSettings,
   type EstimateSettings,
   type ProjectFeatures,
   type SubtaskAutomationSettings,
@@ -17,6 +17,7 @@ import {
   getSubtaskAutomation,
   updateSubtaskAutomation,
   updateEstimates,
+  updateChecklistSettings,
   updateProjectSettings,
 } from '@/lib/api/endpoints/settings';
 import {
@@ -24,6 +25,7 @@ import {
   updateColumn,
   reorderColumns,
   deleteColumn,
+  getColumnIssueCount,
 } from '@/lib/api/endpoints/columns';
 import {
   createCustomField,
@@ -38,17 +40,26 @@ import {
   listAvailableGitRepositories,
   connectGitRepositories,
   disconnectGitRepository,
+  getGitRepositoryMapping,
+  importGitRepositoryIssues,
+  updateGitRepository,
+  type RepositoryMapping,
 } from '@/lib/api/endpoints/git';
 import {
   type CreateImportJobInput,
+  type ImportJob,
   type LinearConnectionInput,
   type PlaneConnectionInput,
   testLinearConnection,
   testLinearStatesPreview,
+  type TrelloConnectionInput,
+  testTrelloConnection,
+  previewTrelloBoard,
   testPlaneConnection,
   testPlaneStatesPreview,
   createImportJob,
   listImportJobs,
+  getImportJobLog,
   pauseImportJob,
   resumeImportJob,
   cancelImportJob,
@@ -67,19 +78,14 @@ import {
   updateLabelGroup,
   deleteLabelGroup,
 } from '@/lib/api/endpoints/labels';
-import {
-  type NotificationPreferences,
-  getNotificationPreferences,
-  setNotificationPreferences,
-} from '@/lib/api/endpoints/notificationPreferences';
 import { useInvalidateProject } from '@/services/projects.service';
 import { qk } from '@/services/queryKeys';
 
 // A mutation whose success invalidates the project detail (and dependent lists).
 // Shared by every settings write below.
-function useProjectMutation<TArgs>(
+function useProjectMutation<TArgs, TResult>(
   projectKey: string,
-  mutationFn: (args: TArgs) => Promise<unknown>,
+  mutationFn: (args: TArgs) => Promise<TResult>,
 ) {
   const invalidate = useInvalidateProject(projectKey);
   return useMutation({ mutationFn, onSuccess: () => invalidate() });
@@ -103,6 +109,15 @@ export function useReorderColumns(projectKey: string) {
   return useProjectMutation(projectKey, (orderedIds: number[]) =>
     reorderColumns(projectKey, orderedIds),
   );
+}
+
+// Read each time the delete dialog opens: it confirms how many issues a delete removes.
+export function useColumnIssueCountQuery(projectKey: string, columnId: number) {
+  return useQuery({
+    queryKey: qk.columnIssueCount(projectKey, columnId),
+    queryFn: () => getColumnIssueCount(projectKey, columnId),
+    gcTime: 0,
+  });
 }
 
 export function useDeleteColumn(projectKey: string) {
@@ -207,7 +222,15 @@ export function useUpdateEstimates(projectKey: string) {
   );
 }
 
-// Repository section: the inbound webhook connection and its pull request automations.
+// Held on the project row too, so it is written the same way as the estimates.
+export function useUpdateChecklistSettings(projectKey: string) {
+  return useProjectMutation(projectKey, (input: ChecklistSettings) =>
+    updateChecklistSettings(projectKey, input),
+  );
+}
+
+// Repository section: the connected repositories, their issue sync, the inbound webhook
+// and the pull request automations.
 export function useGitSettingsQuery(projectKey: string) {
   return useQuery({
     queryKey: qk.gitSettings(projectKey),
@@ -274,8 +297,9 @@ export function useDisconnectGitRepository(projectKey: string, connectionId: num
   });
 }
 
-// Import/export section: testing a connection to a source Plane instance or a
-// Linear API key, starting an import job, and tracking the ones already running.
+// Import/export section: testing a connection to a source Plane instance, a Linear
+// API key or a Trello key and token, starting an import job, and tracking the ones
+// already running.
 export function useTestPlaneConnection(projectKey: string) {
   return useMutation({
     mutationFn: (input: PlaneConnectionInput) => testPlaneConnection(projectKey, input),
@@ -314,6 +338,24 @@ export function useTestLinearStatesPreview(
   });
 }
 
+export function useTestTrelloConnection(projectKey: string) {
+  return useMutation({
+    mutationFn: (input: TrelloConnectionInput) => testTrelloConnection(projectKey, input),
+  });
+}
+
+// Fetched automatically once a Trello board is picked, in the mapping review step.
+export function useTrelloBoardPreview(
+  projectKey: string,
+  input: (TrelloConnectionInput & { boardId: string }) | null,
+) {
+  return useQuery({
+    queryKey: qk.trelloPreview(projectKey, input?.boardId ?? 'none'),
+    queryFn: () => previewTrelloBoard(projectKey, input!),
+    enabled: input != null,
+  });
+}
+
 export function useCreateImportJob(projectKey: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -325,13 +367,39 @@ export function useCreateImportJob(projectKey: string) {
 // Polled while a job is still pending or running, the same shape as
 // useAgentScheduleRuns.
 export function useImportJobsQuery(projectKey: string) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: qk.importJobs(projectKey),
-    queryFn: () => listImportJobs(projectKey),
+    queryFn: async () => {
+      const before = qc.getQueryData<ImportJob[]>(qk.importJobs(projectKey));
+      const jobs = await listImportJobs(projectKey);
+      // A job that finished since the last poll changed the project: its issues, and settings
+      // it turned on, such as estimates and time logging.
+      const finished = jobs.some(
+        (job) =>
+          job.status === 'completed' &&
+          before?.some((was) => was.id === job.id && was.status !== 'completed'),
+      );
+      if (finished) void qc.invalidateQueries({ queryKey: qk.project(projectKey) });
+      return jobs;
+    },
     refetchInterval: (query) =>
       query.state.data?.some((job) => job.status === 'running' || job.status === 'pending')
         ? 2000
         : false,
+  });
+}
+
+// Read while the log is open. A job at work adds lines and counts on every tick; a new
+// line, or a new status, reads it again at once.
+export function useImportJobLogQuery(job: ImportJob, enabled: boolean) {
+  const working = job.status === 'pending' || job.status === 'running';
+  return useQuery({
+    queryKey: [...qk.importJobLog(job.id), job.status, job.log.lines],
+    queryFn: () => getImportJobLog(job.id),
+    enabled,
+    placeholderData: (previous) => previous,
+    refetchInterval: working ? 2000 : false,
   });
 }
 
@@ -368,23 +436,6 @@ export function useUpdateProjectFeatures(projectKey: string) {
     mutationFn: (input: Partial<ProjectFeatures>) =>
       updateProjectSettings(projectKey, { features: input }),
     onSuccess: () => invalidate(),
-  });
-}
-
-// The session member's own notification preferences for a project. A write returns
-// the normalized result, which replaces the cache directly.
-export function useNotificationPreferencesQuery(projectKey: string) {
-  return useQuery({
-    queryKey: qk.notificationPreferences(projectKey),
-    queryFn: () => getNotificationPreferences(projectKey),
-  });
-}
-
-export function useUpdateNotificationPreferences(projectKey: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: NotificationPreferences) => setNotificationPreferences(projectKey, input),
-    onSuccess: (data) => qc.setQueryData(qk.notificationPreferences(projectKey), data),
   });
 }
 
@@ -426,4 +477,40 @@ export function useUpdateIssueTemplate(projectKey: string) {
 
 export function useDeleteIssueTemplate(projectKey: string) {
   return useProjectMutation(projectKey, (id: number) => deleteIssueTemplate(projectKey, id));
+}
+
+export function useUpdateGitRepository(projectKey: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      repositoryId,
+      patch,
+    }: {
+      repositoryId: number;
+      patch: Parameters<typeof updateGitRepository>[2];
+    }) => updateGitRepository(projectKey, repositoryId, patch),
+    onSuccess: (_, { repositoryId, patch }) => {
+      const { labelMappings } = patch;
+      if (labelMappings)
+        qc.setQueryData(
+          qk.gitRepositoryMapping(projectKey, repositoryId),
+          (current: RepositoryMapping | undefined) => current && { ...current, labelMappings },
+        );
+    },
+    // Exact: the repository's labels come from its provider and have not changed.
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.gitConnections(projectKey), exact: true }),
+  });
+}
+
+export function useGitRepositoryMappingQuery(projectKey: string, repositoryId: number) {
+  return useQuery({
+    queryKey: qk.gitRepositoryMapping(projectKey, repositoryId),
+    queryFn: () => getGitRepositoryMapping(projectKey, repositoryId),
+  });
+}
+
+export function useImportGitRepositoryIssues(projectKey: string, repositoryId: number) {
+  return useMutation({
+    mutationFn: (page: number) => importGitRepositoryIssues(projectKey, repositoryId, page),
+  });
 }

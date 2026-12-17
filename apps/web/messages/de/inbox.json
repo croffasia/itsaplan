@@ -10,12 +10,15 @@
   "showSnoozed": "Zurückgestellte anzeigen",
   "markAllRead": "Alle als gelesen markieren",
   "deleteAllRead": "Alle gelesenen löschen",
-  "deleteAllReadCompleted": "Alle gelesenen für abgeschlossene Vorgänge löschen",
+  "deleteAllCompleted": "Für abgeschlossene Vorgänge löschen",
+  "deleteAllCompletedDescription": "Löscht die Benachrichtigungen zu abgeschlossenen oder abgebrochenen Vorgängen, die den aktuellen Filtern entsprechen, auch ungelesene. Dies kann nicht rückgängig gemacht werden.",
   "types": {
     "assigned": "Zugewiesen",
     "mentioned": "Erwähnt",
     "commented": "Kommentiert",
-    "state_changed": "Status geändert"
+    "state_changed": "Status geändert",
+    "reacted": "Reagiert",
+    "join_request": "Beitrittsanfragen"
   },
   "actions": {
     "markRead": "Als gelesen markieren",
@@ -32,6 +35,26 @@
     "mentioned": "{who} hat Sie erwähnt",
     "commented": "{who} hat kommentiert",
     "stateChanged": "{who} hat den Status von {from} auf {to} geändert",
-    "stateChangedPlain": "{who} hat den Status geändert"
+    "stateChangedPlain": "{who} hat den Status geändert",
+    "reacted": "{who} hat mit {emoji} auf Ihren Kommentar reagiert",
+    "join_request": "Möchte dem Workspace beitreten"
+  },
+  "joinRequest": {
+    "label": "Beitrittsanfrage",
+    "title": "{name} möchte {workspace} beitreten",
+    "confirmed": "E-Mail bestätigt",
+    "signedUp": "Registriert am {date}",
+    "project": "Projekt",
+    "role": "Rolle",
+    "noProjects": "Dieser Workspace hat noch kein Projekt. Erstellen Sie eines, um {name} hinzuzufügen.",
+    "add": "Zum Projekt hinzufügen",
+    "decline": "Ablehnen",
+    "activity": "Aktivität",
+    "asked": "<b>{name}</b> möchte {workspace} beitreten",
+    "added": "<b>{who}</b> hat {name} als {role} zu {project} hinzugefügt",
+    "declined": "<b>{who}</b> hat die Anfrage abgelehnt",
+    "someone": "Jemand",
+    "undo": "Rückgängig",
+    "loadFailed": "Die Anfrage konnte nicht geladen werden."
   }
 }

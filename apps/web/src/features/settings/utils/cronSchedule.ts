@@ -1,4 +1,4 @@
-import { getDisplayLocale } from '@/utils/dates';
+import { getIntlLocale, hourOptions, uses24HourClock } from '@/utils/dates';
 import { describeCron } from './cronDescription';
 import { formatCron, parseCron } from './cronFields';
 import { parseCronText } from './cronTextParser';
@@ -29,17 +29,26 @@ export function parseScheduleInput(input: string): ScheduleInputResult {
   return { ok: true, source, cron, description: description.value };
 }
 
+// 9:00 as the user's clock writes it, for the schedules a new one starts from.
+// parseScheduleInput reads either clock.
+export function nineOClock(): string {
+  return uses24HourClock() ? '09:00' : '9:00 AM';
+}
+
 function looksLikeCron(value: string): boolean {
   const parts = value.split(/\s+/);
   return parts.length === 5 && /^[\d*/,-]+$/.test(parts[0]);
 }
 
-// A schedule's times are stored and shown in UTC, which is the only zone a cron here
-// runs in, so the zone is written out with them.
+// A schedule's times are stored in UTC, the only zone a cron here runs in. A list of schedules
+// shows them in UTC too, with the zone written out.
 export function formatUtc(value: string): string {
-  return `${new Intl.DateTimeFormat(getDisplayLocale(), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return `${new Intl.DateTimeFormat(getIntlLocale(), {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    ...hourOptions(),
+    minute: '2-digit',
     timeZone: 'UTC',
   }).format(new Date(value))} UTC`;
 }

@@ -1,7 +1,8 @@
-import { db, issueChecklist, issueChecklistItem } from '@repo/db';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { db, issue, issueChecklist, issueChecklistItem, project, projectColumn } from '@repo/db';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
-import { recordActivity, rowSide } from './activity';
+import { getProjectById } from '#modules/projects/service';
+import { recordActivity, recordActivityEntries, rowSide } from './activity';
 
 // Checklists on an issue: a list of steps too small to be subtasks of their own.
 // An issue holds several checklists, each holding its items; both are ordered by
@@ -51,6 +52,82 @@ async function checklistContext(checklistId: number): Promise<{ issueId: number;
   return rows[0];
 }
 
+export const CHECKLIST_OPEN = 'checklist_open';
+
+// The error for moving these issues into `columnId` while the target project requires
+// closed checklists and one of them still has an open item, or null when the move may
+// go ahead. Only an issue that enters the completed state is checked: one moving
+// between two completed columns completes nothing. The check is off while the
+// project's checklists are, since nobody could then tick the items.
+//
+// Returned rather than thrown for the same reason as wipLimitBreach: an automation
+// leaves the issue where it is instead of failing the write that set it off.
+export async function checklistGateBreach(
+  projectId: number,
+  issueIds: number[],
+  columnId: number,
+): Promise<HttpError | null> {
+  if (issueIds.length === 0) return null;
+  const [target] = await db
+    .select({ stateType: projectColumn.stateType })
+    .from(projectColumn)
+    .where(eq(projectColumn.id, columnId));
+  if (target?.stateType !== 'completed') return null;
+  const gated = await getProjectById(projectId);
+  if (!gated?.requireClosedChecklists || !gated.checklistsEnabled) return null;
+
+  const rows = await db
+    .select({
+      issueId: issue.id,
+      key: project.key,
+      sequenceNumber: issue.sequenceNumber,
+      title: issue.title,
+      checklist: issueChecklist.title,
+      content: issueChecklistItem.content,
+    })
+    .from(issueChecklistItem)
+    .innerJoin(issueChecklist, eq(issueChecklist.id, issueChecklistItem.checklistId))
+    .innerJoin(issue, eq(issue.id, issueChecklist.issueId))
+    .innerJoin(project, eq(project.id, issue.projectId))
+    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+    .where(
+      and(
+        inArray(issue.id, issueIds),
+        eq(issueChecklistItem.done, false),
+        ne(projectColumn.stateType, 'completed'),
+      ),
+    )
+    .orderBy(
+      asc(issue.sequenceNumber),
+      asc(issueChecklist.position),
+      asc(issueChecklistItem.position),
+    );
+  if (rows.length === 0) return null;
+
+  const items = rows
+    .map((row) => `${row.key}-${row.sequenceNumber} "${row.checklist}": ${row.content}`)
+    .join('; ');
+  // The body carries the blocked issues with their unfinished checklists, so a client can
+  // let the person tick them and retry, and the issues of the request that may move.
+  const blocked = new Map(rows.map((row) => [row.issueId, row]));
+  const lists = await checklistsByIssue([...blocked.keys()]);
+  const issues = [...blocked.values()].map((row) => ({
+    id: row.issueId,
+    identifier: `${row.key}-${row.sequenceNumber}`,
+    title: row.title,
+    checklists: (lists.get(row.issueId) ?? []).filter((list) =>
+      list.items.some((item) => !item.done),
+    ),
+  }));
+  return new HttpError(
+    409,
+    `Close the open checklist items first: ${items}`,
+    CHECKLIST_OPEN,
+    undefined,
+    { columnId, issues, readyIds: issueIds.filter((id) => !blocked.has(id)) },
+  );
+}
+
 // The issue a checklist hangs on, for the route guard that resolves it to a project.
 export async function getChecklistIssueId(checklistId: number): Promise<number | null> {
   const rows = await db
@@ -70,16 +147,22 @@ export async function getChecklistItemIssueId(itemId: number): Promise<number | 
   return rows[0]?.issueId ?? null;
 }
 
-// Every checklist of an issue with its items, both in display order. Two reads
-// joined in memory rather than one row-multiplying join, so a checklist with no
-// items still comes back.
+// Every checklist of an issue with its items, both in display order.
 export async function listChecklists(issueId: number): Promise<ChecklistRow[]> {
+  return (await checklistsByIssue([issueId])).get(issueId) ?? [];
+}
+
+// The checklists of several issues, by issue. Two reads joined in memory rather than
+// one row-multiplying join, so a checklist with no items still comes back.
+export async function checklistsByIssue(issueIds: number[]): Promise<Map<number, ChecklistRow[]>> {
+  const byIssue = new Map<number, ChecklistRow[]>();
+  if (issueIds.length === 0) return byIssue;
   const lists = await db
-    .select(checklistColumns)
+    .select({ ...checklistColumns, issueId: issueChecklist.issueId })
     .from(issueChecklist)
-    .where(eq(issueChecklist.issueId, issueId))
+    .where(inArray(issueChecklist.issueId, issueIds))
     .orderBy(asc(issueChecklist.position), asc(issueChecklist.id));
-  if (lists.length === 0) return [];
+  if (lists.length === 0) return byIssue;
 
   const items = await db
     .select({
@@ -104,7 +187,43 @@ export async function listChecklists(issueId: number): Promise<ChecklistRow[]> {
     if (bucket) bucket.push(item);
     else byChecklist.set(checklistId, [item]);
   }
-  return lists.map((list) => ({ ...list, items: byChecklist.get(list.id) ?? [] }));
+  for (const { issueId, ...list } of lists) {
+    const row = { ...list, items: byChecklist.get(list.id) ?? [] };
+    const bucket = byIssue.get(issueId);
+    if (bucket) bucket.push(row);
+    else byIssue.set(issueId, [row]);
+  }
+  return byIssue;
+}
+
+// The issue's checklists with their items, in the order checklistsByIssue gives, as a
+// column of a query over issue. The board reads them to know before a move whether the
+// project's rule on closed checklists would refuse it.
+export const checklists = sql<ChecklistRow[]>`(
+  SELECT coalesce(json_agg(json_build_object(
+           'id', c.id, 'title', c.title, 'position', c.position,
+           'items', (SELECT coalesce(json_agg(json_build_object(
+                              'id', i.id, 'content', i.content, 'done', i.done, 'position', i.position)
+                            ORDER BY i.position, i.id), '[]')
+                       FROM ${issueChecklistItem} i WHERE i.checklist_id = c.id))
+         ORDER BY c.position, c.id), '[]')
+    FROM ${issueChecklist} c WHERE c.issue_id = ${issue}.id)`;
+
+// Ticks the given items of the listed issues' checklists. An item outside them is
+// refused, so a caller cannot reach another issue's checklist through this.
+export async function tickChecklistItems(issueIds: number[], itemIds: number[]): Promise<void> {
+  if (itemIds.length === 0) return;
+  const owned = await db
+    .select({ id: issueChecklistItem.id })
+    .from(issueChecklistItem)
+    .innerJoin(issueChecklist, eq(issueChecklist.id, issueChecklistItem.checklistId))
+    .where(and(inArray(issueChecklistItem.id, itemIds), inArray(issueChecklist.issueId, issueIds)));
+  if (owned.length !== new Set(itemIds).size)
+    throw new HttpError(400, 'Checklist items must belong to the listed issues');
+  await db
+    .update(issueChecklistItem)
+    .set({ done: true })
+    .where(inArray(issueChecklistItem.id, itemIds));
 }
 
 export async function createChecklist(
@@ -210,28 +329,54 @@ export async function createChecklistItem(
   content: string,
   actorUserId?: string | null,
 ): Promise<ChecklistItemRow> {
-  const checklist = await checklistContext(checklistId);
-  const [row] = await db
-    .insert(issueChecklistItem)
-    .values({
-      checklistId,
-      content,
-      position: sql<number>`(select coalesce(max(${issueChecklistItem.position}), 0) + 1000 from ${issueChecklistItem} where ${eq(issueChecklistItem.checklistId, checklistId)})`,
-    })
-    .returning(itemColumns);
-
-  await recordActivity(
-    checklist.issueId,
-    [
-      {
-        action: 'checklist_item_add',
-        subject: rowSide(checklist.title, checklistId),
-        to: rowSide(content, row.id),
-      },
-    ],
-    actorUserId,
-  );
+  const [row] = await createChecklistItems(checklistId, [{ content }], actorUserId);
   return row;
+}
+
+export async function createChecklistItems(
+  checklistId: number,
+  items: { content: string }[],
+  actorUserId?: string | null,
+): Promise<ChecklistItemRow[]> {
+  return db.transaction(async (tx) => {
+    // Serialize appends so concurrent batches occupy separate ordered ranges.
+    const [checklist] = await tx
+      .select({ issueId: issueChecklist.issueId, title: issueChecklist.title })
+      .from(issueChecklist)
+      .where(eq(issueChecklist.id, checklistId))
+      .for('update');
+    if (!checklist) throw new HttpError(404, 'Checklist not found');
+
+    const [last] = await tx
+      .select({ position: sql<number>`coalesce(max(${issueChecklistItem.position}), 0)` })
+      .from(issueChecklistItem)
+      .where(eq(issueChecklistItem.checklistId, checklistId));
+    const rows = await tx
+      .insert(issueChecklistItem)
+      .values(
+        items.map(({ content }, index) => ({
+          checklistId,
+          content,
+          position: last.position + (index + 1) * 1000,
+        })),
+      )
+      .returning(itemColumns);
+
+    rows.sort((a, b) => a.position - b.position);
+    await recordActivityEntries(
+      rows.map((row) => ({
+        issueId: checklist.issueId,
+        event: {
+          action: 'checklist_item_add',
+          subject: rowSide(checklist.title, checklistId),
+          to: rowSide(row.content, row.id),
+        },
+      })),
+      actorUserId,
+      tx,
+    );
+    return rows;
+  });
 }
 
 export async function updateChecklistItem(

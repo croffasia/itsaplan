@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 
 // Whether a collapsible section is open, remembered in localStorage under
-// `storageKey`. A section starts open, so only a closed one is stored.
+// `storageKey`. A section the user never toggled keeps `defaultOpen`.
 //
 // The stored value is read in an effect, not in the state initializer: the
 // initializer also runs during the server render, where there is no localStorage,
 // and a client-only initial value would not match the server markup.
-export function usePersistedOpen(storageKey: string) {
-  const [open, setOpen] = useState(true);
+export function usePersistedOpen(storageKey: string, defaultOpen = true) {
+  const [open, setOpen] = useState(defaultOpen);
 
   useEffect(() => {
     try {
-      setOpen(localStorage.getItem(storageKey) !== 'closed');
+      const stored = localStorage.getItem(storageKey);
+      setOpen(stored === null ? defaultOpen : stored !== 'closed');
     } catch {
-      // Storage unavailable (private mode): the section stays open.
+      // Storage unavailable (private mode): the section keeps its default.
     }
-  }, [storageKey]);
+  }, [storageKey, defaultOpen]);
 
   const toggle = useCallback(() => {
     setOpen((prev) => {

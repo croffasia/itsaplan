@@ -1,43 +1,46 @@
 import { useCallback } from 'react';
-import { useDndContext, useDraggable, useDroppable } from '@dnd-kit/core';
+import { useDraggable, useDroppable } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
+import { canOnIssue } from '@/utils/mergedProjects';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
-import { isBlocked } from '@/utils/issueLinks';
 import { cn } from '@/lib/utils';
 import IssueContextMenu from '@/features/issue/components/actions/IssueContextMenu';
 import { DropLine } from '../shared/DropLine';
-import { IssueIdentifier } from '../shared/IssueIdentifier';
-import { SubtaskProgress } from '../shared/SubtaskProgress';
-import { useSubtaskFold } from '../../context/useSubtasks';
-import { columnKey, type OrderedColumn } from '../../utils/table';
-import { TableBuiltinCell } from './TableBuiltinCell';
-import { TableCustomCell } from './TableCustomCell';
-import { TableRowLinks } from './TableRowLinks';
-import { TableRowSubtasks } from './TableRowSubtasks';
+import { useIsBlocked } from '../../context/useIssueLinks';
+import { useSelectableIssue } from '../../hooks/useSelectableIssue';
+import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
+import { type OrderedColumn } from '../../utils/table';
+import { TableRowBody } from './TableRowBody';
 
-// A draggable, droppable table row. Dragging it starts a move; dropping another
-// row on it inserts before this one (onDrop). A click (no drag) opens it.
+// A draggable, droppable table row. Dragging it starts a move; dropping other rows
+// on it inserts them before this one (onDrop). A click (no drag) opens it or
+// toggles its selection (useSelectableIssue), except on a cell that edits the
+// issue in place. It renders again each time a drag moves onto another row, so what
+// it holds is TableRowBody, which then keeps its render.
 export function TableRow({
   project,
   issue,
   orderedColumns,
   maps,
+  showSource,
   showId,
   indented,
   alignTop,
   gridTemplate,
   dropDisabled,
+  readOnly,
+  selectable,
   onDrop,
-  onClick,
   onOpenIssue,
 }: {
   project: ProjectDetail;
   issue: BoardIssue;
   orderedColumns: OrderedColumn[];
   maps: Maps;
+  showSource: boolean;
   showId: boolean;
   // Rows under a sub-section are indented to sit below their sub-header.
   indented: boolean;
@@ -48,30 +51,41 @@ export function TableRow({
   // the row stops being a drop target so the pointer falls through to the section
   // header, which refuses the move and explains why.
   dropDisabled: boolean;
-  onDrop: (draggedId: number) => void;
-  onClick: () => void;
-  // Opens a linked issue from a sub-row.
+  // In a read-only share, or without work_items edit, the cells only show values.
+  readOnly: boolean;
+  selectable: boolean;
+  onDrop: (issueIds: number[]) => void;
+  // Opens this issue, or a linked one from a sub-row.
   onOpenIssue: (id: number) => void;
 }) {
   // Drag is disabled on phones, and without work_items edit (reordering is an
   // issue edit).
   const { can } = usePermissions();
-  const subtasks = useSubtaskFold();
+  const canEdit = can('work_items', 'edit') && canOnIssue(project, issue, 'edit');
+  const blocked = useIsBlocked(issue);
+  const { selected, dragIds, pressProps } = useSelectableIssue(issue.id, selectable, onOpenIssue);
   const {
     setNodeRef: dragRef,
     attributes,
     listeners,
-    isDragging,
-  } = useDraggable({ id: issue.id, disabled: useIsPhone() || !can('work_items', 'edit') });
-  const { setNodeRef: dropRef, isOver } = useDroppable({
+  } = useDraggable({
+    id: issue.id,
+    data: { issueIds: dragIds },
+    disabled: useIsPhone() || !canEdit,
+  });
+  const {
+    setNodeRef: dropRef,
+    isOver,
+    active,
+  } = useDroppable({
     id: `row:${issue.id}`,
     disabled: dropDisabled,
-    data: { onDrop: (draggedId: number) => draggedId !== issue.id && onDrop(draggedId) },
+    data: { onDrop: (ids: number[]) => !ids.includes(issue.id) && onDrop(ids) },
   });
+  const isDragging = draggedIds(active).includes(issue.id);
   // The insertion marker sits at this row's top edge: a drop inserts before it.
-  // Dropping a row on itself is a no-op, so it gets no marker.
-  const { active } = useDndContext();
-  const showDropLine = isOver && Number(active?.id) !== issue.id;
+  // Dropping rows on one of themselves is a no-op, so it gets no marker.
+  const showDropLine = isOver && !isDragging;
   const mergedRef = useCallback(
     (el: HTMLElement | null) => {
       dragRef(el);
@@ -85,51 +99,29 @@ export function TableRow({
         ref={mergedRef}
         {...attributes}
         {...listeners}
-        onClick={(e) => {
-          e.preventDefault();
-          onClick();
-        }}
+        {...pressProps}
         className={cn(
-          'relative grid cursor-grab gap-3 border-b py-2 pr-4 text-sm transition-colors',
-          isBlocked(issue) ? 'row-blocked' : 'hover:bg-accent/40',
+          'relative grid cursor-grab gap-3 border-b py-2 pe-4 text-sm transition-colors select-none',
+          DRAGGABLE_FOCUS,
+          blocked ? 'row-blocked' : 'hover:bg-accent/40',
+          selected && 'row-selected',
           alignTop ? 'items-start' : 'items-center',
-          indented ? 'pl-9' : 'pl-4',
+          indented ? 'ps-9' : 'ps-4',
           isDragging && 'opacity-40',
         )}
         style={{ gridTemplateColumns: gridTemplate }}
       >
         {showDropLine && <DropLine className="top-0" />}
-        <div className="flex min-w-0 items-center gap-2">
-          {showId && (
-            <IssueIdentifier
-              issue={issue}
-              className="text-xs text-muted-foreground tabular-nums"
-              onOpenParent={onOpenIssue}
-            />
-          )}
-          <span dir="auto" className="truncate text-foreground">
-            {issue.title}
-          </span>
-          <SubtaskProgress
-            issueId={issue.id}
-            maps={maps}
-            open={subtasks.open}
-            onToggle={subtasks.toggle}
-          />
-        </div>
-
-        {orderedColumns.map((c) =>
-          c.kind === 'builtin' ? (
-            <TableBuiltinCell key={columnKey(c)} column={c.col} issue={issue} maps={maps} />
-          ) : (
-            <TableCustomCell key={columnKey(c)} field={c.field} issue={issue} maps={maps} />
-          ),
-        )}
-
-        {subtasks.open && (
-          <TableRowSubtasks issueId={issue.id} maps={maps} onOpenIssue={onOpenIssue} />
-        )}
-        <TableRowLinks links={issue.links} maps={maps} onOpenIssue={onOpenIssue} />
+        <TableRowBody
+          project={project}
+          issue={issue}
+          orderedColumns={orderedColumns}
+          maps={maps}
+          showSource={showSource}
+          showId={showId}
+          readOnly={readOnly || !canEdit}
+          onOpenIssue={onOpenIssue}
+        />
       </div>
     </IssueContextMenu>
   );

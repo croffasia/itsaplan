@@ -1,10 +1,37 @@
-import { db, teamInvite, teamMember, projectMember, teamRole, team, project, user } from '@repo/db';
-import { and, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
+import {
+  db,
+  aiAgent,
+  teamInvite,
+  teamMember,
+  projectMember,
+  teamRole,
+  team,
+  project,
+  user,
+  workspace,
+} from '@repo/db';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lt,
+  notExists,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { getAuthSettings, inviteValidSince } from '@repo/auth';
-import { HttpError, iso, pgErrorCode } from '#shared/lib';
+import { HttpError, iso, likePattern, pgErrorCode } from '#shared/lib';
+import { assertTeamOpen, isTeamLocked, lockedWorkspaceIds } from '#shared/workspace-locks';
 import { getProjectAccess, getTeamAccess } from '#shared/access';
 import { teamRef } from '#modules/teams/ref';
 import { getMembership, type MemberRole } from '#modules/members/service';
+import { getDefaultRoleId } from '#modules/roles/service';
 import { assertSeatFree, getTeamMembership, runsTeam, type TeamRole } from '#modules/teams/service';
 import { isInviteEmailAllowed } from './email-policy';
 
@@ -41,7 +68,7 @@ export interface InviteRow {
   // The role in that project. Null when the invite names no project.
   role: MemberRole | null;
   // The custom role a project member joins on. roleId is null when the invite falls
-  // back to the team's default role; roleName resolves it for display. A project
+  // back to the default role; roleName resolves it for display. A project
   // owner has both null.
   roleId: number | null;
   roleName: string | null;
@@ -54,13 +81,19 @@ export interface InviteRow {
   invitedByEmail: string | null;
 }
 
+// A row of an invite listing. The token is null where the viewer could not have issued
+// the invite: whoever holds the link can register the invited address and accept it.
+export type ListedInvite = Omit<InviteRow, 'token'> & { token: string | null };
+
 // Row shown to the invitee opening the link, with enough context to decide. Never
 // exposes the internal project id; the team is named by its ref, which the project's
 // own URLs carry.
 export interface InviteView {
   token: string;
   teamName: string;
+  teamImage: string | null;
   teamRef: string;
+  workspaceSlug: string;
   projectKey: string | null;
   projectName: string | null;
   email: string;
@@ -72,6 +105,8 @@ export interface InviteView {
   createdAt: string;
   // A pending invite past its validity: the screen says so instead of offering to accept.
   expired: boolean;
+  // The same for an invite into a locked workspace, which cannot be accepted until it opens.
+  locked: boolean;
   // Whether the invited email already has an account. Lets the accept screen
   // open in sign-in mode instead of registration. Scoped to the one email bound
   // to this (unguessable) token, so it is not a general existence oracle.
@@ -82,6 +117,7 @@ export interface InviteView {
 export interface AcceptedInvite {
   teamName: string;
   teamRef: string;
+  workspaceSlug: string;
   projectKey: string | null;
   projectName: string | null;
   role: MemberRole | null;
@@ -107,6 +143,8 @@ function selectInvites() {
     .select({
       id: teamInvite.id,
       token: teamInvite.token,
+      teamId: teamInvite.teamId,
+      projectId: teamInvite.projectId,
       email: teamInvite.email,
       teamRole: teamInvite.teamRole,
       projectKey: project.key,
@@ -288,22 +326,79 @@ export async function getInviteById(id: number): Promise<InviteRow | null> {
   return rows[0] ? toRow(rows[0], await inviteTtlDays()) : null;
 }
 
-export async function listProjectInvites(projectId: number): Promise<InviteRow[]> {
+// issuerId is the viewer when they may send invites here, null when they may only read
+// them; the ranks of each invite are then checked against that standing.
+async function toListed(rows: InviteSelection[], issuerId: string | null): Promise<ListedInvite[]> {
+  const ttlDays = await inviteTtlDays();
+  return Promise.all(
+    rows.map(async (r) => {
+      const row = toRow(r, ttlDays);
+      const grant = { ...r, projectRole: r.role };
+      if (issuerId && (await mayGrantInviteRanks(grant, issuerId))) return row;
+      return { ...row, token: null };
+    }),
+  );
+}
+
+export async function listProjectInvites(
+  projectId: number,
+  issuerId: string | null,
+): Promise<ListedInvite[]> {
   const rows = await selectInvites()
     .where(eq(teamInvite.projectId, projectId))
     .orderBy(desc(teamInvite.createdAt));
-  const ttlDays = await inviteTtlDays();
-  return rows.map((r) => toRow(r, ttlDays));
+  return toListed(rows, issuerId);
 }
 
 // Every invite of the team, including the ones that also name one of its projects:
 // whoever runs the team sees who was invited anywhere in it.
-export async function listTeamInvites(teamId: number): Promise<InviteRow[]> {
+export async function listTeamInvites(teamId: number, issuerId: string): Promise<ListedInvite[]> {
   const rows = await selectInvites()
     .where(eq(teamInvite.teamId, teamId))
     .orderBy(desc(teamInvite.createdAt));
-  const ttlDays = await inviteTtlDays();
-  return rows.map((r) => toRow(r, ttlDays));
+  return toListed(rows, issuerId);
+}
+
+const INVITE_CANDIDATE_LIMIT = 8;
+// The matches read to find them, since the invite policy may refuse some: a search whose
+// first matches it mostly refuses suggests fewer.
+const INVITE_CANDIDATE_SCAN = 40;
+
+// The whole instance is searched: an invitee is not in the team yet. Only people the team
+// would take an invite for are suggested.
+export async function listInviteCandidates(teamId: number, search: string) {
+  if (!(await getAuthSettings()).inviteSearch) {
+    throw new HttpError(403, 'Searching people is turned off on this instance');
+  }
+  const pattern = likePattern(search);
+  const matches = await db
+    .select({ userId: user.id, name: user.name, email: user.email, image: user.image })
+    .from(user)
+    .where(
+      and(
+        or(ilike(user.name, pattern), ilike(user.email, pattern)),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(teamMember)
+            .where(and(eq(teamMember.teamId, teamId), eq(teamMember.userId, user.id))),
+        ),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(aiAgent)
+            .where(eq(aiAgent.userId, user.id)),
+        ),
+      ),
+    )
+    .orderBy(asc(user.name), asc(user.email))
+    .limit(INVITE_CANDIDATE_SCAN);
+  const candidates: typeof matches = [];
+  for (const match of matches) {
+    if (candidates.length === INVITE_CANDIDATE_LIMIT) break;
+    if (await isInviteEmailAllowed(teamId, match.email, true)) candidates.push(match);
+  }
+  return candidates;
 }
 
 // Removes an invite of the given project. Returns true when one existed. Used to
@@ -332,7 +427,9 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
       token: teamInvite.token,
       teamId: team.id,
       teamName: team.name,
+      teamImage: team.image,
       teamSlug: team.slug,
+      workspaceSlug: workspace.slug,
       projectKey: project.key,
       projectName: project.name,
       email: teamInvite.email,
@@ -345,17 +442,20 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
     })
     .from(teamInvite)
     .innerJoin(team, eq(team.id, teamInvite.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(project, eq(project.id, teamInvite.projectId))
     .leftJoin(teamRole, eq(teamRole.id, teamInvite.roleId))
     .where(eq(teamInvite.token, token));
   const r = rows[0];
   if (!r) return null;
-  const account = await findAccount(r.email);
+  const [account, locked] = await Promise.all([findAccount(r.email), isTeamLocked(r.teamId)]);
   const until = expiresAt(r.createdAt, r.status, await inviteTtlDays());
   return {
     token: r.token,
     teamName: r.teamName,
+    teamImage: r.teamImage,
     teamRef: teamRef({ id: r.teamId, slug: r.teamSlug }),
+    workspaceSlug: r.workspaceSlug,
     projectKey: r.projectKey,
     projectName: r.projectName,
     email: r.email,
@@ -366,6 +466,7 @@ export async function getInviteByToken(token: string): Promise<InviteView | null
     status: r.status as InviteStatus,
     createdAt: iso(r.createdAt),
     expired: until != null && new Date(until) < new Date(),
+    locked,
     hasAccount: account != null,
   };
 }
@@ -454,6 +555,7 @@ export async function acceptInvite(
     throw new HttpError(409, 'You are already a member of this project', 'ALREADY_PROJECT_MEMBER');
   }
 
+  await assertTeamOpen(invite.teamId);
   await assertSeatFree(invite.teamId, userId);
 
   return db.transaction(async (tx) => {
@@ -471,20 +573,10 @@ export async function acceptInvite(
       });
 
     if (invite.projectId != null) {
-      // A member joins on the invite's chosen role, falling back to the team's
-      // default role when none was set; a project owner bypasses roles.
-      let roleId: number | null = null;
-      if (invite.projectRole === 'member') {
-        if (invite.roleId != null) {
-          roleId = invite.roleId;
-        } else {
-          const [def] = await tx
-            .select({ id: teamRole.id })
-            .from(teamRole)
-            .where(and(eq(teamRole.teamId, invite.teamId), eq(teamRole.isDefault, true)));
-          roleId = def?.id ?? null;
-        }
-      }
+      // A member joins on the invite's chosen role, falling back to the default role
+      // when none was set; a project owner bypasses roles.
+      const roleId =
+        invite.projectRole === 'member' ? (invite.roleId ?? (await getDefaultRoleId())) : null;
       await tx
         .insert(projectMember)
         .values({
@@ -505,8 +597,9 @@ export async function acceptInvite(
       .where(eq(teamInvite.id, invite.id));
 
     const [joinedTeam] = await tx
-      .select({ id: team.id, name: team.name, slug: team.slug })
+      .select({ id: team.id, name: team.name, slug: team.slug, workspaceSlug: workspace.slug })
       .from(team)
+      .innerJoin(workspace, eq(workspace.id, team.workspaceId))
       .where(eq(team.id, invite.teamId));
     const [joinedProject] = invite.projectId
       ? await tx
@@ -517,6 +610,7 @@ export async function acceptInvite(
     return {
       teamName: joinedTeam.name,
       teamRef: teamRef(joinedTeam),
+      workspaceSlug: joinedTeam.workspaceSlug,
       projectKey: joinedProject?.key ?? null,
       projectName: joinedProject?.name ?? null,
       role: invite.projectRole as MemberRole | null,
@@ -529,4 +623,91 @@ export async function rejectInvite(inviteId: number): Promise<void> {
     .update(teamInvite)
     .set({ status: 'rejected', respondedAt: new Date() })
     .where(eq(teamInvite.id, inviteId));
+}
+
+// The invitations an email may still accept: pending, unexpired, into an open workspace.
+async function receivedInvitesWhere(email: string) {
+  const [since, locked] = await Promise.all([inviteValidSince(), lockedWorkspaceIds()]);
+  return and(
+    eq(teamInvite.email, normalizeEmail(email)),
+    eq(teamInvite.status, 'pending'),
+    since ? gte(teamInvite.createdAt, since) : undefined,
+    // One into a locked workspace cannot be accepted until it opens again.
+    locked.size > 0
+      ? notInArray(
+          teamInvite.teamId,
+          db
+            .select({ id: team.id })
+            .from(team)
+            .where(inArray(team.workspaceId, [...locked])),
+        )
+      : undefined,
+  );
+}
+
+// The workspaces an email holds an invitation to that it may still accept.
+export async function invitedWorkspaceIds(email: string): Promise<number[]> {
+  const rows = await db
+    .selectDistinct({ id: team.workspaceId })
+    .from(teamInvite)
+    .innerJoin(team, eq(team.id, teamInvite.teamId))
+    .where(await receivedInvitesWhere(email));
+  return rows.map((row) => row.id);
+}
+
+export async function countReceivedInvites(email: string): Promise<number> {
+  const [row] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(teamInvite)
+    .where(await receivedInvitesWhere(email));
+  return row?.total ?? 0;
+}
+
+export async function listReceivedInvites(
+  email: string,
+  window: { limit: number; offset: number },
+) {
+  const [where, ttlDays] = await Promise.all([receivedInvitesWhere(email), inviteTtlDays()]);
+  const [rows, counts] = await Promise.all([
+    db
+      .select({
+        token: teamInvite.token,
+        workspaceId: team.workspaceId,
+        workspaceName: workspace.name,
+        workspaceColor: workspace.color,
+        workspaceImage: workspace.image,
+        teamName: team.name,
+        teamImage: team.image,
+        projectKey: project.key,
+        projectName: project.name,
+        teamRole: teamInvite.teamRole,
+        role: teamInvite.projectRole,
+        roleName: teamRole.name,
+        invitedByName: user.name,
+        status: teamInvite.status,
+        createdAt: teamInvite.createdAt,
+      })
+      .from(teamInvite)
+      .innerJoin(team, eq(team.id, teamInvite.teamId))
+      .leftJoin(workspace, eq(workspace.id, team.workspaceId))
+      .leftJoin(project, eq(project.id, teamInvite.projectId))
+      .leftJoin(teamRole, eq(teamRole.id, teamInvite.roleId))
+      .leftJoin(user, eq(user.id, teamInvite.invitedByUserId))
+      .where(where)
+      .orderBy(desc(teamInvite.createdAt), desc(teamInvite.id))
+      .limit(window.limit)
+      .offset(window.offset),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(teamInvite)
+      .where(where),
+  ]);
+  const items = rows.map(({ status, createdAt, ...r }) => ({
+    ...r,
+    teamRole: r.teamRole as InviteTeamRole,
+    role: r.role as MemberRole | null,
+    createdAt: iso(createdAt),
+    expiresAt: expiresAt(createdAt, status, ttlDays),
+  }));
+  return { items, total: counts[0]?.total ?? 0 };
 }

@@ -1,3 +1,4 @@
+import { uses24HourClock } from '@/utils/dates';
 import {
   MONTH_NAMES,
   WEEKDAY_NAMES,
@@ -125,9 +126,9 @@ function describeField(field: string): string {
 function formatTime(hour: number, minute: number): string {
   if (hour === 0 && minute === 0) return 'midnight';
   if (hour === 12 && minute === 0) return 'noon';
-  const period = hour >= 12 ? 'PM' : 'AM';
-  const displayHour = hour % 12 || 12;
-  return `${displayHour}:${String(minute).padStart(2, '0')} ${period}`;
+  const minutes = String(minute).padStart(2, '0');
+  if (uses24HourClock()) return `${String(hour).padStart(2, '0')}:${minutes}`;
+  return `${hour % 12 || 12}:${minutes} ${hour >= 12 ? 'PM' : 'AM'}`;
 }
 
 function ordinal(value: number): string {

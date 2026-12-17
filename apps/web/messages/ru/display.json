@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Без группировки",
     "status": "Статус",
+    "statusType": "Тип статуса",
     "assignee": "Исполнитель",
     "delegate": "Делегат",
+    "source": "Источник",
     "priority": "Приоритет",
     "type": "Тип",
     "initiative": "Инициатива",
-    "cycle": "Цикл"
+    "cycle": "Цикл",
+    "project": "Проект"
   },
   "properties": {
+    "source": "Источник",
     "id": "ID",
     "status": "Статус",
     "priority": "Приоритет",
@@ -41,11 +45,13 @@
     "labels": "Метки",
     "estimatePoints": "Стори-поинты",
     "estimateTime": "Оценка по времени",
+    "loggedTime": "Затраченное время",
     "startDate": "Дата начала",
     "dueDate": "Дедлайн",
     "created": "Создано",
     "updated": "Обновлено",
-    "statusAge": "Время в статусе"
+    "statusAge": "Время в статусе",
+    "project": "Проект"
   },
   "stateTypes": {
     "backlog": "Бэклог",
@@ -59,7 +65,18 @@
     "month": "Месяц",
     "quarter": "Квартал"
   },
+  "calendarModes": {
+    "month": "Месяц",
+    "byDay": "По дням",
+    "byWeek": "По неделям"
+  },
+  "subtaskFilters": {
+    "all": "Все",
+    "open": "Только открытые",
+    "parentStatus": "В статусе родительской задачи"
+  },
   "weekStart": {
+    "6": "Суббота",
     "0": "Воскресенье",
     "1": "Понедельник"
   },
@@ -75,21 +92,36 @@
     "ordering": "Сортировка",
     "ascending": "По возрастанию",
     "descending": "По убыванию",
-    "showEmptyColumns": "Показывать пустые колонки",
-    "showEmptyGroups": "Показывать пустые группы",
-    "showLinks": "Показывать связи",
-    "separateSubtaskCards": "Показывать подзадачи отдельно",
-    "separateSubtaskRows": "Показывать подзадачи отдельно",
-    "startSubtasksCollapsed": "Начинать со свёрнутыми подзадачами",
-    "showNestedSubtasks": "Показывать вложенные подзадачи",
-    "nestedSubtasks": "Вложенные подзадачи",
-    "displayProperties": "Свойства",
+    "emptyColumns": "Пустые колонки",
+    "emptyGroups": "Пустые группы",
+    "links": "Связи",
+    "separateCards": "Отдельными карточками",
+    "separateRows": "Отдельными строками",
+    "nestedInCard": "Внутри родительской карточки",
+    "nestedInRow": "Внутри родительской строки",
+    "subtasksCollapsed": "Начинать свёрнутыми",
+    "subtaskFilter": "Показывать",
+    "groupsCollapsed": "Начинать со свёрнутыми группами",
     "placeBy": "Размещать по",
-    "startWeekOn": "Начало недели",
-    "startCollapsed": "Начинать со свёрнутыми группами",
+    "mode": "Вид",
+    "daysShown": "Дней на экране",
+    "weeksShown": "Недель на экране",
+    "splitByDay": "Разбивать по дням",
+    "weekStartsOn": "Начало недели",
     "scale": "Масштаб",
-    "addCustomField": "Добавить пользовательское поле",
+    "dragToReorder": "Перетащите, чтобы изменить порядок",
+    "customField": "Пользовательское поле",
     "viewIcon": "Иконка представления"
+  },
+  "sections": {
+    "board": "Доска",
+    "rows": "Строки",
+    "show": "Показывать",
+    "subtasks": "Подзадачи",
+    "cardProperties": "Свойства карточки",
+    "columns": "Столбцы",
+    "dates": "Даты",
+    "properties": "Свойства"
   },
   "layoutCommand": "Раскладка «{layout}»"
 }

@@ -5,6 +5,7 @@ import { Mail, Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { ApiError } from '@/lib/api/core/client';
 import Modal from '@/components/common/overlay/Modal';
+import TeamMark from '@/components/common/TeamMark';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -45,6 +46,7 @@ export default function MemberAddDialog({
   projectName,
   teamId,
   teamName,
+  teamImage,
   canAdd,
   canInvite,
   canGrantOwner,
@@ -55,6 +57,7 @@ export default function MemberAddDialog({
   projectName: string;
   teamId: number;
   teamName: string;
+  teamImage: string | null;
   canAdd: boolean;
   canInvite: boolean;
   // An owner bypasses the role matrix, so only a project owner or someone who runs
@@ -79,7 +82,7 @@ export default function MemberAddDialog({
 
   const candidates = candidatesQuery.data ?? [];
   const roles = rolesQuery.data ?? [];
-  // Default to the team's default role until another option is picked. Empty until
+  // Start on the default role until another option is picked. Empty until
   // the roles load, so a submit before that cannot fall back to Owner.
   const defaultRoleId = roles.find((r) => r.isDefault)?.id ?? roles[0]?.id;
   const offerOwner = ownerOffered(canGrantOwner, target);
@@ -126,7 +129,12 @@ export default function MemberAddDialog({
       crumb={projectName}
       scope={
         <>
-          <Users className="size-3.5" />
+          <TeamMark
+            name={teamName}
+            image={teamImage}
+            icon={<Users className="size-3.5" />}
+            className="size-3.5"
+          />
           {teamName}
         </>
       }

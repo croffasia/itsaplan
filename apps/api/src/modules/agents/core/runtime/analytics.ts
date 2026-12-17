@@ -2,7 +2,13 @@ import { db, aiAgent, modelPrice, project, team, user } from '@repo/db';
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
 import { spansTableExists } from './store';
-import { estimateCost, priceKey, type CallUsage, type OwnPrices } from './model-pricing';
+import {
+  estimateCost,
+  longInputSizes,
+  priceKey,
+  type CallUsage,
+  type OwnPrices,
+} from './model-pricing';
 
 // The figures behind the agent dashboard, read from the traces the runtime records
 // (see observability.ts). One trace is one run: its root span carries the team, the
@@ -10,6 +16,11 @@ import { estimateCost, priceKey, type CallUsage, type OwnPrices } from './model-
 // call the run made to a model, with the provider, the model and the token counts. The
 // spans hold no foreign keys of ours, so everything is scoped through that metadata and
 // the names are read separately.
+//
+// A run belongs to the project in its `projectId`. A chat across several projects names
+// instead, in `projectIds`, the ones its tool calls worked in (see route-tools.ts), and its
+// cost and tokens are split between them in equal parts. One that worked in none belongs to
+// no project. A run counts whole in each project it belongs to.
 //
 // The scope is a list of teams: one team, or every team of a workspace. `projectIds`
 // narrows it to those projects, for a member who may read only some. The window is
@@ -90,12 +101,20 @@ export async function ownPrices(scope: AnalyticsScope): Promise<OwnPrices> {
   return new Map(rows.map((row) => [priceKey(row.provider, row.model), row]));
 }
 
-// The scope narrowed to one project, when one is asked for. A project it does not read
-// leaves it reading nothing.
-export function onlyProject(scope: AnalyticsScope, projectId?: number): AnalyticsScope {
-  if (projectId == null) return scope;
-  const readable = !scope.projectIds || scope.projectIds.includes(projectId);
-  return { ...scope, projectIds: readable ? [projectId] : [] };
+// The scope narrowed to the projects asked for, when some are. The projects it does not
+// read are dropped, so asking only for those leaves it reading nothing.
+export function onlyProjects(scope: AnalyticsScope, projectIds: number[]): AnalyticsScope {
+  if (projectIds.length === 0) return scope;
+  const readable = scope.projectIds;
+  return {
+    ...scope,
+    projectIds: readable ? projectIds.filter((id) => readable.includes(id)) : projectIds,
+  };
+}
+
+// The `projectIds` of `analyticsQuery`, whose pattern lets only ids through.
+export function queryProjectIds(csv?: string): number[] {
+  return csv ? csv.split(',').map(Number) : [];
 }
 
 // The projects the scope reads, by name: what it may be narrowed to.
@@ -123,39 +142,61 @@ export function analyticsWindow(days: number): AnalyticsWindow {
   return { from, to, previousFrom: new Date(from.getTime() - windowMs), bucket };
 }
 
+const sqlIds = (list: number[]) =>
+  sql.join(
+    list.map((id) => sql`${id}`),
+    sql`, `,
+  );
+
 // The runs of the scope since `from`, one row per trace, as a statement to put in a
-// WITH clause. `metadata` is the whole of what the run carried, for a reader that
-// groups by more of it; its `runId` is ours on a queued run and Mastra's own UUID on a
-// chat run. A team id that is not a number is left out rather than cast, inside a CASE
-// since Postgres does not evaluate the conditions of an AND in order. The bound is
-// passed as text and cast in the statement: the driver binds no Date inside a composed
-// fragment.
+// WITH clause. `project_ids` are the projects the run belongs to. `share` is the part of
+// its cost and tokens that falls in the scope: all of it, unless the scope is narrowed to
+// projects and the run belongs to others too. `metadata` is the whole of what the run
+// carried, for a reader that groups by more of it; its `runId` is ours on a queued run and
+// Mastra's own UUID on a chat run. A team id that is not a number is left out rather than
+// cast, inside a CASE since Postgres does not evaluate the conditions of an AND in order.
+// The bound is passed as text and cast in the statement: the driver binds no Date inside a
+// composed fragment.
 export function tracedRuns(scope: AnalyticsScope, from: Date): SQL {
-  const ids = (list: number[]) =>
-    sql.join(
-      list.map((id) => sql`${id}`),
-      sql`, `,
-    );
   const teamId = sql`CASE WHEN r.metadata->>'teamId' ~ '^[0-9]+$'
                          THEN (r.metadata->>'teamId')::int END`;
-  const projects = scope.projectIds
-    ? sql` AND CASE WHEN r.metadata->>'projectId' ~ '^[0-9]+$'
-                    THEN (r.metadata->>'projectId')::int END IN (${ids(scope.projectIds)})`
-    : sql``;
+  const projectIds = sql`CASE
+      WHEN jsonb_typeof(r.metadata->'projectIds') = 'array'
+        THEN ARRAY(SELECT id::int FROM jsonb_array_elements_text(r.metadata->'projectIds') id
+                    WHERE id ~ '^[0-9]+$')
+      WHEN r.metadata->>'projectId' ~ '^[0-9]+$' THEN ARRAY[(r.metadata->>'projectId')::int]
+      ELSE ARRAY[]::int[] END`;
+  const narrowed = scope.projectIds ? sql`ARRAY[${sqlIds(scope.projectIds)}]::int[]` : null;
   return sql`
-    SELECT r."traceId" AS trace_id,
-           ${teamId} AS team_id,
-           (r.metadata->>'agentId')::int AS agent_id,
-           (r.metadata->>'projectId')::int AS project_id,
-           r."startedAtZ" AS started_at,
-           r."endedAtZ" AS ended_at,
-           (r.error IS NOT NULL) AS failed,
-           r.metadata AS metadata
-      FROM mastra_ai_spans r
-     WHERE r."parentSpanId" IS NULL
-       AND ${teamId} IN (${ids(scope.teamIds)})
-       AND r."startedAtZ" >= ${from.toISOString()}::timestamptz${projects}
+    SELECT runs.*,
+           ${
+             narrowed
+               ? sql`(SELECT count(*) FROM unnest(runs.project_ids) id WHERE id = ANY(${narrowed}))::float8
+                       / cardinality(runs.project_ids)`
+               : sql`1::float8`
+           } AS share
+      FROM (
+        SELECT r."traceId" AS trace_id,
+               ${teamId} AS team_id,
+               (r.metadata->>'agentId')::int AS agent_id,
+               ${projectIds} AS project_ids,
+               r."startedAtZ" AS started_at,
+               r."endedAtZ" AS ended_at,
+               (r.error IS NOT NULL) AS failed,
+               r.metadata AS metadata
+          FROM mastra_ai_spans r
+         WHERE r."parentSpanId" IS NULL
+           AND ${teamId} IN (${sqlIds(scope.teamIds)})
+           AND r."startedAtZ" >= ${from.toISOString()}::timestamptz
+      ) runs
+     ${narrowed ? sql`WHERE runs.project_ids && ${narrowed}` : sql``}
   `;
+}
+
+// The projects of a run the scope reads: all of them, or the ones it is narrowed to.
+function projectsInScope(scope: AnalyticsScope, projectIds: number[]): number[] {
+  const narrowed = scope.projectIds;
+  return narrowed ? projectIds.filter((id) => narrowed.includes(id)) : projectIds;
 }
 
 // The raw driver hands a timestamp back as text.
@@ -167,12 +208,16 @@ function dayOf(value: unknown): Date {
 // of that bucket made. Fine enough to fold into every panel, and coarse enough that a long
 // window stays a few hundred rows. A project belongs to one team, so the team adds no
 // rows of its own. The token sums are bigint, which the driver hands back as a string.
+// The calls are split further by how many of the table's long-input sizes one call's
+// input reaches (`input_band`), so the calls of a row share their long-input price: a
+// sum of short and long calls would be priced as its average call.
 type CallRow = {
   day: unknown;
   in_window: boolean;
   team_id: number | null;
   agent_id: number | null;
-  project_id: number | null;
+  project_ids: number[];
+  share: number;
   provider: string | null;
   model: string | null;
   calls: number;
@@ -183,15 +228,22 @@ type CallRow = {
 };
 
 async function modelCalls(scope: AnalyticsScope, window: AnalyticsWindow): Promise<CallRow[]> {
+  const sizes = sql.join(
+    longInputSizes().map((size) => sql`${size}`),
+    sql`, `,
+  );
   const rows = await db.execute(sql`
     WITH runs AS (${tracedRuns(scope, window.previousFrom)})
     SELECT date_trunc(${window.bucket}::text, s."startedAtZ") AS day,
            s."startedAtZ" >= ${window.from.toISOString()}::timestamptz AS in_window,
            runs.team_id,
            runs.agent_id,
-           runs.project_id,
+           runs.project_ids,
+           runs.share,
            s.attributes->>'provider' AS provider,
            s.attributes->>'model' AS model,
+           (SELECT count(*) FROM unnest(ARRAY[${sizes}]::bigint[]) AS size
+             WHERE size <= (s.attributes->'usage'->>'inputTokens')::bigint)::int AS input_band,
            count(*)::int AS calls,
            coalesce(sum((s.attributes->'usage'->>'inputTokens')::bigint), 0) AS input_tokens,
            coalesce(sum((s.attributes->'usage'->>'outputTokens')::bigint), 0) AS output_tokens,
@@ -202,7 +254,7 @@ async function modelCalls(scope: AnalyticsScope, window: AnalyticsWindow): Promi
       FROM mastra_ai_spans s
       JOIN runs ON runs.trace_id = s."traceId"
      WHERE s."spanType" = 'model_inference'
-     GROUP BY 1, 2, 3, 4, 5, 6, 7
+     GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9
   `);
   return rows as unknown as CallRow[];
 }
@@ -234,7 +286,7 @@ type RunRow = {
   in_window: boolean;
   team_id: number | null;
   agent_id: number | null;
-  project_id: number | null;
+  project_ids: number[];
   runs: number;
   errors: number;
 };
@@ -245,7 +297,7 @@ async function runsPerPeriod(scope: AnalyticsScope, window: AnalyticsWindow): Pr
     SELECT started_at >= ${window.from.toISOString()}::timestamptz AS in_window,
            team_id,
            agent_id,
-           project_id,
+           project_ids,
            count(*)::int AS runs,
            count(*) FILTER (WHERE failed)::int AS errors
       FROM runs
@@ -260,6 +312,16 @@ function callUsage(row: CallRow): CallUsage {
     outputTokens: num(row.output_tokens),
     cacheReadTokens: num(row.cache_read),
     cacheWriteTokens: num(row.cache_write),
+  };
+}
+
+// A part of a group's usage: its share in the scope, or one project's part of it.
+function partOf(usage: CallUsage, part: number): CallUsage {
+  return {
+    inputTokens: usage.inputTokens * part,
+    outputTokens: usage.outputTokens * part,
+    cacheReadTokens: usage.cacheReadTokens * part,
+    cacheWriteTokens: usage.cacheWriteTokens * part,
   };
 }
 
@@ -351,10 +413,14 @@ export async function getAgentAnalytics(
     entryOf(byTeam, id, () => ({ teamId: id, name: teamNames.get(id) ?? '', ...emptyTotals() }));
 
   for (const row of calls) {
-    const usage = callUsage(row);
+    const whole = callUsage(row);
     const provider = row.provider ?? '';
     const model = row.model ?? '';
-    const cost = provider && model ? estimateCost(provider, model, usage, row.calls, own) : null;
+    // Priced whole, since a long-input price follows the size of the call, then split.
+    const wholeCost =
+      provider && model ? estimateCost(provider, model, whole, row.calls, own) : null;
+    const usage = partOf(whole, row.share);
+    const cost = wholeCost == null ? null : wholeCost * row.share;
     if (!row.in_window) {
       addUsage(previous, usage, cost);
       continue;
@@ -369,7 +435,10 @@ export async function getAgentAnalytics(
     modelEntry.calls += row.calls;
     addUsage(modelEntry, usage, cost);
     if (row.agent_id != null) addUsage(agentEntry(row.agent_id), usage, cost);
-    if (row.project_id != null) addUsage(projectEntry(row.project_id), usage, cost);
+    const part = 1 / row.project_ids.length;
+    for (const id of projectsInScope(scope, row.project_ids)) {
+      addUsage(projectEntry(id), partOf(whole, part), wholeCost == null ? null : wholeCost * part);
+    }
     if (row.team_id != null) addUsage(teamEntry(row.team_id), usage, cost);
     const key = iso(dayOf(row.day));
     addUsage(
@@ -386,7 +455,7 @@ export async function getAgentAnalytics(
     }
     addRuns(totals, row);
     if (row.agent_id != null) addRuns(agentEntry(row.agent_id), row);
-    if (row.project_id != null) addRuns(projectEntry(row.project_id), row);
+    for (const id of projectsInScope(scope, row.project_ids)) addRuns(projectEntry(id), row);
     if (row.team_id != null) addRuns(teamEntry(row.team_id), row);
   }
 

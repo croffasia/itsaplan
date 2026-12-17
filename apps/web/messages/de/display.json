@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Keine Gruppierung",
     "status": "Status",
+    "statusType": "Statustyp",
     "assignee": "Zugewiesen an",
     "delegate": "Delegierter",
+    "source": "Quelle",
     "priority": "Priorität",
     "type": "Typ",
     "initiative": "Initiative",
-    "cycle": "Zyklus"
+    "cycle": "Zyklus",
+    "project": "Projekt"
   },
   "properties": {
+    "source": "Quelle",
     "id": "ID",
     "status": "Status",
     "priority": "Priorität",
@@ -41,11 +45,13 @@
     "labels": "Labels",
     "estimatePoints": "Story Points",
     "estimateTime": "Zeitschätzung",
+    "loggedTime": "Erfasste Zeit",
     "startDate": "Startdatum",
     "dueDate": "Fälligkeitsdatum",
     "created": "Erstellt",
     "updated": "Aktualisiert",
-    "statusAge": "Zeit im Status"
+    "statusAge": "Zeit im Status",
+    "project": "Projekt"
   },
   "stateTypes": {
     "backlog": "Backlog",
@@ -59,7 +65,18 @@
     "month": "Monat",
     "quarter": "Quartal"
   },
+  "calendarModes": {
+    "month": "Monat",
+    "byDay": "Nach Tag",
+    "byWeek": "Nach Woche"
+  },
+  "subtaskFilters": {
+    "all": "Alle",
+    "open": "Nur offene",
+    "parentStatus": "Gleicher Status wie übergeordneter Vorgang"
+  },
   "weekStart": {
+    "6": "Samstag",
     "0": "Sonntag",
     "1": "Montag"
   },
@@ -75,21 +92,36 @@
     "ordering": "Sortierung",
     "ascending": "Aufsteigend",
     "descending": "Absteigend",
-    "showEmptyColumns": "Leere Spalten anzeigen",
-    "showEmptyGroups": "Leere Gruppen anzeigen",
-    "showLinks": "Links anzeigen",
-    "separateSubtaskCards": "Unteraufgaben als separate Karten anzeigen",
-    "separateSubtaskRows": "Unteraufgaben als separate Zeilen anzeigen",
-    "startSubtasksCollapsed": "Mit eingeklappten Unteraufgaben starten",
-    "showNestedSubtasks": "Verschachtelte Unteraufgaben anzeigen",
-    "nestedSubtasks": "Verschachtelte Unteraufgaben",
-    "displayProperties": "Anzeigeeigenschaften",
+    "emptyColumns": "Leere Spalten",
+    "emptyGroups": "Leere Gruppen",
+    "links": "Links",
+    "separateCards": "Als eigene Karten",
+    "separateRows": "Als eigene Zeilen",
+    "nestedInCard": "In der übergeordneten Karte",
+    "nestedInRow": "In der übergeordneten Zeile",
+    "subtasksCollapsed": "Anfangs eingeklappt",
+    "subtaskFilter": "Anzeigen",
+    "groupsCollapsed": "Gruppen anfangs eingeklappt",
     "placeBy": "Platzieren nach",
-    "startWeekOn": "Woche beginnt am",
-    "startCollapsed": "Mit eingeklappten Gruppen starten",
+    "mode": "Modus",
+    "daysShown": "Tage im Bild",
+    "weeksShown": "Wochen im Bild",
+    "splitByDay": "Nach Tagen aufteilen",
+    "weekStartsOn": "Woche beginnt am",
     "scale": "Skalierung",
-    "addCustomField": "Benutzerdefiniertes Feld hinzufügen",
+    "dragToReorder": "Zum Sortieren ziehen",
+    "customField": "Benutzerdefiniertes Feld",
     "viewIcon": "Ansichtssymbol"
+  },
+  "sections": {
+    "board": "Board",
+    "rows": "Zeilen",
+    "show": "Anzeigen",
+    "subtasks": "Unteraufgaben",
+    "cardProperties": "Karteneigenschaften",
+    "columns": "Spalten",
+    "dates": "Daten",
+    "properties": "Eigenschaften"
   },
   "layoutCommand": "{layout}-Layout"
 }

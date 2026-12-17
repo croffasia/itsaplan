@@ -3,11 +3,12 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, Bot, Paperclip, RotateCw, Square, X } from 'lucide-react';
 import { uploadChatAttachment, type ChatAttachment } from '@/lib/api/endpoints/agentChat';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import type { ChatMessage, ChatStatus, PendingMessage } from '@/hooks/useAgentChat';
 import { AgentChatTranscript } from './AgentChatTranscript';
 import { AgentRunnerStatus } from './AgentRunnerStatus';
 import { isRunnerOnline } from './runnerOnline';
+import MarkImage from '@/components/common/MarkImage';
 import {
   Empty,
   EmptyDescription,
@@ -16,6 +17,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { MessageScrollerProvider } from '@/components/ui/message-scroller';
+import { useHotkeyMatch } from '@/context/useHotkeys';
 import {
   InputGroup,
   InputGroupAddon,
@@ -30,8 +32,10 @@ const MAX_ATTACHMENTS = 10;
 // conversation state lives above this panel (in the agent chat host), so it is
 // presentational: it renders what it is given and reports sends.
 //
-// The stop control appears next to the send button while a reply is running rather than
-// in its place: a message typed meanwhile is still queued for the next turn.
+// While a reply is running, the stop control takes the send button's place. A message
+// typed meanwhile brings the send button back before it, to queue the message for the
+// next turn. Stop keeps the last place, so it never moves under a click on send. The
+// stop shortcut (Escape) in the composer stops the reply too.
 export function AgentChatPanel({
   agent,
   messages,
@@ -42,6 +46,7 @@ export function AgentChatPanel({
   onStop,
   onRemovePending,
   onReset,
+  empty,
   composerStart,
   composerEnd,
   hasEarlierMessages,
@@ -49,7 +54,7 @@ export function AgentChatPanel({
   onLoadEarlier,
   projectKey,
 }: {
-  agent: AiAgent;
+  agent: ChatAgent;
   messages: ChatMessage[];
   status: ChatStatus;
   activeTool: string | null;
@@ -58,6 +63,8 @@ export function AgentChatPanel({
   onStop: () => void;
   onRemovePending: (id: string) => void;
   onReset?: () => void;
+  // Rendered in place of the panel's own empty state.
+  empty?: ReactNode;
   // Rendered at the start of the composer's button row, before the panel's own
   // buttons.
   composerStart?: ReactNode;
@@ -71,6 +78,7 @@ export function AgentChatPanel({
   projectKey?: string;
 }) {
   const t = useTranslations('common.agentChat');
+  const matchesHotkey = useHotkeyMatch();
   const [input, setInput] = useState('');
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -78,9 +86,16 @@ export function AgentChatPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
   // An external agent answers on its runner, so with none polling the message would sit
   // in the queue with nothing to take it. The composer says so instead of accepting it.
-  // A message typed while the agent is answering is not refused — it waits its turn.
-  const runnerOffline = agent.kind === 'external' && !isRunnerOnline(agent);
-  const canSend = input.trim().length > 0 && !runnerOffline;
+  // A message typed while the agent is answering is not refused — it waits its turn. An
+  // agent with an endpoint is sent the message, so nothing has to be online.
+  const runnerOffline = agent.kind === 'external' && !agent.invocationUrl && !isRunnerOnline(agent);
+  // Mirrors the api refusing new messages to an agent out of chat; old threads stay readable.
+  const chatDisabled = !agent.chatEnabled;
+  const canSend = input.trim().length > 0 && !runnerOffline && !chatDisabled;
+  const running = status !== 'ready';
+  let placeholder = t('messagePlaceholder', { agent: agent.name });
+  if (chatDisabled) placeholder = t('chatDisabled');
+  else if (runnerOffline) placeholder = t('runnerOffline');
 
   function submit() {
     const text = input.trim();
@@ -133,17 +148,22 @@ export function AgentChatPanel({
       <MessageScrollerProvider>
         <div className="min-h-0 flex-1 overflow-hidden">
           {messages.length === 0 && pending.length === 0 ? (
-            <Empty className="h-full">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Bot />
-                </EmptyMedia>
-                <EmptyTitle>{t('title', { agent: agent.name })}</EmptyTitle>
-                <EmptyDescription>{t('emptyHint')}</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            (empty ?? (
+              <Empty className="h-full">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon" className="relative overflow-hidden">
+                    <Bot />
+                    {agent.image && <MarkImage image={agent.image} />}
+                  </EmptyMedia>
+                  <EmptyTitle>{t('title', { agent: agent.name })}</EmptyTitle>
+                  <EmptyDescription>{t('emptyHint')}</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ))
           ) : (
             <AgentChatTranscript
+              agentName={agent.name}
+              agentImage={agent.image}
               messages={messages}
               status={status}
               activeTool={activeTool}
@@ -157,16 +177,40 @@ export function AgentChatPanel({
         </div>
 
         <div className="chat-composer px-3 pt-2 pb-3">
-          {runnerOffline && (
+          {chatDisabled ? (
             <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-x-2 gap-y-0.5">
-              <AgentRunnerStatus agent={agent} />
-              <span className="text-xs text-muted-foreground">{t('runnerOfflineHint')}</span>
+              <span className="text-xs text-muted-foreground">{t('chatDisabledHint')}</span>
             </div>
+          ) : (
+            runnerOffline && (
+              <div className="mx-auto mb-2 flex w-full max-w-3xl flex-wrap items-center gap-x-2 gap-y-0.5">
+                <AgentRunnerStatus agent={agent} />
+                <span className="text-xs text-muted-foreground">{t('runnerOfflineHint')}</span>
+              </div>
+            )
           )}
           <form
             className="mx-auto w-full max-w-3xl"
+            // Read by a sheet the chat sits in, which then leaves Escape to the chat.
+            data-chat-replying={running || undefined}
+            onKeyDown={(e) => {
+              // A menu opened from the composer renders in a portal, and its Escape
+              // arrives here through the React tree: it closes that menu only.
+              if (
+                !running ||
+                !matchesHotkey(e.nativeEvent, 'chat.stop') ||
+                !e.currentTarget.contains(e.target as Node)
+              )
+                return;
+              // Taken, so a panel the chat is over stays open.
+              e.preventDefault();
+              onStop();
+            }}
             onSubmit={(e) => {
               e.preventDefault();
+              // A send button clicked during a reply leaves once the message is queued:
+              // the focus goes back to the box instead of to the page.
+              e.currentTarget.querySelector('textarea')?.focus();
               submit();
             }}
           >
@@ -205,7 +249,7 @@ export function AgentChatPanel({
               className="hidden"
               onChange={(e) => void attach(e.target.files)}
             />
-            <InputGroup className="rounded-2xl border-transparent bg-muted has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-muted/50">
+            <InputGroup className="rounded-2xl border-transparent bg-card has-[[data-slot=input-group-control]:focus-visible]:border-transparent has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-card">
               <InputGroupTextarea
                 // `auto` once there is something to read, so a message keeps the
                 // script it was typed in. An empty box has nothing to read from.
@@ -228,12 +272,8 @@ export function AgentChatPanel({
                   e.preventDefault();
                   submit();
                 }}
-                placeholder={
-                  runnerOffline
-                    ? t('runnerOffline')
-                    : t('messagePlaceholder', { agent: agent.name })
-                }
-                disabled={runnerOffline}
+                placeholder={placeholder}
+                disabled={chatDisabled || runnerOffline}
                 rows={1}
               />
               <InputGroupAddon
@@ -272,7 +312,7 @@ export function AgentChatPanel({
                     size="icon-xs"
                     className="rounded-md text-muted-foreground hover:text-foreground"
                     title={t('reset')}
-                    disabled={status !== 'ready' || messages.length === 0}
+                    disabled={running || messages.length === 0}
                     onClick={onReset}
                   >
                     <RotateCw />
@@ -281,32 +321,35 @@ export function AgentChatPanel({
                 )}
                 <div className="ms-auto flex items-center gap-1">
                   {composerEnd}
-                  {status !== 'ready' && (
+                  {(!running || canSend) && (
                     <InputGroupButton
-                      type="button"
-                      variant="outline"
+                      type="submit"
+                      // Solid only once the message can go, so the button reads as the
+                      // state of the composer and not as an always-armed action.
+                      variant={canSend ? 'default' : 'secondary'}
                       size="icon-sm"
                       className="rounded-full"
-                      title={t('stop')}
+                      title={t('sendHint')}
+                      disabled={!canSend}
+                    >
+                      <ArrowUp />
+                      <span className="sr-only">{t('send')}</span>
+                    </InputGroupButton>
+                  )}
+                  {running && (
+                    <InputGroupButton
+                      type="button"
+                      // Grey while send is solid beside it: one solid button at a time.
+                      variant={canSend ? 'secondary' : 'default'}
+                      size="icon-sm"
+                      className="rounded-full"
+                      title={t('stopHint')}
                       onClick={onStop}
                     >
                       <Square className="fill-current" />
                       <span className="sr-only">{t('stop')}</span>
                     </InputGroupButton>
                   )}
-                  <InputGroupButton
-                    type="submit"
-                    // Solid only once the message can go, so the button reads as the
-                    // state of the composer and not as an always-armed action.
-                    variant={canSend ? 'default' : 'secondary'}
-                    size="icon-sm"
-                    className="rounded-full"
-                    title={t('sendHint')}
-                    disabled={!canSend}
-                  >
-                    <ArrowUp />
-                    <span className="sr-only">{t('send')}</span>
-                  </InputGroupButton>
                 </div>
               </InputGroupAddon>
             </InputGroup>

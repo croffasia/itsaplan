@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { LayoutDashboard, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { LayoutDashboard, MoreHorizontal, Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Dashboard } from '@/lib/api/endpoints/dashboards';
 import { cn } from '@/lib/utils';
@@ -87,7 +87,7 @@ export default function DashboardTab({
                 }}
                 className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm text-destructive hover:bg-destructive/10"
               >
-                <Trash2 className="size-3.5" /> {tCommon('delete')}
+                <Trash className="size-3.5" /> {tCommon('delete')}
               </button>
             )}
           </PopoverContent>

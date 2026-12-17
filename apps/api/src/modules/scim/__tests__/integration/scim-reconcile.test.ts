@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach, beforeEach } from 'bun:test';
 import { eq, inArray } from 'drizzle-orm';
 import { setWorkspaceScim } from '@repo/auth';
-import { createWorkspace, db, team } from '@repo/db';
+import { createWorkspace, db, freeSlug, team } from '@repo/db';
 import { resetDb } from '#tests/helpers/db';
 import { addUser, joinProject, type Actor } from '#modules/god/__tests__/helpers';
 import { createRole, teamIdOf } from '#tests/helpers/roles';
@@ -100,6 +100,38 @@ describe('SCIM group reconciliation', () => {
     expect(members).toContainEqual(
       expect.objectContaining({ userId: ada.data!.id, roleId: role.data!.id }),
     );
+  });
+
+  it('assigns a system role, and the default role when the mapping names none', async () => {
+    const setup = await setupScim();
+    const project = await createProject(setup.god, 'Marketing', 'MKT');
+    const viewer = await setup.god.api.god.roles.post({ name: 'Viewer', permissions: {} });
+    const member = (await setup.god.api.god.roles.get()).data!.find((r) => r.isDefault)!;
+    const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
+    const bob = await setup.scim.scim.v2.Users.post(scimUserBody({ userName: 'bob@example.com' }));
+    const viewers = await provisionGroup(setup, 'Viewers', [ada.data!.id]);
+    const everyone = await provisionGroup(setup, 'Everyone', [bob.data!.id]);
+
+    const mapped = await setup.settings.groups({ groupId: viewers }).mappings.put({
+      mappings: [{ projectId: project.id, role: 'member', roleId: viewer.data!.id }],
+    });
+    await setup.settings.groups({ groupId: everyone }).mappings.put({
+      mappings: [{ projectId: project.id, role: 'member', roleId: null }],
+    });
+
+    expect(mapped.status).toBe(200);
+    const members = await membersOf(setup.god, 'MKT');
+    expect(members).toContainEqual(
+      expect.objectContaining({ userId: ada.data!.id, roleId: viewer.data!.id }),
+    );
+    expect(members).toContainEqual(
+      expect.objectContaining({ userId: bob.data!.id, roleId: member.id }),
+    );
+    const projects = await setup.settings.projects.get();
+    expect(projects.data!.find((p) => p.id === project.id)!.roles.map((r) => r.name)).toEqual([
+      'Member',
+      'Viewer',
+    ]);
   });
 
   it('revokes membership when the member leaves the group', async () => {
@@ -433,7 +465,9 @@ describe('SCIM group reconciliation', () => {
     const project = await createProject(outsider, 'Sales', 'SAL');
     await db
       .update(team)
-      .set({ workspaceId: await createWorkspace(db, 'Other', outsider.id) })
+      .set({
+        workspaceId: await createWorkspace(db, 'Other', outsider.id, await freeSlug(db, 'other')),
+      })
       .where(eq(team.id, project.teamId));
     const groupId = await provisionGroup(setup, 'Engineering', []);
 
@@ -497,7 +531,12 @@ describe('SCIM group reconciliation', () => {
       const setup = await setupScim();
       const outsider = await addUser({ email: 'outsider@example.com' });
       const project = await createProject(outsider, 'Sales', 'SAL');
-      const workspaceId = await createWorkspace(db, 'Other', outsider.id);
+      const workspaceId = await createWorkspace(
+        db,
+        'Other',
+        outsider.id,
+        await freeSlug(db, 'other'),
+      );
       await db.update(team).set({ workspaceId }).where(eq(team.id, project.teamId));
       const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
       const groupId = await provisionGroup(setup, 'Engineering', [ada.data!.id]);
@@ -519,13 +558,49 @@ describe('SCIM group reconciliation', () => {
       expect(await options()).toContain('SAL');
     });
 
+    it("keeps the instance's groups out of a workspace with its own once the build stops setting it up", async () => {
+      const setup = await setupScim();
+      const outsider = await addUser({ email: 'outsider@example.com' });
+      const project = await createProject(outsider, 'Sales', 'SAL');
+      const workspaceId = await createWorkspace(
+        db,
+        'Other',
+        outsider.id,
+        await freeSlug(db, 'other'),
+      );
+      await db.update(team).set({ workspaceId }).where(eq(team.id, project.teamId));
+      const ada = await setup.scim.scim.v2.Users.post(scimUserBody());
+      const groupId = await provisionGroup(setup, 'Engineering', [ada.data!.id]);
+      await setup.settings.groups({ groupId }).mappings.put({
+        mappings: [{ projectId: project.id, role: 'member', roleId: null }],
+      });
+      const own = outsider.api.workspaces({ workspaceId }).scim;
+      await own.token.post();
+      await own.patch({ enabled: true });
+      const memberIds = async () => (await membersOf(outsider, 'SAL')).map((m) => m.userId);
+      expect(await memberIds()).not.toContain(ada.data!.id);
+      setWorkspaceScim(false);
+
+      // A change to the group reconciles the project again.
+      await setup.scim.scim.v2
+        .Groups({ id: groupId })
+        .patch(patchOps([{ op: 'replace', path: 'displayName', value: 'Engineers' }]));
+
+      expect(await memberIds()).not.toContain(ada.data!.id);
+    });
+
     it('keeps a mapping into a workspace with its own when the group is saved again', async () => {
       const setup = await setupScim();
       const outsider = await addUser({ email: 'outsider@example.com' });
       const sales = await createProject(outsider, 'Sales', 'SAL');
       const support = await createProject(outsider, 'Support', 'SUP');
       const marketing = await createProject(setup.god, 'Marketing', 'MKT');
-      const workspaceId = await createWorkspace(db, 'Other', outsider.id);
+      const workspaceId = await createWorkspace(
+        db,
+        'Other',
+        outsider.id,
+        await freeSlug(db, 'other'),
+      );
       await db
         .update(team)
         .set({ workspaceId })

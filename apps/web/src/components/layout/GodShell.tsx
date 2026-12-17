@@ -2,11 +2,16 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import { notFound, usePathname } from 'next/navigation';
 import { useSession } from '@/lib/auth-client';
+import { GOD_SECTIONS } from '@/utils/godSections';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
+import { useRememberReturnPath } from '@/hooks/useRememberReturnPath';
+import { useGodSectionText } from '@/hooks/useSectionLabels';
+import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { Separator } from '@/components/ui/separator';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { LocaleToggle } from '@/components/locale-toggle';
+import InterfaceMenu from '@/components/layout/InterfaceMenu';
 import SectionPageSkeleton from '@/components/common/skeleton/SectionPageSkeleton';
 import UserMenu from '@/components/layout/UserMenu';
 import GodSidebar from '@/components/layout/GodSidebar';
@@ -34,6 +39,14 @@ export default function GodShell({
   useEffect(() => setMounted(true), []);
   const isGod = mounted && session?.user.role === 'god';
   const sessionSettled = mounted && !isPending;
+  const god = useGodSectionText();
+  const slug = usePathname().split('/')[2];
+  const section = GOD_SECTIONS.find((entry) => entry.slug === slug);
+  useDocumentTitle(titlePath(t('godMode'), section && god.section(section.slug).label));
+  useRememberReturnPath();
+  // A page waits for the sections that are off, so one that is off sends no request.
+  const sectionOn = useGodSectionOn();
+  if (isGod && slug && sectionOn && !sectionOn(slug)) notFound();
 
   return (
     <SidebarProvider defaultOpen={defaultSidebarOpen} className="h-svh overflow-hidden">
@@ -44,21 +57,20 @@ export default function GodShell({
           <Separator orientation="vertical" className="mr-1 h-4" />
           <div className="min-w-0 truncate text-sm font-medium">{t('godMode')}</div>
           <div className="ml-auto flex items-center gap-2">
-            <LocaleToggle />
-            <ThemeToggle />
+            <InterfaceMenu />
             <UserMenu />
           </div>
         </header>
         <ShellNotice />
 
         <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-          {isGod && children}
+          {isGod && sectionOn && children}
           {!isGod && sessionSettled && (
             <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
               {t('godModeOwnerOnly')}
             </div>
           )}
-          {!isGod && !sessionSettled && <SectionPageSkeleton />}
+          {((isGod && !sectionOn) || (!isGod && !sessionSettled)) && <SectionPageSkeleton />}
         </div>
       </SidebarInset>
     </SidebarProvider>

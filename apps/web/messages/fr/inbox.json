@@ -10,12 +10,15 @@
   "showSnoozed": "Afficher les notifications reportées",
   "markAllRead": "Tout marquer comme lu",
   "deleteAllRead": "Supprimer toutes les notifications lues",
-  "deleteAllReadCompleted": "Supprimer les notifications lues des tickets terminés",
+  "deleteAllCompleted": "Supprimer les notifications des tickets terminés",
+  "deleteAllCompletedDescription": "Cela supprime les notifications des tickets terminés ou annulés qui correspondent aux filtres actuels, y compris celles non lues. Cette action est irréversible.",
   "types": {
     "assigned": "Assigné",
     "mentioned": "Mentionné",
     "commented": "Commenté",
-    "state_changed": "Changement d'état"
+    "state_changed": "Changement d'état",
+    "reacted": "Réaction",
+    "join_request": "Demandes d'accès"
   },
   "actions": {
     "markRead": "Marquer comme lu",
@@ -32,6 +35,26 @@
     "mentioned": "{who} vous a mentionné",
     "commented": "{who} a commenté",
     "stateChanged": "{who} a fait passer l'état de {from} à {to}",
-    "stateChangedPlain": "{who} a changé l'état"
+    "stateChangedPlain": "{who} a changé l'état",
+    "reacted": "{who} a réagi à votre commentaire avec {emoji}",
+    "join_request": "Demande à rejoindre l'espace de travail"
+  },
+  "joinRequest": {
+    "label": "Demande d'accès",
+    "title": "{name} demande à rejoindre {workspace}",
+    "confirmed": "Adresse confirmée",
+    "signedUp": "Inscrit le {date}",
+    "project": "Projet",
+    "role": "Rôle",
+    "noProjects": "Cet espace de travail n'a pas encore de projet. Créez-en un pour y ajouter {name}.",
+    "add": "Ajouter au projet",
+    "decline": "Refuser",
+    "activity": "Activité",
+    "asked": "<b>{name}</b> a demandé à rejoindre {workspace}",
+    "added": "<b>{who}</b> a ajouté {name} à {project} avec le rôle {role}",
+    "declined": "<b>{who}</b> a refusé la demande",
+    "someone": "Quelqu'un",
+    "undo": "Annuler",
+    "loadFailed": "Impossible de charger la demande."
   }
 }

@@ -2,34 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { aiAgent, db, user, webhook, webhookDelivery } from '@repo/db';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ActivityActor } from '#modules/issues/activity';
-import type { WebhookEventType } from './service';
-
-// Maps our granular event type to the Linear-style envelope's action + resource
-// type. action is create | update | remove. type is the PascalCase resource.
-// Linear's action/type pair cannot distinguish our assigned, state_changed, and
-// label_changed variants, because all of them are an issue update. The payload keeps
-// the granular event in its own `event` field.
-const EVENT_SHAPE: Record<WebhookEventType, { action: string; type: string }> = {
-  'issue.created': { action: 'create', type: 'Issue' },
-  'issue.updated': { action: 'update', type: 'Issue' },
-  'issue.deleted': { action: 'remove', type: 'Issue' },
-  'issue.assigned': { action: 'update', type: 'Issue' },
-  'issue.state_changed': { action: 'update', type: 'Issue' },
-  'issue.label_changed': { action: 'update', type: 'Issue' },
-  'issue.link_changed': { action: 'update', type: 'Issue' },
-  'comment.created': { action: 'create', type: 'Comment' },
-  'comment.updated': { action: 'update', type: 'Comment' },
-  'comment.deleted': { action: 'remove', type: 'Comment' },
-};
-
-// Who caused the event. An agent acts through its own bot user, so a user id is an
-// agent when an ai_agent row points at it. A system write has no user: it carries
-// the system's name ('GitHub', 'Auto-archive'), or null for an unnamed one.
-interface WebhookActor {
-  type: 'human' | 'agent' | 'system';
-  id: string | null;
-  name: string | null;
-}
+import {
+  CORE_WEBHOOK_EVENTS,
+  webhookBody,
+  type WebhookActor,
+  type WebhookEventShape,
+} from './events';
+import { extensionWebhookEvent, type WebhookEventType } from './service';
 
 async function resolveActor(actor: ActivityActor): Promise<WebhookActor> {
   if (!actor) return { type: 'system', id: null, name: null };
@@ -47,7 +26,7 @@ export interface ProjectEvent {
   projectId: number;
   type: WebhookEventType;
   actor: ActivityActor;
-  // The event's webhook payloads (`data`), one per issue or comment it covers. Built on
+  // The event's webhook payloads (`data`), one per issue, comment or run it covers. Built on
   // the first call and shared with the webhooks.
   load: () => Promise<unknown[]>;
 }
@@ -56,8 +35,8 @@ type ProjectEventListener = (event: ProjectEvent) => Promise<void>;
 
 const listeners: ProjectEventListener[] = [];
 
-// Hands the events the webhooks get to an extension of the api, inside the request
-// that caused them. A listener that throws is logged and does not fail that request.
+// Hands the events the webhooks get to an extension of the api, inside the request or
+// the run that caused them. A listener that throws is logged and does not fail it.
 // Returns the call that removes the listener.
 export function onProjectEvent(listener: ProjectEventListener): () => void {
   listeners.push(listener);
@@ -77,7 +56,7 @@ export async function projectEventWanted(
 }
 
 // The active webhooks of the project that subscribe to eventType.
-function subscribedWebhooks(projectId: number, eventType: WebhookEventType) {
+function subscribedWebhooks(projectId: number, eventType: string) {
   return db
     .select({ id: webhook.id })
     .from(webhook)
@@ -97,13 +76,8 @@ function subscribedWebhooks(projectId: number, eventType: WebhookEventType) {
 // receiver can deduplicate; the deliveries go in as one insert. Call it right after a
 // domain mutation, next to the activity log. The payloads are built at most once, when a
 // listener of onProjectEvent or a subscribed webhook needs them, so a project with no
-// webhooks and no listener pays one indexed SELECT.
-//
-// The body follows Linear's webhook envelope: top-level action, type, actor, data,
-// plus createdAt and webhookTimestamp (epoch ms). `event` is our extension, and it
-// carries the granular event type. We omit organizationId, because there is no
-// organization concept. The shared dedup id goes in the X-Itsaplan-Event-Id header,
-// not in the body.
+// webhooks and no listener pays one indexed SELECT. The body is webhookBody's; the shared
+// dedup id goes in the X-Itsaplan-Event-Id header, not in the body.
 export async function emitWebhookEvents(
   projectId: number,
   eventType: WebhookEventType,
@@ -120,17 +94,37 @@ export async function emitWebhookEvents(
     }
   }
 
+  await deliver(projectId, eventType, CORE_WEBHOOK_EVENTS[eventType], loadOnce, actor);
+}
+
+// Sends an event an extension adds (setWebhookEvents) to the webhooks of the project that
+// subscribe to it, as the core's events are sent. The listeners of onProjectEvent do not get
+// it. An event no longer added sends nothing.
+export async function emitExtensionWebhookEvent(
+  projectId: number,
+  event: string,
+  load: () => Promise<unknown[]>,
+  actor: ActivityActor,
+): Promise<void> {
+  const shape = extensionWebhookEvent(event);
+  if (shape) await deliver(projectId, event, shape, load, actor);
+}
+
+async function deliver(
+  projectId: number,
+  eventType: string,
+  shape: WebhookEventShape,
+  load: () => Promise<unknown[]>,
+  actor: ActivityActor,
+): Promise<void> {
   const matching = await subscribedWebhooks(projectId, eventType);
   if (matching.length === 0) return;
 
-  const payloads = await loadOnce();
+  const payloads = await load();
   if (payloads.length === 0) return;
 
-  const { action, type } = EVENT_SHAPE[eventType];
   const resolvedActor = await resolveActor(actor);
   const now = new Date();
-  const createdAt = now.toISOString();
-  const webhookTimestamp = now.getTime();
 
   await db.insert(webhookDelivery).values(
     payloads.flatMap((data) => {
@@ -139,16 +133,7 @@ export async function emitWebhookEvents(
         webhookId: h.id,
         eventId,
         eventType,
-        payload: {
-          action,
-          type,
-          event: eventType,
-          actor: resolvedActor,
-          createdAt,
-          data,
-          webhookTimestamp,
-          webhookId: h.id,
-        },
+        payload: webhookBody(shape, eventType, resolvedActor, data, now, h.id),
       }));
     }),
   );

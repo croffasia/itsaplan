@@ -16,6 +16,9 @@ export const projectAgentParams = t.Object({
   agentId: t.Numeric({ description: 'Agent id from list_ai_agents.' }),
 });
 
+// The same, for the routes of a chat held outside any project, from the home page.
+export const homeAgentParams = t.Object({ agentId: t.Numeric() });
+
 // What started a run, in the run history and in the queue a runner drains.
 export const agentRunTrigger = t.Union([
   t.Literal('mention'),
@@ -25,6 +28,7 @@ export const agentRunTrigger = t.Union([
   t.Literal('manual'),
   t.Literal('status'),
   t.Literal('event'),
+  t.Literal('api'),
 ]);
 
 export type AgentRunTrigger = typeof agentRunTrigger.static;
@@ -36,6 +40,13 @@ export const runContextTokens = t.Optional(
     description:
       'The tokens the last model call of this run read and wrote. Absent for a run that ' +
       'finished before this was recorded and for one whose agent reports no counts.',
+  }),
+);
+
+export const runReceivedAt = t.Nullable(
+  t.String({
+    description:
+      "When the agent first took the run. Null for a run an external agent never received, as one its endpoint refused, and for an internal agent's run.",
   }),
 );
 
@@ -52,6 +63,12 @@ export const contextUsageBody = t.Optional(
   ),
 );
 
+// A coding agent session a runner reports, which a later run or chat message hands back for
+// the runner to resume. The runner passes it to its command as an argument, so it cannot
+// start with a dash and read as an option. Shared by the chat and the run result.
+export const reportedSessionId = (description: string) =>
+  t.Optional(t.String({ maxLength: 200, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]*$', description }));
+
 // The transcript of a chat, shared by both kinds of agent: an internal agent's
 // conversations are held by the runtime's memory, an external agent's by the feed its
 // runner drains, and the routes serving them return these shapes either way.
@@ -65,6 +82,7 @@ export const contextUsageBody = t.Optional(
 // set by a search: the text around the hit, and where it was found.
 export type ChatThreadSummary = {
   id: string;
+  agentId: number;
   title: string | null;
   cliSessionId: string | null;
   contextTokens?: number | null;
@@ -109,3 +127,125 @@ export type ChatThreadPage = {
   items: ChatThreadSummary[];
   nextPage: number | null;
 };
+
+export const agentExecutionState = t.Union([
+  t.Literal('queued'),
+  t.Literal('running'),
+  t.Literal('success'),
+  t.Literal('failed'),
+  t.Literal('canceled'),
+]);
+
+// External agent runs and chats are carried by AG-UI events (https://docs.ag-ui.com):
+// the runner reports what its coding agent produces as this event stream, and the
+// browser is served the same events. The schemas below are the subset the UI needs,
+// with the field names the protocol defines, so a runner that already speaks AG-UI
+// needs no translation. Lifecycle ids are optional here because the server knows the
+// thread and the answer they belong to; everything else is required as specified.
+
+// The longest text delta accepted in one event. A runner buffers its output rather
+// than sending a request per token, and this bounds how much one event may carry.
+const DELTA_LIMIT = 12_000;
+
+// The longest arguments or result accepted for one tool call. Cutting one breaks the JSON
+// the chat indents and highlights, so the limit only catches an outsized call: the runner
+// and `chat-parts.ts` keep its start and its end.
+export const TOOL_TEXT_LIMIT = 32_000;
+
+// The longest error accepted in a RUN_ERROR event and kept for a failed run or answer.
+export const ERROR_LIMIT = 2000;
+
+const RunStartedEvent = t.Object({
+  type: t.Literal('RUN_STARTED'),
+  threadId: t.Optional(t.String()),
+  runId: t.Optional(t.String()),
+});
+
+const RunFinishedEvent = t.Object({
+  type: t.Literal('RUN_FINISHED'),
+  threadId: t.Optional(t.String()),
+  runId: t.Optional(t.String()),
+});
+
+const RunErrorEvent = t.Object({
+  type: t.Literal('RUN_ERROR'),
+  message: t.String({ maxLength: ERROR_LIMIT }),
+  code: t.Optional(t.String({ maxLength: 200 })),
+});
+
+const TextMessageStartEvent = t.Object({
+  type: t.Literal('TEXT_MESSAGE_START'),
+  messageId: t.String({ maxLength: 200 }),
+  role: t.Literal('assistant'),
+});
+
+const TextMessageContentEvent = t.Object({
+  type: t.Literal('TEXT_MESSAGE_CONTENT'),
+  messageId: t.String({ maxLength: 200 }),
+  delta: t.String({ maxLength: DELTA_LIMIT }),
+});
+
+const TextMessageEndEvent = t.Object({
+  type: t.Literal('TEXT_MESSAGE_END'),
+  messageId: t.String({ maxLength: 200 }),
+});
+
+const ThinkingTextMessageStartEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_START'),
+  messageId: t.String({ maxLength: 200 }),
+});
+
+const ThinkingTextMessageContentEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_CONTENT'),
+  messageId: t.String({ maxLength: 200 }),
+  delta: t.String({ maxLength: DELTA_LIMIT }),
+});
+
+const ThinkingTextMessageEndEvent = t.Object({
+  type: t.Literal('THINKING_TEXT_MESSAGE_END'),
+  messageId: t.String({ maxLength: 200 }),
+});
+
+const ToolCallStartEvent = t.Object({
+  type: t.Literal('TOOL_CALL_START'),
+  toolCallId: t.String({ maxLength: 200 }),
+  toolCallName: t.String({ maxLength: 200 }),
+  parentMessageId: t.Optional(t.String({ maxLength: 200 })),
+});
+
+const ToolCallArgsEvent = t.Object({
+  type: t.Literal('TOOL_CALL_ARGS'),
+  toolCallId: t.String({ maxLength: 200 }),
+  delta: t.String({ maxLength: TOOL_TEXT_LIMIT }),
+});
+
+const ToolCallEndEvent = t.Object({
+  type: t.Literal('TOOL_CALL_END'),
+  toolCallId: t.String({ maxLength: 200 }),
+});
+
+const ToolCallResultEvent = t.Object({
+  type: t.Literal('TOOL_CALL_RESULT'),
+  messageId: t.String({ maxLength: 200 }),
+  toolCallId: t.String({ maxLength: 200 }),
+  content: t.String({ maxLength: TOOL_TEXT_LIMIT }),
+  role: t.Optional(t.Literal('tool')),
+});
+
+export const AgUiEvent = t.Union([
+  RunStartedEvent,
+  RunFinishedEvent,
+  RunErrorEvent,
+  TextMessageStartEvent,
+  TextMessageContentEvent,
+  TextMessageEndEvent,
+  ThinkingTextMessageStartEvent,
+  ThinkingTextMessageContentEvent,
+  ThinkingTextMessageEndEvent,
+  ToolCallStartEvent,
+  ToolCallArgsEvent,
+  ToolCallEndEvent,
+  ToolCallResultEvent,
+]);
+
+export type AgUiEventBody = typeof AgUiEvent.static;

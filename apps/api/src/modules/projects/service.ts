@@ -3,8 +3,6 @@ import {
   aiAgent,
   chatAttachment,
   documentAsset,
-  initiative,
-  initiativeAttachment,
   issue,
   issueActivity,
   issueAttachment,
@@ -17,6 +15,8 @@ import {
   projectSetting,
   team,
   teamMember,
+  workspace,
+  workspaceManager,
   type DbExecutor,
 } from '@repo/db';
 import {
@@ -28,6 +28,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  notInArray,
   or,
   sql,
   type SQL,
@@ -37,10 +38,11 @@ import { PROJECT_KEY_PATTERN } from './key';
 import type { Permissions } from '#shared/permissions';
 import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
 import { PROJECT_FEATURES, featureLabel, type ProjectFeature } from '#shared/features';
-import { getTeamLimits } from '#shared/limits';
-import { projectAccess, type AccessVia } from '#shared/workspace-roles';
+import { getLimits, getTeamLimits } from '#shared/limits';
+import { lockedWorkspaceIds } from '#shared/workspace-locks';
+import { projectAccess, workspaceRoleGrant, type AccessVia } from '#shared/workspace-roles';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
-import { workspaceGrants } from '#modules/workspaces/service';
+import { projectGrants } from '#modules/workspaces/service';
 import { assertSeatFree } from '#modules/teams/service';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { getProjectDefaults } from '#modules/settings/service';
@@ -59,8 +61,12 @@ export interface ProjectRow {
   id: number;
   teamId: number;
   teamName: string;
+  teamImage: string | null;
   // The team's segment in web URLs: its slug, or its id while it has none.
   teamRef: string;
+  workspaceId: number;
+  // The workspace's segment in web URLs, before teamRef.
+  workspaceSlug: string;
   key: string;
   // How a URL names the project: "<teamRef>.<key>". See getProjectByRef.
   ref: string;
@@ -70,6 +76,8 @@ export interface ProjectRow {
   // The team's own MCP switch, carried here because every MCP gate is a project
   // gate: a project is reachable only while both flags are on.
   teamMcpEnabled: boolean;
+  // The team plans in team cycles: the project plans into those and has none of its own.
+  teamCycles: boolean;
   initiativesEnabled: boolean;
   dashboardsEnabled: boolean;
   documentsEnabled: boolean;
@@ -81,6 +89,7 @@ export interface ProjectRow {
   pointsEstimateEnabled: boolean;
   timeEstimateEnabled: boolean;
   timeLoggingEnabled: boolean;
+  requireClosedChecklists: boolean;
   // The sections this project may use at all. A section missing here is blocked for
   // the team that owns the project: its flag above reads as off and the settings page
   // does not offer it.
@@ -118,35 +127,48 @@ export interface ProjectListItem extends ProjectRow {
 
 type ProjectWithTeam = typeof project.$inferSelect & {
   teamName: string;
+  teamImage: string | null;
   teamSlug: string | null;
   teamMcpEnabled: boolean;
+  teamCycles: boolean;
+  workspaceId: number;
+  workspaceSlug: string;
 };
 
+// Selected over project joined to its team and the team's workspace.
 const projectWithTeam = {
   ...getTableColumns(project),
   teamName: team.name,
+  teamImage: team.image,
   teamSlug: team.slug,
   teamMcpEnabled: team.mcpEnabled,
+  teamCycles: team.teamCycles,
+  workspaceId: team.workspaceId,
+  workspaceSlug: workspace.slug,
 };
 
 // A blocked section reads as off whatever the project has stored, so masking here is
 // what turns a feature off everywhere: the web app reads the flags off this DTO, and
 // the route guards read them off the project the guard resolved.
 export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
-  const { blockedFeatures } = await getTeamLimits(row.teamId);
+  const { blockedFeatures } = await getLimits(row.workspaceId);
   const on = (feature: ProjectFeature, stored: boolean) =>
     stored && !blockedFeatures.includes(feature);
   return {
     id: row.id,
     teamId: row.teamId,
     teamName: row.teamName,
+    teamImage: row.teamImage,
     teamRef: teamRef({ id: row.teamId, slug: row.teamSlug }),
+    workspaceId: row.workspaceId,
+    workspaceSlug: row.workspaceSlug,
     key: row.key,
     ref: projectRef({ id: row.teamId, slug: row.teamSlug }, row.key),
     name: row.name,
     description: row.description,
     mcpEnabled: row.mcpEnabled,
     teamMcpEnabled: row.teamMcpEnabled,
+    teamCycles: row.teamCycles,
     initiativesEnabled: on('initiatives', row.initiativesEnabled),
     dashboardsEnabled: on('dashboards', row.dashboardsEnabled),
     documentsEnabled: on('documents', row.documentsEnabled),
@@ -158,23 +180,57 @@ export async function mapProject(row: ProjectWithTeam): Promise<ProjectRow> {
     pointsEstimateEnabled: row.pointsEstimateEnabled,
     timeEstimateEnabled: row.timeEstimateEnabled,
     timeLoggingEnabled: row.timeLoggingEnabled,
+    requireClosedChecklists: row.requireClosedChecklists,
     availableFeatures: PROJECT_FEATURES.filter((feature) => !blockedFeatures.includes(feature)),
     archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
     createdAt: iso(row.createdAt),
   };
 }
 
+interface ProjectListOptions {
+  mcpOnly?: boolean;
+  withPermissions?: boolean;
+  q?: string;
+  sort?: 'key' | 'name' | 'created' | 'activity';
+  teamId?: number;
+  workspaceId?: number;
+  ids?: number[];
+  favorite?: boolean;
+  hidden?: boolean;
+  favoritesFirst?: boolean;
+}
+
 export async function listProjects(
   userId: string,
-  opts: {
-    mcpOnly?: boolean;
-    withPermissions?: boolean;
-    q?: string;
-    sort?: 'key' | 'name' | 'created' | 'activity';
-    teamId?: number;
-  } = {},
+  opts: ProjectListOptions = {},
 ): Promise<ProjectListItem[]> {
-  const grants = await workspaceGrants(userId);
+  return (await readProjects(userId, opts)).items;
+}
+
+export function searchProjects(
+  userId: string,
+  opts: Omit<ProjectListOptions, 'mcpOnly' | 'withPermissions' | 'favoritesFirst'>,
+  window: { limit: number; offset: number },
+): Promise<{ items: ProjectListItem[]; total: number }> {
+  return readProjects(userId, { ...opts, favoritesFirst: true }, window);
+}
+
+// A project reached without a membership has no membership row, so its preference columns
+// are null and count as off.
+function preference(
+  column: typeof projectMember.isFavorite | typeof projectMember.isHidden,
+  on?: boolean,
+) {
+  if (on === undefined) return undefined;
+  return on ? eq(column, true) : sql`${column} is not true`;
+}
+
+async function readProjects(
+  userId: string,
+  opts: ProjectListOptions,
+  window?: { limit: number; offset: number },
+): Promise<{ items: ProjectListItem[]; total: number }> {
+  const [grants, locked] = await Promise.all([projectGrants(userId), lockedWorkspaceIds()]);
   const grantedTeams = [...grants.keys()];
   const term = opts.q?.trim().replace(/[\\%_]/g, '\\$&');
   const callerMember = and(
@@ -187,8 +243,13 @@ export async function listProjects(
       grantedTeams.length > 0 ? inArray(project.teamId, grantedTeams) : undefined,
     ),
     isNull(project.archivedAt),
+    locked.size > 0 ? notInArray(team.workspaceId, [...locked]) : undefined,
     opts.mcpOnly ? and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true)) : undefined,
     opts.teamId !== undefined ? eq(project.teamId, opts.teamId) : undefined,
+    opts.workspaceId !== undefined ? eq(team.workspaceId, opts.workspaceId) : undefined,
+    opts.ids ? inArray(project.id, opts.ids) : undefined,
+    preference(projectMember.isFavorite, opts.favorite),
+    preference(projectMember.isHidden, opts.hidden),
     term
       ? or(
           ilike(project.key, `%${term}%`),
@@ -198,7 +259,7 @@ export async function listProjects(
       : undefined,
   );
   const readingTeams = [...grants]
-    .filter(([, grant]) => grant === 'owner' || grant.work_items.read)
+    .filter(([, { grant }]) => grant === 'owner' || grant.work_items.read)
     .map(([teamId]) => teamId);
   const latestActivity = db
     .selectDistinctOn([issue.projectId], {
@@ -230,10 +291,11 @@ export async function listProjects(
     .orderBy(issue.projectId, desc(issueActivity.createdAt))
     .as('latest_activity');
   const order: SQL[] = [];
+  if (opts.favoritesFirst) order.push(sql`${projectMember.isFavorite} is true desc`);
   if (opts.sort === 'activity') order.push(sql`${latestActivity.createdAt} desc nulls last`);
   else if (opts.sort === 'created') order.push(desc(project.createdAt));
   else if (opts.sort === 'name') order.push(sql`lower(${project.name})`);
-  const rows = await db
+  const query = db
     .select({
       ...projectWithTeam,
       memberRole: projectMember.role,
@@ -244,12 +306,25 @@ export async function listProjects(
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(projectMember, callerMember)
     .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .leftJoin(latestActivity, eq(latestActivity.projectId, project.id))
     .where(where)
-    .orderBy(...order, project.key, project.id);
-  return Promise.all(
+    .orderBy(...order, project.key, project.id)
+    .$dynamic();
+  const [rows, counted] = await Promise.all([
+    window ? query.limit(window.limit).offset(window.offset) : query,
+    window
+      ? db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(project)
+          .innerJoin(team, eq(team.id, project.teamId))
+          .leftJoin(projectMember, callerMember)
+          .where(where)
+      : undefined,
+  ]);
+  const items = await Promise.all(
     rows.map(
       async ({ memberRole, rolePermissions, lastActivityAt, isFavorite, isHidden, ...row }) => {
         const member = memberRole
@@ -269,6 +344,7 @@ export async function listProjects(
       },
     ),
   );
+  return { items, total: counted?.[0]?.count ?? items.length };
 }
 
 // Resolves the project a URL names. The full form is "<teamRef>.<key>", where the
@@ -277,62 +353,122 @@ export async function listProjects(
 // still names a project as long as only one project with that key is in the
 // caller's teams, and is refused with 409 once there are several.
 export async function getProjectByRef(ref: string, userId: string): Promise<ProjectRow | null> {
+  return (await findProjectByRef(ref, userId))?.project ?? null;
+}
+
+// The caller's own rows behind their access to a project: their membership and its role
+// matrix, their rank in the team, their role in the workspace. shared/access reads what
+// they hold from them.
+export interface ProjectCaller {
+  memberRole: string | null;
+  rolePermissions: unknown;
+  teamRank: string | null;
+  workspaceRole: string | null;
+}
+
+export interface ProjectWithCaller {
+  project: ProjectRow;
+  workspaceId: number;
+  caller: ProjectCaller;
+}
+
+function selectWithCaller(userId: string, where: SQL | undefined) {
+  return db
+    .select({
+      ...projectWithTeam,
+      memberRole: projectMember.role,
+      rolePermissions: teamRole.permissions,
+      teamRank: teamMember.role,
+      workspaceRole: workspaceManager.role,
+    })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
+    .leftJoin(
+      projectMember,
+      and(eq(projectMember.projectId, project.id), eq(projectMember.userId, userId)),
+    )
+    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
+    .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
+    .leftJoin(
+      workspaceManager,
+      and(eq(workspaceManager.workspaceId, team.workspaceId), eq(workspaceManager.userId, userId)),
+    )
+    .where(where);
+}
+
+async function withCaller(
+  row: Awaited<ReturnType<typeof selectWithCaller>>[number],
+): Promise<ProjectWithCaller> {
+  const { memberRole, rolePermissions, teamRank, workspaceRole, ...rest } = row;
+  return {
+    project: await mapProject(rest),
+    workspaceId: row.workspaceId,
+    caller: { memberRole, rolePermissions, teamRank, workspaceRole },
+  };
+}
+
+// getProjectById with the caller's rows read in the same query.
+export async function findProjectById(
+  projectId: number,
+  userId: string,
+): Promise<ProjectWithCaller | null> {
+  const [row] = await selectWithCaller(userId, eq(project.id, projectId));
+  return row ? withCaller(row) : null;
+}
+
+// getProjectByRef with the caller's rows read in the same query, so an access check
+// needs no query of its own.
+export async function findProjectByRef(
+  ref: string,
+  userId: string,
+): Promise<ProjectWithCaller | null> {
   const dot = ref.indexOf('.');
+  let byRef: SQL | undefined = eq(project.key, ref);
   if (dot >= 0) {
     const teamPart = ref.slice(0, dot);
     const byTeam = /^\d{1,9}$/.test(teamPart)
       ? eq(team.id, Number(teamPart))
       : eq(team.slug, teamPart);
-    const [row] = await db
-      .select(projectWithTeam)
-      .from(project)
-      .innerJoin(team, eq(team.id, project.teamId))
-      .where(and(byTeam, eq(project.key, ref.slice(dot + 1))));
-    return row ? mapProject(row) : null;
+    byRef = and(byTeam, eq(project.key, ref.slice(dot + 1)));
   }
+  const rows = await selectWithCaller(userId, byRef);
 
-  const rows = await db
-    .select(projectWithTeam)
-    .from(project)
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(eq(project.key, ref));
-  if (rows.length <= 1) return rows[0] ? mapProject(rows[0]) : null;
-
-  const [teamIds, grants] = await Promise.all([
-    db
-      .select({ teamId: teamMember.teamId })
-      .from(teamMember)
-      .where(
-        and(
-          eq(teamMember.userId, userId),
-          inArray(
-            teamMember.teamId,
-            rows.map((r) => r.teamId),
-          ),
-        ),
-      ),
-    workspaceGrants(userId),
-  ]);
-  const mine = rows.filter(
-    (r) => teamIds.some((m) => m.teamId === r.teamId) || grants.has(r.teamId),
-  );
-  if (mine.length === 0) return null;
-  if (mine.length > 1) {
-    throw new HttpError(
-      409,
-      `Several of your teams have a project '${ref}'. Name it with its team, as '<team>.${ref}'.`,
+  let mine = rows;
+  if (rows.length > 1) {
+    mine = rows.filter(
+      (r) =>
+        r.teamRank !== null || (r.workspaceRole !== null && workspaceRoleGrant(r.workspaceRole)),
     );
+    // A project in a locked workspace makes the key ambiguous only while no open one is left.
+    if (mine.length > 1) {
+      const locked = await lockedWorkspaceIds();
+      const open = mine.filter((r) => !locked.has(r.workspaceId));
+      if (open.length > 0) mine = open;
+    }
+    if (mine.length > 1) {
+      throw new HttpError(
+        409,
+        `Several of your teams have a project '${ref}'. Name it with its team, as '<team>.${ref}'.`,
+      );
+    }
   }
-  return mapProject(mine[0]);
+  return mine[0] ? withCaller(mine[0]) : null;
 }
 
 export async function getProjectById(id: number): Promise<ProjectRow | null> {
+  return (await getProjectsByIds([id]))[0] ?? null;
+}
+
+export async function getProjectsByIds(ids: number[]): Promise<ProjectRow[]> {
   const rows = await db
     .select(projectWithTeam)
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
-    .where(eq(project.id, id));
-  return rows[0] ? mapProject(rows[0]) : null;
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
+    .where(inArray(project.id, ids))
+    .orderBy(project.id);
+  return Promise.all(rows.map(mapProject));
 }
 
 // The team that owns a project, for the resources the team holds on behalf of all of
@@ -353,11 +489,16 @@ export async function targetTeam(userId: string, teamId: number): Promise<Target
     .select({
       id: team.id,
       name: team.name,
+      image: team.image,
       slug: team.slug,
       mcpEnabled: team.mcpEnabled,
+      teamCycles: team.teamCycles,
       defaultAgentIds: team.defaultAgentIds,
+      workspaceId: team.workspaceId,
+      workspaceSlug: workspace.slug,
     })
     .from(team)
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .where(eq(team.id, teamId));
   if (!row) throw new HttpError(404, 'Team not found');
   // The creator joins the team with the project (joinTeamAsCreator).
@@ -379,9 +520,13 @@ export async function joinTeamAsCreator(
 export interface TargetTeam {
   id: number;
   name: string;
+  image: string | null;
   slug: string | null;
   mcpEnabled: boolean;
+  teamCycles: boolean;
   defaultAgentIds: number[];
+  workspaceId: number;
+  workspaceSlug: string;
 }
 
 // Every new project starts with one column per state type, so it's usable (has
@@ -463,6 +608,22 @@ export const ISSUE_TYPE_PRESET_KEYS = Object.keys(ISSUE_TYPE_PRESETS);
 
 export type IssueTypePreset = keyof typeof ISSUE_TYPE_PRESETS;
 
+// The team's default agents as the member rows a new project starts with, on the
+// default role.
+export async function defaultAgentMembers(ownerTeam: {
+  id: number;
+  defaultAgentIds: number[];
+}): Promise<{ userId: string; role: 'member'; roleId: number | null }[]> {
+  if (ownerTeam.defaultAgentIds.length === 0) return [];
+  const agents = await db
+    .select({ userId: aiAgent.userId })
+    .from(aiAgent)
+    .where(and(eq(aiAgent.teamId, ownerTeam.id), inArray(aiAgent.id, ownerTeam.defaultAgentIds)));
+  if (agents.length === 0) return [];
+  const roleId = await getDefaultRoleId();
+  return agents.map((agent) => ({ userId: agent.userId, role: 'member', roleId }));
+}
+
 export async function createProject(
   input: {
     key: string;
@@ -477,15 +638,7 @@ export async function createProject(
   // What a new project starts with, set instance-wide in god mode. Read before the
   // transaction opens so the settings lookup is not part of it.
   const defaults = await getProjectDefaults();
-  const defaultAgents = ownerTeam.defaultAgentIds.length
-    ? await db
-        .select({ userId: aiAgent.userId })
-        .from(aiAgent)
-        .where(
-          and(eq(aiAgent.teamId, ownerTeam.id), inArray(aiAgent.id, ownerTeam.defaultAgentIds)),
-        )
-    : [];
-  const defaultRoleId = defaultAgents.length ? await getDefaultRoleId(ownerTeam.id) : null;
+  const agentMembers = await defaultAgentMembers(ownerTeam);
   return db.transaction(async (tx) => {
     const [row] = await tx
       .insert(project)
@@ -499,15 +652,10 @@ export async function createProject(
       .returning();
     await joinTeamAsCreator(tx, ownerTeam.id, ownerId);
     await tx.insert(projectMember).values({ projectId: row.id, userId: ownerId, role: 'owner' });
-    if (defaultAgents.length) {
-      await tx.insert(projectMember).values(
-        defaultAgents.map((agent) => ({
-          projectId: row.id,
-          userId: agent.userId,
-          role: 'member',
-          roleId: defaultRoleId,
-        })),
-      );
+    if (agentMembers.length > 0) {
+      await tx
+        .insert(projectMember)
+        .values(agentMembers.map((member) => ({ projectId: row.id, ...member })));
     }
     for (const [position, column] of DEFAULT_COLUMNS.entries()) {
       await tx.insert(projectColumn).values({
@@ -534,8 +682,12 @@ export async function createProject(
     return mapProject({
       ...row,
       teamName: ownerTeam.name,
+      teamImage: ownerTeam.image,
       teamSlug: ownerTeam.slug,
       teamMcpEnabled: ownerTeam.mcpEnabled,
+      teamCycles: ownerTeam.teamCycles,
+      workspaceId: ownerTeam.workspaceId,
+      workspaceSlug: ownerTeam.workspaceSlug,
     });
   });
 }
@@ -576,7 +728,9 @@ export async function setProjectArchived(
 }
 
 // The project's feature toggles, read from the project row.
-export function projectFeatures(row: ProjectRow): ProjectFeatures {
+export function projectFeatures(
+  row: Pick<ProjectRow, `${keyof ProjectFeatures}Enabled`>,
+): ProjectFeatures {
   return {
     initiatives: row.initiativesEnabled,
     dashboards: row.dashboardsEnabled,
@@ -647,6 +801,20 @@ export async function setEstimateSettings(
         logging: row.timeLoggingEnabled,
       }
     : null;
+}
+
+// Held on the project row, next to the estimate kinds, so the check on a move reads it
+// with the project.
+export async function setChecklistSettings(
+  projectId: number,
+  input: { requireClosedChecklists: boolean },
+): Promise<{ requireClosedChecklists: boolean } | null> {
+  const [row] = await db
+    .update(project)
+    .set({ requireClosedChecklists: input.requireClosedChecklists })
+    .where(eq(project.id, projectId))
+    .returning({ requireClosedChecklists: project.requireClosedChecklists });
+  return row ?? null;
 }
 
 // Auto-archive thresholds for a project. Stored in project_setting under
@@ -733,15 +901,14 @@ export async function setSubtaskAutomationSettings(
 
 // Deletes a project and everything scoped to it. Every project-scoped foreign key
 // has ON DELETE CASCADE on project_id, so deleting the project row removes its
-// columns, issue types, labels, initiatives, issues, views, dashboards, and
+// columns, issue types, labels, issues, views, dashboards, and
 // actions, which in turn cascade to their own dependents (an issue's labels, field
 // values/options, attachments, and activity; a custom field's values). The
 // issue.column_id foreign key is NO ACTION, checked at end of statement — both the
 // issues and their columns are deleted by the same cascade, so it is satisfied. The
-// conversation threads of the project's agents are deleted first, since they live
-// outside those cascades.
+// project's agent conversation threads are not covered by those cascades and are
+// deleted in the same transaction.
 export async function deleteProject(projectId: number): Promise<void> {
-  await deleteThreadsWhere({ projectId });
   // A team membership the SCIM reconciliation granted stands on the project
   // memberships it granted with it, and no group change follows the delete to re-check
   // it, so the members are read while they still exist and re-checked afterwards.
@@ -768,15 +935,9 @@ export async function deleteProject(projectId: number): Promise<void> {
       .from(documentAsset)
       .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
       .where(eq(projectDocument.projectId, projectId));
-    const initiativeAssets = await tx
-      .select({ s3Key: initiativeAttachment.s3Key })
-      .from(initiativeAttachment)
-      .innerJoin(initiative, eq(initiative.id, initiativeAttachment.initiativeId))
-      .where(eq(initiative.projectId, projectId));
     await tx.delete(project).where(eq(project.id, projectId));
-    return [...issueAssets, ...chatAssets, ...documentAssets, ...initiativeAssets].map(
-      (asset) => asset.s3Key,
-    );
+    await deleteThreadsWhere(tx, 'projectId', [projectId]);
+    return [...issueAssets, ...chatAssets, ...documentAssets].map((asset) => asset.s3Key);
   });
   await deleteObjects(assetKeys);
   for (const { teamId, userId } of provisioned) {

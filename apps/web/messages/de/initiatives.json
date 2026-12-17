@@ -1,46 +1,68 @@
 {
   "title": "Initiativen",
   "newInitiative": "Neue Initiative",
+  "workspaceSubtitle": "Initiativen, die Sie in {workspace} sehen können",
+  "projectSubtitle": "Initiativen von {project}",
   "notFound": "Initiative nicht gefunden.",
   "options": "Initiativoptionen",
+  "addFavorite": "Zu Favoriten hinzufügen",
+  "removeFavorite": "Aus Favoriten entfernen",
   "showDescription": "Beschreibung anzeigen",
   "noDescription": "Keine Beschreibung.",
   "noOwner": "Kein Inhaber",
+  "noLabels": "Keine Labels",
   "startDate": "Startdatum",
   "targetDate": "Zieldatum",
-  "progress": "Fortschritt",
   "activity": "Aktivität",
   "noActivity": "Noch keine Aktivität.",
-  "noIssuesLinked": "Noch keine Vorgänge verknüpft.",
-  "inProgress": "In Bearbeitung",
   "emptyTitle": "Noch keine Initiativen",
   "emptyDescription": "Eine Initiative gruppiert verwandte Vorgänge unter einem Ziel.",
-  "emptyTabDescription": "Initiativen wechseln zwischen den Tabs, wenn sich ihr Status ändert.",
-  "emptyTab": {
-    "active": "Keine aktiven Initiativen",
-    "planned": "Keine geplanten Initiativen",
-    "proposed": "Keine vorgeschlagenen Initiativen",
-    "completed": "Keine abgeschlossenen Initiativen"
+  "emptyFilteredTitle": "Keine passenden Initiativen",
+  "emptyFilteredDescription": "Ändern oder leeren Sie die Filter, um mehr zu sehen.",
+  "showMore": "Mehr anzeigen",
+  "global": {
+    "chip": "Global",
+    "tooltipTitle": "Globale Initiative",
+    "tooltipProjects": "Enthält Vorgänge aus {projects}.",
+    "tooltipNoProjects": "Enthält noch keine Vorgänge."
   },
-  "tabs": {
-    "active": "Aktiv",
-    "planned": "Geplant",
-    "proposed": "Vorgeschlagen",
-    "completed": "Abgeschlossen",
-    "all": "Alle Initiativen"
+  "dates": {
+    "from": "Ab {date}",
+    "target": "Zieldatum",
+    "start": "Startdatum",
+    "late": "{days, plural, one {# Tag zu spät} other {# Tage zu spät}}"
+  },
+  "team": {
+    "label": "Federführendes Team",
+    "find": "Team suchen",
+    "empty": "Keine Teams gefunden.",
+    "globalHint": "Ganzer Workspace",
+    "globalTooltip": "Der ganze Workspace sieht sie. Rollen mit der Berechtigung „Globale Initiativen“ können sie ändern.",
+    "hint": "Das federführende Team sieht und bearbeitet diese Initiative."
   },
   "detailTabs": {
     "overview": "Übersicht",
     "progress": "Fortschritt",
     "issues": "Vorgänge"
   },
+  "issuesEmpty": {
+    "title": "Noch keine Vorgänge",
+    "description": "Fügen Sie die Vorgänge hinzu, die diese Initiative voranbringen.",
+    "add": "Vorgang hinzufügen",
+    "pickTitle": "Vorgang zur Initiative hinzufügen",
+    "prompt": "Vorgänge zum Hinzufügen suchen…",
+    "addExisting": "Vorhandenen Vorgang hinzufügen"
+  },
   "columns": {
     "name": "Name",
     "priority": "Priorität",
     "owner": "Inhaber",
-    "target": "Ziel",
     "progress": "Fortschritt",
-    "health": "Zustand"
+    "health": "Zustand",
+    "team": "Team",
+    "dates": "Daten",
+    "status": "Status",
+    "labels": "Labels"
   },
   "status": {
     "proposed": "Vorgeschlagen",
@@ -80,67 +102,42 @@
     "trailAtRisk": "10–25 % zurück",
     "trailOffTrack": "über 25 % zurück"
   },
-  "timeline": {
-    "title": "Zeitleiste",
-    "started": "Gestartet",
-    "target": "Ziel",
-    "remaining": "Verbleibend",
-    "overdue": "{days}d überfällig",
-    "dueToday": "Heute fällig",
-    "left": "{days}d verbleibend",
-    "timeElapsed": "Verstrichene Zeit",
-    "workDone": "Geleistete Arbeit",
-    "noTargetDate": "Legen Sie ein Zieldatum fest, um das Tempo zu verfolgen."
-  },
   "form": {
     "titlePlaceholder": "Q3 Launch",
     "descriptionPlaceholder": "Worum geht es in dieser Initiative?",
     "create": "Initiative erstellen",
     "creating": "Wird erstellt…",
     "editTitle": "Initiative bearbeiten",
-    "save": "Änderungen speichern"
-  },
-  "pagination": {
-    "range": "{from}–{to} von {total}",
-    "previous": "Vorherige Seite",
-    "next": "Nächste Seite"
+    "save": "Änderungen speichern",
+    "name": "Name",
+    "description": "Beschreibung"
   },
   "select": {
     "label": "Initiative",
     "search": "Mit Initiative verknüpfen…",
     "empty": "Keine Initiativen.",
     "none": "Keine Initiative",
-    "create": "Initiative erstellen"
+    "create": "Initiative erstellen",
+    "recent": "Zuletzt verwendet",
+    "noMatches": "Keine Initiativen gefunden."
   },
   "feed": {
     "system": "System",
     "createdInitiative": "hat die Initiative erstellt",
-    "createdIssue": "hat den Vorgang erstellt",
     "renamed": "umbenannt in „{title}“",
     "descriptionUpdated": "hat die Beschreibung aktualisiert",
     "descriptionCleared": "hat die Beschreibung gelöscht",
     "statusSet": "hat den Status auf {status} gesetzt",
-    "statusMoved": "von {from} nach {to} verschoben",
     "prioritySet": "hat die Priorität auf {priority} gesetzt",
     "priorityRemoved": "hat die Priorität entfernt",
     "ownerSet": "hat {name} als Inhaber festgelegt",
     "ownerRemoved": "hat Inhaber {name} entfernt",
-    "assigneeSet": "zugewiesen an {name}",
-    "assigneeRemoved": "Zuständigen {name} entfernt",
-    "delegateSet": "delegiert an {name}",
-    "delegateRemoved": "Delegierten {name} entfernt",
     "targetDateSet": "hat das Zieldatum auf {date} gesetzt",
     "targetDateRemoved": "hat das Zieldatum entfernt",
     "startDateSet": "hat das Startdatum auf {date} gesetzt",
     "startDateRemoved": "hat das Startdatum entfernt",
-    "dueDateSet": "hat das Fälligkeitsdatum auf {date} gesetzt",
-    "dueDateRemoved": "hat das Fälligkeitsdatum entfernt",
-    "labelAdded": "hat Label {label} hinzugefügt",
-    "labelRemoved": "hat Label {label} entfernt",
-    "typeSet": "hat den Typ auf {type} gesetzt",
-    "typeRemoved": "hat den Typ entfernt",
-    "linked": "verknüpft mit {name}",
-    "unlinked": "von der Initiative getrennt"
+    "teamSet": "hat {team} als federführendes Team festgelegt",
+    "teamRemoved": "hat die Initiative global gemacht"
   },
   "attachments": {
     "title": "Anhänge",
@@ -160,9 +157,33 @@
   "documents": {
     "title": "Dokumente",
     "add": "Doc verknüpfen",
-    "empty": "Noch keine verknüpften Docs.",
-    "loadFailed": "Verknüpfte Docs konnten nicht geladen werden. Erneut versuchen.",
+    "empty": "Noch keine verknüpften Dokumente.",
+    "loadFailed": "Verknüpfte Dokumente konnten nicht geladen werden. Erneut versuchen.",
     "untitled": "Ohne Titel",
     "remove": "{title} entfernen"
-  }
+  },
+  "report": {
+    "byState": "Nach Status",
+    "ofScope": "von {scope}",
+    "pace": "Tempo",
+    "perWeek": "pro Woche, {days, plural, one {letzter # Tag} other {letzte # Tage}}",
+    "doneBy": "Voraussichtlicher Abschluss",
+    "atPace": "beim aktuellen Tempo",
+    "afterTarget": "{days, plural, one {# Tag} other {# Tage}} nach dem Zieldatum",
+    "beforeTarget": "{days, plural, one {# Tag} other {# Tage}} vor dem Zieldatum",
+    "onTarget": "am Zieldatum",
+    "noForecast": "{days, plural, one {am letzten # Tag} other {in den letzten # Tagen}} nichts erledigt",
+    "projection": "Beim aktuellen Tempo",
+    "band": "Wahrscheinlicher Bereich, {from} bis {to}",
+    "target": "Ziel",
+    "targetOn": "Ziel, {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} von {scope} erledigt, der Rest beim aktuellen Tempo bis {date}",
+      "none": "Burnup: {done} von {scope} erledigt"
+    },
+    "emptyTitle": "Noch keine Vorgänge",
+    "emptyDescription": "Verknüpfen Sie Vorgänge mit dieser Initiative, um ihren Verlauf zu sehen.",
+    "inProgress": "In Bearbeitung · {count}"
+  },
+  "searchPlaceholder": "Initiativen suchen…"
 }

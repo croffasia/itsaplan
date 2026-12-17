@@ -2,7 +2,8 @@ import type { IssueLinkRef } from '@/lib/api/endpoints/issues';
 import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import { useLinkRelationLabel } from '@/hooks/useLinkRelationLabel';
-import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
+import StateIcon from '@/components/common/StateIcon';
 import { useIssueLinks } from '../../context/useIssueLinks';
 
 // The row's relations, as indented sub-rows under it: the relation, the linked
@@ -11,10 +12,12 @@ import { useIssueLinks } from '../../context/useIssueLinks';
 export function TableRowLinks({
   links: refs,
   maps,
+  showSource,
   onOpenIssue,
 }: {
   links: IssueLinkRef[] | undefined;
   maps: Maps;
+  showSource: boolean;
   onOpenIssue: (id: number) => void;
 }) {
   const relationLabel = useLinkRelationLabel();
@@ -22,7 +25,7 @@ export function TableRowLinks({
   if (links.length === 0) return null;
 
   return (
-    <div className="col-span-full flex flex-col pt-1 pl-6">
+    <div className="col-span-full flex flex-col ps-6 pt-1">
       {links.map((link, index) => {
         const column = maps.columnById.get(link.issue.columnId);
         // Relations are grouped by sort order, so only the first row of a run
@@ -39,7 +42,7 @@ export function TableRowLinks({
           >
             <button
               type="button"
-              className="flex min-w-0 items-center gap-2 rounded py-0.5 text-left text-xs text-muted-foreground hover:text-foreground"
+              className="flex min-w-0 items-center gap-2 rounded py-0.5 text-start text-xs text-muted-foreground hover:text-foreground"
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -54,8 +57,11 @@ export function TableRowLinks({
                   className="size-3.5 shrink-0"
                 />
               )}
+              {showSource && link.issue.source && <ActorSourceIcon source={link.issue.source} />}
               <span className="shrink-0 tabular-nums">{link.issue.identifier}</span>
-              <span className="truncate">{link.issue.title}</span>
+              <span dir="auto" className="truncate">
+                {link.issue.title}
+              </span>
             </button>
           </div>
         );

@@ -19,7 +19,14 @@ import {
   type InstanceOidcSettingsPatch,
   type InstanceTelegramSettingsPatch,
   type InstanceUserKind,
+  type EmailDraft,
+  type EmailTemplatesBody,
+  type SharingSettings,
+  type ApiDocsSettings,
+  type ApiKeySettingsBody,
+  type JobSettingsPatch,
   getInstanceAuthSettings,
+  listJoinTargets,
   updateInstanceAuthSettings,
   getInstanceEmailSettings,
   updateInstanceEmailSettings,
@@ -29,13 +36,33 @@ import {
   getInstanceOidcSettings,
   updateInstanceOidcSettings,
   getInstanceTelegramSettings,
+  getInstanceSlackSettings,
+  updateInstanceSlackSettings,
+  type InstanceSlackSettingsPatch,
+  getInstanceDiscordSettings,
+  updateInstanceDiscordSettings,
+  type InstanceDiscordSettingsPatch,
   updateInstanceTelegramSettings,
   getInstanceProjectDefaults,
   updateInstanceProjectDefaults,
   getInstanceAgentSettings,
   updateInstanceAgentSettings,
+  getEmailTemplates,
+  previewEmailDraft,
+  testEmailDraft,
+  updateEmailTemplates,
+  getInstanceSharingSettings,
+  updateInstanceSharingSettings,
+  getInstanceApiDocsSettings,
+  updateInstanceApiDocsSettings,
+  getInstanceApiKeySettings,
+  updateInstanceApiKeySettings,
+  getInstanceEmbedSites,
+  updateInstanceEmbedSites,
   getInstanceStorageSettings,
   updateInstanceStorageSettings,
+  getInstanceJobSettings,
+  updateInstanceJobSettings,
   listInstanceUsers,
   setInstanceUserActive,
   getInstanceUser,
@@ -47,7 +74,12 @@ import {
   listInstanceTeamProjects,
   listInstanceTeamMembers,
   verifyInstanceUserEmail,
+  listSystemRoles,
+  createSystemRole,
+  updateSystemRole,
+  deleteSystemRole,
 } from '@/lib/api/endpoints/god';
+import type { Permissions } from '@/lib/api/endpoints/roles';
 import { qk } from '@/services/queryKeys';
 
 // Data hooks for god mode. Every write returns the new state, which replaces the
@@ -61,18 +93,26 @@ function invalidateSignInMethods(qc: ReturnType<typeof useQueryClient>): void {
   void qc.invalidateQueries({ queryKey: qk.authConfig });
 }
 
-export function useInstanceAuthSettingsQuery() {
+export function useInstanceAuthSettingsQuery(enabled = true) {
   return useQuery({
     queryKey: qk.instanceAuthSettings,
     queryFn: () => getInstanceAuthSettings(),
+    enabled,
   });
+}
+
+export function useJoinTargetsQuery() {
+  return useQuery({ queryKey: qk.joinTargets, queryFn: listJoinTargets });
 }
 
 export function useUpdateInstanceAuthSettings() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (patch: InstanceAuthSettingsPatch) => updateInstanceAuthSettings(patch),
-    onSuccess: (data) => qc.setQueryData(qk.instanceAuthSettings, data),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.instanceAuthSettings, data);
+      qc.setQueryData(qk.inviteSearch, { enabled: data.inviteSearch });
+    },
   });
 }
 
@@ -89,7 +129,8 @@ export function useUpdateInstanceEmailSettings() {
     mutationFn: (patch: InstanceEmailSettingsPatch) => updateInstanceEmailSettings(patch),
     onSuccess: (data) => {
       qc.setQueryData(qk.instanceEmailSettings, data);
-      // Turning a provider on unlocks the auth options that need outbound mail.
+      // Turning a provider on unlocks the auth options that need outbound mail, and
+      // turning it off clears them.
       void qc.invalidateQueries({ queryKey: qk.instanceAuthSettings });
     },
   });
@@ -138,6 +179,47 @@ export function useUpdateInstanceOidcSettings() {
   });
 }
 
+// The instance Slack app every workspace sends Slack notifications through unless it set
+// one of its own. Saving it changes where the projects' Slack notifications go.
+export function useInstanceSlackSettingsQuery() {
+  return useQuery({
+    queryKey: qk.instanceSlackSettings,
+    queryFn: () => getInstanceSlackSettings(),
+  });
+}
+
+export function useUpdateInstanceSlackSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: InstanceSlackSettingsPatch) => updateInstanceSlackSettings(patch),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.instanceSlackSettings, data);
+      void qc.invalidateQueries({ queryKey: qk.slackAccounts });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+    },
+  });
+}
+
+// The instance Discord application, the same way as the Slack app.
+export function useInstanceDiscordSettingsQuery() {
+  return useQuery({
+    queryKey: qk.instanceDiscordSettings,
+    queryFn: () => getInstanceDiscordSettings(),
+  });
+}
+
+export function useUpdateInstanceDiscordSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: InstanceDiscordSettingsPatch) => updateInstanceDiscordSettings(patch),
+    onSuccess: (data) => {
+      qc.setQueryData(qk.instanceDiscordSettings, data);
+      void qc.invalidateQueries({ queryKey: qk.discordAccount });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+    },
+  });
+}
+
 // The instance Telegram bot: the bot users link their accounts through, and the
 // default sender for Telegram notifications.
 export function useInstanceTelegramSettingsQuery() {
@@ -157,10 +239,11 @@ export function useUpdateInstanceTelegramSettings() {
 
 // What a new project starts with on this instance. Projects that already exist are
 // untouched by a change here.
-export function useInstanceProjectDefaultsQuery() {
+export function useInstanceProjectDefaultsQuery(enabled: boolean) {
   return useQuery({
     queryKey: qk.instanceProjectDefaults,
     queryFn: () => getInstanceProjectDefaults(),
+    enabled,
   });
 }
 
@@ -172,19 +255,114 @@ export function useUpdateInstanceProjectDefaults() {
   });
 }
 
+export function useInstanceSharingSettingsQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.instanceSharingSettings,
+    queryFn: () => getInstanceSharingSettings(),
+    enabled,
+  });
+}
+
+export function useUpdateInstanceSharingSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SharingSettings) => updateInstanceSharingSettings(body),
+    onSuccess: (data) => qc.setQueryData(qk.instanceSharingSettings, data),
+  });
+}
+
+export function useInstanceApiDocsSettingsQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.instanceApiDocsSettings,
+    queryFn: () => getInstanceApiDocsSettings(),
+    enabled,
+  });
+}
+
+export function useUpdateInstanceApiDocsSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ApiDocsSettings) => updateInstanceApiDocsSettings(body),
+    onSuccess: (data) => qc.setQueryData(qk.instanceApiDocsSettings, data),
+  });
+}
+
+export function useInstanceApiKeySettingsQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.instanceApiKeySettings,
+    queryFn: () => getInstanceApiKeySettings(),
+    enabled,
+  });
+}
+
+export function useUpdateInstanceApiKeySettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ApiKeySettingsBody) => updateInstanceApiKeySettings(body),
+    onSuccess: (data) => qc.setQueryData(qk.instanceApiKeySettings, data),
+  });
+}
+
+export function useEmailTemplatesQuery() {
+  return useQuery({
+    queryKey: qk.instanceEmailTemplates,
+    queryFn: () => getEmailTemplates(),
+  });
+}
+
+export function useUpdateEmailTemplates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: EmailTemplatesBody) => updateEmailTemplates(body),
+    onSuccess: (data) => qc.setQueryData(qk.instanceEmailTemplates, data),
+  });
+}
+
+// The email as the api renders it, so the preview is what goes out.
+export function useEmailPreviewQuery(draft: EmailDraft) {
+  return useQuery({
+    queryKey: qk.instanceEmailPreview(draft),
+    queryFn: () => previewEmailDraft(draft),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+}
+
+export function useTestEmailDraft() {
+  return useMutation({ mutationFn: (draft: EmailDraft) => testEmailDraft(draft) });
+}
+
 // What applies to every team's agents: how long their run traces are kept.
-export function useInstanceAgentSettingsQuery() {
+export function useInstanceAgentSettingsQuery(enabled: boolean) {
   return useQuery({
     queryKey: qk.instanceAgentSettings,
     queryFn: () => getInstanceAgentSettings(),
+    enabled,
   });
 }
 
 export function useUpdateInstanceAgentSettings() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: AgentSettings) => updateInstanceAgentSettings(body),
+    mutationFn: (body: Partial<AgentSettings>) => updateInstanceAgentSettings(body),
     onSuccess: (data) => qc.setQueryData(qk.instanceAgentSettings, data),
+  });
+}
+
+// The sites that may frame the public pages.
+export function useInstanceEmbedSitesQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: qk.instanceEmbedSites,
+    queryFn: () => getInstanceEmbedSites(),
+    enabled,
+  });
+}
+
+export function useUpdateInstanceEmbedSites() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (origins: string[]) => updateInstanceEmbedSites(origins),
+    onSuccess: (data) => qc.setQueryData(qk.instanceEmbedSites, data),
   });
 }
 
@@ -206,6 +384,22 @@ export function useUpdateInstanceStorageSettings() {
       // The upload UI reads the same limits through the open endpoint.
       qc.setQueryData(qk.storageSettings, data);
     },
+  });
+}
+
+// How the background jobs run: poll intervals, batch sizes, leases and attempts.
+export function useInstanceJobSettingsQuery() {
+  return useQuery({
+    queryKey: qk.instanceJobSettings,
+    queryFn: () => getInstanceJobSettings(),
+  });
+}
+
+export function useUpdateInstanceJobSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (patch: JobSettingsPatch) => updateInstanceJobSettings(patch),
+    onSuccess: (data) => qc.setQueryData(qk.instanceJobSettings, data),
   });
 }
 
@@ -237,14 +431,12 @@ export function useInstanceUserQuery(userId: string) {
 export function useDeleteInstanceUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { userId: string; withProjects: boolean }) =>
-      deleteInstanceUser(input.userId, input.withProjects),
-    onSuccess: (_data, input) => {
-      qc.removeQueries({ queryKey: qk.instanceUser(input.userId) });
+    mutationFn: deleteInstanceUser,
+    onSuccess: (_data, userId) => {
+      qc.removeQueries({ queryKey: qk.instanceUser(userId) });
       void qc.invalidateQueries({ queryKey: qk.anyInstanceUsers });
-      // Deleting the projects the user owned alone changes the sidebar's project
-      // list and every project-scoped list the session holds.
-      if (input.withProjects) void qc.invalidateQueries({ queryKey: qk.projects });
+      // What the account owned alone passes to its workspace's owner, who may be the reader.
+      void qc.invalidateQueries({ queryKey: qk.projects });
     },
   });
 }
@@ -338,4 +530,31 @@ export function useInstanceTeamMembersQuery(teamId: number, search: string | und
     initialPageParam: 1,
     getNextPageParam: nextPageParam,
   });
+}
+
+export function useSystemRolesQuery() {
+  return useQuery({ queryKey: qk.systemRoles, queryFn: listSystemRoles });
+}
+
+function useSystemRoleMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: qk.systemRoles }),
+  });
+}
+
+export function useCreateSystemRole() {
+  return useSystemRoleMutation(createSystemRole);
+}
+
+export function useUpdateSystemRole() {
+  return useSystemRoleMutation(
+    ({ roleId, patch }: { roleId: number; patch: { name?: string; permissions?: Permissions } }) =>
+      updateSystemRole(roleId, patch),
+  );
+}
+
+export function useDeleteSystemRole() {
+  return useSystemRoleMutation(deleteSystemRole);
 }

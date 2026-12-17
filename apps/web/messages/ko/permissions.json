@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "작업",
     "initiatives": "이니셔티브",
+    "global_initiatives": "글로벌 이니셔티브",
     "cycles": "사이클",
+    "team_cycles": "팀 사이클",
     "dashboards": "대시보드",
     "documents": "문서",
     "views": "작업 보기",
@@ -14,6 +16,7 @@
     "issue_types": "이슈 유형",
     "labels": "라벨",
     "ai_agents": "AI 에이전트",
+    "agent_schedules": "AI 에이전트 일정",
     "integrations": "연동",
     "agent_skills": "AI 에이전트 스킬",
     "agent_tools": "AI 에이전트 도구",
@@ -24,7 +27,7 @@
     "actions": "액션",
     "webhooks": "웹훅",
     "repositories": "저장소",
-    "note_boards": "노트 보드",
+    "note_boards": "노트 캔버스",
     "import_export": "가져오기/내보내기",
     "danger_zone": "위험 영역"
   },
@@ -49,5 +52,21 @@
   "allowed": "허용",
   "notAllowed": "허용 안 함",
   "accessHeading": "이 프로젝트의 접근 권한",
-  "joined": "{date}에 가입"
+  "joined": "{date}에 가입",
+  "editor": {
+    "titleEdit": "역할 편집",
+    "titleNew": "새 역할",
+    "namePlaceholder": "예: 기여자",
+    "toggleActionAll": "모든 리소스의 {action} 권한 전환",
+    "toggleGroupAll": "{group}의 모든 권한 전환",
+    "toggleActionGroup": "{group}의 {action} 권한 전환",
+    "cellAria": "{resource}: {action}",
+    "saveRole": "역할 저장",
+    "createRole": "역할 생성"
+  },
+  "gaps": {
+    "title": "권한 순서가 맞지 않음",
+    "description": "각 권한에는 같은 행에서 앞에 있는 모든 권한이 필요합니다. 역할을 저장하려면 표시된 행을 수정하세요.",
+    "hint": "일부 권한의 순서가 맞지 않습니다. 역할을 편집해 수정하세요."
+  }
 }

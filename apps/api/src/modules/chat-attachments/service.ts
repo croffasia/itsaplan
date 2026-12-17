@@ -1,11 +1,14 @@
-import { db, chatAttachment } from '@repo/db';
+import { db, chatAttachment, getStorageSettings, MB } from '@repo/db';
 import { eq, sql } from 'drizzle-orm';
 import { HttpError, iso, num } from '#shared/lib';
 import { getObject } from '@repo/storage';
 import { isTableFilename, parseImportFile } from './parse';
+import { pdfToMarkdown } from './pdf';
 import {
   assertAttachmentStorageCapacity,
+  isViewableImage,
   lockAttachmentStorage,
+  viewAttachments,
 } from '#modules/attachments/storage';
 
 // Data access for chat attachments. File bytes live in the S3-compatible object
@@ -86,27 +89,42 @@ export async function readAttachmentBytes(s3Key: string): Promise<Buffer> {
   return Buffer.from(await new Response(obj.body).arrayBuffer());
 }
 
-export interface ChatAttachmentContent {
+export interface AttachmentContent {
   table?: { headers: string[]; sampleRows: string[][]; totalRows: number };
   text?: string;
 }
 
-function isTextLike(row: ChatAttachmentRow): boolean {
+type FileMeta = Pick<ChatAttachmentRow, 'filename' | 'contentType'>;
+type StoredFile = FileMeta & Pick<ChatAttachmentRow, 's3Key'>;
+
+function isTextLike(row: FileMeta): boolean {
   if (/^(text\/|application\/(json|xml))/.test(row.contentType)) return true;
   return /\.(txt|md|log|json|xml|ya?ml)$/i.test(row.filename);
 }
 
-// The content of a stored file in the shape the read route answers with: a table
-// for a spreadsheet or document, the full text for a text file, nothing for a
-// binary one (its download url is in the metadata either way). A text file is
-// returned whole: what it costs in context is the user's call, and the chat
-// shows the conversation's context size.
-export async function readChatAttachmentContent(
-  row: ChatAttachmentRow,
-): Promise<ChatAttachmentContent> {
-  const bytes = await readAttachmentBytes(row.s3Key);
-  if (isTableFilename(row.filename)) {
-    const parsed = await parseImportFile(bytes, row.filename);
+function isPdf(row: FileMeta): boolean {
+  return row.contentType === 'application/pdf' || /\.pdf$/i.test(row.filename);
+}
+
+function isReadableFile(row: FileMeta): boolean {
+  return isTableFilename(row.filename) || isTextLike(row) || isPdf(row);
+}
+
+// The content of a stored file, whichever feature owns it. A file it cannot read is
+// not downloaded.
+export async function readAttachmentContent(row: StoredFile): Promise<AttachmentContent> {
+  if (!isReadableFile(row)) return {};
+  return fileContent(row, await readAttachmentBytes(row.s3Key));
+}
+
+// A table for a spreadsheet or document, the full text for a text file or a PDF, nothing
+// for any other file (its download url is in the metadata either way). A text is
+// returned whole: what it costs in context is the user's call, and the chat shows the
+// conversation's context size.
+async function fileContent(file: FileMeta, bytes: Buffer): Promise<AttachmentContent> {
+  if (!isReadableFile(file)) return {};
+  if (isTableFilename(file.filename)) {
+    const parsed = await parseImportFile(bytes, file.filename);
     return {
       table: {
         headers: parsed.headers,
@@ -115,6 +133,33 @@ export async function readChatAttachmentContent(
       },
     };
   }
-  if (isTextLike(row)) return { text: bytes.toString('utf8') };
-  return {};
+  if (isPdf(file)) return { text: await pdfToMarkdown(bytes) };
+  return { text: bytes.toString('utf8') };
+}
+
+// One stored file opened for an assistant: an image as the image itself, any other file
+// as its DTO plus what readAttachmentContent finds in it.
+export async function viewFile<Dto extends object>(
+  row: StoredFile & { publicId: string; sizeBytes: number },
+  dto: Dto,
+) {
+  const asImage = await viewAttachments([row], () => dto);
+  if (asImage.images.length > 0) return asImage;
+  return { images: [], others: [{ ...dto, ...(await readAttachmentContent(row)) }] };
+}
+
+// The same view of a file that is not in the object store, such as one a tool hands back.
+// It is held to the size limit an upload is.
+export async function viewFileBytes(file: FileMeta & { data: Buffer }) {
+  const { filename, contentType, data } = file;
+  const { maxAttachmentMb } = await getStorageSettings();
+  if (data.length > maxAttachmentMb * MB) {
+    throw new HttpError(413, `${filename} exceeds the ${maxAttachmentMb} MB limit`);
+  }
+  if (isViewableImage(contentType, data.length)) {
+    const image = { id: filename, filename, contentType, data: data.toString('base64') };
+    return { images: [image], others: [] };
+  }
+  const dto = { filename, contentType, sizeBytes: data.length };
+  return { images: [], others: [{ ...dto, ...(await fileContent(file, data)) }] };
 }

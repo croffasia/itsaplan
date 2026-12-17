@@ -1,6 +1,21 @@
 import { beforeEach, describe, it, expect } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import { appSecret, db, project, team, teamInvite, workspace } from '@repo/db';
+import { encryptSecret } from '@repo/crypto';
+import {
+  INSTANCE_EMAIL_SECRET_KEY,
+  appSecret,
+  db,
+  defaultInstanceEmailConfig,
+  SLACK_APP_SECRET_KEY,
+  DISCORD_APP_SECRET_KEY,
+  project,
+  team,
+  teamInvite,
+  workspace,
+  workspaceSlackSetting,
+  writeSecret,
+} from '@repo/db';
+import { eq } from 'drizzle-orm';
 import { deliverNotification } from '../../notification-send';
 
 // The send reads the credentials itself, so these cover the two decisions it makes
@@ -12,7 +27,7 @@ import { deliverNotification } from '../../notification-send';
 async function makeProject(): Promise<{ teamId: number; projectId: number }> {
   const [ws] = await db
     .insert(workspace)
-    .values({ name: 'Senders' })
+    .values({ name: 'Senders', slug: `senders-${crypto.randomUUID()}` })
     .returning({ id: workspace.id });
   const [row] = await db
     .insert(team)
@@ -52,6 +67,251 @@ describe('deliverNotification', () => {
     });
 
     expect(result).toEqual({ ok: true });
+  });
+
+  it('sends an email the api composed as it is', async () => {
+    const { projectId } = await makeProject();
+    await writeSecret(
+      INSTANCE_EMAIL_SECRET_KEY,
+      {
+        ...defaultInstanceEmailConfig(),
+        resend: { enabled: true, apiKey: 're_test' },
+        from: 'noreply@example.test',
+      },
+      {},
+    );
+    const realFetch = globalThis.fetch;
+    let sent: { text: string; html: string } | undefined;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      if (!String(input).startsWith('https://api.resend.com/')) return realFetch(input, init);
+      sent = JSON.parse(String(init?.body));
+      return Response.json({ id: 'sent' });
+    }) as typeof fetch;
+
+    const result = await deliverNotification({
+      projectId,
+      channel: 'email',
+      recipient: 'member@example.com',
+      payload: {
+        subject: 'Hello',
+        text: 'Plain\n\nhttps://plan.test/a',
+        html: '<table>Composed</table>',
+        url: 'https://plan.test/a',
+        emailSource: 'instance',
+      },
+    }).finally(() => {
+      globalThis.fetch = realFetch;
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(sent).toMatchObject({
+      text: 'Plain\n\nhttps://plan.test/a',
+      html: '<table>Composed</table>',
+    });
+  });
+
+  describe('slack', () => {
+    const app = {
+      botToken: 'xoxb-instance',
+      clientId: '1.2',
+      clientSecret: 'secret',
+      slackTeamId: 'T1',
+      slackTeamName: 'Acme',
+    };
+
+    async function workspaceOf(teamId: number): Promise<number> {
+      const [row] = await db
+        .select({ workspaceId: team.workspaceId })
+        .from(team)
+        .where(eq(team.id, teamId));
+      return row!.workspaceId;
+    }
+
+    async function setWorkspaceSlack(teamId: number, config: Record<string, unknown>) {
+      await db.insert(workspaceSlackSetting).values({
+        workspaceId: await workspaceOf(teamId),
+        ...encryptSecret(JSON.stringify(config)),
+      });
+    }
+
+    // Answers chat.postMessage and records what was asked.
+    async function send(
+      projectId: number,
+      answer: () => Response = () => Response.json({ ok: true }),
+    ) {
+      const realFetch = globalThis.fetch;
+      const calls: { url: string; init?: RequestInit }[] = [];
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input);
+        if (!url.startsWith('https://slack.com/api/')) return realFetch(input, init);
+        calls.push({ url, init });
+        return answer();
+      }) as typeof fetch;
+      const result = await deliverNotification({
+        projectId,
+        channel: 'slack',
+        recipient: 'U1',
+        payload: {
+          text: 'plain',
+          mrkdwn: '<https://plan.test/a|*MKT-1*> Title',
+          url: 'https://plan.test/a',
+        },
+      }).finally(() => {
+        globalThis.fetch = realFetch;
+      });
+      return { result, calls };
+    }
+
+    it('sends a direct message through the instance app', async () => {
+      const { projectId } = await makeProject();
+      await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
+
+      const { result, calls } = await send(projectId);
+
+      expect(result).toEqual({ ok: true });
+      expect(calls.map((c) => c.url)).toEqual(['https://slack.com/api/chat.postMessage']);
+      expect(new Headers(calls[0]!.init?.headers).get('authorization')).toBe(
+        'Bearer xoxb-instance',
+      );
+      expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({
+        channel: 'U1',
+        text: '<https://plan.test/a|*MKT-1*> Title',
+        unfurl_links: false,
+        unfurl_media: false,
+      });
+    });
+
+    it('sends through the workspace app in place of the instance one', async () => {
+      const { teamId, projectId } = await makeProject();
+      await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
+      await setWorkspaceSlack(teamId, { enabled: true, own: true, ...app, botToken: 'xoxb-own' });
+
+      const { calls } = await send(projectId);
+
+      expect(new Headers(calls[0]!.init?.headers).get('authorization')).toBe('Bearer xoxb-own');
+    });
+
+    it('fails permanently when the workspace turned Slack off', async () => {
+      const { teamId, projectId } = await makeProject();
+      await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
+      await setWorkspaceSlack(teamId, { enabled: false, own: false });
+
+      const { result, calls } = await send(projectId);
+
+      expect(result).toEqual({ ok: false, retryable: false, error: 'slack not configured' });
+      expect(calls).toHaveLength(0);
+    });
+
+    it('tries again when Slack is rate limiting, and not for a refusal', async () => {
+      const { projectId } = await makeProject();
+      await writeSecret(SLACK_APP_SECRET_KEY, { enabled: true, ...app }, {});
+
+      const limited = await send(
+        projectId,
+        () => new Response('', { status: 429, headers: { 'retry-after': '1' } }),
+      );
+      const refused = await send(projectId, () =>
+        Response.json({ ok: false, error: 'channel_not_found' }),
+      );
+
+      expect(limited.result).toMatchObject({ ok: false, retryable: true });
+      expect(refused.result).toEqual({
+        ok: false,
+        retryable: false,
+        error: 'Slack chat.postMessage: channel_not_found',
+      });
+    });
+  });
+
+  describe('discord', () => {
+    const app = {
+      botToken: 'bot-instance',
+      clientSecret: 'secret',
+      applicationId: '111',
+      applicationName: 'Acme Bot',
+    };
+    const API = 'https://discord.com/api/v10';
+
+    // Opens the direct message channel 200, then answers the message with `answer`.
+    async function send(
+      projectId: number,
+      answer: () => Response = () => Response.json({ id: '9' }),
+    ) {
+      const realFetch = globalThis.fetch;
+      const calls: { url: string; init?: RequestInit }[] = [];
+      globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input);
+        if (!url.startsWith(API)) return realFetch(input, init);
+        calls.push({ url, init });
+        return url.endsWith('/users/@me/channels') ? Response.json({ id: '200' }) : answer();
+      }) as typeof fetch;
+      const result = await deliverNotification({
+        projectId,
+        channel: 'discord',
+        recipient: '42',
+        payload: { text: 'plain', markdown: '[**MKT-1**](https://plan.test/a) Title' },
+      }).finally(() => {
+        globalThis.fetch = realFetch;
+      });
+      return { result, calls };
+    }
+
+    it('opens the direct message with the member, then writes without previews or pings', async () => {
+      const { projectId } = await makeProject();
+      await writeSecret(DISCORD_APP_SECRET_KEY, { enabled: true, ...app }, {});
+
+      const { result, calls } = await send(projectId);
+
+      expect(result).toEqual({ ok: true });
+      expect(calls.map((c) => c.url)).toEqual([
+        `${API}/users/@me/channels`,
+        `${API}/channels/200/messages`,
+      ]);
+      expect(new Headers(calls[0]!.init?.headers).get('authorization')).toBe('Bot bot-instance');
+      expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({ recipient_id: '42' });
+      expect(JSON.parse(String(calls[1]!.init?.body))).toEqual({
+        content: '[**MKT-1**](https://plan.test/a) Title',
+        flags: 4,
+        allowed_mentions: { parse: [] },
+      });
+    });
+
+    it('fails permanently while Discord is off, or for a member the bot cannot reach', async () => {
+      const off = await makeProject();
+      const offResult = await send(off.projectId);
+      expect(offResult.result).toEqual({
+        ok: false,
+        retryable: false,
+        error: 'discord not configured',
+      });
+      expect(offResult.calls).toHaveLength(0);
+
+      const { projectId } = await makeProject();
+      await writeSecret(DISCORD_APP_SECRET_KEY, { enabled: true, ...app }, {});
+      const unreachable = await send(projectId, () =>
+        Response.json(
+          { code: 50007, message: 'Cannot send messages to this user' },
+          { status: 403 },
+        ),
+      );
+      expect(unreachable.result).toEqual({
+        ok: false,
+        retryable: false,
+        error:
+          'Discord message: the member shares no server with the bot or does not take direct messages',
+      });
+    });
+
+    it('tries again when Discord is rate limiting', async () => {
+      const { projectId } = await makeProject();
+      await writeSecret(DISCORD_APP_SECRET_KEY, { enabled: true, ...app }, {});
+
+      const limited = await send(projectId, () =>
+        Response.json({ message: 'You are being rate limited.', retry_after: 1 }, { status: 429 }),
+      );
+
+      expect(limited.result).toMatchObject({ ok: false, retryable: true });
+    });
   });
 
   it('fails permanently when the team has no email provider', async () => {

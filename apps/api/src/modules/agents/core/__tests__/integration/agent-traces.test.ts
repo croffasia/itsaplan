@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
+import { db, agentRun, agentRunTrace } from '@repo/db';
 import { SpanType } from '@mastra/core/observability';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -177,6 +178,49 @@ describe('agent traces', () => {
     expect(hidden.status).toBe(403);
   });
 
+  it("gives a queued run's trace only to whoever reads the run's steps", async () => {
+    const { asOwner, teamId } = await setup();
+    const agent = await createInternalAgent(asOwner, 'Scout', 'scout');
+    const projectId = await projectIdOf(asOwner, 'MKT');
+    const reader = await createRole(asOwner, 'MKT', {
+      name: 'Agent reader',
+      permissions: { ai_agents: { read: true } },
+    });
+    const editor = await createRole(asOwner, 'MKT', {
+      name: 'Agent editor',
+      permissions: { ai_agents: { read: true, create: true, edit: true } },
+    });
+    const asReader = await addProjectMember(asOwner, 'MKT', reader.data!.id);
+    const asEditor = await addProjectMember(asOwner, 'MKT', editor.data!.id);
+    const initiator = await signUpTestUser();
+    const invite = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .invites.post({ email: initiator.email, role: 'member', roleId: reader.data!.id });
+    const asInitiator = authedApi(initiator.cookie);
+    await asInitiator.invites({ token: invite.data!.token }).accept.post();
+    const [run] = await db
+      .insert(agentRun)
+      .values({
+        agentId: agent.id,
+        projectId,
+        prompt: 'Task',
+        threadId: 'run:test',
+        requestedByUserId: initiator.userId,
+      })
+      .returning();
+    await seedTrace(
+      'trace-run',
+      { agentId: agent.id, teamId, projectId, runId: run.id, trigger: 'mention' },
+      new Date(),
+    );
+
+    const read = (api: Api) => traces(api, teamId, agent.id)({ traceId: 'trace-run' }).get();
+    expect((await read(asReader)).status).toBe(403);
+    expect((await read(asEditor)).status).toBe(200);
+    expect((await read(asInitiator)).status).toBe(200);
+    expect((await read(asOwner)).status).toBe(200);
+  });
+
   it("keeps a member's chat to them, the team's owner included", async () => {
     const { asOwner, teamId } = await setup();
     const agent = await createInternalAgent(asOwner, 'Scout', 'scout');
@@ -247,6 +291,78 @@ describe('agent trace retention', () => {
     await pruneAgentTraces();
 
     expect(await traceIds(asOwner, teamId, agent.id)).toEqual(['trace-recent', 'trace-old']);
+  });
+
+  it('prunes expired external transcripts without deleting results or pending attempts', async () => {
+    const { asOwner } = await setup();
+    const created = await createAgent(asOwner, 'MKT', {
+      name: 'Runner',
+      username: 'runner',
+      kind: 'external',
+    });
+    const projectId = await projectIdOf(asOwner, 'MKT');
+    const rows = await db
+      .insert(agentRun)
+      .values([
+        {
+          agentId: created.data!.agent.id,
+          projectId,
+          prompt: 'Old',
+          threadId: 'run:test',
+          status: 'success',
+          output: 'Kept result',
+          createdAt: daysAgo(50),
+          finishedAt: daysAgo(40),
+        },
+        {
+          agentId: created.data!.agent.id,
+          projectId,
+          prompt: 'Recent',
+          threadId: 'run:test',
+          status: 'failed',
+          createdAt: daysAgo(50),
+          finishedAt: daysAgo(5),
+        },
+        {
+          agentId: created.data!.agent.id,
+          projectId,
+          prompt: 'Active',
+          threadId: 'run:test',
+          status: 'pending',
+          createdAt: daysAgo(50),
+        },
+        {
+          agentId: created.data!.agent.id,
+          projectId,
+          prompt: 'Canceled',
+          threadId: 'run:test',
+          status: 'canceled',
+          createdAt: daysAgo(40),
+        },
+      ])
+      .returning();
+    await db.insert(agentRunTrace).values(
+      rows.flatMap((run) =>
+        [1, 2].map((attempt) => ({
+          runId: run.id,
+          attempt,
+          sessionId: 'local-session',
+          events: [{ private: 'trace' }],
+          createdAt: daysAgo(50),
+        })),
+      ),
+    );
+    await setAgentSettings({ traceRetentionDays: 0 });
+    await pruneAgentTraces();
+    expect(await db.select().from(agentRunTrace)).toHaveLength(8);
+    await setAgentSettings({ traceRetentionDays: 30 });
+    await pruneAgentTraces();
+    const kept = await db.select().from(agentRunTrace);
+    expect(kept).toHaveLength(4);
+    expect(kept.every((trace) => [rows[1].id, rows[2].id].includes(trace.runId))).toBe(true);
+    const runs = await db.select().from(agentRun);
+    expect(runs).toHaveLength(4);
+    expect(runs.find((run) => run.id === rows[0].id)?.output).toBe('Kept result');
   });
 
   it('drops the traces of a team that no longer exists', async () => {

@@ -40,6 +40,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
+The Secret every pod reads its credentials from: existingSecret when set, otherwise
+the one the chart renders from secrets.* (templates/secret.yaml).
+*/}}
+{{- define "itsaplan.secretName" -}}
+{{- .Values.existingSecret | default (include "itsaplan.fullname" .) }}
+{{- end }}
+
+{{/*
 Compute the DATABASE_URL.
 When the built-in PostgreSQL is enabled, build the URL from the release name.
 Otherwise, use the override in .Values.externalDatabase.url.
@@ -89,7 +97,7 @@ initContainers:
   - name: wait-for-migrations
     image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag | default .Chart.AppVersion }}"
     imagePullPolicy: {{ .Values.api.image.pullPolicy }}
-    command: ["bun", "run", "packages/db/src/wait-for-migrations.ts"]
+    command: ["bun", "run", "{{ if .Values.pro }}vendor/itsaplan/{{ end }}packages/db/src/wait-for-migrations.ts"]
     {{- with .Values.securityContext }}
     securityContext:
       {{- toYaml . | nindent 6 }}
@@ -98,5 +106,5 @@ initContainers:
       - configMapRef:
           name: {{ include "itsaplan.fullname" . }}
       - secretRef:
-          name: {{ include "itsaplan.fullname" . }}
+          name: {{ include "itsaplan.secretName" . }}
 {{- end }}

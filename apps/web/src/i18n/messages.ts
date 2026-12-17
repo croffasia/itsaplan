@@ -10,6 +10,7 @@ import display from '../../messages/en/display.json';
 import documents from '../../messages/en/documents.json';
 import filters from '../../messages/en/filters.json';
 import god from '../../messages/en/god.json';
+import home from '../../messages/en/home.json';
 import inbox from '../../messages/en/inbox.json';
 import initiatives from '../../messages/en/initiatives.json';
 import invite from '../../messages/en/invite.json';
@@ -21,6 +22,7 @@ import meta from '../../messages/en/meta.json';
 import nav from '../../messages/en/nav.json';
 import newProject from '../../messages/en/newProject.json';
 import notes from '../../messages/en/notes.json';
+import onboarding from '../../messages/en/onboarding.json';
 import palette from '../../messages/en/palette.json';
 import permissions from '../../messages/en/permissions.json';
 import projects from '../../messages/en/projects.json';
@@ -73,6 +75,8 @@ const coreMessages = {
   agentAnalytics,
   updates,
   whatsNew,
+  onboarding,
+  home,
 };
 
 const NAMESPACES = Object.keys(coreMessages) as (keyof typeof coreMessages)[];

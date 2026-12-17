@@ -3,6 +3,7 @@ import { workspaceScim as isScimPerWorkspace } from '@repo/auth';
 import { authContext } from './auth-context';
 import {
   requireProjectAccess,
+  resolveProjectAccess,
   requireProjectPermission,
   requireProjectOwner,
   requireProjectAdmin,
@@ -14,16 +15,14 @@ import {
   assertPermission,
   assertMcpEnabled,
   assertWritable,
-  assertProjectWritable,
   assertFeatureEnabled,
-  assertProjectFeature,
   type AuthUser,
 } from './access';
 import type { ProjectFeature } from './features';
-import { getProjectById } from '#modules/projects/service';
+import { getProjectById, type ProjectRow } from '#modules/projects/service';
 import { runsTeam, teamMcpEnabled } from '#modules/teams/service';
 import { requireWorkspaceManager } from '#modules/workspaces/service';
-import { isMcpRequest } from './mcp-request';
+import { boundProjectIds, isMcpRequest, noteWorkedProjects } from './mcp-request';
 import { HttpError } from './lib';
 import type { PermissionResource, PermissionAction } from './permissions';
 
@@ -55,17 +54,19 @@ export function requiresPermission(permission: Permission): { 'x-permission': Pe
 // guard reaches the route's detail at all. The cast is for the extension key alone:
 // DocumentDecoration has every property optional, so an object carrying only an
 // `x-` key shares none with it and TypeScript rejects it as a weak type.
-function permissionDetail(permission: Permission) {
+export function permissionDetail(permission: Permission) {
   return { detail: requiresPermission(permission) as DocumentDecoration };
 }
 
 // Builds a feature-local macro for routes that address an entity by its own id
 // (no :projectKey in the path). resolveProjectId maps the route params to the
-// entity's owning project id (null means the entity was not found). The macro
+// entity's owning project id (null means the entity was not found); it is handed the
+// caller too, for an entity that only some members may see. The macro
 // asserts the given action on `resource` and injects the resolved `projectId` into
 // the handler context, so a handler that needs it does not resolve it again. `feature`
 // names the optional section the entity belongs to, closing every route of the macro
-// while the project has that section off. Used like:
+// while the project has that section off. `check` is one more rule on the resolved
+// project, run last. Used like:
 //
 //   .macro({
 //     workItem: entityGuard("work_items", "Issue not found",
@@ -75,30 +76,63 @@ function permissionDetail(permission: Permission) {
 export function entityGuard(
   resource: PermissionResource,
   notFound: string,
-  resolveProjectId: (params: Record<string, string>) => Promise<number | null>,
+  resolveProjectId: (
+    params: Record<string, string>,
+    user: AuthUser | null | undefined,
+  ) => Promise<number | null>,
   feature?: ProjectFeature,
+  check?: (projectId: number) => Promise<void>,
 ) {
   return (action: PermissionAction) => ({
     ...permissionDetail([resource, action]),
     async resolve({ params, user, request }: EntityGuardCtx) {
-      const projectId = await resolveProjectId(params as Record<string, string>);
+      const projectId = await resolveProjectId(params as Record<string, string>, user);
       if (projectId == null) throw new HttpError(404, notFound);
-      await assertPermission(projectId, user, resource, action);
-      if (feature) await assertProjectFeature(projectId, feature);
-      await assertMcpAllowed(projectId, request.headers);
-      await assertProjectWritable(projectId, request.method);
+      const project = await assertPermission(projectId, user, resource, action);
+      assertReachable(project, request, feature);
+      await check?.(projectId);
       return { projectId };
     },
   });
 }
 
-// The per-project MCP toggle, for a route or a guard that resolved the project by
-// its id rather than through one of the :projectKey macros. A plain request passes
-// untouched.
+// What a route that resolved its project by an object's id checks on it: the section
+// it belongs to, the run binding and the MCP toggle (see assertMcpAllowed), and that an
+// archived project is not written to.
+export function assertReachable(
+  project: ProjectRow,
+  request: Request,
+  feature?: ProjectFeature,
+): void {
+  if (feature) assertFeatureEnabled(project, feature);
+  assertCarried(project, request.headers);
+  assertWritable(project, request.method);
+}
+
+// What the request carries about the project, for a route or a guard that resolved the
+// project by an object's id rather than through one of the :projectKey macros: an
+// internal agent's run is bound to its own project, and an MCP call obeys the
+// per-project MCP toggle. A plain request passes untouched.
 export async function assertMcpAllowed(projectId: number, headers: Headers): Promise<void> {
+  assertBoundProject(projectId, headers);
   if (!isMcpRequest(headers)) return;
   const project = await getProjectById(projectId);
   if (project) assertMcpEnabled(project, true);
+}
+
+function assertBoundProject(projectId: number, headers: Headers): void {
+  const bound = boundProjectIds(headers);
+  if (bound != null && !bound.includes(projectId)) {
+    throw new HttpError(403, 'Outside the projects this run works in');
+  }
+  noteWorkedProjects(headers, [projectId]);
+}
+
+// What the request carries about a project a :projectKey macro resolved: the projects an
+// internal agent's run works in, and the MCP toggle.
+function assertCarried(project: ProjectRow, headers: Headers): void {
+  assertBoundProject(project.id, headers);
+  assertMcpEnabled(project, isMcpRequest(headers));
 }
 
 // The path param carried by every project-scoped route. The macros read it off
@@ -142,28 +176,35 @@ async function assertTeamMcpAllowed(params: unknown, headers: Headers): Promise<
 // A guard that denies throws an HttpError, which the planner onError maps to the
 // JSON error response.
 export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
-  // Bare membership: any member of the project may proceed.
+  // Bare membership: any member of the project may proceed. `held` is the caller's
+  // access to the project and to its team, read in the same query.
   projectMember(_enabled: boolean) {
     return {
       async resolve({ params, user, request }) {
-        const project = await requireProjectAccess((params as ProjectKeyParams).projectKey, user);
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        const { project, ...held } = await resolveProjectAccess(
+          (params as ProjectKeyParams).projectKey,
+          user,
+        );
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
-        return { project };
+        return { project, held };
       },
     };
   },
 
-  // The optional section a route belongs to, set beside the permission the route
+  // The optional section or sections a route belongs to, set beside the permission the route
   // asserts. A section its project has turned off closes its routes, so what the
-  // settings page hides cannot be reached through the API either. It resolves the
-  // project through the membership check as well, so it belongs on a route that
-  // already requires membership — not on one a team owner reaches without it.
-  feature(name: ProjectFeature) {
+  // settings page hides cannot be reached through the API either. It reads the project
+  // the route's guard resolved when that guard is set before it in the route options;
+  // otherwise it resolves the project through the membership check itself, so it
+  // belongs on a route that already requires membership.
+  feature(name: ProjectFeature | ProjectFeature[]) {
     return {
-      async resolve({ params, user }) {
-        const project = await requireProjectAccess((params as ProjectKeyParams).projectKey, user);
-        assertFeatureEnabled(project, name);
+      async resolve(ctx) {
+        const project =
+          (ctx as { project?: ProjectRow }).project ??
+          (await requireProjectAccess((ctx.params as ProjectKeyParams).projectKey, ctx.user));
+        for (const feature of [name].flat()) assertFeatureEnabled(project, feature);
       },
     };
   },
@@ -179,7 +220,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
           permission[0],
           permission[1],
         );
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         // Deleting the project is the one change an archived project still takes.
         if (permission[0] !== 'danger_zone') assertWritable(project, request.method);
         return { project };
@@ -194,7 +235,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     return {
       async resolve({ params, user, request }) {
         const project = await requireProjectOwner((params as ProjectKeyParams).projectKey, user);
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },
@@ -207,7 +248,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     return {
       async resolve({ params, user, request }) {
         const project = await requireProjectAdmin((params as ProjectKeyParams).projectKey, user);
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },
@@ -221,7 +262,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     return {
       async resolve({ params, user, request }) {
         const project = await requireTeamRunsProject((params as ProjectKeyParams).projectKey, user);
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         return { project };
       },
     };
@@ -241,7 +282,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
           permission[0],
           permission[1],
         );
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },
@@ -260,7 +301,7 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
           permission[0],
           permission[1],
         );
-        assertMcpEnabled(project, isMcpRequest(request.headers));
+        assertCarried(project, request.headers);
         assertWritable(project, request.method);
         return { project };
       },
@@ -343,17 +384,15 @@ export const guards = new Elysia({ name: 'guards' }).use(authContext).macro({
     };
   },
 
-  // A workspace's own SCIM, where a build sets SCIM up per workspace (setWorkspaceScim in
-  // @repo/auth). Its provider attaches accounts to the workspace, so only the owner sets
+  // A workspace's own SCIM, where a build sets SCIM up in that workspace (setWorkspaceScim
+  // in @repo/auth). Its provider attaches accounts to the workspace, so only the owner sets
   // it up. Without it SCIM is the instance's, set up in god mode.
   workspaceScim(_enabled: boolean) {
     return {
       async resolve({ params, user }) {
-        const standing = await requireWorkspaceManager(
-          Number((params as WorkspaceIdParams).workspaceId),
-          user,
-        );
-        if (!isScimPerWorkspace()) {
+        const workspaceId = Number((params as WorkspaceIdParams).workspaceId);
+        const standing = await requireWorkspaceManager(workspaceId, user);
+        if (!isScimPerWorkspace(workspaceId)) {
           throw new HttpError(403, 'SCIM is set up for the whole instance in god mode');
         }
         if (standing.role !== 'owner') {

@@ -10,5 +10,12 @@
   "createTeam": "Team erstellen",
   "noProjectsTitle": "Noch keine Projekte",
   "noProjectsHint": "Erstellen Sie Ihr erstes Projekt, um Vorgänge auf einem Board zu planen.",
-  "createProject": "Projekt erstellen"
+  "createProject": "Projekt erstellen",
+  "loadFailedTitle": "Ihre Projekte konnten nicht geladen werden",
+  "loadFailedHint": "Prüfen Sie Ihre Verbindung und laden Sie die Seite neu.",
+  "desktopNotifications": {
+    "message": "Erhalten Sie eine Desktop-Benachrichtigung für jeden neuen Eintrag im Posteingang, während die App im Hintergrund ist.",
+    "turnOn": "Aktivieren",
+    "notNow": "Nicht jetzt"
+  }
 }

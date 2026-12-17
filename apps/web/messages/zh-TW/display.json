@@ -1,0 +1,127 @@
+{
+  "title": "顯示",
+  "layouts": {
+    "kanban": "看板",
+    "table": "表格",
+    "timeline": "時間軸",
+    "calendar": "日曆"
+  },
+  "sortFields": {
+    "manual": "手動",
+    "title": "標題",
+    "identifier": "工作項目編號",
+    "status": "狀態",
+    "priority": "優先順序",
+    "assignee": "負責人",
+    "type": "類型",
+    "startDate": "開始日期",
+    "dueDate": "截止日期",
+    "created": "建立時間",
+    "updated": "更新時間"
+  },
+  "groupFields": {
+    "none": "不分組",
+    "status": "狀態",
+    "statusType": "狀態類型",
+    "assignee": "負責人",
+    "delegate": "執行代理",
+    "source": "來源",
+    "priority": "優先順序",
+    "type": "類型",
+    "initiative": "計畫",
+    "cycle": "週期",
+    "project": "專案"
+  },
+  "properties": {
+    "source": "來源",
+    "id": "ID",
+    "status": "狀態",
+    "priority": "優先順序",
+    "type": "類型",
+    "assignee": "負責人",
+    "delegate": "執行代理",
+    "initiative": "計畫",
+    "cycle": "週期",
+    "labels": "標籤",
+    "estimatePoints": "故事點",
+    "estimateTime": "工時估算",
+    "loggedTime": "已記錄工時",
+    "startDate": "開始日期",
+    "dueDate": "截止日期",
+    "created": "建立時間",
+    "updated": "更新時間",
+    "statusAge": "處於目前狀態的時間",
+    "project": "專案"
+  },
+  "stateTypes": {
+    "backlog": "待辦事項",
+    "unstarted": "未開始",
+    "started": "進行中",
+    "completed": "已完成",
+    "canceled": "已取消"
+  },
+  "timelineScales": {
+    "week": "週",
+    "month": "月",
+    "quarter": "季度"
+  },
+  "calendarModes": {
+    "month": "月",
+    "byDay": "按天",
+    "byWeek": "按週"
+  },
+  "subtaskFilters": {
+    "all": "全部",
+    "open": "僅未完成",
+    "parentStatus": "與父工作項目同狀態"
+  },
+  "weekStart": {
+    "6": "週六",
+    "0": "週日",
+    "1": "週一"
+  },
+  "dateFields": {
+    "dueDate": "截止日期",
+    "startDate": "開始日期"
+  },
+  "rows": {
+    "columns": "狀態欄",
+    "grouping": "分組",
+    "swimlanes": "泳道",
+    "subGrouping": "次級分組",
+    "ordering": "排序方式",
+    "ascending": "升序",
+    "descending": "降序",
+    "emptyColumns": "空的狀態欄",
+    "emptyGroups": "空分組",
+    "links": "關聯",
+    "separateCards": "作為單獨卡片",
+    "separateRows": "作為單獨的列",
+    "nestedInCard": "在父卡片內",
+    "nestedInRow": "在父列內",
+    "subtasksCollapsed": "預設摺疊",
+    "subtaskFilter": "顯示",
+    "groupsCollapsed": "預設摺疊分組",
+    "placeBy": "定位依據",
+    "mode": "模式",
+    "daysShown": "顯示天數",
+    "weeksShown": "顯示週數",
+    "splitByDay": "按天拆分",
+    "weekStartsOn": "每週起始日",
+    "scale": "時間刻度",
+    "dragToReorder": "拖曳以調整順序",
+    "customField": "自訂欄位",
+    "viewIcon": "檢視圖示"
+  },
+  "sections": {
+    "board": "看板",
+    "rows": "列",
+    "show": "顯示",
+    "subtasks": "子任務",
+    "cardProperties": "卡片屬性",
+    "columns": "欄",
+    "dates": "日期",
+    "properties": "屬性"
+  },
+  "layoutCommand": "{layout}版面"
+}

@@ -1,0 +1,393 @@
+# AI agents: how they work
+
+Paths are relative to `apps/api/src`. `runtime/` means `modules/agents/core/runtime/`.
+
+## Ownership and access
+
+Agents, skills, configured tools and integration credentials belong to a team. Every project of the
+team uses them. An agent's schedules and runs happen in one project. A chat happens in one project,
+or across projects from the home page: see [Chat across projects](#chat-across-projects).
+
+### What an agent is
+
+- An agent is a bot user of its team.
+- An agent's handle for mentions is unique in its team, ignoring letter case. An agent cannot take a
+  handle a person already has.
+- An agent is never a project owner.
+
+### What an agent may do in a project
+
+- An agent works in the projects it is a member of, with a role in each, as a person does.
+- An agent added from its own settings, or as a team default on a new project, gets the default
+  role. The project's member list can change that role.
+- An internal agent may do what its role allows, and only through the actions turned on for it.
+  Some actions are always on.
+- An external agent may do what its role allows.
+
+### Who sees and manages an agent
+
+- A team owner or manager sees every agent of the team.
+- A member sees the agents that work in a project of theirs.
+- The person who creates an agent is its owner and always sees it.
+
+| Permission | What it gives |
+| --- | --- |
+| `ai_agents` | `read`: see agents, chat with them, start and read their runs. `create`: create an agent. `edit`: change an agent, add it to the caller's projects, rotate its key, manage its invocation. `delete`: delete an agent |
+| `agent_schedules` | The agent schedules of a project |
+| `agent_skills` | The team's skills, and which skills an agent has |
+| `agent_tools` | The team's configured tools, and which tools an agent has |
+| `integrations` | The team's integration credentials |
+| `agent_usage` | `read`: what agents spent |
+
+- The default role has `ai_agents` `read` and `agent_schedules` `read`.
+- Some actions change an agent in every project it works in: editing or deleting it, rotating its
+  key, its invocation, and setting its tools or skills. They also need a team owner or manager, or
+  a member of every project the agent works in.
+
+## Chat across projects
+
+A person chats with an agent from the home page as well as from a project. A chat from the home
+page works in several projects at once.
+
+### Which agents and projects
+
+- The home page lists an agent when the person sees it in one of their projects: see
+  [Who sees and manages an agent](#who-sees-and-manages-an-agent).
+- An agent with chat turned off is not listed.
+- An external agent that works only for its owner is listed for its owner only.
+- The chat works in the agent's projects where the person has `ai_agents` `read`. Archived projects
+  and the projects of a locked workspace are left out.
+
+### What the agent gets
+
+- The agent's prompt names no project. The agent reads its projects with `list_projects`.
+- The chat adds four tools: `list_projects`, `list_issues_all_projects`,
+  `search_issues_all_projects` and `list_cycles_all_projects`.
+- Every tool call of the chat reaches only the chat's projects. A call to another project gets 403.
+- `list_projects` lists only the chat's projects.
+
+### Limitations
+
+- An external agent's chat prompt names every project the agent works in, in a project chat and in
+  a chat from the home page.
+
+## Tools and credentials
+
+- Any member of the team can read the integration catalog, the provider models and the credential
+  options.
+- When a credential is saved, the api asks its service whether it accepts the credential. The api
+  refuses only a credential the service rejected, so an outage does not block a save.
+- The web dialog also stops a save when the service did not answer.
+- An internal agent gets its configured tools in runs and chat. An external agent gets them over
+  MCP.
+
+### Limitations
+
+- A tool the instance cannot run, such as a tool of a removed integration, stays listed as
+  unsupported. No agent gets it.
+
+## MCP
+
+MCP is turned on in the team's MCP settings, for the team and for each of its projects. An MCP
+client reaches a project only while both are on.
+
+An MCP client works as a person, with their API key or MCP sign-in, or as an external agent, with
+the agent's API key. Over MCP the client has the same access as over the API: the role of the
+person or the agent in the project sets what it may do.
+
+An internal agent does not work through MCP, so the MCP switches do not apply to it.
+
+## Traces
+
+The api writes a trace for each attempt of an internal agent's run and for each answer in its chat.
+The trace holds each model call and tool call, with its input and output. Mastra stores the traces
+in its `mastra_ai_spans` table in the application database.
+
+### Access
+
+- Only the person who chatted reads the trace of a chat answer. The team's owner does not read it
+  either.
+- The trace of a queued run has the readers of the run's steps: see
+  [Reading and stopping runs](#reading-and-stopping-runs).
+
+### Retention
+
+- The api deletes a trace when its attempt or answer started more than `traceRetentionDays` ago.
+  This instance setting is in `app_setting` key `agents`: 30 days by default, 0 to keep traces.
+- The api checks for old traces every 60 minutes by default: Trace cleanup interval in god mode
+  Background jobs.
+- The api deletes the traces of a deleted team, also when `traceRetentionDays` is 0.
+
+### Limitations
+
+- An external agent has no traces. Its runs keep transcripts: see
+  [External run transcripts](#external-run-transcripts). Traces for external agents are planned.
+- The traces of a deleted agent, project or issue stay until the retention deletes them.
+
+## Run time limit
+
+The run time limit is the longest time one queued run of an internal agent may take. The instance
+limit is `maxRunSeconds` in the same setting: 240 seconds by default, from 10 to 3,600 seconds. An
+agent's own run time limit applies when it is shorter.
+
+### When a run reaches the limit
+
+- The api saves the run as failed, with the error `Timed out after <N>s` and the text the agent
+  wrote before the stop.
+- The api does not retry the run.
+- A tool call in progress is not interrupted. The run stops when the call returns.
+
+### Lease
+
+- The api leases a claimed run for the instance limit plus 60 seconds. When the agent runs lease
+  in god mode Background jobs is longer, that lease applies: 300 seconds by default.
+- When a run outlasts its lease, for example in a long tool call, the api can claim it again
+  while it runs.
+
+### Limitations
+
+- The limit does not apply to an external agent. A runner stops its command after a timeout of
+  its own: see the [runner README](../../packages/runner/README.md). A run through an invocation
+  URL has no time limit.
+- A chat with an internal agent has no limit.
+
+## Size limits
+
+| Text | Limit | What is kept |
+| --- | --- | --- |
+| The answer of a run of any agent, and of an external agent's chat | `maxAnswerChars` in the same setting: 200,000 characters by default, 0 for no limit | The start |
+| The error of a run of any agent, and of an external agent's chat | 2,000 characters | The end, with `…` in front when cut |
+| The arguments or the result of one tool call: in an external agent's trace and chat, and in an internal agent's chat | 32,000 characters each | The start and the end, with the number of characters cut between them |
+
+- The answer limit does not apply to an internal agent's chat.
+- The runner sends the whole answer. The api applies the answer limit.
+- When an external agent's command fails with output on stderr, the runner sends the last 2,000
+  characters of that output as the error.
+
+## Dashboard and cost
+
+The agent dashboard shows the runs, errors, tokens and model cost of internal agents, for one team
+or for every team of a workspace. The api reads these figures from the run traces.
+
+### Cost
+
+- A workspace's own price for a model comes before the built-in price table.
+- The api works out the cost when a dashboard is read. A changed price also changes the cost of
+  past calls whose traces are still stored.
+- An answer of a chat across projects counts toward the projects its tool calls worked in, split
+  equally between them.
+- A tool call that lists across projects counts as work in every project it read.
+- An answer that worked in no project counts toward no project.
+- The figures of a team and of a workspace count every answer whole.
+- The built-in price table is `apps/api/src/modules/agents/core/runtime/model-prices.json`. Every
+  Monday the `Model prices` workflow merges the models.dev catalog into it and, when a price
+  changed, opens a pull request in place of the previous week's. A model the catalog drops keeps
+  its last price.
+- The workflow pushes with the `MODEL_PRICES_TOKEN` secret, a maintainer's fine-grained token
+  with read and write access to contents and pull requests. Without it the workflow fails.
+- To merge the catalog by hand, run `bun run prices:update` in `apps/api`.
+
+### Limitations
+
+- External agents have no run traces and are not on the dashboard.
+- A model with no own price and no built-in price adds its tokens and no cost.
+- The api deletes traces older than the trace retention, 30 days by default. The dashboard has no
+  figures for those days.
+- The dashboard compares a period with the period before it. With the default 30-day period and
+  the default retention, the period before is empty.
+
+## API runs
+
+`POST /projects/:projectKey/ai-agents/:agentId/run` (MCP `run_ai_agent`) queues a prompt as a run of
+an internal or an external agent. The route answers 202 with the run id at once, so a long run does
+not reach a proxy or MCP client timeout.
+
+### How it works
+
+- The run has the trigger `api` and no issue, document or schedule.
+- An external agent takes the run through its runner or its invocation URL.
+- The run is in the runner queue and in the agent's run history.
+- The caller is the initiator of the run. See [Run initiator](#run-initiator).
+- An internal agent keeps no context between two API runs: each API run has a thread of its own.
+- `GET /agent-runs/:runId` (MCP `get_agent_run`) returns the status, then the answer or the error.
+  While the run waits or works, `retryAfterSeconds` says when to read the run again.
+
+### When the run is refused
+
+The route answers 403 in these cases:
+
+- The agent has chat turned off.
+- The agent is external, its runner scope is `owner`, and the caller is not its owner.
+- The project's workspace is locked (see `docs/dev/access-model.md`). The code is
+  `WORKSPACE_LOCKED`.
+- The agent is internal, and the run refusal hook of an api extension refuses it. The code is
+  `run_refused`. A self-hosted instance has no such extension.
+
+## Run initiator
+
+The initiator is the person an agent's run works for. The prompt of the run tells the agent that
+this person asked, and the run refusal hook gets the initiator. A run with no initiator is the
+project's own work. The initiator is never an agent.
+
+### Who is the initiator
+
+- **A person starts the run:** that person. A person starts a run by a mention in a comment on an
+  issue or a document, a reply to a comment of the agent, a mention added by an edit, a delegation,
+  a member field or an API task.
+- **A schedule starts the run:** no initiator, also when a person runs the schedule by hand.
+- **Another agent starts the run:** the initiator of the run or the chat that agent is in. An agent
+  starts a run by a delegation, a member field or an API task. So a chain of agents works for the
+  person who started the first run.
+
+### When an agent starts a run
+
+The new run takes its initiator from the run or the chat the agent is in. A client cannot set the
+initiator.
+
+| The agent that starts the run                                                  | Initiator of the new run                                                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| An internal agent in a queued run                                              | The initiator of that run                                                                   |
+| An internal agent in a chat                                                    | The person who writes in the chat. When an agent writes in the chat, the initiator of the run or the chat that agent is in |
+| An external agent in a run                                                     | The initiator of that run                                                                   |
+| An agent in any other case: a REST call, or an MCP call without its running run | None                                                                                        |
+
+The api finds the run of an external agent by the run id in its MCP call. The runner gives its
+command the run id in `ITSAPLAN_RUN_ID`, and the agent's MCP config sends the id in the
+`X-Itsaplan-Run-Id` header. The api takes the run only when it is the agent's own run and is
+running. See [Coding agent setup](../runner.md).
+
+### Actions that do not start an agent
+
+- A comment of an agent does not start another agent, also with a mention or a reply. This stops
+  agents from starting each other in a loop.
+- A comment synced from a repository does not start an agent, also with a mention.
+- An agent that delegates an issue to itself, or sets itself in a member field, does not start
+  itself.
+
+## Run origin
+
+A run records whom it works for, who started it and in which run. With these, a reader follows a
+chain of agent runs back to its first run.
+
+- `requested_by_user_id`: the initiator, the person the run works for (see "Run initiator").
+- `started_by_user_id`: the person or the agent that started the run. When a change started it, such
+  as a move of an issue into the status a schedule waits for, it is who made the change. Null for a
+  timed schedule.
+- `parent_run_id`: the run in which the agent started this run. Null when a person, a timed schedule
+  or an agent in a chat started it.
+- `root_run_id`: the first run of the chain. Null when the run has no parent.
+
+The api finds the parent run the way it finds the initiator: see
+[When an agent starts a run](#when-an-agent-starts-a-run).
+
+## Reading and stopping runs
+
+A run has two parts: the answer, with the status, the task and the result, and the steps, with what
+the agent did. The steps of an internal agent are its trace. The steps of an external agent are the
+transcript its runner reported.
+
+### Who reads and stops a run
+
+- The answer: a team owner or manager, or a member with `ai_agents` `read` in the run's project.
+- The steps, and stopping the run: a team owner or manager, or a reader of the answer who is also
+  the project owner, has `ai_agents` `create` or `edit`, or is the run's initiator.
+
+### Stopping a run
+
+- A run that waits or works can be stopped. It becomes `canceled` at once.
+- The api sends `agent_run.finished` with the person who stopped the run as the actor.
+- The run records who stopped it. A run that ended by itself, or that the api ended, records
+  nobody.
+- An internal agent checks its run every 5 seconds, then stops. A tool call in progress finishes
+  first.
+- An external runner learns of the stop from its next heartbeat or events call. It kills its
+  command and reports nothing more.
+
+### Hidden runs
+
+- When an issue moves to another project, the api cancels the pending runs of the issue and its
+  subtasks. The issue, its traces and the queues then show none of its earlier runs, so the new
+  project does not see the old project's prompts. The agent's run history shows those runs to the
+  members of the old project and to the team owner or manager.
+- A run from a private document is read only by the people who can open the document.
+
+## External run transcripts
+
+Transcripts are planned to become the traces of external agents: see [Traces](#traces).
+
+The transcript of an external run is what its runner reports about one attempt: the messages, the
+tool inputs and results, and the Codex session. The api stores one transcript for each attempt and
+shows it as the run's steps. It keeps a transcript for `traceRetentionDays` after the run ends. The
+run's answer stays after that.
+
+### Received runs
+
+- An external agent receives an attempt when its runner claims it, or when its invocation endpoint
+  answers 2xx or does not answer in time.
+- The first received attempt sets `receivedAt` on the run and records `agent_started` on the issue.
+- A run without `receivedAt` never reached the agent. Its steps say so.
+
+### Events
+
+- The api takes events only for the current attempt of the run, while that attempt runs.
+- Each event has an offset. The api takes only the new events of a batch, so a repeated batch adds
+  no copies.
+- A batch that leaves a gap after the last offset gets 409. A batch with another session ID gets 409.
+- The api records up to 2,000 events or 1 MB for each attempt. After that it acknowledges events
+  without storing them, so the runner can still report its result.
+- The api builds the Codex link from the session ID and accepts no URL from the runner.
+
+### Attempts
+
+- The runner sends the attempt number with heartbeats and results. After a new claim of the run,
+  the old attempt gets 404. Its command runs until it ends.
+- A custom invocation endpoint can leave out the attempt number. The api then does not check it.
+
+## Run list
+
+The run list shows the active and past runs of internal and external agents. The web app shows a
+project's list in the side panel next to the AI chat, and a team's and a workspace's list on their
+Agent runs pages.
+
+| List | Runs of | Who reads it |
+| --- | --- | --- |
+| The caller's | Every project where the caller has `ai_agents` `read` | Anyone signed in |
+| A project's | The project | A member with `ai_agents` `read` |
+| A team's | The team's projects | A team owner or manager, or a workspace admin with `ai_agents` `read` |
+| A workspace's | The projects of every team of the workspace | The workspace's owner and admins |
+
+- Every list includes archived projects.
+- A list leaves out the runs that [Reading and stopping runs](#reading-and-stopping-runs) hides.
+- A run names its issue, document, parent run and first run also when the caller cannot read them.
+  Opening one checks access again.
+- The list gives the number of queued, running and failed runs. The counts follow every filter but
+  the state, so each state shows how many runs it holds.
+
+### Filters
+
+- State: the active runs, waiting and running, or the failed runs.
+- Text: the issue's title or key, the schedule's name or the agent's username.
+- Initiators and projects. The choices are the initiators and projects of the list's runs.
+- One run, for the view of that run.
+
+## Concurrency limits
+
+Two limits cap how many runs of internal agents work at once. A run over a limit waits in the queue.
+Runs of external agents count against neither limit.
+
+- The instance limit is `maxConcurrentRuns` in the same setting: 5 by default, 0 for no limit.
+- The workspace limit is set by the workspace owner, up to the instance limit. 0 sets none.
+- Among runs that wait for a slot, the older run goes first.
+- A run that waits for its retry keeps its workspace slot, so older runs keep their turn. The
+  in-flight count of a project, a team or a workspace includes it, and can thus be higher than the
+  running runs of the run list.
+
+## Run states
+
+A run's `status` stays `pending` while it waits and while an agent works on it. `executionState`
+tells the two apart:
+
+- `running`: an agent works on the run and its lease is valid. An internal run starts running when
+  it gets its slot. An external run starts running with its runner's first heartbeat.
+- `queued`: the run waits for its turn, a delay or a retry, or its lease ran out.
+- An ended run has the same `executionState` as its `status`.

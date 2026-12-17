@@ -1,8 +1,11 @@
 import { pinnedFetch } from '@repo/net';
 import {
+  MAX_SOURCE_RESPONSE_BYTES,
   SourceRateLimitedError,
   type AttachmentDownload,
+  type ImportLog,
   type Page,
+  type SourceProject,
   type SourceReader,
 } from './reader';
 import type {
@@ -10,6 +13,8 @@ import type {
   CanonicalStateCategory,
   CanonicalLabel,
   CanonicalCycle,
+  CanonicalCustomField,
+  CanonicalChecklist,
   CanonicalIssue,
   CanonicalRelation,
   CanonicalComment,
@@ -35,7 +40,11 @@ const PER_PAGE = 100;
 // it currently propagates like any other failure — because this milestone
 // doesn't call those version-dependent endpoints (custom fields are not
 // imported yet).
-export class PlaneNotFoundError extends Error {}
+export class PlaneNotFoundError extends Error {
+  constructor(path: string) {
+    super(`Plane request failed: GET ${path} -> HTTP 404`);
+  }
+}
 
 // Plane's GroupEnum uses British spelling ('cancelled') and adds 'triage',
 // which itsaplan's project_column.state_type has no equivalent for.
@@ -61,6 +70,8 @@ const RELATION_KIND_MAP: Record<string, CanonicalRelation['kind']> = {
   duplicate: 'duplicates',
   relates_to: 'relates',
 };
+
+const MIRRORED_KINDS = new Set(['start_after', 'finish_after']);
 
 // Whether next_page_results says there is another page to fetch — the only
 // correct loop-termination signal (not "fewer than per_page came back", not
@@ -103,17 +114,16 @@ export function rateLimitBackoffMs(
 // inside a blockquote, say) are not guaranteed to round-trip perfectly.
 export function htmlToMarkdown(html: string): string {
   if (!html) return '';
-  let out = html;
+  // A held character in the source would come out as a bare "<", ">" or "&".
+  let out = html.replace(HELD_CODE_CHAR, '');
 
-  // Fenced code blocks first, so their content is not touched by the inline
-  // and entity passes below.
   out = out.replace(
     /<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/gi,
-    (_m, body: string) => `\n\`\`\`\n${decodeEntities(stripTags(body))}\n\`\`\`\n`,
+    (_m, body: string) => `\n\`\`\`\n${holdCode(body)}\n\`\`\`\n`,
   );
   out = out.replace(
     /<code[^>]*>([\s\S]*?)<\/code>/gi,
-    (_m, body: string) => `\`${stripTags(body)}\``,
+    (_m, body: string) => `\`${holdCode(body)}\``,
   );
 
   out = out.replace(
@@ -166,7 +176,10 @@ export function htmlToMarkdown(html: string): string {
   out = out.replace(/<br\s*\/?>/gi, '\n');
   out = out.replace(/<hr\s*\/?>/gi, '\n---\n');
 
-  out = decodeEntities(stripTags(out));
+  out = decodeEntities(stripTags(out), TEXT_ENTITY).replace(
+    HELD_CODE_CHAR,
+    (char) => RELEASED[char]!,
+  );
   return out.replace(/\n{3,}/g, '\n\n').trim();
 }
 
@@ -189,8 +202,23 @@ const ENTITIES: Record<string, string> = {
   '#39': "'",
 };
 
-function decodeEntities(text: string): string {
-  return text.replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_m, name: string) => ENTITIES[name]!);
+const ANY_ENTITY = /&(nbsp|amp|lt|gt|quot|#39);/g;
+// Text keeps "&lt;" and "&gt;", as the editor writes them: the markdown is rendered with
+// HTML on, so a bare "<" in text would start a tag.
+const TEXT_ENTITY = /&(nbsp|amp|quot|#39);/g;
+
+function decodeEntities(text: string, entity: RegExp): string {
+  return text.replace(entity, (_m, name: string) => ENTITIES[name]!);
+}
+
+// Code is decoded once, and its "<", ">" and "&" are held as private-use characters
+// until the last pass, so no pass in between reads them as a tag or an entity.
+const HELD: Record<string, string> = { '<': '\uE000', '>': '\uE001', '&': '\uE002' };
+const RELEASED = Object.fromEntries(Object.entries(HELD).map(([char, held]) => [held, char]));
+const HELD_CODE_CHAR = /[\uE000-\uE002]/g;
+
+function holdCode(html: string): string {
+  return decodeEntities(stripTags(html), ANY_ENTITY).replace(/[<>&]/g, (char) => HELD[char]!);
 }
 
 interface PlaneMember {
@@ -214,7 +242,21 @@ export class PlaneReader implements SourceReader {
     private readonly credential: PlaneCredential,
     private readonly projectId: string,
     private readonly fetch: typeof pinnedFetch = pinnedFetch,
+    private readonly log?: ImportLog,
   ) {}
+
+  async describeSource(): Promise<SourceProject> {
+    const project = await this.getJson<{ name: string }>('/');
+    // Plane Cloud serves its API and its app on two hosts; a self-hosted instance on one.
+    const app = new URL(this.credential.baseUrl);
+    if (app.host === 'api.plane.so') app.host = 'app.plane.so';
+    const base = app.href.replace(/\/$/, '');
+    const slug = encodeURIComponent(this.credential.workspaceSlug);
+    return {
+      name: project.name,
+      url: `${base}/${slug}/projects/${encodeURIComponent(this.projectId)}/issues/`,
+    };
+  }
 
   async listStates(): Promise<CanonicalState[]> {
     const rows = await this.getResults<{ id: string; name: string; group: string }>('/states/');
@@ -238,6 +280,13 @@ export class PlaneReader implements SourceReader {
       end_date: string | null;
       description?: string;
     }>('/cycles/');
+    for (const c of rows) {
+      if (c.start_date && c.end_date) continue;
+      this.log?.warn(
+        `Cycle "${c.name}" has no start or end date in Plane: it is left out, and its work items come without a cycle.`,
+        { once: true },
+      );
+    }
     // Cycles carry full timestamps, not dates; itsaplan's cycle.startDate/
     // endDate are date-only so the time of day is dropped here.
     return rows
@@ -254,6 +303,14 @@ export class PlaneReader implements SourceReader {
   async listIssues(cursor: string | null): Promise<Page<CanonicalIssue>> {
     const query = `per_page=${PER_PAGE}&expand=assignees,labels,state${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
     const envelope = await this.getJson<PlaneListEnvelope<PlaneWorkItem>>(`/work-items/?${query}`);
+    // Discover reads each page once, so a line here counts the work items.
+    for (const raw of envelope.results) {
+      if ((raw.assignees?.length ?? 0) > 1) {
+        this.log?.warn(
+          'A work item has more than one assignee in Plane: the first is its assignee, the others are left out.',
+        );
+      }
+    }
     return {
       items: envelope.results.map(mapWorkItem),
       cursor: nextPageCursor(envelope.next_cursor, envelope.next_page_results),
@@ -276,7 +333,15 @@ export class PlaneReader implements SourceReader {
     );
     return Object.entries(grouped).flatMap(([planeKind, targetIds]) => {
       const kind = RELATION_KIND_MAP[planeKind];
-      if (!kind) return [];
+      if (!kind) {
+        // Plane lists a scheduling relation on both its work items, "start_before" on one and
+        // "start_after" on the other: it is counted from one side.
+        if (MIRRORED_KINDS.has(planeKind)) return [];
+        const text = `A "${planeKind.replace(/_/g, ' ')}" relation is left out: this project has no such kind of link.`;
+        // A key Plane adds may hold anything: it never fails the read.
+        if (Array.isArray(targetIds)) targetIds.forEach(() => this.log?.warn(text));
+        return [];
+      }
       return targetIds.map((targetIssueSourceId) => ({
         kind,
         sourceIssueSourceId: issueSourceId,
@@ -297,6 +362,11 @@ export class PlaneReader implements SourceReader {
     const members = await this.members();
     return rows.map((c) => {
       const author = members.get(c.created_by);
+      if (!author) {
+        this.log?.warn(
+          'The author of a comment is not a member of the Plane project: the comment comes in under "Unknown".',
+        );
+      }
       return {
         sourceId: c.id,
         authorEmail: author?.email ?? null,
@@ -306,6 +376,14 @@ export class PlaneReader implements SourceReader {
         replyToSourceId: c.reply_to_comment ?? null,
       };
     });
+  }
+
+  async listCustomFields(): Promise<CanonicalCustomField[]> {
+    return [];
+  }
+
+  async listIssueChecklists(): Promise<CanonicalChecklist[]> {
+    return [];
   }
 
   async listIssueAttachments(issueSourceId: string): Promise<CanonicalAttachment[]> {
@@ -376,6 +454,7 @@ export class PlaneReader implements SourceReader {
     const res = await this.fetch(url, {
       headers: { 'X-Api-Key': this.credential.apiKey },
       timeoutMs: 15_000,
+      maxBytes: MAX_SOURCE_RESPONSE_BYTES,
     });
     const backoff = rateLimitBackoffMs({
       status: res.status,
@@ -432,6 +511,7 @@ function mapWorkItem(raw: PlaneWorkItem): CanonicalIssue {
     descriptionMarkdown: htmlToMarkdown(raw.description_html),
     stateSourceId: typeof raw.state === 'string' ? raw.state : (raw.state?.id ?? ''),
     assigneeEmail: firstAssigneeEmail(raw.assignees),
+    watcherEmails: [],
     labelSourceIds: (raw.labels ?? []).map((l) => (typeof l === 'string' ? l : l.id)),
     cycleSourceId: raw.cycle_id ?? raw.cycle ?? null,
     parentSourceId: raw.parent_id ?? raw.parent ?? null,
@@ -444,6 +524,7 @@ function mapWorkItem(raw: PlaneWorkItem): CanonicalIssue {
     customFields: [],
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
+    archivedAt: null,
   };
 }
 

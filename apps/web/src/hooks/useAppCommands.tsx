@@ -1,15 +1,30 @@
-import { LayoutGrid, ListChecks, MessagesSquare, Plus, SquarePlus, Target } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  Building2,
+  CirclePlay,
+  LayoutGrid,
+  ListChecks,
+  MessagesSquare,
+  Plus,
+  SquarePlus,
+  Navigation2,
+} from 'lucide-react';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useTranslations } from 'next-intl';
 import { VIEWS, type WorkItemsView } from '@/utils/viewTypes';
 import { byKey } from '@/utils/messageKey';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useWorkspacesQuery } from '@/services/workspaces.service';
+import { homePath } from '@/utils/paths';
 import { useHotkeyFormatter } from '@/context/useHotkeys';
 import type { Command, CommandSection } from '@/utils/commands';
+import WorkspaceMark from '@/components/common/WorkspaceMark';
 
 // The commands that are not tied to one issue: the work items board controls
-// (shown only while the board is open) and the general project commands. The
-// handlers come from the Shell, which owns the overlays and the router.
+// (shown only while the board is open), the general project commands, the projects of
+// the current workspace and the workspaces to switch to, each opening on its home page.
+// The handlers come from the Shell, which owns the overlays.
 export function useAppCommands({
   hasProject,
   initiativesEnabled,
@@ -24,6 +39,7 @@ export function useAppCommands({
   onNewProject,
   onSelectProject,
   onToggleChat,
+  onToggleRuns,
 }: {
   hasProject: boolean;
   initiativesEnabled: boolean;
@@ -40,11 +56,16 @@ export function useAppCommands({
   onNewProject: (() => void) | null;
   onSelectProject: (key: string) => void;
   onToggleChat: () => void;
+  onToggleRuns: () => void;
 }): {
   board: CommandSection | null;
   general: CommandSection | null;
   projects: CommandSection | null;
+  workspaces: CommandSection | null;
 } {
+  const router = useRouter();
+  const workspace = useCurrentWorkspace();
+  const workspaces = useWorkspacesQuery().data ?? [];
   const t = useTranslations('display');
   const tPalette = useTranslations('palette');
   const layout = byKey(useTranslations('display.layouts'));
@@ -64,7 +85,9 @@ export function useAppCommands({
         run: () => onViewChange(value),
       });
     }
-    if (view === 'kanban') {
+    // The calendar selects only its unscheduled issues, which "Select all issues"
+    // would misname; Mod+A still does that there.
+    if (view !== 'calendar') {
       boardItems.push({
         id: 'board.select-all',
         label: tPalette('selectAllIssues'),
@@ -91,7 +114,7 @@ export function useAppCommands({
     generalItems.push({
       id: 'general.new-initiative',
       label: tPalette('newInitiative'),
-      icon: <Target />,
+      icon: <Navigation2 />,
       keywords: 'create add goal',
       shortcut: hotkey('initiative.new') ?? undefined,
       run: onNewInitiative,
@@ -106,6 +129,14 @@ export function useAppCommands({
       shortcut: hotkey('chat.toggle') ?? undefined,
       run: onToggleChat,
     });
+    generalItems.push({
+      id: 'general.agent-runs',
+      label: tPalette('toggleRuns'),
+      icon: <CirclePlay />,
+      keywords: 'ai agents runs queue history panel',
+      shortcut: hotkey('runs.toggle') ?? undefined,
+      run: onToggleRuns,
+    });
   }
   if (onNewProject) {
     generalItems.push({
@@ -119,7 +150,7 @@ export function useAppCommands({
   }
 
   const projectItems: Command[] = projects
-    .filter((p) => !p.isHidden)
+    .filter((p) => !p.isHidden && p.workspaceSlug === workspace?.slug)
     .map((p) => ({
       id: `project.switch.${p.ref}`,
       label: p.name,
@@ -128,6 +159,29 @@ export function useAppCommands({
       checked: p.ref === currentProjectKey,
       run: () => onSelectProject(p.ref),
     }));
+
+  // A single workspace has nothing to switch to.
+  const workspaceItems: Command[] =
+    workspaces.length > 1
+      ? workspaces
+          .filter((w) => !w.locked)
+          .map((w) => ({
+            id: `workspace.switch.${w.id}`,
+            label: w.name,
+            icon: (
+              <WorkspaceMark
+                name={w.name}
+                color={w.color}
+                image={w.image}
+                icon={<Building2 />}
+                className="size-4 rounded-[4px] text-[9px]"
+              />
+            ),
+            keywords: 'switch workspace home',
+            checked: w.id === workspace?.id,
+            run: () => router.push(homePath(w.slug)),
+          }))
+      : [];
 
   return {
     board:
@@ -139,6 +193,10 @@ export function useAppCommands({
     projects:
       projectItems.length > 0
         ? { id: 'projects', heading: tPalette('switchProject'), items: projectItems }
+        : null,
+    workspaces:
+      workspaceItems.length > 0
+        ? { id: 'workspaces', heading: tPalette('switchWorkspace'), items: workspaceItems }
         : null,
   };
 }

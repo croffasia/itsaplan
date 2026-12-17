@@ -1,13 +1,22 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getAppVersion, getUpdateStatus, checkForUpdates } from '@/lib/api/endpoints/updates';
+import {
+  getAppVersion,
+  getReleaseHistory,
+  getUpdateStatus,
+  checkForUpdates,
+} from '@/lib/api/endpoints/updates';
 import { useSession } from '@/lib/auth-client';
 import { qk } from '@/services/queryKeys';
 
-// The running version and the upstream release check behind the sidebar footer.
-// The version is read by every signed-in user; the check is owner-only, so the
-// query is disabled for everyone else instead of asking and taking a 403.
+// The running version, and the release check behind the sidebar footer. The version is
+// read by every signed-in user; the check is owner-only, so its query is disabled for
+// everyone else instead of asking and taking a 403.
+
+// The server reads the release feed at most this often, so a sooner refetch gets the
+// same answer.
+const FEED_TTL_MS = 30 * 60_000;
 
 export function useAppVersionQuery() {
   const { data: session } = useSession();
@@ -27,9 +36,16 @@ export function useUpdateStatusQuery(enabled: boolean) {
     queryKey: qk.updateStatus,
     queryFn: () => getUpdateStatus(),
     enabled,
-    // Every call reads the upstream feed, so this is the only thing keeping a
-    // session from doing it on each navigation. "Check now" refetches regardless.
-    staleTime: 30 * 60_000,
+    staleTime: FEED_TTL_MS,
+  });
+}
+
+// No enabled flag: ReleaseHistory, its only caller, renders for the instance owner alone.
+export function useReleaseHistoryQuery() {
+  return useQuery({
+    queryKey: qk.releaseHistory,
+    queryFn: () => getReleaseHistory(),
+    staleTime: FEED_TTL_MS,
   });
 }
 
@@ -37,6 +53,9 @@ export function useCheckForUpdates() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => checkForUpdates(),
-    onSuccess: (data) => qc.setQueryData(qk.updateStatus, data),
+    onSuccess: ({ releases, ...status }) => {
+      qc.setQueryData(qk.updateStatus, status);
+      qc.setQueryData(qk.releaseHistory, { ...status, releases });
+    },
   });
 }

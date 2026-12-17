@@ -4,18 +4,18 @@ import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import CycleReportHeading from '@/components/common/cycle-report/CycleReportHeading';
 
-// The initiative's linked issues counted per state group. Complements the header
-// progress pill with the full distribution (backlog through canceled).
+// The initiative's linked issues counted per state group. Groups with no issues are left out.
 
 // Colors are fixed per group rather than taken from the columns, because a group
 // spans several columns with their own colors. The label of a group is a message
 // under `initiatives.stateGroups`.
 const GROUPS: { type: StateType; color: string }[] = [
-  { type: 'backlog', color: '#a1a1aa' },
-  { type: 'unstarted', color: '#64748b' },
-  { type: 'started', color: '#eab308' },
   { type: 'completed', color: '#22c55e' },
+  { type: 'started', color: '#eab308' },
+  { type: 'unstarted', color: '#64748b' },
+  { type: 'backlog', color: '#a1a1aa' },
   { type: 'canceled', color: '#ef4444' },
 ];
 
@@ -27,46 +27,40 @@ export default function InitiativeStateBreakdown({
   initiativeId: number;
 }) {
   const t = useTranslations('initiatives');
-  const counts = useMemo(() => {
+  const groups = useMemo(() => {
     const stateByColumn = new Map(project.columns.map((c) => [c.id, c.stateType]));
-    const acc: Record<StateType, number> = {
-      backlog: 0,
-      unstarted: 0,
-      started: 0,
-      completed: 0,
-      canceled: 0,
-    };
+    const counts = new Map<StateType, number>();
     for (const issue of project.issues) {
       if (issue.initiative?.id !== initiativeId) continue;
       const type = stateByColumn.get(issue.columnId);
-      if (type) acc[type] += 1;
+      if (type) counts.set(type, (counts.get(type) ?? 0) + 1);
     }
-    return acc;
+    return GROUPS.map((g) => ({ ...g, count: counts.get(g.type) ?? 0 })).filter((g) => g.count);
   }, [project.columns, project.issues, initiativeId]);
 
-  const total = GROUPS.reduce((sum, g) => sum + counts[g.type], 0);
+  if (groups.length === 0) return null;
 
   return (
-    <div>
-      <h4 className="mb-2.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {t('progress')}
-      </h4>
-      {total === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('noIssuesLinked')}</p>
-      ) : (
-        <ul className="flex flex-col gap-1.5">
-          {GROUPS.map((g) => (
-            <li key={g.type} className="flex items-center gap-2 text-sm">
-              <span
-                className="inline-block size-2 rounded-full"
-                style={{ backgroundColor: g.color }}
-              />
-              <span className="text-muted-foreground">{t(`stateGroups.${g.type}`)}</span>
-              <span className="ml-auto text-foreground tabular-nums">{counts[g.type]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <section>
+      <CycleReportHeading>{t('report.byState')}</CycleReportHeading>
+      <div dir="ltr" className="flex h-2 gap-0.5 overflow-hidden rounded-sm">
+        {groups.map((g) => (
+          <span
+            key={g.type}
+            className="min-w-1 opacity-90"
+            style={{ backgroundColor: g.color, flexGrow: g.count, flexBasis: 0 }}
+          />
+        ))}
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground">
+        {groups.map((g) => (
+          <span key={g.type} className="flex items-center gap-1.5">
+            <span className="size-2 shrink-0 rounded-xs" style={{ backgroundColor: g.color }} />
+            {t(`stateGroups.${g.type}`)}
+            <span className="font-medium text-foreground tabular-nums">{g.count}</span>
+          </span>
+        ))}
+      </div>
+    </section>
   );
 }

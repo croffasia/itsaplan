@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import PanelEmpty from './PanelEmpty';
 
 export interface BarRow {
@@ -5,6 +6,7 @@ export interface BarRow {
   label: string;
   value: number;
   trailing: string;
+  icon?: ReactNode;
 }
 
 // A share is taken against the largest row rather than the total, so a list of one still
@@ -26,6 +28,7 @@ export default function BarList({
       {rows.map((row) => {
         const content = (
           <>
+            {row.icon}
             <div className="h-6 min-w-0 flex-1 rounded-sm bg-muted/40">
               <div
                 className="flex h-full min-w-fit items-center rounded-sm bg-primary/85"

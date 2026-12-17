@@ -10,12 +10,15 @@
   "showSnoozed": "显示已稍后提醒的通知",
   "markAllRead": "全部标为已读",
   "deleteAllRead": "删除所有已读通知",
-  "deleteAllReadCompleted": "删除已完成工作项的所有已读通知",
+  "deleteAllCompleted": "删除已完成工作项的通知",
+  "deleteAllCompletedDescription": "这将删除符合当前筛选条件的已完成或已取消工作项的通知，包括未读通知。此操作无法撤销。",
   "types": {
     "assigned": "已指派",
     "mentioned": "已提及",
     "commented": "有新评论",
-    "state_changed": "状态已变更"
+    "state_changed": "状态已变更",
+    "reacted": "有新回应",
+    "join_request": "加入申请"
   },
   "actions": {
     "markRead": "标为已读",
@@ -32,6 +35,26 @@
     "mentioned": "{who} 提及了你",
     "commented": "{who} 发表了评论",
     "stateChanged": "{who} 将状态从 {from} 更改为 {to}",
-    "stateChangedPlain": "{who} 更改了状态"
+    "stateChangedPlain": "{who} 更改了状态",
+    "reacted": "{who} 用 {emoji} 回应了你的评论",
+    "join_request": "申请加入工作区"
+  },
+  "joinRequest": {
+    "label": "加入申请",
+    "title": "{name} 申请加入 {workspace}",
+    "confirmed": "邮箱已验证",
+    "signedUp": "{date} 注册",
+    "project": "项目",
+    "role": "角色",
+    "noProjects": "这个工作区还没有项目。先创建一个项目，再把 {name} 添加进去。",
+    "add": "添加到项目",
+    "decline": "拒绝",
+    "activity": "动态",
+    "asked": "<b>{name}</b> 申请加入 {workspace}",
+    "added": "<b>{who}</b> 已将 {name} 以 {role} 身份添加到 {project}",
+    "declined": "<b>{who}</b> 拒绝了申请",
+    "someone": "有人",
+    "undo": "撤销",
+    "loadFailed": "无法加载申请。"
   }
 }

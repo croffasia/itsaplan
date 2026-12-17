@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   type ActionDef,
+  listActions,
   listQuickActions,
   createAction,
   updateAction,
@@ -15,20 +16,33 @@ import { qk } from '@/services/queryKeys';
 // a FilterSet condition (empty when missing/partial) and an effect object.
 // Applied by the actions query and after a create/update.
 export function normalizeAction(a: ActionDef): ActionDef {
-  const conditions = (a.condition as FilterSet | undefined)?.conditions;
+  const { conditions, match } = (a.condition as FilterSet | undefined) ?? {};
   return {
     ...a,
-    condition: Array.isArray(conditions) ? { conditions } : EMPTY_FILTER_SET,
+    condition: Array.isArray(conditions)
+      ? { conditions, ...(match === 'any' && { match }) }
+      : EMPTY_FILTER_SET,
     effect: a.effect && typeof a.effect === 'object' ? a.effect : {},
   };
 }
 
 // Reads the member-accessible list, so the issue quick actions work for a member
 // without the `actions` read permission. Managing actions still requires it.
-export function useActionsQuery(projectKey: string | null) {
+export function useQuickActionsQuery(projectKey: string | null) {
+  return useQuery({
+    queryKey: qk.quickActions(projectKey ?? ''),
+    queryFn: () => listQuickActions(projectKey!),
+    enabled: projectKey != null,
+    select: (rows) => rows.map(normalizeAction),
+  });
+}
+
+// Every action, for the settings that manage them: the quick list leaves out those no issue
+// offers the reader, which their editors still see and change.
+export function useAllActionsQuery(projectKey: string | null) {
   return useQuery({
     queryKey: qk.actions(projectKey ?? ''),
-    queryFn: () => listQuickActions(projectKey!),
+    queryFn: () => listActions(projectKey!),
     enabled: projectKey != null,
     select: (rows) => rows.map(normalizeAction),
   });

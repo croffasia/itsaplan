@@ -3,6 +3,7 @@ import { api, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createRole } from '#tests/helpers/roles';
+import { setScopeKinds } from '../../service';
 
 // GET /sync/rev is the one poll behind live refresh: it answers with the change
 // marker of every scope a client watches. The markers are written by database
@@ -93,6 +94,35 @@ describe('sync', () => {
       expect(res.status).toBe(400);
     });
 
+    it('reads a kind an extension adds, under the resource it names, until it is taken away', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      await createIssue(asOwner, columnId);
+      const { userId, api: asMember } = await addMember(asOwner);
+      setScopeKinds({ items: { key: (id) => `board:${id}`, resource: 'work_items' } });
+      try {
+        const board = await rev(asMember, `board:${projectId}`);
+        expect(board).not.toBe('0');
+        expect(await rev(asMember, `items:${projectId}`)).toBe(board);
+
+        const role = (await createRole(asOwner, 'MKT', { name: 'Guest', permissions: {} })).data!;
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .members({ userId })
+          .patch({ role: 'member', roleId: role.id });
+        expect(await rev(asMember, `items:${projectId}`)).toBe('0');
+      } finally {
+        setScopeKinds();
+      }
+      const res = await asOwner.sync.rev.get({ query: { scopes: `items:${projectId}` } });
+      expect(res.status).toBe(400);
+    });
+
+    it("refuses an extension's kind the core has", () => {
+      const kind = { key: (id: number) => `board:${id}`, resource: null };
+      expect(() => setScopeKinds({ board: kind })).toThrow("Scope kind 'board' is taken");
+      expect(() => setScopeKinds({ runnerQueue: kind })).toThrow();
+    });
+
     it('rejects more scopes than the limit', async () => {
       const { asOwner, projectId } = await setup();
       const scopes = Array.from({ length: 21 }, () => `board:${projectId}`).join(',');
@@ -136,6 +166,29 @@ describe('sync', () => {
       expect(await rev(asOwner, `board:${projectId}`)).not.toBe(before);
     });
 
+    // The board carries the checklists, to check a move into a completed column.
+    it('moves when a checklist or one of its items changes', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      const board = `board:${projectId}`;
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const before = await rev(asOwner, board);
+
+      const checklist = (
+        await asOwner.issues({ issueId: issue.id }).checklists.post({ title: 'Acceptance' })
+      ).data!;
+      const created = await rev(asOwner, board);
+      expect(created).not.toBe(before);
+
+      const item = (
+        await asOwner.checklists({ checklistId: checklist.id }).items.post({ content: 'Docs' })
+      ).data!;
+      const added = await rev(asOwner, board);
+      expect(added).not.toBe(created);
+
+      await asOwner.checklists.items({ itemId: item.id }).patch({ done: true });
+      expect(await rev(asOwner, board)).not.toBe(added);
+    });
+
     it('moves when a relation between two issues is added and removed', async () => {
       const { asOwner, projectId, columnId } = await setup();
       const a = (await createIssue(asOwner, columnId, { title: 'A' })).data!;
@@ -152,16 +205,21 @@ describe('sync', () => {
       expect(await rev(asOwner, `board:${projectId}`)).not.toBe(linked);
     });
 
-    it('moves when an initiative or a cycle changes', async () => {
-      const { asOwner, projectId } = await setup();
+    it('moves when an initiative holding its issues or a cycle changes', async () => {
+      const { asOwner, projectId, columnId } = await setup();
       const board = `board:${projectId}`;
-      const before = await rev(asOwner, board);
-
       const initiative = (
         await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Q3' })
       ).data!;
+      const empty = await rev(asOwner, board);
+      await asOwner.initiatives({ initiativeId: initiative.id }).patch({ title: 'Q3 plan' });
+      expect(await rev(asOwner, board)).toBe(empty);
+
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        .issues.post({ columnId, title: 'Task', initiativeId: initiative.id });
       const afterInitiative = await rev(asOwner, board);
-      expect(afterInitiative).not.toBe(before);
+      expect(afterInitiative).not.toBe(empty);
 
       await asOwner.initiatives({ initiativeId: initiative.id }).patch({ title: 'Q4' });
       const afterRename = await rev(asOwner, board);
@@ -181,6 +239,62 @@ describe('sync', () => {
       await asOwner.issues({ issueId: issue.id }).comments.post({ body: 'note' });
 
       expect(await rev(asOwner, `board:${projectId}`)).toBe(before);
+    });
+  });
+
+  // A worklog write moves the board through issue_worklog_rev. The issue and its
+  // initiative move a second time whenever the service also records the change on
+  // the feed, so only a note-only edit leaves them at one.
+  describe('worklog revisions', () => {
+    it('moves the board by one and the issue and initiative by two except on a note-only edit', async () => {
+      const { asOwner, projectId, columnId } = await setup();
+      await asOwner.projects({ projectKey: 'MKT' }).settings.estimates.patch({
+        points: false,
+        time: false,
+        logging: true,
+      });
+      const initiative = (
+        await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Q3' })
+      ).data!;
+      const issue = (await createIssue(asOwner, columnId, { initiativeId: initiative.id })).data!;
+
+      const scopes = `board:${projectId},issue:${issue.id},initiative:${initiative.id}`;
+      const markers = () => revs(asOwner, scopes);
+      const moved = async (from: Record<string, string>) => {
+        const to = await markers();
+        return {
+          board: BigInt(to[`board:${projectId}`]) - BigInt(from[`board:${projectId}`]),
+          issue: BigInt(to[`issue:${issue.id}`]) - BigInt(from[`issue:${issue.id}`]),
+          initiative:
+            BigInt(to[`initiative:${initiative.id}`]) - BigInt(from[`initiative:${initiative.id}`]),
+        };
+      };
+
+      let from = await markers();
+      const created = await asOwner
+        .issues({ issueId: issue.id })
+        .worklogs.post({ minutes: 30, spentOn: '2026-12-03', note: 'Initial' });
+      expect(created.status).toBe(201);
+      expect(await moved(from)).toEqual({ board: 1n, issue: 2n, initiative: 2n });
+
+      from = await markers();
+      const updated = await asOwner
+        .worklogs({ worklogId: created.data!.id })
+        .patch({ minutes: 60 });
+      expect(updated.status).toBe(200);
+      expect(await moved(from)).toEqual({ board: 1n, issue: 2n, initiative: 2n });
+
+      from = await markers();
+      const noted = await asOwner
+        .worklogs({ worklogId: created.data!.id })
+        .patch({ note: 'Updated note' });
+      expect(noted.status).toBe(200);
+      expect(await moved(from)).toEqual({ board: 1n, issue: 1n, initiative: 1n });
+
+      from = await markers();
+      const deleted = await asOwner.worklogs({ worklogId: created.data!.id }).delete();
+      expect(deleted.status).toBe(204);
+      expect(await moved(from)).toEqual({ board: 1n, issue: 2n, initiative: 2n });
     });
   });
 
@@ -268,7 +382,7 @@ describe('sync', () => {
   });
 
   describe('documents scope', () => {
-    it('moves for document, preference, and asset changes', async () => {
+    it('moves for document and asset changes', async () => {
       const { asOwner, projectId } = await setup();
       const scope = `documents:${projectId}`;
       const initial = await rev(asOwner, scope);
@@ -278,22 +392,57 @@ describe('sync', () => {
       const created = await rev(asOwner, scope);
       expect(created).not.toBe(initial);
 
-      await documents({ documentId: page.id }).patch({ version: page.version, content: 'Updated' });
+      await asOwner
+        .documents({ documentId: page.id })
+        .patch({ version: page.version, content: 'Updated' });
       const edited = await rev(asOwner, scope);
       expect(edited).not.toBe(created);
 
-      await documents({ documentId: page.id }).preferences.patch({ isFavorite: true });
-      const favorited = await rev(asOwner, scope);
-      expect(favorited).not.toBe(edited);
-
-      const asset = await documents({ documentId: page.id }).assets.post({
+      const asset = await asOwner.documents({ documentId: page.id }).assets.post({
         file: new File(['diagram'], 'diagram.png', { type: 'image/png' }),
       });
       const uploaded = await rev(asOwner, scope);
-      expect(uploaded).not.toBe(favorited);
+      expect(uploaded).not.toBe(edited);
 
-      await documents({ documentId: page.id }).assets({ publicId: asset.data!.id }).delete();
+      await asOwner
+        .documents({ documentId: page.id })
+        .assets({ publicId: asset.data!.id })
+        .delete();
       expect(await rev(asOwner, scope)).not.toBe(uploaded);
+    });
+
+    it('moves for a comment and for a change to it', async () => {
+      const { asOwner, projectId } = await setup();
+      const scope = `documents:${projectId}`;
+      const documents = asOwner.projects({ projectKey: 'MKT' }).documents;
+      const page = (
+        await documents.post({
+          title: 'Handbook',
+          content: 'Hello world',
+          contentJson: {
+            type: 'doc',
+            content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello world' }] }],
+          },
+        })
+      ).data!;
+      const before = await rev(asOwner, scope);
+
+      const thread = await asOwner.documents({ documentId: page.id }).comments.post({
+        body: 'Check',
+        quote: 'Hello',
+        from: 1,
+        to: 6,
+        version: page.version,
+      });
+      expect(thread.status).toBe(201);
+      const commented = await rev(asOwner, scope);
+      expect(commented).not.toBe(before);
+
+      await asOwner
+        .documents({ documentId: page.id })
+        .comments({ commentId: thread.data!.id })
+        .patch({ resolved: true });
+      expect(await rev(asOwner, scope)).not.toBe(commented);
     });
   });
 
@@ -326,6 +475,55 @@ describe('sync', () => {
         .read.post({ read: true } as never);
 
       expect(await rev(asMember, `inbox:${projectId}`)).not.toBe(before);
+    });
+  });
+
+  describe('inbox:all scope', () => {
+    // A member of MKT who also joins OPS, a second project of the same team.
+    async function twoProjects() {
+      const base = await setup();
+      const { userId, api: asMember } = await addMember(base.asOwner);
+      await createProject(base.asOwner, { key: 'OPS', name: 'Operations' });
+      const ops = base.asOwner.projects({ projectKey: 'OPS' });
+      await ops.members.post({ userId, role: 'member' });
+      const opsColumnId = (await ops.get()).data!.columns[0].id;
+      const notifyInOps = () =>
+        ops.issues.post({ columnId: opsColumnId, title: 'Task', assigneeUserId: userId });
+      return { ...base, userId, asMember, ops, notifyInOps };
+    }
+
+    it('moves when an inbox in any of the projects moves', async () => {
+      const { asOwner, columnId, userId, asMember, notifyInOps } = await twoProjects();
+
+      const initial = await rev(asMember, 'inbox:all');
+      await createIssue(asOwner, columnId, { assigneeUserId: userId });
+      const afterMkt = await rev(asMember, 'inbox:all');
+      expect(afterMkt).not.toBe(initial);
+
+      await notifyInOps();
+      expect(await rev(asMember, 'inbox:all')).not.toBe(afterMkt);
+    });
+
+    it('leaves out a project the user can no longer read', async () => {
+      const { asOwner, columnId, userId, asMember, ops, notifyInOps } = await twoProjects();
+      await createIssue(asOwner, columnId, { assigneeUserId: userId });
+      const mktOnly = await rev(asMember, 'inbox:all');
+
+      await notifyInOps();
+      expect(await rev(asMember, 'inbox:all')).not.toBe(mktOnly);
+
+      expect((await ops.members({ userId }).delete()).status).toBe(204);
+      expect(await rev(asMember, 'inbox:all')).toBe(mktOnly);
+    });
+
+    it("never reads someone else's inbox", async () => {
+      const { asOwner, columnId } = await setup();
+      const { userId } = await addMember(asOwner);
+      const before = await rev(asOwner, 'inbox:all');
+
+      await createIssue(asOwner, columnId, { assigneeUserId: userId });
+
+      expect(await rev(asOwner, 'inbox:all')).toBe(before);
     });
   });
 

@@ -68,7 +68,7 @@ describe('the workspace of a team', () => {
 
   it('refuses a team in a workspace the caller does not own', async () => {
     const owner = await signUpTestUser({ team: false });
-    const [other] = await db.insert(workspace).values({ name: 'Other' }).returning();
+    const [other] = await db.insert(workspace).values({ name: 'Other', slug: 'other' }).returning();
 
     const refused = await authedApi(owner.cookie).teams.post({
       name: 'Design',

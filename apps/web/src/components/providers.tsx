@@ -6,13 +6,19 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Direction } from 'radix-ui';
 import { toast } from 'sonner';
 import { ApiError } from '@/lib/api/core/client';
+import { checklistGateOf } from '@/lib/api/endpoints/checklists';
+import { openChecklistGate } from '@/hooks/useChecklistGate';
 import { localeDirection, type Locale } from '@/i18n/locales';
 import { HotkeysProvider } from '@/context/useHotkeys';
+import { OnboardingTourProvider } from '@/context/onboardingTour';
 import { SyncProvider } from '@/context/syncContext';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
+import { MediaVersionsProvider } from '@/context/mediaVersions';
 import { Toaster } from '@/components/ui/sonner';
 import PreferencesSync from '@/components/preferences-sync';
+import BrandHead from '@/components/brand/BrandHead';
 import SessionScope from '@/components/session-scope';
+import SigningOutGate from '@/components/signing-out-gate';
 
 // The message shown for a failed mutation: the API's `{ error }` text (carried by
 // ApiError) when present, otherwise a generic fallback.
@@ -43,16 +49,21 @@ export function Providers({ children }: { children: ReactNode }) {
         mutationCache: new MutationCache({
           onError: (error, _vars, _ctx, mutation) => {
             if (mutation.meta?.suppressErrorToast) return;
+            // A move refused for open checklist items opens a dialog that lists them and
+            // lets the person tick them and retry. Without a project page to show it in,
+            // the message is toasted.
+            const gate = checklistGateOf(error);
+            if (gate && openChecklistGate(gate)) return;
             toast.error(errorMessage(error, fallback.current));
           },
         }),
         defaultOptions: {
-          // A short stale time avoids redundant refetches on tab switches while
-          // edits still show immediately (mutations invalidate). Window-focus
-          // refetch picks up changes made by other clients on return to the tab.
+          // Mutations invalidate what they change. Changes made by other clients
+          // arrive through the sync poll (SyncProvider): it refetches on window focus
+          // and invalidates only the scopes that moved, so nothing else does.
           queries: {
             staleTime: 15_000,
-            refetchOnWindowFocus: true,
+            refetchOnWindowFocus: false,
             retry: 1,
           },
         },
@@ -62,11 +73,18 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <Direction.Provider dir={dir}>
+        <BrandHead />
         <SessionScope />
         <PreferencesSync />
         <SyncProvider>
           <RelativeTimeProvider>
-            <HotkeysProvider>{children}</HotkeysProvider>
+            <HotkeysProvider>
+              <OnboardingTourProvider>
+                <MediaVersionsProvider>
+                  <SigningOutGate>{children}</SigningOutGate>
+                </MediaVersionsProvider>
+              </OnboardingTourProvider>
+            </HotkeysProvider>
           </RelativeTimeProvider>
         </SyncProvider>
         <Toaster position={dir === 'rtl' ? 'bottom-left' : 'bottom-right'} dir={dir} richColors />

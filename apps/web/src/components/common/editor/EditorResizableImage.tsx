@@ -1,32 +1,14 @@
-import {
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
-} from 'react';
+import { useContext, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { PenLine } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { cn } from '@/lib/utils';
-import { allowedImageStyle } from '@/utils/imageStyle';
+import { useMediaVersions } from '@/context/mediaVersions';
+import { ImageActionsContext } from './imageActionsContext';
+import { imageStyleObject } from './imageStyle';
 
 // Below this an image is too small to grab again.
 const MIN_WIDTH = 60;
-
-// The node's `style` attribute holds raw CSS text; React takes the parsed form.
-function styleObject(style: string | null): CSSProperties {
-  const css = allowedImageStyle(style);
-  if (!css) return {};
-  return Object.fromEntries(
-    css.split(';').flatMap((declaration) => {
-      const [property, ...rest] = declaration.split(':');
-      const value = rest.join(':').trim();
-      if (!property?.trim() || !value) return [];
-      const camelCased = property
-        .trim()
-        .replaceAll(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-      return [[camelCased, value]];
-    }),
-  );
-}
 
 // Only the width is stored — .md-content img keeps height:auto.
 export default function EditorResizableImage({
@@ -36,6 +18,9 @@ export default function EditorResizableImage({
   selected,
 }: NodeViewProps) {
   const imgRef = useRef<HTMLImageElement>(null);
+  const { versioned } = useMediaVersions();
+  const t = useTranslations('common');
+  const actions = useContext(ImageActionsContext)?.(node.attrs.src as string);
   // Set while dragging: no transaction (and no undo step) per pointermove.
   const [dragWidth, setDragWidth] = useState<number | null>(null);
 
@@ -73,23 +58,44 @@ export default function EditorResizableImage({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
-        src={node.attrs.src as string}
+        src={versioned(node.attrs.src as string)}
         alt={(node.attrs.alt as string | null) ?? ''}
         title={(node.attrs.title as string | null) ?? undefined}
         // The dragged width wins over the embed's own sizing.
-        style={{ ...styleObject(node.attrs.style as string | null), ...(width ? { width } : {}) }}
+        style={{
+          ...imageStyleObject(node.attrs.style as string | null),
+          ...(width ? { width } : {}),
+        }}
         // A node view has no drag handle of its own; without one the image is stuck.
         data-drag-handle
+        // Read by MarkdownEditor's mousedown and by the zoom cursor in globals.css.
+        data-viewable={actions ? '' : undefined}
+        // While the editor is focused a click selects the image instead.
+        onClick={() => {
+          if (!editor.isFocused) actions?.view();
+        }}
       />
-      {editor.isEditable && (
+      {actions?.edit && (
+        <button
+          type="button"
+          onClick={actions.edit}
+          aria-label={t('edit')}
+          title={t('edit')}
+          className={cn(
+            'absolute end-1 top-1 flex size-6 items-center justify-center rounded-md bg-background/85 text-muted-foreground opacity-0 shadow-xs transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
+            // A selection outlives a blur, so only a focused editor's selection counts.
+            selected && 'in-[.ProseMirror-focused]:opacity-100',
+          )}
+        >
+          <PenLine className="size-3.5" />
+        </button>
+      )}
+      {/* Only on the image a click has selected, while its editor has the focus. */}
+      {editor.isEditable && selected && (
         <span
           role="presentation"
           onPointerDown={startResize}
-          className={cn(
-            'absolute right-1 bottom-1 size-3 cursor-nwse-resize rounded-sm border border-background bg-primary opacity-0 transition-opacity group-hover:opacity-100',
-            // Touch has no hover: tapping selects the node, the only way in there.
-            selected && 'opacity-100',
-          )}
+          className="absolute right-1 bottom-1 hidden size-3 cursor-nwse-resize rounded-sm border border-background bg-primary in-[.ProseMirror-focused]:block"
         />
       )}
     </NodeViewWrapper>

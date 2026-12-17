@@ -4,6 +4,8 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
+import { PathParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
+import documents from '../../../../messages/en/documents.json';
 import inbox from '../../../../messages/en/inbox.json';
 import issue from '../../../../messages/en/issue.json';
 import InboxDetailHeader from './InboxDetailHeader';
@@ -20,19 +22,40 @@ let root: Root;
 let backCalls: number;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
-function render({ projectKey = 'acme.TEST', issueSeq = 42, isMobile = false } = {}) {
+function render({
+  projectKey = 'acme.TEST',
+  projectId = 1 as number | null,
+  teamRef = undefined as string | undefined,
+  documentTeamId = null as number | null,
+  issueSeq = 42 as number | null,
+  issueCommentId = null as number | null,
+  documentId = null as number | null,
+  documentTitle = null as string | null,
+  joinRequestId = null as number | null,
+  isMobile = false,
+} = {}) {
   act(() =>
     root.render(
-      <NextIntlClientProvider locale="en" messages={{ inbox, issue }} timeZone="UTC">
-        <InboxDetailHeader
-          projectKey={projectKey}
-          issueSeq={issueSeq}
-          isMobile={isMobile}
-          onBack={() => {
-            backCalls += 1;
-          }}
-        />
-      </NextIntlClientProvider>,
+      <PathParamsContext.Provider value={{ workspaceSlug: 'one' }}>
+        <NextIntlClientProvider locale="en" messages={{ documents, inbox, issue }} timeZone="UTC">
+          <InboxDetailHeader
+            refs={{ project: projectKey, team: teamRef }}
+            notification={{
+              projectId,
+              documentTeamId,
+              issueSeq,
+              issueCommentId,
+              documentId,
+              documentTitle,
+              joinRequestId,
+            }}
+            isMobile={isMobile}
+            onBack={() => {
+              backCalls += 1;
+            }}
+          />
+        </NextIntlClientProvider>
+      </PathParamsContext.Provider>,
     ),
   );
 }
@@ -72,7 +95,7 @@ describe('InboxDetailHeader', () => {
     render();
     const link = document.querySelector('a');
     assert.ok(link);
-    assert.equal(link.getAttribute('href'), '/acme/issue/TEST-42');
+    assert.equal(link.getAttribute('href'), '/one/acme/issue/TEST-42');
     assert.equal(link.getAttribute('aria-label'), issue.openAsPage);
     assert.equal(link.getAttribute('title'), issue.openAsPage);
     assert.equal(link.tabIndex, 0);
@@ -88,19 +111,52 @@ describe('InboxDetailHeader', () => {
     assert.equal(back.textContent, inbox.backToList);
     act(() => back.click());
     assert.equal(backCalls, 1);
-    assert.equal(document.querySelector('a')?.getAttribute('href'), '/acme/issue/TEST-42');
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/acme/issue/TEST-42');
   });
 
   it('updates the destination when another notification is selected', () => {
     render();
     render({ issueSeq: 73 });
-    assert.equal(document.querySelector('a')?.getAttribute('href'), '/acme/issue/TEST-73');
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/acme/issue/TEST-73');
     assert.ok(document.querySelector('#root')?.textContent?.includes('TEST-73'));
     assert.equal(backCalls, 0);
   });
 
+  it('opens the page of a comment notification at the comment', () => {
+    render({ issueCommentId: 7 });
+    assert.equal(
+      document.querySelector('a')?.getAttribute('href'),
+      '/one/acme/issue/TEST-42#comment-7',
+    );
+    assert.ok(document.querySelector('#root')?.textContent?.includes('TEST-42'));
+  });
+
   it('uses the canonical route builder for project keys', () => {
     render({ projectKey: '12.R&D', issueSeq: 9 });
-    assert.equal(document.querySelector('a')?.getAttribute('href'), '/12/issue/R%26D-9');
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/12/issue/R%26D-9');
+  });
+
+  it('names a document by its title and links to its page', () => {
+    render({ issueSeq: null, documentId: 12, documentTitle: 'Plan' });
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/acme/TEST/docs/12');
+    assert.ok(document.querySelector('#root')?.textContent?.includes('Plan'));
+    render({ issueSeq: null, documentId: 12, documentTitle: ' ' });
+    assert.ok(document.querySelector('#root')?.textContent?.includes(documents.untitled));
+  });
+
+  it("links a page of a team's own Docs and of the workspace's under Home", () => {
+    const page = { projectId: null, issueSeq: null, documentId: 12, documentTitle: 'Plan' };
+    render({ ...page, documentTeamId: 3, teamRef: 'ops' });
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/-/docs/team/ops/12');
+    render({ ...page, documentTeamId: 3 });
+    assert.equal(document.querySelector('a'), null);
+    render(page);
+    assert.equal(document.querySelector('a')?.getAttribute('href'), '/one/-/docs/workspace/12');
+  });
+
+  it('names a request to join and links nowhere', () => {
+    render({ projectId: null, issueSeq: null, joinRequestId: 5 });
+    assert.ok(document.querySelector('#root')?.textContent?.includes(inbox.joinRequest.label));
+    assert.equal(document.querySelector('a'), null);
   });
 });

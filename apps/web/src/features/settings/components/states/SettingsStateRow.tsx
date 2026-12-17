@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, Pencil, Trash2, UserPlus } from 'lucide-react';
+import { GripVertical, Pencil, Trash, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { Assignee } from '@/lib/api/endpoints/projects';
@@ -13,16 +13,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useSettingsCan } from '../../context/settingsPermission';
 
 // One sortable state row. The whole row is the sortable node; the grip is the
-// drag handle so the Edit/Delete buttons stay clickable. A backlog state cannot
-// be deleted, so its delete action is hidden.
+// drag handle so the Edit/Delete buttons stay clickable.
 export function SettingsStateRow({
   column,
   autoAssignee,
+  deletable,
   onEdit,
   onDelete,
 }: {
   column: Column;
   autoAssignee?: Assignee;
+  deletable: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }) {
@@ -97,7 +98,7 @@ export function SettingsStateRow({
             <Pencil className="size-4" />
           </Button>
         )}
-        {can('delete') && column.stateType !== 'backlog' && (
+        {can('delete') && deletable && (
           <Button
             variant="ghost"
             size="icon"
@@ -105,7 +106,7 @@ export function SettingsStateRow({
             title={t('delete')}
             onClick={onDelete}
           >
-            <Trash2 className="size-4" />
+            <Trash className="size-4" />
           </Button>
         )}
       </ItemActions>

@@ -1,6 +1,8 @@
 import { t } from 'elysia';
 import { ActivityPayloadResponse } from '#shared/activity';
 import { agentRunTrigger } from '#modules/agents/model';
+import { ActorSourceResponse } from '#modules/git/model';
+import { instantQuery } from '#shared/schemas';
 
 export const StatsDto = t.Object({
   open: t.Number(),
@@ -59,6 +61,7 @@ const ActivityItem = t.Object({
   kind: t.String(),
   actorUserId: t.Nullable(t.String()),
   actorName: t.Nullable(t.String()),
+  actorSource: ActorSourceResponse,
   body: t.Nullable(t.String()),
   action: t.Nullable(t.String()),
   payload: ActivityPayloadResponse,
@@ -131,6 +134,9 @@ export const breakdownQuery = t.Object({
     t.Literal('assignee'),
     t.Literal('delegate'),
   ]),
+  cycleId: t.Optional(
+    t.Integer({ description: 'Cycle id from list_cycles. Counts only the issues in that cycle.' }),
+  ),
 });
 
 export const pulseQuery = t.Object({
@@ -148,10 +154,16 @@ export const burnupQuery = t.Object({
 });
 
 export const activityQuery = t.Object({
-  limit: t.Optional(t.Numeric()),
-  cursor: t.Optional(t.String()),
+  limit: t.Optional(t.Numeric({ description: '1-100. Default 25.' })),
+  cursor: t.Optional(
+    t.String({ description: 'nextCursor from the previous page, as a JSON string.' }),
+  ),
   actorUserId: t.Optional(t.String()),
-  action: t.Optional(t.String()),
+  action: t.Optional(
+    t.String({ description: "Change-log action, such as 'created' or 'status'." }),
+  ),
+  from: instantQuery('At or after this'),
+  to: instantQuery('Before this'),
   // Comma-separated issue ids the client resolved from the widget's work items
   // filter; absent means no issue-scope restriction.
   issueIds: t.Optional(t.String()),

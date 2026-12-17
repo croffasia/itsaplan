@@ -3,6 +3,7 @@
 // sends credentials (the better-auth session cookie).
 
 import { runtimeEnv } from '@/utils/runtimeEnv';
+import { endPushInThisBrowser, waitForPushCleanup } from '@/utils/browserNotifications';
 
 // The API origin, read from the running server rather than from the build (see
 // utils/runtimeEnv). A deployment without it ships a client that cannot reach the
@@ -15,12 +16,14 @@ if (!API_URL) throw new Error('API_URL is not set on the web service');
 // validation or business-rule failure). `message` is the API's `{ error }` text
 // when present, so existing consumers that read `error.message` keep working.
 // `code` names the failure where the API sends one, for a caller that has to
-// branch on it rather than show the message.
+// branch on it rather than show the message. `body` is the whole error body, for a
+// failure that carries more than the message.
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
     readonly code?: string,
+    readonly body?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -51,16 +54,20 @@ export function markSignedIn(): void {
 // session cookie exists, so a stale one keeps the app open on a page where every
 // request fails. Sign out to drop the cookie, then leave for the expired screen
 // whatever the sign-out answered — a cookie the server declines to clear must not
-// hold the browser in the app.
+// hold the browser in the app. This browser's push subscription goes as well, as on a
+// sign-out, so the ended session's notifications stop reaching it.
 // The request is written out rather than calling `signOut()` from @/lib/auth-client:
 // that module reads API_URL from this one, so importing it back here would make a
 // cycle that evaluates auth-client before API_URL is assigned.
 function endSession(): void {
   if (typeof window === 'undefined' || signingOut) return;
   signingOut = true;
-  void fetch(`${API_URL}/api/auth/sign-out`, { method: 'POST', credentials: 'include' })
-    .catch(() => {})
-    .then(() => window.location.replace('/login?expired=1'));
+  void Promise.all([
+    fetch(`${API_URL}/api/auth/sign-out`, { method: 'POST', credentials: 'include' }).catch(
+      () => {},
+    ),
+    waitForPushCleanup(endPushInThisBrowser()),
+  ]).then(() => window.location.replace('/login?expired=1'));
 }
 
 // Every request reports its failure through here, which is where an ended session is
@@ -68,7 +75,12 @@ function endSession(): void {
 export async function apiFailure(res: Response): Promise<ApiError> {
   const body = await res.json().catch(() => null);
   if (res.status === 401) endSession();
-  return new ApiError(res.status, body?.error ?? `${res.status} ${res.statusText}`, body?.code);
+  return new ApiError(
+    res.status,
+    body?.error ?? `${res.status} ${res.statusText}`,
+    body?.code,
+    body ?? undefined,
+  );
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {

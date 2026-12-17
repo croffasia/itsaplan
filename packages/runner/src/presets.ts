@@ -9,7 +9,8 @@ import type { OutputFormat } from './config';
 // Anything else about the invocation — MCP servers, model, working directory — is the
 // operator's, passed through `args` and the `--` tail.
 
-export type PresetName = 'claude' | 'codex' | 'opencode' | 'antigravity' | 'copilot' | 'pi' | 'omp';
+export type PresetName =
+  'claude' | 'codex' | 'opencode' | 'antigravity' | 'copilot' | 'pi' | 'omp' | 'mastracode';
 
 export interface Preset {
   bin: string;
@@ -17,12 +18,13 @@ export interface Preset {
   // A CLI that takes the prompt as an argument gets it after everything else, which is why
   // `tail` exists.
   promptVia: 'stdin' | 'arg';
-  // Only Claude Code has a flag for the run's context; the rest get it in front of the
-  // task.
+  // A CLI without a flag for the run's context gets it in front of the task.
   systemPromptFlag?: string;
   // The arguments before the operator's own, given null for a fresh session.
   head: (sessionId: string | null) => string[];
-  // The arguments after the operator's own: a stdin marker, or the flag the prompt follows.
+  // The arguments after the operator's own, framing the prompt: a stdin marker, the flag
+  // the prompt follows, or `--` so a prompt beginning with a hyphen is read as the task
+  // and not as an option.
   tail: string[];
 }
 
@@ -76,7 +78,7 @@ export const PRESETS: Record<PresetName, Preset> = {
       'json',
       ...(sessionId ? ['--session', sessionId] : []),
     ],
-    tail: [],
+    tail: ['--'],
   },
 
   // --conversation resumes the conversation the stream names. --print-timeout is raised
@@ -116,11 +118,12 @@ export const PRESETS: Record<PresetName, Preset> = {
   },
 
   // --mode json writes one event per line. The opening `session` line names the id that
-  // --session-id resumes. Print mode does not wait for tool approval.
+  // --session-id resumes. Print mode does not wait for tool approval. The task goes on
+  // stdin: pi reads every argument that begins with a hyphen as an option, `--` included.
   pi: {
     bin: 'pi',
     outputFormat: 'pi-json',
-    promptVia: 'arg',
+    promptVia: 'stdin',
     systemPromptFlag: '--append-system-prompt',
     head: (sessionId) => [
       '-p',
@@ -145,7 +148,25 @@ export const PRESETS: Record<PresetName, Preset> = {
       '--auto-approve',
       ...(sessionId ? ['--resume', sessionId] : []),
     ],
-    tail: [],
+    tail: ['--'],
+  },
+
+  // --prompt is what runs Mastra Code headless, and `-` makes it read the task from stdin.
+  // --permission-mode auto approves each tool and resolves a suspended one, so nothing
+  // waits for a person. The stream names a new thread on its thread_created line, and
+  // --thread resumes it.
+  mastracode: {
+    bin: 'mastracode',
+    outputFormat: 'mastracode-jsonl',
+    promptVia: 'stdin',
+    head: (sessionId) => [
+      '--output',
+      'jsonl',
+      '--permission-mode',
+      'auto',
+      ...(sessionId ? ['--thread', sessionId] : []),
+    ],
+    tail: ['--prompt', '-'],
   },
 };
 
@@ -155,11 +176,23 @@ export function isPresetName(value: string): value is PresetName {
   return value in PRESETS;
 }
 
-// Without a flag for it, the run's context goes in front of the task. It is empty on a
-// resumed session, which already holds it.
-export function presetPrompt(preset: Preset, systemPrompt: string, prompt: string): string {
-  if (preset.systemPromptFlag || !systemPrompt) return prompt;
+// Without a flag for it, the run's context goes in front of the task, unless the session is
+// resumed: it already holds the context then. A flag passes the context on every run.
+export function presetPrompt(
+  preset: Preset,
+  systemPrompt: string,
+  prompt: string,
+  resumed = false,
+): string {
+  if (preset.systemPromptFlag || !systemPrompt || resumed) return prompt;
   return `${systemPrompt}\n\n${prompt}`;
+}
+
+// A session id the runner hands to a command or reports: letters, digits and `._:-`, starting
+// with a letter or a digit, as the server takes it, so it never reads as an option. Any other
+// starts a new session.
+export function usableSession(id: string | null | undefined): string | null {
+  return id != null && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(id) ? id : null;
 }
 
 // The operator's own arguments sit between what the preset needs in front and what it
@@ -177,6 +210,8 @@ export function presetArgv(
     ...(preset.systemPromptFlag && systemPrompt ? [preset.systemPromptFlag, systemPrompt] : []),
     ...extraArgs,
     ...preset.tail,
-    ...(preset.promptVia === 'arg' ? [presetPrompt(preset, systemPrompt, prompt)] : []),
+    ...(preset.promptVia === 'arg'
+      ? [presetPrompt(preset, systemPrompt, prompt, sessionId != null)]
+      : []),
   ];
 }

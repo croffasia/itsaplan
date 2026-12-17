@@ -28,7 +28,7 @@ describe('answer stream', () => {
 
     stream.write('Two things ');
     stream.write('are left.');
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -38,6 +38,26 @@ describe('answer stream', () => {
       'RUN_FINISHED',
     ]);
     expect(text(sink.events)).toBe('Two things are left.');
+  });
+
+  it('splits long text into events without splitting a surrogate pair', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('text', 'chat:1:u:x', '7', sink.send);
+    const output = `${'a'.repeat(11_999)}😀${'b'.repeat(100)}`;
+
+    stream.write(output);
+    await stream.finish();
+
+    const deltas = sink.events
+      .filter((e) => e.type === 'TEXT_MESSAGE_CONTENT')
+      .map((e) => (e as { delta: string }).delta);
+    expect(deltas).toHaveLength(2);
+    for (const delta of deltas) {
+      expect(delta.length).toBeLessThanOrEqual(12_000);
+      // encodeURIComponent throws on half of a surrogate pair.
+      expect(() => encodeURIComponent(delta)).not.toThrow();
+    }
+    expect(deltas.join('')).toBe(output);
   });
 
   it('ends a failed answer with what went wrong, keeping what was said', async () => {
@@ -81,7 +101,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('Checking done.');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -99,6 +119,34 @@ describe('answer stream', () => {
     expect(text(sink.events)).toBe('Checking done.');
   });
 
+  it('answers with the text the agent ended on, after its last tool call', async () => {
+    const stream = new AnswerStream('claude-stream-json', 'run-1', '1', collect().send);
+    const delta = (text: string) =>
+      JSON.stringify({
+        type: 'stream_event',
+        event: { type: 'content_block_delta', delta: { type: 'text_delta', text } },
+      });
+    stream.write(
+      [
+        delta('Reading the issue.'),
+        JSON.stringify({
+          type: 'assistant',
+          message: { content: [{ type: 'tool_use', id: 't1', name: 'get_issue', input: {} }] },
+        }),
+        JSON.stringify({
+          type: 'user',
+          message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: '{}' }] },
+        }),
+        delta('Replied in the '),
+        delta('thread.'),
+        JSON.stringify({ type: 'result', result: 'Replied in the thread.' }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+    expect(stream.answer()).toBe('Replied in the thread.');
+  });
+
   it('takes the final message when the command reported no partials', async () => {
     const sink = collect();
     const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send);
@@ -106,7 +154,7 @@ describe('answer stream', () => {
     stream.write(
       `${JSON.stringify({ type: 'result', subtype: 'success', result: 'All done.' })}\n`,
     );
-    await stream.finish('All done.');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('All done.');
   });
@@ -116,7 +164,7 @@ describe('answer stream', () => {
     const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send);
 
     stream.write('not json at all\n');
-    await stream.finish('');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('not json at all\n');
   });
@@ -145,7 +193,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('Checked.');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -180,7 +228,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('Looking at it.');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('Looking at it.');
   });
@@ -212,7 +260,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -240,7 +288,7 @@ describe('answer stream', () => {
       },
     });
     stream.write([failed, failed, ''].join('\n'));
-    await stream.finish('');
+    await stream.finish();
 
     const results = sink.events.filter((e) => e.type === 'TOOL_CALL_RESULT');
     expect(results).toHaveLength(1);
@@ -307,7 +355,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -335,7 +383,7 @@ describe('answer stream', () => {
         result: { conversation_id: 'c3b6', status: 'SUCCESS', response: 'Done.' },
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('Done.');
     expect(stream.startedSession()).toBe('c3b6');
@@ -375,7 +423,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -431,7 +479,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(types(sink.events)).toEqual([
       'RUN_STARTED',
@@ -450,6 +498,310 @@ describe('answer stream', () => {
     expect(stream.contextUsage()).toEqual({ inputTokens: 120, outputTokens: 9 });
     const result = sink.events.find((e) => e.type === 'TOOL_CALL_RESULT');
     expect((result as { content: string }).content).toBe('hello from alpha');
+  });
+
+  it('reports the reasoning of a pi stream as steps, never as the answer', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
+
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_delta', delta: 'Two ' },
+        }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_delta', delta: 'times three.' },
+        }),
+        JSON.stringify({ type: 'message_update', assistantMessageEvent: { type: 'thinking_end' } }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'text_delta', delta: 'It is six.' },
+        }),
+        JSON.stringify({
+          type: 'message_end',
+          message: { role: 'assistant', content: [{ type: 'text', text: 'It is six.' }] },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'THINKING_TEXT_MESSAGE_START',
+      'THINKING_TEXT_MESSAGE_CONTENT',
+      'THINKING_TEXT_MESSAGE_END',
+      'TEXT_MESSAGE_START',
+      'TEXT_MESSAGE_CONTENT',
+      'TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+    expect(text(sink.events)).toBe('It is six.');
+    expect(stream.answer()).toBe('It is six.');
+  });
+
+  it("reads Claude's thinking deltas as steps of their own", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send, true);
+
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'stream_event',
+          event: {
+            type: 'content_block_delta',
+            delta: { type: 'thinking_delta', thinking: 'Hmm.' },
+          },
+        }),
+        JSON.stringify({
+          type: 'stream_event',
+          event: { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Answer.' } },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'THINKING_TEXT_MESSAGE_START',
+      'THINKING_TEXT_MESSAGE_CONTENT',
+      'THINKING_TEXT_MESSAGE_END',
+      'TEXT_MESSAGE_START',
+      'TEXT_MESSAGE_CONTENT',
+      'TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+    expect(stream.answer()).toBe('Answer.');
+  });
+
+  it('closes a reasoning step when a run ends before producing an answer', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
+    stream.write(
+      JSON.stringify({
+        type: 'message_update',
+        assistantMessageEvent: { type: 'thinking_delta', delta: 'Still thinking.' },
+      }),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'THINKING_TEXT_MESSAGE_START',
+      'THINKING_TEXT_MESSAGE_CONTENT',
+      'THINKING_TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+    expect(stream.answer()).toBe('');
+  });
+
+  it('keeps text said before the reasoning ahead of it when no flush came between', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'text_delta', delta: 'Let me check.' },
+        }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_delta', delta: 'Hmm.' },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'TEXT_MESSAGE_START',
+      'TEXT_MESSAGE_CONTENT',
+      'THINKING_TEXT_MESSAGE_START',
+      'THINKING_TEXT_MESSAGE_CONTENT',
+      'THINKING_TEXT_MESSAGE_END',
+      'TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+  });
+
+  it('reads a pi reasoning summary that arrives only with thinking_end', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_end', content: 'Summed up.' },
+        }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_delta', delta: 'Streamed.' },
+        }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_end', content: 'Streamed.' },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning).toEqual(['Summed up.', 'Streamed.']);
+  });
+
+  it('does not repeat pi reasoning whose block text interrupted before thinking_end', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    const update = (event: object) =>
+      JSON.stringify({ type: 'message_update', assistantMessageEvent: event });
+    stream.write(
+      [
+        update({ type: 'thinking_delta', delta: 'Hmm.' }),
+        update({ type: 'text_delta', delta: 'Six.' }),
+        update({ type: 'thinking_end', content: 'Hmm.' }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning).toEqual(['Hmm.']);
+  });
+
+  it("reads pi's summary when only a part separator came as a delta", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    const update = (event: object) =>
+      JSON.stringify({ type: 'message_update', assistantMessageEvent: event });
+    stream.write(
+      [
+        update({ type: 'thinking_delta', delta: '\n\n' }),
+        update({ type: 'thinking_end', content: 'Summed up.' }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning.join('').trim()).toBe('Summed up.');
+  });
+
+  it('reads Claude reasoning of a later call that streamed no deltas', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'run-1', '1', sink.send, true);
+    const partial = (event: object) => JSON.stringify({ type: 'stream_event', event });
+    const assistant = (thinking: string) =>
+      JSON.stringify({ type: 'assistant', message: { content: [{ type: 'thinking', thinking }] } });
+    stream.write(
+      [
+        partial({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'A.' } }),
+        assistant('A.'),
+        partial({ type: 'message_stop' }),
+        // The next call fell back to a reply without deltas.
+        assistant('B.'),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning).toEqual(['A.', 'B.']);
+  });
+
+  it('sends no reasoning to a server that does not accept it', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send);
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'thinking_delta', delta: 'Hmm.' },
+        }),
+        JSON.stringify({ type: 'message_update', assistantMessageEvent: { type: 'thinking_end' } }),
+        JSON.stringify({
+          type: 'message_update',
+          assistantMessageEvent: { type: 'text_delta', delta: 'Six.' },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'TEXT_MESSAGE_START',
+      'TEXT_MESSAGE_CONTENT',
+      'TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+  });
+
+  it("reports Claude's reasoning once when the assistant message repeats it", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send, true);
+    // Claude Code sends the thinking block as an assistant message before the text starts.
+    stream.write(
+      [
+        JSON.stringify({
+          type: 'stream_event',
+          event: {
+            type: 'content_block_delta',
+            delta: { type: 'thinking_delta', thinking: 'Hmm.' },
+          },
+        }),
+        JSON.stringify({
+          type: 'assistant',
+          message: { content: [{ type: 'thinking', thinking: 'Hmm.' }] },
+        }),
+        JSON.stringify({
+          type: 'assistant',
+          message: { content: [{ type: 'tool_use', id: 't1', name: 'Read', input: {} }] },
+        }),
+        '',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    const reasoning = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(reasoning).toEqual(['Hmm.']);
+  });
+
+  it('splits long reasoning without splitting a surrogate pair', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
+    const thought = `${'a'.repeat(11_999)}😀${'b'.repeat(100)}`;
+    stream.write(
+      `${JSON.stringify({
+        type: 'message_update',
+        assistantMessageEvent: { type: 'thinking_delta', delta: thought },
+      })}\n`,
+    );
+    await stream.finish();
+
+    const deltas = sink.events.flatMap((e) =>
+      e.type === 'THINKING_TEXT_MESSAGE_CONTENT' ? [e.delta] : [],
+    );
+    expect(deltas).toHaveLength(2);
+    for (const delta of deltas) {
+      expect(delta.length).toBeLessThanOrEqual(12_000);
+      expect(() => encodeURIComponent(delta)).not.toThrow();
+    }
+    expect(deltas.join('')).toBe(thought);
   });
 
   it('ignores the user message_end pi emits before the assistant text', async () => {
@@ -473,7 +825,7 @@ describe('answer stream', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('pong');
   });
@@ -488,7 +840,7 @@ describe('answer stream', () => {
         message: { role: 'assistant', content: [{ type: 'text', text: 'All done.' }] },
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(text(sink.events)).toBe('All done.');
   });
@@ -507,14 +859,110 @@ describe('answer stream', () => {
         isError: false,
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     const result = sink.events.find((event) => event.type === 'TOOL_CALL_RESULT') as {
       content: string;
     };
     expect(result.content.length).toBeLessThanOrEqual(32_000);
-    expect(result.content.startsWith('…')).toBe(true);
+    expect(result.content.startsWith('HEAD')).toBe(true);
+    expect(result.content).toContain('characters cut]');
     expect(result.content.endsWith('TAIL')).toBe(true);
+  });
+
+  it("reads Mastra Code's jsonl as text, tool calls and the thread it created", async () => {
+    const sink = collect();
+    const stream = new AnswerStream('mastracode-jsonl', 'chat:1:u:x', '7', sink.send);
+
+    stream.write(
+      [
+        JSON.stringify({ type: 'thread_created', thread: { id: 'ee394567' } }),
+        JSON.stringify({ type: 'message_start', message: { id: 'u1', role: 'signal' } }),
+        JSON.stringify({
+          type: 'message_update',
+          id: 'u1',
+          event: { type: 'text-delta', delta: 'task' },
+        }),
+        JSON.stringify({ type: 'message_start', message: { id: 'a1', role: 'assistant' } }),
+        JSON.stringify({
+          type: 'message_update',
+          id: 'a1',
+          event: { type: 'text-delta', delta: 'Reading' },
+        }),
+        JSON.stringify({
+          type: 'usage_update',
+          usage: { promptTokens: 9000, completionTokens: 40 },
+        }),
+        JSON.stringify({
+          type: 'tool_start',
+          toolCallId: 'call_1',
+          toolName: 'view',
+          args: { path: 'a.txt' },
+        }),
+        JSON.stringify({ type: 'tool_end', toolCallId: 'call_1', result: 'hello', isError: false }),
+        JSON.stringify({ type: 'message_start', message: { id: 'a2', role: 'assistant' } }),
+        JSON.stringify({
+          type: 'message_update',
+          id: 'a2',
+          event: { type: 'text-delta', delta: 'hello' },
+        }),
+        JSON.stringify({
+          type: 'usage_update',
+          usage: { promptTokens: 9100, completionTokens: 5 },
+        }),
+        JSON.stringify({
+          type: 'result',
+          status: 'completed',
+          text: 'hello',
+          threadId: 'ee394567',
+        }),
+        // The terminal reset Mastra Code writes to stdout as it exits, with no newline.
+        '\x1b[?2004l\x1b[<u\x1b[>4;0m\x1b[?25h',
+      ].join('\n'),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'TEXT_MESSAGE_START',
+      'TEXT_MESSAGE_CONTENT',
+      'TOOL_CALL_START',
+      'TOOL_CALL_ARGS',
+      'TOOL_CALL_END',
+      'TOOL_CALL_RESULT',
+      'TEXT_MESSAGE_CONTENT',
+      'TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+    expect(text(sink.events)).toBe('Readinghello');
+    expect(stream.answer()).toBe('hello');
+    expect(stream.startedSession()).toBe('ee394567');
+    expect(stream.contextUsage()).toEqual({ inputTokens: 9100, outputTokens: 5 });
+    const result = sink.events.find((e) => e.type === 'TOOL_CALL_RESULT');
+    expect((result as { content: string }).content).toBe('hello');
+  });
+
+  it('takes the Mastra Code result text, or its error, when no delta arrived', async () => {
+    const answered = collect();
+    const answeredStream = new AnswerStream('mastracode-jsonl', 'chat:1:u:x', '7', answered.send);
+    answeredStream.write(
+      `${JSON.stringify({ type: 'result', status: 'completed', text: 'Done.' })}\n`,
+    );
+    await answeredStream.finish();
+    expect(text(answered.events)).toBe('Done.');
+
+    const failed = collect();
+    const failedStream = new AnswerStream('mastracode-jsonl', 'chat:1:u:x', '7', failed.send);
+    failedStream.write(
+      `${JSON.stringify({
+        type: 'result',
+        status: 'error',
+        text: '',
+        error: { name: 'ProviderAuthRequiredError', message: 'Anthropic sign-in expired.' },
+      })}\n`,
+    );
+    await failedStream.fail('Command exited with 1');
+    expect(text(failed.events)).toBe('Anthropic sign-in expired.');
   });
 
   it('reports what a denied Copilot tool call said', async () => {
@@ -527,7 +975,7 @@ describe('answer stream', () => {
         data: { toolCallId: 'call_1', success: false, result: null, error: { message: 'denied' } },
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     const result = sink.events.find((e) => e.type === 'TOOL_CALL_RESULT');
     expect((result as { content: string }).content).toBe('denied');
@@ -541,12 +989,13 @@ describe('answer stream', () => {
       'antigravity-stream-json',
       'copilot-json',
       'pi-json',
+      'mastracode-jsonl',
     ] as const) {
       const sink = collect();
       const stream = new AnswerStream(format, 'chat:1:u:x', '7', sink.send);
 
       stream.write('null\n42\n');
-      await stream.finish('');
+      await stream.finish();
 
       expect(types(sink.events)).toEqual(['RUN_STARTED', 'RUN_FINISHED']);
     }
@@ -638,7 +1087,7 @@ describe('context size', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toEqual({ inputTokens: 44_945, outputTokens: 300 });
   });
@@ -653,7 +1102,7 @@ describe('context size', () => {
         usage: { input_tokens: 46_356, cached_input_tokens: 20_000, output_tokens: 800 },
       })}\n`,
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toEqual({ inputTokens: 46_356, outputTokens: 800 });
   });
@@ -684,7 +1133,7 @@ describe('context size', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toEqual({ inputTokens: 32_000, outputTokens: 130 });
   });
@@ -718,7 +1167,7 @@ describe('context size', () => {
         '',
       ].join('\n'),
     );
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toEqual({ inputTokens: 20_000, outputTokens: 310 });
   });
@@ -728,7 +1177,7 @@ describe('context size', () => {
     const stream = new AnswerStream('copilot-json', 'chat:1:u:x', '7', sink.send);
 
     stream.write(`${JSON.stringify({ type: 'result', sessionId: 'abc' })}\n`);
-    await stream.finish('');
+    await stream.finish();
 
     expect(stream.contextUsage()).toBeNull();
   });
@@ -738,7 +1187,7 @@ describe('context size', () => {
     const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send);
 
     stream.write(`${JSON.stringify({ type: 'result', result: 'Done.' })}\n`);
-    await stream.finish('Done.');
+    await stream.finish();
 
     expect(stream.contextUsage()).toBeUndefined();
   });

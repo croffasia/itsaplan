@@ -44,5 +44,28 @@ describe('buildSlashItems', () => {
         'Image',
       ],
     );
+    assert.deepEqual(
+      docs.map((item) => item.hint ?? ''),
+      ['', '#', '##', '###', '####', '#####', '######', '-', '1.', '[]', '>', '```', '---', '', ''],
+    );
+  });
+
+  it('offers a task list in a compact editor that registers the extension', () => {
+    const items = buildSlashItems({ codeBlockLabel: 'Code', taskListLabel: 'Tasks' });
+    assert.deepEqual(
+      items.map((item) => item.title),
+      ['Tasks', 'Code'],
+    );
+  });
+
+  it('offers a diagram only to an editor that draws one', () => {
+    const items = buildSlashItems({ codeBlockLabel: 'Code', diagramLabel: 'Diagram' });
+    assert.deepEqual(
+      items.map((item) => [item.title, item.hint]),
+      [
+        ['Code', '```'],
+        ['Diagram', '```mermaid'],
+      ],
+    );
   });
 });

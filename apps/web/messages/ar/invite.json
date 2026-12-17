@@ -8,6 +8,8 @@
   "closedSubtitle": "هذه الدعوة {status, select, accepted {مقبولة} rejected {مرفوضة} other {مُغلقة}} بالفعل",
   "expiredTitle": "انتهت صلاحية الدعوة",
   "expiredSubtitle": "اطلب ممن دعاك أن يرسل دعوة جديدة",
+  "lockedTitle": "مساحة العمل هذه مقفلة",
+  "lockedSubtitle": "يمكنك الانضمام بعد فتحها",
   "brandSubtitle": "اتدعيت تشتغل مع الفريق.",
   "teamLabel": "الفريق",
   "projectLabel": "المشروع",
@@ -36,7 +38,37 @@
   "switchToRegister": "أنشئ واحدًا",
   "existingAccountNotice": "البريد ده له حساب بالفعل. سجّل الدخول بكلمة مرورك.",
   "passwordsDoNotMatch": "كلمتا المرور غير متطابقتين.",
-  "genericError": "حدث خطأ ما. حاول مرة أخرى.",
   "registerFailed": "تعذّر إنشاء حسابك.",
-  "signInFailed": "تعذّر تسجيل دخولك."
+  "signInFailed": "تعذّر تسجيل دخولك.",
+  "received": {
+    "title": "Your invitations",
+    "description": "Review an invitation to see the team, project and role before joining.",
+    "review": "Review invitation",
+    "continue": "Continue without joining",
+    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
+    "retry": "Try again",
+    "loading": "Loading invitations…",
+    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
+    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
+    "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "حسابك جاهز",
+    "description": "حدّد الدعوات التي تقبلها ومساحات العمل التي تطلب الانضمام إليها، ثم تابع.",
+    "workspaces": "مساحات العمل",
+    "search": "ابحث عن مساحة عمل بالاسم",
+    "noMatches": "لا توجد مساحة عمل بهذا الاسم.",
+    "askToJoin": "طلب الانضمام",
+    "askLabel": "اطلب من {name} إضافتك",
+    "requested": "تم الطلب",
+    "acceptInvite": "اقبل الدعوة إلى {name}",
+    "inviteFrom": "من {name}",
+    "inviteTeamFrom": "{team}، من {name}",
+    "unverified": "تظهر هنا الدعوات المرسلة إلى بريدك بعد تأكيده. رابط رسالة الدعوة يعمل الآن.",
+    "continue": "متابعة",
+    "loading": "جارٍ التحميل…",
+    "loadFailed": "تعذّر تحميل القائمة.",
+    "retry": "أعد المحاولة",
+    "anotherAccount": "استخدم حسابًا آخر"
+  }
 }

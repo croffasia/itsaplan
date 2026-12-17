@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, type DbExecutor } from '../client';
 import { getSetting } from '../settings';
 import {
@@ -75,11 +75,16 @@ export async function getStorageSettings(): Promise<StorageSettings> {
   return { ...defaultStorageSettings(), ...(stored ?? {}) };
 }
 
-// Whether a content type passes the allowlist. An empty list accepts anything.
+const MEDIA_TYPE = /^[\w.+-]+\/[\w.+-]+$/;
+
+// Whether a content type is a single media type that passes the allowlist. An empty
+// list accepts any type. A browser reads the last type of a comma-separated value, so
+// `image/png, text/html` would pass `image/*` here and still render as HTML.
 // Entries are matched case-insensitively; setStorageSettings normalizes what it stores.
 export function mimeAllowed(contentType: string, allowed: string[]): boolean {
-  if (allowed.length === 0) return true;
   const ct = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
+  if (!MEDIA_TYPE.test(ct)) return false;
+  if (allowed.length === 0) return true;
   return allowed.some((pattern) =>
     pattern.endsWith('/*') ? ct.startsWith(pattern.slice(0, -1)) : ct === pattern,
   );
@@ -104,12 +109,25 @@ export async function lockAttachmentStorage(
   );
 }
 
+const WORKSPACE_QUOTA_LOCK_NAMESPACE = 1_145_390_934;
+
+// The same for a workspace's ceiling, which the uploads to all of its projects and
+// initiatives share. A caller that holds a project's lock takes this one after it.
+export async function lockWorkspaceStorage(
+  executor: DbExecutor,
+  workspaceId: number,
+): Promise<void> {
+  await executor.execute(
+    sql`select pg_advisory_xact_lock(${WORKSPACE_QUOTA_LOCK_NAMESPACE}, ${workspaceId})`,
+  );
+}
+
 // Total attachment bytes a project has stored, across every kind that counts
-// against its quota (issue, chat, document, initiative attachments) — what a new
-// upload's size is checked against before it is allowed, and what a worker
-// importing issue attachments checks against too. Runs against either the plain
-// db or a transaction: a caller commonly checks capacity and inserts in the same
-// transaction, so both must observe the same snapshot.
+// against its quota (issue, chat and document attachments; an initiative's files count
+// against its workspace) — what a new upload's size is checked against before it is
+// allowed, and what a worker importing issue attachments checks against too. Runs
+// against either the plain db or a transaction: a caller commonly checks capacity and
+// inserts in the same transaction, so both must observe the same snapshot.
 export async function projectStoredBytes(
   projectId: number,
   executor: DbExecutor = db,
@@ -128,17 +146,7 @@ export async function projectStoredBytes(
     .from(documentAsset)
     .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
     .where(eq(projectDocument.projectId, projectId));
-  const initiatives = await executor
-    .select({ total: sql<string>`coalesce(sum(${initiativeAttachment.sizeBytes}), 0)` })
-    .from(initiativeAttachment)
-    .innerJoin(initiative, eq(initiative.id, initiativeAttachment.initiativeId))
-    .where(eq(initiative.projectId, projectId));
-  return (
-    num(issues[0]?.total) +
-    num(chats[0]?.total) +
-    num(documents[0]?.total) +
-    num(initiatives[0]?.total)
-  );
+  return num(issues[0]?.total) + num(chats[0]?.total) + num(documents[0]?.total);
 }
 
 // The project's team, read through the same executor a quota check runs on — a
@@ -154,8 +162,45 @@ export async function projectTeamId(
   return owner?.teamId ?? null;
 }
 
-// The same total as projectStoredBytes, summed across every project of one workspace —
-// what a workspace-wide storage ceiling is checked against.
+// Total bytes of the files on a workspace's initiatives. They belong to no project, so the
+// instance's project quota applies to them as one whole.
+export async function initiativeStoredBytes(
+  workspaceId: number,
+  executor: DbExecutor = db,
+): Promise<number> {
+  const [row] = await executor
+    .select({ total: sql<string>`coalesce(sum(${initiativeAttachment.sizeBytes}), 0)` })
+    .from(initiativeAttachment)
+    .innerJoin(initiative, eq(initiative.id, initiativeAttachment.initiativeId))
+    .where(eq(initiative.workspaceId, workspaceId));
+  return num(row?.total);
+}
+
+// Total bytes of the files on the Docs pages of a team space (teamId set) or of the workspace
+// space. They belong to no project, so the instance's project quota applies to each space as one
+// whole.
+export async function documentSpaceStoredBytes(
+  workspaceId: number,
+  teamId: number | null,
+  executor: DbExecutor = db,
+): Promise<number> {
+  const [row] = await executor
+    .select({ total: sql<string>`coalesce(sum(${documentAsset.sizeBytes}), 0)` })
+    .from(documentAsset)
+    .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
+    .where(
+      and(
+        isNull(projectDocument.projectId),
+        teamId === null
+          ? and(eq(projectDocument.workspaceId, workspaceId), isNull(projectDocument.teamId))
+          : eq(projectDocument.teamId, teamId),
+      ),
+    );
+  return num(row?.total);
+}
+
+// Every stored file of one workspace: of its projects, of its Docs outside projects and of its
+// initiatives. A workspace-wide storage ceiling is checked against it.
 export async function workspaceStoredBytes(
   workspaceId: number,
   executor: DbExecutor = db,
@@ -177,20 +222,11 @@ export async function workspaceStoredBytes(
     .select({ total: sql<string>`coalesce(sum(${documentAsset.sizeBytes}), 0)` })
     .from(documentAsset)
     .innerJoin(projectDocument, eq(projectDocument.id, documentAsset.documentId))
-    .innerJoin(project, eq(project.id, projectDocument.projectId))
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(eq(team.workspaceId, workspaceId));
-  const initiatives = await executor
-    .select({ total: sql<string>`coalesce(sum(${initiativeAttachment.sizeBytes}), 0)` })
-    .from(initiativeAttachment)
-    .innerJoin(initiative, eq(initiative.id, initiativeAttachment.initiativeId))
-    .innerJoin(project, eq(project.id, initiative.projectId))
-    .innerJoin(team, eq(team.id, project.teamId))
-    .where(eq(team.workspaceId, workspaceId));
+    .where(eq(projectDocument.workspaceId, workspaceId));
   return (
     num(issues[0]?.total) +
     num(chats[0]?.total) +
     num(documents[0]?.total) +
-    num(initiatives[0]?.total)
+    (await initiativeStoredBytes(workspaceId, executor))
   );
 }

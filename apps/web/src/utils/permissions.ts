@@ -1,20 +1,20 @@
 import type {
   PermissionAction,
   PermissionCatalog,
+  PermissionCatalogResource,
   PermissionResource,
   Permissions,
 } from '@/lib/api/endpoints/roles';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 
-// Column display order for the permission matrix. An action not listed (one added
-// on the API) sorts to the end, keeping its catalog order.
-export const ACTION_ORDER: PermissionAction[] = ['read', 'create', 'edit', 'delete'];
-
-export function orderActions(actions: PermissionAction[]): PermissionAction[] {
-  const rank = (a: PermissionAction) => {
-    const i = ACTION_ORDER.indexOf(a);
-    return i === -1 ? ACTION_ORDER.length : i;
-  };
-  return [...actions].sort((a, b) => rank(a) - rank(b));
+// Whether the viewer of a loaded project may take an action in it. An owner holds every
+// action.
+export function viewerCan(
+  project: Pick<ProjectScaffold, 'viewer' | 'permissions'>,
+  resource: PermissionResource,
+  action: PermissionAction,
+): boolean {
+  return project.viewer.role === 'owner' || project.permissions[resource]?.[action] === true;
 }
 
 // Reads the catalog's per-resource action subsets: a cell outside its resource's
@@ -23,6 +23,33 @@ export function catalogSupport(catalog: PermissionCatalog) {
   const byResource = new Map(catalog.resources.map((r) => [r.key, new Set(r.actions)]));
   return (resource: PermissionResource, action: PermissionAction) =>
     byResource.get(resource)?.has(action) === true;
+}
+
+// The actions switched together with one: granting it grants every action before it,
+// denying it denies every action after it. `actions` are in catalog order.
+export function linkedActions(
+  actions: PermissionAction[],
+  action: PermissionAction,
+  granted: boolean,
+): PermissionAction[] {
+  const at = actions.indexOf(action);
+  return granted ? actions.slice(0, at + 1) : actions.slice(at);
+}
+
+// The resources where a matrix grants an action without one before it, which the API
+// refuses to save.
+export function permissionGaps(
+  catalog: PermissionCatalog,
+  permissions: Permissions,
+): PermissionResource[] {
+  return catalog.resources
+    .filter(({ key, actions }) => {
+      const row = catalog.actions
+        .filter((action) => actions.includes(action))
+        .map((action) => permissions[key]?.[action] === true);
+      return row.some((granted, i) => granted && row[i - 1] === false);
+    })
+    .map((resource) => resource.key);
 }
 
 // A full matrix over the catalog, reading each flag from `source` and defaulting
@@ -35,13 +62,23 @@ export function matrixFromCatalog(catalog: PermissionCatalog, source: unknown): 
   >;
   const out = {} as Permissions;
   for (const resource of catalog.resources) {
+    const entry = src[resource.key] ?? heldBefore(resource, src);
     const row = {} as Record<PermissionAction, boolean>;
     for (const action of catalog.actions) {
-      row[action] = resource.actions.includes(action) && src[resource.key]?.[action] === true;
+      row[action] = resource.actions.includes(action) && entry?.[action] === true;
     }
     out[resource.key] = row;
   }
   return out;
+}
+
+// What a role that holds nothing of a resource a build added yet holds of it.
+function heldBefore(
+  resource: PermissionCatalogResource,
+  src: Record<string, Record<string, unknown> | undefined>,
+): Record<string, unknown> | undefined {
+  if (resource.from) return src[resource.from];
+  return resource.grants && Object.fromEntries(resource.grants.map((action) => [action, true]));
 }
 
 // Every action the catalog's resources support: the matrix an owner resolves to,
@@ -58,7 +95,7 @@ function fullMatrix(catalog: PermissionCatalog): Permissions {
 
 // What a project membership resolves to, read from the team's roles rather than
 // carried on every member: an owner gets everything, anyone else the matrix of the
-// role they hold, or of the team's default role when they carry none. Undefined
+// role they hold, or of the default role when they carry none. Undefined
 // while the catalog or the roles are still loading, which renders as a skeleton.
 export function membershipPermissions(
   catalog: PermissionCatalog | undefined,
@@ -80,13 +117,30 @@ export interface PermissionGroup {
 
 // The resources shown together in the role editor. Ordering is display order.
 const GROUP_DEFS: PermissionGroup[] = [
-  { key: 'workItems', resources: ['work_items', 'initiatives', 'cycles', 'views'] },
+  {
+    key: 'workItems',
+    resources: [
+      'work_items',
+      'initiatives',
+      'global_initiatives',
+      'cycles',
+      'team_cycles',
+      'views',
+    ],
+  },
   { key: 'dashboards', resources: ['dashboards'] },
   { key: 'documents', resources: ['documents'] },
   { key: 'notes', resources: ['note_boards'] },
   {
     key: 'ai',
-    resources: ['ai_agents', 'integrations', 'agent_skills', 'agent_tools', 'agent_usage'],
+    resources: [
+      'ai_agents',
+      'agent_schedules',
+      'integrations',
+      'agent_skills',
+      'agent_tools',
+      'agent_usage',
+    ],
   },
   {
     key: 'configuration',
@@ -106,17 +160,24 @@ const GROUP_DEFS: PermissionGroup[] = [
   { key: 'project', resources: ['danger_zone'] },
 ];
 
-// Order the catalog's resources into display groups. A resource not covered by
-// GROUP_DEFS (e.g. one added on the API) falls into a trailing "Other" group, so
-// nothing silently disappears from the editor.
-export function groupResources(resources: PermissionResource[]): PermissionGroup[] {
+// Order the catalog's resources into display groups. A resource a build adds sits right
+// after or right before the one it names. Any other resource not covered by GROUP_DEFS
+// falls into a trailing "Other" group, so nothing silently disappears from the editor.
+export function groupResources(
+  resources: PermissionResource[],
+  catalog: PermissionCatalogResource[] = [],
+): PermissionGroup[] {
   const present = new Set(resources);
-  const known = new Set(GROUP_DEFS.flatMap((g) => g.resources));
+  const besides = (side: 'after' | 'before', resource: PermissionResource) =>
+    catalog.filter((one) => one[side] === resource).map((one) => one.key);
   const groups = GROUP_DEFS.map((g) => ({
     key: g.key,
-    resources: g.resources.filter((r) => present.has(r)),
+    resources: g.resources
+      .flatMap((r) => [...besides('before', r), r, ...besides('after', r)])
+      .filter((r) => present.has(r)),
   })).filter((g) => g.resources.length > 0);
-  const other = resources.filter((r) => !known.has(r));
+  const placed = new Set(groups.flatMap((g) => g.resources));
+  const other = resources.filter((r) => !placed.has(r));
   if (other.length) groups.push({ key: 'other', resources: other });
   return groups;
 }

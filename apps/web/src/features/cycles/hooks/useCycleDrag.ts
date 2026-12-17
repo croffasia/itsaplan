@@ -4,8 +4,11 @@ import { useTranslations } from 'next-intl';
 import type { Cycle, CyclePatch } from '@/lib/api/endpoints/cycles';
 import { ApiError } from '@/lib/api/core/client';
 import { addDays, daysBetween, toDateStr } from '@/utils/dates';
+import { inlineSign } from '@/utils/inlineSign';
+import { cycleSpan } from '@/utils/cycleDates';
 import { useUpdateCycle } from '@/services/cycles.service';
-import { cycleSpan, dateWindow, movableEnds } from '../utils/cycleDates';
+import { dateWindow, movableEnds } from '../utils/cycleDates';
+import { sameOwner } from '../utils/cycleOwner';
 
 // Whether a bar drag moves the whole cycle or resizes one end.
 export type CycleDragMode = 'move' | 'start' | 'end';
@@ -18,21 +21,19 @@ const CLICK_SLOP = 3;
 // gesture on a bar goes through here rather than through a click handler, so the
 // click the browser fires after a drag cannot also open the cycle. The dates are
 // held inside the gap the neighbouring cycles leave, so a drag never produces an
-// overlap the API would reject. `preview` is the in-progress range of the dragged
-// cycle.
+// overlap the API would reject; only cycles of the same owner, the project or its
+// team, count as neighbours. `preview` is the in-progress range of the dragged cycle.
 export function useCycleDrag({
-  projectKey,
   cycles,
   dayW,
   onOpen,
 }: {
-  projectKey: string;
   cycles: Cycle[];
   dayW: number;
   onOpen: (id: number) => void;
 }) {
   const t = useTranslations('cycles');
-  const update = useUpdateCycle(projectKey);
+  const update = useUpdateCycle();
   const [preview, setPreview] = useState<{ cycleId: number; start: Date; end: Date } | null>(null);
 
   function beginDrag(e: React.PointerEvent, cycle: Cycle, mode: CycleDragMode) {
@@ -40,15 +41,19 @@ export function useCycleDrag({
     e.stopPropagation();
     const span = cycleSpan(cycle);
     if (!span) return;
-    const limits = dateWindow(cycles, cycle);
+    const limits = dateWindow(
+      cycles.filter((c) => sameOwner(c, cycle)),
+      cycle,
+    );
     const ends = movableEnds(cycle.status);
     const startX = e.clientX;
+    const sign = inlineSign(e.currentTarget);
     const current = { start: span.start, end: span.end };
     let travelled = false;
 
     const onMove = (ev: PointerEvent) => {
       if (Math.abs(ev.clientX - startX) > CLICK_SLOP) travelled = true;
-      const delta = Math.round((ev.clientX - startX) / dayW);
+      const delta = Math.round((sign * (ev.clientX - startX)) / dayW);
       if (!ends[mode]) return;
       if (mode === 'move') {
         const min = limits.from ? -daysBetween(limits.from, span.start) : -Infinity;

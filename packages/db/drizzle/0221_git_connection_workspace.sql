@@ -1,0 +1,1 @@
+ALTER TABLE "git_provider_connection" ADD COLUMN "workspace" text;

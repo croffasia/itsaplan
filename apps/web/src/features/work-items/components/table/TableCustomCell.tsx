@@ -5,6 +5,7 @@ import { type Maps } from '@/utils/project';
 import { formatDateTimeRange, formatShortDate } from '@/utils/dates';
 import Avatar from '@/components/common/Avatar';
 import { colorDot } from '@/components/common/fields/colorDot';
+import { PersonValue } from '../shared/PersonValue';
 import { MarkdownCell } from './MarkdownCell';
 
 const DASH = <span className="text-muted-foreground/40">—</span>;
@@ -46,13 +47,29 @@ export function TableCustomCell({
   }
 
   if (field.fieldType === 'member') {
-    const member =
-      typeof entry?.value === 'string' ? maps.assigneeById.get(entry.value) : undefined;
-    if (!member) return <div>{DASH}</div>;
+    return (
+      <PersonValue
+        person={typeof entry?.value === 'string' ? maps.assigneeById.get(entry.value) : undefined}
+      />
+    );
+  }
+
+  if (field.fieldType === 'multi_member') {
+    const people = (entry?.userIds ?? []).flatMap((id) => maps.assigneeById.get(id) ?? []);
+    if (people.length <= 1) return <PersonValue person={people[0]} />;
     return (
       <div className="flex min-w-0 items-center gap-1.5 text-xs">
-        <Avatar name={member.name} image={member.image} className="size-4 text-[8px]" />
-        <span className="truncate">{member.name}</span>
+        <span className="flex shrink-0 -space-x-1.5 rtl:space-x-reverse">
+          {people.slice(0, 4).map((person) => (
+            <Avatar
+              key={person.userId}
+              name={person.name}
+              image={person.image}
+              className="size-4 text-[8px] ring-2 ring-background"
+            />
+          ))}
+        </span>
+        <span className="truncate">{people.map((person) => person.name).join(', ')}</span>
       </div>
     );
   }

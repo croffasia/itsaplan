@@ -1,15 +1,11 @@
 import { db, projectMember, user, aiAgent } from '@repo/db';
+import { MENTION_RE } from '@repo/editor';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 // Mentions in a comment, an issue description or a markdown custom field. A mention
 // is written inline as @handle: a member's username, or an agent's project-scoped
 // username. Resolving one gives the user ids the notification and agent-run fan-out
 // work with.
-
-// A handle holds letters, digits and . _ -, and never ends on . or -, so a mention
-// that closes a sentence keeps the punctuation out of the handle. The lookbehind
-// keeps an email address (name@example.com) and a doubled @ from reading as one.
-const MENTION_RE = /(?<![\w@.-])@([a-zA-Z0-9_](?:[a-zA-Z0-9._-]*[a-zA-Z0-9_])?)/g;
 
 // Markup an @ belongs to rather than addressing anyone: a fenced block, an inline
 // span of code, a link or an image, and a bare URL. The editor skips the same
@@ -31,6 +27,19 @@ export function parseMentionHandles(text: string): string[] {
   for (const match of text.replace(NOT_A_MENTION_RE, ' ').matchAll(MENTION_RE))
     handles.add(match[1].toLowerCase());
   return [...handles];
+}
+
+// The text with each mention rewritten by `rewrite`, and code, links and URLs as they are.
+export function rewriteMentions(text: string, rewrite: (handle: string) => string): string {
+  const mentions = (part: string) =>
+    part.replace(MENTION_RE, (_mention, handle: string) => rewrite(handle));
+  let out = '';
+  let last = 0;
+  for (const skipped of text.matchAll(NOT_A_MENTION_RE)) {
+    out += mentions(text.slice(last, skipped.index)) + skipped[0];
+    last = skipped.index + skipped[0].length;
+  }
+  return out + mentions(text.slice(last));
 }
 
 // The handles an edit added to a text. Editing a description must only reach the

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { TeamProject } from '@/lib/api/endpoints/teams';
 import { formatDate } from '@/utils/dates';
 import { projectPath } from '@/utils/paths';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import Avatar from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ export default function TeamProjectsTable({
 }) {
   const t = useTranslations('teams');
   const tCommon = useTranslations('common');
+  const ws = useWorkspaceSlug();
 
   return (
     <div className="overflow-x-auto">
@@ -118,7 +120,7 @@ export default function TeamProjectsTable({
               </TableCell>
 
               <TableCell className="px-3 py-2 text-end">
-                {project.isMember && !project.archivedAt && (
+                {!project.archivedAt && (
                   <Button
                     asChild
                     variant="ghost"
@@ -128,7 +130,7 @@ export default function TeamProjectsTable({
                     title={t('panel.openProject')}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <Link href={projectPath(project.ref)}>
+                    <Link href={projectPath(ws, project.ref)}>
                       <ArrowUpRight className="size-4" />
                     </Link>
                   </Button>

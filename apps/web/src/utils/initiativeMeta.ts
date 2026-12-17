@@ -49,9 +49,12 @@ export function compareByGroupOrder(
 // carries the muted color of an unknown value.
 export const HEALTH_META: Record<InitiativeHealth, { color: string }> = {
   on_track: { color: '#22c55e' },
-  at_risk: { color: '#eab308' },
+  at_risk: { color: '#f59e0b' },
   off_track: { color: '#ef4444' },
 };
+
+// The health filter's order: on track first.
+export const HEALTH_ORDER: InitiativeHealth[] = ['on_track', 'at_risk', 'off_track'];
 
 export function healthColor(health: InitiativeHealth | null): string {
   return health ? HEALTH_META[health].color : '#a1a1aa';

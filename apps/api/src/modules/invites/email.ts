@@ -1,13 +1,31 @@
 import { randomUUID } from 'node:crypto';
-import { db, notificationDelivery, getInstanceEmailConfig } from '@repo/db';
-import { trustedOrigins } from '@repo/auth';
-import { hasEmailProvider } from '@repo/mailer';
+import { db, notificationDelivery, getInstanceEmailConfig, team } from '@repo/db';
+import { composeEmail, savedLocaleOf, trustedOrigins } from '@repo/auth';
+import {
+  DEFAULT_LOCALE,
+  emailWords,
+  hasEmailProvider,
+  sendEmail,
+  type EmailWords,
+  type Locale,
+} from '@repo/mailer';
 import { and, eq, sql } from 'drizzle-orm';
 import type { InviteRow } from './service';
 
-export interface InviteProject {
+interface InviteProject {
   id: number;
   name: string;
+}
+
+async function inviteLocale(invite: InviteRow): Promise<Locale> {
+  const invited = await savedLocaleOf(invite.email);
+  if (invited) return invited;
+  const sender = invite.invitedByEmail ? await savedLocaleOf(invite.invitedByEmail) : null;
+  return sender ?? DEFAULT_LOCALE;
+}
+
+function inviterName(invite: InviteRow, words: EmailWords): string {
+  return invite.invitedByName ?? invite.invitedByEmail ?? words.someone;
 }
 
 // Serializes enqueue attempts for one invite across API replicas. Without this,
@@ -23,10 +41,19 @@ export async function enqueueInviteEmail(
   if (!config || !hasEmailProvider(config)) return false;
 
   const dedupeKey = `project-invite:${invite.id}`;
-  const inviter = invite.invitedByName ?? invite.invitedByEmail ?? "An It's a Plan user";
-  const role = invite.role === 'owner' ? 'owner' : (invite.roleName ?? 'member');
-  const projectName = project.name.replace(/[\r\n]+/g, ' ');
+  const locale = await inviteLocale(invite);
+  const words = emailWords(locale);
   const url = new URL(`/invite/${invite.token}`, trustedOrigins[0]).toString();
+  const email = await composeEmail(
+    'inviteProject',
+    locale,
+    {
+      inviter: inviterName(invite, words),
+      project: project.name,
+      role: invite.role === 'owner' ? words.owner : (invite.roleName ?? words.member),
+    },
+    url,
+  );
 
   await db.transaction(async (tx) => {
     await tx.execute(
@@ -52,11 +79,7 @@ export async function enqueueInviteEmail(
       channel: 'email',
       recipient: invite.email,
       payload: {
-        subject: `You were invited to ${projectName} on It's a Plan`,
-        text:
-          `${inviter} invited you to join ${projectName} as ${role}.\n\n` +
-          'Open the invitation to sign in or create an account. ' +
-          'If you did not expect this invitation, you can ignore this email.',
+        ...email,
         url,
         emailSource: 'instance',
         idempotencyKey: `project-invite/${invite.id}/${randomUUID()}`,
@@ -66,4 +89,29 @@ export async function enqueueInviteEmail(
     });
   });
   return true;
+}
+
+// A team invite names no project, and the notification outbox belongs to one, so it
+// cannot be queued there. It is sent at once instead, as the sign-in emails are:
+// best effort, without the outbox's retries. A failure leaves the link to be copied.
+export async function sendTeamInviteEmail(teamId: number, invite: InviteRow): Promise<boolean> {
+  const config = await getInstanceEmailConfig();
+  if (!config || !hasEmailProvider(config)) return false;
+
+  const [row] = await db.select({ name: team.name }).from(team).where(eq(team.id, teamId));
+  const locale = await inviteLocale(invite);
+  const words = emailWords(locale);
+  const email = await composeEmail(
+    'inviteTeam',
+    locale,
+    {
+      inviter: inviterName(invite, words),
+      team: row?.name ?? words.untitled,
+      role: words[invite.teamRole],
+    },
+    `${trustedOrigins[0]}/invite/${invite.token}`,
+  );
+  const result = await sendEmail(config, { to: invite.email, ...email });
+  if (!result.ok) console.error('[invites] team invite email failed:', result.error);
+  return result.ok;
 }

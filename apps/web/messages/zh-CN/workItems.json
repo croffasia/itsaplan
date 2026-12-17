@@ -1,5 +1,6 @@
 {
   "newIssue": "新建工作项",
+  "addWorkItem": "添加工作项",
   "pin": "固定",
   "unpin": "取消固定",
   "collapse": "折叠",
@@ -20,6 +21,7 @@
   "subtasksDone": "已完成 {done}/{total} 个子任务",
   "wip": {
     "reached": "「{column}」已达到 {limit} 个工作项的上限。",
+    "reachedIn": "{project} 的「{column}」已达到 {limit} 个工作项的上限。",
     "tooltip": "在制品上限：{max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown}/{total} / {max}",
@@ -36,14 +38,22 @@
     "labels": "标签",
     "estimatePoints": "故事点",
     "estimateTime": "工时",
+    "loggedTime": "已记录",
     "startDate": "开始",
     "dueDate": "截止",
     "created": "创建时间",
-    "updated": "更新时间"
+    "updated": "更新时间",
+    "project": "项目"
   },
   "calendar": {
     "previousMonth": "上个月",
     "nextMonth": "下个月",
+    "previousWeek": "上周",
+    "nextWeek": "下周",
+    "previousDays": "{count, plural, other {前 # 天}}",
+    "nextDays": "{count, plural, other {后 # 天}}",
+    "weekNumber": "第 {number} 周",
+    "range": "{from} – {to}",
     "today": "今天",
     "moreIssues": "另有 {count} 个",
     "issueCount": "{count, plural, other {# 个工作项}}",
@@ -67,8 +77,13 @@
       "custom": "所有工作项都已设置日期。"
     }
   },
+  "empty": {
+    "title": "暂无工作项",
+    "description": "工作项会显示在这里。",
+    "filteredTitle": "没有匹配的工作项",
+    "filteredDescription": "修改筛选条件以查看更多。"
+  },
   "timeline": {
-    "empty": "暂无可放入时间线的工作项。",
     "expandGroup": "展开分组",
     "collapseGroup": "折叠分组",
     "inferredStart": "根据创建日期推算开始时间",
@@ -92,20 +107,20 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, other {归档工作项}}",
+      "title": "{count, plural, other {归档 # 个工作项？}}",
       "confirm": "{count, plural, other {归档 # 个工作项}}",
-      "description": "{count, plural, other {归档选中的 # 个工作项？它们将离开看板，之后可以恢复。}}"
+      "description": "它们将离开看板，之后可以恢复。"
     },
     "delete": {
-      "title": "{count, plural, other {删除工作项}}",
+      "title": "{count, plural, other {删除 # 个工作项？}}",
       "confirm": "{count, plural, other {删除 # 个工作项}}",
-      "description": "{count, plural, other {删除选中的 # 个工作项？}}这还会删除评论、活动记录和附件。此操作无法撤销。"
+      "description": "其评论、活动记录和附件也会被删除。此操作无法撤销。"
     }
   },
   "share": {
     "issueTitle": "工作项",
     "issueUnavailable": "此工作项不可用。",
-    "boardUnavailable": "此共享看板不可用，链接可能已撤销。"
+    "boardUnavailable": "此共享看板不可用，链接可能已撤销或已过期。"
   },
   "groups": {
     "noAssignee": "无负责人",
@@ -114,6 +129,39 @@
     "noType": "无类型",
     "noInitiative": "无计划",
     "noCycle": "无周期",
+    "noSource": "无来源",
     "noMember": "无值"
+  },
+  "boardDrop": {
+    "otherProject": "此工作项属于 {project}，不能移到 {name}。",
+    "noColumn": "{project} 没有“{name}”列。",
+    "noType": "{project} 没有“{name}”类型。",
+    "noCycle": "周期“{name}”不在 {project} 中。",
+    "noMember": "{name} 不是 {project} 的成员。",
+    "moved": "已移动为 {identifier}"
+  },
+  "boards": {
+    "title": "看板",
+    "newBoard": "新建看板",
+    "emptyTitle": "还没有看板",
+    "emptyDescription": "看板在一处显示多个团队和项目的工作项。",
+    "options": "看板选项",
+    "addFavorite": "添加到收藏",
+    "removeFavorite": "从收藏中移除",
+    "edit": "编辑筛选和显示",
+    "settings": "看板设置",
+    "delete": "删除看板",
+    "deleteTitle": "删除看板？",
+    "deleteText": "“{name}”将对所有能看到它的人删除。工作项保留在各自的项目中。",
+    "deleted": "看板已删除",
+    "saved": "看板已保存",
+    "created": "看板已创建",
+    "name": "名称",
+    "namePlaceholder": "移动端发布",
+    "workspace": "工作区",
+    "onlyMe": "仅自己",
+    "sources": "团队和项目",
+    "wholeTeam": "所有项目，包括新项目",
+    "create": "创建看板"
   }
 }

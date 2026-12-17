@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Без групування",
     "status": "Статус",
+    "statusType": "Тип статусу",
     "assignee": "Виконавець",
     "delegate": "Делегат",
+    "source": "Джерело",
     "priority": "Пріоритет",
     "type": "Тип",
     "initiative": "Ініціатива",
-    "cycle": "Цикл"
+    "cycle": "Цикл",
+    "project": "Проєкт"
   },
   "properties": {
+    "source": "Джерело",
     "id": "ID",
     "status": "Статус",
     "priority": "Пріоритет",
@@ -41,11 +45,13 @@
     "labels": "Мітки",
     "estimatePoints": "Сторі-поїнти",
     "estimateTime": "Оцінка за часом",
+    "loggedTime": "Витрачений час",
     "startDate": "Дата початку",
     "dueDate": "Дедлайн",
     "created": "Створено",
     "updated": "Оновлено",
-    "statusAge": "Час у статусі"
+    "statusAge": "Час у статусі",
+    "project": "Проєкт"
   },
   "stateTypes": {
     "backlog": "Беклог",
@@ -59,7 +65,18 @@
     "month": "Місяць",
     "quarter": "Квартал"
   },
+  "calendarModes": {
+    "month": "Місяць",
+    "byDay": "За днями",
+    "byWeek": "За тижнями"
+  },
+  "subtaskFilters": {
+    "all": "Усі",
+    "open": "Лише відкриті",
+    "parentStatus": "У статусі батьківської задачі"
+  },
   "weekStart": {
+    "6": "Субота",
     "0": "Неділя",
     "1": "Понеділок"
   },
@@ -75,21 +92,36 @@
     "ordering": "Сортування",
     "ascending": "За зростанням",
     "descending": "За спаданням",
-    "showEmptyColumns": "Показувати порожні колонки",
-    "showEmptyGroups": "Показувати порожні групи",
-    "showLinks": "Показувати зв'язки",
-    "separateSubtaskCards": "Показувати підзадачі окремо",
-    "separateSubtaskRows": "Показувати підзадачі окремо",
-    "startSubtasksCollapsed": "Починати зі згорнутими підзадачами",
-    "showNestedSubtasks": "Показувати вкладені підзадачі",
-    "nestedSubtasks": "Вкладені підзадачі",
-    "displayProperties": "Властивості",
+    "emptyColumns": "Порожні колонки",
+    "emptyGroups": "Порожні групи",
+    "links": "Зв'язки",
+    "separateCards": "Окремими картками",
+    "separateRows": "Окремими рядками",
+    "nestedInCard": "Усередині батьківської картки",
+    "nestedInRow": "Усередині батьківського рядка",
+    "subtasksCollapsed": "Починати згорнутими",
+    "subtaskFilter": "Показувати",
+    "groupsCollapsed": "Починати зі згорнутими групами",
     "placeBy": "Розміщувати за",
-    "startWeekOn": "Початок тижня",
-    "startCollapsed": "Починати зі згорнутими групами",
+    "mode": "Вигляд",
+    "daysShown": "Днів на екрані",
+    "weeksShown": "Тижнів на екрані",
+    "splitByDay": "Розбивати за днями",
+    "weekStartsOn": "Початок тижня",
     "scale": "Масштаб",
-    "addCustomField": "Додати власне поле",
+    "dragToReorder": "Перетягніть, щоб змінити порядок",
+    "customField": "Власне поле",
     "viewIcon": "Іконка подання"
+  },
+  "sections": {
+    "board": "Дошка",
+    "rows": "Рядки",
+    "show": "Показувати",
+    "subtasks": "Підзадачі",
+    "cardProperties": "Властивості картки",
+    "columns": "Стовпці",
+    "dates": "Дати",
+    "properties": "Властивості"
   },
   "layoutCommand": "Розкладка «{layout}»"
 }

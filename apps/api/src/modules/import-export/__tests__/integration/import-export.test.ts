@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { db, importJob } from '@repo/db';
+import { appendImportJobLog, db, importJob, user } from '@repo/db';
 import { eq } from 'drizzle-orm';
 import { decryptSecret } from '@repo/crypto';
 import { authedApi, createProject } from '#tests/helpers/app';
@@ -57,6 +57,8 @@ const zeroedCounts = {
   state: zeroCounts,
   cycle: zeroCounts,
   attachment: zeroCounts,
+  checklist: zeroCounts,
+  custom_field: zeroCounts,
 };
 
 describe('import jobs', () => {
@@ -148,6 +150,22 @@ describe('import jobs', () => {
       const res = await jobs(api).get();
       expect(res.status).toBe(200);
       expect(res.data?.map((j) => j.id)).toEqual([second.id, first.id]);
+    });
+
+    it('names what a job reads once its reader has, and nothing before', async () => {
+      const { api } = await setupOwnerProject();
+      const created = (await jobs(api).post(validBody)).data!;
+      expect(created.sourceProject).toBeNull();
+
+      await db
+        .update(importJob)
+        .set({ sourceProjectName: 'Website', sourceProjectUrl: 'https://plane.example.com/acme' })
+        .where(eq(importJob.id, created.id));
+      const [listed] = (await jobs(api).get()).data!;
+      expect(listed!.sourceProject).toEqual({
+        name: 'Website',
+        url: 'https://plane.example.com/acme',
+      });
     });
 
     it('returns an empty list for a project with no import jobs', async () => {
@@ -267,6 +285,57 @@ describe('import jobs', () => {
       expect((await entity(api, 999999).pause.post()).status).toBe(404);
       expect((await entity(api, 999999).resume.post()).status).toBe(404);
       expect((await entity(api, 999999).cancel.post()).status).toBe(404);
+    });
+  });
+
+  describe('log', () => {
+    it('names who created, paused, resumed and canceled the job, in order', async () => {
+      const { api, userId } = await setupOwnerProject();
+      const [owner] = await db.select({ name: user.name }).from(user).where(eq(user.id, userId));
+      const created = (await jobs(api).post(validBody)).data!;
+      await entity(api, created.id).pause.post();
+      await entity(api, created.id).resume.post();
+      const canceled = await entity(api, created.id).cancel.post();
+
+      const res = await entity(api, created.id).log.get();
+      expect(res.status).toBe(200);
+      expect(
+        res.data!.lines.map(({ level, message, count }) => ({ level, message, count })),
+      ).toEqual(
+        ['Created', 'Paused', 'Resumed', 'Canceled'].map((action) => ({
+          level: 'info',
+          message: `${action} by ${owner!.name}`,
+          count: 1,
+        })),
+      );
+      expect(canceled.data!.log).toEqual({ lines: 4, warnings: 0, errors: 0 });
+    });
+
+    it('counts a line written again, and the warnings and errors on the job', async () => {
+      const { api } = await setupOwnerProject();
+      const created = (await jobs(api).post(validBody)).data!;
+      const leftOut = { level: 'warn' as const, message: 'Sprints were left out' };
+      await appendImportJobLog(created.id, [leftOut, { ...leftOut, count: 2 }]);
+      await appendImportJobLog(created.id, [{ level: 'error', message: 'Stopped' }]);
+
+      const log = (await entity(api, created.id).log.get()).data!;
+      expect(
+        log.lines.slice(1).map(({ level, message, count }) => ({ level, message, count })),
+      ).toEqual([
+        { level: 'warn', message: 'Sprints were left out', count: 3 },
+        { level: 'error', message: 'Stopped', count: 1 },
+      ]);
+      const job = (await entity(api, created.id).get()).data!;
+      expect(job.log).toEqual({ lines: 3, warnings: 1, errors: 1 });
+    });
+
+    it('answers 404 for an unknown job and 403 to a member without import_export', async () => {
+      const { api } = await setupOwnerProject();
+      const created = (await jobs(api).post(validBody)).data!;
+      const member = await addMember(api);
+
+      expect((await entity(api, 999999).log.get()).status).toBe(404);
+      expect((await entity(member, created.id).log.get()).status).toBe(403);
     });
   });
 
@@ -436,6 +505,114 @@ describe('import jobs', () => {
         ).status,
       ).toBe(403);
       expect((await jobs(member).post(linearBody)).status).toBe(403);
+    });
+  });
+
+  describe('trello', () => {
+    const trelloBody = {
+      source: 'trello' as const,
+      apiKey: 'trellokey1',
+      apiToken: 'ATTAtoken1',
+      boardId: 'board1',
+      archivedCards: 'archive' as const,
+    };
+
+    it('creates a pending Trello job and stores the matched members by email', async () => {
+      const owner = await signUpTestUser();
+      const api = authedApi(owner.cookie);
+      await createProject(api, { key: 'MKT', name: 'Marketing' });
+
+      const res = await jobs(api).post({
+        ...trelloBody,
+        memberMap: { member1: owner.userId, member2: '' },
+        stateOverrides: { list1: 'started' },
+      });
+
+      expect(res.status).toBe(201);
+      expect(res.data).toMatchObject({
+        source: 'trello',
+        phase: 'discover',
+        status: 'pending',
+        counts: zeroedCounts,
+      });
+      const [row] = await db.select().from(importJob).where(eq(importJob.id, res.data!.id));
+      expect(row!.config).toEqual({
+        boardId: 'board1',
+        archivedCards: 'archive',
+        memberEmails: { member1: owner.email },
+        unmatchedUserPolicy: 'unassigned',
+        stateOverrides: { list1: 'started' },
+      });
+      const credential = decryptSecret({
+        ciphertext: row!.credentialCiphertext!,
+        iv: row!.credentialIv!,
+        authTag: row!.credentialAuthTag!,
+      });
+      expect(JSON.parse(credential)).toEqual({ apiKey: 'trellokey1', token: 'ATTAtoken1' });
+    });
+
+    it('stores no members when none are matched', async () => {
+      const { api } = await setupOwnerProject();
+      const res = await jobs(api).post({ ...trelloBody, archivedCards: 'skip' as const });
+      expect(res.status).toBe(201);
+      const [row] = await db.select().from(importJob).where(eq(importJob.id, res.data!.id));
+      expect(row!.config).toEqual({
+        boardId: 'board1',
+        archivedCards: 'skip',
+        unmatchedUserPolicy: 'unassigned',
+      });
+    });
+
+    it('refuses to match a Trello member with someone outside the project', async () => {
+      const { api } = await setupOwnerProject();
+      const outsider = await signUpTestUser();
+      const res = await jobs(api).post({ ...trelloBody, memberMap: { member1: outsider.userId } });
+      expect(res.status).toBe(400);
+    });
+
+    it.each([
+      ['a missing archivedCards', { archivedCards: undefined }],
+      ['an unknown archivedCards', { archivedCards: 'keep' }],
+      ['a blank boardId', { boardId: '  ' }],
+      ['a key that would break the header', { apiKey: 'key", oauth_token="x' }],
+      ['a blank token', { apiToken: ' ' }],
+    ])('rejects %s', async (_case, change) => {
+      const { api } = await setupOwnerProject();
+      const res = await jobs(api).post({ ...trelloBody, ...change } as never);
+      expect(res.status).toBe(400);
+    });
+
+    it('rejects a missing or malformed field on the Trello endpoints before calling Trello', async () => {
+      const { api } = await setupOwnerProject();
+      expect((await jobs(api)['trello-test-connection'].post({} as never)).status).toBe(400);
+      expect(
+        (await jobs(api)['trello-test-connection'].post({ apiKey: 'key"', apiToken: 'token' }))
+          .status,
+      ).toBe(400);
+      expect(
+        (await jobs(api)['trello-preview'].post({ apiKey: 'key', apiToken: 'token' } as never))
+          .status,
+      ).toBe(400);
+      expect(
+        (
+          await jobs(api)['trello-preview'].post({
+            apiKey: 'key',
+            apiToken: 'token',
+            boardId: '../x',
+          })
+        ).status,
+      ).toBe(400);
+    });
+
+    it('denies a member whose role lacks the import_export permission', async () => {
+      const { api } = await setupOwnerProject();
+      const member = await addMember(api);
+      const credential = { apiKey: 'trellokey1', apiToken: 'ATTAtoken1' };
+      expect((await jobs(member)['trello-test-connection'].post(credential)).status).toBe(403);
+      expect(
+        (await jobs(member)['trello-preview'].post({ ...credential, boardId: 'board1' })).status,
+      ).toBe(403);
+      expect((await jobs(member).post(trelloBody)).status).toBe(403);
     });
   });
 

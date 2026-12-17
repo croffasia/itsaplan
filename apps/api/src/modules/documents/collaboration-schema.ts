@@ -35,6 +35,13 @@ const nodes: Record<string, NodeSpec> = {
   taskItem: { content: 'paragraph block*', defining: true, attrs: { checked: { default: false } } },
   horizontalRule: { group: 'block', attrs: block },
   hardBreak: { group: 'inline', inline: true, selectable: false },
+  mention: {
+    group: 'inline',
+    inline: true,
+    atom: true,
+    selectable: false,
+    attrs: { username: { default: '' } },
+  },
   codeBlock: {
     group: 'block',
     content: 'text*',
@@ -53,7 +60,14 @@ const nodes: Record<string, NodeSpec> = {
       title: { default: null },
       width: { default: null },
       style: { default: null },
+      href: { default: null },
     },
+  },
+  documentBlock: {
+    group: 'block',
+    atom: true,
+    draggable: true,
+    attrs: { ...block, kind: { default: '' }, ref: { default: '' } },
   },
   table: { group: 'block', content: 'tableRow+', isolating: true, attrs: block },
   tableRow: { content: '(tableCell | tableHeader)*' },

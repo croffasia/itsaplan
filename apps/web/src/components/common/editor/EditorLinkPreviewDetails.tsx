@@ -1,5 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { colorDot } from '@/components/common/fields/colorDot';
+import { calendarSystem } from '@/utils/dates';
 import { byKey } from '@/utils/messageKey';
 import type { ResolvedLinkPreview } from './resolveLinkPreview';
 
@@ -21,6 +22,7 @@ export default function EditorLinkPreviewDetails({ preview }: { preview: Resolve
         <p>{t('previewNoteCount', { count: preview.noteCount })}</p>
       )}
       {preview.layout && <p>{byKey(display)(`layouts.${preview.layout}`)}</p>}
+      {preview.filtersMatchAny && <p>{filters('match.any')}</p>}
       {preview.filters?.map((filter, index) => (
         <p key={index} className="line-clamp-2" dir="auto">
           {filter.label ||
@@ -40,7 +42,11 @@ export default function EditorLinkPreviewDetails({ preview }: { preview: Resolve
       ))}
       {preview.filters?.length === 0 && <p>{t('previewAllWorkItems')}</p>}
       {updated && Number.isFinite(updated.getTime()) && (
-        <p>{t('previewUpdated', { date: format.dateTime(updated, { dateStyle: 'medium' }) })}</p>
+        <p>
+          {t('previewUpdated', {
+            date: format.dateTime(updated, { dateStyle: 'medium', calendar: calendarSystem() }),
+          })}
+        </p>
       )}
     </div>
   );

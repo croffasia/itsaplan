@@ -8,6 +8,8 @@
   "closedSubtitle": "Esta invitación ya ha sido {status, select, accepted {aceptada} rejected {rechazada} other {cerrada}}",
   "expiredTitle": "Invitación caducada",
   "expiredSubtitle": "Pide a quien te invitó que te envíe una nueva",
+  "lockedTitle": "Este espacio de trabajo está bloqueado",
+  "lockedSubtitle": "Podrás unirte cuando se desbloquee",
   "brandSubtitle": "Te han invitado a colaborar.",
   "teamLabel": "Equipo",
   "projectLabel": "Proyecto",
@@ -36,7 +38,37 @@
   "switchToRegister": "Crear una",
   "existingAccountNotice": "Este correo ya tiene una cuenta. Inicia sesión con tu contraseña.",
   "passwordsDoNotMatch": "Las contraseñas no coinciden.",
-  "genericError": "Algo ha salido mal. Por favor, inténtalo otra vez.",
   "registerFailed": "No se ha podido crear tu cuenta.",
-  "signInFailed": "No se ha podido iniciar tu sesión."
+  "signInFailed": "No se ha podido iniciar tu sesión.",
+  "received": {
+    "title": "Your invitations",
+    "description": "Review an invitation to see the team, project and role before joining.",
+    "review": "Review invitation",
+    "continue": "Continue without joining",
+    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
+    "retry": "Try again",
+    "loading": "Loading invitations…",
+    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
+    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
+    "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "Tu cuenta está lista",
+    "description": "Marca las invitaciones que aceptas y los espacios de trabajo a los que quieres unirte y continúa.",
+    "workspaces": "Espacios de trabajo",
+    "search": "Buscar un espacio de trabajo por nombre",
+    "noMatches": "Ningún espacio de trabajo tiene este nombre.",
+    "askToJoin": "Solicitar acceso",
+    "askLabel": "Pedir a {name} que te añada",
+    "requested": "Solicitado",
+    "acceptInvite": "Aceptar la invitación a {name}",
+    "inviteFrom": "de {name}",
+    "inviteTeamFrom": "{team}, de {name}",
+    "unverified": "Las invitaciones enviadas a tu correo aparecerán aquí cuando lo confirmes. El enlace de un correo de invitación ya funciona.",
+    "continue": "Continuar",
+    "loading": "Cargando…",
+    "loadFailed": "No se ha podido cargar la lista.",
+    "retry": "Reintentar",
+    "anotherAccount": "Usar otra cuenta"
+  }
 }

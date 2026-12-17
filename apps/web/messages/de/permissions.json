@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "Arbeitselemente",
     "initiatives": "Initiativen",
+    "global_initiatives": "Globale Initiativen",
     "cycles": "Zyklen",
+    "team_cycles": "Teamzyklen",
     "dashboards": "Übersichten",
     "documents": "Dokumente",
     "views": "Arbeitselement-Ansichten",
@@ -14,6 +16,7 @@
     "issue_types": "Vorgangstypen",
     "labels": "Labels",
     "ai_agents": "KI-Agenten",
+    "agent_schedules": "Agentenzeitpläne",
     "integrations": "Integrationen",
     "agent_skills": "Agentenfähigkeiten",
     "agent_tools": "Agentenwerkzeuge",
@@ -24,7 +27,7 @@
     "actions": "Aktionen",
     "webhooks": "Webhooks",
     "repositories": "Repositories",
-    "note_boards": "Notiz-Boards",
+    "note_boards": "Notiz-Canvases",
     "import_export": "Import/Export",
     "danger_zone": "Gefahrenbereich"
   },
@@ -49,5 +52,21 @@
   "allowed": "erlaubt",
   "notAllowed": "nicht erlaubt",
   "accessHeading": "Zugriff auf dieses Projekt",
-  "joined": "beitgetreten {date}"
+  "joined": "beitgetreten {date}",
+  "editor": {
+    "titleEdit": "Rolle bearbeiten",
+    "titleNew": "Neue Rolle",
+    "namePlaceholder": "z. B. Beitragender",
+    "toggleActionAll": "{action} für alle Ressourcen umschalten",
+    "toggleGroupAll": "Alle Berechtigungen der Gruppe {group} umschalten",
+    "toggleActionGroup": "{action} für {group} umschalten",
+    "cellAria": "{resource}: {action}",
+    "saveRole": "Rolle speichern",
+    "createRole": "Rolle erstellen"
+  },
+  "gaps": {
+    "title": "Berechtigungen in falscher Reihenfolge",
+    "description": "Jede Berechtigung erfordert alle vorherigen in ihrer Zeile. Korrigieren Sie die markierten Zeilen, um die Rolle zu speichern.",
+    "hint": "Einige Berechtigungen stehen in falscher Reihenfolge. Bearbeiten Sie die Rolle, um sie zu korrigieren."
+  }
 }

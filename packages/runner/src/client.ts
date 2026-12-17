@@ -5,12 +5,19 @@ import type { RunnerConfig } from './config';
 // only ever hands back that agent's work.
 
 export interface Run {
+  attempts: number;
+  traceEvents?: boolean;
   id: number;
-  trigger: 'mention' | 'delegation' | 'field' | 'schedule' | 'manual' | 'status' | 'event';
+  trigger: 'mention' | 'delegation' | 'field' | 'schedule' | 'manual' | 'status' | 'event' | 'api';
   prompt: string;
   systemPrompt: string;
   issueId: number | null;
   issueIdentifier: string | null;
+  // The session to resume for a run that continues its thread; absent from an older server.
+  sessionId?: string | null;
+  // Whether the server accepts reasoning events; absent from an older server, which
+  // refuses them.
+  thinkingEvents?: boolean;
 }
 
 // `prompt` carries the conversation so far framed into a task — unless `sessionId` is set,
@@ -75,8 +82,12 @@ export class Client {
     return body.run;
   }
 
-  async heartbeat(runId: number): Promise<void> {
-    await this.post(`/agent-runs/${runId}/heartbeat`);
+  // True when someone stopped the run: the server has no connection to this machine, so
+  // the stop is returned on the calls the runner already makes.
+  async heartbeat(runId: number, attempt?: number): Promise<boolean> {
+    return canceled(
+      await this.post(`/agent-runs/${runId}/heartbeat`, attempt == null ? undefined : { attempt }),
+    );
   }
 
   // `usage` is what the last model call of the run read and wrote. Left out where the
@@ -85,12 +96,31 @@ export class Client {
     runId: number,
     result: {
       status: 'success' | 'failed';
+      attempt?: number;
       output?: string;
       error?: string;
       usage?: ContextUsage | null;
+      sessionId?: string;
     },
   ): Promise<void> {
     await this.post(`/agent-runs/${runId}/result`, result);
+  }
+
+  // True when someone stopped the run.
+  async runEvents(
+    run: Run,
+    offset: number,
+    events: AgUiEvent[],
+    sessionId?: string,
+  ): Promise<boolean> {
+    return canceled(
+      await this.post(`/agent-runs/${run.id}/events`, {
+        attempt: run.attempts,
+        offset,
+        events,
+        ...(sessionId && { sessionId }),
+      }),
+    );
   }
 
   async claimChat(): Promise<ChatMessage | null> {
@@ -126,8 +156,8 @@ export class Client {
   }
 }
 
-// An instance too old to know about stopping answers this with 204 and no body, which
-// reads the same way as an answer nobody stopped.
+// An instance too old to know about stopping answers this with 204 and no body, or with no
+// `canceled`, which reads the same way as work nobody stopped.
 async function canceled(res: Response): Promise<boolean> {
   const body = (await res.json().catch(() => ({}))) as { canceled?: boolean };
   return body.canceled === true;

@@ -1,6 +1,7 @@
 import { marked } from 'marked';
 import DOMPurify from 'isomorphic-dompurify';
 import JSZip from 'jszip';
+import { transliterate } from '@/utils/transliterate';
 
 export type DocumentExportFormat = 'markdown' | 'html';
 
@@ -59,11 +60,9 @@ function escapeHtml(value: string): string {
 }
 
 export function documentExportFilename(title: string, extension: DocumentExportFormat): string {
-  const base = title
-    .trim()
+  const base = transliterate(title)
     .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[^\p{Letter}\p{Number}]+/gu, '-')
+    .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 80);
   return `${base || 'untitled'}.${extension === 'markdown' ? 'md' : 'html'}`;
@@ -314,9 +313,9 @@ function extractExportReferences(body: string): Set<string> {
   return references;
 }
 
-// An asset of this document. The project segment is not compared: the stored URL can
-// name the project by its ref or, from before keys were per team, by the bare key,
-// and the document id alone already pins the asset.
+// An asset of this document. The project segment is optional and not compared: a page
+// outside a project has none, and the stored URL can name the project by its ref or, from
+// before keys were per team, by the bare key. The document id alone pins the asset.
 function protectedDocumentAssetUrl(
   reference: string,
   { documentId, base }: { documentId: number; base: URL },
@@ -329,7 +328,7 @@ function protectedDocumentAssetUrl(
   }
   if (url.origin !== base.origin || url.search || url.hash) return null;
   const expected = new RegExp(
-    `^/protected-media/projects/[^/]+/documents/${documentId}/assets/${PUBLIC_ID}/raw$`,
+    `^/protected-media/(?:projects/[^/]+/)?documents/${documentId}/assets/${PUBLIC_ID}/raw$`,
     'i',
   );
   return expected.test(url.pathname) ? url : null;

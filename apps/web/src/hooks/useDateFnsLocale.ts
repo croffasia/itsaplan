@@ -6,13 +6,17 @@ import {
   uk,
   ru,
   zhCN,
+  zhTW,
   ar,
+  faIR,
   fr,
   ptBR,
   id,
+  it,
   es,
   ko,
   de,
+  tr,
   type Locale as DateFnsLocale,
 } from 'date-fns/locale';
 
@@ -24,13 +28,17 @@ const LOCALES: Record<string, DateFnsLocale> = {
   uk,
   ru,
   'zh-CN': zhCN,
+  'zh-TW': zhTW,
   ar,
+  fa: faIR,
   fr,
   'pt-BR': ptBR,
   id,
+  it,
   'es-ES': es,
   ko,
   de,
+  tr,
 };
 
 export function useDateFnsLocale(): DateFnsLocale {

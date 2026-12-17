@@ -6,20 +6,20 @@ import type { CustomField } from '@/lib/api/endpoints/customFields';
 import { getProject } from '@/lib/api/endpoints/projects';
 import { qk } from '@/services/queryKeys';
 import { Switch } from '@/components/ui/switch';
-import { isMemberField } from '@/utils/memberFields';
+import { holdsMembers } from '@/utils/memberFields';
 import type { AgentFormValue } from '../../utils/agentForm';
 import { AgentDelayInput } from './AgentDelayInput';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import { useTranslations } from 'next-intl';
 
 // A member field an agent can be set into, with the project it belongs to: an agent
 // works in several projects of its team, and each has its own fields.
 type ProjectField = { field: CustomField; project: TeamProjectOption };
 
-// What starts a run: a mention in a comment, being made an issue's delegate, or being
-// set into a member custom field that holds agents. Every trigger but the mention
-// carries the wait before the run starts, so one field can start at once while
-// another leaves time to edit the issue.
+// What starts the agent: a message in the chat, a mention in a comment, being made an
+// issue's delegate, or being set into a member custom field that holds agents. The
+// delegation and the fields carry the wait before the run starts, so one field can start
+// at once while another leaves time to edit the issue.
 export default function AgentTriggersSection({
   open,
   onOpenChange,
@@ -47,12 +47,13 @@ export default function AgentTriggersSection({
   });
   const memberFields: ProjectField[] = scaffolds.flatMap((scaffold, index) =>
     (scaffold.data?.customFields ?? [])
-      .filter((field) => isMemberField(field) && field.memberScope !== 'humans')
+      .filter((field) => holdsMembers(field) && field.memberScope !== 'humans')
       .map((field) => ({ field, project: attached[index] })),
   );
 
+  const switches = [value.chatEnabled, value.triggerOnMention, value.triggerOnAssign];
   const enabled =
-    [value.triggerOnMention, value.triggerOnAssign].filter(Boolean).length +
+    switches.filter(Boolean).length +
     memberFields.filter((f) => value.fieldTriggers.some((tr) => tr.fieldId === f.field.id)).length;
 
   function toggleField(id: number, on: boolean) {
@@ -72,14 +73,21 @@ export default function AgentTriggersSection({
   }
 
   return (
-    <AgentFormSection
+    <TeamFormSection
       open={open}
       onOpenChange={onOpenChange}
       icon={Zap}
       title={t('triggers')}
       hint={t('triggersHint')}
-      headerRight={`${enabled} / ${2 + memberFields.length}`}
+      headerRight={`${enabled} / ${switches.length + memberFields.length}`}
     >
+      <label className="flex cursor-pointer items-center justify-between gap-2">
+        <span>
+          <span className="text-sm">{t('chat')}</span>
+          <span className="block text-xs text-muted-foreground">{t('chatHint')}</span>
+        </span>
+        <Switch checked={value.chatEnabled} onCheckedChange={(v) => onChange({ chatEnabled: v })} />
+      </label>
       <label className="flex cursor-pointer items-center justify-between gap-2">
         <span>
           <span className="text-sm">{t('onMention')}</span>
@@ -130,6 +138,6 @@ export default function AgentTriggersSection({
           </Fragment>
         );
       })}
-    </AgentFormSection>
+    </TeamFormSection>
   );
 }

@@ -2,13 +2,20 @@
   "placeholder": "Введіть команду або пошуковий запит…",
   "noResults": "Нічого не знайдено.",
   "issues": "Задачі",
+  "recentIssues": "Нещодавні задачі",
+  "initiatives": "Ініціативи",
+  "searchScope": "Область пошуку",
+  "scopeCurrent": "Цей проєкт",
+  "scopeAll": "Усі проєкти",
   "searching": "Пошук…",
   "selectAllIssues": "Вибрати всі задачі",
   "newIssue": "Нова задача",
   "newInitiative": "Нова ініціатива",
   "newProject": "Новий проєкт",
   "toggleChat": "Показати або сховати ШІ-чат",
+  "toggleRuns": "Показати або сховати запуски агентів",
   "board": "Дошка",
   "commands": "Команди",
-  "switchProject": "Змінити проєкт"
+  "switchProject": "Змінити проєкт",
+  "switchWorkspace": "Змінити воркспейс"
 }

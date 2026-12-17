@@ -3,6 +3,7 @@ import { db, projectColumn, projectSetting } from '@repo/db';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
 import { HttpError } from '#shared/lib';
+import { stateTypeOrder } from '#modules/columns/service';
 import { getProjectSetting } from '#shared/project-settings';
 
 // The shared secret a project hands to its repository host.
@@ -33,7 +34,7 @@ interface StoredGitSettings {
   // Written only by recordGitEvent.
   repositories?: GitRepository[];
   // Ring buffer of the last processed delivery ids (newest last, capped at
-  // RECENT_DELIVERIES_CAP). Written only by claimGitDelivery.
+  // RECENT_DELIVERIES_CAP). Written only by claimGitDelivery and releaseGitDelivery.
   recentDeliveries?: string[];
 }
 
@@ -46,6 +47,7 @@ export interface GitRepository {
 export interface GitSettings {
   enabled: boolean;
   webhookId: string;
+  payloadUrl: string;
   secret: string;
   onMergeColumnId: number | null;
   onOpenColumnId: number | null;
@@ -53,14 +55,30 @@ export interface GitSettings {
   repositories: GitRepository[];
 }
 
+// GIT_WEBHOOK_BASE_URL is the public origin for an instance whose API_URL is reachable
+// only from a private network.
+function webhookPayloadUrl(webhookId: string): string {
+  const base = process.env.GIT_WEBHOOK_BASE_URL || process.env.API_URL;
+  if (!base) throw new HttpError(500, 'API_URL is not configured');
+  return `${base.replace(/\/+$/, '')}/webhooks/git/${webhookId}`;
+}
+
 function toDto(stored: StoredGitSettings): GitSettings {
   const { recentDeliveries: _internal, ...rest } = stored;
   return {
     ...rest,
+    payloadUrl: webhookPayloadUrl(stored.webhookId),
     linkbackComments: stored.linkbackComments ?? true,
     secret: decryptSecret(stored.secret),
     repositories: stored.repositories ?? [],
   };
+}
+
+// While the integration is off, no repository event reaches the project and no change
+// goes back to a repository. A project starts with it off.
+export async function gitIntegrationEnabled(projectId: number): Promise<boolean> {
+  const stored = await getProjectSetting<StoredGitSettings>(projectId, GIT_SETTING_KEY);
+  return stored?.enabled ?? false;
 }
 
 // Reads the project's settings, creating a disabled config with a fresh
@@ -154,13 +172,14 @@ export async function findProjectByGitWebhookId(
 // enough; a replay also requires the project's secret.
 const RECENT_DELIVERIES_CAP = 50;
 
+const recentDeliveryIds = sql`COALESCE(${projectSetting.value}->'recentDeliveries', '[]'::jsonb)`;
+
 // Claims a delivery id for processing by appending it to the recentDeliveries
 // ring buffer. Returns false when the id is already in the buffer (a replay or a
 // redelivery), in which case the caller must not act on it again. Check and
 // append are one UPDATE, so two concurrent claims of the same id cannot both
 // win.
 export async function claimGitDelivery(projectId: number, deliveryId: string): Promise<boolean> {
-  const recent = sql`COALESCE(${projectSetting.value}->'recentDeliveries', '[]'::jsonb)`;
   const claimed = await db
     .update(projectSetting)
     .set({
@@ -168,7 +187,7 @@ export async function claimGitDelivery(projectId: number, deliveryId: string): P
         SELECT COALESCE(jsonb_agg(elem ORDER BY ord), '[]'::jsonb)
         FROM (
           SELECT elem, ord
-          FROM jsonb_array_elements(${recent} || to_jsonb(${deliveryId}::text)) WITH ORDINALITY AS t(elem, ord)
+          FROM jsonb_array_elements(${recentDeliveryIds} || to_jsonb(${deliveryId}::text)) WITH ORDINALITY AS t(elem, ord)
           ORDER BY ord DESC
           LIMIT ${RECENT_DELIVERIES_CAP}
         ) latest
@@ -179,11 +198,23 @@ export async function claimGitDelivery(projectId: number, deliveryId: string): P
       and(
         eq(projectSetting.projectId, projectId),
         eq(projectSetting.key, GIT_SETTING_KEY),
-        sql`NOT (${recent} ? ${deliveryId}::text)`,
+        sql`NOT (${recentDeliveryIds} ? ${deliveryId}::text)`,
       ),
     )
     .returning({ projectId: projectSetting.projectId });
   return claimed.length > 0;
+}
+
+// Removes a claimed delivery id after its processing failed, so the provider's
+// redelivery of it is processed instead of being answered as a duplicate.
+export async function releaseGitDelivery(projectId: number, deliveryId: string): Promise<void> {
+  await db
+    .update(projectSetting)
+    .set({
+      value: sql`jsonb_set(${projectSetting.value}, '{recentDeliveries}', ${recentDeliveryIds} - ${deliveryId}::text)`,
+      updatedAt: sql`now()`,
+    })
+    .where(and(eq(projectSetting.projectId, projectId), eq(projectSetting.key, GIT_SETTING_KEY)));
 }
 
 // How many repositories the list keeps. A project delivering from more than this
@@ -219,7 +250,7 @@ export async function recordGitEvent(
     .where(and(eq(projectSetting.projectId, projectId), eq(projectSetting.key, GIT_SETTING_KEY)));
 }
 
-async function assertProjectColumn(
+export async function assertProjectColumn(
   projectId: number,
   columnId: number | null | undefined,
 ): Promise<void> {
@@ -231,15 +262,31 @@ async function assertProjectColumn(
   if (!rows[0]) throw new HttpError(400, 'Unknown column');
 }
 
-// The project's first completed-type column — the default close target.
-export async function firstCompletedColumnId(projectId: number): Promise<number | null> {
+// The project's first column, or its first column of the given state type.
+export async function firstColumnId(projectId: number, stateType?: string): Promise<number | null> {
   const rows = await db
     .select({ id: projectColumn.id })
     .from(projectColumn)
-    .where(and(eq(projectColumn.projectId, projectId), eq(projectColumn.stateType, 'completed')))
+    .where(
+      and(
+        eq(projectColumn.projectId, projectId),
+        stateType ? eq(projectColumn.stateType, stateType) : undefined,
+      ),
+    )
     .orderBy(asc(projectColumn.position))
     .limit(1);
   return rows[0]?.id ?? null;
+}
+
+// The given columns as the board shows them, left to right: by state type, then by position.
+export async function columnsInBoardOrder(
+  columnIds: number[],
+): Promise<{ id: number; stateType: string }[]> {
+  return db
+    .select({ id: projectColumn.id, stateType: projectColumn.stateType })
+    .from(projectColumn)
+    .where(inArray(projectColumn.id, columnIds))
+    .orderBy(stateTypeOrder(projectColumn.stateType), asc(projectColumn.position));
 }
 
 // The stateType of each existing column among the given ids. A deleted column is

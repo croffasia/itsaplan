@@ -14,9 +14,11 @@ import type { SaveStatus } from '../hooks/useCanvasAutosave';
 export default function NoteCanvasTitle({
   board,
   saveStatus,
+  showName,
 }: {
   board: NoteBoard;
   saveStatus: SaveStatus;
+  showName: boolean;
 }) {
   const { project } = useShell();
   const t = useTranslations('notes');
@@ -36,15 +38,19 @@ export default function NoteCanvasTitle({
 
   return (
     <div className="absolute start-3 top-3 z-10 flex items-center gap-2">
-      {creator && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Avatar name={creator.name} image={creator.image} />
-          </TooltipTrigger>
-          <TooltipContent>{t('createdBy', { name: creator.name })}</TooltipContent>
-        </Tooltip>
+      {showName && (
+        <>
+          {creator && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Avatar name={creator.name} image={creator.image} />
+              </TooltipTrigger>
+              <TooltipContent>{t('createdBy', { name: creator.name })}</TooltipContent>
+            </Tooltip>
+          )}
+          <span className="text-sm leading-none font-medium text-foreground">{board.name}</span>
+        </>
       )}
-      <span className="text-sm leading-none font-medium text-foreground">{board.name}</span>
       {showStatus && (
         <span
           className={cn(

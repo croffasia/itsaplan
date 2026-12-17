@@ -2,13 +2,16 @@
   "account": {
     "profile": "Profil",
     "preferences": "Preferensi",
+    "notifications": "Notifikasi",
     "accounts": "Akun",
     "security": "Keamanan",
-    "api-keys": "Kunci API"
+    "api-keys": "Kunci API",
+    "invitations": "Undangan"
   },
   "godGroups": {
     "management": "Manajemen",
-    "instance": "Instance"
+    "instance": "Instance",
+    "security": "Keamanan"
   },
   "god": {
     "users": {
@@ -23,25 +26,45 @@
       "label": "Proyek",
       "description": "Setiap proyek di instance ini: apa yang dimuatnya, waktu aktif terakhir, dan siapa yang dapat mengaksesnya."
     },
+    "roles": {
+      "label": "Peran sistem",
+      "description": "Peran bawaan yang tersedia untuk setiap tim di instance ini."
+    },
     "general": {
       "label": "Umum",
-      "description": "Workspace pribadi, pengaturan bawaan untuk proyek baru, dan trace agen."
+      "description": "Pengaturan yang berlaku untuk semua workspace di instance ini."
     },
     "authentication": {
       "label": "Autentikasi",
-      "description": "Siapa yang boleh mendaftar di instance ini, cara akun dikonfirmasi, dan penyedia yang digunakan untuk masuk."
+      "description": "Siapa yang bisa mendaftar, cara orang masuk, dan batas permintaan."
     },
     "hotkeys": {
       "label": "Pintasan keyboard",
-      "description": "Tombol yang terikat ke setiap perintah untuk semua orang di instance ini. Setiap orang dapat mengatur ulang pintasan untuk akun mereka sendiri di preferensi."
+      "description": "Bawaan untuk semua orang. Setiap orang dapat mengubahnya di Preferensi."
     },
     "storage": {
       "label": "Penyimpanan",
       "description": "Batas unggahan pengguna: ukuran file tunggal, jenis lampiran yang diterima, dan ruang penyimpanan untuk setiap proyek."
     },
+    "jobs": {
+      "label": "Tugas latar belakang",
+      "description": "Seberapa sering tugas latar belakang berjalan dan dicoba ulang. Perubahan berlaku tanpa restart."
+    },
+    "email-templates": {
+      "label": "Template email",
+      "description": "Kelola template email sistem."
+    },
     "telegram": {
       "label": "Telegram",
       "description": "Bot yang dihubungkan pengguna ke akun Telegram mereka, dan bot yang mengirimkan notifikasi Telegram untuk proyek yang tidak menetapkan bot sendiri."
+    },
+    "slack": {
+      "label": "Slack",
+      "description": "Mengirim notifikasi sebagai pesan langsung Slack."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Mengirim notifikasi sebagai pesan langsung Discord."
     },
     "email": {
       "label": "Penyedia email",
@@ -54,6 +77,10 @@
     "scim": {
       "label": "SCIM",
       "description": "Izinkan penyedia identitas membuat, memperbarui, dan menonaktifkan akun di instance ini, serta memberikan akses proyek melalui grupnya."
+    },
+    "audit-log": {
+      "label": "Log audit",
+      "description": "Siapa melakukan apa di instance ini, kapan, dan dari mana."
     }
   },
   "settings": {
@@ -93,21 +120,176 @@
       "label": "Jadwal",
       "description": "Jalankan tugas agen dengan jadwal berulang."
     },
+    "workflows": {
+      "label": "Alur",
+      "description": "Agen yang saling meneruskan pekerjaan."
+    },
     "webhooks": {
       "label": "Webhook",
       "description": "Kirim peristiwa proyek ke URL eksternal, ditandatangani dengan rahasia per-webhook."
     },
+    "forms": {
+      "label": "Permintaan",
+      "description": "Cara orang di luar tim mengirim permintaan ke proyek."
+    },
     "git": {
       "label": "Repositori",
-      "description": "Tutup issue saat pull request digabungkan di GitHub, GitLab, Gitea, Forgejo, atau Bitbucket."
+      "description": "Tutup issue saat pull request-nya digabungkan, dan sinkronkan issue repositori ke papan."
     },
     "import-export": {
       "label": "Impor/Ekspor",
-      "description": "Impor issue, komentar, dan label dari instans Plane self-hosted, atau ekspor data proyek ini sebagai JSON."
+      "description": "Impor issue dari tracker lain, atau ekspor data proyek ini sebagai JSON."
     },
     "ai-agents": {
       "label": "Agen AI",
       "description": "Agen AI yang bekerja dalam proyek ini."
+    }
+  },
+  "previews": {
+    "available": "Tersedia di It's a Plan Pro.",
+    "dashboard": {
+      "title": "Dasbor",
+      "description": "Aktivitas tim dan proyek di workspace ini.",
+      "summary": {
+        "teams": "Tim",
+        "projects": "Proyek",
+        "people": "Orang",
+        "agents": "Agen AI",
+        "openIssues": "Issue terbuka",
+        "storage": "Penyimpanan"
+      },
+      "blocks": {
+        "agents": "Agen AI",
+        "schedules": "Eksekusi terjadwal",
+        "time": "Waktu dicatat",
+        "flow": "Arus issue",
+        "projects": "Proyek aktif",
+        "teams": "Tim aktif"
+      }
+    },
+    "agentBudgets": {
+      "title": "Anggaran AI",
+      "description": "Batas pengeluaran agen untuk model.",
+      "workspace": "Seluruh ruang kerja",
+      "figures": {
+        "spent": "Terpakai",
+        "limit": "Batas",
+        "left": "Sisa",
+        "forecast": "Perkiraan hingga akhir periode"
+      },
+      "list": "Anggaran",
+      "columns": {
+        "budget": "Anggaran",
+        "spent": "Terpakai"
+      }
+    },
+    "auditLog": {
+      "title": "Log audit",
+      "description": "Siapa melakukan apa di workspace ini, tim dan proyeknya, serta kapan orang-orangnya masuk.",
+      "columns": {
+        "time": "Waktu",
+        "actor": "Siapa",
+        "action": "Tindakan",
+        "where": "Di mana",
+        "from": "Asal"
+      }
+    },
+    "emailDomains": {
+      "title": "Domain email",
+      "description": "Pilih domain email yang bisa bergabung ke workspace ini.",
+      "label": "Domain email yang diizinkan",
+      "hint": "Hanya alamat di domain ini yang bisa diundang atau ditambahkan lewat SCIM, dan orang yang diundang bisa mendaftar dengannya. Kosongkan untuk memakai domain instance. Anggota saat ini tetap punya akses."
+    },
+    "sso": {
+      "title": "Single sign-on",
+      "description": "Izinkan orang di workspace ini masuk dengan penyedia identitas perusahaan Anda.",
+      "provider": "Penyedia identitas",
+      "providerHint": "Masukkan data dari penyedia identitas Anda, lalu tambahkan alamat di bawah ke penyedia itu.",
+      "fields": {
+        "domains": "Domain email",
+        "entryPoint": "URL masuk",
+        "entityId": "Entity ID penyedia",
+        "certificate": "Sertifikat penandatanganan",
+        "acsUrl": "URL ACS",
+        "spEntityId": "Entity ID dan metadata"
+      }
+    },
+    "forms": {
+      "channels": "Kanal",
+      "channelsHint": "Formulir di tautan atau di situs Anda, atau API.",
+      "queueHint": "Halaman proyek untuk membalas permintaan dan menjadikannya issue.",
+      "queueTabs": {
+        "queued": "Menunggu",
+        "snoozed": "Ditunda",
+        "decided": "Diputuskan"
+      },
+      "dock": {
+        "reply": "Balas",
+        "accept": "Terima",
+        "merge": "Gabungkan",
+        "decline": "Tolak",
+        "snooze": "Tunda"
+      },
+      "name": "Nama Anda",
+      "email": "Email"
+    },
+    "workflows": {
+      "steps": "Langkah",
+      "sendBack": "Kembalikan",
+      "runs": "Riwayat jalan",
+      "runningNow": "Sedang berjalan",
+      "history": "Riwayat",
+      "costSoFar": "Biaya sejauh ini",
+      "tokensSoFar": "Token sejauh ini",
+      "agentRuns": "Jalan agen",
+      "tokens": "Token",
+      "cost": "Biaya",
+      "took": "Durasi",
+      "got": "Yang diterima",
+      "returned": "Yang dikembalikan",
+      "task": "Tugas",
+      "notes": "Catatan pengembalian",
+      "done": "Selesai",
+      "round": "Putaran",
+      "fullLog": "Log lengkap"
+    },
+    "portal": {
+      "title": "Portal",
+      "description": "Halaman tempat orang mengirim permintaan ke proyek ruang kerja ini dan mengikutinya.",
+      "general": "Umum",
+      "forms": "Formulir publik",
+      "formsHint": "Proyek di ruang kerja ini bisa menerbitkan formulir yang diisi siapa saja yang punya tautan. Jika dimatikan, formulir dan portalnya tidak lagi terbuka dan bagian Permintaan hilang dari pengaturan proyek; tidak ada yang dihapus.",
+      "name": "Nama",
+      "nameHint": "Yang dilihat orang di portal dan emailnya sebagai pengganti nama ruang kerja. Kosong menampilkan nama ruang kerja.",
+      "address": "Alamat",
+      "addressHint": "Portal dibuka di alamat ini. Sebelum Anda menetapkannya, portal dibuka dengan nomor ruang kerja.",
+      "link": "Tautan portal",
+      "logo": "Logo",
+      "logoHint": "Ditampilkan di portal dan formulir sebagai pengganti nama portal. Satu logo berlaku untuk kedua tema.",
+      "light": "Tema terang",
+      "dark": "Tema gelap"
+    },
+    "documentTemplates": {
+      "title": "Templat",
+      "description": "Templat halaman dan blok yang bisa menjadi titik awal setiap proyek di workspace. Hanya pemilik dan pengelola workspace yang melihat halaman ini.",
+      "pages": "Templat halaman",
+      "pagesPlans": "Di It's a Plan Pro pada paket Team dan Pro, serta di semua paket It's a Plan Cloud.",
+      "blocks": "Blok",
+      "blocksPlans": "Di It's a Plan Pro pada paket Pro, serta pada paket Business di It's a Plan Cloud.",
+      "columns": {
+        "name": "Nama",
+        "offeredIn": "Tersedia di",
+        "updatedBy": "Diubah oleh",
+        "updated": "Diubah"
+      },
+      "samples": {
+        "meeting": "Catatan rapat",
+        "brief": "Ringkasan proyek",
+        "postmortem": "Postmortem insiden",
+        "decision": "Catatan keputusan",
+        "risks": "Risiko dan mitigasi",
+        "checklist": "Daftar periksa rilis"
+      }
     }
   }
 }

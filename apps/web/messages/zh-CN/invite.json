@@ -8,6 +8,8 @@
   "closedSubtitle": "此邀请已{status, select, accepted {接受} rejected {拒绝} other {关闭}}",
   "expiredTitle": "邀请已过期",
   "expiredSubtitle": "请让邀请你的人重新发送",
+  "lockedTitle": "此工作区已锁定",
+  "lockedSubtitle": "解锁后即可加入",
   "brandSubtitle": "有人邀请你一起协作。",
   "teamLabel": "团队",
   "projectLabel": "项目",
@@ -36,7 +38,37 @@
   "switchToRegister": "创建账户",
   "existingAccountNotice": "此邮箱已有账户，请使用密码登录。",
   "passwordsDoNotMatch": "两次输入的密码不一致。",
-  "genericError": "出现错误，请重试。",
   "registerFailed": "无法创建账户。",
-  "signInFailed": "无法登录。"
+  "signInFailed": "无法登录。",
+  "received": {
+    "title": "Your invitations",
+    "description": "Review an invitation to see the team, project and role before joining.",
+    "review": "Review invitation",
+    "continue": "Continue without joining",
+    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
+    "retry": "Try again",
+    "loading": "Loading invitations…",
+    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
+    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
+    "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "你的账号已就绪",
+    "description": "勾选要接受的邀请和要申请加入的工作区，然后继续。",
+    "workspaces": "工作区",
+    "search": "按名称查找工作区",
+    "noMatches": "没有这个名称的工作区。",
+    "askToJoin": "申请加入",
+    "askLabel": "请 {name} 添加你",
+    "requested": "已申请",
+    "acceptInvite": "接受加入 {name} 的邀请",
+    "inviteFrom": "来自 {name}",
+    "inviteTeamFrom": "{team}，来自 {name}",
+    "unverified": "发到你邮箱的邀请会在邮箱验证后显示在这里。邀请邮件中的链接现在就能用。",
+    "continue": "继续",
+    "loading": "加载中…",
+    "loadFailed": "无法加载列表。",
+    "retry": "重试",
+    "anotherAccount": "使用其他账号"
+  }
 }

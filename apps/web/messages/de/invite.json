@@ -8,6 +8,8 @@
   "closedSubtitle": "Diese Einladung wurde bereits {status, select, accepted {angenommen} rejected {abgelehnt} other {geschlossen}}",
   "expiredTitle": "Einladung abgelaufen",
   "expiredSubtitle": "Bitten Sie die Person, die Sie eingeladen hat, eine neue zu senden",
+  "lockedTitle": "Dieser Workspace ist gesperrt",
+  "lockedSubtitle": "Sie können beitreten, sobald er entsperrt ist",
   "brandSubtitle": "Sie wurden zur Zusammenarbeit eingeladen.",
   "teamLabel": "Team",
   "projectLabel": "Projekt",
@@ -36,7 +38,37 @@
   "switchToRegister": "Erstellen",
   "existingAccountNotice": "Für diese E-Mail existiert bereits ein Konto. Melden Sie sich mit Ihrem Passwort an.",
   "passwordsDoNotMatch": "Passwörter stimmen nicht überein.",
-  "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
   "registerFailed": "Ihr Konto konnte nicht erstellt werden.",
-  "signInFailed": "Sie konnten nicht angemeldet werden."
+  "signInFailed": "Sie konnten nicht angemeldet werden.",
+  "received": {
+    "title": "Ihre Einladungen",
+    "description": "Prüfen Sie eine Einladung, um Team, Projekt und Rolle vor dem Beitritt zu sehen.",
+    "review": "Einladung prüfen",
+    "continue": "Ohne Beitritt fortfahren",
+    "loadFailed": "Einladungen konnten nicht geladen werden. Versuchen Sie es erneut oder fahren Sie ohne Beitritt fort.",
+    "retry": "Erneut versuchen",
+    "loading": "Einladungen werden geladen…",
+    "empty": "Keine ausstehenden Einladungen. Neue Einladungen an Ihre bestätigte E-Mail-Adresse erscheinen hier.",
+    "verifyRequired": "Bestätigen Sie Ihre E-Mail-Adresse, damit Einladungen automatisch gefunden werden. Einen Einladungslink, den Sie erhalten haben, können Sie trotzdem öffnen.",
+    "loadFailedAccount": "Einladungen konnten nicht geladen werden. Versuchen Sie es erneut."
+  },
+  "start": {
+    "title": "Ihr Konto ist bereit",
+    "description": "Haken Sie die Einladungen an, die Sie annehmen möchten, und die Workspaces, die Sie anfragen möchten. Fahren Sie dann fort.",
+    "workspaces": "Workspaces",
+    "search": "Workspace nach Namen suchen",
+    "noMatches": "Kein Workspace hat diesen Namen.",
+    "askToJoin": "Beitritt anfragen",
+    "askLabel": "Beitritt zu {name} anfragen",
+    "requested": "Angefragt",
+    "acceptInvite": "Einladung zu {name} annehmen",
+    "inviteFrom": "von {name}",
+    "inviteTeamFrom": "{team}, von {name}",
+    "unverified": "Einladungen an Ihre E-Mail-Adresse erscheinen hier, sobald sie bestätigt ist. Ein Link aus einer Einladungs-E-Mail funktioniert schon jetzt.",
+    "continue": "Weiter",
+    "loading": "Wird geladen…",
+    "loadFailed": "Die Liste konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "anotherAccount": "Anderes Konto verwenden"
+  }
 }

@@ -10,11 +10,14 @@ import { useTranslations } from 'next-intl';
 import {
   type InviteTeamRole,
   listTeamInvites,
+  listInviteCandidates,
   createTeamInvite,
   renewTeamInvite,
+  sendTeamInviteEmail,
   deleteTeamInvite,
 } from '@/lib/api/endpoints/invites';
 import type { MemberKind, MemberListParams } from '@/lib/api/endpoints/members';
+import { getInviteSearch } from '@/lib/api/endpoints/settings';
 import {
   type TeamProjectListParams,
   type Team,
@@ -31,6 +34,8 @@ import {
   updateTeamProjectDefaults,
   createTeam,
   updateTeam,
+  uploadTeamAvatar,
+  removeTeamAvatar,
   setTeamMemberRole,
   removeTeamMember,
   deleteTeam,
@@ -44,6 +49,7 @@ import {
 } from '@/lib/api/endpoints/notificationSettings';
 import { DEFAULT_PAGE_SIZE } from '@/hooks/usePaging';
 import { qk } from '@/services/queryKeys';
+import { releaseCachedSlug } from '@/services/slugs.service';
 
 export function useTeamsQuery() {
   return useQuery({ queryKey: qk.teams, queryFn: () => listTeams() });
@@ -84,12 +90,13 @@ export function useTeamProjectsQuery(teamId: number, params: TeamProjectListPara
   });
 }
 
-// Every project the reader has in the team: the projects an agent is attached to,
-// and the MCP switches, both of which act on all of them rather than on a page.
-export function useTeamProjectOptionsQuery(teamId: number) {
+// Every project the reader has in the team, for the pickers and switches that act on all
+// of them rather than on a page. Null skips the request.
+export function useTeamProjectOptionsQuery(teamId: number | null) {
   return useQuery({
-    queryKey: qk.teamProjectOptions(teamId),
-    queryFn: () => listTeamProjectOptions(teamId),
+    queryKey: qk.teamProjectOptions(teamId ?? 0),
+    queryFn: () => listTeamProjectOptions(teamId!),
+    enabled: teamId != null,
   });
 }
 
@@ -148,11 +155,20 @@ export function useTeamProjectDefaultsQuery(teamId: number | null) {
   });
 }
 
+// Every write of one team's defaults shares this key, so each switch can wait on the others:
+// a write sends the whole list.
+export const teamProjectDefaultsMutationKey = (teamId: number) =>
+  ['team-project-defaults', teamId] as const;
+
 export function useUpdateTeamProjectDefaults(teamId: number) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: teamProjectDefaultsMutationKey(teamId),
     mutationFn: (defaultAgentIds: number[]) => updateTeamProjectDefaults(teamId, defaultAgentIds),
-    onSuccess: (defaults) => qc.setQueryData(qk.teamProjectDefaults(teamId), defaults),
+    onSuccess: (defaults) => {
+      qc.setQueryData(qk.teamProjectDefaults(teamId), defaults);
+      void qc.invalidateQueries({ queryKey: qk.workspaceAiAgents });
+    },
   });
 }
 
@@ -161,6 +177,7 @@ export function useCreateTeam() {
   return useMutation({
     mutationFn: (input: { name: string; slug: string; workspaceId: number }) => createTeam(input),
     onSuccess: (team) => {
+      if (team.slug) releaseCachedSlug(qc, team.slug);
       // Put the team in the cached list right away so the switcher shows it before
       // the refetch lands; it has no projects yet, so nothing else has to load.
       qc.setQueryData<Team[]>(qk.teams, (prev) => (prev ? [...prev, team] : [team]));
@@ -169,12 +186,35 @@ export function useCreateTeam() {
   });
 }
 
+// AvatarUpload runs these calls as its own mutations, which toast the result. The project
+// list carries the team's image for the marks drawn from a project.
+export function useTeamAvatar(teamId: number) {
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: qk.teams }),
+      qc.invalidateQueries({ queryKey: qk.team(teamId) }),
+      qc.invalidateQueries({ queryKey: qk.projects }),
+    ]);
+  return {
+    upload: async (file: File) => {
+      await uploadTeamAvatar(teamId, file);
+      await refresh();
+    },
+    remove: async () => {
+      await removeTeamAvatar(teamId);
+      await refresh();
+    },
+  };
+}
+
 export function useUpdateTeam() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { teamId: number; name?: string; slug?: string }) =>
       updateTeam(input.teamId, { name: input.name, slug: input.slug }),
     onSuccess: (team) => {
+      if (team.slug) releaseCachedSlug(qc, team.slug);
       // The caller moves to the new slug right away; a list still holding the old one
       // would not find the team on that path.
       qc.setQueryData<Team[]>(qk.teams, (prev) =>
@@ -183,8 +223,9 @@ export function useUpdateTeam() {
       void qc.invalidateQueries({ queryKey: qk.teams });
       void qc.invalidateQueries({ queryKey: qk.team(team.id) });
       // The project list carries the team's name, which the switcher groups by, and
-      // its ref, which every project path starts with.
+      // its ref, which every project path starts with. The favorites link by that ref.
       void qc.invalidateQueries({ queryKey: qk.projects });
+      void qc.invalidateQueries({ queryKey: qk.anyFavorites });
     },
   });
 }
@@ -256,14 +297,45 @@ export function useTeamInvitesQuery(teamId: number, enabled = true) {
   });
 }
 
+export function useInviteSearchQuery() {
+  return useQuery({ queryKey: qk.inviteSearch, queryFn: () => getInviteSearch() });
+}
+
+// The API answers only a search of at least 2 characters.
+export function useInviteCandidatesQuery(teamId: number, search: string) {
+  return useQuery({
+    queryKey: qk.inviteCandidates(teamId, search),
+    queryFn: () => listInviteCandidates(teamId, search),
+    enabled: search.length >= 2,
+    placeholderData: keepPreviousData,
+  });
+}
+
 // The invite dialog shows the reason under its address field, so this mutation opts
 // out of the global error toast.
 export function useCreateTeamInvite(teamId: number) {
+  const t = useTranslations('members.invites');
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { email: string; role: InviteTeamRole }) => createTeamInvite(teamId, input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.teamInvites(teamId) }),
+    onSuccess: (result) => {
+      qc.invalidateQueries({ queryKey: qk.teamInvites(teamId) });
+      if (result.emailQueued) toast.success(t('emailQueued'));
+      else if (result.emailFailed) toast.error(t('emailFailed'));
+      else toast.info(t('emailUnavailable'));
+    },
     meta: { suppressErrorToast: true },
+  });
+}
+
+export function useSendTeamInviteEmail(teamId: number) {
+  const t = useTranslations('members.invites');
+  return useMutation({
+    mutationFn: (inviteId: number) => sendTeamInviteEmail(teamId, inviteId),
+    onSuccess: (result) => {
+      if (result.emailQueued) toast.success(t('emailQueued'));
+      else toast.info(t('resendUnavailable'));
+    },
   });
 }
 
@@ -275,8 +347,7 @@ export function useRenewTeamInvite(teamId: number) {
     onSuccess: (result) => {
       qc.invalidateQueries({ queryKey: qk.teamInvites(teamId) });
       if (result.emailQueued) toast.success(t('renewed'));
-      // A team invite has no email of its own; only a project one is mailed.
-      else if (result.projectName == null) toast.info(t('renewedCopyLink'));
+      else if (result.emailFailed) toast.error(t('renewedEmailFailed'));
       else toast.info(t('renewedNoEmail'));
     },
   });

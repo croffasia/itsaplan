@@ -30,7 +30,8 @@ function applyOrder<T extends { id: number }>(rows: T[], orderedIds: number[]): 
 
 // The write-then-refresh mutations: the server owns the result, so the cache is
 // only invalidated. The feed is refreshed too, since these are the changes that
-// are logged to it.
+// are logged to it. Both kinds refresh the board as well: it carries the checklists
+// to check a move into a completed column.
 function useChecklistMutation<TVars extends { issueId: number }>(
   run: (vars: TVars) => Promise<unknown>,
 ) {
@@ -40,14 +41,15 @@ function useChecklistMutation<TVars extends { issueId: number }>(
     onSuccess: (_data, { issueId }) => {
       void qc.invalidateQueries({ queryKey: qk.issue(issueId) });
       void qc.invalidateQueries({ queryKey: qk.feed(issueId) });
+      void qc.invalidateQueries({ queryKey: qk.anyBoardIssues });
     },
   });
 }
 
 // The mutations that show their result before the server confirms it: the change
 // is written into the cached issue, rolled back if the request fails, and settled
-// by a refetch either way. None of them are logged to the feed, so only the issue
-// is invalidated.
+// by a refetch either way. None of them are logged to the feed, so it is not
+// refreshed.
 function useOptimisticChecklistMutation<TVars extends { issueId: number }>(
   run: (vars: TVars) => Promise<unknown>,
   change: (checklists: Checklist[], vars: TVars) => Checklist[],
@@ -72,6 +74,7 @@ function useOptimisticChecklistMutation<TVars extends { issueId: number }>(
     },
     onSettled: (_data, _err, { issueId }) => {
       void qc.invalidateQueries({ queryKey: qk.issue(issueId) });
+      void qc.invalidateQueries({ queryKey: qk.anyBoardIssues });
     },
   });
 }

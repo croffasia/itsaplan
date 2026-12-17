@@ -12,6 +12,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import { useThroughputQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 const SERIES_COLOR = { created: '#6366f1', closed: '#22c55e' };
 
@@ -38,8 +39,8 @@ export default function ThroughputWidget({
 
   function chart() {
     if (isLoading) return <Skeleton className="h-[180px] w-full" />;
-    if (chartData.length === 0) {
-      return <p className="py-10 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+    if (chartData.every((w) => w.created === 0 && w.closed === 0)) {
+      return <WidgetEmpty>{t('empty')}</WidgetEmpty>;
     }
     // Recharts draws to absolute SVG coordinates and does not read the document
     // direction, so a mirrored chart would put its axes and series out of step with
@@ -49,7 +50,7 @@ export default function ThroughputWidget({
         <BarChart data={chartData}>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} fontSize={11} />
-          <ChartTooltip content={<ChartTooltipContent />} />
+          <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent />} />
           <ChartLegend content={<ChartLegendContent />} />
           <Bar dataKey="created" fill="var(--color-created)" radius={3} />
           <Bar dataKey="closed" fill="var(--color-closed)" radius={3} />
@@ -59,7 +60,7 @@ export default function ThroughputWidget({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex h-full flex-col gap-3">
       <p className="text-xs text-muted-foreground">{t('lastWeeks', { weeks })}</p>
       {chart()}
     </div>

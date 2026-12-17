@@ -2,13 +2,20 @@
   "placeholder": "Type a command or search…",
   "noResults": "No results found.",
   "issues": "Issues",
+  "recentIssues": "Recent issues",
+  "initiatives": "Initiatives",
+  "searchScope": "Search scope",
+  "scopeCurrent": "This project",
+  "scopeAll": "All projects",
   "searching": "Searching…",
   "selectAllIssues": "Select all issues",
   "newIssue": "New issue",
   "newInitiative": "New initiative",
   "newProject": "New project",
   "toggleChat": "Show or hide the AI chat",
+  "toggleRuns": "Show or hide the agent runs",
   "board": "Board",
   "commands": "Commands",
-  "switchProject": "Switch project"
+  "switchProject": "Switch project",
+  "switchWorkspace": "Switch workspace"
 }

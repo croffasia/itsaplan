@@ -1,0 +1,19 @@
+{{- if and .Values.pro .Values.customTools.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "itsaplan.fullname" . }}-custom-tools
+  labels:
+    {{- include "itsaplan.labels" . | nindent 4 }}
+    app.kubernetes.io/component: custom-tools
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.customTools.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "itsaplan.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: custom-tools
+{{- end }}

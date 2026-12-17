@@ -12,11 +12,20 @@
   "saveChanges": "Änderungen speichern",
   "noWidgets": "Noch keine Widgets. Fügen Sie eines hinzu, um diese Übersicht aufzubauen.",
   "addWidget": "Widget hinzufügen",
-  "addWidgetTitle": "Widget hinzufügen",
-  "addWidgetDescription": "Wählen Sie ein Widget, das dieser Übersicht hinzugefügt werden soll.",
   "searchWidgets": "Widgets durchsuchen",
   "clearSearch": "Suche leeren",
-  "noWidgetMatches": "Kein Widget entspricht „{query}“.",
+  "noWidgetMatches": "Kein Widget entspricht „{query}“. Versuchen Sie ein anderes Wort oder leeren Sie die Suche.",
+  "noWidgetMatchesInGroup": "Kein Widget in dieser Gruppe entspricht „{query}“. Wählen Sie „Alle“, um jede Gruppe zu durchsuchen.",
+  "addPanel": {
+    "title": "Widgets hinzufügen",
+    "description": "Ziehen Sie ein Widget auf die Übersicht.",
+    "all": "Alle",
+    "groupFilter": "Widget-Gruppe",
+    "added": "{count, plural, one {Hinzugefügt} other {# hinzugefügt}}",
+    "status": "{count, plural, =0 {Noch nichts hinzugefügt} one {# Widget hinzugefügt} other {# Widgets hinzugefügt}}",
+    "undo": "Zuletzt hinzugefügtes entfernen",
+    "new": "Neu"
+  },
   "dragToMove": "Zum Verschieben ziehen",
   "widgetName": "Widget-Name",
   "widgetSettings": "Widget-Einstellungen",
@@ -24,58 +33,76 @@
   "removeWidget": "Widget entfernen",
   "lastDays": "Letzte {days} Tage",
   "showRows": "{count} anzeigen",
+  "currentCycle": "Aktueller Zyklus",
+  "noActiveCycle": "Kein aktiver Zyklus.",
+  "cycleEmpty": "Noch keine Vorgänge in diesem Zyklus.",
+  "cyclesOff": "Zyklen sind in diesem Projekt deaktiviert.",
   "widgetGroups": {
     "issues": "Vorgänge",
+    "cycles": "Zyklen",
     "agents": "KI-Agenten und Webhooks"
   },
   "widgets": {
     "stat": {
-      "label": "Zahl",
-      "description": "Anzahl der Vorgänge, die einem Filter entsprechen"
+      "label": "Anzahl der Vorgänge",
+      "description": "Anzahl der Vorgänge, die einem Filter entsprechen, zum Beispiel offene Bugs"
     },
     "recent_issues": {
       "label": "Neueste Vorgänge",
-      "description": "Neueste Vorgänge nach Erstellungs- oder Aktualisierungszeit"
+      "description": "Neueste oder zuletzt aktualisierte Vorgänge, die einem Filter entsprechen"
     },
     "activity_feed": {
       "label": "Aktivitätsfeed",
-      "description": "Projektweites Änderungsprotokoll, filterbar nach Akteur und Aktion"
+      "description": "Letzte Änderungen an Vorgängen und wer sie vorgenommen hat"
     },
     "pulse": {
       "label": "Puls",
-      "description": "GitHub-artige Heatmap der täglichen Aktivität"
+      "description": "Heatmap der Projektaktivität nach Stunde, Tag oder Woche"
     },
     "throughput": {
       "label": "Durchsatz",
-      "description": "Erstellte vs. geschlossene Vorgänge pro Woche"
+      "description": "Erstellte und geschlossene Vorgänge pro Woche"
     },
     "burnup": {
       "label": "Burnup",
-      "description": "Umfang, gestartete und abgeschlossene Vorgänge pro Tag mit voraussichtlichem Abschlussdatum"
+      "description": "Alle und abgeschlossene Vorgänge pro Tag mit voraussichtlichem Enddatum"
     },
     "breakdown": {
       "label": "Aufschlüsselung",
-      "description": "Vorgangszahlen nach Status, Priorität, Typ oder Zuständigem"
+      "description": "Vorgänge nach Status, Priorität, Typ, Zuständigem oder Delegiertem"
     },
     "agent_runs": {
       "label": "Agentenläufe",
-      "description": "Neueste KI-Agentenläufe mit ihrem Ergebnis"
+      "description": "Letzte Läufe und ihr Status, zum Beispiel fehlgeschlagen oder in der Warteschlange"
     },
     "agent_health": {
       "label": "Agentenzustand",
-      "description": "Erfolgsrate und Fehler von Agentenläufen über einen Zeitraum"
+      "description": "Erfolgsrate und fehlgeschlagene Läufe aller Agenten in einem gewählten Zeitraum"
     },
     "webhook_health": {
       "label": "Webhook-Zustand",
-      "description": "Webhook-Zustellungs-Ergebnisse und deaktivierte Endpunkte"
+      "description": "Zustellergebnisse und Endpunkte, die nach mehreren Fehlern in Folge deaktiviert wurden"
     },
     "agent_workload": {
       "label": "Agentenauslastung",
-      "description": "Delegierte Vorgänge und Lauf-Ergebnisse pro Agent"
+      "description": "Für jeden Agenten: offene delegierte Vorgänge und erfolgreiche Läufe"
+    },
+    "velocity": {
+      "label": "Velocity",
+      "description": "Geplante und erledigte Vorgänge in den letzten abgeschlossenen Zyklen"
+    },
+    "cycle_people": {
+      "label": "Personen im Zyklus",
+      "description": "Fortschritt im aktuellen Zyklus nach Person oder Label"
+    },
+    "cycle_time": {
+      "label": "Zeit in Spalten",
+      "description": "Wie lange die erledigten Vorgänge des aktuellen Zyklus in jeder Spalte waren"
     }
   },
   "breakdown": {
     "empty": "Noch keine Vorgänge.",
+    "wholeProject": "Ganzes Projekt",
     "by": {
       "status": "Status",
       "priority": "Priorität",
@@ -113,20 +140,20 @@
       "created": "Erstellt"
     },
     "verbs": {
-      "comment": "hat kommentiert",
-      "created": "erstellt",
-      "title": "umbenannt",
-      "description": "hat die Beschreibung aktualisiert",
-      "status": "hat den Status geändert",
-      "assignee": "hat den Zuständigen geändert",
-      "priority": "hat die Priorität geändert",
-      "type": "hat den Typ geändert",
-      "start_date": "hat das Startdatum geändert",
-      "due_date": "hat das Fälligkeitsdatum geändert",
-      "label_add": "hat ein Label hinzugefügt",
-      "label_remove": "hat ein Label entfernt",
-      "field": "hat ein Feld aktualisiert",
-      "other": "aktualisiert"
+      "comment": "kommentierte",
+      "created": "erstellte",
+      "title": "änderte den Titel von",
+      "description": "aktualisierte die Beschreibung von",
+      "status": "änderte den Status von",
+      "assignee": "änderte den Zuständigen von",
+      "priority": "änderte die Priorität von",
+      "type": "änderte den Typ von",
+      "start_date": "änderte das Startdatum von",
+      "due_date": "änderte das Fälligkeitsdatum von",
+      "label_add": "ergänzte ein Label bei",
+      "label_remove": "entfernte ein Label von",
+      "field": "aktualisierte ein Feld von",
+      "other": "aktualisierte"
     }
   },
   "pulse": {
@@ -198,6 +225,7 @@
       "delegation": "lief bei Delegation von",
       "field": "lief bei Feld von",
       "manual": "manuell gestartet",
+      "api": "über die API ausgeführt",
       "schedule": "lief nach Zeitplan",
       "status": "lief bei Statusänderung von",
       "event": "lief bei Ereignis von"

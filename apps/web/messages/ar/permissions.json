@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "عناصر العمل (work items)",
     "initiatives": "المبادرات (initiatives)",
+    "global_initiatives": "المبادرات العامة",
     "cycles": "الدورات (cycles)",
+    "team_cycles": "دورات الفريق",
     "dashboards": "لوحات المعلومات",
     "documents": "المستندات",
     "views": "عروض عناصر العمل",
@@ -14,6 +16,7 @@
     "issue_types": "أنواع المهام",
     "labels": "الوسوم",
     "ai_agents": "وكلاء الذكاء الاصطناعي (AI agents)",
+    "agent_schedules": "جدولات الوكلاء (agent schedules)",
     "integrations": "التكاملات (integrations)",
     "agent_skills": "مهارات الوكلاء (agent skills)",
     "agent_tools": "أدوات الوكلاء (agent tools)",
@@ -24,7 +27,7 @@
     "actions": "الإجراءات",
     "webhooks": "خطافات الويب (webhooks)",
     "repositories": "المستودعات",
-    "note_boards": "لوحات الملاحظات",
+    "note_boards": "سبورات الملاحظات",
     "import_export": "استيراد/تصدير",
     "danger_zone": "منطقة الخطر"
   },
@@ -49,5 +52,21 @@
   "allowed": "مسموح",
   "notAllowed": "غير مسموح",
   "accessHeading": "الوصول للمشروع ده",
-  "joined": "انضم في {date}"
+  "joined": "انضم في {date}",
+  "editor": {
+    "titleEdit": "تعديل الدور",
+    "titleNew": "دور جديد",
+    "namePlaceholder": "مثال: مساهم",
+    "toggleActionAll": "تبديل {action} لكل الموارد",
+    "toggleGroupAll": "تبديل كل صلاحيات {group}",
+    "toggleActionGroup": "تبديل {action} لـ {group}",
+    "cellAria": "{resource}: {action}",
+    "saveRole": "حفظ الدور",
+    "createRole": "إنشاء دور"
+  },
+  "gaps": {
+    "title": "الصلاحيات ليست بالترتيب",
+    "description": "تتطلب كل صلاحية جميع الصلاحيات التي تسبقها في صفها. صحّح الصفوف المميزة لحفظ الدور.",
+    "hint": "بعض الصلاحيات ليست بالترتيب. عدّل الدور لتصحيحها."
+  }
 }

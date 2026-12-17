@@ -5,7 +5,7 @@ import { ExternalLink, RefreshCw } from 'lucide-react';
 import type { UpdateStatus } from '@/lib/api/endpoints/updates';
 import TakeoverScreen from '@/components/common/page/TakeoverScreen';
 import { Button } from '@/components/ui/button';
-import { useCheckForUpdates } from '@/services/updates.service';
+import { useCheckForUpdates, useReleaseHistoryQuery } from '@/services/updates.service';
 import { formatDateTime } from '@/utils/dates';
 import { cn } from '@/lib/utils';
 import { releaseSections } from './ReleaseSections';
@@ -15,7 +15,7 @@ import { releaseSections } from './ReleaseSections';
 // owner runs before upgrading. Closing it records nothing — only the screen shown
 // after an upgrade marks a version as seen.
 export default function ReleaseHistory({
-  status,
+  status: sidebarStatus,
   onClose,
 }: {
   status: UpdateStatus;
@@ -24,8 +24,13 @@ export default function ReleaseHistory({
   const t = useTranslations('updates');
   const tCommon = useTranslations('common');
   const check = useCheckForUpdates();
+  const history = useReleaseHistoryQuery().data;
+  // The header reads the same feed read as the notes, so its title agrees with their
+  // badges. The sidebar's status fills it until the notes arrive.
+  const status = history ?? sidebarStatus;
+  const releases = history?.releases ?? [];
 
-  const sections = releaseSections(status.releases, {
+  const sections = releaseSections(releases, {
     empty: t('noNotes'),
     current: status.currentVersion,
     badges: { current: t('badgeRunning'), new: t('badgeNew') },
@@ -33,8 +38,7 @@ export default function ReleaseHistory({
 
   // Derived from a release link, so the repository is not hardcoded here. Only feed
   // entries carry one.
-  const allReleasesUrl =
-    status.releases.find((r) => r.url)?.url?.replace(/\/tag\/[^/]*$/, '') ?? null;
+  const allReleasesUrl = releases.find((r) => r.url)?.url?.replace(/\/tag\/[^/]*$/, '') ?? null;
 
   return (
     <TakeoverScreen

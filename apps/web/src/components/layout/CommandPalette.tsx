@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useIssueSearchQuery } from '@/services/issues.service';
 import type { Command, CommandPage, CommandSection } from '@/utils/commands';
 import { substringFilter } from '@/utils/commandFilter';
 import CommandPaletteDocuments from './CommandPaletteDocuments';
-import CommandPaletteIssues from '@/components/layout/CommandPaletteIssues';
+import CommandPaletteRecentIssues from './CommandPaletteRecentIssues';
+import CommandPaletteResults from './CommandPaletteResults';
+import CommandPaletteScope from './CommandPaletteScope';
+import { usePaletteSearchScope } from './hooks/usePaletteSearchScope';
 import CommandPaletteRow from '@/components/layout/CommandPaletteRow';
 import {
   CommandDialog,
@@ -20,27 +21,30 @@ import {
 // for the issue in front of the user, then the board, the general commands, the
 // project list and every section they may open. A command with a submenu opens a
 // second level (status, priority, assignee, labels); Backspace on an empty input
-// goes back. While the user is typing, a last "Issues" group lists issues the
-// server matches by identifier, title, description, number or custom fields
-// (archived issues included), so a search separates sections, commands and issues.
+// goes back. Before anything is typed, the issues and documents the user opened last
+// follow the commands. While the user types, CommandPaletteResults lists what the
+// server matches. While a project is open, a switch narrows the search to it.
 export default function CommandPalette({
   open,
   onOpenChange,
   sections,
   currentProjectKey,
-  hasProject,
+  currentProjectId,
   onOpenIssue,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sections: CommandSection[];
   currentProjectKey: string | null;
-  hasProject: boolean;
+  currentProjectId: number | null;
   onOpenIssue: (sequenceNumber: number) => void;
 }) {
   const t = useTranslations('palette');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState<CommandPage | null>(null);
+  // Counts the searches: each time the input goes from empty to text the results
+  // mount afresh, so they never start from the hits of the search before.
+  const [searchRun, setSearchRun] = useState(0);
 
   // Reset the query and the open submenu whenever the palette closes, so it
   // reopens at the top level and empty.
@@ -61,12 +65,14 @@ export default function CommandPalette({
     return () => cancelAnimationFrame(id);
   }, [query, page]);
 
-  // Debounce the input before it drives the search request, so a burst of
-  // keystrokes issues one query, not one per character.
-  const debounced = useDebouncedValue(query, 250);
-  const search = useIssueSearchQuery(currentProjectKey, debounced, { enabled: open && !page });
-  const hits = search.data ?? [];
+  const { scope, setScope } = usePaletteSearchScope();
   const searching = query.trim().length > 0;
+  const close = () => onOpenChange(false);
+
+  function changeQuery(value: string) {
+    if (!searching && value.trim()) setSearchRun((run) => run + 1);
+    setQuery(value);
+  }
 
   function run(command: Command) {
     if (command.submenu) {
@@ -74,16 +80,26 @@ export default function CommandPalette({
       setQuery('');
       return;
     }
-    if (!command.keepOpen) onOpenChange(false);
+    if (!command.keepOpen) close();
     command.run?.();
   }
 
+  function openIssue(sequenceNumber: number) {
+    close();
+    onOpenIssue(sequenceNumber);
+  }
+
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} filter={substringFilter}>
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      filter={substringFilter}
+      className="sm:max-w-2xl"
+    >
       <CommandInput
         placeholder={page ? page.placeholder : t('placeholder')}
         value={query}
-        onValueChange={setQuery}
+        onValueChange={changeQuery}
         // Backspace on an empty input leaves the submenu, the way a nested menu
         // closes with the left arrow.
         onKeyDown={(e) => {
@@ -93,6 +109,9 @@ export default function CommandPalette({
           }
         }}
       />
+      {!page && currentProjectKey !== null && (
+        <CommandPaletteScope scope={scope} onChange={setScope} />
+      )}
       <CommandList>
         <CommandEmpty>{t('noResults')}</CommandEmpty>
         {page ? (
@@ -113,22 +132,26 @@ export default function CommandPalette({
             </Fragment>
           ))
         )}
-        <CommandPaletteDocuments
-          projectKey={currentProjectKey}
-          query={debounced}
-          enabled={open && !page}
-          onClose={() => onOpenChange(false)}
-        />
-        {/* Issue results only appear while the user is typing, otherwise the
-            palette would list the entire project on open. */}
-        {!page && hasProject && searching && (hits.length > 0 || search.isFetching) && (
-          <CommandPaletteIssues
-            hits={hits}
-            fetching={search.isFetching}
-            onOpenIssue={(seq) => {
-              onOpenChange(false);
-              onOpenIssue(seq);
-            }}
+        {!page && !searching && currentProjectKey !== null && (
+          <>
+            <CommandPaletteRecentIssues projectKey={currentProjectKey} onOpenIssue={openIssue} />
+            <CommandPaletteDocuments
+              projectKey={currentProjectKey}
+              query=""
+              enabled={open}
+              onClose={close}
+            />
+          </>
+        )}
+        {!page && searching && (
+          <CommandPaletteResults
+            key={searchRun}
+            query={query}
+            projectKey={currentProjectKey}
+            projectId={currentProjectId}
+            allProjects={currentProjectKey === null || scope === 'all'}
+            onOpenIssue={openIssue}
+            onClose={close}
           />
         )}
       </CommandList>

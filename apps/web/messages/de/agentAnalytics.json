@@ -1,11 +1,12 @@
 {
   "window": "{days, plural, =1 {Letzte 24 Stunden} other {Letzte # Tage}}",
-  "retentionNote": "Nur interne Agenten. Läufe, die älter als die Trace-Aufbewahrung der Instanz sind, werden nicht gezählt.",
+  "period": "Zeitraum",
+  "retentionNote": "Nur interne Agenten. Läufe, die älter als die Aufbewahrungsdauer der Agentenprotokolle dieser Instanz sind, werden nicht gezählt.",
   "noComparison": "Nichts zu vergleichen",
   "vsPrevious": "gegenüber {value} zuvor",
   "deletedAgent": "Gelöschter Agent",
   "deletedProject": "Gelöschtes Projekt",
-  "allProjects": "Alle Projekte",
+  "projects": "Projekte",
   "totalTokens": "Tokens gesamt",
   "totalCost": "Kosten gesamt",
   "stats": {
@@ -54,8 +55,8 @@
     "empty": "Keine Nutzung in diesem Zeitraum"
   },
   "preview": {
-    "title": "Mehr in Cloud und Pro",
-    "description": "Ausgaben nach Person und Auslöser, Laufzeit und Tool-Aufrufe. Verfügbar in Cloud und selbst gehostetem Pro.",
+    "title": "Mehr in It's a Plan Pro",
+    "description": "Ausgaben nach Person, Auslöser, Zeitplan und Workflow, Laufzeit und Werkzeugaufrufe. Verfügbar in It's a Plan Pro.",
     "hide": "Ausblenden",
     "show": "Anzeigen",
     "byPerson": {
@@ -64,15 +65,19 @@
     },
     "byTrigger": {
       "title": "Nach Auslöser",
-      "description": "Chat, Erwähnung, Zeitplan oder Vorgangsereignis."
+      "description": "Was die Läufe gestartet hat."
     },
     "bySchedule": {
       "title": "Nach Zeitplan",
       "description": "Was jeder Zeitplan ausgegeben hat."
     },
+    "byWorkflow": {
+      "title": "Nach Workflow",
+      "description": "Was jeder Workflow verbraucht hat."
+    },
     "tools": {
       "title": "Werkzeuge",
-      "description": "Tool-Aufrufe und wie viele fehlgeschlagen sind."
+      "description": "Werkzeugaufrufe und wie viele fehlgeschlagen sind."
     },
     "latency": {
       "title": "Laufzeit",

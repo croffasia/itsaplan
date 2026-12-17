@@ -1,0 +1,167 @@
+{
+  "newIssue": "Yeni iş",
+  "addWorkItem": "İş maddesi ekle",
+  "pin": "Sabitle",
+  "unpin": "Sabitlemeyi kaldır",
+  "collapse": "Daralt",
+  "expand": "Genişlet",
+  "hide": "Gizle",
+  "show": "Göster",
+  "hiddenColumns": "Gizli sütunlar",
+  "hiddenGroups": "Gizli gruplar",
+  "selectAll": "Tümünü seç",
+  "deselectAll": "Seçimi temizle",
+  "resizeColumn": "Sütunu yeniden boyutlandır",
+  "viewNamePlaceholder": "Tüm işler",
+  "sortedOrder": "İşler {field} alanına göre sıralanmıştır. Sıralamayı değiştirmek için Manuel seçeneğine geçin.",
+  "statusSince": "{date} tarihinden beri bu durumda",
+  "createdOn": "{date} tarihinde oluşturuldu",
+  "updatedOn": "{date} tarihinde güncellendi",
+  "subtasksProgress": "Alt işler {done}/{total}",
+  "subtasksDone": "{total} alt işten {done} tanesi tamamlandı",
+  "wip": {
+    "reached": "{column} sınırı olan {limit} iş sayısına ulaştı.",
+    "reachedIn": "{project} projesindeki {column} sınırı olan {limit} iş sayısına ulaştı.",
+    "tooltip": "Devam eden iş (WIP) sınırı: {max}",
+    "count": "{count} / {max}",
+    "filteredCount": "{total} işten {shown} gösteriliyor / {max}",
+    "filteredTooltip": "Mevcut filtrelerle {shown} iş gösteriliyor. {max} sınırı sütundaki tüm {total} işi kapsar."
+  },
+  "columns": {
+    "title": "Başlık",
+    "status": "Durum",
+    "statusAge": "Durum süresi",
+    "priority": "Öncelik",
+    "type": "Tür",
+    "initiative": "Girişim",
+    "cycle": "Döngü",
+    "labels": "Etiketler",
+    "estimatePoints": "Hikâye puanı",
+    "estimateTime": "Süre",
+    "loggedTime": "Kaydedilen",
+    "startDate": "Başlangıç",
+    "dueDate": "Bitiş",
+    "created": "Oluşturulma",
+    "updated": "Güncellenme",
+    "project": "Proje"
+  },
+  "calendar": {
+    "previousMonth": "Önceki ay",
+    "nextMonth": "Sonraki ay",
+    "previousWeek": "Önceki hafta",
+    "nextWeek": "Sonraki hafta",
+    "previousDays": "{count, plural, other {Önceki # gün}}",
+    "nextDays": "{count, plural, other {Sonraki # gün}}",
+    "weekNumber": "{number}. hafta",
+    "range": "{from} – {to}",
+    "today": "Bugün",
+    "moreIssues": "+{count} daha",
+    "issueCount": "{count, plural, one {# iş} other {# iş}}",
+    "weekdays": {
+      "sun": "Paz",
+      "mon": "Pzt",
+      "tue": "Sal",
+      "wed": "Çar",
+      "thu": "Per",
+      "fri": "Cum",
+      "sat": "Cmt"
+    },
+    "noDate": {
+      "dueDate": "Bitiş tarihi yok",
+      "startDate": "Başlangıç tarihi yok",
+      "custom": "Tarih yok"
+    },
+    "allDated": {
+      "dueDate": "Tüm işlerin bitiş tarihi var.",
+      "startDate": "Tüm işlerin başlangıç tarihi var.",
+      "custom": "Tüm işlerin tarihi var."
+    }
+  },
+  "empty": {
+    "title": "İş yok",
+    "description": "İşler burada görünecek.",
+    "filteredTitle": "Eşleşen iş yok",
+    "filteredDescription": "Daha fazlasını görmek için filtreleri değiştirin."
+  },
+  "timeline": {
+    "expandGroup": "Grubu genişlet",
+    "collapseGroup": "Grubu daralt",
+    "inferredStart": "Başlangıç oluşturulma tarihine göre belirlendi",
+    "inferredStartDraggable": "Başlangıç oluşturulma tarihine göre belirlendi — ayarlamak için sürükleyin"
+  },
+  "bulk": {
+    "selected": "{count} seçildi",
+    "status": "Durum",
+    "priority": "Öncelik",
+    "assignee": "Sorumlu",
+    "delegate": "Temsilci",
+    "initiative": "Girişim",
+    "cycle": "Döngü",
+    "labels": "Etiketler",
+    "noAssignee": "Sorumlu atanmamış",
+    "noDelegate": "Temsilci atanmamış",
+    "noInitiative": "Girişim yok",
+    "noCycle": "Döngü yok",
+    "archive": "Arşivle",
+    "clearSelection": "Seçimi temizle"
+  },
+  "removal": {
+    "archive": {
+      "title": "{count, plural, other {# iş arşivlensin mi?}}",
+      "confirm": "{count, plural, one {# işi arşivle} other {# işi arşivle}}",
+      "description": "Panodan kaldırılır ve daha sonra geri yüklenebilir."
+    },
+    "delete": {
+      "title": "{count, plural, other {# iş silinsin mi?}}",
+      "confirm": "{count, plural, one {# işi sil} other {# işi sil}}",
+      "description": "Yorumları, etkinlik geçmişi ve ekleri de silinecek. Bu işlem geri alınamaz."
+    }
+  },
+  "share": {
+    "issueTitle": "İş",
+    "issueUnavailable": "Bu işe ulaşılamıyor.",
+    "boardUnavailable": "Paylaşılan panoya ulaşılamıyor. Bağlantı iptal edilmiş ya da süresi dolmuş olabilir."
+  },
+  "groups": {
+    "noAssignee": "Sorumlu atanmamış",
+    "noDelegate": "Temsilci atanmamış",
+    "noPriority": "Öncelik yok",
+    "noType": "Tür yok",
+    "noInitiative": "Girişim yok",
+    "noCycle": "Döngü yok",
+    "noSource": "Kaynak yok",
+    "noMember": "Değer yok"
+  },
+  "boardDrop": {
+    "otherProject": "Bu iş maddesi {project} içinde, {name} projesine taşınamaz.",
+    "noColumn": "{project} içinde “{name}” sütunu yok.",
+    "noType": "{project} içinde “{name}” türü yok.",
+    "noCycle": "“{name}” döngüsü {project} içinde değil.",
+    "noMember": "{name}, {project} üyesi değil.",
+    "moved": "{identifier} olarak taşındı"
+  },
+  "boards": {
+    "title": "Panolar",
+    "newBoard": "Yeni pano",
+    "emptyTitle": "Henüz pano yok",
+    "emptyDescription": "Pano, birkaç ekibin ve projenin iş maddelerini tek yerde gösterir.",
+    "options": "Pano seçenekleri",
+    "addFavorite": "Favorilere ekle",
+    "removeFavorite": "Favorilerden çıkar",
+    "edit": "Filtreleri ve görünümü düzenle",
+    "settings": "Pano ayarları",
+    "delete": "Panoyu sil",
+    "deleteTitle": "Pano silinsin mi?",
+    "deleteText": "“{name}” onu gören herkes için silinir. İş maddeleri projelerinde kalır.",
+    "deleted": "Pano silindi",
+    "saved": "Pano kaydedildi",
+    "created": "Pano oluşturuldu",
+    "name": "Ad",
+    "namePlaceholder": "Mobil sürüm",
+    "workspace": "Çalışma alanı",
+    "onlyMe": "Yalnızca ben",
+    "sources": "Ekipler ve projeler",
+    "wholeTeam": "tüm projeler, yenileri de",
+    "create": "Pano oluştur"
+  }
+}

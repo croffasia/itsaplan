@@ -1,14 +1,18 @@
-import { ChevronDown, ChevronRight, ListTree } from 'lucide-react';
+import { useIconHover } from '@animateicons/react';
+import { ChevronDownIcon } from '@animateicons/react/lucide/chevron-down-icon';
+import { ChevronRightIcon } from '@animateicons/react/lucide/chevron-right-icon';
+import { ListTreeIcon } from '@animateicons/react/lucide/list-tree-icon';
 import { useTranslations } from 'next-intl';
 import { type Maps } from '@/utils/project';
 import { subtaskProgress } from '@/utils/subtasks';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useSubtasks } from '../../context/useSubtasks';
+import { useListedSubtasks, useSubtasks } from '../../context/useSubtasks';
 
-// How far an issue's subtasks have got, shown next to its title on the row the
-// subtask rows sit under. With onToggle it also folds those rows away, which is
-// what the chevron says. Renders nothing when the issue has no subtasks, when
+// How far an issue's subtasks have got, shown next to its title on its row or
+// subtask row. With onToggle it also folds the subtask rows away, which is what the
+// chevron says; with no rows listed there is nothing to fold and no chevron. Renders
+// nothing when the issue has no subtasks, when
 // every one of them is canceled, or while the Subtasks display option is off.
 export function SubtaskProgress({
   issueId,
@@ -23,25 +27,33 @@ export function SubtaskProgress({
 }) {
   const t = useTranslations('workItems');
   const subtasks = useSubtasks(issueId);
+  const listed = useListedSubtasks(issueId, maps.columnById);
   const { done, total } = subtaskProgress(subtasks, maps.columnById);
+  const hover = useIconHover({
+    trigger: [
+      { icon: 'chevron', trigger: 'hover' },
+      { icon: 'list', trigger: 'hover' },
+    ],
+  });
   if (total === 0) return null;
 
   const tally = (
     <>
-      <ListTree className="size-3" />
+      <ListTreeIcon {...hover.icon.list} size={12} />
       {done}/{total}
     </>
   );
   const className =
     'flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground tabular-nums';
-  const Chevron = open ? ChevronDown : ChevronRight;
+  const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        {onToggle ? (
+        {onToggle && listed.length > 0 ? (
           <button
             type="button"
+            {...hover.trigger}
             // The row opens the issue on click, so the toggle has to keep the
             // click to itself.
             onClick={(e) => {
@@ -51,11 +63,13 @@ export function SubtaskProgress({
             }}
             className={cn(className, '-mx-1 rounded px-1 hover:bg-accent/50 hover:text-foreground')}
           >
-            <Chevron className="size-3" />
+            <Chevron {...hover.icon.chevron} size={12} />
             {tally}
           </button>
         ) : (
-          <span className={className}>{tally}</span>
+          <span {...hover.trigger} className={className}>
+            {tally}
+          </span>
         )}
       </TooltipTrigger>
       <TooltipContent>{t('subtasksDone', { done, total })}</TooltipContent>

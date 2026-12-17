@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { setAuthSettings, setWorkspaceScim } from '@repo/auth';
+import { auth, setAuthSettings, setPersonalWorkspaces, setWorkspaceScim } from '@repo/auth';
 import { db, workspace } from '@repo/db';
 import { deleteAccount } from '#shared/account-deletion';
 import { setOwnedWorkspaceLimit } from '#shared/limits';
@@ -8,6 +8,7 @@ import { apiKeyApi, app, authedApi, createProject } from '#tests/helpers/app';
 import { createAgent } from '#tests/helpers/agents';
 import { signUpTestUser, type TestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { clearLimits, setLimits } from '#tests/helpers/limits';
 import { createOwnWorkspace, transferWorkspace } from '../../service';
 
 // The first account, the instance owner, and its own workspace with its team.
@@ -54,10 +55,30 @@ describe('workspaces', () => {
       const outsider = await signUpTestUser({ team: false });
 
       expect((await ownerApi.workspaces.get()).data).toEqual([
-        { id: workspaceId, name: 'Root', role: 'owner', color: null, canCreateTeam: true },
+        {
+          id: workspaceId,
+          name: 'Root',
+          slug: expect.any(String),
+          previousSlug: null,
+          role: 'owner',
+          color: null,
+          image: null,
+          canCreateTeam: true,
+          locked: false,
+        },
       ]);
       expect((await authedApi(member.cookie).workspaces.get()).data).toEqual([
-        { id: workspaceId, name: 'Root', role: null, color: null, canCreateTeam: false },
+        {
+          id: workspaceId,
+          name: 'Root',
+          slug: expect.any(String),
+          previousSlug: null,
+          role: null,
+          color: null,
+          image: null,
+          canCreateTeam: false,
+          locked: false,
+        },
       ]);
       expect((await authedApi(outsider.cookie).workspaces.get()).data).toEqual([]);
     });
@@ -103,6 +124,49 @@ describe('workspaces', () => {
         (await ownerApi.workspaces({ workspaceId }).patch({ name: 'a'.repeat(60) })).status,
       ).toBe(200);
     });
+
+    it('leaves the slug to the owner, and refuses an invalid, reserved or taken one', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      const admin = await addPerson(ownerApi, teamId);
+      await makeAdmin(ownerApi, workspaceId, admin);
+      await ownerApi.teams.post({ name: 'Ops', slug: 'ops', workspaceId });
+      const patch = (api: typeof ownerApi, slug: string) =>
+        api.workspaces({ workspaceId }).patch({ slug });
+
+      expect((await patch(authedApi(admin.cookie), 'acme')).status).toBe(403);
+      expect((await patch(ownerApi, 'Acme')).status).toBe(400);
+      expect((await patch(ownerApi, 'settings')).status).toBe(400);
+      expect((await patch(ownerApi, 'ops')).status).toBe(409);
+      const res = await patch(ownerApi, 'acme');
+      expect(res.status).toBe(200);
+      expect(res.data).toMatchObject({ slug: 'acme' });
+      expect((await ownerApi.teams.post({ name: 'Acme', slug: 'acme', workspaceId })).status).toBe(
+        409,
+      );
+    });
+
+    it('keeps the slug before the last change until a team takes it', async () => {
+      const { ownerApi, workspaceId } = await setup();
+      const first = (await ownerApi.workspaces({ workspaceId }).get()).data!.slug;
+      const ws = ownerApi.workspaces({ workspaceId });
+
+      expect((await ws.patch({ slug: 'acme' })).data).toMatchObject({ previousSlug: first });
+      expect((await ws.patch({ slug: 'acme-labs' })).data).toMatchObject({
+        slug: 'acme-labs',
+        previousSlug: 'acme',
+      });
+      // A save that sends the slug it has keeps the previous one.
+      expect((await ws.patch({ name: 'Labs', slug: 'acme-labs' })).data).toMatchObject({
+        previousSlug: 'acme',
+      });
+      const listed = (await ownerApi.workspaces.get()).data!.find((one) => one.id === workspaceId);
+      expect(listed).toMatchObject({ slug: 'acme-labs', previousSlug: 'acme' });
+
+      expect((await ownerApi.teams.post({ name: 'Acme', slug: 'acme', workspaceId })).status).toBe(
+        201,
+      );
+      expect((await ws.get()).data).toMatchObject({ slug: 'acme-labs', previousSlug: null });
+    });
   });
 
   describe('settings', () => {
@@ -142,6 +206,106 @@ describe('workspaces', () => {
       await ownerApi.workspaces({ workspaceId }).patch({ teamCreation: 'members' });
       expect(await memberMay()).toBe(true);
       expect((await team(memberApi, 'by-member')).status).toBe(201);
+    });
+
+    it('lets a manager turn sharing on or off and leaves the teams to the owner', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      const admin = await addPerson(ownerApi, teamId);
+      await makeAdmin(ownerApi, workspaceId, admin);
+      const adminApi = authedApi(admin.cookie).workspaces({ workspaceId });
+      const ownerSide = ownerApi.workspaces({ workspaceId });
+
+      const off = await adminApi.patch({ sharingEnabled: false });
+      expect(off.status).toBe(200);
+      expect(off.data).toMatchObject({ sharingAvailable: true, sharingEnabled: false });
+      await adminApi.patch({ sharingEnabled: true });
+      expect((await adminApi.patch({ sharingTeamsOnly: true })).status).toBe(403);
+      expect((await adminApi.patch({ sharingTeamIds: [teamId] })).status).toBe(403);
+
+      const limited = await ownerSide.patch({ sharingTeamsOnly: true, sharingTeamIds: [teamId] });
+      expect(limited.data).toMatchObject({
+        sharingTeamsOnly: true,
+        sharingTeams: [{ id: teamId, selected: true }],
+      });
+      await ownerApi.teams.post({ name: 'Later', slug: 'later', workspaceId });
+      const teams = (await ownerSide.get()).data!.sharingTeams;
+      expect(teams.find((team) => team.name === 'Later')!.selected).toBe(false);
+
+      const cleared = await ownerSide.patch({ sharingTeamIds: [] });
+      expect(cleared.data!.sharingTeams.every((team) => !team.selected)).toBe(true);
+    });
+
+    it('takes only teams of the workspace for sharing', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      const stranger = await signUpTestUser();
+      const [theirTeam] = (await authedApi(stranger.cookie).teams.get()).data!;
+
+      const refused = await ownerApi
+        .workspaces({ workspaceId })
+        .patch({ sharingTeamIds: [teamId, theirTeam!.id] });
+      expect(refused.status).toBe(400);
+      const teams = (await ownerApi.workspaces({ workspaceId }).get()).data!.sharingTeams;
+      expect(teams.map((team) => team.selected)).toEqual([false]);
+    });
+
+    it('refuses sharing settings while the instance has sharing off', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      await ownerApi.god['sharing-settings'].put({ enabled: false });
+      const side = ownerApi.workspaces({ workspaceId });
+
+      expect((await side.get()).data).toMatchObject({ sharingAvailable: false });
+      expect((await side.patch({ sharingEnabled: false })).status).toBe(403);
+      expect((await side.patch({ sharingTeamsOnly: true })).status).toBe(403);
+      expect((await side.patch({ sharingTeamIds: [teamId] })).status).toBe(403);
+      expect((await side.patch({ name: 'Renamed' })).status).toBe(200);
+    });
+
+    it('takes only booleans for the sharing switches and whole numbers for the teams', async () => {
+      const { ownerApi, workspaceId } = await setup();
+      const side = ownerApi.workspaces({ workspaceId });
+      const nonsense = 'nonsense' as unknown as boolean;
+
+      expect((await side.patch({ sharingEnabled: nonsense })).status).toBe(400);
+      expect((await side.patch({ sharingTeamsOnly: nonsense })).status).toBe(400);
+      expect((await side.patch({ sharingTeamIds: [1.5] })).status).toBe(400);
+      expect((await side.get()).data).toMatchObject({
+        sharingEnabled: true,
+        sharingTeamsOnly: false,
+      });
+    });
+
+    it('leaves the run limit to the owner, at most what the instance allows', async () => {
+      const { ownerApi, workspaceId, teamId } = await setup();
+      const admin = await addPerson(ownerApi, teamId);
+      await makeAdmin(ownerApi, workspaceId, admin);
+      const ws = ownerApi.workspaces({ workspaceId });
+
+      expect((await ws.get()).data).toMatchObject({
+        maxConcurrentRuns: 0,
+        maxConcurrentRunsCap: 5,
+      });
+      expect(
+        (await authedApi(admin.cookie).workspaces({ workspaceId }).patch({ maxConcurrentRuns: 2 }))
+          .status,
+      ).toBe(403);
+      expect((await ws.patch({ maxConcurrentRuns: 6 })).status).toBe(400);
+      expect((await ws.patch({ maxConcurrentRuns: 5 })).data).toMatchObject({
+        maxConcurrentRuns: 5,
+      });
+
+      setLimits({ maxConcurrentRuns: 3 });
+      try {
+        expect((await ws.get()).data).toMatchObject({ maxConcurrentRunsCap: 3 });
+        expect((await ws.patch({ maxConcurrentRuns: 4 })).status).toBe(400);
+      } finally {
+        clearLimits();
+      }
+
+      await ownerApi.god['agent-settings'].put({ maxConcurrentRuns: 0 });
+      expect((await ws.patch({ maxConcurrentRuns: 50 })).data).toMatchObject({
+        maxConcurrentRuns: 50,
+        maxConcurrentRunsCap: 0,
+      });
     });
   });
 
@@ -258,8 +422,96 @@ describe('workspaces', () => {
       expect(own).toMatchObject({ name: 'Jane Doe', role: 'owner' });
       expect(own!.id).not.toBe(workspaceId);
       expect((await ownerApi.workspaces.get()).data).toEqual([
-        { id: workspaceId, name: 'Root', role: 'owner', color: null, canCreateTeam: true },
+        {
+          id: workspaceId,
+          name: 'Root',
+          slug: expect.any(String),
+          previousSlug: null,
+          role: 'owner',
+          color: null,
+          image: null,
+          canCreateTeam: true,
+          locked: false,
+        },
       ]);
+    });
+
+    it('starts a new account in a team of its own, named after its address', async () => {
+      await setup();
+      const person = await signUpTestUser({ email: 'jane.doe@example.com' });
+
+      // Teams and workspaces share one namespace of slugs, so the team takes a suffix.
+      expect((await authedApi(person.cookie).teams.get()).data).toEqual([
+        expect.objectContaining({
+          workspaceId: person.workspaceId,
+          workspaceSlug: 'jane-doe',
+          name: 'jane.doe',
+          slug: expect.stringMatching(/^jane-doe-\d{3}$/),
+          role: 'owner',
+        }),
+      ]);
+    });
+
+    it('gives the first team a suffix when its slug is taken or reserved', async () => {
+      await setup();
+      await signUpTestUser({ email: 'jane.doe@example.com' });
+      const twin = await signUpTestUser({ email: 'Jane_Doe@other.example' });
+      const reserved = await signUpTestUser({ email: 'settings@example.com' });
+      const short = await signUpTestUser({ email: 'x@example.com' });
+
+      const slugOf = async (person: TestUser) =>
+        (await authedApi(person.cookie).teams.get()).data![0]!.slug;
+      expect(await slugOf(twin)).toMatch(/^jane-doe-\d{3}$/);
+      expect(await slugOf(reserved)).toMatch(/^settings-\d{3}$/);
+      expect(await slugOf(short)).toMatch(/^x-\d{3}$/);
+    });
+
+    it('makes no slug for a new account that a team or workspace redirects from', async () => {
+      await setup();
+      const first = await signUpTestUser({ email: 'mia@example.com' });
+      const firstApi = authedApi(first.cookie);
+      const [team] = (await firstApi.teams.get()).data!;
+      const space = firstApi.workspaces({ workspaceId: first.workspaceId! });
+      const spaceSlug = (await space.get()).data!.slug;
+      await firstApi.teams({ teamId: team!.id }).patch({ slug: 'mia-team' });
+      await space.patch({ slug: 'mia-space' });
+
+      const twin = authedApi((await signUpTestUser({ email: 'mia@other.example' })).cookie);
+      const twinTeam = (await twin.teams.get()).data![0]!;
+      const twinSpace = (await twin.workspaces.get()).data!.find((one) => one.role === 'owner')!;
+      expect([team!.slug, spaceSlug]).not.toContain(twinTeam.slug);
+      expect([team!.slug, spaceSlug]).not.toContain(twinSpace.slug);
+      expect((await firstApi.teams.get()).data![0]).toMatchObject({ previousSlug: team!.slug });
+    });
+
+    it('makes no first team for an invited address', async () => {
+      const { ownerApi, teamId } = await setup();
+      await ownerApi.teams({ teamId }).invites.post({ email: 'guest@example.com', role: 'member' });
+
+      const signedUp = await auth.api.signUpEmail({
+        body: { email: 'guest@example.com', password: 'test-password-123', name: 'Guest' },
+        asResponse: true,
+      });
+      const cookie = signedUp.headers
+        .getSetCookie()
+        .map((c) => c.split(';')[0])
+        .join('; ');
+
+      expect((await authedApi(cookie).teams.get()).data).toEqual([]);
+    });
+
+    it('makes no first team for an account already in one', async () => {
+      const { ownerApi, teamId } = await setup();
+      await setAuthSettings({ personalWorkspaces: false });
+      const person = await addPerson(ownerApi, teamId);
+
+      await setAuthSettings({ personalWorkspaces: true });
+
+      const personApi = authedApi(person.cookie);
+      expect((await personApi.workspaces.get()).data).toContainEqual(
+        expect.objectContaining({ role: 'owner' }),
+      );
+      expect((await personApi.teams.get()).data).toEqual([expect.objectContaining({ id: teamId })]);
     });
 
     it('leaves SCIM provisioning to god mode unless a build sets it up per workspace', async () => {
@@ -273,6 +525,9 @@ describe('workspaces', () => {
 
       setWorkspaceScim();
       expect((await scim.get()).status).toBe(200);
+
+      setWorkspaceScim((workspaceId) => workspaceId !== own!.id);
+      expect((await scim.get()).status).toBe(403);
     });
 
     it('turns off on its own, leaving the registration mode as it is', async () => {
@@ -294,6 +549,22 @@ describe('workspaces', () => {
       const person = await signUpTestUser({ team: false });
 
       expect((await authedApi(person.cookie).workspaces.get()).data).toEqual([]);
+    });
+
+    it('gives none while the build gives no personal workspaces, and keeps the ones people own', async () => {
+      const { ownerApi } = await setup();
+      const before = authedApi((await signUpTestUser({ name: 'Ann', team: false })).cookie);
+      setPersonalWorkspaces(false);
+      const after = authedApi((await signUpTestUser({ name: 'Bob', team: false })).cookie);
+
+      expect((await after.workspaces.get()).data).toEqual([]);
+      expect((await before.workspaces.get()).data).toEqual([
+        expect.objectContaining({ name: 'Ann', role: 'owner', locked: false }),
+      ]);
+      expect((await ownerApi.god['auth-settings'].get()).data).toMatchObject({
+        personalWorkspaces: true,
+        personalWorkspacesAvailable: false,
+      });
     });
 
     it('makes one on the next request for an account made while they were off', async () => {
@@ -377,11 +648,28 @@ describe('workspaces', () => {
 
       expect((await ws.get()).data).toMatchObject({ deletion: 'allowed' });
       expect((await ws.delete()).status).toBe(204);
-      expect((await personApi.teams.get()).data).toEqual([]);
-      // Personal workspaces are on, so the next request makes the owner a fresh one.
+      // Personal workspaces are on, so the next request makes the owner a fresh one, with
+      // a first team in it.
       const [fresh] = (await personApi.workspaces.get()).data!;
       expect(fresh).toMatchObject({ role: 'owner' });
       expect(fresh!.id).not.toBe(workspaceId);
+      expect((await personApi.teams.get()).data).toEqual([
+        expect.objectContaining({ workspaceId: fresh!.id }),
+      ]);
+    });
+
+    it('answers an account with no workspace that sends many requests at once', async () => {
+      const { personApi, workspaceId } = await ownWorkspace();
+      await personApi.workspaces({ workspaceId }).delete();
+
+      // More than the database pool has connections.
+      const answers = await Promise.all(
+        Array.from({ length: 12 }, () => personApi.workspaces.get()),
+      );
+
+      expect(answers.map((res) => res.status)).toEqual(Array(12).fill(200));
+      expect((await personApi.workspaces.get()).data).toHaveLength(1);
+      expect((await personApi.teams.get()).data).toHaveLength(1);
     });
 
     it('keeps one whose teams hold a project', async () => {

@@ -4,6 +4,10 @@
   "valuePlaceholder": "Wert",
   "noOptions": "Keine Optionen",
   "selected": "{count} ausgewählt",
+  "me": "Ich",
+  "isAnyOf": "ist einer von",
+  "menuPlaceholder": "Filtern…",
+  "fieldPlaceholder": "{field}…",
   "operators": {
     "is": "ist",
     "is_not": "ist nicht",
@@ -13,6 +17,11 @@
     "is_not_set": "ist nicht gesetzt",
     "contains": "enthält",
     "not_contains": "enthält nicht"
+  },
+  "match": {
+    "label": "Übereinstimmung",
+    "all": "Alle erfüllen",
+    "any": "Mindestens einen erfüllen"
   },
   "boolean": {
     "true": "Wahr",
@@ -32,6 +41,8 @@
     "statusType": "Statustyp",
     "assignee": "Zugewiesen an",
     "delegate": "Delegierter",
+    "creator": "Ersteller",
+    "source": "Quelle",
     "priority": "Priorität",
     "type": "Typ",
     "initiative": "Initiative",
@@ -40,11 +51,14 @@
     "dueDate": "Fälligkeitsdatum",
     "startDate": "Startdatum",
     "created": "Erstellt",
-    "updated": "Aktualisiert"
+    "updated": "Aktualisiert",
+    "project": "Projekt"
   },
   "unset": {
     "assignee": "Kein Zuständiger",
     "delegate": "Kein Delegierter",
+    "creator": "Kein Ersteller",
+    "source": "Keine Quelle",
     "type": "Kein Typ",
     "initiative": "Keine Initiative",
     "cycle": "Kein Zyklus",

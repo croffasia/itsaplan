@@ -34,13 +34,16 @@ of them affect data you may not notice is missing until later.
   the dates the issue was created and last updated in Plane. If the project automatically
   archives issues in completed or canceled columns, an imported issue in a completed or
   canceled column whose last update in Plane is older than that threshold is archived on
-  the next sweep.
+  the next sweep. Subtasks nest at most 8 levels deep here: a sub-issue whose parent link
+  would go past that is imported without a parent, together with its own sub-issues.
 - **Assignees and comment authors** — matched to an existing project member by email. It is
   never assigned to the wrong person, and no placeholder account is created; what happens
   when no member has that email is a choice you make in the mapping review step below.
-- **Comments** — body (converted to Markdown) and reply threading.
+- **Comments** — body (converted to Markdown) and reply threading. A comment whose author
+  is no longer a member of the Plane project comes in under the name "Unknown".
 - **Labels, workflow states, and cycles** — created if they do not already exist by that
-  name.
+  name. A cycle with no start or end date in Plane is left out, and its work items come
+  without a cycle.
 - **Issue relations** — "blocks", "relates to", and "duplicates" only.
 - **Cross-references inside text, when both sides were imported.** A description or
   comment that says "see ROOMS-524" is rewritten to point at this project's own
@@ -50,8 +53,8 @@ of them affect data you may not notice is missing until later.
   A file is skipped, not imported, when it is larger than this instance's own upload
   limit or of a file type this instance doesn't accept — the same limits an ordinary
   attachment upload on this instance is held to — or when Plane's file storage answers
-  the download with an error instead of the file. A skipped file is only noted in the
-  server log, not shown anywhere in this screen today. Re-running an import reuses a
+  the download with an error instead of the file. The job's log, under its details on
+  the job's card, lists each skipped file with the reason. Re-running an import reuses a
   file already attached with the same name on the same issue, rather than attaching it
   a second time.
 
@@ -68,6 +71,11 @@ of them affect data you may not notice is missing until later.
 - **Time logs, reactions, watchers, and edit/activity history.**
 - **Four of Plane's eight relation kinds** — the scheduling-dependency ones (starts
   before/after, finishes before/after) have no equivalent here and are dropped.
+- **Every assignee but the first** of a work item that has several in Plane.
+
+The job's log, under its details on the job's card, lists the cycles left out by name, and
+counts the work items with several assignees, the relations dropped and the comments that
+came in under "Unknown".
 
 ## Reviewing the mapping before you import
 
@@ -124,5 +132,5 @@ Plane, and nothing is scheduled or kept running.
 
 ## Other sources
 
-[Importing from Linear](importing-from-linear.md) describes the Linear source. Jira and Trello
-are not available.
+[Importing from Linear](importing-from-linear.md) and
+[Importing from Trello](importing-from-trello.md) describe the other sources.

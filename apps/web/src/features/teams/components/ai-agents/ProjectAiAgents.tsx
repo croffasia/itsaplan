@@ -3,8 +3,9 @@ import { useTranslations } from 'next-intl';
 import { useProjectAgents } from '@/hooks/useProjectAgents';
 import { useShell } from '@/context/shellContext';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
-import { integrationLabel } from '@/utils/integrationLabels';
+import { integrationOf } from '@/utils/integrationLabels';
 import { AgentRunnerStatus } from '@/components/common/agent-chat/AgentRunnerStatus';
+import AgentTile from '@/components/common/agent-chat/AgentTile';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
 import { EmptyState } from '@/components/common/page/EmptyState';
@@ -79,9 +80,12 @@ export default function ProjectAiAgents() {
               <TableRow key={agent.id} className="group/item">
                 <TableCell className="px-3 py-3 align-middle whitespace-normal">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
-                      <KindIcon className="size-4" />
-                    </div>
+                    <AgentTile
+                      size="lg"
+                      icon={KindIcon}
+                      image={agent.image}
+                      className="rounded-md border bg-background text-muted-foreground"
+                    />
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate text-sm font-medium">{agent.name}</span>
                       <span className="truncate text-xs text-muted-foreground">
@@ -97,7 +101,7 @@ export default function ProjectAiAgents() {
                   {agent.kind === 'internal' ? (
                     <AgentMetaRow
                       agent={agent}
-                      providerLabel={(key: string) => integrationLabel(catalog, key)}
+                      providerLabel={(key: string) => integrationOf(catalog, key).label}
                     />
                   ) : (
                     <div className="flex flex-col items-start gap-1">
@@ -112,19 +116,21 @@ export default function ProjectAiAgents() {
                 </TableCell>
                 <TableCell className="px-3 py-2 align-middle">
                   <div className="flex items-center justify-end">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          size="icon"
-                          className="size-8"
-                          aria-label={tChat('newChat')}
-                          onClick={() => onChatWithAgent(agent.id)}
-                        >
-                          <MessageSquarePlus className="size-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>{tChat('newChat')}</TooltipContent>
-                    </Tooltip>
+                    {agent.chatEnabled && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            size="icon"
+                            className="size-8"
+                            aria-label={tChat('newChat')}
+                            onClick={() => onChatWithAgent(agent.id)}
+                          >
+                            <MessageSquarePlus className="size-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>{tChat('newChat')}</TooltipContent>
+                      </Tooltip>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

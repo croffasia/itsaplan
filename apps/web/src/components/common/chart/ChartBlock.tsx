@@ -62,7 +62,7 @@ function ChartBlock({ spec }: { spec: ChartSpec; source: string }) {
     // `min-w-64` gives the figure an intrinsic width: the chart container is sized in
     // percentages, so it contributes nothing to the fit-content width of the chat
     // bubble around it and a chart-only answer would collapse to the header row.
-    <figure className="my-3 w-full min-w-64">
+    <figure className="w-full min-w-64">
       <div className="mb-2 flex items-center gap-2">
         {spec.title && (
           <figcaption className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
@@ -124,7 +124,7 @@ function valueLabels(spec: ChartSpec, position: 'top' | 'right' | 'insideStart')
 function pie(spec: ChartSpec, legend: ChartLegendEntry[]) {
   return (
     <PieChart>
-      <ChartTooltip content={<ChartTooltipContent nameKey={spec.x} />} />
+      <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent nameKey={spec.x} />} />
       <Pie
         data={spec.data}
         dataKey={spec.series[0].key}
@@ -149,7 +149,7 @@ function radial(spec: ChartSpec, legend: ChartLegendEntry[]) {
   const data = spec.data.map((row, index) => ({ ...row, fill: legend[index].color }));
   return (
     <RadialBarChart data={data} innerRadius="25%" outerRadius="100%">
-      <ChartTooltip content={<ChartTooltipContent nameKey={spec.x} />} />
+      <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent nameKey={spec.x} />} />
       <RadialBar dataKey={spec.series[0].key} background cornerRadius={4}>
         {valueLabels(spec, 'insideStart')}
       </RadialBar>
@@ -163,7 +163,7 @@ function radial(spec: ChartSpec, legend: ChartLegendEntry[]) {
 function radar(spec: ChartSpec) {
   return (
     <RadarChart data={spec.data}>
-      <ChartTooltip content={<ChartTooltipContent />} />
+      <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent />} />
       <PolarGrid />
       <PolarAngleAxis dataKey={spec.x} fontSize={11} />
       {spec.series.map((series, index) => (
@@ -189,7 +189,7 @@ function radar(spec: ChartSpec) {
 function funnel(spec: ChartSpec, legend: ChartLegendEntry[]) {
   return (
     <FunnelChart>
-      <ChartTooltip content={<ChartTooltipContent nameKey={spec.x} />} />
+      <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent nameKey={spec.x} />} />
       <Funnel
         dataKey={spec.series[0].key}
         nameKey={spec.x}
@@ -227,7 +227,7 @@ function treemap(spec: ChartSpec, legend: ChartLegendEntry[]) {
       aspectRatio={4 / 3}
       isAnimationActive={false}
     >
-      <ChartTooltip content={<ChartTooltipContent nameKey={spec.x} />} />
+      <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent nameKey={spec.x} />} />
     </Treemap>
   );
 }
@@ -265,7 +265,7 @@ function cartesian(spec: ChartSpec) {
         {...(spec.horizontal ? category : value)}
         width={spec.horizontal ? 90 : 40}
       />
-      <ChartTooltip content={<ChartTooltipContent />} />
+      <ChartTooltip isAnimationActive={false} content={<ChartTooltipContent />} />
       {spec.series.map((series, index) => mark(spec, series, seriesColor(series, index)))}
       {legendOf(spec)}
     </ComposedChart>

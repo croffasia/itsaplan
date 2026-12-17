@@ -10,11 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import GodSectionPage from '../GodSectionPage';
+import GodAutoJoinSection from './GodAutoJoinSection';
+import GodSignInLimitsSection from './GodSignInLimitsSection';
 import RegistrationModePicker from './RegistrationModePicker';
 import { MAX_INVITE_TTL_DAYS, useGodPolicyForm } from '../../hooks/useGodPolicyForm';
 
-// The registration policy and the sign-in options. The provider credentials live
-// under Integrations (Email provider, Auth provider).
+// The registration policy, the sign-in options and their rate limits. The provider
+// credentials live under Integrations (Email provider, Auth provider).
 export default function GodAuthenticationForm({
   authSettings,
 }: {
@@ -51,6 +53,7 @@ export default function GodAuthenticationForm({
             !policy.dirty ||
             !policy.inviteTtlDaysValid ||
             !policy.allowedEmailDomainsValid ||
+            !policy.limitsValid ||
             policy.saving
           }
         >
@@ -65,6 +68,7 @@ export default function GodAuthenticationForm({
               value={policy.registration}
               disabled={policy.saving}
               onChange={policy.setRegistration}
+              passwordless={!policy.emailPassword}
             />
             <SettingsRow
               title={t('allowedEmailDomains')}
@@ -107,9 +111,18 @@ export default function GodAuthenticationForm({
               }
             />
           </SettingsCard>
+          {!policy.emailPassword && (
+            <p className="text-xs text-muted-foreground">{t('registrationPasswordlessNote')}</p>
+          )}
         </SettingsSection>
 
-        <SettingsSection title={t('signIn')} description={t('signInHint')}>
+        {/* With personal workspaces on, a new account starts in its own. */}
+        {policy.registration === 'open' &&
+          !(authSettings.personalWorkspaces && authSettings.personalWorkspacesAvailable) && (
+            <GodAutoJoinSection policy={policy} />
+          )}
+
+        <SettingsSection title={t('signIn')}>
           <SettingsCard className="divide-y divide-border/60">
             <SettingsRow
               title={t('emailPassword')}
@@ -161,6 +174,8 @@ export default function GodAuthenticationForm({
             />
           </SettingsCard>
         </SettingsSection>
+
+        <GodSignInLimitsSection policy={policy} />
       </div>
     </GodSectionPage>
   );

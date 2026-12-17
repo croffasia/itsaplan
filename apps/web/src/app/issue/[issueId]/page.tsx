@@ -15,9 +15,9 @@ export default function IssueRedirect() {
   if (isLoading) return null;
   return (
     <LegacyRedirect
-      resolve={(projects) => {
+      resolve={({ projects }) => {
         const project = data && projects.find((p) => p.id === data.projectId);
-        return project && issuePath(project.ref, data.sequenceNumber);
+        return project && issuePath(project.workspaceSlug, project.ref, data.sequenceNumber);
       }}
     />
   );

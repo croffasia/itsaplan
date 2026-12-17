@@ -4,6 +4,10 @@
   "valuePlaceholder": "значение",
   "noOptions": "Нет вариантов",
   "selected": "Выбрано: {count}",
+  "me": "Я",
+  "isAnyOf": "равно одному из",
+  "menuPlaceholder": "Фильтр…",
+  "fieldPlaceholder": "{field}…",
   "operators": {
     "is": "равно",
     "is_not": "не равно",
@@ -13,6 +17,11 @@
     "is_not_set": "не задано",
     "contains": "содержит",
     "not_contains": "не содержит"
+  },
+  "match": {
+    "label": "Совпадение",
+    "all": "Все условия",
+    "any": "Любое условие"
   },
   "boolean": {
     "true": "Да",
@@ -32,6 +41,8 @@
     "statusType": "Тип статуса",
     "assignee": "Исполнитель",
     "delegate": "Делегат",
+    "creator": "Автор",
+    "source": "Источник",
     "priority": "Приоритет",
     "type": "Тип",
     "initiative": "Инициатива",
@@ -40,11 +51,14 @@
     "dueDate": "Дедлайн",
     "startDate": "Дата начала",
     "created": "Создано",
-    "updated": "Обновлено"
+    "updated": "Обновлено",
+    "project": "Проект"
   },
   "unset": {
     "assignee": "Без исполнителя",
     "delegate": "Без делегата",
+    "creator": "Без автора",
+    "source": "Без источника",
     "type": "Без типа",
     "initiative": "Без инициативы",
     "cycle": "Без цикла",

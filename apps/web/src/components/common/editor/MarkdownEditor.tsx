@@ -1,40 +1,43 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useEditor, EditorContent, type Editor } from '@tiptap/react';
+import { useEditor, EditorContent, Extension, type Editor } from '@tiptap/react';
+import { MarkdownTable } from '@repo/editor';
 import StarterKit from '@tiptap/starter-kit';
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { TableKit } from '@tiptap/extension-table';
+import TaskItem from '@tiptap/extension-task-item';
 import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
-import { common, createLowlight } from 'lowlight';
 import { Markdown } from 'tiptap-markdown';
 import { pasteMarkdown } from './pasteMarkdown';
+import { CodeBlock } from './tiptap-code-block';
 import { ResizableImage } from './tiptap-image';
 import { Mention } from '@/lib/tiptap-mention';
 import { useSession } from '@/lib/auth-client';
 import { useIssueRefs } from '@/context/issueRefs';
 import { IssueRef } from './issueRefDecorations';
+import { useOpenIssueRef } from './useOpenIssueRef';
 import { refreshDecorations } from './refreshDecorations';
 import { SlashCommand } from '@/lib/tiptap-slash-command';
-import { MarkdownTable } from './tiptap-table';
+import { TightTaskList } from './tiptap-task-list';
 import { Video } from './tiptap-video';
-import { attachmentHtml, type Embeddable } from './attachmentEmbed';
+import { insertEmbed, insertUploads, type Embeddable } from './attachmentEmbed';
+import { ImageActionsContext, type ImageActions } from './imageActionsContext';
 import { openLinkOnModifierClick } from './modifierClickLink';
 import { createLinkKeyboardHandlers } from './linkKeyboardHandlers';
 import EditorImagePicker from './EditorImagePicker';
 import EditorSelectionMenu from './EditorSelectionMenu';
 import EditorTableMenu from './EditorTableMenu';
 import EditorLinkPreview from './EditorLinkPreview';
-import { useMentionCandidates } from '@/hooks/useMentionCandidates';
+import EditorMentionCard from './EditorMentionCard';
+import { useMentionCandidates, useMentionNames } from '@/hooks/useMentionCandidates';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import type { MentionSource } from '@/lib/api/endpoints/mentions';
 import { useTranslations } from 'next-intl';
-
-// Shared by every editor instance. A block with no language is detected by
-// highlightAuto, so there is no language picker.
-const lowlight = createLowlight(common);
 
 export const editorStarterKitOptions = {
   codeBlock: false,
   link: false,
+  // Inline code is not prose, so the browser's spellcheck skips it.
+  code: { HTMLAttributes: { spellcheck: 'false' } },
 } as const;
 
 // A minimal WYSIWYG editor over markdown text — no persistent toolbar, just a
@@ -52,6 +55,10 @@ export default function MarkdownEditor({
   uploadFile,
   imageAttachments,
   readingLinks = true,
+  mentions,
+  onSubmit,
+  onEscape,
+  imageActions,
 }: {
   defaultValue: string;
   onChange?: (markdown: string) => void;
@@ -71,27 +78,49 @@ export default function MarkdownEditor({
   // stored to read them from yet (a create dialog), which drops the picker.
   imageAttachments?: Embeddable[];
   readingLinks?: boolean;
+  // Where the text is written, which decides who the "@" menu offers. Without it the
+  // menu offers nobody: a mention in the text would reach no one.
+  mentions?: MentionSource;
+  // Called on Cmd/Ctrl+Enter, which otherwise inserts a line break.
+  onSubmit?: () => void;
+  // Called on Escape, once the "@" and "/" menus have none open to close.
+  onEscape?: () => void;
+  // Opens an image on a click while the editor has no focus, and offers editing it from
+  // a button shown over it.
+  imageActions?: ImageActions;
 }) {
   const t = useTranslations('common.editor');
   const editorRef = useRef<Editor | null>(null);
   const linkKeyboardHandlers = useMemo(() => createLinkKeyboardHandlers(true), []);
   // Held in a ref because the extensions are built once: the "@" menu reads the
   // roster through it, so a list that arrives later is still offered.
-  const router = useRouter();
   const { data: session } = useSession();
   const issueRefs = useIssueRefs();
-  const mentionCandidates = useMentionCandidates();
+  // A read-only text has no "@" menu. A public share page renders one with no session,
+  // and the list request would answer 401, which lib/api treats as an ended session.
+  const mentionCandidates = useMentionCandidates(editable ? (mentions ?? null) : null);
   const mentionCandidatesRef = useRef(mentionCandidates);
   mentionCandidatesRef.current = mentionCandidates;
+  const mentionNames = useMentionNames();
+  const mentionNamesRef = useRef(mentionNames);
+  mentionNamesRef.current = mentionNames;
   const issueRefsRef = useRef(issueRefs);
   issueRefsRef.current = issueRefs;
-  const openIssueRefRef = useRef(router.push);
-  openIssueRefRef.current = (href: string) => router.push(href);
+  const ws = useWorkspaceSlug();
+  const wsRef = useRef(ws);
+  wsRef.current = ws;
+  const openIssueRef = useOpenIssueRef();
+  const openIssueRefRef = useRef(openIssueRef);
+  openIssueRefRef.current = openIssueRef;
   const selfHandle = session?.user.username ?? '';
   const selfHandleRef = useRef(selfHandle);
   selfHandleRef.current = selfHandle;
   const editableRef = useRef(editable);
   editableRef.current = editable;
+  const onSubmitRef = useRef(onSubmit);
+  onSubmitRef.current = onSubmit;
+  const onEscapeRef = useRef(onEscape);
+  onEscapeRef.current = onEscape;
   // False while the field can be typed into but has no focus: the chip shows, and
   // swaps for the plain identifier only once editing actually starts.
   const focusedRef = useRef(false);
@@ -106,18 +135,10 @@ export default function MarkdownEditor({
   const changedRef = useRef(false);
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
 
-  // Upload each file and insert it (image/video inline, other files as a link)
-  // starting at `pos`, advancing past each insertion. Shared by drop and paste.
+  // Shared by drop and paste.
   const insertFiles = (files: FileList, pos: number) => {
-    void (async () => {
-      for (const file of Array.from(files)) {
-        const a = await uploadFile?.(file).catch(() => null);
-        const ed = editorRef.current;
-        if (!a || !ed) continue;
-        ed.chain().insertContentAt(pos, attachmentHtml(a)).focus().run();
-        pos = ed.state.selection.to;
-      }
-    })();
+    const editor = editorRef.current;
+    if (editor && uploadFile) void insertUploads(editor, files, pos, uploadFile);
   };
 
   const editor = useEditor({
@@ -126,8 +147,32 @@ export default function MarkdownEditor({
     extensions: [
       // Replaces StarterKit's plain code block, keeping the node name codeBlock.
       StarterKit.configure(editorStarterKitOptions),
-      CodeBlockLowlight.configure({ lowlight }),
+      CodeBlock,
       Placeholder.configure({ placeholder }),
+      // Ahead of HardBreak, which takes Mod-Enter for a line break.
+      Extension.create({
+        name: 'submitShortcut',
+        priority: 1000,
+        addKeyboardShortcuts: () => ({
+          'Mod-Enter': () => {
+            const submit = onSubmitRef.current;
+            submit?.();
+            return submit != null;
+          },
+        }),
+      }),
+      // Below the "@" and "/" menus (priority 100), which close on Escape first.
+      Extension.create({
+        name: 'escapeShortcut',
+        priority: 50,
+        addKeyboardShortcuts: () => ({
+          Escape: () => {
+            const escape = onEscapeRef.current;
+            escape?.();
+            return escape != null;
+          },
+        }),
+      }),
       Link.configure({
         openOnClick: false,
         autolink: true,
@@ -135,16 +180,18 @@ export default function MarkdownEditor({
       }),
       // Renders ![](url) markdown inline.
       ResizableImage,
-      // Renders an @username in the text as a mention chip, and offers the project's
-      // members and agents while one is typed.
+      // Renders an @username in the text as a mention chip, and offers who a mention
+      // written here reaches while one is typed.
       Mention.configure({
         items: () => mentionCandidatesRef.current,
         self: () => selfHandleRef.current,
+        name: (handle) => mentionNamesRef.current.get(handle),
       }),
       // Paints KEY-123 as a link without writing the link into the markdown.
       IssueRef.configure({
+        ws: () => wsRef.current,
         refs: () => issueRefsRef.current.refs,
-        open: (href) => openIssueRefRef.current(href),
+        open: (href, issue) => openIssueRefRef.current(href, issue),
         rich: () => issueRefsRef.current.resolve && (!editableRef.current || !focusedRef.current),
       }),
       // Renders video attachments as an inline <video> player.
@@ -154,8 +201,12 @@ export default function MarkdownEditor({
       // column would be lost the next time the description is read back.
       TableKit.configure({ table: false }),
       MarkdownTable.configure({ resizable: false }),
+      TightTaskList,
+      TaskItem.configure({ nested: true }),
       SlashCommand.configure({
         codeBlockLabel: t('codeBlock'),
+        diagramLabel: t('diagram'),
+        taskListLabel: t('todoList'),
         tableLabel: t('table'),
         image: imageAttachments
           ? { label: t('image'), onPick: () => setImagePickerOpen(true) }
@@ -176,9 +227,19 @@ export default function MarkdownEditor({
         class: 'md-content flex-1 focus:outline-none',
       },
       handleClick(view, _pos, event) {
-        return openLinkOnModifierClick(event, view.dom);
+        return openLinkOnModifierClick(event, view);
       },
-      handleDOMEvents: linkKeyboardHandlers,
+      handleDOMEvents: {
+        ...linkKeyboardHandlers,
+        // While the editor has no focus, a press on an image it can open is left to the
+        // image, whose click opens it: the press neither takes the focus nor selects it.
+        mousedown(view, event) {
+          if (view.hasFocus() || !(event.target instanceof Element)) return false;
+          if (!event.target.closest('img[data-viewable]')) return false;
+          event.preventDefault();
+          return true;
+        },
+      },
       // Files dropped from the OS are uploaded, then inserted at the drop
       // position. Internal moves and attachment-card drags (which carry
       // text/html, not files) fall through to tiptap's default handling.
@@ -237,12 +298,20 @@ export default function MarkdownEditor({
 
   return (
     <div className={className}>
-      {editable && <EditorSelectionMenu editor={editor} />}
+      {editable && <EditorSelectionMenu editor={editor} taskList textOnly />}
       {editable && <EditorTableMenu editor={editor} />}
       {/* Grows with the text rather than being pinned to the container's height,
           so a container that scrolls measures the overflow and shows a bar. */}
-      <EditorContent editor={editor} className="flex min-h-full flex-col" />
-      <EditorLinkPreview editor={editor} source={defaultValue} compact={readingLinks} />
+      <ImageActionsContext.Provider value={imageActions ?? null}>
+        <EditorContent editor={editor} className="flex min-h-full flex-col" />
+      </ImageActionsContext.Provider>
+      <EditorMentionCard editor={editor} />
+      <EditorLinkPreview
+        editor={editor}
+        source={defaultValue}
+        compact={readingLinks}
+        editLink={editable}
+      />
       {imageAttachments && (
         <EditorImagePicker
           open={imagePickerOpen}
@@ -250,7 +319,7 @@ export default function MarkdownEditor({
           onClose={() => setImagePickerOpen(false)}
           onPick={(a) => {
             setImagePickerOpen(false);
-            editor.chain().focus().insertContent(attachmentHtml(a)).run();
+            insertEmbed(editor, editor.state.selection.to, a);
           }}
         />
       )}

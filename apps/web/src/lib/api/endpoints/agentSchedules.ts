@@ -1,5 +1,5 @@
 import { request } from '@/lib/api/core/client';
-import type { AgentRunStatus } from '@/lib/api/endpoints/agents';
+import type { AgentRun, AgentRunStatus } from '@/lib/api/endpoints/agents';
 import { pageQuery, type Page, type PageParams } from '@/lib/api/core/paging';
 
 // 'cron' runs on its cron; 'status' runs on an issue each time one enters its column.
@@ -9,10 +9,14 @@ export type AgentScheduleType = string;
 // Settings the hosted build keeps on a schedule; {} on a self-hosted instance.
 export type AgentScheduleOptions = Record<string, unknown>;
 
+export type AgentScheduleStatus = 'active' | 'paused';
+
 export interface AgentSchedule {
   id: number;
+  projectId: number;
   agentId: number;
   agentName: string;
+  agentImage: string | null;
   name: string;
   type: AgentScheduleType;
   // Empty on a status schedule that sends no task of its own.
@@ -24,7 +28,7 @@ export interface AgentSchedule {
   columnId: number | null;
   delaySec: number;
   options: AgentScheduleOptions;
-  status: 'active' | 'paused';
+  status: AgentScheduleStatus;
   nextRunAt: string | null;
   lastRunAt: string | null;
   lastRunStatus: AgentRunStatus | null;
@@ -49,12 +53,14 @@ export interface AgentScheduleInput {
   columnId?: number;
   delaySec?: number;
   options?: AgentScheduleOptions;
-  status?: 'active' | 'paused';
+  status?: AgentScheduleStatus;
 }
 
 export interface AgentScheduleRun {
+  kind: string;
   id: number;
   status: AgentRunStatus;
+  executionState: AgentRun['executionState'];
   trigger: 'schedule' | 'manual' | 'status' | 'event';
   prompt: string;
   attempts: number;
@@ -65,12 +71,89 @@ export interface AgentScheduleRun {
   contextTokens?: number;
   scheduledFor: string | null;
   startedAt: string | null;
+  receivedAt: string | null;
   finishedAt: string | null;
   createdAt: string;
 }
 
-export const listAgentSchedules = (projectKey: string, params: PageParams) =>
-  request<Page<AgentSchedule>>(`/projects/${projectKey}/agent-schedules${pageQuery(params)}`);
+// What narrows a list of schedules: text in the name or the task, and the types, agents and
+// statuses it keeps. A schedule matches any value of a filter and every filter given.
+export interface AgentScheduleFilter {
+  search?: string;
+  types: string[];
+  agentIds: number[];
+  statuses: AgentScheduleStatus[];
+}
+
+export interface ScheduleAgentOption {
+  id: number;
+  name: string;
+  image: string | null;
+}
+
+// A project of the schedules under Home: its columns, which name a schedule's column, and what
+// the person may do to its schedules.
+export interface ScheduleProject {
+  id: number;
+  columns: { id: number; name: string }[];
+  can: { create: boolean; edit: boolean; delete: boolean };
+}
+
+const filterQuery = (filter: AgentScheduleFilter) => ({
+  search: filter.search,
+  type: filter.types.join(','),
+  agentId: filter.agentIds.join(','),
+  status: filter.statuses.join(','),
+});
+
+export const listAgentSchedules = (
+  projectKey: string,
+  filter: AgentScheduleFilter,
+  params: PageParams,
+) =>
+  request<Page<AgentSchedule>>(
+    `/projects/${projectKey}/agent-schedules${pageQuery(params, filterQuery(filter))}`,
+  );
+
+// The schedule types this instance runs.
+export const listAgentScheduleTypes = () => request<string[]>('/agent-schedules/types/options');
+
+export const listAgentScheduleAgents = (projectKey: string) =>
+  request<ScheduleAgentOption[]>(`/projects/${projectKey}/agent-schedules/agents/options`);
+
+// The schedules of the workspace's projects whose schedules the person reads, or of those of
+// them `projectIds` names; null names every one.
+export const listWorkspaceAgentSchedules = (
+  workspaceId: number,
+  projectIds: number[] | null,
+  filter: AgentScheduleFilter,
+  params: PageParams,
+) =>
+  request<Page<AgentSchedule>>(
+    `/workspaces/${workspaceId}/agent-schedules${pageQuery(params, {
+      ...filterQuery(filter),
+      projectIds: projectIds?.join(','),
+    })}`,
+  );
+
+const projectIdsQuery = (projectIds: number[] | null) =>
+  projectIds ? `?projectIds=${projectIds.join(',')}` : '';
+
+export const listWorkspaceAgentScheduleAgents = (
+  workspaceId: number,
+  projectIds: number[] | null,
+) =>
+  request<ScheduleAgentOption[]>(
+    `/workspaces/${workspaceId}/agent-schedules/agents/options${projectIdsQuery(projectIds)}`,
+  );
+
+export const listWorkspaceAgentScheduleProjects = (
+  workspaceId: number,
+  projectIds: number[] | null,
+) =>
+  request<ScheduleProject[]>(
+    `/workspaces/${workspaceId}/agent-schedules/projects/options${projectIdsQuery(projectIds)}`,
+  );
 
 export const createAgentSchedule = (projectKey: string, input: AgentScheduleInput) =>
   request<AgentSchedule>(`/projects/${projectKey}/agent-schedules`, {

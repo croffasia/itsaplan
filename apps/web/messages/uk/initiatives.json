@@ -1,46 +1,68 @@
 {
   "title": "Ініціативи",
   "newInitiative": "Нова ініціатива",
+  "workspaceSubtitle": "Ініціативи, які вам видно в {workspace}",
+  "projectSubtitle": "Ініціативи проєкту {project}",
   "notFound": "Ініціативу не знайдено.",
   "options": "Дії з ініціативою",
+  "addFavorite": "Додати до обраного",
+  "removeFavorite": "Прибрати з обраного",
   "showDescription": "Показати опис",
   "noDescription": "Опису немає.",
   "noOwner": "Без власника",
+  "noLabels": "Без міток",
   "startDate": "Дата початку",
   "targetDate": "Цільова дата",
-  "progress": "Прогрес",
   "activity": "Активність",
   "noActivity": "Активності ще немає.",
-  "noIssuesLinked": "Задач ще не прив'язано.",
-  "inProgress": "У роботі",
   "emptyTitle": "Ініціатив ще немає",
   "emptyDescription": "Ініціатива об'єднує пов'язані задачі під однією ціллю.",
-  "emptyTabDescription": "Ініціативи переходять між вкладками разом зі зміною статусу.",
-  "emptyTab": {
-    "active": "Активних ініціатив немає",
-    "planned": "Запланованих ініціатив немає",
-    "proposed": "Запропонованих ініціатив немає",
-    "completed": "Завершених ініціатив немає"
+  "emptyFilteredTitle": "Немає відповідних ініціатив",
+  "emptyFilteredDescription": "Змініть фільтри або скиньте їх.",
+  "showMore": "Показати ще",
+  "global": {
+    "chip": "Глобальна",
+    "tooltipTitle": "Глобальна ініціатива",
+    "tooltipProjects": "Містить задачі з {projects}.",
+    "tooltipNoProjects": "Задач ще немає."
   },
-  "tabs": {
-    "active": "Активні",
-    "planned": "Заплановані",
-    "proposed": "Запропоновані",
-    "completed": "Завершені",
-    "all": "Усі ініціативи"
+  "dates": {
+    "from": "З {date}",
+    "target": "Цільова дата",
+    "start": "Дата початку",
+    "late": "{days, plural, one {запізнення на # день} few {запізнення на # дні} many {запізнення на # днів} other {запізнення на # дня}}"
+  },
+  "team": {
+    "label": "Провідна команда",
+    "find": "Знайти команду",
+    "empty": "Команди не знайдено.",
+    "globalHint": "Увесь простір",
+    "globalTooltip": "Її бачить увесь простір. Змінювати її можуть ролі з правом «Глобальні ініціативи».",
+    "hint": "Провідна команда бачить і редагує цю ініціативу."
   },
   "detailTabs": {
     "overview": "Огляд",
     "progress": "Прогрес",
     "issues": "Задачі"
   },
+  "issuesEmpty": {
+    "title": "Задач ще немає",
+    "description": "Додайте задачі, які рухають цю ініціативу.",
+    "add": "Додати задачу",
+    "pickTitle": "Додати задачу до ініціативи",
+    "prompt": "Пошук задач, щоб додати…",
+    "addExisting": "Додати наявну задачу"
+  },
   "columns": {
     "name": "Назва",
     "priority": "Пріоритет",
     "owner": "Власник",
-    "target": "Ціль",
     "progress": "Прогрес",
-    "health": "Стан"
+    "health": "Стан",
+    "team": "Команда",
+    "dates": "Дати",
+    "status": "Статус",
+    "labels": "Мітки"
   },
   "status": {
     "proposed": "Запропонована",
@@ -80,67 +102,42 @@
     "trailAtRisk": "10-25% відставання",
     "trailOffTrack": "понад 25% відставання"
   },
-  "timeline": {
-    "title": "Терміни",
-    "started": "Початок",
-    "target": "Ціль",
-    "remaining": "Залишилось",
-    "overdue": "прострочено на {days} дн.",
-    "dueToday": "Термін сьогодні",
-    "left": "{days} дн. залишилось",
-    "timeElapsed": "Витрачений час",
-    "workDone": "Виконана робота",
-    "noTargetDate": "Вкажіть цільову дату, щоб бачити темп."
-  },
   "form": {
     "titlePlaceholder": "Запуск у 3 кварталі",
     "descriptionPlaceholder": "Про що ця ініціатива?",
     "create": "Створити ініціативу",
     "creating": "Створення…",
     "editTitle": "Редагувати ініціативу",
-    "save": "Зберегти зміни"
-  },
-  "pagination": {
-    "range": "{from}–{to} з {total}",
-    "previous": "Попередня сторінка",
-    "next": "Наступна сторінка"
+    "save": "Зберегти зміни",
+    "name": "Назва",
+    "description": "Опис"
   },
   "select": {
     "label": "Ініціатива",
     "search": "Прив'язати до ініціативи…",
     "empty": "Ініціатив немає.",
     "none": "Без ініціативи",
-    "create": "Створити ініціативу"
+    "create": "Створити ініціативу",
+    "recent": "Нещодавні",
+    "noMatches": "Ініціативи не знайдено."
   },
   "feed": {
     "system": "Система",
     "createdInitiative": "створив(-ла) ініціативу",
-    "createdIssue": "створив(-ла) задачу",
     "renamed": "перейменував(-ла) на «{title}»",
     "descriptionUpdated": "оновив(-ла) опис",
     "descriptionCleared": "очистив(-ла) опис",
     "statusSet": "встановив(-ла) статус {status}",
-    "statusMoved": "перемістив(-ла) з {from} до {to}",
     "prioritySet": "встановив(-ла) пріоритет {priority}",
     "priorityRemoved": "прибрав(-ла) пріоритет",
     "ownerSet": "призначив(-ла) власником {name}",
     "ownerRemoved": "прибрав(-ла) власника {name}",
-    "assigneeSet": "призначив(-ла) виконавцем {name}",
-    "assigneeRemoved": "прибрав(-ла) виконавця {name}",
-    "delegateSet": "делегував(-ла) {name}",
-    "delegateRemoved": "прибрав(-ла) делегата {name}",
     "targetDateSet": "встановив(-ла) цільову дату {date}",
     "targetDateRemoved": "прибрав(-ла) цільову дату",
     "startDateSet": "встановив(-ла) дату початку {date}",
     "startDateRemoved": "прибрав(-ла) дату початку",
-    "dueDateSet": "встановив(-ла) дедлайн {date}",
-    "dueDateRemoved": "прибрав(-ла) дедлайн",
-    "labelAdded": "додав(-ла) мітку {label}",
-    "labelRemoved": "прибрав(-ла) мітку {label}",
-    "typeSet": "встановив(-ла) тип {type}",
-    "typeRemoved": "прибрав(-ла) тип",
-    "linked": "прив'язав(-ла) до {name}",
-    "unlinked": "відв'язав(-ла) від ініціативи"
+    "teamSet": "призначив(-ла) провідну команду {team}",
+    "teamRemoved": "зробив(-ла) ініціативу глобальною"
   },
   "attachments": {
     "title": "Вкладення",
@@ -164,5 +161,29 @@
     "loadFailed": "Не вдалося завантажити документи. Повторити.",
     "untitled": "Без назви",
     "remove": "Відв'язати {title}"
-  }
+  },
+  "report": {
+    "byState": "За статусами",
+    "ofScope": "з {scope}",
+    "pace": "Темп",
+    "perWeek": "на тиждень, за {days, plural, one {останній # день} few {останні # дні} many {останні # днів} other {останні # дня}}",
+    "doneBy": "Прогноз завершення",
+    "atPace": "за поточного темпу",
+    "afterTarget": "на {days, plural, one {# день} few {# дні} many {# днів} other {# дня}} пізніше цілі",
+    "beforeTarget": "на {days, plural, one {# день} few {# дні} many {# днів} other {# дня}} раніше цілі",
+    "onTarget": "у цільовий день",
+    "noForecast": "нічого не виконано за {days, plural, one {останній # день} few {останні # дні} many {останні # днів} other {останні # дня}}",
+    "projection": "За поточного темпу",
+    "band": "Ймовірний діапазон: {from} – {to}",
+    "target": "Ціль",
+    "targetOn": "Ціль: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: виконано {done} з {scope}, за поточного темпу решта — до {date}",
+      "none": "Burnup: виконано {done} з {scope}"
+    },
+    "emptyTitle": "Задач ще немає",
+    "emptyDescription": "Прив'яжіть задачі до ініціативи, щоб бачити, як вона йде.",
+    "inProgress": "У роботі · {count}"
+  },
+  "searchPlaceholder": "Пошук ініціатив…"
 }

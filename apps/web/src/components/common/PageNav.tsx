@@ -48,7 +48,8 @@ export default function PageNav({
         {pageItems(page, pageCount).map((item, i) =>
           item === 'gap' ? (
             <PaginationItem key={`gap-${i}`}>
-              <PaginationEllipsis />
+              {/* Holds its absolute sr-only label, which would otherwise make the page scroll. */}
+              <PaginationEllipsis className="relative" />
             </PaginationItem>
           ) : (
             <PaginationItem key={item}>

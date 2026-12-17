@@ -10,12 +10,15 @@
   "showSnoozed": "Mostrar adiadas",
   "markAllRead": "Marcar todas como lidas",
   "deleteAllRead": "Excluir todas as lidas",
-  "deleteAllReadCompleted": "Excluir todas as lidas de issues concluídas",
+  "deleteAllCompleted": "Excluir notificações de issues concluídas",
+  "deleteAllCompletedDescription": "As notificações de issues concluídas ou canceladas que correspondem aos filtros atuais, incluindo as não lidas, serão excluídas. Esta ação não pode ser desfeita.",
   "types": {
     "assigned": "Atribuído",
     "mentioned": "Mencionado",
     "commented": "Comentado",
-    "state_changed": "Status alterado"
+    "state_changed": "Status alterado",
+    "reacted": "Reação",
+    "join_request": "Pedidos de acesso"
   },
   "actions": {
     "markRead": "Marcar como lida",
@@ -32,6 +35,26 @@
     "mentioned": "{who} mencionou você",
     "commented": "{who} comentou",
     "stateChanged": "{who} alterou o status de {from} para {to}",
-    "stateChangedPlain": "{who} alterou o status"
+    "stateChangedPlain": "{who} alterou o status",
+    "reacted": "{who} reagiu ao seu comentário com {emoji}",
+    "join_request": "Pede para entrar no workspace"
+  },
+  "joinRequest": {
+    "label": "Pedido de acesso",
+    "title": "{name} pede para entrar em {workspace}",
+    "confirmed": "E-mail confirmado",
+    "signedUp": "Cadastrado em {date}",
+    "project": "Projeto",
+    "role": "Função",
+    "noProjects": "Este workspace ainda não tem projetos. Crie um para adicionar {name}.",
+    "add": "Adicionar ao projeto",
+    "decline": "Recusar",
+    "activity": "Atividade",
+    "asked": "<b>{name}</b> pediu para entrar em {workspace}",
+    "added": "<b>{who}</b> adicionou {name} a {project} como {role}",
+    "declined": "<b>{who}</b> recusou o pedido",
+    "someone": "Alguém",
+    "undo": "Desfazer",
+    "loadFailed": "Não foi possível carregar o pedido."
   }
 }

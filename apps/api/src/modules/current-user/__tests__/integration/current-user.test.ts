@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { auth } from '@repo/auth';
-import { app, authedApi } from '#tests/helpers/app';
+import { app, authedApi, createProject } from '#tests/helpers/app';
 import { resetDb } from '#tests/helpers/db';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { createAgent, teamOf } from '#tests/helpers/agents';
@@ -82,7 +82,7 @@ describe('GET /me', () => {
   it('tells an agent it is one, with its handle', async () => {
     const owner = await signUpTestUser({ name: 'Owner' });
     const asOwner = authedApi(owner.cookie);
-    await asOwner.projects.post({ key: 'MKT', name: 'Marketing' });
+    await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
     const teamId = await teamOf(asOwner, 'MKT');
     const created = await createAgent(asOwner, 'MKT', {
       name: 'Triage Bot',
@@ -99,16 +99,13 @@ describe('GET /me', () => {
     });
   });
 
-  it('points the model at it for "me" in the server instructions', async () => {
+  it('points the model at it for "me" in its tool description', async () => {
     const owner = await signUpTestUser();
     const { key } = await auth.api.createApiKey({ body: { userId: owner.userId, name: 'mcp' } });
 
-    const { instructions } = await rpc(key, 'initialize', {
-      protocolVersion: '2025-06-18',
-      capabilities: {},
-      clientInfo: { name: 'test', version: '0' },
-    });
+    const { tools } = await rpc(key, 'tools/list');
+    const tool = tools.find((t: { name: string }) => t.name === 'get_current_user');
 
-    expect(instructions).toContain('get_current_user');
+    expect(tool.description).toContain('"me"');
   });
 });

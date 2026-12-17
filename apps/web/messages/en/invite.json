@@ -8,6 +8,8 @@
   "closedSubtitle": "This invite was already {status, select, accepted {accepted} rejected {declined} other {closed}}",
   "expiredTitle": "Invitation expired",
   "expiredSubtitle": "Ask whoever invited you to send a new one",
+  "lockedTitle": "This workspace is locked",
+  "lockedSubtitle": "You can join once it is unlocked",
   "brandSubtitle": "You have been invited to collaborate.",
   "teamLabel": "Team",
   "projectLabel": "Project",
@@ -36,7 +38,37 @@
   "switchToRegister": "Create one",
   "existingAccountNotice": "This email already has an account. Sign in with your password.",
   "passwordsDoNotMatch": "Passwords do not match.",
-  "genericError": "Something went wrong. Please try again.",
   "registerFailed": "Could not create your account.",
-  "signInFailed": "Could not sign you in."
+  "signInFailed": "Could not sign you in.",
+  "received": {
+    "title": "Your invitations",
+    "description": "Review an invitation to see the team, project and role before joining.",
+    "review": "Review invitation",
+    "continue": "Continue without joining",
+    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
+    "retry": "Try again",
+    "loading": "Loading invitations…",
+    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
+    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
+    "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "Your account is ready",
+    "description": "Tick the invitations to accept and the workspaces to ask, then continue.",
+    "workspaces": "Workspaces",
+    "search": "Find a workspace by name",
+    "noMatches": "No workspace has this name.",
+    "askToJoin": "Ask to join",
+    "askLabel": "Ask {name} to add you",
+    "requested": "Requested",
+    "acceptInvite": "Accept the invitation to {name}",
+    "inviteFrom": "from {name}",
+    "inviteTeamFrom": "{team}, from {name}",
+    "unverified": "Invitations sent to your email show here once it is confirmed. A link from an invitation email works now.",
+    "continue": "Continue",
+    "loading": "Loading…",
+    "loadFailed": "The list could not be loaded.",
+    "retry": "Try again",
+    "anotherAccount": "Use another account"
+  }
 }

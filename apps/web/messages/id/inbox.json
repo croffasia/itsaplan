@@ -10,12 +10,15 @@
   "showSnoozed": "Tampilkan yang ditunda",
   "markAllRead": "Tandai semua sudah dibaca",
   "deleteAllRead": "Hapus semua yang sudah dibaca",
-  "deleteAllReadCompleted": "Hapus semua yang sudah dibaca untuk issue yang telah selesai",
+  "deleteAllCompleted": "Hapus notifikasi untuk issue yang telah selesai",
+  "deleteAllCompletedDescription": "Notifikasi untuk issue yang selesai atau dibatalkan yang cocok dengan filter saat ini, termasuk yang belum dibaca, akan dihapus. Tindakan ini tidak dapat dibatalkan.",
   "types": {
     "assigned": "Ditetapkan",
     "mentioned": "Disebutkan",
     "commented": "Diberi komentar",
-    "state_changed": "Status diubah"
+    "state_changed": "Status diubah",
+    "reacted": "Reaksi",
+    "join_request": "Permintaan bergabung"
   },
   "actions": {
     "markRead": "Tandai sudah dibaca",
@@ -32,6 +35,26 @@
     "mentioned": "{who} menyebut Anda",
     "commented": "{who} berkomentar",
     "stateChanged": "{who} mengubah status dari {from} ke {to}",
-    "stateChangedPlain": "{who} mengubah status"
+    "stateChangedPlain": "{who} mengubah status",
+    "reacted": "{who} bereaksi pada komentar Anda dengan {emoji}",
+    "join_request": "Minta bergabung ke workspace"
+  },
+  "joinRequest": {
+    "label": "Permintaan bergabung",
+    "title": "{name} minta bergabung ke {workspace}",
+    "confirmed": "Email terkonfirmasi",
+    "signedUp": "Mendaftar {date}",
+    "project": "Proyek",
+    "role": "Peran",
+    "noProjects": "Workspace ini belum punya proyek. Buat proyek untuk menambahkan {name}.",
+    "add": "Tambahkan ke proyek",
+    "decline": "Tolak",
+    "activity": "Aktivitas",
+    "asked": "<b>{name}</b> minta bergabung ke {workspace}",
+    "added": "<b>{who}</b> menambahkan {name} ke {project} sebagai {role}",
+    "declined": "<b>{who}</b> menolak permintaan",
+    "someone": "Seseorang",
+    "undo": "Urungkan",
+    "loadFailed": "Permintaan tidak dapat dimuat."
   }
 }

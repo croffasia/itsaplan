@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { CircleDot, FileText, FolderKanban, Globe, LayoutList, StickyNote } from 'lucide-react';
+import { CircleDot, FileText, Box, Globe, LayoutList, StickyNote } from 'lucide-react';
 import type { ResolvedLinkPreview } from './resolveLinkPreview';
 import styles from './LinkPresentation.module.css';
 
 const icons = {
-  project: FolderKanban,
+  project: Box,
   issue: CircleDot,
   document: FileText,
   notes: StickyNote,

@@ -1,7 +1,8 @@
 import { t } from 'elysia';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
+import { valueListQuery } from '#shared/schemas';
 
-import { runContextTokens } from '../model';
+import { runContextTokens, runReceivedAt, agentExecutionState } from '../model';
 
 export const scheduleParams = t.Object({
   projectKey: t.String(),
@@ -18,34 +19,33 @@ export const scheduleStatus = t.UnionEnum(['active', 'paused'], {
   // t.UnionEnum defaults to its first value, which would resume a paused schedule on a
   // PATCH that leaves the status out; the update is partial.
   default: undefined,
-  description: "'active' runs, 'paused' does not run until it is set back to 'active'.",
+  description: "'paused' does not run until set back to 'active'.",
 });
 
 export const scheduleType = t.String({
   minLength: 1,
   maxLength: 40,
   description:
-    "'cron' runs the task on a cron. 'status' runs on an issue each time one enters a " +
-    'column: moved there, or created in it. An instance may add types of its own, which ' +
-    'take no cron and no column.',
+    "'cron' runs on a cron. 'status' runs on each issue that enters a column, by a move or by " +
+    'creation. Instance-added types take no cron and no column.',
 });
 
 export const scheduleOptions = t.Record(t.String(), t.Any(), {
   description:
-    'Settings that extensions of this instance read, such as conditions on the issues ' +
-    'that start a run. {} on an instance with none, which refuses any other value.',
+    'Settings for instance extensions, such as conditions on the issues that start a run. ' +
+    'Without extensions, only {} is accepted.',
 });
 
 export const createScheduleBody = t.Object({
-  agentId: t.Number({ description: 'Internal agent id from list_ai_agents that runs the task.' }),
-  name: t.String({ minLength: 1, maxLength: 120, description: 'Display name of the schedule.' }),
+  agentId: t.Number({ description: 'Internal agent id from list_ai_agents.' }),
+  name: t.String({ minLength: 1, maxLength: 120 }),
   type: t.Optional(scheduleType),
   prompt: t.Optional(
     t.String({
       maxLength: 20_000,
       description:
-        "Task sent to the agent on every run. Required for a 'cron' schedule. Optional for " +
-        'any other, whose run already names the issue and what happened to it.',
+        "Task for each run. Required for 'cron'. Optional for " +
+        'other types: their runs already name the issue and the event.',
     }),
   ),
   cron: t.Optional(
@@ -53,15 +53,15 @@ export const createScheduleBody = t.Object({
       minLength: 1,
       maxLength: 120,
       description:
-        "Five-field cron expression in UTC, e.g. '0 9 * * 1' for Mondays at 09:00. " +
-        "Required for a 'cron' schedule, refused on any other.",
+        "Five-field cron in UTC, such as '0 9 * * 1' (Mondays " +
+        "09:00). Required for 'cron', refused for other types.",
     }),
   ),
   columnId: t.Optional(
     t.Number({
       description:
-        "Column id from get_project whose incoming issues start a run. Required for a 'status' " +
-        'schedule, refused on any other.',
+        'Column id from get_project. Issues that enter it start ' +
+        "a run. Required for 'status', refused for other types.",
     }),
   ),
   delaySec: t.Optional(
@@ -69,9 +69,8 @@ export const createScheduleBody = t.Object({
       minimum: 0,
       maximum: 86400,
       description:
-        'Seconds a run on an issue waits before the agent may pick it up; 0 by default. On a ' +
-        "'status' schedule, an issue that leaves the column in that time ends the run. " +
-        "Refused on a 'cron' schedule.",
+        "Seconds an issue run waits before the agent may pick it up. Default 0. On 'status', the " +
+        "run ends if the issue leaves the column in that time. Refused for 'cron'.",
     }),
   ),
   options: t.Optional(scheduleOptions),
@@ -83,8 +82,10 @@ export const updateScheduleBody = t.Partial(t.Omit(createScheduleBody, ['type'])
 // A schedule DTO (AgentScheduleRow from the service).
 export const AgentScheduleResponse = t.Object({
   id: t.Number(),
+  projectId: t.Number(),
   agentId: t.Number(),
   agentName: t.String(),
+  agentImage: t.Nullable(t.String()),
   name: t.String(),
   type: scheduleType,
   prompt: t.String(),
@@ -113,13 +114,60 @@ export const AgentScheduleResponse = t.Object({
 
 export const AgentSchedulePageResponse = pageResponse(AgentScheduleResponse);
 
-export const agentSchedulePageQuery = t.Object(pageQueryFields);
+const scheduleFilterFields = {
+  search: t.Optional(
+    t.String({ maxLength: 200, description: "Text to find in the schedule's name or task." }),
+  ),
+  type: valueListQuery(
+    '[A-Za-z0-9_.:-]{1,40}',
+    "Comma-separated types: 'cron', 'status', or a type this instance adds.",
+  ),
+  agentId: valueListQuery('[1-9][0-9]{0,8}', 'Comma-separated agent ids from list_ai_agents.'),
+  status: valueListQuery('(active|paused)', 'Comma-separated: active, paused.'),
+  ...pageQueryFields,
+};
+
+export const agentSchedulePageQuery = t.Object(scheduleFilterFields);
+
+export const workspaceSchedulesParams = t.Object({ workspaceId: t.Numeric() });
+
+const projectIdsField = {
+  projectIds: valueListQuery(
+    '[1-9][0-9]{0,8}',
+    'Comma-separated project ids; every project of the workspace whose schedules you read when ' +
+      'left out. Projects you may not read them in are left out.',
+  ),
+};
+
+export const workspaceSchedulePageQuery = t.Object({
+  ...scheduleFilterFields,
+  ...projectIdsField,
+});
+
+export const workspaceScheduleOptionsQuery = t.Object(projectIdsField);
+
+// The agents of a list of schedules, which its `agentId` filter takes.
+export const ScheduleAgentOptionsResponse = t.Array(
+  t.Object({ id: t.Number(), name: t.String(), image: t.Nullable(t.String()) }),
+);
+
+// A project of the schedules under Home: its columns, which name a schedule's column, and what
+// the person may do to its schedules.
+export const ScheduleProjectOptionsResponse = t.Array(
+  t.Object({
+    id: t.Number(),
+    columns: t.Array(t.Object({ id: t.Number(), name: t.String() })),
+    can: t.Object({ create: t.Boolean(), edit: t.Boolean(), delete: t.Boolean() }),
+  }),
+);
 
 // One run of a schedule (ScheduleRunRow from the service), with the agent's answer in
 // `output` once the run has finished.
 export const ScheduleRunResponse = t.Object({
   id: t.Number(),
+  kind: t.String(),
   status: t.String(),
+  executionState: agentExecutionState,
   trigger: t.String(),
   prompt: t.String(),
   attempts: t.Number(),
@@ -128,6 +176,7 @@ export const ScheduleRunResponse = t.Object({
   contextTokens: runContextTokens,
   scheduledFor: t.Nullable(t.String()),
   startedAt: t.Nullable(t.String()),
+  receivedAt: runReceivedAt,
   finishedAt: t.Nullable(t.String()),
   createdAt: t.String(),
 });

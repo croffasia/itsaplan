@@ -8,6 +8,8 @@
   "closedSubtitle": "Це запрошення вже {status, select, accepted {прийнято} rejected {відхилено} other {закрито}}",
   "expiredTitle": "Термін запрошення минув",
   "expiredSubtitle": "Попросіть того, хто вас запросив, надіслати нове",
+  "lockedTitle": "Цей робочий простір заблоковано",
+  "lockedSubtitle": "Приєднатися можна буде після розблокування",
   "brandSubtitle": "Вас запросили до спільної роботи.",
   "teamLabel": "Команда",
   "projectLabel": "Проєкт",
@@ -36,7 +38,37 @@
   "switchToRegister": "Створити",
   "existingAccountNotice": "Для цієї пошти вже є акаунт. Увійдіть зі своїм паролем.",
   "passwordsDoNotMatch": "Паролі не збігаються.",
-  "genericError": "Щось пішло не так. Спробуйте ще раз.",
   "registerFailed": "Не вдалося створити акаунт.",
-  "signInFailed": "Не вдалося виконати вхід."
+  "signInFailed": "Не вдалося виконати вхід.",
+  "received": {
+    "title": "Your invitations",
+    "description": "Review an invitation to see the team, project and role before joining.",
+    "review": "Review invitation",
+    "continue": "Continue without joining",
+    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
+    "retry": "Try again",
+    "loading": "Loading invitations…",
+    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
+    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
+    "loadFailedAccount": "Could not load invitations. Please try again."
+  },
+  "start": {
+    "title": "Акаунт готовий",
+    "description": "Позначте запрошення, які приймаєте, і воркспейси, куди хочете потрапити, потім натисніть «Продовжити».",
+    "workspaces": "Воркспейси",
+    "search": "Знайти воркспейс за назвою",
+    "noMatches": "Воркспейсу з такою назвою немає.",
+    "askToJoin": "Запросити доступ",
+    "askLabel": "Попросити {name} додати вас",
+    "requested": "Запит надіслано",
+    "acceptInvite": "Прийняти запрошення до {name}",
+    "inviteFrom": "від {name}",
+    "inviteTeamFrom": "{team}, від {name}",
+    "unverified": "Запрошення на вашу пошту з'являться тут після її підтвердження. Посилання з листа із запрошенням працює вже зараз.",
+    "continue": "Продовжити",
+    "loading": "Завантаження…",
+    "loadFailed": "Не вдалося завантажити список.",
+    "retry": "Повторити",
+    "anotherAccount": "Увійти в інший акаунт"
+  }
 }

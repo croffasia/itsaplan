@@ -1,0 +1,295 @@
+{
+  "account": {
+    "profile": "Profil",
+    "preferences": "Tercihler",
+    "notifications": "Bildirimler",
+    "accounts": "Hesaplar",
+    "security": "Güvenlik",
+    "api-keys": "API anahtarları",
+    "invitations": "Davetler"
+  },
+  "godGroups": {
+    "management": "Yönetim",
+    "instance": "Örneklem",
+    "security": "Güvenlik"
+  },
+  "god": {
+    "users": {
+      "label": "Kullanıcılar",
+      "description": "Bu örneklemdeki her hesap: genel rol, e-posta onay durumu ve kullanıcının erişebildiği projeler."
+    },
+    "teams": {
+      "label": "Takımlar",
+      "description": "Bu örneklemdeki her takım: sahip olduğu projeler ve takıma ait üyeler."
+    },
+    "projects": {
+      "label": "Projeler",
+      "description": "Bu örneklemdeki her proje: içerdiği varlıklar, son etkinlik zamanı ve erişebilen kişiler."
+    },
+    "roles": {
+      "label": "Sistem rolleri",
+      "description": "Bu örneklemdeki her takımın kullanabileceği varsayılan roller."
+    },
+    "general": {
+      "label": "Genel",
+      "description": "Bu örneklemdeki tüm çalışma alanları için geçerli ayarlar."
+    },
+    "authentication": {
+      "label": "Kimlik Doğrulama",
+      "description": "Kimlerin kaydolabileceği, kişilerin nasıl giriş yaptığı ve istek sınırları."
+    },
+    "hotkeys": {
+      "label": "Klavye kısayolları",
+      "description": "Herkes için varsayılanlar. Herkes kendininkini Tercihler'den değiştirebilir."
+    },
+    "storage": {
+      "label": "Depolama",
+      "description": "Yükleme limitleri: tek dosya boyutu, kabul edilen ek türleri ve projelere tanınan depolama alanı."
+    },
+    "jobs": {
+      "label": "Arka plan görevleri",
+      "description": "Arka plan görevlerinin ne sıklıkla çalıştığı ve yeniden denendiği. Değişiklikler yeniden başlatma gerekmeden uygulanır."
+    },
+    "email-templates": {
+      "label": "E-posta şablonları",
+      "description": "Sistem e-postası şablonlarını yönetin."
+    },
+    "telegram": {
+      "label": "Telegram",
+      "description": "Kullanıcıların Telegram hesaplarını bağladığı ve kendi botunu ayarlamayan projeler için bildirim gönderen bot."
+    },
+    "slack": {
+      "label": "Slack",
+      "description": "Bildirimleri Slack doğrudan mesajı olarak gönderir."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Bildirimleri Discord doğrudan mesajı olarak gönderir."
+    },
+    "email": {
+      "label": "E-posta Sağlayıcısı",
+      "description": "Örneklemin e-posta gönderdiği sağlayıcı: şifre sıfırlama, adres doğrulama ve giriş bağlantıları."
+    },
+    "auth-provider": {
+      "label": "Kimlik Doğrulama Sağlayıcısı",
+      "description": "Kullanıcıların giriş yapabileceği harici hesaplar."
+    },
+    "scim": {
+      "label": "SCIM",
+      "description": "Bir kimlik sağlayıcısının bu örneklemde hesap oluşturmasına, güncellemesine ve devre dışı bırakmasına izin verin."
+    },
+    "audit-log": {
+      "label": "Denetim Günlüğü",
+      "description": "Bu örneklemde kimin, ne zaman ve nereden ne yaptığını gösteren kayıtlar."
+    }
+  },
+  "settings": {
+    "general": {
+      "label": "Genel",
+      "description": "Projenin adı, açıklaması ve gösterdiği bölümler."
+    },
+    "states": {
+      "label": "Durumlar",
+      "description": "İşlerin geçtiği iş akışı durumları (her biri bir sütun olarak gösterilir)."
+    },
+    "issue-types": {
+      "label": "İş türleri",
+      "description": "Bu projenin içerebileceği iş türleri (her biri kendi alanlarına sahiptir)."
+    },
+    "labels": {
+      "label": "Etiketler",
+      "description": "Proje genelindeki işleri düzenlemek ve filtrelemek için etiketler."
+    },
+    "custom-fields": {
+      "label": "Özel alanlar",
+      "description": "İşlerde gösterilen ek alanlar (genel veya belirli bir iş türüne özel)."
+    },
+    "issue-templates": {
+      "label": "İş şablonları",
+      "description": "Yeni iş oluştururken kullanılabilecek şablonlar: başlık, açıklama ve özellikler."
+    },
+    "configuration": {
+      "label": "Yapılandırma",
+      "description": "Alt işlerin ana işle birlikte kapanma kuralı ve bekleyen işlerin arşivlenme zamanı."
+    },
+    "actions": {
+      "label": "Eylemler",
+      "description": "Bir iş üzerinde tek tıkla alanları güncelleyen özel butonlar."
+    },
+    "schedules": {
+      "label": "Zamanlamalar",
+      "description": "Ajan görevlerini yinelenen bir zaman çizelgesine göre çalıştırın."
+    },
+    "workflows": {
+      "label": "Akışlar",
+      "description": "İşi birbirine devreden ajanlar."
+    },
+    "webhooks": {
+      "label": "Webhook'lar",
+      "description": "Proje olaylarını harici URL'lere gönderin (her webhook özel bir anahtarla imzalanır)."
+    },
+    "forms": {
+      "label": "Talepler",
+      "description": "Ekip dışındaki kişilerin projeye nasıl talep gönderdiği."
+    },
+    "git": {
+      "label": "Kod Depoları",
+      "description": "Pull request'leri birleştiğinde işleri kapatın ve depo işlerini panoyla eşitleyin."
+    },
+    "import-export": {
+      "label": "İçe/Dışa Aktarma",
+      "description": "Başka bir takip aracından işleri içe aktarın veya bu projenin verilerini JSON olarak dışa aktarın."
+    },
+    "ai-agents": {
+      "label": "Yapay Zekâ Ajanları",
+      "description": "Bu projede çalışan yapay zekâ ajanları."
+    }
+  },
+  "previews": {
+    "available": "It's a Plan Pro'da mevcuttur.",
+    "dashboard": {
+      "title": "Pano",
+      "description": "Bu çalışma alanının takımları ve projeleri genelindeki etkinlikler.",
+      "summary": {
+        "teams": "Takımlar",
+        "projects": "Projeler",
+        "people": "Kişiler",
+        "agents": "Yapay zekâ ajanları",
+        "openIssues": "Açık işler",
+        "storage": "Depolama"
+      },
+      "blocks": {
+        "agents": "Yapay zekâ ajanları",
+        "schedules": "Zamanlanmış çalışmalar",
+        "time": "Kaydedilen süre",
+        "flow": "İş akışı",
+        "projects": "Aktif projeler",
+        "teams": "Aktif takımlar"
+      }
+    },
+    "agentBudgets": {
+      "title": "Yapay zekâ bütçeleri",
+      "description": "Ajanların modeller üzerinde yapabileceği harcama limitleri.",
+      "workspace": "Tüm çalışma alanı",
+      "figures": {
+        "spent": "Harcanan",
+        "limit": "Limit",
+        "left": "Kalan",
+        "forecast": "Dönem tahmini"
+      },
+      "list": "Bütçeler",
+      "columns": {
+        "budget": "Bütçe",
+        "spent": "Harcanan"
+      }
+    },
+    "auditLog": {
+      "title": "Denetim günlüğü",
+      "description": "Bu çalışma alanında, takımlarında ve projelerinde kimin ne yaptığı ve kişilerin ne zaman giriş yaptığı.",
+      "columns": {
+        "time": "Zaman",
+        "actor": "Kişi",
+        "action": "Eylem",
+        "where": "Konum",
+        "from": "Kaynak"
+      }
+    },
+    "emailDomains": {
+      "title": "E-posta alan adları",
+      "description": "Bu çalışma alanına hangi e-posta alan adlarının katılabileceğini belirleyin.",
+      "label": "İzin verilen e-posta alan adları",
+      "hint": "Yalnızca bu alan adlarındaki adresler davet edilebilir veya SCIM ile eklenebilir. Boş bırakırsanız örneklem alan adları geçerli olur. Mevcut üyelerin erişimi korunur."
+    },
+    "sso": {
+      "title": "Tekil oturum açma (SSO)",
+      "description": "Bu çalışma alanındaki kişilerin şirketinizin kimlik sağlayıcısıyla oturum açmasını sağlayın.",
+      "provider": "Kimlik sağlayıcısı",
+      "providerHint": "Kimlik sağlayıcınızın verdiği bilgileri girin, ardından aşağıdaki adresleri sağlayıcınıza ekleyin.",
+      "fields": {
+        "domains": "E-posta alan adları",
+        "entryPoint": "Giriş URL'si",
+        "entityId": "Sağlayıcı varlık kimliği (Entity ID)",
+        "certificate": "İmzalama sertifikası",
+        "acsUrl": "ACS URL'si",
+        "spEntityId": "Varlık kimliği ve meta veri"
+      }
+    },
+    "forms": {
+      "channels": "Kanallar",
+      "channelsHint": "Bir bağlantıda veya sitenizde bir form ya da API.",
+      "queueHint": "Talepleri yanıtlayıp işe dönüştürmek için bir proje sayfası.",
+      "queueTabs": {
+        "queued": "Bekleyen",
+        "snoozed": "Ertelenen",
+        "decided": "Karara bağlanan"
+      },
+      "dock": {
+        "reply": "Yanıtla",
+        "accept": "Kabul et",
+        "merge": "Birleştir",
+        "decline": "Reddet",
+        "snooze": "Ertele"
+      },
+      "name": "Adınız",
+      "email": "E-posta"
+    },
+    "workflows": {
+      "steps": "Adımlar",
+      "sendBack": "Geri gönder",
+      "runs": "Çalıştırma geçmişi",
+      "runningNow": "Şu anda çalışanlar",
+      "history": "Geçmiş",
+      "costSoFar": "Şu ana kadar maliyet",
+      "tokensSoFar": "Şu ana kadar token",
+      "agentRuns": "Ajan çalıştırmaları",
+      "tokens": "Token",
+      "cost": "Maliyet",
+      "took": "Süre",
+      "got": "Aldığı",
+      "returned": "Döndürdüğü",
+      "task": "Görev",
+      "notes": "Geri gönderme notları",
+      "done": "Tamamlandı",
+      "round": "Tur",
+      "fullLog": "Tam kayıt"
+    },
+    "portal": {
+      "title": "Portal",
+      "description": "İnsanların çalışma alanının projelerine talep gönderdiği ve takip ettiği sayfa.",
+      "general": "Genel",
+      "forms": "Herkese açık formlar",
+      "formsHint": "Çalışma alanının projeleri, bağlantıya sahip herkesin doldurabileceği formlar yayınlayabilir. Kapatıldığında formları ve portalları açılmaz, projelerin ayarlarındaki Talepler bölümü gizlenir; hiçbir şey silinmez.",
+      "name": "Ad",
+      "nameHint": "İnsanların portalda ve e-postalarında çalışma alanının adı yerine gördüğü ad. Boş bırakılırsa çalışma alanının adı görünür.",
+      "address": "Adres",
+      "addressHint": "Portal bu adreste açılır. Adres belirlenene kadar çalışma alanının numarasıyla açılır.",
+      "link": "Portal bağlantısı",
+      "logo": "Logo",
+      "logoHint": "Portalda ve formlarda portalın adı yerine gösterilir. Tek logo iki temada da kullanılır.",
+      "light": "Açık tema",
+      "dark": "Koyu tema"
+    },
+    "documentTemplates": {
+      "title": "Şablonlar",
+      "description": "Çalışma alanındaki her projenin başlangıç olarak kullanabileceği sayfa şablonları ve bloklar. Bu sayfayı yalnızca çalışma alanının sahibi ve yöneticileri görür.",
+      "pages": "Sayfa şablonları",
+      "pagesPlans": "It's a Plan Pro'da Team ve Pro planlarında, It's a Plan Cloud'da her planda.",
+      "blocks": "Bloklar",
+      "blocksPlans": "It's a Plan Pro'da Pro planında, It's a Plan Cloud'da Business planında.",
+      "columns": {
+        "name": "Ad",
+        "offeredIn": "Sunulduğu yer",
+        "updatedBy": "Değiştiren",
+        "updated": "Son değişiklik"
+      },
+      "samples": {
+        "meeting": "Toplantı notları",
+        "brief": "Proje özeti",
+        "postmortem": "Olay sonrası analiz",
+        "decision": "Karar kaydı",
+        "risks": "Riskler ve önlemler",
+        "checklist": "Sürüm kontrol listesi"
+      }
+    }
+  }
+}

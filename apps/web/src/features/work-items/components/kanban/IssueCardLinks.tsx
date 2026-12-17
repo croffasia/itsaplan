@@ -4,6 +4,7 @@ import { noDragProps } from '@/lib/dnd';
 import { cn } from '@/lib/utils';
 import { LINK_RELATION_ICONS } from '@/utils/issueLinks';
 import { useLinkRelationLabel } from '@/hooks/useLinkRelationLabel';
+import SourceMark from '@/components/common/git/SourceMark';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIssueLinks } from '../../context/useIssueLinks';
 
@@ -15,10 +16,12 @@ import { useIssueLinks } from '../../context/useIssueLinks';
 export function IssueCardLinks({
   links: refs,
   maps,
+  showSource,
   onOpen,
 }: {
   links: IssueLinkRef[] | undefined;
   maps: Maps;
+  showSource: boolean;
   onOpen?: (id: number) => void;
 }) {
   const relationLabel = useLinkRelationLabel();
@@ -56,8 +59,8 @@ export function IssueCardLinks({
                     onOpen?.(link.issue.id);
                   }}
                   className={cn(
-                    '-mx-1 flex items-center justify-between gap-2 rounded px-1 py-0.5 text-left',
-                    onOpen && 'cursor-pointer hover:bg-muted/70',
+                    '-mx-1.5 flex items-center justify-between gap-2 rounded px-1.5 py-0.5 text-start',
+                    onOpen && 'cursor-pointer hover:bg-foreground/8',
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-1.5 text-[10px] tracking-wide text-muted-foreground/70">
@@ -84,6 +87,7 @@ export function IssueCardLinks({
                         style={{ backgroundColor: column.color }}
                       />
                     )}
+                    {showSource && link.issue.source && <SourceMark source={link.issue.source} />}
                     {link.issue.identifier}
                   </span>
                 </button>

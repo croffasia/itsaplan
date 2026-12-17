@@ -1,6 +1,8 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { presetOf, type RunnerConfig } from './config';
-import { presetArgv, presetPrompt, type Preset } from './presets';
+import { tail } from './cut';
+import { presetArgv, presetPrompt, usableSession, type Preset } from './presets';
+import { resolveCommand } from './windows';
 
 // Runs one task: the command the preset builds, or the operator's own in a shell, with the
 // task on stdin and its context in the environment. Everything the agent needs beyond the
@@ -20,20 +22,14 @@ export interface Task {
 
 export interface Outcome {
   status: 'success' | 'failed';
-  output: string;
   error?: string;
 }
 
-// Only the tail of each stream is reported, so a long transcript still shows its ending —
-// the part that says what the agent did — without sending megabytes back.
-const OUTPUT_LIMIT = 8000;
-const ERROR_LIMIT = 400;
+// The longest error the server takes: a failure is reported as a RUN_ERROR event too.
+const ERROR_LIMIT = 2000;
 
-// Applied as the output arrives, so a command that prints for half an hour does not buffer
-// all of it to have everything but the last few kilobytes thrown away.
-function tail(text: string, limit: number): string {
-  return text.length <= limit ? text : `…${text.slice(-limit)}`;
-}
+// How long the output of a command that was ended on Windows is still read after it exits.
+const OUTPUT_GRACE_MS = 1000;
 
 function childEnv(config: RunnerConfig, task: Task): Record<string, string> {
   return {
@@ -46,11 +42,21 @@ function childEnv(config: RunnerConfig, task: Task): Record<string, string> {
   };
 }
 
-// The command gets its own process group, so the Ctrl-C that stops the runner does not
-// reach it — the runner promises to finish what is in flight. The timeout and the
-// member's stop then have to kill that group themselves, or a command that is a
-// pipeline leaves its children behind.
+// The command gets its own process group (on Windows, its own hidden console), so the
+// Ctrl-C that stops the runner does not reach it — the runner promises to finish what is
+// in flight. The timeout and a stop then have to kill that group themselves, or a command
+// that is a pipeline leaves its children behind. Windows cannot signal a group, so
+// taskkill ends the process tree instead.
 function killGroup(pid: number): void {
+  if (process.platform === 'win32') {
+    // A bare name is looked up in the current directory first, and the agent can write there.
+    const taskkill = `${process.env.SystemRoot ?? 'C:\\Windows'}\\System32\\taskkill.exe`;
+    spawnSync(taskkill, ['/pid', String(pid), '/t', '/f'], {
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    return;
+  }
   try {
     process.kill(-pid, 'SIGKILL');
   } catch {
@@ -65,39 +71,65 @@ function spawnArgs(
   config: RunnerConfig,
   preset: Preset | undefined,
   task: Task,
+  env: Record<string, string>,
 ): [string, string[]] {
   if (!preset) return ['sh', ['-c', config.command ?? '']];
-  return [
+  return resolveCommand(
     preset.bin,
     presetArgv(preset, task.sessionId ?? null, task.systemPrompt, config.args, task.prompt),
-  ];
+    env,
+  );
 }
 
 // A CLI that took the task as an argument would read it twice if it also arrived here.
 function stdinText(preset: Preset | undefined, task: Task): string {
   if (!preset) return task.prompt;
   if (preset.promptVia === 'arg') return '';
-  return presetPrompt(preset, task.systemPrompt, task.prompt);
+  return presetPrompt(preset, task.systemPrompt, task.prompt, task.sessionId != null);
 }
 
-// `onData` sees stdout as it arrives, for a caller that reports the output while the
-// command is still running. `signal` ends the command the way the timeout does, for a
-// chat answer the member stopped.
+// `onData` is the only reader of stdout: the caller reads the answer and the transcript out
+// of it as it arrives. `signal` ends the command the way the timeout does, for a run or a
+// chat answer someone stopped.
 export async function execute(
   config: RunnerConfig,
   task: Task,
   opts: { onData?: (chunk: string) => void; signal?: AbortSignal } = {},
 ): Promise<Outcome> {
   const preset = presetOf(config);
-  const [bin, args] = spawnArgs(config, preset, task);
+  task = { ...task, sessionId: usableSession(task.sessionId) };
+  const env = childEnv(config, task);
+  const [bin, args] = spawnArgs(config, preset, task, env);
+  // On Windows `detached` would drop the hidden console that windowsHide gives the
+  // command, and every console program it starts would open a window.
   const child = spawn(bin, args, {
     cwd: config.cwd,
-    env: childEnv(config, task),
-    detached: true,
+    env,
+    detached: process.platform !== 'win32',
+    windowsHide: true,
   });
 
+  // Windows frees the pid when the command exits, and taskkill would then reach whatever
+  // process got it next. taskkill also finds a tree through the parents that still run, so
+  // a process that outlived its parent is out of its reach and can hold stdout open for as
+  // long as it runs. After a timeout or a stop on Windows, the runner therefore stops
+  // reading the output shortly after the command exits.
+  const stopReading = () => {
+    setTimeout(() => {
+      child.stdout.destroy();
+      child.stderr.destroy();
+    }, OUTPUT_GRACE_MS).unref();
+  };
   const kill = () => {
-    if (child.pid !== undefined) killGroup(child.pid);
+    if (child.pid === undefined) return;
+    if (process.platform !== 'win32') {
+      killGroup(child.pid);
+    } else if (child.exitCode === null && child.signalCode === null) {
+      killGroup(child.pid);
+      child.once('exit', stopReading);
+    } else {
+      stopReading();
+    }
   };
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -106,14 +138,12 @@ export async function execute(
   }, config.timeoutMs);
   opts.signal?.addEventListener('abort', kill, { once: true });
 
-  let stdout = '';
   let stderr = '';
   child.stdout.setEncoding('utf8');
   child.stderr.setEncoding('utf8');
-  child.stdout.on('data', (chunk: string) => {
-    stdout = tail(stdout + chunk, OUTPUT_LIMIT);
-    opts.onData?.(chunk);
-  });
+  child.stdout.on('data', (chunk: string) => opts.onData?.(chunk));
+  // Cut as it arrives, so a command that writes to stderr for half an hour does not buffer
+  // all of it. The end is kept: it says why the command stopped.
   child.stderr.on('data', (chunk: string) => {
     stderr = tail(stderr + chunk, ERROR_LIMIT);
   });
@@ -136,13 +166,11 @@ export async function execute(
     opts.signal?.removeEventListener('abort', kill);
   }
 
-  const output = stdout.trim();
-  if (code === 0) return { status: 'success', output };
+  if (code === 0) return { status: 'success' };
   // The timeout says more about the failure than whatever the command printed.
-  if (timedOut) return { status: 'failed', output, error: `Timed out after ${config.timeoutMs}ms` };
+  if (timedOut) return { status: 'failed', error: `Timed out after ${config.timeoutMs}ms` };
   return {
     status: 'failed',
-    output,
     error:
       stderr.trim() || (signal ? `Command killed by ${signal}` : `Command exited with ${code}`),
   };

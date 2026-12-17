@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "Tickets",
     "initiatives": "Initiatives",
+    "global_initiatives": "Initiatives globales",
     "cycles": "Cycles",
+    "team_cycles": "Cycles d'équipe",
     "dashboards": "Tableaux de bord",
     "documents": "Documents",
     "views": "Vues de tickets",
@@ -14,6 +16,7 @@
     "issue_types": "Types de tickets",
     "labels": "Étiquettes",
     "ai_agents": "Agents IA",
+    "agent_schedules": "Planifications des agents",
     "integrations": "Intégrations",
     "agent_skills": "Compétences des agents",
     "agent_tools": "Outils des agents",
@@ -24,7 +27,7 @@
     "actions": "Actions",
     "webhooks": "Webhooks",
     "repositories": "Dépôts",
-    "note_boards": "Tableaux de notes",
+    "note_boards": "Canevas de notes",
     "import_export": "Import/Export",
     "danger_zone": "Zone sensible"
   },
@@ -49,5 +52,21 @@
   "allowed": "autorisé",
   "notAllowed": "non autorisé",
   "accessHeading": "Accès à ce projet",
-  "joined": "arrivé {date}"
+  "joined": "arrivé {date}",
+  "editor": {
+    "titleEdit": "Modifier le rôle",
+    "titleNew": "Nouveau rôle",
+    "namePlaceholder": "ex. Contributeur",
+    "toggleActionAll": "Basculer {action} pour toutes les ressources",
+    "toggleGroupAll": "Basculer toutes les permissions de {group}",
+    "toggleActionGroup": "Basculer {action} pour {group}",
+    "cellAria": "{resource} : {action}",
+    "saveRole": "Enregistrer le rôle",
+    "createRole": "Créer le rôle"
+  },
+  "gaps": {
+    "title": "Permissions dans le désordre",
+    "description": "Chaque permission nécessite toutes celles qui la précèdent sur sa ligne. Corrigez les lignes signalées pour enregistrer le rôle.",
+    "hint": "Certaines permissions sont dans le désordre. Modifiez le rôle pour les corriger."
+  }
 }

@@ -1,182 +1,144 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, User } from 'lucide-react';
-import type { Assignee } from '@/lib/api/endpoints/projects';
+import { useEffect, useState } from 'react';
+import { type Editor } from '@tiptap/react';
 import Avatar from '@/components/common/Avatar';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
+import { insertUploads } from '@/components/common/editor/attachmentEmbed';
 import { cn } from '@/lib/utils';
-import { useSession } from '@/lib/auth-client';
-import { offersMention } from '@/hooks/useMentionCandidates';
+import type { CommentDraftBox } from '@/utils/commentDrafts';
+import type { LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 import { useCreateComment, useUpdateComment } from '../../services/comments.service';
+import { useCommentDraft } from '../../hooks/useCommentDraft';
+import { useIssueImages } from '../../hooks/useIssueImages';
+import { useCommentUploads } from '../../hooks/useCommentUploads';
+import { useUnsentCommentNotice } from '../../hooks/useUnsentCommentNotice';
+import CommentComposerFooter from './CommentComposerFooter';
+import IssueAttachmentViewer from './IssueAttachmentViewer';
+import CommentUnsentNotice from './CommentUnsentNotice';
 import { useTranslations } from 'next-intl';
 
-// The comment box, for a new comment or for editing one: a plain markdown textarea
-// with an @-mention menu. Typing "@" opens a menu of the project's members and
-// agents; picking one writes their handle as @username into the body. That handle is
-// what the backend resolves to notify a member or trigger an agent, and what the
-// feed renders as a chip. Posts or saves as the current session user on the button
-// or Cmd/Ctrl+Enter.
+// The comment box, for a new comment or for editing one: the markdown editor of the
+// description, with its @-mention menu. A file dropped, pasted or picked is uploaded
+// as an attachment of the issue and embedded at the caret, and an image of the issue
+// opens in the viewer or the image editor from its buttons. Posts or saves as the
+// current session user on the button or Cmd/Ctrl+Enter, once every upload has ended.
+// Unsent text is kept as a draft (useCommentDraft) until it is posted or cancelled.
 
 // What every composer needs to post, gathered once by the activity feed: the issue,
-// who can be mentioned, and the author the avatar stands for.
+// the project its "@" menu reads, and the author the avatar stands for.
 export interface ComposerContext {
   issueId: number;
-  assignees: Assignee[];
+  projectKey: string;
+  userId: string | null;
   authorName: string;
   authorImage: string | null;
-}
-
-// The active "@query" being typed: the text after the "@" and the body index of the
-// "@" itself, so a pick can replace the whole "@query" span.
-interface MentionQuery {
-  query: string;
-  anchor: number;
+  // The repository issue the issue syncs with, which a new comment may go to.
+  repositoryIssue: LinkedRepositoryIssue | null;
 }
 
 export default function CommentComposer({
   issueId,
-  assignees,
+  projectKey,
+  userId,
   authorName,
   authorImage,
+  repositoryIssue,
   replyToId,
   replyToName,
   onClose,
   commentId,
   initialBody,
+  restored,
 }: ComposerContext & {
   // Set on the reply box a thread opens: the comment it answers and its author.
   replyToId?: number;
   replyToName?: string | null;
   // Closes the box — on the cancel button, on Escape, and once the comment is
   // posted or saved. The boxes a thread opens (reply, edit) are the only ones that
-  // can be closed.
+  // can be closed. Escape keeps the draft, the cancel button drops it.
   onClose?: () => void;
   // Set when the box edits an existing comment instead of posting a new one.
   commentId?: number;
   initialBody?: string;
+  // Set when the box reopened by itself to show a draft, not on a click: it then
+  // leaves the caret where it is.
+  restored?: boolean;
 }) {
   const t = useTranslations('issue.comments');
   const tCommon = useTranslations('common');
+  const tAttachments = useTranslations('issue.attachments');
   const createComment = useCreateComment();
   const updateComment = useUpdateComment();
-  const [body, setBody] = useState(initialBody ?? '');
-  const [menu, setMenu] = useState<MentionQuery | null>(null);
-  const [active, setActive] = useState(0);
-  const [pendingCaret, setPendingCaret] = useState<number | null>(null);
+  let draftBox: CommentDraftBox = 'new';
+  if (commentId != null) draftBox = `edit:${commentId}`;
+  else if (replyToId != null) draftBox = `reply:${replyToId}`;
+  const { body, setBody, discard, loaded } = useCommentDraft(
+    userId,
+    issueId,
+    draftBox,
+    initialBody,
+  );
+  const uploads = useCommentUploads(issueId);
+  const images = useIssueImages(issueId, true);
+  const [editor, setEditor] = useState<Editor | null>(null);
   const [focused, setFocused] = useState(false);
-  const taRef = useRef<HTMLTextAreaElement | null>(null);
-  const { data: session } = useSession();
-  const currentUserId = session?.user.id ?? null;
+  const notice = useUnsentCommentNotice(repositoryIssue);
+  // Held while the notice is open: "Don't show again" or a new account clears `notice.host`,
+  // and the connect dialog inside the notice must stay open through both.
+  const [noticeHost, setNoticeHost] = useState<typeof notice.host>(null);
 
   const isReply = replyToId != null;
   const isEdit = commentId != null;
   const posting = (isEdit ? updateComment : createComment).isPending;
-  const cmdKey = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl';
-
-  // The same people and agents the markdown editors offer: an agent a mention would
-  // leave silent is not listed. An internal agent runs in the built-in runtime; an
-  // external agent is reached over its operator's webhook, which receives the comment.
-  const matches = useMemo(() => {
-    if (!menu) return [];
-    const q = menu.query.toLowerCase();
-    return assignees
-      .filter(
-        (a) =>
-          offersMention(a, currentUserId) &&
-          (a.name.toLowerCase().includes(q) || a.username!.toLowerCase().includes(q)),
-      )
-      .slice(0, 8);
-  }, [assignees, menu, currentUserId]);
 
   // A reply box or an edit box is opened by a deliberate click, so it takes the
   // caret — at the end of the text being edited.
   useEffect(() => {
-    const ta = taRef.current;
-    if (!ta || (!isReply && !isEdit)) return;
-    ta.focus();
-    if (isEdit) ta.setSelectionRange(ta.value.length, ta.value.length);
-  }, [isReply, isEdit]);
+    if (editor && (isReply || isEdit) && !restored) editor.commands.focus('end');
+  }, [editor, isReply, isEdit, restored]);
 
-  // Restore the caret after a mention is inserted (the body change is async, so the
-  // caret has to be set once the new value has rendered).
-  useEffect(() => {
-    if (pendingCaret == null) return;
-    const ta = taRef.current;
-    if (ta) {
-      ta.focus();
-      ta.setSelectionRange(pendingCaret, pendingCaret);
-    }
-    setPendingCaret(null);
-  }, [pendingCaret]);
-
-  // Opens the mention menu when the text right before the caret is an "@query"
-  // (an @ at a word boundary followed by non-space, non-@ characters).
-  function onChange(value: string, caret: number) {
-    setBody(value);
-    const before = value.slice(0, caret);
-    const m = before.match(/(?:^|\s)@([^\s@]*)$/);
-    if (m) {
-      setMenu({ query: m[1], anchor: caret - m[1].length - 1 });
-      setActive(0);
-    } else {
-      setMenu(null);
-    }
-  }
-
-  function selectMention(a: Assignee) {
-    if (!menu || !a.username) return;
-    const handle = `@${a.username}`;
-    const caret = taRef.current?.selectionStart ?? body.length;
-    const next = `${body.slice(0, menu.anchor)}${handle} ${body.slice(caret)}`;
-    setBody(next);
-    setMenu(null);
-    setPendingCaret(menu.anchor + handle.length + 1);
-  }
-
-  async function post() {
-    const next = body.trim();
-    if (!next) return;
-    if (isEdit) {
-      if (next === initialBody?.trim()) return onClose?.();
-      await updateComment.mutateAsync({ issueId, commentId: commentId!, body: next });
-    } else {
-      await createComment.mutateAsync({ issueId, input: { body: next, replyToId } });
-      setBody('');
-    }
-    setMenu(null);
+  function cancel() {
+    discard();
     onClose?.();
   }
 
-  function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (menu && matches.length > 0) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setActive((i) => (i + 1) % matches.length);
-        return;
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setActive((i) => (i - 1 + matches.length) % matches.length);
-        return;
-      }
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        e.preventDefault();
-        selectMention(matches[Math.min(active, matches.length - 1)]);
-        return;
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setMenu(null);
-        return;
-      }
-    }
-    if (e.key === 'Escape' && onClose) {
-      e.preventDefault();
-      onClose();
+  // `noticed` is set once the author saw that the comment stays here.
+  async function post(noticed = false) {
+    const next = body.trim();
+    if (!next || uploads.uploading) return;
+    if (!isEdit && !noticed && notice.host) {
+      setNoticeHost(notice.host);
       return;
     }
-    // Cmd/Ctrl+Enter submits, matching the rest of the planner.
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void post();
+    if (isEdit) {
+      if (next === initialBody?.trim()) return cancel();
+      await updateComment.mutateAsync({ issueId, commentId: commentId!, body: next });
+    } else {
+      await createComment.mutateAsync({ issueId, input: { body: next, replyToId } });
+      editor?.commands.clearContent();
+      setBody('');
+    }
+    discard();
+    onClose?.();
+  }
+
+  // Collapsing moves the feed under the box. A press elsewhere takes the focus before its
+  // click lands, so the box collapses after that click, or after the key that moved the
+  // focus: the click then reaches what was pressed.
+  function onBlur(e: React.FocusEvent<HTMLDivElement>) {
+    const box = e.currentTarget;
+    if (box.contains(e.relatedTarget)) return;
+    const collapse = () => {
+      document.removeEventListener('click', collapse);
+      document.removeEventListener('keyup', collapse);
+      if (!box.contains(document.activeElement)) setFocused(false);
+    };
+    document.addEventListener('click', collapse);
+    document.addEventListener('keyup', collapse);
+  }
+
+  function attach(files: FileList | null) {
+    if (files && editor)
+      void insertUploads(editor, files, editor.state.selection.to, uploads.uploadFile);
   }
 
   let placeholder = t('placeholder');
@@ -185,14 +147,15 @@ export default function CommentComposer({
 
   let submitLabel = isReply ? t('reply') : t('comment');
   if (isEdit) submitLabel = tCommon('save');
-  if (posting) submitLabel = isEdit ? tCommon('saving') : t('posting');
+  if (uploads.uploading) submitLabel = tAttachments('uploading');
+  else if (posting) submitLabel = isEdit ? tCommon('saving') : t('posting');
 
   // The reply and edit boxes open inside a thread, so they render compact and
   // without the bottom gap the standalone composer keeps.
   const compact = isReply || isEdit;
   // The standalone box stays one line until it is used, so it weighs no more than
-  // the feed under it; it grows its footer once focused or holding a draft.
-  const expanded = compact || focused || body.length > 0;
+  // the feed under it; it grows its footer once focused, holding a draft or uploading.
+  const expanded = compact || focused || body.length > 0 || uploads.uploading;
 
   return (
     <div className={cn(!compact && 'mb-5')}>
@@ -204,87 +167,61 @@ export default function CommentComposer({
           title={t('commentAs', { name: authorName })}
         />
         <div className="relative min-w-0 flex-1">
-          <div className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
-            <Textarea
-              ref={taRef}
-              // `auto` once there is something to read, so a comment keeps the
-              // script it was typed in. An empty box has nothing to read from, and
-              // would fall back to left-to-right and strand the placeholder.
-              dir={body ? 'auto' : undefined}
-              value={body}
-              onChange={(e) =>
-                onChange(e.target.value, e.target.selectionStart ?? e.target.value.length)
-              }
-              onFocus={() => setFocused(true)}
-              onBlur={() => {
-                setMenu(null);
-                setFocused(false);
-              }}
-              placeholder={placeholder}
-              className={cn(
-                'resize-none rounded-none border-0 bg-transparent px-3 py-2.5 shadow-none focus-visible:ring-0',
-                !expanded ? 'min-h-10' : compact ? 'min-h-[52px]' : 'min-h-[64px]',
-              )}
-              onKeyDown={onKeyDown}
-            />
-            {expanded && (
-              <div className="flex items-center justify-between gap-2 border-t px-2.5 py-2">
-                {isEdit ? (
-                  <span />
-                ) : (
-                  <span className="text-[11px] text-muted-foreground/70">
-                    <kbd className="rounded bg-muted px-1.5 py-0.5 font-sans text-[10px] font-medium">
-                      {cmdKey} ↵
-                    </kbd>
-                    <span className="ml-1.5">{t('toSend')}</span>
-                  </span>
+          <div
+            className="overflow-hidden rounded-lg border bg-muted/20 shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30"
+            onFocus={() => setFocused(true)}
+            onBlur={onBlur}
+          >
+            {loaded > 0 && (
+              <MarkdownEditor
+                // The editor reads its content once: a draft read later remounts it.
+                key={loaded}
+                defaultValue={body}
+                onChange={setBody}
+                onReady={setEditor}
+                onSubmit={() => void post()}
+                onEscape={onClose}
+                placeholder={placeholder}
+                uploadFile={uploads.uploadFile}
+                imageAttachments={uploads.images}
+                imageActions={images.actions}
+                mentions={{ projectKey, on: 'issue', place: 'comment' }}
+                readingLinks={false}
+                className={cn(
+                  'comment-body px-3 py-2.5 text-sm',
+                  !expanded ? 'min-h-10' : compact ? 'min-h-[52px]' : 'min-h-[64px]',
                 )}
-                <div className="flex items-center gap-1.5">
-                  {onClose && (
-                    <Button size="sm" variant="ghost" onClick={onClose}>
-                      {t('cancel')}
-                    </Button>
-                  )}
-                  <Button size="sm" disabled={!body.trim() || posting} onClick={() => void post()}>
-                    {submitLabel}
-                  </Button>
-                </div>
-              </div>
+              />
             )}
+            {/* Hidden rather than unmounted: it holds the file picker, and the file dialog
+                takes the focus from the box before the picked file arrives. */}
+            <CommentComposerFooter
+              hidden={!expanded}
+              showHint={!isEdit}
+              onAttach={attach}
+              onCancel={onClose && cancel}
+              submitLabel={submitLabel}
+              canSubmit={!!body.trim() && !posting && !uploads.uploading}
+              onSubmit={() => void post()}
+            />
           </div>
 
-          {menu && matches.length > 0 && (
-            <ul className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
-              {matches.map((a, i) => (
-                <li key={a.userId}>
-                  <button
-                    type="button"
-                    // Keep the textarea focused so the caret survives the click.
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      selectMention(a);
-                    }}
-                    onMouseEnter={() => setActive(i)}
-                    className={`flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm ${
-                      i === active ? 'bg-accent text-accent-foreground' : ''
-                    }`}
-                  >
-                    {a.kind === 'agent' ? (
-                      <Bot className="size-4 shrink-0" />
-                    ) : (
-                      <User className="size-4 shrink-0" />
-                    )}
-                    <span className="truncate">{a.name}</span>
-                    <span className="flex-1 truncate text-xs text-muted-foreground">
-                      @{a.username}
-                    </span>
-                    {a.kind === 'agent' && (
-                      <span className="text-[10px] text-muted-foreground uppercase">agent</span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {images.opened && (
+            <IssueAttachmentViewer
+              issueId={issueId}
+              attachment={images.opened.attachment}
+              editable
+              editing={images.opened.editing}
+              onClose={images.close}
+            />
+          )}
+          {noticeHost && (
+            <CommentUnsentNotice
+              host={noticeHost}
+              onSend={() => void post(true)}
+              onHide={notice.hide}
+              onClose={() => setNoticeHost(null)}
+            />
           )}
         </div>
       </div>

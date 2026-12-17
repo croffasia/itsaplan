@@ -26,13 +26,11 @@ export const Video = Node.create({
 
   renderHTML({ HTMLAttributes }) {
     return [
-      // max-width:50% keeps the (usually vertical) reel from dominating the
-      // text — about half the on-screen size of a full-width embed.
       'video',
       mergeAttributes(HTMLAttributes, {
         controls: 'true',
         preload: 'metadata',
-        style: 'max-width:50%;border-radius:6px',
+        class: 'editor-video',
       }),
     ];
   },

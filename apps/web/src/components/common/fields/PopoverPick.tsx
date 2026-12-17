@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Check } from 'lucide-react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { Check, ChevronRight } from 'lucide-react';
 import {
   Command,
   CommandEmpty,
@@ -40,7 +40,9 @@ export interface PickGroup {
 // A Pill trigger opening a searchable list of PickItems in a popover. Closes on
 // select unless `closeOnSelect` is false (labels toggle and stay open). `items`
 // renders as one flat group without a heading (the default). `groups` renders one
-// headed group each, after the flat items — pass either or both.
+// headed group each, after the flat items — pass either or both. `collapsible` turns the
+// groups into rows that open and close; a lone group and the one holding the selected item
+// start open, and a search shows every match under its heading.
 export default function PopoverPick({
   trigger,
   inputPlaceholder,
@@ -52,6 +54,12 @@ export default function PopoverPick({
   contentClassName = 'w-56',
   modal = false,
   readOnly = false,
+  open: openProp,
+  onOpenChange,
+  defaultOpen = false,
+  onCloseAutoFocus,
+  footer,
+  collapsible = false,
 }: {
   trigger: ReactNode;
   inputPlaceholder: string;
@@ -70,17 +78,49 @@ export default function PopoverPick({
   // When true the pill is shown as-is with no popover — a read-only display of the
   // current value (public shared pages).
   readOnly?: boolean;
+  // Set both to open the list from outside, for a host that opens it as a step of a flow.
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  // Opens the list on mount, for a field the person has just added.
+  defaultOpen?: boolean;
+  // Where the focus goes once the list has closed, for a host that keeps typing elsewhere.
+  onCloseAutoFocus?: (event: Event) => void;
+  // A note under the list, such as what the choice decides.
+  footer?: ReactNode;
+  collapsible?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(defaultOpen);
+  const open = openProp ?? ownOpen;
+  const [query, setQuery] = useState('');
+  // Worked out on each opening: the groups may load after the picker mounts.
+  const startOpened = () =>
+    new Set(
+      (groups ?? []).flatMap((group, i) =>
+        groups?.length === 1 || group.items.some((it) => it.selected) ? [i] : [],
+      ),
+    );
+  const [opened, setOpened] = useState(startOpened);
+  const setOpen = (next: boolean) => {
+    if (next) setOpened(startOpened());
+    else setQuery('');
+    (onOpenChange ?? setOwnOpen)(next);
+  };
+  const toggleGroup = (i: number) =>
+    setOpened((was) => {
+      const next = new Set(was);
+      if (!next.delete(i)) next.add(i);
+      return next;
+    });
 
   if (readOnly) return <ReadOnlyPill>{trigger}</ReadOnlyPill>;
 
-  const renderItem = (it: PickItem) => {
+  const renderItem = (it: PickItem, className?: string) => {
     const row = (
       <CommandItem
         key={it.key}
         value={it.search}
         disabled={it.disabled}
+        className={className}
         onSelect={() => {
           it.onSelect();
           if (closeOnSelect) setOpen(false);
@@ -108,22 +148,55 @@ export default function PopoverPick({
   return (
     <Popover modal={modal} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className={cn('p-0', contentClassName)} align={align}>
+      <PopoverContent
+        className={cn('p-0', contentClassName)}
+        align={align}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <Command>
-          <CommandInput placeholder={inputPlaceholder} />
+          <CommandInput placeholder={inputPlaceholder} value={query} onValueChange={setQuery} />
           <CommandList>
             {emptyText && <CommandEmpty>{emptyText}</CommandEmpty>}
-            {items && items.length > 0 && <CommandGroup>{items.map(renderItem)}</CommandGroup>}
-            {groups?.map(
-              (group) =>
-                group.items.length > 0 && (
-                  <CommandGroup key={group.heading} heading={group.heading}>
-                    {group.items.map(renderItem)}
-                  </CommandGroup>
-                ),
+            {items && items.length > 0 && (
+              <CommandGroup>{items.map((it) => renderItem(it))}</CommandGroup>
+            )}
+            {collapsible && query.trim() === '' ? (
+              <CommandGroup>
+                {groups?.map(
+                  (group, i) =>
+                    group.items.length > 0 && (
+                      <Fragment key={i}>
+                        <CommandItem
+                          value={`group-${i}`}
+                          aria-expanded={opened.has(i)}
+                          onSelect={() => toggleGroup(i)}
+                          className="font-medium"
+                        >
+                          <ChevronRight
+                            className={opened.has(i) ? 'rotate-90' : 'rtl:rotate-180'}
+                          />
+                          <span dir="auto" className="flex-1 truncate">
+                            {group.heading}
+                          </span>
+                        </CommandItem>
+                        {opened.has(i) && group.items.map((it) => renderItem(it, 'ps-8'))}
+                      </Fragment>
+                    ),
+                )}
+              </CommandGroup>
+            ) : (
+              groups?.map(
+                (group, i) =>
+                  group.items.length > 0 && (
+                    <CommandGroup key={i} heading={group.heading}>
+                      {group.items.map((it) => renderItem(it))}
+                    </CommandGroup>
+                  ),
+              )
             )}
           </CommandList>
         </Command>
+        {footer && <p className="border-t px-3 py-2 text-xs text-muted-foreground">{footer}</p>}
       </PopoverContent>
     </Popover>
   );

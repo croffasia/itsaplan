@@ -46,7 +46,7 @@ function mount(content: string, refs: () => string[], open: (href: string) => vo
     extensions: [
       StarterKit.configure(editorStarterKitOptions),
       Link.configure({ openOnClick: false, autolink: true }),
-      IssueRef.configure({ refs, open, rich: () => false }),
+      IssueRef.configure({ ws: () => 'acme', refs, open, rich: () => false }),
       Markdown.configure({ html: true, linkify: true, breaks: true }),
     ],
     content,
@@ -58,10 +58,10 @@ const links = (editor: Editor) => [...editor.view.dom.querySelectorAll('a.issue-
 describe('issue identifiers in the editor', () => {
   it('links an identifier without changing the stored markdown', () => {
     const content = 'See MKT-42, mkt-7 and `MKT-9` in [MKT-3](https://example.com)';
-    const editor = mount(content, () => ['acme.MKT']);
+    const editor = mount(content, () => ['ops.MKT']);
     assert.deepEqual(
       links(editor).map((link) => [link.textContent, link.getAttribute('href')]),
-      [['MKT-42', '/acme/issue/MKT-42']],
+      [['MKT-42', '/acme/ops/issue/MKT-42']],
     );
     assert.equal(editor.storage.markdown.getMarkdown(), content);
     editor.destroy();
@@ -84,7 +84,7 @@ describe('issue identifiers in the editor', () => {
     const opened: string[] = [];
     const editor = mount(
       'See MKT-42',
-      () => ['acme.MKT'],
+      () => ['ops.MKT'],
       (href) => opened.push(href),
     );
     const event = new dom.window.MouseEvent('click', { button: 0, cancelable: true });
@@ -92,7 +92,7 @@ describe('issue identifiers in the editor', () => {
     const handled = editor.view.someProp('handleClick', (handle) => handle(editor.view, 5, event));
     assert.equal(handled, true);
     assert.equal(event.defaultPrevented, true);
-    assert.deepEqual(opened, ['/acme/issue/MKT-42']);
+    assert.deepEqual(opened, ['/acme/ops/issue/MKT-42']);
     editor.destroy();
   });
 });

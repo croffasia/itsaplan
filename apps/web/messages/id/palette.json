@@ -2,13 +2,20 @@
   "placeholder": "Ketik perintah atau cari…",
   "noResults": "Tidak ada hasil yang ditemukan.",
   "issues": "Issue",
+  "recentIssues": "Issue terbaru",
+  "initiatives": "Inisiatif",
+  "searchScope": "Cakupan pencarian",
+  "scopeCurrent": "Proyek ini",
+  "scopeAll": "Semua proyek",
   "searching": "Mencari…",
   "selectAllIssues": "Pilih semua issue",
   "newIssue": "Issue baru",
   "newInitiative": "Inisiatif baru",
   "newProject": "Proyek baru",
   "toggleChat": "Tampilkan atau sembunyikan obrolan AI",
+  "toggleRuns": "Tampilkan atau sembunyikan eksekusi agen",
   "board": "Papan",
   "commands": "Perintah",
-  "switchProject": "Ganti proyek"
+  "switchProject": "Ganti proyek",
+  "switchWorkspace": "Ganti workspace"
 }

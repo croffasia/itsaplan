@@ -2,13 +2,16 @@
   "account": {
     "profile": "Profil",
     "preferences": "Préférences",
+    "notifications": "Notifications",
     "accounts": "Comptes",
     "security": "Sécurité",
-    "api-keys": "Clés d'API"
+    "api-keys": "Clés d'API",
+    "invitations": "Invitations"
   },
   "godGroups": {
     "management": "Gestion",
-    "instance": "Instance"
+    "instance": "Instance",
+    "security": "Sécurité"
   },
   "god": {
     "users": {
@@ -23,25 +26,45 @@
       "label": "Projets",
       "description": "Tous les projets de cette instance : ce que chacun contient, sa dernière activité, et qui peut y accéder."
     },
+    "roles": {
+      "label": "Rôles système",
+      "description": "Des rôles par défaut disponibles pour toutes les équipes de cette instance."
+    },
     "general": {
       "label": "Général",
-      "description": "Les espaces de travail personnels, les valeurs par défaut des nouveaux projets et les traces des agents."
+      "description": "Les paramètres qui s'appliquent à tous les espaces de travail de cette instance."
     },
     "authentication": {
       "label": "Authentification",
-      "description": "Qui peut s'inscrire sur cette instance, comment les comptes sont confirmés, et les fournisseurs par lesquels les utilisateurs se connectent."
+      "description": "Qui peut s'inscrire, comment se connecter et les limites de requêtes."
     },
     "hotkeys": {
       "label": "Raccourcis clavier",
-      "description": "La touche associée à chaque commande pour tous les utilisateurs de cette instance. Chacun peut réattribuer un raccourci pour son propre compte dans ses préférences."
+      "description": "Par défaut pour tous. Chacun peut modifier les siens dans Préférences."
     },
     "storage": {
       "label": "Stockage",
       "description": "Ce que les utilisateurs peuvent envoyer : la taille maximale d'un fichier, les types de pièces jointes acceptés, et l'espace de stockage alloué à chaque projet."
     },
+    "jobs": {
+      "label": "Tâches en arrière-plan",
+      "description": "À quelle fréquence les tâches en arrière-plan s'exécutent et sont retentées. Les modifications s'appliquent sans redémarrage."
+    },
+    "email-templates": {
+      "label": "Modèles d'e-mails",
+      "description": "Gérez les modèles des e-mails système."
+    },
     "telegram": {
       "label": "Telegram",
       "description": "Le bot auquel les utilisateurs relient leur compte Telegram, et celui qui envoie les notifications Telegram des projets sans bot dédié."
+    },
+    "slack": {
+      "label": "Slack",
+      "description": "Envoie les notifications en messages directs Slack."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Envoie les notifications en messages directs Discord."
     },
     "email": {
       "label": "Fournisseur d'e-mail",
@@ -54,6 +77,10 @@
     "scim": {
       "label": "SCIM",
       "description": "Permettez à un fournisseur d'identité de créer, mettre à jour et désactiver des comptes sur cette instance, et d'accorder l'accès aux projets via ses groupes."
+    },
+    "audit-log": {
+      "label": "Journal d'audit",
+      "description": "Qui a fait quoi sur cette instance, quand et depuis où."
     }
   },
   "settings": {
@@ -93,21 +120,176 @@
       "label": "Planifications",
       "description": "Exécutez des tâches d'agent selon une planification récurrente."
     },
+    "workflows": {
+      "label": "Flux",
+      "description": "Des agents qui se passent le travail."
+    },
     "webhooks": {
       "label": "Webhooks",
       "description": "Envoyez les événements du projet vers des URL externes, signés avec un secret propre à chaque webhook."
     },
+    "forms": {
+      "label": "Demandes",
+      "description": "Comment les personnes extérieures à l'équipe envoient des demandes au projet."
+    },
     "git": {
       "label": "Dépôts",
-      "description": "Fermez les tickets quand leurs pull requests sont fusionnées sur GitHub, GitLab, Gitea, Forgejo ou Bitbucket."
+      "description": "Fermez les tickets quand leurs pull requests sont fusionnées, et synchronisez les tickets du dépôt avec le tableau."
     },
     "import-export": {
       "label": "Import/Export",
-      "description": "Importez les tickets, commentaires et étiquettes depuis une instance Plane auto-hébergée, ou exportez les données du projet au format JSON."
+      "description": "Importez des tickets depuis un autre outil de suivi, ou exportez les données de ce projet en JSON."
     },
     "ai-agents": {
       "label": "Agents",
       "description": "Des comptes bots auxquels vous pouvez déléguer des tickets."
+    }
+  },
+  "previews": {
+    "available": "Disponible dans It's a Plan Pro.",
+    "dashboard": {
+      "title": "Tableau de bord",
+      "description": "L'activité des équipes et des projets de cet espace de travail.",
+      "summary": {
+        "teams": "Équipes",
+        "projects": "Projets",
+        "people": "Personnes",
+        "agents": "Agents IA",
+        "openIssues": "Tickets ouverts",
+        "storage": "Stockage"
+      },
+      "blocks": {
+        "agents": "Agents IA",
+        "schedules": "Exécutions planifiées",
+        "time": "Temps enregistré",
+        "flow": "Flux de tickets",
+        "projects": "Projets actifs",
+        "teams": "Équipes actives"
+      }
+    },
+    "agentBudgets": {
+      "title": "Budgets IA",
+      "description": "Des limites à ce que les agents dépensent en modèles.",
+      "workspace": "Tout l’espace",
+      "figures": {
+        "spent": "Dépensé",
+        "limit": "Limite",
+        "left": "Reste",
+        "forecast": "Prévision pour la période"
+      },
+      "list": "Budgets",
+      "columns": {
+        "budget": "Budget",
+        "spent": "Dépensé"
+      }
+    },
+    "auditLog": {
+      "title": "Journal d'audit",
+      "description": "Qui a fait quoi dans cet espace de travail, ses équipes et ses projets, et quand ses membres se sont connectés.",
+      "columns": {
+        "time": "Date",
+        "actor": "Qui",
+        "action": "Action",
+        "where": "Où",
+        "from": "Origine"
+      }
+    },
+    "emailDomains": {
+      "title": "Domaines e-mail",
+      "description": "Choisissez les domaines e-mail qui peuvent rejoindre cet espace de travail.",
+      "label": "Domaines e-mail autorisés",
+      "hint": "Seules les adresses de ces domaines peuvent être invitées ou ajoutées par SCIM, et les personnes invitées peuvent s'inscrire avec elles. Laissez vide pour utiliser les domaines de l'instance. Les membres actuels gardent leur accès."
+    },
+    "sso": {
+      "title": "Authentification unique",
+      "description": "Permettez aux membres de cet espace de travail de se connecter avec le fournisseur d'identité de votre entreprise.",
+      "provider": "Fournisseur d'identité",
+      "providerHint": "Saisissez ce que vous donne votre fournisseur d'identité, puis ajoutez-y les adresses ci-dessous.",
+      "fields": {
+        "domains": "Domaines e-mail",
+        "entryPoint": "URL de connexion",
+        "entityId": "Entity ID du fournisseur",
+        "certificate": "Certificat de signature",
+        "acsUrl": "URL ACS",
+        "spEntityId": "Entity ID et métadonnées"
+      }
+    },
+    "forms": {
+      "channels": "Canaux",
+      "channelsHint": "Un formulaire sur un lien ou sur votre site, ou l'API.",
+      "queueHint": "Une page du projet pour répondre aux demandes et en faire des tickets.",
+      "queueTabs": {
+        "queued": "En attente",
+        "snoozed": "Reportées",
+        "decided": "Traitées"
+      },
+      "dock": {
+        "reply": "Répondre",
+        "accept": "Accepter",
+        "merge": "Fusionner",
+        "decline": "Refuser",
+        "snooze": "Reporter"
+      },
+      "name": "Votre nom",
+      "email": "E-mail"
+    },
+    "workflows": {
+      "steps": "Étapes",
+      "sendBack": "Renvoyer",
+      "runs": "Historique des exécutions",
+      "runningNow": "En cours",
+      "history": "Historique",
+      "costSoFar": "Coût à ce stade",
+      "tokensSoFar": "Tokens à ce stade",
+      "agentRuns": "Exécutions d'agents",
+      "tokens": "Tokens",
+      "cost": "Coût",
+      "took": "Durée",
+      "got": "Ce qu'elle a reçu",
+      "returned": "Ce qu'elle a rendu",
+      "task": "Tâche",
+      "notes": "Notes du renvoi",
+      "done": "Terminé",
+      "round": "Tour",
+      "fullLog": "Journal complet"
+    },
+    "portal": {
+      "title": "Portail",
+      "description": "La page où chacun envoie des demandes aux projets de l'espace de travail et les suit.",
+      "general": "Général",
+      "forms": "Formulaires publics",
+      "formsHint": "Les projets de l'espace de travail peuvent publier des formulaires que toute personne avec le lien remplit. Désactivé, leurs formulaires et portails ne s'ouvrent plus et les projets perdent leur section Demandes ; rien n'est supprimé.",
+      "name": "Nom",
+      "nameHint": "Ce que les gens voient sur le portail et dans ses e-mails à la place du nom de l'espace de travail. Vide, c'est le nom de l'espace de travail.",
+      "address": "Adresse",
+      "addressHint": "Le portail s'ouvre à cette adresse. Tant qu'elle n'est pas définie, il s'ouvre au numéro de l'espace de travail.",
+      "link": "Lien du portail",
+      "logo": "Logo",
+      "logoHint": "Affiché sur le portail et sur les formulaires à la place du nom du portail. Un seul logo sert aux deux thèmes.",
+      "light": "Thème clair",
+      "dark": "Thème sombre"
+    },
+    "documentTemplates": {
+      "title": "Modèles",
+      "description": "Les modèles de page et les blocs dont chaque projet de l’espace de travail peut partir. Seuls le propriétaire et les responsables de l’espace de travail voient cette page.",
+      "pages": "Modèles de page",
+      "pagesPlans": "Dans It's a Plan Pro avec les offres Team et Pro, et avec toutes les offres d'It's a Plan Cloud.",
+      "blocks": "Blocs",
+      "blocksPlans": "Dans It's a Plan Pro avec l'offre Pro, et avec l'offre Business d'It's a Plan Cloud.",
+      "columns": {
+        "name": "Nom",
+        "offeredIn": "Proposé dans",
+        "updatedBy": "Modifié par",
+        "updated": "Modifié"
+      },
+      "samples": {
+        "meeting": "Compte rendu de réunion",
+        "brief": "Note de cadrage",
+        "postmortem": "Post-mortem d'incident",
+        "decision": "Fiche de décision",
+        "risks": "Risques et parades",
+        "checklist": "Checklist de mise en production"
+      }
     }
   }
 }

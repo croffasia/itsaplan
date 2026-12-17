@@ -4,14 +4,11 @@ import { type Maps } from '@/utils/project';
 import { formatDurationShort, formatShortDate, isDueOverdue } from '@/utils/dates';
 import { formatMinutes } from '@/utils/estimate';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
-import {
-  AssigneeAvatar,
-  DateBadge,
-  DelegateAvatar,
-  LabelBadge,
-} from '@/features/issue/components/shared/IssueBadges';
-import { PriorityIcon, StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import { AssigneeAvatar, DateBadge, DelegateAvatar } from '@/components/common/IssueBadges';
+import { PriorityIcon } from '@/components/common/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 import { type TableColumn } from '../../utils/table';
+import { TableLabelsCell } from './TableLabelsCell';
 
 const DASH = <span className="text-muted-foreground/40">—</span>;
 
@@ -27,6 +24,12 @@ export function TableBuiltinCell({
 }) {
   const priorityLabel = usePriorityLabel();
   switch (column) {
+    case 'project':
+      return (
+        <div className="truncate text-xs text-muted-foreground">
+          {maps.projectById.get(issue.projectId)?.name ?? DASH}
+        </div>
+      );
     case 'status': {
       const col = maps.columnById.get(issue.columnId);
       return (
@@ -81,7 +84,7 @@ export function TableBuiltinCell({
       const assignee =
         issue.assigneeUserId != null ? maps.assigneeById.get(issue.assigneeUserId) : undefined;
       return (
-        <div className="flex justify-end">
+        <div className="flex">
           {assignee ? <AssigneeAvatar name={assignee.name} image={assignee.image} /> : DASH}
         </div>
       );
@@ -90,7 +93,7 @@ export function TableBuiltinCell({
       const delegate =
         issue.delegateUserId != null ? maps.assigneeById.get(issue.delegateUserId) : undefined;
       return (
-        <div className="flex justify-end">
+        <div className="flex">
           {delegate ? <DelegateAvatar name={delegate.name} image={delegate.image} /> : DASH}
         </div>
       );
@@ -105,18 +108,11 @@ export function TableBuiltinCell({
       return (
         <div className="truncate text-xs text-muted-foreground">{issue.cycle?.name ?? DASH}</div>
       );
-    case 'labels':
-      return (
-        <div className="flex min-w-0 flex-wrap items-center gap-1 overflow-hidden">
-          {issue.labelIds.length > 0
-            ? issue.labelIds.map((id) => {
-                const label = maps.labelById.get(id);
-                if (!label) return null;
-                return <LabelBadge key={id} color={label.color} name={label.name} />;
-              })
-            : DASH}
-        </div>
-      );
+    case 'labels': {
+      const labels = issue.labelIds.flatMap((id) => maps.labelById.get(id) ?? []);
+      if (labels.length === 0) return <div className="text-xs">{DASH}</div>;
+      return <TableLabelsCell labels={labels} />;
+    }
     case 'estimatePoints':
       return <div className="text-xs text-muted-foreground">{issue.estimatePoints ?? DASH}</div>;
     case 'estimateTime':
@@ -125,26 +121,32 @@ export function TableBuiltinCell({
           {issue.estimateMinutes == null ? DASH : formatMinutes(issue.estimateMinutes)}
         </div>
       );
+    case 'loggedTime':
+      return (
+        <div className="text-xs text-muted-foreground">
+          {issue.loggedMinutes > 0 ? formatMinutes(issue.loggedMinutes) : DASH}
+        </div>
+      );
     case 'startDate':
       return (
         <div className="text-xs text-muted-foreground">
           {issue.startDate ? formatShortDate(issue.startDate) : DASH}
         </div>
       );
-    case 'dueDate':
+    case 'dueDate': {
+      if (!issue.dueDate) return <div className="text-xs">{DASH}</div>;
+      // Only a missed date stands out; the rest read like the start date beside them.
+      const overdue = isDueOverdue(issue.dueDate, maps.columnById.get(issue.columnId)?.stateType);
       return (
-        <div className="text-xs">
-          {issue.dueDate ? (
-            <DateBadge
-              icon={<CalendarClock className="size-2.5" />}
-              date={issue.dueDate}
-              overdue={isDueOverdue(issue.dueDate, maps.columnById.get(issue.columnId)?.stateType)}
-            />
+        <div className="text-xs text-muted-foreground">
+          {overdue ? (
+            <DateBadge icon={<CalendarClock className="size-2.5" />} date={issue.dueDate} overdue />
           ) : (
-            DASH
+            formatShortDate(issue.dueDate)
           )}
         </div>
       );
+    }
     case 'created':
       return (
         <div className="text-xs text-muted-foreground">{formatShortDate(issue.createdAt)}</div>

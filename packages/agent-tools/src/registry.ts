@@ -1,55 +1,107 @@
 import type {
   Integration,
   IntegrationDescriptor,
+  IntegrationListing,
   CustomToolEntry,
   ConfigField,
   ToolConfig,
+  ToolDescriptor,
 } from './types';
 import { ToolConfigError } from './errors';
+import { exa } from './tools/exa';
+import { scrapecreators } from './tools/scrapecreators';
 import { jina } from './tools/jina';
 import { firecrawl } from './tools/firecrawl';
 import { telegram } from './tools/telegram';
+import { slack } from './tools/slack';
+import { discord } from './tools/discord';
+import { email, microsoftMail } from './tools/email';
 import { threads } from './tools/threads';
+import { x } from './tools/x';
 import { instagram } from './tools/instagram';
 import { notion } from './tools/notion';
+import { baserow } from './tools/baserow';
 import { gitea } from './tools/gitea';
+import { github } from './tools/github';
+import { gitlab } from './tools/gitlab';
+import { pdf } from './tools/pdf';
+import { keenable } from './tools/keenable';
+import { dataforseo } from './tools/dataforseo';
+import { kie } from './tools/kie';
 
-// The registry of tool integrations. Add an integration by creating its folder under
-// tools/ and listing it here.
+// The core's tool integrations. Add an integration by creating its folder under tools/
+// and listing it here.
 export const INTEGRATIONS: Integration[] = [
   jina,
   firecrawl,
   telegram,
+  slack,
+  discord,
+  email,
+  microsoftMail,
   threads,
+  x,
   instagram,
   notion,
+  baserow,
   gitea,
+  github,
+  gitlab,
+  pdf,
+  keenable,
+  dataforseo,
+  kie,
 ];
 
-const BY_KEY = new Map(INTEGRATIONS.map((i) => [i.key, i]));
+// Listed locked until setExtraIntegrations adds one with the same key.
+export const LOCKED_INTEGRATIONS: IntegrationListing[] = [exa, scrapecreators];
 
-// Every tool across all integrations, mapped to its integration for credential
-// lookup. Tool keys are unique across integrations; a collision would drop a tool
-// from the index, so it fails at module load instead.
-const TOOL_INDEX = new Map<string, { integration: Integration; tool: CustomToolEntry }>();
-for (const integration of INTEGRATIONS) {
-  for (const tool of integration.tools) {
-    const clash = TOOL_INDEX.get(tool.key);
-    if (clash) {
-      throw new Error(
-        `Duplicate tool key "${tool.key}" in ${integration.key} and ${clash.integration.key}.`,
-      );
+type ToolIndex = Map<string, { integration: Integration; tool: CustomToolEntry }>;
+
+let integrations = INTEGRATIONS;
+let byKey = new Map<string, Integration>();
+let toolIndex: ToolIndex = new Map();
+
+// Integration keys and tool keys are unique across all integrations; a collision
+// would drop one from the index, so it throws and the previous set stays.
+function index(list: Integration[]): void {
+  const keys = new Map<string, Integration>();
+  const tools: ToolIndex = new Map();
+  for (const integration of list) {
+    if (keys.has(integration.key)) {
+      throw new Error(`Duplicate integration key "${integration.key}".`);
     }
-    TOOL_INDEX.set(tool.key, { integration, tool });
+    keys.set(integration.key, integration);
+    for (const tool of integration.tools) {
+      const clash = tools.get(tool.key);
+      if (clash) {
+        throw new Error(
+          `Duplicate tool key "${tool.key}" in ${integration.key} and ${clash.integration.key}.`,
+        );
+      }
+      tools.set(tool.key, { integration, tool });
+    }
   }
+  integrations = list;
+  byKey = keys;
+  toolIndex = tools;
+}
+
+index(INTEGRATIONS);
+
+// Integrations an extension of the api adds beside the core's; each call replaces the
+// previous ones. A self-hosted instance adds none. A configured tool whose integration
+// is removed stays stored, and the runtime skips it.
+export function setExtraIntegrations(extra: Integration[] = []): void {
+  index([...INTEGRATIONS, ...extra]);
 }
 
 export function getIntegration(key: string): Integration | undefined {
-  return BY_KEY.get(key);
+  return byKey.get(key);
 }
 
 export function isKnownIntegration(key: string): boolean {
-  return BY_KEY.has(key);
+  return byKey.has(key);
 }
 
 // The integration a tool belongs to plus the tool itself, or undefined for an unknown
@@ -57,23 +109,60 @@ export function isKnownIntegration(key: string): boolean {
 export function getTool(
   toolKey: string,
 ): { integration: Integration; tool: CustomToolEntry } | undefined {
-  return TOOL_INDEX.get(toolKey);
+  return toolIndex.get(toolKey);
+}
+
+// The listing of a locked integration, for the edition that runs it to build the integration
+// on. Throws for a key the core does not list, so that edition fails at start once a listing
+// is taken away.
+export function lockedListing(key: string): IntegrationListing {
+  const listing = LOCKED_INTEGRATIONS.find((l) => l.key === key);
+  if (!listing) throw new Error(`No locked integration "${key}".`);
+  return listing;
+}
+
+// The listings no added integration has taken the key of.
+function lockedListings(): IntegrationListing[] {
+  return LOCKED_INTEGRATIONS.filter((l) => !byKey.has(l.key));
+}
+
+// A tool of a locked integration with its listing, or undefined: what names a configured
+// tool kept from a time the integration ran, which no agent gets now.
+export function getLockedTool(
+  toolKey: string,
+): { integration: IntegrationListing; tool: ToolDescriptor } | undefined {
+  for (const integration of lockedListings()) {
+    const tool = integration.tools.find((t) => t.key === toolKey);
+    if (tool) return { integration, tool };
+  }
+  return undefined;
 }
 
 // The serializable catalog for a frontend: the credential form is built from each
-// integration's credentialSchema, and the tool picker from its tools.
+// integration's credentialSchema, and the tool picker from its tools. The locked listings
+// come last.
 export function integrationDescriptors(): IntegrationDescriptor[] {
-  return INTEGRATIONS.map((i) => ({
+  const running = integrations.map((i) => ({
     key: i.key,
     label: i.label,
+    description: i.description,
+    icon: i.icon,
+    website: i.website,
+    kind: i.kind ?? 'tool',
     credentialSchema: i.credentialSchema,
+    credentialOptional: i.credentialOptional,
     tools: i.tools.map((t) => ({
       key: t.key,
       label: t.label,
       description: t.description,
       scopes: t.scopes,
+      group: t.group,
     })),
+    groups: i.groups,
+    recommended: i.recommended,
   }));
+  const locked = lockedListings().map((l) => ({ ...l, kind: 'tool' as const, locked: true }));
+  return [...running, ...locked];
 }
 
 // Validates and coerces a submitted credential against a schema: required fields must

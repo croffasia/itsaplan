@@ -1,10 +1,11 @@
 import { useTranslations } from 'next-intl';
-import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
-import { isBlocked } from '@/utils/issueLinks';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { BoardIssue } from '@/lib/api/endpoints/issues';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { type TimelineDragMode } from '../../hooks/useTimelineDrag';
-import { type Span } from '../../utils/timeline';
+import { useIsBlocked } from '../../context/useIssueLinks';
+import { useTimelineDrag } from '../../hooks/useTimelineDrag';
+import { MIN_TITLED_BAR_W, type Span } from '../../utils/timeline';
 
 const BLOCKED_HATCH =
   'repeating-linear-gradient(45deg, color-mix(in oklab, var(--destructive) 70%, transparent) 0 4px, transparent 4px 9px)';
@@ -13,35 +14,38 @@ const BLOCKED_HATCH =
 // whole span, or one end from the handles that appear on hover. It never moves
 // the row between sections: that is the label column's drag.
 export function TimelineBar({
+  project,
   issue,
   span,
-  rect,
   color,
-  active,
+  dayW,
+  spanToRect,
   readOnly,
-  onBeginDrag,
   onOpen,
 }: {
+  project: ProjectDetail;
   issue: BoardIssue;
   span: Span;
-  rect: { left: number; width: number };
   color: string;
-  // A drag on this bar is in progress, so `rect` is the previewed span.
-  active: boolean;
+  dayW: number;
+  spanToRect: (start: Date, end: Date) => { left: number; width: number };
   // In a read-only share the bar cannot be dragged or resized; a click on it
   // still opens the issue.
   readOnly?: boolean;
-  onBeginDrag: (e: React.PointerEvent, issue: Issue, mode: TimelineDragMode) => void;
   onOpen: (id: number) => void;
 }) {
   const t = useTranslations('workItems.timeline');
-  const blocked = isBlocked(issue);
+  const blocked = useIsBlocked(issue);
+  const { preview, beginDrag } = useTimelineDrag({ project, issue, dayW, onOpenIssue: onOpen });
+  // While the bar is dragged it sits on the previewed span.
+  const shown = preview ?? span;
+  const rect = spanToRect(shown.start, shown.end);
   let cursor = 'cursor-ew-resize';
   if (readOnly) cursor = 'cursor-pointer';
-  else if (active) cursor = 'cursor-grabbing';
+  else if (preview) cursor = 'cursor-grabbing';
   const bar = (
     <div
-      onPointerDown={readOnly ? undefined : (e) => onBeginDrag(e, issue, 'move')}
+      onPointerDown={readOnly ? undefined : (e) => beginDrag(e, 'move')}
       // A drag ends in a click too, so both modes mark it handled and the detail
       // panel keeps it rather than reading it as a click outside.
       onClick={(e) => {
@@ -53,7 +57,7 @@ export function TimelineBar({
         cursor,
       )}
       style={{
-        left: rect.left,
+        insetInlineStart: rect.left,
         width: rect.width,
         backgroundColor: color,
         // Held up by another issue: red hatching over the fill and a ring around
@@ -62,21 +66,25 @@ export function TimelineBar({
         backgroundImage: blocked ? BLOCKED_HATCH : undefined,
         boxShadow: blocked ? '0 0 0 1.5px var(--destructive)' : undefined,
         opacity: span.inferredStart ? 0.8 : 1,
-        borderLeft: span.inferredStart ? '2px dashed rgba(255,255,255,0.75)' : undefined,
+        borderInlineStart: span.inferredStart ? '2px dashed rgba(255,255,255,0.75)' : undefined,
       }}
     >
       {!readOnly && (
         <span
-          onPointerDown={(e) => onBeginDrag(e, issue, 'start')}
-          className="absolute top-0 left-0 h-full w-1.5 cursor-ew-resize opacity-0 group-hover:opacity-100"
+          onPointerDown={(e) => beginDrag(e, 'start')}
+          className="absolute start-0 top-0 h-full w-1.5 cursor-ew-resize opacity-0 group-hover:opacity-100"
           style={{ background: 'rgba(255,255,255,0.4)' }}
         />
       )}
-      <span className="truncate text-[11px] leading-none">{issue.title}</span>
+      {rect.width >= MIN_TITLED_BAR_W && (
+        <span dir="auto" className="truncate text-[11px] leading-none">
+          {issue.title}
+        </span>
+      )}
       {!readOnly && (
         <span
-          onPointerDown={(e) => onBeginDrag(e, issue, 'end')}
-          className="absolute top-0 right-0 h-full w-1.5 cursor-ew-resize opacity-0 group-hover:opacity-100"
+          onPointerDown={(e) => beginDrag(e, 'end')}
+          className="absolute end-0 top-0 h-full w-1.5 cursor-ew-resize opacity-0 group-hover:opacity-100"
           style={{ background: 'rgba(255,255,255,0.4)' }}
         />
       )}

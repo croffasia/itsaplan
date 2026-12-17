@@ -13,10 +13,10 @@ import {
 } from '@repo/db';
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { isActorSource } from '#modules/git/providers';
 import { emitCommentEvent } from './webhook-payload';
 import { addedMentionHandles, parseMentionHandles, resolveMentionHandles } from '#shared/mentions';
-import { isAgentUser, listMentionTriggerAgents } from '#modules/agents/core/service';
-import { enqueueAgentRun } from '#modules/agents/core/run-queue';
+import { mentionReach, queueMentionRuns } from '#modules/mentions/service';
 import {
   notifyComment,
   notifyEditedCommentMentions,
@@ -24,6 +24,15 @@ import {
   notifyTextMentions,
 } from '#modules/notifications/service';
 import { listStatusTimeline } from './status-history';
+import { listReactions, type CommentReactionRow } from './reactions';
+import {
+  hostCommentDelete,
+  isRepositoryIssue,
+  pushCreatedComment,
+  pushEditedComment,
+  repositoryComments,
+  type RepositoryComment,
+} from '#modules/git/comment-sync';
 
 // Issue timeline: comments and change-log activity in one table (issue_activity).
 // kind selects which columns a row uses. The author is the session user
@@ -42,12 +51,17 @@ export interface FeedItemRow {
   replyToId: number | null;
   actorUserId: string | null;
   actorName: string | null;
+  actorSource: ActorSource | null;
   body: string | null;
   action: string | null;
   payload: ActivityPayload;
   createdAt: string;
   // Set once a comment is edited; null while it is in its author's original words.
   editedAt: string | null;
+  // The emoji reactions of a comment; empty on a change-log entry.
+  reactions: CommentReactionRow[];
+  // The copy of a comment on the synced repository issue, null when it has none.
+  repositoryComment: RepositoryComment | null;
 }
 
 // Opaque page cursor: the (created_at, id) of the last returned item. id breaks
@@ -71,6 +85,7 @@ function mapFeedItem(row: {
   replyToId: number | null;
   actorUserId: string | null;
   actorName: string | null;
+  actorSource: string | null;
   body: string | null;
   action: string | null;
   payload: ActivityPayload;
@@ -84,12 +99,30 @@ function mapFeedItem(row: {
     replyToId: row.replyToId,
     actorUserId: row.actorUserId,
     actorName: row.actorName,
+    actorSource: row.actorSource as ActorSource | null,
     body: row.body,
     action: row.action,
     payload: row.payload,
     createdAt: iso(row.createdAt),
     editedAt: row.editedAt ? iso(row.editedAt) : null,
+    reactions: [],
+    repositoryComment: null,
   };
+}
+
+// Fills in the reactions of the comments among the given entries and where each one is
+// on a synced repository issue, one query for each.
+async function withCommentDetails(items: FeedItemRow[]): Promise<FeedItemRow[]> {
+  const commentIds = items.filter((item) => item.kind === 'comment').map((item) => item.id);
+  const [reactions, copies] = await Promise.all([
+    listReactions(commentIds),
+    repositoryComments(commentIds),
+  ]);
+  return items.map((item) => ({
+    ...item,
+    reactions: reactions.get(item.id) ?? [],
+    repositoryComment: copies.get(item.id) ?? null,
+  }));
 }
 
 export type FeedFilter = 'comments' | 'history' | 'worklog';
@@ -138,6 +171,7 @@ export async function listFeed(issueId: number, opts: FeedPageOptions = {}): Pro
       replyToId: issueActivity.replyToId,
       actorUserId: issueActivity.actorUserId,
       actorName: issueActivity.actorName,
+      actorSource: issueActivity.actorSource,
       body: issueActivity.body,
       action: issueActivity.action,
       payload: issueActivity.payload,
@@ -165,7 +199,7 @@ export async function listFeed(issueId: number, opts: FeedPageOptions = {}): Pro
   const items = page.map(mapFeedItem);
   const replies = await listReplies(items.map((item) => item.id));
   return {
-    items: [...items, ...replies],
+    items: await withCommentDetails([...items, ...replies]),
     nextCursor: hasMore && last ? { ts: last.cursorTs, id: last.id } : null,
   };
 }
@@ -245,7 +279,7 @@ export async function listFeedRange(
       ),
     )
     .orderBy(issueActivity.createdAt, issueActivity.id);
-  return rows.map(mapFeedItem);
+  return withCommentDetails(rows.map(mapFeedItem));
 }
 
 // One stretch of the grouped feed: the status the issue was in, and the entries of
@@ -327,9 +361,18 @@ export async function createComment(input: {
   body: string;
   // The comment being replied to. It has to be a comment on the same issue.
   replyToId?: number | null;
+  // The name of an author without an account, such as someone writing in through a
+  // build's public page. Their mentions reach nobody: they are not in the team.
+  authorName?: string;
+  // Where the comment was written: a repository host, by authorName or by the member who
+  // connected that account there, or a source an extension adds. Its mentions reach nobody here.
+  authorSource?: ActorSource;
+  // A comment that keeps what was said before elsewhere, such as the messages of a request an
+  // extension files as this issue: no event, mention run, notification or push to a host.
+  quiet?: boolean;
 }): Promise<FeedItemRow> {
   const actorUserId = input.actorUserId ?? null;
-  const actorName = await userName(actorUserId);
+  const actorName = input.authorName ?? (await userName(actorUserId));
   const replyToId = input.replyToId ?? null;
   if (replyToId != null) {
     const [parent] = await db
@@ -347,10 +390,12 @@ export async function createComment(input: {
       replyToId,
       actorUserId,
       actorName,
+      actorSource: knownSource(input.authorSource),
       body: input.body,
     })
     .returning();
   const comment = mapFeedItem(row);
+  if (input.quiet) return comment;
 
   const projectRows = await db
     .select({ projectId: issue.projectId })
@@ -360,12 +405,14 @@ export async function createComment(input: {
   if (projectId != null) {
     await emitCommentEvent(projectId, 'comment.created', comment, actorUserId);
     // Resolved once: the agent halves start runs, the member half is notified.
+    const outside = input.authorName !== undefined || input.authorSource !== undefined;
     const mentioned = await resolveMentionHandles(
       projectId,
-      parseMentionHandles(comment.body ?? ''),
+      outside ? [] : parseMentionHandles(comment.body ?? ''),
     );
     await enqueueMentionRuns(projectId, comment, mentioned.agentUserIds);
     await notifyComment(projectId, comment, mentioned);
+    await pushCreatedComment(comment);
   }
 
   return comment;
@@ -398,12 +445,15 @@ export async function getCommentRef(
 // webhook, and the mentions the edit newly adds (agents get a run, members a
 // notification); a handle the comment already named is not told again. Who may
 // change whose is settled by the route guard.
+// A named system actor is a change that came from a synced repository: it is not sent
+// back there, and its mentions reach nobody.
 export async function updateComment(
   commentId: number,
   body: string,
-  actorUserId: string | null,
+  actor: ActivityActor,
   projectId: number,
 ): Promise<FeedItemRow> {
+  const actorUserId = actorId(actor);
   const [before] = await db
     .select()
     .from(issueActivity)
@@ -415,29 +465,38 @@ export async function updateComment(
     .where(eq(issueActivity.id, commentId))
     .returning();
   if (!row) throw new HttpError(404, 'Comment not found');
-  const comment = mapFeedItem(row);
+  const [comment] = await withCommentDetails([mapFeedItem(row)]);
 
-  await recordActivity(comment.issueId, [{ action: 'comment_edited' }], actorUserId);
+  await recordActivity(comment.issueId, [{ action: 'comment_edited' }], actor);
   await emitCommentEvent(projectId, 'comment.updated', comment, actorUserId);
+  if (isOutsideAuthor(actor)) return comment;
+  await pushEditedComment(comment, actorUserId);
 
   const added = addedMentionHandles(before.body ?? '', body);
   if (added.length > 0) {
     const mentioned = await resolveMentionHandles(projectId, added);
     if (mentioned.agentUserIds.length > 0)
       // replyToId is dropped: an edit reaches only the agents it newly names, not
-      // the author of the comment being answered, who a create would reach.
-      await enqueueMentionRuns(projectId, { ...comment, replyToId: null }, mentioned.agentUserIds);
+      // the author of the comment being answered, who a create would reach. The one
+      // who edits names them, whoever wrote the comment.
+      await enqueueMentionRuns(
+        projectId,
+        { ...comment, replyToId: null, actorUserId },
+        mentioned.agentUserIds,
+      );
     await notifyEditedCommentMentions(projectId, comment, mentioned);
   }
   return comment;
 }
 
-// Deletes a comment; its replies cascade away with it (reply_to_id FK). The change
-// log keeps a comment_deleted entry, and subscribed webhooks receive the comment as
-// it read. Returns false when there is no such comment.
+// Deletes a comment; its replies cascade away with it (reply_to_id FK). On an issue
+// linked to a repository issue they stay, one level up: the repository issue has no
+// threads, so deleting there or here takes no other comment with it. The change log
+// keeps a comment_deleted entry, and subscribed webhooks receive the comment as it read.
+// Returns false when there is no such comment.
 export async function deleteComment(
   commentId: number,
-  actorUserId: string | null,
+  actor: ActivityActor,
   projectId: number,
 ): Promise<boolean> {
   const [before] = await db
@@ -445,9 +504,19 @@ export async function deleteComment(
     .from(issueActivity)
     .where(and(eq(issueActivity.id, commentId), eq(issueActivity.kind, 'comment')));
   if (!before) return false;
+  // Read first: the reactions are deleted with the comment.
+  const [comment] = await withCommentDetails([mapFeedItem(before)]);
+  const actorUserId = actorId(actor);
+  if (await isRepositoryIssue(comment.issueId))
+    await db
+      .update(issueActivity)
+      .set({ replyToId: comment.replyToId })
+      .where(eq(issueActivity.replyToId, commentId));
+  const sendHostDelete = await hostCommentDelete(comment, actorUserId);
   await db.delete(issueActivity).where(eq(issueActivity.id, commentId));
-  await recordActivity(before.issueId as number, [{ action: 'comment_deleted' }], actorUserId);
-  await emitCommentEvent(projectId, 'comment.deleted', mapFeedItem(before), actorUserId);
+  await recordActivity(comment.issueId, [{ action: 'comment_deleted' }], actor);
+  await emitCommentEvent(projectId, 'comment.deleted', comment, actorUserId);
+  await sendHostDelete();
   return true;
 }
 
@@ -456,17 +525,13 @@ export async function deleteComment(
 // so answering an agent in its own thread does not have to tag it again. Only quick
 // queries run here; the work happens later — in the poller for an internal agent, on
 // the operator's runner for an external one — so creating a comment is never blocked
-// on it. Comments authored by an agent's bot user never trigger runs, which stops
-// agents from setting each other (or themselves) off.
+// on it.
 async function enqueueMentionRuns(
   projectId: number,
   comment: FeedItemRow,
   mentionedAgentUserIds: string[],
 ): Promise<void> {
   if (mentionedAgentUserIds.length === 0 && comment.replyToId == null) return;
-  // A comment an agent wrote starts no run of its own, which stops agent-to-agent
-  // mention loops.
-  if (comment.actorUserId && (await isAgentUser(comment.actorUserId))) return;
   const reachedUserIds = new Set(mentionedAgentUserIds);
   if (comment.replyToId != null) {
     const [parent] = await db
@@ -475,20 +540,19 @@ async function enqueueMentionRuns(
       .where(eq(issueActivity.id, comment.replyToId));
     if (parent?.actorUserId) reachedUserIds.add(parent.actorUserId);
   }
-  const agents = await listMentionTriggerAgents(
+  const { agents } = await mentionReach(
     projectId,
-    [...reachedUserIds],
     comment.actorUserId,
+    { on: 'issue', place: 'comment' },
+    { memberIds: [], agentUserIds: [...reachedUserIds] },
   );
-  for (const agent of agents) {
-    await enqueueAgentRun({
-      agentId: agent.id,
-      projectId,
-      issueId: comment.issueId,
-      sourceActivityId: comment.id,
-      prompt: comment.body ?? '',
-    });
-  }
+  await queueMentionRuns({
+    projectId,
+    actorUserId: comment.actorUserId,
+    agents,
+    prompt: comment.body ?? '',
+    source: { issueId: comment.issueId, sourceActivityId: comment.id },
+  });
 }
 
 // --- Activity log ----------------------------------------------------------------
@@ -525,15 +589,31 @@ export interface ActivityInput extends ActivityPayload {
   action: string;
 }
 
+// A repository host, or a source an extension of the api adds (setActorSources).
+export type ActorSource = string;
+
+// A source nobody adds would be stored with no name or icon to show it by.
+function knownSource(source: ActorSource | null | undefined): ActorSource | null {
+  if (source == null) return null;
+  if (!isActorSource(source)) throw new Error(`Unknown actor source '${source}'`);
+  return source;
+}
+
 // The actor behind a write: the session user's id (a member or an agent's bot
 // user), null/undefined for an anonymous system write, or a named system actor
-// ({ system: 'GitHub' }) whose name is stored as the entry's actor_name without a
-// user behind it.
-export type ActivityActor = string | null | undefined | { system: string };
+// ({ system: 'Auto-archive' }) whose name is stored as the entry's actor_name without
+// a user behind it. A repository account also names its host as `source`.
+export type ActivityActor = string | null | undefined | { system: string; source?: ActorSource };
 
 // The user id of an actor, or null when it is a system write.
 export function actorId(actor: ActivityActor): string | null {
   return typeof actor === 'string' ? actor : null;
+}
+
+// A named system actor writes text that came from outside the team, such as a synced
+// repository issue. Like a comment with an authorName, its mentions reach nobody.
+export function isOutsideAuthor(actor: ActivityActor): boolean {
+  return actor != null && typeof actor === 'object';
 }
 
 // What a write runs on: the pool, or the transaction the caller is inside.
@@ -577,6 +657,7 @@ export async function recordActivityEntries(
 ): Promise<{ id: number; action: string | null }[]> {
   if (!entries.length) return [];
   const resolvedActorId = actorId(actor);
+  const actorSource = knownSource(actor && typeof actor === 'object' ? actor.source : null);
   const actorName =
     actor && typeof actor === 'object'
       ? actor.system
@@ -593,6 +674,7 @@ export async function recordActivityEntries(
         kind: 'activity' as const,
         actorUserId: resolvedActorId,
         actorName,
+        actorSource,
         action,
         payload,
       })),
@@ -793,7 +875,7 @@ export async function logIssueUpdate(
       statusActivityId: idByAction.get('status') ?? null,
     });
   }
-  if (descriptionChanged) {
+  if (descriptionChanged && !isOutsideAuthor(actor)) {
     await notifyTextMentions({
       projectId: row.projectId,
       issueId: after.id,

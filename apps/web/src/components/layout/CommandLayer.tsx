@@ -31,6 +31,7 @@ export default function CommandLayer({
   onOpenIssue,
   onIssueDeleted,
   onToggleChat,
+  onToggleRuns,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -49,6 +50,7 @@ export default function CommandLayer({
   onOpenIssue: (sequenceNumber: number) => void;
   onIssueDeleted: () => void;
   onToggleChat: () => void;
+  onToggleRuns: () => void;
 }) {
   const { project } = useShell();
   const hasProject = !!project;
@@ -68,13 +70,19 @@ export default function CommandLayer({
     onNewProject,
     onSelectProject,
     onToggleChat,
+    onToggleRuns,
   });
   const navigation = useNavigationCommands(currentProjectKey);
 
   // Empty sections are dropped here so each hook can return one unconditionally.
-  const sections = [issue.section, app.board, app.general, app.projects, navigation].filter(
-    (s): s is CommandSection => s != null && s.items.length > 0,
-  );
+  const sections = [
+    issue.section,
+    app.board,
+    app.general,
+    app.projects,
+    app.workspaces,
+    navigation,
+  ].filter((s): s is CommandSection => s != null && s.items.length > 0);
 
   return (
     <>
@@ -83,7 +91,9 @@ export default function CommandLayer({
         onOpenChange={onOpenChange}
         sections={sections}
         currentProjectKey={currentProjectKey}
-        hasProject={hasProject}
+        // Home's project (a board's merged one, or the focused issue's) is not the open
+        // project: the palette then searches every project.
+        currentProjectId={currentProjectKey !== null ? (project?.project.id ?? null) : null}
         onOpenIssue={onOpenIssue}
       />
       {issue.dialogs}

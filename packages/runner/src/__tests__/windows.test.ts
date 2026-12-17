@@ -20,7 +20,7 @@ CALL :find_dp0
 "%dp0%\node_modules\@anthropic-ai\claude-code\bin\claude.exe"   %*
 `;
 
-// For a script, cmd-shim takes the interpreter from the script's shebang.
+// npm takes the interpreter from the script's shebang when it writes the shim.
 function scriptShim(prog: string, target: string, progArgs = ''): string {
   const between = progArgs ? ` ${progArgs}` : '';
   return `@ECHO off
@@ -43,6 +43,20 @@ endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"${between}  "%
 `;
 }
 
+// What pnpm and yarn write for the same script.
+function pnpmShim(prog: string, target: string): string {
+  return [
+    '@SETLOCAL',
+    `@IF EXIST "%~dp0\\${prog}.exe" (`,
+    `  "%~dp0\\${prog}.exe"   "%~dp0\\${target}" %*`,
+    ') ELSE (',
+    '  @SET PATHEXT=%PATHEXT:;.JS;=;%',
+    `  ${prog}   "%~dp0\\${target}" %*`,
+    ')',
+    '',
+  ].join('\r\n');
+}
+
 describe('resolveCommand', () => {
   let dir: string;
 
@@ -55,6 +69,20 @@ describe('resolveCommand', () => {
   });
 
   const args = ['-p', '--append-system-prompt', 'first line\nsecond line'];
+
+  // A CLI's script under the shim's folder, given as the shim names it.
+  async function script(target: string, shebang: string): Promise<string> {
+    const path = join(dir, target.replace(/\\/g, '/'));
+    await mkdir(join(path, '..'), { recursive: true });
+    await writeFile(path, `${shebang}\nconsole.log('cli');\n`);
+    return path;
+  }
+
+  async function onPath(name: string): Promise<string> {
+    await mkdir(join(dir, 'bin'), { recursive: true });
+    await writeFile(join(dir, 'bin', name), '');
+    return join(dir, 'bin', name);
+  }
 
   it('leaves the command as it is outside Windows', () => {
     expect(resolveCommand('claude', args, { PATH: dir }, 'linux')).toEqual(['claude', args]);
@@ -69,64 +97,72 @@ describe('resolveCommand', () => {
   });
 
   it('starts the interpreter a script shim names, with the script', async () => {
-    await mkdir(join(dir, 'node-bin'));
-    await writeFile(join(dir, 'node-bin', 'node.exe'), '');
-    await writeFile(
-      join(dir, 'codex.cmd'),
-      scriptShim('node', String.raw`node_modules\@openai\codex\bin\codex.js`),
-    );
-    expect(
-      resolveCommand('codex', args, { PATH: `${dir};${join(dir, 'node-bin')}` }, 'win32'),
-    ).toEqual([
-      join(dir, 'node-bin', 'node.exe'),
-      [join(dir, 'node_modules/@openai/codex/bin/codex.js'), ...args],
+    const target = String.raw`node_modules\@openai\codex\bin\codex.js`;
+    const cli = await script(target, '#!/usr/bin/env node');
+    await writeFile(join(dir, 'codex.cmd'), scriptShim('node', target));
+    const node = await onPath('node.exe');
+    expect(resolveCommand('codex', args, { PATH: `${dir};${join(dir, 'bin')}` }, 'win32')).toEqual([
+      node,
+      [cli, ...args],
     ]);
   });
 
+  it('starts the script a pnpm or yarn shim names', async () => {
+    const target = String.raw`..\global\5\node_modules\@openai\codex\bin\codex.js`;
+    await mkdir(join(dir, 'pnpm'));
+    const cli = await script(target.slice(3), '#!/usr/bin/env node');
+    await writeFile(join(dir, 'pnpm', 'codex.cmd'), pnpmShim('node', target));
+    const node = await onPath('node.exe');
+    expect(
+      resolveCommand('codex', args, { PATH: `${join(dir, 'pnpm')};${join(dir, 'bin')}` }, 'win32'),
+    ).toEqual([node, [cli, ...args]]);
+  });
+
   it('prefers the interpreter next to a script shim', async () => {
-    await writeFile(
-      join(dir, 'codex.cmd'),
-      scriptShim('node', String.raw`node_modules\codex\cli.js`),
-    );
+    const target = String.raw`node_modules\codex\cli.js`;
+    await script(target, '#!/usr/bin/env node');
+    await writeFile(join(dir, 'codex.cmd'), scriptShim('node', target));
     await writeFile(join(dir, 'node.exe'), '');
     expect(resolveCommand('codex', args, { PATH: dir }, 'win32')[0]).toBe(join(dir, 'node.exe'));
   });
 
   it('starts a bun script with the bun found on the path', async () => {
-    await mkdir(join(dir, 'bun-bin'));
-    await writeFile(join(dir, 'bun-bin', 'bun.exe'), '');
-    await writeFile(
-      join(dir, 'omp.cmd'),
-      scriptShim('bun', String.raw`node_modules\omp\dist\cli.js`),
-    );
-    expect(
-      resolveCommand('omp', args, { PATH: `${dir};${join(dir, 'bun-bin')}` }, 'win32'),
-    ).toEqual([
-      join(dir, 'bun-bin', 'bun.exe'),
-      [join(dir, 'node_modules/omp/dist/cli.js'), ...args],
+    const target = String.raw`node_modules\omp\dist\cli.js`;
+    const cli = await script(target, '#!/usr/bin/env bun');
+    await writeFile(join(dir, 'omp.cmd'), scriptShim('bun', target));
+    const bun = await onPath('bun.exe');
+    expect(resolveCommand('omp', args, { PATH: `${dir};${join(dir, 'bin')}` }, 'win32')).toEqual([
+      bun,
+      [cli, ...args],
     ]);
   });
 
   it('starts a script with no extension through its interpreter, with the shebang arguments', async () => {
-    await mkdir(join(dir, 'node-bin'));
-    await writeFile(join(dir, 'node-bin', 'node.exe'), '');
-    await writeFile(
-      join(dir, 'tool.cmd'),
-      scriptShim('node', String.raw`node_modules\tool\bin\tool`, '--no-warnings'),
-    );
-    expect(
-      resolveCommand('tool', args, { PATH: `${dir};${join(dir, 'node-bin')}` }, 'win32'),
-    ).toEqual([
-      join(dir, 'node-bin', 'node.exe'),
-      ['--no-warnings', join(dir, 'node_modules/tool/bin/tool'), ...args],
+    const target = String.raw`node_modules\tool\bin\tool`;
+    const cli = await script(target, '#!/usr/bin/env -S node --no-warnings');
+    await writeFile(join(dir, 'tool.cmd'), scriptShim('node', target, '--no-warnings'));
+    const node = await onPath('node.exe');
+    expect(resolveCommand('tool', args, { PATH: `${dir};${join(dir, 'bin')}` }, 'win32')).toEqual([
+      node,
+      ['--no-warnings', cli, ...args],
+    ]);
+  });
+
+  it('starts a script without a shebang with node', async () => {
+    const target = String.raw`node_modules\tool\cli.js`;
+    const cli = await script(target, '');
+    await writeFile(join(dir, 'tool.cmd'), pnpmShim('node', target));
+    const node = await onPath('node.exe');
+    expect(resolveCommand('tool', args, { PATH: `${dir};${join(dir, 'bin')}` }, 'win32')).toEqual([
+      node,
+      [cli, ...args],
     ]);
   });
 
   it('starts an executable found on the path directly', async () => {
-    await mkdir(join(dir, 'bin'));
-    await writeFile(join(dir, 'bin', 'claude.exe'), '');
+    const claude = await onPath('claude.exe');
     expect(resolveCommand('claude', args, { PATH: join(dir, 'bin') }, 'win32')).toEqual([
-      join(dir, 'bin', 'claude.exe'),
+      claude,
       args,
     ]);
   });
@@ -146,10 +182,9 @@ describe('resolveCommand', () => {
   });
 
   it('reads a quoted directory on the path', async () => {
-    await mkdir(join(dir, 'bin'));
-    await writeFile(join(dir, 'bin', 'claude.exe'), '');
+    const claude = await onPath('claude.exe');
     expect(resolveCommand('claude', args, { PATH: `"${join(dir, 'bin')}"` }, 'win32')[0]).toBe(
-      join(dir, 'bin', 'claude.exe'),
+      claude,
     );
   });
 
@@ -158,10 +193,9 @@ describe('resolveCommand', () => {
   });
 
   it('refuses a script shim whose interpreter is not on the path', async () => {
-    await writeFile(
-      join(dir, 'codex.cmd'),
-      scriptShim('node', String.raw`node_modules\codex\cli.js`),
-    );
+    const target = String.raw`node_modules\codex\cli.js`;
+    await script(target, '#!/usr/bin/env node');
+    await writeFile(join(dir, 'codex.cmd'), scriptShim('node', target));
     expect(() => resolveCommand('codex', args, { PATH: dir }, 'win32')).toThrow(
       /node is not on PATH/,
     );

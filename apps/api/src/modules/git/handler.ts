@@ -21,7 +21,7 @@ import {
 import { hostActor, type DeliveryOrigin, type GitEvent, type PullRequestEvent } from './providers';
 import { columnStateTypes, columnsInBoardOrder, firstColumnId, type GitSettings } from './service';
 import { postPullRequestLinkback } from './connections-service';
-import { issueWebPath } from '#modules/teams/ref';
+import { issueUrl } from '#modules/teams/ref';
 import type { ProjectRow } from '#modules/projects/service';
 import { handleIssueComment, handleIssueEvent } from './issue-sync';
 
@@ -132,14 +132,12 @@ export async function handleGitEvent(
   );
   const newIssueIds = [...new Set([...promotedIssueIds, ...insertedIssueIds])];
   if (settings.linkbackComments && newIssueIds.length > 0) {
-    const appUrl = process.env.APP_URL?.replace(/\/$/, '');
     const items = uniqueIssues
       .filter((item) => newIssueIds.includes(item.id))
       .map((item) => {
         const identifier = `${projectKey}-${item.sequenceNumber}`;
-        return appUrl
-          ? `- [${identifier}](${appUrl}${issueWebPath(`${project.workspaceSlug}/${project.teamRef}`, project.key, item.sequenceNumber)})`
-          : `- ${identifier}`;
+        const teamPath = `${project.workspaceSlug}/${project.teamRef}`;
+        return `- [${identifier}](${issueUrl(teamPath, project.key, item.sequenceNumber)})`;
       });
     try {
       await postPullRequestLinkback(

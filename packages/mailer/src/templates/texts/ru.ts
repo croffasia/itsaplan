@@ -12,6 +12,14 @@ export const ru: EmailLocaleTexts = {
     manager: 'менеджер',
     member: 'участник',
   },
+  events: {
+    assigned: '{actor} назначил(а) задачу вам',
+    mentioned: '{actor} упомянул(а) вас',
+    commented: '{actor} оставил(а) комментарий',
+    stateChanged: '{actor} изменил(а) статус с {from} на {to}',
+    stateChangedPlain: '{actor} изменил(а) статус',
+    reacted: '{actor}: реакция {emoji} на ваш комментарий',
+  },
   templates: {
     reset: {
       subject: 'Сброс пароля',
@@ -37,6 +45,16 @@ export const ru: EmailLocaleTexts = {
       subject: 'Приглашение в команду {team} в {site_name}',
       body: `{inviter} приглашает вас в команду {team} с ролью {role}.\n\n${INVITE_NEXT}`,
       button: 'Открыть приглашение',
+    },
+    joinRequested: {
+      subject: '{requester} просит добавить в {workspace}',
+      body: '{requester} просит добавить в воркспейс {workspace} в {site_name}.\n\nДобавьте человека в проект или отклоните запрос во входящих.',
+      button: 'Открыть запрос',
+    },
+    joinAccepted: {
+      subject: 'Вас добавили в {workspace}',
+      body: '{actor}: ваш запрос на вступление в воркспейс {workspace} принят. Вас добавили в проект {project} с ролью {role}.',
+      button: 'Открыть проект',
     },
     assigned: {
       subject: '{ref}: назначена на вас',

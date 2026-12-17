@@ -12,6 +12,14 @@ export const esES: EmailLocaleTexts = {
     manager: 'administrador',
     member: 'miembro',
   },
+  events: {
+    assigned: '{actor} te ha asignado el ticket',
+    mentioned: '{actor} te ha mencionado',
+    commented: '{actor} ha comentado',
+    stateChanged: '{actor} ha cambiado el estado de {from} a {to}',
+    stateChangedPlain: '{actor} ha cambiado el estado',
+    reacted: '{actor} reaccionó a tu comentario con {emoji}',
+  },
   templates: {
     reset: {
       subject: 'Restablece tu contraseña',
@@ -37,6 +45,16 @@ export const esES: EmailLocaleTexts = {
       subject: 'Te han invitado a {team} en {site_name}',
       body: `{inviter} te ha invitado a unirte al equipo {team} como {role}.\n\n${INVITE_NEXT}`,
       button: 'Abrir la invitación',
+    },
+    joinRequested: {
+      subject: '{requester} pide unirse a {workspace}',
+      body: '{requester} pide unirse al espacio de trabajo {workspace} en {site_name}.\n\nAñade a esta persona a un proyecto o rechaza la solicitud en tu bandeja de entrada.',
+      button: 'Abrir la solicitud',
+    },
+    joinAccepted: {
+      subject: 'Te han añadido a {workspace}',
+      body: '{actor} ha aceptado tu solicitud para unirte al espacio de trabajo {workspace} y te ha añadido al proyecto {project} como {role}.',
+      button: 'Abrir el proyecto',
     },
     assigned: {
       subject: '{ref}: te lo han asignado',

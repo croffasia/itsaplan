@@ -12,6 +12,14 @@ export const ptBR: EmailLocaleTexts = {
     manager: 'gerente',
     member: 'membro',
   },
+  events: {
+    assigned: '{actor} atribuiu a issue a você',
+    mentioned: '{actor} mencionou você',
+    commented: '{actor} comentou',
+    stateChanged: '{actor} alterou o status de {from} para {to}',
+    stateChangedPlain: '{actor} alterou o status',
+    reacted: '{actor} reagiu ao seu comentário com {emoji}',
+  },
   templates: {
     reset: {
       subject: 'Redefina sua senha',
@@ -37,6 +45,16 @@ export const ptBR: EmailLocaleTexts = {
       subject: 'Você foi convidado para {team} no {site_name}',
       body: `{inviter} convidou você para entrar na equipe {team} como {role}.\n\n${INVITE_NEXT}`,
       button: 'Abrir o convite',
+    },
+    joinRequested: {
+      subject: '{requester} pede para entrar em {workspace}',
+      body: '{requester} pede para entrar no workspace {workspace} no {site_name}.\n\nAdicione a pessoa a um projeto ou recuse o pedido na sua caixa de entrada.',
+      button: 'Abrir o pedido',
+    },
+    joinAccepted: {
+      subject: 'Seu pedido para entrar em {workspace} foi aceito',
+      body: '{actor} aceitou seu pedido para entrar no workspace {workspace} e adicionou você ao projeto {project} como {role}.',
+      button: 'Abrir o projeto',
     },
     assigned: {
       subject: '{ref}: atribuída a você',

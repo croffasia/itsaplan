@@ -542,6 +542,12 @@
       "inviteTeam": {
         "name": "팀 초대"
       },
+      "joinRequested": {
+        "name": "참여 요청"
+      },
+      "joinAccepted": {
+        "name": "참여 요청 수락"
+      },
       "assigned": {
         "name": "이슈 배정"
       },
@@ -588,6 +594,8 @@
       "inviter": "초대한 사람",
       "project": "프로젝트 이름",
       "team": "팀 이름",
+      "requester": "요청한 사람의 이메일",
+      "workspace": "워크스페이스 이름",
       "role": "참여 후 역할",
       "site_name": "인스턴스 이름"
     }

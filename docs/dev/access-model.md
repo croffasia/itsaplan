@@ -207,16 +207,19 @@ changes it.
 | `chosen`                | the admins the owner marks, or the owner while none is marked  |
 
 - Nobody answers their own request. That includes an admin who asked before being appointed.
-- Responders get the request in the inbox and through no other channel.
-- When the responders change, the new ones get every pending request. They change with the
-  setting, an admin added or removed, a transfer of the workspace and a deleted account.
+- Responders get the request in the inbox and by email. The email goes out through the instance's
+  provider, in each responder's language. Past 10 requests to a workspace in an hour, the next
+  ones come to the inbox alone.
+- When the responders change, the new ones get every pending request in the inbox, without an
+  email. They change with the setting, an admin added or removed, a transfer of the workspace and
+  a deleted account.
 - In a locked workspace, the api answers 403 to the responders.
 
 ### Answers
 
 - Accepting names an open project of the workspace and a role of its team. Without a role, the
   person gets the team's default role.
-- The person joins the team as a `member` and the project on that role.
+- The person joins the team as a `member` and the project on that role. An email tells them.
 - A responder accepts with the owner's rights, so an admin needs no grant of their own. The seat
   limit applies.
 - A responder declines a pending request and reopens a declined one. A second answer gets 409.

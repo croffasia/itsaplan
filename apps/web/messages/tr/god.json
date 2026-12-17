@@ -542,6 +542,12 @@
       "inviteTeam": {
         "name": "Ekip daveti"
       },
+      "joinRequested": {
+        "name": "Katılma isteği"
+      },
+      "joinAccepted": {
+        "name": "Katılma isteği kabul edildi"
+      },
       "assigned": {
         "name": "İş atandı"
       },
@@ -588,6 +594,8 @@
       "inviter": "Daveti gönderen",
       "project": "Proje adı",
       "team": "Ekip adı",
+      "requester": "Katılmak isteyenin e-postası",
+      "workspace": "Çalışma alanı adı",
       "role": "Katılım sonrası rol",
       "site_name": "Örneklem adı"
     }

@@ -38,10 +38,11 @@ import { getMembership } from '#modules/members/service';
 import { notifyJoinRequest } from '#modules/notifications/service';
 import { getMemberRole } from '#modules/roles/service';
 import { assertSeatFree } from '#modules/teams/service';
+import { enqueueJoinAcceptedEmail, sendJoinRequestEmails } from './email';
 
 // Requests to join a workspace. A person outside a workspace finds it by name and asks; those who
 // answer the workspace's requests (joinRequestResponders) answer in the inbox, and accepting puts
-// the person into a project of it.
+// the person into a project of it. A new request and an accepted one are told by email as well.
 
 type JoinRequestStatus = 'pending' | 'accepted' | 'declined';
 
@@ -211,18 +212,23 @@ export async function createJoinRequests(
     );
   }
   for (const request of asked) {
-    await notifyJoinRequest({
+    const told = await notifyJoinRequest({
       workspaceId: request.workspaceId,
       joinRequestId: request.id,
       recipientIds: await joinRequestResponders(request.workspaceId),
       requesterId: requester.id,
     });
+    // Not awaited: a mail server that does not answer would hold the person on the start page.
+    void getJoinRequest(request.id)
+      .then((filed) => sendJoinRequestEmails(filed, told))
+      .catch((err: unknown) => console.error('[join-requests] request email failed:', err));
   }
   return asked;
 }
 
 // Tells those who answer a workspace's requests about the pending ones they were not told about,
-// after the setting, the managers or the owner changed.
+// after the setting, the managers or the owner changed. In the inbox alone: an email for each
+// would reach them all at once.
 export async function notifyPendingJoinRequests(workspaceId: number): Promise<void> {
   const responders = await joinRequestResponders(workspaceId);
   if (responders.length === 0) return;
@@ -328,6 +334,8 @@ export async function getJoinRequest(id: number) {
   };
 }
 
+export type JoinRequest = Awaited<ReturnType<typeof getJoinRequest>>;
+
 const ANSWERED = 'This request has already been answered';
 
 // Puts a person into a team on teamRole, keeping a rank they already hold there, and into one of
@@ -414,7 +422,13 @@ export async function acceptJoinRequest(
       project: { id: input.projectId, roleId: role.id },
     });
   });
-  return getJoinRequest(id);
+  const accepted = await getJoinRequest(id);
+  try {
+    await enqueueJoinAcceptedEmail(accepted);
+  } catch (err) {
+    console.error('[join-requests] accepted email failed:', err);
+  }
+  return accepted;
 }
 
 export async function declineJoinRequest(id: number, responderId: string) {

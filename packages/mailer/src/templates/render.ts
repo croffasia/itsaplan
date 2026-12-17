@@ -1,9 +1,9 @@
 import juice from 'juice';
 import { Marked, type Token, type Tokens } from 'marked';
 import { localeDirection, type Locale } from '../locale';
-import { emailLinkHint } from './catalog';
+import { emailLinkHint, eventPhrases } from './catalog';
 import { LAYOUT_PLACEHOLDERS, type EmailLayout } from './layout';
-import type { EmailText } from './types';
+import type { EmailText, EventPhrase } from './types';
 
 // The instance an email comes from. Without a logo, the layout's image of it is left out.
 export interface EmailSite {
@@ -147,6 +147,14 @@ function withoutLogo(html: string): string {
 // One pass, so a value that holds "{ref}" stays as it is. A name with no value stays too.
 function fill(text: string, value: (name: string) => string | undefined): string {
   return text.replace(VARIABLE, (match, name: string) => value(name) ?? match);
+}
+
+export function eventPhrase(
+  event: EventPhrase,
+  locale: Locale,
+  vars: Record<string, string>,
+): string {
+  return fill(eventPhrases(locale)[event], (name) => vars[name]);
 }
 
 function unknownNames(written: string, names: string[]): string[] {

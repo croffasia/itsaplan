@@ -12,6 +12,14 @@ export const id: EmailLocaleTexts = {
     manager: 'manajer',
     member: 'anggota',
   },
+  events: {
+    assigned: '{actor} menetapkan issue ini kepada Anda',
+    mentioned: '{actor} menyebut Anda',
+    commented: '{actor} berkomentar',
+    stateChanged: '{actor} mengubah status dari {from} ke {to}',
+    stateChangedPlain: '{actor} mengubah status',
+    reacted: '{actor} bereaksi pada komentar Anda dengan {emoji}',
+  },
   templates: {
     reset: {
       subject: 'Atur ulang kata sandi Anda',
@@ -37,6 +45,16 @@ export const id: EmailLocaleTexts = {
       subject: 'Anda diundang ke {team} di {site_name}',
       body: `{inviter} mengundang Anda untuk bergabung dengan tim {team} sebagai {role}.\n\n${INVITE_NEXT}`,
       button: 'Buka undangan',
+    },
+    joinRequested: {
+      subject: '{requester} minta bergabung ke {workspace}',
+      body: '{requester} minta bergabung ke workspace {workspace} di {site_name}.\n\nTambahkan orang ini ke proyek atau tolak permintaannya di kotak masuk Anda.',
+      button: 'Buka permintaan',
+    },
+    joinAccepted: {
+      subject: 'Anda ditambahkan ke {workspace}',
+      body: '{actor} menyetujui permintaan Anda untuk bergabung ke workspace {workspace} dan menambahkan Anda ke proyek {project} sebagai {role}.',
+      button: 'Buka proyek',
     },
     assigned: {
       subject: '{ref}: ditugaskan kepada Anda',

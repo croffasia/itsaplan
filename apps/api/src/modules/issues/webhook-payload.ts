@@ -27,9 +27,7 @@ function byIds<K, R>(ids: K[], query: (ids: K[]) => Promise<R[]>): Promise<R[]> 
 }
 
 // The issue's page URL per project, keyed by project id.
-async function projectUrls(
-  projectIds: number[],
-): Promise<Map<number, (seq: number) => string | null>> {
+async function projectUrls(projectIds: number[]): Promise<Map<number, (seq: number) => string>> {
   const rows = await byIds(projectIds, (ids) =>
     db
       .select({
@@ -52,7 +50,7 @@ async function projectUrls(
           webTeamPath({ id: r.teamId, slug: r.teamSlug, workspaceSlug: r.workspaceSlug }),
           r.key,
           seq,
-        ) ?? null,
+        ),
     ]),
   );
 }
@@ -166,12 +164,12 @@ export async function emitCommentEvent(
       return [
         {
           ...comment,
-          url: commentUrl(teamPath, row.key, row.seq, comment.id) ?? null,
+          url: commentUrl(teamPath, row.key, row.seq, comment.id),
           issue: {
             id: comment.issueId,
             identifier: `${row.key}-${row.seq}`,
             title: row.title,
-            url: issueUrl(teamPath, row.key, row.seq) ?? null,
+            url: issueUrl(teamPath, row.key, row.seq),
           },
         },
       ];

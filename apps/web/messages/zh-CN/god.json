@@ -542,6 +542,12 @@
       "inviteTeam": {
         "name": "团队邀请"
       },
+      "joinRequested": {
+        "name": "加入申请"
+      },
+      "joinAccepted": {
+        "name": "加入申请已通过"
+      },
       "assigned": {
         "name": "工作项已分配"
       },
@@ -588,6 +594,8 @@
       "inviter": "发送邀请的人",
       "project": "项目名称",
       "team": "团队名称",
+      "requester": "申请人的邮箱",
+      "workspace": "工作区名称",
       "role": "加入后的角色",
       "site_name": "实例名称"
     }

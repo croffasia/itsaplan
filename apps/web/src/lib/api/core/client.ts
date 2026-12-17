@@ -2,6 +2,7 @@
 // helper, and the failure path. The API is a separate service, so every request
 // sends credentials (the better-auth session cookie).
 
+import { signInPath } from '@/utils/signInReturn';
 import { runtimeEnv } from '@/utils/runtimeEnv';
 import { endPushInThisBrowser, waitForPushCleanup } from '@/utils/browserNotifications';
 
@@ -67,7 +68,10 @@ function endSession(): void {
       () => {},
     ),
     waitForPushCleanup(endPushInThisBrowser()),
-  ]).then(() => window.location.replace('/login?expired=1'));
+  ]).then(() => {
+    const { pathname, search } = window.location;
+    window.location.replace(signInPath('/login?expired=1', `${pathname}${search}`));
+  });
 }
 
 // Every request reports its failure through here, which is where an ended session is

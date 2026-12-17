@@ -12,6 +12,14 @@ export const de: EmailLocaleTexts = {
     manager: 'Manager',
     member: 'Mitglied',
   },
+  events: {
+    assigned: '{actor} hat Ihnen den Vorgang zugewiesen',
+    mentioned: '{actor} hat Sie erwähnt',
+    commented: '{actor} hat kommentiert',
+    stateChanged: '{actor} hat den Status von {from} auf {to} geändert',
+    stateChangedPlain: '{actor} hat den Status geändert',
+    reacted: '{actor} hat mit {emoji} auf Ihren Kommentar reagiert',
+  },
   templates: {
     reset: {
       subject: 'Setzen Sie Ihr Passwort zurück',
@@ -37,6 +45,16 @@ export const de: EmailLocaleTexts = {
       subject: 'Sie wurden zu {team} auf {site_name} eingeladen',
       body: `{inviter} hat Sie eingeladen, dem Team {team} beizutreten. Ihre Rolle: {role}.\n\n${INVITE_NEXT}`,
       button: 'Einladung öffnen',
+    },
+    joinRequested: {
+      subject: '{requester} möchte {workspace} beitreten',
+      body: '{requester} möchte dem Workspace {workspace} auf {site_name} beitreten.\n\nFügen Sie die Person einem Projekt hinzu oder lehnen Sie die Anfrage in Ihrem Posteingang ab.',
+      button: 'Anfrage öffnen',
+    },
+    joinAccepted: {
+      subject: 'Sie wurden zu {workspace} hinzugefügt',
+      body: '{actor} hat Ihre Beitrittsanfrage für den Workspace {workspace} angenommen und Sie als {role} zum Projekt {project} hinzugefügt.',
+      button: 'Projekt öffnen',
     },
     assigned: {
       subject: '{ref}: Ihnen zugewiesen',

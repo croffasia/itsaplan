@@ -38,6 +38,8 @@ describe('god email templates', () => {
       'magic',
       'inviteProject',
       'inviteTeam',
+      'joinRequested',
+      'joinAccepted',
       'assigned',
       'mentioned',
       'commented',

@@ -542,6 +542,12 @@
       "inviteTeam": {
         "name": "Teameinladung"
       },
+      "joinRequested": {
+        "name": "Beitrittsanfrage"
+      },
+      "joinAccepted": {
+        "name": "Beitrittsanfrage angenommen"
+      },
       "assigned": {
         "name": "Vorgang zugewiesen"
       },
@@ -588,6 +594,8 @@
       "inviter": "Wer die Einladung gesendet hat",
       "project": "Projektname",
       "team": "Teamname",
+      "requester": "E-Mail der anfragenden Person",
+      "workspace": "Name des Workspace",
       "role": "Rolle nach dem Beitritt",
       "site_name": "Name der Instanz"
     }

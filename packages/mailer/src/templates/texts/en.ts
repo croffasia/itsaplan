@@ -12,6 +12,14 @@ export const en: EmailLocaleTexts = {
     manager: 'manager',
     member: 'member',
   },
+  events: {
+    assigned: 'Assigned by {actor}',
+    mentioned: 'Mentioned by {actor}',
+    commented: 'New comment by {actor}',
+    stateChanged: 'Status changed from {from} to {to} by {actor}',
+    stateChangedPlain: 'Status changed by {actor}',
+    reacted: '{actor} reacted to your comment with {emoji}',
+  },
   templates: {
     reset: {
       subject: 'Reset your password',
@@ -37,6 +45,16 @@ export const en: EmailLocaleTexts = {
       subject: 'You were invited to {team} on {site_name}',
       body: `{inviter} invited you to join the team {team} as {role}.\n\n${INVITE_NEXT}`,
       button: 'Open the invitation',
+    },
+    joinRequested: {
+      subject: '{requester} asks to join {workspace}',
+      body: '{requester} asks to join the workspace {workspace} on {site_name}.\n\nAdd them to a project or decline the request in your inbox.',
+      button: 'Open the request',
+    },
+    joinAccepted: {
+      subject: 'You were added to {workspace}',
+      body: '{actor} accepted your request to join the workspace {workspace} and added you to the project {project} as {role}.',
+      button: 'Open the project',
     },
     assigned: {
       subject: '{ref}: assigned to you',

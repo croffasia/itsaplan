@@ -1,0 +1,72 @@
+{
+  "none": "Keine Berechtigungen gewährt",
+  "grantedCount": "{count, plural, one {# Berechtigung} other {# Berechtigungen}} gewährt",
+  "resources": {
+    "work_items": "Arbeitselemente",
+    "initiatives": "Initiativen",
+    "global_initiatives": "Globale Initiativen",
+    "cycles": "Zyklen",
+    "team_cycles": "Teamzyklen",
+    "dashboards": "Übersichten",
+    "documents": "Dokumente",
+    "views": "Arbeitselement-Ansichten",
+    "members_invite": "Einladungen",
+    "members_manage": "Mitglieder",
+    "states": "Status",
+    "issue_types": "Vorgangstypen",
+    "labels": "Labels",
+    "ai_agents": "KI-Agenten",
+    "agent_schedules": "Agentenzeitpläne",
+    "integrations": "Integrationen",
+    "agent_skills": "Agentenfähigkeiten",
+    "agent_tools": "Agentenwerkzeuge",
+    "agent_usage": "Agentennutzung",
+    "custom_fields": "Benutzerdefinierte Felder",
+    "issue_templates": "Vorgangsvorlagen",
+    "workflow_config": "Workflow-Konfiguration",
+    "actions": "Aktionen",
+    "webhooks": "Webhooks",
+    "repositories": "Repositories",
+    "note_boards": "Notiz-Canvases",
+    "import_export": "Import/Export",
+    "danger_zone": "Gefahrenbereich"
+  },
+  "actions": {
+    "create": "Erstellen",
+    "edit": "Bearbeiten",
+    "read": "Lesen",
+    "delete": "Löschen"
+  },
+  "groups": {
+    "workItems": "Arbeitselemente",
+    "dashboards": "Übersichten",
+    "documents": "Dokumente",
+    "notes": "Notizen",
+    "ai": "KI",
+    "configuration": "Konfiguration",
+    "members": "Mitglieder",
+    "project": "Projekt",
+    "other": "Sonstige"
+  },
+  "resourceColumn": "Ressource",
+  "allowed": "erlaubt",
+  "notAllowed": "nicht erlaubt",
+  "accessHeading": "Zugriff auf dieses Projekt",
+  "joined": "beitgetreten {date}",
+  "editor": {
+    "titleEdit": "Rolle bearbeiten",
+    "titleNew": "Neue Rolle",
+    "namePlaceholder": "z. B. Beitragender",
+    "toggleActionAll": "{action} für alle Ressourcen umschalten",
+    "toggleGroupAll": "Alle Berechtigungen der Gruppe {group} umschalten",
+    "toggleActionGroup": "{action} für {group} umschalten",
+    "cellAria": "{resource}: {action}",
+    "saveRole": "Rolle speichern",
+    "createRole": "Rolle erstellen"
+  },
+  "gaps": {
+    "title": "Berechtigungen in falscher Reihenfolge",
+    "description": "Jede Berechtigung erfordert alle vorherigen in ihrer Zeile. Korrigieren Sie die markierten Zeilen, um die Rolle zu speichern.",
+    "hint": "Einige Berechtigungen stehen in falscher Reihenfolge. Bearbeiten Sie die Rolle, um sie zu korrigieren."
+  }
+}

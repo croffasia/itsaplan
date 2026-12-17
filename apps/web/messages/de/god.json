@@ -1,0 +1,617 @@
+{
+  "providers": {
+    "credential": "Passwort",
+    "google": "Google",
+    "passkey": "Passkey"
+  },
+  "users": {
+    "empty": "Keine Konten entsprechen diesen Filtern.",
+    "searchPlaceholder": "Nach Name oder E-Mail suchen",
+    "kind": "Kontoart",
+    "kinds": {
+      "human": "Menschen",
+      "agent": "KI-Bots",
+      "all": "Alle Konten"
+    },
+    "columns": {
+      "account": "Konto",
+      "role": "Rolle",
+      "signIn": "Anmeldung",
+      "projects": "Projekte",
+      "lastSeen": "Zuletzt gesehen",
+      "email": "E-Mail",
+      "active": "Aktiv"
+    },
+    "registered": "beitgetreten {date}",
+    "roleGod": "God",
+    "roleUser": "Benutzer",
+    "agent": "Agent",
+    "noProviders": "keine",
+    "neverSeen": "nie",
+    "verified": "Bestätigt",
+    "notVerified": "Nicht bestätigt",
+    "open": "Konto öffnen",
+    "showAccess": "Projektzugriff anzeigen",
+    "activeAria": "Konto aktiv: {email}",
+    "activeState": {
+      "on": "Aktiv",
+      "off": "Inaktiv"
+    },
+    "activeLock": {
+      "owner": "Der Instanzinhaber ist immer aktiv.",
+      "agent": "Das Konto eines Agenten folgt seinem Agenten.",
+      "scim": "Ihr Identity Provider (SCIM) entscheidet, welche Konten aktiv sind."
+    },
+    "deactivateTitle": "{email} deaktivieren?",
+    "deactivateBody": "Die Person wird sofort abgemeldet und kann sich nicht anmelden oder ihre API-Schlüssel verwenden, bis Sie das Konto wieder aktivieren. Ihre MCP-Verbindungen und die von ihr versendeten Einladungen werden entfernt. Sonst wird nichts gelöscht.",
+    "deactivateConfirm": "Deaktivieren"
+  },
+  "userPanel": {
+    "instanceOwner": "Instanzinhaber",
+    "user": "Benutzer",
+    "aiAgent": "KI-Agent",
+    "emailVerified": "E-Mail bestätigt",
+    "unconfirmedTitle": "E-Mail-Adresse nicht bestätigt",
+    "unconfirmedHint": "Hier bestätigen, wenn der Link sie nie erreicht hat.",
+    "verify": "Als bestätigt markieren",
+    "verifying": "Wird bestätigt…",
+    "verifyDone": "E-Mail-Adresse bestätigt",
+    "signInMethods": "Anmeldemethoden",
+    "noProviders": "Keine verknüpft",
+    "projects": "Projekte",
+    "noProjects": "Keine",
+    "registered": "Registriert",
+    "lastSeen": "Zuletzt gesehen",
+    "neverSignedIn": "Nie angemeldet",
+    "projectAccess": "Projektzugriff",
+    "noAccessTitle": "Kein Projektzugriff",
+    "noAccessHint": "Dieses Konto erreicht nichts, bis jemand es zu einem Projekt einlädt.",
+    "deleteHint": "Vorgänge und Kommentare bleiben erhalten, der Autor wird entfernt.",
+    "deleteTitle": "Konto löschen",
+    "deleteConfirm": "Konto löschen",
+    "deleteMessage": "<strong>{name}</strong> verliert den Zugriff auf diese Instanz. Vorgänge und Kommentare, die die Person geschrieben hat, bleiben erhalten, der Autor wird entfernt. Dies kann nicht rückgängig gemacht werden.",
+    "deleteWorkspaceNote": "Ein Workspace, der diesem Konto gehört, wird mit ihm gelöscht, solange er keine Projekte oder KI-Agenten enthält. Andernfalls geht er an Sie über, mit allem, was dem Konto darin allein gehörte. In anderen Workspaces gehen die Teams und Projekte, die ihm allein gehörten, an den Inhaber des Workspace über.",
+    "deleted": "Konto gelöscht"
+  },
+  "projects": {
+    "empty": "Keine Projekte entsprechen dieser Suche.",
+    "searchPlaceholder": "Nach Schlüssel oder Name suchen",
+    "columns": {
+      "project": "Projekt",
+      "members": "Mitglieder",
+      "issues": "Vorgänge",
+      "agents": "Agenten",
+      "lastActivity": "Letzte Aktivität",
+      "mcp": "MCP"
+    },
+    "created": "erstellt {date}",
+    "archived": "{count} archiviert",
+    "neverActive": "nie",
+    "mcpEnabled": "Aktiviert",
+    "mcpOff": "Aus",
+    "open": "Projekt öffnen",
+    "showDetails": "Projektdetails anzeigen"
+  },
+  "projectPanel": {
+    "mcpEnabled": "MCP aktiviert",
+    "mcpOff": "MCP aus",
+    "created": "erstellt {date}",
+    "lastActivity": "Letzte Aktivität: {value}",
+    "noActivity": "noch keine",
+    "statTitle": "{label}: {value}",
+    "stats": {
+      "issues": "Vorgänge",
+      "archivedIssues": "Archivierte Vorgänge",
+      "initiatives": "Initiativen",
+      "members": "Mitglieder",
+      "dashboards": "Übersichten",
+      "views": "Ansichten",
+      "agents": "KI-Agenten",
+      "skills": "Fähigkeiten",
+      "tools": "Werkzeuge"
+    },
+    "members": "Mitglieder",
+    "noMembersTitle": "Keine Mitglieder",
+    "noMembersHint": "Niemand kann dieses Projekt erreichen, bis jemand eingeladen wird."
+  },
+  "teams": {
+    "empty": "Keine Teams entsprechen dieser Suche.",
+    "searchPlaceholder": "Nach Name suchen",
+    "columns": {
+      "team": "Team",
+      "projects": "Projekte",
+      "members": "Mitglieder",
+      "issues": "Vorgänge",
+      "agents": "Agenten",
+      "mcp": "MCP"
+    },
+    "mcpEnabled": "Aktiviert",
+    "mcpOff": "Aus",
+    "open": "Team öffnen",
+    "showDetails": "Teamdetails anzeigen"
+  },
+  "teamPanel": {
+    "mcpEnabled": "MCP aktiviert",
+    "mcpOff": "MCP aus",
+    "created": "erstellt {date}",
+    "statTitle": "{label}: {value}",
+    "stats": {
+      "projects": "Projekte",
+      "issues": "Vorgänge",
+      "members": "Mitglieder",
+      "agents": "KI-Agenten",
+      "skills": "Fähigkeiten",
+      "tools": "Werkzeuge",
+      "roles": "Projektrollen"
+    },
+    "projects": "Projekte",
+    "searchProjects": "Projekte suchen",
+    "projectCounts": "{issues} Vorgänge · {members} Mitglieder",
+    "noProjectsTitle": "Keine Projekte",
+    "noProjectsHint": "Dieses Team besitzt noch keine Projekte.",
+    "noProjectMatches": "Keine Projekte entsprechen dieser Suche.",
+    "members": "Mitglieder",
+    "searchMembers": "Mitglieder suchen",
+    "noMembersTitle": "Keine Mitglieder",
+    "noMembersHint": "Niemand gehört zu diesem Team.",
+    "noMemberMatches": "Keine Mitglieder entsprechen dieser Suche.",
+    "roles": {
+      "owner": "Inhaber",
+      "manager": "Manager",
+      "member": "Mitglied",
+      "agent": "Agent"
+    },
+    "joined": "beitgetreten {date}"
+  },
+  "roles": {
+    "newRole": "Neue Rolle",
+    "empty": "Noch keine Systemrollen.",
+    "default": "Standard",
+    "defaultUndeletable": "Die Standardrolle kann nicht gelöscht werden",
+    "columns": {
+      "role": "Rolle",
+      "permissions": "Berechtigungen"
+    },
+    "edit": "Rolle bearbeiten",
+    "delete": "Rolle löschen",
+    "deleteTitle": "Rolle „{name}“ löschen",
+    "deleteDescription": "Dies kann nicht rückgängig gemacht werden."
+  },
+  "general": {
+    "saved": "Projektstandards gespeichert",
+    "projectDefaults": "Projektstandards",
+    "mcpEnabled": "MCP-Zugriff für neue Projekte",
+    "mcpEnabledHint": "Ein neues Projekt ist von Anfang an für MCP-Clients offen, wenn MCP in seinem Team aktiviert ist. Bestehende Projekte behalten ihre Einstellung.",
+    "workspacesSaved": "Workspace-Einstellungen gespeichert",
+    "workspaces": "Workspaces",
+    "personalWorkspaces": "Persönliche Workspaces",
+    "personalWorkspacesHint": "Jede Person erhält einen eigenen Workspace, der nach ihr benannt ist. Ausgeschaltet erhalten neue Konten keinen, und Personen arbeiten nur in Workspaces, zu denen sie hinzugefügt wurden. Bestehende Workspaces bleiben.",
+    "personalWorkspacesLocked": "Neue Konten erhalten keinen eigenen Workspace und arbeiten in den Teams, in die sie eingeladen werden. Vorhandene Workspaces bleiben. Ein Workspace für jede Person ist in It's a Plan Pro verfügbar.",
+    "invites": "Einladungen",
+    "inviteSearch": "Beim Einladen Personen vorschlagen",
+    "inviteSearchHint": "Teaminhaber und Manager können Konten aus jedem Workspace nach Name oder E-Mail finden. Treffer erscheinen beim Tippen im Einladungsdialog. Ausgeschaltet geben sie die vollständige Adresse ein.",
+    "invitesSaved": "Einladungseinstellungen gespeichert",
+    "sharing": "Öffentliche Links",
+    "sharingEnabled": "Öffentliche Links erlauben",
+    "sharingEnabledHint": "Ausgeschaltet öffnen sich bestehende Links nicht, bis dies wieder aktiviert ist, und niemand kann teilen. Eingeschaltet entscheidet jeder Workspace, ob seine Dokumente, Vorgänge und Ansichten per Link geteilt werden können.",
+    "sharingSaved": "Einstellungen für öffentliche Links gespeichert",
+    "apiDocs": "API-Dokumentation",
+    "apiDocsAudience": "Wer die API-Dokumentation lesen kann",
+    "apiDocsAudienceHint": "In der App und unter der Adresse /docs der API.",
+    "apiDocsAudiences": {
+      "nobody": "Niemand",
+      "god": "Instanzinhaber",
+      "everyone": "Alle"
+    },
+    "apiDocsSaved": "Einstellungen der API-Dokumentation gespeichert",
+    "apiKeys": "API-Schlüssel",
+    "apiKeysSaved": "API-Schlüssel-Einstellungen gespeichert",
+    "keyRequestsPerMinute": "Anfragen pro Minute",
+    "keyRequestsPerMinuteHint": "Wie viele Anfragen ein Schlüssel pro Minute senden kann, MCP-Werkzeugaufrufe eingeschlossen. Jede API-Replik zählt für sich. 0 setzt kein Limit.",
+    "keyRequestsPerMinuteHintCapped": "Wie viele Anfragen ein Schlüssel pro Minute senden kann, MCP-Werkzeugaufrufe eingeschlossen, höchstens {max}. Jede API-Replik zählt für sich. Bei 0 bleibt das Limit bei {max}.",
+    "keyRequestsPerMinuteInvalid": "Geben Sie eine ganze Zahl von 0 bis {max} ein.",
+    "agents": "Agenten",
+    "agentsSaved": "Agenteneinstellungen gespeichert",
+    "embedding": "Einbettung",
+    "embedSites": "Vertrauenswürdige Websites",
+    "embedSitesHint": "Nur diese Websites können per öffentlichem Link geteilte Dokumente, Vorgänge und Ansichten einbetten. Ist keine angegeben, kann es keine Website. Geben Sie jede als https://example.com ein, getrennt durch Kommas.",
+    "embedSitesInvalid": "Geben Sie jede Website als https://example.com ein, ohne Pfad.",
+    "embedSaved": "Vertrauenswürdige Websites gespeichert. Sie gelten innerhalb einer Minute.",
+    "traceRetention": "Ausführungsprotokolle aufbewahren",
+    "traceRetentionHint": "Ein Protokoll zeichnet die Modell- und Werkzeugaufrufe eines Agentenlaufs auf. Nach dieser Zeit wird es gelöscht, und Nutzungsübersichten zählen den Lauf nicht mehr.",
+    "traceDays": "{days, plural, one {# Tag} other {# Tage}}",
+    "traceForever": "Für immer",
+    "maxRunTime": "Laufzeitlimit",
+    "maxRunTimeHint": "Ein Lauf, der länger dauert, wird gestoppt und als fehlgeschlagen gespeichert. Das eigene Limit eines Agenten kann nur kürzer sein. Chats haben kein Limit.",
+    "runMinutes": "{minutes, plural, one {# Minute} other {# Minuten}}",
+    "runSeconds": "{seconds} s",
+    "concurrentRuns": "Gleichzeitige Läufe",
+    "concurrentRunsHint": "Wie viele Agentenläufe auf dieser Instanz gleichzeitig arbeiten. Die übrigen warten in der Warteschlange. Chats und externe Agenten zählen nicht. 0 setzt kein Limit.",
+    "concurrentRunsInvalid": "Geben Sie eine ganze Zahl von 0 bis {max} ein.",
+    "answerLimit": "Limit für die Antwortlänge",
+    "answerLimitHint": "Wie viele Zeichen einer Agentenantwort gespeichert werden. Der Rest wird abgeschnitten. Chats zeigen die ganze Antwort, externe Agenten erhalten als Verlauf aber nur den gespeicherten Teil. 0 setzt kein Limit.",
+    "answerLimitInvalid": "Geben Sie eine ganze Zahl von 0 bis {max, number} ein.",
+    "answerLimitNone": "Kein Limit. Lange Antworten werden vollständig gespeichert und können das Laden von Agentenlauflisten verlangsamen."
+  },
+  "authentication": {
+    "saved": "Authentifizierungseinstellungen gespeichert",
+    "registration": "Registrierung",
+    "registrationHint": "Wer ein Konto erstellen kann und wie lange Einladungen gültig bleiben.",
+    "registrationPasswordlessNote": "Personen registrieren sich und setzen Passwörter über den Anmeldeanbieter zurück.",
+    "inviteTtlDays": "Einladungsablauf (Tage)",
+    "inviteTtlDaysHint": "Eine Einladung wird so viele Tage nach ihrer Erstellung ungültig. Ein neuer Wert gilt auch für bestehende Einladungen. 0 bedeutet, dass Einladungen nie ablaufen.",
+    "inviteTtlDaysInvalid": "Geben Sie eine ganze Anzahl von Tagen von 0 bis {max} ein.",
+    "allowedEmailDomains": "Erlaubte E-Mail-Domains",
+    "allowedEmailDomainsHint": "Nur Adressen dieser Domains können ein Konto erstellen, auch über eine Einladung. Bestehende Konten behalten ihren Zugriff. Trennen Sie Domains mit Kommas. Eine Subdomain braucht einen eigenen Eintrag. Lassen Sie das Feld leer, um jede Adresse zuzulassen.",
+    "allowedEmailDomainsInvalid": "Geben Sie Domains wie example.com ein, höchstens 100.",
+    "modes": {
+      "open": {
+        "label": "Offen",
+        "description": "Jeder kann auf der Registrierungsseite ein Konto erstellen.",
+        "descriptionPasswordless": "Wer sich zum ersten Mal über den Anbieter anmeldet, erhält ein Konto."
+      },
+      "invite": {
+        "label": "Nur auf Einladung",
+        "description": "Nur Adressen mit einer ausstehenden Einladung können ein Konto erstellen.",
+        "descriptionPasswordless": "Die Anmeldung über den Anbieter erstellt ein Konto nur für eine Adresse mit einer ausstehenden Einladung."
+      },
+      "closed": {
+        "label": "Geschlossen",
+        "description": "Niemand kann ein Konto erstellen. Bestehende Konten können sich weiterhin anmelden.",
+        "descriptionPasswordless": "Die Anmeldung über den Anbieter erstellt kein Konto. Bestehende Konten können sich weiterhin anmelden."
+      }
+    },
+    "signIn": "Anmeldeoptionen",
+    "needsProvider": "Richten Sie zuerst unter Integrationen → E-Mail-Anbieter einen E-Mail-Anbieter ein.",
+    "requireVerification": "E-Mail-Bestätigung erforderlich",
+    "requireVerificationHint": "Personen müssen ihre E-Mail-Adresse bestätigen, bevor sie sich mit einem Passwort anmelden. Das gilt auch für bestehende Konten: Das Anmeldeformular bietet an, den Bestätigungslink erneut zu senden.",
+    "magicLink": "Anmeldelinks",
+    "magicLinkHint": "Personen können sich mit einem per E-Mail gesendeten Link anmelden. Das funktioniert nur, solange „E-Mail und Passwort“ aktiviert ist.",
+    "trustProviderEmails": "Adressen von Anmeldeanbietern vertrauen",
+    "trustProviderEmailsHint": "Google und OpenID Connect melden Personen beim Konto mit derselben E-Mail-Adresse an, auch wenn niemand sie bestätigt hat. Aktivieren Sie dies nur, wenn Sie kontrollieren, wer sich beim Anbieter registriert. Sonst könnte jemand ein Konto übernehmen.",
+    "emailPassword": "E-Mail und Passwort",
+    "emailPasswordHint": "Personen registrieren sich und melden sich mit E-Mail und Passwort an. Ausgeschaltet melden sie sich nur über einen Anmeldeanbieter oder einen Passkey an.",
+    "needsSso": "Richten Sie zuerst unter Integrationen → Authentifizierungsanbieter einen Anmeldeanbieter ein.",
+    "signInLimits": "Anfragelimits",
+    "signInLimitsHint": "Wie viele Anfragen eine IP-Adresse an jede API-Replik senden kann. Die Limits verhindern das Erraten von Passwörtern und E-Mail-Fluten. Hinter einem Reverse Proxy muss dieser X-Forwarded-For setzen, sonst teilen sich alle Clients jedes Limit.",
+    "signInRateLimit": "Anmelde- und Registrierungsversuche",
+    "signInRateLimitHint": "Pro 10 Sekunden, Passwort- und E-Mail-Änderungen eingeschlossen.",
+    "emailRateLimit": "Konto-E-Mails",
+    "emailRateLimitHint": "Pro Minute, für Nachrichten zur Passwortzurücksetzung und E-Mail-Bestätigung.",
+    "magicLinkRateLimit": "Anfragen für Anmeldelinks",
+    "magicLinkRateLimitHint": "Pro Minute, für das Anfordern und Öffnen von Anmeldelinks.",
+    "signInLimitInvalid": "Geben Sie eine ganze Zahl von 1 bis {max} ein.",
+    "autoJoin": {
+      "title": "Neue Konten",
+      "hint": "Ein Konto, das ohne Einladung erstellt wurde. Es tritt bei der Registrierung bei oder, wo eine Bestätigung erforderlich ist, sobald seine E-Mail bestätigt ist.",
+      "mode": "Ohne Einladung",
+      "modeHint": "Das Konto bittet einen Workspace-Inhaber um Aufnahme oder tritt selbst einem Team bei.",
+      "request": "Fragt den Beitritt an",
+      "auto": "Tritt einem Team bei",
+      "noTeams": "Erstellen Sie zuerst ein Team.",
+      "team": "Team",
+      "teamHint": "Das Team, dem das Konto beitritt.",
+      "rank": "Rang im Team",
+      "rankHint": "Ein Manager erstellt Projekte im Team.",
+      "member": "Mitglied",
+      "manager": "Manager",
+      "project": "Projekt",
+      "projectHint": "Ein Projekt des Teams, dem das Konto ebenfalls beitritt.",
+      "noProject": "Kein Projekt",
+      "role": "Rolle im Projekt",
+      "roleHint": "Was das Konto im Projekt tun darf.",
+      "defaultRole": "Standardrolle"
+    }
+  },
+  "hotkeys": {
+    "saved": "Tastenkürzel gespeichert"
+  },
+  "storage": {
+    "saved": "Speichereinstellungen gespeichert",
+    "fileSize": "Dateigröße",
+    "fileSizeHint": "Die größte einzelne Datei, die ein Upload tragen darf. Eine größere Datei wird abgelehnt, bevor sie gespeichert wird.",
+    "attachmentMb": "Anhanggröße (MB)",
+    "attachmentHint": "Gilt für Vorgangsanhänge, in eine Beschreibung eingefügte Dateien und Dateien, die Agenten hinzufügen oder öffnen. Auch entpackt darf eine .xlsx- oder .docx-Datei nicht größer sein.",
+    "avatarMb": "Avatargröße (MB)",
+    "avatarHint": "Das Profilbild, das Personen für ihr Konto hochladen.",
+    "mimeTypes": "Akzeptierte Anhangstypen",
+    "mimeTypesHint": "Ein Inhaltstyp pro Zeile. Leer lassen, um jede Datei zu akzeptieren.",
+    "mimeTypesNote": "Eine Zeile ist ein vollständiger Typ (application/pdf) oder ein Platzhalter (image/*). Bereits gespeicherte Dateien bleiben erhalten, was die Liste auch sagt.",
+    "quota": "Projektkontingent",
+    "quotaHint": "Gesamter Anhangspeicher, den ein Projekt nutzen darf. 0 bedeutet kein Limit.",
+    "quotaMb": "Speicher pro Projekt (MB)",
+    "quotaNote": "Sobald ein Projekt das Kontingent erreicht, werden neue Uploads abgelehnt, bis jemand Anhänge löscht."
+  },
+  "jobs": {
+    "saved": "Einstellungen der Hintergrundaufträge gespeichert",
+    "range": "Geben Sie eine ganze Zahl von {min, number} bis {max, number} ein.",
+    "withRange": "{hint} Von {min, number} bis {max, number}.",
+    "webhookLeaseNote": "Legen Sie eine Reservierung fest, die länger als das Timeout ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
+    "webhookTimeoutNote": "Legen Sie ein Timeout fest, das kürzer als die Reservierung ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
+    "agentLeaseNote": "Legen Sie eine Reservierung fest, die länger als das Timeout unter „Agenten mit Endpunkt-URL“ ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
+    "invocationTimeoutNote": "Legen Sie ein Timeout fest, das kürzer als die Reservierungen unter „Agentenläufe“ und „Agenten-Chat“ ist. Reservierungen sind in Sekunden angegeben, Timeouts in Millisekunden.",
+    "webhooks": {
+      "title": "Webhooks",
+      "description": "Wie Zustellungen gesendet und wiederholt werden, wann ein fehlschlagender Webhook deaktiviert wird und wie lange das Protokoll aufbewahrt wird.",
+      "pollIntervalMs": "Prüfintervall (ms)",
+      "pollIntervalMsHint": "Wie oft Zustellungen und Benachrichtigungen aus der Warteschlange gesendet werden.",
+      "batchSize": "Stapelgröße",
+      "batchSizeHint": "Wie viele Zustellungen pro Prüfung gesendet werden.",
+      "timeoutMs": "Timeout (ms)",
+      "timeoutMsHint": "Wie viel Zeit der empfangende Server für eine Antwort hat, bevor der Versuch fehlschlägt.",
+      "maxAttempts": "Max. Versuche",
+      "maxAttemptsHint": "Wie oft eine Zustellung gesendet wird, bevor sie als fehlgeschlagen gespeichert wird.",
+      "disableThreshold": "Fehler in Folge",
+      "disableThresholdHint": "Der Webhook wird nach so vielen Fehlversuchen in Folge deaktiviert, Wiederholungen eingeschlossen.",
+      "leaseSeconds": "Reservierung (Sek.)",
+      "leaseSecondsHint": "Eine unterbrochene Zustellung wird nach dieser Zeit erneut gesendet.",
+      "retentionDays": "Zustellprotokoll aufbewahren (Tage)",
+      "retentionDaysHint": "Erfolgreiche Zustellungen werden nach dieser Zeit aus dem Protokoll gelöscht. Fehlgeschlagene bleiben.",
+      "cleanupIntervalMinutes": "Bereinigungsintervall (Min.)",
+      "cleanupIntervalMinutesHint": "Wie oft alte Einträge aus dem Zustellprotokoll gelöscht werden."
+    },
+    "notifications": {
+      "title": "Benachrichtigungen",
+      "description": "E-Mail- und Telegram-Benachrichtigungen. Sie werden in dem unter „Webhooks“ festgelegten Prüfintervall gesendet.",
+      "batchSize": "Stapelgröße",
+      "batchSizeHint": "Wie viele Benachrichtigungen pro Prüfung gesendet werden.",
+      "maxAttempts": "Max. Versuche",
+      "maxAttemptsHint": "Wie oft eine Benachrichtigung gesendet wird, bevor sie als fehlgeschlagen gespeichert wird.",
+      "leaseSeconds": "Reservierung (Sek.)",
+      "leaseSecondsHint": "Eine unterbrochene Benachrichtigung wird nach dieser Zeit erneut gesendet."
+    },
+    "imports": {
+      "title": "Importe",
+      "description": "Importe aus anderen Trackern.",
+      "pollIntervalMs": "Prüfintervall (ms)",
+      "pollIntervalMsHint": "Wie oft Importe aus der Warteschlange gestartet werden."
+    },
+    "agentRuns": {
+      "title": "Agentenläufe",
+      "description": "Wie wartende und geplante Agentenläufe starten und wiederholt werden.",
+      "pollIntervalMs": "Prüfintervall (ms)",
+      "pollIntervalMsHint": "Wie oft Läufe aus der Warteschlange genommen und fällige Zeitpläne eingereiht werden.",
+      "maxAttempts": "Max. Versuche",
+      "maxAttemptsHint": "Wie oft ein Lauf gestartet wird, bevor er als fehlgeschlagen gespeichert wird.",
+      "leaseSeconds": "Reservierung (Sek.)",
+      "leaseSecondsHint": "Ein unterbrochener Lauf startet nach dieser Zeit erneut. Für interne Agenten ist diese Zeit nie kürzer als das „Laufzeitlimit“ unter „Allgemein“."
+    },
+    "agentChat": {
+      "title": "Agenten-Chat",
+      "description": "Chats mit externen Agenten, über einen Runner oder eine Endpunkt-URL.",
+      "leaseSeconds": "Reservierung (Sek.)",
+      "leaseSecondsHint": "Eine unterbrochene Antwort startet nach dieser Zeit erneut.",
+      "maxAttempts": "Max. Versuche",
+      "maxAttemptsHint": "Wie oft der Agent eine Nachricht erhält, bevor die Antwort als fehlgeschlagen gespeichert wird.",
+      "claimWaitMs": "Wartezeit des Runners (ms)",
+      "claimWaitMsHint": "Wie lange eine Runner-Anfrage auf eine neue Chat-Nachricht wartet.",
+      "claimPollMs": "Prüfintervall des Runners (ms)",
+      "claimPollMsHint": "Eine neue Chat-Nachricht erreicht einen wartenden Runner innerhalb dieser Zeit.",
+      "streamPollMs": "Prüfintervall für Antworten (ms)",
+      "streamPollMsHint": "Wie oft ein geöffneter Chat neue Teile der Antwort anzeigt.",
+      "historyMessages": "Chat-Verlauf (Nachrichten)",
+      "historyMessagesHint": "Wie viele frühere Chat-Nachrichten der Agent mit jeder neuen erhält."
+    },
+    "agentInvocations": {
+      "title": "Agenten mit Endpunkt-URL",
+      "description": "Aufgaben und Chat-Nachrichten, die an die Endpunkt-URL eines Agenten gesendet werden.",
+      "pollIntervalMs": "Prüfintervall (ms)",
+      "pollIntervalMsHint": "Wie oft Aufgaben und Chat-Nachrichten aus der Warteschlange an diese Agenten gesendet werden.",
+      "timeoutMs": "Timeout (ms)",
+      "timeoutMsHint": "Wie viel Zeit der Endpunkt für eine Antwort hat. Antwortet er zu spät, wird die Aufgabe oder Nachricht nach Ablauf ihrer Reservierung erneut gesendet."
+    },
+    "sweeps": {
+      "title": "Archivierung und Bereinigung",
+      "description": "Wie oft veraltete geschlossene Vorgänge archiviert und alte Laufprotokolle sowie abgelaufene öffentliche Links gelöscht werden.",
+      "autoArchiveMinutes": "Archivierungsintervall (Min.)",
+      "autoArchiveMinutesHint": "Wie oft veraltete geschlossene Vorgänge in Projekten mit aktivierter Archivierung archiviert werden.",
+      "tracePruneMinutes": "Bereinigungsintervall für Protokolle (Min.)",
+      "tracePruneMinutesHint": "Wie oft Laufprotokolle gelöscht werden, die älter sind als die unter „Allgemein“ festgelegte Aufbewahrungsdauer.",
+      "shareExpiryMinutes": "Bereinigungsintervall für Links (Min.)",
+      "shareExpiryMinutesHint": "Wie oft abgelaufene öffentliche Links gelöscht werden. Ein Link öffnet sich nach seinem Ablauf nicht mehr, unabhängig von diesem Wert."
+    },
+    "bot": {
+      "title": "Telegram-Bot",
+      "description": "Wie schnell der Bot eine Änderung seiner Einstellungen übernimmt.",
+      "configPollIntervalMs": "Prüfintervall für Einstellungen (ms)",
+      "configPollIntervalMsHint": "Eine Änderung unter „Telegram“ erreicht den Bot innerhalb dieser Zeit."
+    }
+  },
+  "telegram": {
+    "saved": "Telegram-Einstellungen gespeichert",
+    "bot": "Bot",
+    "botConfigured": "Personen verbinden ihr Telegram-Konto, indem sie aus ihren Benachrichtigungseinstellungen einen Chat mit diesem Bot öffnen.",
+    "botMissing": "Erstellen Sie einen Bot mit @BotFather in Telegram und fügen Sie dessen Token hier ein.",
+    "botToken": "Bot-Token",
+    "botTokenHint": "Der Token wird beim Speichern mit Telegram überprüft, daher wird ein falscher hier abgelehnt statt später stillschweigend fehlzuschlagen.",
+    "resolvedHint": "Aus dem Token aufgelöst. Dies ist der Bot, den Personen beim Verbinden sehen."
+  },
+  "slack": {
+    "saved": "Slack-Einstellungen gespeichert",
+    "app": "Slack-App",
+    "appConfigured": "Wenn aktiviert, können Mitglieder ihr Slack-Konto in ihren Benachrichtigungseinstellungen verbinden.",
+    "appMissing": "Fügen Sie Bot-Token, Client-ID und Client-Secret hinzu, um die App zu aktivieren."
+  },
+  "discord": {
+    "saved": "Discord-Einstellungen gespeichert",
+    "app": "Discord-Anwendung",
+    "appConfigured": "Wenn aktiviert, können Mitglieder ihr Discord-Konto in ihren Benachrichtigungseinstellungen verbinden.",
+    "appMissing": "Fügen Sie Bot-Token und Client-Secret hinzu, um die Anwendung zu aktivieren."
+  },
+  "email": {
+    "saved": "E-Mail-Anbieter gespeichert",
+    "provider": "E-Mail-Anbieter",
+    "providerHint": "Wählen Sie einen Anbieter. Zugangsdaten werden verschlüsselt gespeichert.",
+    "from": "Absenderadresse",
+    "fromHint": "Für Resend erforderlich. Mit SMTP wird standardmäßig der Benutzername verwendet.",
+    "host": "Host",
+    "port": "Port",
+    "encryption": "Verschlüsselung",
+    "encryptionOptions": {
+      "none": "Keine",
+      "ssl": "SSL",
+      "tls": "TLS"
+    },
+    "username": "Benutzername",
+    "password": "Passwort",
+    "passwordPlaceholder": "SMTP-Passwort",
+    "timeout": "Zeitüberschreitung (s)",
+    "optional": "Optional",
+    "apiKey": "API-Schlüssel",
+    "teamNotifications": "Team-Benachrichtigungen",
+    "teamNotificationsHint": "Lassen Sie Teams ihre Benachrichtigungen über diesen Anbieter zustellen statt einen eigenen zu konfigurieren. Jedes Team entscheidet weiterhin, ob es ihn nutzt.",
+    "test": "Test-E-Mail senden",
+    "testing": "Wird gesendet…",
+    "testHint": "Senden Sie eine echte Nachricht mit den aktuellen Einstellungen, ohne sie zu speichern.",
+    "testConfigureFirst": "Aktivieren Sie zuerst einen Anbieter und fügen Sie dessen erforderliche Zugangsdaten hinzu.",
+    "testSent": "Test-E-Mail an {email} gesendet",
+    "smtpAuth": "Authentifizierung",
+    "smtpAuthOptions": {
+      "password": "Passwort",
+      "microsoft365": "Microsoft 365 (OAuth)"
+    },
+    "mailbox": "Postfach",
+    "tenantId": "Tenant-ID",
+    "clientId": "Client-ID",
+    "clientSecret": "Client-Secret",
+    "clientSecretPlaceholder": "Geheimnis der App-Registrierung",
+    "microsoft365Hint": "Meldet sich als App-Registrierung in Entra ID an statt mit dem Postfachpasswort, sodass das Postfach MFA behalten kann. Die App benötigt die Office 365 Exchange Online-Anwendungsberechtigung SMTP.SendAsApp mit Administratoreinwilligung, Zugriff auf dieses Postfach in Exchange und aktiviertes SMTP AUTH für das Postfach."
+  },
+  "emailTemplates": {
+    "saved": "E-Mail-Vorlagen gespeichert",
+    "unsaved": "Ungespeicherte Änderungen",
+    "blankText": "Ergänzen Sie den fehlenden Betreff oder Text, um zu speichern",
+    "emails": "E-Mails",
+    "layout": "Layout",
+    "edited": "Bearbeitet",
+    "subject": "Betreff",
+    "text": "Text",
+    "button": "Schaltfläche",
+    "formatting": "Formatierung",
+    "heading1": "Überschrift 1",
+    "heading2": "Überschrift 2",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "strikethrough": "Durchgestrichen",
+    "link": "Link",
+    "bulletedList": "Aufzählung",
+    "numberedList": "Nummerierte Liste",
+    "quote": "Zitat",
+    "boldSample": "fett",
+    "italicSample": "kursiv",
+    "strikeSample": "Text",
+    "linkSample": "Linktext",
+    "unknownVariables": "{count, plural, one {Unbekannte Variable: {names}} other {Unbekannte Variablen: {names}}}",
+    "removeUnknownVariables": "Entfernen Sie die unbekannten Variablen, um zu speichern",
+    "reset": "Auf Standard zurücksetzen",
+    "test": "Test senden",
+    "testing": "Wird gesendet…",
+    "testSent": "An {email} gesendet",
+    "testNeedsProvider": "Richten Sie zuerst den E-Mail-Anbieter ein",
+    "layoutHtml": "Layout-HTML",
+    "layoutCss": "Layout-CSS",
+    "placeholders": "Platzhalter",
+    "variables": "Variablen",
+    "required": "Erforderlich",
+    "requiredPlaceholders": "Fügen Sie dem Layout {names} hinzu, um zu speichern",
+    "preview": "Vorschau",
+    "previewEmail": "E-Mail",
+    "previewText": "Nur Text",
+    "previewFailed": "Die Vorschau wurde nicht geladen. Laden Sie die Seite neu, um es erneut zu versuchen.",
+    "from": "Von",
+    "to": "An",
+    "groups": {
+      "signIn": "Anmeldung",
+      "invitations": "Einladungen",
+      "notifications": "Benachrichtigungen",
+      "service": "Sonstige"
+    },
+    "templates": {
+      "reset": {
+        "name": "Passwort zurücksetzen"
+      },
+      "verify": {
+        "name": "E-Mail-Adresse bestätigen"
+      },
+      "magic": {
+        "name": "Anmeldelink"
+      },
+      "inviteProject": {
+        "name": "Projekteinladung"
+      },
+      "inviteTeam": {
+        "name": "Teameinladung"
+      },
+      "assigned": {
+        "name": "Vorgang zugewiesen"
+      },
+      "mentioned": {
+        "name": "In einem Vorgang erwähnt"
+      },
+      "commented": {
+        "name": "Neuer Kommentar"
+      },
+      "stateChanged": {
+        "name": "Status geändert"
+      },
+      "reacted": {
+        "name": "Reaktion auf einen Kommentar"
+      },
+      "documentMentioned": {
+        "name": "In einem Dokument erwähnt"
+      },
+      "documentCommentMentioned": {
+        "name": "In einem Dokumentkommentar erwähnt"
+      },
+      "test": {
+        "name": "Test-E-Mail",
+        "hint": "Wird über die Testschaltfläche auf der Seite „E-Mail-Anbieter“ gesendet."
+      }
+    },
+    "placeholderText": {
+      "content": "E-Mail-Text",
+      "button": "Schaltfläche mit dem Link",
+      "subject": "Betreff",
+      "lang": "Sprachcode",
+      "dir": "Schreibrichtung",
+      "site_name": "Name der Instanz",
+      "site_url": "Adresse der Instanz",
+      "logo_url": "Adresse des Logos"
+    },
+    "variableText": {
+      "actor": "Wer es getan hat",
+      "ref": "Vorgangsnummer",
+      "title": "Vorgangstitel",
+      "from": "Vorheriger Status",
+      "to": "Neuer Status",
+      "document": "Dokumenttitel",
+      "inviter": "Wer die Einladung gesendet hat",
+      "project": "Projektname",
+      "team": "Teamname",
+      "role": "Rolle nach dem Beitritt",
+      "site_name": "Name der Instanz"
+    }
+  },
+  "authProvider": {
+    "saved": "Authentifizierungsanbieter gespeichert",
+    "google": "Google",
+    "googleConfigured": "Eine Adresse ohne Konto erhält eines; eine Adresse, die bereits ein bestätigtes Konto hat, meldet sich darin an.",
+    "googleMissing": "Fügen Sie zuerst die Client-ID und das Secret hinzu.",
+    "clientId": "Client-ID",
+    "clientSecret": "Client-Secret",
+    "redirectUri": "Weiterleitungs-URI",
+    "redirectUriHint": "Registrieren Sie diese am OAuth-Client in der Google Cloud Console. Google lehnt die Anmeldung ab, wenn sie nicht exakt übereinstimmt.",
+    "copyRedirectUri": "Weiterleitungs-URI kopieren",
+    "oidc": "OpenID Connect",
+    "oidcConfigured": "Eine Adresse ohne Konto erhält eines; eine Adresse, die bereits ein bestätigtes Konto hat, meldet sich darin an.",
+    "oidcMissing": "Fügen Sie zuerst die Discovery-URL, Client-ID und das Secret hinzu.",
+    "discoveryUrl": "Discovery-URL",
+    "discoveryUrlHint": "Die .well-known/openid-configuration Ihres Anbieters. Die Autorisierungs-, Token- und Userinfo-Endpunkte werden daraus gelesen.",
+    "oidcLabel": "Schaltflächenbeschriftung",
+    "oidcLabelPlaceholder": "Mit Acme SSO anmelden",
+    "oidcLabelHint": "Benennt Ihren Anbieter auf der Anmeldeschaltfläche. Leer lassen für eine generische Beschriftung.",
+    "scopes": "Bereiche",
+    "scopesHint": "Durch Leerzeichen getrennt. openid ist erforderlich; profile und email füllen Name und Adresse.",
+    "oidcRedirectUriHint": "Registrieren Sie dies als Weiterleitungs-URI am Client bei Ihrem Identity Provider. Der Anbieter lehnt die Anmeldung ab, wenn sie nicht exakt übereinstimmt."
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "title": "Initiativen",
+  "newInitiative": "Neue Initiative",
+  "workspaceSubtitle": "Initiativen, die Sie in {workspace} sehen können",
+  "projectSubtitle": "Initiativen von {project}",
+  "notFound": "Initiative nicht gefunden.",
+  "options": "Initiativoptionen",
+  "addFavorite": "Zu Favoriten hinzufügen",
+  "removeFavorite": "Aus Favoriten entfernen",
+  "showDescription": "Beschreibung anzeigen",
+  "noDescription": "Keine Beschreibung.",
+  "noOwner": "Kein Inhaber",
+  "noLabels": "Keine Labels",
+  "startDate": "Startdatum",
+  "targetDate": "Zieldatum",
+  "activity": "Aktivität",
+  "noActivity": "Noch keine Aktivität.",
+  "emptyTitle": "Noch keine Initiativen",
+  "emptyDescription": "Eine Initiative gruppiert verwandte Vorgänge unter einem Ziel.",
+  "emptyFilteredTitle": "Keine passenden Initiativen",
+  "emptyFilteredDescription": "Ändern oder leeren Sie die Filter, um mehr zu sehen.",
+  "showMore": "Mehr anzeigen",
+  "global": {
+    "chip": "Global",
+    "tooltipTitle": "Globale Initiative",
+    "tooltipProjects": "Enthält Vorgänge aus {projects}.",
+    "tooltipNoProjects": "Enthält noch keine Vorgänge."
+  },
+  "dates": {
+    "from": "Ab {date}",
+    "target": "Zieldatum",
+    "start": "Startdatum",
+    "late": "{days, plural, one {# Tag zu spät} other {# Tage zu spät}}"
+  },
+  "team": {
+    "label": "Federführendes Team",
+    "find": "Team suchen",
+    "empty": "Keine Teams gefunden.",
+    "globalHint": "Ganzer Workspace",
+    "globalTooltip": "Der ganze Workspace sieht sie. Rollen mit der Berechtigung „Globale Initiativen“ können sie ändern.",
+    "hint": "Das federführende Team sieht und bearbeitet diese Initiative."
+  },
+  "detailTabs": {
+    "overview": "Übersicht",
+    "progress": "Fortschritt",
+    "issues": "Vorgänge"
+  },
+  "issuesEmpty": {
+    "title": "Noch keine Vorgänge",
+    "description": "Fügen Sie die Vorgänge hinzu, die diese Initiative voranbringen.",
+    "add": "Vorgang hinzufügen",
+    "pickTitle": "Vorgang zur Initiative hinzufügen",
+    "prompt": "Vorgänge zum Hinzufügen suchen…",
+    "addExisting": "Vorhandenen Vorgang hinzufügen"
+  },
+  "columns": {
+    "name": "Name",
+    "priority": "Priorität",
+    "owner": "Inhaber",
+    "progress": "Fortschritt",
+    "health": "Zustand",
+    "team": "Team",
+    "dates": "Daten",
+    "status": "Status",
+    "labels": "Labels"
+  },
+  "status": {
+    "proposed": "Vorgeschlagen",
+    "planned": "Geplant",
+    "active": "Aktiv",
+    "completed": "Abgeschlossen",
+    "canceled": "Abgebrochen"
+  },
+  "stateGroups": {
+    "backlog": "Backlog",
+    "unstarted": "Zu erledigen",
+    "started": "In Bearbeitung",
+    "completed": "Erledigt",
+    "canceled": "Abgebrochen"
+  },
+  "health": {
+    "on_track": "Im Zeitplan",
+    "at_risk": "Gefährdet",
+    "off_track": "Nicht im Zeitplan",
+    "unknown": "Keine Aktualisierung"
+  },
+  "healthInfo": {
+    "trigger": "Wie wird der Zustand berechnet?",
+    "title": "Zustand",
+    "description": "Vergleicht geleistete Arbeit mit verstrichener Zeit. Aktualisiert sich automatisch.",
+    "legend": {
+      "on_track": "Die Arbeit hält mit dem Zeitplan Schritt.",
+      "at_risk": "Die Arbeit fällt hinter den Zeitplan zurück.",
+      "off_track": "Die Arbeit liegt deutlich zurück oder das Zieldatum ist überschritten.",
+      "unknown": "Noch nicht genug Daten: keine Vorgänge oder kein Zieldatum."
+    },
+    "howCalculated": "Wie berechnet",
+    "workDone": "Geleistete Arbeit",
+    "timeElapsed": "Verstrichene Zeit",
+    "trail": "Wie weit die Arbeit hinter der Zeit zurückliegt",
+    "trailOnTrack": "bis zu 10 % zurück",
+    "trailAtRisk": "10–25 % zurück",
+    "trailOffTrack": "über 25 % zurück"
+  },
+  "form": {
+    "titlePlaceholder": "Q3 Launch",
+    "descriptionPlaceholder": "Worum geht es in dieser Initiative?",
+    "create": "Initiative erstellen",
+    "creating": "Wird erstellt…",
+    "editTitle": "Initiative bearbeiten",
+    "save": "Änderungen speichern",
+    "name": "Name",
+    "description": "Beschreibung"
+  },
+  "select": {
+    "label": "Initiative",
+    "search": "Mit Initiative verknüpfen…",
+    "empty": "Keine Initiativen.",
+    "none": "Keine Initiative",
+    "create": "Initiative erstellen",
+    "recent": "Zuletzt verwendet",
+    "noMatches": "Keine Initiativen gefunden."
+  },
+  "feed": {
+    "system": "System",
+    "createdInitiative": "hat die Initiative erstellt",
+    "renamed": "umbenannt in „{title}“",
+    "descriptionUpdated": "hat die Beschreibung aktualisiert",
+    "descriptionCleared": "hat die Beschreibung gelöscht",
+    "statusSet": "hat den Status auf {status} gesetzt",
+    "prioritySet": "hat die Priorität auf {priority} gesetzt",
+    "priorityRemoved": "hat die Priorität entfernt",
+    "ownerSet": "hat {name} als Inhaber festgelegt",
+    "ownerRemoved": "hat Inhaber {name} entfernt",
+    "targetDateSet": "hat das Zieldatum auf {date} gesetzt",
+    "targetDateRemoved": "hat das Zieldatum entfernt",
+    "startDateSet": "hat das Startdatum auf {date} gesetzt",
+    "startDateRemoved": "hat das Startdatum entfernt",
+    "teamSet": "hat {team} als federführendes Team festgelegt",
+    "teamRemoved": "hat die Initiative global gemacht"
+  },
+  "attachments": {
+    "title": "Anhänge",
+    "add": "Hinzufügen",
+    "uploading": "Wird hochgeladen…",
+    "empty": "Noch keine Anhänge.",
+    "emptyHint": "Dateien hier ablegen oder über Hinzufügen hochladen.",
+    "dropToUpload": "Dateien zum Hochladen ablegen",
+    "uploadFailed": "Hochladen fehlgeschlagen",
+    "open": "{name} öffnen",
+    "download": "Herunterladen",
+    "downloadFile": "{name} herunterladen",
+    "deleteFile": "{name} löschen",
+    "deleteTitle": "Anhang löschen",
+    "deleteConfirmation": "{name} löschen? Er wird auch aus der Beschreibung entfernt, wo er eingebettet ist. Dies kann nicht rückgängig gemacht werden."
+  },
+  "documents": {
+    "title": "Dokumente",
+    "add": "Doc verknüpfen",
+    "empty": "Noch keine verknüpften Dokumente.",
+    "loadFailed": "Verknüpfte Dokumente konnten nicht geladen werden. Erneut versuchen.",
+    "untitled": "Ohne Titel",
+    "remove": "{title} entfernen"
+  },
+  "report": {
+    "byState": "Nach Status",
+    "ofScope": "von {scope}",
+    "pace": "Tempo",
+    "perWeek": "pro Woche, {days, plural, one {letzter # Tag} other {letzte # Tage}}",
+    "doneBy": "Voraussichtlicher Abschluss",
+    "atPace": "beim aktuellen Tempo",
+    "afterTarget": "{days, plural, one {# Tag} other {# Tage}} nach dem Zieldatum",
+    "beforeTarget": "{days, plural, one {# Tag} other {# Tage}} vor dem Zieldatum",
+    "onTarget": "am Zieldatum",
+    "noForecast": "{days, plural, one {am letzten # Tag} other {in den letzten # Tagen}} nichts erledigt",
+    "projection": "Beim aktuellen Tempo",
+    "band": "Wahrscheinlicher Bereich, {from} bis {to}",
+    "target": "Ziel",
+    "targetOn": "Ziel, {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} von {scope} erledigt, der Rest beim aktuellen Tempo bis {date}",
+      "none": "Burnup: {done} von {scope} erledigt"
+    },
+    "emptyTitle": "Noch keine Vorgänge",
+    "emptyDescription": "Verknüpfen Sie Vorgänge mit dieser Initiative, um ihren Verlauf zu sehen.",
+    "inProgress": "In Bearbeitung · {count}"
+  },
+  "searchPlaceholder": "Initiativen suchen…"
+}

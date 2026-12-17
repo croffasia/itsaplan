@@ -1,0 +1,59 @@
+{
+  "title": "MCP-Server",
+  "description": "Verbinden Sie KI-Agenten über das Model Context Protocol mit diesem Projekt. Ein Agent sieht nur, was sein API-Schlüssel erlaubt.",
+  "disabled": "Deaktiviert",
+  "offForTeam": "MCP ist für das Team {team} deaktiviert.",
+  "offForProject": "Das Team {team} hat MCP aktiviert, aber dieses Projekt ist deaktiviert.",
+  "openTeamSettings": "MCP-Einstellungen des Teams öffnen",
+  "askManager": "Bitten Sie einen Team-Inhaber oder -Manager, es zu aktivieren:",
+  "keyHint": "Erstellen Sie einen Schlüssel auf der Seite <link>API-Schlüssel</link>, und ersetzen Sie dann <code>{apiKey}</code> im Ausschnitt.",
+  "endpoint": "MCP-Endpunkt",
+  "clientTabsAria": "Client",
+  "addToFile": "Zu <code>{file}</code> hinzufügen",
+  "notes": {
+    "claudeCode": "Führen Sie dies in Ihrem Terminal aus.",
+    "vscode": "Benötigt GitHub Copilot.",
+    "claudeDesktop": "Claude Desktop verbindet sich über die mcp-remote-Brücke mit entfernten Servern. Benötigt Node.js.",
+    "other": "Jeder Client, der MCP über Streamable HTTP unterstützt, funktioniert. Verweisen Sie ihn auf den Endpunkt. Senden Sie einen Authorization: Bearer {apiKey}-Header."
+  },
+  "clients": {
+    "other": "Sonstige"
+  },
+  "oauth": {
+    "configuration": "Verbindung herstellen",
+    "methodTabsAria": "Verbindungsmethode",
+    "method": "OAuth",
+    "personalKey": "API-Schlüssel",
+    "description": "Verwenden Sie dies für jeden MCP-Client, der OAuth unterstützt, z. B. ChatGPT oder Claude. Sie melden sich mit Ihrem {app}-Konto an. Der Client erhält niemals einen API-Schlüssel.",
+    "discovery": "OAuth-Discovery",
+    "steps": {
+      "add": "Fügen Sie in Ihrem Client eine MCP-App hinzu.",
+      "paste": "Fügen Sie den MCP-Endpunkt ein.",
+      "choose": "Wählen Sie OAuth, wenn der Client nach der Anmeldemethode fragt.",
+      "signIn": "Melden Sie sich bei {app} an und genehmigen Sie den Zugriff."
+    },
+    "security": "OAuth verwendet PKCE (S256), dynamische Client-Registrierung und Zugriffstoken, die auf Ihr {app}-Konto beschränkt sind.",
+    "consent": {
+      "title": "{client} den Zugriff auf Ihr Konto erlauben?",
+      "titleUnnamed": "Einer unbenannten App den Zugriff auf Ihr Konto erlauben?",
+      "actsAs": "Nach der Erlaubnis handelt die App in Ihrem Namen:",
+      "canSee": "Sieht alles, was Sie sehen können, in allen Ihren Teams",
+      "canChange": "Erstellt, ändert und löscht alles, was Sie können",
+      "keepsAccess": "Behält den Zugriff, bis Sie die Verbindung unter Konto › Sicherheit trennen",
+      "account": "Konto",
+      "app": "App",
+      "thisComputer": "Auf diesem Computer",
+      "named": "Die App hat sich selbst „{client}“ genannt. Erlauben Sie den Zugriff nur, wenn Sie diese Verbindung gestartet haben.",
+      "unnamed": "Die App hat keinen Namen gesendet. Erlauben Sie den Zugriff nur, wenn Sie diese Verbindung gestartet haben.",
+      "deny": "Nicht erlauben",
+      "allow": "Erlauben",
+      "allowing": "Wird erlaubt…",
+      "denying": "Wird gesendet…",
+      "expired": "Diese Anfrage ist nach 10 Minuten abgelaufen. Starten Sie die Verbindung in der App erneut.",
+      "failed": "Ihre Antwort wurde nicht übermittelt. Versuchen Sie es erneut.",
+      "incompleteTitle": "Dieser Link ist unvollständig",
+      "incompleteBody": "Starten Sie die Verbindung in der App erneut.",
+      "brandSubtitle": "Verbinden Sie KI-Apps wie Claude und ChatGPT mit Ihrem Konto."
+    }
+  }
+}

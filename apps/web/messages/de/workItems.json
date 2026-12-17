@@ -1,0 +1,167 @@
+{
+  "newIssue": "Neuer Vorgang",
+  "addWorkItem": "Arbeitselement hinzufügen",
+  "pin": "Anheften",
+  "unpin": "Loslösen",
+  "collapse": "Einklappen",
+  "expand": "Ausklappen",
+  "hide": "Ausblenden",
+  "show": "Anzeigen",
+  "hiddenColumns": "Ausgeblendete Spalten",
+  "hiddenGroups": "Ausgeblendete Gruppen",
+  "selectAll": "Alle auswählen",
+  "deselectAll": "Auswahl aufheben",
+  "resizeColumn": "Spalte anpassen",
+  "viewNamePlaceholder": "Alle Vorgänge",
+  "sortedOrder": "Vorgänge sind nach {field} sortiert. Wechseln Sie die Sortierung auf Manuell, um sie zu verschieben.",
+  "statusSince": "Seit {date} im aktuellen Status",
+  "createdOn": "Erstellt am {date}",
+  "updatedOn": "Aktualisiert am {date}",
+  "subtasksProgress": "Unteraufgaben {done}/{total}",
+  "subtasksDone": "{done} von {total} Unteraufgaben erledigt",
+  "wip": {
+    "reached": "{column} hat sein Limit von {limit} Vorgängen erreicht.",
+    "reachedIn": "{column} in {project} hat das Limit von {limit} Vorgängen erreicht.",
+    "tooltip": "Work-in-Progress-Limit: {max}",
+    "count": "{count} / {max}",
+    "filteredCount": "{shown} von {total} / {max}",
+    "filteredTooltip": "{shown} durch die aktuellen Filter angezeigt. Das Limit von {max} zählt alle {total} Vorgänge in der Spalte."
+  },
+  "columns": {
+    "title": "Titel",
+    "status": "Status",
+    "statusAge": "Im Status",
+    "priority": "Priorität",
+    "type": "Typ",
+    "initiative": "Initiative",
+    "cycle": "Zyklus",
+    "labels": "Labels",
+    "estimatePoints": "Story Points",
+    "estimateTime": "Zeit",
+    "loggedTime": "Erfasst",
+    "startDate": "Start",
+    "dueDate": "Fällig",
+    "created": "Erstellt",
+    "updated": "Aktualisiert",
+    "project": "Projekt"
+  },
+  "calendar": {
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "previousWeek": "Vorherige Woche",
+    "nextWeek": "Nächste Woche",
+    "previousDays": "{count, plural, one {Vorheriger Tag} other {Vorherige # Tage}}",
+    "nextDays": "{count, plural, one {Nächster Tag} other {Nächste # Tage}}",
+    "weekNumber": "Woche {number}",
+    "range": "{from} – {to}",
+    "today": "Heute",
+    "moreIssues": "+{count} weitere",
+    "issueCount": "{count, plural, one {# Vorgang} other {# Vorgänge}}",
+    "weekdays": {
+      "sun": "So",
+      "mon": "Mo",
+      "tue": "Di",
+      "wed": "Mi",
+      "thu": "Do",
+      "fri": "Fr",
+      "sat": "Sa"
+    },
+    "noDate": {
+      "dueDate": "Kein Fälligkeitsdatum",
+      "startDate": "Kein Startdatum",
+      "custom": "Kein Datum"
+    },
+    "allDated": {
+      "dueDate": "Alles hat ein Fälligkeitsdatum.",
+      "startDate": "Alles hat ein Startdatum.",
+      "custom": "Alles hat ein Datum."
+    }
+  },
+  "empty": {
+    "title": "Keine Vorgänge",
+    "description": "Vorgänge erscheinen hier.",
+    "filteredTitle": "Keine passenden Vorgänge",
+    "filteredDescription": "Ändern Sie die Filter, um mehr zu sehen."
+  },
+  "timeline": {
+    "expandGroup": "Gruppe ausklappen",
+    "collapseGroup": "Gruppe einklappen",
+    "inferredStart": "Start aus dem Erstellungsdatum abgeleitet",
+    "inferredStartDraggable": "Start aus dem Erstellungsdatum abgeleitet — ziehen, um ihn festzulegen"
+  },
+  "bulk": {
+    "selected": "{count} ausgewählt",
+    "status": "Status",
+    "priority": "Priorität",
+    "assignee": "Zugewiesen an",
+    "delegate": "Delegierter",
+    "initiative": "Initiative",
+    "cycle": "Zyklus",
+    "labels": "Labels",
+    "noAssignee": "Kein Zuständiger",
+    "noDelegate": "Kein Delegierter",
+    "noInitiative": "Keine Initiative",
+    "noCycle": "Kein Zyklus",
+    "archive": "Archivieren",
+    "clearSelection": "Auswahl leeren"
+  },
+  "removal": {
+    "archive": {
+      "title": "{count, plural, one {# Vorgang archivieren?} other {# Vorgänge archivieren?}}",
+      "confirm": "{count, plural, one {# Vorgang archivieren} other {# Vorgänge archivieren}}",
+      "description": "{count, plural, one {Er verlässt das Board und kann später wiederhergestellt werden.} other {Sie verlassen das Board und können später wiederhergestellt werden.}}"
+    },
+    "delete": {
+      "title": "{count, plural, one {# Vorgang löschen?} other {# Vorgänge löschen?}}",
+      "confirm": "{count, plural, one {# Vorgang löschen} other {# Vorgänge löschen}}",
+      "description": "{count, plural, one {Seine Kommentare, Aktivität und Anhänge werden ebenfalls gelöscht.} other {Ihre Kommentare, Aktivität und Anhänge werden ebenfalls gelöscht.}} Dies kann nicht rückgängig gemacht werden."
+    }
+  },
+  "share": {
+    "issueTitle": "Vorgang",
+    "issueUnavailable": "Dieser Vorgang ist nicht verfügbar.",
+    "boardUnavailable": "Dieses geteilte Board ist nicht verfügbar. Der Link wurde möglicherweise widerrufen oder ist abgelaufen."
+  },
+  "groups": {
+    "noAssignee": "Kein Zuständiger",
+    "noDelegate": "Kein Delegierter",
+    "noPriority": "Keine Priorität",
+    "noType": "Kein Typ",
+    "noInitiative": "Keine Initiative",
+    "noCycle": "Kein Zyklus",
+    "noSource": "Keine Quelle",
+    "noMember": "Kein Wert"
+  },
+  "boardDrop": {
+    "otherProject": "Dieser Vorgang ist in {project} und kann nicht nach {name} verschoben werden.",
+    "noColumn": "{project} hat keine Spalte „{name}“.",
+    "noType": "{project} hat keinen Vorgangstyp „{name}“.",
+    "noCycle": "Der Zyklus „{name}“ ist nicht in {project}.",
+    "noMember": "{name} ist kein Mitglied von {project}.",
+    "moved": "Verschoben als {identifier}"
+  },
+  "boards": {
+    "title": "Boards",
+    "newBoard": "Neues Board",
+    "emptyTitle": "Noch keine Boards",
+    "emptyDescription": "Ein Board zeigt die Arbeitselemente mehrerer Teams und Projekte an einem Ort.",
+    "options": "Board-Optionen",
+    "addFavorite": "Zu Favoriten hinzufügen",
+    "removeFavorite": "Aus Favoriten entfernen",
+    "edit": "Filter und Anzeige bearbeiten",
+    "settings": "Board-Einstellungen",
+    "delete": "Board löschen",
+    "deleteTitle": "Board löschen?",
+    "deleteText": "„{name}“ wird für alle gelöscht, die es sehen. Die Vorgänge bleiben in ihren Projekten.",
+    "deleted": "Board gelöscht",
+    "saved": "Board gespeichert",
+    "created": "Board erstellt",
+    "name": "Name",
+    "namePlaceholder": "Mobile-Release",
+    "workspace": "Workspace",
+    "onlyMe": "Nur ich",
+    "sources": "Teams und Projekte",
+    "wholeTeam": "alle Projekte, auch neue",
+    "create": "Board erstellen"
+  }
+}

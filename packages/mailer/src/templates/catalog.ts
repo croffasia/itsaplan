@@ -1,6 +1,7 @@
 import { LOCALES, type Locale } from '../locale';
 import type { CoreEmailKey, EmailLocaleTexts, EmailText, EmailWords } from './types';
 import { ar } from './texts/ar';
+import { de } from './texts/de';
 import { en } from './texts/en';
 import { esES } from './texts/es-ES';
 import { fa } from './texts/fa';
@@ -29,6 +30,7 @@ const LOCALE_TEXTS: Record<Locale, EmailLocaleTexts> = {
   it,
   'es-ES': esES,
   ko,
+  de,
   tr,
 };
 

@@ -77,7 +77,7 @@
     "leads": "Inhaber und Manager",
     "leadsHint": "Personen, die dieses Team und seine Projekte verwalten können.",
     "saved": "Team gespeichert",
-    "leaveHint": "Sie behalten die Projekte, in denen Sie Mitglied sind. Um zurückzukehren, muss ein Inhaber Sie erneut hinzufügen.",
+    "leaveHint": "Sie verlassen auch alle Projekte des Teams. Um zurückzukehren, muss ein Inhaber Sie erneut einladen.",
     "delete": {
       "action": "Team löschen",
       "hint": "Das Team und seine Einstellungen werden gelöscht. Mitglieder behalten ihre Konten und andere Teams.",

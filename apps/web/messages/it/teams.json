@@ -77,7 +77,7 @@
     "leads": "Proprietari e manager",
     "leadsHint": "Le persone che possono gestire questa squadra e i suoi progetti.",
     "saved": "Squadra salvata",
-    "leaveHint": "Mantieni i progetti di cui fai parte. Per rientrare, un proprietario deve riaggiungerti.",
+    "leaveHint": "Lasci anche tutti i progetti della squadra. Per tornare, un proprietario deve invitarti.",
     "delete": {
       "action": "Elimina squadra",
       "hint": "La squadra viene eliminata con le sue impostazioni. I membri mantengono i propri account e le altre squadre.",

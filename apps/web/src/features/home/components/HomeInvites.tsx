@@ -5,7 +5,7 @@ import HomeAsideLink from './HomeAsideLink';
 import HomeInviteRow from './HomeInviteRow';
 import HomeInvitesEmpty from './HomeInvitesEmpty';
 
-const PAGE = { page: 1, pageSize: 20 };
+const PAGE = { page: 1, pageSize: 10 };
 
 // The invitations waiting for the user, with a link to all of them when one page does not hold
 // them all. An unverified email reads none.

@@ -114,7 +114,11 @@ both instead of entering the app, and the link opens the session (`autoSignInAft
 ## Account set-up
 
 An account is set up once, when its address may first be used. The api then runs auto-join (see
-[Auto-join](access-model.md#auto-join)).
+[Auto-join](access-model.md#auto-join)). The first account of an instance also gets the guide
+project `START` from `apps/api/src/modules/getting-started`, an ordinary project it can delete,
+starred so it is on the sidebar rail. Its issues and Docs pages are written in the account's
+language: the first registration has a language field, and the sign-up request sends the choice in
+`Accept-Language`.
 
 - Without `requireEmailVerification`, set-up runs at sign-up.
 - With it, set-up runs when the address is confirmed: by the link, a magic link, a Google or OIDC

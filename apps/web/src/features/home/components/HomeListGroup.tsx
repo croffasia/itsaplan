@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 
-const SHOWN = 5;
+const SHOWN = 10;
 
 // A titled block of rows in a home list. A long one shows its first rows and opens the
 // rest on demand, so every group stays in view.

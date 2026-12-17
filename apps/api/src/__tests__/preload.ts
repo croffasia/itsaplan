@@ -44,3 +44,8 @@ if (worker) {
 // here, after DATABASE_URL is final.
 const { setCredentialChecker } = await import('#modules/agents/integrations/credential-check');
 setCredentialChecker(async () => 'unknown');
+
+// Nearly every test signs up the first account of an empty instance, which would give it the
+// guide project. getting-started.test.ts turns it on.
+const { setGuide } = await import('#modules/getting-started/service');
+setGuide(null);

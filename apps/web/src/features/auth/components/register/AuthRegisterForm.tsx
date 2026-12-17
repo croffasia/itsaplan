@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
   Field,
@@ -13,14 +13,17 @@ import {
 } from '@/components/ui/field';
 import AuthFormHeader from '../AuthFormHeader';
 import AuthMessagePanel from '../AuthMessagePanel';
+import AuthRegisterLanguageField from './AuthRegisterLanguageField';
 import AuthRegisterPasswordFields from './AuthRegisterPasswordFields';
 import AuthRegisterProviders from '../AuthRegisterProviders';
 import { signInWithGoogle, signInWithOidc, signUpWithEmail } from '../../services/auth.service';
 import { useAuthAction } from '../../hooks/useAuthAction';
+import type { Locale } from '@/i18n/locales';
 import { useAuthConfig } from '@/services/authConfig.service';
 
 export default function AuthRegisterForm() {
   const t = useTranslations('auth');
+  const [language, setLanguage] = useState(useLocale() as Locale);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -41,19 +44,20 @@ export default function AuthRegisterForm() {
       setError(t('errors.passwordsDoNotMatch'));
       return;
     }
+    const account = { email, password, language: firstRun ? language : undefined };
     // With confirmation required, sign-up opens no session: the account exists but
     // stays unusable until the link in the email is opened.
     if (needsConfirmation) {
       run(
         async () => {
-          await signUpWithEmail({ email, password });
+          await signUpWithEmail(account);
           setAwaitingConfirmation(true);
         },
         { redirect: false },
       );
       return;
     }
-    run(() => signUpWithEmail({ email, password }));
+    run(() => signUpWithEmail(account));
   }
 
   if (awaitingConfirmation) {
@@ -100,6 +104,10 @@ export default function AuthRegisterForm() {
     <form onSubmit={onSubmit} className="p-6 md:p-8">
       <FieldGroup>
         <AuthFormHeader title={t('register.title')} description={subtitle()} />
+
+        {firstRun && (
+          <AuthRegisterLanguageField value={language} pending={pending} onChange={setLanguage} />
+        )}
 
         {passwordEnabled && (
           <AuthRegisterPasswordFields

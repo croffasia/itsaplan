@@ -9,10 +9,12 @@ import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared
 import { JSDOM } from 'jsdom';
 import { qk } from '@/services/queryKeys';
 import auth from '../../../../../messages/en/auth.json';
+import common from '../../../../../messages/en/common.json';
 
 const replacedGlobals = [
   'window',
   'document',
+  'DocumentFragment',
   'navigator',
   'Node',
   'Element',
@@ -37,17 +39,19 @@ const { spyOn } = createRequire(import.meta.url)('bun:test') as {
     target: object,
     method: string,
   ) => {
-    mockImplementation: (implementation: () => Promise<unknown>) => { mockRestore: () => void };
+    mockImplementation: (implementation: (...args: never[]) => Promise<unknown>) => {
+      mockRestore: () => void;
+    };
   };
 };
 
 const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
 
-async function render(passwordEnabled: boolean) {
+async function render(passwordEnabled: boolean, hasUsers = true) {
   client.setQueryData(qk.authConfig, {
     registration: 'open',
     emailPassword: passwordEnabled,
-    hasUsers: true,
+    hasUsers,
     google: false,
     oidc: true,
     oidcLabel: 'Company SSO',
@@ -62,7 +66,7 @@ async function render(passwordEnabled: boolean) {
     root.render(
       <AppRouterContext.Provider value={router as never}>
         <QueryClientProvider client={client}>
-          <NextIntlClientProvider locale="en" messages={{ auth }} timeZone="UTC">
+          <NextIntlClientProvider locale="en" messages={{ auth, common }} timeZone="UTC">
             <AuthRegisterForm />
           </NextIntlClientProvider>
         </QueryClientProvider>
@@ -78,6 +82,37 @@ async function signInWithProvider() {
   assert.ok(button);
   await act(async () => button.click());
   assert.equal(button.disabled, false);
+}
+
+async function type(selector: string, value: string) {
+  const input = document.querySelector<HTMLInputElement>(selector);
+  assert.ok(input);
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  await act(async () => {
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+async function submitSignUp(): Promise<{ language?: string }> {
+  let account = {};
+  const service = await import('../../services/auth.service');
+  const spy = spyOn(service, 'signUpWithEmail').mockImplementation(async (input: never) => {
+    account = input;
+  });
+  try {
+    await type('#email', 'owner@example.test');
+    await type('#password', 'secret-password');
+    await type('#confirm-password', 'secret-password');
+    await act(async () =>
+      document
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),
+    );
+  } finally {
+    spy.mockRestore();
+  }
+  return account;
 }
 
 beforeEach(async () => {
@@ -146,5 +181,23 @@ describe('AuthRegisterForm', () => {
     assert.ok(
       errors[0]!.compareDocumentPosition(submit) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING,
     );
+  });
+
+  it('asks the first account for its language and signs up in it', async () => {
+    await render(true, false);
+    assert.equal(document.querySelector('#language')?.textContent, 'English');
+
+    assert.deepEqual(await submitSignUp(), {
+      email: 'owner@example.test',
+      password: 'secret-password',
+      language: 'en',
+    });
+  });
+
+  it('leaves the language of any other account to its browser', async () => {
+    await render(true);
+    assert.equal(document.querySelector('#language'), null);
+
+    assert.equal((await submitSignUp()).language, undefined);
   });
 });

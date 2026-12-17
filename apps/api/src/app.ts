@@ -25,6 +25,7 @@ import { currentUserRoutes } from './modules/current-user';
 import { EmbedSitesSchema } from './modules/settings/model';
 import { apiDocsVisible, getEmbedSites } from './modules/settings/service';
 import { syncOidcGroupsAfterCallback } from './modules/scim/oidc-sync';
+import { createGettingStarted } from './modules/getting-started/service';
 import { joinNewAccount } from './modules/join-requests/auto-join';
 import { normalizeOpenApiResponse } from './openapi';
 import { requestTracking } from './shared/request-tracker';
@@ -440,7 +441,11 @@ mountMcp(app);
 setMcpApp(app);
 
 // A new account joins the team the auth settings name, through the api's seat and lock checks.
-setAccountReadyHandler(joinNewAccount);
+// The first one of the instance gets the guide project.
+setAccountReadyHandler(async (account) => {
+  await joinNewAccount(account);
+  await createGettingStarted(account);
+});
 
 // App type — useful for Eden Treaty (type-safe client) on the frontend and in tests.
 export type App = typeof app;

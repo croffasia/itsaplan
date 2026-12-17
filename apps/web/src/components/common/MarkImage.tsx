@@ -16,6 +16,9 @@ export default function MarkImage({ image }: { image: string }) {
       alt=""
       fill
       sizes="64px"
+      // A mark remounts with its page, as on a switch of workspace. Lazy, its cached image
+      // waits a frame and the initial beneath flashes.
+      loading="eager"
       draggable={false}
       className="object-cover"
       onError={() => setFailedSrc(image)}

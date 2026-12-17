@@ -6,6 +6,7 @@ import { notFound, usePathname } from 'next/navigation';
 import { useSession } from '@/lib/auth-client';
 import { GOD_SECTIONS } from '@/utils/godSections';
 import { useGodSectionOn } from '@/hooks/useGodSectionOn';
+import { useRememberReturnPath } from '@/hooks/useRememberReturnPath';
 import { useGodSectionText } from '@/hooks/useSectionLabels';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
@@ -42,6 +43,7 @@ export default function GodShell({
   const slug = usePathname().split('/')[2];
   const section = GOD_SECTIONS.find((entry) => entry.slug === slug);
   useDocumentTitle(titlePath(t('godMode'), section && god.section(section.slug).label));
+  useRememberReturnPath();
   // A page waits for the sections that are off, so one that is off sends no request.
   const sectionOn = useGodSectionOn();
   if (isGod && slug && sectionOn && !sectionOn(slug)) notFound();

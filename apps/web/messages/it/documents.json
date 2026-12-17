@@ -169,7 +169,7 @@
   "markdownReadFailed": "Non è stato possibile leggere il file Markdown.",
   "cancel": "Annulla",
   "linkWorkItem": {
-    "tab": "Work items",
+    "tab": "Elementi di lavoro",
     "add": "Collega",
     "selectIssue": "Collega un work item",
     "searchIssues": "Cerca work item…",

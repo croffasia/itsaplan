@@ -221,24 +221,24 @@
     "divider": "Роздільник",
     "undo": "Скасувати",
     "redo": "Повторити",
-    "editorLabel": "Document content",
+    "editorLabel": "Текст документа",
     "textStyle": "Стиль тексту",
     "commentSelection": "Коментувати виділене",
     "uploadImageHint": "Виберіть файл на комп’ютері",
     "linePlaceholder": "Натисніть / для команд або @, щоб згадати",
     "uploadingImage": "Завантаження зображення…"
   },
-  "recentAndFavorites": "Recent and favorites",
-  "searching": "Searching documents…",
+  "recentAndFavorites": "Нещодавні та обрані",
+  "searching": "Пошук документів…",
   "blocks": {
-    "actions": "Block actions",
-    "up": "Move up",
-    "down": "Move down",
-    "duplicate": "Duplicate block or section",
-    "delete": "Delete block or section",
-    "copyLink": "Copy link to block",
-    "linkCopied": "Link copied",
-    "copyFailed": "Could not copy the link"
+    "actions": "Дії з блоком",
+    "up": "Перемістити вище",
+    "down": "Перемістити нижче",
+    "duplicate": "Дублювати блок або розділ",
+    "delete": "Видалити блок або розділ",
+    "copyLink": "Копіювати посилання на блок",
+    "linkCopied": "Посилання скопійовано",
+    "copyFailed": "Не вдалося скопіювати посилання"
   },
   "sync": {
     "connecting": "Підключаємося до документа…",
@@ -256,7 +256,7 @@
     "linkFailed": "{key} створено, але прив’язати її до цієї сторінки не вдалося.",
     "created": "{key} створено й прив’язано до цієї сторінки"
   },
-  "selectionActions": "Selection actions",
+  "selectionActions": "Дії з виділенням",
   "comments": {
     "title": "Коментарі",
     "add": "Коментувати",

@@ -221,24 +221,24 @@
     "alignRight": "Aligner à droite",
     "undo": "Annuler",
     "redo": "Rétablir",
-    "editorLabel": "Document content",
+    "editorLabel": "Contenu du document",
     "textStyle": "Style de texte",
     "commentSelection": "Commenter la sélection",
     "uploadImageHint": "Choisissez un fichier sur votre ordinateur",
     "linePlaceholder": "Appuyez sur / pour les commandes ou @ pour mentionner",
     "uploadingImage": "Importation de l’image…"
   },
-  "recentAndFavorites": "Recent and favorites",
-  "searching": "Searching documents…",
+  "recentAndFavorites": "Récents et favoris",
+  "searching": "Recherche de documents…",
   "blocks": {
-    "actions": "Block actions",
-    "up": "Move up",
-    "down": "Move down",
-    "duplicate": "Duplicate block or section",
-    "delete": "Delete block or section",
-    "copyLink": "Copy link to block",
-    "linkCopied": "Link copied",
-    "copyFailed": "Could not copy the link"
+    "actions": "Actions sur le bloc",
+    "up": "Monter",
+    "down": "Descendre",
+    "duplicate": "Dupliquer le bloc ou la section",
+    "delete": "Supprimer le bloc ou la section",
+    "copyLink": "Copier le lien vers le bloc",
+    "linkCopied": "Lien copié",
+    "copyFailed": "Impossible de copier le lien"
   },
   "sync": {
     "connecting": "Connexion au document…",
@@ -256,7 +256,7 @@
     "linkFailed": "{key} a été créé, mais n’a pas pu être lié à cette page.",
     "created": "{key} créée et liée à cette page"
   },
-  "selectionActions": "Selection actions",
+  "selectionActions": "Actions sur la sélection",
   "comments": {
     "title": "Commentaires",
     "add": "Commenter",

@@ -41,16 +41,16 @@
   "registerFailed": "نمی‌توان حساب شما را ایجاد کرد.",
   "signInFailed": "نمی‌توان شما را وارد کرد.",
   "received": {
-    "title": "Your invitations",
-    "description": "Review an invitation to see the team, project and role before joining.",
-    "review": "Review invitation",
-    "continue": "Continue without joining",
-    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
-    "retry": "Try again",
-    "loading": "Loading invitations…",
-    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
-    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
-    "loadFailedAccount": "Could not load invitations. Please try again."
+    "title": "دعوت‌نامه‌های شما",
+    "description": "پیش از پیوستن، دعوت‌نامه را باز کنید تا تیم، پروژه و نقش را ببینید.",
+    "review": "مشاهده دعوت‌نامه",
+    "continue": "ادامه بدون پیوستن",
+    "loadFailed": "بارگذاری دعوت‌نامه‌ها ممکن نشد. دوباره تلاش کنید یا بدون پیوستن ادامه دهید.",
+    "retry": "دوباره تلاش کنید",
+    "loading": "در حال بارگذاری دعوت‌نامه‌ها…",
+    "empty": "دعوت‌نامه‌ای در انتظار نیست. دعوت‌نامه‌های جدیدی که به ایمیل تأییدشده شما ارسال شوند اینجا نمایش داده می‌شوند.",
+    "verifyRequired": "برای یافتن خودکار دعوت‌نامه‌ها ایمیل خود را تأیید کنید. همچنان می‌توانید لینک دعوتی را که برایتان فرستاده‌اند باز کنید.",
+    "loadFailedAccount": "بارگذاری دعوت‌نامه‌ها ممکن نشد. دوباره تلاش کنید."
   },
   "start": {
     "title": "حساب شما آماده است",

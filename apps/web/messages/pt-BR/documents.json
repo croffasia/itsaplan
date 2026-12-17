@@ -221,7 +221,7 @@
     "alignRight": "Alinhar à direita",
     "undo": "Desfazer",
     "redo": "Refazer",
-    "editorLabel": "Document content",
+    "editorLabel": "Conteúdo do documento",
     "textStyle": "Estilo de texto",
     "commentSelection": "Comentar a seleção",
     "uploadImageHint": "Escolha um arquivo do seu computador",
@@ -229,14 +229,14 @@
     "uploadingImage": "Enviando imagem…"
   },
   "blocks": {
-    "actions": "Block actions",
-    "up": "Move up",
-    "down": "Move down",
-    "duplicate": "Duplicate block or section",
-    "delete": "Delete block or section",
-    "copyLink": "Copy link to block",
-    "linkCopied": "Link copied",
-    "copyFailed": "Could not copy the link"
+    "actions": "Ações do bloco",
+    "up": "Mover para cima",
+    "down": "Mover para baixo",
+    "duplicate": "Duplicar bloco ou seção",
+    "delete": "Excluir bloco ou seção",
+    "copyLink": "Copiar link do bloco",
+    "linkCopied": "Link copiado",
+    "copyFailed": "Não foi possível copiar o link"
   },
   "sync": {
     "connecting": "Conectando ao documento…",
@@ -290,9 +290,9 @@
     "resolvedBy": "Resolvido por {name}, {time}",
     "resolvedAt": "Resolvido {time}"
   },
-  "selectionActions": "Selection actions",
-  "recentAndFavorites": "Recent and favorites",
-  "searching": "Searching documents…",
+  "selectionActions": "Ações da seleção",
+  "recentAndFavorites": "Recentes e favoritos",
+  "searching": "Buscando documentos…",
   "access": {
     "nothingFound": "Nada encontrado.",
     "members": "Membros",

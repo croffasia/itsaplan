@@ -221,24 +221,24 @@
     "divider": "فاصل",
     "undo": "تراجع",
     "redo": "إعادة",
-    "editorLabel": "Document content",
+    "editorLabel": "محتوى المستند",
     "textStyle": "نمط النص",
     "commentSelection": "التعليق على التحديد",
     "uploadImageHint": "اختر ملفًا من جهازك",
     "linePlaceholder": "اضغط / للأوامر أو @ للإشارة إلى شخص",
     "uploadingImage": "جارٍ رفع الصورة…"
   },
-  "recentAndFavorites": "Recent and favorites",
-  "searching": "Searching documents…",
+  "recentAndFavorites": "الأخيرة والمفضّلة",
+  "searching": "جارٍ البحث في المستندات…",
   "blocks": {
-    "actions": "Block actions",
-    "up": "Move up",
-    "down": "Move down",
-    "duplicate": "Duplicate block or section",
-    "delete": "Delete block or section",
-    "copyLink": "Copy link to block",
-    "linkCopied": "Link copied",
-    "copyFailed": "Could not copy the link"
+    "actions": "إجراءات الكتلة",
+    "up": "نقل لأعلى",
+    "down": "نقل لأسفل",
+    "duplicate": "تكرار الكتلة أو القسم",
+    "delete": "حذف الكتلة أو القسم",
+    "copyLink": "نسخ رابط الكتلة",
+    "linkCopied": "تم نسخ الرابط",
+    "copyFailed": "تعذّر نسخ الرابط"
   },
   "sync": {
     "connecting": "جارٍ الاتصال بالمستند…",
@@ -256,7 +256,7 @@
     "linkFailed": "تم إنشاء {key}، لكن تعذّر ربطه بهذه الصفحة.",
     "created": "تم إنشاء {key} وربطه بهذه الصفحة"
   },
-  "selectionActions": "Selection actions",
+  "selectionActions": "إجراءات التحديد",
   "comments": {
     "title": "التعليقات",
     "add": "تعليق",

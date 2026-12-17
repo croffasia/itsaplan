@@ -41,16 +41,16 @@
   "registerFailed": "无法创建账户。",
   "signInFailed": "无法登录。",
   "received": {
-    "title": "Your invitations",
-    "description": "Review an invitation to see the team, project and role before joining.",
-    "review": "Review invitation",
-    "continue": "Continue without joining",
-    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
-    "retry": "Try again",
-    "loading": "Loading invitations…",
-    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
-    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
-    "loadFailedAccount": "Could not load invitations. Please try again."
+    "title": "你的邀请",
+    "description": "加入前请查看邀请，了解团队、项目和角色。",
+    "review": "查看邀请",
+    "continue": "暂不加入，继续",
+    "loadFailed": "无法加载邀请。请重试，或暂不加入并继续。",
+    "retry": "重试",
+    "loading": "正在加载邀请…",
+    "empty": "没有待处理的邀请。发送到你已验证邮箱的新邀请会显示在这里。",
+    "verifyRequired": "验证你的邮箱地址后，即可自动发现邀请。你仍可以打开别人分享给你的邀请链接。",
+    "loadFailedAccount": "无法加载邀请。请重试。"
   },
   "start": {
     "title": "你的账号已就绪",

@@ -41,16 +41,16 @@
   "registerFailed": "Не вдалося створити акаунт.",
   "signInFailed": "Не вдалося виконати вхід.",
   "received": {
-    "title": "Your invitations",
-    "description": "Review an invitation to see the team, project and role before joining.",
-    "review": "Review invitation",
-    "continue": "Continue without joining",
-    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
-    "retry": "Try again",
-    "loading": "Loading invitations…",
-    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
-    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
-    "loadFailedAccount": "Could not load invitations. Please try again."
+    "title": "Ваші запрошення",
+    "description": "Відкрийте запрошення, щоб побачити команду, проєкт і роль перед приєднанням.",
+    "review": "Переглянути запрошення",
+    "continue": "Продовжити без приєднання",
+    "loadFailed": "Не вдалося завантажити запрошення. Спробуйте ще раз або продовжте без приєднання.",
+    "retry": "Спробувати ще раз",
+    "loading": "Завантаження запрошень…",
+    "empty": "Немає запрошень, що очікують. Нові запрошення на вашу підтверджену пошту з'являться тут.",
+    "verifyRequired": "Підтвердьте адресу пошти, щоб знаходити запрошення автоматично. Ви й далі можете відкрити запрошення за надісланим посиланням.",
+    "loadFailedAccount": "Не вдалося завантажити запрошення. Спробуйте ще раз."
   },
   "start": {
     "title": "Акаунт готовий",

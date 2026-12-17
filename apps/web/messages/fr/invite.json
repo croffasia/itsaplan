@@ -41,16 +41,16 @@
   "registerFailed": "Impossible de créer votre compte.",
   "signInFailed": "Impossible de vous connecter.",
   "received": {
-    "title": "Your invitations",
-    "description": "Review an invitation to see the team, project and role before joining.",
-    "review": "Review invitation",
-    "continue": "Continue without joining",
-    "loadFailed": "Invitations could not be loaded. Try again or continue without joining.",
-    "retry": "Try again",
-    "loading": "Loading invitations…",
-    "empty": "No pending invitations. New invitations sent to your verified email will appear here.",
-    "verifyRequired": "Verify your email address to discover invitations automatically. You can still open an invitation link shared with you.",
-    "loadFailedAccount": "Could not load invitations. Please try again."
+    "title": "Vos invitations",
+    "description": "Consultez une invitation pour voir l'équipe, le projet et le rôle avant de rejoindre.",
+    "review": "Consulter l'invitation",
+    "continue": "Continuer sans rejoindre",
+    "loadFailed": "Impossible de charger les invitations. Réessayez ou continuez sans rejoindre.",
+    "retry": "Réessayer",
+    "loading": "Chargement des invitations…",
+    "empty": "Aucune invitation en attente. Les nouvelles invitations envoyées à votre adresse e-mail vérifiée apparaîtront ici.",
+    "verifyRequired": "Vérifiez votre adresse e-mail pour trouver automatiquement vos invitations. Vous pouvez toujours ouvrir un lien d'invitation reçu.",
+    "loadFailedAccount": "Impossible de charger les invitations. Réessayez."
   },
   "start": {
     "title": "Votre compte est prêt",

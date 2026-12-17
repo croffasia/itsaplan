@@ -619,6 +619,28 @@ describe('push notifications', () => {
     }
   });
 
+  it('writes the push in the language of its reader', async () => {
+    const { owner, columnId, doneColumnId } = await setup();
+    const member = await addMember(owner);
+    await subscribeBrowser(member);
+    await member.api.account.preferences.patch({ locale: 'fr' });
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      pushEvents: { ...none, assigned: true, state_changed: true },
+    });
+
+    const issue = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
+    await owner.api.issues({ issueId: issue.id }).patch({ columnId: doneColumnId });
+
+    const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
+    const { actorName, fromState, toState } = inbox.find((n) => n.type === 'state_changed')!;
+    expect((await queuedPushes()).map((row) => row.payload.text)).toEqual([
+      `${actorName} vous a assigné le ticket`,
+      `${actorName} a fait passer l'état de ${fromState} à ${toState}`,
+    ]);
+  });
+
   it('queues no push for a browser that subscribed with keys the instance no longer has', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);
@@ -779,6 +801,24 @@ describe('slack notifications', () => {
     ]);
   });
 
+  it('writes the message in the language of its reader', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, 'U-MEMBER');
+    await member.api.account.preferences.patch({ locale: 'fr' });
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      slackEvents: { ...none, assigned: true },
+    });
+
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+
+    const [sent] = await queuedSlack();
+    expect(sent!.payload.text).toEndWith(' vous a assigné le ticket');
+    expect(sent!.payload.mrkdwn).toEndWith(' vous a assigné le ticket');
+  });
+
   it('quotes the comment of a comment event, escaped and cut at 300 characters', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);
@@ -916,6 +956,24 @@ describe('discord notifications', () => {
         },
       },
     ]);
+  });
+
+  it('writes the message in the language of its reader', async () => {
+    const { owner, columnId } = await setup();
+    const member = await addMember(owner);
+    await connect(owner, member, '42');
+    await member.api.account.preferences.patch({ locale: 'fr' });
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: none,
+      telegramEvents: none,
+      discordEvents: { ...none, assigned: true },
+    });
+
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+
+    const [sent] = await queuedDiscord();
+    expect(sent!.payload.text).toEndWith(' vous a assigné le ticket');
+    expect(sent!.payload.markdown).toEndWith(' vous a assigné le ticket');
   });
 
   it('quotes the comment of a comment event, escaped and cut at 300 characters', async () => {

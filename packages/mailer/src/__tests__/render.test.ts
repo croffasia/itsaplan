@@ -5,6 +5,7 @@ import {
   defaultEmailText,
   emailTemplate,
   emailTemplates,
+  eventPhrases,
   missingLayoutPlaceholders,
   renderEmail,
   SITE_VARIABLES,
@@ -308,6 +309,16 @@ describe('the default texts', () => {
           locale,
           names: [...new Set(english)],
         });
+      }
+    }
+  });
+
+  it('name what happened with the same variables in every language', () => {
+    const used = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+    for (const locale of LOCALES) {
+      for (const [event, english] of Object.entries(eventPhrases('en'))) {
+        const phrase = eventPhrases(locale)[event as keyof ReturnType<typeof eventPhrases>];
+        expect(used(phrase), `${locale} ${event}`).toEqual(used(english));
       }
     }
   });

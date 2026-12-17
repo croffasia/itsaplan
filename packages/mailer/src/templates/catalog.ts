@@ -1,5 +1,5 @@
 import { LOCALES, type Locale } from '../locale';
-import type { CoreEmailKey, EmailLocaleTexts, EmailText, EmailWords } from './types';
+import type { CoreEmailKey, EmailLocaleTexts, EmailText, EmailWords, EventPhrase } from './types';
 import { ar } from './texts/ar';
 import { de } from './texts/de';
 import { en } from './texts/en';
@@ -76,6 +76,18 @@ const CORE_TEMPLATES: EmailTemplate[] = [
     { inviter: 'Maria Lopez', team: 'Acme', role: 'member' },
     '/invite/example',
   ),
+  core(
+    'joinRequested',
+    'invitations',
+    { requester: 'maria@example.com', workspace: 'Acme' },
+    '/acme/-/inbox',
+  ),
+  core(
+    'joinAccepted',
+    'invitations',
+    { actor: 'Maria Lopez', workspace: 'Acme', project: 'Website redesign', role: 'member' },
+    '/acme/ops/WEB',
+  ),
   core('assigned', 'notifications', ISSUE, '/acme/WEB/issue/42'),
   core('mentioned', 'notifications', ISSUE, '/acme/WEB/issue/42'),
   core('commented', 'notifications', ISSUE, '/acme/WEB/issue/42#comment-7'),
@@ -125,4 +137,8 @@ export function emailLinkHint(locale: Locale): string {
 
 export function emailWords(locale: Locale): EmailWords {
   return LOCALE_TEXTS[locale].words;
+}
+
+export function eventPhrases(locale: Locale): Record<EventPhrase, string> {
+  return LOCALE_TEXTS[locale].events;
 }

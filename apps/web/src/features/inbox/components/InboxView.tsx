@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { InboxScope, Notification } from '@/lib/api/endpoints/notifications';
 import { cn } from '@/lib/utils';
 import { useShell } from '@/context/shellContext';
@@ -14,6 +13,7 @@ import InboxToolbar from './InboxToolbar';
 import InboxList from './InboxList';
 import InboxDetailPane from './InboxDetailPane';
 import { useInboxFilters } from '../hooks/useInboxFilters';
+import { useLinkedNotification } from '../hooks/useLinkedNotification';
 import {
   useNotificationsQuery,
   useSetNotificationRead,
@@ -39,9 +39,6 @@ export default function InboxView({
   const all = across != null;
   const { focusProject } = useShell();
   const projects = useProjectsQuery().data;
-  const router = useRouter();
-  const pathname = usePathname();
-  const opening = Number(useSearchParams().get('notification')) || null;
 
   const { filters, changeFilters } = useInboxFilters(filterKey);
   const [selected, setSelected] = useState<Notification | null>(null);
@@ -78,32 +75,7 @@ export default function InboxView({
     [all, focusProject, projects, setRead],
   );
 
-  // A notification the home page opens here (?notification=) is selected once the list holds
-  // it, the pages read on until one does. The parameter is dropped once it is selected, or
-  // when the list ends without it.
-  const { hasNextPage, isFetching, fetchNextPage } = query;
-  useEffect(() => {
-    if (opening == null || isFetching) return;
-    const n = items.find((one) => one.id === opening);
-    if (!n && hasNextPage) {
-      void fetchNextPage();
-      return;
-    }
-    if (n && all && !projects) return;
-    if (n) onSelect(n);
-    router.replace(pathname, { scroll: false });
-  }, [
-    opening,
-    isFetching,
-    items,
-    hasNextPage,
-    fetchNextPage,
-    all,
-    projects,
-    onSelect,
-    router,
-    pathname,
-  ]);
+  useLinkedNotification(!all || projects != null, onSelect);
 
   const onDelete = (n: Notification) => {
     if (selected?.id === n.id) setSelected(null);

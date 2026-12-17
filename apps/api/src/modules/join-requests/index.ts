@@ -77,9 +77,9 @@ export const joinRequestRoutes = new Elysia({
       detail: {
         summary: 'Ask to join workspaces',
         description:
-          'Ask to join each workspace. Those who answer its requests get it in the inbox. A ' +
-          'workspace you already asked stays as it is. Returns the requests filed, without the ' +
-          'workspaces asked before.',
+          'Ask to join each workspace. Those who answer its requests get it in the inbox and by ' +
+          'email. A workspace you already asked stays as it is. Returns the requests filed, ' +
+          'without the workspaces asked before.',
       },
     },
   )
@@ -102,7 +102,8 @@ export const joinRequestRoutes = new Elysia({
       detail: {
         summary: 'Accept a request to join your workspace',
         description:
-          "Puts the person into the project on the role, and into the project's team as a member.",
+          "Puts the person into the project on the role, and into the project's team as a member. " +
+          'An email tells them.',
       },
     },
   )

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
 import { contentSecurityPolicy } from '@/utils/contentSecurityPolicy';
 import { readEmbedSites } from '@/utils/embedSites';
+import { signInLanding, signInPath } from '@/utils/signInReturn';
 
 // Routes reachable without a session, and that bounce a signed-in user back to
 // the app. Everything else requires one.
@@ -90,13 +91,16 @@ function gate(request: NextRequest): NextResponse {
     // An error the api could not hand back to the page that asked (an MCP client it
     // does not know, a provider callback that failed) has only this screen to say so.
     const showsError = request.nextUrl.searchParams.has('error');
-    if (hasSession && !showsError) return NextResponse.redirect(new URL('/', request.url));
+    if (hasSession && !showsError) {
+      const next = signInLanding(request.nextUrl.searchParams.get('next'));
+      return NextResponse.redirect(new URL(next, request.url));
+    }
     return NextResponse.next();
   }
 
   if (!hasSession) {
-    const loginUrl = new URL('/login', request.url);
-    return NextResponse.redirect(loginUrl);
+    const asked = `${pathname}${request.nextUrl.search}`;
+    return NextResponse.redirect(new URL(signInPath('/login', asked), request.url));
   }
 
   return NextResponse.next();

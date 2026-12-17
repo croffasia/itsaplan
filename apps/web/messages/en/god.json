@@ -542,6 +542,12 @@
       "inviteTeam": {
         "name": "Team invitation"
       },
+      "joinRequested": {
+        "name": "Request to join"
+      },
+      "joinAccepted": {
+        "name": "Request to join accepted"
+      },
       "assigned": {
         "name": "Issue assigned"
       },
@@ -588,6 +594,8 @@
       "inviter": "Who sent the invitation",
       "project": "Project name",
       "team": "Team name",
+      "requester": "Requester's email",
+      "workspace": "Workspace name",
       "role": "Role after joining",
       "site_name": "Instance name"
     }

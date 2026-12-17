@@ -10,6 +10,8 @@ export type CoreEmailKey =
   | 'magic'
   | 'inviteProject'
   | 'inviteTeam'
+  | 'joinRequested'
+  | 'joinAccepted'
   | 'assigned'
   | 'mentioned'
   | 'commented'
@@ -28,9 +30,15 @@ export interface EmailWords {
   member: string;
 }
 
+// What happened, in one line: the Telegram, Slack and Discord messages and the push
+// notification say it under the issue or the document.
+export type EventPhrase =
+  'assigned' | 'mentioned' | 'commented' | 'stateChanged' | 'stateChangedPlain' | 'reacted';
+
 export interface EmailLocaleTexts {
   // Stands before the address under the button.
   linkHint: string;
   words: EmailWords;
+  events: Record<EventPhrase, string>;
   templates: Record<CoreEmailKey, EmailText>;
 }

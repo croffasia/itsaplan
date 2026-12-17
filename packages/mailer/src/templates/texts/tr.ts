@@ -12,6 +12,14 @@ export const tr: EmailLocaleTexts = {
     manager: 'yönetici',
     member: 'üye',
   },
+  events: {
+    assigned: '{actor} bu işi size atadı',
+    mentioned: '{actor} sizden bahsetti',
+    commented: '{actor} bir yorum yaptı',
+    stateChanged: '{actor} durumu {from} değerinden {to} değerine değiştirdi',
+    stateChangedPlain: '{actor} durumu değiştirdi',
+    reacted: '{actor}, yorumunuza {emoji} ile tepki verdi',
+  },
   templates: {
     reset: {
       subject: 'Şifrenizi sıfırlayın',
@@ -37,6 +45,16 @@ export const tr: EmailLocaleTexts = {
       subject: '{site_name} üzerinde {team} için davet edildiniz',
       body: `{inviter} sizi {role} rolüyle {team} ekibine davet etti.\n\n${INVITE_NEXT}`,
       button: 'Daveti aç',
+    },
+    joinRequested: {
+      subject: '{requester}, {workspace} alanına katılmak istiyor',
+      body: '{requester}, {site_name} üzerindeki {workspace} çalışma alanına katılmak istiyor.\n\nBu kişiyi bir projeye ekleyin veya isteği gelen kutunuzda reddedin.',
+      button: 'İsteği aç',
+    },
+    joinAccepted: {
+      subject: '{workspace} alanına eklendiniz',
+      body: '{actor}, {workspace} çalışma alanına katılma isteğinizi kabul etti ve sizi {role} rolüyle {project} projesine ekledi.',
+      button: 'Projeyi aç',
     },
     assigned: {
       subject: '{ref}: size atandı',

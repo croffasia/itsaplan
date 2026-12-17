@@ -1,12 +1,14 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
-import { auth, setAuthSettings } from '@repo/auth';
-import { db, projectMember, teamMember, user } from '@repo/db';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { auth, setAuthSettings, setEmailSettings } from '@repo/auth';
+import { db, notificationDelivery, projectMember, teamMember, user } from '@repo/db';
 import { and, eq } from 'drizzle-orm';
 import { apiKeyApi, authedApi, createProject } from '#tests/helpers/app';
 import { createAgent } from '#tests/helpers/agents';
 import { openMagicLink, signUpTestUser, verifyTestEmail } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { joinNewAccount, onAutoJoin, type AutoJoined } from '../../auto-join';
+import { sendJoinRequestEmails } from '../../email';
+import { getJoinRequest } from '../../service';
 
 // The owner's workspace with a project in it, and a person outside it on an instance that gives
 // nobody a workspace of their own.
@@ -360,6 +362,119 @@ describe('requests to join a workspace', () => {
     expect(asked).not.toBe('0');
     await ownerApi['join-requests']({ joinRequestId: id }).accept.post({ projectId: project.id });
     expect(await marker()).not.toBe(asked);
+  });
+});
+
+describe('emails about a request to join', () => {
+  const realFetch = globalThis.fetch;
+
+  beforeEach(resetDb);
+
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  interface SentEmail {
+    to: string[];
+    subject: string;
+    text: string;
+  }
+
+  // The instance's provider. Resolves with the emails sent at once, when there are `count`.
+  async function catchEmails(count: number): Promise<{ sent: Promise<SentEmail[]> }> {
+    await setEmailSettings({
+      resend: { enabled: true, apiKey: 're_test' },
+      from: 'noreply@example.test',
+    });
+    const emails: SentEmail[] = [];
+    const { promise, resolve } = Promise.withResolvers<SentEmail[]>();
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      if (!String(input).startsWith('https://api.resend.com/')) return realFetch(input, init);
+      emails.push(JSON.parse(String(init?.body)));
+      if (emails.length === count) resolve(emails);
+      return Response.json({ id: 'sent' });
+    }) as typeof fetch;
+    return { sent: promise };
+  }
+
+  it('writes to each who answers, in their language, with a link to the request', async () => {
+    const { owner, ownerApi, project, person, personApi, workspaceId } = await setup();
+    const admin = await addAdmin(ownerApi, workspaceId, project.teamId);
+    const adminApi = authedApi(admin.cookie);
+    await ownerApi.workspaces({ workspaceId }).patch({ joinRequestResponders: 'managers' });
+    await adminApi.account.preferences.patch({ locale: 'ru' });
+    const { sent } = await catchEmails(2);
+
+    const id = await ask(personApi, ownerApi, workspaceId);
+
+    const { data: request } = await ownerApi['join-requests']({ joinRequestId: id }).get();
+    const { workspaceName, workspaceSlug } = request!;
+    const link = async (client: Api) =>
+      `${process.env.APP_URL}/${workspaceSlug}/-/inbox?notification=${(await joinRequestsInInbox(client))[0]!.id}`;
+    const emails = await sent;
+    const to = (address: string) => emails.find((email) => email.to.includes(address))!;
+    expect(to(owner.email).subject).toBe(`${person.email} asks to join ${workspaceName}`);
+    expect(to(owner.email).text).toEndWith(await link(ownerApi));
+    expect(to(admin.email).subject).toBe(`${person.email} просит добавить в ${workspaceName}`);
+    expect(to(admin.email).text).toEndWith(await link(adminApi));
+  });
+
+  it('leaves the requests past ten in an hour to the inbox', async () => {
+    const { owner, ownerApi, workspaceId } = await setup();
+    const { sent } = await catchEmails(10);
+    for (let i = 0; i < 10; i++) {
+      const person = await signUpTestUser({ team: false });
+      await ask(authedApi(person.cookie), ownerApi, workspaceId);
+    }
+    const emails = await sent;
+
+    const last = await signUpTestUser({ team: false });
+    const id = await ask(authedApi(last.cookie), ownerApi, workspaceId);
+    // Called here to wait for it: the route does not.
+    await sendJoinRequestEmails(await getJoinRequest(id), [{ id: 1, userId: owner.userId }]);
+
+    expect(emails).toHaveLength(10);
+    expect(await joinRequestsInInbox(ownerApi)).toHaveLength(11);
+  });
+
+  it('tells the person they are in, in their language, with a link to the project', async () => {
+    const { ownerApi, person, personApi, project, workspaceId } = await setup();
+    await personApi.account.preferences.patch({ locale: 'fr' });
+    const { sent } = await catchEmails(1);
+    const id = await ask(personApi, ownerApi, workspaceId);
+    await sent;
+
+    const accepted = await ownerApi['join-requests']({ joinRequestId: id }).accept.post({
+      projectId: project.id,
+    });
+
+    const { workspaceName, workspaceSlug } = accepted.data!;
+    // No route reads the outbox, and its rows are what the worker sends.
+    const queued = await db.select().from(notificationDelivery);
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({
+      projectId: project.id,
+      channel: 'email',
+      recipient: person.email,
+      payload: {
+        subject: `Votre demande d'accès à ${workspaceName} est acceptée`,
+        url: `${process.env.APP_URL}/${workspaceSlug}/${project.teamRef}/WEB`,
+        emailSource: 'instance',
+      },
+    });
+    expect(queued[0]!.payload.text).toContain('au projet Website avec le rôle Member');
+  });
+
+  it('queues nothing while the instance sends no email', async () => {
+    const { ownerApi, personApi, project, workspaceId } = await setup();
+    const id = await ask(personApi, ownerApi, workspaceId);
+
+    const accepted = await ownerApi['join-requests']({ joinRequestId: id }).accept.post({
+      projectId: project.id,
+    });
+
+    expect(accepted.status).toBe(200);
+    expect(await db.select().from(notificationDelivery)).toEqual([]);
   });
 });
 

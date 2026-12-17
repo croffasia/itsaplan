@@ -542,6 +542,12 @@
       "inviteTeam": {
         "name": "Invitación a un equipo"
       },
+      "joinRequested": {
+        "name": "Solicitud de acceso"
+      },
+      "joinAccepted": {
+        "name": "Solicitud de acceso aceptada"
+      },
       "assigned": {
         "name": "Ticket asignado"
       },
@@ -588,6 +594,8 @@
       "inviter": "Quién envió la invitación",
       "project": "Nombre del proyecto",
       "team": "Nombre del equipo",
+      "requester": "Correo de quien pide unirse",
+      "workspace": "Nombre del espacio de trabajo",
       "role": "Rol al unirse",
       "site_name": "Nombre de la instancia"
     }

@@ -11,6 +11,14 @@ export const zhCN: EmailLocaleTexts = {
     manager: '管理员',
     member: '成员',
   },
+  events: {
+    assigned: '{actor} 将工作项指派给你',
+    mentioned: '{actor} 提及了你',
+    commented: '{actor} 发表了评论',
+    stateChanged: '{actor} 将状态从 {from} 更改为 {to}',
+    stateChangedPlain: '{actor} 更改了状态',
+    reacted: '{actor} 用 {emoji} 回应了你的评论',
+  },
   templates: {
     reset: {
       subject: '重置密码',
@@ -36,6 +44,16 @@ export const zhCN: EmailLocaleTexts = {
       subject: '你受邀加入 {site_name} 上的 {team}',
       body: `{inviter} 邀请你以 {role} 身份加入团队 {team}。\n\n${INVITE_NEXT}`,
       button: '打开邀请',
+    },
+    joinRequested: {
+      subject: '{requester} 申请加入 {workspace}',
+      body: '{requester} 申请加入 {site_name} 上的工作区 {workspace}。\n\n请在收件箱中将对方添加到项目，或拒绝该申请。',
+      button: '打开申请',
+    },
+    joinAccepted: {
+      subject: '你已加入 {workspace}',
+      body: '{actor} 通过了你加入工作区 {workspace} 的申请，并以 {role} 身份将你添加到项目 {project}。',
+      button: '打开项目',
     },
     assigned: {
       subject: '{ref}：已分配给你',

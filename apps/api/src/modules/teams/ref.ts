@@ -1,3 +1,4 @@
+import { trustedOrigins } from '@repo/auth';
 import { project, team } from '@repo/db';
 import { sql } from 'drizzle-orm';
 
@@ -20,32 +21,27 @@ export function webTeamPath(team: { id: number; slug: string | null; workspaceSl
   return `${team.workspaceSlug}/${teamRef(team)}`;
 }
 
-// The web page of an issue, e.g. "/acme/ops/issue/MKT-42".
-export function issueWebPath(teamPath: string, key: string, seq: number): string {
-  return `/${teamPath}/issue/${key}-${seq}`;
+// The full URL of a web path, for a link in an email or a message.
+export function webUrl(path: string): string {
+  return `${trustedOrigins[0]}${path}`;
 }
 
-// The full URL of an issue's page, or undefined when the web origin is not configured
-// (then messages carry no link rather than a localhost fallback).
-export function issueUrl(teamPath: string, key: string, seq: number): string | undefined {
-  const base = process.env.APP_URL;
-  return base ? `${base}${issueWebPath(teamPath, key, seq)}` : undefined;
+// The full URL of a project's page.
+export function projectUrl(teamPath: string, key: string): string {
+  return webUrl(`/${teamPath}/${key}`);
 }
 
-// The full URL of a comment on its issue's page, or undefined as for issueUrl.
-export function commentUrl(
-  teamPath: string,
-  key: string,
-  seq: number,
-  commentId: number,
-): string | undefined {
-  const url = issueUrl(teamPath, key, seq);
-  return url && `${url}#comment-${commentId}`;
+// The full URL of an issue's page, e.g. "/acme/ops/issue/MKT-42" on the web origin.
+export function issueUrl(teamPath: string, key: string, seq: number): string {
+  return webUrl(`/${teamPath}/issue/${key}-${seq}`);
 }
 
-// The full URL of a document's page, e.g. "/acme/ops/MKT/docs/12" on the web origin, or
-// undefined as for issueUrl.
-export function documentUrl(teamPath: string, key: string, documentId: number): string | undefined {
-  const base = process.env.APP_URL;
-  return base ? `${base}/${teamPath}/${key}/docs/${documentId}` : undefined;
+// The full URL of a comment on its issue's page.
+export function commentUrl(teamPath: string, key: string, seq: number, commentId: number): string {
+  return `${issueUrl(teamPath, key, seq)}#comment-${commentId}`;
+}
+
+// The full URL of a document's page, e.g. "/acme/ops/MKT/docs/12" on the web origin.
+export function documentUrl(teamPath: string, key: string, documentId: number): string {
+  return `${projectUrl(teamPath, key)}/docs/${documentId}`;
 }

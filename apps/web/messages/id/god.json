@@ -542,6 +542,12 @@
       "inviteTeam": {
         "name": "Undangan tim"
       },
+      "joinRequested": {
+        "name": "Permintaan bergabung"
+      },
+      "joinAccepted": {
+        "name": "Permintaan bergabung disetujui"
+      },
       "assigned": {
         "name": "Issue ditugaskan"
       },
@@ -588,6 +594,8 @@
       "inviter": "Pengirim undangan",
       "project": "Nama proyek",
       "team": "Nama tim",
+      "requester": "Email pemohon",
+      "workspace": "Nama workspace",
       "role": "Peran setelah bergabung",
       "site_name": "Nama instance"
     }

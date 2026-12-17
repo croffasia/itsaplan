@@ -370,29 +370,32 @@ export async function notifyDocumentMentions(input: {
 }
 
 // Tells those who answer a workspace's requests that someone asks to join it, except the person
-// who asks. The inbox alone carries it: the delivery channels and their preferences belong to a
-// project.
+// who asks, and returns their notifications. No delivery channel carries it, since channels and
+// their preferences belong to a project: the caller writes the email about a new request.
 export async function notifyJoinRequest(input: {
   workspaceId: number;
   joinRequestId: number;
   recipientIds: string[];
   requesterId: string;
-}): Promise<void> {
+}): Promise<{ id: number; userId: string }[]> {
   const recipientIds = input.recipientIds.filter((id) => id !== input.requesterId);
-  if (recipientIds.length === 0) return;
+  if (recipientIds.length === 0) return [];
   const name = await actorName(input.requesterId);
-  await db.insert(notification).values(
-    recipientIds.map((userId) => ({
-      userId,
-      projectId: null,
-      workspaceId: input.workspaceId,
-      issueId: null,
-      joinRequestId: input.joinRequestId,
-      type: 'join_request',
-      actorUserId: input.requesterId,
-      actorName: name,
-    })),
-  );
+  return db
+    .insert(notification)
+    .values(
+      recipientIds.map((userId) => ({
+        userId,
+        projectId: null,
+        workspaceId: input.workspaceId,
+        issueId: null,
+        joinRequestId: input.joinRequestId,
+        type: 'join_request',
+        actorUserId: input.requesterId,
+        actorName: name,
+      })),
+    )
+    .returning({ id: notification.id, userId: notification.userId });
 }
 
 // --- Inbox read + mutations ------------------------------------------------------

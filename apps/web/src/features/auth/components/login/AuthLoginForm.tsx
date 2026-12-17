@@ -30,6 +30,7 @@ import {
 import { useAuthAction } from '../../hooks/useAuthAction';
 import { useAuthConfig } from '@/services/authConfig.service';
 import { useRedirectError } from '../../hooks/useRedirectError';
+import { signInLanding } from '@/utils/signInReturn';
 
 // How the visitor is signing in. The screen holds one method at a time: with a
 // password, or with a link mailed to the address. Passkeys stay available in both,
@@ -52,12 +53,13 @@ export default function AuthLoginForm({ title }: { title?: string }) {
   // The last sign-in attempt was held back by the verification gate, so this screen
   // offers the confirmation link again.
   const [unconfirmed, setUnconfirmed] = useState(false);
-  const { error, pending, setError, run } = useAuthAction();
+  const params = useSearchParams();
+  const landing = signInLanding(params.get('next'));
+  const { error, pending, setError, run } = useAuthAction(landing);
   const authConfig = useAuthConfig();
   // An instance that runs entirely off its identity provider offers no form at all,
   // only the buttons below it.
   const passwordEnabled = authConfig?.emailPassword !== false;
-  const params = useSearchParams();
   const justReset = params.get('reset') === '1';
   // `apiFailure` in lib/api/core/client.ts sends the browser here with ?expired=1 after the API
   // refused the session, so the screen can say why the user is back on it.
@@ -90,7 +92,7 @@ export default function AuthLoginForm({ title }: { title?: string }) {
     if (method === 'link') {
       run(
         async () => {
-          await sendMagicLink(identifier);
+          await sendMagicLink(identifier, landing);
           setLinkSentTo(identifier);
         },
         { redirect: false },
@@ -195,8 +197,8 @@ export default function AuthLoginForm({ title }: { title?: string }) {
           signingInWithLink={signingInWithLink}
           pending={pending}
           onToggleMethod={() => switchTo(signingInWithLink ? 'password' : 'link')}
-          onOidc={() => run(signInWithOidc, { redirect: false })}
-          onGoogle={() => run(signInWithGoogle, { redirect: false })}
+          onOidc={() => run(() => signInWithOidc(landing), { redirect: false })}
+          onGoogle={() => run(() => signInWithGoogle(landing), { redirect: false })}
           onPasskey={() => run(signInWithPasskey, { fallback: t('errors.passkey') })}
         />
 

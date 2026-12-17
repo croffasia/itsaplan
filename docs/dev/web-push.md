@@ -19,8 +19,9 @@ while its keys are set, and each user chooses its events in Account › Notifica
 4. An inbox notification runs `enqueueOutbound` in `apps/api/src/modules/notifications/outbound.ts`.
    For each browser of a member who wants the event, made with the current VAPID key, it queues
    one row: channel `push`, recipient the `push_subscription` id, payload
-   `{ title, text, url, tag }`. The words are those of the Telegram message. The tag is
-   `inbox-<notification id>`, so a second push for one item replaces the first.
+   `{ title, text, url, tag }`. The words are those of the Telegram message, in the member's
+   language. The tag is `inbox-<notification id>`, so a second push for one item replaces the
+   first.
 5. `sendPush` in `apps/worker/src/notification-send.ts` reads the subscription, encrypts
    `{ title, body, url, tag }` to the browser's keys (RFC 8291, aes128gcm), signs a VAPID token
    (RFC 8292, ES256, valid for 12 hours) and POSTs through `pinnedFetch` with `TTL` one day

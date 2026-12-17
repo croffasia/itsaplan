@@ -12,6 +12,14 @@ export const ko: EmailLocaleTexts = {
     manager: '관리자',
     member: '멤버',
   },
+  events: {
+    assigned: '{actor}님이 나를 담당자로 지정했습니다',
+    mentioned: '{actor}님이 나를 멘션했습니다',
+    commented: '{actor}님이 댓글을 작성했습니다',
+    stateChanged: '{actor}님이 상태를 {from}에서 {to}(으)로 변경했습니다',
+    stateChangedPlain: '{actor}님이 상태를 변경했습니다',
+    reacted: '{actor}님이 내 댓글에 {emoji} 반응을 남겼습니다',
+  },
   templates: {
     reset: {
       subject: '비밀번호 재설정',
@@ -37,6 +45,16 @@ export const ko: EmailLocaleTexts = {
       subject: '{site_name}의 {team}에 초대되었습니다',
       body: `{inviter}님이 {role} 역할로 {team} 팀에 참여하도록 초대했습니다.\n\n${INVITE_NEXT}`,
       button: '초대 열기',
+    },
+    joinRequested: {
+      subject: '{requester}님이 {workspace} 참여를 요청했습니다',
+      body: '{requester}님이 {site_name}의 워크스페이스 {workspace}에 참여를 요청했습니다.\n\n받은편지함에서 이 사람을 프로젝트에 추가하거나 요청을 거절하세요.',
+      button: '요청 열기',
+    },
+    joinAccepted: {
+      subject: '{workspace}에 추가되었습니다',
+      body: '{actor}님이 워크스페이스 {workspace} 참여 요청을 수락하고 {role} 역할로 {project} 프로젝트에 추가했습니다.',
+      button: '프로젝트 열기',
     },
     assigned: {
       subject: '{ref}: 나에게 배정됨',

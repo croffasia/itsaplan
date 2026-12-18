@@ -211,6 +211,8 @@
     "keyRequestsPerMinuteHintCapped": "Nombre de requêtes qu'une clé peut envoyer par minute, appels d'outils MCP compris, jusqu'à {max}. Chaque réplique de l'API compte séparément. Avec 0, la limite est de {max}.",
     "keyRequestsPerMinuteInvalid": "Saisissez un nombre entier entre 0 et {max}.",
     "agents": "Agents",
+    "countExternalAgents": "Suivre le coût des agents externes",
+    "countExternalAgentsHint": "Ajoute les appels au modèle que signalent les agents externes à la consommation IA et aux budgets IA.",
     "agentsSaved": "Paramètres des agents enregistrés",
     "embedding": "Intégration",
     "embedSites": "Sites de confiance",

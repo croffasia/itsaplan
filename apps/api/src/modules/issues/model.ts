@@ -969,11 +969,6 @@ export const issueAgentRunsQuery = t.Object({
   limit: t.Optional(t.Numeric({ minimum: 1, maximum: 50, multipleOf: 1, default: 25 })),
 });
 
-export const issueAgentRunParams = t.Object({
-  issueId: t.Numeric(),
-  runId: t.Numeric(),
-});
-
 export const IssueAgentRunPageResponse = t.Object({
   items: t.Array(
     t.Object({

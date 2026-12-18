@@ -345,29 +345,39 @@ the text that the agent wrote after its last tool call. With `text`, the answer 
 the command printed. The runner sends the whole answer, and the instance saves it up to its
 answer limit.
 
-### Run transcripts
+### Run steps
 
-While a queued run works, the runner sends the agent's reasoning, its messages and its
-tool calls to the instance. The issue shows them as the run's transcript.
+While a queued run works, the runner sends the agent's reasoning, its messages, its tool calls
+and its model calls to the instance. The instance shows them as the run's steps.
 
-- The reasoning and the tool calls need an event stream format that carries them; `pi-json`
-  and `claude-stream-json` do. With `text`, the transcript holds only the output.
+- Every event stream format carries the tool calls. Reasoning needs `pi-json` or
+  `claude-stream-json`. With `text`, the steps hold only the output.
 - Reasoning is reported as a step of its own, folded away until a reader opens it. It is
   never the run's result: that is the text the agent wrote after its last tool call. An
   instance too old to show reasoning gets none of it. A chat answer does not show it.
 - Claude Code can send its reasoning as empty text. Add `--thinking-display summarized` to
   `args` to get the text of it.
+- A model call is sent with its model and tokens. `claude-stream-json`, `opencode-json`,
+  `pi-json` and `mastracode-jsonl` carry model calls. `opencode-json` names no model, so the
+  instance cannot price its calls.
+- Claude Code reports its model calls only with `--include-partial-messages`. The `claude`
+  preset sets it.
+- The instance counts the model calls in AI usage only while its god mode setting Count
+  external agents is on.
+- The runner stamps each event with the time it read the event from the command's output. A
+  step keeps that time when it reaches the instance in a later batch.
 - With `codex-jsonl`, the run shows an **Open in Codex** link. The link opens the session
   only where that session is: in the Codex app of the viewer, or on a connected host. The
   link does not copy the session.
-- The instance keeps up to 2,000 events or 1 MB for each attempt, and marks a transcript
-  that it cut. The cut does not change the result of the run.
+- The instance keeps up to 2,000 events or 1 MB for each attempt, and marks the steps of an
+  attempt that it cut. The cut does not change the result of the run, and up to 5,000 model
+  calls past it still count in AI usage.
 - The arguments and the result of a tool call are each kept up to 32,000 characters. A
   longer one keeps its start and its end.
 - If the last upload fails with a network or server error, or the instance cannot read the
   batch, the runner tries it one more time. Then it reports the result of the command, even
-  with an incomplete transcript. An older instance cannot read a batch during an upgrade
-  that is still rolling out. Any other refusal fails the run.
+  with incomplete steps. An older instance cannot read a batch during an upgrade that is
+  still rolling out. Any other refusal fails the run.
 
 ### Stopping a run
 

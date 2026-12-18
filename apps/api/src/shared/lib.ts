@@ -86,16 +86,20 @@ export function likePattern(term: string): string {
   return `%${escapeLike(term)}%`;
 }
 
-// Postgres holds no NUL character, in text (22021) or in jsonb (22P05). A runner forwards
-// what its command printed, and a NUL from a binary file or a terminal would fail the
-// write on every retry of the batch. Each one becomes U+FFFD, in any string or object
-// key at any depth.
-export function withoutNul<T>(value: T): T {
-  if (typeof value === 'string') return value.replaceAll('\u0000', '\uFFFD') as T;
-  if (Array.isArray(value)) return value.map(withoutNul) as T;
+// Postgres holds no NUL character, in text (22021) or in jsonb (22P05), and jsonb holds no
+// half of a UTF-16 surrogate pair. A runner forwards what its command printed, and a model
+// or a tool returns what it likes: either would fail the write on every retry of the batch.
+// Each one becomes U+FFFD, in any string or object key at any depth.
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+
+export function storable<T>(value: T): T {
+  if (typeof value === 'string') {
+    return value.replaceAll('\u0000', '\uFFFD').replace(LONE_SURROGATE, '\uFFFD') as T;
+  }
+  if (Array.isArray(value)) return value.map(storable) as T;
   if (value && typeof value === 'object') {
     return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [withoutNul(key), withoutNul(item)]),
+      Object.entries(value).map(([key, item]) => [storable(key), storable(item)]),
     ) as T;
   }
   return value;

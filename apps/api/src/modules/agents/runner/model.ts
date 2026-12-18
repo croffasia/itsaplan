@@ -16,6 +16,11 @@ export const RunnerRunResponse = t.Object({
       'Always true. The server accepts THINKING_TEXT_MESSAGE_* events in the run transcript; ' +
       'an older one omits the field and refuses the whole batch that holds one.',
   }),
+  usageEvents: t.Boolean({
+    description:
+      'Always true. The server accepts the CUSTOM `usage` event, one per model call with its ' +
+      'model and tokens, which prices the run; an older one refuses the whole batch that holds one.',
+  }),
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),
   sessionId: t.Nullable(
@@ -63,17 +68,3 @@ const canceled = t.Boolean({
 });
 export const RunAckResponse = t.Object({ canceled });
 export const RunEventsAck = t.Object({ nextOffset: t.Number(), truncated: t.Boolean(), canceled });
-
-export const externalTraceQuery = t.Object({
-  attempt: t.Optional(t.Numeric({ minimum: 1, multipleOf: 1 })),
-});
-export const ExternalTraceResponse = t.Nullable(
-  t.Object({
-    attempt: t.Number(),
-    previousAttempt: t.Nullable(t.Number()),
-    sessionId: t.Nullable(t.String()),
-    sessionUrl: t.Nullable(t.String()),
-    truncated: t.Boolean(),
-    events: t.Array(t.Object({ event: AgUiEvent, receivedAt: t.String() })),
-  }),
-);

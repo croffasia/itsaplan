@@ -104,12 +104,12 @@ export interface RunsInFlight {
 export const getRunsInFlight = (api: string) =>
   request<RunsInFlight>(`${api}/agent-runs/in-flight`);
 
-// An internal run's trace, read by the run alone: it opens a run on no issue, and lets
-// whoever runs the team read one without a role in the project. `attempt` picks a recorded
-// attempt, oldest 1; the latest without it.
-export const getInternalRunTrace = (runId: number, attempt?: number) =>
+// A run's trace, of an internal or an external agent, read by the run alone: it opens a run
+// on no issue, and lets whoever runs the team read one without a role in the project.
+// `attempt` picks a recorded attempt, oldest 1; the latest without it.
+export const getRunTrace = (runId: number, attempt?: number) =>
   request<IssueAgentRunTrace | null>(
-    `/agent-runs/${runId}/internal-trace${attempt == null ? '' : `?attempt=${attempt}`}`,
+    `/agent-runs/${runId}/trace${attempt == null ? '' : `?attempt=${attempt}`}`,
   );
 
 // Stops a run that waits or works; 409 once it ended.

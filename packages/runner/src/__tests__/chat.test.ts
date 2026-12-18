@@ -6,6 +6,7 @@ import type { RunnerConfig } from '../config';
 
 const message: ChatMessage = {
   id: 7,
+  attempts: 2,
   threadId: 't',
   prompt: '',
   systemPrompt: '',
@@ -50,6 +51,7 @@ it('sends an answer of more than 200 events in requests the server accepts', asy
     if (!String(input).endsWith('/events')) return Response.json({});
     sizes.push(body.events.length);
     if (body.events.length > 200) return new Response('Too many events', { status: 422 });
+    expect(body).toMatchObject({ attempt: 2, offset: stored.length });
     stored.push(...body.events);
     return Response.json({ canceled: false });
   }) as typeof fetch;
@@ -59,6 +61,35 @@ it('sends an answer of more than 200 events in requests the server accepts', asy
     expect(Math.max(...sizes)).toBeLessThanOrEqual(200);
     expect(stored.filter((e) => e.type === 'TOOL_CALL_START')).toHaveLength(100);
     expect(stored[0].type).toBe('RUN_STARTED');
+    expect(stored[stored.length - 1].type).toBe('RUN_FINISHED');
+    expect(results).toEqual([expect.objectContaining({ attempt: 2, status: 'success' })]);
+  } finally {
+    globalThis.fetch = original;
+  }
+}, 15_000);
+
+it('sends the last events of an answer again when a replica could not read them', async () => {
+  const original = globalThis.fetch;
+  const stored: AgUiEvent[] = [];
+  const results: Record<string, unknown>[] = [];
+  let refused = false;
+  // An older replica refuses a batch it cannot read, such as one with a model call.
+  globalThis.fetch = (async (input, init) => {
+    const body = JSON.parse(String(init?.body));
+    if (String(input).endsWith('/result')) results.push(body);
+    if (!String(input).endsWith('/events')) return Response.json({});
+    const last = body.events.some((event: AgUiEvent) => event.type === 'RUN_FINISHED');
+    if (last && !refused) {
+      refused = true;
+      return new Response('Unknown event', { status: 400 });
+    }
+    stored.push(...body.events);
+    return Response.json({ canceled: false });
+  }) as typeof fetch;
+  const config = toolCallsConfig(1);
+  try {
+    await answer(config, new Client(config), message, new AbortController());
+    expect(refused).toBe(true);
     expect(stored[stored.length - 1].type).toBe('RUN_FINISHED');
     expect(results).toEqual([expect.objectContaining({ status: 'success' })]);
   } finally {

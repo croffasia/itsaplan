@@ -432,6 +432,8 @@ export interface AgentSettings {
   maxConcurrentRuns: number;
   // Characters of an agent's answer that are saved. 0 sets no limit.
   maxAnswerChars: number;
+  // Whether external agents' model calls count in AI usage and AI budgets.
+  countExternalAgents: boolean;
 }
 
 export const getInstanceAgentSettings = () => request<AgentSettings>('/god/agent-settings');

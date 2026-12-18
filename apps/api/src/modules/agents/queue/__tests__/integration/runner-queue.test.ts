@@ -282,9 +282,6 @@ describe('runner queue', () => {
     expect((await member['agent-runs']({ runId: mine.id }).trace.get()).status).not.toBe(403);
     expect((await member['agent-runs']({ runId: theirs.id }).trace.get()).status).toBe(403);
     expect((await member['agent-runs']({ runId: theirs.id }).get()).status).toBe(200);
-    const issueRuns = member.issues({ issueId: issue.id })['agent-runs'];
-    expect((await issueRuns({ runId: mine.id }).trace.get()).status).toBe(200);
-    expect((await issueRuns({ runId: theirs.id }).trace.get()).status).toBe(403);
 
     await api.projects({ projectKey: 'RUN' }).members({ userId: memberId }).delete();
     const afterLeaving = (await teamRuns.initiators.options.get()).data!;

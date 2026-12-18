@@ -155,58 +155,72 @@ export const TOOL_TEXT_LIMIT = 32_000;
 // The longest error accepted in a RUN_ERROR event and kept for a failed run or answer.
 export const ERROR_LIMIT = 2000;
 
+// AG-UI's own field: when the runner made the event, in milliseconds on its clock. The
+// runner sends events in batches, and the stamps keep the steps of one batch apart.
+const stamp = { timestamp: t.Optional(t.Number({ minimum: 0 })) };
+
 const RunStartedEvent = t.Object({
+  ...stamp,
   type: t.Literal('RUN_STARTED'),
   threadId: t.Optional(t.String()),
   runId: t.Optional(t.String()),
 });
 
 const RunFinishedEvent = t.Object({
+  ...stamp,
   type: t.Literal('RUN_FINISHED'),
   threadId: t.Optional(t.String()),
   runId: t.Optional(t.String()),
 });
 
 const RunErrorEvent = t.Object({
+  ...stamp,
   type: t.Literal('RUN_ERROR'),
   message: t.String({ maxLength: ERROR_LIMIT }),
   code: t.Optional(t.String({ maxLength: 200 })),
 });
 
 const TextMessageStartEvent = t.Object({
+  ...stamp,
   type: t.Literal('TEXT_MESSAGE_START'),
   messageId: t.String({ maxLength: 200 }),
   role: t.Literal('assistant'),
 });
 
 const TextMessageContentEvent = t.Object({
+  ...stamp,
   type: t.Literal('TEXT_MESSAGE_CONTENT'),
   messageId: t.String({ maxLength: 200 }),
   delta: t.String({ maxLength: DELTA_LIMIT }),
 });
 
 const TextMessageEndEvent = t.Object({
+  ...stamp,
   type: t.Literal('TEXT_MESSAGE_END'),
   messageId: t.String({ maxLength: 200 }),
 });
 
 const ThinkingTextMessageStartEvent = t.Object({
+  ...stamp,
   type: t.Literal('THINKING_TEXT_MESSAGE_START'),
   messageId: t.String({ maxLength: 200 }),
 });
 
 const ThinkingTextMessageContentEvent = t.Object({
+  ...stamp,
   type: t.Literal('THINKING_TEXT_MESSAGE_CONTENT'),
   messageId: t.String({ maxLength: 200 }),
   delta: t.String({ maxLength: DELTA_LIMIT }),
 });
 
 const ThinkingTextMessageEndEvent = t.Object({
+  ...stamp,
   type: t.Literal('THINKING_TEXT_MESSAGE_END'),
   messageId: t.String({ maxLength: 200 }),
 });
 
 const ToolCallStartEvent = t.Object({
+  ...stamp,
   type: t.Literal('TOOL_CALL_START'),
   toolCallId: t.String({ maxLength: 200 }),
   toolCallName: t.String({ maxLength: 200 }),
@@ -214,22 +228,44 @@ const ToolCallStartEvent = t.Object({
 });
 
 const ToolCallArgsEvent = t.Object({
+  ...stamp,
   type: t.Literal('TOOL_CALL_ARGS'),
   toolCallId: t.String({ maxLength: 200 }),
   delta: t.String({ maxLength: TOOL_TEXT_LIMIT }),
 });
 
 const ToolCallEndEvent = t.Object({
+  ...stamp,
   type: t.Literal('TOOL_CALL_END'),
   toolCallId: t.String({ maxLength: 200 }),
 });
 
 const ToolCallResultEvent = t.Object({
+  ...stamp,
   type: t.Literal('TOOL_CALL_RESULT'),
   messageId: t.String({ maxLength: 200 }),
   toolCallId: t.String({ maxLength: 200 }),
   content: t.String({ maxLength: TOOL_TEXT_LIMIT }),
   role: t.Optional(t.Literal('tool')),
+});
+
+// The tokens one model call read and wrote, which a runner reports so the call is priced
+// like an internal agent's. inputTokens includes the tokens read from cache, as Mastra counts
+// them. The model is the provider's id for it and the provider a models.dev id, which is how
+// the price table names them; either is left out where the command does not report it.
+const tokenCount = t.Integer({ minimum: 0, maximum: 1_000_000_000 });
+const CustomUsageEvent = t.Object({
+  ...stamp,
+  type: t.Literal('CUSTOM'),
+  name: t.Literal('usage'),
+  value: t.Object({
+    provider: t.Optional(t.String({ minLength: 1, maxLength: 200 })),
+    model: t.Optional(t.String({ minLength: 1, maxLength: 200 })),
+    inputTokens: tokenCount,
+    outputTokens: tokenCount,
+    cacheReadTokens: t.Optional(tokenCount),
+    cacheWriteTokens: t.Optional(tokenCount),
+  }),
 });
 
 export const AgUiEvent = t.Union([
@@ -246,6 +282,7 @@ export const AgUiEvent = t.Union([
   ToolCallArgsEvent,
   ToolCallEndEvent,
   ToolCallResultEvent,
+  CustomUsageEvent,
 ]);
 
 export type AgUiEventBody = typeof AgUiEvent.static;

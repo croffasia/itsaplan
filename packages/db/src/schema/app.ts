@@ -1002,6 +1002,84 @@ export const agentRunTrace = pgTable(
   (t) => [primaryKey({ columns: [t.runId, t.attempt] })],
 );
 
+// One traced piece of agent work: an attempt of a queued run, or one chat answer. What it
+// did is in agent_trace_span, under its root span. The agent, project, run, issue and
+// schedule carry no foreign key: the trace of a deleted one stays until the trace retention
+// deletes it, so the Usage figures of a past period do not change.
+export const agentTrace = pgTable(
+  'agent_trace',
+  {
+    id: text('id').primaryKey(),
+    teamId: integer('team_id')
+      .notNull()
+      .references(() => team.id, { onDelete: 'cascade' }),
+    agentId: integer('agent_id').notNull(),
+    // Null for a chat across projects.
+    projectId: integer('project_id'),
+    // What Usage splits the cost between: the one project, or the projects the tool calls
+    // of a chat across projects worked in.
+    projectIds: integer('project_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::int[]`),
+    // Null for a chat answer.
+    runId: integer('run_id'),
+    trigger: text('trigger'),
+    issueId: integer('issue_id'),
+    scheduleId: integer('schedule_id'),
+    // The member of a chat answer, the only person who reads its trace.
+    userId: text('user_id'),
+    // The person a queued run was for, kept when the run is deleted with its issue: Usage
+    // and the budgets of a person count it.
+    requestedByUserId: text('requested_by_user_id'),
+    // Whether Usage and budgets count it. An external agent's work counts only while the
+    // instance setting says so, as it stood when the work started.
+    counted: boolean('counted').notNull().default(true),
+    // An external agent's attempt: the coding agent session it worked in, and whether its
+    // runner reported more events than the transcript keeps.
+    sessionId: text('session_id'),
+    truncated: boolean('truncated').notNull().default(false),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index('agent_trace_team_started_idx').on(t.teamId, t.startedAt),
+    index('agent_trace_agent_started_idx').on(t.agentId, t.startedAt),
+    index('agent_trace_run_idx')
+      .on(t.runId)
+      .where(sql`${t.runId} IS NOT NULL`),
+    index('agent_trace_started_idx').on(t.startedAt),
+  ],
+);
+
+// One step of a trace: the work itself (the root, with no parent), a model call, a tool
+// call, a piece of text or reasoning. Only a `model_inference` span fills the model and
+// token columns, which Usage and budgets sum.
+export const agentTraceSpan = pgTable(
+  'agent_trace_span',
+  {
+    traceId: text('trace_id')
+      .notNull()
+      .references(() => agentTrace.id, { onDelete: 'cascade' }),
+    spanId: text('span_id').notNull(),
+    parentSpanId: text('parent_span_id'),
+    type: text('type').notNull(),
+    name: text('name').notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    input: jsonb('input'),
+    output: jsonb('output'),
+    error: jsonb('error'),
+    attributes: jsonb('attributes'),
+    provider: text('provider'),
+    model: text('model'),
+    inputTokens: integer('input_tokens'),
+    outputTokens: integer('output_tokens'),
+    cacheReadTokens: integer('cache_read_tokens'),
+    cacheWriteTokens: integer('cache_write_tokens'),
+  },
+  (t) => [primaryKey({ columns: [t.traceId, t.spanId] })],
+);
+
 // A conversation between one member and one external agent. The internal agents'
 // threads are held by Mastra's own store; an external agent is driven by a runner on
 // its operator's machine, which has no memory of its own, so the conversation lives

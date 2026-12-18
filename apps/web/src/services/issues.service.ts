@@ -28,7 +28,6 @@ import {
   type SubtaskDisposition,
   getIssue,
   listIssueAgentRuns,
-  getIssueAgentRunTrace,
   listIssueCycles,
   getIssueBySeq,
   searchIssues,
@@ -629,12 +628,5 @@ export function useIssueAgentRunsQuery(issueId: number, enabled: boolean) {
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
-  });
-}
-
-export function useIssueAgentRunTraceQuery(issueId: number, runId: number, traceId?: string) {
-  return useQuery({
-    queryKey: qk.issueAgentRunTrace(issueId, runId, traceId),
-    queryFn: () => getIssueAgentRunTrace(issueId, runId, traceId),
   });
 }

@@ -602,16 +602,20 @@ export interface IssueAgentRunTrace {
   // This attempt's place among the recorded ones (oldest 1), and how many there are.
   attempt: number;
   attempts: number;
-  trace: { traceId: string; status: string; startedAt: string; endedAt: string | null };
+  trace: {
+    traceId: string;
+    status: string;
+    startedAt: string;
+    endedAt: string | null;
+    // A codex:// link to the session an external agent's attempt worked in.
+    sessionUrl: string | null;
+    // Whether an external agent's runner reported more than the trace keeps.
+    truncated: boolean;
+  };
   spans: IssueAgentTraceSpan[];
 }
 
 export const listIssueAgentRuns = (issueId: number, before?: number) =>
   request<{ items: IssueAgentRun[]; nextCursor: number | null }>(
     `/issues/${issueId}/agent-runs${before == null ? '' : `?before=${before}`}`,
-  );
-
-export const getIssueAgentRunTrace = (issueId: number, runId: number, traceId?: string) =>
-  request<IssueAgentRunTrace | null>(
-    `/issues/${issueId}/agent-runs/${runId}/trace${traceId == null ? '' : `?traceId=${encodeURIComponent(traceId)}`}`,
   );

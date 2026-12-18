@@ -211,6 +211,8 @@
     "keyRequestsPerMinuteHintCapped": "هر کلید در دقیقه چند درخواست می‌تواند بفرستد، با فراخوانی ابزارهای MCP، حداکثر {max}. هر نمونهٔ API جداگانه می‌شمارد. با ۰ سقف همان {max} است.",
     "keyRequestsPerMinuteInvalid": "یک عدد صحیح از ۰ تا {max} وارد کنید.",
     "agents": "ایجنت‌ها",
+    "countExternalAgents": "پیگیری هزینهٔ عامل‌های خارجی",
+    "countExternalAgentsHint": "فراخوانی‌های مدلی را که عامل‌های خارجی گزارش می‌کنند به مصرف AI و بودجه‌های AI اضافه می‌کند.",
     "agentsSaved": "تنظیمات ایجنت ذخیره شد",
     "embedding": "جاسازی",
     "embedSites": "سایت‌های مورد اعتماد",

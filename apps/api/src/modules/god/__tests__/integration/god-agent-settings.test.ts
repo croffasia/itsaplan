@@ -79,7 +79,17 @@ describe('god agent settings', () => {
       maxRunSeconds: 900,
       maxConcurrentRuns: 5,
       maxAnswerChars: 200_000,
+      countExternalAgents: false,
     });
+  });
+
+  it('counts external agents only once switched on', async () => {
+    const { god } = await setup();
+
+    expect((await god.api.god['agent-settings'].get()).data?.countExternalAgents).toBe(false);
+    const res = await god.api.god['agent-settings'].put({ countExternalAgents: true });
+    expect(res.data?.countExternalAgents).toBe(true);
+    expect((await god.api.god['agent-settings'].get()).data?.countExternalAgents).toBe(true);
   });
 
   it('refuses a run time maximum under 10 seconds or over an hour', async () => {

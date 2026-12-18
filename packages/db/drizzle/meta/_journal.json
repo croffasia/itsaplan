@@ -1765,6 +1765,27 @@
       "when": 1797520206967,
       "tag": "0251_home_dashboards",
       "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1797591504802,
+      "tag": "0252_agent_traces",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1797607985481,
+      "tag": "0253_external_agent_traces",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1797619828997,
+      "tag": "0254_agent_trace_requester",
+      "breakpoints": true
     }
   ]
 }

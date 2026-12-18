@@ -6,7 +6,7 @@ import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { processAgentRuns } from '../../run-poller';
-import { setRunRefusal, type InternalWork } from '../../run-refusal';
+import { setRunRefusal, type AgentWork } from '../../run-refusal';
 import { streamAgent, type AgentRunEvent } from '../../runtime';
 
 // The agent has no model credential, so work let through fails on the model rather than
@@ -35,7 +35,7 @@ describe('agent run refusal', () => {
   it('fails a refused mention run with the reason, before it starts', async () => {
     const { owner, asOwner, project, agent, issue } = await setup();
     await asOwner.issues({ issueId: issue.id }).comments.post({ body: `please review @bot` });
-    const asked: InternalWork[] = [];
+    const asked: AgentWork[] = [];
     setRunRefusal(async (work) => {
       asked.push(work);
       return REASON;
@@ -68,7 +68,7 @@ describe('agent run refusal', () => {
 
   it('answers a refused chat with the reason', async () => {
     const { owner, project, agent } = await setup();
-    const asked: InternalWork[] = [];
+    const asked: AgentWork[] = [];
     setRunRefusal(async (work) => {
       asked.push(work);
       return REASON;
@@ -91,7 +91,7 @@ describe('agent run refusal', () => {
   // while the task waited in the queue still stops it.
   it('asks about a queued API task again when it starts, for whoever sent it', async () => {
     const { owner, asOwner, project, agent } = await setup();
-    const asked: InternalWork[] = [];
+    const asked: AgentWork[] = [];
     setRunRefusal(async (work) => {
       asked.push(work);
       return asked.length > 1 ? REASON : null;
@@ -116,7 +116,7 @@ describe('agent run refusal', () => {
 
   it('refuses an API task with the reason, without queueing it', async () => {
     const { owner, asOwner, project, agent } = await setup();
-    const asked: InternalWork[] = [];
+    const asked: AgentWork[] = [];
     setRunRefusal(async (work) => {
       asked.push(work);
       return REASON;

@@ -368,7 +368,11 @@ async function prepareRun(
         teamId: row.teamId,
         ...(projectId != null ? { projectId } : {}),
         ...(opts.runId != null
-          ? { runId: opts.runId, trigger: opts.trigger }
+          ? {
+              runId: opts.runId,
+              trigger: opts.trigger,
+              ...(opts.initiatorUserId ? { requestedByUserId: opts.initiatorUserId } : {}),
+            }
           : { userId: opts.callerUserId }),
         ...(opts.issueId != null ? { issueId: opts.issueId } : {}),
         ...(opts.scheduleId != null ? { scheduleId: opts.scheduleId } : {}),

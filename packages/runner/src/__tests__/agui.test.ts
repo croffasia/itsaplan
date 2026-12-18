@@ -40,6 +40,19 @@ describe('answer stream', () => {
     expect(text(sink.events)).toBe('Two things are left.');
   });
 
+  it('stamps every event with the time it was made', async () => {
+    const sink = collect();
+    const before = Date.now();
+    const stream = new AnswerStream('text', 'chat:1:u:x', '7', sink.send);
+    stream.write('Done.');
+    await stream.finish();
+
+    for (const event of sink.events) {
+      expect(event.timestamp).toBeGreaterThanOrEqual(before);
+      expect(event.timestamp).toBeLessThanOrEqual(Date.now());
+    }
+  });
+
   it('splits long text into events without splitting a surrogate pair', async () => {
     const sink = collect();
     const stream = new AnswerStream('text', 'chat:1:u:x', '7', sink.send);
@@ -502,7 +515,7 @@ describe('answer stream', () => {
 
   it('reports the reasoning of a pi stream as steps, never as the answer', async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, { thinking: true });
 
     stream.write(
       [
@@ -544,7 +557,9 @@ describe('answer stream', () => {
 
   it("reads Claude's thinking deltas as steps of their own", async () => {
     const sink = collect();
-    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send, true);
+    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send, {
+      thinking: true,
+    });
 
     stream.write(
       [
@@ -579,7 +594,7 @@ describe('answer stream', () => {
 
   it('closes a reasoning step when a run ends before producing an answer', async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, { thinking: true });
     stream.write(
       JSON.stringify({
         type: 'message_update',
@@ -600,7 +615,7 @@ describe('answer stream', () => {
 
   it('keeps text said before the reasoning ahead of it when no flush came between', async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, { thinking: true });
     stream.write(
       [
         JSON.stringify({
@@ -630,7 +645,7 @@ describe('answer stream', () => {
 
   it('reads a pi reasoning summary that arrives only with thinking_end', async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, { thinking: true });
     stream.write(
       [
         JSON.stringify({
@@ -658,7 +673,7 @@ describe('answer stream', () => {
 
   it('does not repeat pi reasoning whose block text interrupted before thinking_end', async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, { thinking: true });
     const update = (event: object) =>
       JSON.stringify({ type: 'message_update', assistantMessageEvent: event });
     stream.write(
@@ -679,7 +694,7 @@ describe('answer stream', () => {
 
   it("reads pi's summary when only a part separator came as a delta", async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, true);
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, { thinking: true });
     const update = (event: object) =>
       JSON.stringify({ type: 'message_update', assistantMessageEvent: event });
     stream.write(
@@ -699,7 +714,9 @@ describe('answer stream', () => {
 
   it('reads Claude reasoning of a later call that streamed no deltas', async () => {
     const sink = collect();
-    const stream = new AnswerStream('claude-stream-json', 'run-1', '1', sink.send, true);
+    const stream = new AnswerStream('claude-stream-json', 'run-1', '1', sink.send, {
+      thinking: true,
+    });
     const partial = (event: object) => JSON.stringify({ type: 'stream_event', event });
     const assistant = (thinking: string) =>
       JSON.stringify({ type: 'assistant', message: { content: [{ type: 'thinking', thinking }] } });
@@ -751,7 +768,9 @@ describe('answer stream', () => {
 
   it("reports Claude's reasoning once when the assistant message repeats it", async () => {
     const sink = collect();
-    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send, true);
+    const stream = new AnswerStream('claude-stream-json', 'chat:1:u:x', '7', sink.send, {
+      thinking: true,
+    });
     // Claude Code sends the thinking block as an assistant message before the text starts.
     stream.write(
       [
@@ -783,7 +802,7 @@ describe('answer stream', () => {
 
   it('splits long reasoning without splitting a surrogate pair', async () => {
     const sink = collect();
-    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, true);
+    const stream = new AnswerStream('pi-json', 'chat:1:u:x', '7', sink.send, { thinking: true });
     const thought = `${'a'.repeat(11_999)}😀${'b'.repeat(100)}`;
     stream.write(
       `${JSON.stringify({
@@ -1236,5 +1255,272 @@ describe('usage of a run', () => {
     reader.write('Done.\n');
     reader.end();
     expect(reader.value()).toBeUndefined();
+  });
+});
+
+describe('model calls', () => {
+  const calls = (events: AgUiEvent[]) =>
+    events.flatMap((event) => (event.type === 'CUSTOM' ? [event.value] : []));
+  const lines = (...values: object[]) =>
+    values.map((value) => `${JSON.stringify(value)}\n`).join('');
+
+  it('reports each Claude call once it stops, with its model and the cache it read', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'run-1', '1', sink.send, {
+      usage: true,
+    });
+    const event = (body: object) => ({ type: 'stream_event', event: body });
+    stream.write(
+      lines(
+        event({
+          type: 'message_start',
+          message: {
+            model: 'claude-sonnet-4-5-20250929',
+            usage: {
+              input_tokens: 10,
+              cache_read_input_tokens: 900,
+              cache_creation_input_tokens: 90,
+              output_tokens: 1,
+            },
+          },
+        }),
+        event({ type: 'content_block_delta', delta: { type: 'text_delta', text: 'Done.' } }),
+        event({ type: 'message_delta', usage: { output_tokens: 42 } }),
+        event({ type: 'message_stop' }),
+      ),
+    );
+    await stream.finish();
+
+    expect(calls(sink.events)).toEqual([
+      {
+        provider: 'anthropic',
+        model: 'claude-sonnet-4-5-20250929',
+        inputTokens: 1000,
+        outputTokens: 42,
+        cacheReadTokens: 900,
+        cacheWriteTokens: 90,
+      },
+    ]);
+    // The text the call wrote goes out ahead of it.
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'TEXT_MESSAGE_START',
+      'TEXT_MESSAGE_CONTENT',
+      'CUSTOM',
+      'TEXT_MESSAGE_END',
+      'RUN_FINISHED',
+    ]);
+  });
+
+  it('reports a pi call from the assistant message it ends on, and not from its repeats', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, { usage: true });
+    const message = {
+      role: 'assistant',
+      provider: 'openai',
+      model: 'gpt-5',
+      content: [],
+      usage: { input: 100, output: 20, cacheRead: 400, cacheWrite: 0 },
+    };
+    stream.write(
+      lines(
+        { type: 'message_end', message: { role: 'user', content: [] } },
+        { type: 'message_end', message },
+        { type: 'turn_end', message },
+        { type: 'agent_end', messages: [message] },
+      ),
+    );
+    await stream.finish();
+
+    expect(calls(sink.events)).toEqual([
+      {
+        provider: 'openai',
+        model: 'gpt-5',
+        inputTokens: 500,
+        outputTokens: 20,
+        cacheReadTokens: 400,
+        cacheWriteTokens: 0,
+      },
+    ]);
+  });
+
+  it('opens the tools a pi call asked for before the counts of that call', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, { usage: true });
+    const message = {
+      role: 'assistant',
+      provider: 'openai',
+      model: 'gpt-5',
+      content: [{ type: 'toolCall', id: 'call-1', name: 'read', arguments: { path: 'a.md' } }],
+      usage: { input: 10, output: 2 },
+    };
+    stream.write(
+      lines(
+        { type: 'message_end', message },
+        { type: 'tool_execution_start', toolCallId: 'call-1', toolName: 'read', args: {} },
+        { type: 'tool_execution_end', toolCallId: 'call-1', result: 'text' },
+      ),
+    );
+    await stream.finish();
+
+    expect(types(sink.events)).toEqual([
+      'RUN_STARTED',
+      'TOOL_CALL_START',
+      'TOOL_CALL_ARGS',
+      'TOOL_CALL_END',
+      'CUSTOM',
+      'TOOL_CALL_RESULT',
+      'RUN_FINISHED',
+    ]);
+    expect(sink.events.find((e) => e.type === 'TOOL_CALL_ARGS')).toMatchObject({
+      delta: '{"path":"a.md"}',
+    });
+  });
+
+  it('reports each Claude Code subagent call once, apart from the main conversation', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'run-1', '1', sink.send, {
+      usage: true,
+    });
+    const usage = {
+      input_tokens: 4,
+      cache_read_input_tokens: 50,
+      cache_creation_input_tokens: 6,
+      output_tokens: 8,
+    };
+    const subagent = (content: object[]) => ({
+      type: 'assistant',
+      parent_tool_use_id: 'task-1',
+      message: { id: 'msg-sub', model: 'claude-haiku-5-5', usage, content },
+    });
+    stream.write(
+      lines(
+        subagent([{ type: 'thinking', thinking: 'Plan' }]),
+        subagent([{ type: 'tool_use', id: 'tool-1', name: 'Read', input: {} }]),
+        { type: 'user', parent_tool_use_id: 'task-1', message: { content: [] } },
+      ),
+    );
+    await stream.finish();
+
+    expect(calls(sink.events)).toEqual([
+      {
+        provider: 'anthropic',
+        model: 'claude-haiku-5-5',
+        inputTokens: 60,
+        outputTokens: 8,
+        cacheReadTokens: 50,
+        cacheWriteTokens: 6,
+      },
+    ]);
+    expect(stream.contextUsage()).toBeUndefined();
+  });
+
+  it('reports each opencode step, and a Mastra Code step with the model it changed to', async () => {
+    const opencode = collect();
+    const steps = new AnswerStream('opencode-json', 'run-1', '1', opencode.send, { usage: true });
+    steps.write(
+      lines({
+        type: 'step_finish',
+        part: {
+          type: 'step-finish',
+          tokens: { input: 10, output: 5, reasoning: 3, cache: { read: 80, write: 10 } },
+        },
+      }),
+    );
+    await steps.finish();
+    expect(calls(opencode.events)).toEqual([
+      { inputTokens: 100, outputTokens: 8, cacheReadTokens: 80, cacheWriteTokens: 10 },
+    ]);
+
+    const mastra = collect();
+    const stream = new AnswerStream('mastracode-jsonl', 'run-1', '1', mastra.send, {
+      usage: true,
+    });
+    stream.write(
+      lines(
+        { type: 'model_changed', modelId: 'anthropic/claude-sonnet-4-5' },
+        {
+          type: 'usage_update',
+          usage: { promptTokens: 300, completionTokens: 7, cachedInputTokens: 200 },
+        },
+      ),
+    );
+    await stream.finish();
+    expect(calls(mastra.events)).toEqual([
+      {
+        provider: 'anthropic',
+        model: 'claude-sonnet-4-5',
+        inputTokens: 300,
+        outputTokens: 7,
+        cacheReadTokens: 200,
+        cacheWriteTokens: 0,
+      },
+    ]);
+  });
+
+  it('names the model of a Mastra Code call on a resumed thread from its assistant message', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('mastracode-jsonl', 'run-1', '1', sink.send, { usage: true });
+    stream.write(
+      lines(
+        {
+          type: 'message_start',
+          message: {
+            id: 'm1',
+            role: 'assistant',
+            content: { metadata: { modelId: 'gpt-5', provider: 'openai' } },
+          },
+        },
+        { type: 'usage_update', usage: { promptTokens: 30, completionTokens: 2 } },
+      ),
+    );
+    await stream.finish();
+    expect(calls(sink.events)).toEqual([
+      {
+        provider: 'openai',
+        model: 'gpt-5',
+        inputTokens: 30,
+        outputTokens: 2,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      },
+    ]);
+  });
+
+  it('sends no model calls to a server that does not accept them', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('opencode-json', 'run-1', '1', sink.send);
+    stream.write(
+      lines({
+        type: 'step_finish',
+        part: { type: 'step-finish', tokens: { input: 1, output: 1 } },
+      }),
+    );
+    await stream.finish();
+    expect(calls(sink.events)).toEqual([]);
+    expect(stream.contextUsage()).toEqual({ inputTokens: 1, outputTokens: 1 });
+  });
+
+  it('reports no calls for a Codex turn, whose total spans the whole session', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('codex-jsonl', 'run-1', '1', sink.send, { usage: true });
+    stream.write(lines({ type: 'turn.completed', usage: { input_tokens: 9, output_tokens: 1 } }));
+    await stream.finish();
+    expect(calls(sink.events)).toEqual([]);
+  });
+
+  it('leaves out a model name longer than the server takes', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'run-1', '1', sink.send, { usage: true });
+    stream.write(
+      lines({
+        type: 'message_end',
+        message: { role: 'assistant', model: 'm'.repeat(201), usage: { input: 1, output: 1 } },
+      }),
+    );
+    await stream.finish();
+    expect(calls(sink.events)).toEqual([
+      { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 },
+    ]);
   });
 });

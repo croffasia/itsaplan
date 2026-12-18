@@ -68,7 +68,7 @@ async function rollOver(): Promise<void> {
 
 async function pruneTraces(): Promise<void> {
   const deleted = await pruneAgentTraces();
-  if (deleted > 0) console.log(`[background] pruned ${deleted} agent trace spans`);
+  if (deleted > 0) console.log(`[background] pruned ${deleted} agent traces`);
 }
 
 // How soon a loop tries again when the job settings could not be read.

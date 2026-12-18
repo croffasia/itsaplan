@@ -211,6 +211,8 @@
     "keyRequestsPerMinuteHintCapped": "一个密钥每分钟可发送的请求数，包括 MCP 工具调用，最多 {max}。每个 API 副本分别计数。为 0 时上限为 {max}。",
     "keyRequestsPerMinuteInvalid": "请输入 0 到 {max} 之间的整数。",
     "agents": "代理",
+    "countExternalAgents": "跟踪外部代理费用",
+    "countExternalAgentsHint": "将外部代理报告的模型调用计入 AI 用量和 AI 预算。",
     "agentsSaved": "代理设置已保存",
     "embedding": "嵌入",
     "embedSites": "受信任的网站",

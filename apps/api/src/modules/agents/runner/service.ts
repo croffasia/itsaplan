@@ -1,5 +1,13 @@
-import { db, aiAgent, agentRun, getJobSettings, project, projectMember } from '@repo/db';
-import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  db,
+  aiAgent,
+  agentRun,
+  agentRunTrace,
+  getJobSettings,
+  project,
+  projectMember,
+} from '@repo/db';
+import { and, eq, isNotNull, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import { teamLockReason } from '#shared/workspace-locks';
 import { type ContextUsage } from '../chat-usage';
@@ -8,6 +16,7 @@ import {
   runTurn,
   loadRunThread,
   markRunExecuting,
+  markRunFailed,
   requesterColumns,
   runRetryDelayMs,
   scheduleRunRetry,
@@ -16,6 +25,8 @@ import { limitAnswer, limitError } from '../core/answer-limit';
 import { agentRunStarted, recordAgentRunFinished } from '../core/run-activity';
 import { emitRunsFinished } from '../core/run-finished';
 import { runAdmissionDelay } from '../core/run-admission';
+import { runRefusal } from '../core/run-refusal';
+import { closeAttempts, countsExternalWork } from './external-trace';
 import type { AgentKind } from '../core/service';
 import type { AgentRunTrigger } from '../model';
 import {
@@ -89,6 +100,7 @@ export async function getRunnerAgent(userId: string): Promise<RunnerAgent | null
 export interface RunnerRun {
   traceEvents: boolean;
   thinkingEvents: boolean;
+  usageEvents: boolean;
   id: number;
   trigger: AgentRunTrigger;
   // The task as the agent should read it: the trigger text framed with what started
@@ -109,7 +121,10 @@ export interface RunnerRun {
 
 // The claim's raw row, before framing. The extra people columns exist only to build
 // the prompts and are not handed to the runner.
-type ClaimedRow = Omit<RunnerRun, 'systemPrompt' | 'traceEvents' | 'thinkingEvents'> & {
+type ClaimedRow = Omit<
+  RunnerRun,
+  'systemPrompt' | 'traceEvents' | 'thinkingEvents' | 'usageEvents'
+> & {
   // The project the run works in, which is what its system prompt names.
   projectId: number;
   projectKey: string;
@@ -120,6 +135,7 @@ type ClaimedRow = Omit<RunnerRun, 'systemPrompt' | 'traceEvents' | 'thinkingEven
   assigneeUsername: string | null;
   requesterName: string | null;
   requesterUsername: string | null;
+  requesterUserId: string | null;
   sourceActivityId: number | null;
   documentId: number | null;
   sourceDocumentCommentId: string | null;
@@ -272,6 +288,26 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
     await deferRun(row.id, wait);
     return null;
   }
+  // While external work is counted, a spent budget refuses it as it refuses an internal
+  // agent's: before anything is recorded, and not retried. The run after it is handed out
+  // in its place, so a refused run does not hold up the others.
+  if (await countsExternalWork()) {
+    const refused = await runRefusal({
+      agentId,
+      teamId: agent.teamId,
+      projectId: row.projectId,
+      userId: row.requesterUserId,
+    });
+    if (refused) {
+      await markRunFailed(row.id, refused);
+      return takeNextRun(agent);
+    }
+  }
+  // The attempt before this one ran out of its lease without a result. It is closed once the
+  // claim stands: a deferred claim gives the attempt back to the runner that holds it.
+  await closeAttempts(
+    and(eq(agentRunTrace.runId, row.id), lt(agentRunTrace.attempt, row.attempts)),
+  );
   const forPrompt = {
     ...row,
     agentUserId: agent.userId,
@@ -281,6 +317,7 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
   const result = {
     traceEvents: true,
     thinkingEvents: true,
+    usageEvents: true,
     id: row.id,
     trigger: row.trigger,
     prompt: framePrompt(forPrompt),

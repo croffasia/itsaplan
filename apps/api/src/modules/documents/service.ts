@@ -44,7 +44,7 @@ import {
   isSafeDocumentImageSource,
   isSafeLinkHref,
 } from '@repo/editor';
-import { HttpError, iso, likePattern, shareLive, withoutNul } from '#shared/lib';
+import { HttpError, iso, likePattern, shareLive, storable } from '#shared/lib';
 import { documentMentionHandles, fanOutTextMentions } from './mentions';
 import {
   applyAccessToSubpages,
@@ -438,7 +438,7 @@ export async function listDocuments(
   options: { q?: string; archived?: boolean } = {},
 ): Promise<DocumentSummaryRow[]> {
   if (spaces.length === 0) return [];
-  const term = withoutNul(options.q?.trim());
+  const term = storable(options.q?.trim());
   const conditions = [
     inSpaces(spaces),
     documentVisibleTo(userId),

@@ -44,6 +44,7 @@ export default function GodGeneralPage() {
   return (
     <GodSettingsGate
       slug="general"
+      page
       data={
         ready
           ? { workspaces, invites, auth, defaults, agents, sharing, apiDocs, apiKeys, embed }

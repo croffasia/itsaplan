@@ -329,9 +329,9 @@ describe('agent runner queue', () => {
       events: [{ type: 'TOOL_CALL_END' as const, toolCallId: 'a' }],
     });
     expect(events.data).toMatchObject({ canceled: true });
-    expect((await asOwner['agent-runs']({ runId: run.id }).trace.get()).data!.events).toHaveLength(
-      1,
-    );
+    const trace = (await asOwner['agent-runs']({ runId: run.id }).trace.get()).data!;
+    expect(trace.trace.status).toBe('success');
+    expect(trace.spans.map((span) => span.type)).toEqual(['agent_run', 'tool_call']);
     // Another attempt of the run was not stopped: it is no longer the runner's.
     expect((await reports.heartbeat.post({ attempt: run.attempts + 1 })).status).toBe(404);
   });

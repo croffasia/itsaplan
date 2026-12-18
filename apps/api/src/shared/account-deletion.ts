@@ -1,6 +1,7 @@
 import { aiAgent, db, documentAsset, projectDocument, user, workspaceManager } from '@repo/db';
 import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
+import { stopAnswersOfAccount } from '#modules/agents/chat/answer-traces';
 import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
 import { deleteUnusedAvatars } from '#modules/avatars/service';
 import { notifyPendingJoinRequests } from '#modules/join-requests/service';
@@ -15,6 +16,7 @@ export async function deleteAccount(userId: string): Promise<boolean> {
     .where(eq(workspaceManager.userId, userId));
   // Before the account goes, so nothing it owned is left without an owner.
   await releaseWorkspaces(userId);
+  await stopAnswersOfAccount(userId);
   const result = await db.transaction(async (tx) => {
     const [account] = await tx
       .select({ image: user.image })

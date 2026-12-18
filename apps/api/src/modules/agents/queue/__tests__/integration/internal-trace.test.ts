@@ -6,7 +6,7 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { createRole } from '#tests/helpers/roles';
 import { addProjectMember } from '#tests/helpers/members';
-import { getStore } from '#modules/agents/core/runtime/store';
+import { recordSpans } from '#tests/helpers/traces';
 
 // The steps of an internal agent's run, read from the runner queue by the run alone, so
 // a run on no issue, such as a schedule's, opens as well.
@@ -31,27 +31,27 @@ async function setup() {
       ['agent-schedules']({ scheduleId: schedule.id })
       .run.post()
   ).data!.runId;
-  const metadata = { agentId: agent.id, runId, projectId: agent.projects[0].id };
-  const trace = (who = api) => who['agent-runs']({ runId })['internal-trace'];
+  const metadata = {
+    agentId: agent.id,
+    teamId: agent.teamId,
+    runId,
+    projectId: agent.projects[0].id,
+  };
+  const trace = (who = api) => who['agent-runs']({ runId }).trace;
   return { api, metadata, trace };
 }
 
 async function seedTrace(traceId: string, metadata: Record<string, unknown>, startedAt: Date) {
-  await getStore().init();
-  const store = (await getStore().getStore('observability'))!;
-  await store.createSpan({
-    span: {
-      traceId,
-      spanId: `${traceId}-root`,
-      name: 'Daily',
-      spanType: SpanType.AGENT_RUN,
-      isEvent: false,
-      startedAt,
-      endedAt: new Date(startedAt.getTime() + 100),
-      input: 'Daily work',
-      output: 'Done',
-      metadata,
-    },
+  await recordSpans({
+    traceId,
+    spanId: `${traceId}-root`,
+    name: 'Daily',
+    spanType: SpanType.AGENT_RUN,
+    startedAt,
+    endedAt: new Date(startedAt.getTime() + 100),
+    input: 'Daily work',
+    output: 'Done',
+    metadata,
   });
 }
 
@@ -120,6 +120,6 @@ describe('internal run trace', () => {
       200,
     );
     expect((await trace(await role('Read', { read: true })).get()).status).toBe(403);
-    expect((await api['agent-runs']({ runId: 999999 })['internal-trace'].get()).status).toBe(404);
+    expect((await api['agent-runs']({ runId: 999999 }).trace.get()).status).toBe(404);
   });
 });

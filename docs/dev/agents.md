@@ -99,14 +99,51 @@ An internal agent does not work through MCP, so the MCP switches do not apply to
 
 ## Traces
 
-The api writes a trace for each attempt of an internal agent's run and for each answer in its chat.
-The trace holds each model call and tool call, with its input and output. Mastra stores the traces
-in its `mastra_ai_spans` table in the application database.
+The api writes a trace for each attempt of a run or of a chat answer, of internal and external
+agents. A trace holds the steps: each model call, tool call, text and reasoning, with its
+input and output. Traces are stored in the `agent_trace` and `agent_trace_span` tables.
+
+### How the steps are recorded
+
+- The api records the steps of an internal agent as Mastra reports them.
+- The runner or the invocation endpoint of an external agent reports events: see
+  [External run events](#external-run-events). The api builds the steps from them.
+- The api takes the team, the agent and the project of a trace from its own rows. A runner
+  cannot write steps for another team.
+- The api writes the steps of a run attempt as its events arrive, and writes them whole when the
+  run ends.
+- The api writes the steps of an external agent's chat answer when the answer ends. Deleting the
+  thread, the agent or the member's account stops an answer still being written and writes its
+  steps first.
+- When the api claims a run or a chat answer again, the steps of the attempt before end with the
+  error `Runner did not report a result`.
+- When an external run is deleted while it works, the cleanup job ends its steps with the same
+  error.
+
+### Model calls of external agents
+
+- The runner reports each model call of the coding agent with its model and tokens. The api
+  prices the call as it prices a call of an internal agent: see [Cost](#cost).
+- Claude Code, opencode, pi, omp and Mastra Code report their model calls. opencode names no
+  model, so its calls have tokens and no cost.
+- Codex, Antigravity and Copilot report no model calls. Their steps have no tokens.
+- An invocation endpoint reports a model call with a `usage` event: see
+  [Send the result](../agent-endpoint.md#send-the-result).
+
+### Step times of an external agent
+
+- The runner stamps each event with the time it read the event from the command's output. The api
+  moves the stamps to its own clock by the difference it measures on the first batch.
+- The api places an event no later than its batch arrived, and at most 60 seconds earlier.
+- An event without a stamp gets the time its batch arrived.
+- A model call starts at the start of the attempt, at the end of the call before it, or at the
+  result of a tool that an earlier call asked for. It ends when the runner reports its tokens.
+- A tool call lasts from the event of the call to the event of its result.
 
 ### Access
 
-- Only the person who chatted reads the trace of a chat answer. The team's owner does not read it
-  either.
+- Only the person who chatted reads the trace of a chat answer, of an internal or an external
+  agent. The team's owner does not read it either.
 - The trace of a queued run has the readers of the run's steps: see
   [Reading and stopping runs](#reading-and-stopping-runs).
 
@@ -116,13 +153,29 @@ in its `mastra_ai_spans` table in the application database.
   This instance setting is in `app_setting` key `agents`: 30 days by default, 0 to keep traces.
 - The api checks for old traces every 60 minutes by default: Trace cleanup interval in god mode
   Background jobs.
-- The api deletes the traces of a deleted team, also when `traceRetentionDays` is 0.
+- Deleting a team deletes its traces, also when `traceRetentionDays` is 0.
+- The run's answer stays after its traces are deleted.
 
 ### Limitations
 
-- An external agent has no traces. Its runs keep transcripts: see
-  [External run transcripts](#external-run-transcripts). Traces for external agents are planned.
 - The traces of a deleted agent, project or issue stay until the retention deletes them.
+- When a command prints a tool call together with its result, the tool call takes 0 seconds.
+- Claude Code prints only part of the output of a subagent's model call. The output tokens of
+  such a call are lower than the provider bills.
+
+## Counting external agents
+
+The instance setting Track external agents' cost decides whether the work of external agents counts in
+AI usage. The setting is `countExternalAgents` in `app_setting` key `agents`, off by
+default. A god user changes it in god mode General › Agents.
+
+- The api records the steps of external agents whether the setting is on or off.
+- A run attempt counts when the setting was on as its first events arrived. An attempt of a chat
+  answer counts when the setting was on as the attempt ended.
+- Turning the setting on does not count the work recorded before.
+- While the setting is on, the api asks the run refusal hook about each run and chat answer of an
+  external agent before its runner or invocation endpoint gets it.
+- A refused run fails without a retry. A refused chat answer fails.
 
 ## Run time limit
 
@@ -164,15 +217,16 @@ agent's own run time limit applies when it is shorter.
 - When an external agent's command fails with output on stderr, the runner sends the last 2,000
   characters of that output as the error.
 
-## Dashboard and cost
+## AI usage and cost
 
-The agent dashboard shows the runs, errors, tokens and model cost of internal agents, for one team
-or for every team of a workspace. The api reads these figures from the run traces.
+The usage pages show the runs, errors, tokens and model cost of agents: Usage in a team's settings,
+AI usage in a workspace's settings. The api reads these figures from the traces. External agents
+count only while [Track external agents' cost](#counting-external-agents) is on.
 
 ### Cost
 
 - A workspace's own price for a model comes before the built-in price table.
-- The api works out the cost when a dashboard is read. A changed price also changes the cost of
+- The api works out the cost when a usage page is read. A changed price also changes the cost of
   past calls whose traces are still stored.
 - An answer of a chat across projects counts toward the projects its tool calls worked in, split
   equally between them.
@@ -189,11 +243,12 @@ or for every team of a workspace. The api reads these figures from the run trace
 
 ### Limitations
 
-- External agents have no run traces and are not on the dashboard.
+- A run of an external agent whose command reports no model calls counts with no tokens and no
+  cost.
 - A model with no own price and no built-in price adds its tokens and no cost.
-- The api deletes traces older than the trace retention, 30 days by default. The dashboard has no
-  figures for those days.
-- The dashboard compares a period with the period before it. With the default 30-day period and
+- The api deletes traces older than the trace retention, 30 days by default. The usage pages have
+  no figures for those days.
+- A usage page compares a period with the period before it. With the default 30-day period and
   the default retention, the period before is empty.
 
 ## API runs
@@ -220,8 +275,9 @@ The route answers 403 in these cases:
 - The agent is external, its runner scope is `owner`, and the caller is not its owner.
 - The project's workspace is locked (see `docs/dev/access-model.md`). The code is
   `WORKSPACE_LOCKED`.
-- The agent is internal, and the run refusal hook of an api extension refuses it. The code is
-  `run_refused`. A self-hosted instance has no such extension.
+- The agent is internal, or external while
+  [Track external agents' cost](#counting-external-agents) is on, and the run refusal hook of an api
+  extension refuses it. The code is `run_refused`. A self-hosted instance has no such extension.
 
 ## Run initiator
 
@@ -283,8 +339,7 @@ The api finds the parent run the way it finds the initiator: see
 ## Reading and stopping runs
 
 A run has two parts: the answer, with the status, the task and the result, and the steps, with what
-the agent did. The steps of an internal agent are its trace. The steps of an external agent are the
-transcript its runner reported.
+the agent did. The steps are the traces of the run's attempts: see [Traces](#traces).
 
 ### Who reads and stops a run
 
@@ -311,14 +366,12 @@ transcript its runner reported.
   members of the old project and to the team owner or manager.
 - A run from a private document is read only by the people who can open the document.
 
-## External run transcripts
+## External run events
 
-Transcripts are planned to become the traces of external agents: see [Traces](#traces).
-
-The transcript of an external run is what its runner reports about one attempt: the messages, the
-tool inputs and results, and the Codex session. The api stores one transcript for each attempt and
-shows it as the run's steps. It keeps a transcript for `traceRetentionDays` after the run ends. The
-run's answer stays after that.
+The runner or the invocation endpoint of an external agent reports the work of each attempt as
+AG-UI events: the messages, the reasoning, the tool calls and the model calls. The api builds the
+steps of the attempt from them: see [Traces](#traces). It keeps the events of an attempt until the
+attempt ends.
 
 ### Received runs
 
@@ -335,6 +388,7 @@ run's answer stays after that.
 - A batch that leaves a gap after the last offset gets 409. A batch with another session ID gets 409.
 - The api records up to 2,000 events or 1 MB for each attempt. After that it acknowledges events
   without storing them, so the runner can still report its result.
+- The api records up to 5,000 model calls of an attempt past that limit, so AI usage counts them.
 - The api builds the Codex link from the session ID and accepts no URL from the runner.
 
 ### Attempts

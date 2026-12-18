@@ -17,9 +17,12 @@ import {
   cycleGuard,
   cycleReach,
   projectCounted,
+  projectReach,
   cyclePermissions,
 } from './access';
 import {
+  ActiveCycleListResponse,
+  ActiveLoadResponse,
   CrossProjectCycleListResponse,
   HomeCycleListResponse,
   CycleListResponse,
@@ -45,6 +48,7 @@ import {
   cycleModeBody,
   cycleParams,
   listCyclesQuery,
+  homeActiveCyclesQuery,
   homeCycleGroupsQuery,
   homeVelocityQuery,
   listHomeCyclesQuery,
@@ -54,6 +58,7 @@ import {
   workspaceCyclesParams,
 } from './model';
 import {
+  getActiveLoad,
   getCycleCapacity,
   getCycleReport,
   getCycleVelocity,
@@ -61,8 +66,10 @@ import {
   getTeamCycleVelocity,
   groupsWithFacts,
   withCapacity,
+  withProgress,
 } from './report';
 import {
+  listActiveCycles,
   listCycles,
   listPlannedCycles,
   listCompletedCycles,
@@ -73,6 +80,7 @@ import {
   getCycle,
   createCycle,
   ofProject,
+  reachedBy,
   updateCycle,
   deleteCycle,
   finishCycle,
@@ -98,6 +106,13 @@ async function homeReach(
 ) {
   if (!(await seesWorkspace(workspaceId, userId))) throw new HttpError(404, 'Workspace not found');
   return cycleReach(userId, headers, { workspaceId, ids: projectIds(ids) });
+}
+
+// What counts per assignee is read over the projects whose issues the person reads by name.
+function named(reach: { counted: number[]; named: number[] }): number[] {
+  if (reach.counted.length > 0 && reach.named.length === 0)
+    throw new HttpError(403, 'You do not have permission to read work items');
+  return reach.named;
 }
 
 function groupsWindow(query: {
@@ -222,6 +237,53 @@ export const cycleRoutes = new Elysia({
           'added after the start, completed and moved on to another cycle. Every count gives ' +
           'issues and story points. Use it to compare how much a team plans and finishes per cycle.',
         ...mcpTool('get_cycle_velocity'),
+      },
+    },
+  )
+
+  // The dashboards read the running cycles here, in one request however many they are.
+  .get(
+    '/projects/:projectKey/cycles/active',
+    async ({ project, user, request }) => {
+      const reach = await projectReach(project, requireUser(user).id, request.headers);
+      const cycles = await listActiveCycles(ofProject(project), reach.counted);
+      return withProgress(cycles, reach.counted);
+    },
+    {
+      permission: ['cycles', 'read'],
+      feature: 'cycles',
+      response: { 200: ActiveCycleListResponse, ...accessErrors },
+      detail: {
+        summary: 'List the active cycles',
+        description:
+          "The cycles the project plans into that run today, its own or its team's, each " +
+          "with its report's summary and day series, which count issues and story points. " +
+          "A team cycle counts the issues of the team's projects you read cycles in.",
+      },
+    },
+  )
+
+  .get(
+    '/projects/:projectKey/cycles/active/load',
+    async ({ project, user, request }) => {
+      const reach = await projectReach(project, requireUser(user).id, request.headers);
+      // As a cycle's capacity: the dashboard's project has to be read by name, not only the
+      // projects beside it in the team.
+      if (!reach.named.includes(project.id))
+        throw new HttpError(403, 'You do not have permission to read work items');
+      const cycles = await listActiveCycles(ofProject(project), reach.counted);
+      return getActiveLoad(cycles, reach.named);
+    },
+    {
+      permission: ['cycles', 'read'],
+      feature: 'cycles',
+      response: { 200: ActiveLoadResponse, ...accessErrors },
+      detail: {
+        summary: 'Get the load of the active cycles',
+        description:
+          'What each assignee holds on the cycles the project plans into that run today, in ' +
+          'issues, story points and estimate minutes, against what they completed on average ' +
+          'in the last 3 finished cycles. Needs work item read too.',
       },
     },
   )
@@ -437,6 +499,58 @@ export const cycleRoutes = new Elysia({
         description:
           'A page of each status group of the cycles of the workspace you read. Load more of ' +
           'one group with its `key` and `page`.',
+        ...requiresPermission(['cycles', 'read']),
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/cycles/active',
+    async ({ params, query, user, request }) => {
+      const reach = await homeReach(
+        params.workspaceId,
+        requireUser(user).id,
+        query.ids,
+        request.headers,
+      );
+      return withProgress(await listActiveCycles(reachedBy(reach), reach.counted), reach.counted);
+    },
+    {
+      params: workspaceCyclesParams,
+      query: homeActiveCyclesQuery,
+      response: { 200: ActiveCycleListResponse, ...commonErrors },
+      detail: {
+        summary: 'List the active cycles of a workspace',
+        description:
+          'The cycles of the workspace you read that run today, soonest end first, each with ' +
+          "its report's summary and day series.",
+        ...requiresPermission(['cycles', 'read']),
+      },
+    },
+  )
+
+  .get(
+    '/workspaces/:workspaceId/cycles/active/load',
+    async ({ params, query, user, request }) => {
+      const reach = await homeReach(
+        params.workspaceId,
+        requireUser(user).id,
+        query.ids,
+        request.headers,
+      );
+      const cycles = await listActiveCycles(reachedBy(reach), reach.counted);
+      return getActiveLoad(cycles, named(reach));
+    },
+    {
+      params: workspaceCyclesParams,
+      query: homeActiveCyclesQuery,
+      response: { 200: ActiveLoadResponse, ...commonErrors },
+      detail: {
+        summary: 'Get the load of the active cycles of a workspace',
+        description:
+          'What each assignee holds on the cycles of the workspace you read that run today ' +
+          'against their usual, added up across the cycles of several teams. Needs work item ' +
+          'read too.',
         ...requiresPermission(['cycles', 'read']),
       },
     },

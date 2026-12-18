@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import type { CycleReport } from '@/lib/api/endpoints/cycles';
 import type { CycleReportSectionProps } from '@/utils/cycleReportSections';
 import { behindPace, cycleBurnupPoints, paceShare } from '@/utils/cyclePace';
 import { showsPoints } from '@/utils/cycleReport';
@@ -18,7 +19,12 @@ export default function CycleBurnup({
   report,
   hideHeading,
   fill,
-}: CycleReportSectionProps & { hideHeading?: boolean; fill?: boolean }) {
+}: Omit<CycleReportSectionProps, 'report'> & {
+  // A cycle's report, or what a dashboard reads of a running cycle.
+  report: Pick<CycleReport, 'days' | 'summary'>;
+  hideHeading?: boolean;
+  fill?: boolean;
+}) {
   const t = useTranslations('cycles.report');
   const points = cycleBurnupPoints(cycle, report);
   if (points.length === 0) return null;

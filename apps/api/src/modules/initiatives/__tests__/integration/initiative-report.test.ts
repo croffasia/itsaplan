@@ -233,3 +233,46 @@ describe('initiative report', () => {
     expect(res.status).toBe(400);
   });
 });
+
+// A dashboard reads an initiative with its report's summary and burnup in one request.
+describe('initiative progress', () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  it("gives the initiative with its report's summary and burnup", async () => {
+    const { asOwner, col } = await setup();
+    const launch = await createInitiative(asOwner, { startDate: day(-10), targetDate: day(30) });
+    const base = { initiativeId: launch.id };
+    await createIssue(asOwner, col.unstarted, { ...base, estimatePoints: 3 });
+    await createIssue(asOwner, col.completed, { ...base, estimatePoints: 5 });
+
+    const res = await asOwner.initiatives({ initiativeId: launch.id }).progress.get();
+    expect(res.status).toBe(200);
+    const full = await report(asOwner, launch.id);
+    expect(res.data!.summary).toEqual(full.summary);
+    expect(res.data!.burnup).toEqual(full.burnup);
+    expect(res.data!.initiative).toMatchObject({
+      id: launch.id,
+      title: 'Card payments',
+      progress: { total: 2, completed: 1 },
+      health: expect.any(String),
+    });
+  });
+
+  it('needs work item read as well as initiative read', async () => {
+    const { asOwner } = await setup();
+    const launch = await createInitiative(asOwner);
+    const role = await createRole(asOwner, 'MKT', {
+      name: 'Initiatives only',
+      permissions: { initiatives: { read: true } },
+    });
+    const asMember = await addProjectMember(asOwner, 'MKT', role.data!.id);
+    const progress = (api: Api) => api.initiatives({ initiativeId: launch.id }).progress.get();
+    expect((await progress(asMember)).status).toBe(403);
+
+    const outsider = authedApi((await signUpTestUser()).cookie);
+    expect((await progress(outsider)).status).toBe(404);
+    expect((await asOwner.initiatives({ initiativeId: 999999 }).progress.get()).status).toBe(404);
+  });
+});

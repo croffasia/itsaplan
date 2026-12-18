@@ -15,12 +15,9 @@
   "searchWidgets": "Rechercher un widget",
   "clearSearch": "Effacer la recherche",
   "noWidgetMatches": "Aucun widget ne correspond à « {query} ». Essayez un autre mot ou effacez la recherche.",
-  "noWidgetMatchesInGroup": "Aucun widget de ce groupe ne correspond à « {query} ». Sélectionnez Tous pour chercher dans tous les groupes.",
   "addPanel": {
     "title": "Ajouter des widgets",
-    "description": "Faites glisser un widget sur le tableau de bord.",
-    "all": "Tous",
-    "groupFilter": "Groupe de widgets",
+    "description": "Cliquez sur un widget pour l'ajouter en haut, ou faites-le glisser à l'endroit voulu.",
     "added": "{count, plural, one {Ajouté} other {Ajouté #}}",
     "status": "{count, plural, =0 {Rien d'ajouté pour l'instant} one {# widget ajouté} other {# widgets ajoutés}}",
     "undo": "Retirer le dernier",
@@ -30,9 +27,30 @@
   "widgetName": "Nom du widget",
   "widgetSettings": "Paramètres du widget",
   "widgetOptions": "Options du widget",
+  "duplicateWidget": "Dupliquer",
   "removeWidget": "Supprimer le widget",
   "lastDays": "{days} derniers jours",
+  "rows": "Lignes",
   "showRows": "Afficher {count}",
+  "more": "{count} de plus",
+  "viewAll": "Tout afficher",
+  "height": {
+    "label": "Hauteur",
+    "fit": "Adapter au contenu",
+    "fixed": "Hauteur fixe"
+  },
+  "settings": {
+    "project": "Projet",
+    "period": "Période",
+    "filter": "Filtre",
+    "issues": "Tickets",
+    "groupBy": "Grouper par",
+    "forecast": "Prévision",
+    "show": "Afficher",
+    "order": "Ordre",
+    "changes": "Modifications",
+    "status": "Statut"
+  },
   "currentCycle": "Cycle en cours",
   "noActiveCycle": "Aucun cycle en cours.",
   "cycleEmpty": "Aucun ticket dans ce cycle pour l’instant.",
@@ -40,7 +58,10 @@
   "widgetGroups": {
     "issues": "Tickets",
     "cycles": "Cycles",
-    "agents": "Agents IA et webhooks"
+    "initiatives": "Initiatives",
+    "reports": "Rapports",
+    "agents": "Agents IA et webhooks",
+    "other": "Autres"
   },
   "widgets": {
     "stat": {
@@ -98,6 +119,66 @@
     "cycle_time": {
       "label": "Temps par colonne",
       "description": "Temps passé dans chaque colonne par les tickets terminés du cycle en cours"
+    },
+    "people_load": {
+      "label": "Charge par personne",
+      "description": "Ce que chaque personne porte sur les cycles en cours par rapport à d’habitude, ou tous ses tickets ouverts"
+    },
+    "active_cycle": {
+      "label": "Cycle actif",
+      "description": "Les cycles en cours : périmètre, terminés, rythme et burnup"
+    },
+    "team_velocity": {
+      "label": "Vélocité des équipes",
+      "description": "Ce que chaque équipe et chaque projet termine par cycle"
+    },
+    "initiatives": {
+      "label": "Initiatives",
+      "description": "Initiatives ouvertes par santé, celles qui demandent de l’attention en premier"
+    },
+    "initiative": {
+      "label": "Initiative",
+      "description": "Une initiative : santé, avancement, date cible et burnup"
+    },
+    "text": {
+      "label": "Texte",
+      "description": "Une note, des objectifs ou des liens, en markdown"
+    },
+    "report_figures": {
+      "label": "Chiffres clés",
+      "description": "Tickets terminés et temps de cycle par rapport à la période précédente, et tickets ouverts, bloqués et en retard actuels, avec des objectifs"
+    },
+    "report_compare": {
+      "label": "Projets comparés",
+      "description": "Chaque équipe et chaque projet côte à côte : terminés, en cours, en retard, temps de cycle"
+    },
+    "report_flow": {
+      "label": "Flux cumulé",
+      "description": "Tickets dans chaque colonne par jour, pour voir où le travail s’accumule"
+    },
+    "report_cycle_time": {
+      "label": "Temps de cycle",
+      "description": "Le temps que mettent les tickets du début à la fin, avec la médiane et le 85e centile"
+    },
+    "report_stuck": {
+      "label": "Tickets bloqués",
+      "description": "Tickets ouverts en cours depuis bien plus longtemps que d’habitude"
+    },
+    "report_time": {
+      "label": "Temps saisi",
+      "description": "Temps saisi par personne ou par projet, semaine par semaine"
+    },
+    "report_table": {
+      "label": "Tableau croisé",
+      "description": "Tickets comptés selon deux champs, comme le responsable et l’état"
+    },
+    "report_forecast": {
+      "label": "Prévision de livraison",
+      "description": "Quand le travail restant sera probablement terminé, d’après le rythme récent"
+    },
+    "roadmap": {
+      "label": "Feuille de route",
+      "description": "Les initiatives sur une chronologie, avec aujourd’hui marqué"
     }
   },
   "breakdown": {
@@ -204,7 +285,8 @@
     "targetLabel": "Objectif",
     "today": "Aujourd'hui",
     "wholeProject": "Projet entier",
-    "forecastWeeks": "Rythme sur {weeks, plural, one {# semaine} other {# semaines}}"
+    "forecastWeeks": "Rythme sur {weeks, plural, one {# semaine} other {# semaines}}",
+    "noForecastYet": "Pas encore de projection"
   },
   "agentRuns": {
     "empty": "Aucune exécution d'agent pour l'instant.",
@@ -264,6 +346,79 @@
     "unassigned": "Non assignés"
   },
   "allProjects": "Tous les projets",
+  "lockedWidget": "Non disponible dans cette édition",
+  "unknownWidget": "Ce widget n’est pas disponible ici.",
+  "mocks": {
+    "figures": {
+      "done": "Terminés",
+      "cycleTime": "Temps de cycle",
+      "inProgress": "En cours",
+      "open": "Ouverts",
+      "stuck": "Bloqués",
+      "overdue": "En retard"
+    },
+    "logged": "Enregistré",
+    "before": "{value} sur la période précédente",
+    "change": "{change} par rapport à la période précédente",
+    "teamAndProject": "Équipe et projet",
+    "columns": {
+      "todo": "À faire",
+      "inProgress": "En cours",
+      "review": "Revue",
+      "done": "Terminé"
+    },
+    "cycleTimeLine": "La moitié des {done} tickets terminés a pris {p50} ou moins, 85% ont pris {p85} ou moins",
+    "p50": "50% : {days}",
+    "p85": "85% : {days}",
+    "stuckHeading": "Plus longtemps que d’habitude : {count} sur {started} en cours",
+    "usuallyLeaves": "85% ont quitté {column} en {days}",
+    "total": "Total",
+    "forecastSummary": "{open, plural, one {# ticket ouvert} other {# tickets ouverts}}, {pace} terminés par semaine sur {weeks, plural, one {la dernière semaine} other {les # dernières semaines}}",
+    "likely": {
+      "p50": "50% de chances d’ici le",
+      "p85": "85% de chances d’ici le",
+      "p95": "95% de chances d’ici le"
+    }
+  },
+  "loadFailed": "Impossible de charger les données.",
+  "widgetProject": "Projet",
+  "initiativesOff": "Les initiatives sont désactivées dans ce projet.",
+  "peopleLoad": {
+    "empty": "Personne n’a de ticket.",
+    "usualTitle": "Termine habituellement {usual} par cycle",
+    "source": "Ce qui est compté",
+    "sources": {
+      "cycle": "Cycles en cours",
+      "open": "Tous les tickets ouverts"
+    }
+  },
+  "teamVelocity": {
+    "ofPlan": "Du plan",
+    "teamCycles": "Cycles de l'équipe"
+  },
+  "measures": {
+    "label": "Décompte",
+    "issues": "Tickets",
+    "points": "Story points",
+    "minutes": "Temps estimé"
+  },
+  "initiatives": {
+    "empty": "Aucune initiative ouverte."
+  },
+  "initiative": {
+    "label": "Initiative",
+    "pick": "Choisissez une initiative dans les paramètres du widget.",
+    "pickPlaceholder": "Choisir une initiative",
+    "unavailable": "L’initiative a été supprimée, ou vous ne pouvez pas la voir.",
+    "target": "Objectif {date}"
+  },
+  "text": {
+    "label": "Texte",
+    "empty": "Pas encore de texte.",
+    "write": "Cliquez pour écrire. Le Markdown fonctionne : **gras**, listes, liens.",
+    "edit": "Modifier le texte",
+    "placeholder": "Markdown : **bold**, listes, liens"
+  },
   "home": {
     "emptyTitle": "Aucun tableau de bord pour l’instant",
     "emptyDescription": "Un tableau de bord réunit ici les chiffres de plusieurs équipes et projets.",

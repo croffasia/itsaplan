@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
-import { issuePath } from '@/utils/paths';
+import { homeSectionPath, issuePath, projectPath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { formatShortDate } from '@/utils/dates';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
@@ -12,13 +12,14 @@ import { projectOfIssue } from '@/utils/mergedProjects';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { Skeleton } from '@/components/ui/skeleton';
 import WidgetEmpty from './WidgetEmpty';
+import WidgetMore from './WidgetMore';
 
 // Recent issues filtered by the same board filter set (status, assignee, priority,
 // labels, dates, custom fields) and sorted by created or updated time. Both the
 // filter and the sort are configured settings (edited from the header settings
 // popover, see RecentIssuesWidgetSettings) — the view is static. Filtering runs
 // client-side over the project's already-loaded issues, so it stays in sync with
-// the board.
+// the board. Under the list, how many more match, with a link to the board.
 export default function RecentIssuesWidget({ config }: { config: WidgetConfig }) {
   const t = useTranslations('dashboards.recentIssues');
   const ws = useWorkspaceSlug();
@@ -28,16 +29,15 @@ export default function RecentIssuesWidget({ config }: { config: WidgetConfig })
   const limit = config.limit ?? 10;
   const filters: FilterSet = config.filters ?? EMPTY_FILTER_SET;
 
-  const issues = useMemo(() => {
+  const matched = useMemo(() => {
     if (!project) return [];
-    const filtered = applyFilters(project.issues, filters, project);
-    const sorted = [...filtered].sort((a, b) =>
+    return [...applyFilters(project.issues, filters, project)].sort((a, b) =>
       sort === 'updated'
         ? b.updatedAt.localeCompare(a.updatedAt)
         : b.createdAt.localeCompare(a.createdAt),
     );
-    return sorted.slice(0, limit);
-  }, [project, filters, sort, limit]);
+  }, [project, filters, sort]);
+  const issues = matched.slice(0, limit);
 
   const columnById = useMemo(
     () => new Map((project?.columns ?? []).map((c) => [c.id, c])),
@@ -97,6 +97,10 @@ export default function RecentIssuesWidget({ config }: { config: WidgetConfig })
           })}
         </ul>
       )}
+      <WidgetMore
+        count={matched.length - issues.length}
+        href={project.merged ? homeSectionPath(ws, 'boards') : projectPath(ws, project.project.ref)}
+      />
     </div>
   );
 }

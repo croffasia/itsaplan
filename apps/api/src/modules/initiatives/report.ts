@@ -83,10 +83,7 @@ function burnupDays(startDate: string | null, createdAt: Date): number {
   return Math.min(Math.max(days, MIN_DAYS), MAX_BURNUP_DAYS);
 }
 
-export async function getInitiativeReport(
-  initiativeId: number,
-  visible: number[],
-): Promise<InitiativeReport> {
+async function readDates(initiativeId: number, visible: number[]) {
   const [found] = await db
     .select({
       startDate: initiative.startDate,
@@ -97,6 +94,38 @@ export async function getInitiativeReport(
   if (!found) throw new HttpError(404, 'Initiative not found');
   if (visible.length === 0)
     throw new HttpError(403, 'You do not have permission to read work items');
+  return found;
+}
+
+const initiativeBurnup = (
+  initiativeId: number,
+  visible: number[],
+  found: { startDate: string | null; createdAt: Date },
+) =>
+  getBurnup(visible, {
+    days: burnupDays(found.startDate, found.createdAt),
+    initiativeId,
+    forecastWeeks: FORECAST_WEEKS,
+  });
+
+// The summary and the burnup of the report alone, as a dashboard shows them.
+export async function getInitiativeProgress(
+  initiativeId: number,
+  visible: number[],
+): Promise<Pick<InitiativeReport, 'summary' | 'burnup'>> {
+  const found = await readDates(initiativeId, visible);
+  const [counts, burnup] = await Promise.all([
+    summary(SCOPE(initiativeId, visible)),
+    initiativeBurnup(initiativeId, visible, found),
+  ]);
+  return { summary: counts, burnup };
+}
+
+export async function getInitiativeReport(
+  initiativeId: number,
+  visible: number[],
+): Promise<InitiativeReport> {
+  const found = await readDates(initiativeId, visible);
   const scope = SCOPE(initiativeId, visible);
   // Labels and columns belong to one project: they are read while the issues are in one.
   const held = await rows<{ project_id: number }>(
@@ -106,11 +135,7 @@ export async function getInitiativeReport(
 
   const [counts, burnup, byPerson, byLabel, times] = await Promise.all([
     summary(scope),
-    getBurnup(visible, {
-      days: burnupDays(found.startDate, found.createdAt),
-      initiativeId,
-      forecastWeeks: FORECAST_WEEKS,
-    }),
+    initiativeBurnup(initiativeId, visible, found),
     scopePeople(initiativeWith(scope)),
     single != null ? scopeLabels(initiativeWith(scope)) : [],
     timeParts(single, scope),

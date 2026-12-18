@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cycleProject } from '../../utils/cycleProject';
+import WidgetSettingsField from './WidgetSettingsField';
 
 // On a Home dashboard, the project whose cycles the widget shows. Nothing on a project's own.
 export default function CycleProjectSelect({
@@ -20,6 +21,7 @@ export default function CycleProjectSelect({
   onConfigChange: (config: WidgetConfig) => void;
 }) {
   const t = useTranslations('nav');
+  const tDashboards = useTranslations('dashboards');
   const { project } = useShell();
   if (!project?.merged) return null;
   const shown = cycleProject(project, config.projectId).project;
@@ -27,20 +29,22 @@ export default function CycleProjectSelect({
     .map((p) => p.project)
     .filter((p) => p.cyclesEnabled || p.id === shown.id);
   return (
-    <Select
-      value={String(shown.id)}
-      onValueChange={(v) => onConfigChange({ projectId: Number(v) })}
-    >
-      <SelectTrigger size="sm" className="w-[220px]" aria-label={t('project')}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((p) => (
-          <SelectItem key={p.id} value={String(p.id)}>
-            <span dir="auto">{projectLabel(p)}</span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <WidgetSettingsField label={tDashboards('settings.project')}>
+      <Select
+        value={String(shown.id)}
+        onValueChange={(v) => onConfigChange({ projectId: Number(v) })}
+      >
+        <SelectTrigger size="sm" className="w-[220px]" aria-label={t('project')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((p) => (
+            <SelectItem key={p.id} value={String(p.id)}>
+              <span dir="auto">{projectLabel(p)}</span>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </WidgetSettingsField>
   );
 }

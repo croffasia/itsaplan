@@ -1,4 +1,4 @@
-import type { ScopeReport } from '@/lib/api/endpoints/cycles';
+import type { CycleCount, ScopeReport } from '@/lib/api/endpoints/cycles';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { formatDuration } from '@/utils/dates';
 import { projectFeatures } from '@/utils/projectFeatures';
@@ -10,7 +10,7 @@ const OVER = 1.3;
 
 // Whether the report shows story points beside the issue counts: the project estimates
 // in them and the report's scope holds some.
-export const showsPoints = (project: ProjectDetail, report: ScopeReport) =>
+export const showsPoints = (project: ProjectDetail, report: { summary: { scope: CycleCount } }) =>
   projectFeatures(project.project).pointsEstimate && report.summary.scope.points > 0;
 
 export function isOver(value: number, usual: number | null): boolean {

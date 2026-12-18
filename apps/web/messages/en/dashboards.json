@@ -15,12 +15,9 @@
   "searchWidgets": "Search widgets",
   "clearSearch": "Clear search",
   "noWidgetMatches": "No widget matches “{query}”. Try another word or clear the search.",
-  "noWidgetMatchesInGroup": "No widget in this group matches “{query}”. Select All to search every group.",
   "addPanel": {
     "title": "Add widgets",
-    "description": "Drag a widget onto the dashboard.",
-    "all": "All",
-    "groupFilter": "Widget group",
+    "description": "Click a widget to add it at the top, or drag it into place.",
     "added": "{count, plural, one {Added} other {Added #}}",
     "status": "{count, plural, =0 {Nothing added yet} one {# widget added} other {# widgets added}}",
     "undo": "Remove last added",
@@ -30,9 +27,30 @@
   "widgetName": "Widget name",
   "widgetSettings": "Widget settings",
   "widgetOptions": "Widget options",
+  "duplicateWidget": "Duplicate",
   "removeWidget": "Remove widget",
   "lastDays": "Last {days} days",
+  "rows": "Rows",
   "showRows": "Show {count}",
+  "more": "{count} more",
+  "viewAll": "View all",
+  "height": {
+    "label": "Height",
+    "fit": "Fit to content",
+    "fixed": "Fixed height"
+  },
+  "settings": {
+    "project": "Project",
+    "period": "Period",
+    "filter": "Filter",
+    "issues": "Issues",
+    "groupBy": "Group by",
+    "forecast": "Forecast",
+    "show": "Show",
+    "order": "Order",
+    "changes": "Changes",
+    "status": "Status"
+  },
   "currentCycle": "Current cycle",
   "noActiveCycle": "No active cycle.",
   "cycleEmpty": "No issues in this cycle yet.",
@@ -40,7 +58,10 @@
   "widgetGroups": {
     "issues": "Issues",
     "cycles": "Cycles",
-    "agents": "AI agents & webhooks"
+    "initiatives": "Initiatives",
+    "reports": "Reports",
+    "agents": "AI agents & webhooks",
+    "other": "Other"
   },
   "widgets": {
     "stat": {
@@ -98,6 +119,66 @@
     "cycle_time": {
       "label": "Time in columns",
       "description": "How long the current cycle's done issues spent in each column"
+    },
+    "people_load": {
+      "label": "People load",
+      "description": "What each person holds on the running cycles against their usual, or all their open issues"
+    },
+    "active_cycle": {
+      "label": "Active cycle",
+      "description": "The cycles running now: scope, done, pace and burnup"
+    },
+    "team_velocity": {
+      "label": "Team velocity",
+      "description": "What each team and project completes per cycle"
+    },
+    "initiatives": {
+      "label": "Initiatives",
+      "description": "Open initiatives by health, those that need attention first"
+    },
+    "initiative": {
+      "label": "Initiative",
+      "description": "One initiative: health, progress, target date and burnup"
+    },
+    "text": {
+      "label": "Text",
+      "description": "A note, goals or links, in markdown"
+    },
+    "report_figures": {
+      "label": "Key figures",
+      "description": "Done issues and cycle time against the period before, and the open, stuck and overdue issues now, with targets"
+    },
+    "report_compare": {
+      "label": "Projects compared",
+      "description": "Each team and project side by side: done, in progress, overdue, cycle time"
+    },
+    "report_flow": {
+      "label": "Cumulative flow",
+      "description": "Issues in each column per day, to see where work piles up"
+    },
+    "report_cycle_time": {
+      "label": "Cycle time",
+      "description": "How long issues take from start to done, with the median and the 85th percentile"
+    },
+    "report_stuck": {
+      "label": "Stuck issues",
+      "description": "Open issues in progress much longer than usual"
+    },
+    "report_time": {
+      "label": "Time logged",
+      "description": "Time logged by person or project, week by week"
+    },
+    "report_table": {
+      "label": "Pivot table",
+      "description": "Issues counted by two fields, such as assignee and state"
+    },
+    "report_forecast": {
+      "label": "Delivery forecast",
+      "description": "When the remaining work is likely done, from the recent pace"
+    },
+    "roadmap": {
+      "label": "Roadmap",
+      "description": "Initiatives on a timeline, with today marked"
     }
   },
   "breakdown": {
@@ -204,7 +285,8 @@
     "targetLabel": "Target",
     "today": "Today",
     "wholeProject": "Whole project",
-    "forecastWeeks": "Rate over {weeks, plural, one {# week} other {# weeks}}"
+    "forecastWeeks": "Rate over {weeks, plural, one {# week} other {# weeks}}",
+    "noForecastYet": "No forecast yet"
   },
   "agentRuns": {
     "empty": "No agent runs yet.",
@@ -264,6 +346,79 @@
     "unassigned": "Unassigned"
   },
   "allProjects": "All projects",
+  "lockedWidget": "Not available in this edition",
+  "unknownWidget": "This widget is not available here.",
+  "mocks": {
+    "figures": {
+      "done": "Done",
+      "cycleTime": "Cycle time",
+      "inProgress": "In progress",
+      "open": "Open",
+      "stuck": "Stuck",
+      "overdue": "Overdue"
+    },
+    "logged": "Logged",
+    "before": "{value} in the period before",
+    "change": "{change} against the period before",
+    "teamAndProject": "Team and project",
+    "columns": {
+      "todo": "To do",
+      "inProgress": "In progress",
+      "review": "Review",
+      "done": "Done"
+    },
+    "cycleTimeLine": "Half the {done} done issues took {p50} or less, 85% took {p85} or less",
+    "p50": "50%: {days}",
+    "p85": "85%: {days}",
+    "stuckHeading": "Longer than usual: {count} of {started} in progress",
+    "usuallyLeaves": "85% left {column} within {days}",
+    "total": "Total",
+    "forecastSummary": "{open, plural, one {# open issue} other {# open issues}}, {pace} done a week over the last {weeks, plural, one {# week} other {# weeks}}",
+    "likely": {
+      "p50": "50% chance by",
+      "p85": "85% chance by",
+      "p95": "95% chance by"
+    }
+  },
+  "loadFailed": "Could not load the data.",
+  "widgetProject": "Project",
+  "initiativesOff": "Initiatives are turned off in this project.",
+  "peopleLoad": {
+    "empty": "Nobody holds any issue.",
+    "usualTitle": "Usually completes {usual} in a cycle",
+    "source": "What is counted",
+    "sources": {
+      "cycle": "Running cycles",
+      "open": "All open issues"
+    }
+  },
+  "teamVelocity": {
+    "ofPlan": "Of plan",
+    "teamCycles": "Team cycles"
+  },
+  "measures": {
+    "label": "Count",
+    "issues": "Issues",
+    "points": "Story points",
+    "minutes": "Estimated time"
+  },
+  "initiatives": {
+    "empty": "No open initiatives."
+  },
+  "initiative": {
+    "label": "Initiative",
+    "pick": "Pick an initiative in the widget settings.",
+    "pickPlaceholder": "Pick an initiative",
+    "unavailable": "The initiative was deleted, or you cannot see it.",
+    "target": "Target {date}"
+  },
+  "text": {
+    "label": "Text",
+    "empty": "No text yet.",
+    "write": "Click to write. Markdown works: **bold**, lists, links.",
+    "edit": "Edit text",
+    "placeholder": "Markdown: **bold**, lists, links"
+  },
   "home": {
     "emptyTitle": "No dashboards yet",
     "emptyDescription": "A dashboard here counts the work of several teams and projects together.",

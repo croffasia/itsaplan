@@ -25,6 +25,7 @@ export type ProFeature =
   | 'agent-tools'
   | 'asana-import'
   | 'audit-log'
+  | 'dashboard-widgets'
   | 'document-blocks'
   | 'document-templates'
   | 'email-domains'

@@ -46,7 +46,10 @@ export interface CycleBurnupPoint {
 // The cycle's burnup: a point per day of it. The days the report has carry the scope
 // and the completed count; on a running cycle the days ahead carry the scope as it
 // stands. Every day carries the pace towards the latest scope.
-export function cycleBurnupPoints(cycle: Cycle, report: CycleReport): CycleBurnupPoint[] {
+export function cycleBurnupPoints(
+  cycle: Cycle,
+  report: Pick<CycleReport, 'days'>,
+): CycleBurnupPoint[] {
   const span = cycleSpan(cycle);
   const last = report.days.at(-1);
   if (!span || !last) return [];

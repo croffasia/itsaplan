@@ -19,14 +19,20 @@ const AgentChatImportCard = dynamic(() => import('./agent-chat/AgentChatImportCa
 // sizing the markdown table cell adds. Links open in a new tab so following one
 // does not replace the view the reader was on. A ```chart fence is drawn as a chart
 // where it sits in the text (see markdownSegments).
+// `agentBlocks` false is for text people write: its fences stay code (see markdownSegments).
 export default function Markdown({
   children,
   complete = true,
+  agentBlocks = true,
 }: {
   children: string;
   complete?: boolean;
+  agentBlocks?: boolean;
 }) {
-  const segments = useMemo(() => markdownSegments(children, { newTabLinks: true }), [children]);
+  const segments = useMemo(
+    () => markdownSegments(children, { newTabLinks: true, agentBlocks }),
+    [children, agentBlocks],
+  );
   const bareUrls = useMemo(
     () => (complete ? bareMarkdownUrls(children) : new Set<string>()),
     [children, complete],

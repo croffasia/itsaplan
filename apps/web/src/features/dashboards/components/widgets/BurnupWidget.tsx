@@ -6,16 +6,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { ChartConfig } from '@/components/ui/chart';
 import { useBurnupQuery } from '../../services/analytics.service';
 import { buildBurnupPoints } from '@/utils/burnupSeries';
+import { BURNUP_COLORS } from '../../utils/burnupColors';
 import BurnupChart from './BurnupChart';
 import WidgetEmpty from './WidgetEmpty';
-
-const SERIES_COLOR = {
-  scope: '#94a3b8',
-  started: '#f59e0b',
-  completed: '#22c55e',
-  projection: '#16a34a',
-  band: '#38bdf8',
-};
 
 // Scope, started and completed issues at the end of each day, with a completion
 // date projected from the recent closing rate — the project graph of Linear. The
@@ -37,12 +30,12 @@ export default function BurnupWidget({
   const { data, isLoading } = useBurnupQuery(source, { days, initiativeId, forecastWeeks });
 
   const chartConfig: ChartConfig = {
-    scope: { label: t('scope'), color: SERIES_COLOR.scope },
-    started: { label: t('started'), color: SERIES_COLOR.started },
-    completed: { label: t('completed'), color: SERIES_COLOR.completed },
-    projection: { label: t('projection'), color: SERIES_COLOR.projection },
-    band: { label: t('band'), color: SERIES_COLOR.band },
-    scopeProjection: { label: t('scope'), color: SERIES_COLOR.scope },
+    scope: { label: t('scope'), color: BURNUP_COLORS.scope },
+    started: { label: t('started'), color: BURNUP_COLORS.started },
+    completed: { label: t('completed'), color: BURNUP_COLORS.completed },
+    projection: { label: t('projection'), color: BURNUP_COLORS.projection },
+    band: { label: t('band'), color: BURNUP_COLORS.band },
+    scopeProjection: { label: t('scope'), color: BURNUP_COLORS.scope },
   };
 
   // The caption parts: the projected date (with the range under its own label in
@@ -82,7 +75,7 @@ export default function BurnupWidget({
             target={data.targetDate}
           />
         </div>
-        <p className="hidden flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground [@container(min-height:220px)]:flex">
+        <p className="hidden flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground widget-fit:flex [@container(min-height:220px)]:flex">
           {caption(data.forecast, data.targetDate).map((part) => (
             <span key={part}>{part}</span>
           ))}
@@ -92,7 +85,7 @@ export default function BurnupWidget({
   }
 
   return (
-    <div className="[container-type:size] flex h-full flex-col gap-3">
+    <div className="[container-type:size] flex h-full flex-col gap-3 widget-fit:[container-type:normal]">
       <p className="text-xs text-muted-foreground">{tDashboards('lastDays', { days })}</p>
       {body()}
     </div>

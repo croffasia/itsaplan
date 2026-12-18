@@ -27,6 +27,7 @@ export { default as useActionExtensions } from './useActionExtensions';
 export { default as useBrand } from './useBrand';
 export { default as useCopySections } from './useCopySections';
 export { default as useCycleReportSections } from './useCycleReportSections';
+export { default as useDashboardWidgets } from './useDashboardWidgets';
 export { default as useDocumentActions } from './useDocumentActions';
 export { default as useDocumentBlockViews } from './useDocumentBlockViews';
 export { default as useDocumentPlaces } from './useDocumentPlaces';

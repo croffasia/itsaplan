@@ -1,5 +1,5 @@
 import { Cell, Pie, PieChart } from 'recharts';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { Cycle } from '@/lib/api/endpoints/cycles';
 import type { BreakdownBy, WidgetConfig } from '@/utils/dashboardWidgets';
@@ -7,6 +7,7 @@ import { CHART_PALETTE } from '@/utils/chartSpec';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { useBreakdownQuery } from '../../services/analytics.service';
+import { largestGroups } from '../../utils/largestGroups';
 import CycleWidgetCaption from './CycleWidgetCaption';
 import WidgetEmpty from './WidgetEmpty';
 
@@ -17,7 +18,7 @@ export const BY_OPTIONS: BreakdownBy[] = ['status', 'priority', 'type', 'assigne
 // Issue counts grouped by a chosen dimension, drawn as a donut. The dimension is a
 // per-widget config choice, edited from the header settings popover (see
 // BreakdownWidgetSettings) and persisted on save. With a `cycle` it counts that cycle's
-// issues only.
+// issues only. It shows the `limit` largest groups; the rest are one grey slice and row.
 export default function BreakdownWidget({
   source,
   config,
@@ -28,18 +29,28 @@ export default function BreakdownWidget({
   cycle?: Cycle;
 }) {
   const t = useTranslations('dashboards.breakdown');
+  const tDashboards = useTranslations('dashboards');
+  const format = useFormatter();
   const by = config.by ?? 'status';
   const { data, isLoading } = useBreakdownQuery(source, by, cycle?.id ?? null);
   // An empty status bucket is still a board column, so keep it; other dimensions drop zeros.
   const items = (data ?? []).filter((i) => by === 'status' || i.count > 0);
   const total = items.reduce((sum, i) => sum + i.count, 0);
-  const chartData = items.map((i, idx) => ({
+  const { shown, rest } = largestGroups(items, config.limit ?? 10);
+  const chartData = shown.map((i, idx) => ({
     name: i.label,
     value: i.count,
     // Status and type carry their entity color; the other dimensions fall back to
     // the shared chart palette.
     fill: i.color ?? CHART_PALETTE[idx % CHART_PALETTE.length],
   }));
+  if (rest.length > 0) {
+    chartData.push({
+      name: tDashboards('more', { count: format.number(rest.length) }),
+      value: rest.reduce((sum, i) => sum + i.count, 0),
+      fill: 'var(--muted-foreground)',
+    });
+  }
 
   function chart() {
     if (isLoading) return <Skeleton className="mx-auto h-[160px] w-[160px] rounded-full" />;

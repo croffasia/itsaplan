@@ -90,6 +90,7 @@ export default function CycleBurnupChart({
         role="img"
         aria-label={label}
         config={config}
+        data-fill={fill || undefined}
         className={cn(
           'aspect-auto w-full [font-feature-settings:normal]',
           fill ? 'h-full' : 'h-56',

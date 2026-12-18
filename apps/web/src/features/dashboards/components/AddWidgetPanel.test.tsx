@@ -4,10 +4,13 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
-import { ShellCtx, type ShellContext } from '@/context/shellContext';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { WidgetType } from '@/utils/dashboardWidgets';
+import { offeredKinds, type WidgetKind } from '@/utils/dashboardWidgetKinds';
 import dashboards from '../../../../messages/en/dashboards.json';
 import common from '../../../../messages/en/common.json';
+import sections from '../../../../messages/en/sections.json';
+import { CORE_WIDGETS } from '../utils/coreWidgets';
 import AddWidgetPanel from './AddWidgetPanel';
 
 const replacedGlobals = [
@@ -22,21 +25,35 @@ let root: Root;
 let calls: string[];
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
-function render(addedTypes: WidgetType[], cyclesEnabled = false) {
-  const shell = { project: { project: { cyclesEnabled } } } as unknown as ShellContext;
+// A report widget another edition has, listed locked.
+const LOCKED: WidgetKind = {
+  ...CORE_WIDGETS[0]!,
+  type: 'report_flow',
+  group: 'reports',
+  Body: undefined,
+  Settings: undefined,
+  locked: 'dashboard-widgets',
+};
+
+function render(addedTypes: WidgetType[], cyclesEnabled = false, extra: WidgetKind[] = []) {
+  const project = { project: { cyclesEnabled } } as unknown as ProjectDetail;
   act(() =>
     root.render(
-      <NextIntlClientProvider locale="en" messages={{ dashboards, common }} timeZone="UTC">
-        <ShellCtx.Provider value={shell}>
-          <AddWidgetPanel
-            addedTypes={addedTypes}
-            dragging={false}
-            onDragStart={(type) => calls.push(`drag:${type}`)}
-            onDragEnd={() => calls.push('dragend')}
-            onUndo={() => calls.push('undo')}
-            onClose={() => calls.push('close')}
-          />
-        </ShellCtx.Provider>
+      <NextIntlClientProvider
+        locale="en"
+        messages={{ dashboards, common, sections }}
+        timeZone="UTC"
+      >
+        <AddWidgetPanel
+          kinds={offeredKinds([...CORE_WIDGETS, ...extra], project)}
+          addedTypes={addedTypes}
+          dragging={false}
+          onAdd={(kind) => calls.push(`add:${kind.type}`)}
+          onDragStart={(kind) => calls.push(`drag:${kind.type}`)}
+          onDragEnd={() => calls.push('dragend')}
+          onUndo={() => calls.push('undo')}
+          onClose={() => calls.push('close')}
+        />
       </NextIntlClientProvider>,
     ),
   );
@@ -84,7 +101,7 @@ describe('AddWidgetPanel', () => {
     assert.ok(document.body.textContent?.includes('Nothing added yet'));
     assert.equal(document.body.textContent?.includes(dashboards.addPanel.undo), false);
     const rows = document.querySelectorAll('[draggable="true"]');
-    assert.equal(rows.length, 11);
+    assert.equal(rows.length, 13);
 
     render(['burnup', 'pulse', 'burnup']);
     const burnup = [...rows].find((r) => r.textContent?.includes(dashboards.widgets.burnup.label));
@@ -94,12 +111,25 @@ describe('AddWidgetPanel', () => {
     assert.deepEqual(calls, ['undo']);
   });
 
-  it('narrows the list to one group', () => {
+  it('adds a widget on a click and on Enter, and moves between the widgets with the arrows', () => {
     render([]);
-    act(() => button(dashboards.widgetGroups.agents).click());
-    const text = document.body.textContent ?? '';
-    assert.ok(text.includes(dashboards.widgets.agent_runs.label));
-    assert.equal(text.includes(dashboards.widgets.burnup.label), false);
+    const rows = [...document.querySelectorAll<HTMLElement>('[role="button"][draggable="true"]')];
+    const burnup = rows.find((r) => r.textContent?.includes(dashboards.widgets.burnup.label));
+    act(() => burnup?.click());
+    const key = (target: Element, name: string) =>
+      act(() => {
+        target.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true }));
+      });
+    key(rows[0]!, 'Enter');
+    assert.deepEqual(calls, ['add:burnup', `add:${CORE_WIDGETS[0]!.type}`]);
+
+    const search = document.querySelector('input');
+    assert.ok(search);
+    search.focus();
+    key(search, 'ArrowDown');
+    assert.equal(document.activeElement, rows[0]);
+    key(rows[0]!, 'ArrowUp');
+    assert.equal(document.activeElement, search);
   });
 
   it('offers the cycle widgets only to a project with cycles on', () => {
@@ -109,12 +139,31 @@ describe('AddWidgetPanel', () => {
     assert.equal(text.includes(dashboards.widgets.velocity.label), false);
 
     render([], true);
-    assert.equal(document.querySelectorAll('[draggable="true"]').length, 14);
-    act(() => button(dashboards.widgetGroups.cycles).click());
+    assert.equal(document.querySelectorAll('[draggable="true"]').length, 17);
     text = document.body.textContent ?? '';
     assert.ok(text.includes(dashboards.widgets.velocity.label));
     assert.ok(text.includes(dashboards.widgets.cycle_people.label));
     assert.ok(text.includes(dashboards.widgets.cycle_time.label));
-    assert.equal(text.includes(dashboards.widgets.burnup.label), false);
+    assert.ok(text.includes(dashboards.widgets.active_cycle.label));
+    assert.equal(text.includes(dashboards.widgets.team_velocity.label), false);
+  });
+
+  it('opens the note on the edition that has a locked widget when it is picked, and adds nothing', () => {
+    render([], false, [LOCKED]);
+    const row = [...document.querySelectorAll<HTMLElement>('[draggable]')].find((r) =>
+      r.textContent?.includes(dashboards.widgets.report_flow.label),
+    );
+    assert.equal(row?.getAttribute('draggable'), 'false');
+    assert.equal(row?.getAttribute('aria-expanded'), 'false');
+    assert.equal(document.body.textContent?.includes(sections.previews.available), false);
+
+    act(() => row?.click());
+    assert.deepEqual(calls, []);
+    assert.equal(row?.getAttribute('aria-expanded'), 'true');
+    assert.ok(document.body.textContent?.includes(sections.previews.available));
+    assert.ok(document.querySelector('a[href*="utm_campaign=dashboard-widgets"]'));
+
+    act(() => row?.click());
+    assert.equal(document.body.textContent?.includes(sections.previews.available), false);
   });
 });

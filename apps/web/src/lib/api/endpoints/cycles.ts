@@ -88,6 +88,18 @@ export interface CyclePatch {
 // completed on average: set for an upcoming cycle alone.
 export type ListedCycle<T extends Cycle = Cycle> = T & { overCapacity: boolean };
 
+// A project's cycles, or the workspace's under Home, narrowed to some projects or not.
+export type CyclesPlace =
+  { projectKey: string } | { workspaceId: number; projectIds: number[] | null };
+
+const cyclesPlacePath = (place: CyclesPlace) =>
+  'projectKey' in place
+    ? `/projects/${place.projectKey}/cycles`
+    : `/workspaces/${place.workspaceId}/cycles`;
+
+const cyclesPlaceQuery = (place: CyclesPlace) =>
+  'projectIds' in place && place.projectIds ? `?ids=${place.projectIds.join(',')}` : '';
+
 // Cycles — same shape as initiatives: the list takes projectKey, ops on one cycle
 // take its own id and hit /cycles/:id.
 export const listCycles = (projectKey: string) =>
@@ -353,3 +365,20 @@ export const getWorkspaceCycleVelocity = (workspaceId: number, projectIds: numbe
   request<{ owners: VelocityOwner[] }>(
     `/workspaces/${workspaceId}/cycles/velocity${projectIds ? `?ids=${projectIds.join(',')}` : ''}`,
   );
+
+// A running cycle as a dashboard shows it: its owner, and its report's summary and day series.
+export interface ActiveCycle extends OwnedCycle {
+  summary: CycleReport['summary'];
+  days: CycleReportDay[];
+}
+
+// The running cycles of a project, its own or its team's, or of the workspace under Home,
+// soonest end first.
+export const listActiveCycles = (source: CyclesPlace) =>
+  request<ActiveCycle[]>(`${cyclesPlacePath(source)}/active${cyclesPlaceQuery(source)}`);
+
+// What each assignee holds on the running cycles against what they usually complete in one.
+export type ActiveLoad = Omit<CycleCapacity, 'cycles'>;
+
+export const getActiveLoad = (source: CyclesPlace) =>
+  request<ActiveLoad>(`${cyclesPlacePath(source)}/active/load${cyclesPlaceQuery(source)}`);

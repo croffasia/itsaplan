@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import WidgetSettingsField from './WidgetSettingsField';
 
 const WEEK_OPTIONS = [4, 8, 12, 26];
 
@@ -18,20 +19,22 @@ export default function ThroughputWidgetSettings({
   config: WidgetConfig;
   onConfigChange: (config: WidgetConfig) => void;
 }) {
-  const t = useTranslations('dashboards.throughput');
+  const t = useTranslations('dashboards');
   const weeks = config.weeks ?? 12;
   return (
-    <Select value={String(weeks)} onValueChange={(v) => onConfigChange({ weeks: Number(v) })}>
-      <SelectTrigger size="sm" className="w-[130px]">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {WEEK_OPTIONS.map((w) => (
-          <SelectItem key={w} value={String(w)}>
-            {t('lastWeeks', { weeks: w })}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <WidgetSettingsField label={t('settings.period')}>
+      <Select value={String(weeks)} onValueChange={(v) => onConfigChange({ weeks: Number(v) })}>
+        <SelectTrigger size="sm" className="w-[130px]" aria-label={t('settings.period')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {WEEK_OPTIONS.map((w) => (
+            <SelectItem key={w} value={String(w)}>
+              {t('throughput.lastWeeks', { weeks: w })}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </WidgetSettingsField>
   );
 }

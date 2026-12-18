@@ -162,7 +162,12 @@ function openFence(line: string): OpenFence | null {
 // written by a model, and the check a spec goes through is strict enough that a block
 // passing it is a chart. A block that is not one stays in the markdown, so a model that
 // wrote malformed JSON shows it as the code block it is instead of vanishing.
-export function markdownSegments(value: string, options?: HtmlOptions): MarkdownSegment[] {
+// With `agentBlocks` false every fence stays a code block: text people write cannot place an
+// import card, which another reader could confirm.
+export function markdownSegments(
+  value: string,
+  options?: HtmlOptions & { agentBlocks?: boolean },
+): MarkdownSegment[] {
   const lines = value.split('\n');
   const segments: MarkdownSegment[] = [];
   let buffer: string[] = [];
@@ -175,7 +180,7 @@ export function markdownSegments(value: string, options?: HtmlOptions): Markdown
   }
 
   for (let i = 0; i < lines.length; i++) {
-    const fence = openFence(lines[i]);
+    const fence = options?.agentBlocks === false ? null : openFence(lines[i]);
     if (!fence) {
       buffer.push(lines[i]);
       continue;

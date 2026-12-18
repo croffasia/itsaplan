@@ -514,6 +514,49 @@ describe('workspace initiatives', () => {
       expect(await grouped('none')).toEqual([['all', ['Global', 'Own', 'Brand']]]);
     });
 
+    it('groups open initiatives by health, those that need attention first', async () => {
+      const { asOwner, workspaceId, mkt } = await setup();
+      const done = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.columns.find(
+        (c) => c.stateType === 'completed',
+      )!.id;
+      const make = async (title: string, body: Record<string, unknown> = {}) =>
+        (await workspace(asOwner, workspaceId).post({ title, ...body })).data!;
+      const behind = await make('Behind', { startDate: '1990-01-01', targetDate: '2040-01-01' });
+      await issueIn(asOwner, 'MKT', mkt, behind.id);
+      const ahead = await make('Ahead', { targetDate: '2040-01-01' });
+      await issueIn(asOwner, 'MKT', done, ahead.id);
+      await make('Undated');
+      await make('Done', { status: 'completed' });
+
+      const grouped = async (query: Record<string, string> = {}) =>
+        (
+          await workspace(asOwner, workspaceId).groups.get({ query: { group: 'health', ...query } })
+        ).data!.map((g) => [g.key, g.total, g.items.map((i) => i.title)]);
+      expect(await grouped()).toEqual([
+        ['off_track', 1, ['Behind']],
+        ['at_risk', 0, []],
+        ['on_track', 1, ['Ahead']],
+        ['none', 1, ['Undated']],
+      ]);
+      expect(await grouped({ health: 'off_track,at_risk' })).toEqual([
+        ['off_track', 1, ['Behind']],
+        ['at_risk', 0, []],
+      ]);
+      // A project lists the global initiatives that hold its issues.
+      expect(
+        (
+          await asOwner
+            .projects({ projectKey: 'MKT' })
+            .initiatives.groups.get({ query: { group: 'health' } })
+        ).data!.map((g) => [g.key, g.total]),
+      ).toEqual([
+        ['off_track', 1],
+        ['at_risk', 0],
+        ['on_track', 1],
+        ['none', 0],
+      ]);
+    });
+
     it('groups by label, with the labels of one name in one group', async () => {
       const { asOwner, workspaceId, core, design, des } = await setup();
       const labelIn = async (projectKey: string, name: string) =>

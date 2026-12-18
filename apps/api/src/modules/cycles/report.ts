@@ -16,6 +16,7 @@ import {
   type CycleOwnerName,
   type CycleReach,
   type CycleRow,
+  type OwnedCycleRow,
   type OwnerRef,
 } from './service';
 
@@ -211,17 +212,25 @@ async function summaries(
 // `until`. A day before the last is read at a midnight: the first one read at or after a moment t
 // is the day before t's day when t is a midnight, else t's day; the first one read after t is t's
 // day; the last one read at or before t is the day before t's day.
-function days(cycleId: number, visible: number[]) {
-  return rows<CycleReport['days'][number]>(sql`
-    WITH c AS (${moments([cycleId])}),
+//
+// Several cycles are read in one statement, each its own series. As in SCOPE, a project
+// cycle counts its own project's issues whatever else `visible` holds.
+async function daySeries(
+  cycleIds: number[],
+  visible: number[],
+): Promise<Map<number, CycleReport['days']>> {
+  if (cycleIds.length === 0) return new Map();
+  const found = await rows<CycleReport['days'][number] & { cycle_id: number }>(sql`
+    WITH c AS (${moments(cycleIds)}),
          b AS (SELECT *, greatest(start_date, last_day - ${MAX_BURNUP_DAYS - 1}::int) AS first_day
                  FROM c),
          stretches AS (
-           SELECT b.at, b.first_day, b.last_day, ic.entered_at AS entered, p.*,
+           SELECT b.cycle_id, b.at, b.first_day, b.last_day, ic.entered_at AS entered, p.*,
                   coalesce(i.estimate_points, 0) AS points
              FROM b
              JOIN issue_cycle ic ON ic.cycle_id = b.cycle_id
              JOIN issue i ON i.id = ic.issue_id AND ${inArray(sql`i.project_id`, visible)}
+              AND (b.cycle_project_id IS NULL OR i.project_id = b.cycle_project_id)
             CROSS JOIN LATERAL (
               SELECT NULL::timestamptz AS after, least(ic.left_at, i.archived_at) AS until,
                      1 AS scope, 0 AS started, 0 AS completed
@@ -241,7 +250,7 @@ function days(cycleId: number, visible: number[]) {
                  AND i.archived_at IS NOT NULL) p
          ),
          spans AS (
-           SELECT scope, started, completed, points, last_day,
+           SELECT cycle_id, scope, started, completed, points, last_day,
                   CASE WHEN x.lo < last_day THEN x.lo
                        WHEN at >= entered AND (after IS NULL OR at > after) THEN last_day
                   END AS first,
@@ -255,16 +264,16 @@ function days(cycleId: number, visible: number[]) {
                               (after AT TIME ZONE 'utc')::date) AS lo) x
          ),
          changes AS (
-           SELECT day, sum(scope) AS scope, sum(scope * points) AS scope_points,
+           SELECT cycle_id, day, sum(scope) AS scope, sum(scope * points) AS scope_points,
                   sum(started) AS started, sum(started * points) AS started_points,
                   sum(completed) AS completed, sum(completed * points) AS completed_points
-             FROM (SELECT first AS day, scope, started, completed, points
+             FROM (SELECT cycle_id, first AS day, scope, started, completed, points
                      FROM spans WHERE first <= last
                    UNION ALL
-                   SELECT last + 1, -scope, -started, -completed, points
+                   SELECT cycle_id, last + 1, -scope, -started, -completed, points
                      FROM spans WHERE first <= last AND last < last_day) e
-            GROUP BY day)
-    SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+            GROUP BY cycle_id, day)
+    SELECT b.cycle_id, to_char(d.day, 'YYYY-MM-DD') AS date,
            json_build_object('issues', sum(coalesce(ch.scope, 0)) OVER w,
                              'points', sum(coalesce(ch.scope_points, 0)) OVER w) AS scope,
            json_build_object('issues', sum(coalesce(ch.started, 0)) OVER w,
@@ -275,9 +284,12 @@ function days(cycleId: number, visible: number[]) {
      CROSS JOIN LATERAL (
        SELECT g::date AS day
          FROM generate_series(b.first_day::timestamp, b.last_day::timestamp, interval '1 day') g) d
-      LEFT JOIN changes ch ON ch.day = d.day
-    WINDOW w AS (ORDER BY d.day)
-     ORDER BY d.day`);
+      LEFT JOIN changes ch ON ch.cycle_id = b.cycle_id AND ch.day = d.day
+    WINDOW w AS (PARTITION BY b.cycle_id ORDER BY d.day)
+     ORDER BY b.cycle_id, d.day`);
+  const series = new Map<number, CycleReport['days']>(cycleIds.map((id) => [id, []]));
+  for (const { cycle_id, ...day } of found) series.get(cycle_id)?.push(day);
+  return series;
 }
 
 interface IssueRow {
@@ -426,16 +438,16 @@ async function timeParts(cycleId: number, visible: number[]): Promise<CycleTimes
   return cycleTimes(visible.length === 1 ? visible[0]! : null, scope, usual.people, active);
 }
 
-// The issues on a cycle now, per assignee, as its progress counts them: not canceled, and
-// not archived unfinished.
-function plannedNow(cycleId: number, visible: number[]) {
+// The issues on the cycles now, per assignee, as their progress counts them: not canceled,
+// and not archived unfinished.
+function plannedNow(cycleIds: number[], visible: number[]) {
   return rows<Measure & { userId: string | null }>(sql`
     SELECT i.assignee_user_id AS "userId", count(*)::int AS issues,
            coalesce(sum(i.estimate_points), 0)::float8 AS points,
            coalesce(sum(i.estimate_minutes), 0)::float8 AS minutes
       FROM issue i
       JOIN project_column c ON c.id = i.column_id
-     WHERE i.cycle_id = ${cycleId} AND ${inArray(sql`i.project_id`, visible)}
+     WHERE ${inArray(sql`i.cycle_id`, cycleIds)} AND ${inArray(sql`i.project_id`, visible)}
        AND c.state_type IS DISTINCT FROM 'canceled'
        AND (i.archived_at IS NULL OR c.state_type = 'completed')
      GROUP BY i.assignee_user_id
@@ -446,7 +458,10 @@ export async function getCycleCapacity(cycleId: number, visible: number[]): Prom
   if (visible.length === 0)
     throw new HttpError(403, 'You do not have permission to read work items');
   const found = await ownCycle(cycleId);
-  const [now, usual] = await Promise.all([plannedNow(cycleId, visible), usualDone(found, visible)]);
+  const [now, usual] = await Promise.all([
+    plannedNow([cycleId], visible),
+    usualDone(found, visible),
+  ]);
   return {
     cycles: usual.cycles,
     planned: sum(now),
@@ -467,7 +482,7 @@ export async function getCycleReport(cycleId: number, visible: number[]): Promis
     throw new HttpError(403, 'You do not have permission to read work items');
   const [summary, series, issues, byPerson, byLabel, times] = await Promise.all([
     summaries([cycleId], visible),
-    days(cycleId, visible),
+    daySeries([cycleId], visible),
     addedOrMoved(cycleId, visible),
     scopePeople(cycleWith(cycleId, visible)),
     visible.length === 1 ? scopeLabels(cycleWith(cycleId, visible)) : [],
@@ -475,7 +490,7 @@ export async function getCycleReport(cycleId: number, visible: number[]): Promis
   ]);
   return {
     cycleId,
-    days: series,
+    days: series.get(cycleId) ?? [],
     summary: summary.get(cycleId) ?? ZERO_SUMMARY,
     addedIssues: issues.filter((r) => !r.planned).map(toIssue),
     movedIssues: issues
@@ -749,5 +764,75 @@ export async function getReachedVelocity(
         Number(a.projectName != null) - Number(b.projectName != null) ||
         (a.projectName ?? '').localeCompare(b.projectName ?? ''),
     ),
+  };
+}
+
+export interface ActiveCycle extends OwnedCycleRow {
+  summary: CycleSummary;
+  days: CycleReport['days'];
+}
+
+// The running cycles with the summary and the day series their reports give, over the issues
+// of `visible`: two statements however many cycles there are.
+export async function withProgress(
+  cycles: OwnedCycleRow[],
+  visible: number[],
+): Promise<ActiveCycle[]> {
+  const ids = cycles.map((c) => c.id);
+  const [byCycle, series] = await Promise.all([summaries(ids, visible), daySeries(ids, visible)]);
+  return cycles.map((c) => ({
+    ...c,
+    summary: byCycle.get(c.id) ?? ZERO_SUMMARY,
+    days: series.get(c.id) ?? [],
+  }));
+}
+
+export type ActiveLoad = Omit<CycleCapacity, 'cycles'>;
+
+// What each person holds now on the running `cycles` against what they usually complete in
+// one, as a cycle's capacity reads it: over each owner's last finished cycles, a person's
+// average over the cycles in which they had issues. A person can work in the cycles of
+// several owners at once, so the usual adds up across owners.
+export async function getActiveLoad(cycles: CycleRow[], visible: number[]): Promise<ActiveLoad> {
+  if (cycles.length === 0 || visible.length === 0)
+    return { planned: NONE, usual: null, people: [] };
+  const [now, previous] = await Promise.all([
+    plannedNow(
+      cycles.map((c) => c.id),
+      visible,
+    ),
+    lastFinishedPerOwner(ownedByAny(cycles), USUAL_CYCLES),
+  ]);
+  const done = previous.length
+    ? await rows<Measure & { cycle_id: number; userId: string | null }>(sql`
+        WITH m AS (${moments(previous.map((c) => c.id))}), scope AS (${SCOPE(visible)})
+        SELECT cycle_id, assignee_user_id AS "userId",
+               count(issue_id) FILTER (WHERE ${COMPLETED})::int AS issues,
+               coalesce(sum(points) FILTER (WHERE ${COMPLETED}), 0)::float8 AS points,
+               coalesce(sum(minutes) FILTER (WHERE ${COMPLETED}), 0)::float8 AS minutes
+          FROM scope
+         GROUP BY cycle_id, assignee_user_id`)
+    : [];
+  const ownerByCycle = new Map(previous.map((c) => [c.id, ownerKey(c)]));
+  const cyclesByOwner = groupBy(previous, ownerKey);
+  const doneByOwner = groupBy(done, (row) => ownerByCycle.get(row.cycle_id)!);
+  let usual: Measure | null = null;
+  const people = new Map<string, Measure>();
+  for (const [owner, list] of doneByOwner) {
+    usual = sum([usual ?? NONE, per(sum(list), cyclesByOwner.get(owner)!.length)]);
+    for (const [userId, own] of groupBy(list, (row) => row.userId)) {
+      if (userId == null) continue;
+      people.set(userId, sum([people.get(userId) ?? NONE, per(sum(own), own.length)]));
+    }
+  }
+  if (usual == null && previous.length) usual = NONE;
+  return {
+    planned: sum(now),
+    usual,
+    people: now.map(({ userId, ...planned }) => ({
+      userId,
+      planned,
+      usual: userId ? (people.get(userId) ?? null) : null,
+    })),
   };
 }

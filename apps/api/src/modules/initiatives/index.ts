@@ -39,6 +39,7 @@ import {
   InitiativeOptionListResponse,
   InitiativeOwnerOptionListResponse,
   InitiativePageResponse,
+  InitiativeProgressResponse,
   InitiativeReportResponse,
   InitiativeResponse,
   InitiativeSearchHitListResponse,
@@ -98,7 +99,7 @@ import {
   type InitiativeAttachmentRow,
 } from './attachments';
 import { listFeed } from './activity';
-import { getInitiativeReport } from './report';
+import { getInitiativeProgress, getInitiativeReport } from './report';
 
 // Public shape returned to the UI, identical to an issue attachment's: never the
 // object key. `url` is the public, no-auth download route, so it can be embedded
@@ -635,6 +636,33 @@ export const initiativeRoutes = new Elysia({
         summary: 'Get an initiative feed',
         description: "Get an initiative's activity feed.",
         ...mcpTool('list_initiative_activity'),
+      },
+    },
+  )
+
+  .get(
+    '/initiatives/:initiativeId/progress',
+    async ({ params, initiativeOwner, user, request }) => {
+      const userId = requireUser(user).id;
+      const [found, visible] = await Promise.all([
+        getInitiative(params.initiativeId, userId, request.headers),
+        initiativeIssueProjects(initiativeOwner.workspaceId, userId, request.headers),
+      ]);
+      if (!found) throw new HttpError(404, 'Initiative not found');
+      return {
+        initiative: found,
+        ...(await getInitiativeProgress(params.initiativeId, visible)),
+      };
+    },
+    {
+      params: initiativeParams,
+      initiative: 'read',
+      response: { 200: InitiativeProgressResponse, ...commonErrors },
+      detail: {
+        summary: "Get an initiative's progress",
+        description:
+          'The initiative with the summary and the burnup of its report, as a dashboard shows ' +
+          'them. Needs work item read in a project of its issues, as the report does.',
       },
     },
   )

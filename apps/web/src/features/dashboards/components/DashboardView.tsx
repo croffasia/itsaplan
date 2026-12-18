@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { WidgetType } from '@/utils/dashboardWidgets';
+import type { WidgetKind } from '@/utils/dashboardWidgetKinds';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
+import { useWidgetKinds } from '../hooks/useWidgetKinds';
 import AddWidgetPanel from './AddWidgetPanel';
 import DashboardLayoutActions from './DashboardLayoutActions';
 import WidgetGrid from './WidgetGrid';
 
 // A dashboard: its tab row, drawn by `tabs` around the layout buttons, over the grid of
 // widgets. In edit mode the add panel opens over the grid, widgets are dragged from it onto
-// the grid, and the ones added while it is open are marked as new. Key it by the dashboard,
-// so another one opens out of edit mode.
+// the grid or clicked to go on top of it, and the ones added while it is open are marked as
+// new. Key it by the dashboard, so another one opens out of edit mode.
 export default function DashboardView({
   project,
   editor,
@@ -27,13 +28,19 @@ export default function DashboardView({
   const [editing, setEditing] = useState(editor.dirty);
   const [panelOpen, setPanelOpen] = useState(false);
   const [addedIds, setAddedIds] = useState<string[]>([]);
-  const [dragType, setDragType] = useState<WidgetType | null>(null);
+  const [lastAdded, setLastAdded] = useState<string | null>(null);
+  const [dragKind, setDragKind] = useState<WidgetKind | null>(null);
+  const kinds = useWidgetKinds(project);
   // Undo, a discard or the widget's own menu can take an added widget away again.
   const addedWidgets = addedIds.flatMap((id) => editor.layout.filter((w) => w.id === id));
 
   const showPanel = (open: boolean) => {
     setPanelOpen(open);
     setAddedIds([]);
+  };
+  const markAdded = (id: string) => {
+    setAddedIds([...addedIds, id]);
+    setLastAdded(id);
   };
 
   return (
@@ -50,6 +57,7 @@ export default function DashboardView({
             onDone={() => {
               setEditing(false);
               showPanel(false);
+              setLastAdded(null);
             }}
           />
         ),
@@ -61,19 +69,27 @@ export default function DashboardView({
             <WidgetGrid
               project={project}
               editor={editor}
+              kinds={kinds.byType}
               editing={editing}
-              dropType={dragType}
+              dropKind={dragKind}
               newIds={addedWidgets.map((w) => w.id)}
-              onDropped={(id) => setAddedIds([...addedIds, id])}
+              lastAdded={lastAdded}
+              onAdded={markAdded}
             />
           </div>
         </div>
         {panelOpen && (
           <AddWidgetPanel
+            kinds={kinds.offered}
             addedTypes={addedWidgets.map((w) => w.type)}
-            dragging={dragType != null}
-            onDragStart={setDragType}
-            onDragEnd={() => setDragType(null)}
+            dragging={dragKind != null}
+            onDragStart={setDragKind}
+            onDragEnd={() => setDragKind(null)}
+            onAdd={(kind) => {
+              markAdded(editor.addWidget(kind));
+              // Below md the panel covers the dashboard, which would hide the widget.
+              if (!window.matchMedia('(min-width: 48rem)').matches) setPanelOpen(false);
+            }}
             onUndo={() => {
               const last = addedWidgets.at(-1);
               if (last) editor.removeWidget(last.id);

@@ -5,10 +5,10 @@ import type { Cycle, ListedCycle } from '@/lib/api/endpoints/cycles';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { formatShortDate } from '@/utils/dates';
 import { healthColor } from '@/utils/initiativeMeta';
+import { cycleHealth } from '@/utils/cycleHealth';
 import { cn } from '@/lib/utils';
 import type { CycleDragMode } from '../../hooks/useCycleDrag';
 import { movableEnds } from '../../utils/cycleDates';
-import { cycleHealth } from '../../utils/cycleHealth';
 
 // One cycle's bar on its lane, centred at `top` on its line, in its status colour; a finished
 // one is muted. A running one reads how much of it is done. A dot after the bar marks what

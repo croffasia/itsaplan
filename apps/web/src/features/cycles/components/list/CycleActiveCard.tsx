@@ -10,8 +10,8 @@ import HealthBadge from '@/components/common/HealthBadge';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { CYCLE_STATUS_META } from '@/utils/cycleMeta';
 import { daysLeft } from '@/utils/cycleDates';
+import { cycleHealth } from '@/utils/cycleHealth';
 import CycleRange from '../CycleRange';
-import { cycleHealth } from '../../utils/cycleHealth';
 import { cycleHref } from '../../utils/cycleHref';
 import CycleMiniBurnup from './CycleMiniBurnup';
 

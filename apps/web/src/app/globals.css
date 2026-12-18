@@ -7,6 +7,8 @@
 @import 'inter-ui/inter-variable.css';
 
 @custom-variant dark (&:is(.dark *));
+/* Inside a dashboard widget whose height follows its content (see WidgetFrame). */
+@custom-variant widget-fit (&:is([data-widget-fit] *));
 
 @theme inline {
   --font-heading: var(--font-sans);
@@ -1419,6 +1421,13 @@
   color: var(--subtle-foreground);
 }
 
+/* A chart that fills its widget (`data-fill`) has no height to fill in a widget whose height
+   follows its content, so there it takes one of its own. */
+[data-widget-fit] [data-slot='chart'][data-fill] {
+  flex: none;
+  height: 15rem;
+}
+
 /* Dialogs and sheets cover a far larger area, so they carry a wider, deeper cast
    than a menu. */
 [data-slot='dialog-content'],
@@ -2122,6 +2131,23 @@ span.issue-ref {
   40% {
     color: var(--favorite-flash);
     fill: var(--favorite-flash);
+  }
+}
+
+/* Set on the grid item of a dashboard widget just added (WidgetGrid). */
+@utility widget-flash {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  animation: widget-flash 2s ease-out;
+}
+
+@keyframes widget-flash {
+  from,
+  40% {
+    outline-color: color-mix(in srgb, var(--primary) 70%, transparent);
+  }
+  to {
+    outline-color: transparent;
   }
 }
 

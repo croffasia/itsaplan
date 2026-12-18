@@ -84,6 +84,7 @@ const groupQueryFields = {
         t.Literal('owner'),
         t.Literal('team'),
         t.Literal('label'),
+        t.Literal('health'),
         t.Literal('none'),
       ],
       { description: 'What the initiatives are grouped by. Default status.' },
@@ -242,7 +243,7 @@ export const InitiativeGroupListResponse = t.Array(
   t.Object({
     key: t.String({
       description:
-        'The status, priority, owner user id or team id the group holds, or the ' +
+        'The status, priority, health, owner user id or team id the group holds, or the ' +
         'comma-separated ids of its labels, which share one name; "none" for an initiative ' +
         'without one, a global one when grouped by team; "all" without grouping.',
     }),
@@ -339,16 +340,24 @@ export const updateInitiativeBody = t.Partial(createWorkspaceInitiativeBody);
 
 const Assignee = t.Nullable(t.String({ description: 'The assignee, null for no assignee.' }));
 
+const ReportSummary = t.Object(
+  { scope: Count, completed: Count },
+  {
+    description:
+      'The issues linked to the initiative now, not canceled and not archived unfinished, ' +
+      'and how many of them are completed.',
+  },
+);
+
+export const InitiativeProgressResponse = t.Object({
+  initiative: InitiativeResponse,
+  summary: ReportSummary,
+  burnup: BurnupDto,
+});
+
 export const InitiativeReportResponse = t.Object({
   initiativeId: t.Number(),
-  summary: t.Object(
-    { scope: Count, completed: Count },
-    {
-      description:
-        'The issues linked to the initiative now, not canceled and not archived unfinished, ' +
-        'and how many of them are completed.',
-    },
-  ),
+  summary: ReportSummary,
   burnup: BurnupDto,
   people: t.Array(t.Object({ userId: Assignee, total: Count, completed: Count })),
   labels: t.Array(t.Object({ labelId: t.Number(), total: Count, completed: Count })),

@@ -410,6 +410,7 @@ export const qk = {
   initiative: (id: number) => ['initiative', id] as const,
   // Under the initiative's own key, so what refreshes the initiative refreshes it too.
   initiativeReport: (id: number) => ['initiative', id, 'report'] as const,
+  initiativeProgress: (id: number) => ['initiative', id, 'progress'] as const,
   initiativeFeed: (id: number) => ['initiativeFeed', id] as const,
   // Prefix keys: issue mutations invalidate every initiative query without
   // knowing the id (see invalidateInitiatives in issues.service).
@@ -435,6 +436,10 @@ export const qk = {
     ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'completed'] as const,
   homeCycleVelocity: (workspaceId: number, ids: number[] | null) =>
     ['cycles', 'home', workspaceId, ids?.join(',') ?? 'all', 'velocity'] as const,
+  // The running cycles a dashboard shows, and their load, of a project (its key) or of Home
+  // (`workspace:<id>:<ids>`).
+  activeCycles: (place: string) => ['cycles', 'active', place] as const,
+  activeLoad: (place: string) => ['cycles', 'active', place, 'load'] as const,
   // A list in groups, of a project (its key) or of Home (`workspace:<id>:<ids>`).
   cycleGroups: (place: string, params: object) => ['cycles', 'groups', place, params] as const,
   cyclePermissions: (workspaceId: number) => ['cycles', 'permissions', workspaceId] as const,

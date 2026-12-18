@@ -29,6 +29,7 @@ import {
   searchInitiatives,
   getInitiative,
   getInitiativeReport,
+  getInitiativeProgress,
   setInitiativeFavorite,
   createInitiative,
   updateInitiative,
@@ -41,7 +42,7 @@ import { qk } from '@/services/queryKeys';
 // filter loads, but not while another grouping does: their keys name nothing in it.
 export function useInitiativeGroupsQuery(
   scope: InitiativeScope | null,
-  grouping: InitiativeGrouping,
+  grouping: InitiativeGrouping | 'health',
   filter: InitiativeFilter,
   pageSize: number,
 ) {
@@ -167,6 +168,15 @@ export function useInitiativeQuery(id: number | null) {
     queryFn: () => getInitiative(id!),
     enabled: id != null,
     placeholderData: () => listedInitiative(qc, id),
+  });
+}
+
+// An initiative with its report's summary and burnup, for a dashboard.
+export function useInitiativeProgressQuery(id: number | null) {
+  return useQuery({
+    queryKey: qk.initiativeProgress(id ?? 0),
+    queryFn: () => getInitiativeProgress(id!),
+    enabled: id != null,
   });
 }
 

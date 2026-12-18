@@ -15,12 +15,9 @@
   "searchWidgets": "Bileşenlerde ara",
   "clearSearch": "Aramayı temizle",
   "noWidgetMatches": "“{query}” ile eşleşen bileşen yok. Başka bir kelime deneyin veya aramayı temizleyin.",
-  "noWidgetMatchesInGroup": "Bu grupta “{query}” ile eşleşen bileşen yok. Tüm gruplarda aramak için Tümü'nü seçin.",
   "addPanel": {
     "title": "Bileşen ekle",
-    "description": "Bir bileşeni gösterge paneline sürükleyin.",
-    "all": "Tümü",
-    "groupFilter": "Bileşen grubu",
+    "description": "Bir bileşeni en üste eklemek için tıklayın veya istediğiniz yere sürükleyin.",
     "added": "{count, plural, =1 {Eklendi} other {# kez eklendi}}",
     "status": "{count, plural, =0 {Henüz bir şey eklenmedi} other {# bileşen eklendi}}",
     "undo": "Sonuncuyu kaldır",
@@ -30,9 +27,30 @@
   "widgetName": "Bileşen adı",
   "widgetSettings": "Bileşen ayarları",
   "widgetOptions": "Bileşen seçenekleri",
+  "duplicateWidget": "Çoğalt",
   "removeWidget": "Bileşeni kaldır",
   "lastDays": "Son {days} gün",
+  "rows": "Satırlar",
   "showRows": "{count} göster",
+  "more": "{count} tane daha",
+  "viewAll": "Tümünü gör",
+  "height": {
+    "label": "Yükseklik",
+    "fit": "İçeriğe sığdır",
+    "fixed": "Sabit yükseklik"
+  },
+  "settings": {
+    "project": "Proje",
+    "period": "Dönem",
+    "filter": "Filtre",
+    "issues": "İşler",
+    "groupBy": "Gruplama",
+    "forecast": "Tahmin",
+    "show": "Göster",
+    "order": "Sıralama",
+    "changes": "Değişiklikler",
+    "status": "Durum"
+  },
   "currentCycle": "Mevcut döngü",
   "noActiveCycle": "Aktif döngü yok.",
   "cycleEmpty": "Bu döngüde henüz iş yok.",
@@ -40,7 +58,10 @@
   "widgetGroups": {
     "issues": "İşler",
     "cycles": "Döngüler",
-    "agents": "Yapay zekâ ajanları ve webhook'lar"
+    "initiatives": "Girişimler",
+    "reports": "Raporlar",
+    "agents": "Yapay zekâ ajanları ve webhook'lar",
+    "other": "Diğer"
   },
   "widgets": {
     "stat": {
@@ -98,6 +119,66 @@
     "cycle_time": {
       "label": "Sütunlarda geçen süre",
       "description": "Mevcut döngüde tamamlanan işlerin her sütunda geçirdiği süre"
+    },
+    "people_load": {
+      "label": "Kişi iş yükü",
+      "description": "Her kişinin süren döngülerdeki yükü olağan miktarına göre ya da tüm açık işleri"
+    },
+    "active_cycle": {
+      "label": "Aktif döngü",
+      "description": "Şu an süren döngüler: kapsam, tamamlanan, tempo ve burnup grafiği"
+    },
+    "team_velocity": {
+      "label": "Ekip hızı",
+      "description": "Her ekibin ve projenin döngü başına tamamladığı iş"
+    },
+    "initiatives": {
+      "label": "Girişimler",
+      "description": "Sağlık durumuna göre açık girişimler, önce dikkat gerektirenler"
+    },
+    "initiative": {
+      "label": "Girişim",
+      "description": "Tek bir girişim: sağlık durumu, ilerleme, hedef tarih ve burnup grafiği"
+    },
+    "text": {
+      "label": "Metin",
+      "description": "Not, hedefler veya bağlantılar, markdown biçiminde"
+    },
+    "report_figures": {
+      "label": "Temel göstergeler",
+      "description": "Önceki döneme göre tamamlanan işler ve döngü süresi, şu anki açık, takılan ve gecikmiş işler, hedeflerle"
+    },
+    "report_compare": {
+      "label": "Proje karşılaştırması",
+      "description": "Her ekip ve proje yan yana: tamamlanan, devam eden, gecikmiş, döngü süresi"
+    },
+    "report_flow": {
+      "label": "Kümülatif akış",
+      "description": "İşin nerede biriktiğini görmek için her sütundaki işler, günlere göre"
+    },
+    "report_cycle_time": {
+      "label": "Döngü süresi",
+      "description": "İşlerin başlangıçtan tamamlanmaya kadar ne kadar sürdüğü, medyan ve 85. yüzdelikle"
+    },
+    "report_stuck": {
+      "label": "Takılan işler",
+      "description": "Normalden çok daha uzun süredir devam eden açık işler"
+    },
+    "report_time": {
+      "label": "Kaydedilen süre",
+      "description": "Kişiye veya projeye göre kaydedilen süre, hafta hafta"
+    },
+    "report_table": {
+      "label": "Pivot tablo",
+      "description": "İki alana göre sayılan işler, örneğin sorumlu ve durum"
+    },
+    "report_forecast": {
+      "label": "Teslim tahmini",
+      "description": "Son tempoya göre kalan işin muhtemel bitiş zamanı"
+    },
+    "roadmap": {
+      "label": "Yol haritası",
+      "description": "Bugünün işaretlendiği bir zaman çizelgesinde girişimler"
     }
   },
   "breakdown": {
@@ -204,7 +285,8 @@
     "targetLabel": "Hedef",
     "today": "Bugün",
     "wholeProject": "Tüm proje",
-    "forecastWeeks": "{weeks, plural, one {# haftalık} other {# haftalık}} hız oranı"
+    "forecastWeeks": "{weeks, plural, one {# haftalık} other {# haftalık}} hız oranı",
+    "noForecastYet": "Henüz tahmin yok"
   },
   "agentRuns": {
     "empty": "Henüz ajan çalıştırması yok.",
@@ -264,6 +346,79 @@
     "unassigned": "Atanmamış"
   },
   "allProjects": "Tüm projeler",
+  "lockedWidget": "Bu sürümde kullanılamaz",
+  "unknownWidget": "Bu bileşen burada kullanılamaz.",
+  "mocks": {
+    "figures": {
+      "done": "Tamamlanan",
+      "cycleTime": "Döngü süresi",
+      "inProgress": "Devam eden",
+      "open": "Açık",
+      "stuck": "Takılan",
+      "overdue": "Gecikmiş"
+    },
+    "logged": "Kaydedilen",
+    "before": "önceki dönemde {value}",
+    "change": "önceki döneme göre {change}",
+    "teamAndProject": "Takım ve proje",
+    "columns": {
+      "todo": "Yapılacak",
+      "inProgress": "Devam ediyor",
+      "review": "İnceleme",
+      "done": "Tamamlandı"
+    },
+    "cycleTimeLine": "Tamamlanan {done} işin yarısı {p50} veya daha kısa, %85'i {p85} veya daha kısa sürdü",
+    "p50": "%50: {days}",
+    "p85": "%85: {days}",
+    "stuckHeading": "Normalden uzun: devam eden {started} işten {count} tanesi",
+    "usuallyLeaves": "%85'i {column} sütunundan {days} içinde çıktı",
+    "total": "Toplam",
+    "forecastSummary": "{open, plural, one {# açık iş} other {# açık iş}}, son {weeks, plural, one {# hafta} other {# hafta}} boyunca haftada {pace} iş tamamlandı",
+    "likely": {
+      "p50": "%50 olasılıkla bitiş",
+      "p85": "%85 olasılıkla bitiş",
+      "p95": "%95 olasılıkla bitiş"
+    }
+  },
+  "loadFailed": "Veriler yüklenemedi.",
+  "widgetProject": "Proje",
+  "initiativesOff": "Bu projede girişimler kapalı.",
+  "peopleLoad": {
+    "empty": "Kimsenin üzerinde iş yok.",
+    "usualTitle": "Bir döngüde genellikle {usual} tamamlar",
+    "source": "Neler sayılır",
+    "sources": {
+      "cycle": "Süren döngüler",
+      "open": "Tüm açık işler"
+    }
+  },
+  "teamVelocity": {
+    "ofPlan": "Plana göre",
+    "teamCycles": "Ekip döngüleri"
+  },
+  "measures": {
+    "label": "Ölçü",
+    "issues": "İşler",
+    "points": "Hikâye puanı",
+    "minutes": "Tahmini süre"
+  },
+  "initiatives": {
+    "empty": "Açık girişim yok."
+  },
+  "initiative": {
+    "label": "Girişim",
+    "pick": "Bileşen ayarlarından bir girişim seçin.",
+    "pickPlaceholder": "Bir girişim seçin",
+    "unavailable": "Girişim silinmiş veya onu göremiyorsunuz.",
+    "target": "Hedef {date}"
+  },
+  "text": {
+    "label": "Metin",
+    "empty": "Henüz metin yok.",
+    "write": "Yazmak için tıklayın. Markdown çalışır: **kalın**, listeler, bağlantılar.",
+    "edit": "Metni düzenle",
+    "placeholder": "Markdown: **bold**, listeler, bağlantılar"
+  },
   "home": {
     "emptyTitle": "Henüz gösterge paneli yok",
     "emptyDescription": "Buradaki bir gösterge paneli, birkaç ekibin ve projenin işlerini birlikte sayar.",

@@ -10,43 +10,53 @@ import {
   MIN_W,
   ROW_GAP,
   ROW_UNIT,
+  rowsFor,
   STACK_COLS,
   STACK_WIDTH,
   stackLayout,
-  WIDGET_DEFAULTS,
-  type WidgetType,
 } from '@/utils/dashboardWidgets';
+import type { WidgetKind } from '@/utils/dashboardWidgetKinds';
 import type { LayoutEditor } from '../hooks/useLayoutEditor';
 import WidgetFrame from './WidgetFrame';
-import WidgetBody from './WidgetBody';
-import WidgetSettings, { hasWidgetSettings } from './WidgetSettings';
+import WidgetHeightSelect from './WidgetHeightSelect';
+import WidgetUnavailable from './WidgetUnavailable';
 
 // The dashboard body: a react-grid-layout board. Widgets are positioned and sized
 // by (x, y, w, h); in edit mode they drag by the header handle and resize from the
 // corner, with vertical compaction so short widgets stack to fill gaps. Drag and
 // resize write back through editor.applyGrid; the layout persists on save.
 //
+// A widget whose height follows its content takes the rows its frame measures. While a skeleton
+// stands in for its data it only grows, so it keeps the height it was saved with until the data
+// comes. Dragging its height fixes it at the height it was dragged to.
+//
 // Below STACK_WIDTH the saved positions are replaced by a two-column layout
 // derived from them (stackLayout), and dragging and resizing are off: what is
 // stored is the desktop layout, and a drag on the derived one would overwrite it.
 //
-// `dropType` is the widget being dragged in from the add panel: the grid shows where
-// it would land at its default size and adds it on drop. `newIds` are the widgets
-// added from the panel; they carry a "New" badge.
+// `kinds` are the kinds of widget this build has, by type. `dropKind` is the widget being
+// dragged in from the add panel: the grid shows where it would land at its default size and
+// adds it on drop. `newIds` are the widgets added from the panel or copied from another; they
+// carry a "New" badge. `lastAdded` is the latest of them: its outline flashes, and its frame
+// scrolls to it and opens the settings it cannot do without.
 export default function WidgetGrid({
   project,
   editor,
+  kinds,
   editing,
-  dropType,
+  dropKind,
   newIds,
-  onDropped,
+  lastAdded,
+  onAdded,
 }: {
   project: ProjectDetail;
   editor: LayoutEditor;
+  kinds: Map<string, WidgetKind>;
   editing: boolean;
-  dropType: WidgetType | null;
+  dropKind: WidgetKind | null;
   newIds: string[];
-  onDropped: (id: string) => void;
+  lastAdded: string | null;
+  onAdded: (id: string) => void;
 }) {
   const direction = Direction.useDirection();
   const t = useTranslations('dashboards');
@@ -56,7 +66,7 @@ export default function WidgetGrid({
   const { width, containerRef } = useContainerWidth();
   const stacked = width < STACK_WIDTH;
   const movable = editing && !stacked;
-  const dropSize = movable && dropType ? WIDGET_DEFAULTS[dropType] : null;
+  const dropSize = movable ? dropKind : null;
 
   const layout = useMemo(
     () => (stacked ? stackLayout(editor.layout) : editor.layout),
@@ -72,9 +82,9 @@ export default function WidgetGrid({
         w: w.w,
         h: w.h,
         minW: stacked ? 1 : MIN_W,
-        minH: WIDGET_DEFAULTS[w.type]?.minH ?? 2,
+        minH: Math.min(kinds.get(w.type)?.minH ?? 2, w.autoHeight ? w.h : Infinity),
       })),
-    [layout, stacked],
+    [layout, stacked, kinds],
   );
 
   const empty = layout.length === 0;
@@ -115,10 +125,12 @@ export default function WidgetGrid({
           }}
           compactor={verticalCompactor}
           onDragStop={(l) => editor.applyGrid(l)}
-          onResizeStop={(l) => editor.applyGrid(l)}
+          onResizeStop={(l, before, after) =>
+            editor.applyGrid(l, before && after && before.h !== after.h ? after.i : undefined)
+          }
           onDrop={(l, item) => {
-            if (dropType && item) {
-              onDropped(editor.dropWidget(dropType, l, { x: item.x, y: item.y }));
+            if (dropKind && item) {
+              onAdded(editor.dropWidget(dropKind, l, { x: item.x, y: item.y }));
             }
           }}
           className={cn(
@@ -131,28 +143,73 @@ export default function WidgetGrid({
             dropSize && 'grow [&>*]:pointer-events-none',
           )}
         >
-          {layout.map((widget) => (
-            <div key={widget.id} dir={direction} className="min-w-0 overflow-hidden">
-              <WidgetFrame
-                widget={widget}
-                editing={editing}
-                movable={movable}
-                isNew={newIds.includes(widget.id)}
-                settings={
-                  editing && hasWidgetSettings(widget.type, project.merged != null) ? (
-                    <WidgetSettings
-                      widget={widget}
-                      onConfigChange={(config) => editor.updateWidget(widget.id, { config })}
-                    />
-                  ) : undefined
-                }
-                onRename={(title) => editor.updateWidget(widget.id, { title })}
-                onRemove={() => editor.removeWidget(widget.id)}
+          {layout.map((widget) => {
+            const kind = kinds.get(widget.type);
+            const Body = kind?.locked ? undefined : kind?.Body;
+            const Settings = Body && kind?.Settings;
+            return (
+              <div
+                key={widget.id}
+                dir={direction}
+                className={cn('min-w-0 overflow-hidden', widget.id === lastAdded && 'widget-flash')}
               >
-                <WidgetBody widget={widget} project={project} />
-              </WidgetFrame>
-            </div>
-          ))}
+                <WidgetFrame
+                  // A widget this build cannot show keeps its rows: its drawing has no height
+                  // of its own to follow, and it has nothing to set.
+                  widget={Body ? widget : { ...widget, autoHeight: undefined }}
+                  editing={editing}
+                  movable={movable}
+                  isNew={newIds.includes(widget.id)}
+                  added={widget.id === lastAdded}
+                  settings={
+                    editing && Body ? (
+                      // Each setting is a WidgetSettingsField, a row of this grid; the line
+                      // before the height is the first child, and hidden, when the widget's own
+                      // settings render nothing.
+                      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+                        {Settings && (kind.hasSettings?.(project) ?? true) && (
+                          <Settings
+                            widget={widget}
+                            project={project}
+                            onConfigChange={(config) => editor.updateWidget(widget.id, { config })}
+                          />
+                        )}
+                        <div className="col-span-full my-1.5 border-t border-border/60 first:hidden" />
+                        <WidgetHeightSelect
+                          autoHeight={widget.autoHeight === true}
+                          onChange={(fit) =>
+                            editor.updateWidget(widget.id, { autoHeight: fit || undefined })
+                          }
+                        />
+                      </div>
+                    ) : undefined
+                  }
+                  onRename={(title) => editor.updateWidget(widget.id, { title })}
+                  onDuplicate={() => {
+                    const id = editor.duplicateWidget(widget.id);
+                    if (id) onAdded(id);
+                  }}
+                  onRemove={() => editor.removeWidget(widget.id)}
+                  onMeasure={(px, loading) => {
+                    const rows = rowsFor(px);
+                    if (!loading || rows > widget.h) editor.measure(widget.id, rows);
+                  }}
+                >
+                  {Body ? (
+                    <Body
+                      widget={widget}
+                      project={project}
+                      onConfigChange={
+                        editing ? (config) => editor.updateWidget(widget.id, { config }) : undefined
+                      }
+                    />
+                  ) : (
+                    <WidgetUnavailable type={widget.type} feature={kind?.locked} />
+                  )}
+                </WidgetFrame>
+              </div>
+            );
+          })}
         </GridLayout>
       )}
     </div>

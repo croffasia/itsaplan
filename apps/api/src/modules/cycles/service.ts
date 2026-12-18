@@ -189,6 +189,8 @@ export interface CycleReach {
   projects: number[];
   teams: number[];
   counted: number[];
+  // Those of `counted` whose issues they also read by name, for what counts per assignee.
+  named: number[];
 }
 
 // A cycle with its owner named. A project's names its project; a team cycle names none.
@@ -271,6 +273,16 @@ export async function listReachedCycles(
     and(reachedBy(reach), planned ? sql`not ${FINISHED}` : undefined),
     reach.counted,
   ).orderBy(asc(cycle.startDate), asc(cycle.id));
+  return named(rows);
+}
+
+// The cycles of `of` (ofProject, ownedBy or reachedBy) running today, soonest end first,
+// each with its owner. An owner runs one cycle at a time.
+export async function listActiveCycles(of: SQL, counted: number[]): Promise<OwnedCycleRow[]> {
+  const rows = await selectCycles(
+    and(of, sql`not ${FINISHED} and ${cycle.startDate} <= ${TODAY}`),
+    counted,
+  ).orderBy(asc(cycle.endDate), asc(cycle.id));
   return named(rows);
 }
 

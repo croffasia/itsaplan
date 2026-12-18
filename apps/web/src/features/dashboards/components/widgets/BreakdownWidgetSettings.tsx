@@ -4,6 +4,8 @@ import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
 import { BY_OPTIONS } from './BreakdownWidget';
 import CycleProjectSelect from './CycleProjectSelect';
+import LimitSelect from './LimitSelect';
+import WidgetSettingsField from './WidgetSettingsField';
 
 const chip = (selected: boolean) =>
   cn(
@@ -13,8 +15,8 @@ const chip = (selected: boolean) =>
       : 'text-muted-foreground hover:bg-accent hover:text-foreground',
   );
 
-// Whose issues are counted, all of them or the current cycle's, and the dimension they are
-// grouped by.
+// Whose issues are counted, all of them or the current cycle's, the dimension they are
+// grouped by, and how many groups are shown.
 export default function BreakdownWidgetSettings({
   config,
   onConfigChange,
@@ -28,35 +30,38 @@ export default function BreakdownWidgetSettings({
   const currentCycle = config.currentCycle ?? false;
   const everything = t(several ? 'allProjects' : 'breakdown.wholeProject');
   return (
-    <div className="space-y-2">
+    <>
       {/* A saved choice stays switchable after cycles are turned off. */}
       {(cycles || currentCycle) && (
-        <div className="flex flex-wrap gap-1">
+        <WidgetSettingsField label={t('settings.issues')}>
           {[false, true].map((option) => (
             <button
               key={String(option)}
               type="button"
+              aria-pressed={currentCycle === option}
               onClick={() => onConfigChange({ currentCycle: option })}
               className={chip(currentCycle === option)}
             >
               {option ? t('currentCycle') : everything}
             </button>
           ))}
-        </div>
+        </WidgetSettingsField>
       )}
       {currentCycle && <CycleProjectSelect config={config} onConfigChange={onConfigChange} />}
-      <div className="flex flex-wrap gap-1">
+      <WidgetSettingsField label={t('settings.groupBy')}>
         {BY_OPTIONS.map((option) => (
           <button
             key={option}
             type="button"
+            aria-pressed={by === option}
             onClick={() => onConfigChange({ by: option })}
             className={chip(by === option)}
           >
             {t(`breakdown.by.${option}`)}
           </button>
         ))}
-      </div>
-    </div>
+      </WidgetSettingsField>
+      <LimitSelect value={config.limit ?? 10} onChange={(limit) => onConfigChange({ limit })} />
+    </>
   );
 }

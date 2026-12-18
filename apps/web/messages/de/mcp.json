@@ -1,13 +1,13 @@
 {
   "title": "MCP-Server",
-  "description": "Verbinden Sie KI-Agenten über das Model Context Protocol mit diesem Projekt. Ein Agent sieht nur, was sein API-Schlüssel erlaubt.",
+  "description": "Verbinden Sie {app} mit Ihrer KI-App und steuern Sie Ihre Arbeit direkt aus dem Chat, den Sie ohnehin nutzen.",
   "disabled": "Deaktiviert",
   "offForTeam": "MCP ist für das Team {team} deaktiviert.",
   "offForProject": "Das Team {team} hat MCP aktiviert, aber dieses Projekt ist deaktiviert.",
   "openTeamSettings": "MCP-Einstellungen des Teams öffnen",
   "askManager": "Bitten Sie einen Team-Inhaber oder -Manager, es zu aktivieren:",
   "keyHint": "Erstellen Sie einen Schlüssel auf der Seite <link>API-Schlüssel</link>, und ersetzen Sie dann <code>{apiKey}</code> im Ausschnitt.",
-  "endpoint": "MCP-Endpunkt",
+  "endpoint": "Server-URL",
   "clientTabsAria": "Client",
   "addToFile": "Zu <code>{file}</code> hinzufügen",
   "notes": {
@@ -24,15 +24,30 @@
     "methodTabsAria": "Verbindungsmethode",
     "method": "OAuth",
     "personalKey": "API-Schlüssel",
-    "description": "Verwenden Sie dies für jeden MCP-Client, der OAuth unterstützt, z. B. ChatGPT oder Claude. Sie melden sich mit Ihrem {app}-Konto an. Der Client erhält niemals einen API-Schlüssel.",
-    "discovery": "OAuth-Discovery",
+    "description": "Für Claude, ChatGPT und andere Apps mit OAuth-Anmeldung.",
     "steps": {
-      "add": "Fügen Sie in Ihrem Client eine MCP-App hinzu.",
-      "paste": "Fügen Sie den MCP-Endpunkt ein.",
-      "choose": "Wählen Sie OAuth, wenn der Client nach der Anmeldemethode fragt.",
-      "signIn": "Melden Sie sich bei {app} an und genehmigen Sie den Zugriff."
+      "claudeOpen": "Öffnen Sie Customize › Connectors und wählen Sie Add custom connector.",
+      "pasteUrl": "Fügen Sie die Server-URL ein.",
+      "claudeOAuth": "Wählen Sie OAuth als Anmeldemethode und klicken Sie auf Add.",
+      "claudeConnect": "Klicken Sie auf Connect und melden Sie sich bei {app} an.",
+      "chatgptOpen": "Öffnen Sie Plugins, tippen Sie auf + und wählen Sie Add custom MCP server.",
+      "chatgptOAuth": "Fügen Sie die Server-URL ein und wählen Sie OAuth.",
+      "chatgptInstall": "Erstellen und installieren Sie das Plugin.",
+      "chatgptSignIn": "Nutzen Sie es in einem Chat und melden Sie sich beim ersten Mal bei {app} an.",
+      "terminalAdd": "Fügen Sie den Server im Terminal hinzu:",
+      "terminalSignIn": "Melden Sie sich bei {app} an. Der Befehl öffnet den Browser:",
+      "addToFile": "Fügen Sie zu <code>{file}</code> hinzu:",
+      "signInWhenAsked": "Melden Sie sich bei {app} an, wenn die App danach fragt.",
+      "vscodeSignIn": "Melden Sie sich bei {app} in dem Browserfenster an, das sich bei der ersten Verbindung öffnet.",
+      "otherAdd": "Fügen Sie in Ihrer App einen benutzerdefinierten Connector oder MCP-Server hinzu.",
+      "otherOAuth": "Wenn die App nach der Anmeldemethode fragt, wählen Sie OAuth.",
+      "otherSignIn": "Melden Sie sich bei {app} an und erlauben Sie den Zugriff."
     },
-    "security": "OAuth verwendet PKCE (S256), dynamische Client-Registrierung und Zugriffstoken, die auf Ihr {app}-Konto beschränkt sind.",
+    "notes": {
+      "claude": "In den Tarifen Team und Enterprise fügt ein Owner den Connector unter Organization settings hinzu.",
+      "chatgpt": "Nur in den Tarifen Business, Enterprise und Edu, im Web.",
+      "vscode": "Erfordert GitHub Copilot."
+    },
     "consent": {
       "title": "{client} den Zugriff auf Ihr Konto erlauben?",
       "titleUnnamed": "Einer unbenannten App den Zugriff auf Ihr Konto erlauben?",

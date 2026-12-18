@@ -4,10 +4,6 @@ import { useTranslations } from 'next-intl';
 import SettingsSection from '@/components/common/page/SettingsSection';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import McpConnectionGuide from './McpConnectionGuide';
-import McpOAuthGuide from './McpOAuthGuide';
-import { MCP_URL } from '../utils/clients';
-
-const discoveryUrl = `${new URL(MCP_URL).origin}/.well-known/oauth-authorization-server`;
 
 export default function McpAuthConfiguration() {
   const t = useTranslations('mcp');
@@ -20,10 +16,10 @@ export default function McpAuthConfiguration() {
           <TabsTrigger value="api-key">{t('oauth.personalKey')}</TabsTrigger>
         </TabsList>
         <TabsContent value="oauth">
-          <McpOAuthGuide mcpUrl={MCP_URL} discoveryUrl={discoveryUrl} />
+          <McpConnectionGuide method="oauth" />
         </TabsContent>
         <TabsContent value="api-key">
-          <McpConnectionGuide />
+          <McpConnectionGuide method="apiKey" />
         </TabsContent>
       </Tabs>
     </SettingsSection>

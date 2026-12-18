@@ -53,6 +53,7 @@ import { ensureInvocationSecret } from '../invocation/secret';
 import { enqueueAgentRun } from './run-queue';
 import { runOrigin } from './run-initiator';
 import { runRefusal } from './run-refusal';
+import { countsExternalWork } from '../runner/external-trace';
 
 // Data access for AI agents. Each agent is backed by a hidden bot user
 // (ai_agent.user_id -> user.id): that user is what a work item is assigned to,
@@ -770,7 +771,7 @@ export async function queueApiRun(
     throw new HttpError(403, 'This agent only takes tasks from its owner');
   }
   const origin = await runOrigin(callerUserId);
-  if (agent.kind === 'internal') {
+  if (agent.kind === 'internal' || (await countsExternalWork())) {
     const refused = await runRefusal({
       agentId,
       teamId: agent.teamId,

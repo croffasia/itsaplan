@@ -109,7 +109,7 @@ export const RunProjectOptionsResponse = t.Array(
   t.Object({ id: t.Number(), name: t.String(), ref: t.String() }),
 );
 
-export const internalTraceQuery = t.Object({
+export const runTraceQuery = t.Object({
   ...issueAgentTraceQuery.properties,
   attempt: t.Optional(
     t.Numeric({

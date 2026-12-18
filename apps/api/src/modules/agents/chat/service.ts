@@ -6,14 +6,22 @@ import {
   getJobSettings,
   type JobSettings,
 } from '@repo/db';
-import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { iso } from '#shared/lib';
+import { HttpError, iso } from '#shared/lib';
 import { teamLockReason } from '#shared/workspace-locks';
 import { deleteContextUsage, recordContextUsage, type ContextUsage } from '../chat-usage';
 import { deleteFavorite } from '../chat-favorites';
 import { appendTextPart } from '../chat-parts';
-import { limitAnswer, limitError } from '../core/answer-limit';
+import { answerLimiter, limitError } from '../core/answer-limit';
+import { runRefusal } from '../core/run-refusal';
+import { countsExternalWork } from '../runner/external-trace';
+import {
+  LIVE_STATUSES,
+  closeAbandonedAttempt,
+  stopLiveAnswers,
+  writeChatTraces,
+} from './answer-traces';
 import { attachmentPreamble, chartPreamble, projectsPreamble } from '../core/prompt/framing';
 import { peoplePreamble, type Person } from '../core/prompt/run-context';
 import type { ChatMessagePage, ChatPart } from '../model';
@@ -38,10 +46,6 @@ const TITLE_LIMIT = 80;
 // Events handed out per read. A stream that falls behind catches up over several reads
 // instead of loading everything an agent has said in one go.
 const EVENT_PAGE = 500;
-
-// The statuses an answer can still be worked on in: a runner claims either, and only
-// these take events, heartbeats and a result.
-const LIVE_STATUSES = ['pending', 'streaming'];
 
 // Whether the conversation is the caller's own, and with this agent where the caller
 // names one. False is a 404 for everything a thread is addressed by.
@@ -185,10 +189,11 @@ export async function renameThread(
 }
 
 export async function deleteThread(threadId: string, userId: string): Promise<boolean> {
-  const rows = await db
-    .delete(agentChatThread)
-    .where(and(eq(agentChatThread.id, threadId), eq(agentChatThread.userId, userId)))
-    .returning({ id: agentChatThread.id });
+  const own = and(eq(agentChatThread.id, threadId), eq(agentChatThread.userId, userId));
+  const [thread] = await db.select({ id: agentChatThread.id }).from(agentChatThread).where(own);
+  if (!thread) return false;
+  await stopLiveAnswers(eq(agentChatMessage.threadId, threadId));
+  const rows = await db.delete(agentChatThread).where(own).returning({ id: agentChatThread.id });
   if (rows.length === 0) return false;
   await deleteContextUsage(threadId);
   await deleteFavorite(threadId);
@@ -242,6 +247,7 @@ export async function sendMessage(input: {
 }
 
 export interface ClaimedChat {
+  usageEvents: boolean;
   id: number;
   threadId: string;
   prompt: string;
@@ -255,6 +261,7 @@ interface ClaimedRow {
   id: number;
   threadId: string;
   attempts: number;
+  userId: string;
   requesterName: string | null;
   requesterUsername: string | null;
   sessionId: string | null;
@@ -264,7 +271,7 @@ interface ClaimedRow {
 // keeps dying ends visibly instead of being served forever. Called once per claim, not
 // once per look at the feed: a claim waits for work and looks many times.
 async function expireExhausted(agentId: number, chat: ChatJobs): Promise<void> {
-  await db
+  const rows = await db
     .update(agentChatMessage)
     .set({
       status: 'failed',
@@ -278,7 +285,9 @@ async function expireExhausted(agentId: number, chat: ChatJobs): Promise<void> {
         sql`${agentChatMessage.attempts} >= ${chat.maxAttempts}`,
         sql`${agentChatMessage.nextAttemptAt} <= now()`,
       ),
-    );
+    )
+    .returning({ id: agentChatMessage.id });
+  await writeChatTraces(rows.map((row) => row.id));
 }
 
 // Waits for the agent's next answer to produce and hands it over under a lease, or null
@@ -325,7 +334,7 @@ async function failLockedMessages(agent: RunnerAgent): Promise<boolean> {
 // a previous attempt produced: the answer is generated again from the start, and the
 // browser would otherwise read the abandoned half twice.
 async function claimMessage(agent: RunnerAgent, chat: ChatJobs): Promise<ClaimedChat | null> {
-  const rows = await db.transaction(async (tx) => {
+  const claimed = await db.transaction(async (tx) => {
     const threads = await tx.execute(sql`
       WITH live_heads AS MATERIALIZED (
         SELECT q.thread_id, min(q.id) AS id FROM agent_chat_message q
@@ -349,10 +358,10 @@ async function claimMessage(agent: RunnerAgent, chat: ChatJobs): Promise<Claimed
       LIMIT 1
     `);
     const thread = (threads as unknown as { id: string }[])[0];
-    if (!thread) return [];
+    if (!thread) return null;
     // Re-read the first unfinished answer after taking the thread lock: a concurrent
     // claim may have committed while the thread selection used an earlier snapshot.
-    return tx.execute(sql`
+    const updated = await tx.execute(sql`
       UPDATE agent_chat_message m
       SET attempts = m.attempts + 1,
           status = 'streaming',
@@ -374,16 +383,48 @@ async function claimMessage(agent: RunnerAgent, chat: ChatJobs): Promise<Claimed
         m.id,
         m.thread_id AS "threadId",
         m.attempts,
+        (SELECT t.user_id FROM agent_chat_thread t WHERE t.id = m.thread_id) AS "userId",
         (SELECT u.name FROM agent_chat_thread t JOIN "user" u ON u.id = t.user_id
            WHERE t.id = m.thread_id) AS "requesterName",
         (SELECT u.username FROM agent_chat_thread t JOIN "user" u ON u.id = t.user_id
            WHERE t.id = m.thread_id) AS "requesterUsername",
         (SELECT cli_session_id FROM agent_chat_thread t WHERE t.id = m.thread_id) AS "sessionId"
     `);
+    const row = (updated as unknown as ClaimedRow[])[0];
+    if (!row) return null;
+    // The earlier attempt's events leave with the claim, so an answer stopped right after it
+    // has none to write as this attempt's.
+    const events = await tx
+      .delete(agentChatEvent)
+      .where(eq(agentChatEvent.messageId, row.id))
+      .returning({
+        id: agentChatEvent.id,
+        payload: agentChatEvent.payload,
+        createdAt: agentChatEvent.createdAt,
+      });
+    return { row, events };
   });
-  const row = (rows as unknown as ClaimedRow[])[0];
-  if (!row) return null;
-  await db.delete(agentChatEvent).where(eq(agentChatEvent.messageId, row.id));
+  if (!claimed) return null;
+  const { row } = claimed;
+  await closeAbandonedAttempt(row.id, row.attempts - 1, claimed.events);
+  // While external work is counted, a spent budget refuses the answer as it refuses an
+  // internal agent's. A chat names no project, so only the team's, the workspace's and the
+  // member's own budgets apply. The next answer is handed out in its place.
+  if (await countsExternalWork()) {
+    const refused = await runRefusal({
+      agentId: agent.id,
+      teamId: agent.teamId,
+      projectId: null,
+      userId: row.userId,
+    });
+    if (refused) {
+      await db
+        .update(agentChatMessage)
+        .set({ status: 'failed', lastError: limitError(refused), finishedAt: new Date() })
+        .where(eq(agentChatMessage.id, row.id));
+      return claimMessage(agent, chat);
+    }
+  }
   // A thread bound to a live session on the runner's machine needs neither the earlier
   // turns nor the system prompt again: that session already holds both, in fuller form
   // than the transcript here keeps them.
@@ -391,6 +432,7 @@ async function claimMessage(agent: RunnerAgent, chat: ChatJobs): Promise<Claimed
   const history = await readHistory(row.threadId, row.id, resumed ? 1 : chat.historyMessages);
   const question = history.pop()?.content ?? '';
   return {
+    usageEvents: true,
     id: row.id,
     threadId: row.threadId,
     prompt: resumed ? question : frameChatPrompt(history, question),
@@ -502,11 +544,14 @@ async function leaseUntil() {
 }
 
 // The answer a runner call addresses: this agent's, and not finished yet.
-function liveAnswer(agentId: number, messageId: number) {
+// With `attempt`, only the attempt the runner claimed: a runner whose lease ran out may still
+// report after the answer was claimed again.
+function liveAnswer(agentId: number, messageId: number, attempt?: number) {
   return and(
     eq(agentChatMessage.id, messageId),
     eq(agentChatMessage.agentId, agentId),
     inArray(agentChatMessage.status, LIVE_STATUSES),
+    attempt === undefined ? undefined : eq(agentChatMessage.attempts, attempt),
   );
 }
 
@@ -522,22 +567,47 @@ async function wasCanceled(agentId: number, messageId: number): Promise<boolean>
 }
 
 // Records what the runner reported. Text deltas also grow the answer's own text, so the
-// transcript reads correctly even if the browser never watched the stream.
+// transcript reads correctly even if the browser never watched the stream. A batch with an
+// offset stores only the events after those already stored; one from an older runner has
+// none and is stored whole.
 export async function appendEvents(
   agentId: number,
   messageId: number,
-  events: AgUiEventBody[],
+  { events, offset, attempt }: { events: AgUiEventBody[]; offset?: number; attempt?: number },
 ): Promise<ChatAck | null> {
-  const claimed = await db
-    .update(agentChatMessage)
-    .set({
-      content: await limitAnswer(sql`${agentChatMessage.content} || ${textOf(events)}`),
-      nextAttemptAt: await leaseUntil(),
-    })
-    .where(liveAnswer(agentId, messageId))
-    .returning({ id: agentChatMessage.id });
-  if (!claimed[0]) return (await wasCanceled(agentId, messageId)) ? { canceled: true } : null;
-  await db.insert(agentChatEvent).values(events.map((event) => ({ messageId, payload: event })));
+  // Read before the transaction: see answerLimiter.
+  const [limit, lease] = await Promise.all([answerLimiter(), leaseUntil()]);
+  const live = await db.transaction(async (tx) => {
+    const [answer] = await tx
+      .select({ id: agentChatMessage.id })
+      .from(agentChatMessage)
+      .where(liveAnswer(agentId, messageId, attempt))
+      .for('update');
+    if (!answer) return false;
+    let unseen = events;
+    if (offset !== undefined) {
+      const [{ total }] = await tx
+        .select({ total: count() })
+        .from(agentChatEvent)
+        .where(eq(agentChatEvent.messageId, messageId));
+      if (offset > total) throw new HttpError(409, 'Unexpected event offset');
+      unseen = events.slice(total - offset);
+    }
+    await tx
+      .update(agentChatMessage)
+      .set({
+        content: limit(sql`${agentChatMessage.content} || ${textOf(unseen)}`),
+        nextAttemptAt: lease,
+      })
+      .where(eq(agentChatMessage.id, messageId));
+    if (unseen.length > 0) {
+      await tx
+        .insert(agentChatEvent)
+        .values(unseen.map((event) => ({ messageId, payload: event })));
+    }
+    return true;
+  });
+  if (!live) return (await wasCanceled(agentId, messageId)) ? { canceled: true } : null;
   return { canceled: false };
 }
 
@@ -548,12 +618,13 @@ function textOf(events: AgUiEventBody[]): string {
 export async function heartbeatMessage(
   agentId: number,
   messageId: number,
+  attempt?: number,
 ): Promise<ChatAck | null> {
   await touchRunner(agentId);
   const rows = await db
     .update(agentChatMessage)
     .set({ nextAttemptAt: await leaseUntil() })
-    .where(liveAnswer(agentId, messageId))
+    .where(liveAnswer(agentId, messageId, attempt))
     .returning({ id: agentChatMessage.id });
   if (rows.length > 0) return { canceled: false };
   return (await wasCanceled(agentId, messageId)) ? { canceled: true } : null;
@@ -582,10 +653,12 @@ export async function cancelMessage(
     )
     .limit(1);
   if (!owned[0]) return false;
-  await db
+  const stopped = await db
     .update(agentChatMessage)
     .set({ status: 'canceled', finishedAt: new Date() })
-    .where(liveAnswer(agentId, messageId));
+    .where(liveAnswer(agentId, messageId))
+    .returning({ id: agentChatMessage.id });
+  await writeChatTraces(stopped.map((row) => row.id));
   return true;
 }
 
@@ -595,6 +668,7 @@ export async function finishMessage(
   agentId: number,
   messageId: number,
   result: {
+    attempt?: number;
     status: 'success' | 'failed';
     error?: string | null;
     usage?: ContextUsage | null;
@@ -608,9 +682,10 @@ export async function finishMessage(
       lastError: result.status === 'failed' ? limitError(result.error ?? 'Answer failed') : null,
       finishedAt: new Date(),
     })
-    .where(liveAnswer(agentId, messageId))
+    .where(liveAnswer(agentId, messageId, result.attempt))
     .returning({ id: agentChatMessage.id, threadId: agentChatMessage.threadId });
   if (rows.length > 0) {
+    await writeChatTraces([rows[0].id]);
     // Undefined is a runner that said nothing about the context — an older one, or a
     // command that reports no counts at all — and the thread keeps the number it has.
     if (result.usage !== undefined) {

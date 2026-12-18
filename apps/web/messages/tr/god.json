@@ -211,6 +211,8 @@
     "keyRequestsPerMinuteHintCapped": "Bir anahtarın dakikada kaç istek gönderebileceği, MCP araç çağrıları dahil, en fazla {max}. Her API kopyası ayrı sayar. 0 olursa sınır {max} olur.",
     "keyRequestsPerMinuteInvalid": "0 ile {max} arasında bir tam sayı girin.",
     "agents": "Ajanlar",
+    "countExternalAgents": "Harici ajanların maliyetini izle",
+    "countExternalAgentsHint": "Harici ajanların bildirdiği model çağrılarını yapay zekâ kullanımına ve yapay zekâ bütçelerine ekler.",
     "agentsSaved": "Ajan ayarları kaydedildi",
     "embedding": "Yerleştirme",
     "embedSites": "Güvenilir siteler",

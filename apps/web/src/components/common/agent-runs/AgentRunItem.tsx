@@ -7,15 +7,12 @@ import { formatDateTime } from '@/utils/dates';
 import { Badge } from '@/components/ui/badge';
 import { AgentContextSize } from '@/components/common/agent-chat/AgentContextSize';
 import AgentRunBlock from './AgentRunBlock';
-import AgentRunTrace from './AgentRunTrace';
-import AgentRunExternalTrace from './AgentRunExternalTrace';
+import AgentRunTraceSteps from './AgentRunTraceSteps';
 
 export default function AgentRunItem({
-  issueId,
   run,
   defaultOpen = false,
 }: {
-  issueId: number | null;
   run: IssueAgentRun;
   defaultOpen?: boolean;
 }) {
@@ -67,13 +64,7 @@ export default function AgentRunItem({
           <AgentRunBlock label={t('task')} value={run.prompt} />
           <AgentRunBlock label={t('error')} value={run.lastError} />
           <AgentRunBlock label={t('result')} value={run.output} />
-          {run.kind === 'internal' && issueId != null ? (
-            <AgentRunTrace issueId={issueId} runId={run.id} />
-          ) : null}
-          {run.kind === 'external' && <AgentRunExternalTrace run={run} />}
-          {issueId == null && run.kind !== 'external' && (
-            <p className="text-xs text-muted-foreground">{t('externalHint')}</p>
-          )}
+          <AgentRunTraceSteps run={run} />
         </div>
       )}
     </div>

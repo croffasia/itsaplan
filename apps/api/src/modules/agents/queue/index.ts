@@ -1,7 +1,7 @@
 import { assertReachable, guards, requiresPermission } from '#shared/guards';
 import { HttpError } from '#shared/lib';
-import { externalTraceQuery, ExternalTraceResponse, runParams } from '../runner/model';
-import { visibleRun, readRunTrace } from '../runner/run-events';
+import { runParams } from '../runner/model';
+import { visibleRun } from '../runner/run-events';
 import { getRunTrace } from '../core/runtime/traces';
 import { IssueAgentRunTraceResponse } from '#modules/issues/model';
 import { Elysia, type DocumentDecoration } from 'elysia';
@@ -16,7 +16,7 @@ import { mcpTool } from '#mcp/generate';
 import { getAgentRunResult } from '../core/run-queue';
 import {
   AgentRunResultResponse,
-  internalTraceQuery,
+  runTraceQuery,
   callerInitiatorsQuery,
   queueQuery,
   RunnerQueueResponse,
@@ -150,25 +150,6 @@ export const runnerQueueRoutes = new Elysia({
   )
   .get(
     '/agent-runs/:runId/trace',
-    async ({ params, query, projectId }) => {
-      const trace = await readRunTrace(projectId, params.runId, query.attempt);
-      if (trace === undefined) throw new HttpError(404, 'Run attempt not found');
-      return Response.json(trace);
-    },
-    {
-      readRun: 'steps',
-      params: runParams,
-      query: externalTraceQuery,
-      response: { 200: ExternalTraceResponse, ...commonErrors },
-      detail: {
-        summary: 'Read an external run transcript',
-        description:
-          "Recorded events and local Codex session of the selected or latest attempt. Requires agent read permission in the run's project, and creating or changing its agents unless the caller runs the team, owns the project or is the run's initiator.",
-      },
-    },
-  )
-  .get(
-    '/agent-runs/:runId/internal-trace',
     async ({ params, query, projectId, agentId, issueId, user }) => {
       const trace = await getRunTrace(
         agentId,
@@ -184,16 +165,17 @@ export const runnerQueueRoutes = new Elysia({
     {
       readRun: 'steps',
       params: runParams,
-      query: internalTraceQuery,
+      query: runTraceQuery,
       response: { 200: IssueAgentRunTraceResponse, ...commonErrors },
       detail: {
-        summary: "Read an internal run's trace",
+        summary: "Read a run's steps",
         description:
-          "One recorded attempt of an internal agent's run, on an issue or on none: picked by " +
-          'its trace id or its number, or else the latest. It carries its number, how many ' +
-          'attempts were recorded, and a link to the previous one. Null when no latest trace ' +
-          'is available. ' +
-          'Takes the same permissions as the external transcript.',
+          'One recorded attempt of a run, of an internal or an external agent, on an issue or ' +
+          'on none: picked by its trace id or its number, or else the latest. It carries its ' +
+          'number, how many attempts were recorded, and a link to the previous one. Null when ' +
+          "no attempt is recorded yet. Requires agent read permission in the run's project, " +
+          'and creating or changing its agents unless the caller runs the team, owns the ' +
+          "project or is the run's initiator.",
       },
     },
   )

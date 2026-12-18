@@ -1,7 +1,7 @@
 import { Elysia, t, type DocumentDecoration } from 'elysia';
 import { applyActionBody } from '#modules/actions/model';
 import { applyAction } from '#modules/actions/service';
-import { listIssueAgentRuns, getIssueAgentRunTrace } from './agent-runs';
+import { listIssueAgentRuns } from './agent-runs';
 import { mcpCompactTool, mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import {
@@ -124,10 +124,7 @@ import {
 import {
   issueParams,
   issueAgentRunsQuery,
-  issueAgentRunParams,
   IssueAgentRunPageResponse,
-  IssueAgentRunTraceResponse,
-  issueAgentTraceQuery,
   issueDevelopmentLinkParams,
   issueDevelopmentRepositoryParams,
   issueDevelopmentListQuery,
@@ -1521,37 +1518,6 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
         summary: "List an issue's agent runs",
         description:
           'Triggered runs in the current project, newest first, including the prompt, result and error.',
-      },
-    },
-  )
-
-  .get(
-    '/issues/:issueId/agent-runs/:runId/trace',
-    async ({ params, user, query, projectId }) => {
-      const trace = await getIssueAgentRunTrace(
-        projectId,
-        params.issueId,
-        params.runId,
-        requireUser(user).id,
-        query.traceId,
-      );
-      if (trace === undefined) throw new HttpError(404, 'Run not found');
-      return Response.json(trace);
-    },
-    {
-      params: issueAgentRunParams,
-      query: issueAgentTraceQuery,
-      issueAgentRuns: true,
-      response: {
-        200: IssueAgentRunTraceResponse,
-        ...commonErrors,
-      },
-      detail: {
-        summary: "Read an issue run's trace",
-        description:
-          'The selected or latest recorded attempt, with a link to the previous one. ' +
-          'Null when no latest trace is available. Also takes creating or changing agents in ' +
-          "the project, unless the caller runs the team, owns the project or is the run's initiator.",
       },
     },
   )

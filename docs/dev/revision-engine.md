@@ -34,8 +34,8 @@ and never do arithmetic on it, so gaps in the numbers are harmless.
 | `documents:<projectId>`      | the Docs pages                | a page of the project, its comments or files change               |
 | `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, worklogs, attachments or field values change |
 | `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |
-| `agentRuns:<projectId>`      | the header's count of running runs | any agent run of the project is written, or its transcript grows |
-| `runnerQueue:1`              | the run list, the issue's run panel, the agent's run history, the trace views, the header's count while a run works | a run of a project the user's run list covers is written, a lease runs out, or a runner goes online or offline |
+| `agentRuns:<projectId>`      | the header's count of running runs | any agent run of the project is written, or the steps of such a run are recorded |
+| `runnerQueue:1`              | the run list, the issue's run panel, the agent's run history, the trace views, the header's count while a run works | a run of a project the user's run list covers is written or its steps are recorded, a lease runs out, or a runner goes online or offline |
 | `inbox:<projectId>:<userId>` | the inbox                     | that user gets a notification, reads one, or deletes one          |
 | `inbox:all`                  | the app icon badge, desktop notifications, the home page, the inbox of all projects | any `inbox:<projectId>:<userId>` of a project the user can read moves, or such a project is gained or lost |
 | `joinRequests:1`             | the start screen of an account in no team | one of the user's requests to join a workspace is filed, answered or deleted |

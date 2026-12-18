@@ -211,6 +211,8 @@
     "keyRequestsPerMinuteHintCapped": "How many requests one key can send per minute, MCP tool calls included, up to {max}. Each API replica counts on its own. 0 leaves the limit at {max}.",
     "keyRequestsPerMinuteInvalid": "Enter a whole number from 0 to {max}.",
     "agents": "Agents",
+    "countExternalAgents": "Track external agents' cost",
+    "countExternalAgentsHint": "Adds the model calls that external agents report to AI usage and AI budgets.",
     "agentsSaved": "Agent settings saved",
     "embedding": "Embedding",
     "embedSites": "Trusted sites",

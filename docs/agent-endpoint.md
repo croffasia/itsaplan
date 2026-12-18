@@ -54,6 +54,9 @@ The body of an `agent.run` request:
     "prompt": "The task, framed with what started it",
     "systemPrompt": "The project, the people, and the agent's instructions",
     "attempts": 1,
+    "traceEvents": true,
+    "thinkingEvents": true,
+    "usageEvents": true,
     "issueId": 678,
     "issueIdentifier": "MKT-42",
     "sessionId": null
@@ -77,6 +80,7 @@ result, so the next run of the conversation resumes it: up to 200 letters, digit
   "prompt": "The person's message, after the earlier turns",
   "systemPrompt": "The projects, the person, and the agent's instructions",
   "attempts": 1,
+  "usageEvents": true,
   "sessionId": null
 }
 ```
@@ -129,16 +133,63 @@ Call the API at `apiUrl`. Put the agent's API key in the `x-api-key` header:
 
 | Route                                    | Body                                                     |
 | ---------------------------------------- | -------------------------------------------------------- |
+| `POST /agent-runs/:runId/events`         | `{ "attempt", "offset", "events": [AG-UI events] }`      |
 | `POST /agent-runs/:runId/heartbeat`      | none                                                     |
 | `POST /agent-runs/:runId/result`         | `{ "status": "success" \| "failed", "output", "error", "sessionId" }` |
-| `POST /agent-chats/:messageId/events`    | `{ "events": [AG-UI events], "sessionId" }`              |
-| `POST /agent-chats/:messageId/heartbeat` | none                                                     |
-| `POST /agent-chats/:messageId/result`    | `{ "status": "success" \| "failed", "error" }`           |
+| `POST /agent-chats/:messageId/events`    | `{ "attempt", "offset", "events": [AG-UI events], "sessionId" }` |
+| `POST /agent-chats/:messageId/heartbeat` | `{ "attempt" }`                                          |
+| `POST /agent-chats/:messageId/result`    | `{ "attempt", "status": "success" \| "failed", "error" }` |
 
 A chat answer is a sequence of AG-UI events. Send a `TEXT_MESSAGE_CONTENT` event with a
 `delta` for each part of the text. Send the tool call events for each tool that the agent
 uses. When the person stops the answer, the events, heartbeat and result routes of that
 answer return `{ "canceled": true }`. Then stop the work on that answer.
+
+The events of a run are its steps. Send them while the run works:
+
+- `attempt` is `run.attempts` of the task.
+- `offset` is the number of events of this attempt sent before the request.
+- One request carries up to 200 events.
+- The arguments and the result of one tool call take up to 32,000 characters each, and one
+  text delta up to 12,000. A longer one refuses the whole request.
+
+In a chat answer, `attempt` and `offset` are optional:
+
+- `attempt` is `message.attempts` of the task. After the instance sends the message again,
+  a request with the earlier attempt gets 404.
+- `offset` is the number of events of this attempt sent before the request. With it, a request
+  sent again adds no copies. An `offset` past the events received gets 409.
+
+`traceEvents`, `thinkingEvents` and `usageEvents` are `true` when the instance accepts the
+events of a run, the reasoning events and the `usage` event. An instance that leaves out one of
+the fields refuses a request that holds such an event.
+
+Report each model call of the agent, in a run or a chat answer, with a `usage` event:
+
+```json
+{
+  "type": "CUSTOM",
+  "name": "usage",
+  "timestamp": 1767225600000,
+  "value": {
+    "provider": "anthropic",
+    "model": "claude-opus-5-5",
+    "inputTokens": 12000,
+    "outputTokens": 350,
+    "cacheReadTokens": 11000,
+    "cacheWriteTokens": 0
+  }
+}
+```
+
+- `inputTokens` counts every token the call read, the cached ones included.
+- `provider`, `model` and the cache counts are optional. Leave out what the agent does not
+  report.
+- The instance prices the call when its price table has the `provider` and the `model`.
+- The instance counts the call in AI usage only while its god mode setting Count external
+  agents is on.
+- `timestamp` is optional on every event: the time the agent made the event, in milliseconds
+  since 1970. Without it, the step gets the time the request arrived.
 
 The agent reads and changes issues with the same key, through the REST API or the MCP
 server at `<apiUrl>/mcp`. On its MCP calls in a run, send `run.id` in the `X-Itsaplan-Run-Id`

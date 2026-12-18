@@ -462,6 +462,18 @@ export const AgentTraceResponse = t.Object({
   ),
   trigger: t.Nullable(agentRunTrigger),
   issueId: t.Nullable(t.Number()),
+  sessionUrl: t.Nullable(
+    t.String({
+      description:
+        "A codex:// link to the session an external agent's attempt worked in. Null when " +
+        'the attempt reported no session.',
+    }),
+  ),
+  truncated: t.Boolean({
+    description:
+      "Whether an external agent's runner reported more events than the trace keeps, so " +
+      'its last steps are missing.',
+  }),
 });
 
 export const AgentTracePageResponse = pageResponse(AgentTraceResponse);
@@ -474,7 +486,8 @@ export const AgentTraceSpanResponse = t.Object({
   type: t.String({
     description:
       "Mastra's span type: 'agent_run' for the run, 'model_generation' and its " +
-      "'model_step' and 'model_inference' spans for the model, 'tool_call' for a tool.",
+      "'model_step' and 'model_inference' spans for the model, 'model_chunk' for what the " +
+      "model wrote, 'tool_call' for a tool.",
   }),
   status: t.String(),
   startedAt: t.String(),

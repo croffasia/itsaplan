@@ -86,6 +86,11 @@ export const AgentSettingsSchema = t.Object({
       "Characters of an agent's answer that are saved: the output of every run and an " +
       "external agent's chat reply. The rest is cut off. 0 sets no limit.",
   }),
+  countExternalAgents: t.Boolean({
+    description:
+      'Whether the runs and chat answers of external agents count in Usage and in budgets, ' +
+      'priced by the models their runner reports. Work done while it is off is never counted.',
+  }),
 });
 
 const int = ([minimum, maximum]: readonly [number, number], description: string) =>

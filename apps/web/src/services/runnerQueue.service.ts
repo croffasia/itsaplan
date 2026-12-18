@@ -1,4 +1,3 @@
-import { getExternalRunTrace } from '@/lib/api/endpoints/agents';
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -9,7 +8,7 @@ import {
 import { nextPageParam } from '@/lib/api/core/paging';
 import {
   cancelAgentRun,
-  getInternalRunTrace,
+  getRunTrace,
   getRunInitiatorOptions,
   getRunnerQueue,
   getRunProjectOptions,
@@ -110,19 +109,10 @@ export function useRunnerQueueRunQuery(api: string, runId: number) {
 
 // The latest attempt without `attempt`. The previous attempt's steps stay on screen while
 // the picked one loads.
-export function useExternalRunTraceQuery(runId: number, attempt?: number, enabled = true) {
+export function useRunTraceQuery(runId: number, attempt?: number, enabled = true) {
   return useQuery({
-    queryKey: [...qk.externalRunTrace(runId), attempt ?? null],
-    queryFn: () => getExternalRunTrace(runId, attempt),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
-}
-
-export function useInternalRunTraceQuery(runId: number, attempt?: number, enabled = true) {
-  return useQuery({
-    queryKey: [...qk.internalRunTrace(runId), attempt ?? null],
-    queryFn: () => getInternalRunTrace(runId, attempt),
+    queryKey: [...qk.runTrace(runId), attempt ?? null],
+    queryFn: () => getRunTrace(runId, attempt),
     placeholderData: keepPreviousData,
     enabled,
   });

@@ -211,6 +211,8 @@
     "keyRequestsPerMinuteHintCapped": "Berapa banyak permintaan yang bisa dikirim satu kunci per menit, termasuk panggilan alat MCP, paling banyak {max}. Setiap replika API menghitung sendiri. Dengan 0, batasnya {max}.",
     "keyRequestsPerMinuteInvalid": "Masukkan bilangan bulat dari 0 sampai {max}.",
     "agents": "Agen",
+    "countExternalAgents": "Lacak biaya agen eksternal",
+    "countExternalAgentsHint": "Menambahkan panggilan model yang dilaporkan agen eksternal ke Penggunaan AI dan Anggaran AI.",
     "agentsSaved": "Pengaturan agen disimpan",
     "embedding": "Penyematan",
     "embedSites": "Situs tepercaya",

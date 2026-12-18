@@ -1,5 +1,5 @@
 import { AnswerStream, UsageReader } from './agui';
-import { RequestError, type Client, type Run } from './client';
+import { isTransientEventError, type Client, type Run } from './client';
 import type { RunnerConfig } from './config';
 import { execute } from './execute';
 import { usableSession } from './presets';
@@ -28,7 +28,7 @@ export async function runTask(
       if (await client.runEvents(run, offset, events, sessionId)) stop.abort();
       offset += events.length;
     },
-    run.thinkingEvents === true,
+    { thinking: run.thinkingEvents === true, usage: run.usageEvents === true },
   );
   const usage = new UsageReader(config.outputFormat);
   const timer = setInterval(() => {
@@ -68,6 +68,7 @@ export async function runTask(
         await stream.flush();
       } catch (retryError) {
         if (!isTransientEventError(retryError)) throw retryError;
+        // The command's result does not depend on its transcript.
         console.error(
           `Run ${run.id}: trace upload failed; reporting the command result: ${String(retryError)}`,
         );
@@ -88,19 +89,4 @@ export async function runTask(
   } finally {
     clearInterval(timer);
   }
-}
-
-// A 400 is a batch this instance cannot read, such as reasoning sent to an older replica
-// while an upgrade rolls out. Another replica may read it, and the command's result does not
-// depend on its transcript.
-function isTransientEventError(error: unknown): boolean {
-  if (error instanceof RequestError) {
-    return (
-      error.status === 400 || error.status === 408 || error.status === 429 || error.status >= 500
-    );
-  }
-  return (
-    error instanceof TypeError ||
-    (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))
-  );
 }

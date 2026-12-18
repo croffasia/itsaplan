@@ -6,7 +6,7 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { createRole } from '#tests/helpers/roles';
 import { addProjectMember } from '#tests/helpers/members';
-import { getStore } from '#modules/agents/core/runtime/store';
+import { recordSpans } from '#tests/helpers/traces';
 
 async function setup() {
   const owner = await signUpTestUser();
@@ -31,35 +31,27 @@ async function setup() {
 }
 
 async function seedTrace(traceId: string, metadata: Record<string, unknown>, startedAt: Date) {
-  await getStore().init();
-  const store = (await getStore().getStore('observability'))!;
-  await store.createSpan({
-    span: {
-      traceId,
-      spanId: `${traceId}-root`,
-      name: 'Review',
-      spanType: SpanType.AGENT_RUN,
-      isEvent: false,
-      startedAt,
-      endedAt: new Date(startedAt.getTime() + 100),
-      input: 'Review this',
-      output: 'Reviewed',
-      metadata,
-    },
+  await recordSpans({
+    traceId,
+    spanId: `${traceId}-root`,
+    name: 'Review',
+    spanType: SpanType.AGENT_RUN,
+    startedAt,
+    endedAt: new Date(startedAt.getTime() + 100),
+    input: 'Review this',
+    output: 'Reviewed',
+    metadata,
   });
-  await store.createSpan({
-    span: {
-      traceId,
-      spanId: `${traceId}-tool`,
-      parentSpanId: `${traceId}-root`,
-      name: 'get_issue',
-      spanType: SpanType.TOOL_CALL,
-      isEvent: false,
-      startedAt,
-      endedAt: new Date(startedAt.getTime() + 50),
-      input: { issueId: metadata.issueId },
-      output: { title: 'Review this' },
-    },
+  await recordSpans({
+    traceId,
+    spanId: `${traceId}-tool`,
+    parentSpanId: `${traceId}-root`,
+    name: 'get_issue',
+    spanType: SpanType.TOOL_CALL,
+    startedAt,
+    endedAt: new Date(startedAt.getTime() + 50),
+    input: { issueId: metadata.issueId },
+    output: { title: 'Review this' },
   });
 }
 
@@ -106,7 +98,10 @@ describe('issue agent runs', () => {
       const role = await createRole(api, 'RUN', { name: JSON.stringify(permissions), permissions });
       const member = await addProjectMember(api, 'RUN', role.data!.id);
       const runs = member.issues({ issueId: issue.id })['agent-runs'];
-      return [(await runs.get()).status, (await runs({ runId: run.id }).trace.get()).status];
+      return [
+        (await runs.get()).status,
+        (await member['agent-runs']({ runId: run.id }).trace.get()).status,
+      ];
     };
     expect(await read({ work_items: { read: true } })).toEqual([403, 403]);
     expect(await read({ ai_agents: { read: true } })).toEqual([200, 403]);
@@ -132,17 +127,17 @@ describe('issue agent runs', () => {
     expect(moved.status).toBe(200);
     const route = api.issues({ issueId: issue.id })['agent-runs'];
     expect((await route.get()).data).toEqual({ items: [], nextCursor: null });
-    expect((await route({ runId: run.id }).trace.get()).status).toBe(404);
+    expect((await api['agent-runs']({ runId: run.id }).trace.get()).status).toBe(404);
   });
 
   it('returns no trace before one is recorded and rejects an unrelated run', async () => {
     const { api, issue } = await setup();
     const route = api.issues({ issueId: issue.id })['agent-runs'];
     const run = (await route.get()).data!.items[0];
-    const trace = await route({ runId: run.id }).trace.get();
+    const trace = await api['agent-runs']({ runId: run.id }).trace.get();
     expect(trace.status).toBe(200);
     expect(trace.data).toBeNull();
-    expect((await route({ runId: run.id + 1000 }).trace.get()).status).toBe(404);
+    expect((await api['agent-runs']({ runId: run.id + 1000 }).trace.get()).status).toBe(404);
   });
 
   it('opens the latest recorded attempt with its tool input and output', async () => {
@@ -151,6 +146,7 @@ describe('issue agent runs', () => {
     const run = (await route.get()).data!.items[0];
     const metadata = {
       agentId: agent.id,
+      teamId: agent.teamId,
       runId: run.id,
       issueId: issue.id,
       projectId: issue.projectId,
@@ -162,20 +158,20 @@ describe('issue agent runs', () => {
       { ...metadata, userId: 'another-person' },
       new Date('2026-01-03T00:00:00Z'),
     );
-    const trace = await route({ runId: run.id }).trace.get();
+    const trace = await api['agent-runs']({ runId: run.id }).trace.get();
     expect(trace.status).toBe(200);
     expect(trace.data!.trace.traceId).toBe('issue-run-latest');
     expect(trace.data!.previousTraceId).toBe('issue-run-old');
-    const earlier = await route({ runId: run.id }).trace.get({
+    const earlier = await api['agent-runs']({ runId: run.id }).trace.get({
       query: { traceId: trace.data!.previousTraceId! },
     });
     expect(earlier.data!.trace.traceId).toBe('issue-run-old');
     expect(earlier.data!.previousTraceId).toBeNull();
-    const privateTrace = await route({ runId: run.id }).trace.get({
+    const privateTrace = await api['agent-runs']({ runId: run.id }).trace.get({
       query: { traceId: 'issue-run-private' },
     });
     expect(privateTrace.status).toBe(404);
-    const missingTrace = await route({ runId: run.id }).trace.get({
+    const missingTrace = await api['agent-runs']({ runId: run.id }).trace.get({
       query: { traceId: 'missing' },
     });
     expect(missingTrace.status).toBe(404);
@@ -194,6 +190,7 @@ describe('issue agent runs', () => {
     const run = (await route.get()).data!.items[0];
     const metadata = {
       agentId: agent.id,
+      teamId: agent.teamId,
       runId: run.id,
       issueId: issue.id,
       projectId: issue.projectId,
@@ -204,10 +201,10 @@ describe('issue agent runs', () => {
       ['other-run', { runId: run.id + 1000 }],
     ] as const) {
       await seedTrace(traceId, { ...metadata, ...otherScope }, new Date());
-      const trace = await route({ runId: run.id }).trace.get({ query: { traceId } });
+      const trace = await api['agent-runs']({ runId: run.id }).trace.get({ query: { traceId } });
       expect(trace.status).toBe(404);
     }
-    expect((await route({ runId: run.id }).trace.get()).data).toBeNull();
+    expect((await api['agent-runs']({ runId: run.id }).trace.get()).data).toBeNull();
   });
 
   it('orders attempts with equal start times without repeating the cursor', async () => {
@@ -216,6 +213,7 @@ describe('issue agent runs', () => {
     const run = (await route.get()).data!.items[0];
     const metadata = {
       agentId: agent.id,
+      teamId: agent.teamId,
       runId: run.id,
       issueId: issue.id,
       projectId: issue.projectId,
@@ -223,10 +221,12 @@ describe('issue agent runs', () => {
     const startedAt = new Date('2026-01-01T00:00:00Z');
     await seedTrace('attempt-a', metadata, startedAt);
     await seedTrace('attempt-z', metadata, startedAt);
-    const latest = await route({ runId: run.id }).trace.get();
+    const latest = await api['agent-runs']({ runId: run.id }).trace.get();
     expect(latest.data!.trace.traceId).toBe('attempt-z');
     expect(latest.data!.previousTraceId).toBe('attempt-a');
-    const previous = await route({ runId: run.id }).trace.get({ query: { traceId: 'attempt-a' } });
+    const previous = await api['agent-runs']({ runId: run.id }).trace.get({
+      query: { traceId: 'attempt-a' },
+    });
     expect(previous.data!.trace.traceId).toBe('attempt-a');
     expect(previous.data!.previousTraceId).toBeNull();
   });

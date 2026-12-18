@@ -3,8 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import AgentRunExternalTrace from '@/components/common/agent-runs/AgentRunExternalTrace';
-import AgentRunInternalTrace from '@/components/common/agent-runs/AgentRunInternalTrace';
+import AgentRunTraceSteps from '@/components/common/agent-runs/AgentRunTraceSteps';
 import { useRunSteps } from '../hooks/useRunSteps';
 import RunnerQueueRunFactGrid from './RunnerQueueRunFactGrid';
 import RunnerQueueRunHeader from './RunnerQueueRunHeader';
@@ -95,11 +94,7 @@ export default function RunnerQueueRunDetail({
           </TabsContent>
           {run.canReadSteps && (
             <TabsContent value="steps">
-              {run.kind === 'internal' ? (
-                <AgentRunInternalTrace runId={run.id} />
-              ) : (
-                <AgentRunExternalTrace run={run} />
-              )}
+              <AgentRunTraceSteps run={run} />
             </TabsContent>
           )}
           <TabsContent value="task">

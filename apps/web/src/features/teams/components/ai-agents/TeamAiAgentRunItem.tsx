@@ -1,4 +1,4 @@
-import AgentRunExternalTrace from '@/components/common/agent-runs/AgentRunExternalTrace';
+import AgentRunTraceSteps from '@/components/common/agent-runs/AgentRunTraceSteps';
 import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -90,7 +90,7 @@ export default function TeamAiAgentRunItem({
           {r.executionState === 'queued' && (
             <AgentRunBlock label={t('queue')} value={queueDetail(r, tRuns)} />
           )}
-          {external && <AgentRunExternalTrace run={r} />}
+          <AgentRunTraceSteps run={{ ...r, kind: external ? 'external' : 'internal' }} />
           {outcome && <p className="text-xs text-muted-foreground">{outcome}</p>}
         </div>
       )}

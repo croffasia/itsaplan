@@ -34,8 +34,9 @@ Never `drizzle-kit push`. Every schema change goes through a committed migration
 
 ## Revision triggers
 
-Triggers write `revision`; application code leaves it alone. The one exception is `appendRunEvents`,
-which calls `bump_rev` because `agent_run_trace` has no trigger.
+Triggers write `revision`; application code leaves it alone. The exceptions are `appendRunEvents`
+and the agent trace exporter, which call `bump_rev` because `agent_run_trace` and `agent_trace_span`
+have no trigger.
 
 To make a table move an existing scope, add one line to a migration:
 

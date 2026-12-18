@@ -1,9 +1,7 @@
 import { db, agentRun, aiAgent, issue } from '@repo/db';
 import { and, desc, eq, lt } from 'drizzle-orm';
 import { iso } from '#shared/lib';
-import { assertManagesRun } from '#modules/agents/queue/service';
 import { contextTokensOf, executionState } from '#modules/agents/core/run-queue';
-import { getRunTrace } from '#modules/agents/core/runtime/traces';
 
 export async function listIssueAgentRuns(
   projectId: number,
@@ -60,28 +58,4 @@ export async function listIssueAgentRuns(
     })),
     nextCursor: hasMore ? page[page.length - 1].id : null,
   };
-}
-
-export async function getIssueAgentRunTrace(
-  projectId: number,
-  issueId: number,
-  runId: number,
-  viewerId: string,
-  traceId?: string,
-) {
-  const [run] = await db
-    .select({ agentId: agentRun.agentId, initiatorUserId: agentRun.requestedByUserId })
-    .from(agentRun)
-    .innerJoin(issue, eq(issue.id, agentRun.issueId))
-    .where(
-      and(
-        eq(agentRun.id, runId),
-        eq(issue.id, issueId),
-        eq(agentRun.projectId, projectId),
-        eq(issue.projectId, projectId),
-      ),
-    );
-  if (!run) return undefined;
-  await assertManagesRun({ projectId, initiatorUserId: run.initiatorUserId }, viewerId);
-  return getRunTrace(run.agentId, runId, projectId, issueId, viewerId, { traceId });
 }

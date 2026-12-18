@@ -17,13 +17,10 @@ export const qk = {
   joinRequest: (id: number) => ['joinRequest', id] as const,
   receivedInvitesPage: (userId: string, email: string, params: unknown) =>
     ['receivedInvites', userId, email, params] as const,
-  externalRunTrace: (runId: number) => ['externalRunTrace', runId] as const,
   runnerQueue: ['runnerQueue'] as const,
   runningRuns: (projectRef: string | null) => ['runnerQueue', 'running', projectRef] as const,
   issueAgentRuns: (issueId: number) => ['issueAgentRuns', issueId] as const,
-  issueAgentRunTrace: (issueId: number, runId: number, traceId?: string) =>
-    ['issueAgentRuns', issueId, 'trace', runId, traceId ?? null] as const,
-  internalRunTrace: (runId: number) => ['internalRunTrace', runId] as const,
+  runTrace: (runId: number) => ['runTrace', runId] as const,
   projects: ['projects'] as const,
   teams: ['teams'] as const,
   // One team: its counters and what the caller may do with what it holds.

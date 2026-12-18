@@ -134,7 +134,7 @@ it('shows the run its URL names, stops it while it works, names who stopped it, 
     failed: 0,
   };
   client.setQueryData(detailKey, page);
-  client.setQueryData([...qk.externalRunTrace(1), null], null);
+  client.setQueryData([...qk.runTrace(1), null], null);
   const { default: RunnerQueueRunPage } = await import('./RunnerQueueRunPage');
   const { createRoot } = await import('react-dom/client');
   const root = createRoot(document.getElementById('root')!);

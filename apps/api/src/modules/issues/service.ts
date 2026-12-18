@@ -42,7 +42,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { IssueQuery } from '#modules/agents/core/issue-query';
-import { iso, num, numOrNull, shareLive, HttpError, withoutNul } from '#shared/lib';
+import { iso, num, numOrNull, shareLive, HttpError, storable } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { projectRefSql } from '#modules/teams/ref';
 import { assertProjectFeature } from '#shared/access';
@@ -592,7 +592,7 @@ export async function searchIssues(
   query: string,
   { limit, scope }: { limit: number; scope?: number[] },
 ): Promise<IssueSearchHit[]> {
-  const raw = withoutNul(query.trim());
+  const raw = storable(query.trim());
   const { ids, mode } = await findIssueHits([project.id], raw, { limit, scope });
   if (!ids.length) return [];
   const rows = await db
@@ -726,7 +726,7 @@ export async function searchIssuesInProjects(
   query: string,
   { limit, perProjectLimit, scope }: { limit: number; perProjectLimit: number; scope?: number[] },
 ): Promise<CrossProjectIssueHit[]> {
-  const raw = withoutNul(query.trim());
+  const raw = storable(query.trim());
   const { ids, mode } = await findIssueHits(projectIds, raw, { limit, perProjectLimit, scope });
   if (!ids.length) return [];
   const rows = await db

@@ -1,7 +1,6 @@
 import { db, aiAgent, modelPrice, project, team, user } from '@repo/db';
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { iso, num } from '#shared/lib';
-import { spansTableExists } from './store';
 import {
   estimateCost,
   longInputSizes,
@@ -11,16 +10,16 @@ import {
 } from './model-pricing';
 
 // The figures behind the agent dashboard, read from the traces the runtime records
-// (see observability.ts). One trace is one run: its root span carries the team, the
-// agent and the project in metadata, and below it is a `model_inference` span for every
-// call the run made to a model, with the provider, the model and the token counts. The
-// spans hold no foreign keys of ours, so everything is scoped through that metadata and
-// the names are read separately.
+// (see trace-exporter.ts). One trace is one run, under the team, the agent and the projects
+// on its agent_trace row. Below its root is a `model_inference` span for every call the run
+// made to a model, with the provider, the model and the token counts. A trace that is not
+// counted is left out. The names are read separately: a deleted agent or project keeps its
+// traces.
 //
-// A run belongs to the project in its `projectId`. A chat across several projects names
-// instead, in `projectIds`, the ones its tool calls worked in (see route-tools.ts), and its
-// cost and tokens are split between them in equal parts. One that worked in none belongs to
-// no project. A run counts whole in each project it belongs to.
+// A run belongs to the projects in its `project_ids`: its one project, or the ones the tool
+// calls of a chat across several projects worked in (see route-tools.ts), whose cost and
+// tokens are split between them in equal parts. One that worked in none belongs to no
+// project. A run counts whole in each project it belongs to.
 //
 // The scope is a list of teams: one team, or every team of a workspace. `projectIds`
 // narrows it to those projects, for a member who may read only some. The window is
@@ -151,21 +150,10 @@ const sqlIds = (list: number[]) =>
 // The runs of the scope since `from`, one row per trace, as a statement to put in a
 // WITH clause. `project_ids` are the projects the run belongs to. `share` is the part of
 // its cost and tokens that falls in the scope: all of it, unless the scope is narrowed to
-// projects and the run belongs to others too. `metadata` is the whole of what the run
-// carried, for a reader that groups by more of it; its `runId` is ours on a queued run and
-// Mastra's own UUID on a chat run. A team id that is not a number is left out rather than
-// cast, inside a CASE since Postgres does not evaluate the conditions of an AND in order.
-// The bound is passed as text and cast in the statement: the driver binds no Date inside a
-// composed fragment.
+// projects and the run belongs to others too. `run_id` is null on a chat answer, which
+// carries the member who chatted in `user_id`. The bound is passed as text and cast in the
+// statement: the driver binds no Date inside a composed fragment.
 export function tracedRuns(scope: AnalyticsScope, from: Date): SQL {
-  const teamId = sql`CASE WHEN r.metadata->>'teamId' ~ '^[0-9]+$'
-                         THEN (r.metadata->>'teamId')::int END`;
-  const projectIds = sql`CASE
-      WHEN jsonb_typeof(r.metadata->'projectIds') = 'array'
-        THEN ARRAY(SELECT id::int FROM jsonb_array_elements_text(r.metadata->'projectIds') id
-                    WHERE id ~ '^[0-9]+$')
-      WHEN r.metadata->>'projectId' ~ '^[0-9]+$' THEN ARRAY[(r.metadata->>'projectId')::int]
-      ELSE ARRAY[]::int[] END`;
   const narrowed = scope.projectIds ? sql`ARRAY[${sqlIds(scope.projectIds)}]::int[]` : null;
   return sql`
     SELECT runs.*,
@@ -176,18 +164,24 @@ export function tracedRuns(scope: AnalyticsScope, from: Date): SQL {
                : sql`1::float8`
            } AS share
       FROM (
-        SELECT r."traceId" AS trace_id,
-               ${teamId} AS team_id,
-               (r.metadata->>'agentId')::int AS agent_id,
-               ${projectIds} AS project_ids,
-               r."startedAtZ" AS started_at,
-               r."endedAtZ" AS ended_at,
-               (r.error IS NOT NULL) AS failed,
-               r.metadata AS metadata
-          FROM mastra_ai_spans r
-         WHERE r."parentSpanId" IS NULL
-           AND ${teamId} IN (${sqlIds(scope.teamIds)})
-           AND r."startedAtZ" >= ${from.toISOString()}::timestamptz
+        SELECT t.id AS trace_id,
+               t.team_id,
+               t.agent_id,
+               t.project_ids,
+               t.run_id,
+               t.trigger,
+               t.issue_id,
+               t.schedule_id,
+               t.user_id,
+               t.requested_by_user_id,
+               t.started_at,
+               r.ended_at,
+               (r.error IS NOT NULL) AS failed
+          FROM agent_trace t
+          LEFT JOIN agent_trace_span r ON r.trace_id = t.id AND r.parent_span_id IS NULL
+         WHERE t.team_id IN (${sqlIds(scope.teamIds)})
+           AND t.counted
+           AND t.started_at >= ${from.toISOString()}::timestamptz
       ) runs
      ${narrowed ? sql`WHERE runs.project_ids && ${narrowed}` : sql``}
   `;
@@ -227,33 +221,37 @@ type CallRow = {
   cache_write: unknown;
 };
 
-async function modelCalls(scope: AnalyticsScope, window: AnalyticsWindow): Promise<CallRow[]> {
+// How many of the table's long-input sizes the input of one call reaches. Calls grouped by
+// it share their long-input price, so a sum of them is priced right as its average call.
+export function inputBand(inputTokens: SQL): SQL {
   const sizes = sql.join(
     longInputSizes().map((size) => sql`${size}`),
     sql`, `,
   );
+  return sql`(SELECT count(*) FROM unnest(ARRAY[${sizes}]::bigint[]) AS size
+    WHERE size <= ${inputTokens})::int`;
+}
+
+async function modelCalls(scope: AnalyticsScope, window: AnalyticsWindow): Promise<CallRow[]> {
   const rows = await db.execute(sql`
     WITH runs AS (${tracedRuns(scope, window.previousFrom)})
-    SELECT date_trunc(${window.bucket}::text, s."startedAtZ") AS day,
-           s."startedAtZ" >= ${window.from.toISOString()}::timestamptz AS in_window,
+    SELECT date_trunc(${window.bucket}::text, s.started_at) AS day,
+           s.started_at >= ${window.from.toISOString()}::timestamptz AS in_window,
            runs.team_id,
            runs.agent_id,
            runs.project_ids,
            runs.share,
-           s.attributes->>'provider' AS provider,
-           s.attributes->>'model' AS model,
-           (SELECT count(*) FROM unnest(ARRAY[${sizes}]::bigint[]) AS size
-             WHERE size <= (s.attributes->'usage'->>'inputTokens')::bigint)::int AS input_band,
+           s.provider,
+           s.model,
+           ${inputBand(sql`s.input_tokens`)} AS input_band,
            count(*)::int AS calls,
-           coalesce(sum((s.attributes->'usage'->>'inputTokens')::bigint), 0) AS input_tokens,
-           coalesce(sum((s.attributes->'usage'->>'outputTokens')::bigint), 0) AS output_tokens,
-           coalesce(sum((s.attributes->'usage'->'inputDetails'->>'cacheRead')::bigint), 0)
-             AS cache_read,
-           coalesce(sum((s.attributes->'usage'->'inputDetails'->>'cacheWrite')::bigint), 0)
-             AS cache_write
-      FROM mastra_ai_spans s
-      JOIN runs ON runs.trace_id = s."traceId"
-     WHERE s."spanType" = 'model_inference'
+           coalesce(sum(s.input_tokens), 0) AS input_tokens,
+           coalesce(sum(s.output_tokens), 0) AS output_tokens,
+           coalesce(sum(s.cache_read_tokens), 0) AS cache_read,
+           coalesce(sum(s.cache_write_tokens), 0) AS cache_write
+      FROM agent_trace_span s
+      JOIN runs ON runs.trace_id = s.trace_id
+     WHERE s.type = 'model_inference'
      GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9
   `);
   return rows as unknown as CallRow[];
@@ -265,17 +263,17 @@ export async function modelsCalled(
   scope: AnalyticsScope,
   from: Date,
 ): Promise<{ provider: string; model: string; calls: number }[]> {
-  if (emptyScope(scope) || !(await spansTableExists())) return [];
+  if (emptyScope(scope)) return [];
   const rows = await db.execute(sql`
     WITH runs AS (${tracedRuns(scope, from)})
-    SELECT s.attributes->>'provider' AS provider,
-           s.attributes->>'model' AS model,
+    SELECT s.provider,
+           s.model,
            count(*)::int AS calls
-      FROM mastra_ai_spans s
-      JOIN runs ON runs.trace_id = s."traceId"
-     WHERE s."spanType" = 'model_inference'
-       AND s.attributes->>'provider' <> ''
-       AND s.attributes->>'model' <> ''
+      FROM agent_trace_span s
+      JOIN runs ON runs.trace_id = s.trace_id
+     WHERE s.type = 'model_inference'
+       AND s.provider <> ''
+       AND s.model <> ''
      GROUP BY 1, 2
      ORDER BY calls DESC, 1, 2
   `);
@@ -374,7 +372,7 @@ export async function getAgentAnalytics(
     teams: [],
     tokensPerDay: [],
   };
-  if (emptyScope(scope) || !(await spansTableExists())) return result;
+  if (emptyScope(scope)) return result;
 
   const [calls, runs, agentRows, projectRows, teamRows, own] = await Promise.all([
     modelCalls(scope, window),

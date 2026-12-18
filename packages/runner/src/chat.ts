@@ -1,5 +1,5 @@
 import { AnswerStream } from './agui';
-import type { ChatMessage, Client } from './client';
+import { isTransientEventError, type ChatMessage, type Client } from './client';
 import type { RunnerConfig } from './config';
 import { execute } from './execute';
 import { usableSession } from './presets';
@@ -29,6 +29,7 @@ export async function answer(
 ): Promise<void> {
   // Reported once: repeating it on every batch is a field the server has to ignore.
   let reported = message.sessionId !== null;
+  let offset = 0;
   const stream: AnswerStream = new AnswerStream(
     config.outputFormat,
     message.threadId,
@@ -37,8 +38,10 @@ export async function answer(
       if (stop.signal.aborted) return;
       const started = reported ? undefined : (usableSession(stream.startedSession()) ?? undefined);
       if (started) reported = true;
-      if (await client.chatEvents(message.id, events, started)) stop.abort();
+      if (await client.chatEvents(message, offset, events, started)) stop.abort();
+      offset += events.length;
     },
+    { usage: message.usageEvents === true },
   );
   // A flush that fails is not fatal: the next one carries what it left behind.
   const flushing = setInterval(() => {
@@ -64,12 +67,18 @@ export async function answer(
   // The context size is read after the stream is closed, which is where the last line of
   // the output is parsed. An answer that failed reports it too: what the command read
   // before it broke is still the size of its session's context.
-  if (outcome.status === 'success') {
-    await stream.finish();
-    await client.chatResult(message.id, { status: 'success', usage: stream.contextUsage() });
-    return;
+  const error = outcome.status === 'failed' ? (outcome.error ?? 'The command failed') : undefined;
+  try {
+    if (error === undefined) await stream.finish();
+    else await stream.fail(error);
+  } catch (uploadError) {
+    // The answer is its events, so the last batch gets one more try and is not skipped.
+    if (!isTransientEventError(uploadError)) throw uploadError;
+    await stream.flush();
   }
-  const error = outcome.error ?? 'The command failed';
-  await stream.fail(error);
-  await client.chatResult(message.id, { status: 'failed', error, usage: stream.contextUsage() });
+  await client.chatResult(message, {
+    status: outcome.status,
+    ...(error !== undefined && { error }),
+    usage: stream.contextUsage(),
+  });
 }

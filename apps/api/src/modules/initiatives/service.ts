@@ -32,7 +32,7 @@ import {
 import { rowSide } from '#modules/issues/activity';
 import { projectRefSql, teamRef } from '#modules/teams/ref';
 import { seesWorkspace } from '#modules/workspaces/service';
-import { HttpError, iso, likePattern, num, withoutNul } from '#shared/lib';
+import { HttpError, iso, likePattern, num, storable } from '#shared/lib';
 import { getLimits } from '#shared/limits';
 import { healthSql, type Health } from './health';
 import {
@@ -321,7 +321,7 @@ function filterWhere(filter: InitiativeFilter, progress: Progress): SQL | undefi
   const search = filter.search?.trim();
   return and(
     filter.statuses?.length ? inArray(initiative.status, filter.statuses) : undefined,
-    search ? ilike(initiative.title, likePattern(withoutNul(search))) : undefined,
+    search ? ilike(initiative.title, likePattern(storable(search))) : undefined,
     withNone(filter.owners, initiative.ownerUserId),
     withNone(filter.priorities, initiative.priority),
     inTeams(filter.teams),
@@ -753,7 +753,7 @@ export async function listInitiativeOptions(
   const title = search?.trim();
   const open = and(
     inArray(initiative.status, OPEN_STATUSES),
-    title ? ilike(initiative.title, likePattern(withoutNul(title))) : undefined,
+    title ? ilike(initiative.title, likePattern(storable(title))) : undefined,
   );
   // The included one is ordered first so the row cap can never drop it: it is what
   // labels the picker trigger.
@@ -815,7 +815,7 @@ export async function pickInitiatives(
         eq(initiative.workspaceId, workspaceId),
         where,
         inArray(initiative.status, OPEN_STATUSES),
-        title ? ilike(initiative.title, likePattern(withoutNul(title))) : undefined,
+        title ? ilike(initiative.title, likePattern(storable(title))) : undefined,
       ),
     )
     .orderBy(desc(lastActivity), desc(initiative.id))
@@ -850,7 +850,7 @@ export async function searchInitiatives(
   query: string,
   narrowedTo?: number,
 ): Promise<InitiativeSearchHit[]> {
-  const term = withoutNul(query.trim());
+  const term = storable(query.trim());
   if (!term || projectIds.length === 0) return [];
   let scope: SQL | undefined;
   if (narrowedTo != null) {

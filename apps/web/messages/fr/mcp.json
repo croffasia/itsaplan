@@ -1,13 +1,13 @@
 {
   "title": "Serveur MCP",
-  "description": "Connectez des agents IA à ce projet via le Model Context Protocol. Un agent hérite des droits de la clé d'API qu'il utilise.",
+  "description": "Connectez {app} à votre application d'IA et gérez votre travail depuis le chat que vous utilisez déjà.",
   "disabled": "Désactivé",
   "offForTeam": "MCP est désactivé pour l'équipe {team}.",
   "offForProject": "L'équipe {team} a activé MCP, mais ce projet est désactivé.",
   "openTeamSettings": "Ouvrir les paramètres MCP de l'équipe",
   "askManager": "Demandez à un propriétaire ou à un responsable de l'équipe de l'activer :",
   "keyHint": "Créez une clé sur la page <link>Clés d'API</link>, puis remplacez <code>{apiKey}</code> dans l'extrait.",
-  "endpoint": "Point d'accès MCP",
+  "endpoint": "URL du serveur",
   "clientTabsAria": "Client",
   "addToFile": "À ajouter dans <code>{file}</code>",
   "notes": {
@@ -24,15 +24,30 @@
     "methodTabsAria": "Méthode de connexion",
     "method": "OAuth",
     "personalKey": "Clé d'API",
-    "description": "Pour tout client MCP compatible OAuth, par exemple ChatGPT ou Claude. Vous vous connectez avec votre compte {app}. Le client ne reçoit aucune clé d'API.",
-    "discovery": "Découverte OAuth",
+    "description": "Pour Claude, ChatGPT et les autres applications avec connexion OAuth.",
     "steps": {
-      "add": "Ajoutez une application MCP dans votre client.",
-      "paste": "Collez le point d'accès MCP.",
-      "choose": "Choisissez OAuth lorsque le client demande la méthode de connexion.",
-      "signIn": "Connectez-vous à {app} et approuvez l'accès."
+      "claudeOpen": "Ouvrez Customize › Connectors et choisissez Add custom connector.",
+      "pasteUrl": "Collez l'URL du serveur.",
+      "claudeOAuth": "Choisissez OAuth comme méthode de connexion et cliquez sur Add.",
+      "claudeConnect": "Cliquez sur Connect et connectez-vous à {app}.",
+      "chatgptOpen": "Ouvrez Plugins, appuyez sur + et choisissez Add custom MCP server.",
+      "chatgptOAuth": "Collez l'URL du serveur et choisissez OAuth.",
+      "chatgptInstall": "Créez et installez le plugin.",
+      "chatgptSignIn": "Utilisez-le dans un chat et connectez-vous à {app} la première fois.",
+      "terminalAdd": "Ajoutez le serveur dans votre terminal :",
+      "terminalSignIn": "Connectez-vous à {app}. La commande ouvre le navigateur :",
+      "addToFile": "Ajoutez à <code>{file}</code> :",
+      "signInWhenAsked": "Connectez-vous à {app} quand l'application le demande.",
+      "vscodeSignIn": "Connectez-vous à {app} dans le navigateur qui s'ouvre à la première connexion.",
+      "otherAdd": "Dans votre application, ajoutez un connecteur personnalisé ou un serveur MCP.",
+      "otherOAuth": "Si l'application demande la méthode de connexion, choisissez OAuth.",
+      "otherSignIn": "Connectez-vous à {app} et autorisez l'accès."
     },
-    "security": "OAuth utilise PKCE (S256), l'enregistrement dynamique des clients et des jetons d'accès limités à votre compte {app}.",
+    "notes": {
+      "claude": "Avec les offres Team et Enterprise, un propriétaire ajoute le connecteur dans Organization settings.",
+      "chatgpt": "Offres Business, Enterprise et Edu uniquement, sur le web.",
+      "vscode": "Nécessite GitHub Copilot."
+    },
     "consent": {
       "title": "Autoriser {client} à accéder à votre compte ?",
       "titleUnnamed": "Autoriser une application sans nom à accéder à votre compte ?",

@@ -26,6 +26,10 @@
     "medium": "Orta",
     "low": "Düşük"
   },
+  "delegate": {
+    "tooltip": "Temsilci: {name}",
+    "working": "{name} üzerinde çalışıyor"
+  },
   "add": "Ekle",
   "showMore": "Daha fazla göster",
   "archived": "Arşivlendi",

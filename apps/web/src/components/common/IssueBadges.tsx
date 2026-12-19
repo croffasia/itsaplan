@@ -96,22 +96,25 @@ export function AssigneeAvatar({
 }
 
 // A delegate (AI agent) avatar. Same avatar as the agent gets on its comments,
-// so the same face identifies it everywhere.
+// so the same face identifies it everywhere. Its outline pulses while the agent works on the issue.
 export function DelegateAvatar({
   name,
   image,
+  working = false,
   className,
 }: {
   name: string;
   image?: string | null;
+  working?: boolean;
   className?: string;
 }) {
+  const t = useTranslations('common.delegate');
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Avatar name={name} image={image} className={className} />
+        <Avatar name={name} image={image} className={cn(className, working && 'agent-working')} />
       </TooltipTrigger>
-      <TooltipContent>Delegated to {name}</TooltipContent>
+      <TooltipContent>{working ? t('working', { name }) : t('tooltip', { name })}</TooltipContent>
     </Tooltip>
   );
 }

@@ -26,6 +26,10 @@
     "medium": "Medium",
     "low": "Low"
   },
+  "delegate": {
+    "tooltip": "Delegated to {name}",
+    "working": "{name} is working on it"
+  },
   "add": "Add",
   "showMore": "Show more",
   "archived": "Archived",

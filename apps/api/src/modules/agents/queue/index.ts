@@ -23,6 +23,7 @@ import {
   RunsInFlightResponse,
   RunInitiatorOptionsResponse,
   RunProjectOptionsResponse,
+  WorkingRunsResponse,
 } from './model';
 import {
   assertManagesRun,
@@ -30,6 +31,7 @@ import {
   listRunInitiators,
   listRunnerQueue,
   listRunProjects,
+  listWorkingRuns,
   scopeProjectIds,
   teamRunsInFlight,
   workspaceRunsInFlight,
@@ -192,6 +194,20 @@ export const runnerQueueRoutes = new Elysia({
           'Active and past runs of internal and external agents across projects where the caller may read agents, ' +
           'with where each run comes from. A run started in a private document shows only to whoever may read it. ' +
           'Running leases first, waiting runs by due time, then newest past runs.',
+      },
+    },
+  )
+  .get(
+    '/agent-runs/working',
+    ({ user, request }) =>
+      listWorkingRuns(requireUser(user).id, { mcpOnly: isMcpRequest(request.headers) }),
+    {
+      response: { 200: WorkingRunsResponse, ...commonErrors },
+      detail: {
+        summary: 'List the issues agents work on now',
+        description:
+          "The issues of your runner queue that an agent's run works on now, each with the " +
+          "agent's user id. A run that waits for its turn or a retry is not listed.",
       },
     },
   )

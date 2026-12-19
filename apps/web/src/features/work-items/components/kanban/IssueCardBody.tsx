@@ -32,6 +32,7 @@ import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { IssueIdentifier } from '../shared/IssueIdentifier';
 import { IssueCardLinks } from './IssueCardLinks';
 import { IssueCardSubtasks } from './IssueCardSubtasks';
+import { useDelegateWorking } from '../../context/useDelegateWorking';
 
 // One board card's content. Which properties render is driven by `properties`.
 // onOpen opens an issue the card links to; the drag preview passes none.
@@ -56,6 +57,7 @@ export const IssueCardBody = memo(function IssueCardBody({
     issue.assigneeUserId != null ? maps.assigneeById.get(issue.assigneeUserId) : undefined;
   const delegate =
     issue.delegateUserId != null ? maps.assigneeById.get(issue.delegateUserId) : undefined;
+  const delegateWorking = useDelegateWorking(issue);
   const initiative = issue.initiative ?? undefined;
   const cycle = issue.cycle ?? undefined;
   const column = maps.columnById.get(issue.columnId);
@@ -229,6 +231,7 @@ export const IssueCardBody = memo(function IssueCardBody({
               <DelegateAvatar
                 name={delegate.name}
                 image={delegate.image}
+                working={delegateWorking}
                 className="ring-2 ring-[var(--kanban-card)]"
               />
             )}

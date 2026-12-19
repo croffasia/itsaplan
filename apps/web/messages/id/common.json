@@ -26,6 +26,10 @@
     "medium": "Sedang",
     "low": "Rendah"
   },
+  "delegate": {
+    "tooltip": "Didelegasikan ke {name}",
+    "working": "{name} sedang mengerjakannya"
+  },
   "add": "Tambah",
   "showMore": "Tampilkan lebih banyak",
   "archived": "Diarsipkan",

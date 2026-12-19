@@ -26,6 +26,10 @@
     "medium": "Mittel",
     "low": "Niedrig"
   },
+  "delegate": {
+    "tooltip": "Delegiert an {name}",
+    "working": "{name} arbeitet gerade daran"
+  },
   "add": "Hinzufügen",
   "showMore": "Mehr anzeigen",
   "archived": "Archiviert",

@@ -26,6 +26,10 @@
     "medium": "보통",
     "low": "낮음"
   },
+  "delegate": {
+    "tooltip": "위임 대상: {name}",
+    "working": "{name} 작업 중"
+  },
   "add": "추가",
   "showMore": "더 보기",
   "archived": "보관됨",

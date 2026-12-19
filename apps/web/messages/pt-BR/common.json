@@ -26,6 +26,10 @@
     "medium": "Média",
     "low": "Baixa"
   },
+  "delegate": {
+    "tooltip": "Delegado: {name}",
+    "working": "{name} está trabalhando nisso"
+  },
   "add": "Adicionar",
   "showMore": "Mostrar mais",
   "archived": "Arquivado",

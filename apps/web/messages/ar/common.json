@@ -26,6 +26,10 @@
     "medium": "متوسطة",
     "low": "منخفضة"
   },
+  "delegate": {
+    "tooltip": "المفوَّض: {name}",
+    "working": "{name} يعمل عليها الآن"
+  },
   "add": "إضافة",
   "showMore": "عرض المزيد",
   "archived": "مؤرشف",

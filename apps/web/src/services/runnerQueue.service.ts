@@ -13,6 +13,7 @@ import {
   getRunnerQueue,
   getRunProjectOptions,
   getRunsInFlight,
+  getWorkingRuns,
   type RunnerQueueFilter,
 } from '@/lib/api/endpoints/runnerQueue';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
@@ -68,6 +69,11 @@ export function useRunningRunListQuery(projectRef: string | null) {
     select: (page) => page.items.filter((run) => run.executionState === 'running'),
     enabled: projectRef !== null || (projectIds?.length ?? 0) > 0,
   });
+}
+
+// The issues agents work on now, across the caller's projects where they may read agents.
+export function useWorkingRunsQuery(enabled: boolean) {
+  return useQuery({ queryKey: qk.workingRuns, queryFn: getWorkingRuns, enabled });
 }
 
 // Under the runner queue key too, so a new initiator shows with the run that brings them.

@@ -26,6 +26,10 @@
     "medium": "中",
     "low": "低"
   },
+  "delegate": {
+    "tooltip": "執行代理：{name}",
+    "working": "{name} 正在處理"
+  },
   "add": "新增",
   "showMore": "顯示更多",
   "archived": "已封存",

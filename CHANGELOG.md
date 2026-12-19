@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.1.0](https://github.com/croffasia/itsaplan/compare/v2.0.0...v2.1.0) (2026-12-19)
+
+
+### Features
+
+* dashboard widgets for cycles, people load, initiatives and text, with heights that follow their content and drawings of locked report widgets ([#1217](https://github.com/croffasia/itsaplan/issues/1217)) ([442866f](https://github.com/croffasia/itsaplan/commit/442866f06be267d7c70baa6804a9d9432ed54096))
+* show external agents' steps and count their model calls in AI usage ([#1219](https://github.com/croffasia/itsaplan/issues/1219)) ([8b7430a](https://github.com/croffasia/itsaplan/commit/8b7430a4c954f7c084bf49e6767600fd147c5e55))
+
+
+### Improvements
+
+* pulse the delegate avatar's border while its agent works on the issue ([#1223](https://github.com/croffasia/itsaplan/issues/1223)) ([56cf37d](https://github.com/croffasia/itsaplan/commit/56cf37d94d53c24ab1dad4d477b74b98aabf067b))
+* **web:** show how to connect each MCP client with OAuth ([#1221](https://github.com/croffasia/itsaplan/issues/1221)) ([9f5d9f0](https://github.com/croffasia/itsaplan/commit/9f5d9f0b3e6ff42764e5654d8113b6124eadcea9))
+
 ## [2.0.0](https://github.com/croffasia/itsaplan/compare/v1.15.0...v2.0.0) (2026-12-17)
 
 

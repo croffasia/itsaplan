@@ -1,0 +1,26 @@
+{
+  "name": "itsaplan",
+  "version": "0.1.0",
+  "displayName": "It's a Plan",
+  "description": "Teaches coding agents to install, develop, and operate It's a Plan, work issues through its MCP server and API, and follow the repo's contribution skills (tidy, code-review, security-audit, tech-docs).",
+  "author": {
+    "name": "croffasia",
+    "url": "https://itsaplan.dev"
+  },
+  "homepage": "https://itsaplan.dev",
+  "repository": "https://github.com/croffasia/itsaplan",
+  "license": "AGPL-3.0-only",
+  "keywords": [
+    "itsaplan",
+    "issue-tracker",
+    "project-management",
+    "mcp",
+    "agents",
+    "self-hosted",
+    "bun",
+    "coding-agents"
+  ],
+  "icon": "./assets/logo.svg",
+  "privacyPolicyUrl": "https://itsaplan.dev/privacy",
+  "mcpServers": "./.mcp.json"
+}

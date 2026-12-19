@@ -1,0 +1,20 @@
+{
+  "name": "itsaplan",
+  "interface": {
+    "displayName": "It's a Plan"
+  },
+  "plugins": [
+    {
+      "name": "itsaplan",
+      "source": {
+        "source": "local",
+        "path": "./plugins/itsaplan"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

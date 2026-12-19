@@ -1,8 +1,8 @@
 import { assertGodSectionOn } from '#shared/god-sections';
 
 // The god mode sections and blocks each route serves, by the path's segment after /god/. A route
-// left out, such as /god/updates, belongs to no section and stays open. The names match the
-// sections the web lists and the blocks of its General page.
+// left out belongs to no section and stays open. The names match the sections the web lists, the
+// blocks of its General page and 'updates', the check for a newer release in the sidebar.
 const ROUTE_SECTIONS: Record<string, string[]> = {
   users: ['users'],
   teams: ['teams'],
@@ -27,6 +27,7 @@ const ROUTE_SECTIONS: Record<string, string[]> = {
   'google-settings': ['auth-provider'],
   'oidc-settings': ['auth-provider'],
   scim: ['scim'],
+  updates: ['updates'],
 };
 
 export function assertRouteSectionOn(path: string): void {

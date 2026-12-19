@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { BrandMark, useBrand } from '@/cloud';
 import { useOnboardingTour } from '@/context/onboardingTour';
 import ReleaseHistory from '@/features/whats-new/components/ReleaseHistory';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { useSession } from '@/lib/auth-client';
 import { useAppVersionQuery, useUpdateStatusQuery } from '@/services/updates.service';
 
@@ -15,7 +16,8 @@ import { useAppVersionQuery, useUpdateStatusQuery } from '@/services/updates.ser
 // The instance owner also sees whether a newer release is published and opens the
 // release notes from the name and version — they are the one who upgrades the
 // instance, so the check is theirs alone (GET /god/updates). Everyone else sees the
-// version only.
+// version only, and so does the owner where the build updates the instance and turns
+// the check off ('updates').
 export default function SidebarBrandFooter() {
   const t = useTranslations('onboarding');
   const tour = useOnboardingTour();
@@ -27,9 +29,10 @@ export default function SidebarBrandFooter() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const isGod = mounted && session?.user.role === 'god';
+  const updatesOn = useGodSectionOn()?.('updates') === true;
 
   const { data: appVersion } = useAppVersionQuery();
-  const { data: status } = useUpdateStatusQuery(isGod);
+  const { data: status } = useUpdateStatusQuery(isGod && updatesOn);
   const [showUpdates, setShowUpdates] = useState(false);
 
   const version = appVersion?.version ?? status?.currentVersion;

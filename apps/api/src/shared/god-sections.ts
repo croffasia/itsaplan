@@ -1,7 +1,8 @@
 import { HttpError } from './lib';
 
-// The god mode sections a build turns off, by slug ('storage'), and the blocks of a section,
-// as '<section>.<block>' ('general.agents'). A block is off with its section. The list is read
+// The god mode sections a build turns off, by slug ('storage'), the blocks of a section, as
+// '<section>.<block>' ('general.agents'), and 'updates', the check for a newer release, for a
+// build that updates its instances itself. A block is off with its section. The list is read
 // on every request, so one image serves instances that turn off different sections. Nothing
 // is off by default.
 let off: ReadonlySet<string> = new Set();

@@ -19,6 +19,7 @@ import {
   type AiChatThreadPage,
   listChatThreads,
   listFavoriteChatThreads,
+  rankChatAgents,
   setAiAgentThreadFavorite,
   getAiAgentThreadMessages,
   renameAiAgentThread,
@@ -157,6 +158,13 @@ export function useFavoriteChatThreadsQuery(projectKey: string | null) {
   return useQuery({
     queryKey: qk.favoriteChatThreads(projectKey),
     queryFn: () => listFavoriteChatThreads(projectKey),
+  });
+}
+
+export function useChatAgentRankingQuery(projectKey: string | null) {
+  return useQuery({
+    queryKey: qk.chatAgentRanking(projectKey),
+    queryFn: () => rankChatAgents(projectKey),
   });
 }
 

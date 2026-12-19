@@ -48,6 +48,7 @@ import {
   HomeChatAccessResponse,
   ProjectAgentListResponse,
   AiAgentResponse,
+  ChatAgentRankingResponse,
   ChatMessagesResponse,
   ChatThreadListResponse,
   CreateAgentResponse,
@@ -93,6 +94,7 @@ import {
 } from './runtime/analytics';
 import { homeChatGuard } from '../home-chat';
 import { listThreads } from '../chat-history';
+import { rankChatAgents } from '../chat-ranking';
 import { isOwnChatThread } from './runtime/thread-ids';
 import {
   deleteThread,
@@ -727,6 +729,17 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     },
   )
 
+  .get(
+    '/projects/:projectKey/ai-agents/ranking',
+    async ({ project, user }) =>
+      rankChatAgents(requireUser(user).id, await listProjectAgents(project.id)),
+    {
+      permission: ['ai_agents', 'read'],
+      response: { 200: ChatAgentRankingResponse, ...accessErrors },
+      detail: { summary: "Rank a project's agents for a new chat" },
+    },
+  )
+
   // Stars one of the caller's conversations, so it stays in the favorites group of the
   // history. Scoped the same way as reading it: a thread that is not the caller's own
   // with this agent is a 404.
@@ -877,6 +890,21 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
       detail: {
         ...requiresPermission(['ai_agents', 'read']),
         summary: 'List chat threads with the agents you can chat with',
+      },
+    },
+  )
+
+  .get(
+    '/ai-agents/ranking',
+    async ({ user }) => {
+      const caller = requireUser(user);
+      return rankChatAgents(caller.id, await listHomeChatAgents(caller.id));
+    },
+    {
+      response: { 200: ChatAgentRankingResponse, ...errors(401) },
+      detail: {
+        ...requiresPermission(['ai_agents', 'read']),
+        summary: 'Rank the agents you can chat with for a new chat',
       },
     },
   )

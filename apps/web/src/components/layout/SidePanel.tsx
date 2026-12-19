@@ -47,10 +47,8 @@ export default function SidePanel({
         fullscreen
           ? 'fixed inset-0 z-50'
           : cn(
-              'z-30 border-s',
-              overlay
-                ? 'absolute inset-y-0 end-0 shadow-[var(--side-panel-shadow)]'
-                : 'relative shrink-0',
+              'z-30 shadow-[var(--side-panel-shadow)]',
+              overlay ? 'absolute inset-y-0 end-0' : 'relative shrink-0',
             ),
       )}
       style={fullscreen ? undefined : { width: isMobile ? '100%' : width }}

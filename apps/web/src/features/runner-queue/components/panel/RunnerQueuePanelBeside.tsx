@@ -21,7 +21,7 @@ export default function RunnerQueuePanelBeside({
   return (
     <section
       aria-label={t('facts.run')}
-      className="absolute inset-y-0 end-[calc(100%+1px)] -z-10 flex flex-col bg-background shadow-[var(--side-panel-shadow)] motion-safe:animate-in motion-safe:duration-250 motion-safe:slide-in-from-end-5 motion-safe:fade-in"
+      className="absolute inset-y-0 end-full -z-10 flex flex-col bg-background shadow-[var(--side-panel-shadow)] motion-safe:animate-in motion-safe:duration-250 motion-safe:slide-in-from-end-5 motion-safe:fade-in"
       style={{ width }}
     >
       {children}

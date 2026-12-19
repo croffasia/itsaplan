@@ -42,7 +42,7 @@ export default function WorkspaceTemplatePanel({
       className="fixed inset-0 z-40 flex bg-black/20"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="ms-auto flex h-full w-full flex-col border-s bg-card sm:w-[680px] sm:max-w-[92vw]">
+      <div className="ms-auto flex h-full w-full flex-col bg-card shadow-[var(--side-panel-shadow)] sm:w-[680px] sm:max-w-[92vw]">
         <div className="flex shrink-0 items-center justify-between gap-3 bg-muted/30 px-6 py-4">
           <div className="flex min-w-0 items-center gap-2">
             <LayoutTemplate className="size-4 shrink-0 text-muted-foreground" />

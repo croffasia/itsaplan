@@ -72,7 +72,7 @@ export default function IssueDetail({
         />
         {/* No padding at the top: the sticky header carries it, so it can sit flush
             against the panel edge with nothing showing above it. */}
-        <div className="flex h-full flex-col overflow-y-auto border-s bg-card px-5 pt-0 pb-5 sm:px-8">
+        <div className="flex h-full flex-col overflow-y-auto bg-card px-5 pt-0 pb-5 shadow-[var(--side-panel-shadow)] sm:px-8">
           {/* The header stays at the top while the body scrolls under it. Negative
             margins cancel the panel padding so its translucent, blurred backdrop
             spans the full panel width. */}

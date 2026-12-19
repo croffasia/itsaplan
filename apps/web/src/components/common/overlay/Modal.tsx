@@ -16,11 +16,12 @@ import { useTranslations } from 'next-intl';
 // across the app: callers render `{show && <Modal .../>}`, so the dialog is
 // always open while mounted and onClose fires when Radix requests a close
 // (overlay click or Escape).
-// Width step: default, wide, or "xl" for a two-column body.
+// Width step: default, wide, "xl" for a two-column body, or "2xl" for a page of text.
 const MAX_WIDTH = {
   false: 'sm:max-w-[440px]',
   true: 'sm:max-w-[640px]',
   xl: 'sm:max-w-[860px]',
+  '2xl': 'sm:max-w-[1000px]',
 } as const;
 
 const CONTROL_CLASS = 'size-7 text-muted-foreground hover:text-foreground';
@@ -52,6 +53,7 @@ export default function Modal({
   fullscreen = false,
   onToggleFullscreen,
   hideClose = false,
+  hideTitle = false,
   className,
 }: {
   title: string;
@@ -71,7 +73,7 @@ export default function Modal({
   // and focus the field the dialog is really for.
   onOpenAutoFocus?: (event: Event) => void;
   children: ReactNode;
-  wide?: boolean | 'xl';
+  wide?: boolean | 'xl' | '2xl';
   // The body runs edge to edge, so dividers between its parts span the dialog. Only
   // the header keeps the padding; the caller pads its own parts.
   flush?: boolean;
@@ -83,6 +85,8 @@ export default function Modal({
   onToggleFullscreen?: () => void;
   // For a dialog whose own buttons include Cancel: Escape and the overlay still close it.
   hideClose?: boolean;
+  // The title is read by screen readers only, for a body that shows its own heading.
+  hideTitle?: boolean;
 }) {
   const t = useTranslations('common');
   const FullscreenIcon = fullscreen ? Minimize2 : Maximize2;
@@ -109,7 +113,7 @@ export default function Modal({
           className,
         )}
       >
-        <DialogHeader className={cn(flush && 'px-6 pt-6 pb-4')}>
+        <DialogHeader className={cn(flush && 'px-6 pt-6 pb-4', hideTitle && 'sr-only')}>
           <DialogTitle className="flex items-center gap-2">
             {scope && (
               <>

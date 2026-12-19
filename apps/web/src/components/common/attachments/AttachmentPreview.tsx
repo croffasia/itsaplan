@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 import { useTheme } from 'next-themes';
 import { useTranslations } from 'next-intl';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
-import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import AttachmentPreviewFallback from './AttachmentPreviewFallback';
 import AttachmentTextPreview from './AttachmentTextPreview';
@@ -13,7 +12,7 @@ import { exceedsPreviewLimit, type AttachmentPreviewKind } from './attachmentPre
 
 // Each document engine is megabytes of WebAssembly and uses browser-only APIs, so
 // it is fetched when a file of its type is opened and never rendered on the server.
-const loading = () => <Skeleton className="h-[70vh] w-full" />;
+const loading = () => <Skeleton className="h-full w-full" />;
 const PdfViewer = dynamic(() => import('@/components/extend/pdf-viewer').then((m) => m.PDFViewer), {
   ssr: false,
   loading,
@@ -35,14 +34,13 @@ const AttachmentCsvPreview = dynamic(() => import('./AttachmentCsvPreview'), {
   loading,
 });
 
+// Fills the box it is given: an image or a video fits into it, a document takes all of it.
 export default function AttachmentPreview({
   attachment,
   kind,
-  fullscreen,
 }: {
   attachment: Attachment;
   kind: AttachmentPreviewKind;
-  fullscreen: boolean;
 }) {
   const t = useTranslations('common.attachmentPreview');
   const { resolvedTheme } = useTheme();
@@ -53,8 +51,6 @@ export default function AttachmentPreview({
   if (exceedsPreviewLimit(kind, attachment.sizeBytes))
     return <AttachmentPreviewFallback attachment={attachment} message={t('tooLarge')} />;
 
-  const mediaSize = fullscreen ? 'max-h-full' : 'max-h-[70vh]';
-  const size = fullscreen ? 'h-full' : 'h-[70vh]';
   const viewerProps = {
     src: attachment.url,
     fileName: attachment.filename,
@@ -62,7 +58,7 @@ export default function AttachmentPreview({
     className: 'h-full w-full rounded-md border',
   };
   const frame = (viewer: ReactNode) => (
-    <div dir="ltr" className={cn('w-full', size)}>
+    <div dir="ltr" className="h-full w-full">
       {viewer}
     </div>
   );
@@ -76,13 +72,11 @@ export default function AttachmentPreview({
         <img
           src={attachment.url}
           alt={attachment.filename}
-          className={cn('max-w-full rounded-md', mediaSize)}
+          className="max-h-full max-w-full rounded-md object-contain"
         />
       );
     case 'video':
-      return (
-        <video src={attachment.url} controls className={cn('max-w-full rounded-md', mediaSize)} />
-      );
+      return <video src={attachment.url} controls className="max-h-full max-w-full rounded-md" />;
     case 'pdf':
       return frame(<PdfViewer {...viewerProps} />);
     case 'docx':
@@ -92,14 +86,14 @@ export default function AttachmentPreview({
     case 'pptx':
       return frame(<PptxViewer {...viewerProps} />);
     case 'csv':
-      return <AttachmentCsvPreview attachment={attachment} className={size} />;
+      return <AttachmentCsvPreview attachment={attachment} className="h-full" />;
     case 'markdown':
     case 'text':
       return (
         <AttachmentTextPreview
           attachment={attachment}
           markdown={kind === 'markdown'}
-          className={fullscreen ? 'h-full' : 'max-h-[70vh]'}
+          className="h-full"
         />
       );
   }

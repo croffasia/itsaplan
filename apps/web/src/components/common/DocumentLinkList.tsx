@@ -16,8 +16,9 @@ import { cn } from '@/lib/utils';
 // picker that adds a link stay with the caller. In a list across projects each link carries
 // its own `projectRef`. On a page under Home (`home`) a click opens a project page in Home's Docs;
 // a modified click keeps the link's project page in a new tab or window. A page of a team's own
-// Docs or of the workspace's opens under Home everywhere. A page outside `projectKey` is tagged
-// with its Docs.
+// Docs or of the workspace's opens under Home everywhere. With `onOpen` a plain click hands the
+// page to the caller instead, and a modified click still opens it in a new tab or window. A page
+// outside `projectKey` is tagged with its Docs.
 export default function DocumentLinkList({
   namespace,
   projectKey,
@@ -26,6 +27,7 @@ export default function DocumentLinkList({
   canUnlink,
   unlinkingId,
   onUnlink,
+  onOpen,
   className,
 }: {
   // Both catalogues carry the same keys; the wording differs per owner.
@@ -42,6 +44,7 @@ export default function DocumentLinkList({
   // The page whose unlink is in flight, so only its button spins.
   unlinkingId: number | null;
   onUnlink: (link: IssueDocumentLink) => void;
+  onOpen?: (link: IssueDocumentLink) => void;
   className?: string;
 }) {
   const t = useTranslations(namespace);
@@ -99,7 +102,13 @@ export default function DocumentLinkList({
             <Link
               href={href}
               onClick={(e) => {
-                if (!home || own || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                if (onOpen) {
+                  e.preventDefault();
+                  onOpen(link);
+                  return;
+                }
+                if (!home || own) return;
                 e.preventDefault();
                 router.push(homeDocumentPath(ws, ref, link.documentId));
               }}

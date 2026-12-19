@@ -251,6 +251,10 @@ export const listChatThreads = (projectKey: string | null, page: number, q = '')
     `${chatBase(projectKey)}/threads?page=${page}` + (q ? `&q=${encodeURIComponent(q)}` : ''),
   );
 
+// The ids of the chat's agents in the order a new chat offers them.
+export const rankChatAgents = (projectKey: string | null) =>
+  request<number[]>(`${chatBase(projectKey)}/ranking`);
+
 // The conversations the caller starred in a project, newest first, in one go.
 export const listFavoriteChatThreads = (projectKey: string | null) =>
   request<AiChatThreadPage>(`${chatBase(projectKey)}/threads?favorites=true`);

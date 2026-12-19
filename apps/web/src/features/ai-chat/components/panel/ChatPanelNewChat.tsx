@@ -2,19 +2,25 @@ import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { cn } from '@/lib/utils';
+import { useChatAgentRankingQuery } from '@/services/aiAgents.service';
 import { chatAgentGroups } from '@/utils/chatAgentGroups';
 import AgentTile from '@/components/common/agent-chat/AgentTile';
 import { AgentRunnerStatus } from '@/components/common/agent-chat/AgentRunnerStatus';
 import { useProviderLabel } from '../../hooks/useProviderLabel';
 import { agentModelLabel } from '../../utils/agentModelLabel';
+import { topChatAgents } from '../../utils/topChatAgents';
 
 // What stands over the composer of a chat nothing was said in: the agent it is with, and
-// the others to pick from, under their team where they come from several.
+// the first three of the ranking to pick from, under their team where they come from several.
+// The list waits for the ranking, so it does not reorder when the ranking arrives; if the
+// ranking request fails, the list keeps the agents' own order.
 export function ChatPanelNewChat({
+  projectKey,
   agents,
   selected,
   onSelect,
 }: {
+  projectKey: string | null;
   agents: ChatAgent[];
   selected: ChatAgent;
   onSelect: (agentId: number) => void;
@@ -22,6 +28,8 @@ export function ChatPanelNewChat({
   const t = useTranslations('aiChat');
   const tChat = useTranslations('common.agentChat');
   const providerLabel = useProviderLabel();
+  const ranking = useChatAgentRankingQuery(projectKey);
+  const offered = ranking.isPending ? [] : topChatAgents(agents, ranking.data ?? [], selected.id);
 
   return (
     <div className="flex h-full flex-col overflow-y-auto">
@@ -33,7 +41,7 @@ export function ChatPanelNewChat({
           <>
             <p className="mt-2 text-sm text-muted-foreground">{t('newChatHint')}</p>
             <div className="-mx-2 mt-4 flex flex-col gap-3">
-              {chatAgentGroups(agents).map((group) => (
+              {chatAgentGroups(offered).map((group) => (
                 <div key={group.teamId} className="flex flex-col gap-1">
                   {group.team && (
                     <p dir="auto" className="truncate px-2 text-xs text-muted-foreground">

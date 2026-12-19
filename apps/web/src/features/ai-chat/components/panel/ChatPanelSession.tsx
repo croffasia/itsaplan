@@ -77,6 +77,7 @@ export function ChatPanelSession({
         onStateChange={handleStateChange}
         empty={
           <ChatPanelNewChat
+            projectKey={projectKey}
             agents={agents}
             selected={agent}
             onSelect={(agentId) => onSelectAgent(session, agentId)}

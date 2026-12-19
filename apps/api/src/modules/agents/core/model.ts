@@ -340,6 +340,9 @@ export const ProjectAgentListResponse = t.Array(
   t.Pick(AiAgentResponse, ['id', 'name', 'image', 'kind', 'model']),
 );
 
+// Agent ids in the order a new chat offers them.
+export const ChatAgentRankingResponse = t.Array(t.Number());
+
 // One page of a caller's chat threads (ChatThreadPage).
 export const ChatThreadListResponse = t.Object({
   items: t.Array(ChatThreadResponse),

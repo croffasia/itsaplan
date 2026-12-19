@@ -316,6 +316,7 @@ export const qk = {
   // reads its state from.
   favoriteChatThreads: (projectKey: string | null) =>
     ['aiAgents', projectKey, 'favoriteThreads'] as const,
+  chatAgentRanking: (projectKey: string | null) => ['aiAgents', projectKey, 'ranking'] as const,
   agentThreadMessages: (projectKey: string | null, agentId: number, threadId: string) =>
     ['aiAgents', projectKey, agentId, 'threads', threadId] as const,
   // Everything integration-scoped. A credential belongs to the team, so changing one

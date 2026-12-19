@@ -109,6 +109,10 @@ export const RunProjectOptionsResponse = t.Array(
   t.Object({ id: t.Number(), name: t.String(), ref: t.String() }),
 );
 
+export const WorkingRunsResponse = t.Array(
+  t.Object({ issueId: t.Number(), agentUserId: t.String() }),
+);
+
 export const runTraceQuery = t.Object({
   ...issueAgentTraceQuery.properties,
   attempt: t.Optional(

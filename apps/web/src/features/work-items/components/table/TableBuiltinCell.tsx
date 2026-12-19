@@ -9,6 +9,7 @@ import { PriorityIcon } from '@/components/common/IssueIcons';
 import StateIcon from '@/components/common/StateIcon';
 import { type TableColumn } from '../../utils/table';
 import { TableLabelsCell } from './TableLabelsCell';
+import { useDelegateWorking } from '../../context/useDelegateWorking';
 
 const DASH = <span className="text-faint-foreground">—</span>;
 
@@ -23,6 +24,7 @@ export function TableBuiltinCell({
   maps: Maps;
 }) {
   const priorityLabel = usePriorityLabel();
+  const delegateWorking = useDelegateWorking(issue);
   switch (column) {
     case 'project':
       return (
@@ -94,7 +96,11 @@ export function TableBuiltinCell({
         issue.delegateUserId != null ? maps.assigneeById.get(issue.delegateUserId) : undefined;
       return (
         <div className="flex">
-          {delegate ? <DelegateAvatar name={delegate.name} image={delegate.image} /> : DASH}
+          {delegate ? (
+            <DelegateAvatar name={delegate.name} image={delegate.image} working={delegateWorking} />
+          ) : (
+            DASH
+          )}
         </div>
       );
     }

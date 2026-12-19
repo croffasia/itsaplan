@@ -104,6 +104,13 @@ export interface RunsInFlight {
 export const getRunsInFlight = (api: string) =>
   request<RunsInFlight>(`${api}/agent-runs/in-flight`);
 
+export interface WorkingRun {
+  issueId: number;
+  agentUserId: string;
+}
+
+export const getWorkingRuns = () => request<WorkingRun[]>('/agent-runs/working');
+
 // A run's trace, of an internal or an external agent, read by the run alone: it opens a run
 // on no issue, and lets whoever runs the team read one without a role in the project.
 // `attempt` picks a recorded attempt, oldest 1; the latest without it.

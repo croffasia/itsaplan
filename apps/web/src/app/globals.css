@@ -2134,6 +2134,22 @@ span.issue-ref {
   }
 }
 
+/* Set on a delegate's avatar while its agent works on the issue. */
+@utility agent-working {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  animation: agent-working 1.6s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes agent-working {
+  50% {
+    outline-color: color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+}
+
 /* Set on the grid item of a dashboard widget just added (WidgetGrid). */
 @utility widget-flash {
   outline: 2px solid transparent;

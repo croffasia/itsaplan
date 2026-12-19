@@ -19,6 +19,7 @@ export const qk = {
     ['receivedInvites', userId, email, params] as const,
   runnerQueue: ['runnerQueue'] as const,
   runningRuns: (projectRef: string | null) => ['runnerQueue', 'running', projectRef] as const,
+  workingRuns: ['runnerQueue', 'working'] as const,
   issueAgentRuns: (issueId: number) => ['issueAgentRuns', issueId] as const,
   runTrace: (runId: number) => ['runTrace', runId] as const,
   projects: ['projects'] as const,

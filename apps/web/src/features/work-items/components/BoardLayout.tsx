@@ -5,6 +5,7 @@ import { withoutShownSubtasks } from '@/utils/subtasks';
 import { IssueLinksProvider } from '../context/useIssueLinks';
 import { SubtasksProvider } from '../context/useSubtasks';
 import { MoveToProjectProvider } from '../context/useMoveToProject';
+import { DelegateWorkingProvider } from '../context/useDelegateWorking';
 import { useTimelineCollapse } from '../hooks/useTimelineCollapse';
 import KanbanBoard from './kanban/KanbanBoard';
 import TableView from './table/TableView';
@@ -85,7 +86,7 @@ export default function BoardLayout({
           filter={settings.subtaskFilter}
         >
           <MoveToProjectProvider project={project} filters={filters}>
-            {renderLayout()}
+            <DelegateWorkingProvider enabled={!readOnly}>{renderLayout()}</DelegateWorkingProvider>
           </MoveToProjectProvider>
         </SubtasksProvider>
       </IssueLinksProvider>

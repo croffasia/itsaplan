@@ -1243,9 +1243,9 @@ describe('ai agents', () => {
 
   // An agent is set up and talked to entirely over MCP. What stays out is its avatar, a
   // file upload, and what serves the chat UI, in a project and on the home page: the
-  // agents to chat with there, the streamed run and the caller's own thread history, plus
-  // this agent's run history and the traces of those runs — the analytics routes carry the
-  // project-wide run feed MCP reads instead.
+  // agents to chat with there and the order a new chat offers them in, the streamed run and
+  // the caller's own thread history, plus this agent's run history and the traces of those
+  // runs — the analytics routes carry the project-wide run feed MCP reads instead.
   it('exposes agent management and the run to MCP', () => {
     const untagged = untaggedRoutes((route) => route.includes('/ai-agents'));
     expect(untagged).toEqual([
@@ -1258,6 +1258,7 @@ describe('ai agents', () => {
       'POST /projects/:projectKey/ai-agents/:agentId/run/stream',
       'GET /projects/:projectKey/ai-agents/threads',
       'GET /projects/:projectKey/ai-agents/:agentId/threads',
+      'GET /projects/:projectKey/ai-agents/ranking',
       'PUT /projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
       'DELETE /projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
       'GET /projects/:projectKey/ai-agents/:agentId/threads/:threadId/messages',
@@ -1267,6 +1268,7 @@ describe('ai agents', () => {
       'GET /ai-agents/access',
       'POST /ai-agents/:agentId/run/stream',
       'GET /ai-agents/threads',
+      'GET /ai-agents/ranking',
       'PUT /ai-agents/:agentId/threads/:threadId/favorite',
       'DELETE /ai-agents/:agentId/threads/:threadId/favorite',
       'GET /ai-agents/:agentId/threads/:threadId/messages',

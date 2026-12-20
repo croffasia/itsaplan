@@ -18,7 +18,6 @@ import {
   insertUploads,
   removeEmbed,
   replaceEmbed,
-  stripEmbed,
   type Embeddable,
 } from '@/components/common/editor/attachmentEmbed';
 import { DESCRIPTION_SECTION, OTHER_SECTION, fieldSectionId } from '../../utils/bodySections';
@@ -244,11 +243,12 @@ export default function NewIssueModal({
     setSaving(true);
     setError(null);
     try {
-      const created = await createIssue.mutateAsync({
+      const initialDescription = attachments.resolveEmbeds(description).trim();
+      let created = await createIssue.mutateAsync({
         projectKey: project.project.ref,
         input: {
           title: title.trim(),
-          description: description.trim() || undefined,
+          description: initialDescription || undefined,
           columnId,
           parentId: defaults.parentId ?? null,
           typeId,
@@ -267,17 +267,11 @@ export default function NewIssueModal({
       // Upload the pending files, then point every embed at its stored URL
       // instead of the local blob: one.
       const storedUrls = await attachments.uploadAll(created.id);
-      const rewrite = (markdown: string) => {
-        let out = markdown;
-        for (const [blobUrl, url] of storedUrls) {
-          out = url ? out.replaceAll(blobUrl, url) : stripEmbed(out, blobUrl);
-        }
-        return out;
-      };
+      const rewrite = (markdown: string) => attachments.resolveEmbeds(markdown, storedUrls);
 
-      const body = rewrite(description);
-      if (body !== description) {
-        await updateIssue.mutateAsync({ id: created.id, patch: { description: body.trim() } });
+      const body = rewrite(description).trim();
+      if (body !== initialDescription) {
+        created = await updateIssue.mutateAsync({ id: created.id, patch: { description: body } });
       }
 
       // Set custom field values on the freshly created issue. Body fields are

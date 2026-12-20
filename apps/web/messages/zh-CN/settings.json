@@ -556,7 +556,7 @@
     "nativeAccessToken": "访问令牌",
     "nativeTokenStored": "加密存储。",
     "nativeGithubApp": "GitHub App",
-    "nativeGithubAppHint": "使用以下仓库权限创建 GitHub App：Metadata 读取、Contents 读取、Pull requests 读取和写入、Webhooks 读取和写入。Actions 读取为可选，用于显示 CI 状态。请将该 App 安装到要连接的仓库。之后，Pull requests、评论和 Webhook 将由该 App 创建，而不是由个人创建。",
+    "nativeGithubAppHint": "使用以下仓库权限创建 GitHub App：Metadata 读取、Contents 读取、Issues 读取和写入、Pull requests 读取和写入、Webhooks 读取和写入。Actions 读取为可选，用于显示 CI 状态。请将该 App 安装到要连接的仓库。之后，Pull requests、评论和 Webhook 将由该 App 创建，而不是由个人创建。",
     "nativeAppId": "App ID 或 Client ID",
     "nativeInstallationId": "Installation ID",
     "nativeInstallationIdHint": "GitHub 上该安装的设置页面地址末尾的数字。",

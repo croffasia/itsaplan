@@ -556,7 +556,7 @@
     "nativeAccessToken": "Erişim belirteci (Access token)",
     "nativeTokenStored": "Şifrelenmiş olarak saklanır.",
     "nativeGithubApp": "GitHub App",
-    "nativeGithubAppHint": "Şu depo izinleriyle bir GitHub App oluşturun: Metadata (okuma), Contents (okuma), Pull requests (okuma ve yazma) ve Webhooks (okuma ve yazma). Actions (okuma) isteğe bağlıdır ve CI durumunu gösterir. App'i bağlamak istediğiniz depolara yükleyin. Pull request'ler, yorumlar ve webhook'lar bundan sonra bir kişi tarafından değil, App tarafından oluşturulur.",
+    "nativeGithubAppHint": "Şu depo izinleriyle bir GitHub App oluşturun: Metadata (okuma), Contents (okuma), Issues (okuma ve yazma), Pull requests (okuma ve yazma) ve Webhooks (okuma ve yazma). Actions (okuma) isteğe bağlıdır ve CI durumunu gösterir. App'i bağlamak istediğiniz depolara yükleyin. Pull request'ler, yorumlar ve webhook'lar bundan sonra bir kişi tarafından değil, App tarafından oluşturulur.",
     "nativeAppId": "App ID veya Client ID",
     "nativeInstallationId": "Installation ID",
     "nativeInstallationIdHint": "GitHub'da kurulumun ayarlar sayfasının adresinin sonundaki sayı.",

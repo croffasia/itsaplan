@@ -19,7 +19,7 @@ export default function TeamGitHubAppKeyField({
 }) {
   const t = useTranslations('settings.git');
   const fileInput = useRef<HTMLInputElement>(null);
-  // Counts file picks and mode switches, so a read that ends after either is dropped.
+  // Counts file picks, mode switches and unmount, so a read that ends after any is dropped.
   const readSeq = useRef(0);
   const [pasting, setPasting] = useState(false);
   const [fileName, setFileName] = useState('');

@@ -508,7 +508,7 @@ describe('TeamGitProviderConnectDialog', () => {
     ]);
   });
 
-  it('clears the token and App fields when the dialog closes', async () => {
+  it('starts again with empty token and App fields after the dialog closes and reopens', async () => {
     await render();
     await type(git.nativeAccessToken, 'secret-token');
     await click(git.nativeGithubApp);
@@ -542,6 +542,8 @@ describe('TeamGitProviderConnectDialog', () => {
     assert.equal((field(git.nativeAppId) as HTMLInputElement).value, '');
     assert.equal((field(git.nativeInstallationId) as HTMLInputElement).value, '');
     assert.equal(field(git.nativePrivateKey).tagName, 'BUTTON');
+    assert.equal(submitButton().disabled, true);
+    await fillAppIds();
     assert.equal(submitButton().disabled, true);
   });
 

@@ -556,7 +556,7 @@
     "nativeAccessToken": "رمز الوصول",
     "nativeTokenStored": "يُخزَّن مشفّرًا.",
     "nativeGithubApp": "GitHub App",
-    "nativeGithubAppHint": "أنشئ GitHub App بأذونات المستودع التالية: Metadata قراءة، وContents قراءة، وIssues قراءة وكتابة، وPull requests قراءة وكتابة، وWebhooks قراءة وكتابة. الإذن Actions قراءة اختياري ويعرض حالة CI. ثبّت App على المستودعات التي تريد ربطها. بعدها تُنشأ Pull requests والتعليقات وWebhooks بواسطة App وليس بواسطة شخص.",
+    "nativeGithubAppHint": "أنشئ GitHub App بأذونات المستودع التالية: Metadata قراءة، وContents قراءة، وIssues قراءة وكتابة، وPull requests قراءة وكتابة، وWebhooks قراءة وكتابة. الإذن Actions قراءة اختياري ويعرض حالة CI. ثبّت App على المستودعات التي تريد ربطها. بعدها تُنشأ Pull requests وتعليقات الارتباط بـ Pull request وWebhooks بواسطة App وليس بواسطة شخص.",
     "nativeAppId": "App ID أو Client ID",
     "nativeInstallationId": "Installation ID",
     "nativeInstallationIdHint": "الرقم في نهاية عنوان صفحة إعدادات التثبيت على GitHub.",

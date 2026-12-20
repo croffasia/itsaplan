@@ -556,7 +556,7 @@
     "nativeAccessToken": "Zugriffstoken",
     "nativeTokenStored": "Verschlüsselt gespeichert.",
     "nativeGithubApp": "GitHub App",
-    "nativeGithubAppHint": "Erstellen Sie eine GitHub App mit diesen Repository-Berechtigungen: Metadata mit Lesezugriff, Contents mit Lesezugriff, Issues mit Lese- und Schreibzugriff, Pull requests mit Lese- und Schreibzugriff und Webhooks mit Lese- und Schreibzugriff. Actions mit Lesezugriff ist optional und zeigt den CI-Status. Installieren Sie die App auf den zu verbindenden Repositories. Pull requests, Kommentare und Webhooks werden dann von der App erstellt, nicht von einer Person.",
+    "nativeGithubAppHint": "Erstellen Sie eine GitHub App mit diesen Repository-Berechtigungen: Metadata mit Lesezugriff, Contents mit Lesezugriff, Issues mit Lese- und Schreibzugriff, Pull requests mit Lese- und Schreibzugriff und Webhooks mit Lese- und Schreibzugriff. Actions mit Lesezugriff ist optional und zeigt den CI-Status. Installieren Sie die App auf den zu verbindenden Repositories. Pull requests, Pull-Request-Verknüpfungskommentare und Webhooks werden dann von der App erstellt, nicht von einer Person.",
     "nativeAppId": "App ID oder Client ID",
     "nativeInstallationId": "Installation ID",
     "nativeInstallationIdHint": "Die Nummer am Ende der Adresse der Einstellungsseite der Installation auf GitHub.",

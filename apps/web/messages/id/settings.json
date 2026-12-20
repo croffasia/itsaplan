@@ -556,7 +556,7 @@
     "nativeAccessToken": "Token akses",
     "nativeTokenStored": "Disimpan terenkripsi.",
     "nativeGithubApp": "GitHub App",
-    "nativeGithubAppHint": "Buat GitHub App dengan izin repositori berikut: Metadata (baca), Contents (baca), Issues (baca dan tulis), Pull requests (baca dan tulis), serta Webhooks (baca dan tulis). Actions (baca) bersifat opsional dan menampilkan status CI. Instal App pada repositori yang ingin dihubungkan. Pull request, komentar, dan webhook kemudian dibuat oleh App, bukan oleh seseorang.",
+    "nativeGithubAppHint": "Buat GitHub App dengan izin repositori berikut: Metadata (baca), Contents (baca), Issues (baca dan tulis), Pull requests (baca dan tulis), serta Webhooks (baca dan tulis). Actions (baca) bersifat opsional dan menampilkan status CI. Instal App pada repositori yang ingin dihubungkan. Pull request, komentar tautan pull request, dan webhook kemudian dibuat oleh App, bukan oleh seseorang.",
     "nativeAppId": "App ID atau Client ID",
     "nativeInstallationId": "Installation ID",
     "nativeInstallationIdHint": "Angka di akhir alamat halaman pengaturan instalasi di GitHub.",

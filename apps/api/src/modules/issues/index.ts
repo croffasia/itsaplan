@@ -942,9 +942,18 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     async ({ params, body, user, projectId, request }) => {
       const actorUserId = requireUser(user).id;
       const issueId = params.issueId;
-      const { labelIds, ...patch } = body;
+      const { labelIds, onlyIfDescription, ...patch } = body;
+      if (
+        onlyIfDescription !== undefined &&
+        (patch.description === undefined ||
+          labelIds !== undefined ||
+          Object.keys(patch).length !== 1)
+      ) {
+        throw new HttpError(400, 'onlyIfDescription requires a description-only update');
+      }
       const movedByAutomation: AutomationMove[] = [];
       const issue = await updateIssue(issueId, patch, actorUserId, {
+        onlyIfDescription,
         automationMoves: movedByAutomation,
         headers: request.headers,
       });

@@ -1367,6 +1367,7 @@ export async function updateIssue(
   actor?: ActivityActor,
   opts?: {
     onlyIfColumnId?: number;
+    onlyIfDescription?: string;
     skipIfMoveRefused?: boolean;
     skipAutoAssignee?: boolean;
     // Appended with every issue the subtask automations move because of this update.
@@ -1434,10 +1435,13 @@ export async function updateIssue(
   const changed = Object.keys(set).length > 0;
   if (changed) {
     set.updatedAt = sql`now()` as unknown as Date;
-    const guard =
-      opts?.onlyIfColumnId == null
-        ? eq(issue.id, id)
-        : and(eq(issue.id, id), eq(issue.columnId, opts.onlyIfColumnId));
+    const guard = and(
+      eq(issue.id, id),
+      opts?.onlyIfColumnId == null ? undefined : eq(issue.columnId, opts.onlyIfColumnId),
+      opts?.onlyIfDescription === undefined
+        ? undefined
+        : eq(issue.description, opts.onlyIfDescription),
+    );
     const updated = await db.transaction(async (tx) => {
       if (patch.parentId != null) {
         await lockIssueTree(tx, before.projectId);

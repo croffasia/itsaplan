@@ -384,6 +384,24 @@ describe('issues', () => {
       expect((await edit.patch({ description: 'x'.repeat(50_001) })).status).toBe(400);
     });
 
+    it('only inserts uploaded files if the description is still the one created', async () => {
+      const { asOwner, columnId } = await setupProject();
+      const issue = (await createIssue(asOwner, columnId)).data!;
+      const edit = asOwner.issues({ issueId: issue.id });
+      const upload = { description: '![a](/media/a)', onlyIfDescription: '' };
+      const inserted = await edit.patch(upload);
+      expect(inserted.status).toBe(200);
+      expect(inserted.data!.description).toBe(upload.description);
+
+      await edit.patch({ description: 'Edited while uploading' });
+      const late = await edit.patch(upload);
+      expect(late.status).toBe(200);
+      expect(late.data!.description).toBe('Edited while uploading');
+      expect((await edit.get()).data!.description).toBe('Edited while uploading');
+      expect((await edit.patch({ ...upload, labelIds: [] })).status).toBe(400);
+      expect((await edit.patch({ ...upload, title: 'Mixed' })).status).toBe(400);
+    });
+
     it('moves the issue to another column', async () => {
       const { asOwner, columnId, columnIds } = await setupProject();
       const target = columnIds[1];

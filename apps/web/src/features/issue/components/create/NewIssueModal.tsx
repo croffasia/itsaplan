@@ -271,7 +271,13 @@ export default function NewIssueModal({
 
       const body = rewrite(description).trim();
       if (body !== initialDescription) {
-        created = await updateIssue.mutateAsync({ id: created.id, patch: { description: body } });
+        // The new issue is already visible. If someone edited it during upload,
+        // keep their description and leave the files in the attachments panel.
+        created = await updateIssue.mutateAsync({
+          id: created.id,
+          patch: { description: body },
+          onlyIfDescription: created.description,
+        });
       }
 
       // Set custom field values on the freshly created issue. Body fields are

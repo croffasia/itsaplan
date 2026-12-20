@@ -240,6 +240,10 @@ export const app = new Elysia()
               { name: 'Mentions', description: 'Who an @username reaches where it is written' },
               { name: 'Note boards', description: 'Freeform canvases of sticky notes' },
               { name: 'Notifications', description: "The session user's inbox notifications" },
+              {
+                name: 'Discussions',
+                description: 'The comments of followed issues, Docs pages and initiatives as chats',
+              },
               { name: 'Sync', description: 'Change markers a client polls for live refresh' },
               {
                 name: 'Telegram',

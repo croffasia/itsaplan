@@ -569,10 +569,10 @@ export class AnswerStream {
     if (message.session_id) this.sessionId ??= message.session_id;
     switch (message.type) {
       case 'stream_event':
-        this.readPartial(message.event);
+        if (!message.parent_tool_use_id) this.readPartial(message.event);
         break;
       case 'assistant':
-        this.readAssistant(message.message?.content ?? []);
+        this.readAssistant(message);
         break;
       case 'user':
         this.readToolResults(message.message?.content ?? []);
@@ -604,8 +604,10 @@ export class AnswerStream {
     }
   }
 
-  private readAssistant(content: ContentBlock[]): void {
-    for (const block of content) {
+  private readAssistant(message: StreamJsonLine): void {
+    for (const block of message.message?.content ?? []) {
+      // Show nested tool calls, but only the main assistant speaks in the answer.
+      if (message.parent_tool_use_id && block.type !== 'tool_use') continue;
       if (block.type === 'thinking' && block.thinking && !this.sawPartialThinking) {
         this.appendThinking(block.thinking);
       }

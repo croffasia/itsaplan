@@ -98,9 +98,14 @@ describe('answer stream', () => {
         },
         {
           type: 'assistant',
-          message: { content: [first, { type: 'tool_use', id: 't1', name: 'Read' }] },
+          message: { content: [first, { type: 'tool_use', id: 't1', name: 'Agent' }] },
         },
         { type: 'stream_event', event: { type: 'message_stop' } },
+        {
+          type: 'assistant',
+          parent_tool_use_id: 't1',
+          message: { content: [{ type: 'text', text: 'Subagent report.' }] },
+        },
         {
           type: 'user',
           message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] },

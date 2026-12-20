@@ -112,6 +112,9 @@ export interface AgentRun {
   // that is private now.
   documentId: number | null;
   documentTitle: string | null;
+  // A run started by a mention in an initiative comment.
+  initiativeId: number | null;
+  initiativeTitle: string | null;
   prompt: string;
   attempts: number;
   lastError: string | null;

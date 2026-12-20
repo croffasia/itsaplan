@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
-import issue from '../../../../../messages/en/issue.json';
+import issue from '../../../../messages/en/issue.json';
 import CommentReactions from './CommentReactions';
 
 const globals = ['window', 'document', 'navigator', 'IS_REACT_ACT_ENVIRONMENT'] as const;

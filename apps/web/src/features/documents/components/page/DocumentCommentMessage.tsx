@@ -1,35 +1,52 @@
 'use client';
 
 import { useState } from 'react';
-import { Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { DocumentComment } from '@/lib/api/endpoints/documents';
 import Avatar from '@/components/common/Avatar';
+import CommentReactions from '@/components/common/comments/CommentReactions';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
+import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { useRelativeTime } from '@/context/relativeTimeContext';
+import { reactedEmojis } from '@/utils/reactions';
 import DocumentCommentInput from './DocumentCommentInput';
+import DocumentCommentMessageActions from './DocumentCommentMessageActions';
 
-// One message of a thread. Its author edits it in place.
+// One message of a thread, with its reactions. Its author edits it in place; its author or
+// whoever runs the space's Docs deletes it, and the first message takes the thread with it.
 export default function DocumentCommentMessage({
   spaceKey,
   comment,
   image,
+  userId,
   canEdit,
+  canReact,
+  canDelete,
   busy,
   onSave,
+  onDelete,
+  onReact,
 }: {
   spaceKey: string;
   comment: DocumentComment;
   image: string | null;
+  userId: string | null;
   canEdit: boolean;
+  canReact: boolean;
+  canDelete: boolean;
   busy: boolean;
   onSave: (body: string) => Promise<void>;
+  onDelete: () => Promise<void>;
+  onReact: (emoji: string, add: boolean) => void;
 }) {
   const t = useTranslations('documents.comments');
   const relativeTime = useRelativeTime();
   const [draft, setDraft] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const name = comment.authorName ?? t('unknownAuthor');
+  const reacted = reactedEmojis(comment.reactions, userId ?? undefined);
+  const react = canReact ? (emoji: string) => onReact(emoji, !reacted.includes(emoji)) : undefined;
 
   return (
     <div className="group/msg flex gap-3">
@@ -42,18 +59,13 @@ export default function DocumentCommentMessage({
           <time dateTime={comment.createdAt} className="shrink-0">
             {relativeTime(comment.createdAt)}
           </time>
-          {canEdit && draft === null && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="ms-auto size-5.5 self-center text-muted-foreground opacity-0 transition-opacity group-hover/msg:opacity-100 focus-visible:opacity-100 max-md:opacity-100"
-              aria-label={t('edit')}
-              title={t('edit')}
-              onClick={() => setDraft(comment.body)}
-            >
-              <Pencil />
-            </Button>
+          {draft === null && (
+            <DocumentCommentMessageActions
+              reacted={reacted}
+              onReact={react}
+              onEdit={canEdit ? () => setDraft(comment.body) : undefined}
+              onDelete={canDelete ? () => setConfirming(true) : undefined}
+            />
           )}
         </div>
         {draft !== null ? (
@@ -103,7 +115,24 @@ export default function DocumentCommentMessage({
             editable={false}
           />
         )}
+        <CommentReactions
+          reactions={comment.reactions}
+          viewerId={userId ?? undefined}
+          onToggle={react}
+        />
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title={t('deleteTitle')}
+          confirmLabel={t('delete')}
+          onConfirm={onDelete}
+          onClose={() => setConfirming(false)}
+        >
+          <p className="text-sm text-muted-foreground">
+            {comment.parentId ? t('deleteText') : t('deleteThreadText')}
+          </p>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

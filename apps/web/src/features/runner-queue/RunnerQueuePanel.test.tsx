@@ -77,6 +77,7 @@ const run = {
   parentRun: null,
   rootRun: null,
   document: null,
+  initiative: null,
   canReadSteps: false,
   runnerState: 'online',
   inputTokens: null,

@@ -19,7 +19,6 @@ import {
 const TYPES: NotificationType[] = [
   'assigned',
   'mentioned',
-  'commented',
   'state_changed',
   'reacted',
   'join_request',

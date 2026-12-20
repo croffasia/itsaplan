@@ -1,10 +1,10 @@
 import { useRouter } from 'next/navigation';
 import {
+  Bot,
   Building2,
   CirclePlay,
   LayoutGrid,
   ListChecks,
-  MessagesSquare,
   Plus,
   SquarePlus,
   Navigation2,
@@ -124,7 +124,7 @@ export function useAppCommands({
     generalItems.push({
       id: 'general.ai-chat',
       label: tPalette('toggleChat'),
-      icon: <MessagesSquare />,
+      icon: <Bot />,
       keywords: 'ai agents chat panel',
       shortcut: hotkey('chat.toggle') ?? undefined,
       run: onToggleChat,

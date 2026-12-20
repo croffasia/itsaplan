@@ -1,5 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { addDocumentComment, updateDocumentComment } from '@/lib/api/endpoints/documents';
+import {
+  addDocumentComment,
+  addDocumentCommentReaction,
+  deleteDocumentComment,
+  removeDocumentCommentReaction,
+  updateDocumentComment,
+} from '@/lib/api/endpoints/documents';
 import { qk } from '@/services/queryKeys';
 import type { DocumentSelection } from '../components/DocumentSelectionActions';
 import { useDocumentCommentsQuery } from '../services/documents.service';
@@ -35,5 +41,19 @@ export function useDocumentComments(spaceKey: string, documentId: number, versio
       updateDocumentComment(documentId, id, input),
     onSuccess: refresh,
   });
-  return { query, start, commentOnPage, reply, update };
+  const remove = useMutation({
+    mutationFn: (id: string) => deleteDocumentComment(documentId, id),
+    onSuccess: refresh,
+  });
+  const react = useMutation({
+    mutationFn: async ({ id, emoji, add }: { id: string; emoji: string; add: boolean }) => {
+      await (add ? addDocumentCommentReaction : removeDocumentCommentReaction)(
+        documentId,
+        id,
+        emoji,
+      );
+    },
+    onSuccess: refresh,
+  });
+  return { query, start, commentOnPage, reply, update, remove, react };
 }

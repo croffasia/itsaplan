@@ -1,4 +1,5 @@
 import { request, uploadFile } from '@/lib/api/core/client';
+import type { CommentReaction } from '@/lib/api/endpoints/activity';
 import type { ProjectViewer } from '@/lib/api/endpoints/projects';
 import type { Permissions } from '@/lib/api/endpoints/roles';
 
@@ -362,6 +363,40 @@ export const listDocumentRevisions = (documentId: number) =>
 export const getDocumentRevision = (documentId: number, revisionId: number) =>
   request<ProjectDocumentRevision>(`/documents/${documentId}/revisions/${revisionId}`);
 
+export interface DocumentVersionSnapshot {
+  version: number;
+  title: string;
+  contentJson: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface DocumentEditorPerson {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+export interface DocumentComparison {
+  from: DocumentVersionSnapshot;
+  to: DocumentVersionSnapshot;
+  editors: DocumentEditorPerson[];
+}
+
+// What others saved since the viewer last had the page open; null on a first visit and when
+// nobody else did.
+export interface DocumentVisit {
+  unseen: { from: number; editors: DocumentEditorPerson[] } | null;
+}
+
+// `to` left out compares with the current version.
+export const compareDocumentVersions = (documentId: number, from: number, to?: number) =>
+  request<DocumentComparison>(
+    `/documents/${documentId}/changes?${new URLSearchParams({ from: String(from), ...(to ? { to: String(to) } : {}) })}`,
+  );
+
+export const visitDocument = (documentId: number) =>
+  request<DocumentVisit>(`/documents/${documentId}/visit`, { method: 'POST' });
+
 export const restoreDocumentRevision = (documentId: number, revisionId: number, version: number) =>
   request<ProjectDocument>(`/documents/${documentId}/revisions/${revisionId}/restore`, {
     method: 'POST',
@@ -412,6 +447,7 @@ export interface DocumentComment {
   resolvedByName: string | null;
   createdAt: string;
   updatedAt: string;
+  reactions: CommentReaction[];
 }
 
 export const openDocumentSession = (documentId: number) =>
@@ -450,7 +486,8 @@ export const addDocumentComment = (
     quote?: string;
     from?: number;
     to?: number;
-    version: number;
+    // Required to start a thread on selected text.
+    version?: number;
   },
 ) =>
   request<{ id: string }>(`/documents/${documentId}/comments`, {
@@ -466,6 +503,26 @@ export const updateDocumentComment = (
     method: 'PATCH',
     body: JSON.stringify(input),
   });
+
+// The first comment of a thread takes its replies with it.
+export const deleteDocumentComment = (documentId: number, commentId: string) =>
+  request<void>(`/documents/${documentId}/comments/${commentId}`, { method: 'DELETE' });
+
+export const addDocumentCommentReaction = (documentId: number, commentId: string, emoji: string) =>
+  request<CommentReaction[]>(`/documents/${documentId}/comments/${commentId}/reactions`, {
+    method: 'POST',
+    body: JSON.stringify({ emoji }),
+  });
+
+export const removeDocumentCommentReaction = (
+  documentId: number,
+  commentId: string,
+  emoji: string,
+) =>
+  request<void>(
+    `/documents/${documentId}/comments/${commentId}/reactions/${encodeURIComponent(emoji)}`,
+    { method: 'DELETE' },
+  );
 
 // An open thread that waits for the caller, shown by its last message. `kind` is 'mention'
 // when that message mentions the caller.

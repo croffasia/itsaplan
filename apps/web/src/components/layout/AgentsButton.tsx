@@ -1,4 +1,4 @@
-import { MessagesSquare } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -38,7 +38,7 @@ export default function AgentsButton({
           aria-pressed={open}
           onClick={onToggle}
         >
-          <MessagesSquare />
+          <Bot />
           <span className="sr-only">{t('agentsPanel')}</span>
           <WorkingCount
             count={running}

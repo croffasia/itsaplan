@@ -4,8 +4,8 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Attachment } from '@/lib/api/endpoints/attachments';
-import type { IssueRelations, IssueFieldValueInput, IssuePatch } from '@/lib/api/endpoints/issues';
-import { useIssueQuery, useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
+import type { IssueRelations } from '@/lib/api/endpoints/issues';
+import { useIssueQuery } from '@/services/issues.service';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
 import { revScope } from '@/utils/revScopes';
 import { qk } from '@/services/queryKeys';
@@ -17,8 +17,9 @@ import {
   useTimelineQuery,
 } from '../services/comments.service';
 import { useActivityFeedView } from './useActivityFeedView';
+import { useIssueEdits } from '@/hooks/useIssueEdits';
 import { attachmentMarkdown, isImage } from '@/components/common/editor/attachmentEmbed';
-import { fieldDefsForType } from '../utils/fieldDefs';
+import { fieldDefsForType } from '@/utils/fieldDefs';
 
 // Loads one issue and exposes the edit operations for the detail surfaces.
 // onIssueLoaded surfaces the loaded issue to the surrounding chrome.
@@ -46,8 +47,7 @@ export function useIssueDetail(
   // What the markdown editors' image picker offers.
   const imageAttachments = (attachmentsQuery.data ?? []).filter(isImage);
 
-  const updateIssue = useUpdateIssue(project.project.ref);
-  const setFieldValue = useSetFieldValue(project.project.ref);
+  const { patch, setField, toggleLabel } = useIssueEdits(project.project.ref, issueId, issue);
   const uploadAttachment = useUploadAttachment();
   const [descEditor, setDescEditor] = useState<Editor | null>(null);
 
@@ -72,22 +72,6 @@ export function useIssueDetail(
   useEffect(() => {
     if (issue) onIssueLoaded?.(issue);
   }, [issue, onIssueLoaded]);
-
-  function patch(fields: IssuePatch) {
-    updateIssue.mutate({ id: issueId, patch: fields });
-  }
-
-  function setField(fieldId: number, value: IssueFieldValueInput) {
-    setFieldValue.mutate({ issueId, fieldId, value });
-  }
-
-  function toggleLabel(id: number) {
-    if (!issue) return;
-    const next = issue.labelIds.includes(id)
-      ? issue.labelIds.filter((x) => x !== id)
-      : [...issue.labelIds, id];
-    patch({ labelIds: next });
-  }
 
   // Appends markdown to the description. Reads the description from the live
   // editor so unsaved typing is preserved, then saves the combined text.

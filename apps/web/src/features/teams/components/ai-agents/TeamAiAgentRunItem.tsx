@@ -14,6 +14,9 @@ function runSubject(r: AgentRun, t: ReturnType<typeof useTranslations<'teams.age
   if (r.documentId != null) {
     return [t('documentTask'), r.documentTitle?.trim()].filter(Boolean).join(' · ');
   }
+  if (r.initiativeId != null) {
+    return [t('initiativeTask'), r.initiativeTitle].filter(Boolean).join(' · ');
+  }
   if (r.issueId == null) {
     if (r.trigger === 'api') return t('apiTask');
     return r.trigger === 'manual' ? t('manualTask') : t('scheduledTask');

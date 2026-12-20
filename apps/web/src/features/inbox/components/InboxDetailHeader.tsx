@@ -25,6 +25,8 @@ export default function InboxDetailHeader({
     | 'documentId'
     | 'documentTitle'
     | 'joinRequestId'
+    | 'initiativeId'
+    | 'initiativeTitle'
   >;
   isMobile: boolean;
   onBack: () => void;
@@ -37,6 +39,7 @@ export default function InboxDetailHeader({
   const href = notificationPath(n, ws, refs);
   let label = `${splitProjectRef(refs.project ?? '').key}-${n.issueSeq}`;
   if (n.joinRequestId != null) label = t('joinRequest.label');
+  else if (n.initiativeId != null) label = n.initiativeTitle ?? '';
   else if (n.documentId != null) label = n.documentTitle?.trim() || tDocuments('untitled');
 
   return (

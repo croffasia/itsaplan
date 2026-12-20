@@ -8,12 +8,14 @@ import { notificationSpaceKey } from '@/utils/inboxNotification';
 import DocumentSpaceView from '@/features/documents/components/page/DocumentSpaceView';
 import IssueDetailContent from '@/features/issue/components/detail/IssueDetailContent';
 import InboxDetailHeader from './InboxDetailHeader';
+import InboxInitiative from './InboxInitiative';
 import InboxJoinRequest from './InboxJoinRequest';
 
-// The issue, the page or the request to join of the selected notification. On a narrow screen it
-// takes the whole inbox and returns to the list through the back button; on a wide one it is the
-// right pane next to the list. A page comment notification opens its thread. `project` is the
-// notification's own, null for a page of a team's own Docs or of the workspace's.
+// The issue, the page, the initiative's discussion or the request to join of the selected
+// notification. On a narrow screen it takes the whole inbox and returns to the list through the
+// back button; on a wide one it is the right pane next to the list. A page comment notification
+// opens its thread. `project` is the notification's own, null for a page of a team's own Docs or
+// of the workspace's.
 export default function InboxDetail({
   project,
   notification,
@@ -33,6 +35,13 @@ export default function InboxDetail({
   let content: ReactNode = null;
   if (notification.joinRequestId != null) {
     content = <InboxJoinRequest id={notification.joinRequestId} />;
+  } else if (notification.initiativeId != null) {
+    content = (
+      <InboxInitiative
+        initiativeId={notification.initiativeId}
+        workspaceId={notification.workspaceId}
+      />
+    );
   } else if (notification.documentId != null) {
     content = (
       <div className="flex min-h-0 flex-1">

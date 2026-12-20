@@ -54,6 +54,9 @@ export interface AccountPreferences {
   // The order of the threads in the comments panel of every page: where their text is in
   // the page, or when they were started, oldest first.
   documentCommentsSort: DocumentCommentsSort;
+  // Whether the object pinned above a discussion shows its text. Folding or unfolding it in
+  // any discussion sets it for all of them.
+  discussionPreviewOpen: boolean;
   // Whether the user is subscribed to the issues they create, are assigned, comment
   // on or are mentioned in. Off means they only ever subscribe by hand.
   autoWatch: boolean;

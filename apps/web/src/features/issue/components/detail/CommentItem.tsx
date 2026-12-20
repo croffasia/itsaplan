@@ -13,12 +13,12 @@ import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { commentPath } from '@/utils/paths';
 import CommentBody from './CommentBody';
 import CommentComposer, { type ComposerContext } from './CommentComposer';
-import CommentReactionPicker from './CommentReactionPicker';
-import CommentReactions from './CommentReactions';
+import CommentReactionPicker from '@/components/common/comments/CommentReactionPicker';
+import CommentReactions from '@/components/common/comments/CommentReactions';
 import { useCommentLink } from '../../context/commentLink';
 import { useCommentReactions } from '../../hooks/useCommentReactions';
 import { useDeleteComment } from '../../services/comments.service';
-import { reactedEmojis, type ReactionViewer } from '../../utils/reactions';
+import { reactedEmojis, type ReactionViewer } from '@/utils/reactions';
 import { writeClipboardText } from '../../utils/clipboard';
 import { GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
 import { useTranslations } from 'next-intl';
@@ -193,7 +193,12 @@ export default function CommentItem({
       ) : (
         <CommentBody issueId={item.issueId} body={item.body ?? ''} canEdit={!!canEdit} />
       )}
-      <CommentReactions reactions={reactions} viewerId={viewer?.id} onToggle={toggle} />
+      <CommentReactions
+        className="ps-8.5"
+        reactions={reactions}
+        viewerId={viewer?.id}
+        onToggle={toggle}
+      />
 
       {confirmingDelete && (
         <ConfirmDialog

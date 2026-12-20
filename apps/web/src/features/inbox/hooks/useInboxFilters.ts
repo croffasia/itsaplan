@@ -18,8 +18,16 @@ function readStore(): Store {
   }
 }
 
+// Comments are read in Discussions and the Inbox leaves them out, so a saved 'commented'
+// filter would match nothing and offer no item to clear it.
+function storedFilters(projectKey: string): NotificationFilters {
+  const saved = readStore()[projectKey] ?? {};
+  const types = saved.types?.filter((type) => type !== 'commented');
+  return { ...saved, types: types?.length ? types : undefined };
+}
+
 export function useInboxFilters(projectKey: string) {
-  const [filters, setFilters] = useState<NotificationFilters>(() => readStore()[projectKey] ?? {});
+  const [filters, setFilters] = useState<NotificationFilters>(() => storedFilters(projectKey));
 
   const changeFilters = useCallback(
     (next: NotificationFilters) => {

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { MORE_REACTION_EMOJIS, PINNED_REACTION_EMOJIS } from '../../utils/reactionEmojis';
+import { MORE_REACTION_EMOJIS, PINNED_REACTION_EMOJIS } from '@/utils/reactionEmojis';
 
 // Picking an emoji the viewer already reacted with takes that reaction back.
 

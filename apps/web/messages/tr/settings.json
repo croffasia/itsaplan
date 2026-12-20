@@ -739,11 +739,12 @@
       "apiKey": "API anahtarı",
       "apiKeyHint": "Linear'da Ayarlar → Güvenlik ve erişim → Kişisel API anahtarları altından bir anahtar oluşturun. Salt okunur erişim yeterlidir.",
       "stepScope": "Bir takım ve proje seçin",
-      "scopeHint": "Bir takım seçin, ardından o takımın projelerinden birini veya projesi olmayan işlerini seçin. Arşivlenmiş işler de içe aktarılır.",
+      "scopeHint": "Bir takım seçin, ardından takımın tamamını, projelerinden birini veya projesi olmayan işlerini seçin. Arşivlenmiş işler de içe aktarılır. Takımın tamamı işi olmayan bir projeye aktarılırsa Linear'daki iş numaraları korunur.",
       "team": "Takım",
       "teamPlaceholder": "Bir takım seçin",
       "project": "Proje",
       "projectPlaceholder": "Bir proje seçin",
+      "entireTeam": "Takımın tamamı",
       "noProject": "Projesiz işler",
       "noTeams": "Bu API anahtarı hiçbir takımı göremiyor."
     },

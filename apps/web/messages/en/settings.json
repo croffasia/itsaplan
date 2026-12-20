@@ -739,11 +739,12 @@
       "apiKey": "API key",
       "apiKeyHint": "Create one in Linear under Settings → Security & access → Personal API keys. Read-only access is enough.",
       "stepScope": "Pick a team and project",
-      "scopeHint": "Pick a team, then one of its projects or its issues with no project. Archived issues are imported too.",
+      "scopeHint": "Pick a team, then all of it, one of its projects or its issues with no project. Archived issues are imported too. An entire-team import into a project with no issues keeps Linear's issue numbers.",
       "team": "Team",
       "teamPlaceholder": "Select a team",
       "project": "Project",
       "projectPlaceholder": "Select a project",
+      "entireTeam": "Entire team",
       "noProject": "Issues with no project",
       "noTeams": "This API key can't see any teams."
     },

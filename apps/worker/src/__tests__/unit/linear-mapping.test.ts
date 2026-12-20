@@ -2,6 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import {
   extractLinearUploads,
   linearCommentAuthor,
+  linearInitiativeStatus,
   linearIssueLinksToIdentifiers,
   linearNextCursor,
   linearPriority,
@@ -12,9 +13,11 @@ import {
   mapLinearCycles,
   mapLinearIssue,
   mapLinearLabels,
+  mapLinearProject,
   mapLinearRelations,
   type LinearCommentNode,
   type LinearIssueNode,
+  type LinearProjectNode,
   type LinearScope,
 } from '../../linear-mapping';
 
@@ -25,6 +28,7 @@ const PROJECT_SCOPE: LinearScope = {
   projectId: 'proj-tool',
 };
 const NO_PROJECT_SCOPE: LinearScope = { teamId: TEAM, projectFilter: 'none', projectId: null };
+const ALL_SCOPE: LinearScope = { teamId: TEAM, projectFilter: 'all', projectId: null };
 const UPLOAD = 'https://uploads.linear.app/org-1/file-1/blob-1';
 
 function issueNode(overrides: Partial<LinearIssueNode> = {}): LinearIssueNode {
@@ -39,6 +43,7 @@ function issueNode(overrides: Partial<LinearIssueNode> = {}): LinearIssueNode {
     createdAt: '2025-01-02T03:04:05.000Z',
     updatedAt: '2025-02-03T04:05:06.000Z',
     state: { id: 'state-todo' },
+    project: { id: 'proj-tool' },
     assignee: { email: 'atomist@atomlab.us' },
     cycle: { id: 'cycle-7' },
     parent: null,
@@ -180,6 +185,7 @@ describe('mapLinearIssue', () => {
       title: 'Ship the importer',
       descriptionMarkdown: 'Body text.\n\nImported from Linear: ATO-505',
       stateSourceId: 'state-todo',
+      initiativeSourceId: 'proj-tool',
       assigneeEmail: 'atomist@atomlab.us',
       watcherEmails: [],
       labelSourceIds: ['label-bug', 'label-api'],
@@ -264,6 +270,112 @@ describe('mapLinearIssue', () => {
       PROJECT_SCOPE,
     );
     expect(issue.descriptionMarkdown).toBe('Blocked on ATO-506\n\nImported from Linear: ATO-505');
+  });
+
+  it('joins the issue to the initiative of its Linear project, or to none', () => {
+    expect(mapLinearIssue(issueNode(), ALL_SCOPE).initiativeSourceId).toBe('proj-tool');
+    expect(mapLinearIssue(issueNode({ project: null }), ALL_SCOPE).initiativeSourceId).toBeNull();
+  });
+
+  it('keeps a parent anywhere in the team for an entire-team job', () => {
+    for (const project of [{ id: 'proj-other' }, null]) {
+      const issue = mapLinearIssue(
+        issueNode({
+          parent: { id: 'issue-12', identifier: 'ATO-12', team: { id: TEAM }, project },
+        }),
+        ALL_SCOPE,
+      );
+      expect(issue.parentSourceId).toBe('issue-12');
+      expect(issue.descriptionMarkdown).toBe('Body text.\n\nImported from Linear: ATO-505');
+    }
+  });
+
+  it('names a parent in another team for an entire-team job', () => {
+    const issue = mapLinearIssue(
+      issueNode({
+        parent: {
+          id: 'issue-9',
+          identifier: 'OPS-9',
+          team: { id: 'team-ops' },
+          project: { id: 'proj-tool' },
+        },
+      }),
+      ALL_SCOPE,
+    );
+    expect(issue.parentSourceId).toBe('issue-9');
+    expect(issue.descriptionMarkdown).toBe(
+      'Body text.\n\nParent in Linear: OPS-9\n\nImported from Linear: ATO-505',
+    );
+  });
+});
+
+describe('linearInitiativeStatus', () => {
+  it.each([
+    ['backlog', 'proposed'],
+    ['planned', 'planned'],
+    ['started', 'active'],
+    ['paused', 'planned'],
+    ['completed', 'completed'],
+    ['canceled', 'canceled'],
+    ['something-new', 'planned'],
+    [undefined, 'planned'],
+  ])('maps the project status %s to %s', (type, status) => {
+    expect(linearInitiativeStatus(type)).toBe(status as ReturnType<typeof linearInitiativeStatus>);
+  });
+});
+
+describe('mapLinearProject', () => {
+  function projectNode(overrides: Partial<LinearProjectNode> = {}): LinearProjectNode {
+    return {
+      id: 'proj-tool',
+      name: 'Tooling',
+      description: 'Internal tools.',
+      content: '## Goals\n\nSee https://linear.app/atomlab77/issue/ATO-506/db',
+      status: { type: 'started' },
+      lead: { email: 'atomist@atomlab.us' },
+      startDate: '2025-01-01',
+      targetDate: '2025-06-30',
+      createdAt: '2024-12-01T00:00:00.000Z',
+      updatedAt: '2025-02-01T00:00:00.000Z',
+      ...overrides,
+    };
+  }
+
+  it('maps a project to an initiative, description first, then content', () => {
+    expect(mapLinearProject(projectNode())).toEqual({
+      sourceId: 'proj-tool',
+      title: 'Tooling',
+      descriptionMarkdown: 'Internal tools.\n\n## Goals\n\nSee ATO-506',
+      status: 'active',
+      ownerEmail: 'atomist@atomlab.us',
+      priority: null,
+      startDate: '2025-01-01',
+      targetDate: '2025-06-30',
+      labelSourceIds: [],
+      createdAt: '2024-12-01T00:00:00.000Z',
+      updatedAt: '2025-02-01T00:00:00.000Z',
+    });
+  });
+
+  it('maps a project with no description, content, status, lead or dates', () => {
+    expect(
+      mapLinearProject(
+        projectNode({
+          description: '',
+          content: null,
+          status: null,
+          lead: null,
+          startDate: null,
+          targetDate: null,
+        }),
+      ),
+    ).toMatchObject({
+      descriptionMarkdown: '',
+      status: 'planned',
+      ownerEmail: null,
+      startDate: null,
+      targetDate: null,
+    });
   });
 });
 

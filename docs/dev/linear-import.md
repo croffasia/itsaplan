@@ -8,12 +8,14 @@ guide is [importing-from-linear.md](../importing-from-linear.md).
 ## Shape
 
 - `apps/worker/src/linear-mapping.ts` — pure mapping from the GraphQL shapes to the canonical
-  ones (states, labels, cycles, issues, comments, relations, uploads), unit-tested directly.
+  ones (states, labels, cycles, projects as initiatives, issues, comments, relations, uploads),
+  unit-tested directly.
 - `apps/worker/src/linear-adapter.ts` — `LinearReader`, the `SourceReader` for Linear: the
   queries, paging, the rate-limit check, and the upload download hops.
 - `apps/worker/src/import-sources.ts` — the `linear` entry: credential `{ apiKey }`, config
-  `{ teamId, teamKey, projectFilter: 'project' | 'none', projectId }`, and `teamKey` as the
-  Rewrite prefix.
+  `{ teamId, teamKey, projectFilter: 'all' | 'project' | 'none', projectId }`, `teamKey` as the
+  Rewrite prefix, and `keepsSourceNumbers` true for `'all'` (see
+  [Issue numbers](#issue-numbers)).
 - `apps/api/src/modules/import-export/linear.ts` — the key check (teams with their projects),
   the states preview, and the Linear fields of `POST /import-jobs` (`source: 'linear'`).
 - `apps/web/src/features/settings/components/import-export/SettingsImportExportLinear*.tsx` —
@@ -27,11 +29,12 @@ with the personal API key as `Authorization: <key>` (no `Bearer`; an invalid key
 
 | Reader method | Query |
 |---|---|
-| `describeSource` | `project(id)` for a project scope; otherwise `team(id)` with its organization's `urlKey`, linked as `https://linear.app/{urlKey}/team/{key}/all` |
+| `describeSource` | `project(id)` for a project scope; otherwise (`'all'`, `'none'`) `team(id)` with its organization's `urlKey`, linked as `https://linear.app/{urlKey}/team/{key}/all` |
 | `listStates` | `team(id).states`, archived included |
 | `listLabels` | `issueLabels` filtered to the team's labels and the workspace's (`team: { null: true }`), archived included; groups dropped, members named `Group/Name` |
 | `listCycles` | `team(id).cycles`, archived included |
-| `listIssues` | `issues(filter: { team, project: { id: { eq } } \| { null: true } }, includeArchived: true, orderBy: createdAt)`; an issue with `trashed` set (in Linear's trash) is dropped |
+| `listInitiatives` | `team(id).projects`, archived included: every project for `'all'`, the job's project for `'project'`; no request for `'none'`. Reading through the team leaves out the projects of other teams; a project shared with another team is listed under both. |
+| `listIssues` | `issues(filter: { team, project: { id: { eq } } \| { null: true } }, includeArchived: true, orderBy: createdAt)`, with no `project` filter for `'all'`; an issue with `trashed` set (in Linear's trash) is dropped |
 | `getIssue` | `issue(id)` |
 | `listIssueRelations` | `issue(id).relations` — never `inverseRelations`, so each relation is read once, from the issue that owns it |
 | `listIssueComments` | `issue(id).comments`, archived included, sorted oldest first |
@@ -49,8 +52,45 @@ Create step costs two requests per issue.
 ## Scope and source checks
 
 `LinearReader` throws when the scope is `projectFilter: 'project'` without a `projectId`; the
-API answers 400 for the same input when creating a job. A job whose `source` is not in the
-registry is never claimed: it waits for a worker that reads it.
+API answers 400 for the same input when creating a job, and for a `projectId` with `'all'` or
+`'none'`. A job whose `source` is not in the registry is never claimed: it waits for a worker
+that reads it.
+
+## Projects as initiatives
+
+A Linear project groups some issues of one team, as an initiative groups issues of one
+team here. `mapLinearProject` sets:
+
+- the title from `name`;
+- the description from `description`, then `content` (markdown), with Linear issue links
+  turned into identifiers;
+- the owner from the lead's email;
+- `startDate`, `targetDate`, `createdAt` and `updatedAt` as Linear sends them;
+- no priority and no labels.
+
+`status.type` maps `backlog` to `proposed`, `planned` and `paused` to `planned`, `started` to
+`active`, `completed` and `canceled` to themselves, and anything else to `planned`. An issue's
+`project { id }` becomes its `initiativeSourceId`. The reader lists no initiative attachments.
+
+## Issue numbers
+
+A Linear team owns its issue prefix and number sequence; a project here owns its key and
+sequence. A whole-team job (`'all'`) can therefore keep Linear's numbers, and a one-project
+job cannot without leaving holes that a later job would fill with new numbers.
+
+- Discover's first tick decides, through `decideKeepSourceNumbers`: yes when the source asks
+  for it and the project holds no number (no `issue` row, archived included, and no
+  `issue_key_alias` row). The check runs under the `project` row lock.
+- The answer is stored once as `keepSourceNumbers` in `import_job.config` and is never
+  changed. A job without the key (created before it existed) numbers afresh.
+- Each Discover page moves `project.next_sequence` past the highest Linear number seen, so an
+  issue created by hand later takes a number the job does not need.
+- Create inserts each issue with `CanonicalIssue.sequenceId` and sets `next_sequence` to
+  `GREATEST(next_sequence, number + 1)` in the same transaction. It skips the title match.
+- A number that an issue or an `issue_key_alias` row already holds throws
+  `SourceNumberTakenError`, which fails the job on the first attempt.
+- Rewrite maps `KEY-n` to the same number; with the project key equal to `teamKey` the text
+  is unchanged.
 
 ## Rate limits
 

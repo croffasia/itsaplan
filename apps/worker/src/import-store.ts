@@ -6,6 +6,7 @@ import {
   labelGroup,
   cycle,
   issue,
+  issueKeyAlias,
   issueType,
   issueWorklog,
   initiative,
@@ -59,6 +60,7 @@ import type {
   CanonicalWorklog,
 } from './canonical';
 import { AttachmentRejectedError } from './attachment-download';
+import { SourceNumberTakenError } from './import-retry';
 import type { SourceProject } from './reader';
 
 export { AttachmentRejectedError };
@@ -185,6 +187,57 @@ export async function saveImportJobSourceProject(
       sourceProjectUrl: httpUrl(project.url),
     })
     .where(eq(importJob.id, jobId));
+}
+
+// Decides once whether the job keeps the source's issue numbers, and stores the answer
+// in its config, so a resumed job or an issue created by hand later cannot change it.
+// Yes only when the source asks for it and the project holds no number yet: no issue,
+// archived ones included, and no number kept for an issue moved out (issue_key_alias).
+// The project row lock waits out an interactive create that is not committed yet.
+export async function decideKeepSourceNumbers(
+  jobId: number,
+  projectId: number,
+  wanted: boolean,
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    await tx
+      .select({ id: project.id })
+      .from(project)
+      .where(eq(project.id, projectId))
+      .for('update');
+    const [job] = await tx
+      .select({ keep: sql<boolean | null>`(${importJob.config} ->> 'keepSourceNumbers')::boolean` })
+      .from(importJob)
+      .where(eq(importJob.id, jobId));
+    if (job?.keep != null) return job.keep;
+    const issues = await tx
+      .select({ id: issue.id })
+      .from(issue)
+      .where(eq(issue.projectId, projectId))
+      .limit(1);
+    const aliases = await tx
+      .select({ id: issueKeyAlias.issueId })
+      .from(issueKeyAlias)
+      .where(eq(issueKeyAlias.projectId, projectId))
+      .limit(1);
+    const keep = wanted && issues.length === 0 && aliases.length === 0;
+    await tx
+      .update(importJob)
+      .set({
+        config: sql`${importJob.config} || jsonb_build_object('keepSourceNumbers', ${keep}::boolean)`,
+      })
+      .where(eq(importJob.id, jobId));
+    return keep;
+  });
+}
+
+// Moves the project's counter past the highest source number Discover has seen, so an
+// issue created by hand during the import takes a number the import does not need.
+export async function reserveSourceNumbers(projectId: number, highest: number): Promise<void> {
+  await db
+    .update(project)
+    .set({ nextSequence: sql`GREATEST(${project.nextSequence}, ${highest + 1})` })
+    .where(eq(project.id, projectId));
 }
 
 export async function advanceImportJobPhase(
@@ -814,6 +867,8 @@ export interface NewLocalIssue {
   createdAt?: string;
   updatedAt?: string;
   archivedAt?: string | null;
+  // The source's own number, for a job that keeps them (decideKeepSourceNumbers).
+  sequenceNumber?: number | null;
 }
 
 function sourceTimestamp(value: string | undefined): Date | undefined {
@@ -841,14 +896,19 @@ function sourceTimestamp(value: string | undefined): Date | undefined {
 // so a crash between the insert and the mapping would otherwise duplicate
 // the issue on the next attempt. sourceDisplayId (the source's own issue
 // number) is stashed on that same mapping either way, for the Rewrite phase.
+//
+// With input.sequenceNumber the issue takes that number instead, and the counter moves
+// past it under the same lock. The number already identifies the issue, so no issue is
+// reused by title, and a number already taken stops the job (SourceNumberTakenError).
 export async function createLocalIssueAndRecord(
   jobId: number,
   sourceId: string,
   sourceDisplayId: string,
   input: NewLocalIssue,
 ): Promise<number> {
+  const kept = input.sequenceNumber ?? null;
   return db.transaction(async (tx) => {
-    if (input.title.trim()) {
+    if (kept === null && input.title.trim()) {
       const [existing] = await tx
         .select({ id: issue.id })
         .from(issue)
@@ -875,11 +935,27 @@ export async function createLocalIssueAndRecord(
       }
     }
     if (input.parentId !== null) await lockIssueTree(tx, input.projectId);
-    const [seqRow] = await tx
-      .update(project)
-      .set({ nextSequence: sql`next_sequence + 1` })
-      .where(eq(project.id, input.projectId))
-      .returning({ seq: sql<number>`next_sequence - 1` });
+    let sequenceNumber: number;
+    if (kept === null) {
+      const [seqRow] = await tx
+        .update(project)
+        .set({ nextSequence: sql`next_sequence + 1` })
+        .where(eq(project.id, input.projectId))
+        .returning({ seq: sql<number>`next_sequence - 1` });
+      sequenceNumber = Number(seqRow!.seq);
+    } else {
+      await tx
+        .update(project)
+        .set({ nextSequence: sql`GREATEST(next_sequence, ${kept + 1})` })
+        .where(eq(project.id, input.projectId));
+      if (await sequenceNumberTaken(tx, input.projectId, kept)) {
+        throw new SourceNumberTakenError(
+          `Issue number ${kept} is already taken in this project, so the import cannot keep ` +
+            "the source's numbers. It stops here rather than mix kept and new numbers.",
+        );
+      }
+      sequenceNumber = kept;
+    }
     const [posRow] = await tx
       .select({ pos: sql<number>`COALESCE(MAX(${issue.position}), 0) + 1000` })
       .from(issue)
@@ -892,7 +968,7 @@ export async function createLocalIssueAndRecord(
       .insert(issue)
       .values({
         projectId: input.projectId,
-        sequenceNumber: Number(seqRow!.seq),
+        sequenceNumber,
         columnId: input.columnId,
         typeId: input.typeId ?? null,
         initiativeId: input.initiativeId ?? null,
@@ -916,6 +992,24 @@ export async function createLocalIssueAndRecord(
     await upsertImportRecordWith(tx, jobId, 'issue', sourceId, 'issue', row!.id, sourceDisplayId);
     return row!.id;
   });
+}
+
+async function sequenceNumberTaken(
+  tx: ImportDbExecutor,
+  projectId: number,
+  sequenceNumber: number,
+): Promise<boolean> {
+  const issues = await tx
+    .select({ id: issue.id })
+    .from(issue)
+    .where(and(eq(issue.projectId, projectId), eq(issue.sequenceNumber, sequenceNumber)));
+  const aliases = await tx
+    .select({ id: issueKeyAlias.issueId })
+    .from(issueKeyAlias)
+    .where(
+      and(eq(issueKeyAlias.projectId, projectId), eq(issueKeyAlias.sequenceNumber, sequenceNumber)),
+    );
+  return issues.length > 0 || aliases.length > 0;
 }
 
 // The open issue_status and issue_cycle rows apps/api's createIssue writes, which the

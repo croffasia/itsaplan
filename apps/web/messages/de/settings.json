@@ -739,11 +739,12 @@
       "apiKey": "API-Schlüssel",
       "apiKeyHint": "Erstellen Sie einen in Linear unter Settings → Security & access → Personal API keys. Lesezugriff genügt.",
       "stepScope": "Team und Projekt wählen",
-      "scopeHint": "Wählen Sie ein Team und dann eines seiner Projekte oder seine Vorgänge ohne Projekt. Archivierte Vorgänge werden ebenfalls importiert.",
+      "scopeHint": "Wählen Sie ein Team und dann das gesamte Team, eines seiner Projekte oder seine Vorgänge ohne Projekt. Archivierte Vorgänge werden ebenfalls importiert. Ein Import des gesamten Teams in ein Projekt ohne Vorgänge behält die Vorgangsnummern aus Linear.",
       "team": "Team",
       "teamPlaceholder": "Team auswählen",
       "project": "Projekt",
       "projectPlaceholder": "Projekt auswählen",
+      "entireTeam": "Gesamtes Team",
       "noProject": "Vorgänge ohne Projekt",
       "noTeams": "Dieser API-Schlüssel kann keine Teams sehen."
     },

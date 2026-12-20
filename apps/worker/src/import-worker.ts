@@ -5,6 +5,7 @@ import { ImportLogBuffer, describeCounts } from './import-log';
 import {
   importSourceNames,
   readerForJob,
+  sourceKeepsNumbersForJob,
   sourceProjectKeyForJob,
   type CommonImportConfig,
 } from './import-sources';
@@ -24,6 +25,8 @@ import {
   decryptImportCredential,
   saveImportJobCursor,
   saveImportJobSourceProject,
+  decideKeepSourceNumbers,
+  reserveSourceNumbers,
   advanceImportJobPhase,
   completeImportJob,
   failImportJob,
@@ -195,13 +198,14 @@ interface DiscoverCursor {
   planeCursor: string | null;
 }
 
-async function runDiscover(
+export async function runDiscover(
   job: ClaimedImportJob,
   reader: SourceReader,
   log: ImportLog,
 ): Promise<void> {
   const cursor = job.cursor as Partial<DiscoverCursor>;
   if (cursor.subphase !== 'issues') {
+    await decideKeepSourceNumbers(job.id, job.projectId, sourceKeepsNumbersForJob(job));
     const source = await reader.describeSource();
     log.info(`Reading ${source.name}`);
     await saveImportJobSourceProject(job.id, source);
@@ -258,6 +262,9 @@ async function runDiscover(
   }
 
   const page = await reader.listIssues(cursor.planeCursor ?? null);
+  if (jobKeepsSourceNumbers(job) && page.items.length > 0) {
+    await reserveSourceNumbers(job.projectId, Math.max(...page.items.map((i) => i.sequenceId)));
+  }
   await insertDiscoveredIds(
     job.id,
     'issue',
@@ -271,6 +278,10 @@ async function runDiscover(
   }
   const next: DiscoverCursor = { subphase: 'issues', planeCursor: page.cursor };
   await saveImportJobCursor(job.id, next);
+}
+
+function jobKeepsSourceNumbers(job: ClaimedImportJob): boolean {
+  return (job.config as CommonImportConfig).keepSourceNumbers === true;
 }
 
 // --- Create: materialize states/labels/cycles/custom fields once (cheap, unpaginated),
@@ -487,6 +498,7 @@ async function createOneIssue(
       createdAt: canonical.createdAt,
       updatedAt: canonical.updatedAt,
       archivedAt: canonical.archivedAt,
+      sequenceNumber: jobKeepsSourceNumbers(job) ? canonical.sequenceId : null,
     });
   }
   const labelIds = await localLabelIds(job.id, canonical.labelSourceIds);
@@ -636,7 +648,11 @@ async function createComments(
 // moment it ran, so a sub-issue processed before its parent existed was left
 // with no parent — by Link, every issue in the job has been created.
 
-async function runLink(job: ClaimedImportJob, reader: SourceReader, log: ImportLog): Promise<void> {
+export async function runLink(
+  job: ClaimedImportJob,
+  reader: SourceReader,
+  log: ImportLog,
+): Promise<void> {
   const cursor = job.cursor as Partial<RecordCursor>;
   const afterId = cursor.lastRecordId ?? 0;
   const pending = await listCreatedImportRecords(job.id, 'issue', afterId, ISSUES_PER_TICK);

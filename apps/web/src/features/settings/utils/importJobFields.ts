@@ -15,12 +15,16 @@ export interface TrelloImportChoices {
   memberMap: Record<string, string> | null;
 }
 
-// What is about to be imported: one Plane project, one Linear team's project
-// (projectId) or its issues with no project (projectId null), or one Trello board
-// with the project members its members can be matched with.
+// The part of a Linear team one job imports: all its issues, one of its projects, or
+// its issues with no project.
+export type LinearImportScope =
+  { projectFilter: 'all' | 'none' } | { projectFilter: 'project'; projectId: string };
+
+// What is about to be imported: one Plane project, one Linear team or part of it, or
+// one Trello board with the project members its members can be matched with.
 export type ImportReviewTarget =
   | { source: 'plane'; connection: PlaneConnectionInput; project: PlaneProjectOption }
-  | { source: 'linear'; apiToken: string; team: LinearTeamOption; projectId: string | null }
+  | { source: 'linear'; apiToken: string; team: LinearTeamOption; scope: LinearImportScope }
   | {
       source: 'trello';
       connection: TrelloConnectionInput;
@@ -53,7 +57,5 @@ export function importJobFields(
     };
   }
   const team = { apiToken: target.apiToken, teamId: target.team.id, teamKey: target.team.key };
-  return target.projectId
-    ? { source: 'linear', ...team, projectFilter: 'project', projectId: target.projectId }
-    : { source: 'linear', ...team, projectFilter: 'none' };
+  return { source: 'linear', ...team, ...target.scope };
 }

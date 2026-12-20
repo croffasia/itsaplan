@@ -2,6 +2,8 @@ import type {
   CanonicalAttachment,
   CanonicalComment,
   CanonicalCycle,
+  CanonicalInitiative,
+  CanonicalInitiativeStatus,
   CanonicalIssue,
   CanonicalLabel,
   CanonicalRelation,
@@ -70,6 +72,7 @@ export interface LinearIssueNode {
   updatedAt: string;
   trashed?: boolean | null;
   state: { id: string };
+  project: { id: string } | null;
   assignee: { email: string } | null;
   cycle: { id: string } | null;
   parent: LinearIssueRef | null;
@@ -92,10 +95,24 @@ export interface LinearRelationNode {
   relatedIssue: { id: string };
 }
 
-// One import job: a team, and either one of its projects or its issues with no project.
+export interface LinearProjectNode {
+  id: string;
+  name: string;
+  description: string | null;
+  content: string | null;
+  status: { type: string } | null;
+  lead: { email: string } | null;
+  startDate: string | null;
+  targetDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// One import job: a team, and either all its issues, one of its projects or its issues
+// with no project.
 export interface LinearScope {
   teamId: string;
-  projectFilter: 'project' | 'none';
+  projectFilter: 'all' | 'project' | 'none';
   projectId: string | null;
 }
 
@@ -167,6 +184,41 @@ function mapCycle(c: LinearCycleNode, name: string): CanonicalCycle {
   };
 }
 
+// Linear's ProjectStatus.type. A paused project is still planned work.
+const INITIATIVE_STATUS_MAP: Record<string, CanonicalInitiativeStatus> = {
+  backlog: 'proposed',
+  planned: 'planned',
+  started: 'active',
+  paused: 'planned',
+  completed: 'completed',
+  canceled: 'canceled',
+};
+
+export function linearInitiativeStatus(type: string | undefined): CanonicalInitiativeStatus {
+  return INITIATIVE_STATUS_MAP[type ?? ''] ?? 'planned';
+}
+
+// A Linear project groups some of a team's issues, as an initiative does here. Its short
+// description comes first, then its markdown content.
+export function mapLinearProject(p: LinearProjectNode): CanonicalInitiative {
+  const parts = [p.description, p.content]
+    .map((text) => linearIssueLinksToIdentifiers(text ?? '').trim())
+    .filter(Boolean);
+  return {
+    sourceId: p.id,
+    title: p.name,
+    descriptionMarkdown: parts.join('\n\n'),
+    status: linearInitiativeStatus(p.status?.type),
+    ownerEmail: p.lead?.email || null,
+    priority: null,
+    startDate: p.startDate,
+    targetDate: p.targetDate,
+    labelSourceIds: [],
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
+}
+
 // "https://linear.app/acme/issue/ATO-12/some-slug" and its markdown forms. The
 // Rewrite phase can only resolve a bare "ATO-12": inside a URL it would rewrite the
 // path and break the link.
@@ -209,6 +261,7 @@ export function parentOutsideScope(
 
 function inScope(ref: LinearIssueRef, scope: LinearScope): boolean {
   if (ref.team.id !== scope.teamId) return false;
+  if (scope.projectFilter === 'all') return true;
   return scope.projectFilter === 'none'
     ? ref.project === null
     : ref.project?.id === scope.projectId;
@@ -244,6 +297,7 @@ export function mapLinearIssue(issue: LinearIssueNode, scope: LinearScope): Cano
     title: issue.title,
     descriptionMarkdown: linearIssueDescription(issue, scope),
     stateSourceId: issue.state.id,
+    initiativeSourceId: issue.project?.id ?? null,
     assigneeEmail: issue.assignee?.email || null,
     watcherEmails: [],
     labelSourceIds: issue.labels.nodes.map((l) => l.id),

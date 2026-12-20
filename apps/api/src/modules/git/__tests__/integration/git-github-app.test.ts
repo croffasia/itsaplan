@@ -522,13 +522,14 @@ describe('GitHub App connection', () => {
       .delete();
 
     expect(removed.status).toBe(204);
-    expect(fake.mints()).toBe(2);
+    expect(fake.mints()).toBe(1);
     expect(fake.hooks.size).toBe(1);
     expect((await teamConnections(asOwner, teamId)).data).toEqual([]);
   });
 
-  it('keeps the connection and its webhooks when GitHub rate-limits the token mint', async () => {
-    fake = fakeGithub();
+  it('deletes the connection when GitHub rate-limits the token mint', async () => {
+    // A token with under five minutes left is minted again on the next use.
+    fake = fakeGithub({ tokenSeconds: 60 });
     const { asOwner, teamId } = await setup();
     const connection = await connectedApp(asOwner, teamId, fake);
     await connectRepository(asOwner, connection.id);
@@ -539,15 +540,13 @@ describe('GitHub App connection', () => {
       .settings.git.connections({ connectionId: connection.id })
       .delete();
 
-    expect(removed.status).toBe(400);
-    expect(removed.error?.value).toMatchObject({
-      error: 'GitHub API rate limit reached. Wait for it to reset and try again.',
-    });
-    expect((await teamConnections(asOwner, teamId)).data).toHaveLength(1);
+    expect(removed.status).toBe(204);
+    expect(fake.mints()).toBe(3);
     expect(fake.hooks.size).toBe(1);
+    expect((await teamConnections(asOwner, teamId)).data).toEqual([]);
   });
 
-  it('keeps the connection when GitHub refuses to delete a webhook', async () => {
+  it('deletes the connection when GitHub refuses to delete a webhook', async () => {
     fake = fakeGithub();
     const { asOwner, teamId } = await setup();
     const connection = await connectedApp(asOwner, teamId, fake);
@@ -559,9 +558,9 @@ describe('GitHub App connection', () => {
       .settings.git.connections({ connectionId: connection.id })
       .delete();
 
-    expect(removed.status).toBe(400);
-    expect((await teamConnections(asOwner, teamId)).data).toHaveLength(1);
+    expect(removed.status).toBe(204);
     expect(fake.hooks.size).toBe(1);
+    expect((await teamConnections(asOwner, teamId)).data).toEqual([]);
   });
 
   it('marks the repositories of an uninstalled App when the webhook secret is regenerated', async () => {

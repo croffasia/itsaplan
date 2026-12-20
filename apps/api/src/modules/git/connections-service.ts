@@ -8,11 +8,7 @@ import {
 import { decryptSecret, encryptSecret } from '@repo/crypto';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
-import {
-  GithubAppRefusedError,
-  getGithubAppInstallation,
-  githubInstallationToken,
-} from './github-app';
+import { getGithubAppInstallation, githubInstallationToken } from './github-app';
 import {
   apiBase,
   createProviderPullRequest,
@@ -97,12 +93,11 @@ type ConnectionRow = Pick<
   | 'authTag'
 >;
 
-async function connectionInput<P extends GitProvider>(
+async function connectionInput(
   row: ConnectionRow,
-  provider: P,
-  { fresh = false }: { fresh?: boolean } = {},
-): Promise<ProviderConnectionInput & { provider: P }> {
-  if (row.authType !== 'github_app') {
+  provider: GitProvider,
+): Promise<ProviderConnectionInput> {
+  if (row.authType === 'token') {
     return {
       provider,
       baseUrl: row.baseUrl,
@@ -111,19 +106,19 @@ async function connectionInput<P extends GitProvider>(
       workspace: row.workspace,
     };
   }
-  if (!row.appId || !row.installationId) {
-    throw new HttpError(500, 'GitHub App connection is incomplete');
-  }
-  const token = await githubInstallationToken(
-    {
+  if (row.authType === 'github_app') {
+    if (!row.appId || !row.installationId) {
+      throw new HttpError(500, 'GitHub App connection is incomplete');
+    }
+    const token = await githubInstallationToken({
       apiBase: apiBase('github', row.baseUrl),
       appId: row.appId,
       installationId: row.installationId,
       privateKey: decryptSecret(row),
-    },
-    { fresh },
-  );
-  return { provider, baseUrl: row.baseUrl, token, authType: 'github_app', workspace: null };
+    });
+    return { provider, baseUrl: row.baseUrl, token, authType: 'github_app', workspace: null };
+  }
+  throw new HttpError(500, 'Unknown Git connection auth type');
 }
 
 // A repository a token reaches, with the projects that sync with it.
@@ -284,15 +279,8 @@ async function managedDevelopmentRepository(
     .limit(1);
   if (!row) throw new HttpError(404, 'Managed repository not found');
   ensureDevelopmentProvider(row.provider);
-  return {
-    input: await connectionInput(row, row.provider),
-    repository: {
-      externalId: row.externalId,
-      fullName: row.fullName,
-      webUrl: row.webUrl,
-      private: false,
-    },
-  };
+  const { input, repository } = await providerCallArgs(row);
+  return { input: { ...input, provider: row.provider }, repository };
 }
 
 export async function listDevelopmentRepositories(
@@ -800,32 +788,7 @@ export async function disconnectGitProvider(teamId: number, connectionId: number
     .select()
     .from(gitManagedRepository)
     .where(eq(gitManagedRepository.connectionId, connection.id));
-  if (connection.authType === 'github_app') {
-    // A fresh mint shows whether GitHub still accepts the App: only a refusal lets the
-    // connection go without removing its webhooks. Any other failure keeps it for a retry.
-    const input = await connectionInput(connection, 'github', { fresh: true }).catch(
-      (error: unknown) => {
-        if (error instanceof GithubAppRefusedError) return null;
-        throw error;
-      },
-    );
-    if (input) {
-      for (const repository of repositories) {
-        await deleteProviderWebhook(
-          input,
-          {
-            externalId: repository.externalId,
-            fullName: repository.fullName,
-            webUrl: repository.webUrl,
-            private: false,
-          },
-          repository.webhookExternalId,
-        );
-      }
-    }
-  } else {
-    await removeProviderWebhooks(connection, repositories);
-  }
+  await removeProviderWebhooks(connection, repositories);
   await db.delete(gitProviderConnection).where(eq(gitProviderConnection.id, connection.id));
 }
 
@@ -913,17 +876,8 @@ export async function postPullRequestLinkback(
     )
     .limit(1);
   if (!row) return false;
-  await createPullRequestComment(
-    await connectionInput(row, provider),
-    {
-      externalId: row.externalId,
-      fullName: row.fullName,
-      webUrl: row.webUrl,
-      private: false,
-    },
-    number,
-    body,
-  );
+  const call = await providerCallArgs(row);
+  await createPullRequestComment(call.input, call.repository, number, body);
   return true;
 }
 

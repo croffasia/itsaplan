@@ -1,5 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { encryptSecret } from '@repo/crypto';
+import { db, gitProviderConnection } from '@repo/db';
 import { app } from '../../../../app';
 import { authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -372,5 +374,35 @@ describe('GitHub App connection sync', () => {
       ),
     ).toBe(true);
     expectInstallationToken(fake);
+  });
+
+  it('refuses an unknown connection auth type without using its ciphertext as a token', async () => {
+    fake = fakeGithub();
+    const owner = await signUpTestUser({ name: 'Owner' });
+    const asOwner = authedApi(owner.cookie);
+    const created = await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
+    const encrypted = encryptSecret('leaked-token');
+    const [connection] = await db
+      .insert(gitProviderConnection)
+      .values({
+        teamId: created.data!.teamId,
+        provider: 'github',
+        baseUrl: fake.baseUrl,
+        accountLogin: 'acme',
+        authType: 'unknown',
+        ...encrypted,
+      })
+      .returning({ id: gitProviderConnection.id });
+
+    const response = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections({ connectionId: connection!.id })
+      .repositories.get({ query: {} });
+
+    expect(response.status).toBe(500);
+    expect(response.error?.value).toMatchObject({
+      error: 'Unknown Git connection auth type',
+    });
+    expect(fake.requests).toEqual([]);
   });
 });

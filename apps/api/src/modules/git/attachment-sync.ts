@@ -216,7 +216,13 @@ async function copyFile(
 export async function copyRepositoryFiles(text: string, source: FileSource): Promise<string> {
   const files = embeddedFiles(text);
   if (files.size === 0) return text;
-  const call = await repositoryCall(source.repositoryId);
+  const call = await repositoryCall(source.repositoryId).catch((error: unknown) => {
+    console.warn(
+      `[git] kept the links in the text of issue ${source.issueId}:`,
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  });
   if (!call) return text;
   const hosted = [...files]
     .filter(([url]) => providerFileRequests(call.input, call.repository, url))

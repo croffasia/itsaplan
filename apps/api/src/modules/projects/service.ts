@@ -11,6 +11,7 @@ import {
   projectColumn,
   projectMember,
   projectDocument,
+  projectPreference,
   teamRole,
   projectSetting,
   team,
@@ -215,10 +216,10 @@ export function searchProjects(
   return readProjects(userId, { ...opts, favoritesFirst: true }, window);
 }
 
-// A project reached without a membership has no membership row, so its preference columns
-// are null and count as off.
+// A project the caller never starred or hid has no preference row, so its columns are null and
+// count as off.
 function preference(
-  column: typeof projectMember.isFavorite | typeof projectMember.isHidden,
+  column: typeof projectPreference.isFavorite | typeof projectPreference.isHidden,
   on?: boolean,
 ) {
   if (on === undefined) return undefined;
@@ -237,6 +238,10 @@ async function readProjects(
     eq(projectMember.projectId, project.id),
     eq(projectMember.userId, userId),
   );
+  const callerPreference = and(
+    eq(projectPreference.projectId, project.id),
+    eq(projectPreference.userId, userId),
+  );
   const where = and(
     or(
       isNotNull(projectMember.userId),
@@ -248,8 +253,8 @@ async function readProjects(
     opts.teamId !== undefined ? eq(project.teamId, opts.teamId) : undefined,
     opts.workspaceId !== undefined ? eq(team.workspaceId, opts.workspaceId) : undefined,
     opts.ids ? inArray(project.id, opts.ids) : undefined,
-    preference(projectMember.isFavorite, opts.favorite),
-    preference(projectMember.isHidden, opts.hidden),
+    preference(projectPreference.isFavorite, opts.favorite),
+    preference(projectPreference.isHidden, opts.hidden),
     term
       ? or(
           ilike(project.key, `%${term}%`),
@@ -271,6 +276,7 @@ async function readProjects(
     .innerJoin(project, eq(project.id, issue.projectId))
     .innerJoin(team, eq(team.id, project.teamId))
     .leftJoin(projectMember, callerMember)
+    .leftJoin(projectPreference, callerPreference)
     .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .where(
       and(
@@ -291,7 +297,7 @@ async function readProjects(
     .orderBy(issue.projectId, desc(issueActivity.createdAt))
     .as('latest_activity');
   const order: SQL[] = [];
-  if (opts.favoritesFirst) order.push(sql`${projectMember.isFavorite} is true desc`);
+  if (opts.favoritesFirst) order.push(sql`${projectPreference.isFavorite} is true desc`);
   if (opts.sort === 'activity') order.push(sql`${latestActivity.createdAt} desc nulls last`);
   else if (opts.sort === 'created') order.push(desc(project.createdAt));
   else if (opts.sort === 'name') order.push(sql`lower(${project.name})`);
@@ -301,13 +307,14 @@ async function readProjects(
       memberRole: projectMember.role,
       rolePermissions: teamRole.permissions,
       lastActivityAt: latestActivity.createdAt,
-      isFavorite: projectMember.isFavorite,
-      isHidden: projectMember.isHidden,
+      isFavorite: projectPreference.isFavorite,
+      isHidden: projectPreference.isHidden,
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(projectMember, callerMember)
+    .leftJoin(projectPreference, callerPreference)
     .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .leftJoin(latestActivity, eq(latestActivity.projectId, project.id))
     .where(where)
@@ -321,6 +328,7 @@ async function readProjects(
           .from(project)
           .innerJoin(team, eq(team.id, project.teamId))
           .leftJoin(projectMember, callerMember)
+          .leftJoin(projectPreference, callerPreference)
           .where(where)
       : undefined,
   ]);

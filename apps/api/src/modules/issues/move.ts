@@ -16,6 +16,7 @@ import {
   initiative,
   label,
   notification,
+  lockIssueTree,
   project as projectTable,
   projectColumn,
   projectDocumentIssue,
@@ -174,6 +175,7 @@ export async function moveIssue(
   const canceledRuns = await db.transaction(async (tx) => {
     // Everything above was read without a lock. A concurrent move of the same issue, or
     // a subtask added since, would otherwise write over that state.
+    await lockIssueTree(tx, root.projectId);
     const [locked] = await tx
       .select({ projectId: issue.projectId })
       .from(issue)

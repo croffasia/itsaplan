@@ -59,6 +59,12 @@ jobs:
       - name: Mailer tests
         run: bun test packages/mailer/
 
+      - name: Editor tests
+        run: bun test packages/editor/
+
+      - name: Runner tests
+        run: bun test packages/runner/
+
   build:
     name: Build apps
     runs-on: ubuntu-latest

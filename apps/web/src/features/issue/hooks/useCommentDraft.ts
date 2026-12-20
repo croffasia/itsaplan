@@ -30,8 +30,11 @@ export function useCommentDraft(
   };
 
   const discard = () => {
-    if (userId) writeCommentDraft(userId, issueId, box, null);
+    // Another tab can write to the same box while a comment is being sent.
+    if (userId && readCommentDraft(userId, issueId, box) === body)
+      writeCommentDraft(userId, issueId, box, null);
   };
 
-  return { body, setBody, discard, loaded };
+  const clearBody = () => setBodyState('');
+  return { body, setBody, clearBody, discard, loaded };
 }

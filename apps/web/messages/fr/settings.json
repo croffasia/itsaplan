@@ -556,7 +556,7 @@
     "nativeAccessToken": "Token d'accès",
     "nativeTokenStored": "Stocké chiffré.",
     "nativeGithubApp": "GitHub App",
-    "nativeGithubAppHint": "Créez une GitHub App avec ces permissions de dépôt : Metadata en lecture, Contents en lecture, Issues en lecture et écriture, Pull requests en lecture et écriture, et Webhooks en lecture et écriture. Actions en lecture est facultatif et affiche l'état de la CI. Installez l'App sur les dépôts à connecter. Les pull requests, commentaires et webhooks sont alors créés par l'App, et non par une personne.",
+    "nativeGithubAppHint": "Créez une GitHub App avec ces permissions de dépôt : Metadata en lecture, Contents en lecture, Issues en lecture et écriture, Pull requests en lecture et écriture, et Webhooks en lecture et écriture. Actions en lecture est facultatif et affiche l'état de la CI. Installez l'App sur les dépôts à connecter. Les pull requests, commentaires de lien vers la pull request et webhooks sont alors créés par l'App, et non par une personne.",
     "nativeAppId": "App ID ou Client ID",
     "nativeInstallationId": "Installation ID",
     "nativeInstallationIdHint": "Le nombre à la fin de l'adresse de la page de paramètres de l'installation sur GitHub.",

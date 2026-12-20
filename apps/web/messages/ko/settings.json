@@ -556,7 +556,7 @@
     "nativeAccessToken": "Access Token",
     "nativeTokenStored": "암호화되어 저장됩니다.",
     "nativeGithubApp": "GitHub App",
-    "nativeGithubAppHint": "다음 저장소 권한으로 GitHub App을 만드세요: Metadata 읽기, Contents 읽기, Issues 읽기 및 쓰기, Pull requests 읽기 및 쓰기, Webhooks 읽기 및 쓰기. Actions 읽기는 선택 사항이며 CI 상태를 표시합니다. 연결할 저장소에 App을 설치하세요. 이후 Pull request, 댓글, 웹훅은 사람이 아니라 App이 생성합니다.",
+    "nativeGithubAppHint": "다음 저장소 권한으로 GitHub App을 만드세요: Metadata 읽기, Contents 읽기, Issues 읽기 및 쓰기, Pull requests 읽기 및 쓰기, Webhooks 읽기 및 쓰기. Actions 읽기는 선택 사항이며 CI 상태를 표시합니다. 연결할 저장소에 App을 설치하세요. 이후 Pull request, pull request 링크 댓글, 웹훅은 사람이 아니라 App이 생성합니다.",
     "nativeAppId": "App ID 또는 Client ID",
     "nativeInstallationId": "Installation ID",
     "nativeInstallationIdHint": "GitHub의 설치 설정 페이지 주소 끝에 있는 숫자입니다.",

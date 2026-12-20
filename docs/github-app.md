@@ -1,10 +1,15 @@
 # Connecting GitHub through a GitHub App
 
 A team can connect GitHub with a GitHub App instead of a personal access token. With an App,
-the pull requests, webhooks and comments that Plan creates are made by the App's bot account
-(`<app-name>[bot]`), not by the person who owns a token, and access does not end when that
-person leaves the organization. Issue sync (issue import, issue state, labels, comments and
-file copies) uses the App's installation token too.
+creating pull requests, the comment that links a pull request back to its issue, and creating
+and deleting repository webhooks use the App's installation token, so on GitHub they are made
+by the App's bot account (`<app-name>[bot]`). Issue sync uses the installation token too:
+importing issues with their labels and comments, pushing issue state and labels, and
+downloading files embedded in issue and comment text. A comment a member writes in Plan is
+pushed to GitHub with that member's own connected Git account. If the member has no connected
+account for that host, the comment is not pushed. Edits and deletes of a comment go through
+its author's account. Access does not end when the person who owns a token leaves the
+organization.
 
 Plan signs a short-lived JWT with the App's private key and exchanges it for an installation
 access token, which GitHub makes valid for one hour. The private key is stored encrypted and is
@@ -26,7 +31,7 @@ This works with github.com and with GitHub Enterprise Server.
    | Metadata      | Read-only      | reading repositories (always on)                  |
    | Contents      | Read-only      | listing branches                                  |
    | Issues        | Read and write | issue import, issue state, labels and comments    |
-   | Pull requests | Read and write | listing and creating pull requests, and comments  |
+   | Pull requests | Read and write | listing and creating pull requests, and the pull request link comment |
    | Webhooks      | Read and write | creating and updating the repository webhooks     |
    | Actions       | Read-only      | optional: the CI status shown on a linked PR      |
 
@@ -63,8 +68,8 @@ This works with github.com and with GitHub Enterprise Server.
 6. Delete the `.pem` file from your computer. Plan keeps the key encrypted and never returns it.
 
 The connection is listed as **GitHub App**, with the account the App is installed on. In each
-project, **Settings → Git** then lists the repositories of the team's accounts, and Plan creates
-the webhook of each repository you select with the App's token.
+project, **Settings → Git** then lists the repositories the App installation can access, and
+Plan creates the webhook of each repository you select with the App's token.
 
 ## Changing or removing the App
 

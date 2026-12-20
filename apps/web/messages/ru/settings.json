@@ -556,7 +556,7 @@
     "nativeAccessToken": "Токен доступа",
     "nativeTokenStored": "Хранится зашифрованным.",
     "nativeGithubApp": "GitHub App",
-    "nativeGithubAppHint": "Создайте GitHub App со следующими правами на репозитории: Metadata (чтение), Contents (чтение), Issues (чтение и запись), Pull requests (чтение и запись), Webhooks (чтение и запись). Actions (чтение) необязательно и показывает статус CI. Установите App в репозитории, которые нужно подключить. Pull requests, комментарии и вебхуки после этого создаёт App, а не человек.",
+    "nativeGithubAppHint": "Создайте GitHub App со следующими правами на репозитории: Metadata (чтение), Contents (чтение), Issues (чтение и запись), Pull requests (чтение и запись), Webhooks (чтение и запись). Actions (чтение) необязательно и показывает статус CI. Установите App в репозитории, которые нужно подключить. Pull requests, комментарии со ссылкой на pull request и вебхуки после этого создаёт App, а не человек.",
     "nativeAppId": "App ID или Client ID",
     "nativeInstallationId": "Installation ID",
     "nativeInstallationIdHint": "Число в конце адреса страницы настроек установки на GitHub.",

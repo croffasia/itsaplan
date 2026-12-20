@@ -8,12 +8,26 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Consume a URL in one match so an issue key in its path, query or fragment stays intact.
-function crossReferencePattern(sourceProjectKey: string): RegExp {
-  return new RegExp(
-    String.raw`https?://(?:[^\s<>()]|\([^\s<>()]*\))+|(?<!/)\b${escapeRegExp(sourceProjectKey)}-(\d+)\b`,
+// Skip the whole URL, stopping at a Markdown link's closing parenthesis.
+function* crossReferences(text: string, sourceProjectKey: string) {
+  const pattern = new RegExp(
+    String.raw`(?i:https?)://[^\s<>()]*|(?<!/)\b${escapeRegExp(sourceProjectKey)}-(\d+)\b`,
     'g',
   );
+  for (let match; (match = pattern.exec(text));) {
+    if (match[1]) {
+      yield match;
+      continue;
+    }
+    let depth = 0;
+    while (pattern.lastIndex < text.length) {
+      const char = text[pattern.lastIndex]!;
+      if (/[\s<>]/.test(char) || (char === ')' && !depth)) break;
+      if (char === '(') depth++;
+      if (char === ')') depth--;
+      pattern.lastIndex++;
+    }
+  }
 }
 
 export interface CrossReferenceMatch {
@@ -28,7 +42,7 @@ export function extractCrossReferences(
   sourceProjectKey: string,
 ): CrossReferenceMatch[] {
   const seen = new Map<string, CrossReferenceMatch>();
-  for (const match of text.matchAll(crossReferencePattern(sourceProjectKey))) {
+  for (const match of crossReferences(text, sourceProjectKey)) {
     const [reference, sequenceId] = match;
     if (sequenceId && !seen.has(reference)) seen.set(reference, { reference, sequenceId });
   }
@@ -43,7 +57,13 @@ export function applyCrossReferenceReplacements(
   replacements: Map<string, string>,
 ): string {
   if (replacements.size === 0) return text;
-  return text.replace(crossReferencePattern(sourceProjectKey), (whole) => {
-    return replacements.get(whole) ?? whole;
-  });
+  let result = '';
+  let start = 0;
+  for (const match of crossReferences(text, sourceProjectKey)) {
+    const next = replacements.get(match[0]);
+    if (next === undefined) continue;
+    result += text.slice(start, match.index) + next;
+    start = match.index + match[0].length;
+  }
+  return result + text.slice(start);
 }

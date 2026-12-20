@@ -3,7 +3,8 @@
 A team can connect GitHub with a GitHub App instead of a personal access token. With an App,
 the pull requests, webhooks and comments that Plan creates are made by the App's bot account
 (`<app-name>[bot]`), not by the person who owns a token, and access does not end when that
-person leaves the organization.
+person leaves the organization. Issue sync (issue import, issue state, labels, comments and
+file copies) uses the App's installation token too.
 
 Plan signs a short-lived JWT with the App's private key and exchanges it for an installation
 access token, which GitHub makes valid for one hour. The private key is stored encrypted and is
@@ -24,6 +25,7 @@ This works with github.com and with GitHub Enterprise Server.
    | ------------- | -------------- | ------------------------------------------------- |
    | Metadata      | Read-only      | reading repositories (always on)                  |
    | Contents      | Read-only      | listing branches                                  |
+   | Issues        | Read and write | issue import, issue state, labels and comments    |
    | Pull requests | Read and write | listing and creating pull requests, and comments  |
    | Webhooks      | Read and write | creating and updating the repository webhooks     |
    | Actions       | Read-only      | optional: the CI status shown on a linked PR      |
@@ -45,20 +47,23 @@ This works with github.com and with GitHub Enterprise Server.
 
 ## Connect it in Plan
 
-1. Open the team's **Settings → Git** and click **Connect GitHub App**. Only team owners and
-   managers see this page.
-2. Leave the provider URL as `https://github.com`, or enter the address of your GitHub
-   Enterprise Server.
-3. Enter the App ID (or Client ID) and the Installation ID, then click **Choose .pem file** and
-   select the file you downloaded from GitHub. Plan shows only the file name, never the key. If
-   you keep the key in a password manager instead, click **Paste the key instead** and paste the
-   whole content of the key, including the `BEGIN` and `END` lines.
-4. Click **Connect**. Plan checks the key and the installation with GitHub before it saves
+1. Open the team's **Settings → Git** and click **Connect**. Only team owners and managers see
+   this page.
+2. The dialog shows a host picker. Pick **GitHub**, then choose **GitHub App** instead of
+   **Access token**.
+3. Leave the address as `https://github.com`, or enter the address of your GitHub Enterprise
+   Server.
+4. Enter the **App ID or Client ID** and the **Installation ID**, then choose the private key
+   with **Choose .pem file** and select the file you downloaded from GitHub. Plan shows only the
+   file name, never the key. If you keep the key in a password manager instead, click **Paste
+   the key instead** and paste the whole content of the key, including the `BEGIN` and `END`
+   lines.
+5. Click **Connect**. Plan checks the key and the installation with GitHub before it saves
    anything.
-5. Delete the `.pem` file from your computer. Plan keeps the key encrypted and never returns it.
+6. Delete the `.pem` file from your computer. Plan keeps the key encrypted and never returns it.
 
 The connection is listed as **GitHub App**, with the account the App is installed on. In each
-project, **Settings → Git** then lists the repositories of the installation, and Plan creates
+project, **Settings → Git** then lists the repositories of the team's accounts, and Plan creates
 the webhook of each repository you select with the App's token.
 
 ## Changing or removing the App
@@ -68,8 +73,7 @@ the webhook of each repository you select with the App's token.
 - To add or remove repositories, change the installation on GitHub. Plan cannot read a
   repository removed from the installation, or open pull requests in it; disconnect it in the
   project's **Settings → Git**.
-- **Disconnect** removes the webhooks Plan created, then the connection. If the App was
-  already uninstalled or its key revoked, Plan cannot reach the repositories any more: it
-  removes the connection and leaves the webhooks, which you can delete in each repository's
-  settings. If GitHub fails for another reason, such as a rate limit, Disconnect shows the
-  error and keeps the connection, so you can try again.
+- **Disconnect** tries to remove the webhooks Plan created, then always deletes the connection.
+  If GitHub does not answer or refuses (the App was uninstalled, the key was revoked, a rate
+  limit, a missing webhook permission), Plan deletes the connection anyway. Any webhook it
+  could not delete stays in the repository, and you can delete it in the repository's settings.

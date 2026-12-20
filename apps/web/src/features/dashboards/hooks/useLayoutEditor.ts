@@ -89,7 +89,7 @@ export function useLayoutEditor(
     setSaving(true);
     try {
       await persist(layout);
-      setDraft(null);
+      setDraft((current) => (current === draft ? null : current));
     } finally {
       setSaving(false);
     }

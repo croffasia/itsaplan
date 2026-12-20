@@ -106,7 +106,7 @@ describe('runRewrite', () => {
   it('rolls back a rewritten reference when the cursor cannot be saved', async () => {
     const linear = await makeLinearJob('ATO');
     const id = await importIssue(linear, 'issue-3', 3, 'See ATO-1');
-    const edits = [{ kind: 'description' as const, id, text: 'See ATO-2' }];
+    const edits = [{ kind: 'description' as const, id, previous: 'See ATO-1', text: 'See ATO-2' }];
 
     // PostgreSQL rejects a null character in a jsonb value.
     await expect(saveImportRewrites(linear.job.id, { owner: '\u0000' }, edits)).rejects.toThrow();
@@ -117,6 +117,33 @@ describe('runRewrite', () => {
     expect((await issueRow(id)).description).toBe('See ATO-2');
     const [row] = await db.select().from(importJob).where(eq(importJob.id, linear.job.id));
     expect(row!.cursor).toEqual(cursor);
+  });
+
+  it('retries the chunk with fresh text when a user edits a pending rewrite', async () => {
+    const linear = await makeLinearJob('ATO');
+    const target = await importIssue(linear, 'issue-1', 1, '');
+    const first = await importIssue(linear, 'issue-2', 2, 'See ATO-1');
+    const second = await importIssue(linear, 'issue-3', 3, 'See ATO-1');
+    const key = `${linear.projectKey}-${(await issueRow(target)).sequenceNumber}`;
+    const edits = [first, second].map((id) => ({
+      kind: 'description' as const,
+      id,
+      previous: 'See ATO-1',
+      text: `See ${key}`,
+    }));
+    await db.update(issue).set({ description: 'Edited ATO-1' }).where(eq(issue.id, second));
+
+    await expect(saveImportRewrites(linear.job.id, { lastRecordId: 3 }, edits)).rejects.toThrow(
+      'Text changed during import',
+    );
+    expect((await issueRow(first)).description).toBe('See ATO-1');
+    expect((await issueRow(second)).description).toBe('Edited ATO-1');
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, linear.job.id));
+    expect(row!.cursor).toEqual({});
+
+    await runRewrite(linear.job, log);
+    expect((await issueRow(first)).description).toBe(`See ${key}`);
+    expect((await issueRow(second)).description).toBe(`Edited ${key}`);
   });
 
   it("rewrites a mention of another imported issue and keeps the issue's own Linear identifier", async () => {

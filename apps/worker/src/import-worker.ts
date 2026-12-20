@@ -742,7 +742,7 @@ export async function runRewrite(job: ClaimedImportJob, log: ImportLog): Promise
           record.localId,
           piece.text,
         );
-        if (next !== piece.text) edits.push({ ...piece, text: next });
+        if (next !== piece.text) edits.push({ ...piece, previous: piece.text, text: next });
       }
     }
   }
@@ -773,7 +773,8 @@ async function rewriteInitiatives(
       null,
       description,
     );
-    if (next !== description) edits.push({ kind: 'initiative', id: record.localId, text: next });
+    if (next !== description)
+      edits.push({ kind: 'initiative', id: record.localId, previous: description, text: next });
   }
   const next: OwnerCursor = { owner: 'initiative', lastRecordId: pending[pending.length - 1]!.id };
   await saveImportRewrites(job.id, next, edits);
@@ -892,7 +893,7 @@ async function pointIssueTextAtFiles(jobId: number, issueId: number): Promise<vo
   const paths = await importedAttachmentPaths(jobId, { issueId });
   for (const piece of await getIssueTexts(issueId)) {
     const next = resolveAttachmentLinks(piece.text, (id) => paths.get(id));
-    if (next !== piece.text) await updateImportText({ ...piece, text: next });
+    if (next !== piece.text) await updateImportText({ ...piece, previous: piece.text, text: next });
   }
 }
 
@@ -901,5 +902,10 @@ async function pointInitiativeTextAtFiles(jobId: number, initiativeId: number): 
   const description = await getInitiativeDescription(initiativeId);
   const next = resolveAttachmentLinks(description, (id) => paths.get(id));
   if (next !== description)
-    await updateImportText({ kind: 'initiative', id: initiativeId, text: next });
+    await updateImportText({
+      kind: 'initiative',
+      id: initiativeId,
+      previous: description,
+      text: next,
+    });
 }

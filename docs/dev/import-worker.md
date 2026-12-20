@@ -81,6 +81,8 @@ database: each job waits for a worker that reads it.
   mention of itself stays as written (the Linear footer relies on it), and so
   does an identifier in an HTTP or HTTPS URL. Each batch of rewrites commits
   together with its cursor so a retry cannot renumber the same reference twice.
+  If a user edits the text before the write, the worker retries the current
+  chunk with fresh text to preserve their edit.
   Create reads all pages of discovered states, labels and custom fields before
   assigning them to the first issue.
 - Rewrite and Attachments go through the issues, then the initiatives.

@@ -599,25 +599,45 @@ export async function getIssueTexts(issueId: number): Promise<IssueText[]> {
   ];
 }
 
-export type ImportText = IssueText | { kind: 'initiative'; id: number; text: string };
+export interface ImportText {
+  kind: IssueText['kind'] | 'initiative';
+  id: number;
+  previous: string;
+  text: string;
+}
 
 export async function updateImportText(
   piece: ImportText,
   executor: ImportDbExecutor = db,
 ): Promise<void> {
-  const { id, text } = piece;
+  const { id, text, previous } = piece;
+  let updated: { id: number }[];
   if (piece.kind === 'initiative') {
-    await executor.update(initiative).set({ description: text }).where(eq(initiative.id, id));
+    updated = await executor
+      .update(initiative)
+      .set({ description: text })
+      .where(and(eq(initiative.id, id), eq(initiative.description, previous)))
+      .returning({ id: initiative.id });
   } else if (piece.kind === 'description') {
-    await executor.update(issue).set({ description: text }).where(eq(issue.id, id));
+    updated = await executor
+      .update(issue)
+      .set({ description: text })
+      .where(and(eq(issue.id, id), eq(issue.description, previous)))
+      .returning({ id: issue.id });
   } else if (piece.kind === 'comment') {
-    await executor.update(issueActivity).set({ body: text }).where(eq(issueActivity.id, id));
+    updated = await executor
+      .update(issueActivity)
+      .set({ body: text })
+      .where(and(eq(issueActivity.id, id), eq(issueActivity.body, previous)))
+      .returning({ id: issueActivity.id });
   } else {
-    await executor
+    updated = await executor
       .update(issueFieldValue)
       .set({ valueText: text })
-      .where(eq(issueFieldValue.id, id));
+      .where(and(eq(issueFieldValue.id, id), eq(issueFieldValue.valueText, previous)))
+      .returning({ id: issueFieldValue.id });
   }
+  if (!updated.length) throw new Error('Text changed during import');
 }
 
 // With the same project key on both sides, a retry could renumber a reference twice.

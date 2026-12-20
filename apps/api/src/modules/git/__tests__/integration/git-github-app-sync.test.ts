@@ -468,7 +468,7 @@ describe('GitHub App connection sync', () => {
     expect(fake.requests).toEqual([]);
   });
 
-  it('keeps a repository comment link when the installation token cannot be minted', async () => {
+  it('keeps the links in a repository comment when the installation token cannot be minted', async () => {
     fake = fakeGithub();
     const owner = await signUpTestUser({ name: 'Owner' });
     const asOwner = authedApi(owner.cookie);

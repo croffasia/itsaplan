@@ -319,7 +319,7 @@ export function githubRepository(value: unknown): ProviderRepository | null {
 }
 
 // A GitHub, Gitea or Forgejo repository the token reaches, whatever its rights there.
-export function readableRepository(value: unknown): ProviderRepository | null {
+function readableRepository(value: unknown): ProviderRepository | null {
   const row = record(value);
   const id = row?.id;
   const fullName = text(row?.full_name);

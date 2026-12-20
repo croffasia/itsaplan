@@ -513,7 +513,6 @@ describe('GitHub App connection', () => {
     const { asOwner, teamId } = await setup();
     const connection = await connectedApp(asOwner, teamId, fake);
     await connectRepository(asOwner, connection.id);
-    fake.failMints(404);
     fake.revokeToken();
 
     const removed = await asOwner

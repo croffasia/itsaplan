@@ -27,7 +27,11 @@ export default function TeamGitConnectionRow({
   const disconnect = useDisconnectGitProvider(teamId);
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const { label, defaultBaseUrl } = GIT_PROVIDER_CONFIG[connection.provider];
+  const { defaultBaseUrl } = GIT_PROVIDER_CONFIG[connection.provider];
+  const label =
+    connection.authType === 'github_app'
+      ? t('nativeGithubApp')
+      : GIT_PROVIDER_CONFIG[connection.provider].label;
   const host = connection.baseUrl === defaultBaseUrl ? null : new URL(connection.baseUrl).host;
 
   return (

@@ -30,10 +30,12 @@ const connection = (
   provider: GitProviderConnection['provider'],
   baseUrl: string,
   failing: { fullName: string; lastError: string }[] = [],
+  authType: GitProviderConnection['authType'] = 'token',
 ) =>
   ({
     id,
     provider,
+    authType,
     baseUrl,
     accountLogin: 'octo',
     repositories: failing.map((repository, index) => ({ id: index + 1, ...repository })),
@@ -206,6 +208,28 @@ describe('TeamGitSection', () => {
     await act(async () => confirm!.click());
     await settle();
     assert.deepEqual(deleted, ['/teams/7/settings/git/connections/5']);
+  });
+
+  it('labels a GitHub App connection as GitHub App in its row and disconnect prompts', async () => {
+    connections = [
+      connection(1, 'github', 'https://github.com', [], 'github_app'),
+      connection(2, 'github', 'https://github.com'),
+    ];
+    await render();
+
+    assert.ok(text().includes(git.nativeGithubApp));
+    assert.ok(text().includes('GitHub'));
+    const appDisconnect = git.nativeDisconnectProvider.replace('{provider}', git.nativeGithubApp);
+    const tokenDisconnect = git.nativeDisconnectProvider.replace('{provider}', 'GitHub');
+    assert.ok(button(appDisconnect));
+    assert.ok(button(tokenDisconnect));
+
+    await act(async () => button(appDisconnect)!.click());
+    await settle();
+
+    assert.ok(
+      text().includes(git.nativeDisconnectTitle.replace('{provider}', git.nativeGithubApp)),
+    );
   });
 
   it('leaves out the address and the token link for Bitbucket', async () => {

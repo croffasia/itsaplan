@@ -82,7 +82,10 @@ database: each job waits for a worker that reads it.
   does an identifier in an HTTP or HTTPS URL. Each batch of rewrites commits
   together with its cursor so a retry cannot renumber the same reference twice.
   If a user edits the text before the write, the worker retries the current
-  chunk with fresh text to preserve their edit.
+  chunk with fresh text to preserve their edit. A worker can only advance the
+  phase and cursor it claimed. A late Rewrite batch is discarded if another
+  worker already advanced the job. Both Rewrite and Attachments scan only the
+  comments mapped by the job, leaving local conversations alone.
   Create reads all pages of discovered states, labels and custom fields before
   assigning them to the first issue.
 - Rewrite and Attachments go through the issues, then the initiatives.

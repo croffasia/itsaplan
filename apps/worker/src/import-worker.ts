@@ -27,7 +27,6 @@ import {
   saveImportJobSourceProject,
   decideKeepSourceNumbers,
   reserveSourceNumbers,
-  advanceImportJobPhase,
   completeImportJob,
   failImportJob,
   retryImportJobLater,
@@ -156,7 +155,7 @@ const PHASE_LINES: Record<string, string> = {
 };
 
 async function startPhase(job: ClaimedImportJob, phase: string, log: ImportLog): Promise<void> {
-  await advanceImportJobPhase(job.id, phase, {});
+  if (!(await saveImportJobCursor(job, {}, phase))) return;
   const line = PHASE_LINES[phase];
   if (line) log.info(line);
 }
@@ -258,7 +257,7 @@ export async function runDiscover(
     if (initiatives.length) found.push(['initiative', initiatives.length]);
     log.info(`Found ${describeCounts(found)}`);
     const next: DiscoverCursor = { subphase: 'issues', planeCursor: null };
-    await saveImportJobCursor(job.id, next);
+    await saveImportJobCursor(job, next);
     return;
   }
 
@@ -278,7 +277,7 @@ export async function runDiscover(
     return;
   }
   const next: DiscoverCursor = { subphase: 'issues', planeCursor: page.cursor };
-  await saveImportJobCursor(job.id, next);
+  await saveImportJobCursor(job, next);
 }
 
 function jobKeepsSourceNumbers(job: ClaimedImportJob): boolean {
@@ -317,7 +316,7 @@ export async function runCreate(
     await createOneIssue(job, reader, record.sourceId, log);
   }
   const next: RecordCursor = { lastRecordId: pending[pending.length - 1]!.id };
-  await saveImportJobCursor(job.id, next);
+  await saveImportJobCursor(job, next);
 }
 
 // stateOverrides (Plane state id -> itsaplan category) comes from the mapping review
@@ -676,7 +675,7 @@ export async function runLink(
     }
   }
   const next: RecordCursor = { lastRecordId: pending[pending.length - 1]!.id };
-  await saveImportJobCursor(job.id, next);
+  await saveImportJobCursor(job, next);
 }
 
 // --- Rewrite: a description or comment that mentions the source's own issue
@@ -723,7 +722,7 @@ export async function runRewrite(job: ClaimedImportJob, log: ImportLog): Promise
   const pending = await listCreatedImportRecords(job.id, 'issue', afterId, ISSUES_PER_TICK);
   if (pending.length === 0) {
     const next: OwnerCursor = { owner: 'initiative', lastRecordId: 0 };
-    await saveImportJobCursor(job.id, next);
+    await saveImportJobCursor(job, next);
     return;
   }
 
@@ -734,7 +733,7 @@ export async function runRewrite(job: ClaimedImportJob, log: ImportLog): Promise
   if (sourceProjectKey) {
     const localProjectKey = await getProjectKey(job.projectId);
     for (const record of pending) {
-      for (const piece of await getIssueTexts(record.localId)) {
+      for (const piece of await getIssueTexts(job.id, record.localId)) {
         const next = await rewriteCrossReferences(
           job.id,
           sourceProjectKey,
@@ -748,7 +747,7 @@ export async function runRewrite(job: ClaimedImportJob, log: ImportLog): Promise
   }
 
   const next: RecordCursor = { lastRecordId: pending[pending.length - 1]!.id };
-  await saveImportRewrites(job.id, next, edits);
+  await saveImportRewrites(job, next, edits);
 }
 
 async function rewriteInitiatives(
@@ -777,7 +776,7 @@ async function rewriteInitiatives(
       edits.push({ kind: 'initiative', id: record.localId, previous: description, text: next });
   }
   const next: OwnerCursor = { owner: 'initiative', lastRecordId: pending[pending.length - 1]!.id };
-  await saveImportRewrites(job.id, next, edits);
+  await saveImportRewrites(job, next, edits);
 }
 
 // --- Attachments: metadata (filename, content type, size) was already listed
@@ -798,7 +797,7 @@ export async function runAttachments(
   if (pending.length === 0) {
     if (owner === 'issue') {
       const next: OwnerCursor = { owner: 'initiative', lastRecordId: 0 };
-      await saveImportJobCursor(job.id, next);
+      await saveImportJobCursor(job, next);
       return;
     }
     await finishImportJob(job, log);
@@ -833,7 +832,7 @@ export async function runAttachments(
     ...(owner === 'initiative' ? { owner } : {}),
     lastRecordId: pending[pending.length - 1]!.id,
   };
-  await saveImportJobCursor(job.id, next);
+  await saveImportJobCursor(job, next);
 }
 
 async function storeAttachments(
@@ -891,7 +890,7 @@ async function storeAttachments(
 // stored leaves its link text.
 async function pointIssueTextAtFiles(jobId: number, issueId: number): Promise<void> {
   const paths = await importedAttachmentPaths(jobId, { issueId });
-  for (const piece of await getIssueTexts(issueId)) {
+  for (const piece of await getIssueTexts(jobId, issueId)) {
     const next = resolveAttachmentLinks(piece.text, (id) => paths.get(id));
     if (next !== piece.text) await updateImportText({ ...piece, previous: piece.text, text: next });
   }

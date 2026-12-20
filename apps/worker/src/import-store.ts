@@ -162,14 +162,31 @@ export function decryptImportCredential(job: ClaimedImportJob): unknown {
 // claimed overall, so a transient error only fails the job after MAX_ATTEMPTS
 // in a row.
 export async function saveImportJobCursor(
-  jobId: number,
+  job: ClaimedImportJob,
   cursor: object,
+  phase = job.phase,
   executor: ImportDbExecutor = db,
-): Promise<void> {
-  await executor
+): Promise<boolean> {
+  // An expired worker can finish after the next worker advanced this job.
+  const [saved] = await executor
     .update(importJob)
-    .set({ cursor, attempts: 0, nextAttemptAt: sql`now()`, lastError: null, updatedAt: new Date() })
-    .where(eq(importJob.id, jobId));
+    .set({
+      phase,
+      cursor,
+      attempts: 0,
+      nextAttemptAt: sql`now()`,
+      lastError: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(importJob.id, job.id),
+        eq(importJob.phase, job.phase),
+        eq(importJob.cursor, job.cursor),
+      ),
+    )
+    .returning({ id: importJob.id });
+  return !!saved;
 }
 
 const SOURCE_PROJECT_NAME_MAX = 200;
@@ -242,24 +259,6 @@ export async function reserveSourceNumbers(projectId: number, highest: number): 
     .update(project)
     .set({ nextSequence: sql`GREATEST(${project.nextSequence}, ${highest + 1})` })
     .where(eq(project.id, projectId));
-}
-
-export async function advanceImportJobPhase(
-  jobId: number,
-  phase: string,
-  cursor: object,
-): Promise<void> {
-  await db
-    .update(importJob)
-    .set({
-      phase,
-      cursor,
-      attempts: 0,
-      nextAttemptAt: sql`now()`,
-      lastError: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(importJob.id, jobId));
 }
 
 // Terminal states clear the credential columns: nothing needs to read them
@@ -578,7 +577,7 @@ export interface IssueText {
 
 // What the Rewrite and Attachments phases scan, each already local (no more source
 // requests needed for them).
-export async function getIssueTexts(issueId: number): Promise<IssueText[]> {
+export async function getIssueTexts(jobId: number, issueId: number): Promise<IssueText[]> {
   const [issueRow] = await db
     .select({ description: issue.description })
     .from(issue)
@@ -586,6 +585,14 @@ export async function getIssueTexts(issueId: number): Promise<IssueText[]> {
   const comments = await db
     .select({ id: issueActivity.id, body: issueActivity.body })
     .from(issueActivity)
+    .innerJoin(
+      importRecord,
+      and(
+        eq(importRecord.importJobId, jobId),
+        eq(importRecord.localEntityType, 'comment'),
+        eq(importRecord.localId, issueActivity.id),
+      ),
+    )
     .where(and(eq(issueActivity.issueId, issueId), eq(issueActivity.kind, 'comment')));
   const fields = await db
     .select({ id: issueFieldValue.id, text: issueFieldValue.valueText })
@@ -641,11 +648,18 @@ export async function updateImportText(
 }
 
 // With the same project key on both sides, a retry could renumber a reference twice.
-export async function saveImportRewrites(jobId: number, cursor: object, edits: ImportText[]) {
-  if (!edits.length) return saveImportJobCursor(jobId, cursor);
+export async function saveImportRewrites(
+  job: ClaimedImportJob,
+  cursor: object,
+  edits: ImportText[],
+) {
+  if (!edits.length) {
+    await saveImportJobCursor(job, cursor);
+    return;
+  }
   await db.transaction(async (tx) => {
+    if (!(await saveImportJobCursor(job, cursor, job.phase, tx))) return;
     for (const edit of edits) await updateImportText(edit, tx);
-    await saveImportJobCursor(jobId, cursor, tx);
   });
 }
 

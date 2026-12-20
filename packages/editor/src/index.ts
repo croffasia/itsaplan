@@ -6,3 +6,5 @@ export { MarkdownTable } from './table';
 export { MarkdownTaskList } from './task-list';
 export { MentionNode } from './mention';
 export { documentExtensions } from './document';
+export { diffDocuments, type DiffNode } from './diff';
+export { documentDiffExtensions } from './diff-marks';

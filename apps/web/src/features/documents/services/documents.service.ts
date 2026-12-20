@@ -631,11 +631,18 @@ export function useUpdateDocument(spaceKey: string | null) {
       updateDocument(documentId, patch),
     onSuccess: (document) => {
       if (!spaceKey) return;
-      qc.setQueryData<ProjectDocument>(qk.document(spaceKey, document.id), document);
+      const key = qk.document(spaceKey, document.id);
+      const current = qc.getQueryData<ProjectDocument>(key);
+      if (current && current.version > document.version) return;
+      qc.setQueryData<ProjectDocument>(key, document);
       qc.setQueriesData<ProjectDocumentSummary[]>(
         { queryKey: qk.documentLists(spaceKey) },
         (previous) =>
-          previous?.map((item) => (item.id === document.id ? summaryOf(document) : item)),
+          previous?.map((item) =>
+            item.id === document.id && item.version <= document.version
+              ? summaryOf(document)
+              : item,
+          ),
       );
       void qc.invalidateQueries({
         queryKey: qk.documentLists(spaceKey),

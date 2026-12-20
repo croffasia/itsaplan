@@ -50,6 +50,7 @@ function fakeGithub() {
   const stateChanges: { number: number; state: string; reason?: string }[] = [];
   const requests: { method: string; path: string; authorization: string | null }[] = [];
   let nextHookId = 1;
+  let mints = 0;
   let mintOutage: number | null = null;
 
   const showHook = (hook: Hook) => ({
@@ -94,6 +95,7 @@ function fakeGithub() {
         if (path === installation && req.method === 'GET')
           return Response.json({ id: Number(installationId), account: { login: 'acme' } });
         if (path === `${installation}/access_tokens` && req.method === 'POST') {
+          mints += 1;
           if (mintOutage) return Response.json({ message: 'Server Error' }, { status: mintOutage });
           return Response.json(
             { token, expires_at: new Date(Date.now() + 3600_000).toISOString() },
@@ -140,6 +142,8 @@ function fakeGithub() {
         hooks.set(hook.id, hook);
         return Response.json(showHook(hook), { status: 201 });
       }
+      if (/^\/repos\/[^/]+\/[^/]+\/hooks\/\d+$/.test(path) && req.method === 'DELETE')
+        return new Response(null, { status: 204 });
       const hook = path.match(/^\/repos\/acme\/site\/hooks\/(\d+)$/);
       if (hook && req.method === 'PATCH') {
         const stored = {
@@ -181,6 +185,7 @@ function fakeGithub() {
     privateFiles,
     stateChanges,
     requests,
+    mints: () => mints,
     failMints: (status: number) => {
       mintOutage = status;
     },
@@ -381,6 +386,58 @@ describe('GitHub App connection sync', () => {
     expectInstallationToken(fake);
   });
 
+  it('mints one installation token when it disconnects an App connection with several repositories', async () => {
+    fake = fakeGithub();
+    const owner = await signUpTestUser({ name: 'Owner' });
+    const asOwner = authedApi(owner.cookie);
+    const created = await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
+    const teamId = created.data!.teamId;
+    const [connection] = await db
+      .insert(gitProviderConnection)
+      .values({
+        teamId,
+        provider: 'github',
+        baseUrl: fake.baseUrl,
+        accountLogin: 'acme',
+        authType: 'github_app',
+        appId: APP_ID,
+        installationId: fake.installationId,
+        ...encryptSecret(keys.privateKey),
+      })
+      .returning({ id: gitProviderConnection.id });
+    const view = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!;
+    for (const [externalId, fullName] of [
+      ['1', 'acme/site'],
+      ['2', 'acme/api'],
+      ['3', 'acme/web'],
+    ] as const) {
+      await db.insert(gitManagedRepository).values({
+        projectId: view.project.id,
+        connectionId: connection!.id,
+        externalId,
+        fullName,
+        webUrl: `https://git.example/${fullName}`,
+        webhookExternalId: externalId,
+      });
+    }
+
+    const removed = await asOwner
+      .teams({ teamId })
+      .settings.git.connections({ connectionId: connection!.id })
+      .delete();
+
+    expect(removed.status).toBe(204);
+    const listed = await asOwner.teams({ teamId }).settings.git.connections.get();
+    expect(listed.data).toEqual([]);
+    expect(
+      fake.requests
+        .filter((call) => call.method === 'DELETE')
+        .map((call) => call.path)
+        .sort(),
+    ).toEqual(['/repos/acme/api/hooks/2', '/repos/acme/site/hooks/1', '/repos/acme/web/hooks/3']);
+    expect(fake.mints()).toBe(1);
+  });
+
   it('refuses an unknown connection auth type without using its ciphertext as a token', async () => {
     fake = fakeGithub();
     const owner = await signUpTestUser({ name: 'Owner' });
@@ -411,7 +468,7 @@ describe('GitHub App connection sync', () => {
     expect(fake.requests).toEqual([]);
   });
 
-  it('keeps a repository comment link when the installation token cannot be minted', async () => {
+  it('keeps the links in a repository comment when the installation token cannot be minted', async () => {
     fake = fakeGithub();
     const owner = await signUpTestUser({ name: 'Owner' });
     const asOwner = authedApi(owner.cookie);

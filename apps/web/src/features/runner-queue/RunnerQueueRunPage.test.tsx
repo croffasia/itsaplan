@@ -7,7 +7,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { SyncProvider } from '@/context/syncContext';
 import { RelativeTimeProvider } from '@/context/relativeTimeContext';
 import { qk } from '@/services/queryKeys';
-import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
+import type { RunnerQueuePage, RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import issue from '../../../messages/en/issue.json';
 import common from '../../../messages/en/common.json';
 import teams from '../../../messages/en/teams.json';
@@ -44,7 +44,11 @@ it('shows the run its URL names, stops it while it works, names who stopped it, 
     url: 'http://localhost',
     pretendToBeVisual: true,
   });
-  const requests: string[] = [];
+  const refreshing = Promise.withResolvers<void>();
+  const refresh = Promise.withResolvers<Response>();
+  let canceled = false;
+  let denied = false;
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
   const run: RunnerQueueRun = {
     id: 1,
     agentId: 1,
@@ -90,7 +94,26 @@ it('shows the run its URL names, stops it while it works, names who stopped it, 
     fetch: {
       configurable: true,
       value: async (input: RequestInfo | URL, init?: RequestInit) => {
-        requests.push(`${init?.method ?? 'GET'} ${String(input)}`);
+        const url = new URL(String(input));
+        const method = init?.method ?? 'GET';
+        if (method === 'POST' && url.pathname === '/agent-runs/1/cancel') {
+          canceled = true;
+          return Response.json({
+            runId: run.id,
+            status: 'canceled',
+            output: run.output,
+            error: null,
+          });
+        }
+        if (
+          method === 'GET' &&
+          url.pathname === '/projects/team.RUN/agent-runs/queue' &&
+          url.searchParams.get('runId') === '1'
+        ) {
+          if (denied) return Response.json({ error: 'Denied' }, { status: 403 });
+          refreshing.resolve();
+          return refresh.promise;
+        }
         return Response.json(null);
       },
     },
@@ -125,11 +148,11 @@ it('shows the run its URL names, stops it while it works, names who stopped it, 
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
   const detailKey = [...qk.runnerQueue, '/projects/team.RUN', { page: 1, pageSize: 1, runId: 1 }];
-  const page = {
+  const page: RunnerQueuePage = {
     items: [run],
     total: 1,
     page: 1,
-    pageSize: 10,
+    pageSize: 1,
     queued: 0,
     running: 0,
     failed: 0,
@@ -165,29 +188,42 @@ it('shows the run its URL names, stops it while it works, names who stopped it, 
         ...page,
         items: [{ ...run, status: 'pending', executionState: 'running' }],
       });
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await tick();
     });
-    await act(async () => stopButton()!.click());
-    assert.ok(requests.some((request) => /^POST .*\/agent-runs\/1\/cancel$/.test(request)));
+    await act(async () => {
+      stopButton()!.click();
+      await refreshing.promise;
+      await tick();
+    });
+    assert.ok(canceled);
+    const pending = client.getQueryCache().find({ queryKey: detailKey })?.promise;
+    assert.ok(pending);
     assert.ok(document.body.textContent?.includes('Selected result'));
     assert.ok(!document.body.textContent?.includes('Stopped by'));
     await act(async () => {
       const canceledBy = { name: 'Lead', image: null, agentUsername: 'lead' };
-      client.setQueryData(detailKey, {
-        ...page,
-        items: [{ ...run, status: 'canceled', executionState: 'canceled', canceledBy }],
-      });
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      refresh.resolve(
+        Response.json({
+          ...page,
+          items: [{ ...run, status: 'canceled', executionState: 'canceled', canceledBy }],
+        } satisfies RunnerQueuePage),
+      );
+      await pending;
+      await tick();
     });
+    assert.ok(document.body.textContent?.includes('Selected result'));
+    assert.equal(stopButton(), undefined);
     assert.ok(document.body.textContent?.includes('Stopped by'));
     assert.ok(document.body.textContent?.includes('Lead'));
     await act(async () => {
-      client
-        .getQueryCache()
-        .find({ queryKey: detailKey })!
-        .setState({ status: 'error', error: new Error('Denied') });
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      denied = true;
+      await client.invalidateQueries({ queryKey: detailKey });
+      await tick();
     });
+    assert.equal(
+      document.querySelector('[role="alert"]')?.textContent,
+      issue.agentRuns.runNotFound,
+    );
     assert.ok(!document.body.textContent?.includes('Selected result'));
   } finally {
     await act(async () => root.unmount());

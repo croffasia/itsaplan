@@ -50,11 +50,17 @@ export default function GitConnectRepositoryButton({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {connections.map((connection) => (
-          <DropdownMenuItem key={connection.id} onClick={() => onPick(connection)}>
-            {GIT_PROVIDER_CONFIG[connection.provider].label} · {connection.accountLogin}
-          </DropdownMenuItem>
-        ))}
+        {connections.map((connection) => {
+          const label =
+            connection.authType === 'github_app'
+              ? t('nativeGithubApp')
+              : GIT_PROVIDER_CONFIG[connection.provider].label;
+          return (
+            <DropdownMenuItem key={connection.id} onClick={() => onPick(connection)}>
+              {label} · {connection.accountLogin}
+            </DropdownMenuItem>
+          );
+        })}
         {canManageTeam && (
           <>
             <DropdownMenuSeparator />

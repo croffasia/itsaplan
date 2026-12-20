@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -19,11 +19,18 @@ export default function TeamGitHubAppKeyField({
 }) {
   const t = useTranslations('settings.git');
   const fileInput = useRef<HTMLInputElement>(null);
-  // Counts file picks and mode switches, so a read that ends after either is dropped.
+  // Counts file picks, mode switches and unmount, so a read that ends after any is dropped.
   const readSeq = useRef(0);
   const [pasting, setPasting] = useState(false);
   const [fileName, setFileName] = useState('');
   const [problem, setProblem] = useState<KeyProblem>(null);
+
+  useEffect(
+    () => () => {
+      readSeq.current += 1;
+    },
+    [],
+  );
 
   function switchMode() {
     readSeq.current += 1;

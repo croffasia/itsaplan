@@ -37,8 +37,8 @@ export async function answer(
     async (events) => {
       if (stop.signal.aborted) return;
       const started = reported ? undefined : (usableSession(stream.startedSession()) ?? undefined);
-      if (started) reported = true;
       if (await client.chatEvents(message, offset, events, started)) stop.abort();
+      if (started) reported = true;
       offset += events.length;
     },
     { usage: message.usageEvents === true },
@@ -76,6 +76,7 @@ export async function answer(
     if (!isTransientEventError(uploadError)) throw uploadError;
     await stream.flush();
   }
+  if (stop.signal.aborted) return;
   await client.chatResult(message, {
     status: outcome.status,
     ...(error !== undefined && { error }),

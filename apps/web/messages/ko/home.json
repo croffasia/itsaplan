@@ -60,6 +60,9 @@
     "open": "받은 편지함 열기",
     "empty": "읽지 않은 알림이 없습니다."
   },
+  "discussions": {
+    "open": "토론 열기"
+  },
   "ask": {
     "agent": "AI 에이전트",
     "placeholder": "프로젝트나 팀에 대해 AI 에이전트에게 물어보세요…",

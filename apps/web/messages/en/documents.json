@@ -261,6 +261,10 @@
     "title": "Comments",
     "add": "Comment",
     "edit": "Edit comment",
+    "delete": "Delete comment",
+    "deleteTitle": "Delete this comment?",
+    "deleteText": "The comment is deleted for everyone.",
+    "deleteThreadText": "The comment and its replies are deleted for everyone.",
     "save": "Save",
     "cancel": "Cancel",
     "reply": "Reply",
@@ -502,5 +506,22 @@
     "selected": "Selected people",
     "teamAdmins": "Owners and managers can always edit.",
     "workspaceAdmins": "The owner and managers can always edit."
+  },
+  "changes": {
+    "title": "Changes",
+    "range": "Version {from} to {to}",
+    "editedBy": "edited by {names}",
+    "count": "{count, plural, one {# change} other {# changes}}",
+    "position": "{index} of {count}",
+    "previous": "Previous change",
+    "next": "Next change",
+    "unchanged": "{count, plural, one {# unchanged block} other {# unchanged blocks}}",
+    "none": "The text did not change.",
+    "loadFailed": "Could not load the changes.",
+    "show": "Show changes",
+    "hide": "Show version",
+    "dismiss": "Dismiss",
+    "unseen": "{names} changed this page since your last visit.",
+    "unseenAnyone": "This page changed since your last visit."
   }
 }

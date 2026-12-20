@@ -60,6 +60,9 @@
     "open": "Gelen kutusunu aç",
     "empty": "Okunmamış bildirim yok."
   },
+  "discussions": {
+    "open": "Tartışmaları aç"
+  },
   "ask": {
     "agent": "Ajan",
     "placeholder": "Herhangi bir proje ya da ekip hakkında bir ajana sorun…",

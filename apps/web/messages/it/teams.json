@@ -734,6 +734,7 @@
     "apiTask": "Task API",
     "scheduledTask": "Task pianificato",
     "documentTask": "Commento a documento",
+    "initiativeTask": "Commento sull'iniziativa",
     "failed": "Fallita",
     "task": "Task",
     "error": "Errore",

@@ -1,0 +1,81 @@
+{
+  "title": "Tartışmalar",
+  "search": "Tartışmalarda ara",
+  "noResults": "Aramanızla eşleşen tartışma yok",
+  "groups": {
+    "unread": "Okunmamış",
+    "today": "Bugün",
+    "yesterday": "Dün",
+    "week": "Bu hafta",
+    "earlier": "Daha önce"
+  },
+  "empty": {
+    "title": "Henüz tartışma yok",
+    "description": "Takip ettiğiniz iş maddelerine, Docs sayfalarına ve girişimlere yapılan yorumlar burada görünür."
+  },
+  "pick": {
+    "title": "Bir tartışma seçin",
+    "description": "Mesajları ve olayları burada görünür."
+  },
+  "missing": {
+    "title": "Bu tartışma kullanılamıyor",
+    "description": "Silindi veya artık erişiminiz yok."
+  },
+  "section": "Tartışma",
+  "messages": "Mesajlar",
+  "unread": "Okunmamış",
+  "agent": "Ajan",
+  "unknown": "Biri",
+  "edited": "düzenlendi",
+  "earlier": "Önceki mesajları göster",
+  "noMessages": "Henüz mesaj yok. İlkini yazın.",
+  "pinned": "Sabitlendi",
+  "hidePreview": "Önizlemeyi gizle",
+  "showPreview": "Önizlemeyi göster",
+  "archived": "Arşivlendi",
+  "editedAt": "{time} düzenlendi",
+  "openThreads": "{count, plural, one {# çözülmemiş yorum} other {# çözülmemiş yorum}}",
+  "quote": "Metne yorum",
+  "back": "Listeye dön",
+  "participants": "{count, plural, one {# kişi} other {# kişi}} bu tartışmayı takip ediyor",
+  "follow": "Takip et",
+  "leave": "Takibi bırak",
+  "followed": "Bu tartışmayı takip ediyorsunuz",
+  "left": "Bu tartışmayı artık takip etmiyorsunuz",
+  "open": {
+    "issue": "İş maddesini aç",
+    "document": "Sayfayı aç",
+    "initiative": "Girişimi aç"
+  },
+  "actions": {
+    "reply": "Yanıtla",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "deleteTitle": "Bu mesaj silinsin mi?",
+    "deleteText": "Yorum ve yanıtları herkes için silinir."
+  },
+  "composer": {
+    "placeholder": "{name} için yorum yazın. Bir kişiyi veya ajanı çağırmak için @ yazın",
+    "editPlaceholder": "Mesajı düzenleyin",
+    "send": "Gönder",
+    "attach": "Dosya ekle",
+    "uploading": "Yükleniyor…",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "replyTo": "{name} kişisine yanıt",
+    "cancelReply": "Yanıtı iptal et",
+    "readOnly": "Bu tartışmayı okuyabilirsiniz, ancak yazamazsınız."
+  },
+  "events": {
+    "edited": "sayfayı düzenledi",
+    "locked": "sayfayı kilitledi",
+    "unlocked": "sayfanın kilidini açtı",
+    "archived": "sayfayı arşivledi",
+    "restored": "sayfayı geri yükledi",
+    "private": "sayfayı gizli yaptı",
+    "shared": "sayfayı herkese açtı",
+    "owner": "sayfayı {name} kişisine devretti",
+    "editedBlocks": "sayfada {count, plural, other {# bloğu}} değiştirdi",
+    "showChanges": "Değişiklikleri göster"
+  }
+}

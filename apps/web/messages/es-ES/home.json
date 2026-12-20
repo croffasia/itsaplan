@@ -60,6 +60,9 @@
     "open": "Abrir bandeja de entrada",
     "empty": "No hay notificaciones sin leer."
   },
+  "discussions": {
+    "open": "Abrir conversaciones"
+  },
   "ask": {
     "agent": "Agente",
     "placeholder": "Pregunta a un agente sobre cualquier proyecto o equipo…",

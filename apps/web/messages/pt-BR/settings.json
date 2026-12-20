@@ -107,6 +107,9 @@
       "comment": {
         "created": "Um comentário é adicionado"
       },
+      "document_comment": {
+        "created": "Um comentário é adicionado a uma página"
+      },
       "request": {
         "received": "Chega uma solicitação",
         "accepted": "Uma solicitação é aceita",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "Issue",
+      "document": "Documentos",
       "request": "Solicitação"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "Itens de trabalho",
       "comment": "Comentários",
+      "document_comment": "Comentários de páginas",
       "agent_run": "Execuções de agentes"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "Excluído",
           "hint": "Um comentário é excluído."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "Criado",
+          "hint": "Um comentário é publicado em uma página. Páginas privadas não enviam nenhum."
+        },
+        "updated": {
+          "label": "Atualizado",
+          "hint": "Um comentário de página é editado, ou a conversa dele é resolvida ou reaberta."
+        },
+        "deleted": {
+          "label": "Excluído",
+          "hint": "Um comentário de página é excluído, com as respostas."
         }
       },
       "agent_run": {

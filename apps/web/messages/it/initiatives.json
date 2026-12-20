@@ -45,6 +45,12 @@
     "progress": "Avanzamento",
     "issues": "Issue"
   },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Osservatori"
+  },
   "issuesEmpty": {
     "title": "Nessuna issue ancora",
     "description": "Aggiungi le issue che fanno avanzare questa iniziativa.",

@@ -1,0 +1,81 @@
+{
+  "title": "토론",
+  "search": "토론 검색",
+  "noResults": "검색과 일치하는 토론이 없습니다",
+  "groups": {
+    "unread": "읽지 않음",
+    "today": "오늘",
+    "yesterday": "어제",
+    "week": "이번 주",
+    "earlier": "이전"
+  },
+  "empty": {
+    "title": "아직 토론이 없습니다",
+    "description": "팔로우하는 작업, Docs 페이지, 이니셔티브의 댓글이 여기에 표시됩니다."
+  },
+  "pick": {
+    "title": "토론을 선택하세요",
+    "description": "메시지와 이벤트가 여기에 표시됩니다."
+  },
+  "missing": {
+    "title": "이 토론을 볼 수 없습니다",
+    "description": "삭제되었거나 더 이상 접근 권한이 없습니다."
+  },
+  "section": "토론",
+  "messages": "메시지",
+  "unread": "읽지 않음",
+  "agent": "에이전트",
+  "unknown": "누군가",
+  "edited": "수정됨",
+  "earlier": "이전 메시지 보기",
+  "noMessages": "아직 메시지가 없습니다. 첫 메시지를 작성하세요.",
+  "pinned": "고정됨",
+  "hidePreview": "미리보기 숨기기",
+  "showPreview": "미리보기 표시",
+  "archived": "보관됨",
+  "editedAt": "{time} 수정됨",
+  "openThreads": "{count, plural, other {해결되지 않은 댓글 #개}}",
+  "quote": "텍스트에 대한 댓글",
+  "back": "목록으로 돌아가기",
+  "participants": "{count, plural, other {#명이 이 토론을 팔로우합니다}}",
+  "follow": "팔로우",
+  "leave": "팔로우 취소",
+  "followed": "이 토론을 팔로우합니다",
+  "left": "이 토론을 더 이상 팔로우하지 않습니다",
+  "open": {
+    "issue": "작업 열기",
+    "document": "페이지 열기",
+    "initiative": "이니셔티브 열기"
+  },
+  "actions": {
+    "reply": "답장",
+    "edit": "수정",
+    "delete": "삭제",
+    "deleteTitle": "이 메시지를 삭제할까요?",
+    "deleteText": "댓글과 답글이 모든 사람에게서 삭제됩니다."
+  },
+  "composer": {
+    "placeholder": "{name}에 댓글을 남기세요. @를 입력해 사람이나 에이전트를 부르세요",
+    "editPlaceholder": "메시지 수정",
+    "send": "보내기",
+    "attach": "파일 첨부",
+    "uploading": "업로드 중…",
+    "save": "저장",
+    "cancel": "취소",
+    "replyTo": "{name}님에게 답장",
+    "cancelReply": "답장 취소",
+    "readOnly": "이 토론을 읽을 수는 있지만 쓸 수는 없습니다."
+  },
+  "events": {
+    "edited": "페이지를 수정했습니다",
+    "locked": "페이지를 잠갔습니다",
+    "unlocked": "페이지 잠금을 해제했습니다",
+    "archived": "페이지를 보관했습니다",
+    "restored": "페이지를 복원했습니다",
+    "private": "페이지를 비공개로 설정했습니다",
+    "shared": "페이지를 공개로 설정했습니다",
+    "owner": "페이지를 {name}님에게 넘겼습니다",
+    "editedBlocks": "페이지의 블록 {count, plural, other {#개}}를 변경했습니다",
+    "showChanges": "변경 사항 보기"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "title": "Discussions",
+  "search": "Search discussions",
+  "noResults": "No discussions match your search",
+  "groups": {
+    "unread": "Unread",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "week": "This week",
+    "earlier": "Earlier"
+  },
+  "empty": {
+    "title": "No discussions yet",
+    "description": "Comments on the issues, Docs pages and initiatives you follow show up here."
+  },
+  "pick": {
+    "title": "Pick a discussion",
+    "description": "Its messages and events show up here."
+  },
+  "missing": {
+    "title": "This discussion is not available",
+    "description": "It was deleted, or you no longer have access to it."
+  },
+  "section": "Discussion",
+  "messages": "Messages",
+  "unread": "Unread",
+  "agent": "Agent",
+  "unknown": "Someone",
+  "edited": "edited",
+  "earlier": "Show earlier messages",
+  "noMessages": "No messages yet. Write the first one.",
+  "pinned": "Pinned",
+  "hidePreview": "Hide the preview",
+  "showPreview": "Show the preview",
+  "archived": "Archived",
+  "editedAt": "Edited {time}",
+  "openThreads": "{count, plural, one {# unresolved comment} other {# unresolved comments}}",
+  "quote": "Comment on the text",
+  "back": "Back to the list",
+  "participants": "{count, plural, one {# person follows} other {# people follow}} this discussion",
+  "follow": "Follow",
+  "leave": "Leave",
+  "followed": "You follow this discussion",
+  "left": "You left this discussion",
+  "open": {
+    "issue": "Open issue",
+    "document": "Open page",
+    "initiative": "Open initiative"
+  },
+  "actions": {
+    "reply": "Reply",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete this message?",
+    "deleteText": "The comment and its replies are deleted for everyone."
+  },
+  "composer": {
+    "placeholder": "Comment on {name}. Type @ to call a person or an agent",
+    "editPlaceholder": "Edit the message",
+    "send": "Send",
+    "attach": "Attach files",
+    "uploading": "Uploading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "replyTo": "Replying to {name}",
+    "cancelReply": "Cancel the reply",
+    "readOnly": "You can read this discussion, but not write in it."
+  },
+  "events": {
+    "edited": "edited the page",
+    "locked": "locked the page",
+    "unlocked": "unlocked the page",
+    "archived": "archived the page",
+    "restored": "restored the page",
+    "private": "made the page private",
+    "shared": "made the page public",
+    "owner": "gave the page to {name}",
+    "editedBlocks": "changed {count, plural, one {# block} other {# blocks}} on the page",
+    "showChanges": "Show changes"
+  }
+}

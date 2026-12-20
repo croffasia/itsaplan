@@ -107,6 +107,9 @@
       "comment": {
         "created": "新增留言"
       },
+      "document_comment": {
+        "created": "頁面新增了留言"
+      },
       "request": {
         "received": "收到請求",
         "accepted": "請求被接受",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "工作項目",
+      "document": "文件",
       "request": "請求"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "工作項目",
       "comment": "留言",
+      "document_comment": "頁面留言",
       "agent_run": "代理執行"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "已刪除",
           "hint": "刪除了留言。"
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "已建立",
+          "hint": "頁面上發布了留言。私人頁面不會傳送。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "頁面留言被編輯，或其討論串被解決或重新開啟。"
+        },
+        "deleted": {
+          "label": "已刪除",
+          "hint": "頁面留言連同回覆被刪除。"
         }
       },
       "agent_run": {

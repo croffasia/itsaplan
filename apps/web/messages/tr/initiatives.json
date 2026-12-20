@@ -45,6 +45,12 @@
     "progress": "İlerleme",
     "issues": "İşler"
   },
+  "side": {
+    "info": "Bilgi"
+  },
+  "watchers": {
+    "title": "İzleyenler"
+  },
   "issuesEmpty": {
     "title": "Henüz iş yok",
     "description": "Bu girişimi ilerleten işleri ekleyin.",

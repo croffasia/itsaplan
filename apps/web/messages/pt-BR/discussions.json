@@ -1,0 +1,81 @@
+{
+  "title": "Discussões",
+  "search": "Buscar discussões",
+  "noResults": "Nenhuma discussão corresponde à busca",
+  "groups": {
+    "unread": "Não lidas",
+    "today": "Hoje",
+    "yesterday": "Ontem",
+    "week": "Esta semana",
+    "earlier": "Antes"
+  },
+  "empty": {
+    "title": "Ainda não há discussões",
+    "description": "Os comentários nas issues, páginas do Docs e iniciativas que você segue aparecem aqui."
+  },
+  "pick": {
+    "title": "Escolha uma discussão",
+    "description": "As mensagens e os eventos dela aparecem aqui."
+  },
+  "missing": {
+    "title": "Esta discussão não está disponível",
+    "description": "Ela foi excluída, ou você não tem mais acesso a ela."
+  },
+  "section": "Discussão",
+  "messages": "Mensagens",
+  "unread": "Não lida",
+  "agent": "Agente",
+  "unknown": "Alguém",
+  "edited": "editado",
+  "earlier": "Mostrar mensagens anteriores",
+  "noMessages": "Ainda não há mensagens. Escreva a primeira.",
+  "pinned": "Fixado",
+  "hidePreview": "Ocultar a prévia",
+  "showPreview": "Mostrar a prévia",
+  "archived": "Arquivado",
+  "editedAt": "Editado {time}",
+  "openThreads": "{count, plural, one {# comentário não resolvido} other {# comentários não resolvidos}}",
+  "quote": "Comentário sobre o texto",
+  "back": "Voltar à lista",
+  "participants": "{count, plural, one {# pessoa segue} other {# pessoas seguem}} esta discussão",
+  "follow": "Seguir",
+  "leave": "Deixar de seguir",
+  "followed": "Você segue esta discussão",
+  "left": "Você deixou de seguir esta discussão",
+  "open": {
+    "issue": "Abrir issue",
+    "document": "Abrir página",
+    "initiative": "Abrir iniciativa"
+  },
+  "actions": {
+    "reply": "Responder",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "deleteTitle": "Excluir esta mensagem?",
+    "deleteText": "O comentário e as respostas a ele são excluídos para todos."
+  },
+  "composer": {
+    "placeholder": "Comente em {name}. Digite @ para chamar uma pessoa ou um agente",
+    "editPlaceholder": "Edite a mensagem",
+    "send": "Enviar",
+    "attach": "Anexar arquivos",
+    "uploading": "Enviando…",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "replyTo": "Resposta para {name}",
+    "cancelReply": "Cancelar a resposta",
+    "readOnly": "Você pode ler esta discussão, mas não escrever nela."
+  },
+  "events": {
+    "edited": "editou a página",
+    "locked": "bloqueou a página",
+    "unlocked": "desbloqueou a página",
+    "archived": "arquivou a página",
+    "restored": "restaurou a página",
+    "private": "tornou a página privada",
+    "shared": "tornou a página pública",
+    "owner": "passou a página para {name}",
+    "editedBlocks": "alterou {count, plural, one {# bloco} other {# blocos}} da página",
+    "showChanges": "Ver alterações"
+  }
+}

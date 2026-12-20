@@ -107,6 +107,9 @@
       "comment": {
         "created": "添加评论"
       },
+      "document_comment": {
+        "created": "页面添加了评论"
+      },
       "request": {
         "received": "收到请求",
         "accepted": "请求被接受",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "工作项",
+      "document": "文档",
       "request": "请求"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "工作项",
       "comment": "评论",
+      "document_comment": "页面评论",
       "agent_run": "代理运行"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "已删除",
           "hint": "删除了评论。"
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "已创建",
+          "hint": "页面上发布了评论。私有页面不发送。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "页面评论被编辑，或其讨论被解决或重新打开。"
+        },
+        "deleted": {
+          "label": "已删除",
+          "hint": "页面评论连同回复被删除。"
         }
       },
       "agent_run": {

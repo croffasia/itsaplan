@@ -107,6 +107,9 @@
       "comment": {
         "created": "Komentar ditambahkan"
       },
+      "document_comment": {
+        "created": "Komentar ditambahkan ke halaman"
+      },
       "request": {
         "received": "Permintaan masuk",
         "accepted": "Permintaan diterima",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "Issue",
+      "document": "Dokumen",
       "request": "Permintaan"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "Item pekerjaan",
       "comment": "Komentar",
+      "document_comment": "Komentar halaman",
       "agent_run": "Eksekusi agen"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "Dihapus",
           "hint": "Sebuah komentar dihapus."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "Dibuat",
+          "hint": "Komentar diposting di sebuah halaman. Halaman privat tidak mengirimnya."
+        },
+        "updated": {
+          "label": "Diperbarui",
+          "hint": "Komentar halaman diedit, atau utasnya diselesaikan atau dibuka lagi."
+        },
+        "deleted": {
+          "label": "Dihapus",
+          "hint": "Komentar halaman dihapus beserta balasannya."
         }
       },
       "agent_run": {

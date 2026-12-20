@@ -261,6 +261,10 @@
     "title": "评论",
     "add": "评论",
     "edit": "编辑评论",
+    "delete": "删除评论",
+    "deleteTitle": "删除这条评论？",
+    "deleteText": "评论将对所有人删除。",
+    "deleteThreadText": "评论及其回复将对所有人删除。",
     "save": "保存",
     "cancel": "取消",
     "reply": "回复",
@@ -502,5 +506,22 @@
     "selected": "选定的人",
     "teamAdmins": "所有者和管理者始终可以编辑。",
     "workspaceAdmins": "所有者和管理者始终可以编辑。"
+  },
+  "changes": {
+    "title": "更改",
+    "range": "版本 {from} → {to}",
+    "editedBy": "编辑者：{names}",
+    "count": "{count, plural, other {# 处更改}}",
+    "position": "第 {index} 处，共 {count} 处",
+    "previous": "上一处更改",
+    "next": "下一处更改",
+    "unchanged": "{count, plural, other {# 个未更改的块}}",
+    "none": "文本没有变化。",
+    "loadFailed": "无法加载更改。",
+    "show": "查看更改",
+    "hide": "查看版本",
+    "dismiss": "关闭",
+    "unseen": "自你上次访问以来，{names} 更改了此页面。",
+    "unseenAnyone": "自你上次访问以来，此页面已更改。"
   }
 }

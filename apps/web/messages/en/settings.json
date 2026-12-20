@@ -107,6 +107,9 @@
       "comment": {
         "created": "A comment is added"
       },
+      "document_comment": {
+        "created": "A comment is added to a page"
+      },
       "request": {
         "received": "A request comes in",
         "accepted": "A request is accepted",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "Issue",
+      "document": "Docs",
       "request": "Request"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "Issues",
       "comment": "Comments",
+      "document_comment": "Page comments",
       "agent_run": "Agent runs"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "Deleted",
           "hint": "A comment is deleted."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "Created",
+          "hint": "A comment is posted on a page. Private pages send none."
+        },
+        "updated": {
+          "label": "Updated",
+          "hint": "A page comment is edited, or its thread is resolved or reopened."
+        },
+        "deleted": {
+          "label": "Deleted",
+          "hint": "A page comment is deleted, with its replies."
         }
       },
       "agent_run": {

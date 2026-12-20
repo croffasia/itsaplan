@@ -60,6 +60,9 @@
     "open": "開啟收件匣",
     "empty": "沒有未讀通知。"
   },
+  "discussions": {
+    "open": "開啟討論"
+  },
   "ask": {
     "agent": "代理",
     "placeholder": "向代理詢問任何專案或團隊…",

@@ -107,6 +107,9 @@
       "comment": {
         "created": "Un commentaire est ajouté"
       },
+      "document_comment": {
+        "created": "Un commentaire est ajouté à une page"
+      },
       "request": {
         "received": "Une demande arrive",
         "accepted": "Une demande est acceptée",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "Ticket",
+      "document": "Documents",
       "request": "Demande"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "Tickets",
       "comment": "Commentaires",
+      "document_comment": "Commentaires de page",
       "agent_run": "Exécutions d'agents"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "Supprimé",
           "hint": "Un commentaire est supprimé."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "Créé",
+          "hint": "Un commentaire est publié sur une page. Les pages privées n’en envoient pas."
+        },
+        "updated": {
+          "label": "Modifié",
+          "hint": "Un commentaire de page est modifié, ou son fil est résolu ou rouvert."
+        },
+        "deleted": {
+          "label": "Supprimé",
+          "hint": "Un commentaire de page est supprimé, avec ses réponses."
         }
       },
       "agent_run": {

@@ -41,6 +41,7 @@
   "fullscreen": "Fullscreen",
   "exitFullscreen": "Exit fullscreen",
   "resizePropertiesPanel": "Resize the properties panel",
+  "resizeSidePanel": "Resize the side panel",
   "resizeIssuePanel": "Resize the issue panel",
   "resizeTitleColumn": "Resize the title column",
   "today": "Today",

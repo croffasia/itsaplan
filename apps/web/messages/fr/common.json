@@ -41,6 +41,7 @@
   "fullscreen": "Plein écran",
   "exitFullscreen": "Quitter le plein écran",
   "resizePropertiesPanel": "Redimensionner le panneau des propriétés",
+  "resizeSidePanel": "Redimensionner le panneau latéral",
   "resizeIssuePanel": "Redimensionner le panneau du ticket",
   "resizeTitleColumn": "Redimensionner la colonne du titre",
   "today": "Aujourd’hui",

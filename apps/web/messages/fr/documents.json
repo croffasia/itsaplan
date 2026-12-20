@@ -261,6 +261,10 @@
     "title": "Commentaires",
     "add": "Commenter",
     "edit": "Modifier le commentaire",
+    "delete": "Supprimer le commentaire",
+    "deleteTitle": "Supprimer ce commentaire ?",
+    "deleteText": "Le commentaire est supprimé pour tout le monde.",
+    "deleteThreadText": "Le commentaire et ses réponses sont supprimés pour tout le monde.",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "reply": "Répondre",
@@ -502,5 +506,22 @@
     "selected": "Personnes choisies",
     "teamAdmins": "Les propriétaires et responsables peuvent toujours modifier.",
     "workspaceAdmins": "Le propriétaire et les responsables peuvent toujours modifier."
+  },
+  "changes": {
+    "title": "Modifications",
+    "range": "Version {from} à {to}",
+    "editedBy": "modifiée par {names}",
+    "count": "{count, plural, one {# modification} other {# modifications}}",
+    "position": "{index} sur {count}",
+    "previous": "Modification précédente",
+    "next": "Modification suivante",
+    "unchanged": "{count, plural, one {# bloc inchangé} other {# blocs inchangés}}",
+    "none": "Le texte n’a pas changé.",
+    "loadFailed": "Impossible de charger les modifications.",
+    "show": "Voir les modifications",
+    "hide": "Voir la version",
+    "dismiss": "Masquer",
+    "unseen": "Modifiée depuis votre dernière visite par {names}.",
+    "unseenAnyone": "Cette page a changé depuis votre dernière visite."
   }
 }

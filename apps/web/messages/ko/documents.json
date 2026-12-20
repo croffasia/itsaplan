@@ -261,6 +261,10 @@
     "title": "댓글",
     "add": "댓글 작성",
     "edit": "댓글 편집",
+    "delete": "댓글 삭제",
+    "deleteTitle": "이 댓글을 삭제할까요?",
+    "deleteText": "모든 사람에게서 댓글이 삭제됩니다.",
+    "deleteThreadText": "댓글과 답글이 모든 사람에게서 삭제됩니다.",
     "save": "저장",
     "cancel": "취소",
     "reply": "답글",
@@ -502,5 +506,22 @@
     "selected": "선택한 사람",
     "teamAdmins": "소유자와 매니저는 항상 편집할 수 있습니다.",
     "workspaceAdmins": "소유자와 관리자는 항상 편집할 수 있습니다."
+  },
+  "changes": {
+    "title": "변경 사항",
+    "range": "버전 {from} → {to}",
+    "editedBy": "수정한 사람: {names}",
+    "count": "{count, plural, other {변경 #개}}",
+    "position": "{count}개 중 {index}",
+    "previous": "이전 변경",
+    "next": "다음 변경",
+    "unchanged": "{count, plural, other {변경 없는 블록 #개}}",
+    "none": "텍스트가 바뀌지 않았습니다.",
+    "loadFailed": "변경 사항을 불러오지 못했습니다.",
+    "show": "변경 사항 보기",
+    "hide": "버전 보기",
+    "dismiss": "닫기",
+    "unseen": "마지막 방문 이후 {names} 님이 이 페이지를 변경했습니다.",
+    "unseenAnyone": "마지막 방문 이후 이 페이지가 변경되었습니다."
   }
 }

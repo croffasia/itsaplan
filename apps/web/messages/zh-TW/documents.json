@@ -261,6 +261,10 @@
     "title": "留言",
     "add": "留言",
     "edit": "編輯留言",
+    "delete": "刪除留言",
+    "deleteTitle": "刪除這則留言？",
+    "deleteText": "留言將對所有人刪除。",
+    "deleteThreadText": "留言及其回覆將對所有人刪除。",
     "save": "儲存",
     "cancel": "取消",
     "reply": "回覆",
@@ -502,5 +506,22 @@
     "selected": "選定的人",
     "teamAdmins": "擁有者和管理者始終可以編輯。",
     "workspaceAdmins": "擁有者和管理者始終可以編輯。"
+  },
+  "changes": {
+    "title": "變更",
+    "range": "版本 {from} → {to}",
+    "editedBy": "編輯者：{names}",
+    "count": "{count, plural, other {# 處變更}}",
+    "position": "第 {index} 處，共 {count} 處",
+    "previous": "上一處變更",
+    "next": "下一處變更",
+    "unchanged": "{count, plural, other {# 個未變更的區塊}}",
+    "none": "文字沒有變化。",
+    "loadFailed": "無法載入變更。",
+    "show": "查看變更",
+    "hide": "查看版本",
+    "dismiss": "關閉",
+    "unseen": "自你上次造訪以來，{names} 變更了此頁面。",
+    "unseenAnyone": "自你上次造訪以來，此頁面已變更。"
   }
 }

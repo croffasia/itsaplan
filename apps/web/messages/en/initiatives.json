@@ -45,6 +45,12 @@
     "progress": "Progress",
     "issues": "Issues"
   },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Watchers"
+  },
   "issuesEmpty": {
     "title": "No issues yet",
     "description": "Add the issues that move this initiative forward.",

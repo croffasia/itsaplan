@@ -1,0 +1,81 @@
+{
+  "title": "討論",
+  "search": "搜尋討論",
+  "noResults": "沒有符合搜尋的討論",
+  "groups": {
+    "unread": "未讀",
+    "today": "今天",
+    "yesterday": "昨天",
+    "week": "本週",
+    "earlier": "更早"
+  },
+  "empty": {
+    "title": "還沒有討論",
+    "description": "你關注的工作項目、Docs 頁面和計畫的留言會顯示在這裡。"
+  },
+  "pick": {
+    "title": "選擇一個討論",
+    "description": "它的訊息和事件會顯示在這裡。"
+  },
+  "missing": {
+    "title": "無法檢視此討論",
+    "description": "它已被刪除，或者你已無權存取。"
+  },
+  "section": "討論",
+  "messages": "訊息",
+  "unread": "未讀",
+  "agent": "代理程式",
+  "unknown": "某人",
+  "edited": "已編輯",
+  "earlier": "顯示更早的訊息",
+  "noMessages": "還沒有訊息。寫下第一則吧。",
+  "pinned": "已釘選",
+  "hidePreview": "隱藏預覽",
+  "showPreview": "顯示預覽",
+  "archived": "已封存",
+  "editedAt": "{time}編輯",
+  "openThreads": "{count, plural, other {# 則未解決的留言}}",
+  "quote": "對文字的留言",
+  "back": "返回清單",
+  "participants": "{count, plural, other {# 人關注}}此討論",
+  "follow": "關注",
+  "leave": "取消關注",
+  "followed": "你已關注此討論",
+  "left": "你已取消關注此討論",
+  "open": {
+    "issue": "開啟工作項目",
+    "document": "開啟頁面",
+    "initiative": "開啟計畫"
+  },
+  "actions": {
+    "reply": "回覆",
+    "edit": "編輯",
+    "delete": "刪除",
+    "deleteTitle": "刪除這則訊息？",
+    "deleteText": "留言及其回覆將對所有人刪除。"
+  },
+  "composer": {
+    "placeholder": "留言給 {name}。輸入 @ 呼叫成員或代理程式",
+    "editPlaceholder": "編輯訊息",
+    "send": "傳送",
+    "attach": "附加檔案",
+    "uploading": "正在上傳…",
+    "save": "儲存",
+    "cancel": "取消",
+    "replyTo": "回覆 {name}",
+    "cancelReply": "取消回覆",
+    "readOnly": "你可以閱讀此討論，但不能在其中發言。"
+  },
+  "events": {
+    "edited": "編輯了頁面",
+    "locked": "鎖定了頁面",
+    "unlocked": "解鎖了頁面",
+    "archived": "封存了頁面",
+    "restored": "還原了頁面",
+    "private": "將頁面設為私人",
+    "shared": "將頁面設為公開",
+    "owner": "將頁面轉交給 {name}",
+    "editedBlocks": "變更了頁面上的 {count, plural, other {# 個區塊}}",
+    "showChanges": "查看變更"
+  }
+}

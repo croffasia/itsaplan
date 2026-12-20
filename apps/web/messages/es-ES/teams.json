@@ -734,6 +734,7 @@
     "apiTask": "Tarea por API",
     "scheduledTask": "Tarea programada",
     "documentTask": "Comentario en un documento",
+    "initiativeTask": "Comentario en la iniciativa",
     "failed": "Fallida",
     "task": "Tarea",
     "error": "Error",

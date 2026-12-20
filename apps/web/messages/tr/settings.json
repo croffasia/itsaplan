@@ -107,6 +107,9 @@
       "comment": {
         "created": "Bir yorum eklendiğinde"
       },
+      "document_comment": {
+        "created": "Bir sayfaya yorum eklendiğinde"
+      },
       "request": {
         "received": "Bir talep geldiğinde",
         "accepted": "Bir talep kabul edildiğinde",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "İş",
+      "document": "Belgeler",
       "request": "Talep"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "İş Maddeleri",
       "comment": "Yorumlar",
+      "document_comment": "Sayfa yorumları",
       "agent_run": "Ajan çalıştırmaları"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "Silindi",
           "hint": "Bir yorum silinir."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "Oluşturuldu",
+          "hint": "Bir sayfaya yorum yazıldığında. Özel sayfalar göndermez."
+        },
+        "updated": {
+          "label": "Güncellendi",
+          "hint": "Bir sayfa yorumu düzenlendiğinde ya da yorum dizisi çözüldüğünde veya yeniden açıldığında."
+        },
+        "deleted": {
+          "label": "Silindi",
+          "hint": "Bir sayfa yorumu yanıtlarıyla birlikte silindiğinde."
         }
       },
       "agent_run": {

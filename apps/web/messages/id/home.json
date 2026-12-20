@@ -60,6 +60,9 @@
     "open": "Buka kotak masuk",
     "empty": "Tidak ada notifikasi yang belum dibaca."
   },
+  "discussions": {
+    "open": "Buka diskusi"
+  },
   "ask": {
     "agent": "Agen",
     "placeholder": "Tanyakan agen tentang proyek atau tim mana pun…",

@@ -60,6 +60,9 @@
     "open": "Ouvrir la boîte de réception",
     "empty": "Aucune notification non lue."
   },
+  "discussions": {
+    "open": "Ouvrir les discussions"
+  },
   "ask": {
     "agent": "Agent",
     "placeholder": "Posez une question à un agent sur un projet ou une équipe…",

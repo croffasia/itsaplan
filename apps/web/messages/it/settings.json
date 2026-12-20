@@ -107,6 +107,9 @@
       "comment": {
         "created": "Viene aggiunto un commento"
       },
+      "document_comment": {
+        "created": "Viene aggiunto un commento a una pagina"
+      },
       "request": {
         "received": "Arriva una richiesta",
         "accepted": "Una richiesta viene accettata",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "Issue",
+      "document": "Documenti",
       "request": "Richiesta"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "Elementi di lavoro",
       "comment": "Commenti",
+      "document_comment": "Commenti alle pagine",
       "agent_run": "Esecuzioni agenti"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "Eliminato",
           "hint": "Viene eliminato un commento."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "Creato",
+          "hint": "Viene pubblicato un commento su una pagina. Le pagine private non ne inviano."
+        },
+        "updated": {
+          "label": "Aggiornato",
+          "hint": "Un commento a una pagina viene modificato, oppure la sua discussione viene risolta o riaperta."
+        },
+        "deleted": {
+          "label": "Eliminato",
+          "hint": "Un commento a una pagina viene eliminato, con le sue risposte."
         }
       },
       "agent_run": {

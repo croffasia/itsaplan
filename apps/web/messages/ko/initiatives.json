@@ -45,6 +45,12 @@
     "progress": "진행률",
     "issues": "이슈"
   },
+  "side": {
+    "info": "정보"
+  },
+  "watchers": {
+    "title": "구독자"
+  },
   "issuesEmpty": {
     "title": "아직 이슈가 없습니다",
     "description": "이 이니셔티브를 진행시키는 이슈를 추가하세요.",

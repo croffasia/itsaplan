@@ -33,17 +33,23 @@ const repository = {
   permissions: { admin: false, push: true },
 };
 
+interface Hook {
+  id: number;
+  url: string;
+  secret: string;
+}
+
 function fakeGithub() {
   const installationId = String(++installations);
   const token = `ghs_${installationId}`;
-  const hooks = new Map<number, { url: string; secret: string }>();
+  const hooks = new Map<number, Hook>();
   const issues: FakeIssue[] = [];
   const privateFiles = new Set<string>();
   const stateChanges: { number: number; state: string; reason?: string }[] = [];
   const requests: { method: string; path: string; authorization: string | null }[] = [];
   let nextHookId = 1;
 
-  const showHook = (hook: { id: number; url: string }) => ({
+  const showHook = (hook: Hook) => ({
     id: hook.id,
     config: { url: hook.url },
   });
@@ -121,7 +127,7 @@ function fakeGithub() {
       if (path === '/user') return Response.json({ id: 1001, login: 'acme' });
       const hooksPath = '/repos/acme/site/hooks';
       if (path === hooksPath && req.method === 'GET')
-        return Response.json([...hooks.entries()].map(([id, hook]) => showHook({ id, ...hook })));
+        return Response.json([...hooks.values()].map(showHook));
       if (path === hooksPath && req.method === 'POST') {
         const hook = {
           id: nextHookId++,
@@ -132,9 +138,12 @@ function fakeGithub() {
       }
       const hook = path.match(/^\/repos\/acme\/site\/hooks\/(\d+)$/);
       if (hook && req.method === 'PATCH') {
-        const id = Number(hook[1]);
-        hooks.set(id, { id, ...readHook((await req.json()) as Record<string, unknown>) });
-        return Response.json(showHook({ id, ...hooks.get(id)! }));
+        const stored = {
+          id: Number(hook[1]),
+          ...readHook((await req.json()) as Record<string, unknown>),
+        };
+        hooks.set(stored.id, stored);
+        return Response.json(showHook(stored));
       }
       if (path === '/repos/acme/site/issues' && req.method === 'GET') {
         const page = Number(url.searchParams.get('page') ?? 1);

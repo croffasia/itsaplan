@@ -475,7 +475,7 @@ export async function importRepositoryIssues(
     throw new HttpError(400, 'The repository integration is off');
   const project = await getProjectById(projectId);
   if (!project) throw new HttpError(404, 'Project not found');
-  const call = providerCallArgs(row);
+  const call = await providerCallArgs(row);
   const { issues, nextPage } = await listProviderOpenIssues(call.input, call.repository, page);
   const repository = synced(row);
   const origin = { key: call.input.provider, label: PROVIDER_LABEL[call.input.provider] };
@@ -528,7 +528,7 @@ export async function pushLinkedIssueState(issueId: number, columnId: number): P
   const state = CLOSED_STATE_TYPES.includes(stateType) ? 'closed' : 'open';
   if (row.state === state) return;
   try {
-    const call = providerCallArgs(row);
+    const call = await providerCallArgs(row);
     await setProviderIssueState(
       call.input,
       call.repository,

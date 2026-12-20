@@ -5,7 +5,7 @@ import {
   gitRepositoryLabel,
   project,
 } from '@repo/db';
-import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
+import { decryptSecret, encryptSecret } from '@repo/crypto';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import {
@@ -244,28 +244,16 @@ export const providerCallColumns = {
   webUrl: gitManagedRepository.webUrl,
 };
 
-export function providerCallArgs(
-  row: EncryptedSecret & {
+export async function providerCallArgs(
+  row: ConnectionRow & {
     provider: string;
-    baseUrl: string;
-    workspace: string | null;
-    authType: string;
     externalId: string;
     fullName: string;
     webUrl: string;
   },
-): { input: ProviderConnectionInput; repository: ProviderRepository } {
-  if (row.authType === 'github_app') {
-    throw new HttpError(500, 'GitHub App connection requires an installation token');
-  }
+): Promise<{ input: ProviderConnectionInput; repository: ProviderRepository }> {
   return {
-    input: {
-      provider: row.provider as GitProvider,
-      baseUrl: row.baseUrl,
-      token: decryptSecret(row),
-      authType: 'token',
-      workspace: row.workspace,
-    },
+    input: await connectionInput(row, row.provider as GitProvider),
     repository: {
       externalId: row.externalId,
       fullName: row.fullName,

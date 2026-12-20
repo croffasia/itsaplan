@@ -93,7 +93,7 @@ async function repositoryCall(repositoryId: number) {
     )
     .where(eq(gitManagedRepository.id, repositoryId))
     .limit(1);
-  return row ? providerCallArgs(row) : null;
+  return row ? await providerCallArgs(row) : null;
 }
 
 interface Downloaded {

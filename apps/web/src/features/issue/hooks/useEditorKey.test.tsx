@@ -87,6 +87,28 @@ describe('description attachments', () => {
     ]);
   });
 
+  it('uses the refreshed description while the replacement editor is mounting', () => {
+    const finish = embeds.appendToDescription;
+    act(() => root.render(<Issue id={1} description="remote edit" />));
+    finish('![a](/media/a)');
+    assert.deepEqual(patches, [{ description: 'remote edit\n\n![a](/media/a)' }]);
+  });
+
+  it('never reads the previous issue editor while opening another issue', () => {
+    act(() => root.render(<Issue id={2} description="second" />));
+    embeds.appendToDescription('![a](/media/a)');
+    assert.deepEqual(patches, [{ description: 'second\n\n![a](/media/a)' }]);
+  });
+
+  it('keeps reading unsaved typing when the editor receives its own save', () => {
+    const finish = embeds.appendToDescription;
+    act(() => embeds.descriptionSaved('my edit'));
+    act(() => embeds.setDescEditor(editor('my edit and more')));
+    act(() => root.render(<Issue id={1} description="my edit" />));
+    finish('![a](/media/a)');
+    assert.deepEqual(patches, [{ description: 'my edit and more\n\n![a](/media/a)' }]);
+  });
+
   it('does not save a stale description after its editor is destroyed', () => {
     const finish = embeds.appendToDescription;
     act(() => embeds.setDescEditor({ isDestroyed: true } as Editor));

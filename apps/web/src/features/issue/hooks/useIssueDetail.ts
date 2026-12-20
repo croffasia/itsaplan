@@ -49,7 +49,10 @@ export function useIssueDetail(
 
   const { patch, setField, toggleLabel } = useIssueEdits(project.project.ref, issueId, issue);
   const uploadAttachment = useUploadAttachment();
-  const { setDescEditor, appendToDescription } = useDescriptionEmbeds(issue, patch);
+  const { editorKey, descriptionSaved, setDescEditor, appendToDescription } = useDescriptionEmbeds(
+    issue,
+    patch,
+  );
 
   // Live detail: refetch the issue, its feed and its files on any change, so edits and
   // new comments (including an agent's reply to a mention) show without a manual reload.
@@ -105,6 +108,8 @@ export function useIssueDetail(
     attachFiles,
     uploadFile,
     imageAttachments,
+    editorKey,
+    descriptionSaved,
     setDescEditor,
     activityView,
   };

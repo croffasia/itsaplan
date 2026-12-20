@@ -9,6 +9,7 @@ import {
   project,
   team,
   teamMember,
+  teamRole,
   projectColumn,
   projectDocument,
   workspaceManager,
@@ -135,16 +136,28 @@ async function insertNotifications(
   const name = await actorName(rows[0].actorUserId);
   const workspaces = await projectWorkspaces(rows);
   // Postgres returns the rows of a multi-row VALUES insert in the order of its VALUES.
-  const inserted = await db
-    .insert(notification)
-    .values(
-      rows.map((r) => ({
-        ...r,
-        workspaceId: r.workspaceId ?? workspaces.get(r.projectId!)!,
-        actorName: name,
-      })),
-    )
-    .returning({ id: notification.id });
+  const values = rows.map((r) => ({
+    ...r,
+    workspaceId: r.workspaceId ?? workspaces.get(r.projectId!)!,
+    actorName: name,
+  }));
+  const { issueId, projectId } = rows[0];
+  const insert = (executor: Pick<typeof db, 'insert'>) =>
+    executor.insert(notification).values(values).returning({ id: notification.id });
+  // A move must either pick up these rows or finish before we check the issue's project.
+  const inserted =
+    issueId == null
+      ? await insert(db)
+      : await db.transaction(async (tx) => {
+          const [current] = await tx
+            .select({ projectId: issue.projectId })
+            .from(issue)
+            .where(eq(issue.id, issueId))
+            .for('share');
+          if (!current || current.projectId !== projectId) return [];
+          return insert(tx);
+        });
+  if (!inserted.length) return;
   // Fan out to the project's enabled delivery channels (email, Telegram, push).
   // Best-effort: a delivery failure must not break the inbox insert or the domain mutation.
   try {
@@ -662,6 +675,26 @@ function mcpReachable() {
   )!;
 }
 
+// A moved issue can land in a project where the recipient cannot read work items.
+// Keep the notification's read and snooze state in case access returns.
+function readableIssue(userId: string) {
+  const readable = db
+    .select({ id: projectMember.projectId })
+    .from(projectMember)
+    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
+    .where(
+      and(
+        eq(projectMember.userId, userId),
+        or(
+          eq(projectMember.role, 'owner'),
+          isNull(teamRole.permissions),
+          sql`${teamRole.permissions} -> 'work_items' -> 'read' = 'true'::jsonb`,
+        ),
+      ),
+    );
+  return or(isNull(notification.issueId), inArray(notification.projectId, readable))!;
+}
+
 // A notification of an archived project opens nothing, so the lists and counts leave it out.
 function inOpenProject() {
   return or(
@@ -750,6 +783,7 @@ function notificationConditions(userId: string, f: NotificationFilters) {
     eq(notification.userId, userId),
     ne(notification.type, 'commented'),
     inOpenProject(),
+    readableIssue(userId),
   ];
   if (f.types && f.types.length) conds.push(inArray(notification.type, f.types));
   if (f.fromUserId) conds.push(eq(notification.actorUserId, f.fromUserId));
@@ -972,6 +1006,7 @@ export async function unreadCount(
     eq(notification.userId, userId),
     ne(notification.type, 'commented'),
     inOpenProject(),
+    readableIssue(userId),
     isNull(notification.readAt),
     or(isNull(notification.snoozedUntil), lt(notification.snoozedUntil, sql`now()`)),
   ];

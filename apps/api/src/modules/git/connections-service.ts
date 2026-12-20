@@ -83,6 +83,7 @@ export interface DevelopmentRepositoryDto {
 
 type ConnectionRow = Pick<
   typeof gitProviderConnection.$inferSelect,
+  | 'provider'
   | 'baseUrl'
   | 'workspace'
   | 'authType'
@@ -93,17 +94,14 @@ type ConnectionRow = Pick<
   | 'authTag'
 >;
 
-async function connectionInput(
-  row: ConnectionRow,
-  provider: string,
-): Promise<ProviderConnectionInput> {
-  if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(provider)) {
+async function connectionInput(row: ConnectionRow): Promise<ProviderConnectionInput> {
+  if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(row.provider)) {
     throw new HttpError(400, 'Unknown Git provider');
   }
-  const knownProvider = provider as GitProvider;
+  const provider = row.provider as GitProvider;
   if (row.authType === 'token') {
     return {
-      provider: knownProvider,
+      provider,
       baseUrl: row.baseUrl,
       token: decryptSecret(row),
       authType: 'token',
@@ -121,7 +119,7 @@ async function connectionInput(
       privateKey: decryptSecret(row),
     });
     return {
-      provider: knownProvider,
+      provider,
       baseUrl: row.baseUrl,
       token,
       authType: 'github_app',
@@ -251,14 +249,13 @@ export const providerCallColumns = {
 
 export async function providerCallArgs(
   row: ConnectionRow & {
-    provider: string;
     externalId: string;
     fullName: string;
     webUrl: string;
   },
 ): Promise<{ input: ProviderConnectionInput; repository: ProviderRepository }> {
   return {
-    input: await connectionInput(row, row.provider),
+    input: await connectionInput(row),
     repository: {
       externalId: row.externalId,
       fullName: row.fullName,
@@ -455,7 +452,7 @@ async function connectionInputForProject(
   projectId: number,
 ): Promise<ProviderConnectionInput> {
   const row = await teamConnection(id, await projectTeamId(projectId));
-  return connectionInput(row, row.provider);
+  return connectionInput(row);
 }
 
 async function teamConnection(id: number, teamId: number) {
@@ -708,7 +705,7 @@ export async function listConnectionRepositories(
 ): Promise<ReachableRepositoryPageDto> {
   const connection = await teamConnection(connectionId, teamId);
   const result = await listProviderRepositories(
-    await connectionInput(connection, connection.provider),
+    await connectionInput(connection),
     page,
     search.trim(),
   );
@@ -803,13 +800,13 @@ export async function disconnectGitProvider(teamId: number, connectionId: number
 // not keep a connection or a repository from being disconnected. A webhook the host did not
 // remove stays there. The calls run together, so a host that does not answer costs one timeout.
 async function removeProviderWebhooks(
-  connection: Awaited<ReturnType<typeof teamConnection>>,
+  connection: typeof gitProviderConnection.$inferSelect,
   repositories: (typeof gitManagedRepository.$inferSelect)[],
 ): Promise<void> {
   const results = await Promise.allSettled(
     repositories.map(async (repository) =>
       deleteProviderWebhook(
-        await connectionInput(connection, connection.provider),
+        await connectionInput(connection),
         {
           externalId: repository.externalId,
           fullName: repository.fullName,

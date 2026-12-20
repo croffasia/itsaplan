@@ -21,7 +21,6 @@ interface FakeOptions {
   installationBody?: unknown;
   expiresIn?: number[];
   failMints?: number;
-  mintStatus?: number;
   mintBody?: unknown;
 }
 
@@ -59,7 +58,7 @@ function fakeGithub(options: FakeOptions = {}) {
         mints += 1;
         if (failuresLeft > 0) {
           failuresLeft -= 1;
-          return Response.json({ message: 'Server Error' }, { status: options.mintStatus ?? 500 });
+          return Response.json({ message: 'Server Error' }, { status: 500 });
         }
         const seconds = expiresIn.shift() ?? 3600;
         return Response.json(
@@ -77,9 +76,6 @@ function fakeGithub(options: FakeOptions = {}) {
     seen,
     installationId,
     mints: () => mints,
-    failNextMints: (count: number) => {
-      failuresLeft = count;
-    },
     app: (overrides: Partial<GithubAppCredentials> = {}): GithubAppCredentials => ({
       apiBase: `http://127.0.0.1:${server.port}${PREFIX}`,
       appId: APP_ID,

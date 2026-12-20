@@ -44,7 +44,7 @@ function fakeGithub({
   const comments: { authorization: string | null; path: string; body: string }[] = [];
   let nextHookId = 1;
   let mints = 0;
-  let mintStatus: number | null = null;
+  let mintFailureStatus: number | null = null;
   let mintHeaders: Record<string, string> = {};
   let hookDeleteStatus: number | null = null;
   let revoked = false;
@@ -71,10 +71,10 @@ function fakeGithub({
         }
         if (path === `${installation}/access_tokens` && req.method === 'POST') {
           mints += 1;
-          if (mintStatus) {
+          if (mintFailureStatus) {
             return Response.json(
               { message: 'Failed' },
-              { status: mintStatus, headers: mintHeaders },
+              { status: mintFailureStatus, headers: mintHeaders },
             );
           }
           return Response.json(
@@ -152,7 +152,7 @@ function fakeGithub({
     comments,
     mints: () => mints,
     failMints: (status: number, headers: Record<string, string> = {}) => {
-      mintStatus = status;
+      mintFailureStatus = status;
       mintHeaders = headers;
     },
     failHookDeletes: (status: number) => {

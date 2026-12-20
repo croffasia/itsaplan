@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { encryptSecret } from '@repo/crypto';
-import { db, gitProviderConnection } from '@repo/db';
+import { db, gitManagedRepository, gitProviderConnection } from '@repo/db';
 import { app } from '../../../../app';
 import { authedApi, createProject, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
@@ -50,6 +50,7 @@ function fakeGithub() {
   const stateChanges: { number: number; state: string; reason?: string }[] = [];
   const requests: { method: string; path: string; authorization: string | null }[] = [];
   let nextHookId = 1;
+  let mintOutage: number | null = null;
 
   const showHook = (hook: Hook) => ({
     id: hook.id,
@@ -93,6 +94,7 @@ function fakeGithub() {
         if (path === installation && req.method === 'GET')
           return Response.json({ id: Number(installationId), account: { login: 'acme' } });
         if (path === `${installation}/access_tokens` && req.method === 'POST') {
+          if (mintOutage) return Response.json({ message: 'Server Error' }, { status: mintOutage });
           return Response.json(
             { token, expires_at: new Date(Date.now() + 3600_000).toISOString() },
             { status: 201 },
@@ -179,6 +181,9 @@ function fakeGithub() {
     privateFiles,
     stateChanges,
     requests,
+    failMints: (status: number) => {
+      mintOutage = status;
+    },
     stop: () => server.stop(true),
   };
 }
@@ -404,5 +409,68 @@ describe('GitHub App connection sync', () => {
       error: 'Unknown Git connection auth type',
     });
     expect(fake.requests).toEqual([]);
+  });
+
+  it('keeps a repository comment link when the installation token cannot be minted', async () => {
+    fake = fakeGithub();
+    const owner = await signUpTestUser({ name: 'Owner' });
+    const asOwner = authedApi(owner.cookie);
+    const created = await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
+    const projectApi = asOwner.projects({ projectKey: 'MKT' });
+    const settings = (await projectApi.settings.git.get()).data!;
+    await projectApi.settings.git.patch({ enabled: true });
+    const view = (await projectApi.get()).data!;
+    const [connection] = await db
+      .insert(gitProviderConnection)
+      .values({
+        teamId: created.data!.teamId,
+        provider: 'github',
+        baseUrl: fake.baseUrl,
+        accountLogin: 'acme',
+        authType: 'github_app',
+        appId: APP_ID,
+        installationId: fake.installationId,
+        ...encryptSecret(keys.privateKey),
+      })
+      .returning({ id: gitProviderConnection.id });
+    const [repository] = await db
+      .insert(gitManagedRepository)
+      .values({
+        projectId: view.project.id,
+        connectionId: connection!.id,
+        externalId: '1',
+        fullName: 'acme/site',
+        webUrl: 'https://git.example/acme/site',
+        webhookExternalId: '1',
+        issueSync: 'two_way',
+        issueComments: true,
+      })
+      .returning({ id: gitManagedRepository.id });
+    const s: Setup = {
+      asOwner,
+      webhookId: settings.webhookId,
+      secret: settings.secret,
+      repositoryId: repository!.id,
+      columns: view.columns,
+    };
+    expect(await deliver(s, 'issues', issueEvent(opened))).toMatchObject({ handled: 'issue' });
+    const shot = 'aaaaaaaa-1111-4111-8111-111111111111';
+    const body = `![shot](${fake.baseUrl}/user-attachments/assets/${shot})`;
+    fake.failMints(503);
+
+    expect(
+      await deliver(s, 'issue_comment', {
+        action: 'created',
+        issue: { ...issueEvent(opened).issue, comments: 1 },
+        comment: { id: 61, body, user: { login: 'reviewer' } },
+        repository: { full_name: 'acme/site' },
+      }),
+    ).toMatchObject({ handled: 'comment' });
+
+    const [linked] = await boardIssues(asOwner);
+    const feed = await asOwner
+      .issues({ issueId: linked!.id })
+      .feed.get({ query: { filter: 'comments' } });
+    expect(feed.data!.items).toMatchObject([{ body }]);
   });
 });

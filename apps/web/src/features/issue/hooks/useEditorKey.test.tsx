@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
+import type { Editor } from '@tiptap/core';
+import { useDescriptionEmbeds } from './useDescriptionEmbeds';
 import { useEditorKey } from './useEditorKey';
 
 const replacedGlobals = ['window', 'document', 'IS_REACT_ACT_ENVIRONMENT'] as const;
@@ -54,5 +56,56 @@ describe('useEditorKey', () => {
 
     render('from someone else');
     assert.notEqual(editorKey.key, mounted);
+  });
+});
+
+describe('description attachments', () => {
+  let embeds: ReturnType<typeof useDescriptionEmbeds>;
+  const patches: unknown[] = [];
+
+  function Issue({ id, description }: { id: number; description: string }) {
+    embeds = useDescriptionEmbeds({ id, description }, (patch) => patches.push(patch));
+    return null;
+  }
+
+  const editor = (text: string) =>
+    ({ storage: { markdown: { getMarkdown: () => text } } }) as Editor;
+
+  beforeEach(() => {
+    patches.length = 0;
+    act(() => root.render(<Issue id={1} description="original" />));
+    act(() => embeds.setDescEditor(editor('original')));
+  });
+
+  it('appends a delayed upload to the replacement editor after a live refresh', () => {
+    const finish = embeds.appendToDescription;
+    act(() => root.render(<Issue id={1} description="remote edit" />));
+    act(() => embeds.setDescEditor(editor('remote edit and unsaved typing')));
+    finish('![a](/media/a)');
+    assert.deepEqual(patches, [
+      { description: 'remote edit and unsaved typing\n\n![a](/media/a)' },
+    ]);
+  });
+
+  it('does not save a stale description after its editor is destroyed', () => {
+    const finish = embeds.appendToDescription;
+    act(() => embeds.setDescEditor({ isDestroyed: true } as Editor));
+    finish('![a](/media/a)');
+    assert.deepEqual(patches, []);
+  });
+
+  it('does not patch the old description after leaving the issue', () => {
+    const finish = embeds.appendToDescription;
+    act(() => root.render(null));
+    finish('![a](/media/a)');
+    assert.deepEqual(patches, []);
+  });
+
+  it('does not append a delayed upload to a different issue', () => {
+    const finish = embeds.appendToDescription;
+    act(() => root.render(<Issue id={2} description="different issue" />));
+    act(() => embeds.setDescEditor(editor('different issue')));
+    finish('![a](/media/a)');
+    assert.deepEqual(patches, []);
   });
 });

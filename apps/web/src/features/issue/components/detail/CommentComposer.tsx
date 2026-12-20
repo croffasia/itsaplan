@@ -4,7 +4,7 @@ import Avatar from '@/components/common/Avatar';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import { insertUploads } from '@/components/common/editor/attachmentEmbed';
 import { cn } from '@/lib/utils';
-import { readCommentDraft, type CommentDraftBox } from '@/utils/commentDrafts';
+import type { CommentDraftBox } from '@/utils/commentDrafts';
 import type { LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 import { useCreateComment, useUpdateComment } from '../../services/comments.service';
 import { useCommentDraft } from '../../hooks/useCommentDraft';
@@ -71,7 +71,7 @@ export default function CommentComposer({
   let draftBox: CommentDraftBox = 'new';
   if (commentId != null) draftBox = `edit:${commentId}`;
   else if (replyToId != null) draftBox = `reply:${replyToId}`;
-  const { body, setBody, discard, loaded } = useCommentDraft(
+  const { body, setBody, clearBody, discard, loaded } = useCommentDraft(
     userId,
     issueId,
     draftBox,
@@ -116,14 +116,11 @@ export default function CommentComposer({
     } else {
       await createComment.mutateAsync({ issueId, input: { body: next, replyToId } });
     }
-    if (editor.isDestroyed) {
-      if (userId && readCommentDraft(userId, issueId, draftBox) === body) discard();
-      return;
-    }
+    if (editor.isDestroyed) return discard();
     if (editor.state.doc !== submitted) return;
     if (!isEdit) {
-      editor.commands.clearContent();
-      setBody('');
+      editor.commands.clearContent(false);
+      clearBody();
     }
     discard();
     onClose?.();

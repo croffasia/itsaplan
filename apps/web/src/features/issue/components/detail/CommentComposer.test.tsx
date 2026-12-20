@@ -400,6 +400,25 @@ describe('CommentComposer drafts', () => {
     });
   }
 
+  it('preserves a draft another tab wrote while this tab was posting', async () => {
+    let finish!: () => void;
+    commentResponse = () =>
+      new Promise((resolve) => {
+        finish = () => resolve(Response.json(null));
+      });
+    await show({});
+    await type('First');
+    await click('Comment');
+    const { writeCommentDraft } = await import('@/utils/commentDrafts');
+    writeCommentDraft('u-ana', 1, 'new', 'Other tab');
+    await act(async () => finish());
+    assert.equal(boxText(), '');
+
+    await show(null);
+    await show({});
+    assert.equal(boxText(), 'Other tab');
+  });
+
   it('drops the draft once the comment is posted', async () => {
     await show({});
     await type('posted text');

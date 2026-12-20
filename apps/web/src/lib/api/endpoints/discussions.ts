@@ -103,6 +103,7 @@ export interface DiscussionMessage {
 
 export interface DiscussionMessagePage {
   items: DiscussionMessage[];
+  readThrough: number | null;
   nextCursor: string | null;
 }
 
@@ -129,8 +130,8 @@ export const listDiscussionMessages = (ref: DiscussionRef, cursor: string | null
     `${path(ref)}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`,
   );
 
-export const markDiscussionRead = (ref: DiscussionRef) =>
-  request<void>(`${path(ref)}/read`, { method: 'POST' });
+export const markDiscussionRead = (ref: DiscussionRef, through: number) =>
+  request<void>(`${path(ref)}/read`, { method: 'POST', body: JSON.stringify({ through }) });
 
 export const setDiscussionFollowing = (ref: DiscussionRef, following: boolean) =>
   request<void>(`${path(ref)}/following`, {

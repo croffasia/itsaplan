@@ -70,6 +70,30 @@ describe('discussions', () => {
     ]);
   });
 
+  it('leaves a reply unread when it arrives after the messages were fetched', async () => {
+    const { owner, member, workspaceId, columnId } = await setup();
+    const issue = await createIssue(owner.api, columnId);
+    const chat = discussion(owner.api, 'issue', issue.id);
+    const comments = member.api.issues({ issueId: issue.id }).comments;
+    await comments.post({ body: 'First' });
+    const page = (await chat.messages.get({ query: { limit: 1 } })).data!;
+    expect(page.readThrough!).toBeGreaterThan(0);
+    await comments.post({ body: 'Later' });
+
+    const read = (through: number) => chat.read.post({ through } as never);
+    expect((await read(0)).status).toBe(422);
+    expect((await read(page.readThrough!)).status).toBe(204);
+    expect((await read(page.readThrough!)).status).toBe(204);
+    expect((await listOf(owner.api, workspaceId)).items[0].unread).toBe(1);
+    const latest = (await chat.messages.get({ query: { limit: 1 } })).data!;
+    const older = (await chat.messages.get({ query: { cursor: latest.nextCursor! } })).data!;
+    expect(older.readThrough).toBeNull();
+    expect(latest.readThrough!).toBeGreaterThan(page.readThrough!);
+    expect((await read(latest.readThrough!)).status).toBe(204);
+    expect(await unreadOf(owner.api, workspaceId)).toBe(0);
+    expect((await chat.messages.get({ query: {} })).data!.readThrough).toBeNull();
+  });
+
   it('pages the list and finds a discussion by title or key', async () => {
     const { owner, member, workspaceId, columnId } = await setup();
     const first = await createIssue(owner.api, columnId, 'Pricing page');

@@ -27,6 +27,10 @@ export const discussionMessagesQuery = t.Object({
   cursor,
 });
 
+export const readDiscussionBody = t.Optional(
+  t.Object({ through: t.Optional(t.Integer({ minimum: 1, maximum: 2_147_483_647 })) }),
+);
+
 export const followDiscussionBody = t.Object({ following: t.Boolean() });
 
 const Person = t.Object({ id: t.String(), name: t.String(), image: t.Nullable(t.String()) });
@@ -137,5 +141,6 @@ export const DiscussionMessageResponse = t.Object({
 
 export const DiscussionMessagePageResponse = t.Object({
   items: t.Array(DiscussionMessageResponse),
+  readThrough: t.Nullable(t.Number()),
   nextCursor: t.Nullable(t.String()),
 });

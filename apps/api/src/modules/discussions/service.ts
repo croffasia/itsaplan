@@ -15,7 +15,7 @@ import {
   team,
   user,
 } from '@repo/db';
-import { and, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 import { assertMcpAllowed } from '#shared/guards';
 import {
   assertPermission,
@@ -52,7 +52,7 @@ import {
 } from '#modules/initiatives/access';
 import { initiativeWatcherIds, setInitiativeWatching } from '#modules/initiatives/watchers';
 import { projectRefSql } from '#modules/teams/ref';
-import { countDiscussionComments, isAgent } from './messages';
+import { countDiscussionComments, isAgent, listDiscussionMessages } from './messages';
 
 // A discussion is the comments of one issue, Docs page or initiative read as a chat. A
 // person's list holds the ones they follow (the watchers of each kind) that have comments,
@@ -550,19 +550,48 @@ export async function countUnreadDiscussions(workspaceId: number, userId: string
   return row?.unread ?? 0;
 }
 
+function unreadFor(target: { kind: DiscussionKind; id: number }, userId: string) {
+  return and(
+    eq(notification.userId, userId),
+    isNull(notification.readAt),
+    discussionNotification,
+    notificationOf(target),
+  );
+}
+
+export async function getDiscussionMessages(
+  target: DiscussionTarget,
+  userId: string,
+  headers: Headers,
+  query: { limit?: number; cursor?: string },
+) {
+  // Capture the boundary before reading messages. A delayed read receipt must spare later replies.
+  let readThrough: number | null = null;
+  if (!query.cursor) {
+    const [latest] = await db
+      .select({ id: notification.id })
+      .from(notification)
+      .where(unreadFor(target, userId))
+      .orderBy(desc(notification.id))
+      .limit(1);
+    readThrough = latest?.id ?? null;
+  }
+  const page = await listDiscussionMessages(target, userId, headers, query);
+  return { ...page, readThrough };
+}
+
 export async function markDiscussionRead(
   target: { kind: DiscussionKind; id: number },
   userId: string,
+  through?: number,
 ): Promise<void> {
   await db
     .update(notification)
     .set({ readAt: new Date() })
     .where(
       and(
-        eq(notification.userId, userId),
-        isNull(notification.readAt),
-        discussionNotification,
-        notificationOf(target),
+        unreadFor(target, userId),
+        through === undefined ? undefined : lte(notification.id, through),
       ),
     );
 }

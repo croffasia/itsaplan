@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { act, type ComponentProps } from 'react';
+import { act, type ComponentProps, type ReactNode } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
@@ -8,6 +8,7 @@ import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared
 import type { Editor } from '@tiptap/core';
 import { JSDOM } from 'jsdom';
 import common from '../../../../../messages/en/common.json';
+import discussions from '../../../../../messages/en/discussions.json';
 import issue from '../../../../../messages/en/issue.json';
 import settings from '../../../../../messages/en/settings.json';
 
@@ -44,6 +45,7 @@ const candidates = [
 let requested: string[];
 // Answers the upload of a comment's file; replaced by a test that holds the upload open.
 let uploadResponse: () => Promise<Response>;
+let commentResponse: () => Promise<Response>;
 const uploaded = {
   id: 'f-1',
   filename: 'shot.png',
@@ -60,6 +62,7 @@ let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
 
 beforeEach(async () => {
   requested = [];
+  commentResponse = async () => Response.json(null);
   uploadResponse = async () => Response.json(uploaded, { status: 201 });
   originalGlobalDescriptors = new Map(
     replacedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
@@ -85,6 +88,7 @@ beforeEach(async () => {
       value: async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         requested.push(init?.method === 'POST' ? `POST ${url}` : url);
+        if (init?.method === 'POST' && url.endsWith('/comments')) return commentResponse();
         if (url.includes('/account/git-accounts')) return Response.json([]);
         if (init?.method === 'POST' && url.endsWith('/attachments')) return uploadResponse();
         return Response.json(url.includes('/mention-candidates') ? candidates : null);
@@ -114,30 +118,40 @@ afterEach(async () => {
 
 type ComposerProps = Partial<ComponentProps<(typeof import('./CommentComposer'))['default']>>;
 
-// Renders the box, or nothing for `null`, which unmounts it as closing the panel does.
-async function show(props: ComposerProps | null) {
-  const { default: CommentComposer } = await import('./CommentComposer');
+async function renderComposer(composer: ReactNode) {
   await act(async () => {
     root.render(
       <AppRouterContext.Provider value={{ push() {}, prefetch() {} } as never}>
         <QueryClientProvider client={client}>
-          <NextIntlClientProvider locale="en" messages={{ common, issue, settings }} timeZone="UTC">
-            {props && (
-              <CommentComposer
-                issueId={1}
-                projectKey="acme.TEST"
-                userId="u-ana"
-                authorName="Ana"
-                authorImage={null}
-                repositoryIssue={null}
-                {...props}
-              />
-            )}
+          <NextIntlClientProvider
+            locale="en"
+            messages={{ common, issue, discussions, settings }}
+            timeZone="UTC"
+          >
+            {composer}
           </NextIntlClientProvider>
         </QueryClientProvider>
       </AppRouterContext.Provider>,
     );
   });
+}
+
+// Renders the box, or nothing for null, which unmounts it as closing the panel does.
+async function show(props: ComposerProps | null) {
+  const { default: CommentComposer } = await import('./CommentComposer');
+  await renderComposer(
+    props && (
+      <CommentComposer
+        issueId={1}
+        projectKey="acme.TEST"
+        userId="u-ana"
+        authorName="Ana"
+        authorImage={null}
+        repositoryIssue={null}
+        {...props}
+      />
+    ),
+  );
 }
 
 // tiptap hangs its editor on the element it renders into.
@@ -170,6 +184,65 @@ describe('CommentComposer', () => {
     assert.ok(
       requested.some((url) => url.endsWith('/projects/acme.TEST/mention-candidates?place=comment')),
     );
+  });
+});
+
+describe('DiscussionComposer', () => {
+  async function showDiscussion(onSend: (body: string) => Promise<void>, onCloseEdit?: () => void) {
+    const { default: DiscussionComposer } =
+      await import('@/components/common/discussion/DiscussionComposer');
+    await renderComposer(
+      <DiscussionComposer
+        placeholder="Comment"
+        mentions={null}
+        onSend={onSend}
+        onCloseEdit={onCloseEdit}
+      />,
+    );
+  }
+
+  it('keeps the next draft typed while sending and clears it once sent', async () => {
+    const sent: string[] = [];
+    let finish!: () => void;
+    await showDiscussion((body) => {
+      sent.push(body);
+      return new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    });
+    const send = () =>
+      document.querySelector<HTMLButtonElement>('button[aria-label="Send"]')!.click();
+    await type('First');
+    await act(async () => send());
+    await act(async () => box().commands.clearContent());
+    await type('Next');
+    await act(async () => finish());
+    assert.equal(boxText(), 'Next');
+
+    await act(async () => send());
+    await act(async () => finish());
+    assert.deepEqual(sent, ['First', 'Next']);
+    assert.equal(boxText(), '');
+  });
+
+  it('closes an edit only after the latest text has been saved', async () => {
+    let finish!: () => void;
+    let closed = 0;
+    await showDiscussion(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      () => closed++,
+    );
+    await type('First');
+    await click('Save');
+    await type(' edit');
+    await act(async () => finish());
+    assert.equal(closed, 0);
+    await click('Save');
+    await act(async () => finish());
+    assert.equal(closed, 1);
   });
 });
 
@@ -301,6 +374,31 @@ describe('CommentComposer drafts', () => {
     await show({ issueId: 1 });
     assert.equal(boxText(), 'about issue one');
   });
+
+  for (const reopen of [false, true]) {
+    const when = reopen ? 'after reopening the issue' : 'in the open editor';
+    it(`retains a newer draft ${when} when an earlier post completes`, async () => {
+      let finish!: () => void;
+      commentResponse = () =>
+        new Promise((resolve) => {
+          finish = () => resolve(Response.json(null));
+        });
+      await show({});
+      await type('First');
+      await click('Comment');
+      if (reopen) {
+        await show(null);
+        await show({});
+      }
+      await act(async () => box().commands.clearContent());
+      await type('Next');
+      await act(async () => finish());
+      assert.equal(boxText(), 'Next');
+      await show(null);
+      await show({});
+      assert.equal(boxText(), 'Next');
+    });
+  }
 
   it('drops the draft once the comment is posted', async () => {
     await show({});

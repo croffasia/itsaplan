@@ -4,7 +4,7 @@ import Avatar from '@/components/common/Avatar';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
 import { insertUploads } from '@/components/common/editor/attachmentEmbed';
 import { cn } from '@/lib/utils';
-import type { CommentDraftBox } from '@/utils/commentDrafts';
+import { readCommentDraft, type CommentDraftBox } from '@/utils/commentDrafts';
 import type { LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 import { useCreateComment, useUpdateComment } from '../../services/comments.service';
 import { useCommentDraft } from '../../hooks/useCommentDraft';
@@ -104,17 +104,25 @@ export default function CommentComposer({
   // `noticed` is set once the author saw that the comment stays here.
   async function post(noticed = false) {
     const next = body.trim();
-    if (!next || uploads.uploading) return;
+    if (!next || posting || uploads.uploading || !editor) return;
     if (!isEdit && !noticed && notice.host) {
       setNoticeHost(notice.host);
       return;
     }
+    const submitted = editor.state.doc;
     if (isEdit) {
       if (next === initialBody?.trim()) return cancel();
       await updateComment.mutateAsync({ issueId, commentId: commentId!, body: next });
     } else {
       await createComment.mutateAsync({ issueId, input: { body: next, replyToId } });
-      editor?.commands.clearContent();
+    }
+    if (editor.isDestroyed) {
+      if (userId && readCommentDraft(userId, issueId, draftBox) === body) discard();
+      return;
+    }
+    if (editor.state.doc !== submitted) return;
+    if (!isEdit) {
+      editor.commands.clearContent();
       setBody('');
     }
     discard();

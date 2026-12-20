@@ -7,6 +7,7 @@ import {
   createLocalInitiativeAndRecord,
   createLocalIssueAndRecord,
   getInitiativeDescription,
+  saveImportRewrites,
   type ClaimedImportJob,
 } from '../../import-store';
 import { runAttachments, runRewrite } from '../../import-worker';
@@ -102,6 +103,22 @@ async function issueRow(id: number) {
 }
 
 describe('runRewrite', () => {
+  it('rolls back a rewritten reference when the cursor cannot be saved', async () => {
+    const linear = await makeLinearJob('ATO');
+    const id = await importIssue(linear, 'issue-3', 3, 'See ATO-1');
+    const edits = [{ kind: 'description' as const, id, text: 'See ATO-2' }];
+
+    // PostgreSQL rejects a null character in a jsonb value.
+    await expect(saveImportRewrites(linear.job.id, { owner: '\u0000' }, edits)).rejects.toThrow();
+    expect((await issueRow(id)).description).toBe('See ATO-1');
+
+    const cursor = { lastRecordId: 3 };
+    await saveImportRewrites(linear.job.id, cursor, edits);
+    expect((await issueRow(id)).description).toBe('See ATO-2');
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, linear.job.id));
+    expect(row!.cursor).toEqual(cursor);
+  });
+
   it("rewrites a mention of another imported issue and keeps the issue's own Linear identifier", async () => {
     const linear = await makeLinearJob('ATO');
     const first = await importIssue(

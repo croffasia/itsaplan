@@ -109,8 +109,8 @@ limit never fails the job by itself.
 - The description gets, in order: Linear's text, a `## Links` list of the link attachments
   that are not uploads, `Parent in Linear: <identifier>` when the parent is outside the job's
   team and project filter, and `Imported from Linear: <identifier>` last.
-- An issue key directly after a `/` is not matched (`cross-reference.ts`), so a URL path is
-  never rewritten.
+- Rewrite skips HTTP and HTTPS addresses, including issue keys in branch names, query
+  parameters and fragments. A link's visible text can still refer to an imported issue.
 - Rewrite leaves an issue's mention of itself as written (`rewriteCrossReferences` in
   `import-worker.ts`), which keeps the `Imported from Linear` line intact. A mention of an issue
   another job imported is left as written too, because `import_record` lookups are per job.

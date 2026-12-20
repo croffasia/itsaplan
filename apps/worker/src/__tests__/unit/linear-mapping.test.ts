@@ -171,6 +171,11 @@ describe('linearIssueLinksToIdentifiers', () => {
     expect(linearIssueLinksToIdentifiers(`[${url}](${url})`)).toBe('ATO-589');
   });
 
+  it('keeps escaped brackets in the text of an issue link', () => {
+    const label = 'Fix \\[web\\]';
+    expect(linearIssueLinksToIdentifiers(`[${label}](${url})`)).toBe(`${label} (ATO-589)`);
+  });
+
   it('leaves other links, uploads and plain identifiers alone', () => {
     const text = `ATO-1, https://linear.app/atomlab77/project/the-tool-123 and ![shot](${UPLOAD})`;
     expect(linearIssueLinksToIdentifiers(text)).toBe(text);
@@ -486,6 +491,13 @@ describe('extractLinearUploads', () => {
         contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         sizeBytes: 0,
       },
+    ]);
+  });
+
+  it('reads the filename and type from an upload label with escaped brackets', () => {
+    const text = `![spec \\[updated\\].png](${UPLOAD})`;
+    expect(extractLinearUploads('issue-505', [text], [])).toMatchObject([
+      { filename: 'spec [updated].png', contentType: 'image/png' },
     ]);
   });
 

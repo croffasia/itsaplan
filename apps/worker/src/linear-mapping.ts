@@ -223,7 +223,7 @@ export function mapLinearProject(p: LinearProjectNode): CanonicalInitiative {
 // Rewrite phase can only resolve a bare "ATO-12": inside a URL it would rewrite the
 // path and break the link.
 const ISSUE_URL = String.raw`https://linear\.app/[\w-]+/issue/([A-Z][A-Z0-9]*-\d+)(?:/[\w%-]*)?(?:[?#][^\s)>\]]*)?`;
-const ISSUE_LINK = new RegExp(String.raw`\[([^\]]*)\]\(${ISSUE_URL}\)`, 'g');
+const ISSUE_LINK = new RegExp(String.raw`\[((?:\\.|[^\]\\])*)\]\(${ISSUE_URL}\)`, 'g');
 const ISSUE_AUTOLINK = new RegExp(String.raw`<${ISSUE_URL}>`, 'g');
 const ISSUE_BARE_URL = new RegExp(ISSUE_URL, 'g');
 
@@ -375,7 +375,7 @@ export function linearNextCursor(pageInfo: LinearPageInfo): string | null {
   return pageInfo.endCursor;
 }
 
-const UPLOAD_LINK = /\[([^\]]*)\]\((https:\/\/uploads\.linear\.app\/[^)\s]+)\)/g;
+const UPLOAD_LINK = /\[((?:\\.|[^\]\\])*)\]\((https:\/\/uploads\.linear\.app\/[^)\s]+)\)/g;
 const UPLOAD_URL = /https:\/\/uploads\.linear\.app\/[^\s)<>\]"'`]+/g;
 
 // The attachment's import_record source id: the upload URL, scoped to its issue, so
@@ -409,7 +409,7 @@ export function extractLinearUploads(
   for (const text of texts) {
     if (!text) continue;
     for (const [, label, url] of text.matchAll(UPLOAD_LINK)) {
-      if (!labels.has(url!)) labels.set(url!, label!.trim());
+      if (!labels.has(url!)) labels.set(url!, label!.trim().replace(/\\([\\[\]])/g, '$1'));
     }
     // Bare URLs: trailing sentence punctuation is not part of the URL. Link
     // destinations are exact, so they are removed before this scan.

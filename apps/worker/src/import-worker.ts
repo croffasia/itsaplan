@@ -42,7 +42,8 @@ import {
   getProjectKey,
   getIssueSequenceNumber,
   getIssueTexts,
-  updateIssueText,
+  updateImportText,
+  saveImportRewrites,
   createLocalStateAndRecord,
   createLocalLabel,
   createLocalCycleAndRecord,
@@ -64,11 +65,11 @@ import {
   importedAttachmentPaths,
   importRecordCounts,
   getInitiativeDescription,
-  updateInitiativeDescription,
   AttachmentRejectedError,
   type AttachmentOwner,
   type ClaimedImportJob,
   type ImportEntityType,
+  type ImportText,
   type NewLocalAttachment,
 } from './import-store';
 
@@ -284,9 +285,8 @@ function jobKeepsSourceNumbers(job: ClaimedImportJob): boolean {
   return (job.config as CommonImportConfig).keepSourceNumbers === true;
 }
 
-// --- Create: materialize states/labels/cycles/custom fields once (cheap, unpaginated),
-// then finish one chunk of issues per tick, with their
-// comments and their attachment metadata (byte download is a later phase).
+// --- Create: resolve the records issues refer to, then import one chunk of issues
+// with their comments and attachment metadata. A later phase downloads the files.
 
 interface RecordCursor {
   lastRecordId: number;
@@ -325,7 +325,7 @@ export async function runCreate(
 // existing one - createLocalStateAndRecord already never touches an existing match's
 // stateType.
 async function materializeStates(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
-  const pending = await listUncreatedImportRecords(job.id, 'state', 0, 1000);
+  const pending = await uncreatedRecords(job.id, 'state');
   if (pending.length === 0) return;
   const overrides = (job.config as CommonImportConfig).stateOverrides ?? {};
   const states = new Map((await reader.listStates()).map((s) => [s.sourceId, s]));
@@ -341,7 +341,7 @@ async function materializeStates(job: ClaimedImportJob, reader: SourceReader): P
 }
 
 async function materializeLabels(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
-  const pending = await listUncreatedImportRecords(job.id, 'label', 0, 1000);
+  const pending = await uncreatedRecords(job.id, 'label');
   if (pending.length === 0) return;
   const labels = new Map((await reader.listLabels()).map((l) => [l.sourceId, l]));
   for (const record of pending) {
@@ -373,7 +373,7 @@ async function materializeCycles(
 }
 
 async function materializeCustomFields(job: ClaimedImportJob, reader: SourceReader): Promise<void> {
-  const pending = await listUncreatedImportRecords(job.id, 'custom_field', 0, 1000);
+  const pending = await uncreatedRecords(job.id, 'custom_field');
   if (pending.length === 0) return;
   const fields = new Map((await reader.listCustomFields()).map((f) => [f.sourceId, f]));
   for (const record of pending) {
@@ -385,7 +385,7 @@ async function materializeCustomFields(job: ClaimedImportJob, reader: SourceRead
 
 // Every record of the type not created yet, page after page: an issue that names one
 // is created after these, and never looks for it again.
-async function uncreatedRecords(jobId: number, entityType: 'cycle' | 'issue_type' | 'initiative') {
+async function uncreatedRecords(jobId: number, entityType: ImportEntityType) {
   const all = [];
   for (let afterId = 0; ;) {
     const page = await listUncreatedImportRecords(jobId, entityType, afterId, 1000);
@@ -727,6 +727,7 @@ export async function runRewrite(job: ClaimedImportJob, log: ImportLog): Promise
     return;
   }
 
+  const edits: ImportText[] = [];
   // A job created before this phase existed has no source project key — its
   // text is left exactly as Create wrote it.
   const sourceProjectKey = sourceProjectKeyForJob(job);
@@ -741,13 +742,13 @@ export async function runRewrite(job: ClaimedImportJob, log: ImportLog): Promise
           record.localId,
           piece.text,
         );
-        if (next !== piece.text) await updateIssueText(piece, next);
+        if (next !== piece.text) edits.push({ ...piece, text: next });
       }
     }
   }
 
   const next: RecordCursor = { lastRecordId: pending[pending.length - 1]!.id };
-  await saveImportJobCursor(job.id, next);
+  await saveImportRewrites(job.id, next, edits);
 }
 
 async function rewriteInitiatives(
@@ -762,6 +763,7 @@ async function rewriteInitiatives(
     return;
   }
   const localProjectKey = await getProjectKey(job.projectId);
+  const edits: ImportText[] = [];
   for (const record of pending) {
     const description = await getInitiativeDescription(record.localId);
     const next = await rewriteCrossReferences(
@@ -771,10 +773,10 @@ async function rewriteInitiatives(
       null,
       description,
     );
-    if (next !== description) await updateInitiativeDescription(record.localId, next);
+    if (next !== description) edits.push({ kind: 'initiative', id: record.localId, text: next });
   }
   const next: OwnerCursor = { owner: 'initiative', lastRecordId: pending[pending.length - 1]!.id };
-  await saveImportJobCursor(job.id, next);
+  await saveImportRewrites(job.id, next, edits);
 }
 
 // --- Attachments: metadata (filename, content type, size) was already listed
@@ -890,7 +892,7 @@ async function pointIssueTextAtFiles(jobId: number, issueId: number): Promise<vo
   const paths = await importedAttachmentPaths(jobId, { issueId });
   for (const piece of await getIssueTexts(issueId)) {
     const next = resolveAttachmentLinks(piece.text, (id) => paths.get(id));
-    if (next !== piece.text) await updateIssueText(piece, next);
+    if (next !== piece.text) await updateImportText({ ...piece, text: next });
   }
 }
 
@@ -898,5 +900,6 @@ async function pointInitiativeTextAtFiles(jobId: number, initiativeId: number): 
   const paths = await importedAttachmentPaths(jobId, { initiativeId });
   const description = await getInitiativeDescription(initiativeId);
   const next = resolveAttachmentLinks(description, (id) => paths.get(id));
-  if (next !== description) await updateInitiativeDescription(initiativeId, next);
+  if (next !== description)
+    await updateImportText({ kind: 'initiative', id: initiativeId, text: next });
 }

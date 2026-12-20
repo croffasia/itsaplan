@@ -8,10 +8,12 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// (?<!/) leaves an identifier that is a segment of a URL path alone, so a link's
-// address is never rewritten.
+// Consume a URL in one match so an issue key in its path, query or fragment stays intact.
 function crossReferencePattern(sourceProjectKey: string): RegExp {
-  return new RegExp(`(?<!/)\\b${escapeRegExp(sourceProjectKey)}-(\\d+)\\b`, 'g');
+  return new RegExp(
+    String.raw`https?://(?:[^\s<>()]|\([^\s<>()]*\))+|(?<!/)\b${escapeRegExp(sourceProjectKey)}-(\d+)\b`,
+    'g',
+  );
 }
 
 export interface CrossReferenceMatch {
@@ -27,7 +29,8 @@ export function extractCrossReferences(
 ): CrossReferenceMatch[] {
   const seen = new Map<string, CrossReferenceMatch>();
   for (const match of text.matchAll(crossReferencePattern(sourceProjectKey))) {
-    if (!seen.has(match[0])) seen.set(match[0], { reference: match[0], sequenceId: match[1]! });
+    const [reference, sequenceId] = match;
+    if (sequenceId && !seen.has(reference)) seen.set(reference, { reference, sequenceId });
   }
   return [...seen.values()];
 }

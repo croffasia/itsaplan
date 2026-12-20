@@ -161,8 +161,12 @@ export function decryptImportCredential(job: ClaimedImportJob): unknown {
 // counts consecutive claims with no successful tick in between, not ticks
 // claimed overall, so a transient error only fails the job after MAX_ATTEMPTS
 // in a row.
-export async function saveImportJobCursor(jobId: number, cursor: object): Promise<void> {
-  await db
+export async function saveImportJobCursor(
+  jobId: number,
+  cursor: object,
+  executor: ImportDbExecutor = db,
+): Promise<void> {
+  await executor
     .update(importJob)
     .set({ cursor, attempts: 0, nextAttemptAt: sql`now()`, lastError: null, updatedAt: new Date() })
     .where(eq(importJob.id, jobId));
@@ -595,17 +599,34 @@ export async function getIssueTexts(issueId: number): Promise<IssueText[]> {
   ];
 }
 
-export async function updateIssueText(piece: IssueText, text: string): Promise<void> {
-  if (piece.kind === 'description') {
-    await db.update(issue).set({ description: text }).where(eq(issue.id, piece.id));
+export type ImportText = IssueText | { kind: 'initiative'; id: number; text: string };
+
+export async function updateImportText(
+  piece: ImportText,
+  executor: ImportDbExecutor = db,
+): Promise<void> {
+  const { id, text } = piece;
+  if (piece.kind === 'initiative') {
+    await executor.update(initiative).set({ description: text }).where(eq(initiative.id, id));
+  } else if (piece.kind === 'description') {
+    await executor.update(issue).set({ description: text }).where(eq(issue.id, id));
   } else if (piece.kind === 'comment') {
-    await db.update(issueActivity).set({ body: text }).where(eq(issueActivity.id, piece.id));
+    await executor.update(issueActivity).set({ body: text }).where(eq(issueActivity.id, id));
   } else {
-    await db
+    await executor
       .update(issueFieldValue)
       .set({ valueText: text })
-      .where(eq(issueFieldValue.id, piece.id));
+      .where(eq(issueFieldValue.id, id));
   }
+}
+
+// With the same project key on both sides, a retry could renumber a reference twice.
+export async function saveImportRewrites(jobId: number, cursor: object, edits: ImportText[]) {
+  if (!edits.length) return saveImportJobCursor(jobId, cursor);
+  await db.transaction(async (tx) => {
+    for (const edit of edits) await updateImportText(edit, tx);
+    await saveImportJobCursor(jobId, cursor, tx);
+  });
 }
 
 export async function getInitiativeDescription(initiativeId: number): Promise<string> {
@@ -614,13 +635,6 @@ export async function getInitiativeDescription(initiativeId: number): Promise<st
     .from(initiative)
     .where(eq(initiative.id, initiativeId));
   return row?.description ?? '';
-}
-
-export async function updateInitiativeDescription(
-  initiativeId: number,
-  description: string,
-): Promise<void> {
-  await db.update(initiative).set({ description }).where(eq(initiative.id, initiativeId));
 }
 
 // project_column has no unique constraint to upsert against like label does,

@@ -2,7 +2,7 @@ import { ExternalLink, GitBranch, Settings2, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { GitManagedRepository, GitProviderConnection } from '@/lib/api/endpoints/git';
-import { GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
+import { useGitConnectionLabel } from '@/hooks/useGitConnectionLabel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useDisconnectGitRepository } from '../../services/settings.service';
@@ -21,6 +21,7 @@ export default function GitManagedRepositoryRow({
   onOpenSettings: () => void;
 }) {
   const t = useTranslations('settings.git');
+  const connectionLabel = useGitConnectionLabel();
   const disconnect = useDisconnectGitRepository(projectKey, connection.id);
   const syncsIssues = connection.provider !== 'bitbucket';
 
@@ -45,7 +46,7 @@ export default function GitManagedRepositoryRow({
         </a>
         <p className="truncate text-xs text-muted-foreground">
           {t('managedRepositoryMeta', {
-            provider: GIT_PROVIDER_CONFIG[connection.provider].label,
+            provider: connectionLabel(connection),
             account: connection.accountLogin,
           })}
         </p>

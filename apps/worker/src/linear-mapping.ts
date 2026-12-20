@@ -375,7 +375,8 @@ export function linearNextCursor(pageInfo: LinearPageInfo): string | null {
   return pageInfo.endCursor;
 }
 
-const UPLOAD_LINK = /\[((?:\\.|[^\]\\])*)\]\((https:\/\/uploads\.linear\.app\/[^)\s]+)\)/g;
+const UPLOAD_LINK =
+  /\[((?:\\.|[^\]\\])*)\]\(\s*<?(https:\/\/uploads\.linear\.app\/[^)\s<>]+)>?(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'))?\s*\)/g;
 const UPLOAD_URL = /https:\/\/uploads\.linear\.app\/[^\s)<>\]"'`]+/g;
 
 // The attachment's import_record source id: the upload URL, scoped to its issue, so
@@ -398,7 +399,7 @@ function lastPathSegment(url: string): string {
 }
 
 // Files uploaded into Linear text (description, then comments, then upload-hosted
-// link attachments), first mention wins. Linear reports no size or type for them:
+// link attachments), first nonempty label wins. Linear reports no size or type:
 // the type comes from the file name and the size check waits for the real bytes.
 export function extractLinearUploads(
   issueSourceId: string,
@@ -409,7 +410,7 @@ export function extractLinearUploads(
   for (const text of texts) {
     if (!text) continue;
     for (const [, label, url] of text.matchAll(UPLOAD_LINK)) {
-      if (!labels.has(url!)) labels.set(url!, label!.trim().replace(/\\([\\[\]])/g, '$1'));
+      if (!labels.get(url!)) labels.set(url!, label!.trim().replace(/\\([\\[\]])/g, '$1'));
     }
     // Bare URLs: trailing sentence punctuation is not part of the URL. Link
     // destinations are exact, so they are removed before this scan.
@@ -419,7 +420,7 @@ export function extractLinearUploads(
     }
   }
   for (const link of links) {
-    if (isLinearUploadUrl(link.url) && !labels.has(link.url))
+    if (isLinearUploadUrl(link.url) && !labels.get(link.url))
       labels.set(link.url, link.title.trim());
   }
   const urls = [...labels.keys()];

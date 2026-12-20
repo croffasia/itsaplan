@@ -119,13 +119,15 @@ limit never fails the job by itself.
 
 Files uploaded into Linear text live at `https://uploads.linear.app/...` and need the API key.
 `extractLinearUploads` collects them from the description, then the comments, then link
-attachments hosted there, first mention winning; a bare URL followed by sentence punctuation
+attachments hosted there. The first nonempty label names the file, even when a bare URL
+or an empty image label comes first. A bare URL followed by sentence punctuation
 (`.,;:!?`) is read without it. The attachment's source id is `"<issue id> <upload URL>"`, so
 the same file referenced from two issues is attached to both.
 Linear reports no size or type: the type comes from the file name (Bun's MIME table) and
 `sizeBytes` is 0, so the size check is the download's own byte limit: a larger file stops
 downloading there and is skipped (`ResponseTooLargeError` becomes `AttachmentRejectedError`).
-Repeated names on one issue get ` (2)`, ` (3)` before the extension (skipping any name already
+Names are normalized as in the store before checking for duplicates. Repeated names on one
+issue get ` (2)`, ` (3)` before the extension (skipping any name already
 taken, compared case-insensitively), because the store reuses an attachment with the same
 filename on the same issue.
 

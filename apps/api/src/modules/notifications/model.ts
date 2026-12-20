@@ -29,6 +29,10 @@ const NotificationResponse = t.Object({
     t.Number({ description: 'The team of a page that is in no project; null otherwise.' }),
   ),
   documentTeamName: t.Nullable(t.String()),
+  initiativeId: t.Nullable(
+    t.Number({ description: 'The initiative a comment event is about; null otherwise.' }),
+  ),
+  initiativeTitle: t.Nullable(t.String()),
   fromState: t.Nullable(t.String()),
   toState: t.Nullable(t.String()),
   reactionEmoji: t.Nullable(t.String()),

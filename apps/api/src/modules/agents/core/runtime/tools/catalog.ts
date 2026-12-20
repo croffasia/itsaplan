@@ -186,6 +186,13 @@ export const AGENT_ACTIONS: ToolMeta[] = [
     always: false,
   },
   {
+    key: 'add_initiative_comment',
+    group: 'initiatives',
+    label: 'Comment on initiatives',
+    description: 'Post comments on initiatives as this agent.',
+    always: false,
+  },
+  {
     key: 'create_cycle',
     group: 'cycles',
     label: 'Create cycles',

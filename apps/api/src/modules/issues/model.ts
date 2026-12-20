@@ -932,7 +932,7 @@ export const commentParams = t.Object({
 });
 
 // The service checks that the text is one emoji; the length bounds it before that.
-const reactionEmoji = t.String({
+export const reactionEmoji = t.String({
   minLength: 1,
   maxLength: 64,
   description: 'One emoji, such as 👍 or ✅.',

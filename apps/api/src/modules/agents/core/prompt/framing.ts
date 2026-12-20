@@ -32,11 +32,15 @@ export interface RunForPrompt {
   // The comment that mentioned the agent, so it can answer in the same thread.
   sourceActivityId: number | null;
   // Set on a mention in a document comment, which has no issue: the document, the text
-  // its thread is about, and the thread's first comment, which the answer goes under.
+  // its thread is about, and the thread's first comment, which the answer goes under. An
+  // event run on no issue may set documentId too: the page the event happened on.
   documentId: number | null;
   documentTitle: string | null;
   documentQuote: string | null;
   threadRootId: string | null;
+  // Set on a mention in an initiative comment, which has no issue.
+  initiativeId: number | null;
+  initiativeTitle: string | null;
 }
 
 // System-instruction block describing how this run was started, so the agent knows
@@ -45,7 +49,7 @@ export interface RunForPrompt {
 // Kept in the system prompt (not the framed user message) so it outweighs the task
 // text and applies even when a schedule's task prompt is vague.
 export function runModePreamble(
-  run: Pick<RunForPrompt, 'trigger' | 'documentId' | 'issueId'>,
+  run: Pick<RunForPrompt, 'trigger' | 'documentId' | 'issueId' | 'initiativeId'>,
 ): string {
   const lines = ['## Run mode'];
   if (run.trigger === 'schedule' || run.trigger === 'manual') {
@@ -64,6 +68,7 @@ export function runModePreamble(
     // An extension's schedule also starts on what happens in the project outside an issue.
     let subject = 'the project';
     if (run.documentId != null) subject = 'a document';
+    else if (run.initiativeId != null) subject = 'an initiative';
     else if (run.issueId != null) subject = 'an issue';
     lines.push(
       `You are running autonomously in response to activity on ${subject}. No human is`,
@@ -80,6 +85,7 @@ export function framePrompt(run: RunForPrompt): string {
     return `Carry out the following task:\n\n${run.prompt}`;
   }
   if (run.documentId != null) return frameDocumentMention(run);
+  if (run.initiativeId != null) return frameInitiativeMention(run);
   if (run.trigger === 'status' || run.trigger === 'event' || run.trigger === 'field') {
     return frameIssueTask(run);
   }
@@ -134,18 +140,21 @@ function assigneeLines(run: RunForPrompt): string[] {
   ];
 }
 
+// A run also starts when someone answers the agent's own comment without tagging it, and
+// telling it it was mentioned would not match what it reads.
+function mentionsAgent(run: RunForPrompt): boolean {
+  return (
+    !!run.agentUsername && parseMentionHandles(run.prompt).includes(run.agentUsername.toLowerCase())
+  );
+}
+
 function frameMention(run: RunForPrompt, titled: string): string {
   // Answering with replyToId set keeps the agent's comment in the thread it was
   // asked in, instead of at the end of the issue.
   const args = run.sourceActivityId
     ? `issueId ${run.issueId}, replyToId ${run.sourceActivityId}`
     : `issueId ${run.issueId}`;
-  // A run also starts when someone answers the agent's own comment without tagging
-  // it, and telling it it was mentioned would not match what it reads.
-  const mentionsAgent =
-    !!run.agentUsername &&
-    parseMentionHandles(run.prompt).includes(run.agentUsername.toLowerCase());
-  const lead = mentionsAgent
+  const lead = mentionsAgent(run)
     ? `You were mentioned in a comment on issue ${titled} of your project.`
     : `Someone answered your comment on issue ${titled} of your project.`;
   const lines = [
@@ -167,6 +176,34 @@ function frameMention(run: RunForPrompt, titled: string): string {
   return lines.join('\n');
 }
 
+function frameInitiativeMention(run: RunForPrompt): string {
+  const titled = `"${run.initiativeTitle?.trim() || 'Untitled'}" (initiativeId ${run.initiativeId})`;
+  const args = run.sourceActivityId
+    ? `initiativeId ${run.initiativeId}, replyToId ${run.sourceActivityId}`
+    : `initiativeId ${run.initiativeId}`;
+  const mentioned = mentionsAgent(run);
+  const lines = [
+    mentioned
+      ? `You were mentioned in a comment on the initiative ${titled}.`
+      : `Someone answered your comment on the initiative ${titled}.`,
+    'Work out what the comment is asking for and do it with your tools, then reply by',
+    `adding one comment to the initiative with the add_initiative_comment tool (${args})`,
+    'with the result or answer. Keep it short. Read the initiative with the get_initiative',
+    'tool when the answer depends on it.',
+    'Do not mention yourself.',
+  ];
+  if (run.threadContext) {
+    lines.push('', 'The comments above it in the thread, oldest first:', '', run.threadContext);
+  }
+  lines.push(
+    '',
+    mentioned ? 'The comment that mentioned you:' : 'The answer to your comment:',
+    '',
+    run.prompt,
+  );
+  return lines.join('\n');
+}
+
 // Only a comment in a document starts a run, never its text: one that tags the agent,
 // or a reply right after the agent's own comment.
 function frameDocumentMention(run: RunForPrompt): string {
@@ -174,11 +211,9 @@ function frameDocumentMention(run: RunForPrompt): string {
   const args = run.threadRootId
     ? `documentId ${run.documentId}, parentId ${run.threadRootId}`
     : `documentId ${run.documentId}`;
-  const mentionsAgent =
-    !!run.agentUsername &&
-    parseMentionHandles(run.prompt).includes(run.agentUsername.toLowerCase());
+  const mentioned = mentionsAgent(run);
   const lines = [
-    mentionsAgent
+    mentioned
       ? `You were mentioned in a comment on the document ${titled} of your project.`
       : `Someone answered your comment on the document ${titled} of your project.`,
     'Work out what the comment is asking for and do it with your tools, then reply by',
@@ -195,7 +230,7 @@ function frameDocumentMention(run: RunForPrompt): string {
   }
   lines.push(
     '',
-    mentionsAgent ? 'The comment that mentioned you:' : 'The answer to your comment:',
+    mentioned ? 'The comment that mentioned you:' : 'The answer to your comment:',
     '',
     run.prompt,
   );

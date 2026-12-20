@@ -56,30 +56,31 @@ export interface MentionedUsers {
   agentUserIds: string[];
 }
 
-// The user ids behind the given handles: the project's members addressed by their
-// username, and its agents by theirs. A handle nobody in the project answers to is
-// dropped, an agent of the team that does not work in this project included — its
-// handle reads as plain text here. A member and an agent cannot share a handle — the
-// two are kept apart at the point either is named.
+// The user ids behind the given handles: the members of the project, or of any of the
+// projects, addressed by their username, and its agents by theirs. A handle nobody there
+// answers to is dropped, an agent of the team that does not work in such a project included —
+// its handle reads as plain text here. A member and an agent cannot share a handle — the two
+// are kept apart at the point either is named.
 export async function resolveMentionHandles(
-  projectId: number,
+  projectIds: number | number[],
   handles: string[],
 ): Promise<MentionedUsers> {
-  if (handles.length === 0) return { memberIds: [], agentUserIds: [] };
+  const ids = typeof projectIds === 'number' ? [projectIds] : projectIds;
+  if (handles.length === 0 || ids.length === 0) return { memberIds: [], agentUserIds: [] };
   const [memberRows, agentRows] = await Promise.all([
     db
-      .select({ userId: projectMember.userId })
+      .selectDistinct({ userId: projectMember.userId })
       .from(projectMember)
       .innerJoin(user, eq(user.id, projectMember.userId))
       .where(
-        and(eq(projectMember.projectId, projectId), inArray(sql`lower(${user.username})`, handles)),
+        and(inArray(projectMember.projectId, ids), inArray(sql`lower(${user.username})`, handles)),
       ),
     db
-      .select({ userId: aiAgent.userId })
+      .selectDistinct({ userId: aiAgent.userId })
       .from(aiAgent)
       .innerJoin(
         projectMember,
-        and(eq(projectMember.userId, aiAgent.userId), eq(projectMember.projectId, projectId)),
+        and(eq(projectMember.userId, aiAgent.userId), inArray(projectMember.projectId, ids)),
       )
       .where(inArray(sql`lower(${aiAgent.username})`, handles)),
   ]);

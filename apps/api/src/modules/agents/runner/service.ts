@@ -139,6 +139,8 @@ type ClaimedRow = Omit<
   sourceActivityId: number | null;
   documentId: number | null;
   sourceDocumentCommentId: string | null;
+  initiativeId: number | null;
+  initiativeTitle: string | null;
   scheduleId: number | null;
 };
 
@@ -279,6 +281,8 @@ export async function takeNextRun(agent: RunnerAgent): Promise<RunnerRun | null>
       r.source_activity_id AS "sourceActivityId",
       r.document_id AS "documentId",
       r.source_document_comment_id AS "sourceDocumentCommentId",
+      r.initiative_id AS "initiativeId",
+      (SELECT title FROM initiative n WHERE n.id = r.initiative_id) AS "initiativeTitle",
       ${requesterColumns}
   `);
   const row = (rows as unknown as ClaimedRow[])[0];

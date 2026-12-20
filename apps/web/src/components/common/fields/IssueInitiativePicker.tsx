@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
 import InitiativeDialog from '@/components/common/overlay/InitiativeDialog';
@@ -16,7 +16,7 @@ export default function IssueInitiativePicker({
   onPick,
   onClose,
 }: {
-  project: ProjectDetail;
+  project: ProjectScaffold;
   value: number | null | undefined;
   onPick: (initiative: PickedInitiative | null) => void;
   onClose: () => void;

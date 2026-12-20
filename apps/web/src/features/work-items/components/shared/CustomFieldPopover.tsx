@@ -3,7 +3,7 @@ import type { CustomField } from '@/lib/api/endpoints/customFields';
 import type { IssueFieldValueEntry, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
 import type { Assignee } from '@/lib/api/endpoints/projects';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import IssueCustomFieldControl from '@/features/issue/components/fields/IssueCustomFieldControl';
+import IssueCustomFieldControl from '@/components/common/fields/IssueCustomFieldControl';
 
 // The editor of a custom field that the issue panel edits in place (a url, a
 // number, a text), opened from a cell. It closes once a value is saved.

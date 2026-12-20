@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { Calendar as CalendarIcon, Clock, Hash, CirclePlay, Navigation2 } from 'lucide-react';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 import type {
   IssueDetail as IssueDetailRow,
   IssueFieldValueInput,
@@ -19,17 +19,17 @@ import StatusSelect from '@/components/common/fields/StatusSelect';
 import TypeSelect from '@/components/common/fields/TypeSelect';
 import { type Embeddable } from '@/components/common/editor/attachmentEmbed';
 import { parseDate } from '@/utils/dates';
-import { fieldSaveKey, hasFieldValue } from '../utils/fieldValues';
+import { fieldSaveKey, hasFieldValue } from '@/utils/fieldValues';
 import { assignableMembers } from '@/utils/project';
-import DelegateSelect from '../components/fields/DelegateSelect';
-import InitiativeSelect from '../components/fields/InitiativeSelect';
-import CycleSelect from '../components/fields/CycleSelect';
-import CycleHistoryBadge from '../components/fields/CycleHistoryBadge';
-import EstimatePill from '../components/fields/EstimatePill';
-import IssueTimeTracking from '../components/fields/IssueTimeTracking';
-import IssueCustomFieldControl from '../components/fields/IssueCustomFieldControl';
-import IssueCustomFieldBody from '../components/fields/IssueCustomFieldBody';
-import IssueWatchers from '../components/detail/IssueWatchers';
+import DelegateSelect from '@/components/common/fields/DelegateSelect';
+import InitiativeSelect from '@/components/common/fields/InitiativeSelect';
+import CycleSelect from '@/components/common/fields/CycleSelect';
+import CycleHistoryBadge from '@/components/common/fields/CycleHistoryBadge';
+import EstimatePill from '@/components/common/fields/EstimatePill';
+import IssueTimeTracking from '@/components/common/fields/IssueTimeTracking';
+import IssueCustomFieldControl from '@/components/common/fields/IssueCustomFieldControl';
+import IssueCustomFieldBody from '@/components/common/fields/IssueCustomFieldBody';
+import IssueWatchers from '@/components/common/watchers/IssueWatchers';
 import { useTranslations } from 'next-intl';
 
 export type IssuePropertyGroupKey =
@@ -61,7 +61,7 @@ export interface IssuePropertyGroup {
 }
 
 export interface IssuePropertyRowsInput {
-  project: ProjectDetail;
+  project: ProjectScaffold;
   issue: IssueDetailRow;
   fieldDefs: CustomField[];
   onPatch: (fields: IssuePatch) => void;

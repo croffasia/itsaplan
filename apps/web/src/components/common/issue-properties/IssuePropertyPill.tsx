@@ -1,5 +1,5 @@
 import { PillNameContext } from '@/context/pillName';
-import type { IssuePropertyRowSpec } from '../../hooks/useIssuePropertyRows';
+import type { IssuePropertyRowSpec } from '@/hooks/useIssuePropertyRows';
 
 // One property of the side panel as a bare pill, with no name beside it.
 export default function IssuePropertyPill({ row }: { row: IssuePropertyRowSpec }) {

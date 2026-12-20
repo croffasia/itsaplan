@@ -10,7 +10,7 @@ import ResizeGrip from '@/components/common/ResizeGrip';
 import { useIssueDetail } from '../../hooks/useIssueDetail';
 import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOpen';
 import { useFilePaste } from '../../hooks/useFilePaste';
-import { fieldSaveKey } from '../../utils/fieldValues';
+import { fieldSaveKey } from '@/utils/fieldValues';
 import { useEditorKey } from '../../hooks/useEditorKey';
 import { useIssueImages } from '../../hooks/useIssueImages';
 import IssueAddBar, { type IssueAddTarget } from './IssueAddBar';
@@ -22,10 +22,10 @@ import LastCommentBubble from './LastCommentBubble';
 import IssueDetailSkeleton from './IssueDetailSkeleton';
 import IssueStatusTimeline from './IssueStatusTimeline';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
-import IssueCustomFieldBody from '../fields/IssueCustomFieldBody';
+import IssueCustomFieldBody from '@/components/common/fields/IssueCustomFieldBody';
 import IssueProperties from './IssueProperties';
 import IssuePanelProperties from './IssuePanelProperties';
-import IssueQuickProperties from './IssueQuickProperties';
+import IssueQuickProperties from '@/components/common/issue-properties/IssueQuickProperties';
 import IssueActionsBar from '../actions/IssueActionsBar';
 import {
   PROPERTIES_MAX_W,

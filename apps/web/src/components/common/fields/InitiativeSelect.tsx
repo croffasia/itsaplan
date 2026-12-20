@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { CircleDashed, Navigation2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ProjectDetail } from '@/lib/api/endpoints/projects';
+import type { ProjectScaffold } from '@/lib/api/endpoints/projects';
 import { Pill } from '@/components/common/fields/Pill';
 import IssueInitiativePicker, { type PickedInitiative } from './IssueInitiativePicker';
 
@@ -13,7 +13,7 @@ export default function InitiativeSelect({
   trigger,
   defaultOpen = false,
 }: {
-  project: ProjectDetail;
+  project: ProjectScaffold;
   value: PickedInitiative | null;
   onChange: (initiative: PickedInitiative | null) => void;
   // Replaces the pill where a caller needs its own (a Timeline cell).

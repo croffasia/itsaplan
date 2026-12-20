@@ -9,7 +9,7 @@ import { parseDate } from '@/utils/dates';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/auth-client';
 import { useCreateIssue, useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
-import { fieldDefsForType } from '../../utils/fieldDefs';
+import { fieldDefsForType } from '@/utils/fieldDefs';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { useFilePaste } from '../../hooks/useFilePaste';
 import { useNewIssueAttachments } from '../../hooks/useNewIssueAttachments';
@@ -22,8 +22,8 @@ import {
   type Embeddable,
 } from '@/components/common/editor/attachmentEmbed';
 import { DESCRIPTION_SECTION, OTHER_SECTION, fieldSectionId } from '../../utils/bodySections';
-import { hasFieldValue } from '../../utils/fieldValues';
-import EstimatePill from '../fields/EstimatePill';
+import { hasFieldValue } from '@/utils/fieldValues';
+import EstimatePill from '@/components/common/fields/EstimatePill';
 import IssueCustomFieldPill from '../fields/IssueCustomFieldPill';
 import IssueAttachButton from '../shared/IssueAttachButton';
 import NewIssueAttachmentStrip from './NewIssueAttachmentStrip';
@@ -33,7 +33,7 @@ import Modal, { useModalFullscreen } from '@/components/common/overlay/Modal';
 import NewIssueBody from './NewIssueBody';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
 import DatePill from '@/components/common/fields/DatePill';
-import DelegateSelect from '../fields/DelegateSelect';
+import DelegateSelect from '@/components/common/fields/DelegateSelect';
 import LabelsSelect from '@/components/common/fields/LabelsSelect';
 import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import StatusSelect from '@/components/common/fields/StatusSelect';
@@ -49,10 +49,10 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Pill } from '@/components/common/fields/Pill';
-import InitiativeSelect from '../fields/InitiativeSelect';
-import type { PickedInitiative } from '../fields/IssueInitiativePicker';
+import InitiativeSelect from '@/components/common/fields/InitiativeSelect';
+import type { PickedInitiative } from '@/components/common/fields/IssueInitiativePicker';
 import { useInitiativeQuery } from '@/services/initiatives.service';
-import CycleSelect from '../fields/CycleSelect';
+import CycleSelect from '@/components/common/fields/CycleSelect';
 import NewIssueProjectPick from './NewIssueProjectPick';
 import { useTranslations } from 'next-intl';
 

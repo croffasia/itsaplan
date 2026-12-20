@@ -1,4 +1,4 @@
-import type { IssuePropertyRowSpec } from '../hooks/useIssuePropertyRows';
+import type { IssuePropertyRowSpec } from '@/hooks/useIssuePropertyRows';
 
 // What the quick row under the title shows, and folded Properties in a sidebar, in this
 // order.

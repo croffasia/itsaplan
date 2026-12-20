@@ -5,7 +5,7 @@ import type { Assignee } from '@/lib/api/endpoints/projects';
 import Avatar from '@/components/common/Avatar';
 import { Pill } from '@/components/common/fields/Pill';
 import PopoverPick from '@/components/common/fields/PopoverPick';
-import { useCandidatePickItem } from '../../hooks/useCandidatePickItem';
+import { useCandidatePickItem } from '@/hooks/useCandidatePickItem';
 
 // The agent an issue is delegated to. `assignees` is the project's full candidate
 // list; this control filters it to agents. Members are set through AssigneeSelect.

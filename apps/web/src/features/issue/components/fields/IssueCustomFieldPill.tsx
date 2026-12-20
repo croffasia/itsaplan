@@ -17,7 +17,7 @@ import { colorDot } from '@/components/common/fields/colorDot';
 import DatePill from '@/components/common/fields/DatePill';
 import DateTimePill from '@/components/common/fields/DateTimePill';
 import { Pill } from '@/components/common/fields/Pill';
-import MemberSelect from './MemberSelect';
+import MemberSelect from '@/components/common/fields/MemberSelect';
 import { useTranslations } from 'next-intl';
 
 // A pill + popover editor for a single non-markdown custom field, used in the

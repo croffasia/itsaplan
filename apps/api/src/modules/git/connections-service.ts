@@ -803,10 +803,12 @@ async function removeProviderWebhooks(
   connection: typeof gitProviderConnection.$inferSelect,
   repositories: (typeof gitManagedRepository.$inferSelect)[],
 ): Promise<void> {
+  if (repositories.length === 0) return;
+  const input = connectionInput(connection);
   const results = await Promise.allSettled(
     repositories.map(async (repository) =>
       deleteProviderWebhook(
-        await connectionInput(connection),
+        await input,
         {
           externalId: repository.externalId,
           fullName: repository.fullName,

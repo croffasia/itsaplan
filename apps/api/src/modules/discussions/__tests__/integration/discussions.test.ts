@@ -81,7 +81,7 @@ describe('discussions', () => {
     await comments.post({ body: 'Later' });
 
     const read = (through: number) => chat.read.post({ through } as never);
-    expect((await read(0)).status).toBe(422);
+    expect((await read(0)).status).toBe(400);
     expect((await read(page.readThrough!)).status).toBe(204);
     expect((await read(page.readThrough!)).status).toBe(204);
     expect((await listOf(owner.api, workspaceId)).items[0].unread).toBe(1);

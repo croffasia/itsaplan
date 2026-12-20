@@ -92,6 +92,7 @@ export function useDocumentDraft({
   const { mutateAsync } = useUpdateDocument(spaceKey);
   const versionRef = useRef(document.version);
   const savingRef = useRef(false);
+  const remoteVersion = useRef(document.version);
   const writerIdRef = useRef(uuid());
   const [legacyDraft, setLegacyDraft] = useState(false);
   const [version, setVersion] = useState(document.version);
@@ -167,6 +168,7 @@ export function useDocumentDraft({
   // cursor. A genuinely newer remote version is adopted only when there is no local
   // work to protect; otherwise the existing conflict flow lets the user review it.
   useEffect(() => {
+    remoteVersion.current = document.version;
     if (document.version <= versionRef.current) return;
     if (dirty || savingRef.current) {
       if (collaborative && document.title === saved.title) {
@@ -251,6 +253,12 @@ export function useDocumentDraft({
             : {}),
         },
       });
+      // A collaborative save or a refetch can arrive before this response.
+      // Do not roll back the version or clear a newer title conflict.
+      if (updated.version < Math.max(versionRef.current, remoteVersion.current)) {
+        setSaveState((state) => (state === 'saving' ? 'saved' : state));
+        return null;
+      }
       versionRef.current = updated.version;
       setVersion(updated.version);
       // This direct write also runs when navigation unmounted the editor while

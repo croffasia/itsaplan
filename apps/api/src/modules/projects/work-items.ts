@@ -51,7 +51,7 @@ export async function projectWorkItems(held: Held[], userId: string) {
   ]);
   return held.map(({ project, access }) => ({
     ...scaffold(project, access, teams.get(project.teamId) ?? null),
-    issues: issues.get(project.id) ?? [],
+    ...(issues.get(project.id) ?? { issues: [] }),
     plannedCycles: (cycles.get(project.id) ?? []).map((c) => ({
       id: c.id,
       name: c.name,

@@ -165,8 +165,8 @@ export const getProject = (projectKey: string, signal?: AbortSignal) =>
   request<ProjectScaffold>(`/projects/${encodeURIComponent(projectKey)}`, { signal });
 
 // The board's issues and their relations.
-export const getBoardIssues = (projectKey: string) =>
-  request<BoardIssues>(`/projects/${projectKey}/issues/board`);
+export const getBoardIssues = (projectKey: string, signal?: AbortSignal) =>
+  request<BoardIssues>(`/projects/${projectKey}/issues/board`, { signal });
 
 // Which projects getProjectsWorkItems loads: a board's by id, or projects opened by their
 // address by ref. By id, a project the caller may not read work items in, or an archived one,
@@ -176,9 +176,10 @@ export const getBoardIssues = (projectKey: string) =>
 export type WorkItemsSelect = { ids: number[]; section?: 'dashboards' } | { refs: string[] };
 
 // The setup, board issues and planned cycles of several projects in one call.
-export const getProjectsWorkItems = (select: WorkItemsSelect) =>
+export const getProjectsWorkItems = (select: WorkItemsSelect, signal?: AbortSignal) =>
   request<ProjectDetail[]>(
     'ids' in select
       ? `/projects/work-items?ids=${select.ids.join(',')}${select.section ? `&section=${select.section}` : ''}`
       : `/projects/work-items?refs=${select.refs.map(encodeURIComponent).join(',')}`,
+    { signal },
   );

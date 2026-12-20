@@ -187,6 +187,7 @@ export interface BoardIssue extends Issue {
 }
 
 export interface BoardIssues {
+  boardRev?: string;
   issues: BoardIssue[];
 }
 

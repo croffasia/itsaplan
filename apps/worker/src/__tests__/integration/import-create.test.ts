@@ -211,6 +211,43 @@ async function addProjectMember(projectId: number, email: string): Promise<strin
 }
 
 describe('runCreate', () => {
+  it('uses states, labels and custom fields beyond the first page for the first issue', async () => {
+    const job = await makeCreateJob();
+    // Only the last record of each kind still exists at the source when Create reads it.
+    const missing = Array.from({ length: 1000 }, (_, i) => `missing-${i}`);
+    await insertDiscoveredIds(job.id, 'state', [...missing, ISSUE.stateSourceId]);
+    await insertDiscoveredIds(job.id, 'label', [...missing, 'label-web']);
+    await insertDiscoveredIds(job.id, 'custom_field', [...missing, 'field-spec']);
+    await insertDiscoveredIds(job.id, 'issue', [ISSUE.sourceId]);
+    const reader = readerForIssues([
+      {
+        ...ISSUE,
+        labelSourceIds: ['label-web'],
+        customFields: [{ fieldSourceId: 'field-spec', value: 'Draft' }],
+      },
+    ]);
+    reader.listIssueComments = async () => [];
+    reader.listStates = async () => [
+      { sourceId: ISSUE.stateSourceId, name: 'Review', category: 'started' },
+    ];
+    reader.listLabels = async () => [{ sourceId: 'label-web', name: 'Web' }];
+    reader.listCustomFields = async () => [
+      { sourceId: 'field-spec', name: 'Spec', fieldType: 'text', options: [] },
+    ];
+
+    await runCreate(job, reader, log);
+
+    const rows = await db
+      .select({ state: projectColumn.name, label: label.name, spec: issueFieldValue.valueText })
+      .from(issue)
+      .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+      .leftJoin(issueLabel, eq(issueLabel.issueId, issue.id))
+      .leftJoin(label, eq(label.id, issueLabel.labelId))
+      .leftJoin(issueFieldValue, eq(issueFieldValue.issueId, issue.id))
+      .where(eq(issue.projectId, job.projectId));
+    expect(rows).toEqual([{ state: 'Review', label: 'Web', spec: 'Draft' }]);
+  });
+
   it('creates custom fields, checklists, watchers and an archived issue, once across a retry', async () => {
     const job = await makeCreateJob();
     const ada = await addProjectMember(job.projectId, `ada-${job.id}@example.test`);

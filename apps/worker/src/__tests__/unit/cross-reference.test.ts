@@ -35,6 +35,31 @@ describe('extractCrossReferences', () => {
     );
   });
 
+  it('rewrites the link label and plain text without changing URLs', () => {
+    const branch = 'https://example.org/tree/fix-ROOMS-12';
+    const search = 'https://example.org/?issue=ROOMS-13#ROOMS-12';
+    const text = `[ROOMS-12](${branch}) and <${search}> then ROOMS-12`;
+    expect(extractCrossReferences(text, 'ROOMS')).toEqual([
+      { reference: 'ROOMS-12', sequenceId: '12' },
+    ]);
+    expect(applyCrossReferenceReplacements(text, 'ROOMS', new Map([['ROOMS-12', 'X-1']]))).toBe(
+      `[X-1](${branch}) and <${search}> then X-1`,
+    );
+  });
+
+  it('preserves mixed-case URL schemes and nested parentheses without skipping nearby mentions', () => {
+    const url = 'HtTpS://example.org/?filter=(status(open),issue(ROOMS-12))#ROOMS-13';
+    const text = `[ROOMS-11](${url})[ROOMS-12](https://example.org)`;
+    expect(extractCrossReferences(text, 'ROOMS')).toEqual([
+      { reference: 'ROOMS-11', sequenceId: '11' },
+      { reference: 'ROOMS-12', sequenceId: '12' },
+    ]);
+    const replacements = new Map([['ROOMS-12', 'X-1']]);
+    expect(applyCrossReferenceReplacements(text, 'ROOMS', replacements)).toBe(
+      `[ROOMS-11](${url})[X-1](https://example.org)`,
+    );
+  });
+
   it('finds nothing in text with no mention', () => {
     expect(extractCrossReferences('no references here', 'ROOMS')).toEqual([]);
   });

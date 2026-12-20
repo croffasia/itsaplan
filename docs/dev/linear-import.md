@@ -109,8 +109,8 @@ limit never fails the job by itself.
 - The description gets, in order: Linear's text, a `## Links` list of the link attachments
   that are not uploads, `Parent in Linear: <identifier>` when the parent is outside the job's
   team and project filter, and `Imported from Linear: <identifier>` last.
-- An issue key directly after a `/` is not matched (`cross-reference.ts`), so a URL path is
-  never rewritten.
+- Rewrite skips HTTP and HTTPS addresses, including issue keys in branch names, query
+  parameters and fragments. A link's visible text can still refer to an imported issue.
 - Rewrite leaves an issue's mention of itself as written (`rewriteCrossReferences` in
   `import-worker.ts`), which keeps the `Imported from Linear` line intact. A mention of an issue
   another job imported is left as written too, because `import_record` lookups are per job.
@@ -119,13 +119,15 @@ limit never fails the job by itself.
 
 Files uploaded into Linear text live at `https://uploads.linear.app/...` and need the API key.
 `extractLinearUploads` collects them from the description, then the comments, then link
-attachments hosted there, first mention winning; a bare URL followed by sentence punctuation
+attachments hosted there. The first nonempty label names the file, even when a bare URL
+or an empty image label comes first. A bare URL followed by sentence punctuation
 (`.,;:!?`) is read without it. The attachment's source id is `"<issue id> <upload URL>"`, so
 the same file referenced from two issues is attached to both.
 Linear reports no size or type: the type comes from the file name (Bun's MIME table) and
 `sizeBytes` is 0, so the size check is the download's own byte limit: a larger file stops
 downloading there and is skipped (`ResponseTooLargeError` becomes `AttachmentRejectedError`).
-Repeated names on one issue get ` (2)`, ` (3)` before the extension (skipping any name already
+Names are normalized as in the store before checking for duplicates. Repeated names on one
+issue get ` (2)`, ` (3)` before the extension (skipping any name already
 taken, compared case-insensitively), because the store reuses an attachment with the same
 filename on the same issue.
 

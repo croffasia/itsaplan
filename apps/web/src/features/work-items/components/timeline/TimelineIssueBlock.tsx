@@ -1,10 +1,11 @@
 import { useDroppable } from '@dnd-kit/core';
 import { DropLine } from '../shared/DropLine';
+import { draggedIds } from '../../utils/dnd';
 import { SubtaskFoldProvider, useSubtaskFold } from '../../context/useSubtasks';
 
 // An issue's rows on the timeline — its own row plus the subtask and link
 // sub-rows under it — as one drop target: a drop anywhere on the block inserts
-// the dragged issue before this one, so the sub-rows are not a gap the drop falls
+// the dragged issues before this one, so the sub-rows are not a gap the drop falls
 // through.
 export function TimelineIssueBlock({
   issueId,
@@ -17,16 +18,17 @@ export function TimelineIssueBlock({
   // the block stops being a drop target so the pointer falls through to the
   // section header, which refuses the move and explains why.
   disabled: boolean;
-  onDrop: (draggedId: number) => void;
+  onDrop: (issueIds: number[]) => void;
   children: React.ReactNode;
 }) {
   const { setNodeRef, isOver, active } = useDroppable({
     id: `row:${issueId}`,
     disabled,
-    data: { onDrop: (draggedId: number) => draggedId !== issueId && onDrop(draggedId) },
+    data: { onDrop: (ids: number[]) => !ids.includes(issueId) && onDrop(ids) },
   });
-  // Dropping an issue on itself is a no-op: it neither moves nor gets a marker.
-  const self = Number(active?.id) === issueId;
+  // Dropping issues on one of themselves is a no-op: it neither moves nor gets a
+  // marker.
+  const self = draggedIds(active).includes(issueId);
   // The subtask fold belongs to the block rather than to either row: the chevron is
   // on the issue row and the rows it folds are its siblings.
   const fold = useSubtaskFold();

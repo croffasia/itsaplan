@@ -1,0 +1,127 @@
+{
+  "title": "Anzeige",
+  "layouts": {
+    "kanban": "Kanban",
+    "table": "Tabelle",
+    "timeline": "Zeitleiste",
+    "calendar": "Kalender"
+  },
+  "sortFields": {
+    "manual": "Manuell",
+    "title": "Titel",
+    "identifier": "Vorgangsnummer",
+    "status": "Status",
+    "priority": "Priorität",
+    "assignee": "Zugewiesen an",
+    "type": "Typ",
+    "startDate": "Startdatum",
+    "dueDate": "Fälligkeitsdatum",
+    "created": "Erstellt",
+    "updated": "Aktualisiert"
+  },
+  "groupFields": {
+    "none": "Keine Gruppierung",
+    "status": "Status",
+    "statusType": "Statustyp",
+    "assignee": "Zugewiesen an",
+    "delegate": "Delegierter",
+    "source": "Quelle",
+    "priority": "Priorität",
+    "type": "Typ",
+    "initiative": "Initiative",
+    "cycle": "Zyklus",
+    "project": "Projekt"
+  },
+  "properties": {
+    "source": "Quelle",
+    "id": "ID",
+    "status": "Status",
+    "priority": "Priorität",
+    "type": "Typ",
+    "assignee": "Zugewiesen an",
+    "delegate": "Delegierter",
+    "initiative": "Initiative",
+    "cycle": "Zyklus",
+    "labels": "Labels",
+    "estimatePoints": "Story Points",
+    "estimateTime": "Zeitschätzung",
+    "loggedTime": "Erfasste Zeit",
+    "startDate": "Startdatum",
+    "dueDate": "Fälligkeitsdatum",
+    "created": "Erstellt",
+    "updated": "Aktualisiert",
+    "statusAge": "Zeit im Status",
+    "project": "Projekt"
+  },
+  "stateTypes": {
+    "backlog": "Backlog",
+    "unstarted": "Nicht gestartet",
+    "started": "Gestartet",
+    "completed": "Abgeschlossen",
+    "canceled": "Abgebrochen"
+  },
+  "timelineScales": {
+    "week": "Woche",
+    "month": "Monat",
+    "quarter": "Quartal"
+  },
+  "calendarModes": {
+    "month": "Monat",
+    "byDay": "Nach Tag",
+    "byWeek": "Nach Woche"
+  },
+  "subtaskFilters": {
+    "all": "Alle",
+    "open": "Nur offene",
+    "parentStatus": "Gleicher Status wie übergeordneter Vorgang"
+  },
+  "weekStart": {
+    "6": "Samstag",
+    "0": "Sonntag",
+    "1": "Montag"
+  },
+  "dateFields": {
+    "dueDate": "Fälligkeitsdatum",
+    "startDate": "Startdatum"
+  },
+  "rows": {
+    "columns": "Spalten",
+    "grouping": "Gruppierung",
+    "swimlanes": "Swimlanes",
+    "subGrouping": "Untergruppierung",
+    "ordering": "Sortierung",
+    "ascending": "Aufsteigend",
+    "descending": "Absteigend",
+    "emptyColumns": "Leere Spalten",
+    "emptyGroups": "Leere Gruppen",
+    "links": "Links",
+    "separateCards": "Als eigene Karten",
+    "separateRows": "Als eigene Zeilen",
+    "nestedInCard": "In der übergeordneten Karte",
+    "nestedInRow": "In der übergeordneten Zeile",
+    "subtasksCollapsed": "Anfangs eingeklappt",
+    "subtaskFilter": "Anzeigen",
+    "groupsCollapsed": "Gruppen anfangs eingeklappt",
+    "placeBy": "Platzieren nach",
+    "mode": "Modus",
+    "daysShown": "Tage im Bild",
+    "weeksShown": "Wochen im Bild",
+    "splitByDay": "Nach Tagen aufteilen",
+    "weekStartsOn": "Woche beginnt am",
+    "scale": "Skalierung",
+    "dragToReorder": "Zum Sortieren ziehen",
+    "customField": "Benutzerdefiniertes Feld",
+    "viewIcon": "Ansichtssymbol"
+  },
+  "sections": {
+    "board": "Board",
+    "rows": "Zeilen",
+    "show": "Anzeigen",
+    "subtasks": "Unteraufgaben",
+    "cardProperties": "Karteneigenschaften",
+    "columns": "Spalten",
+    "dates": "Daten",
+    "properties": "Eigenschaften"
+  },
+  "layoutCommand": "{layout}-Layout"
+}

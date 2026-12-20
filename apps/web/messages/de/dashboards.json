@@ -1,0 +1,437 @@
+{
+  "noAccess": "Sie haben keinen Zugriff auf Übersichten.",
+  "defaultName": "Übersicht",
+  "newDashboard": "Neue Übersicht",
+  "renameDashboard": "Übersicht umbenennen",
+  "namePlaceholder": "Übersichtsname",
+  "options": "Übersichtsoptionen",
+  "rename": "Umbenennen",
+  "editLayout": "Layout bearbeiten",
+  "discard": "Verwerfen",
+  "saveDashboard": "Übersicht speichern",
+  "saveChanges": "Änderungen speichern",
+  "noWidgets": "Noch keine Widgets. Fügen Sie eines hinzu, um diese Übersicht aufzubauen.",
+  "addWidget": "Widget hinzufügen",
+  "searchWidgets": "Widgets durchsuchen",
+  "clearSearch": "Suche leeren",
+  "noWidgetMatches": "Kein Widget entspricht „{query}“. Versuchen Sie ein anderes Wort oder leeren Sie die Suche.",
+  "addPanel": {
+    "title": "Widgets hinzufügen",
+    "description": "Klicken Sie auf ein Widget, um es oben hinzuzufügen, oder ziehen Sie es an die gewünschte Stelle.",
+    "added": "{count, plural, one {Hinzugefügt} other {# hinzugefügt}}",
+    "status": "{count, plural, =0 {Noch nichts hinzugefügt} one {# Widget hinzugefügt} other {# Widgets hinzugefügt}}",
+    "undo": "Zuletzt hinzugefügtes entfernen",
+    "new": "Neu"
+  },
+  "dragToMove": "Zum Verschieben ziehen",
+  "widgetName": "Widget-Name",
+  "widgetSettings": "Widget-Einstellungen",
+  "widgetOptions": "Widget-Optionen",
+  "duplicateWidget": "Duplizieren",
+  "removeWidget": "Widget entfernen",
+  "lastDays": "Letzte {days} Tage",
+  "rows": "Zeilen",
+  "showRows": "{count} anzeigen",
+  "more": "{count} weitere",
+  "viewAll": "Alle anzeigen",
+  "height": {
+    "label": "Höhe",
+    "fit": "An Inhalt anpassen",
+    "fixed": "Feste Höhe"
+  },
+  "settings": {
+    "project": "Projekt",
+    "period": "Zeitraum",
+    "filter": "Filter",
+    "issues": "Vorgänge",
+    "groupBy": "Gruppieren nach",
+    "forecast": "Prognose",
+    "show": "Anzeigen",
+    "order": "Reihenfolge",
+    "changes": "Änderungen",
+    "status": "Status"
+  },
+  "currentCycle": "Aktueller Zyklus",
+  "noActiveCycle": "Kein aktiver Zyklus.",
+  "cycleEmpty": "Noch keine Vorgänge in diesem Zyklus.",
+  "cyclesOff": "Zyklen sind in diesem Projekt deaktiviert.",
+  "widgetGroups": {
+    "issues": "Vorgänge",
+    "cycles": "Zyklen",
+    "initiatives": "Initiativen",
+    "reports": "Berichte",
+    "agents": "KI-Agenten und Webhooks",
+    "other": "Sonstiges"
+  },
+  "widgets": {
+    "stat": {
+      "label": "Anzahl der Vorgänge",
+      "description": "Anzahl der Vorgänge, die einem Filter entsprechen, zum Beispiel offene Bugs"
+    },
+    "recent_issues": {
+      "label": "Neueste Vorgänge",
+      "description": "Neueste oder zuletzt aktualisierte Vorgänge, die einem Filter entsprechen"
+    },
+    "activity_feed": {
+      "label": "Aktivitätsfeed",
+      "description": "Letzte Änderungen an Vorgängen und wer sie vorgenommen hat"
+    },
+    "pulse": {
+      "label": "Puls",
+      "description": "Heatmap der Projektaktivität nach Stunde, Tag oder Woche"
+    },
+    "throughput": {
+      "label": "Durchsatz",
+      "description": "Erstellte und geschlossene Vorgänge pro Woche"
+    },
+    "burnup": {
+      "label": "Burnup",
+      "description": "Alle und abgeschlossene Vorgänge pro Tag mit voraussichtlichem Enddatum"
+    },
+    "breakdown": {
+      "label": "Aufschlüsselung",
+      "description": "Vorgänge nach Status, Priorität, Typ, Zuständigem oder Delegiertem"
+    },
+    "agent_runs": {
+      "label": "Agentenläufe",
+      "description": "Letzte Läufe und ihr Status, zum Beispiel fehlgeschlagen oder in der Warteschlange"
+    },
+    "agent_health": {
+      "label": "Agentenzustand",
+      "description": "Erfolgsrate und fehlgeschlagene Läufe aller Agenten in einem gewählten Zeitraum"
+    },
+    "webhook_health": {
+      "label": "Webhook-Zustand",
+      "description": "Zustellergebnisse und Endpunkte, die nach mehreren Fehlern in Folge deaktiviert wurden"
+    },
+    "agent_workload": {
+      "label": "Agentenauslastung",
+      "description": "Für jeden Agenten: offene delegierte Vorgänge und erfolgreiche Läufe"
+    },
+    "velocity": {
+      "label": "Velocity",
+      "description": "Geplante und erledigte Vorgänge in den letzten abgeschlossenen Zyklen"
+    },
+    "cycle_people": {
+      "label": "Personen im Zyklus",
+      "description": "Fortschritt im aktuellen Zyklus nach Person oder Label"
+    },
+    "cycle_time": {
+      "label": "Zeit in Spalten",
+      "description": "Wie lange die erledigten Vorgänge des aktuellen Zyklus in jeder Spalte waren"
+    },
+    "people_load": {
+      "label": "Auslastung der Personen",
+      "description": "Was jede Person in den laufenden Zyklen gegenüber ihrem üblichen Umfang hat, oder alle ihre offenen Vorgänge"
+    },
+    "active_cycle": {
+      "label": "Aktiver Zyklus",
+      "description": "Die laufenden Zyklen: Umfang, Erledigtes, Soll-Tempo und Burnup"
+    },
+    "team_velocity": {
+      "label": "Team-Velocity",
+      "description": "Was jedes Team und Projekt pro Zyklus erledigt"
+    },
+    "initiatives": {
+      "label": "Initiativen",
+      "description": "Offene Initiativen nach Zustand, die mit Handlungsbedarf zuerst"
+    },
+    "initiative": {
+      "label": "Initiative",
+      "description": "Eine Initiative: Zustand, Fortschritt, Zieldatum und Burnup"
+    },
+    "text": {
+      "label": "Text",
+      "description": "Eine Notiz, Ziele oder Links in Markdown"
+    },
+    "report_figures": {
+      "label": "Kennzahlen",
+      "description": "Erledigte Vorgänge und Cycle Time im Vergleich zum vorherigen Zeitraum sowie die aktuell offenen, festgefahrenen und überfälligen Vorgänge, mit Zielwerten"
+    },
+    "report_compare": {
+      "label": "Projekte im Vergleich",
+      "description": "Jedes Team und Projekt nebeneinander: erledigt, in Bearbeitung, überfällig, Cycle Time"
+    },
+    "report_flow": {
+      "label": "Kumulativer Fluss",
+      "description": "Vorgänge in jeder Spalte pro Tag, um zu sehen, wo sich Arbeit staut"
+    },
+    "report_cycle_time": {
+      "label": "Cycle Time",
+      "description": "Wie lange Vorgänge vom Start bis zur Erledigung brauchen, mit Median und 85. Perzentil"
+    },
+    "report_stuck": {
+      "label": "Festgefahrene Vorgänge",
+      "description": "Offene Vorgänge, die viel länger als üblich in Bearbeitung sind"
+    },
+    "report_time": {
+      "label": "Erfasste Zeit",
+      "description": "Erfasste Zeit nach Person oder Projekt, Woche für Woche"
+    },
+    "report_table": {
+      "label": "Pivot-Tabelle",
+      "description": "Vorgänge nach zwei Feldern gezählt, zum Beispiel Zuständiger und Status"
+    },
+    "report_forecast": {
+      "label": "Lieferprognose",
+      "description": "Wann die restliche Arbeit voraussichtlich erledigt ist, auf Basis des jüngsten Tempos"
+    },
+    "roadmap": {
+      "label": "Roadmap",
+      "description": "Initiativen auf einer Zeitleiste, mit dem heutigen Tag markiert"
+    }
+  },
+  "breakdown": {
+    "empty": "Noch keine Vorgänge.",
+    "wholeProject": "Ganzes Projekt",
+    "by": {
+      "status": "Status",
+      "priority": "Priorität",
+      "type": "Typ",
+      "assignee": "Zugewiesen an",
+      "delegate": "Delegierter"
+    },
+    "caption": {
+      "status": "Nach Status",
+      "priority": "Nach Priorität",
+      "type": "Nach Typ",
+      "assignee": "Nach Zuständigem",
+      "delegate": "Nach Delegiertem"
+    }
+  },
+  "recentIssues": {
+    "empty": "Keine Vorgänge entsprechen diesem Filter.",
+    "captionCreated": "Neueste zuerst",
+    "captionUpdated": "Zuletzt aktualisiert",
+    "filterCount": "{count, plural, one {# Filter} other {# Filter}}",
+    "sort": {
+      "created": "Neueste",
+      "updated": "Aktualisiert"
+    }
+  },
+  "activityFeed": {
+    "empty": "Keine Aktivität entspricht diesem Filter.",
+    "someone": "Jemand",
+    "filterCount": "{count, plural, one {# Filter} other {# Filter}}",
+    "actions": {
+      "all": "Alle Aktivität",
+      "status": "Statusänderungen",
+      "assignee": "Zuweisungen",
+      "priority": "Priorität",
+      "created": "Erstellt"
+    },
+    "verbs": {
+      "comment": "kommentierte",
+      "created": "erstellte",
+      "title": "änderte den Titel von",
+      "description": "aktualisierte die Beschreibung von",
+      "status": "änderte den Status von",
+      "assignee": "änderte den Zuständigen von",
+      "priority": "änderte die Priorität von",
+      "type": "änderte den Typ von",
+      "start_date": "änderte das Startdatum von",
+      "due_date": "änderte das Fälligkeitsdatum von",
+      "label_add": "ergänzte ein Label bei",
+      "label_remove": "entfernte ein Label von",
+      "field": "aktualisierte ein Feld von",
+      "other": "aktualisierte"
+    }
+  },
+  "pulse": {
+    "caption": {
+      "hour": "Nach Stunde",
+      "day": "Nach Tag",
+      "week": "Nach Woche"
+    },
+    "unit": {
+      "hour": "Stunden",
+      "day": "Tage",
+      "week": "Wochen"
+    },
+    "events": "{count, plural, one {# Ereignis} other {# Ereignisse}}",
+    "eventNoun": "{count, plural, one {Ereignis} other {Ereignisse}}",
+    "active": "{count} aktiv",
+    "less": "Weniger",
+    "more": "Mehr",
+    "scope": {
+      "project": "Ganzes Projekt",
+      "me": "Meine Aktivität"
+    }
+  },
+  "throughput": {
+    "empty": "Keine Aktivität in diesem Zeitraum.",
+    "lastWeeks": "Letzte {weeks} Wochen",
+    "created": "Erstellt",
+    "closed": "Geschlossen"
+  },
+  "burnup": {
+    "empty": "Keine Vorgänge in diesem Zeitraum.",
+    "scope": "Umfang",
+    "started": "Gestartet",
+    "completed": "Abgeschlossen",
+    "projection": "Projektion",
+    "band": "Prognosebereich",
+    "projected": "Voraussichtlich {date}",
+    "range": "{from} – {to}",
+    "forecastShape": {
+      "line": "Prognoselinie",
+      "range": "Prognosebereich"
+    },
+    "noForecast": "Kein Fortschritt in den letzten {weeks, plural, one {# Woche} other {# Wochen}}",
+    "allDone": "Alles erledigt",
+    "velocity": "{rate}/Tag",
+    "growth": "+{rate}/Tag neu",
+    "target": "Ziel {date}",
+    "targetLabel": "Ziel",
+    "today": "Heute",
+    "wholeProject": "Ganzes Projekt",
+    "forecastWeeks": "Rate über {weeks, plural, one {# Woche} other {# Wochen}}",
+    "noForecastYet": "Noch keine Prognose"
+  },
+  "agentRuns": {
+    "empty": "Noch keine Agentenläufe.",
+    "filters": {
+      "all": "Alle Läufe",
+      "failed": "Fehlgeschlagen",
+      "pending": "In Warteschlange",
+      "success": "Erfolgreich"
+    },
+    "status": {
+      "pending": "in Warteschlange",
+      "success": "erfolgreich",
+      "failed": "fehlgeschlagen",
+      "canceled": "abgebrochen"
+    },
+    "trigger": {
+      "mention": "lief bei Erwähnung in",
+      "delegation": "lief bei Delegation von",
+      "field": "lief bei Feld von",
+      "manual": "manuell gestartet",
+      "api": "über die API ausgeführt",
+      "schedule": "lief nach Zeitplan",
+      "status": "lief bei Statusänderung von",
+      "event": "lief bei Ereignis von"
+    }
+  },
+  "agentHealth": {
+    "empty": "Keine Agentenläufe.",
+    "successRate": "Erfolgsrate",
+    "runs": "{count, plural, one {# Lauf} other {# Läufe}}",
+    "failed": "{count} fehlgeschlagen",
+    "queued": "{count} in Warteschlange"
+  },
+  "webhookHealth": {
+    "deliveries": "Zustellungen",
+    "failed": "{count} fehlgeschlagen",
+    "pending": "{count} ausstehend",
+    "allDelivered": "alle zugestellt",
+    "disabled": "{count, plural, one {# deaktivierter Endpunkt} other {# deaktivierte Endpunkte}}"
+  },
+  "agentWorkload": {
+    "empty": "Keine Agenten in diesem Projekt.",
+    "emptySeveral": "Keine Agenten in diesen Projekten.",
+    "agent": "Agent",
+    "delegated": "Delegiert",
+    "runs": "Läufe",
+    "failed": "{count} fehlgeschlagen",
+    "kind": {
+      "external": "Extern",
+      "internal": "Intern"
+    }
+  },
+  "defaultWidgets": {
+    "open": "Offen",
+    "inProgress": "In Bearbeitung",
+    "backlog": "Backlog",
+    "unassigned": "Nicht zugewiesen"
+  },
+  "allProjects": "Alle Projekte",
+  "lockedWidget": "In dieser Edition nicht verfügbar",
+  "unknownWidget": "Dieses Widget ist hier nicht verfügbar.",
+  "mocks": {
+    "figures": {
+      "done": "Erledigt",
+      "cycleTime": "Cycle Time",
+      "inProgress": "In Bearbeitung",
+      "open": "Offen",
+      "stuck": "Festgefahren",
+      "overdue": "Überfällig"
+    },
+    "logged": "Erfasst",
+    "before": "{value} im vorherigen Zeitraum",
+    "change": "{change} gegenüber dem vorherigen Zeitraum",
+    "teamAndProject": "Team und Projekt",
+    "columns": {
+      "todo": "Zu erledigen",
+      "inProgress": "In Bearbeitung",
+      "review": "Review",
+      "done": "Erledigt"
+    },
+    "cycleTimeLine": "Die Hälfte der {done} erledigten Vorgänge dauerte höchstens {p50}, 85 % höchstens {p85}",
+    "p50": "50 %: {days}",
+    "p85": "85 %: {days}",
+    "stuckHeading": "Länger als üblich: {count} von {started} in Bearbeitung",
+    "usuallyLeaves": "85 % verließen {column} innerhalb von {days}",
+    "total": "Gesamt",
+    "forecastSummary": "{open, plural, one {# offener Vorgang} other {# offene Vorgänge}}, in {weeks, plural, one {der letzten Woche} other {den letzten # Wochen}} {pace} pro Woche erledigt",
+    "likely": {
+      "p50": "50 % Wahrscheinlichkeit bis",
+      "p85": "85 % Wahrscheinlichkeit bis",
+      "p95": "95 % Wahrscheinlichkeit bis"
+    }
+  },
+  "loadFailed": "Die Daten konnten nicht geladen werden.",
+  "widgetProject": "Projekt",
+  "initiativesOff": "Initiativen sind in diesem Projekt deaktiviert.",
+  "peopleLoad": {
+    "empty": "Niemandem ist ein Vorgang zugewiesen.",
+    "usualTitle": "Erledigt üblicherweise {usual} pro Zyklus",
+    "source": "Was gezählt wird",
+    "sources": {
+      "cycle": "Laufende Zyklen",
+      "open": "Alle offenen Vorgänge"
+    }
+  },
+  "teamVelocity": {
+    "ofPlan": "Vom Plan",
+    "teamCycles": "Teamzyklen"
+  },
+  "measures": {
+    "label": "Zählung",
+    "issues": "Vorgänge",
+    "points": "Story Points",
+    "minutes": "Geschätzte Zeit"
+  },
+  "initiatives": {
+    "empty": "Keine offenen Initiativen."
+  },
+  "initiative": {
+    "label": "Initiative",
+    "pick": "Wählen Sie in den Widget-Einstellungen eine Initiative.",
+    "pickPlaceholder": "Initiative wählen",
+    "unavailable": "Die Initiative wurde gelöscht, oder Sie können sie nicht sehen.",
+    "target": "Ziel {date}"
+  },
+  "text": {
+    "label": "Text",
+    "empty": "Noch kein Text.",
+    "write": "Zum Schreiben klicken. Markdown funktioniert: **fett**, Listen, Links.",
+    "edit": "Text bearbeiten",
+    "placeholder": "Markdown: **bold**, Listen, Links"
+  },
+  "home": {
+    "emptyTitle": "Noch keine Übersichten",
+    "emptyDescription": "Eine Übersicht zählt hier die Arbeit mehrerer Teams und Projekte zusammen.",
+    "namePlaceholder": "Unternehmen im Überblick",
+    "settings": "Übersichtseinstellungen",
+    "create": "Übersicht erstellen",
+    "created": "Übersicht erstellt",
+    "saved": "Übersicht gespeichert",
+    "delete": "Übersicht löschen",
+    "deleteTitle": "Übersicht löschen?",
+    "deleteText": "„{name}“ wird für alle gelöscht, die sie sehen. Die Projekte bleiben unverändert.",
+    "deleted": "Übersicht gelöscht",
+    "noProjectsTitle": "Keine Projekte zum Anzeigen",
+    "noProjectsDescription": "Du hast in keinem der Projekte Zugriff auf Übersichten."
+  }
+}

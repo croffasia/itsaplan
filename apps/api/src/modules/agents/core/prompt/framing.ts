@@ -17,8 +17,9 @@ export interface RunForPrompt {
   issueId: number | null;
   issueIdentifier: string | null;
   issueTitle: string | null;
-  // The issue's assignee and, on a mention run, the author of the comment behind it:
-  // the name they are called by and the handle they are tagged by.
+  // The issue's assignee and the person who asked: the author of the comment behind a
+  // mention run or the sender of an API task. The name they are called by and the handle
+  // they are tagged by.
   assigneeName: string | null;
   assigneeUsername: string | null;
   requesterName: string | null;
@@ -31,11 +32,15 @@ export interface RunForPrompt {
   // The comment that mentioned the agent, so it can answer in the same thread.
   sourceActivityId: number | null;
   // Set on a mention in a document comment, which has no issue: the document, the text
-  // its thread is about, and the thread's first comment, which the answer goes under.
+  // its thread is about, and the thread's first comment, which the answer goes under. An
+  // event run on no issue may set documentId too: the page the event happened on.
   documentId: number | null;
   documentTitle: string | null;
   documentQuote: string | null;
   threadRootId: string | null;
+  // Set on a mention in an initiative comment, which has no issue.
+  initiativeId: number | null;
+  initiativeTitle: string | null;
 }
 
 // System-instruction block describing how this run was started, so the agent knows
@@ -43,7 +48,9 @@ export interface RunForPrompt {
 // a clarifying question, so the agent acts on reasonable assumptions instead of asking.
 // Kept in the system prompt (not the framed user message) so it outweighs the task
 // text and applies even when a schedule's task prompt is vague.
-export function runModePreamble(run: Pick<RunForPrompt, 'trigger' | 'documentId'>): string {
+export function runModePreamble(
+  run: Pick<RunForPrompt, 'trigger' | 'documentId' | 'issueId' | 'initiativeId'>,
+): string {
   const lines = ['## Run mode'];
   if (run.trigger === 'schedule' || run.trigger === 'manual') {
     lines.push(
@@ -51,8 +58,18 @@ export function runModePreamble(run: Pick<RunForPrompt, 'trigger' | 'documentId'
       'watching it and no one will answer questions. Complete the task with your tools,',
       'making reasonable assumptions; never ask for clarification or wait for input.',
     );
+  } else if (run.trigger === 'api') {
+    lines.push(
+      'This run was sent to you through the API, by a person or a program that reads the',
+      'result later. No one is watching it and no one will answer questions. Complete the',
+      'task with your tools, making reasonable assumptions; never ask for clarification.',
+    );
   } else {
-    const subject = run.documentId != null ? 'a document' : 'an issue';
+    // An extension's schedule also starts on what happens in the project outside an issue.
+    let subject = 'the project';
+    if (run.documentId != null) subject = 'a document';
+    else if (run.initiativeId != null) subject = 'an initiative';
+    else if (run.issueId != null) subject = 'an issue';
     lines.push(
       `You are running autonomously in response to activity on ${subject}. No human is`,
       'waiting to answer you, so do not ask clarifying questions or wait for confirmation;',
@@ -63,10 +80,12 @@ export function runModePreamble(run: Pick<RunForPrompt, 'trigger' | 'documentId'
 }
 
 export function framePrompt(run: RunForPrompt): string {
-  if (run.trigger === 'schedule' || run.trigger === 'manual') {
+  const onNone = run.trigger === 'event' && run.issueId == null;
+  if (run.trigger === 'schedule' || run.trigger === 'manual' || run.trigger === 'api' || onNone) {
     return `Carry out the following task:\n\n${run.prompt}`;
   }
   if (run.documentId != null) return frameDocumentMention(run);
+  if (run.initiativeId != null) return frameInitiativeMention(run);
   if (run.trigger === 'status' || run.trigger === 'event' || run.trigger === 'field') {
     return frameIssueTask(run);
   }
@@ -121,18 +140,21 @@ function assigneeLines(run: RunForPrompt): string[] {
   ];
 }
 
+// A run also starts when someone answers the agent's own comment without tagging it, and
+// telling it it was mentioned would not match what it reads.
+function mentionsAgent(run: RunForPrompt): boolean {
+  return (
+    !!run.agentUsername && parseMentionHandles(run.prompt).includes(run.agentUsername.toLowerCase())
+  );
+}
+
 function frameMention(run: RunForPrompt, titled: string): string {
   // Answering with replyToId set keeps the agent's comment in the thread it was
   // asked in, instead of at the end of the issue.
   const args = run.sourceActivityId
     ? `issueId ${run.issueId}, replyToId ${run.sourceActivityId}`
     : `issueId ${run.issueId}`;
-  // A run also starts when someone answers the agent's own comment without tagging
-  // it, and telling it it was mentioned would not match what it reads.
-  const mentionsAgent =
-    !!run.agentUsername &&
-    parseMentionHandles(run.prompt).includes(run.agentUsername.toLowerCase());
-  const lead = mentionsAgent
+  const lead = mentionsAgent(run)
     ? `You were mentioned in a comment on issue ${titled} of your project.`
     : `Someone answered your comment on issue ${titled} of your project.`;
   const lines = [
@@ -154,6 +176,34 @@ function frameMention(run: RunForPrompt, titled: string): string {
   return lines.join('\n');
 }
 
+function frameInitiativeMention(run: RunForPrompt): string {
+  const titled = `"${run.initiativeTitle?.trim() || 'Untitled'}" (initiativeId ${run.initiativeId})`;
+  const args = run.sourceActivityId
+    ? `initiativeId ${run.initiativeId}, replyToId ${run.sourceActivityId}`
+    : `initiativeId ${run.initiativeId}`;
+  const mentioned = mentionsAgent(run);
+  const lines = [
+    mentioned
+      ? `You were mentioned in a comment on the initiative ${titled}.`
+      : `Someone answered your comment on the initiative ${titled}.`,
+    'Work out what the comment is asking for and do it with your tools, then reply by',
+    `adding one comment to the initiative with the add_initiative_comment tool (${args})`,
+    'with the result or answer. Keep it short. Read the initiative with the get_initiative',
+    'tool when the answer depends on it.',
+    'Do not mention yourself.',
+  ];
+  if (run.threadContext) {
+    lines.push('', 'The comments above it in the thread, oldest first:', '', run.threadContext);
+  }
+  lines.push(
+    '',
+    mentioned ? 'The comment that mentioned you:' : 'The answer to your comment:',
+    '',
+    run.prompt,
+  );
+  return lines.join('\n');
+}
+
 // Only a comment in a document starts a run, never its text: one that tags the agent,
 // or a reply right after the agent's own comment.
 function frameDocumentMention(run: RunForPrompt): string {
@@ -161,11 +211,9 @@ function frameDocumentMention(run: RunForPrompt): string {
   const args = run.threadRootId
     ? `documentId ${run.documentId}, parentId ${run.threadRootId}`
     : `documentId ${run.documentId}`;
-  const mentionsAgent =
-    !!run.agentUsername &&
-    parseMentionHandles(run.prompt).includes(run.agentUsername.toLowerCase());
+  const mentioned = mentionsAgent(run);
   const lines = [
-    mentionsAgent
+    mentioned
       ? `You were mentioned in a comment on the document ${titled} of your project.`
       : `Someone answered your comment on the document ${titled} of your project.`,
     'Work out what the comment is asking for and do it with your tools, then reply by',
@@ -182,58 +230,72 @@ function frameDocumentMention(run: RunForPrompt): string {
   }
   lines.push(
     '',
-    mentionsAgent ? 'The comment that mentioned you:' : 'The answer to your comment:',
+    mentioned ? 'The comment that mentioned you:' : 'The answer to your comment:',
     '',
     run.prompt,
   );
   return lines.join('\n');
 }
 
-// A leading system-instruction block naming the project the agent works in. Grounds
-// every run — the test chat, the issue-triggered runs, and the ones a runner executes
-// — so the agent knows which project its tools act on and how issue keys are formed.
+// A project's description is written by its members, so it is quoted apart from the rules
+// and handed over as background.
+function described(description: string): string[] {
+  const text = description.trim().slice(0, PROJECT_DESCRIPTION_LIMIT).replace(/"{3,}/g, '"');
+  return text ? ['"""', text, '"""'] : [];
+}
+
+// A project's name on one line: a line break in it could open a section of its own.
+const oneLine = (name: string) => name.replace(/\s+/g, ' ').trim();
+
+// The block naming the project the agent works in, for every run held in one project: the
+// chat in a project, the issue-triggered runs and the ones a runner executes.
 export function projectPreamble(project: {
   key: string;
   name: string;
   description: string;
 }): string {
-  const description = project.description.trim().slice(0, PROJECT_DESCRIPTION_LIMIT);
+  const about = described(project.description);
   return [
-    '## Current project',
-    `You are working in the project "${project.name}" (key ${project.key}). All your`,
-    `work-item tools act on this project only, and its issues are addressed by keys`,
-    `like ${project.key}-123.`,
-    ...(description ? ['', description] : []),
+    '## Where you work',
+    `You work in the project "${oneLine(project.name)}", key ${project.key}. Your tools act in ` +
+      'this project.',
+    ...(about.length > 0
+      ? ['Background on the project, from the description its members wrote:', ...about]
+      : []),
     '',
     '',
   ].join('\n');
 }
 
-// The projects an agent works in, for a path with no single one of its own: a chat is
-// held with the agent, not inside a project, so it names every project the agent
-// reaches and the key each is addressed by.
+// The projects an agent works in. An external agent's chat is held with the agent rather than
+// inside a project, so it names every project the agent reaches.
 export function projectsPreamble(
   projects: { key: string; name: string; description: string }[],
 ): string {
-  if (projects.length === 0) {
-    return [
-      '## Projects',
-      'You work in no project yet. Your work-item tools reach nothing until someone',
-      'attaches you to one.',
-      '',
-      '',
-    ].join('\n');
-  }
   if (projects.length === 1) return projectPreamble(projects[0]);
+  const lines =
+    projects.length === 0
+      ? ['You work in no project yet. Your tools reach a project once someone attaches you to one.']
+      : [
+          'You work in these projects. A tool that acts in one project takes its key. Under a ' +
+            'project is the description its members wrote, as background.',
+          ...projects.flatMap((p) => [
+            `- "${oneLine(p.name)}", key ${p.key}`,
+            ...described(p.description),
+          ]),
+        ];
+  return ['## Where you work', ...lines, '', ''].join('\n');
+}
+
+// The block of a chat on the home page. It names no project, so it stays short however many
+// there are: the agent reads them with list_projects (ACROSS_PROJECT_TOOLS).
+export function acrossProjectsPreamble(): string {
   return [
-    '## Projects',
-    'You work in these projects. A work-item tool takes the key of the one to act in,',
-    'and its issues are addressed by keys like KEY-123.',
-    '',
-    ...projects.map((p) => {
-      const description = p.description.trim().slice(0, PROJECT_DESCRIPTION_LIMIT);
-      return `- ${p.key} — "${p.name}"${description ? `: ${description}` : ''}`;
-    }),
+    '## Where you work',
+    "You work across the person's projects, from their home page. list_projects gives the " +
+      'projects and their keys; a tool that acts in one project takes its key. For a question ' +
+      'that spans projects, use list_issues_all_projects, search_issues_all_projects and ' +
+      'list_cycles_all_projects.',
     '',
     '',
   ].join('\n');
@@ -244,15 +306,12 @@ export function projectsPreamble(
 export function chartPreamble(): string {
   return [
     '## Charts',
-    'When the person asks for a chart or a graph, build it with the create_chart tool',
-    'instead of drawing one as text. Put the spec it answers with into your reply as a',
-    'fenced block tagged chart, where the chart belongs in the text:',
-    '',
+    'When the person asks for a chart, call create_chart and put the spec it returns in your ' +
+      'reply as a fenced block tagged chart, at the place the chart belongs. The app draws the ' +
+      'block, so it holds the spec alone:',
     '```chart',
     '{"type":"bar","x":"week","series":[{"key":"created"}],"data":[{"week":"W10","created":8}]}',
     '```',
-    '',
-    'The block holds the spec and nothing else — the app draws it as the chart.',
     '',
     '',
   ].join('\n');
@@ -263,8 +322,8 @@ export function chartPreamble(): string {
 export function attachmentPreamble(): string {
   return [
     '## Attached files',
-    'A [file: "name" (attachment id: …)] marker in the person\'s message means they attached',
-    'that file. Read it with the read_chat_attachment tool.',
+    'A [file: "name" (attachment id: …)] marker in a message is a file the person attached. ' +
+      'Read it with read_chat_attachment.',
     '',
     '',
   ].join('\n');

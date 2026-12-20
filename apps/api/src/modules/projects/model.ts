@@ -6,6 +6,8 @@ import { CustomFieldResponse } from '#modules/custom-fields/model';
 import { IssueTemplateResponse } from '#modules/issue-templates/model';
 import { IssueTypeResponse } from '#modules/issue-types/model';
 import { LabelGroupResponse, LabelResponse } from '#modules/labels/model';
+import { BoardResponse } from '#modules/issues/model';
+import { CycleOptionListResponse } from '#modules/cycles/model';
 import { PermissionMatrixSchema } from '#shared/permissions';
 import { AccessViaSchema } from '#shared/workspace-roles';
 import { pageQueryFields, pageResponse } from '#shared/pagination';
@@ -18,7 +20,6 @@ export const PROJECT_DESCRIPTION_LIMIT = 2000;
 
 const projectKey = t.String({
   pattern: PROJECT_KEY_PATTERN,
-  description: 'Upper-case letters and digits, starting with a letter, up to 10 characters.',
 });
 
 const projectBody = t.Object({
@@ -34,18 +35,12 @@ const projectBody = t.Object({
 export const createProjectBody = t.Composite([
   projectBody,
   t.Object({
-    preset: t.Optional(
-      t.Union(
-        ISSUE_TYPE_PRESET_KEYS.map((k) => t.Literal(k)),
-        { description: `Issue-type preset: ${ISSUE_TYPE_PRESET_KEYS.join(', ')}.` },
-      ),
-    ),
+    preset: t.Optional(t.Union(ISSUE_TYPE_PRESET_KEYS.map((k) => t.Literal(k)))),
     templateId: t.Optional(
       t.Integer({
         description:
-          'A project template open to the team (list_project_templates) to create the ' +
-          'project from. The project then starts with what the template holds, and preset ' +
-          'is not used.',
+          'Template from list_project_templates to ' +
+          'create the project from. preset is then ignored.',
       }),
     ),
   }),
@@ -86,21 +81,21 @@ export const updateProjectPreferencesBody = t.Object(
 
 const projectSearch = t.Optional(
   t.String({
-    description: 'Case-insensitive literal substring of the project key, name, or description.',
+    description: 'Case-insensitive text in the project key, name or description.',
   }),
 );
 const projectSort = t.Optional(
   t.UnionEnum(['key', 'name', 'created', 'activity'], {
     description:
-      'Sort by key (default), name, newest creation, or newest work-item activity/comment. ' +
-      'Activity puts projects without activity last. Ties are ordered by key.',
+      "'created' and 'activity' sort newest first. 'activity' " +
+      'puts projects with no activity last. Ties sort by key.',
   }),
 );
 const projectTeamId = t.Optional(
   t.Numeric({
     minimum: 1,
     multipleOf: 1,
-    description: 'Limit results to projects in this team that you belong to.',
+    description: 'Only projects of this team.',
   }),
 );
 
@@ -109,7 +104,7 @@ export const listProjectsQuery = t.Object({
   sort: projectSort,
   teamId: projectTeamId,
   permissions: t.Optional(
-    t.String({ description: "'true' to include the caller's permission matrix per project." }),
+    t.String({ description: "'true' adds your permission matrix to each project." }),
   ),
 });
 
@@ -144,7 +139,9 @@ export const ProjectResponse = t.Object({
   id: t.Number(),
   teamId: t.Number(),
   teamName: t.String(),
+  teamImage: t.Nullable(t.String()),
   teamRef: t.String({ description: "The team's slug, or its id while it has none." }),
+  workspaceSlug: t.String({ description: "The workspace's slug: web URLs start with it." }),
   key: t.String(),
   ref: t.String({
     description: "'<teamRef>.<key>': how routes containing {projectKey} name this project.",
@@ -153,6 +150,11 @@ export const ProjectResponse = t.Object({
   description: t.String(),
   mcpEnabled: t.Boolean(),
   teamMcpEnabled: t.Boolean(),
+  teamCycles: t.Boolean({
+    description:
+      'Whether its team plans in team cycles: the project plans into those and has none of ' +
+      'its own.',
+  }),
   // The optional sections, toggled in Settings -> General. All on by default; a
   // disabled section is hidden in the web app and its rows are kept.
   initiativesEnabled: t.Boolean(),
@@ -166,6 +168,7 @@ export const ProjectResponse = t.Object({
   pointsEstimateEnabled: t.Boolean(),
   timeEstimateEnabled: t.Boolean(),
   timeLoggingEnabled: t.Boolean(),
+  requireClosedChecklists: t.Boolean(),
   availableFeatures: t.Array(t.UnionEnum([...PROJECT_FEATURES])),
   archivedAt: t.Nullable(
     t.String({ description: 'When the project was archived, or null while it is active.' }),
@@ -211,11 +214,14 @@ const AssigneeCandidateResponse = t.Object({
   restrictedToUserId: t.Nullable(t.String()),
   respondsToMention: t.Nullable(t.Boolean()),
   canReadWorkItems: t.Boolean(),
+  // False for a deactivated account: it holds the issues it had, but is not offered
+  // for new assignments and the API refuses it as a new assignee.
+  canAssign: t.Boolean(),
 });
 
 // The caller's own role in a project (from MemberContext in members/service). The
 // resolved permission matrix is a sibling `permissions` key on the board payload.
-const ViewerResponse = t.Object({
+export const ViewerResponse = t.Object({
   role: t.Union([t.Literal('owner'), t.Literal('member')]),
   // The caller's standing in the team that owns the project, null when they are not
   // a member of it. An owner or manager of the team governs the project's settings
@@ -245,7 +251,45 @@ export const ProjectBoardResponse = t.Object({
   viewer: ViewerResponse,
   // The caller's resolved permission matrix (owners get every flag).
   permissions: PermissionMatrixSchema,
+  sharingEnabled: t.Boolean({
+    description:
+      'Whether this project may have public links. Off, its links are closed and a new one ' +
+      'is refused.',
+  }),
 });
+
+export const projectIdsQuery = t.Object({
+  ids: t.String({ pattern: '^\\d+(,\\d+)*$', description: 'Comma-separated project ids.' }),
+});
+
+// Either list, not both.
+export const projectWorkItemsQuery = t.Object({
+  ids: t.Optional(
+    t.String({
+      pattern: '^\\d+(,\\d+)*$',
+      description: "Comma-separated ids of a board's projects.",
+    }),
+  ),
+  section: t.Optional(
+    t.Literal('dashboards', {
+      description: 'With `ids`: keep the projects whose dashboards the caller reads.',
+    }),
+  ),
+  refs: t.Optional(
+    t.String({
+      minLength: 1,
+      description: 'Comma-separated project refs (`<team>.<KEY>`) of projects opened by address.',
+    }),
+  ),
+});
+
+export const ProjectWorkItemsResponse = t.Array(
+  t.Object({
+    ...ProjectBoardResponse.properties,
+    issues: BoardResponse.properties.issues,
+    plannedCycles: CycleOptionListResponse,
+  }),
+);
 
 // Which optional sections the project shows (ProjectFeatures from the service).
 export const FeaturesResponse = t.Object({
@@ -299,6 +343,10 @@ export const EstimatesResponse = t.Object({
 });
 
 export const updateEstimatesBody = EstimatesResponse;
+
+export const ChecklistSettingsResponse = t.Object({ requireClosedChecklists: t.Boolean() });
+
+export const updateChecklistSettingsBody = ChecklistSettingsResponse;
 
 // The subtask automations (SubtaskAutomationSettings from the service).
 export const SubtaskAutomationResponse = t.Object({

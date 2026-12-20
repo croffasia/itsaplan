@@ -1,0 +1,85 @@
+{
+  "greeting": {
+    "morning": "Guten Morgen, {name}",
+    "afternoon": "Guten Tag, {name}",
+    "evening": "Guten Abend, {name}"
+  },
+  "scope": {
+    "label": "Arbeit anzeigen aus",
+    "selected": "{count} ausgewählt",
+    "search": "Team oder Projekt suchen",
+    "searchWorkspaces": "Workspace, Team oder Projekt suchen",
+    "workspaces": "Workspaces",
+    "teams": "Teams",
+    "projects": "Projekte",
+    "allWorkspaces": "Alle Workspaces",
+    "allTeams": "Alle Teams",
+    "expand": "{name} ausklappen",
+    "collapse": "{name} einklappen",
+    "remove": "{name} entfernen"
+  },
+  "tabs": {
+    "forYou": "Für Sie",
+    "myIssues": "Meine Vorgänge",
+    "invites": "Einladungen",
+    "label": "Ihre Arbeit"
+  },
+  "forYou": {
+    "waiting": "Wartet auf Sie",
+    "today": "Heute fällig",
+    "thisWeek": "Diese Woche fällig",
+    "mentioned": "{who} hat Sie erwähnt",
+    "empty": "Hier wartet nichts auf Sie.",
+    "cycleEnds": "{when, select, today {Zyklus endet heute} tomorrow {Zyklus endet morgen} other {Zyklus endet bald}}"
+  },
+  "myIssues": {
+    "overdue": "Überfällig",
+    "today": "Heute",
+    "thisWeek": "Diese Woche",
+    "later": "Später",
+    "none": "Kein Fälligkeitsdatum",
+    "empty": "Ihnen sind hier keine Vorgänge zugewiesen.",
+    "cycle": "{cycle} · {left}"
+  },
+  "invites": {
+    "invitedBy": "{name} hat Sie als {role} eingeladen",
+    "invitedAs": "Eingeladen als {role}",
+    "expires": "Läuft {when} ab",
+    "accept": "Annehmen",
+    "accepting": "Beitritt…",
+    "decline": "Ablehnen",
+    "declining": "Wird abgelehnt…",
+    "joined": "Sie sind {name} beigetreten",
+    "open": "Öffnen",
+    "all": "Alle Einladungen",
+    "empty": "Sie haben keine Einladungen.",
+    "access": "Ihre Workspaces und Teams"
+  },
+  "inbox": {
+    "title": "Posteingang",
+    "open": "Posteingang öffnen",
+    "empty": "Keine ungelesenen Benachrichtigungen."
+  },
+  "discussions": {
+    "open": "Diskussionen öffnen"
+  },
+  "ask": {
+    "agent": "Agent",
+    "placeholder": "Einen Agenten zu einem Projekt oder Team fragen…",
+    "send": "Senden",
+    "searchAgents": "Agenten suchen",
+    "newAgent": "Neuer Agent",
+    "noAgents": "Ihre Projekte haben noch keine Agenten.",
+    "noAgentsMember": "Ihre Projekte haben noch keine Agenten. Bitten Sie den Inhaber oder einen Manager Ihres Teams, einen hinzuzufügen.",
+    "suggestions": {
+      "changed": "Was hat sich seit gestern geändert?",
+      "weekly": "Entwirf mein Wochen-Update",
+      "overdue": "Was ist überfällig?"
+    }
+  },
+  "due": {
+    "today": "Heute",
+    "overdueSince": "Überfällig seit {date}"
+  },
+  "showMore": "{count} weitere anzeigen"
+}

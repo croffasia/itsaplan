@@ -1,32 +1,28 @@
-import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
 
 // What a model call costs, in USD, from the token counts its span reports.
 //
 // A workspace may set its own price for a model (OwnPrices), which wins over the table.
-// The table is the one @mastra/observability bundles for its own cost metrics
-// (`dist/metrics/pricing-data.json`, the models.dev catalog: prices per million tokens by
-// provider and model). Those metrics need an analytics store its Postgres adapter does not
-// implement, so the spans reach us carrying raw token counts and the price is applied here
-// instead. The provider ids are the same registry our AI_PROVIDERS list comes from, so a
-// credential's integration key matches the table directly.
-//
-// The file is not in the package's exports map, so a release that moves it leaves the
-// table empty rather than failing the request: an unpriced call reports no cost, and
-// the dashboard shows its tokens without one.
+// The table is model-prices.json beside this file, the models.dev catalog's prices by
+// provider and model, merged in by scripts/update-model-prices.ts. Mastra's own cost
+// metrics need an analytics store its Postgres adapter does not implement, so the spans
+// reach us carrying raw token counts and the price is applied here instead. The provider
+// ids are the models.dev registry our AI_PROVIDERS list comes from, so a credential's
+// integration key matches the table directly.
 
-// A model's prices in the models.dev shape, USD per million tokens. `tiers` holds the
-// prices of long inputs, each from `tier.size` input tokens of one call.
-interface Cost {
-  input?: unknown;
-  output?: unknown;
-  cache_read?: unknown;
-  cache_write?: unknown;
-  tiers?: (Cost & { tier?: { type?: string; size?: unknown } })[];
+// A model's prices in the table, USD per million tokens. `tiers` holds the prices of long
+// inputs, each from `tier.size` input tokens of one call.
+export interface TableCost {
+  input: number;
+  output: number;
+  cache_read?: number;
+  cache_write?: number;
+  tiers?: (TableCost & { tier: { type: 'context'; size: number } })[];
 }
 
-type PricingData = Record<string, { models: Record<string, { cost: Cost }> }>;
+export type PriceTable = Record<string, Record<string, TableCost>>;
+
+export const priceTableFile = new URL('./model-prices.json', import.meta.url);
 
 // The token counts of one model call, as the span's `usage` attribute reports them.
 // inputTokens is the whole input, cached tokens included, so the tokens billed at the
@@ -68,14 +64,11 @@ interface Table {
   byKey: Map<string, Priced>;
   // In provider, then model order, for a reader paging through them.
   listed: BuiltInPrice[];
+  // Every input size a long-input price starts from, smallest first.
+  longInputSizes: readonly number[];
 }
 
 let table: Table | null = null;
-
-function pricingPath(): string {
-  const packageJson = createRequire(import.meta.url).resolve('@mastra/observability/package.json');
-  return path.join(path.dirname(packageJson), 'dist', 'metrics', 'pricing-data.json');
-}
 
 export function priceKey(provider: string, model: string): string {
   return `${provider.trim().toLowerCase()}::${model.trim().toLowerCase()}`;
@@ -83,50 +76,46 @@ export function priceKey(provider: string, model: string): string {
 
 // A price of zero is left out, as Mastra's own cost metrics leave it out: it marks a
 // free endpoint or a flat-fee plan, not a per-token rate.
-function rate(value: unknown): number | null {
-  return typeof value === 'number' && value > 0 ? value : null;
+function rate(value: number | undefined): number | null {
+  return value !== undefined && value > 0 ? value : null;
 }
 
-function priceOf(cost: Cost): ModelPrice | null {
+function priceOf(cost: TableCost): ModelPrice | null {
   const input = rate(cost.input);
   const output = rate(cost.output);
   if (input == null || output == null) return null;
   return { input, output, cacheRead: rate(cost.cache_read), cacheWrite: rate(cost.cache_write) };
 }
 
-function pricedOf(cost: Cost): Priced | null {
+function pricedOf(cost: TableCost): Priced | null {
   const base = priceOf(cost);
   if (!base) return null;
   const long = (cost.tiers ?? []).flatMap((tier) => {
-    const size = tier.tier?.size;
     const price = priceOf(tier);
-    return (tier.tier?.type ?? 'context') === 'context' && typeof size === 'number' && price
-      ? [{ fromInput: size, price }]
-      : [];
+    return price ? [{ fromInput: tier.tier.size, price }] : [];
   });
   return { base, long: long.sort((a, b) => b.fromInput - a.fromInput) };
 }
 
 function load(): Table {
-  const loaded: Table = { byKey: new Map(), listed: [] };
-  try {
-    const data = JSON.parse(readFileSync(pricingPath(), 'utf-8')) as PricingData;
-    for (const [provider, { models }] of Object.entries(data)) {
-      for (const [model, { cost }] of Object.entries(models)) {
-        const priced = pricedOf(cost);
-        if (!priced) continue;
-        // Keyed with dots as dashes, the spelling modelVariants looks up for either one.
-        const key = priceKey(provider, model.replace(/\./g, '-'));
-        if (!loaded.byKey.has(key)) loaded.byKey.set(key, priced);
-        loaded.listed.push({ provider, model, price: priced.base });
-      }
+  const data = JSON.parse(readFileSync(priceTableFile, 'utf-8')) as PriceTable;
+  const loaded: Table = { byKey: new Map(), listed: [], longInputSizes: [] };
+  const sizes = new Set<number>();
+  for (const [provider, models] of Object.entries(data)) {
+    for (const [model, cost] of Object.entries(models)) {
+      const priced = pricedOf(cost);
+      if (!priced) continue;
+      // Keyed with dots as dashes, the spelling modelVariants looks up for either one.
+      const key = priceKey(provider, model.replace(/\./g, '-'));
+      if (!loaded.byKey.has(key)) loaded.byKey.set(key, priced);
+      loaded.listed.push({ provider, model, price: priced.base });
+      for (const band of priced.long) sizes.add(band.fromInput);
     }
-  } catch (error) {
-    console.error('[agent-analytics] model prices unavailable:', error);
   }
   loaded.listed.sort(
     (a, b) => a.provider.localeCompare(b.provider) || a.model.localeCompare(b.model),
   );
+  loaded.longInputSizes = [...sizes].sort((a, b) => a - b);
   return loaded;
 }
 
@@ -184,13 +173,19 @@ export function listBuiltInPrices(
   return { items: rows.slice(window.offset, window.offset + window.limit), total: rows.length };
 }
 
+// Every input size from which some model of the table bills a call at a long-input price,
+// smallest first. Calls summed only with calls that pass the same sizes share a price
+// under any model: the dashboard sums them that way (analytics.ts, modelCalls).
+export function longInputSizes(): readonly number[] {
+  return prices().longInputSizes;
+}
+
 // What model calls cost, or null when neither the workspace's own prices nor the table
 // price such a model. `usage` is the sum of `calls` calls; a long-input price is chosen by
-// the input of one call, so a sum is priced as its average call. An own price has no
-// long-input prices. Cached reads and writes are billed at their own rates where the model
-// has them, and at the plain input rate where it does not.
-// Calls of very different sizes in one sum share a price; pricing each call would need
-// one row per call.
+// the input of one call, so a sum is priced as its average call. That is exact for a sum
+// of calls that pass the same longInputSizes, as the average then does too. An own price
+// has no long-input prices. Cached reads and writes are billed at their own rates where
+// the model has them, and at the plain input rate where it does not.
 export function estimateCost(
   provider: string,
   model: string,

@@ -30,17 +30,27 @@ and never do arithmetic on it, so gaps in the numbers are harmless.
 
 | Scope                        | Watched by                    | Moves when                                                        |
 | ---------------------------- | ----------------------------- | ----------------------------------------------------------------- |
-| `board:<projectId>`          | the work items board          | any issue, label, relation, initiative or cycle in the project changes |
-| `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, attachments or field values change |
+| `board:<projectId>`          | the work items board          | any issue, label, relation, checklist, worklog or cycle in the project changes, or an initiative that holds its issues |
+| `documents:<projectId>`      | the Docs pages                | a page of the project, its comments or files change               |
+| `issue:<issueId>`            | the issue screen              | the issue, its comments, checklists, worklogs, attachments or field values change |
 | `initiative:<initiativeId>`  | the initiative screen         | the initiative or any issue inside it changes                     |
+| `agentRuns:<projectId>`      | the header's count of running runs | any agent run of the project is written, or the steps of such a run are recorded |
+| `runnerQueue:1`              | the run list, the issue's run panel, the agent's run history, the trace views, the header's count while a run works, a delegate's avatar on a board | a run of a project the user's run list covers is written or its steps are recorded, a lease runs out, or a runner goes online or offline |
 | `inbox:<projectId>:<userId>` | the inbox                     | that user gets a notification, reads one, or deletes one          |
-| `inbox:all`                  | the app icon badge            | any `inbox:<projectId>:<userId>` of a project the user can read moves, or such a project is gained or lost |
+| `inbox:all`                  | the app icon badge, desktop notifications, the home page, the inbox of all projects | any `inbox:<projectId>:<userId>` of a project the user can read moves, or such a project is gained or lost |
+| `joinRequests:1`             | the start screen of an account in no team | one of the user's requests to join a workspace is filed, answered or deleted |
 
 Comments deliberately do not move the board: the board does not show them, so refetching it
 would be wasted work.
 
+`agentRuns:12` reads the row `runner-queue:12`. `runnerQueue:1` belongs to the session user and has
+no row of its own: the API combines the `runner-queue:` rows of the projects the user's run list
+covers with the leases and runners that change by time alone. A run write does not move the issue
+scope, so the issue's run panel watches `runnerQueue:1` as well.
+
 The inbox is the one scope that belongs to a person rather than an entity. Clients ask for
 `inbox:12` and the API fills in the session user, so one person can never watch another's inbox.
+`joinRequests:1` reads the session user's row `join-requests:<userId>` the same way.
 
 `inbox:all` has no row of its own. The API reads the session user's inbox row of every project
 they can read and answers with the list of `<projectId>=<rev>` pairs, so the badge watches one
@@ -74,8 +84,10 @@ useLiveRefresh({
 That is the whole integration. No screen runs its own timer: `SyncProvider` collects the scopes
 of everything currently mounted, asks for them in one request, and invalidates the targets of
 the scopes that moved. The API takes at most 20 scopes per request; `getRevs` splits a longer
-list into requests of 20 and merges the answers. The poll stops while the tab sits in the
-background, and while nothing is registered.
+list into requests of 20 and merges the answers. The poll stops while nothing is registered.
+While the tab sits in the background it covers only the scopes of watchers that pass
+`background: true`, and stops when there are none. Desktop notifications pass it while they
+are on, so a hidden tab still reads the inbox marker while its other screens stay paused.
 
 ## Reading the counters
 
@@ -120,11 +132,17 @@ A new kind of scope touches two more places: the entry in `scopeKind` in
 watcher must be allowed to read, and the mirror in `apps/web/src/utils/revScopes.ts`.
 `packages/db/AGENTS.md` keeps the same recipe next to the schema.
 
+An extension adds kinds of its own with `setScopeKinds` (`apps/api/src/modules/sync/service.ts`):
+each names its key in `revision` and the resource its watchers must be allowed to read, as the
+core's do, and its migration's triggers move the rows with `bump_rev` and the project id. Its
+screens name the scope themselves; `revScopes.ts` holds the core's only.
+
 ## Four rules before you touch the triggers
 
 **Take the scopes in one order everywhere: board, then issue, then initiative.** Opposite orders
 deadlock. Two counters of the same kind — the initiatives an issue moved between — go in id
-order, for the same reason.
+order, for the same reason. Inbox counters stand outside that order. Several of them go project
+inboxes first, then workspace inboxes, each by id, then by user.
 
 **`revision.project_id` has no foreign key on purpose.** Deleting a project cascades into its
 issues, and each of those deletes inserts a counter row for a project on its way out — a foreign
@@ -136,7 +154,12 @@ issue and can no longer resolve a project; the issue's own delete already moved 
 and dropped `issue:<id>`.
 
 **Bulk writes bump a counter many times, and that is fine.** Nobody reads the value, only the
-change.
+change. Two triggers run once per statement:
+
+- `document_comment` updates: every save of a page moves the anchors of its comments in one
+  statement, many times a minute while someone types.
+- `notification` writes: one statement tells, reads or deletes for several people. The trigger
+  takes each inbox counter once, in the order above, so two such statements never deadlock.
 
 ## Why it works this way
 

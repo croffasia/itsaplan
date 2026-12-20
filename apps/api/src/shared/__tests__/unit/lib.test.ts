@@ -1,5 +1,30 @@
 import { describe, it, expect } from 'bun:test';
-import { HttpError, iso, num, pgErrorCode, rethrowDuplicate } from '../../lib';
+import { HttpError, iso, num, pgErrorCode, rethrowDuplicate, storable } from '../../lib';
+
+describe('storable', () => {
+  it('replaces every NUL in strings and keys at any depth, and leaves the rest as it is', () => {
+    const value: unknown = {
+      type: 'TOOL_CALL_RESULT',
+      content: 'a\u0000b\u0000',
+      nested: [{ 'k\u0000': ['\u0000'] }, 7, true, null],
+    };
+    expect(storable(value)).toEqual({
+      type: 'TOOL_CALL_RESULT',
+      content: 'a\uFFFDb\uFFFD',
+      nested: [{ 'k\uFFFD': ['\uFFFD'] }, 7, true, null],
+    });
+    expect(storable('clean')).toBe('clean');
+    expect(storable(undefined)).toBeUndefined();
+  });
+
+  it('replaces half of a surrogate pair, and keeps a whole pair', () => {
+    const value: unknown = { text: 'a\ud800b\udc00', ['k\ud83d']: '😀' };
+    expect(storable(value)).toEqual({
+      text: 'a\uFFFDb\uFFFD',
+      'k\uFFFD': '😀',
+    });
+  });
+});
 
 describe('HttpError', () => {
   it('carries a status and message and is an Error', () => {

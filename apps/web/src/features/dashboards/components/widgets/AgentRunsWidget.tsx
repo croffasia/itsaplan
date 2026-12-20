@@ -2,11 +2,15 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { formatDateTime } from '@/utils/dates';
 import { issuePath } from '@/utils/paths';
-import type { AgentRunFeedItem } from '@/lib/api/endpoints/analytics';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
+import type { AgentRunFeedItem, AnalyticsSource } from '@/lib/api/endpoints/analytics';
+import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
+import { projectOfIssue } from '@/utils/mergedProjects';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgentRunsQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 // The run statuses the feed can be narrowed to. Their labels are messages under
 // `dashboards.agentRuns.filters`.
@@ -23,20 +27,23 @@ function statusVariant(status: AgentRunFeedItem['status']) {
   }
 }
 
-// Project-wide feed of AI agent runs, newest first, optionally narrowed to one
+// The feed of AI agent runs, newest first, optionally narrowed to one
 // status. Issue-triggered rows link to the issue; scheduled rows show their
 // trigger. A failed run shows its error.
 export default function AgentRunsWidget({
-  projectKey,
+  source,
+  project,
   config,
 }: {
-  projectKey: string;
+  source: AnalyticsSource;
+  project: ProjectDetail;
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards.agentRuns');
+  const ws = useWorkspaceSlug();
   const status = config.runStatus ?? null;
   const limit = config.limit ?? 20;
-  const { data, isLoading } = useAgentRunsQuery(projectKey, { status, limit });
+  const { data, isLoading } = useAgentRunsQuery(source, { status, limit });
   const items = data ?? [];
 
   const caption = t(`filters.${STATUS_FILTER.find((o) => o === (status ?? 'all')) ?? 'all'}`);
@@ -52,38 +59,41 @@ export default function AgentRunsWidget({
       );
     }
     if (items.length === 0) {
-      return <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+      return <WidgetEmpty>{t('empty')}</WidgetEmpty>;
     }
     return (
       <ul className="space-y-2">
-        {items.map((r) => (
-          <li key={r.id} className="flex items-start gap-2 text-sm">
-            <Badge variant={statusVariant(r.status)} className="mt-0.5 shrink-0">
-              {t(`status.${r.status}`)}
-            </Badge>
-            <div className="min-w-0 flex-1">
-              <span className="text-foreground/80">{r.agentName}</span>{' '}
-              <span className="text-muted-foreground">{t(`trigger.${r.trigger}`)}</span>{' '}
-              {r.issueId != null && r.issueSequence != null && (
-                <Link href={issuePath(projectKey, r.issueSequence)} className="hover:underline">
-                  {projectKey}-{r.issueSequence}
-                </Link>
-              )}
-              <span className="ml-1 text-xs text-muted-foreground/70">
-                {formatDateTime(r.createdAt)}
-              </span>
-              {r.status === 'failed' && r.lastError && (
-                <p className="mt-0.5 truncate text-xs text-destructive">{r.lastError}</p>
-              )}
-            </div>
-          </li>
-        ))}
+        {items.map((r) => {
+          const own = projectOfIssue(project, r.projectId).project;
+          return (
+            <li key={r.id} className="flex items-start gap-2 text-sm">
+              <Badge variant={statusVariant(r.status)} className="mt-0.5 shrink-0">
+                {t(`status.${r.status}`)}
+              </Badge>
+              <div className="min-w-0 flex-1">
+                <span className="text-foreground/80">{r.agentName}</span>{' '}
+                <span className="text-muted-foreground">{t(`trigger.${r.trigger}`)}</span>{' '}
+                {r.issueId != null && r.issueSequence != null && (
+                  <Link href={issuePath(ws, own.ref, r.issueSequence)} className="hover:underline">
+                    {own.key}-{r.issueSequence}
+                  </Link>
+                )}
+                <span className="ml-1 text-xs text-subtle-foreground">
+                  {formatDateTime(r.createdAt)}
+                </span>
+                {r.status === 'failed' && r.lastError && (
+                  <p className="mt-0.5 truncate text-xs text-destructive">{r.lastError}</p>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex h-full flex-col gap-3">
       <p className="text-xs text-muted-foreground">{caption}</p>
       {feed()}
     </div>

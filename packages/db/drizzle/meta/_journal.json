@@ -1223,8 +1223,582 @@
     {
       "idx": 174,
       "version": "7",
-      "when": 1793803637472,
-      "tag": "0174_github_app_connections",
+      "when": 1793804244937,
+      "tag": "0174_agent_schedules_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1793861642060,
+      "tag": "0175_document_share",
+      "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1793880321208,
+      "tag": "0176_sharing_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1794345923633,
+      "tag": "0177_import_record_more_entities",
+      "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1794352831398,
+      "tag": "0178_import_job_source_project",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1794515379813,
+      "tag": "0179_onboarding_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1794580755038,
+      "tag": "0180_seed_job_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1794631138557,
+      "tag": "0181_web_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1794842060664,
+      "tag": "0182_comment_reactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1794844437414,
+      "tag": "0183_reaction_notification",
+      "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1794854169132,
+      "tag": "0184_color_themes",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1794957343836,
+      "tag": "0185_agent_run_api_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1794959471732,
+      "tag": "0186_agent_run_requested_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1795171029572,
+      "tag": "0187_agent_run_initiator",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1795178353207,
+      "tag": "0188_agent_run_chain",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1795218249580,
+      "tag": "0189_document_members",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1795261942527,
+      "tag": "0190_initiative_favorite",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1795265438428,
+      "tag": "0191_agent_run_received",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1795275753838,
+      "tag": "0192_agent_run_canceled_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1795290272195,
+      "tag": "0193_slack_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1795294773792,
+      "tag": "0194_slack_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1795358766329,
+      "tag": "0195_document_pin",
+      "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1795439535540,
+      "tag": "0196_showcase_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1795454110776,
+      "tag": "0197_git_issue_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1795471492288,
+      "tag": "0198_document_comment_resolver",
+      "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1795518714687,
+      "tag": "0199_agent_runs_view",
+      "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1795533997047,
+      "tag": "0200_notification_defaults",
+      "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1795629249662,
+      "tag": "0201_document_pin_position",
+      "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1795653161645,
+      "tag": "0202_activity_actor_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1795655621670,
+      "tag": "0203_git_comment_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1795657317677,
+      "tag": "0204_attachment_source_url",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1795660848077,
+      "tag": "0205_git_account_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1795721316920,
+      "tag": "0206_actor_source_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1795940874963,
+      "tag": "0207_document_collaboration_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1795945190096,
+      "tag": "0208_discord_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 209,
+      "version": "7",
+      "when": 1795984626722,
+      "tag": "0209_project_require_closed_checklists",
+      "breakpoints": true
+    },
+    {
+      "idx": 210,
+      "version": "7",
+      "when": 1795996097312,
+      "tag": "0210_board_rev_on_checklists",
+      "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1796024578006,
+      "tag": "0211_issue_created_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1796059743729,
+      "tag": "0212_multi_member_field",
+      "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1796085969910,
+      "tag": "0213_agent_run_thread",
+      "breakpoints": true
+    },
+    {
+      "idx": 214,
+      "version": "7",
+      "when": 1796295620046,
+      "tag": "0214_issue_search_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1796307271338,
+      "tag": "0215_issue_search_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1796326659748,
+      "tag": "0216_action_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 217,
+      "version": "7",
+      "when": 1796390401490,
+      "tag": "0217_workspace_inherited",
+      "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1796416795894,
+      "tag": "0218_board_rev_on_worklogs",
+      "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1796473145006,
+      "tag": "0219_issue_history_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1796640191503,
+      "tag": "0220_widget_query_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1796647935876,
+      "tag": "0221_git_connection_workspace",
+      "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1796740578083,
+      "tag": "0222_team_slug_home",
+      "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1796741380851,
+      "tag": "0223_start_page_home",
+      "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1796860628221,
+      "tag": "0224_boards",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1796926313404,
+      "tag": "0225_workspace_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796973245835,
+      "tag": "0226_issue_favorite",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1797005312968,
+      "tag": "0227_document_move_rev",
+      "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1797005313894,
+      "tag": "0228_inbox_move_rev",
+      "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1797005314769,
+      "tag": "0229_document_access_from_parent",
+      "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1797005315686,
+      "tag": "0230_document_comments_sort",
+      "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1797040000000,
+      "tag": "0231_user_time_format",
+      "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1797047182094,
+      "tag": "0232_global_initiatives",
+      "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1797090655009,
+      "tag": "0233_initiative_lead_team",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1797090701731,
+      "tag": "0234_drop_initiative_project",
+      "breakpoints": true
+    },
+    {
+      "idx": 235,
+      "version": "7",
+      "when": 1797158344934,
+      "tag": "0235_team_cycles",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1797162803433,
+      "tag": "0236_cycle_rollover",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1797205972183,
+      "tag": "0237_document_cover",
+      "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1797210567275,
+      "tag": "0238_document_spaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1797211265321,
+      "tag": "0239_document_space_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1797351382579,
+      "tag": "0240_start_page_sections",
+      "breakpoints": true
+    },
+    {
+      "idx": 241,
+      "version": "7",
+      "when": 1797356805672,
+      "tag": "0241_entity_avatars",
+      "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1797371689887,
+      "tag": "0242_favorites",
+      "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1797371725314,
+      "tag": "0243_drop_old_favorites",
+      "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1797375274097,
+      "tag": "0244_favorite_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1797411152227,
+      "tag": "0245_import_job_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1797426741940,
+      "tag": "0246_previous_slug",
+      "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1797449507743,
+      "tag": "0247_workspace_join_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797459091377,
+      "tag": "0248_join_request_responders",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797465078215,
+      "tag": "0249_inbox_marker_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1797467117598,
+      "tag": "0250_account_ready_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1797520206967,
+      "tag": "0251_home_dashboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1797591504802,
+      "tag": "0252_agent_traces",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1797607985481,
+      "tag": "0253_external_agent_traces",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1797619828997,
+      "tag": "0254_agent_trace_requester",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1797723272733,
+      "tag": "0255_discussions",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1797730688741,
+      "tag": "0256_github_app_connections",
       "breakpoints": true
     }
   ]

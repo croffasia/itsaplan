@@ -41,22 +41,32 @@ const comment: DocumentComment = {
   to: 6,
   orphaned: false,
   resolvedAt: null,
+  resolvedByName: null,
   createdAt: '2026-09-01T00:00:00.000Z',
   updatedAt: '2026-09-01T00:00:00.000Z',
+  reactions: [],
 };
 
 const projectDocument: ProjectDocument = {
   id: 42,
+  workspaceId: 1,
+  teamId: null,
   projectId: 7,
   parentId: null,
   title: 'Runbook',
   content: 'Hello world',
   contentJson,
   icon: null,
+  cover: null,
+  coverPosition: 50,
   metadata: {},
   fullWidth: false,
   isPrivate: false,
+  visibility: 'public',
+  memberIds: [],
   isLocked: false,
+  isPinned: false,
+  pinPosition: null,
   isFavorite: false,
   archivedAt: null,
   position: 0,
@@ -66,6 +76,12 @@ const projectDocument: ProjectDocument = {
   updatedByUserId: 'user-2',
   createdAt: '2026-09-01T00:00:00.000Z',
   updatedAt: '2026-09-01T00:00:00.000Z',
+  shareToken: null,
+  shareExpiresAt: null,
+  shareIncludeChildren: false,
+  shareIncludeIssues: false,
+  hasSubpages: false,
+  accessFromParent: false,
 };
 
 let dom: JSDOM;
@@ -83,7 +99,7 @@ let opened: number;
 function Probe({ editable }: { editable: boolean }) {
   const collaboration = hooks.useDocumentCollaboration({
     editor,
-    projectKey: 'SEKTA',
+    spaceKey: 'SEKTA',
     document: projectDocument,
     userId: 'user-1',
     enabled: editable,
@@ -198,6 +214,21 @@ describe('useDocumentCommentMarks', () => {
 
     assert.equal(marks().length, 1);
     assert.equal(marks()[0].textContent, 'Hello');
+  });
+
+  it('highlights the active thread and keeps it when the marks are drawn again', async () => {
+    await open(false);
+    hooks.highlightCommentMark(editor, comment.id);
+    assert.equal(editor.view.dom.querySelectorAll('.document-comment-mark-active').length, 1);
+
+    await act(async () => {
+      await queryClient.invalidateQueries();
+    });
+    assert.equal(editor.view.dom.querySelectorAll('.document-comment-mark-active').length, 1);
+
+    hooks.highlightCommentMark(editor, null);
+    assert.equal(editor.view.dom.querySelectorAll('.document-comment-mark-active').length, 0);
+    assert.equal(marks().length, 1);
   });
 
   it('marks the threads for a reader, and opens the comments from a mark', async () => {

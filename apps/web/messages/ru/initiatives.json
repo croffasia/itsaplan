@@ -1,46 +1,74 @@
 {
   "title": "Инициативы",
   "newInitiative": "Новая инициатива",
+  "workspaceSubtitle": "Инициативы, которые вам видны в {workspace}",
+  "projectSubtitle": "Инициативы проекта {project}",
   "notFound": "Инициатива не найдена.",
   "options": "Действия с инициативой",
+  "addFavorite": "Добавить в избранное",
+  "removeFavorite": "Убрать из избранного",
   "showDescription": "Показать описание",
   "noDescription": "Описания нет.",
   "noOwner": "Без владельца",
+  "noLabels": "Без меток",
   "startDate": "Дата начала",
   "targetDate": "Целевая дата",
-  "progress": "Прогресс",
   "activity": "Активность",
   "noActivity": "Активности пока нет.",
-  "noIssuesLinked": "Задачи пока не привязаны.",
-  "inProgress": "В работе",
   "emptyTitle": "Инициатив пока нет",
   "emptyDescription": "Инициатива объединяет связанные задачи под одной целью.",
-  "emptyTabDescription": "Инициативы переходят между вкладками вместе со сменой статуса.",
-  "emptyTab": {
-    "active": "Активных инициатив нет",
-    "planned": "Запланированных инициатив нет",
-    "proposed": "Предложенных инициатив нет",
-    "completed": "Завершённых инициатив нет"
+  "emptyFilteredTitle": "Нет подходящих инициатив",
+  "emptyFilteredDescription": "Измените фильтры или сбросьте их.",
+  "showMore": "Показать ещё",
+  "global": {
+    "chip": "Глобальная",
+    "tooltipTitle": "Глобальная инициатива",
+    "tooltipProjects": "Содержит задачи из {projects}.",
+    "tooltipNoProjects": "Задач пока нет."
   },
-  "tabs": {
-    "active": "Активные",
-    "planned": "Запланированные",
-    "proposed": "Предложенные",
-    "completed": "Завершённые",
-    "all": "Все инициативы"
+  "dates": {
+    "from": "С {date}",
+    "target": "Целевая дата",
+    "start": "Дата начала",
+    "late": "{days, plural, one {опоздание на # день} few {опоздание на # дня} many {опоздание на # дней} other {опоздание на # дня}}"
+  },
+  "team": {
+    "label": "Ведущая команда",
+    "find": "Найти команду",
+    "empty": "Команды не найдены.",
+    "globalHint": "Всё пространство",
+    "globalTooltip": "Её видит всё пространство. Менять её могут роли с правом «Глобальные инициативы».",
+    "hint": "Ведущая команда видит и редактирует эту инициативу."
   },
   "detailTabs": {
     "overview": "Обзор",
     "progress": "Прогресс",
     "issues": "Задачи"
   },
+  "side": {
+    "info": "Инфо"
+  },
+  "watchers": {
+    "title": "Подписчики"
+  },
+  "issuesEmpty": {
+    "title": "Задач пока нет",
+    "description": "Добавьте задачи, которые двигают эту инициативу.",
+    "add": "Добавить задачу",
+    "pickTitle": "Добавить задачу в инициативу",
+    "prompt": "Поиск задач, чтобы добавить…",
+    "addExisting": "Добавить существующую задачу"
+  },
   "columns": {
     "name": "Название",
     "priority": "Приоритет",
     "owner": "Владелец",
-    "target": "Цель",
     "progress": "Прогресс",
-    "health": "Состояние"
+    "health": "Состояние",
+    "team": "Команда",
+    "dates": "Даты",
+    "status": "Статус",
+    "labels": "Метки"
   },
   "status": {
     "proposed": "Предложена",
@@ -80,67 +108,42 @@
     "trailAtRisk": "10-25% отставания",
     "trailOffTrack": "более 25% отставания"
   },
-  "timeline": {
-    "title": "Сроки",
-    "started": "Начало",
-    "target": "Цель",
-    "remaining": "Осталось",
-    "overdue": "просрочено на {days} дн.",
-    "dueToday": "Срок сегодня",
-    "left": "{days} дн. осталось",
-    "timeElapsed": "Прошедшее время",
-    "workDone": "Выполненная работа",
-    "noTargetDate": "Укажите целевую дату, чтобы видеть темп."
-  },
   "form": {
     "titlePlaceholder": "Запуск в 3 квартале",
     "descriptionPlaceholder": "О чём эта инициатива?",
     "create": "Создать инициативу",
     "creating": "Создание…",
     "editTitle": "Редактировать инициативу",
-    "save": "Сохранить изменения"
-  },
-  "pagination": {
-    "range": "{from}–{to} из {total}",
-    "previous": "Предыдущая страница",
-    "next": "Следующая страница"
+    "save": "Сохранить изменения",
+    "name": "Название",
+    "description": "Описание"
   },
   "select": {
     "label": "Инициатива",
     "search": "Привязать к инициативе…",
     "empty": "Инициатив нет.",
     "none": "Без инициативы",
-    "create": "Создать инициативу"
+    "create": "Создать инициативу",
+    "recent": "Недавние",
+    "noMatches": "Инициативы не найдены."
   },
   "feed": {
     "system": "Система",
     "createdInitiative": "создал(а) инициативу",
-    "createdIssue": "создал(а) задачу",
     "renamed": "переименовал(а) в «{title}»",
     "descriptionUpdated": "обновил(а) описание",
     "descriptionCleared": "очистил(а) описание",
     "statusSet": "установил(а) статус {status}",
-    "statusMoved": "переместил(а) из {from} в {to}",
     "prioritySet": "установил(а) приоритет {priority}",
     "priorityRemoved": "убрал(а) приоритет",
     "ownerSet": "назначил(а) владельцем {name}",
     "ownerRemoved": "убрал(а) владельца {name}",
-    "assigneeSet": "назначил(а) исполнителем {name}",
-    "assigneeRemoved": "убрал(а) исполнителя {name}",
-    "delegateSet": "делегировал(а) {name}",
-    "delegateRemoved": "убрал(а) делегата {name}",
     "targetDateSet": "установил(а) целевую дату {date}",
     "targetDateRemoved": "убрал(а) целевую дату",
     "startDateSet": "установил(а) дату начала {date}",
     "startDateRemoved": "убрал(а) дату начала",
-    "dueDateSet": "установил(а) дедлайн {date}",
-    "dueDateRemoved": "убрал(а) дедлайн",
-    "labelAdded": "добавил(а) метку {label}",
-    "labelRemoved": "убрал(а) метку {label}",
-    "typeSet": "установил(а) тип {type}",
-    "typeRemoved": "убрал(а) тип",
-    "linked": "привязал(а) к {name}",
-    "unlinked": "отвязал(а) от инициативы"
+    "teamSet": "назначил(а) ведущую команду {team}",
+    "teamRemoved": "сделал(а) инициативу глобальной"
   },
   "attachments": {
     "title": "Вложения",
@@ -164,5 +167,29 @@
     "loadFailed": "Не удалось загрузить документы. Повторить.",
     "untitled": "Без названия",
     "remove": "Отвязать {title}"
-  }
+  },
+  "report": {
+    "byState": "По статусам",
+    "ofScope": "из {scope}",
+    "pace": "Темп",
+    "perWeek": "в неделю, за {days, plural, one {последний # день} few {последние # дня} many {последние # дней} other {последние # дня}}",
+    "doneBy": "Прогноз завершения",
+    "atPace": "при текущем темпе",
+    "afterTarget": "на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} позже цели",
+    "beforeTarget": "на {days, plural, one {# день} few {# дня} many {# дней} other {# дня}} раньше цели",
+    "onTarget": "в целевой день",
+    "noForecast": "ничего не выполнено за {days, plural, one {последний # день} few {последние # дня} many {последние # дней} other {последние # дня}}",
+    "projection": "При текущем темпе",
+    "band": "Вероятный диапазон: {from} – {to}",
+    "target": "Цель",
+    "targetOn": "Цель: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: выполнено {done} из {scope}, при текущем темпе остальное — к {date}",
+      "none": "Burnup: выполнено {done} из {scope}"
+    },
+    "emptyTitle": "Задач пока нет",
+    "emptyDescription": "Привяжите задачи к инициативе, чтобы видеть, как она идёт.",
+    "inProgress": "В работе · {count}"
+  },
+  "searchPlaceholder": "Поиск инициатив…"
 }

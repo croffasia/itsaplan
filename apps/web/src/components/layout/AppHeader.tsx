@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { MessagesSquare, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useHotkeyLabel } from '@/context/useHotkeys';
@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { LocaleToggle } from '@/components/locale-toggle';
+import AgentsButton from '@/components/layout/AgentsButton';
+import InterfaceMenu from '@/components/layout/InterfaceMenu';
 import UserMenu from '@/components/layout/UserMenu';
 
 // The slim header inside the sidebar inset, shared by the project view and the
@@ -16,28 +16,28 @@ import UserMenu from '@/components/layout/UserMenu';
 export default function AppHeader({
   title,
   hasProject,
+  showAgents,
   onOpenCommand,
   onNewIssue,
-  chatActive,
-  onToggleChat,
+  panelOpen,
+  onTogglePanel,
 }: {
   title: ReactNode;
   hasProject: boolean;
+  showAgents: boolean;
   onOpenCommand: () => void;
   onNewIssue: () => void;
-  chatActive: boolean;
-  onToggleChat: () => void;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
 }) {
   const t = useTranslations('nav');
   const { can } = usePermissions();
   const paletteKey = useHotkeyLabel('palette.toggle');
   const newIssueKey = useHotkeyLabel('issue.new');
-  const chatKey = useHotkeyLabel('chat.toggle');
   const canCreateIssue = hasProject && can('work_items', 'create');
-  const canUseChat = hasProject && can('ai_agents', 'read');
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-4">
-      <SidebarTrigger />
+    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider px-2 sm:px-4">
+      <SidebarTrigger className="text-muted-foreground" />
       <Separator orientation="vertical" className="me-1 h-4" />
       <div className="min-w-0 truncate text-sm font-medium">{title}</div>
 
@@ -47,7 +47,7 @@ export default function AppHeader({
             type="button"
             onClick={onOpenCommand}
             aria-label={t('searchHint', { key: paletteKey ?? '' })}
-            className="ms-auto flex size-8 shrink-0 items-center justify-center rounded-md border text-sm text-muted-foreground transition-colors hover:bg-accent sm:w-auto sm:max-w-xs sm:min-w-0 sm:flex-1 sm:shrink sm:justify-start sm:gap-2 sm:px-3"
+            className="ms-auto flex size-8 shrink-0 items-center justify-center rounded-md border text-sm text-subtle-foreground transition-colors hover:bg-accent sm:w-auto sm:max-w-xs sm:min-w-0 sm:flex-1 sm:shrink sm:justify-start sm:gap-2 sm:px-3"
           >
             <Search className="size-4 shrink-0" />
             <span className="hidden truncate sm:inline">{t('search')}</span>
@@ -68,7 +68,7 @@ export default function AppHeader({
             <Button
               variant="outline"
               size="icon"
-              className="size-8 shrink-0"
+              className="size-8 shrink-0 text-muted-foreground"
               aria-label={t('newIssueHint', { key: newIssueKey ?? '' })}
               onClick={onNewIssue}
             >
@@ -79,26 +79,9 @@ export default function AppHeader({
         </Tooltip>
       )}
 
-      {canUseChat && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant={chatActive ? 'default' : 'outline'}
-              size="icon"
-              className="size-8 shrink-0"
-              aria-label={t('aiChatHint', { key: chatKey ?? '' })}
-              aria-pressed={chatActive}
-              onClick={onToggleChat}
-            >
-              <MessagesSquare />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t('aiChatHint', { key: chatKey ?? '' })}</TooltipContent>
-        </Tooltip>
-      )}
+      {showAgents && <AgentsButton open={panelOpen} home={!hasProject} onToggle={onTogglePanel} />}
 
-      <LocaleToggle />
-      <ThemeToggle />
+      <InterfaceMenu />
       <UserMenu />
     </header>
   );

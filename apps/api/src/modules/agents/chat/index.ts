@@ -1,13 +1,20 @@
 import { Elysia, t } from 'elysia';
+import { getJobSettings } from '@repo/db';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { requireUser } from '#shared/access';
 import { noContent, sseFrame, sseResponse } from '#shared/http';
-import { HttpError } from '#shared/lib';
+import { HttpError, storable } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
-import { assertChatEnabled, getAgentInProject, isTriggerableBy } from '../core/service';
+import {
+  assertChatEnabled,
+  getAgentInProject,
+  isTriggerableBy,
+  type AiAgentRow,
+} from '../core/service';
 import { runnerAuth } from '../runner-auth';
+import { homeChatGuard } from '../home-chat';
 import {
   ChatAckResponse,
   ChatEventsResponse,
@@ -16,15 +23,17 @@ import {
   projectAgentParams,
   chatEventsBody,
   chatEventsQuery,
+  chatHeartbeatBody,
   chatMessageParams,
   chatResultBody,
+  homeAgentParams,
+  homeChatMessageParams,
   runnerMessageParams,
   sendChatBody,
   type AgUiEventBody,
   type ChatMessageStatus,
 } from './model';
 import {
-  agentChatConfig,
   appendEvents,
   cancelMessage,
   claimNextMessage,
@@ -44,17 +53,40 @@ import {
 // browser reconnect. An answer may legitimately wait a long time for a runner to come
 // online, so this is a bound on the connection, not on the answer.
 const STREAM_MAX_MS = 30 * 60_000;
-const KEEPALIVE_MS = 15_000;
 
 // The agent this route acts on, or a 404. Only an external agent has a chat feed: an
 // internal one is run in-process by /run and /run/stream.
 async function requireExternalAgent(agentId: number, projectId: number) {
-  const agent = await getAgentInProject(agentId, projectId);
+  return assertExternal(await getAgentInProject(agentId, projectId));
+}
+
+function assertExternal(agent: AiAgentRow | null): AiAgentRow {
   if (!agent) throw new HttpError(404, 'Agent not found');
   if (agent.kind !== 'external') {
     throw new HttpError(400, 'Only external agents are chatted with through the runner feed');
   }
   return agent;
+}
+
+// Queues the caller's message for the agent: a chat turned off, and an agent that takes
+// tasks only from its owner, refuse it.
+async function sendChat(
+  agent: AiAgentRow,
+  userId: string,
+  body: { prompt: string; threadId?: string },
+) {
+  assertChatEnabled(agent);
+  if (!isTriggerableBy(agent, userId)) {
+    throw new HttpError(403, 'This agent only takes tasks from its owner');
+  }
+  const sent = await sendMessage({
+    agentId: agent.id,
+    userId,
+    prompt: body.prompt,
+    threadId: body.threadId,
+  });
+  if (!sent) throw new HttpError(404, 'Thread not found');
+  return sent;
 }
 
 export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: ['Agent Chat'] } })
@@ -64,22 +96,8 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
 
   .post(
     '/projects/:projectKey/ai-agents/:agentId/chat',
-    async ({ params, project, body, user }) => {
-      const caller = requireUser(user);
-      const agent = await requireExternalAgent(params.agentId, project.id);
-      assertChatEnabled(agent);
-      if (!isTriggerableBy(agent, caller.id)) {
-        throw new HttpError(403, 'This agent only takes tasks from its owner');
-      }
-      const sent = await sendMessage({
-        agentId: params.agentId,
-        userId: caller.id,
-        prompt: body.prompt,
-        threadId: body.threadId,
-      });
-      if (!sent) throw new HttpError(404, 'Thread not found');
-      return sent;
-    },
+    async ({ params, project, body, user }) =>
+      sendChat(await requireExternalAgent(params.agentId, project.id), requireUser(user).id, body),
     {
       body: sendChatBody,
       params: projectAgentParams,
@@ -121,7 +139,7 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
   // the chat show that it is waiting.
   .get(
     '/projects/:projectKey/ai-agents/:agentId/chat/:messageId/stream',
-    async ({ params, project, query, user }) => {
+    async ({ params, project, query, user, request }) => {
       const caller = requireUser(user);
       await requireExternalAgent(params.agentId, project.id);
       // Checked before the stream starts, so an unknown answer is a 404 rather than a
@@ -130,7 +148,9 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
       if (!(await readEvents(params.messageId, params.agentId, caller.id, after))) {
         throw new HttpError(404, 'Message not found');
       }
-      return sseResponse(streamChatEvents(params.messageId, params.agentId, caller.id, after));
+      return sseResponse(
+        streamChatEvents(params.messageId, params.agentId, caller.id, after, request.signal),
+      );
     },
     {
       params: chatMessageParams,
@@ -173,6 +193,64 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
     },
   )
 
+  // The same for a chat held outside any project, from the home page (homeChatGuard).
+  .use(homeChatGuard)
+  .post(
+    '/ai-agents/:agentId/chat',
+    async ({ chatAgent, body, user }) =>
+      sendChat(assertExternal(chatAgent), requireUser(user).id, body),
+    {
+      body: sendChatBody,
+      params: homeAgentParams,
+      homeChat: true,
+      response: { 200: SendChatResponse, ...commonErrors },
+      detail: { summary: 'Send a chat message outside a project' },
+    },
+  )
+
+  .get(
+    '/ai-agents/:agentId/chat/:messageId/stream',
+    async ({ params, chatAgent, query, user, request }) => {
+      const caller = requireUser(user);
+      assertExternal(chatAgent);
+      const after = query.after ?? 0;
+      if (!(await readEvents(params.messageId, params.agentId, caller.id, after))) {
+        throw new HttpError(404, 'Message not found');
+      }
+      return sseResponse(
+        streamChatEvents(params.messageId, params.agentId, caller.id, after, request.signal),
+      );
+    },
+    {
+      params: homeChatMessageParams,
+      query: chatEventsQuery,
+      homeChat: true,
+      response: { 200: t.Any(), ...commonErrors },
+      detail: { summary: 'Stream an answer outside a project' },
+    },
+  )
+
+  .post(
+    '/ai-agents/:agentId/chat/:messageId/cancel',
+    async ({ params, chatAgent, user }) => {
+      const caller = requireUser(user);
+      const agent = assertExternal(chatAgent);
+      if (!isTriggerableBy(agent, caller.id)) {
+        throw new HttpError(403, 'This agent only takes tasks from its owner');
+      }
+      if (!(await cancelMessage(params.messageId, params.agentId, caller.id))) {
+        throw new HttpError(404, 'Message not found');
+      }
+      return noContent();
+    },
+    {
+      params: homeChatMessageParams,
+      homeChat: true,
+      response: { 204: t.Void(), ...commonErrors },
+      detail: { summary: 'Stop an answer outside a project' },
+    },
+  )
+
   .post('/agent-chats/claim', async ({ agent }) => ({ message: await claimNextMessage(agent) }), {
     runnerAgent: true,
     response: { 200: ClaimChatResponse, ...errors(401, 403, 409) },
@@ -188,8 +266,9 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
 
   .post(
     '/agent-chats/:messageId/events',
-    async ({ agent, params, body }) => {
-      const ack = await appendEvents(agent.id, params.messageId, body.events);
+    async ({ agent, params, body: raw }) => {
+      const body = storable(raw);
+      const ack = await appendEvents(agent.id, params.messageId, body);
       if (!ack) throw new HttpError(404, 'Message not found');
       if (body.sessionId) await setThreadSession(agent.id, params.messageId, body.sessionId);
       return ack;
@@ -198,28 +277,30 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
       runnerAgent: true,
       params: runnerMessageParams,
       body: chatEventsBody,
-      response: { 200: ChatAckResponse, ...commonErrors },
+      response: { 200: ChatAckResponse, ...commonErrors, ...errors(409) },
       detail: {
         summary: 'Report answer events',
         description:
           'Append AG-UI events to a claimed answer: text deltas, tool calls, run ' +
           'lifecycle. Reporting also extends the lease, and binds the thread to the ' +
           'session when `sessionId` is given. Answers `canceled` when the member stopped ' +
-          'the answer: kill the command and stop reporting.',
+          'the answer: kill the command and stop reporting. 409 for an offset past the ' +
+          'events stored.',
       },
     },
   )
 
   .post(
     '/agent-chats/:messageId/heartbeat',
-    async ({ agent, params }) => {
-      const ack = await heartbeatMessage(agent.id, params.messageId);
+    async ({ agent, params, body }) => {
+      const ack = await heartbeatMessage(agent.id, params.messageId, body?.attempt);
       if (!ack) throw new HttpError(404, 'Message not found');
       return ack;
     },
     {
       runnerAgent: true,
       params: runnerMessageParams,
+      body: chatHeartbeatBody,
       response: { 200: ChatAckResponse, ...commonErrors },
       detail: {
         summary: 'Extend an answer lease',
@@ -234,7 +315,7 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
   .post(
     '/agent-chats/:messageId/result',
     async ({ agent, params, body }) => {
-      const ok = await finishMessage(agent.id, params.messageId, body);
+      const ok = await finishMessage(agent.id, params.messageId, storable(body));
       if (!ok) throw new HttpError(404, 'Message not found');
       return noContent();
     },
@@ -256,18 +337,19 @@ export const agentChatRoutes = new Elysia({ name: 'agent-chat', detail: { tags: 
 //
 // The answer always ends on RUN_FINISHED or RUN_ERROR, synthesized when the runner
 // reported neither, so a stream that closes without one means the connection dropped
-// rather than the answer ending. Comment frames keep the connection alive through a
-// proxy that would otherwise drop it while the agent is thinking.
+// rather than the answer ending. A caller that drops the connection stops the reads: while
+// the answer is quiet nothing is written, so nothing else would notice.
 async function* streamChatEvents(
   messageId: number,
   agentId: number,
   userId: string,
   after: number,
+  signal: AbortSignal,
 ): AsyncGenerator<string> {
   const until = Date.now() + STREAM_MAX_MS;
+  const { streamPollMs } = (await getJobSettings()).agentChat;
   let cursor = after;
   let ended = false;
-  let quietSince = Date.now();
   for (;;) {
     const page = await readEvents(messageId, agentId, userId, cursor);
     if (!page) return;
@@ -275,10 +357,7 @@ async function* streamChatEvents(
       if (item.event.type === 'RUN_ERROR' || item.event.type === 'RUN_FINISHED') ended = true;
       yield sseFrame(item.event, item.id);
     }
-    if (page.nextCursor != null) {
-      cursor = page.nextCursor;
-      quietSince = Date.now();
-    }
+    if (page.nextCursor != null) cursor = page.nextCursor;
     // More is already stored than one read hands out: take it before deciding the
     // answer is over or waiting for the next tick.
     if (page.hasMore) continue;
@@ -286,12 +365,8 @@ async function* streamChatEvents(
       if (!ended) yield sseFrame(terminalEvent(page.status, page.error), cursor);
       return;
     }
-    if (Date.now() >= until) return;
-    if (Date.now() - quietSince >= KEEPALIVE_MS) {
-      yield ': ping\n\n';
-      quietSince = Date.now();
-    }
-    await sleep(agentChatConfig.streamPollMs());
+    if (signal.aborted || Date.now() >= until) return;
+    await sleep(streamPollMs);
   }
 }
 

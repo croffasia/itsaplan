@@ -7,6 +7,7 @@ import type { InviteTeamRole } from '@/lib/api/endpoints/invites';
 import type { TeamRole } from '@/lib/api/endpoints/teams';
 import { ApiError } from '@/lib/api/core/client';
 import Modal from '@/components/common/overlay/Modal';
+import TeamMark from '@/components/common/TeamMark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -36,11 +37,13 @@ const REFUSAL_KEY: Record<string, RefusalKey> = {
 export default function TeamInviteDialog({
   teamId,
   teamName,
+  teamImage,
   teamRole,
   onClose,
 }: {
   teamId: number;
   teamName: string;
+  teamImage: string | null;
   teamRole: TeamRole;
   onClose: () => void;
 }) {
@@ -75,7 +78,12 @@ export default function TeamInviteDialog({
       title={t('title')}
       scope={
         <>
-          <Users className="size-3.5" />
+          <TeamMark
+            name={teamName}
+            image={teamImage}
+            icon={<Users className="size-3.5" />}
+            className="size-3.5"
+          />
           {teamName}
         </>
       }

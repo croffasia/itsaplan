@@ -17,16 +17,26 @@ import { qk } from '@/services/queryKeys';
 
 export const PREFERENCE_DEFAULTS: AccountPreferences = {
   timezone: 'UTC',
+  timeFormat: 'system',
   locale: 'en',
   theme: 'system',
+  palette: 'default',
+  customTheme: null,
   issueOpenMode: 'panel',
-  startPage: 'work-items',
+  startPage: 'home',
   showChatByDefault: false,
+  agentRunsView: 'full',
   issueStatsOpen: true,
   issueStatsView: 'compact',
   issueActivityView: 'flat',
+  documentCommentsSort: 'position',
+  discussionPreviewOpen: true,
   autoWatch: true,
+  onboardingSeen: false,
+  showcaseSeen: false,
+  unsentCommentNoticeHidden: false,
   lastProjectId: null,
+  lastWorkspaceId: null,
   hotkeys: {},
 };
 

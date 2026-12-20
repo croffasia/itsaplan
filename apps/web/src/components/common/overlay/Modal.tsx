@@ -16,11 +16,12 @@ import { useTranslations } from 'next-intl';
 // across the app: callers render `{show && <Modal .../>}`, so the dialog is
 // always open while mounted and onClose fires when Radix requests a close
 // (overlay click or Escape).
-// Width step: default, wide, or "xl" for a two-column body.
+// Width step: default, wide, "xl" for a two-column body, or "2xl" for a page of text.
 const MAX_WIDTH = {
   false: 'sm:max-w-[440px]',
   true: 'sm:max-w-[640px]',
   xl: 'sm:max-w-[860px]',
+  '2xl': 'sm:max-w-[1000px]',
 } as const;
 
 const CONTROL_CLASS = 'size-7 text-muted-foreground hover:text-foreground';
@@ -48,8 +49,11 @@ export default function Modal({
   onOpenAutoFocus,
   children,
   wide = false,
+  flush = false,
   fullscreen = false,
   onToggleFullscreen,
+  hideClose = false,
+  hideTitle = false,
   className,
 }: {
   title: string;
@@ -69,13 +73,20 @@ export default function Modal({
   // and focus the field the dialog is really for.
   onOpenAutoFocus?: (event: Event) => void;
   children: ReactNode;
-  wide?: boolean | 'xl';
+  wide?: boolean | 'xl' | '2xl';
+  // The body runs edge to edge, so dividers between its parts span the dialog. Only
+  // the header keeps the padding; the caller pads its own parts.
+  flush?: boolean;
   // On the dialog itself, for a caller that has to adjust its padding.
   className?: string;
   // Controlled by the caller: in fullscreen the content is a flex column, so the
   // caller's body has to claim the leftover space itself.
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  // For a dialog whose own buttons include Cancel: Escape and the overlay still close it.
+  hideClose?: boolean;
+  // The title is read by screen readers only, for a body that shows its own heading.
+  hideTitle?: boolean;
 }) {
   const t = useTranslations('common');
   const FullscreenIcon = fullscreen ? Minimize2 : Maximize2;
@@ -93,15 +104,16 @@ export default function Modal({
           // max-width switch to/from `auto`/`none` and do not interpolate.
           'transition-none',
           fullscreen
-            ? 'top-0 left-0 flex h-screen w-screen max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none border-0 sm:max-w-none'
+            ? 'top-0 left-0 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none border-0 sm:max-w-none'
             : // A flex column, not the grid DialogContent defaults to: an auto grid
               // row keeps its content height under a capped container, so the body
               // never shrinks and never scrolls.
               cn('flex max-h-[85vh] flex-col overflow-hidden', MAX_WIDTH[`${wide}`]),
+          flush && 'gap-0 p-0',
           className,
         )}
       >
-        <DialogHeader>
+        <DialogHeader className={cn(flush && 'px-6 pt-6 pb-4', hideTitle && 'sr-only')}>
           <DialogTitle className="flex items-center gap-2">
             {scope && (
               <>
@@ -153,16 +165,18 @@ export default function Modal({
               <FullscreenIcon />
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            className={CONTROL_CLASS}
-            aria-label={t('close')}
-            title={t('close')}
-            onClick={onClose}
-          >
-            <X />
-          </Button>
+          {!hideClose && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className={CONTROL_CLASS}
+              aria-label={t('close')}
+              title={t('close')}
+              onClick={onClose}
+            >
+              <X />
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

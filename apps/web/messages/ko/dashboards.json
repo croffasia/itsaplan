@@ -12,70 +12,178 @@
   "saveChanges": "변경 사항 저장",
   "noWidgets": "아직 위젯이 없습니다. 위젯을 추가하여 대시보드를 구성해 보세요.",
   "addWidget": "위젯 추가",
-  "addWidgetTitle": "위젯 추가",
-  "addWidgetDescription": "이 대시보드에 추가할 위젯을 선택하세요.",
   "searchWidgets": "위젯 검색",
   "clearSearch": "검색어 지우기",
-  "noWidgetMatches": "“{query}”와 일치하는 위젯이 없습니다.",
+  "noWidgetMatches": "“{query}”와 일치하는 위젯이 없습니다. 다른 단어로 검색하거나 검색어를 지우세요.",
+  "addPanel": {
+    "title": "위젯 추가",
+    "description": "위젯을 클릭하면 맨 위에 추가되고, 끌어서 원하는 위치에 놓을 수도 있습니다.",
+    "added": "{count, plural, =1 {추가됨} other {#번 추가됨}}",
+    "status": "{count, plural, =0 {아직 추가한 위젯이 없습니다} other {위젯 #개 추가됨}}",
+    "undo": "마지막 항목 제거",
+    "new": "신규"
+  },
   "dragToMove": "드래그하여 이동",
   "widgetName": "위젯 이름",
   "widgetSettings": "위젯 설정",
   "widgetOptions": "위젯 옵션",
+  "duplicateWidget": "복제",
   "removeWidget": "위젯 제거",
   "lastDays": "최근 {days}일",
+  "rows": "행",
   "showRows": "{count}개 표시",
+  "more": "{count}개 더",
+  "viewAll": "모두 보기",
+  "height": {
+    "label": "높이",
+    "fit": "내용에 맞춤",
+    "fixed": "고정 높이"
+  },
+  "settings": {
+    "project": "프로젝트",
+    "period": "기간",
+    "filter": "필터",
+    "issues": "이슈",
+    "groupBy": "그룹 기준",
+    "forecast": "예측",
+    "show": "표시",
+    "order": "정렬",
+    "changes": "변경",
+    "status": "상태"
+  },
+  "currentCycle": "현재 사이클",
+  "noActiveCycle": "진행 중인 사이클이 없습니다.",
+  "cycleEmpty": "이 사이클에 아직 이슈가 없습니다.",
+  "cyclesOff": "이 프로젝트에서 사이클이 꺼져 있습니다.",
   "widgetGroups": {
     "issues": "이슈",
-    "agents": "AI 에이전트 및 웹훅"
+    "cycles": "사이클",
+    "initiatives": "이니셔티브",
+    "reports": "보고서",
+    "agents": "AI 에이전트 및 웹훅",
+    "other": "기타"
   },
   "widgets": {
     "stat": {
-      "label": "개수",
-      "description": "필터 조건과 일치하는 이슈 수"
+      "label": "이슈 수",
+      "description": "필터와 일치하는 이슈 수, 예를 들어 열린 버그"
     },
     "recent_issues": {
       "label": "최근 이슈",
-      "description": "생성 또는 업데이트 시간을 기준으로 한 최근 이슈"
+      "description": "필터와 일치하는 새 이슈 또는 최근 업데이트된 이슈"
     },
     "activity_feed": {
       "label": "활동 피드",
-      "description": "작업자와 작업 유형으로 필터링할 수 있는 프로젝트 전체 변경 기록"
+      "description": "이슈의 최근 변경 사항과 변경한 사람"
     },
     "pulse": {
       "label": "활동 현황",
-      "description": "일별 활동을 보여주는 GitHub 스타일 히트맵"
+      "description": "시간, 일, 주 단위 프로젝트 활동 히트맵"
     },
     "throughput": {
       "label": "처리량",
-      "description": "주별 생성 및 종료된 이슈 비교"
+      "description": "주마다 생성되고 닫힌 이슈"
     },
     "burnup": {
       "label": "번업",
-      "description": "일별 전체 범위, 시작 및 완료된 이슈와 예상 완료일"
+      "description": "일별 전체 이슈와 완료된 이슈, 예상 완료일"
     },
     "breakdown": {
       "label": "분류",
-      "description": "상태, 우선순위, 유형 또는 담당자별 이슈 수"
+      "description": "상태, 우선순위, 유형, 담당자, 위임 대상별 이슈"
     },
     "agent_runs": {
       "label": "AI 에이전트 실행",
-      "description": "최근 AI 에이전트 실행 및 결과"
+      "description": "최근 실행과 실패, 대기 중 같은 상태"
     },
     "agent_health": {
       "label": "AI 에이전트 상태",
-      "description": "일정 기간 동안의 AI 에이전트 실행 성공률 및 실패 현황"
+      "description": "선택한 기간 동안 모든 에이전트의 성공률과 실패한 실행"
     },
     "webhook_health": {
       "label": "웹훅 상태",
-      "description": "웹훅 전송 결과 및 비활성화된 엔드포인트"
+      "description": "전송 결과와 연속 실패로 비활성화된 엔드포인트"
     },
     "agent_workload": {
       "label": "AI 에이전트 작업량",
-      "description": "AI 에이전트별 위임된 이슈 및 실행 결과"
+      "description": "에이전트별 위임된 열린 이슈와 성공한 실행"
+    },
+    "velocity": {
+      "label": "속도",
+      "description": "최근 끝난 사이클에서 계획하고 완료한 이슈"
+    },
+    "cycle_people": {
+      "label": "사이클 담당자",
+      "description": "현재 사이클의 사람별 또는 레이블별 진행 상황"
+    },
+    "cycle_time": {
+      "label": "열별 체류 시간",
+      "description": "현재 사이클에서 완료된 이슈가 각 열에 머문 시간"
+    },
+    "people_load": {
+      "label": "사람별 작업량",
+      "description": "진행 중인 사이클에서 각 사람이 맡은 양을 평소와 비교하거나 열린 이슈 전체를 표시"
+    },
+    "active_cycle": {
+      "label": "진행 중인 사이클",
+      "description": "지금 진행 중인 사이클의 전체 범위, 완료, 속도선, 번업"
+    },
+    "team_velocity": {
+      "label": "팀 속도",
+      "description": "팀과 프로젝트별로 사이클마다 완료하는 양"
+    },
+    "initiatives": {
+      "label": "이니셔티브",
+      "description": "진행 상태별 열린 이니셔티브, 주의가 필요한 것부터 표시"
+    },
+    "initiative": {
+      "label": "이니셔티브",
+      "description": "이니셔티브 하나의 진행 상태, 진행률, 목표일, 번업"
+    },
+    "text": {
+      "label": "텍스트",
+      "description": "markdown으로 작성하는 메모, 목표 또는 링크"
+    },
+    "report_figures": {
+      "label": "주요 지표",
+      "description": "완료된 이슈와 사이클 타임을 이전 기간과 비교하고, 현재 열린 이슈, 정체된 이슈, 기한 지난 이슈를 목표치와 함께 표시"
+    },
+    "report_compare": {
+      "label": "프로젝트 비교",
+      "description": "팀과 프로젝트별 완료, 진행 중, 기한 지남, 사이클 타임을 나란히 표시"
+    },
+    "report_flow": {
+      "label": "누적 흐름",
+      "description": "일별 열별 이슈 수로 작업이 쌓이는 곳을 확인"
+    },
+    "report_cycle_time": {
+      "label": "사이클 타임",
+      "description": "이슈가 시작부터 완료까지 걸리는 시간과 중앙값, 85백분위"
+    },
+    "report_stuck": {
+      "label": "정체된 이슈",
+      "description": "평소보다 훨씬 오래 진행 중인 열린 이슈"
+    },
+    "report_time": {
+      "label": "기록된 시간",
+      "description": "사람 또는 프로젝트별 주간 기록 시간"
+    },
+    "report_table": {
+      "label": "피벗 테이블",
+      "description": "담당자와 상태처럼 두 필드로 집계한 이슈 수"
+    },
+    "report_forecast": {
+      "label": "완료 예측",
+      "description": "최근 속도로 볼 때 남은 작업이 끝날 것으로 예상되는 시점"
+    },
+    "roadmap": {
+      "label": "로드맵",
+      "description": "오늘이 표시된 타임라인 위의 이니셔티브"
     }
   },
   "breakdown": {
     "empty": "아직 이슈가 없습니다.",
+    "wholeProject": "전체 프로젝트",
     "by": {
       "status": "상태",
       "priority": "우선순위",
@@ -177,7 +285,8 @@
     "targetLabel": "목표",
     "today": "오늘",
     "wholeProject": "전체 프로젝트",
-    "forecastWeeks": "최근 {weeks, plural, one {#주} other {#주}} 기준"
+    "forecastWeeks": "최근 {weeks, plural, one {#주} other {#주}} 기준",
+    "noForecastYet": "아직 예측이 없습니다"
   },
   "agentRuns": {
     "empty": "아직 AI 에이전트 실행 기록이 없습니다.",
@@ -198,6 +307,7 @@
       "delegation": "위임으로 실행됨:",
       "field": "필드에서 실행됨:",
       "manual": "수동으로 실행됨",
+      "api": "API로 실행됨",
       "schedule": "예약 일정으로 실행됨",
       "status": "상태 변경으로 실행됨:",
       "event": "이벤트로 실행됨:"
@@ -219,6 +329,7 @@
   },
   "agentWorkload": {
     "empty": "이 프로젝트에는 AI 에이전트가 없습니다.",
+    "emptySeveral": "이 프로젝트들에는 AI 에이전트가 없습니다.",
     "agent": "AI 에이전트",
     "delegated": "위임된 이슈",
     "runs": "실행",
@@ -233,5 +344,94 @@
     "inProgress": "진행 중",
     "backlog": "백로그",
     "unassigned": "담당자 없음"
+  },
+  "allProjects": "모든 프로젝트",
+  "lockedWidget": "이 에디션에서는 사용할 수 없습니다",
+  "unknownWidget": "이 위젯은 여기에서 사용할 수 없습니다.",
+  "mocks": {
+    "figures": {
+      "done": "완료",
+      "cycleTime": "사이클 타임",
+      "inProgress": "진행 중",
+      "open": "열림",
+      "stuck": "정체",
+      "overdue": "기한 지남"
+    },
+    "logged": "기록",
+    "before": "이전 기간 {value}",
+    "change": "이전 기간 대비 {change}",
+    "teamAndProject": "팀 및 프로젝트",
+    "columns": {
+      "todo": "할 일",
+      "inProgress": "진행 중",
+      "review": "검토",
+      "done": "완료"
+    },
+    "cycleTimeLine": "완료된 이슈 {done}개 중 절반은 {p50} 이하, 85%는 {p85} 이하가 걸렸습니다",
+    "p50": "50%: {days}",
+    "p85": "85%: {days}",
+    "stuckHeading": "평소보다 오래 걸림: 진행 중 {started}개 중 {count}개",
+    "usuallyLeaves": "85%가 {days} 안에 {column}에서 넘어갔습니다",
+    "total": "합계",
+    "forecastSummary": "열린 이슈 {open, plural, other {#개}}, 최근 {weeks, plural, other {#주}} 동안 주당 {pace}개 완료",
+    "likely": {
+      "p50": "50% 확률 완료일",
+      "p85": "85% 확률 완료일",
+      "p95": "95% 확률 완료일"
+    }
+  },
+  "loadFailed": "데이터를 불러올 수 없습니다.",
+  "widgetProject": "프로젝트",
+  "initiativesOff": "이 프로젝트에서 이니셔티브가 꺼져 있습니다.",
+  "peopleLoad": {
+    "empty": "이슈를 맡은 사람이 없습니다.",
+    "usualTitle": "보통 사이클마다 {usual} 완료",
+    "source": "집계 대상",
+    "sources": {
+      "cycle": "진행 중인 사이클",
+      "open": "열린 이슈 전체"
+    }
+  },
+  "teamVelocity": {
+    "ofPlan": "계획 대비",
+    "teamCycles": "팀 사이클"
+  },
+  "measures": {
+    "label": "집계 기준",
+    "issues": "이슈",
+    "points": "스토리 포인트",
+    "minutes": "예상 시간"
+  },
+  "initiatives": {
+    "empty": "열린 이니셔티브가 없습니다."
+  },
+  "initiative": {
+    "label": "이니셔티브",
+    "pick": "위젯 설정에서 이니셔티브를 선택하세요.",
+    "pickPlaceholder": "이니셔티브 선택",
+    "unavailable": "이니셔티브가 삭제되었거나 볼 수 없습니다.",
+    "target": "목표일 {date}"
+  },
+  "text": {
+    "label": "텍스트",
+    "empty": "아직 텍스트가 없습니다.",
+    "write": "클릭해서 작성하세요. Markdown을 쓸 수 있습니다: **굵게**, 목록, 링크.",
+    "edit": "텍스트 편집",
+    "placeholder": "Markdown: **bold**, 목록, 링크"
+  },
+  "home": {
+    "emptyTitle": "아직 대시보드가 없습니다",
+    "emptyDescription": "이곳의 대시보드는 여러 팀과 프로젝트의 작업을 함께 집계합니다.",
+    "namePlaceholder": "회사 현황",
+    "settings": "대시보드 설정",
+    "create": "대시보드 만들기",
+    "created": "대시보드를 만들었습니다",
+    "saved": "대시보드를 저장했습니다",
+    "delete": "대시보드 삭제",
+    "deleteTitle": "대시보드를 삭제할까요?",
+    "deleteText": "“{name}” 대시보드가 이를 보는 모든 사람에게서 삭제됩니다. 프로젝트는 그대로 유지됩니다.",
+    "deleted": "대시보드를 삭제했습니다",
+    "noProjectsTitle": "표시할 프로젝트가 없습니다",
+    "noProjectsDescription": "이 대시보드의 어느 프로젝트에서도 대시보드를 볼 권한이 없습니다."
   }
 }

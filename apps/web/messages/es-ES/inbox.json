@@ -16,7 +16,9 @@
     "assigned": "Asignación",
     "mentioned": "Mención",
     "commented": "Comentario",
-    "state_changed": "Estado cambiado"
+    "state_changed": "Estado cambiado",
+    "reacted": "Reacción",
+    "join_request": "Solicitudes de acceso"
   },
   "actions": {
     "markRead": "Marcar como leída",
@@ -33,6 +35,26 @@
     "mentioned": "{who} te ha mencionado",
     "commented": "{who} ha comentado",
     "stateChanged": "{who} ha cambiado el estado de {from} a {to}",
-    "stateChangedPlain": "{who} ha cambiado el estado"
+    "stateChangedPlain": "{who} ha cambiado el estado",
+    "reacted": "{who} reaccionó a tu comentario con {emoji}",
+    "join_request": "Pide unirse al espacio de trabajo"
+  },
+  "joinRequest": {
+    "label": "Solicitud de acceso",
+    "title": "{name} pide unirse a {workspace}",
+    "confirmed": "Correo confirmado",
+    "signedUp": "Registrado el {date}",
+    "project": "Proyecto",
+    "role": "Rol",
+    "noProjects": "Este espacio de trabajo aún no tiene proyectos. Crea uno para añadir a {name}.",
+    "add": "Añadir al proyecto",
+    "decline": "Rechazar",
+    "activity": "Actividad",
+    "asked": "<b>{name}</b> pidió unirse a {workspace}",
+    "added": "<b>{who}</b> añadió a {name} a {project} como {role}",
+    "declined": "<b>{who}</b> rechazó la solicitud",
+    "someone": "Alguien",
+    "undo": "Deshacer",
+    "loadFailed": "No se ha podido cargar la solicitud."
   }
 }

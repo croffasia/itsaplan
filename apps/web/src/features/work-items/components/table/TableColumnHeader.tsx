@@ -24,7 +24,7 @@ export function TableColumnHeader({
   const columnLabel = useColumnLabel();
   return (
     <div
-      className="sticky top-0 z-10 grid items-center gap-3 border-b bg-background px-4 py-2 text-xs font-medium text-muted-foreground"
+      className="sticky top-0 z-10 grid items-center gap-3 border-b border-divider bg-background px-4 py-2 text-xs font-medium text-subtle-foreground"
       style={{ gridTemplateColumns: gridTemplate, minWidth }}
     >
       <span className="relative flex min-w-0 items-center">

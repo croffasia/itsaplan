@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Sem agrupamento",
     "status": "Estado",
+    "statusType": "Tipo de estado",
     "assignee": "Responsável",
     "delegate": "Delegado",
+    "source": "Origem",
     "priority": "Prioridade",
     "type": "Tipo",
     "initiative": "Iniciativa",
-    "cycle": "Ciclo"
+    "cycle": "Ciclo",
+    "project": "Projeto"
   },
   "properties": {
+    "source": "Origem",
     "id": "ID",
     "status": "Estado",
     "priority": "Prioridade",
@@ -41,11 +45,13 @@
     "labels": "Etiquetas",
     "estimatePoints": "Pontos de história",
     "estimateTime": "Estimativa de tempo",
+    "loggedTime": "Tempo registrado",
     "startDate": "Data de início",
     "dueDate": "Data de vencimento",
     "created": "Criado",
     "updated": "Atualizado",
-    "statusAge": "Tempo no estado"
+    "statusAge": "Tempo no estado",
+    "project": "Projeto"
   },
   "stateTypes": {
     "backlog": "Backlog",
@@ -59,7 +65,18 @@
     "month": "Mês",
     "quarter": "Trimestre"
   },
+  "calendarModes": {
+    "month": "Mês",
+    "byDay": "Por dia",
+    "byWeek": "Por semana"
+  },
+  "subtaskFilters": {
+    "all": "Todas",
+    "open": "Somente abertas",
+    "parentStatus": "Mesmo status do pai"
+  },
   "weekStart": {
+    "6": "Sábado",
     "0": "Domingo",
     "1": "Segunda-feira"
   },
@@ -83,8 +100,13 @@
     "nestedInCard": "Dentro do card pai",
     "nestedInRow": "Dentro da linha pai",
     "subtasksCollapsed": "Começar recolhidas",
+    "subtaskFilter": "Mostrar",
     "groupsCollapsed": "Grupos começam recolhidos",
     "placeBy": "Posicionar por",
+    "mode": "Modo",
+    "daysShown": "Dias na tela",
+    "weeksShown": "Semanas na tela",
+    "splitByDay": "Dividir por dia",
     "weekStartsOn": "Início da semana",
     "scale": "Escala",
     "dragToReorder": "Arraste para reordenar",
@@ -97,7 +119,9 @@
     "show": "Mostrar",
     "subtasks": "Subtarefas",
     "cardProperties": "Propriedades do card",
-    "columns": "Colunas"
+    "columns": "Colunas",
+    "dates": "Datas",
+    "properties": "Propriedades"
   },
   "layoutCommand": "Layout {layout}"
 }

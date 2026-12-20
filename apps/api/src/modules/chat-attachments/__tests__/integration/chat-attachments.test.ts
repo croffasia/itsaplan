@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import JSZip from 'jszip';
 import { api, authedApi, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -111,6 +112,26 @@ describe('chat attachments', () => {
     const refused = await uploadPdf(asOwner, 'scanned.pdf');
     expect(refused.status).toBe(400);
     expect(refused.error!.value).toMatchObject({ error: expect.stringContaining('no text layer') });
+  });
+
+  // A spreadsheet well under the upload limit can unpack to far more. It is refused before
+  // the parser holds it in memory.
+  it('refuses a spreadsheet that unpacks past the attachment size limit', async () => {
+    const { asOwner } = await setup();
+    const zip = new JSZip();
+    zip.file('xl/worksheets/sheet1.xml', Buffer.alloc(26 * 1024 * 1024, 'a'));
+    const bomb = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    expect(bomb.length).toBeLessThan(1024 * 1024);
+
+    const uploaded = await asOwner.projects({ projectKey: 'MKT' })['chat-attachments'].post({
+      filename: 'report.xlsx',
+      contentBase64: bomb.toString('base64'),
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    expect(uploaded.status).toBe(201);
+    const read = await asOwner['chat-attachments']({ publicId: uploaded.data!.id }).get();
+    expect(read.status).toBe(413);
+    expect(read.error!.value).toMatchObject({ error: 'The file unpacks to more than 25 MB' });
   });
 
   it('rejects an empty upload', async () => {

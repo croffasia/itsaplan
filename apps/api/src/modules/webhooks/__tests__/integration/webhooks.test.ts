@@ -5,8 +5,10 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { addProjectMember } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
+import { exampleDrift } from '#tests/helpers/webhooks';
 import type { WebhookEventType } from '../../service';
 import { onProjectEvent, type ProjectEvent } from '../../emit';
+import { createComment } from '#modules/issues/activity';
 
 async function setupOwnerProject() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -18,7 +20,7 @@ async function setupOwnerProject() {
     owner,
     asOwner,
     projectId: project.data!.id,
-    teamRef: project.data!.teamRef,
+    teamPath: `${project.data!.workspaceSlug}/${project.data!.teamRef}`,
     columnId: view.data!.columns[0].id,
     columns: view.data!.columns,
   };
@@ -50,7 +52,7 @@ describe('webhooks', () => {
   });
 
   describe('create and list', () => {
-    it('creates a webhook with a generated secret and lists it', async () => {
+    it('creates a webhook with a generated secret and lists it without the secret', async () => {
       const { asOwner, projectId } = await setupOwnerProject();
 
       const created = await asOwner.projects({ projectKey: 'MKT' }).webhooks.post({
@@ -71,6 +73,16 @@ describe('webhooks', () => {
       expect(list.status).toBe(200);
       expect(list.data).toHaveLength(1);
       expect(list.data?.[0]).toMatchObject({ url: 'https://example.com/hook' });
+      expect(list.data?.[0]).not.toHaveProperty('secret');
+    });
+
+    it('does not return the secret when a webhook is updated', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const webhookId = await createWebhook(asOwner, ['issue.created']);
+
+      const updated = await asOwner.webhooks({ webhookId }).patch({ isActive: false });
+      expect(updated.status).toBe(200);
+      expect(updated.data).not.toHaveProperty('secret');
     });
 
     it('honors an explicit isActive false', async () => {
@@ -144,10 +156,27 @@ describe('webhooks', () => {
       const { asOwner } = await setupOwnerProject();
       const res = await asOwner.projects({ projectKey: 'MKT' }).webhooks.post({
         url: 'https://example.com/hook',
-        // @ts-expect-error unknown event type is rejected by the schema
         events: ['issue.exploded'],
       });
       expect(res.status).toBe(400);
+      expect(res.error?.value).toMatchObject({ error: 'Unknown webhook event: issue.exploded' });
+    });
+
+    it('rejects an empty event name and one past 100 characters', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const post = (event: string) =>
+        asOwner.projects({ projectKey: 'MKT' }).webhooks.post({
+          url: 'https://example.com/hook',
+          events: [event],
+        });
+      expect((await post('')).status).toBe(400);
+      const longest = await post('x'.repeat(100));
+      expect(longest.error?.value).toMatchObject({
+        error: `Unknown webhook event: ${'x'.repeat(100)}`,
+      });
+      const tooLong = await post('x'.repeat(101));
+      expect(tooLong.status).toBe(400);
+      expect(tooLong.error?.value).not.toMatchObject({ error: expect.stringContaining('Unknown') });
     });
 
     it('rejects a non-numeric webhook id', async () => {
@@ -200,7 +229,7 @@ describe('webhooks', () => {
   });
 
   describe('rotate secret', () => {
-    it('replaces the secret and lists the new one', async () => {
+    it('replaces the secret and reads the new one', async () => {
       const { asOwner } = await setupOwnerProject();
       const created = await asOwner.projects({ projectKey: 'MKT' }).webhooks.post({
         url: 'https://example.com/hook',
@@ -213,14 +242,16 @@ describe('webhooks', () => {
       expect(rotated.data?.secret).toMatch(/^whsec_/);
       expect(rotated.data?.secret).not.toBe(created.data!.secret);
 
-      const list = await asOwner.projects({ projectKey: 'MKT' }).webhooks.get();
-      expect(list.data?.[0].secret).toBe(rotated.data!.secret);
+      const read = await asOwner.webhooks({ webhookId }).secret.get();
+      expect(read.status).toBe(200);
+      expect(read.data).toEqual({ secret: rotated.data!.secret });
     });
 
     it('returns 404 for a missing webhook', async () => {
       const { asOwner } = await setupOwnerProject();
       const res = await asOwner.webhooks({ webhookId: 999999 }).secret.post();
       expect(res.status).toBe(404);
+      expect((await asOwner.webhooks({ webhookId: 999999 }).secret.get()).status).toBe(404);
     });
   });
 
@@ -513,7 +544,7 @@ describe('webhooks', () => {
     });
 
     it('names the issue a comment is on', async () => {
-      const { asOwner, columnId, teamRef } = await setupOwnerProject();
+      const { asOwner, columnId, teamPath } = await setupOwnerProject();
       const id = await createWebhook(asOwner, ['comment.created']);
       const issue = (
         await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
@@ -524,7 +555,7 @@ describe('webhooks', () => {
       ).data!;
 
       const [payload] = await payloads(asOwner, id);
-      const issueLink = `${process.env.APP_URL}/${teamRef}/issue/${issue.identifier}`;
+      const issueLink = `${process.env.APP_URL}/${teamPath}/issue/${issue.identifier}`;
       expect(payload.data.url).toBe(`${issueLink}#comment-${comment.id}`);
       expect(payload.data.issue).toMatchObject({
         id: issue.id,
@@ -532,6 +563,138 @@ describe('webhooks', () => {
         title: 'Task',
         url: issueLink,
       });
+    });
+  });
+
+  describe('examples', () => {
+    it('lists every core event in its group', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const types = (await asOwner.projects({ projectKey: 'MKT' }).webhooks['event-types'].get())
+        .data!;
+      expect(types.map((one) => [one.event, one.group])).toEqual([
+        ['issue.created', 'issue'],
+        ['issue.updated', 'issue'],
+        ['issue.deleted', 'issue'],
+        ['issue.assigned', 'issue'],
+        ['issue.state_changed', 'issue'],
+        ['issue.label_changed', 'issue'],
+        ['issue.link_changed', 'issue'],
+        ['comment.created', 'comment'],
+        ['comment.updated', 'comment'],
+        ['comment.deleted', 'comment'],
+        ['document_comment.created', 'document_comment'],
+        ['document_comment.updated', 'document_comment'],
+        ['document_comment.deleted', 'document_comment'],
+        ['agent_run.finished', 'agent_run'],
+      ]);
+    });
+
+    // An example drifts from the payload when a payload builder gains or loses a field.
+    it('has the keys of the body an issue, a label and a comment event send', async () => {
+      const { asOwner, columnId } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, [
+        'issue.created',
+        'issue.label_changed',
+        'comment.created',
+      ]);
+      const label = (await asOwner.projects({ projectKey: 'MKT' }).labels.post({ name: 'bug' }))
+        .data!;
+      const issue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!;
+      await asOwner.issues({ issueId: issue.id }).patch({ labelIds: [label.id] });
+      await asOwner.issues({ issueId: issue.id }).comments.post({ body: 'looks good' });
+
+      const types = (await asOwner.projects({ projectKey: 'MKT' }).webhooks['event-types'].get())
+        .data!;
+      const sentBy = (await asOwner.webhooks({ webhookId: id }).deliveries.get()).data!.items;
+      for (const event of ['issue.created', 'issue.label_changed', 'comment.created']) {
+        const example = types.find((one) => one.event === event)!.example;
+        const payload = sentBy.find((one) => one.eventType === event)!.payload;
+        expect(exampleDrift(example, payload)).toEqual([]);
+      }
+    });
+
+    it('has the keys of the body a page comment event sends', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, ['document_comment.created']);
+      const page = (await asOwner.projects({ projectKey: 'MKT' }).documents.post({ title: 'Plan' }))
+        .data!;
+      await asOwner.documents({ documentId: page.id }).comments.post({ body: 'Why?' });
+
+      const types = (await asOwner.projects({ projectKey: 'MKT' }).webhooks['event-types'].get())
+        .data!;
+      const [sent] = (await asOwner.webhooks({ webhookId: id }).deliveries.get()).data!.items;
+      const example = types.find((one) => one.event === 'document_comment.created')!.example;
+      expect(exampleDrift(example, sent.payload)).toEqual([]);
+    });
+  });
+
+  describe('page comments', () => {
+    const events: WebhookEventType[] = [
+      'document_comment.created',
+      'document_comment.updated',
+      'document_comment.deleted',
+    ];
+
+    it('sends the comment and its page on create, edit, resolve and delete', async () => {
+      const { asOwner, teamPath } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, events);
+      const page = (await asOwner.projects({ projectKey: 'MKT' }).documents.post({ title: 'Plan' }))
+        .data!;
+      const comments = asOwner.documents({ documentId: page.id }).comments;
+      const thread = (await comments.post({ body: 'Why?' })).data!;
+      await comments({ commentId: thread.id }).patch({ body: 'Why now?' });
+      await comments({ commentId: thread.id }).patch({ resolved: true });
+      await comments({ commentId: thread.id }).delete();
+
+      const sent = (await asOwner.webhooks({ webhookId: id }).deliveries.get())
+        .data!.items.map(
+          (one) => [one.eventType, one.payload as { data: Record<string, unknown> }] as const,
+        )
+        .reverse();
+      expect(sent.map(([event]) => event)).toEqual([
+        'document_comment.created',
+        'document_comment.updated',
+        'document_comment.updated',
+        'document_comment.deleted',
+      ]);
+      const pageUrl = `${process.env.APP_URL}/${teamPath}/MKT/docs/${page.id}`;
+      expect(sent[0][1]).toMatchObject({
+        action: 'create',
+        type: 'DocumentComment',
+        data: {
+          id: thread.id,
+          documentId: page.id,
+          parentId: null,
+          authorName: 'Owner',
+          body: 'Why?',
+          resolvedAt: null,
+          url: `${pageUrl}?comment=${thread.id}`,
+          document: { id: page.id, title: 'Plan', url: pageUrl },
+        },
+      });
+      expect(sent[1][1].data).toMatchObject({ body: 'Why now?', resolvedAt: null });
+      expect(sent[2][1].data.resolvedAt).not.toBeNull();
+      // A delete carries the comment as it last read.
+      expect(sent[3][1]).toMatchObject({ action: 'remove', data: { body: 'Why now?' } });
+    });
+
+    it('sends nothing for a comment on a private page', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, events);
+      const page = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .documents.post({ title: 'Secret', isPrivate: true })
+      ).data!;
+      const comments = asOwner.documents({ documentId: page.id }).comments;
+      const thread = (await comments.post({ body: 'Why?' })).data!;
+      await comments({ commentId: thread.id }).patch({ body: 'Why now?' });
+      await comments({ commentId: thread.id }).delete();
+
+      const res = await asOwner.webhooks({ webhookId: id }).deliveries.get();
+      expect(res.data!.items).toEqual([]);
     });
   });
 
@@ -592,6 +755,23 @@ describe('webhooks', () => {
         state: { id: column.id, name: column.name },
       });
     });
+
+    it('fires issue.updated for a subtask whose parent a deleted column removes', async () => {
+      const { asOwner, columns } = await setupOwnerProject();
+      const [column, other] = columns.filter((c) => c.stateType !== 'backlog');
+      const scope = asOwner.projects({ projectKey: 'MKT' });
+      const parent = (await scope.issues.post({ columnId: column.id, title: 'Parent' })).data!;
+      const subtask = (
+        await scope.issues.post({ columnId: other.id, title: 'Subtask', parentId: parent.id })
+      ).data!;
+      const id = await createWebhook(asOwner, ['issue.updated']);
+
+      await scope.columns({ columnId: column.id }).delete({ mode: 'delete' });
+
+      const sent = await payloads(asOwner, id);
+      expect(sent).toHaveLength(1);
+      expect(sent[0].data).toMatchObject({ id: subtask.id, parentId: null });
+    });
   });
 
   describe('listeners', () => {
@@ -646,6 +826,30 @@ describe('webhooks', () => {
       }
     });
 
+    it('hands a quiet comment to no listener and no webhook', async () => {
+      const { owner, asOwner, columnId } = await setupOwnerProject();
+      const webhookId = await createWebhook(asOwner, ['comment.created']);
+      const issue = (
+        await asOwner.projects({ projectKey: 'MKT' }).issues.post({ columnId, title: 'Task' })
+      ).data!;
+      const types: string[] = [];
+      const off = onProjectEvent(async (event) => {
+        types.push(event.type);
+      });
+      try {
+        const base = { issueId: issue.id, actorUserId: owner.userId };
+        await createComment({ ...base, body: 'Said before', quiet: true });
+        expect(types).toEqual([]);
+        expect(await payloads(asOwner, webhookId)).toEqual([]);
+
+        await createComment({ ...base, body: 'Said now' });
+        expect(types).toEqual(['comment.created']);
+        expect(await payloads(asOwner, webhookId)).toHaveLength(1);
+      } finally {
+        off();
+      }
+    });
+
     it('keeps the write and the webhooks when a listener throws', async () => {
       const { asOwner, columnId } = await setupOwnerProject();
       const webhookId = await createWebhook(asOwner, ['issue.created']);
@@ -688,6 +892,9 @@ describe('webhooks', () => {
       const list = await outsider.projects({ projectKey: 'MKT' }).webhooks.get();
       expect(list.status).toBe(403);
 
+      const events = await outsider.projects({ projectKey: 'MKT' }).webhooks['event-types'].get();
+      expect(events.status).toBe(403);
+
       const create = await outsider.projects({ projectKey: 'MKT' }).webhooks.post({
         url: 'https://evil.example.com/hook',
         events: ['issue.created'],
@@ -703,11 +910,14 @@ describe('webhooks', () => {
       const rotate = await outsider.webhooks({ webhookId }).secret.post();
       expect(rotate.status).toBe(403);
 
+      const readSecret = await outsider.webhooks({ webhookId }).secret.get();
+      expect(readSecret.status).toBe(403);
+
       const deliveries = await outsider.webhooks({ webhookId }).deliveries.get();
       expect(deliveries.status).toBe(403);
     });
 
-    it('returns the secret only to a caller who may create or edit webhooks', async () => {
+    it('never lists the secret and reads it only for a caller who may create or edit webhooks', async () => {
       const { asOwner } = await setupOwnerProject();
       const webhookId = await createWebhook(asOwner, ['issue.created']);
 
@@ -718,24 +928,31 @@ describe('webhooks', () => {
       const asReader = await addProjectMember(asOwner, 'MKT', readRole.data!.id);
       const read = await asReader.projects({ projectKey: 'MKT' }).webhooks.get();
       expect(read.status).toBe(200);
-      expect(read.data?.[0]).toMatchObject({ id: webhookId, secret: null });
+      expect(read.data?.[0]).toMatchObject({ id: webhookId });
+      expect(read.data?.[0]).not.toHaveProperty('secret');
       expect((await asReader.webhooks({ webhookId }).secret.post()).status).toBe(403);
+      expect((await asReader.webhooks({ webhookId }).secret.get()).status).toBe(403);
 
       const editRole = await createRole(asOwner, 'MKT', {
         name: 'Webhook editor',
-        permissions: { webhooks: { read: true, edit: true } },
+        permissions: { webhooks: { read: true, create: true, edit: true } },
       });
       const asEditor = await addProjectMember(asOwner, 'MKT', editRole.data!.id);
       const edited = await asEditor.projects({ projectKey: 'MKT' }).webhooks.get();
-      expect(edited.data?.[0].secret).toMatch(/^whsec_/);
+      expect(edited.data?.[0]).not.toHaveProperty('secret');
+      const editorSecret = await asEditor.webhooks({ webhookId }).secret.get();
+      expect(editorSecret.data?.secret).toMatch(/^whsec_/);
 
       const creatorRole = await createRole(asOwner, 'MKT', {
         name: 'Webhook creator',
         permissions: { webhooks: { read: true, create: true } },
       });
       const asCreator = await addProjectMember(asOwner, 'MKT', creatorRole.data!.id);
-      const created = await asCreator.projects({ projectKey: 'MKT' }).webhooks.get();
-      expect(created.data?.[0].secret).toMatch(/^whsec_/);
+      const listed = await asCreator.projects({ projectKey: 'MKT' }).webhooks.get();
+      expect(listed.data?.[0]).not.toHaveProperty('secret');
+      const creatorSecret = await asCreator.webhooks({ webhookId }).secret.get();
+      expect(creatorSecret.data?.secret).toMatch(/^whsec_/);
+      expect(creatorSecret.response.headers.get('cache-control')).toBe('private, no-store');
     });
   });
 });

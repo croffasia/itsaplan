@@ -19,21 +19,26 @@ export function isOwnChatThread(threadId: string, agentId: number, userId: strin
   return threadId.startsWith(`chat:${agentId}:${userId}:`);
 }
 
-// The thread an autonomous run continues: one per (agent, issue) for an issue run, one
-// per (agent, document) for a mention in a document comment, one per schedule for a
-// scheduled run (a schedule belongs to a single agent, so its id already names the
-// agent). Repeated runs then build on what the agent did before, and a retry sees how
-// the failed attempt ended. The run-scoped id is the fallback for a run with none of
-// them, which nothing enqueues today — the columns are nullable.
+// The thread an autonomous run continues, named as it is queued: one per (agent, issue) for an
+// issue run, one per (agent, document) for a mention in a page's comments, one per (agent,
+// initiative, project) for a mention in an initiative's, since its runs work in different
+// projects and one must not recall what another read there, and one per schedule for a
+// scheduled run (a schedule belongs to a single agent, so its id already names the agent).
+// Repeated runs then build on what the agent did before, and a retry sees how the failed
+// attempt ended. A run with none of them, a task sent through the API, gets a thread of its
+// own. The worker queues a cron run with `schedule:<id>`.
 export function runThreadId(run: {
-  id: number;
   agentId: number;
-  issueId: number | null;
-  documentId: number | null;
-  scheduleId: number | null;
+  issueId?: number | null;
+  documentId?: number | null;
+  initiativeId?: number | null;
+  projectId?: number;
+  scheduleId?: number | null;
 }): string {
   if (run.issueId != null) return `issue:${run.issueId}:${run.agentId}`;
   if (run.documentId != null) return `document:${run.documentId}:${run.agentId}`;
+  if (run.initiativeId != null)
+    return `initiative:${run.initiativeId}:${run.projectId}:${run.agentId}`;
   if (run.scheduleId != null) return `schedule:${run.scheduleId}`;
-  return `run:${run.id}`;
+  return `run:${crypto.randomUUID()}`;
 }

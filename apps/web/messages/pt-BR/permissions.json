@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "Itens de trabalho",
     "initiatives": "Iniciativas",
+    "global_initiatives": "Iniciativas globais",
     "cycles": "Ciclos",
+    "team_cycles": "Ciclos do time",
     "dashboards": "Dashboards",
     "documents": "Documentos",
     "views": "Visões de itens de trabalho",
@@ -14,6 +16,7 @@
     "issue_types": "Tipos de issue",
     "labels": "Etiquetas",
     "ai_agents": "Agentes de IA",
+    "agent_schedules": "Agendamentos de agentes",
     "integrations": "Integrações",
     "agent_skills": "Habilidades de agente",
     "agent_tools": "Ferramentas de agente",
@@ -24,7 +27,7 @@
     "actions": "Ações",
     "webhooks": "Webhooks",
     "repositories": "Repositórios",
-    "note_boards": "Quadros de notas",
+    "note_boards": "Canvas de notas",
     "import_export": "Importar/Exportar",
     "danger_zone": "Zona de perigo"
   },
@@ -60,5 +63,10 @@
     "cellAria": "{resource}: {action}",
     "saveRole": "Salvar função",
     "createRole": "Criar função"
+  },
+  "gaps": {
+    "title": "Permissões fora de ordem",
+    "description": "Cada permissão precisa de todas as anteriores na linha. Corrija as linhas destacadas para salvar a função.",
+    "hint": "Algumas permissões estão fora de ordem. Edite a função para corrigi-las."
   }
 }

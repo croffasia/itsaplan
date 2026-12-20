@@ -4,6 +4,10 @@
   "valuePlaceholder": "مقدار",
   "noOptions": "بدون گزینه",
   "selected": "{count} انتخاب‌شده",
+  "me": "من",
+  "isAnyOf": "یکی از این‌ها",
+  "menuPlaceholder": "فیلتر…",
+  "fieldPlaceholder": "{field}…",
   "operators": {
     "is": "هست",
     "is_not": "نیست",
@@ -13,6 +17,11 @@
     "is_not_set": "تنظیم نشده",
     "contains": "شامل",
     "not_contains": "شامل نمی‌شود"
+  },
+  "match": {
+    "label": "تطابق",
+    "all": "مطابق با همه",
+    "any": "مطابق با هر کدام"
   },
   "boolean": {
     "true": "درست",
@@ -32,6 +41,8 @@
     "statusType": "نوع وضعیت",
     "assignee": "مسئول",
     "delegate": "واگذارشده",
+    "creator": "ایجادکننده",
+    "source": "منبع",
     "priority": "اولویت",
     "type": "نوع",
     "initiative": "ابتکار",
@@ -40,11 +51,14 @@
     "dueDate": "تاریخ سررسید",
     "startDate": "تاریخ شروع",
     "created": "ایجادشده",
-    "updated": "به‌روزرسانی‌شده"
+    "updated": "به‌روزرسانی‌شده",
+    "project": "پروژه"
   },
   "unset": {
     "assignee": "بدون مسئول",
     "delegate": "بدون واگذارشده",
+    "creator": "بدون ایجادکننده",
+    "source": "بدون منبع",
     "type": "بدون نوع",
     "initiative": "بدون ابتکار",
     "cycle": "بدون سیکل",

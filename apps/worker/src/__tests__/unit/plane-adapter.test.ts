@@ -7,6 +7,7 @@ import {
   rateLimitBackoffMs,
   htmlToMarkdown,
 } from '../../plane-adapter';
+import { ImportLogBuffer } from '../../import-log';
 import { SourceRateLimitedError } from '../../reader';
 
 describe('normalizeStateCategory', () => {
@@ -102,6 +103,22 @@ describe('htmlToMarkdown', () => {
     expect(htmlToMarkdown(html)).toBe('```\nconst x = 1;\nconst y = 2;\n```');
   });
 
+  it('keeps the angle brackets and entities of a code block, and the text between two blocks', () => {
+    const html =
+      '<pre><code>for (i = 0; i &lt; n; i++) log("&amp;amp;");</code></pre>' +
+      '<p>Deploy on Friday.</p>' +
+      '<pre><code class="language-sh">ls &gt; files.txt</code></pre>';
+    expect(htmlToMarkdown(html)).toBe(
+      '```\nfor (i = 0; i < n; i++) log("&amp;");\n```\n\nDeploy on Friday.\n\n```\nls > files.txt\n```',
+    );
+  });
+
+  it('keeps the angle brackets of text encoded and decodes them in inline code', () => {
+    expect(
+      htmlToMarkdown('<p>Array&lt;string&gt; and <code>a &lt; b &amp;&amp; c</code></p>'),
+    ).toBe('Array&lt;string&gt; and `a < b && c`');
+  });
+
   it('converts a link', () => {
     expect(htmlToMarkdown('<p><a href="https://example.com">example</a></p>')).toBe(
       '[example](https://example.com)',
@@ -146,12 +163,12 @@ interface SentRequest {
   init: PinnedRequestInit | undefined;
 }
 
-function readerAnswering(response: Response, sent: SentRequest[] = []): PlaneReader {
-  const credential = {
-    baseUrl: 'https://plane.example.test/',
-    workspaceSlug: 'acme',
-    apiKey: 'plane-api-key',
-  };
+function readerAnswering(
+  response: Response,
+  sent: SentRequest[] = [],
+  baseUrl = 'https://plane.example.test/',
+): PlaneReader {
+  const credential = { baseUrl, workspaceSlug: 'acme', apiKey: 'plane-api-key' };
   return new PlaneReader(credential, 'project-1', async (url, init) => {
     sent.push({ url, init });
     return response;
@@ -159,6 +176,29 @@ function readerAnswering(response: Response, sent: SentRequest[] = []): PlaneRea
 }
 
 describe('PlaneReader', () => {
+  it("names the project and links its work items in Plane's app", async () => {
+    const sent: SentRequest[] = [];
+    const reader = readerAnswering(Response.json({ id: 'project-1', name: 'Website' }), sent);
+    expect(await reader.describeSource()).toEqual({
+      name: 'Website',
+      url: 'https://plane.example.test/acme/projects/project-1/issues/',
+    });
+    expect(sent[0]!.url).toBe(
+      'https://plane.example.test/api/v1/workspaces/acme/projects/project-1/',
+    );
+  });
+
+  it("links a Plane Cloud project in the cloud's app, not its API host", async () => {
+    const reader = readerAnswering(
+      Response.json({ id: 'project-1', name: 'Website' }),
+      [],
+      'https://api.plane.so',
+    );
+    expect((await reader.describeSource()).url).toBe(
+      'https://app.plane.so/acme/projects/project-1/issues/',
+    );
+  });
+
   it('sends the API key to the project-scoped Plane endpoint', async () => {
     const sent: SentRequest[] = [];
     const reader = readerAnswering(
@@ -169,7 +209,11 @@ describe('PlaneReader', () => {
     expect(sent).toEqual([
       {
         url: 'https://plane.example.test/api/v1/workspaces/acme/projects/project-1/states/',
-        init: { headers: { 'X-Api-Key': 'plane-api-key' }, timeoutMs: 15_000 },
+        init: {
+          headers: { 'X-Api-Key': 'plane-api-key' },
+          timeoutMs: 15_000,
+          maxBytes: 64 * 1024 * 1024,
+        },
       },
     ]);
   });
@@ -207,6 +251,138 @@ describe('PlaneReader', () => {
     expect(sent[0]!.url).toBe(
       'https://plane.example.test/api/v1/workspaces/acme/projects/project-1/work-items/issue-1/attachments/att-1/',
     );
+  });
+
+  it('names the read Plane answered 404 to', async () => {
+    const reader = readerAnswering(new Response('', { status: 404 }));
+    await expect(reader.listIssueRelations('issue-1')).rejects.toThrow(
+      'Plane request failed: GET /work-items/issue-1/relations/ -> HTTP 404',
+    );
+  });
+
+  it('logs what it leaves out: an undated cycle, a scheduling relation, extra assignees, a former member', async () => {
+    const byPath: Record<string, unknown> = {
+      '/cycles/': {
+        results: [
+          {
+            id: 'c1',
+            name: 'Sprint 1',
+            start_date: '2026-01-05T00:00:00Z',
+            end_date: '2026-01-18T00:00:00Z',
+          },
+          { id: 'c2', name: 'Someday', start_date: null, end_date: null },
+        ],
+        next_cursor: null,
+        next_page_results: false,
+      },
+      '/work-items/': {
+        results: [
+          {
+            id: 'w1',
+            sequence_id: 1,
+            name: 'One',
+            description_html: '',
+            assignees: [{ email: 'a@example.test' }, { email: 'b@example.test' }],
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+          {
+            id: 'w2',
+            sequence_id: 2,
+            name: 'Two',
+            description_html: '',
+            assignees: [{ email: 'a@example.test' }],
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+        ],
+        next_cursor: null,
+        next_page_results: false,
+      },
+      '/work-items/w1/relations/': {
+        blocking: ['w2'],
+        start_before: ['w2', 'w3'],
+        finish_after: ['w4'],
+      },
+      '/work-items/w1/comments/': {
+        results: [
+          {
+            id: 'm1',
+            comment_html: '<p>Hi</p>',
+            created_by: 'u1',
+            created_at: '2026-01-02T00:00:00Z',
+          },
+          {
+            id: 'm2',
+            comment_html: '<p>Old</p>',
+            created_by: 'gone',
+            created_at: '2026-01-03T00:00:00Z',
+          },
+        ],
+        next_cursor: null,
+        next_page_results: false,
+      },
+      '/members/': [{ id: 'u1', email: 'a@example.test', display_name: 'Ada' }],
+    };
+    const log = new ImportLogBuffer();
+    const credential = {
+      baseUrl: 'https://plane.example.test/',
+      workspaceSlug: 'acme',
+      apiKey: 'k',
+    };
+    const reader = new PlaneReader(
+      credential,
+      'project-1',
+      async (url) => {
+        const path = new URL(url).pathname.replace(
+          '/api/v1/workspaces/acme/projects/project-1',
+          '',
+        );
+        return Response.json(byPath[path]);
+      },
+      log,
+    );
+
+    expect((await reader.listCycles()).map((c) => c.name)).toEqual(['Sprint 1']);
+    await reader.listCycles();
+    expect((await reader.listIssues(null)).items.map((i) => i.assigneeEmail)).toEqual([
+      'a@example.test',
+      'a@example.test',
+    ]);
+    expect(await reader.listIssueRelations('w1')).toHaveLength(1);
+    expect((await reader.listIssueComments('w1')).map((c) => c.authorName)).toEqual([
+      'Ada',
+      'Unknown',
+    ]);
+    expect(log.drain()).toEqual([
+      {
+        level: 'warn',
+        message:
+          'Cycle "Someday" has no start or end date in Plane: it is left out, and its work items come without a cycle.',
+        count: 1,
+        once: true,
+      },
+      {
+        level: 'warn',
+        message:
+          'A work item has more than one assignee in Plane: the first is its assignee, the others are left out.',
+        count: 1,
+        once: false,
+      },
+      {
+        level: 'warn',
+        message: 'A "start before" relation is left out: this project has no such kind of link.',
+        count: 2,
+        once: false,
+      },
+      {
+        level: 'warn',
+        message:
+          'The author of a comment is not a member of the Plane project: the comment comes in under "Unknown".',
+        count: 1,
+        once: false,
+      },
+    ]);
   });
 
   it('refuses an attachment resolve that did not redirect', async () => {

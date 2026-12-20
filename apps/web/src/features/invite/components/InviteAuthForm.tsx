@@ -90,7 +90,9 @@ export default function InviteAuthForm({
           registerFailed: t('registerFailed'),
         });
         router.push(
-          result.projectKey ? projectPath(projectRefOf(result.teamRef, result.projectKey)) : '/',
+          result.projectKey
+            ? projectPath(result.workspaceSlug, projectRefOf(result.teamRef, result.projectKey))
+            : '/',
         );
         router.refresh();
       } else {
@@ -189,8 +191,8 @@ export default function InviteAuthForm({
         <AuthLoginAlternatives
           pending={pending}
           email={email}
-          onOidc={() => void signInOtherwise(() => signInWithOidc(returnTo))}
-          onGoogle={() => void signInOtherwise(() => signInWithGoogle(returnTo))}
+          onOidc={() => void signInOtherwise(() => signInWithOidc(returnTo, returnTo))}
+          onGoogle={() => void signInOtherwise(() => signInWithGoogle(returnTo, returnTo))}
           onPasskey={() => void signInOtherwise(signInWithPasskey, tAuth('passkey'))}
         />
 

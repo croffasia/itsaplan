@@ -1,12 +1,13 @@
 import { Elysia, t } from 'elysia';
 import { noContent } from '#shared/http';
-import { HttpError } from '#shared/lib';
+import { HttpError, storable } from '#shared/lib';
 import { commonErrors, errors } from '#shared/responses';
 import { runnerAuth } from '../runner-auth';
 import {
   ClaimResponse,
   heartbeatBody,
   resultBody,
+  RunAckResponse,
   runParams,
   runEventsBody,
   RunEventsAck,
@@ -37,25 +38,28 @@ export const agentRunnerRoutes = new Elysia({
   .post(
     '/agent-runs/:runId/heartbeat',
     async ({ agent, params, body }) => {
-      const ok = await heartbeatRun(agent.id, params.runId, body?.attempt);
-      if (!ok) throw new HttpError(404, 'Run not found');
-      return noContent();
+      const ack = await heartbeatRun(agent.id, params.runId, body?.attempt);
+      if (!ack) throw new HttpError(404, 'Run not found');
+      return ack;
     },
     {
       runnerAgent: true,
       params: runParams,
       body: heartbeatBody,
-      response: { 204: t.Void(), ...commonErrors },
+      response: { 200: RunAckResponse, ...commonErrors },
       detail: {
         summary: 'Extend a run lease',
-        description: 'Keep a claimed run leased while the runner is still working on it.',
+        description:
+          'Keep a claimed run leased while the runner is still working on it. Answers ' +
+          '`canceled` when someone stopped the run, which is how a runner writing nothing ' +
+          'learns of it.',
       },
     },
   )
 
   .post(
     '/agent-runs/:runId/events',
-    ({ agent, params, body }) => appendRunEvents(agent.id, params.runId, body),
+    ({ agent, params, body }) => appendRunEvents(agent.id, params.runId, storable(body)),
     {
       runnerAgent: true,
       params: runParams,
@@ -64,7 +68,9 @@ export const agentRunnerRoutes = new Elysia({
       detail: {
         summary: 'Append external run events',
         description:
-          'Ordered, idempotent event batches for the current leased attempt. Session ids name local Codex threads.',
+          'Ordered, idempotent event batches for the current leased attempt. Session ids name ' +
+          'local Codex threads. Answers `canceled` when someone stopped the run: kill the ' +
+          'command and stop reporting.',
       },
     },
   )
@@ -72,7 +78,7 @@ export const agentRunnerRoutes = new Elysia({
   .post(
     '/agent-runs/:runId/result',
     async ({ agent, params, body }) => {
-      const ok = await finishRun(agent, params.runId, body);
+      const ok = await finishRun(agent, params.runId, storable(body));
       if (!ok) throw new HttpError(404, 'Run not found');
       return noContent();
     },

@@ -3,7 +3,9 @@ import {
   agentRun,
   customField,
   customFieldOption,
+  cycle,
   issue,
+  issueFieldMember,
   issueFieldOption,
   issueFieldValue,
   issueKeyAlias,
@@ -11,33 +13,41 @@ import {
   issueLink,
   issueType,
   issueWatcher,
+  initiative,
   label,
   project as projectTable,
   projectColumn,
   projectDocumentIssue,
   projectMember,
+  subtreeIds,
 } from '@repo/db';
-import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, notInArray, or, sql } from 'drizzle-orm';
 import { HttpError } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { assertWipLimit } from '#modules/columns/service';
 import { getIssue, recordParentChange, type IssueRow } from './service';
 import { recordActivity, textSide } from './activity';
+import { checklistGateBreach } from './checklists';
 import { recordStatusChange } from './status-history';
 import { recordCycleChange } from './cycle-history';
 import { emitIssueEvent } from './webhook-payload';
 import { queueStatusRuns } from '#modules/agents/schedules/issue-runs';
 import { emitRunsCanceled } from '#modules/agents/core/run-finished';
+import { reachableFromProject } from '#modules/initiatives/access';
 
-// Moves an issue, with its subtasks, to another project of the same team. Column,
-// type, labels and custom fields belong to one project, so they are matched by name
-// in the target and dropped when there is no match. Links and documents must stay
-// inside one project, so those that reach an issue left behind are removed.
+// Moves an issue, with its subtasks at every level, to another project of the same
+// team. Column, type, labels and custom fields belong to one project, so they are
+// matched by name in the target and dropped when there is no match. Links and
+// documents must stay inside one project, so those that reach an issue left behind
+// are removed. A cycle of the team stays while the target has cycles on; a cycle of the
+// source project is dropped. An initiative stays when the person could link it in the
+// target project, so a move does not show it to the target's readers otherwise.
 export async function moveIssue(
   issueId: number,
   target: ProjectRow,
   columnId: number | undefined,
   actorUserId: string,
+  headers?: Headers,
 ): Promise<IssueRow> {
   const [root] = await db
     .select({ id: issue.id, projectId: issue.projectId, parentId: issue.parentId })
@@ -53,12 +63,14 @@ export async function moveIssue(
   if (source.teamId !== target.teamId)
     throw new HttpError(400, 'An issue can only move to a project of the same team');
 
+  const subtree = await subtreeIds([issueId]);
   const moved = await db
     .select({
       id: issue.id,
       parentId: issue.parentId,
       sequenceNumber: issue.sequenceNumber,
       cycleId: issue.cycleId,
+      initiativeId: issue.initiativeId,
       assigneeUserId: issue.assigneeUserId,
       delegateUserId: issue.delegateUserId,
       columnName: projectColumn.name,
@@ -68,7 +80,7 @@ export async function moveIssue(
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(issueType, eq(issueType.id, issue.typeId))
-    .where(or(eq(issue.id, issueId), eq(issue.parentId, issueId)))
+    .where(inArray(issue.id, subtree))
     .orderBy(sql`${issue.id} <> ${issueId}`, asc(issue.sequenceNumber));
   const movedIds = moved.map((r) => r.id);
 
@@ -104,15 +116,56 @@ export async function moveIssue(
   );
   const member = (userId: string | null) => (userId && members.has(userId) ? userId : null);
 
+  const linked = [
+    ...new Set(moved.flatMap((r) => (r.initiativeId == null ? [] : [r.initiativeId]))),
+  ];
+  const keptInitiatives = new Set(
+    linked.length > 0 && target.initiativesEnabled
+      ? (
+          await db
+            .select({ id: initiative.id })
+            .from(initiative)
+            .where(
+              and(
+                inArray(initiative.id, linked),
+                await reachableFromProject(target.id, actorUserId, headers),
+              ),
+            )
+        ).map((r) => r.id)
+      : [],
+  );
+  const keptInitiative = (id: number | null) => (id != null && keptInitiatives.has(id) ? id : null);
+
+  const planned = [...new Set(moved.flatMap((r) => (r.cycleId == null ? [] : [r.cycleId])))];
+  const teamCycles = new Set(
+    planned.length > 0 && target.cyclesEnabled
+      ? (
+          await db
+            .select({ id: cycle.id })
+            .from(cycle)
+            .where(and(inArray(cycle.id, planned), isNotNull(cycle.teamId)))
+        ).map((r) => r.id)
+      : [],
+  );
+  const keptCycle = (id: number | null) => (id != null && teamCycles.has(id) ? id : null);
+
   const plans = moved.map((r) => ({
     ...r,
     newColumnId:
       r.id === issueId && columnId !== undefined ? columnId : mapColumn(r.columnName, r.stateType),
     newTypeId: mapType(r.typeName),
   }));
-  const perColumn = new Map<number, number>();
-  for (const p of plans) perColumn.set(p.newColumnId, (perColumn.get(p.newColumnId) ?? 0) + 1);
-  for (const [id, incoming] of perColumn) await assertWipLimit(id, incoming);
+  const perColumn = new Map<number, number[]>();
+  for (const p of plans) {
+    const bucket = perColumn.get(p.newColumnId);
+    if (bucket) bucket.push(p.id);
+    else perColumn.set(p.newColumnId, [p.id]);
+  }
+  for (const [id, ids] of perColumn) {
+    await assertWipLimit(id, ids.length);
+    const gate = await checklistGateBreach(target.id, ids, id);
+    if (gate) throw gate;
+  }
 
   const labels = await mapLabels(movedIds, target.id);
   const fields = await mapFields(movedIds, target.id);
@@ -125,14 +178,11 @@ export async function moveIssue(
       .from(issue)
       .where(eq(issue.id, issueId))
       .for('update');
-    const current = await tx
-      .select({ id: issue.id })
-      .from(issue)
-      .where(or(eq(issue.id, issueId), eq(issue.parentId, issueId)));
+    const current = await subtreeIds([issueId], tx);
     if (
       locked?.projectId !== root.projectId ||
       current.length !== movedIds.length ||
-      current.some((r) => !movedIds.includes(r.id))
+      current.some((id) => !movedIds.includes(id))
     )
       throw new HttpError(409, 'The issue changed while it was being moved; try again');
 
@@ -161,8 +211,8 @@ export async function moveIssue(
           columnId: p.newColumnId,
           typeId: p.newTypeId,
           parentId: p.id === issueId ? null : p.parentId,
-          cycleId: null,
-          initiativeId: null,
+          cycleId: keptCycle(p.cycleId),
+          initiativeId: keptInitiative(p.initiativeId),
           assigneeUserId: member(p.assigneeUserId),
           delegateUserId: member(p.delegateUserId),
           position: Number(posRow.pos),
@@ -176,6 +226,11 @@ export async function moveIssue(
 
     await tx.delete(issueFieldOption).where(inArray(issueFieldOption.issueId, movedIds));
     if (fields.options.length) await tx.insert(issueFieldOption).values(fields.options);
+    // Like a member field's one person, the people a multi_member field holds stay only
+    // where they are members of the target project.
+    await tx.delete(issueFieldMember).where(inArray(issueFieldMember.issueId, movedIds));
+    const people = fields.members.filter((m) => member(m.userId));
+    if (people.length) await tx.insert(issueFieldMember).values(people);
     for (const v of fields.values) {
       if (v.fieldId === null) {
         await tx.delete(issueFieldValue).where(eq(issueFieldValue.id, v.id));
@@ -223,7 +278,7 @@ export async function moveIssue(
 
   for (const p of plans) {
     await recordStatusChange([p.id], p.newColumnId);
-    await recordCycleChange(p.id, p.cycleId, null);
+    await recordCycleChange(p.id, p.cycleId, keptCycle(p.cycleId));
     const after = (await getIssue(p.id))!;
     await recordActivity(
       p.id,
@@ -326,5 +381,24 @@ async function mapFields(issueIds: number[], targetProjectId: number) {
     seen.add(key);
     return [{ issueId: o.issueId, fieldId, optionId: option.id }];
   });
-  return { values, options };
+
+  const memberRows = await db
+    .select({
+      issueId: issueFieldMember.issueId,
+      name: customField.name,
+      fieldType: customField.fieldType,
+      userId: issueFieldMember.userId,
+    })
+    .from(issueFieldMember)
+    .innerJoin(customField, eq(customField.id, issueFieldMember.fieldId))
+    .where(inArray(issueFieldMember.issueId, issueIds));
+  const placed = new Set<string>();
+  const members = memberRows.flatMap((m) => {
+    const fieldId = findField(m.name, m.fieldType);
+    const key = `${m.issueId}:${fieldId}:${m.userId}`;
+    if (fieldId === null || placed.has(key)) return [];
+    placed.add(key);
+    return [{ issueId: m.issueId, fieldId, userId: m.userId }];
+  });
+  return { values, options, members };
 }

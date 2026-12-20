@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterAll } from 'bun:test';
 import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../config';
 
@@ -48,6 +48,11 @@ describe('one agent', () => {
     process.env.ITSAPLAN_API_KEY = 'key-env';
     const [config] = await load(base);
     expect(config.apiKey).toBe('key-env');
+  });
+
+  it('reads ~ in the working directory as the home folder', async () => {
+    const [config] = await load({ ...base, apiKey: 'key-a', cwd: '~/work/repo' });
+    expect(config.cwd).toBe(`${homedir()}/work/repo`);
   });
 });
 

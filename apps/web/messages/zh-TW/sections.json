@@ -2,10 +2,11 @@
   "account": {
     "profile": "個人資料",
     "preferences": "偏好設定",
+    "notifications": "通知",
     "accounts": "關聯帳號",
     "security": "安全",
     "api-keys": "API 金鑰",
-    "invitations": "Invitations"
+    "invitations": "邀請"
   },
   "godGroups": {
     "management": "管理",
@@ -31,23 +32,39 @@
     },
     "general": {
       "label": "一般",
-      "description": "個人工作區、新建專案的預設設定，以及代理追蹤和執行時長。"
+      "description": "適用於本執行個體所有工作區的設定。"
     },
     "authentication": {
       "label": "身分驗證",
-      "description": "設定誰可以註冊、如何驗證帳號以及可用的外部登入提供者。"
+      "description": "誰可以註冊、如何登入，以及請求限制。"
     },
     "hotkeys": {
       "label": "鍵盤快捷鍵",
-      "description": "設定執行個體中所有使用者的預設快捷鍵。每位使用者可在偏好設定中重新繫結。"
+      "description": "所有使用者的預設快捷鍵。每人可在偏好設定中自行變更。"
     },
     "storage": {
       "label": "儲存",
       "description": "設定單個檔案大小、允許的附件類型和每個專案的儲存配額。"
     },
+    "jobs": {
+      "label": "背景任務",
+      "description": "背景任務的執行頻率與重試。變更無需重新啟動即可生效。"
+    },
+    "email-templates": {
+      "label": "電子郵件範本",
+      "description": "管理系統電子郵件範本。"
+    },
     "telegram": {
       "label": "Telegram",
       "description": "設定使用者關聯 Telegram 帳號所用的機器人，以及專案未單獨設定時傳送通知的機器人。"
+    },
+    "slack": {
+      "label": "Slack",
+      "description": "以 Slack 私訊傳送通知。"
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "以 Discord 私訊傳送通知。"
     },
     "email": {
       "label": "郵件服務供應商",
@@ -103,33 +120,33 @@
       "label": "排程",
       "description": "按固定時間重複執行代理任務。"
     },
+    "workflows": {
+      "label": "工作流程",
+      "description": "代理之間互相交接工作。"
+    },
     "webhooks": {
       "label": "Webhook",
       "description": "將專案事件傳送到外部 URL，並使用每個 Webhook 獨立的金鑰簽章。"
     },
     "forms": {
-      "label": "表單",
-      "description": "任何持有連結的人都能在這裡建立工作項目。"
+      "label": "請求",
+      "description": "團隊外的人如何向專案提交請求。"
     },
     "git": {
       "label": "存放庫",
-      "description": "當關聯的 Pull Request 在 GitHub、GitLab、Gitea、Forgejo 或 Bitbucket 上合併時關閉工作項目。"
+      "description": "在 Pull Request 合併時關閉對應工作項目，並將存放庫工作項目同步到看板。"
     },
     "import-export": {
       "label": "匯入/匯出",
-      "description": "從自託管的 Plane 執行個體匯入工作項目、留言和標籤，或將該專案的資料匯出為 JSON。"
+      "description": "從其他專案管理工具匯入工作項目，或將該專案的資料匯出為 JSON。"
     },
     "ai-agents": {
       "label": "AI 代理",
       "description": "在該專案中工作的 AI 代理。"
-    },
-    "queue": {
-      "label": "代理執行",
-      "description": "專案內部與外部代理的執行：進行中、等待中和已結束的。"
     }
   },
   "previews": {
-    "available": "可在 Cloud 和自託管 Pro 版中使用。",
+    "available": "可在 It's a Plan Pro 中使用。",
     "dashboard": {
       "title": "儀表板",
       "description": "此工作區中各團隊和專案的動態。",
@@ -198,29 +215,50 @@
       }
     },
     "forms": {
-      "new": "新增表單",
-      "columns": {
-        "form": "表單",
-        "link": "連結"
+      "channels": "管道",
+      "channelsHint": "連結或你網站上的表單，或 API。",
+      "queueHint": "專案頁面，用於回覆請求並將其轉為工作項目。",
+      "queueTabs": {
+        "queued": "待處理",
+        "snoozed": "已延後",
+        "decided": "已處理"
       },
-      "enabled": "接收請求",
-      "tabs": {
-        "form": "表單",
-        "questions": "問題",
-        "issue": "工作項目",
-        "design": "外觀"
+      "dock": {
+        "reply": "回覆",
+        "accept": "接受",
+        "merge": "合併",
+        "decline": "拒絕",
+        "snooze": "稍後提醒"
       },
-      "questionsHint": "一律會詢問姓名和電子郵件。",
-      "preview": "預覽",
       "name": "你的姓名",
       "email": "電子郵件"
+    },
+    "workflows": {
+      "steps": "步驟",
+      "sendBack": "退回",
+      "runs": "執行紀錄",
+      "runningNow": "正在執行",
+      "history": "歷史",
+      "costSoFar": "目前費用",
+      "tokensSoFar": "目前 Token",
+      "agentRuns": "代理執行",
+      "tokens": "Token",
+      "cost": "費用",
+      "took": "用時",
+      "got": "收到的內容",
+      "returned": "回傳的內容",
+      "task": "任務",
+      "notes": "退回意見",
+      "done": "完成",
+      "round": "輪次",
+      "fullLog": "完整記錄"
     },
     "portal": {
       "title": "入口網站",
       "description": "讓人向此工作區的專案提出請求並追蹤的頁面。",
       "general": "一般",
       "forms": "公開表單",
-      "formsHint": "此工作區的專案可以發布任何持有連結的人都能填寫的表單。關閉後，這些表單和入口網站將無法開啟，專案設定中的表單區段也會隱藏；不會刪除任何內容。",
+      "formsHint": "此工作區的專案可以發布任何持有連結的人都能填寫的表單。關閉後，這些表單和入口網站將無法開啟，專案設定中的請求區段也會隱藏；不會刪除任何內容。",
       "name": "名稱",
       "nameHint": "人們在入口網站及其郵件中看到的名稱，代替工作區名稱。留空則顯示工作區名稱。",
       "address": "網址",
@@ -230,6 +268,28 @@
       "logoHint": "在入口網站和表單上代替入口網站名稱顯示。一個標誌可用於兩種主題。",
       "light": "淺色主題",
       "dark": "深色主題"
+    },
+    "documentTemplates": {
+      "title": "範本",
+      "description": "工作區中每個專案都能使用的頁面範本和區塊。只有工作區的所有者和管理者能看到此頁面。",
+      "pages": "頁面範本",
+      "pagesPlans": "It's a Plan Pro 的 Team 和 Pro 方案，以及 It's a Plan Cloud 的所有方案中可用。",
+      "blocks": "區塊",
+      "blocksPlans": "It's a Plan Pro 的 Pro 方案，以及 It's a Plan Cloud 的 Business 方案中可用。",
+      "columns": {
+        "name": "名稱",
+        "offeredIn": "可用範圍",
+        "updatedBy": "修改者",
+        "updated": "修改時間"
+      },
+      "samples": {
+        "meeting": "會議紀錄",
+        "brief": "專案簡介",
+        "postmortem": "事故檢討",
+        "decision": "決策紀錄",
+        "risks": "風險與因應措施",
+        "checklist": "發布檢查清單"
+      }
     }
   }
 }

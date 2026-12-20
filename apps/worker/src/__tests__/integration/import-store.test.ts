@@ -6,20 +6,27 @@ import {
   workspace,
   project,
   projectColumn,
+  cycle,
   issue,
+  issueStatus,
+  issueCycle,
   issueAttachment,
   issueLink,
+  initiative,
+  initiativeAttachment,
   importJob,
   user,
   getStorageSettings,
   setSetting,
   STORAGE_SETTING_KEY,
   type StorageSettings,
+  projectTeamId,
+  projectWorkspaceId,
 } from '@repo/db';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { encryptSecret } from '@repo/crypto';
 import { getObject } from '@repo/storage';
-import { readerForJob, sourceProjectKeyForJob } from '../../import-sources';
+import { importSourceNames, readerForJob, sourceProjectKeyForJob } from '../../import-sources';
 import { tickErrorOutcome } from '../../import-retry';
 import { SourceRateLimitedError } from '../../reader';
 import { PlaneReader } from '../../plane-adapter';
@@ -27,14 +34,21 @@ import {
   claimDueImportJobs,
   decryptImportCredential,
   createLocalStateAndRecord,
+  createLocalCycleAndRecord,
   createLocalIssueAndRecord,
   createLocalAttachmentAndRecord,
+  importedAttachmentPaths,
   createIssueLink,
   findImportRecord,
   retryImportJobLater,
+  saveImportJobSourceProject,
   AttachmentRejectedError,
+  setIssueParentIfUnset,
   type NewLocalIssue,
 } from '../../import-store';
+import { ImportLogBuffer } from '../../import-log';
+
+const log = new ImportLogBuffer();
 
 // Nothing here calls resetDb (the worker has no api to reset for), so every
 // helper below makes its own isolated team/project/user with a random key,
@@ -43,7 +57,7 @@ import {
 async function makeProject(): Promise<{ projectId: number; columnId: number; userId: string }> {
   const [ws] = await db
     .insert(workspace)
-    .values({ name: 'Importers' })
+    .values({ name: 'Importers', slug: `importers-${crypto.randomUUID()}` })
     .returning({ id: workspace.id });
   const [teamRow] = await db
     .insert(team)
@@ -106,7 +120,7 @@ describe('claimDueImportJobs', () => {
     // database from earlier runs of this same suite (nothing here truncates
     // import_job between runs), and claimDueImportJobs orders by next_attempt_at
     // with no per-test scope to filter on.
-    const claimed = await claimDueImportJobs(1000);
+    const claimed = await claimDueImportJobs(importSourceNames(), 1000);
     const job = claimed.find((j) => j.id === jobId);
 
     expect(job).toBeDefined();
@@ -114,6 +128,18 @@ describe('claimDueImportJobs', () => {
     const [row] = await db.select().from(importJob).where(eq(importJob.id, jobId));
     expect(row!.lastError).toBeNull();
     expect(row!.nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('leaves a job of a source this build does not read to a worker that reads it', async () => {
+    const { projectId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    await db
+      .update(importJob)
+      .set({ source: 'elsewhere', nextAttemptAt: new Date(Date.now() - 1000) })
+      .where(eq(importJob.id, jobId));
+
+    expect((await claimDueImportJobs(['plane'], 1000)).some((j) => j.id === jobId)).toBe(false);
+    expect((await claimDueImportJobs(['elsewhere'], 1000)).some((j) => j.id === jobId)).toBe(true);
   });
 
   it('does not claim a job whose next attempt is still in the future', async () => {
@@ -124,7 +150,7 @@ describe('claimDueImportJobs', () => {
       .set({ nextAttemptAt: new Date(Date.now() + 60_000) })
       .where(eq(importJob.id, jobId));
 
-    const claimed = await claimDueImportJobs(50);
+    const claimed = await claimDueImportJobs(importSourceNames(), 50);
     expect(claimed.some((j) => j.id === jobId)).toBe(false);
   });
 
@@ -136,7 +162,7 @@ describe('claimDueImportJobs', () => {
       .set({ status: 'paused', nextAttemptAt: new Date(Date.now() - 1000) })
       .where(eq(importJob.id, jobId));
 
-    const claimed = await claimDueImportJobs(50);
+    const claimed = await claimDueImportJobs(importSourceNames(), 50);
     expect(claimed.some((j) => j.id === jobId)).toBe(false);
   });
 });
@@ -155,7 +181,7 @@ describe('import_job source', () => {
       })
       .returning({ id: importJob.id });
 
-    const job = (await claimDueImportJobs(1000)).find((j) => j.id === row!.id);
+    const job = (await claimDueImportJobs(importSourceNames(), 1000)).find((j) => j.id === row!.id);
 
     expect(job?.source).toBe('linear');
   });
@@ -175,7 +201,7 @@ async function claimJob(jobId: number): Promise<number> {
     .update(importJob)
     .set({ nextAttemptAt: new Date(Date.now() - 1000) })
     .where(eq(importJob.id, jobId));
-  const claimed = await claimDueImportJobs(1000);
+  const claimed = await claimDueImportJobs(importSourceNames(), 1000);
   return claimed.find((j) => j.id === jobId)!.attempts;
 }
 
@@ -183,6 +209,33 @@ async function attemptsOf(jobId: number): Promise<number> {
   const [row] = await db.select().from(importJob).where(eq(importJob.id, jobId));
   return row!.attempts;
 }
+
+describe('saveImportJobSourceProject', () => {
+  async function saved(name: string, url: string | null) {
+    const { projectId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    await saveImportJobSourceProject(jobId, { name, url });
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, jobId));
+    return { name: row!.sourceProjectName, url: row!.sourceProjectUrl };
+  }
+
+  it('keeps the name and an http(s) address', async () => {
+    expect(await saved('  Mobile App ', 'https://acme.atlassian.net/browse/MOB')).toEqual({
+      name: 'Mobile App',
+      url: 'https://acme.atlassian.net/browse/MOB',
+    });
+  });
+
+  it('drops an address the card could not link safely', async () => {
+    expect((await saved('Board', 'javascript:alert(1)')).url).toBeNull();
+    expect((await saved('Board', 'not a url')).url).toBeNull();
+  });
+
+  it('cuts a long name and stores none for a blank one', async () => {
+    expect((await saved('x'.repeat(500), null)).name).toHaveLength(200);
+    expect((await saved('   ', null)).name).toBeNull();
+  });
+});
 
 describe('retryImportJobLater', () => {
   it('undoes the claim bump when the tick does not count as an attempt', async () => {
@@ -252,12 +305,12 @@ describe('decryptImportCredential', () => {
       })
       .returning({ id: importJob.id });
 
-    const job = (await claimDueImportJobs(1000)).find((j) => j.id === row!.id);
+    const job = (await claimDueImportJobs(importSourceNames(), 1000)).find((j) => j.id === row!.id);
 
     expect(job).toMatchObject({ source: 'plane', phase: 'create', cursor: { lastRecordId: 41 } });
     const decrypted = decryptImportCredential(job!);
     expect(decrypted).toEqual(credential);
-    expect(readerForJob(job!, decrypted)).toBeInstanceOf(PlaneReader);
+    expect(readerForJob(job!, decrypted, log)).toBeInstanceOf(PlaneReader);
     expect(sourceProjectKeyForJob(job!)).toBe('ROOMS');
   });
 });
@@ -296,6 +349,52 @@ describe('createLocalStateAndRecord', () => {
     expect(columnId).toBe(existing!.id);
     const [row] = await db.select().from(projectColumn).where(eq(projectColumn.id, columnId));
     expect(row?.stateType).toBe('completed');
+  });
+});
+
+describe('createLocalCycleAndRecord', () => {
+  const sprint = (name: string) => ({
+    sourceId: `plane-cycle-${randomUUID()}`,
+    name,
+    startDate: '2024-03-04',
+    endDate: '2024-03-15',
+  });
+
+  it('creates a cycle of the project, then reuses it by name', async () => {
+    const { projectId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const id = await createLocalCycleAndRecord(jobId, 'plane-cycle-1', projectId, sprint('S1'));
+    const again = await createLocalCycleAndRecord(jobId, 'plane-cycle-2', projectId, sprint('S1'));
+    expect(again).toBe(id);
+    const [row] = await db.select().from(cycle).where(eq(cycle.id, id!));
+    expect(row).toMatchObject({ projectId, teamId: null, name: 'S1' });
+  });
+
+  it("joins the team's unfinished cycle of the same name and creates none in team mode", async () => {
+    const { projectId, userId } = await makeProject();
+    const teamId = await projectTeamId(projectId);
+    await db.update(team).set({ teamCycles: true }).where(eq(team.id, teamId!));
+    const [running] = await db
+      .insert(cycle)
+      .values({ teamId, name: 'Now', startDate: '2024-01-01', endDate: '2999-12-31' })
+      .returning({ id: cycle.id });
+    await db
+      .insert(cycle)
+      .values({ teamId, name: 'Past', startDate: '2024-01-01', endDate: '2024-01-14' });
+    const jobId = await makeImportJob(projectId, userId);
+
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-3', projectId, sprint('Now'))).toBe(
+      running!.id,
+    );
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-4', projectId, sprint('Past'))).toBe(
+      null,
+    );
+    expect(await createLocalCycleAndRecord(jobId, 'plane-cycle-5', projectId, sprint('New'))).toBe(
+      null,
+    );
+    expect(await db.$count(cycle, eq(cycle.teamId, teamId!))).toBe(2);
+    expect(await db.$count(cycle, eq(cycle.projectId, projectId))).toBe(0);
+    expect(await findImportRecord(jobId, 'cycle', 'plane-cycle-5')).toBeNull();
   });
 });
 
@@ -408,6 +507,56 @@ describe('createLocalIssueAndRecord', () => {
     expect(row?.createdAt).toEqual(existing!.createdAt);
     expect(row?.updatedAt).toEqual(existing!.updatedAt);
   });
+
+  // The cycle reports read these rows: one that joined before the end of the first day
+  // counts as planned, a later one as added.
+  it('opens the column and cycle history an issue made in the app gets', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const [column] = await db.select().from(projectColumn).where(eq(projectColumn.id, columnId));
+    const [sprint] = await db
+      .insert(cycle)
+      .values({ projectId, name: 'Sprint', startDate: '2024-03-04', endDate: '2024-03-15' })
+      .returning({ id: cycle.id });
+    const jobId = await makeImportJob(projectId, userId);
+    const early = await createLocalIssueAndRecord(jobId, 'plane-issue-6', 'ROOMS-6', {
+      ...newIssue(projectId, columnId, 'Made before the start'),
+      cycleId: sprint!.id,
+      createdAt: '2024-03-01T09:30:00.000Z',
+    });
+    const late = await createLocalIssueAndRecord(jobId, 'plane-issue-7', 'ROOMS-7', {
+      ...newIssue(projectId, columnId, 'Made on day three'),
+      cycleId: sprint!.id,
+      createdAt: '2024-03-06T12:00:00.000Z',
+    });
+    const loose = await createLocalIssueAndRecord(jobId, 'plane-issue-8', 'ROOMS-8', {
+      ...newIssue(projectId, columnId, 'On no cycle'),
+      createdAt: '2024-03-02T08:00:00.000Z',
+    });
+    const ids = [early, late, loose];
+
+    const statuses = await db
+      .select()
+      .from(issueStatus)
+      .where(inArray(issueStatus.issueId, ids))
+      .orderBy(issueStatus.issueId);
+    const open = { columnId, columnName: 'Backlog', stateType: column!.stateType, leftAt: null };
+    expect(statuses).toMatchObject([
+      { issueId: early, ...open, enteredAt: new Date('2024-03-01T09:30:00.000Z') },
+      { issueId: late, ...open, enteredAt: new Date('2024-03-06T12:00:00.000Z') },
+      { issueId: loose, ...open, enteredAt: new Date('2024-03-02T08:00:00.000Z') },
+    ]);
+
+    const stretches = await db
+      .select()
+      .from(issueCycle)
+      .where(inArray(issueCycle.issueId, ids))
+      .orderBy(issueCycle.issueId);
+    expect(stretches).toMatchObject([
+      { issueId: early, cycleId: sprint!.id, enteredAt: new Date('2024-03-04T00:00:00.000Z') },
+      { issueId: late, cycleId: sprint!.id, enteredAt: new Date('2024-03-06T12:00:00.000Z') },
+    ]);
+    expect(stretches.every((s) => s.leftAt === null)).toBe(true);
+  });
 });
 
 describe('createLocalAttachmentAndRecord', () => {
@@ -449,6 +598,49 @@ describe('createLocalAttachmentAndRecord', () => {
     });
     const stored = await getObject(row!.s3Key);
     expect(await new Response(stored.body).text()).toBe('hello from plane');
+  });
+
+  it('stores a file on an initiative and gives each owner the paths of its files', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const issueId = await makeIssue(projectId, columnId);
+    const jobId = await makeImportJob(projectId, userId);
+    const [owner] = await db
+      .insert(initiative)
+      .values({
+        workspaceId: await projectWorkspaceId(projectId),
+        teamId: await projectTeamId(projectId),
+        title: 'Epic',
+      })
+      .returning({ id: initiative.id });
+
+    const fileId = await createLocalAttachmentAndRecord(jobId, 'jira-attachment-1', {
+      projectId,
+      initiativeId: owner!.id,
+      filename: 'plan.txt',
+      contentType: 'text/plain',
+      bytes: Buffer.from('plan'),
+    });
+    await createLocalAttachmentAndRecord(jobId, 'jira-attachment-2', {
+      projectId,
+      issueId,
+      filename: 'shot.txt',
+      contentType: 'text/plain',
+      bytes: Buffer.from('shot'),
+    });
+
+    const [row] = await db
+      .select()
+      .from(initiativeAttachment)
+      .where(eq(initiativeAttachment.id, fileId));
+    expect(row!.initiativeId).toBe(owner!.id);
+    const stored = await getObject(row!.s3Key);
+    expect(await new Response(stored.body).text()).toBe('plan');
+    expect(await importedAttachmentPaths(jobId, { initiativeId: owner!.id })).toEqual(
+      new Map([['jira-attachment-1', `/media/initiative-attachments/${row!.publicId}/raw`]]),
+    );
+    expect([...(await importedAttachmentPaths(jobId, { issueId })).keys()]).toEqual([
+      'jira-attachment-2',
+    ]);
   });
 
   it('reuses an existing attachment on the same issue by filename instead of re-uploading', async () => {
@@ -551,6 +743,43 @@ describe('createLocalAttachmentAndRecord', () => {
     expect(rows).toHaveLength(0);
   });
 
+  it("checks an initiative's file against the quota of its workspace's initiatives", async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const issueId = await makeIssue(projectId, columnId);
+    const jobId = await makeImportJob(projectId, userId);
+    const [owner] = await db
+      .insert(initiative)
+      .values({ workspaceId: await projectWorkspaceId(projectId), title: 'Launch' })
+      .returning();
+    await createLocalAttachmentAndRecord(jobId, 'plane-attachment-5a', {
+      projectId,
+      issueId,
+      filename: 'issue.txt',
+      contentType: 'text/plain',
+      bytes: Buffer.alloc(8 * 1024),
+    });
+    await overrideSettings({ projectQuotaMb: 0.01 });
+
+    await expect(
+      createLocalAttachmentAndRecord(jobId, 'plane-attachment-5b', {
+        projectId,
+        initiativeId: owner!.id,
+        filename: 'brief.txt',
+        contentType: 'text/plain',
+        bytes: Buffer.alloc(9 * 1024),
+      }),
+    ).resolves.toBeNumber();
+    await expect(
+      createLocalAttachmentAndRecord(jobId, 'plane-attachment-5c', {
+        projectId,
+        initiativeId: owner!.id,
+        filename: 'plan.txt',
+        contentType: 'text/plain',
+        bytes: Buffer.alloc(2 * 1024),
+      }),
+    ).rejects.toBeInstanceOf(AttachmentRejectedError);
+  });
+
   it('deletes the uploaded object when a concurrent write wins the quota race', async () => {
     // A quota tight enough that either upload alone fits but both together don't:
     // the outer, unlocked check on each side sees the project as still empty and
@@ -605,5 +834,69 @@ describe('createLocalAttachmentAndRecord', () => {
       localId: rows[0]!.id,
     });
     expect(await findImportRecord(jobId, 'attachment', loserSourceId)).toBeNull();
+  });
+});
+
+// A chain of issues written the way an import writes them, each under the one
+// before: the first is on level 1, the last on level `levels`.
+async function makeChain(projectId: number, columnId: number, levels: number): Promise<number[]> {
+  const ids: number[] = [];
+  for (let level = 1; level <= levels; level++) {
+    const id = await makeIssue(projectId, columnId, `Level ${level}`);
+    if (ids.length)
+      await db
+        .update(issue)
+        .set({ parentId: ids.at(-1)! })
+        .where(eq(issue.id, id));
+    ids.push(id);
+  }
+  return ids;
+}
+
+async function parentOf(issueId: number): Promise<number | null> {
+  const [row] = await db
+    .select({ parentId: issue.parentId })
+    .from(issue)
+    .where(eq(issue.id, issueId));
+  return row!.parentId;
+}
+
+describe('imported parents', () => {
+  it('creates an issue under a parent on level 7 and without one under level 8', async () => {
+    const { projectId, columnId, userId } = await makeProject();
+    const jobId = await makeImportJob(projectId, userId);
+    const levels = await makeChain(projectId, columnId, 8);
+
+    const onEight = await createLocalIssueAndRecord(jobId, 'plane-deep-1', 'ROOMS-1', {
+      ...newIssue(projectId, columnId, 'Fits'),
+      parentId: levels[6]!,
+    });
+    const onNine = await createLocalIssueAndRecord(jobId, 'plane-deep-2', 'ROOMS-2', {
+      ...newIssue(projectId, columnId, 'Too deep'),
+      parentId: levels[7]!,
+    });
+
+    expect(await parentOf(onEight)).toBe(levels[6]!);
+    expect(await parentOf(onNine)).toBeNull();
+  });
+
+  it('links a parent only while the issue and its subtasks stay within level 8', async () => {
+    const { projectId, columnId } = await makeProject();
+    const levels = await makeChain(projectId, columnId, 7);
+    const [withSubtask] = await makeChain(projectId, columnId, 2);
+
+    await setIssueParentIfUnset(projectId, withSubtask!, levels[6]!);
+    expect(await parentOf(withSubtask!)).toBeNull();
+
+    await setIssueParentIfUnset(projectId, withSubtask!, levels[5]!);
+    expect(await parentOf(withSubtask!)).toBe(levels[5]!);
+  });
+
+  it('does not link an issue under one of its own subtasks', async () => {
+    const { projectId, columnId } = await makeProject();
+    const [top, , bottom] = await makeChain(projectId, columnId, 3);
+
+    await setIssueParentIfUnset(projectId, top!, bottom!);
+    expect(await parentOf(top!)).toBeNull();
   });
 });

@@ -1,190 +1,104 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { toast } from 'sonner';
-import { useShellRoute } from '@/hooks/useShellRoute';
-import { useShell } from '@/context/shellContext';
-import { usePermissions } from '@/hooks/usePermissions';
-import { useLiveRefresh } from '@/hooks/useLiveRefresh';
-import { revScope } from '@/utils/revScopes';
-import { qk } from '@/services/queryKeys';
-import { documentsPath, documentPath } from '@/utils/paths';
-import { Skeleton } from '@/components/ui/skeleton';
-import { ApiError } from '@/lib/api/core/client';
-import {
-  useCreateDocument,
-  useDocumentQuery,
-  useDocumentsQuery,
-} from './services/documents.service';
-import DocumentView from './components/DocumentView';
-import DocumentsIndex from './components/DocumentsIndex';
-import { importedMarkdownJson, markdownTitle } from './utils/documentImport';
-import { documentBelongsToTab, type DocumentListTab } from './utils/documentList';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useDocumentNavigation, useRecentDocuments } from '@/hooks/useDocumentNavigation';
+import { useCallback, useState, type ReactNode } from 'react';
+import { usePathname, useSelectedLayoutSegments } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useShell } from '@/context/shellContext';
+import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useLiveRefresh } from '@/hooks/useLiveRefresh';
+import { usePermissions } from '@/hooks/usePermissions';
+import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { usePersistedOpen } from '@/hooks/usePersistedOpen';
+import { useShellRoute } from '@/hooks/useShellRoute';
+import { qk } from '@/services/queryKeys';
+import { revScope } from '@/utils/revScopes';
+import DocumentsRail from './components/rail/DocumentsRail';
+import DocumentsState from './components/DocumentsState';
+import { DocumentSpaceProvider } from './context/documentSpace';
+import { DocumentsRailProvider } from './context/documentsRail';
+import { projectSpaceOf } from './utils/documentSpace';
+import { useDocumentsQuery } from '@/services/documents.service';
 
-const listDefaults: { search: string; tab: DocumentListTab } = { search: '', tab: 'public' };
-
-export default function DocumentsPage() {
-  const { project } = useShell();
-  const params = useParams<{ documentId?: string }>();
-  const router = useRouter();
+// The Docs layout: the rail beside home, the archive or a page. It stays mounted while the
+// user moves between them, so the tree keeps its scroll and state.
+export default function DocumentsPage({ children }: { children: ReactNode }) {
   const t = useTranslations('documents');
+  const { project } = useShell();
   const { can } = usePermissions();
-  const projectKey = useShellRoute().projectKey ?? '';
-  const routeId = params.documentId ? Number(params.documentId) : null;
-  const documentId = routeId && Number.isFinite(routeId) ? routeId : null;
-  const [navigation, setNavigation] = useDocumentNavigation(projectKey, 'list', listDefaults);
-  const search = typeof navigation.search === 'string' ? navigation.search : '';
-  const listTab = ['public', 'private', 'favorites', 'archived'].includes(navigation.tab)
-    ? navigation.tab
-    : 'public';
-  const setSearch = (search: string) => setNavigation((previous) => ({ ...previous, search }));
-  const setListTab = (tab: DocumentListTab) => setNavigation((previous) => ({ ...previous, tab }));
-  const deferredSearch = useDebouncedValue(search.trim(), 250);
-  const { visit } = useRecentDocuments(projectKey);
-  useEffect(() => {
-    if (documentId !== null) visit(documentId);
-  }, [documentId, visit]);
-  const activeDocumentsQuery = useDocumentsQuery(
-    projectKey,
-    deferredSearch,
-    false,
-    documentId === null && listTab !== 'archived',
-  );
-  const archivedDocumentsQuery = useDocumentsQuery(
-    projectKey,
-    deferredSearch,
-    true,
-    documentId === null && listTab === 'archived',
-  );
-  const visibleDocumentsQuery =
-    listTab === 'archived' ? archivedDocumentsQuery : activeDocumentsQuery;
-  const filteredDocuments = (visibleDocumentsQuery.data ?? []).filter((document) =>
-    documentBelongsToTab(document, listTab),
-  );
-  const visibleIds = new Set(filteredDocuments.map((document) => document.id));
-  const reorderSafe = filteredDocuments.every(
-    (document) => document.parentId === null || visibleIds.has(document.parentId),
-  );
-  const visibleDocuments = filteredDocuments.map((document) =>
-    document.parentId !== null && !visibleIds.has(document.parentId)
-      ? { ...document, parentId: null }
-      : document,
-  );
-  const documentQuery = useDocumentQuery(projectKey, documentId);
-  const documentTitle =
-    !documentQuery.isError &&
-    documentQuery.data &&
-    (documentQuery.data.title.trim() || t('untitled'));
-  useDocumentTitle(titlePath(project?.project.name, documentTitle));
-  const createDocument = useCreateDocument(projectKey);
+  const workspaceId = useCurrentWorkspace()?.id;
+  const spaceKey = useShellRoute().projectKey ?? '';
+  const pathname = usePathname();
+  // The segments after /docs: none on home, `archive`, `-/<place>`, or a page id.
+  const segments = useSelectedLayoutSegments();
+  const segment = segments[0] ?? null;
+  const view = docsView(segment);
+  const activePlace = view === 'place' ? (segments[1] ?? null) : null;
+  const pageId = Number(segment);
+  const activeId = view === 'page' && Number.isSafeInteger(pageId) ? pageId : null;
   const canRead = can('documents', 'read');
-  const canCreate = can('documents', 'create');
-  const canEdit = can('documents', 'edit');
-
+  const live = useDocumentsQuery(spaceKey, '', false, canRead);
+  // The drawer belongs to the screen it was opened on, so moving to another screen closes it.
+  const [railOpenedAt, setRailOpenedAt] = useState<string | null>(null);
+  const railOpen = railOpenedAt === pathname;
+  const setRailOpen = useCallback(
+    (open: boolean) => setRailOpenedAt(open ? pathname : null),
+    [pathname],
+  );
+  const rail = usePersistedOpen('docs-rail');
+  useDocumentTitle(titlePath(project?.project.name, t('title')), 'section');
   useLiveRefresh({
     scope: project ? revScope.documents(project.project.id) : null,
-    targets: [qk.documentListsForProject(projectKey)],
+    targets: [qk.documentLists(spaceKey)],
   });
 
-  useEffect(() => {
-    if (documentQuery.error instanceof ApiError && documentQuery.error.status === 404) {
-      router.replace(documentsPath(projectKey));
-    }
-  }, [documentQuery.error, projectKey, router]);
-
-  if (!project) {
+  if (!project || workspaceId === undefined) {
     return (
-      <div className="flex flex-1 gap-0 overflow-hidden">
-        <Skeleton className="m-4 w-72" />
-        <Skeleton className="m-4 flex-1" />
+      <div className="flex min-h-0 flex-1">
+        <div className="w-68 shrink-0 bg-rail max-md:hidden" />
       </div>
     );
   }
 
+  let content = children;
   if (!canRead) {
-    return (
-      <div className="flex flex-1 items-center justify-center px-4 text-center text-sm text-muted-foreground">
-        {t('noAccess')}
-      </div>
-    );
-  }
-
-  const create = async (parentId: number | null, isPrivate: boolean) => {
-    try {
-      setSearch('');
-      const newDocument = await createDocument.mutateAsync({ parentId, isPrivate });
-      router.push(documentPath(projectKey, newDocument.id));
-    } catch {
-      // Mutation errors are reported by the shared query client.
-    }
-  };
-
-  const upload = async (file: File) => {
-    let markdown: string;
-    try {
-      markdown = (await file.text()).replace(/^\uFEFF/, '');
-    } catch {
-      toast.error(t('markdownReadFailed'));
-      return;
-    }
-    const contentJson = importedMarkdownJson(markdown);
-    if (!contentJson) {
-      toast.error(t('markdownTooLarge'));
-      return;
-    }
-    try {
-      setSearch('');
-      const newDocument = await createDocument.mutateAsync({
-        title: markdownTitle(file.name),
-        content: markdown,
-        contentJson,
-        isPrivate: listTab === 'private',
-      });
-      router.push(documentPath(projectKey, newDocument.id));
-    } catch {
-      // Mutation errors are reported by the shared query client.
-    }
-  };
-
-  if (documentId === null) {
-    return (
-      <DocumentsIndex
-        projectKey={projectKey}
-        documents={visibleDocuments}
-        tab={listTab}
-        search={search}
-        searching={deferredSearch.length > 0}
-        loading={visibleDocumentsQuery.isLoading}
-        failed={visibleDocumentsQuery.isError}
-        canCreate={canCreate}
-        canEdit={canEdit}
-        authorNames={Object.fromEntries(
-          project.assignees.map((candidate) => [candidate.userId, candidate.name]),
-        )}
-        reorderSafe={reorderSafe}
-        creating={createDocument.isPending}
-        onSearchChange={setSearch}
-        onTabChange={setListTab}
-        onCreate={(parentId) => void create(parentId, listTab === 'private')}
-        onUpload={(file) => void upload(file)}
-        onRetry={() => void visibleDocumentsQuery.refetch()}
-      />
+    content = <DocumentsState spaceKey={spaceKey} kind="noAccess" />;
+  } else if (live.isLoadingError && (view === 'home' || view === 'archive')) {
+    content = (
+      <DocumentsState spaceKey={spaceKey} kind="failed" onRetry={() => void live.refetch()} />
     );
   }
 
   return (
-    <DocumentView
-      key={documentId}
-      projectKey={projectKey}
-      documentId={documentId}
-      onBack={() => router.push(documentsPath(projectKey))}
-      onCreated={() => setSearch('')}
-      onDeleted={() => router.push(documentsPath(projectKey))}
-    />
+    <DocumentSpaceProvider space={projectSpaceOf(project, workspaceId)}>
+      <DocumentsRailProvider
+        open={railOpen}
+        setOpen={setRailOpen}
+        shown={rail.open}
+        toggleShown={rail.toggle}
+      >
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <DocumentsRail
+            spaceKey={spaceKey}
+            view={view}
+            activePlace={activePlace}
+            activeId={activeId}
+            canRead={canRead}
+            open={railOpen}
+            shown={rail.open}
+            onOpenChange={setRailOpen}
+          />
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
+            {content}
+          </div>
+        </div>
+      </DocumentsRailProvider>
+    </DocumentSpaceProvider>
   );
+}
+
+function docsView(segment: string | null): 'home' | 'archive' | 'place' | 'page' {
+  if (segment === null) return 'home';
+  if (segment === 'archive') return 'archive';
+  if (segment === '-') return 'place';
+  return 'page';
 }

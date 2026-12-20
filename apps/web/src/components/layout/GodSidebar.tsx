@@ -4,7 +4,9 @@ import { usePathname } from 'next/navigation';
 import { ArrowLeft, Plug, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { godPath } from '@/utils/paths';
-import { GOD_GROUPS, godIntegrationsIn, godSectionsIn } from '@/utils/godSections';
+import { stillMenuIcon } from '@/lib/menuIcon';
+import { GOD_SECTIONS } from '@/utils/godSections';
+import { useGodSectionOn } from '@/hooks/useGodSectionOn';
 import { useGodSectionText } from '@/hooks/useSectionLabels';
 import { useSidebarSide } from '@/hooks/useSidebarSide';
 import {
@@ -27,16 +29,18 @@ import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
 
 // The sidebar in god mode. It mirrors the project settings sidebar — a list of
 // sections plus a way back, with the integration sections folded into one item —
-// but the header shows a static "God mode" badge instead of the project switcher:
-// nothing here is scoped to a project.
+// but the header shows a static "God mode" badge: nothing here is scoped to a project.
 export default function GodSidebar() {
   const t = useTranslations('nav');
   const god = useGodSectionText();
   const pathname = usePathname();
   const side = useSidebarSide();
+  const sectionOn = useGodSectionOn();
+  const sections = sectionOn ? GOD_SECTIONS.filter((s) => sectionOn(s.slug)) : [];
+  const groups = [...new Set(sections.map((s) => s.group))];
 
   return (
-    <Sidebar collapsible="icon" side={side}>
+    <Sidebar collapsible="icon" side={side} className="border-divider">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -63,40 +67,47 @@ export default function GodSidebar() {
             <SidebarMenu>
               <SidebarNavItem
                 href="/"
-                icon={ArrowLeft}
+                icon={stillMenuIcon(ArrowLeft)}
                 label={t('backToApp')}
                 active={false}
-                disabled={false}
               />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {GOD_GROUPS.map((group) => {
-          const integrations = godIntegrationsIn(group).map((section) => ({
-            key: section.slug,
-            href: godPath(section.slug),
-            icon: section.icon,
-            label: god.section(section.slug).label,
-            active: pathname.startsWith(`/god/${section.slug}`),
-          }));
+        {groups.map((group) => {
+          const inGroup = sections.filter((s) => s.group === group);
+          const integrations = inGroup
+            .filter((s) => s.integration)
+            .map((section) => ({
+              key: section.slug,
+              href: godPath(section.slug),
+              icon: section.icon,
+              label: god.section(section.slug).label,
+              active: pathname === godPath(section.slug),
+            }));
           return (
             <SidebarGroup key={group}>
               <SidebarGroupLabel>{god.group(group)}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {godSectionsIn(group).map((section) => (
-                    <SidebarNavItem
-                      key={section.slug}
-                      href={godPath(section.slug)}
-                      icon={section.icon}
-                      label={god.section(section.slug).label}
-                      active={pathname.startsWith(`/god/${section.slug}`)}
-                      disabled={false}
-                    />
-                  ))}
+                  {inGroup
+                    .filter((s) => !s.integration)
+                    .map((section) => (
+                      <SidebarNavItem
+                        key={section.slug}
+                        href={godPath(section.slug)}
+                        icon={stillMenuIcon(section.icon)}
+                        label={god.section(section.slug).label}
+                        active={pathname === godPath(section.slug)}
+                      />
+                    ))}
                   {integrations.length > 0 && (
-                    <SidebarNavSubmenu icon={Plug} label={t('integrations')} items={integrations} />
+                    <SidebarNavSubmenu
+                      icon={stillMenuIcon(Plug)}
+                      label={t('integrations')}
+                      items={integrations}
+                    />
                   )}
                 </SidebarMenu>
               </SidebarGroupContent>

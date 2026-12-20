@@ -23,7 +23,8 @@ helm install itsaplan charts/itsaplan \
 ```
 
 This deploys the full stack with the built-in PostgreSQL and RustFS. For production, use a values file instead of `--set`
-flags and store secrets externally (Sealed Secrets, External Secrets Operator, etc.).
+flags, create the Secret outside the chart (Sealed Secrets, External Secrets Operator, etc.), and set `existingSecret`
+to its name. See [Secrets in production](../../docs/helm.md#secrets-in-production).
 
 ## What gets deployed
 
@@ -199,6 +200,9 @@ god mode, under **License**.
 | `api.env.CLIENT_IP_HEADER`            | Header the client IP for the rate limit is read from      | (unset, `X-Forwarded-For`)       |
 | `api.env.TRUSTED_PROXIES`             | Proxies skipped in an `X-Forwarded-For` chain (CSV)       | (unset)                          |
 | `api.env.GIT_WEBHOOK_BASE_URL`        | Public origin for incoming Git webhooks                   | (unset, uses `API_URL`)          |
+| `api.env.SSRF_ALLOWED_HOSTS`          | Hosts trusted though they resolve privately (CSV)         | (unset)                          |
+| `api.env.WEB_PUSH_VAPID_PUBLIC_KEY`   | Web Push VAPID public key (api and worker)                | (unset, push off)                |
+| `api.env.WEB_PUSH_SUBJECT`            | Web Push contact, `mailto:` or `https:` (api and worker)  | (unset, push off)                |
 | `api.env.S3_BUCKET`                   | S3 bucket name                                            | `""`                             |
 | `api.env.S3_REGION`                   | S3 region                                                 | `us-east-1`                      |
 | `api.env.S3_FORCE_PATH_STYLE`         | S3 path-style access                                      | `"true"`                         |
@@ -267,6 +271,25 @@ god mode, under **License**.
 | `bot.tolerations`      | Tolerations                          | `[]`                             |
 | `bot.affinity`         | Affinity                             | `{}`                             |
 
+### Custom tools (Pro)
+
+The custom tools runner runs agent tools written with
+[`@itsaplan/tools`](https://www.npmjs.com/package/@itsaplan/tools). With `pro` set, the api runs it
+inside its pods. The chart renders a runner pod of its own when `customTools.enabled` is set too.
+
+| Key                                      | Description                                                                      | Default            |
+|------------------------------------------|----------------------------------------------------------------------------------|--------------------|
+| `customTools.enabled`                    | Run the runner in a pod of its own                                               | `false`            |
+| `customTools.port`                       | Container port                                                                   | `4100`             |
+| `customTools.volume`                     | Volume source of the tools folder; none: uploads only                            | `{}`               |
+| `customTools.resources`                  | CPU/memory requests and limits                                                   | 1 CPU, 1Gi limits  |
+| `customTools.securityContext`            | Container security context                                                       | non-root, uid 1000 |
+| `customTools.networkPolicy.enabled`      | Let only the api pods reach the runner, and the runner only DNS and the internet | `true`             |
+| `customTools.networkPolicy.allowedCidrs` | Internal CIDRs the runner may reach too                                          | `[]`               |
+| `customTools.nodeSelector`               | Node selector                                                                    | `{}`               |
+| `customTools.tolerations`                | Tolerations                                                                      | `[]`               |
+| `customTools.affinity`                   | Affinity                                                                         | `{}`               |
+
 ### Ingress
 
 | Key                          | Description                             | Default         |
@@ -295,13 +318,16 @@ god mode, under **License**.
 
 ### Secrets
 
-| Key                           | Description                               | Default |
-|-------------------------------|-------------------------------------------|---------|
-| `secrets.postgresPassword`    | PostgreSQL password                       | `""`    |
-| `secrets.betterAuthSecret`    | better-auth secret                        | `""`    |
-| `secrets.appEncryptionKey`    | AES encryption key for secrets at rest    | `""`    |
-| `secrets.s3AccessKeyId`       | S3 access key (also RustFS root user)     | `""`    |
-| `secrets.s3SecretAccessKey`   | S3 secret key (also RustFS root password) | `""`    |
+| Key                              | Description                               | Default |
+|----------------------------------|-------------------------------------------|---------|
+| `existingSecret`                 | Secret to read instead of `secrets.*`     | `""`    |
+| `secrets.postgresPassword`       | PostgreSQL password                       | `""`    |
+| `secrets.betterAuthSecret`       | better-auth secret                        | `""`    |
+| `secrets.appEncryptionKey`       | AES encryption key for secrets at rest    | `""`    |
+| `secrets.s3AccessKeyId`          | S3 access key (also RustFS root user)     | `""`    |
+| `secrets.s3SecretAccessKey`      | S3 secret key (also RustFS root password) | `""`    |
+| `secrets.webPushVapidPrivateKey` | Web Push VAPID private key (empty = off)  | `""`    |
+| `secrets.customToolsToken`       | Token of the custom tools runner          | `""`    |
 
 ### External services
 

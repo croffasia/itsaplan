@@ -13,8 +13,8 @@ export default function WorkspaceFirstSection({ workspace }: { workspace: Worksp
   const firstId = useWorkspaceSettingsSections(workspace)[0]?.id;
 
   useEffect(() => {
-    if (firstId) router.replace(workspacePath(workspace.id, firstId));
-  }, [firstId, workspace.id, router]);
+    if (firstId) router.replace(workspacePath(workspace.slug, firstId));
+  }, [firstId, workspace.slug, router]);
 
   return <PageSkeleton />;
 }

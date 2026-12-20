@@ -1,22 +1,24 @@
 import { useTranslations } from 'next-intl';
+import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import type { WidgetConfig } from '@/utils/dashboardWidgets';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgentRunStatsQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 // Agent run health over a window: the success rate as the headline figure, with the
 // finished-run total and the failed and queued counts underneath. The window is
 // configured from the header popover. The success rate is over finished runs
 // (success + failed), so pending runs do not drag it down.
 export default function AgentHealthWidget({
-  projectKey,
+  source,
   config,
 }: {
-  projectKey: string;
+  source: AnalyticsSource;
   config: WidgetConfig;
 }) {
   const t = useTranslations('dashboards');
   const days = config.days ?? 30;
-  const { data, isLoading } = useAgentRunStatsQuery(projectKey, days);
+  const { data, isLoading } = useAgentRunStatsQuery(source, days);
 
   if (isLoading || !data) return <Skeleton className="h-10 w-20" />;
 
@@ -24,10 +26,10 @@ export default function AgentHealthWidget({
   const rate = finished > 0 ? Math.round((data.success / finished) * 100) : null;
 
   return (
-    <div className="space-y-2">
+    <div className="flex h-full flex-col gap-2">
       <p className="text-xs text-muted-foreground">{t('lastDays', { days })}</p>
       {data.total === 0 ? (
-        <p className="py-3 text-sm text-muted-foreground">{t('agentHealth.empty')}</p>
+        <WidgetEmpty>{t('agentHealth.empty')}</WidgetEmpty>
       ) : (
         <>
           <div className="text-4xl font-semibold tracking-tight tabular-nums">

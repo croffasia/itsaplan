@@ -1,5 +1,6 @@
 {
   "newIssue": "Nuevo ticket",
+  "addWorkItem": "Añadir elemento de trabajo",
   "pin": "Fijar",
   "unpin": "Desfijar",
   "collapse": "Contraír",
@@ -20,6 +21,7 @@
   "subtasksDone": "{done} de {total} subtareas completadas",
   "wip": {
     "reached": "{column} está en su límite de {limit} tickets.",
+    "reachedIn": "{column} en {project} está en su límite de {limit} tickets.",
     "tooltip": "Límite de trabajo en curso: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} de {total} / {max}",
@@ -36,14 +38,22 @@
     "labels": "Etiquetas",
     "estimatePoints": "Puntos de historia",
     "estimateTime": "Tiempo",
+    "loggedTime": "Registrado",
     "startDate": "Inicio",
     "dueDate": "Vencimiento",
     "created": "Creada",
-    "updated": "Actualizada"
+    "updated": "Actualizada",
+    "project": "Proyecto"
   },
   "calendar": {
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "previousDays": "{count, plural, one {Día anterior} other {# días anteriores}}",
+    "nextDays": "{count, plural, one {Día siguiente} other {# días siguientes}}",
+    "weekNumber": "Semana {number}",
+    "range": "{from} – {to}",
     "today": "Hoy",
     "moreIssues": "+{count} más",
     "issueCount": "{count, plural, one {# ticket} other {# tickets}}",
@@ -97,14 +107,14 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {Archivar ticket} other {Archivar tickets}}",
+      "title": "{count, plural, one {¿Archivar # ticket?} other {¿Archivar # tickets?}}",
       "confirm": "{count, plural, one {Archivar # ticket} other {Archivar # tickets}}",
-      "description": "{count, plural, one {¿Archivar el ticket seleccionado? Deja el tablero y se puede restaurar más tarde.} other {¿Archivar los tickets seleccionados? Dejan el tablero y se pueden restaurar más tarde.}}"
+      "description": "{count, plural, one {Deja el tablero y se puede restaurar más tarde.} other {Dejan el tablero y se pueden restaurar más tarde.}}"
     },
     "delete": {
-      "title": "{count, plural, one {Eliminar ticket} other {Eliminar tickets}}",
+      "title": "{count, plural, one {¿Eliminar # ticket?} other {¿Eliminar # tickets?}}",
       "confirm": "{count, plural, one {Eliminar # ticket} other {Eliminar # tickets}}",
-      "description": "{count, plural, one {¿Eliminar el ticket seleccionado?} other {¿Eliminar los tickets seleccionados?}} Esto también quita comentarios, actividad y adjuntos. No se puede deshacer."
+      "description": "También se eliminarán sus comentarios, actividad y adjuntos. No se puede deshacer."
     }
   },
   "share": {
@@ -119,6 +129,34 @@
     "noType": "Sin tipo",
     "noInitiative": "Sin iniciativa",
     "noCycle": "Sin ciclo",
+    "noSource": "Sin origen",
     "noMember": "Sin valor"
+  },
+  "boardDrop": {
+    "otherProject": "Este elemento está en {project} y no puede pasar a {name}.",
+    "noColumn": "{project} no tiene la columna «{name}».",
+    "noType": "{project} no tiene el tipo «{name}».",
+    "noCycle": "El ciclo «{name}» no está en {project}.",
+    "noMember": "{name} no es miembro de {project}.",
+    "moved": "Movido como {identifier}"
+  },
+  "boards": {
+    "title": "Tableros",
+    "newBoard": "Nuevo tablero",
+    "emptyTitle": "Aún no hay tableros",
+    "emptyDescription": "Un tablero muestra los elementos de trabajo de varios equipos y proyectos en un solo lugar.",
+    "options": "Opciones del tablero",
+    "addFavorite": "Añadir a favoritos",
+    "removeFavorite": "Quitar de favoritos",
+    "edit": "Editar filtros y vista",
+    "settings": "Ajustes del tablero",
+    "delete": "Eliminar tablero",
+    "deleteTitle": "¿Eliminar el tablero?",
+    "deleteText": "«{name}» se elimina para todos los que lo ven. Sus elementos se quedan en sus proyectos.",
+    "deleted": "Tablero eliminado",
+    "saved": "Tablero guardado",
+    "created": "Tablero creado",
+    "namePlaceholder": "Lanzamiento móvil",
+    "create": "Crear tablero"
   }
 }

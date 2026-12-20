@@ -1,4 +1,4 @@
-import { request } from '@/lib/api/core/client';
+import { ApiError, request } from '@/lib/api/core/client';
 
 // One checkbox line of a checklist.
 export interface ChecklistItem {
@@ -15,6 +15,24 @@ export interface Checklist {
   title: string;
   position: number;
   items: ChecklistItem[];
+}
+
+// A move into a completed column the project's rule on closed checklists refuses: the
+// issues it holds back with their unfinished checklists, and the ids of the others the
+// move carried. The API sends it in the body of its 409 with code checklist_open, and
+// the board builds the same from its own payload before it sends a move.
+export interface ChecklistGate {
+  columnId: number;
+  issues: { id: number; identifier: string; title: string; checklists: Checklist[] }[];
+  readyIds: number[];
+}
+
+// The refusal a failed write carries, or null when it failed for another reason.
+export function checklistGateOf(error: unknown): ChecklistGate | null {
+  if (!(error instanceof ApiError) || error.code !== 'checklist_open' || !error.body) return null;
+  const { columnId, issues, readyIds } = error.body as Partial<ChecklistGate>;
+  if (columnId === undefined || !issues || !readyIds) return null;
+  return { columnId, issues, readyIds };
 }
 
 // Checklists on an issue. The issue read already carries them, so there is no

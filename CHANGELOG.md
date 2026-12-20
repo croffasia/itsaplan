@@ -1,5 +1,503 @@
 # Changelog
 
+## [2.0.0](https://github.com/croffasia/itsaplan/compare/v1.15.0...v2.0.0) (2026-12-17)
+
+
+### Features
+
+* add dashboards across projects to Home and group its menu ([#1212](https://github.com/croffasia/itsaplan/issues/1212)) ([e3c823c](https://github.com/croffasia/itsaplan/commit/e3c823c88d297f5b4e31290743b5226f50f11bca))
+* add five color themes and make every view easier to read ([#1210](https://github.com/croffasia/itsaplan/issues/1210)) ([e23981a](https://github.com/croffasia/itsaplan/commit/e23981ac2692920c6507a41e2f4a54e5f08c67de))
+* agent schedules across a workspace's projects under Home, in a grouped Home menu ([#1172](https://github.com/croffasia/itsaplan/issues/1172)) ([fb997d8](https://github.com/croffasia/itsaplan/commit/fb997d8c2aa4ff2dbeff7c78b89615d91e831572))
+* ai agents of every team of the workspace under Home ([#1182](https://github.com/croffasia/itsaplan/issues/1182)) ([c0638e1](https://github.com/croffasia/itsaplan/commit/c0638e1957b9320c3cba8b13f664a3fc87bb9de4))
+* ask to join a workspace from the start screen, and join new accounts to a team automatically ([#1202](https://github.com/croffasia/itsaplan/issues/1202)) ([80f999a](https://github.com/croffasia/itsaplan/commit/80f999a92ec0baf23a815cb80e3e8a1e8587137d))
+* avatars for teams, workspaces and AI agents ([#1190](https://github.com/croffasia/itsaplan/issues/1190)) ([4a3c7fd](https://github.com/croffasia/itsaplan/commit/4a3c7fdfc2b62e76b34497d7bee2213af61787b5))
+* boards over several teams and projects in Home ([#1144](https://github.com/croffasia/itsaplan/issues/1144)) ([d522d60](https://github.com/croffasia/itsaplan/commit/d522d60a7ce656f05b36c5f93a8ec69a419b414a))
+* choose a 12- or 24-hour clock in account preferences ([#1168](https://github.com/croffasia/itsaplan/issues/1168)) ([22fa9a9](https://github.com/croffasia/itsaplan/commit/22fa9a96afba91f5f5fb3613bda2e6fd10f138f9))
+* dialogs for document actions and workspace files in pages ([#1165](https://github.com/croffasia/itsaplan/issues/1165)) ([d68b0e2](https://github.com/croffasia/itsaplan/commit/d68b0e242d1a6b295e0d719ab8222373c47a74b7))
+* docs for teams and the workspace, page covers and Mermaid diagrams ([#1173](https://github.com/croffasia/itsaplan/issues/1173)) ([0434d93](https://github.com/croffasia/itsaplan/commit/0434d93348f049246f7f4a7758de72bf52b39101))
+* docs in Home and moving pages between projects ([#1160](https://github.com/croffasia/itsaplan/issues/1160)) ([42e7022](https://github.com/croffasia/itsaplan/commit/42e702234b042fe1037d6acc32c41f09e54cb911))
+* email requests to join, send chat and push notifications in the reader's language ([#1208](https://github.com/croffasia/itsaplan/issues/1208)) ([ddf072e](https://github.com/croffasia/itsaplan/commit/ddf072ee4bd360a9cb27d3da6ea5bae53f263d2f))
+* favorite issues and list them at the top of the sidebar ([#1153](https://github.com/croffasia/itsaplan/issues/1153)) ([758e0c9](https://github.com/croffasia/itsaplan/commit/758e0c99504d4f40a170f803c63e5adbefe96f74))
+* **helm:** read credentials from an existing Secret (existingSecret) ([#1145](https://github.com/croffasia/itsaplan/issues/1145)) ([0451149](https://github.com/croffasia/itsaplan/commit/0451149aa5f47291f8c1a137ab3d5da2c404ce1d))
+* home page across workspaces, teams and projects ([#1131](https://github.com/croffasia/itsaplan/issues/1131)) ([022b0ce](https://github.com/croffasia/itsaplan/commit/022b0ce1fa5c2f94652c22169c0060708c7c63a0))
+* **i18n:** add German (de) localization ([#588](https://github.com/croffasia/itsaplan/issues/588)) ([1f43b43](https://github.com/croffasia/itsaplan/commit/1f43b43815154db151e6796f9fd2df94c74efb06))
+* initiatives led by teams, as a table or a timeline ([#1170](https://github.com/croffasia/itsaplan/issues/1170)) ([1b06c44](https://github.com/croffasia/itsaplan/commit/1b06c449dede88f60b06d7c3649052b3dc0ecc38))
+* notes in Home and canvas lists in projects ([#1161](https://github.com/croffasia/itsaplan/issues/1161)) ([cb53768](https://github.com/croffasia/itsaplan/commit/cb53768047986c442a7ef3c7ee50c026931d7845))
+* one favorites list with folders, opened from the sidebar rail star ([#1191](https://github.com/croffasia/itsaplan/issues/1191)) ([7a64012](https://github.com/croffasia/itsaplan/commit/7a640122ff1457c5e5a8d343d8e3ae31e507a815))
+* place a resource a build adds anywhere in the role matrix ([#1167](https://github.com/croffasia/itsaplan/issues/1167)) ([9f5cd9f](https://github.com/croffasia/itsaplan/commit/9f5cd9f35e454aba4249f2c31438ebb61d21bdc8))
+* run custom agent tools inside the api or in a container of their own in Docker Compose, Coolify and Helm ([#1177](https://github.com/croffasia/itsaplan/issues/1177)) ([cb31e89](https://github.com/croffasia/itsaplan/commit/cb31e89c5128b992b4f76d919c857613b0c44f3d))
+* **runner:** run presets natively on Windows ([#584](https://github.com/croffasia/itsaplan/issues/584)) ([4cab608](https://github.com/croffasia/itsaplan/commit/4cab608b31110fba27cbbfe9dd5feecb2a79c05a))
+* show an import job's log on its card ([#1196](https://github.com/croffasia/itsaplan/issues/1196)) ([1462382](https://github.com/croffasia/itsaplan/commit/1462382e96b49dfdaea2c0a54d77bc8a0f5974dc))
+* show thinking steps for external agent runs ([#1124](https://github.com/croffasia/itsaplan/issues/1124)) ([cbffa58](https://github.com/croffasia/itsaplan/commit/cbffa58f92ea32f1b8e75319846ec2da999a0d0c))
+* sidebar rail with Home, Projects and AI Team spaces, project panels and favorites ([#1188](https://github.com/croffasia/itsaplan/issues/1188)) ([04b05d5](https://github.com/croffasia/itsaplan/commit/04b05d5dc3a8435fd0447a29cbf5c1d204f9f6ed))
+* start a new instance with a Getting started project in the chosen language ([#1215](https://github.com/croffasia/itsaplan/issues/1215)) ([617bdb3](https://github.com/croffasia/itsaplan/commit/617bdb31b0d2477aa3b8c978571a6199c04d5ef8))
+* **storage:** use the AWS default credential chain when the S3 keys are empty ([#1174](https://github.com/croffasia/itsaplan/issues/1174)) ([a74f2b5](https://github.com/croffasia/itsaplan/commit/a74f2b55094c8d9b7c43853a97e2d6a75785ef37))
+* team cycles across a team's projects, with auto-rollover and capacity ([#1171](https://github.com/croffasia/itsaplan/issues/1171)) ([c7eae5d](https://github.com/croffasia/itsaplan/commit/c7eae5dcc35e4599414aa71120b01345c44b1555))
+* **web:** a preview of document templates in the Docs rail ([#1166](https://github.com/croffasia/itsaplan/issues/1166)) ([6feb4c3](https://github.com/croffasia/itsaplan/commit/6feb4c3cd60254efde11c6742714588f8be94077))
+* **web:** list only the subtasks in the parent's column under a card or row ([#1159](https://github.com/croffasia/itsaplan/issues/1159)) ([ea99f35](https://github.com/croffasia/itsaplan/commit/ea99f35fba0cdf78a76ef014ee62494582e11b2e))
+* workspace slugs in links and a Home per workspace ([#1151](https://github.com/croffasia/itsaplan/issues/1151)) ([14640a3](https://github.com/croffasia/itsaplan/commit/14640a386a89550085b1fcb353b2138f58e93d76))
+
+
+### Improvements
+
+* **api:** return a webhook's signing secret only on create, rotate and explicit read ([#1181](https://github.com/croffasia/itsaplan/issues/1181)) ([18dc49f](https://github.com/croffasia/itsaplan/commit/18dc49f31b4b10d65ea81cb65f0f79758c45aec4))
+* filter and group work items by source ([#1201](https://github.com/croffasia/itsaplan/issues/1201)) ([ff45e97](https://github.com/croffasia/itsaplan/commit/ff45e97c365523cc48936de119cbaeab0f94d42a))
+* group initiatives by label ([#1206](https://github.com/croffasia/itsaplan/issues/1206)) ([9096c5a](https://github.com/croffasia/itsaplan/commit/9096c5acf817ec06588c00e250959548ddc2d5aa))
+* keep the previous workspace and team URL and redirect it to the current one ([#1199](https://github.com/croffasia/itsaplan/issues/1199)) ([4d32ec3](https://github.com/croffasia/itsaplan/commit/4d32ec332fb0255105bd5cc55468a73be2fd0da4))
+* log what the Plane, Linear and Trello imports leave out, and cap a source's answer ([#1197](https://github.com/croffasia/itsaplan/issues/1197)) ([c9b191c](https://github.com/croffasia/itsaplan/commit/c9b191c675443da83bb2c29a7a0e7f05a63d1a2e))
+* resizable favorites with Clear all, a star flash on add, and scrolling submenus ([#1198](https://github.com/croffasia/itsaplan/issues/1198)) ([4a8c55d](https://github.com/croffasia/itsaplan/commit/4a8c55df86e5ef1b0b274884c1a4c45626a0dfaf))
+* show agent names and avatars in runs, close run details on an outside click ([#1205](https://github.com/croffasia/itsaplan/issues/1205)) ([b559033](https://github.com/croffasia/itsaplan/commit/b5590337e53ba656aff88800f1f49415273e716a))
+* **web:** close the onboarding dialog without the fly-to-mark animation ([#1119](https://github.com/croffasia/itsaplan/issues/1119)) ([e538008](https://github.com/croffasia/itsaplan/commit/e538008858dca4413f4ab4849d57ac028e690334))
+* **web:** grouped workspace, team and teams menus, workspace settings in the Home sidebar ([#1178](https://github.com/croffasia/itsaplan/issues/1178)) ([dc45568](https://github.com/croffasia/itsaplan/commit/dc4556854af04a92045463da6d0fb3e6ef5bed76))
+* **web:** issue side panel navigation, compact header and resizable width ([#1194](https://github.com/croffasia/itsaplan/issues/1194)) ([0c6e849](https://github.com/croffasia/itsaplan/commit/0c6e8490941e917b813c543062e162424288df78))
+* **web:** quick row of the main properties under the issue title, and an actions menu on phones ([#1154](https://github.com/croffasia/itsaplan/issues/1154)) ([1f3c353](https://github.com/croffasia/itsaplan/commit/1f3c353485b196905d9bb232492d3341b97bcf31))
+* **web:** show parent issue titles as tooltips in the breadcrumb ([#1141](https://github.com/croffasia/itsaplan/issues/1141)) ([a19b60a](https://github.com/croffasia/itsaplan/commit/a19b60a3b0e42f2428fe7b766b7fd129bfb857ff))
+* **web:** show team and project in project settings ([#1195](https://github.com/croffasia/itsaplan/issues/1195)) ([56e5bf8](https://github.com/croffasia/itsaplan/commit/56e5bf8a15b0e4f54e50b7d9d8f35d83ae6cfd95))
+
+
+### Bug Fixes
+
+* **api:** disconnect a Git account or repository when the host does not answer ([#1203](https://github.com/croffasia/itsaplan/issues/1203)) ([b4c9897](https://github.com/croffasia/itsaplan/commit/b4c9897327eaea3512263219349ab187999888fb))
+* **api:** keep deletes and agents working on a database with a self-signed certificate ([#1122](https://github.com/croffasia/itsaplan/issues/1122)) ([6b84c95](https://github.com/croffasia/itsaplan/commit/6b84c95c30fad7f370e0961bf25ab370d4d2a91b))
+* default OpenAI agents to gpt-6.1-terra and keep built-in model prices in the repository ([#1135](https://github.com/croffasia/itsaplan/issues/1135)) ([6d33b93](https://github.com/croffasia/itsaplan/commit/6d33b9308773c9dd9c250a8e29fb5aaf6f5468ec))
+* keep typed text as is in emails and leave out empty paragraphs ([#1209](https://github.com/croffasia/itsaplan/issues/1209)) ([6810ba3](https://github.com/croffasia/itsaplan/commit/6810ba36da2f6173fce992aa21f7d08c265c06f0))
+* move started issues forward when a pull request opens ([#1162](https://github.com/croffasia/itsaplan/issues/1162)) ([31e207a](https://github.com/croffasia/itsaplan/commit/31e207a5e8be1ffcb458101f429a478890ced51d))
+* **web:** clear match any when restoring a lone filter ([#1148](https://github.com/croffasia/itsaplan/issues/1148)) ([b1d9b10](https://github.com/croffasia/itsaplan/commit/b1d9b10a12db85150f46dfb5f2675ea45201c884))
+* **web:** keep the home page within the screen on a phone ([#1211](https://github.com/croffasia/itsaplan/issues/1211)) ([baabf2e](https://github.com/croffasia/itsaplan/commit/baabf2e368fbf8b5f6d003620d6d2694329632f9))
+* **web:** let Home and End move the cursor in search inputs ([#1140](https://github.com/croffasia/itsaplan/issues/1140)) ([790d506](https://github.com/croffasia/itsaplan/commit/790d506256efd0f052f73c5d14eb207c2e660503))
+* **web:** preserve note board edits made during autosave ([#1150](https://github.com/croffasia/itsaplan/issues/1150)) ([85e4bd6](https://github.com/croffasia/itsaplan/commit/85e4bd648ede76b667a93d5a0f366c2d2f13360d))
+* **web:** return to the previous page from account and workspace pages, stop avatar flicker ([#1204](https://github.com/croffasia/itsaplan/issues/1204)) ([2558591](https://github.com/croffasia/itsaplan/commit/2558591942fbd5ca01b96dbc4760ebf533de1d74))
+* **web:** skip spellcheck in inline code and code blocks ([#1184](https://github.com/croffasia/itsaplan/issues/1184)) ([db9c269](https://github.com/croffasia/itsaplan/commit/db9c269ef33c8671252bc83400e421bdf96b311c))
+* **web:** translate texts left in English ([#1207](https://github.com/croffasia/itsaplan/issues/1207)) ([35ad3de](https://github.com/croffasia/itsaplan/commit/35ad3def583cc411097bc7f81517809353c8aee1))
+* **web:** use the account username in the copied branch name ([#1132](https://github.com/croffasia/itsaplan/issues/1132)) ([505b324](https://github.com/croffasia/itsaplan/commit/505b3240fd8e9d11927466e6642bdf740cca10a3))
+
+
+### Performance
+
+* **api:** leave issue descriptions out of the board payload ([#1126](https://github.com/croffasia/itsaplan/issues/1126)) ([cd6ffb3](https://github.com/croffasia/itsaplan/commit/cd6ffb3482bea82e5c92f008a8dc6e24887c14dd))
+* load the release notes only when the release history opens ([#1134](https://github.com/croffasia/itsaplan/issues/1134)) ([f22653f](https://github.com/croffasia/itsaplan/commit/f22653fb2b9c15b0367bd0527e475cb837b3214c))
+
+
+### Refactoring
+
+* **web:** let a filter bar leave fields out of its add menu ([#1169](https://github.com/croffasia/itsaplan/issues/1169)) ([7198620](https://github.com/croffasia/itsaplan/commit/7198620efef6f98e52dfc96de76bb52631c73095))
+* **web:** let a list an edition adds under Home keep its own scope ([#1164](https://github.com/croffasia/itsaplan/issues/1164)) ([6e201c7](https://github.com/croffasia/itsaplan/commit/6e201c78f1a1ad4496fa403318160ed57dd08b91))
+
+
+### Documentation
+
+* add the Cloud plans to the README ([#1120](https://github.com/croffasia/itsaplan/issues/1120)) ([bd590a7](https://github.com/croffasia/itsaplan/commit/bd590a7a7fea2a69786ca13390804654fbc94afe))
+* remove the Docker button from the README ([#1214](https://github.com/croffasia/itsaplan/issues/1214)) ([50825c1](https://github.com/croffasia/itsaplan/commit/50825c1a5c594a551b0c0682ecb28331fbe67681))
+* update the plans in the README and add NaaS Labs to the teams ([#1213](https://github.com/croffasia/itsaplan/issues/1213)) ([7809a57](https://github.com/croffasia/itsaplan/commit/7809a57b55054b30e977f493c799c5ef6f31180f))
+
+
+### Build
+
+* override unzipper to 0.12.4 for GHSA-2756-j7rr-9464 ([#1116](https://github.com/croffasia/itsaplan/issues/1116)) ([c7914b1](https://github.com/croffasia/itsaplan/commit/c7914b1783270afa6b229da47df0a69de72d62b3))
+
+
+### Tests
+
+* **api:** restore the workspace admin grant as built on read ([#1189](https://github.com/croffasia/itsaplan/issues/1189)) ([79a6630](https://github.com/croffasia/itsaplan/commit/79a6630db48899b13b1f59558e10ca62998138bc))
+* **web:** show the cached order before a pinned move is answered ([#1163](https://github.com/croffasia/itsaplan/issues/1163)) ([d101ef0](https://github.com/croffasia/itsaplan/commit/d101ef09257da799693c1886f8bc4b21b0dff2ba))
+
+
+### Chores
+
+* **api:** update model prices ([#1176](https://github.com/croffasia/itsaplan/issues/1176)) ([acaa965](https://github.com/croffasia/itsaplan/commit/acaa9650e8b304d002acc293c7844e7e93fadd3e))
+* **runner:** bump version to 0.11.0 ([b6b30a3](https://github.com/croffasia/itsaplan/commit/b6b30a301128dd5af6eaa753c8679200db8a2244))
+
+## [1.15.0](https://github.com/croffasia/itsaplan/compare/v1.14.0...v1.15.0) (2026-12-07)
+
+
+### Features
+
+* add an initiative progress report ([#1103](https://github.com/croffasia/itsaplan/issues/1103)) ([0fb1251](https://github.com/croffasia/itsaplan/commit/0fb12517fd69b36559944889475ac56fb5e76c0c))
+* add cycle progress and velocity reports with cycle dashboard widgets ([#1096](https://github.com/croffasia/itsaplan/issues/1096)) ([14599d7](https://github.com/croffasia/itsaplan/commit/14599d72e60451ffce9d2e67fa6b09eff84e58c2))
+* **api:** bulk issue tools, move_subtasks and compact issue reads in MCP ([#1114](https://github.com/croffasia/itsaplan/issues/1114)) ([03ebc56](https://github.com/croffasia/itsaplan/commit/03ebc56a9ae9e93a274153ebbb5b6ecf2fe26a8d))
+* let a build show the instance's own name and logo ([#1115](https://github.com/croffasia/itsaplan/issues/1115)) ([3b90d59](https://github.com/croffasia/itsaplan/commit/3b90d59a4cd76b5b29e8f1333d0f5b20292a9b2d))
+* let a build turn off god mode sections and blocks ([#1101](https://github.com/croffasia/itsaplan/issues/1101)) ([03ccb64](https://github.com/croffasia/itsaplan/commit/03ccb64dc756fac34e786a0eef837687116f0ae4))
+* let a build turn on workspace SCIM per workspace, lock workspaces and cap the API key limit ([#1097](https://github.com/croffasia/itsaplan/issues/1097)) ([eece3fd](https://github.com/croffasia/itsaplan/commit/eece3fd87785fc9287fd5af79725992292a54e0e))
+* **web:** let a build place a work section after any sidebar entry and give it sub-pages ([#1104](https://github.com/croffasia/itsaplan/issues/1104)) ([37f705c](https://github.com/croffasia/itsaplan/commit/37f705c95c3b59283f49eaa0eadc52228790265f))
+* **web:** let a build replace the banner over a section preview ([#1098](https://github.com/croffasia/itsaplan/issues/1098)) ([d445e42](https://github.com/croffasia/itsaplan/commit/d445e422894033803f611f76488b74e3efdb4d5b))
+* **web:** open a person card from a mention ([#1095](https://github.com/croffasia/itsaplan/issues/1095)) ([5019970](https://github.com/croffasia/itsaplan/commit/5019970d6a2e57028a33435a02364165deb98cb2))
+
+
+### Improvements
+
+* **api:** return short results from MCP issue writes ([#1111](https://github.com/croffasia/itsaplan/issues/1111)) ([90fbf9a](https://github.com/croffasia/itsaplan/commit/90fbf9a742694742c18c2cb997c89c5c8ad7f5f5))
+* **web:** pin the project switcher footer and workspace row, add an empty team state ([#1113](https://github.com/croffasia/itsaplan/issues/1113)) ([ad813dc](https://github.com/croffasia/itsaplan/commit/ad813dc2b52d95da8e06dcfe960bc7dda29f4a78))
+* **web:** restyle the time entry form and name issue properties on hover ([#1093](https://github.com/croffasia/itsaplan/issues/1093)) ([ea3b568](https://github.com/croffasia/itsaplan/commit/ea3b56847d1788cf1910da24385a418413204d47))
+
+
+### Bug Fixes
+
+* link Bitbucket branches from pushes and connect access tokens ([#1109](https://github.com/croffasia/itsaplan/issues/1109)) ([4783799](https://github.com/croffasia/itsaplan/commit/47837992031030268d3330ec3e060c68bf2b77bf))
+* record deleted subtasks in history and confirm what deleting a state removes ([#1110](https://github.com/croffasia/itsaplan/issues/1110)) ([5dfbc86](https://github.com/croffasia/itsaplan/commit/5dfbc86ea75818765bfab514e85904020c5f65f4))
+* **web:** send the create request from the team skills page ([#1108](https://github.com/croffasia/itsaplan/issues/1108)) ([6d428b6](https://github.com/croffasia/itsaplan/commit/6d428b6f937b5d13f0e73ecf825d7bb091bfa516))
+
+
+### Performance
+
+* speed up the dashboard widget queries ([#1107](https://github.com/croffasia/itsaplan/issues/1107)) ([4e33212](https://github.com/croffasia/itsaplan/commit/4e3321270aa293c35a7bf8e5a090af96b83bc0be))
+
+
+### Documentation
+
+* rework the README for the Team and Pro plans and add Phụ Tùng Ô Tô Quang Vũ to the teams ([#1091](https://github.com/croffasia/itsaplan/issues/1091)) ([8481602](https://github.com/croffasia/itsaplan/commit/8481602fda04af796ad68fd13280638a1f9039b5))
+
+
+### Tests
+
+* **web:** remove two media route tests ([#1112](https://github.com/croffasia/itsaplan/issues/1112)) ([105e99d](https://github.com/croffasia/itsaplan/commit/105e99ddc1817dc1314fe79a54c4189dbd57e4cf))
+
+## [1.14.0](https://github.com/croffasia/itsaplan/compare/v1.13.0...v1.14.0) (2026-12-04)
+
+
+### Features
+
+* a member custom field that holds several people ([#1062](https://github.com/croffasia/itsaplan/issues/1062)) ([c7ce2d0](https://github.com/croffasia/itsaplan/commit/c7ce2d049cd4d85c3e956fb562ec6ee49fd08e59))
+* actions keep extension blocks, with a dialog in rows and action rows on one line ([#1077](https://github.com/croffasia/itsaplan/issues/1077)) ([f604919](https://github.com/croffasia/itsaplan/commit/f604919ccf5c5a52341db563ea8a1bf3da1297db))
+* add Email and Microsoft 365 Mail tools for agents to search, read, sort, send and reply, and open attachments with the user's consent ([#1035](https://github.com/croffasia/itsaplan/issues/1035)) ([bd16bc4](https://github.com/croffasia/itsaplan/commit/bd16bc479be2ec46b5acd7a0ea0e0fc345ce0b74))
+* add images, videos and files to issue comments by drop, paste or the paperclip ([#1041](https://github.com/croffasia/itsaplan/issues/1041)) ([fcbe92b](https://github.com/croffasia/itsaplan/commit/fcbe92b10da6419a44400101c39a9b69e2812f5a))
+* agent runs go on in a conversation a run can continue, and runners resume its session ([#1071](https://github.com/croffasia/itsaplan/issues/1071)) ([85ce17c](https://github.com/croffasia/itsaplan/commit/85ce17c268aefac760681a2ce027cfed178987a4))
+* **agent-tools:** add X tools for agents to post, like, repost, read the home timeline and mentions, and search posts ([#1034](https://github.com/croffasia/itsaplan/issues/1034)) ([845d892](https://github.com/croffasia/itsaplan/commit/845d892020078dbd9f33dec39f27aa59a14c9c8d))
+* choose the order of pinned Docs pages ([#1012](https://github.com/croffasia/itsaplan/issues/1012)) ([0ca5a12](https://github.com/croffasia/itsaplan/commit/0ca5a1240cecc03a1bbde324da0d71e98bec571f))
+* let an extension add sources of activity authors, with their icons ([#1027](https://github.com/croffasia/itsaplan/issues/1027)) ([5418a5e](https://github.com/croffasia/itsaplan/commit/5418a5e438d94b0ccbc6efc01b373f05eec9dc61))
+* let an extension add work pages, issue sections, live refresh scopes and runs on no work item ([#1030](https://github.com/croffasia/itsaplan/issues/1030)) ([612ff8a](https://github.com/croffasia/itsaplan/commit/612ff8a9a2be9f1b45b787e8bd5e348df361d875))
+* list ScrapeCreators locked, fold an integration's groups and list recommended ones first in the add-tool dialog ([#1043](https://github.com/croffasia/itsaplan/issues/1043)) ([970b8ac](https://github.com/croffasia/itsaplan/commit/970b8ac7fd47bca6981ac0590f851aa148501575))
+* lock workspaces past the owned limit and let a build turn personal workspaces and workspace SCIM on ([#1085](https://github.com/croffasia/itsaplan/issues/1085)) ([e1fee2e](https://github.com/croffasia/itsaplan/commit/e1fee2eae6feec8f389aee9f46852c3979a4610e))
+* record who created an issue and filter views by it ([#1049](https://github.com/croffasia/itsaplan/issues/1049)) ([a86b7e0](https://github.com/croffasia/itsaplan/commit/a86b7e0bb99d392dc265aaaf61a14a3b26cf959d))
+* redesign Accounts and team Git and list the repositories each host token reaches ([#1026](https://github.com/croffasia/itsaplan/issues/1026)) ([3be0afe](https://github.com/croffasia/itsaplan/commit/3be0afe4db94a9333171d46721481a4946c7cb9e))
+* require closed checklists before an issue moves to a completed column ([#1044](https://github.com/croffasia/itsaplan/issues/1044)) ([fa5af0f](https://github.com/croffasia/itsaplan/commit/fa5af0f84965772506bb49a44b9f7c486c5a9118))
+* send notifications to Discord and add Discord tools for agents ([#1038](https://github.com/croffasia/itsaplan/issues/1038)) ([a46ada2](https://github.com/croffasia/itsaplan/commit/a46ada23bec539f05d7f1ebaddc1d8029fe47c1f))
+* show where an issue came from before its number and under its title, and let an extension add sources ([#1031](https://github.com/croffasia/itsaplan/issues/1031)) ([4014c57](https://github.com/croffasia/itsaplan/commit/4014c5751e20f8a5839be0db837c3810a8dbb113))
+* store attachments in an external S3 store with S3_EXTERNAL_ENDPOINT ([#1086](https://github.com/croffasia/itsaplan/issues/1086)) ([9bf469d](https://github.com/croffasia/itsaplan/commit/9bf469d27e73fff07e3a77647d870c5a2a54ff5e))
+* sync repository issue comments, files and authors both ways ([#1019](https://github.com/croffasia/itsaplan/issues/1019)) ([7e5e846](https://github.com/croffasia/itsaplan/commit/7e5e846ace3c3c71c4d3942e7c9d8a6e394ebfb5))
+* views can match any of their filters ([#1056](https://github.com/croffasia/itsaplan/issues/1056)) ([5087742](https://github.com/croffasia/itsaplan/commit/508774289d22f81fcbbe30dfd90ec01b1815c0f9))
+* **web:** keep board filters per project and tab ([#1016](https://github.com/croffasia/itsaplan/issues/1016)) ([e0d91ed](https://github.com/croffasia/itsaplan/commit/e0d91ed7ee3575c6941d239e357753eb311338dc))
+* **web:** show only the open subtasks under a card or row ([#1079](https://github.com/croffasia/itsaplan/issues/1079)) ([f4ecfd4](https://github.com/croffasia/itsaplan/commit/f4ecfd467e8188b2ea21f82d47224e69dc02e880))
+
+
+### Improvements
+
+* faster issue search ranked by matched words, with typos, comments and a steady palette ([#1074](https://github.com/croffasia/itsaplan/issues/1074)) ([92a90c0](https://github.com/croffasia/itsaplan/commit/92a90c0f099c5263d420e163567b8e0d84712d77))
+* grant role permissions in order ([#1008](https://github.com/croffasia/itsaplan/issues/1008)) ([909b0ac](https://github.com/croffasia/itsaplan/commit/909b0ac25a2c93447556b90225306b3acdde6b5d))
+* group webhook events into cards with an example body, and let an extension add events to any group ([#1032](https://github.com/croffasia/itsaplan/issues/1032)) ([74dcec2](https://github.com/croffasia/itsaplan/commit/74dcec20704f232e8b68d270c59afd03558deae6))
+* show logged time on board cards and columns ([#1089](https://github.com/croffasia/itsaplan/issues/1089)) ([a85849e](https://github.com/croffasia/itsaplan/commit/a85849e283fc058f0e023bb4dc94e2ce23f62be2))
+* **web:** a searchable filter menu with avatars, icons and issue counts ([#1018](https://github.com/croffasia/itsaplan/issues/1018)) ([45ab408](https://github.com/croffasia/itsaplan/commit/45ab4089efaf5bafbd854bd091094f259b6048c4))
+* **web:** bulk select and drag in table, timeline and calendar ([#1075](https://github.com/croffasia/itsaplan/issues/1075)) ([3701090](https://github.com/croffasia/itsaplan/commit/3701090fff07c1fc54fe3c6d3c3ffaa5a11f2168))
+* **web:** drag the docs pages list wider ([#1053](https://github.com/croffasia/itsaplan/issues/1053)) ([5f49ee0](https://github.com/croffasia/itsaplan/commit/5f49ee0e724794d4f91f25dc050badeddc43b2a3))
+* **web:** give agent answers readable typography ([#1013](https://github.com/croffasia/itsaplan/issues/1013)) ([e811283](https://github.com/croffasia/itsaplan/commit/e8112831b365c5be6e9462d331e62eeaa6f40056))
+* **web:** show an agent's tools as chips by account, confirm turning one off, and add the rest of a group from its last chip ([#1040](https://github.com/croffasia/itsaplan/issues/1040)) ([6f8bf82](https://github.com/croffasia/itsaplan/commit/6f8bf82add3adbf2556036a7faf217c61c28e3d1))
+* **web:** show only filled issue properties and add the rest from a menu ([#1029](https://github.com/croffasia/itsaplan/issues/1029)) ([5e68bc6](https://github.com/croffasia/itsaplan/commit/5e68bc6e5dfac2cab00f729099450b66eaaaec92))
+* **web:** show only filled issue sections and add from one row ([#1021](https://github.com/croffasia/itsaplan/issues/1021)) ([8e90692](https://github.com/croffasia/itsaplan/commit/8e906928fb6a3faf3657ecdce78ab21cc323f3a2))
+* **web:** show Stop in place of Send in the agent chat and stop a reply with Esc ([#1042](https://github.com/croffasia/itsaplan/issues/1042)) ([d7c4957](https://github.com/croffasia/itsaplan/commit/d7c49572aa7cd6f332b82a4855ae598e9434aafb))
+* **web:** show the assignee on subtask and link rows ([#1067](https://github.com/croffasia/itsaplan/issues/1067)) ([12a3961](https://github.com/croffasia/itsaplan/commit/12a39615688ee1d1fe41c26bb1d4579524b3a0b8))
+* **web:** show the Requests page in the Pro preview of request settings ([#1057](https://github.com/croffasia/itsaplan/issues/1057)) ([baf0b3c](https://github.com/croffasia/itsaplan/commit/baf0b3ce12bbe8afbc2bda83d26b6f270aaec782))
+
+
+### Bug Fixes
+
+* **api:** give every MCP tool parameter a schema type for Vertex AI and Gemini ([#1084](https://github.com/croffasia/itsaplan/issues/1084)) ([d9205b2](https://github.com/croffasia/itsaplan/commit/d9205b2f81adde732da79fa208eca75b5eabc771))
+* **api:** match each word of an issue search and rank title hits first ([#1065](https://github.com/croffasia/itsaplan/issues/1065)) ([c2b24e8](https://github.com/croffasia/itsaplan/commit/c2b24e8e7cc112e28ea6f26bc0b4d8352a6e79b0))
+* **api:** shorter MCP instructions that leave commits and pull requests to the repository's rules ([#1076](https://github.com/croffasia/itsaplan/issues/1076)) ([706aa21](https://github.com/croffasia/itsaplan/commit/706aa2101870e61563b7e6fb336678643cde4d57))
+* **api:** store runner payloads that carry a NUL character ([#1025](https://github.com/croffasia/itsaplan/issues/1025)) ([761a72e](https://github.com/croffasia/itsaplan/commit/761a72ec22752134a193d13ef60f01d07415db4f))
+* **auth:** keep MCP refresh working after the consenting session expired ([#1023](https://github.com/croffasia/itsaplan/issues/1023)) ([135bc5f](https://github.com/croffasia/itsaplan/commit/135bc5f52bff00567e999fe25420199f136fc4e4))
+* keep a runner's whole answer, the end of an error and both ends of a tool call ([#1055](https://github.com/croffasia/itsaplan/issues/1055)) ([3679054](https://github.com/croffasia/itsaplan/commit/36790548ad13822a566c228766a0b5c7fe3b6d80))
+* keep saving a document while the user types, retry a failed save, and save it with fewer queries ([#1037](https://github.com/croffasia/itsaplan/issues/1037)) ([7914b60](https://github.com/croffasia/itsaplan/commit/7914b60711da4b7a4310cf22d0915b0f99c15f3f))
+* update cross-spawn to 7.1.2 for GHSA-ghv9-86vm-4v8m ([#1069](https://github.com/croffasia/itsaplan/issues/1069)) ([629da19](https://github.com/croffasia/itsaplan/commit/629da1969103d6a2302792fd8e14605cecbb6b8b))
+* update dompurify to 3.5.1 for GHSA-hrxw-jjj6-2g2j ([#1080](https://github.com/croffasia/itsaplan/issues/1080)) ([fafbb28](https://github.com/croffasia/itsaplan/commit/fafbb2835e8fedf2032722e63cf865fea9cf067d))
+* update ws to 8.23.1 for GHSA-37g9-w4hg-h9qr ([#1070](https://github.com/croffasia/itsaplan/issues/1070)) ([ac92485](https://github.com/croffasia/itsaplan/commit/ac92485b7a48072c8d178c6c7778ab1698084248))
+* **web:** autosave collaborative edits during continuous typing ([#1060](https://github.com/croffasia/itsaplan/issues/1060)) ([bd86f49](https://github.com/croffasia/itsaplan/commit/bd86f49b72257df3b12c145266417ea3852d84d5))
+* **web:** hide turned-off project sections on cycle, initiative and shared boards ([#1087](https://github.com/croffasia/itsaplan/issues/1087)) ([ebfe025](https://github.com/croffasia/itsaplan/commit/ebfe0255b803aa8b45232cd1366e575bea674150))
+* **web:** ignore deleted custom fields in saved board views ([#1058](https://github.com/croffasia/itsaplan/issues/1058)) ([8d52f99](https://github.com/croffasia/itsaplan/commit/8d52f99e6a6bfdbf163890da59bb182c20ca7970))
+* **web:** keep attachment insertion aligned while upload is pending ([#1061](https://github.com/croffasia/itsaplan/issues/1061)) ([2ce2928](https://github.com/croffasia/itsaplan/commit/2ce2928c8edf7da40951ba611cd24e62049194b1))
+* **web:** keep document draft recovery while a save is pending ([#1059](https://github.com/croffasia/itsaplan/issues/1059)) ([3b1ddf5](https://github.com/croffasia/itsaplan/commit/3b1ddf51d95ef732176f1767cd1d3d7f1fb554d5))
+* **web:** let the Docs home scroll on small screens ([#1010](https://github.com/croffasia/itsaplan/issues/1010)) ([5d8d1a4](https://github.com/croffasia/itsaplan/commit/5d8d1a4b97bc4fba7f19642c56792e6b8617c24d))
+* **worker:** keep code blocks whole in a Plane import ([#1047](https://github.com/croffasia/itsaplan/issues/1047)) ([e9f1946](https://github.com/croffasia/itsaplan/commit/e9f1946cd876ecdb79c33d8665c561b3d46679f7))
+
+
+### Documentation
+
+* add a Trusted by row and a list of teams ([#1005](https://github.com/croffasia/itsaplan/issues/1005)) ([93f5bb0](https://github.com/croffasia/itsaplan/commit/93f5bb05b24480c269e139e2f6cd4db6048287e8))
+* add four teams to the Trusted by row and the list of teams ([#1068](https://github.com/croffasia/itsaplan/issues/1068)) ([b44ed60](https://github.com/croffasia/itsaplan/commit/b44ed607e3142af31f9a6537b631390206717313))
+
+
+### Chores
+
+* **runner:** bump version to 0.10.0 ([#1088](https://github.com/croffasia/itsaplan/issues/1088)) ([7f48c34](https://github.com/croffasia/itsaplan/commit/7f48c345ed584c3140b34a773c726bd21f80cc46))
+
+## [1.13.0](https://github.com/croffasia/itsaplan/compare/v1.12.0...v1.13.0) (2026-11-24)
+
+
+### Features
+
+* add a Docs home with pinned pages, top-level cards, favorites and recent updates ([#968](https://github.com/croffasia/itsaplan/issues/968)) ([79e88c4](https://github.com/croffasia/itsaplan/commit/79e88c48dff8d3ccd1130880ad3404c45fcb7cd9))
+* add Italian (it) interface language ([#981](https://github.com/croffasia/itsaplan/issues/981)) ([5627134](https://github.com/croffasia/itsaplan/commit/56271340a1d47a5a1a129a92ec527a69bfce1997))
+* **agent-tools:** add Baserow table and row tools for AI agents ([#961](https://github.com/croffasia/itsaplan/issues/961)) ([9ab0b52](https://github.com/croffasia/itsaplan/commit/9ab0b522e3a21afbd665e52022d6bdabec2b39f6))
+* **agent-tools:** add GitLab tools for issues and merge requests ([#975](https://github.com/croffasia/itsaplan/issues/975)) ([f801784](https://github.com/croffasia/itsaplan/commit/f8017847c52d590f77e77ed3579b6eccbf4ceae2))
+* **agent-tools:** add pull request review and merge tools to GitHub and Gitea ([#977](https://github.com/croffasia/itsaplan/issues/977)) ([33d50b1](https://github.com/croffasia/itsaplan/commit/33d50b1ff5f4b976ccb75c291b83d56835cb39f0))
+* agents panel with chat and runs, team owners and managers reach every project ([#993](https://github.com/croffasia/itsaplan/issues/993)) ([acf4042](https://github.com/croffasia/itsaplan/commit/acf404232a22f9b6c3d1521f223173ae5a9257f4))
+* allow marking initiatives as favorites in the left panel ([#927](https://github.com/croffasia/itsaplan/issues/927)) ([#965](https://github.com/croffasia/itsaplan/issues/965)) ([f670a46](https://github.com/croffasia/itsaplan/commit/f670a46e77769e1141a1f3fad397440e8abd9316))
+* **api:** keep the filed title and description on the created entry ([#979](https://github.com/croffasia/itsaplan/issues/979)) ([24f91b6](https://github.com/croffasia/itsaplan/commit/24f91b663918a8c2a8684178d8e5cb6a366364ab))
+* **api:** let agents list the repositories connected to a project ([#976](https://github.com/croffasia/itsaplan/issues/976)) ([6aa43c2](https://github.com/croffasia/itsaplan/commit/6aa43c21d7b11f6abc7189dc8973b5b21ab78e40))
+* ask the instance owner once to list the company on itsaplan.dev ([#986](https://github.com/croffasia/itsaplan/issues/986)) ([ddc14f4](https://github.com/croffasia/itsaplan/commit/ddc14f4f78a9deb53dbad2b2e5015be0fc977243))
+* leave deactivated accounts out of assignee pickers ([#958](https://github.com/croffasia/itsaplan/issues/958)) ([#964](https://github.com/croffasia/itsaplan/issues/964)) ([fd48c8b](https://github.com/croffasia/itsaplan/commit/fd48c8b6615a6c141eb03cb670b1abb61e0c1130))
+* let an extension add actions and groups to an internal agent's catalog ([#982](https://github.com/croffasia/itsaplan/issues/982)) ([ebbaa77](https://github.com/croffasia/itsaplan/commit/ebbaa77b1acde58be47236c64104b7f6a90194cc))
+* list integrations of other editions in the tool catalog, locked ([#980](https://github.com/croffasia/itsaplan/issues/980)) ([cc39627](https://github.com/croffasia/itsaplan/commit/cc39627612ae20df9050188491be0a823e8fde21))
+* manage notifications of all projects in one place, with defaults ([#997](https://github.com/croffasia/itsaplan/issues/997)) ([946efa1](https://github.com/croffasia/itsaplan/commit/946efa1052faba6d65223742b68054783f74ccd1))
+* record who stopped an agent run and show it on the run page ([#971](https://github.com/croffasia/itsaplan/issues/971)) ([3c0875e](https://github.com/croffasia/itsaplan/commit/3c0875ea1130ef0b269e6568b36fdd356833d714))
+* redesign Docs with a page rail, For you, and one access popover ([#991](https://github.com/croffasia/itsaplan/issues/991)) ([fa05211](https://github.com/croffasia/itsaplan/commit/fa05211f0e15844cbadc2c19ad0b11e7e7f10db0))
+* search initiatives from the command palette ([#989](https://github.com/croffasia/itsaplan/issues/989)) ([594979b](https://github.com/croffasia/itsaplan/commit/594979b8e430337ad46a0369946c199dc0fc5975))
+* send notifications to Slack and add Slack tools for agents ([#973](https://github.com/croffasia/itsaplan/issues/973)) ([edffdaa](https://github.com/croffasia/itsaplan/commit/edffdaae0fefc63773eae396fb4b09d06d94f1e4))
+* share a private Docs page with chosen members ([#962](https://github.com/croffasia/itsaplan/issues/962)) ([dc71b78](https://github.com/croffasia/itsaplan/commit/dc71b78726dd3349884100ac692c3f115a7593d7))
+* stop agent runs from the run page, the API and MCP ([#967](https://github.com/croffasia/itsaplan/issues/967)) ([8b1ea5b](https://github.com/croffasia/itsaplan/commit/8b1ea5bbc1004a80e0c5764ce3f42036285e13ca))
+* sync repository issues to the board ([#990](https://github.com/croffasia/itsaplan/issues/990)) ([50e69a2](https://github.com/croffasia/itsaplan/commit/50e69a2e3fb841720fe7d050df630b1eef9772e1))
+
+
+### Improvements
+
+* **api:** record the initiator of every agent run ([#959](https://github.com/croffasia/itsaplan/issues/959)) ([a84ffab](https://github.com/croffasia/itsaplan/commit/a84ffab0fd3cd81811009dd411ad16ce343a0527))
+* **api:** sort issue lists by board position, dates or priority ([#956](https://github.com/croffasia/itsaplan/issues/956)) ([66ace97](https://github.com/croffasia/itsaplan/commit/66ace974ad8747670a0865c06c3b959e496ef46e))
+* link agent runs into chains and gate their steps ([#960](https://github.com/croffasia/itsaplan/issues/960)) ([1b1824e](https://github.com/croffasia/itsaplan/commit/1b1824ed59a15586075ab8d4b66702ee2987ca16))
+* **web:** link to the template gallery and fit chat list actions ([#994](https://github.com/croffasia/itsaplan/issues/994)) ([36cb179](https://github.com/croffasia/itsaplan/commit/36cb17940438f29515516e21e2fdda2d7cc8fb0c))
+* **web:** list languages by their own names, without flags ([#984](https://github.com/croffasia/itsaplan/issues/984)) ([8ab7b9d](https://github.com/croffasia/itsaplan/commit/8ab7b9d8c3e58a3f2dee67e2d794e052a8e445b6))
+* **web:** move a Docs page from a menu, without dragging ([#970](https://github.com/croffasia/itsaplan/issues/970)) ([d913129](https://github.com/croffasia/itsaplan/commit/d913129c20291db7774f4dc52b7abf91de030caf))
+* **web:** start the Docs tree collapsed and add expand and collapse all ([#1003](https://github.com/croffasia/itsaplan/issues/1003)) ([10d19af](https://github.com/croffasia/itsaplan/commit/10d19af4dd965d189d267397c9efb0c9bb282859))
+
+
+### Bug Fixes
+
+* **api:** process Gitea PR pushes and redeliveries of failed git webhooks ([#988](https://github.com/croffasia/itsaplan/issues/988)) ([7401ebe](https://github.com/croffasia/itsaplan/commit/7401ebe07f8634942cab6356d4788a2c4ecf278c))
+* **web:** follow the color theme on the notes canvas ([#1000](https://github.com/croffasia/itsaplan/issues/1000)) ([5f89b87](https://github.com/croffasia/itsaplan/commit/5f89b87ced9dfb6c7c4f5d075941bac569d712ac))
+* **web:** make item highlights visible in every color theme ([#1001](https://github.com/croffasia/itsaplan/issues/1001)) ([57f06d1](https://github.com/croffasia/itsaplan/commit/57f06d1494fcb683799a7b7e27649cb26d1e34b7))
+* **web:** open a link in read-only text once on Cmd or Ctrl click ([#999](https://github.com/croffasia/itsaplan/issues/999)) ([39b5da6](https://github.com/croffasia/itsaplan/commit/39b5da6e62ac40b904070e6e345b894b29d4dff8))
+* **web:** open an extended issue share link without a sign-in ([#983](https://github.com/croffasia/itsaplan/issues/983)) ([7076437](https://github.com/croffasia/itsaplan/commit/7076437198cc43befee515af1b74e74e246f51e0))
+* **worker:** strip line breaks from the rejected attachment log line ([#987](https://github.com/croffasia/itsaplan/issues/987)) ([304b2d2](https://github.com/croffasia/itsaplan/commit/304b2d2867af787fbf046d545a6aae0d401c2af8))
+
+
+### CI
+
+* publish floating major and minor docker image tags ([#907](https://github.com/croffasia/itsaplan/issues/907)) ([#966](https://github.com/croffasia/itsaplan/issues/966)) ([beefc93](https://github.com/croffasia/itsaplan/commit/beefc93ef723eebbc8c957be6928dbb926171edf))
+
+
+### Chores
+
+* **runner:** bump version to 0.9.0 ([#1004](https://github.com/croffasia/itsaplan/issues/1004)) ([f55e373](https://github.com/croffasia/itsaplan/commit/f55e373d40223ae865b1a70ecfd48b4a2668bfda))
+* **web:** allow next dev on extra hosts from DEV_ALLOWED_ORIGINS ([#974](https://github.com/croffasia/itsaplan/issues/974)) ([cd2e162](https://github.com/croffasia/itsaplan/commit/cd2e16214e1d427b02924a685e633a19b38426d9))
+
+## [1.12.0](https://github.com/croffasia/itsaplan/compare/v1.11.0...v1.12.0) (2026-11-19)
+
+
+### Features
+
+* add color palettes and a custom color theme ([#922](https://github.com/croffasia/itsaplan/issues/922)) ([755b7ef](https://github.com/croffasia/itsaplan/commit/755b7ef13952b3e6fea03318c42243bb3e7a13fd))
+* add emoji reactions to issue comments ([#918](https://github.com/croffasia/itsaplan/issues/918)) ([ac39e21](https://github.com/croffasia/itsaplan/commit/ac39e218395f8567bbdcfd5e9a6f5a6bc0f83233))
+* add Kie image, video, music and speech tools for agents and describe each integration ([#919](https://github.com/croffasia/itsaplan/issues/919)) ([7c06a4a](https://github.com/croffasia/itsaplan/commit/7c06a4a85f522f44c94fc9371776c5a1d40e6319))
+* **agent-tools:** add DataForSEO search, keyword, backlink and page audit tools for AI agents ([#915](https://github.com/croffasia/itsaplan/issues/915)) ([21c9b90](https://github.com/croffasia/itsaplan/commit/21c9b9038a51d1b625ac4ad3e59b599d57eb9653))
+* **api:** add an opt-in catalog mode to the MCP endpoint ([#943](https://github.com/croffasia/itsaplan/issues/943)) ([f736a96](https://github.com/croffasia/itsaplan/commit/f736a967f971fd24b32ffaddbd08bdb9f6c9b326))
+* link and create Gitea and Forgejo pull requests from an issue ([#912](https://github.com/croffasia/itsaplan/issues/912)) ([6de9278](https://github.com/croffasia/itsaplan/commit/6de927834fded1984d5617e0b61e2dcdc2f568e6))
+* run agents in the background from the API and MCP and read the result with get_agent_run ([#936](https://github.com/croffasia/itsaplan/issues/936)) ([e7f8eb5](https://github.com/croffasia/itsaplan/commit/e7f8eb5f724808dba1e13fb90df825fad4676979))
+
+
+### Improvements
+
+* **api:** discover understands everyday words and never returns an empty hand ([#946](https://github.com/croffasia/itsaplan/issues/946)) ([f5b1d74](https://github.com/croffasia/itsaplan/commit/f5b1d7486cb1d42207d961f17f738c90e6853d8f))
+* **api:** shorten MCP tool and parameter descriptions and drop the false numeric default ([#950](https://github.com/croffasia/itsaplan/issues/950)) ([987b58a](https://github.com/croffasia/itsaplan/commit/987b58a73dc74f794dfc6a4252beda03e0296454))
+* **api:** update Mastra packages to price the newest models ([#955](https://github.com/croffasia/itsaplan/issues/955)) ([a89b98d](https://github.com/croffasia/itsaplan/commit/a89b98dea091a3bca0499268368ba41f1e4a790b))
+* make the agent answer length limit a god mode setting ([#937](https://github.com/croffasia/itsaplan/issues/937)) ([34a8ea0](https://github.com/croffasia/itsaplan/commit/34a8ea0b831dff3e12a739be382ca89241c3428a))
+* redesign agent runs with filters, grouped history, step timings and attempts ([#917](https://github.com/croffasia/itsaplan/issues/917)) ([0a03885](https://github.com/croffasia/itsaplan/commit/0a03885a4ecfcb8a39ac52fa9d9efa6d459ff925))
+* redesign the MCP OAuth consent screen ([#951](https://github.com/croffasia/itsaplan/issues/951)) ([4d97384](https://github.com/croffasia/itsaplan/commit/4d973846b66f09a48e8056224bba3acbe8b16bc9))
+* **web:** add a locked Asana import tab and tag Pro links with the place in the app ([#939](https://github.com/croffasia/itsaplan/issues/939)) ([ef8c0fc](https://github.com/croffasia/itsaplan/commit/ef8c0fc3feb1f1cbc3dc77ff4b502c986749819a))
+* **web:** drag widgets onto the dashboard from a side panel ([#923](https://github.com/croffasia/itsaplan/issues/923)) ([a83a26b](https://github.com/croffasia/itsaplan/commit/a83a26b8f5e1bb665487e8c485121b033e2264fa))
+* **web:** drop the borders in agent runs and center a header without a subtitle ([#938](https://github.com/croffasia/itsaplan/issues/938)) ([b217cc8](https://github.com/croffasia/itsaplan/commit/b217cc8d6ab5fc404216f4304ae3ff8b6cfa1f0f))
+* **web:** polish the board, table and calendar views and mirror the timelines in right-to-left languages ([#931](https://github.com/croffasia/itsaplan/issues/931)) ([34fa4b3](https://github.com/croffasia/itsaplan/commit/34fa4b3892bb9695a0daf668737e64d9e9e86ff8))
+* **web:** show a preview of the HTTP tool form in the Pro upsell popover ([#953](https://github.com/croffasia/itsaplan/issues/953)) ([255aae8](https://github.com/croffasia/itsaplan/commit/255aae8925ccb8a4d295ee2b14fd0ecb5891067c))
+* **web:** show the startup screens one at a time and animate the tour closing ([#949](https://github.com/croffasia/itsaplan/issues/949)) ([5395ec1](https://github.com/croffasia/itsaplan/commit/5395ec1061b84fd211ce39d63e5ff9787ba6a434))
+
+
+### Bug Fixes
+
+* **api:** check a service credential with its own verify ([#903](https://github.com/croffasia/itsaplan/issues/903)) ([54bd44c](https://github.com/croffasia/itsaplan/commit/54bd44c3258123477e4aafbc200d310a49a16938))
+* **api:** keep agent run, chat and MCP streams open through quiet periods ([#934](https://github.com/croffasia/itsaplan/issues/934)) ([e69c133](https://github.com/croffasia/itsaplan/commit/e69c13374bb6e798230c42ff20ca7c62d7ce67cd))
+* make the API key and sign-in rate limits god mode settings and answer 429 with Retry-After ([#924](https://github.com/croffasia/itsaplan/issues/924)) ([ed8396e](https://github.com/croffasia/itsaplan/commit/ed8396edd00a61c135618f715a51a191e0faea8e))
+* open a Markdown page without a new version and share the page model in @repo/editor ([#909](https://github.com/croffasia/itsaplan/issues/909)) ([7fec8f7](https://github.com/croffasia/itsaplan/commit/7fec8f701027abc70e2580659493d3019c5536d6))
+* **runner:** send chat events in batches of at most 200 ([#935](https://github.com/croffasia/itsaplan/issues/935)) ([c205b68](https://github.com/croffasia/itsaplan/commit/c205b687e91f9a96ee7315cb8a4672ce043c71d5))
+* update Next.js to 16.4.6 and patch vulnerable dependencies ([#940](https://github.com/croffasia/itsaplan/issues/940)) ([e5a81a1](https://github.com/croffasia/itsaplan/commit/e5a81a1a179c42306a2e35597baf73cae67f9249))
+* **web:** keep the issue sidebar below notice strips ([#944](https://github.com/croffasia/itsaplan/issues/944)) ([9536c9e](https://github.com/croffasia/itsaplan/commit/9536c9ee16c5d294bc0e8f4b9fa9b3548985e5a7))
+* **web:** keep unsent comments as drafts and show the new text of an edited comment ([#911](https://github.com/croffasia/itsaplan/issues/911)) ([66e4add](https://github.com/croffasia/itsaplan/commit/66e4add27d6952e690fc14b549d6d1b8cb571e69))
+* **web:** label the new team name field and say when it is missing ([#913](https://github.com/croffasia/itsaplan/issues/913)) ([eb55223](https://github.com/croffasia/itsaplan/commit/eb55223812b74e7f441f0ed039986f3961f65634))
+* **web:** show Jalali days on the Persian timeline and calendar ([#914](https://github.com/croffasia/itsaplan/issues/914)) ([76cd9d6](https://github.com/croffasia/itsaplan/commit/76cd9d66749c93936074bf0bf365566497a565c1))
+* **web:** use dynamic viewport height for the fullscreen mobile modal ([#933](https://github.com/croffasia/itsaplan/issues/933)) ([1e78cb7](https://github.com/croffasia/itsaplan/commit/1e78cb7d1c47470897fed48e9a6849fba5d51d24))
+
+
+### CI
+
+* run the PR title check on pull_request and allow pull_request_target for the CLA only ([#920](https://github.com/croffasia/itsaplan/issues/920)) ([9f05bde](https://github.com/croffasia/itsaplan/commit/9f05bde49c38ba4f7bb3a2712868260f421a0861))
+
+
+### Chores
+
+* **runner:** bump version to 0.8.2 ([#954](https://github.com/croffasia/itsaplan/issues/954)) ([9128494](https://github.com/croffasia/itsaplan/commit/9128494cd9289b45cbf2b42de65283452b4b770c))
+
+## [1.11.0](https://github.com/croffasia/itsaplan/compare/v1.10.0...v1.11.0) (2026-11-14)
+
+
+### Features
+
+* add a product tour shown once to every account ([#870](https://github.com/croffasia/itsaplan/issues/870)) ([294ed91](https://github.com/croffasia/itsaplan/commit/294ed91093f7d89679a6e3bfab5b0b389af9ee65))
+* **api:** expose inbox notifications as MCP tools ([#856](https://github.com/croffasia/itsaplan/issues/856)) ([1f017cf](https://github.com/croffasia/itsaplan/commit/1f017cf7789a550135d05702a1734671e8f41b34))
+* check credentials with their service and redesign the integration dialogs ([#885](https://github.com/croffasia/itsaplan/issues/885)) ([062ffc5](https://github.com/croffasia/itsaplan/commit/062ffc5510d899591efad335b28de606544d06e0))
+* choose who can read the API docs ([#880](https://github.com/croffasia/itsaplan/issues/880)) ([b47729d](https://github.com/croffasia/itsaplan/commit/b47729d3f877c2dfdb1e4e42be2e3ad3f9f4ded7))
+* configure background jobs in god mode ([#875](https://github.com/croffasia/itsaplan/issues/875)) ([0c8c056](https://github.com/croffasia/itsaplan/commit/0c8c05649a98038e6cc3619336345e6e1e7406b3))
+* control public links per instance, workspace and team ([#818](https://github.com/croffasia/itsaplan/issues/818)) ([782491c](https://github.com/croffasia/itsaplan/commit/782491c2bf69a943bd8cc90cf266e91bff4a30e6))
+* deliver notifications by Web Push next to email and Telegram ([#890](https://github.com/croffasia/itsaplan/issues/890)) ([f5cc0d7](https://github.com/croffasia/itsaplan/commit/f5cc0d72b22f327e8f293c294cd01af91c7f924e))
+* edit email templates and send emails in the reader's language ([#823](https://github.com/croffasia/itsaplan/issues/823)) ([96c9656](https://github.com/croffasia/itsaplan/commit/96c965682c8ac06b05c6f0841da6fd4376d7e251))
+* give external agents their tools over MCP, filter tools by group ([#889](https://github.com/croffasia/itsaplan/issues/889)) ([d11482a](https://github.com/croffasia/itsaplan/commit/d11482a1f94ac5aea6754e2de7571392bfa69ab0))
+* let the api list webhook events and an extension add its own ([#888](https://github.com/croffasia/itsaplan/issues/888)) ([ceb0eb1](https://github.com/croffasia/itsaplan/commit/ceb0eb16d46e67d7c13da123cd409c9b56b40376))
+* nest subtasks up to 8 levels deep ([#866](https://github.com/croffasia/itsaplan/issues/866)) ([121afbc](https://github.com/croffasia/itsaplan/commit/121afbce895b2542049dd68c2f7aee5d1925ed60))
+* persian calender ([#862](https://github.com/croffasia/itsaplan/issues/862)) ([ee7653a](https://github.com/croffasia/itsaplan/commit/ee7653ad1c2ae9866d89caa027f56723f0b1d05a))
+* share documents with links that expire ([#803](https://github.com/croffasia/itsaplan/issues/803)) ([61a5dcb](https://github.com/croffasia/itsaplan/commit/61a5dcb353d1f47ef13941d5c65b24d314a04a1b))
+* **web:** add by-day and by-week modes and quick add to the calendar ([#867](https://github.com/croffasia/itsaplan/issues/867)) ([0aa7fca](https://github.com/croffasia/itsaplan/commit/0aa7fcab03af7ab8d729ed6e3d91fbd664a1e37d))
+* **web:** add quick add rows to the table and timeline ([#868](https://github.com/croffasia/itsaplan/issues/868)) ([82ccdc9](https://github.com/croffasia/itsaplan/commit/82ccdc9988957a5031eac9d676e3d837c54d99eb))
+* **web:** preview PDF, Office, CSV, markdown and text attachments ([#864](https://github.com/croffasia/itsaplan/issues/864)) ([170010f](https://github.com/croffasia/itsaplan/commit/170010fd30adffeb8bd85f62397d3ba09e807f7c))
+* **web:** show desktop notifications for new inbox items ([#884](https://github.com/croffasia/itsaplan/issues/884)) ([1d85c9c](https://github.com/croffasia/itsaplan/commit/1d85c9c3fe52d87b72c6b2af43ffb1e1e3ceccb5))
+
+
+### Improvements
+
+* rework the add-tool dialog into a grouped multi-integration picker ([#839](https://github.com/croffasia/itsaplan/issues/839)) ([af10353](https://github.com/croffasia/itsaplan/commit/af10353f282a740a87bac6b00f88f0c91e3da4b7))
+* search and filter on team tools, skills, integrations and agents ([#898](https://github.com/croffasia/itsaplan/issues/898)) ([2aabd6b](https://github.com/croffasia/itsaplan/commit/2aabd6bfb47f601bce364f342e1a86096c95961b))
+* search the tools list and show what each tool does ([#846](https://github.com/croffasia/itsaplan/issues/846)) ([b3f1580](https://github.com/croffasia/itsaplan/commit/b3f1580c68e0d7048697af9479ef680584f5d0f9))
+* show the source project on import jobs and import more entity types ([#859](https://github.com/croffasia/itsaplan/issues/859)) ([e58bb8e](https://github.com/croffasia/itsaplan/commit/e58bb8e8b8d8668d1ef830f5771142e31de18a73))
+* start a new account with its own team and no what's new screen ([#869](https://github.com/croffasia/itsaplan/issues/869)) ([41d25c1](https://github.com/croffasia/itsaplan/commit/41d25c170368c8bc710e11999cc41d3207fe3b5c))
+* usage filter by period and several projects ([#900](https://github.com/croffasia/itsaplan/issues/900)) ([be6450b](https://github.com/croffasia/itsaplan/commit/be6450be3e81043a3fdf1ef01a49b02a9564c913))
+* **web:** move the JSON export to the Import/Export header and add an Upgrade to Pro button ([#861](https://github.com/croffasia/itsaplan/issues/861)) ([34b319c](https://github.com/croffasia/itsaplan/commit/34b319c7a4009e2392bffabe2eff223ff5ac483f))
+* **web:** offer desktop notifications once in the app shell ([#895](https://github.com/croffasia/itsaplan/issues/895)) ([792ebbf](https://github.com/croffasia/itsaplan/commit/792ebbfc6774442f4bd68fcc67527d0dd64ba8f0))
+* **web:** pick skills, tools and projects in the agent editor ([#899](https://github.com/croffasia/itsaplan/issues/899)) ([1ded4a2](https://github.com/croffasia/itsaplan/commit/1ded4a24dfdc0b7701f107538fa44332dadc4b98))
+* **web:** project settings show a preview of agent workflows ([#901](https://github.com/croffasia/itsaplan/issues/901)) ([94c4c55](https://github.com/croffasia/itsaplan/commit/94c4c55b7a59ae34007a374beefa2ebb3bacd9e2))
+* **web:** rewrite the General page texts in god mode ([#853](https://github.com/croffasia/itsaplan/issues/853)) ([03b908c](https://github.com/croffasia/itsaplan/commit/03b908ca235a6510ab910cf91bc4544aa01a236d))
+* **web:** show a schedule in UTC or in your own time ([#820](https://github.com/croffasia/itsaplan/issues/820)) ([904812c](https://github.com/croffasia/itsaplan/commit/904812cdea4c1edb28d7d8d275c9f4b892112220))
+* **web:** show an import as numbered steps ([#871](https://github.com/croffasia/itsaplan/issues/871)) ([77cff73](https://github.com/croffasia/itsaplan/commit/77cff739155e4fa064d90e014a8b0d5731df85cc))
+* **web:** show an Upgrade to Pro button in the sidebar to the instance owner ([#865](https://github.com/croffasia/itsaplan/issues/865)) ([b0ce5f8](https://github.com/croffasia/itsaplan/commit/b0ce5f8f38e43ec04deaba03e9924281bd38b424))
+* **web:** show the calendar flush with the view edges ([#878](https://github.com/croffasia/itsaplan/issues/878)) ([cbca4c1](https://github.com/croffasia/itsaplan/commit/cbca4c13e426d6e6844b83d6636bff730ad5805d))
+* **web:** tool sources draw their own create button and row ([#897](https://github.com/croffasia/itsaplan/issues/897)) ([a100f17](https://github.com/croffasia/itsaplan/commit/a100f17049a42e858b5db8770897a260ea196bb4))
+* **worker:** telemetry reports daily activity totals ([#891](https://github.com/croffasia/itsaplan/issues/891)) ([ebd97aa](https://github.com/croffasia/itsaplan/commit/ebd97aab481e6477a7749dab3995a2a6934dc834))
+
+
+### Bug Fixes
+
+* **api:** accept overlapping run event batches ([#847](https://github.com/croffasia/itsaplan/issues/847)) ([217c11e](https://github.com/croffasia/itsaplan/commit/217c11e9a49b1f2569db471f1e5156d423743ab2))
+* **api:** issue agent keys under a fixed name so long agent names work ([#850](https://github.com/croffasia/itsaplan/issues/850)) ([5b57e90](https://github.com/croffasia/itsaplan/commit/5b57e90f49e918d5b804e84138e181a4de5f5b8a))
+* **api:** keep agents visible to their stored owner ([#841](https://github.com/croffasia/itsaplan/issues/841)) ([e9b98d3](https://github.com/croffasia/itsaplan/commit/e9b98d3cdeacc264d52f1b55de5b7181b44d3837))
+* **api:** price each agent model call at the long-input rate its own input reaches ([#828](https://github.com/croffasia/itsaplan/issues/828)) ([4d96c03](https://github.com/croffasia/itsaplan/commit/4d96c034f234f1a1052b626b443a25a17be99f7b))
+* keep the creator as agent owner when the runner scope changes ([#849](https://github.com/croffasia/itsaplan/issues/849)) ([cc33f9c](https://github.com/croffasia/itsaplan/commit/cc33f9c7d1d0bcc47096049f32b95cba3d4a4a3d))
+* **runner:** resend a failed trace batch unchanged ([#825](https://github.com/croffasia/itsaplan/issues/825)) ([b6cecd9](https://github.com/croffasia/itsaplan/commit/b6cecd917e1623b04785b0f2a310cb95fd68c8a7))
+* **web:** highlight only the open section in the god mode sidebar ([#879](https://github.com/croffasia/itsaplan/issues/879)) ([f0dc15e](https://github.com/croffasia/itsaplan/commit/f0dc15e67c8860632bdc078b7deda8f499a5dfe1))
+* **web:** keep shifted wildcard schedules in UTC when needed ([#842](https://github.com/croffasia/itsaplan/issues/842)) ([9652e7d](https://github.com/croffasia/itsaplan/commit/9652e7d23ac8febe85c7bdfe02c6bb5078415635))
+* **web:** keep the date picker the same height in every month ([#874](https://github.com/croffasia/itsaplan/issues/874)) ([148fae2](https://github.com/croffasia/itsaplan/commit/148fae28ada39a61f969bd747c12e2b6c7136f87))
+* **web:** show desktop notifications from the installed app window when one is open ([#894](https://github.com/croffasia/itsaplan/issues/894)) ([73eafa8](https://github.com/croffasia/itsaplan/commit/73eafa8d3160b322f8735ef950b48a014d145821))
+* **web:** show desktop notifications in a hidden tab, and only for new inbox items ([#887](https://github.com/croffasia/itsaplan/issues/887)) ([4a66e27](https://github.com/croffasia/itsaplan/commit/4a66e274def9f51624970d5b1ebc6539395eab30))
+* **web:** show the subtasks of an issue that also has a parent ([#858](https://github.com/croffasia/itsaplan/issues/858)) ([c796c26](https://github.com/croffasia/itsaplan/commit/c796c261594e569e6e105ec4ce4bbb13b5e2527d))
+* **web:** show the Tools section for external agents ([#896](https://github.com/croffasia/itsaplan/issues/896)) ([0e6fac2](https://github.com/croffasia/itsaplan/commit/0e6fac25d66420c0f2f1ac4682a3ae89294e8a3e))
+
+
+### Documentation
+
+* list agent workflows in the Pro table ([#816](https://github.com/croffasia/itsaplan/issues/816)) ([690551a](https://github.com/croffasia/itsaplan/commit/690551aca59ebee075472810d9f6ce26c4e75b89))
+* rework the README ([#848](https://github.com/croffasia/itsaplan/issues/848)) ([9cd8d5e](https://github.com/croffasia/itsaplan/commit/9cd8d5ee444c5ad2ba724c694e872d18da9f1faa))
+* show the current product screens in the README tour ([#876](https://github.com/croffasia/itsaplan/issues/876)) ([159691e](https://github.com/croffasia/itsaplan/commit/159691e30f0e71a169599596e90ba0f0823568a7))
+
+
+### Chores
+
+* **runner:** bump version to 0.8.1 ([#902](https://github.com/croffasia/itsaplan/issues/902)) ([848ae33](https://github.com/croffasia/itsaplan/commit/848ae33aea44eb4ba966a3c563afcb09ff1fd078))
+
+## [1.10.0](https://github.com/croffasia/itsaplan/compare/v1.9.0...v1.10.0) (2026-11-05)
+
+
+### Features
+
+* agent run queues for teams and workspaces, with limits on concurrent runs ([#727](https://github.com/croffasia/itsaplan/issues/727)) ([62646c3](https://github.com/croffasia/itsaplan/commit/62646c340072ca2147bf3f42797e000356d4fdcb))
+* agent_run.finished webhook event when an agent run ends ([#741](https://github.com/croffasia/itsaplan/issues/741)) ([30e31d5](https://github.com/croffasia/itsaplan/commit/30e31d5cc9234c9c46f3e4b980e3e5ff13644b9d))
+* **agent-tools:** add Keenable web search and fetch tools for AI agents ([#738](https://github.com/croffasia/itsaplan/issues/738)) ([9e1e704](https://github.com/croffasia/itsaplan/commit/9e1e704335009f405c9f74d9bc709b374f09a38d))
+* **api:** list_issues filters the issues held up by an open blocker ([#758](https://github.com/croffasia/itsaplan/issues/758)) ([85fbf9d](https://github.com/croffasia/itsaplan/commit/85fbf9d8f49822c8fe7416b74b130d58b0e7bcff))
+* chat can be turned off per agent ([#749](https://github.com/croffasia/itsaplan/issues/749)) ([11f1ba9](https://github.com/croffasia/itsaplan/commit/11f1ba94644466bad8ff22bcb128b278a295c75f))
+* each person arranges their own tab row ([#757](https://github.com/croffasia/itsaplan/issues/757)) ([0a9961f](https://github.com/croffasia/itsaplan/commit/0a9961f2c9ff6db42bd7706b65050c0648fe4d23))
+* from address for a team's own email provider ([#740](https://github.com/croffasia/itsaplan/issues/740)) ([87e2759](https://github.com/croffasia/itsaplan/commit/87e2759c7ac8334166315b78ffb2d5aa2e197bc7))
+* give agent schedules a permission of their own ([#809](https://github.com/croffasia/itsaplan/issues/809)) ([7185052](https://github.com/croffasia/itsaplan/commit/7185052d090a656773e2d99d054c745d2789308c))
+* give internal agents and MCP the full set of document tools ([#813](https://github.com/croffasia/itsaplan/issues/813)) ([fdd9b69](https://github.com/croffasia/itsaplan/commit/fdd9b696ea8a255ced527014d2c5b326cfa5ee82))
+* link directly to a comment ([#724](https://github.com/croffasia/itsaplan/issues/724)) ([6c43b36](https://github.com/croffasia/itsaplan/commit/6c43b368b6ebf042be53e5ba0ff1f9b6eaf547fe))
+* private views ([#756](https://github.com/croffasia/itsaplan/issues/756)) ([49aa801](https://github.com/croffasia/itsaplan/commit/49aa8019927f1a21f45b443711f2960907197dde))
+* publish project templates to the gallery at itsaplan.dev ([#796](https://github.com/croffasia/itsaplan/issues/796)) ([77c7e35](https://github.com/croffasia/itsaplan/commit/77c7e35b0cde8a93174facedd0bc373792796296))
+* **runner:** add a Mastra Code preset ([#788](https://github.com/croffasia/itsaplan/issues/788)) ([9631902](https://github.com/croffasia/itsaplan/commit/96319025061a42e3e4e29e0341fbf83d7e2aba9f))
+* save projects as team templates and create projects from them ([#763](https://github.com/croffasia/itsaplan/issues/763)) ([c7ef550](https://github.com/croffasia/itsaplan/commit/c7ef550b636349b6dfa6c6c52cdb7061d6faf4b7))
+* share links that expire ([#786](https://github.com/croffasia/itsaplan/issues/786)) ([b618709](https://github.com/croffasia/itsaplan/commit/b618709f8f35aa51c97824f07571aa1928169776))
+* system roles that the instance owner manages in god mode ([#726](https://github.com/croffasia/itsaplan/issues/726)) ([e6e7f77](https://github.com/croffasia/itsaplan/commit/e6e7f775c44a9275bd38c543c23a2f55b9cc9b2a))
+
+
+### Improvements
+
+* **api:** issue lists carry the estimate in points ([#773](https://github.com/croffasia/itsaplan/issues/773)) ([f92861c](https://github.com/croffasia/itsaplan/commit/f92861ccec4081d327090df04265699cee996372))
+* **api:** list cycles across all readable projects ([#766](https://github.com/croffasia/itsaplan/issues/766)) ([3086ff0](https://github.com/croffasia/itsaplan/commit/3086ff0a8de2601041275789a8a5337f57558861))
+* **api:** list issues across all readable projects by filters ([#767](https://github.com/croffasia/itsaplan/issues/767)) ([ec05355](https://github.com/croffasia/itsaplan/commit/ec05355eee4a31c59a4a4b62ff7c875abb591ed3))
+* **api:** list issues with their time, status time and parent ([#765](https://github.com/croffasia/itsaplan/issues/765)) ([e61895a](https://github.com/croffasia/itsaplan/commit/e61895a0ab8bb4b885978c66d6f2ebcf208a4d89))
+* **web:** settings show previews of forms and the requests portal ([#798](https://github.com/croffasia/itsaplan/issues/798)) ([4b482bc](https://github.com/croffasia/itsaplan/commit/4b482bc96b252222c45cda20a74382df0659d3fc))
+* **web:** the MCP connection guide names the app it runs in ([#777](https://github.com/croffasia/itsaplan/issues/777)) ([07fdc27](https://github.com/croffasia/itsaplan/commit/07fdc27caad1717e68fc032678b69f8dadfe8bbd))
+
+
+### Bug Fixes
+
+* **agent-tools:** a Forgejo search finds the Gitea tools ([#812](https://github.com/croffasia/itsaplan/issues/812)) ([0305704](https://github.com/croffasia/itsaplan/commit/0305704a4458d0fafe2e1da4795b94c3d54c6395))
+* **api:** a run claim takes no more runs than the free slots ([#761](https://github.com/croffasia/itsaplan/issues/761)) ([15cee22](https://github.com/croffasia/itsaplan/commit/15cee223664bbb2b909ea653f39055e536cfa2f4))
+* **api:** enforce workspace run admission atomically ([#747](https://github.com/croffasia/itsaplan/issues/747)) ([0b0558b](https://github.com/croffasia/itsaplan/commit/0b0558b2b854c831dceb00feedda762681f46d09))
+* **api:** god's Last seen keeps when a person last used the app ([#778](https://github.com/croffasia/itsaplan/issues/778)) ([038239c](https://github.com/croffasia/itsaplan/commit/038239c7ca26301616f0e57524acd0d919902bee))
+* **api:** link a tool call's request to the one that reached /mcp ([#810](https://github.com/croffasia/itsaplan/issues/810)) ([69105b5](https://github.com/croffasia/itsaplan/commit/69105b573dce68edd1eadaba2534fdf2c571d477))
+* **api:** progress and burnup leave out issues archived unfinished ([#801](https://github.com/croffasia/itsaplan/issues/801)) ([dea6db7](https://github.com/croffasia/itsaplan/commit/dea6db702c3f3fbf56aeea139ddde65c15ae511f))
+* **api:** project analytics leave out archived issues ([#790](https://github.com/croffasia/itsaplan/issues/790)) ([6cb72c3](https://github.com/croffasia/itsaplan/commit/6cb72c3d643de405ed4ebe1b2ddbed46cac0ae97))
+* **api:** strict MCP clients can call tools with nullable arguments ([#811](https://github.com/croffasia/itsaplan/issues/811)) ([e37ce5a](https://github.com/croffasia/itsaplan/commit/e37ce5ac8d4cf1c38e38eafa39c03caa5cfd508e))
+* **auth:** bump better-auth to 1.7.16 for its OAuth sign-in fixes ([#799](https://github.com/croffasia/itsaplan/issues/799)) ([c595d1e](https://github.com/croffasia/itsaplan/commit/c595d1e650694fcc1cf7dfe1dd2afb0e81976eb0))
+* update Bun runtime to 1.4.4 ([#750](https://github.com/croffasia/itsaplan/issues/750)) ([5405cb3](https://github.com/croffasia/itsaplan/commit/5405cb3280445234bda7260b867edcbc03611d34))
+* **web:** a completed blocker no longer tints the card ([#771](https://github.com/croffasia/itsaplan/issues/771)) ([217a36d](https://github.com/croffasia/itsaplan/commit/217a36d6c79b622152715fcc5292b2ee44da1967))
+* **web:** a dropped tab lands in its new place ([#753](https://github.com/croffasia/itsaplan/issues/753)) ([4fe810e](https://github.com/croffasia/itsaplan/commit/4fe810e7a6fa076aa4c7b89c23c83bf1418c94a8))
+* **web:** hidden views open from their own menu ([#769](https://github.com/croffasia/itsaplan/issues/769)) ([96acad1](https://github.com/croffasia/itsaplan/commit/96acad1dcede5d56088c697d8b785d3ffc8179de))
+* **web:** open General and the current project's team from the project switcher ([#743](https://github.com/croffasia/itsaplan/issues/743)) ([96a8e2b](https://github.com/croffasia/itsaplan/commit/96a8e2ba87cbb66709a10ee834dcb2948ec1e4b1))
+* **web:** prevent document recovery tabs from acknowledging each other ([#751](https://github.com/croffasia/itsaplan/issues/751)) ([e86102b](https://github.com/croffasia/itsaplan/commit/e86102b8f33885f6e41bdec0081b5d1faf177d1e))
+* **web:** show an empty state on empty boards and normalize shared view display ([#774](https://github.com/croffasia/itsaplan/issues/774)) ([4f2a4b4](https://github.com/croffasia/itsaplan/commit/4f2a4b4da4712926e41514d8caa4303aa5d8e776))
+* **web:** signing out no longer flashes an empty app ([#781](https://github.com/croffasia/itsaplan/issues/781)) ([710f2bd](https://github.com/croffasia/itsaplan/commit/710f2bdee92ae21e950f2a79420c2f02c6ec6c14))
+* **web:** stop the tab title loop on titles with extra whitespace ([#722](https://github.com/croffasia/itsaplan/issues/722)) ([73aadf9](https://github.com/croffasia/itsaplan/commit/73aadf9945ec4c8a23c749fb4f4dee25b036acb3))
+* **web:** the shared issue page fits a phone screen ([#775](https://github.com/croffasia/itsaplan/issues/775)) ([59ee0c7](https://github.com/croffasia/itsaplan/commit/59ee0c76d56642f0ca7817c7df1c3711bb152a1e))
+* **web:** the start page no longer stays on Loading forever ([#782](https://github.com/croffasia/itsaplan/issues/782)) ([9b85a0d](https://github.com/croffasia/itsaplan/commit/9b85a0d78c4f46d85a28f4b650b4d4a4247eb0c3))
+* **web:** work item views stay fast with thousands of issues ([#795](https://github.com/croffasia/itsaplan/issues/795)) ([5a45d65](https://github.com/croffasia/itsaplan/commit/5a45d65e8cfcd07837311f4aaab57e161340118b))
+
+
+### Performance
+
+* **api:** agent tools declare each numeric argument once ([#783](https://github.com/croffasia/itsaplan/issues/783)) ([862063c](https://github.com/croffasia/itsaplan/commit/862063c8557d3baa4d86d3351d8b90fe0a21f5f7))
+* **api:** load the board's issue details in parallel and by project ([#730](https://github.com/croffasia/itsaplan/issues/730)) ([d972e4e](https://github.com/croffasia/itsaplan/commit/d972e4e1b412a0204da2e0dde43fbf3a7dfad11d))
+* **api:** read each project once in the access guards ([#728](https://github.com/croffasia/itsaplan/issues/728)) ([d54d0e2](https://github.com/croffasia/itsaplan/commit/d54d0e2c1ee4ce706e17a16abf47d4297c5cc397))
+* **api:** read the sync markers without scanning every project ([#729](https://github.com/croffasia/itsaplan/issues/729)) ([e39c198](https://github.com/croffasia/itsaplan/commit/e39c19819d8b1aaf6ce7a2787dc660713f8106ff))
+* refetch on tab focus only through the sync poll, index issue links ([#731](https://github.com/croffasia/itsaplan/issues/731)) ([911df91](https://github.com/croffasia/itsaplan/commit/911df91cba60f9ef876219c61cce3128a1383e6c))
+
+
+### Refactoring
+
+* **api:** let an extending build add to an internal agent before it works ([#797](https://github.com/croffasia/itsaplan/issues/797)) ([1539fe7](https://github.com/croffasia/itsaplan/commit/1539fe7a8504ed25f00f0f9cd8e6de92f27dfc76))
+* **web:** let an extending build fold AI Team sections into one menu entry ([#764](https://github.com/croffasia/itsaplan/issues/764)) ([55e323e](https://github.com/croffasia/itsaplan/commit/55e323ee40cd769718cac3de483930887a48c13a))
+
+
+### Documentation
+
+* add a Pro banner to the README ([#791](https://github.com/croffasia/itsaplan/issues/791)) ([e816772](https://github.com/croffasia/itsaplan/commit/e81677211044e33f0eb2f05551295a5362eae61f))
+* trim AGENTS.md to core rules and move the details to docs/dev ([#808](https://github.com/croffasia/itsaplan/issues/808)) ([be165e8](https://github.com/croffasia/itsaplan/commit/be165e8331b281a8b98188b6ee6feea2b3dd2ef2))
+
+
+### Chores
+
+* replace custom security-audit skill with Cloudflare's ([#770](https://github.com/croffasia/itsaplan/issues/770)) ([9c711a9](https://github.com/croffasia/itsaplan/commit/9c711a9cbdb26c009d0885d7f3a22eb8b3feb9bf))
+* **runner:** bump version to 0.8.0 ([#814](https://github.com/croffasia/itsaplan/issues/814)) ([55684e8](https://github.com/croffasia/itsaplan/commit/55684e8084ceb369e16ab0ee23f83a7b64af2e7f))
+
 ## [1.9.0](https://github.com/croffasia/itsaplan/compare/v1.8.0...v1.9.0) (2026-10-27)
 
 

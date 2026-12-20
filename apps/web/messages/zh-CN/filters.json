@@ -4,6 +4,10 @@
   "valuePlaceholder": "值",
   "noOptions": "无可用选项",
   "selected": "已选择 {count} 项",
+  "me": "我",
+  "isAnyOf": "是以下之一",
+  "menuPlaceholder": "筛选…",
+  "fieldPlaceholder": "{field}…",
   "operators": {
     "is": "是",
     "is_not": "不是",
@@ -13,6 +17,11 @@
     "is_not_set": "未设置",
     "contains": "包含",
     "not_contains": "不包含"
+  },
+  "match": {
+    "label": "匹配",
+    "all": "全部匹配",
+    "any": "任一匹配"
   },
   "boolean": {
     "true": "是",
@@ -32,6 +41,8 @@
     "statusType": "状态类型",
     "assignee": "负责人",
     "delegate": "执行代理",
+    "creator": "创建人",
+    "source": "来源",
     "priority": "优先级",
     "type": "类型",
     "initiative": "计划",
@@ -40,11 +51,14 @@
     "dueDate": "截止日期",
     "startDate": "开始日期",
     "created": "创建时间",
-    "updated": "更新时间"
+    "updated": "更新时间",
+    "project": "项目"
   },
   "unset": {
     "assignee": "无负责人",
     "delegate": "无执行代理",
+    "creator": "无创建人",
+    "source": "无来源",
     "type": "无类型",
     "initiative": "无计划",
     "cycle": "无周期",

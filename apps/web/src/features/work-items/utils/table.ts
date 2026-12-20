@@ -16,10 +16,11 @@ import {
   type PropertyKey,
 } from '@/utils/viewSettings';
 
-// The grid columns after the (always-present) title cell. 'id' is not here — the
-// identifier renders inside the title cell.
-export type TableColumn = Exclude<DisplayProperty, 'id'>;
+// The grid columns after the (always-present) title cell. 'source' and 'id' are not
+// here — the source's mark and the identifier render inside the title cell.
+export type TableColumn = Exclude<DisplayProperty, 'source' | 'id'>;
 export const COLUMN_META: Record<TableColumn, { width: string }> = {
+  project: { width: 'minmax(120px,180px)' },
   status: { width: '130px' },
   statusAge: { width: '88px' },
   priority: { width: '88px' },
@@ -31,6 +32,7 @@ export const COLUMN_META: Record<TableColumn, { width: string }> = {
   labels: { width: 'minmax(120px,220px)' },
   estimatePoints: { width: '110px' },
   estimateTime: { width: '88px' },
+  loggedTime: { width: '88px' },
   startDate: { width: '96px' },
   dueDate: { width: '96px' },
   created: { width: '96px' },
@@ -92,23 +94,30 @@ export type FlatItem =
       assign: GroupAssign | null;
       bucket: Issue[];
       dropKey: string;
-    };
+    }
+  // The last row of an expanded section: creates an issue in it. `assign` is what
+  // the new issue takes to land there.
+  | { kind: 'add'; assign: GroupAssign | null; dropKey: string };
 
 // Flatten the (optionally two-level) grouping into the virtualized item list. A
 // row's drop `assign` and `bucket` come from the cell it sits in, so the
-// virtualizer render stays a plain lookup-free map.
+// virtualizer render stays a plain lookup-free map. An expanded section ends with
+// an add row when `canAddTo` accepts its assign. A section with no assign (a
+// finished cycle) has no add row; the ungrouped list asks with null.
 export function buildTableItems({
   groups,
   subGroups,
   sorted,
   settings,
   collapsed,
+  canAddTo,
 }: {
   groups: IssueGroup[];
   subGroups: IssueGroup[];
   sorted: BoardIssue[];
   settings: ViewSettings;
   collapsed: Set<string>;
+  canAddTo: (assign: GroupAssign | null) => boolean;
 }): FlatItem[] {
   const grouped = settings.group !== 'none';
   const subgrouped = grouped && settings.subgroup !== 'none';
@@ -118,6 +127,7 @@ export function buildTableItems({
     sorted.forEach((issue, index) =>
       items.push({ kind: 'row', issue, index, assign: null, bucket: sorted, dropKey: 'all' }),
     );
+    if (canAddTo(null)) items.push({ kind: 'add', assign: null, dropKey: 'all' });
   } else if (!subgrouped) {
     const issuesByGroup = groupIssues(groups, sorted, settings.group);
     for (const group of groups) {
@@ -142,6 +152,9 @@ export function buildTableItems({
             dropKey: group.key,
           }),
         );
+        if (group.assign && canAddTo(group.assign)) {
+          items.push({ kind: 'add', assign: group.assign, dropKey: group.key });
+        }
       }
     }
   } else {
@@ -181,6 +194,9 @@ export function buildTableItems({
         issues.forEach((issue, index) =>
           items.push({ kind: 'row', issue, index, assign, bucket: issues, dropKey: key }),
         );
+        if (group.assign && sg.assign && canAddTo(assign)) {
+          items.push({ kind: 'add', assign, dropKey: key });
+        }
       }
     }
   }
@@ -193,9 +209,9 @@ export function buildTableItems({
 const CUSTOM_COLUMN_WIDTH = 'minmax(120px,180px)';
 const MARKDOWN_COLUMN_WIDTH = 'minmax(280px,480px)';
 
-// Title column: flexible but capped, so it does not stretch across the whole
-// table when few columns are shown; leftover width stays to the right.
-const TITLE_COLUMN_WIDTH = 'minmax(220px,520px)';
+// Title column: takes the width the other columns leave, so the last column ends at
+// the end edge, under the section's add button.
+const TITLE_COLUMN_WIDTH = 'minmax(220px,1fr)';
 
 // A resolved Table column, either a built-in property or a custom field. The
 // order of these follows settings.properties (reorderable in the Display panel).
@@ -237,8 +253,8 @@ function minTableWidth(tracks: string[]): number {
 }
 
 // The table layout derived from the display settings: the ordered columns (each
-// enabled built-in — except 'id', which lives in the title cell — or existing
-// custom field, in settings.properties order), the CSS grid template, the
+// enabled built-in — except 'source' and 'id', which live in the title cell — or
+// existing custom field, in settings.properties order), the CSS grid template, the
 // scroll min-width, and whether cells should top-align (a markdown column can
 // make a row tall).
 interface TableLayout {
@@ -248,8 +264,8 @@ interface TableLayout {
   alignTop: boolean;
 }
 
-// The columns `properties` names, in its order: each built-in but 'id', and each
-// custom field found in `customFields`. Any other key is dropped.
+// The columns `properties` names, in its order: each built-in but 'source' and 'id',
+// and each custom field found in `customFields`. Any other key is dropped.
 export function orderedColumns(
   properties: PropertyKey[],
   customFields: CustomField[],

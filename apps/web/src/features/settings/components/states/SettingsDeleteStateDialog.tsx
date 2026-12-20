@@ -3,93 +3,100 @@ import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useDeleteColumn } from '../../services/settings.service';
+import RadioOptions, { type RadioOption } from '@/components/common/inputs/RadioOptions';
+import { useColumnIssueCountQuery, useDeleteColumn } from '../../services/settings.service';
+import SettingsDeleteStateTarget from './SettingsDeleteStateTarget';
 
+// Nothing is chosen up front: a state with issues is deleted only once the user picks
+// where they go, or picks to delete them. The count comes from the server, so it
+// includes the archived issues a delete removes too, and the delete is refused when
+// the state holds another number of issues by then.
 export default function SettingsDeleteStateDialog({
   project,
   column,
-  issueCount,
   onClose,
 }: {
   project: ProjectDetail;
   column: Column;
-  issueCount: number;
   onClose: () => void;
 }) {
   const t = useTranslations('settings.states');
-  const tStateType = useTranslations('display.stateTypes');
+  const countQuery = useColumnIssueCountQuery(project.project.ref, column.id);
+  const counts = countQuery.data;
   const otherColumns = project.columns.filter((c) => c.id !== column.id);
-  const [action, setAction] = useState<'move' | 'delete'>(otherColumns.length ? 'move' : 'delete');
-  const [targetColumnId, setTargetColumnId] = useState<number | undefined>(otherColumns[0]?.id);
+  const [action, setAction] = useState<'move' | 'delete' | null>(null);
+  const [targetColumnId, setTargetColumnId] = useState<number | null>(null);
   const deleteColumn = useDeleteColumn(project.project.ref);
+  const total = counts?.total ?? 0;
+  const moving = total > 0 && action === 'move';
+  const deleting = total > 0 && action === 'delete';
+  const ready =
+    counts !== undefined && (total === 0 || deleting || (moving && targetColumnId != null));
+
+  let confirmLabel = t('deleteConfirm');
+  if (moving) confirmLabel = t('moveAndDelete');
+  else if (deleting) confirmLabel = t('deleteWithIssues', { count: total });
 
   async function confirm() {
     const body =
-      action === 'move' && targetColumnId != null
+      moving && targetColumnId != null
         ? ({ mode: 'move', targetColumnId } as const)
-        : ({ mode: 'delete' } as const);
-    await deleteColumn.mutateAsync({ id: column.id, body });
+        : ({ mode: 'delete', issueCount: total } as const);
+    // A refused delete leaves the dialog open with the new count.
+    await deleteColumn.mutateAsync(
+      { id: column.id, body },
+      { onError: () => countQuery.refetch() },
+    );
     onClose();
   }
+
+  const options: RadioOption<'move' | 'delete'>[] = [
+    {
+      value: 'move',
+      label: t('moveIssues'),
+      disabled: otherColumns.length === 0,
+      detail: (
+        <SettingsDeleteStateTarget
+          columns={otherColumns}
+          value={targetColumnId}
+          onChange={setTargetColumnId}
+        />
+      ),
+    },
+    {
+      value: 'delete',
+      label: t('deleteIssues'),
+      hint: t('deleteIssuesHint', { count: total }),
+      destructive: true,
+    },
+  ];
 
   return (
     <ConfirmDialog
       title={t('deleteTitle', { name: column.name })}
-      confirmLabel={action === 'move' && issueCount > 0 ? t('moveAndDelete') : t('deleteConfirm')}
-      confirmDisabled={action === 'move' && issueCount > 0 && targetColumnId == null}
+      confirmLabel={confirmLabel}
+      confirmDisabled={!ready}
+      destructive={deleting}
       onConfirm={confirm}
       onClose={onClose}
     >
-      {issueCount === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('deleteNoIssues')}</p>
-      ) : (
-        <div className="space-y-3">
-          <p className="text-sm">{t('deleteHasIssues', { count: issueCount })}</p>
-          <div className="space-y-2">
-            <Label>
-              <Checkbox
-                checked={action === 'move'}
-                disabled={otherColumns.length === 0}
-                onCheckedChange={(v) => v === true && setAction('move')}
-              />
-              {t('moveIssues')}
-            </Label>
-            {action === 'move' && (
-              <Select
-                value={targetColumnId != null ? String(targetColumnId) : undefined}
-                onValueChange={(v) => setTargetColumnId(Number(v))}
-              >
-                <SelectTrigger className="ml-6 w-[calc(100%-1.5rem)]">
-                  <SelectValue placeholder={t('selectState')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {otherColumns.map((c) => (
-                    <SelectItem key={c.id} value={String(c.id)}>
-                      {t('stateOption', { name: c.name, type: tStateType(c.stateType) })}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <Label>
-              <Checkbox
-                checked={action === 'delete'}
-                onCheckedChange={(v) => v === true && setAction('delete')}
-              />
-              <span className="text-destructive">{t('deleteIssues')}</span>
-            </Label>
-          </div>
-        </div>
-      )}
+      {counts &&
+        (total === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('deleteNoIssues')}</p>
+        ) : (
+          <RadioOptions
+            name="state-issues"
+            legend={
+              counts.archived > 0
+                ? t('deleteHasArchived', { count: total, archived: counts.archived })
+                : t('deleteHasIssues', { count: total })
+            }
+            legendClassName="mb-3 font-normal text-muted-foreground"
+            options={options}
+            value={action}
+            onSelect={setAction}
+          />
+        ))}
     </ConfirmDialog>
   );
 }

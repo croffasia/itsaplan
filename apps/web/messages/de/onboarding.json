@@ -1,0 +1,207 @@
+{
+  "label": "Willkommen bei {app}",
+  "goTo": "Zu Folie {number} gehen",
+  "next": "Weiter",
+  "start": "Loslegen",
+  "getInPro": "In Pro verfügbar",
+  "proNote": "Verfügbar in It's a Plan Pro.",
+  "replay": "Produkttour öffnen",
+  "slides": {
+    "dashboards": {
+      "title": "Eigene Übersichten erstellen",
+      "body": "Erstellen Sie eine Übersicht für alles, was Sie verfolgen, und wählen Sie die Widgets: Vorgangszahlen, Aufschlüsselungen, Burnup, Durchsatz, Aktivität und Agentenläufe."
+    },
+    "workItems": {
+      "title": "Jede Aufgabe ist ein Vorgang",
+      "body": "Sehen Sie dieselben Vorgänge als Kanban-Board, Tabelle, Zeitleiste oder Kalender nach Monat, Woche oder Tag. Speichern Sie häufig genutzte Filter als Ansicht."
+    },
+    "initiatives": {
+      "title": "Vorgänge unter einem Ziel gruppieren",
+      "body": "Eine Initiative sammelt die Vorgänge, die ein größeres Ziel voranbringen. Fortschritt und Zustand aktualisieren sich mit diesen Vorgängen."
+    },
+    "cycles": {
+      "title": "Arbeit in Zeitabschnitten planen",
+      "body": "Ein Zyklus ist ein fester Zeitraum, in den das Team seine Vorgänge plant. Wenn er endet, verschieben Sie die unerledigten Vorgänge in den nächsten."
+    },
+    "documents": {
+      "title": "Direkt neben der Arbeit schreiben",
+      "body": "Halten Sie Spezifikationen und Entscheidungen in Dokumenten fest. Verknüpfen Sie sie mit Vorgängen und Initiativen, besprechen Sie sie in Kommentaren und stellen Sie jede frühere Version wieder her."
+    },
+    "notes": {
+      "title": "Ideen auf einem Canvas skizzieren",
+      "body": "Ein Canvas ist eine freie Fläche für Haftnotizen. Behalten Sie es für sich oder teilen Sie es mit dem Projekt."
+    },
+    "agents": {
+      "title": "Arbeit an einen KI-Agenten übergeben",
+      "body": "Weisen Sie einem Agenten einen Vorgang zu oder fragen Sie ihn im Chat. Er arbeitet mit den Werkzeugen und Fähigkeiten, die Sie ihm geben, und berichtet, was er getan hat."
+    },
+    "schedules": {
+      "title": "Agenten nach Zeitplan ausführen",
+      "body": "Starten Sie einen Agenten zu einer festen Zeit oder wenn ein Vorgang einen Status erreicht. Pro startet ihn auch, wenn ein Vorgang erstellt oder zugewiesen, ein Label hinzugefügt oder ein Kommentar geschrieben wird, und nur für Vorgänge, die einem Filter entsprechen."
+    },
+    "workflows": {
+      "name": "Workflows",
+      "title": "Agenten zu einem Workflow verketten",
+      "body": "Ein Workflow gibt Arbeit von einem Agenten an den nächsten weiter. Er startet manuell, nach Zeitplan, bei einem Vorgangsereignis oder über einen Webhook, und ein Schritt kann die Arbeit zur Korrektur zurückgeben."
+    },
+    "portal": {
+      "name": "Support-Portal",
+      "title": "Anfragen von außerhalb des Teams annehmen",
+      "body": "Binden Sie ein Formular in Ihre Website ein oder geben Sie Kunden ein Portal. Jede Anfrage wird zu einem Vorgang, und der Absender erhält eine E-Mail, wenn jemand antwortet."
+    },
+    "budgets": {
+      "name": "KI-Budgets",
+      "title": "Ausgaben der Agenten begrenzen",
+      "body": "Legen Sie ein Limit für Modellausgaben fest: für den ganzen Workspace, ein Team, ein Projekt oder jede Person, pro Tag, Woche oder Monat. Ist ein Budget aufgebraucht, starten Agenten keine neuen Läufe."
+    },
+    "analytics": {
+      "name": "KI-Analysen",
+      "title": "Sehen, wohin Zeit und Geld der Agenten fließen",
+      "body": "Schlüsseln Sie Agentenläufe nach Person, Auslöser, Zeitplan und Workflow auf, mit Laufzeit und fehlgeschlagenen Werkzeugaufrufen."
+    },
+    "audit": {
+      "name": "Audit-Protokoll",
+      "title": "Wissen, wer was getan hat",
+      "body": "Das Audit-Protokoll zeichnet Änderungen an Personen, Einstellungen und Daten sowie jede Anmeldung auf. Exportieren Sie es bei Bedarf."
+    }
+  },
+  "art": {
+    "issues": {
+      "checkout": "Checkout-Seite neu gestalten",
+      "webhooks": "Stripe-Webhooks integrieren",
+      "refunds": "Rückerstattungsablauf für den Support",
+      "invoices": "PDF-Export für Rechnungen",
+      "twoFactor": "Zwei-Faktor-Authentifizierung",
+      "testKeys": "Stripe-Testschlüssel einrichten",
+      "releaseNotes": "Release Notes schreiben",
+      "flakyTest": "Instabilen Export-Test beheben",
+      "staleIssues": "Veraltete Vorgänge kennzeichnen",
+      "roadmap": "Q3-Roadmap entwerfen",
+      "feedback": "Kundenfeedback zusammenfassen"
+    },
+    "states": {
+      "todo": "Zu erledigen",
+      "inProgress": "In Bearbeitung",
+      "review": "Im Review",
+      "done": "Erledigt"
+    },
+    "sprintHealth": "Sprint-Zustand",
+    "initiative": "Q3-Launch",
+    "cycle": "Zyklus {number}",
+    "activeCycle": "Zyklus {number} · aktiv",
+    "week": "Woche {number}",
+    "working": "In Arbeit",
+    "steps": {
+      "read": "Vorgang lesen",
+      "search": "Code durchsuchen",
+      "pullRequest": "Pull Request öffnen",
+      "report": "Bericht erstatten"
+    },
+    "schedules": {
+      "community": "Community",
+      "weeklyReport": "Wochenbericht",
+      "everyMonday": "Jeden Montag um {time}",
+      "reviewFix": "Korrektur prüfen",
+      "entersState": "Ein Vorgang erreicht {state}",
+      "runHistory": "Laufverlauf",
+      "running": "läuft",
+      "triageBugs": "Bug-Meldungen sichten",
+      "when": "Wann",
+      "events": {
+        "created": "Ein Vorgang wird erstellt",
+        "assigned": "Ein Vorgang wird zugewiesen",
+        "labelAdded": "Ein Label wird hinzugefügt",
+        "commentAdded": "Ein Kommentar wird hinzugefügt"
+      },
+      "bugLabel": "bug",
+      "onlyFor": "Nur für Vorgänge",
+      "typeBug": "Typ: Bug",
+      "priorityHigh": "Priorität: Hoch",
+      "createdByAnyone": "Erstellt von: allen",
+      "howOften": "Wie oft",
+      "perDay": "{count} pro 24 Std.",
+      "atOnce": "{count} gleichzeitig"
+    },
+    "workflows": {
+      "name": "Release Notes",
+      "on": "An",
+      "trigger": "Auslöser",
+      "issueEvent": "Vorgangsereignis",
+      "writer": "Autor",
+      "draftNotes": "Notes entwerfen",
+      "reviewer": "Prüfer",
+      "checkDraft": "Entwurf prüfen",
+      "request": "Anfrage",
+      "sendBack": "Zurückgeben",
+      "run": "Lauf #{number}",
+      "running": "Läuft · {step}, Runde {round}"
+    },
+    "portal": {
+      "contactSupport": "Support kontaktieren",
+      "name": "Name",
+      "email": "E-Mail",
+      "message": "Nachricht",
+      "send": "Senden",
+      "request": "Anfrage",
+      "issue": "Rechnungen lassen sich nicht exportieren",
+      "replySent": "Antwort per E-Mail gesendet",
+      "followed": "Im Portal verfolgt"
+    },
+    "budgets": {
+      "newBudget": "Neues Budget",
+      "workspace": "Ganzer Workspace",
+      "team": "Team · {name}",
+      "person": "Jede Person",
+      "perMonth": "pro Monat",
+      "perWeek": "pro Woche",
+      "perDay": "pro Tag",
+      "spentOf": "{spent} von {limit}",
+      "thisMonth": "Dieser Monat",
+      "ofLimit": "von {limit} ausgegeben",
+      "refused": "Lauf abgelehnt",
+      "spent": "Budget aufgebraucht"
+    },
+    "analytics": {
+      "usage": "Agentennutzung",
+      "range": "Letzte 30 Tage",
+      "byTrigger": "Nach Auslöser",
+      "triggers": {
+        "chat": "Chat",
+        "mention": "Erwähnung",
+        "schedule": "Zeitplan",
+        "issueEvent": "Vorgangsereignis",
+        "workflow": "Workflow"
+      },
+      "total": "{cost} · {count, plural, one {# Lauf} other {# Läufe}}",
+      "runTime": "Laufzeit",
+      "byPerson": "Nach Person"
+    },
+    "audit": {
+      "export": "Exportieren",
+      "time": "Zeit",
+      "who": "Wer",
+      "action": "Aktion",
+      "where": "Wo",
+      "workspace": "Workspace",
+      "actions": {
+        "role": "Bobs Rolle in Admin geändert",
+        "sso": "Mit SSO angemeldet",
+        "created": "ITS-241 erstellt",
+        "label": "Label „legacy“ gelöscht",
+        "tried": "Löschen eines Projekts versucht",
+        "requireSso": "SSO-Pflicht aktiviert"
+      },
+      "denied": "Verweigert"
+    }
+  },
+  "showcase": {
+    "title": "Nehmen Sie Ihr Unternehmen in die Liste auf",
+    "body": "Senden Sie uns Ihr Logo, Ihre Website und ein paar Worte dazu, wie Ihr Team in It's a Plan arbeitet. Wir prüfen jede Anfrage, und Sie können das Logo jederzeit entfernen lassen.",
+    "open": "Mein Unternehmen hinzufügen",
+    "dismiss": "Nein, danke",
+    "art": {
+      "heading": "Wer It's a Plan nutzt",
+      "yourLogo": "Ihr Logo"
+    }
+  }
+}

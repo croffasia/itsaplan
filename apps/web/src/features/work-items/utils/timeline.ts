@@ -4,7 +4,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { BoardIssue, Issue } from '@/lib/api/endpoints/issues';
 import { parseDate } from '@/utils/dates';
 import type { FilterSet } from '@/utils/filters';
-import { buildDayTrack, type DayTrack } from '@/utils/timelineTrack';
+import { TIMELINE_GROUP_H, TIMELINE_ROW_H } from '@/utils/timelineTrack';
 import {
   buildGroups,
   groupIssues,
@@ -17,21 +17,15 @@ import {
   type IssueGroup,
 } from '@/utils/project';
 import type { Sort } from '@/utils/viewTypes';
-import {
-  isTimelineField,
-  type GroupField,
-  type PropertyKey,
-  type TimelineScale,
-} from '@/utils/viewSettings';
+import { isTimelineField, type GroupField, type PropertyKey } from '@/utils/viewSettings';
 import { columnFloor, orderedColumns, type OrderedColumn } from './table';
 
-// px per day at each zoom level. Wider days keep the per-day numbers legible;
-// narrower days fit longer ranges and fall back to weekly gridlines.
-export const SCALE_DAY_W: Record<TimelineScale, number> = { week: 32, month: 12, quarter: 5 };
-export const ROW_H = 36; // px, an issue row
+// Narrower bars show no title: a few cut letters say nothing, and the label column
+// beside the track already names the issue.
+export const MIN_TITLED_BAR_W = 64;
 export const LINK_ROW_H = 26; // px, a linked-issue sub-row under an issue row
-export const GROUP_H = 32; // px, a state group header row
 export const SUBGROUP_H = 28; // px, a sub-group header row under a group
+export const ADD_H = 28; // px, the add row that ends a section
 
 // The dragged label-column width is a client-only preference, kept per project
 // and per saved view (the tab the timeline is open on), so each of them keeps the
@@ -116,7 +110,10 @@ export type TimelineRow =
       index: number;
       assign: GroupAssign | null;
       bucket: BoardIssue[];
-    };
+    }
+  // The last row of an expanded section: creates an issue in it. `key` is the
+  // section's key.
+  | { kind: 'add'; key: string; assign: GroupAssign | null };
 
 // The span covering a section's bars, shown on its header row when collapsed.
 function sectionSpan(issueRows: { span: Span }[]): Span | null {
@@ -130,11 +127,21 @@ function sectionSpan(issueRows: { span: Span }[]): Span | null {
   return { start, end, inferredStart: false };
 }
 
-// The whole timeline layout derived from the project and the current viewport:
-// the flattened rows plus the day track they are placed on.
-export interface TimelineModel extends DayTrack {
-  rows: TimelineRow[];
+export function timelineRowKey(row: TimelineRow): string {
+  if (row.kind === 'group') return `g-${row.group.key}`;
+  if (row.kind === 'subgroup') return `s-${row.groupKey}`;
+  if (row.kind === 'add') return `a-${row.key}`;
+  return `i-${row.issue.id}`;
 }
+
+const ROW_HEIGHT: Record<TimelineRow['kind'], number> = {
+  group: TIMELINE_GROUP_H,
+  subgroup: SUBGROUP_H,
+  issue: TIMELINE_ROW_H,
+  add: ADD_H,
+};
+
+export const timelineRowHeight = (row: TimelineRow): number => ROW_HEIGHT[row.kind];
 
 export function buildTimeline({
   project,
@@ -145,9 +152,7 @@ export function buildTimeline({
   groupLabels,
   showEmptyGroups,
   collapsedGroups,
-  viewportW,
-  labelW,
-  dayW,
+  canAddTo,
 }: {
   project: ProjectDetail;
   filters: FilterSet;
@@ -157,10 +162,10 @@ export function buildTimeline({
   groupLabels: GroupLabels;
   showEmptyGroups: boolean;
   collapsedGroups: Set<string>;
-  viewportW: number;
-  labelW: number;
-  dayW: number;
-}): TimelineModel {
+  // An expanded section ends with an add row when this accepts its assign. A
+  // section with no assign (a finished cycle) has no add row.
+  canAddTo: (assign: GroupAssign | null) => boolean;
+}): { rows: TimelineRow[]; range: { min: Date | null; max: Date | null } } {
   const sorted = sortIssues(project.issues, sort, project);
   const groups = buildGroups(project, group, groupLabels, filters);
   const subgrouped = group !== 'none' && subgroup !== 'none';
@@ -190,6 +195,10 @@ export function buildTimeline({
       issueRows.forEach(({ issue, span }, index) => {
         rows.push({ kind: 'issue', issue, span, index, assign: issueGroup.assign, bucket });
       });
+      // The single group of an ungrouped timeline has no assign and takes any issue.
+      if ((group === 'none' || issueGroup.assign) && canAddTo(issueGroup.assign)) {
+        rows.push({ kind: 'add', key: issueGroup.key, assign: issueGroup.assign });
+      }
     }
   } else {
     const nested = nestIssues(groups, subGroups, sorted, group, subgroup);
@@ -234,12 +243,15 @@ export function buildTimeline({
         issueRows.forEach(({ issue, span }, index) => {
           rows.push({ kind: 'issue', issue, span, index, assign, bucket });
         });
+        if (issueGroup.assign && sub.assign && canAddTo(assign)) {
+          rows.push({ kind: 'add', key, assign });
+        }
       }
     }
   }
 
-  // The date range the track covers: the group aggregates, so it spans every
-  // issue whether or not its section is expanded.
+  // The dates the track covers: the group aggregates, so it spans every issue whether or
+  // not its section is expanded.
   let min: Date | null = null;
   let max: Date | null = null;
   for (const row of rows) {
@@ -248,5 +260,5 @@ export function buildTimeline({
     if (!max || row.aggregateSpan.end > max) max = row.aggregateSpan.end;
   }
 
-  return { rows, ...buildDayTrack({ min, max, viewportW, labelW, dayW }) };
+  return { rows, range: { min, max } };
 }

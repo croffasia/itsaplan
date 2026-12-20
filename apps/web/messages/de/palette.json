@@ -1,0 +1,21 @@
+{
+  "placeholder": "Befehl eingeben oder suchen…",
+  "noResults": "Keine Ergebnisse gefunden.",
+  "issues": "Vorgänge",
+  "recentIssues": "Neueste Vorgänge",
+  "initiatives": "Initiativen",
+  "searchScope": "Suchbereich",
+  "scopeCurrent": "Dieses Projekt",
+  "scopeAll": "Alle Projekte",
+  "searching": "Suche…",
+  "selectAllIssues": "Alle Vorgänge auswählen",
+  "newIssue": "Neuer Vorgang",
+  "newInitiative": "Neue Initiative",
+  "newProject": "Neues Projekt",
+  "toggleChat": "KI-Chat ein- oder ausblenden",
+  "toggleRuns": "Agentenläufe ein- oder ausblenden",
+  "board": "Board",
+  "commands": "Befehle",
+  "switchProject": "Projekt wechseln",
+  "switchWorkspace": "Workspace wechseln"
+}

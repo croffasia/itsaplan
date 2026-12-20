@@ -9,11 +9,23 @@ import {
   useUpdateAccountPreferences,
 } from '@/services/preferences.service';
 import { setLocaleCookie } from '@/i18n/cookie';
-import { canonicalTimezone, setDisplayLocale, setDisplayTimezone } from '@/utils/dates';
+import {
+  canonicalTimezone,
+  setDisplayLocale,
+  setDisplayTimeFormat,
+  setDisplayTimezone,
+} from '@/utils/dates';
+import {
+  colorThemeCookieValue,
+  readColorThemeCookie,
+  setColorThemeCookie,
+} from '@/utils/colorThemes';
+import { isDarkColor } from '@/utils/customTheme';
 
 // Applies the account preferences that are read app-wide rather than at one call
-// site: the theme (handed to next-themes), the display timezone (handed to the date
-// formatters) and the interface language. Renders nothing.
+// site: the theme (handed to next-themes), the palette (mirrored into the cookie the
+// server renders from), the display timezone and clock (handed to the date formatters)
+// and the interface language. Renders nothing.
 //
 // The timezone starts as 'UTC' for an account that never set one, which is rarely
 // what the person means, so the first load detects the browser zone and saves it.
@@ -26,15 +38,23 @@ export default function PreferencesSync() {
   const router = useRouter();
 
   const timezone = prefs?.timezone;
-  const theme = prefs?.theme;
   const locale = prefs?.locale;
+  // A custom palette is light or dark by its background, whatever the theme says.
+  let theme = prefs?.theme;
+  if (prefs?.palette === 'custom' && prefs.customTheme) {
+    theme = isDarkColor(prefs.customTheme.background) ? 'dark' : 'light';
+  }
+  const colorTheme = prefs && colorThemeCookieValue(prefs.palette, prefs.customTheme);
 
-  // The language the date formatters render in. Set while rendering, not in an
-  // effect: this component renders before the tree that formats dates, so the first
-  // paint already comes out in the rendered language instead of the default one.
-  // Browser only — the formatters hold it in a module variable, which on the server
-  // is one value shared by every request being rendered at that moment.
-  if (typeof window !== 'undefined') setDisplayLocale(renderedLocale);
+  // The language and the clock the date formatters render in. Set while rendering, not
+  // in an effect: this component renders before the tree that formats dates, so the
+  // first paint already comes out in them instead of the defaults. Browser only — the
+  // formatters hold them in module variables, which on the server are one value shared
+  // by every request being rendered at that moment.
+  if (typeof window !== 'undefined') {
+    setDisplayLocale(renderedLocale);
+    setDisplayTimeFormat(prefs?.timeFormat ?? 'system');
+  }
 
   useEffect(() => {
     if (timezone) setDisplayTimezone(timezone);
@@ -53,6 +73,14 @@ export default function PreferencesSync() {
       setTheme(theme);
     }
   }, [theme, setTheme]);
+
+  // The server renders the palette from the cookie. The same handshake as the language
+  // below: when the account says otherwise, write the cookie and re-render.
+  useEffect(() => {
+    if (!colorTheme || colorTheme === readColorThemeCookie()) return;
+    setColorThemeCookie(colorTheme);
+    router.refresh();
+  }, [colorTheme, router]);
 
   // The server rendered in the cookie's language. When the account says otherwise —
   // first load on a new device, or another device changing it — write the cookie and

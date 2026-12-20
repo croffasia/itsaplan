@@ -1,0 +1,295 @@
+{
+  "account": {
+    "profile": "Profil",
+    "preferences": "Einstellungen",
+    "notifications": "Benachrichtigungen",
+    "accounts": "Konten",
+    "security": "Sicherheit",
+    "api-keys": "API-Schlüssel",
+    "invitations": "Einladungen"
+  },
+  "godGroups": {
+    "management": "Verwaltung",
+    "instance": "Instanz",
+    "security": "Sicherheit"
+  },
+  "god": {
+    "users": {
+      "label": "Benutzer",
+      "description": "Alle Konten dieser Instanz: die globale Rolle, ob die Adresse bestätigt ist und welche Projekte jeder Benutzer erreichen kann."
+    },
+    "teams": {
+      "label": "Teams",
+      "description": "Alle Teams dieser Instanz: die Projekte, die sie besitzen, und wer zu ihnen gehört."
+    },
+    "projects": {
+      "label": "Projekte",
+      "description": "Alle Projekte dieser Instanz: was jedes enthält, wann es zuletzt aktiv war und wer es erreichen kann."
+    },
+    "roles": {
+      "label": "Systemrollen",
+      "description": "Standardrollen, die jedem Team dieser Instanz zur Verfügung stehen."
+    },
+    "general": {
+      "label": "Allgemein",
+      "description": "Einstellungen, die für jeden Workspace dieser Instanz gelten."
+    },
+    "authentication": {
+      "label": "Authentifizierung",
+      "description": "Wer sich registrieren kann, wie sich Personen anmelden und welche Anfragelimits gelten."
+    },
+    "hotkeys": {
+      "label": "Tastenkürzel",
+      "description": "Standards für alle. Jede Person kann ihre eigenen in den Einstellungen ändern."
+    },
+    "storage": {
+      "label": "Speicher",
+      "description": "Wie viel Personen hochladen dürfen: die Größe einer einzelnen Datei, die akzeptierten Anhangstypen und der Speicher, den jedes Projekt erhält."
+    },
+    "jobs": {
+      "label": "Hintergrundaufträge",
+      "description": "Wie oft Hintergrundaufträge laufen und wiederholt werden. Änderungen gelten ohne Neustart."
+    },
+    "email-templates": {
+      "label": "E-Mail-Vorlagen",
+      "description": "Verwalten Sie die System-E-Mail-Vorlagen."
+    },
+    "telegram": {
+      "label": "Telegram",
+      "description": "Der Bot, mit dem Personen ihr Telegram-Konto verbinden, und der, der Telegram-Benachrichtigungen für Projekte ohne eigenen Bot zustellt."
+    },
+    "slack": {
+      "label": "Slack",
+      "description": "Sendet Benachrichtigungen als Slack-Direktnachrichten."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Sendet Benachrichtigungen als Discord-Direktnachrichten."
+    },
+    "email": {
+      "label": "E-Mail-Anbieter",
+      "description": "Der Mail-Anbieter, über den die Instanz sendet: Passwortzurücksetzungen, Adressbestätigungen und Anmeldelinks."
+    },
+    "auth-provider": {
+      "label": "Authentifizierungsanbieter",
+      "description": "Die externen Konten, mit denen sich Personen anmelden dürfen."
+    },
+    "scim": {
+      "label": "SCIM",
+      "description": "Lassen Sie einen Identity Provider Konten auf dieser Instanz erstellen, aktualisieren und deaktivieren und Projektzugriff über seine Gruppen gewähren."
+    },
+    "audit-log": {
+      "label": "Audit-Protokoll",
+      "description": "Wer auf dieser Instanz was getan hat, wann und von wo."
+    }
+  },
+  "settings": {
+    "general": {
+      "label": "Allgemein",
+      "description": "Der Name des Projekts, seine Beschreibung und die Abschnitte, die es anzeigt."
+    },
+    "states": {
+      "label": "Status",
+      "description": "Die Workflow-Status, durch die Vorgänge laufen, jeweils als Spalte angezeigt."
+    },
+    "issue-types": {
+      "label": "Vorgangstypen",
+      "description": "Die Arten von Vorgängen, die dieses Projekt enthalten kann, jeweils mit eigenen Feldern."
+    },
+    "labels": {
+      "label": "Labels",
+      "description": "Tags zum Organisieren und Filtern von Vorgängen im Projekt."
+    },
+    "custom-fields": {
+      "label": "Benutzerdefinierte Felder",
+      "description": "Zusätzliche Felder, die auf Vorgängen angezeigt werden, global oder auf einen Vorgangstyp beschränkt."
+    },
+    "issue-templates": {
+      "label": "Vorgangsvorlagen",
+      "description": "Vorlagen, aus denen ein neuer Vorgang erstellt werden kann: Titel, Beschreibung und Eigenschaften."
+    },
+    "configuration": {
+      "label": "Konfiguration",
+      "description": "Wie Unteraufgaben mit ihrem übergeordneten Vorgang geschlossen werden und wann veraltete Vorgänge archiviert werden."
+    },
+    "actions": {
+      "label": "Aktionen",
+      "description": "Schaltflächen auf einem Vorgang, die Felder mit einem Klick setzen."
+    },
+    "schedules": {
+      "label": "Zeitpläne",
+      "description": "Agentenaufgaben nach einem wiederkehrenden Zeitplan ausführen."
+    },
+    "workflows": {
+      "label": "Workflows",
+      "description": "Agenten, die einander Arbeit übergeben."
+    },
+    "webhooks": {
+      "label": "Webhooks",
+      "description": "Projektereignisse an externe URLs senden, signiert mit einem geheimen Schlüssel pro Webhook."
+    },
+    "forms": {
+      "label": "Anfragen",
+      "description": "Wie Personen außerhalb des Teams dem Projekt Anfragen senden."
+    },
+    "git": {
+      "label": "Repositories",
+      "description": "Vorgänge schließen, wenn ihre Pull Requests gemergt werden, und Repository-Issues mit dem Board synchronisieren."
+    },
+    "import-export": {
+      "label": "Import/Export",
+      "description": "Vorgänge aus einem anderen Tracker importieren oder die Daten dieses Projekts als JSON exportieren."
+    },
+    "ai-agents": {
+      "label": "KI-Agenten",
+      "description": "KI-Agenten, die in diesem Projekt arbeiten."
+    }
+  },
+  "previews": {
+    "available": "Verfügbar in It's a Plan Pro.",
+    "dashboard": {
+      "title": "Übersicht",
+      "description": "Aktivität in allen Teams und Projekten dieses Workspace.",
+      "summary": {
+        "teams": "Teams",
+        "projects": "Projekte",
+        "people": "Personen",
+        "agents": "KI-Agenten",
+        "openIssues": "Offene Vorgänge",
+        "storage": "Speicher"
+      },
+      "blocks": {
+        "agents": "KI-Agenten",
+        "schedules": "Geplante Läufe",
+        "time": "Erfasste Zeit",
+        "flow": "Vorgangsfluss",
+        "projects": "Aktive Projekte",
+        "teams": "Aktive Teams"
+      }
+    },
+    "agentBudgets": {
+      "title": "KI-Budgets",
+      "description": "Limits dafür, was Agenten für Modelle ausgeben.",
+      "workspace": "Ganzer Workspace",
+      "figures": {
+        "spent": "Ausgegeben",
+        "limit": "Limit",
+        "left": "Verbleibend",
+        "forecast": "Prognose für den Zeitraum"
+      },
+      "list": "Budgets",
+      "columns": {
+        "budget": "Budget",
+        "spent": "Ausgegeben"
+      }
+    },
+    "auditLog": {
+      "title": "Audit-Protokoll",
+      "description": "Wer was in diesem Workspace, seinen Teams und Projekten getan hat und wann sich seine Personen angemeldet haben.",
+      "columns": {
+        "time": "Zeit",
+        "actor": "Wer",
+        "action": "Aktion",
+        "where": "Wo",
+        "from": "Von"
+      }
+    },
+    "emailDomains": {
+      "title": "E-Mail-Domains",
+      "description": "Wählen Sie, welche E-Mail-Domains diesem Workspace beitreten können.",
+      "label": "Erlaubte E-Mail-Domains",
+      "hint": "Nur Adressen dieser Domains können eingeladen oder über SCIM hinzugefügt werden, und eingeladene Personen können sich damit registrieren. Lassen Sie das Feld leer, um die Domains der Instanz zu verwenden. Aktuelle Mitglieder behalten ihren Zugriff."
+    },
+    "sso": {
+      "title": "Single Sign-on",
+      "description": "Lassen Sie Personen dieses Workspace sich mit dem Identity Provider Ihres Unternehmens anmelden.",
+      "provider": "Identity Provider",
+      "providerHint": "Geben Sie die Angaben Ihres Identity Providers ein und tragen Sie dann die Adressen unten bei ihm ein.",
+      "fields": {
+        "domains": "E-Mail-Domains",
+        "entryPoint": "Anmelde-URL",
+        "entityId": "Entity-ID des Anbieters",
+        "certificate": "Signaturzertifikat",
+        "acsUrl": "ACS-URL",
+        "spEntityId": "Entity-ID und Metadaten"
+      }
+    },
+    "forms": {
+      "channels": "Kanäle",
+      "channelsHint": "Ein Formular über einen Link oder auf Ihrer Website oder die API.",
+      "queueHint": "Eine Projektseite, auf der Sie Anfragen beantworten und in Vorgänge umwandeln.",
+      "queueTabs": {
+        "queued": "Wartend",
+        "snoozed": "Zurückgestellt",
+        "decided": "Entschieden"
+      },
+      "dock": {
+        "reply": "Antworten",
+        "accept": "Annehmen",
+        "merge": "Zusammenführen",
+        "decline": "Ablehnen",
+        "snooze": "Zurückstellen"
+      },
+      "name": "Ihr Name",
+      "email": "E-Mail"
+    },
+    "workflows": {
+      "steps": "Schritte",
+      "sendBack": "Zurückgeben",
+      "runs": "Laufverlauf",
+      "runningNow": "Läuft gerade",
+      "history": "Verlauf",
+      "costSoFar": "Bisherige Kosten",
+      "tokensSoFar": "Bisherige Tokens",
+      "agentRuns": "Agentenläufe",
+      "tokens": "Tokens",
+      "cost": "Kosten",
+      "took": "Dauer",
+      "got": "Was er erhalten hat",
+      "returned": "Was er zurückgegeben hat",
+      "task": "Aufgabe",
+      "notes": "Anmerkungen zur Rückgabe",
+      "done": "Fertig",
+      "round": "Runde",
+      "fullLog": "Vollständiges Protokoll"
+    },
+    "portal": {
+      "title": "Portal",
+      "description": "Die Seite, auf der Personen Anfragen an die Projekte des Workspace senden und sie verfolgen.",
+      "general": "Allgemein",
+      "forms": "Öffentliche Formulare",
+      "formsHint": "Die Projekte des Workspace können Formulare veröffentlichen, die jeder mit dem Link ausfüllt. Ausgeschaltet öffnen sich ihre Formulare und Portale nicht mehr, und den Projekten fehlen die Anfrageeinstellungen. Gelöscht wird nichts.",
+      "name": "Name",
+      "nameHint": "Was Personen im Portal und in seinen E-Mails anstelle des Workspace-Namens sehen. Leer wird der Name des Workspace angezeigt.",
+      "address": "Adresse",
+      "addressHint": "Das Portal öffnet sich unter dieser Adresse. Solange Sie keine festlegen, öffnet es sich unter der Nummer des Workspace.",
+      "link": "Portal-Link",
+      "logo": "Logo",
+      "logoHint": "Wird im Portal und in den Formularen anstelle des Portalnamens angezeigt. Ein Logo gilt für beide Designs.",
+      "light": "Helles Design",
+      "dark": "Dunkles Design"
+    },
+    "documentTemplates": {
+      "title": "Vorlagen",
+      "description": "Seitenvorlagen und Blöcke, mit denen jedes Projekt des Workspace beginnen kann. Nur der Inhaber und die Manager des Workspace sehen diese Seite.",
+      "pages": "Seitenvorlagen",
+      "pagesPlans": "In It's a Plan Pro in den Tarifen Team und Pro sowie in jedem Tarif von It's a Plan Cloud.",
+      "blocks": "Blöcke",
+      "blocksPlans": "In It's a Plan Pro im Tarif Pro sowie im Business-Tarif von It's a Plan Cloud.",
+      "columns": {
+        "name": "Name",
+        "offeredIn": "Angeboten in",
+        "updatedBy": "Geändert von",
+        "updated": "Geändert"
+      },
+      "samples": {
+        "meeting": "Besprechungsnotizen",
+        "brief": "Projektbriefing",
+        "postmortem": "Incident-Postmortem",
+        "decision": "Entscheidungsdokument",
+        "risks": "Risiken und Gegenmaßnahmen",
+        "checklist": "Release-Checkliste"
+      }
+    }
+  }
+}

@@ -7,7 +7,11 @@
 import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
 import { uuid } from '@/utils/uuid';
 
-export type WidgetType =
+// A stored widget names its type with a string: the core's types, or one a build adds through
+// useDashboardWidgets in `@/cloud`. A layout can hold a type this build does not have.
+export type WidgetType = string;
+
+export type CoreWidgetType =
   | 'stat'
   | 'recent_issues'
   | 'activity_feed'
@@ -18,7 +22,16 @@ export type WidgetType =
   | 'agent_runs'
   | 'agent_health'
   | 'webhook_health'
-  | 'agent_workload';
+  | 'agent_workload'
+  | 'velocity'
+  | 'cycle_people'
+  | 'cycle_time'
+  | 'active_cycle'
+  | 'team_velocity'
+  | 'people_load'
+  | 'initiatives'
+  | 'initiative'
+  | 'text';
 
 export type BreakdownBy = 'status' | 'priority' | 'type' | 'assignee' | 'delegate';
 
@@ -42,7 +55,7 @@ export const STACK_COLS = 2;
 export interface WidgetConfig {
   // recent_issues
   sort?: 'created' | 'updated';
-  // recent_issues and activity_feed — how many rows to show
+  // the list widgets and breakdown — how many rows or groups to show
   limit?: number;
   // recent_issues — the full board filter set (status/assignee/priority/labels/…)
   filters?: FilterSet;
@@ -68,6 +81,16 @@ export interface WidgetConfig {
   forecastWeeks?: number;
   // burnup — a single projection line, or a range of about ±40% around it
   forecast?: 'line' | 'range';
+  // burnup and breakdown — the cycle active now in place of the whole project
+  currentCycle?: boolean;
+  // Home dashboards — the project whose cycles a cycle widget shows
+  projectId?: number;
+  // people_load — the issues on the running cycles, or every open issue
+  loadSource?: 'cycle' | 'open';
+  // people_load and team_velocity — what is counted
+  measure?: 'issues' | 'points' | 'minutes';
+  // text — markdown
+  text?: string;
 }
 
 export interface WidgetInstance {
@@ -77,20 +100,27 @@ export interface WidgetInstance {
   y: number; // row position, 0-indexed
   w: number; // column span, 1..GRID_COLS
   h: number; // row span, in ROW_UNIT rows
+  // The widget's height follows its content, which then never scrolls inside it, and `h` is
+  // the rows it took when last saved, held while its data loads. Left out, `h` is fixed.
+  autoHeight?: boolean;
   title?: string;
   config?: WidgetConfig;
 }
 
 export type DashboardLayout = WidgetInstance[];
 
-// Default size and config per widget type, applied when a widget is added and as
-// the fallback when a persisted widget omits a value. `minH` is the smallest row
-// span that still fits the widget's content, so it can't be resized down until the
-// content is hidden behind a scrollbar. Position (x/y) is assigned on add.
-export const WIDGET_DEFAULTS: Record<
-  WidgetType,
-  { w: number; h: number; minH: number; config: WidgetConfig }
-> = {
+// `minH` is the smallest row span that still fits the widget's content, so it can't be resized
+// down until the content is hidden behind a scrollbar.
+export interface WidgetDefaults {
+  w: number;
+  h: number;
+  minH: number;
+  config: WidgetConfig;
+}
+
+// Default size and config per core widget type, applied when a widget is added and as
+// the fallback when a persisted widget omits a value. Position (x/y) is assigned on add.
+export const WIDGET_DEFAULTS: Record<CoreWidgetType, WidgetDefaults> = {
   stat: { w: 3, h: 3, minH: 2, config: {} },
   recent_issues: { w: 6, h: 7, minH: 3, config: { sort: 'created', limit: 10 } },
   activity_feed: { w: 6, h: 7, minH: 3, config: { limit: 20 } },
@@ -107,13 +137,57 @@ export const WIDGET_DEFAULTS: Record<
   agent_health: { w: 3, h: 3, minH: 3, config: { days: 30 } },
   webhook_health: { w: 3, h: 3, minH: 3, config: { days: 30 } },
   agent_workload: { w: 6, h: 6, minH: 3, config: {} },
+  velocity: { w: 6, h: 7, minH: 7, config: {} },
+  cycle_people: { w: 6, h: 8, minH: 3, config: {} },
+  cycle_time: { w: 6, h: 7, minH: 3, config: {} },
+  active_cycle: { w: 6, h: 8, minH: 4, config: {} },
+  team_velocity: { w: 6, h: 6, minH: 3, config: { measure: 'issues' } },
+  people_load: { w: 6, h: 7, minH: 3, config: { loadSource: 'cycle', measure: 'issues' } },
+  initiatives: { w: 6, h: 7, minH: 3, config: { limit: 10 } },
+  initiative: { w: 6, h: 7, minH: 5, config: { initiativeId: null } },
+  text: { w: 4, h: 4, minH: 2, config: { text: '' } },
 };
 
-// A fresh widget instance with a unique id and the type's default size/config.
-// Placed at the origin; the editor drops it at the bottom of the current layout.
-export function createWidget(type: WidgetType): WidgetInstance {
-  const d = WIDGET_DEFAULTS[type];
-  return { id: uuid(), type, x: 0, y: 0, w: d.w, h: d.h, config: { ...d.config } };
+// `widget` at the top start corner of `layout`, every other widget moved down by its height so
+// none overlaps it. The grid's compaction then moves back up those it does not sit above.
+export function addOnTop(layout: DashboardLayout, widget: WidgetInstance): DashboardLayout {
+  return [{ ...widget, x: 0, y: 0 }, ...layout.map((w) => ({ ...w, y: w.y + widget.h }))];
+}
+
+// `widget` right under `above`, in its columns. Saved rows may overlap, as where a widget grew
+// to fit its content, and the grid's compaction places widgets in the order of their rows: so
+// every widget whose row comes after `above`'s moves down by the height of `widget`, which then
+// comes before all of them.
+export function addBelow(
+  layout: DashboardLayout,
+  above: WidgetInstance,
+  widget: WidgetInstance,
+): DashboardLayout {
+  return layout.flatMap((w) => {
+    const moved = w.y > above.y ? { ...w, y: w.y + widget.h } : w;
+    return w.id === above.id ? [moved, { ...widget, x: above.x, y: above.y + above.h }] : [moved];
+  });
+}
+
+// A fresh widget instance with a unique id and its kind's default size/config, its height
+// following its content. Placed at the origin; the editor drops it where it is put.
+export function createWidget(type: WidgetType, d: WidgetDefaults): WidgetInstance {
+  return {
+    id: uuid(),
+    type,
+    x: 0,
+    y: 0,
+    w: d.w,
+    h: d.h,
+    autoHeight: true,
+    config: { ...d.config },
+  };
+}
+
+// The rows a widget `px` tall takes: a span of `h` rows is h * ROW_UNIT plus the gaps between
+// them.
+export function rowsFor(px: number): number {
+  return Math.max(MIN_H, Math.ceil((px + ROW_GAP) / (ROW_UNIT + ROW_GAP)));
 }
 
 // Legacy layouts stored a `size` of 'full' | 'half' | 'quarter' instead of `w`.
@@ -133,7 +207,7 @@ function normalizeConfig(config: WidgetConfig | undefined): WidgetConfig | undef
 // `size` string or a missing width/height. Position is filled by normalizeLayout.
 export function normalizeWidget(w: WidgetInstance): WidgetInstance {
   const legacy = (w as { size?: string }).size;
-  const def = WIDGET_DEFAULTS[w.type] ?? WIDGET_DEFAULTS.stat;
+  const def = WIDGET_DEFAULTS[w.type as CoreWidgetType] ?? WIDGET_DEFAULTS.stat;
   const width = Number.isFinite(w.w) ? w.w : legacy ? (LEGACY_SIZE_W[legacy] ?? def.w) : def.w;
   const height = Number.isFinite(w.h) ? w.h : def.h;
   return {
@@ -145,6 +219,7 @@ export function normalizeWidget(w: WidgetInstance): WidgetInstance {
     y: Number.isFinite(w.y) ? w.y : 0,
     w: Math.min(GRID_COLS, Math.max(MIN_W, Math.round(width))),
     h: Math.max(MIN_H, Math.round(height)),
+    ...(w.autoHeight === true ? { autoHeight: true } : {}),
   };
 }
 

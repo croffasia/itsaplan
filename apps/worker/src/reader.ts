@@ -1,6 +1,9 @@
 import type {
   CanonicalState,
   CanonicalLabel,
+  CanonicalIssueType,
+  CanonicalInitiative,
+  CanonicalWorklog,
   CanonicalCycle,
   CanonicalCustomField,
   CanonicalChecklist,
@@ -10,13 +13,9 @@ import type {
   CanonicalAttachment,
 } from './canonical';
 
-// Thrown when a job's source has no entry in the import source registry. No retry
-// can fix it, so the worker fails the job at once instead of retrying it.
-export class UnsupportedImportSourceError extends Error {
-  constructor(jobId: number, source: string) {
-    super(`import job ${jobId} has unsupported source "${source}"`);
-  }
-}
+// A source's answer is read up to this many bytes, past which the read fails, so a source
+// that keeps answering stops its job and not the worker every import shares.
+export const MAX_SOURCE_RESPONSE_BYTES = 64 * 1024 * 1024;
 
 // Thrown by a source adapter when the source's rate limit is reached. The worker
 // reschedules the job after retryAfterMs; a rate limit is waited out and does not
@@ -28,6 +27,20 @@ export class SourceRateLimitedError extends Error {
   ) {
     super(message);
   }
+}
+
+// The job's log, which the people who run the import read on its card. A source
+// writes what it left out and why, as a warning; a line written again is counted.
+export interface ImportLogOptions {
+  // A fact about the job, such as data the source would not let it read: written again,
+  // by a later tick too, it keeps a count of 1.
+  once?: boolean;
+}
+
+export interface ImportLog {
+  info(message: string, options?: ImportLogOptions): void;
+  warn(message: string, options?: ImportLogOptions): void;
+  error(message: string, options?: ImportLogOptions): void;
 }
 
 // headers is for a source whose file host needs the source's own credential; the
@@ -47,6 +60,13 @@ export interface Page<T> {
   cursor: string | null;
 }
 
+// What the job reads (a board, a team or a project), as the job's card names it, and
+// the address that opens it in the source, or null for none.
+export interface SourceProject {
+  name: string;
+  url: string | null;
+}
+
 // The port a source-specific adapter implements (plane-adapter.ts,
 // linear-adapter.ts, trello-adapter.ts). Shaped from what import-worker.ts
 // actually needs to drive the Discover/Create/Link phases, not speculatively:
@@ -61,23 +81,32 @@ export interface Page<T> {
 // - relations, comments and attachments are not part of the main issue
 //   payload for Plane, and are unpaginated per-issue lists there too, so they
 //   are fetched one issue at a time rather than walked as their own pages.
+// - issue types, initiatives and worklogs are read only from a source that has
+//   them; the others leave the methods out.
+// - describeSource is read once, as Discover starts.
 export interface SourceReader {
+  describeSource(): Promise<SourceProject>;
   listStates(): Promise<CanonicalState[]>;
   listLabels(): Promise<CanonicalLabel[]>;
   listCycles(): Promise<CanonicalCycle[]>;
   listCustomFields(): Promise<CanonicalCustomField[]>;
+  listIssueTypes?(): Promise<CanonicalIssueType[]>;
+  listInitiatives?(): Promise<CanonicalInitiative[]>;
   listIssues(cursor: string | null): Promise<Page<CanonicalIssue>>;
   getIssue(sourceId: string): Promise<CanonicalIssue>;
   listIssueRelations(issueSourceId: string): Promise<CanonicalRelation[]>;
   listIssueComments(issueSourceId: string): Promise<CanonicalComment[]>;
   listIssueAttachments(issueSourceId: string): Promise<CanonicalAttachment[]>;
   listIssueChecklists(issueSourceId: string): Promise<CanonicalChecklist[]>;
+  listIssueWorklogs?(issueSourceId: string): Promise<CanonicalWorklog[]>;
+  listInitiativeAttachments?(initiativeSourceId: string): Promise<CanonicalAttachment[]>;
   // Resolves how to download one attachment, fresh each call: the source's own
   // resolved URL is a presigned link that expires (Plane's lasts exactly an
   // hour), so this is called at the moment of download, never cached or
-  // resolved ahead of time.
+  // resolved ahead of time. ownerSourceId is the issue's, or the initiative's for a
+  // file listInitiativeAttachments returned.
   resolveAttachmentDownload(
-    issueSourceId: string,
+    ownerSourceId: string,
     attachmentSourceId: string,
   ): Promise<AttachmentDownload>;
 }

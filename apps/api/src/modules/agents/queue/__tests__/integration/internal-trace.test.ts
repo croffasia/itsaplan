@@ -6,7 +6,7 @@ import { resetDb } from '#tests/helpers/db';
 import { createAgent } from '#tests/helpers/agents';
 import { createRole } from '#tests/helpers/roles';
 import { addProjectMember } from '#tests/helpers/members';
-import { getStore } from '#modules/agents/core/runtime/store';
+import { recordSpans } from '#tests/helpers/traces';
 
 // The steps of an internal agent's run, read from the runner queue by the run alone, so
 // a run on no issue, such as a schedule's, opens as well.
@@ -31,27 +31,27 @@ async function setup() {
       ['agent-schedules']({ scheduleId: schedule.id })
       .run.post()
   ).data!.runId;
-  const metadata = { agentId: agent.id, runId, projectId: agent.projects[0].id };
-  const trace = (who = api) => who['agent-runs']({ runId })['internal-trace'];
+  const metadata = {
+    agentId: agent.id,
+    teamId: agent.teamId,
+    runId,
+    projectId: agent.projects[0].id,
+  };
+  const trace = (who = api) => who['agent-runs']({ runId }).trace;
   return { api, metadata, trace };
 }
 
 async function seedTrace(traceId: string, metadata: Record<string, unknown>, startedAt: Date) {
-  await getStore().init();
-  const store = (await getStore().getStore('observability'))!;
-  await store.createSpan({
-    span: {
-      traceId,
-      spanId: `${traceId}-root`,
-      name: 'Daily',
-      spanType: SpanType.AGENT_RUN,
-      isEvent: false,
-      startedAt,
-      endedAt: new Date(startedAt.getTime() + 100),
-      input: 'Daily work',
-      output: 'Done',
-      metadata,
-    },
+  await recordSpans({
+    traceId,
+    spanId: `${traceId}-root`,
+    name: 'Daily',
+    spanType: SpanType.AGENT_RUN,
+    startedAt,
+    endedAt: new Date(startedAt.getTime() + 100),
+    input: 'Daily work',
+    output: 'Done',
+    metadata,
   });
 }
 
@@ -74,6 +74,27 @@ describe('internal run trace', () => {
     expect((await trace().get({ query: { traceId: 'missing' } })).status).toBe(404);
   });
 
+  it('picks a recorded attempt by its number and says how many there are', async () => {
+    const { metadata, trace } = await setup();
+    await seedTrace('daily-1', metadata, new Date('2026-01-01T00:00:00Z'));
+    await seedTrace('daily-2', metadata, new Date('2026-01-02T00:00:00Z'));
+    await seedTrace('daily-3', metadata, new Date('2026-01-03T00:00:00Z'));
+
+    expect((await trace().get()).data).toMatchObject({
+      trace: { traceId: 'daily-3' },
+      attempt: 3,
+      attempts: 3,
+      previousTraceId: 'daily-2',
+    });
+    expect((await trace().get({ query: { attempt: 1 } })).data).toMatchObject({
+      trace: { traceId: 'daily-1' },
+      attempt: 1,
+      attempts: 3,
+      previousTraceId: null,
+    });
+    expect((await trace().get({ query: { attempt: 4 } })).status).toBe(404);
+  });
+
   it('answers null until a trace of that run is recorded', async () => {
     const { metadata, trace } = await setup();
     await seedTrace('other-run', { ...metadata, runId: metadata.runId + 1 }, new Date());
@@ -84,20 +105,21 @@ describe('internal run trace', () => {
     expect(res.data).toBeNull();
   });
 
-  it('takes reading both work items and agents in the run project', async () => {
+  it('takes creating or changing agents in the run project to read its steps', async () => {
     const { api, trace } = await setup();
-    const agentsOnly = (
-      await createRole(api, 'RUN', { name: 'Agents', permissions: { ai_agents: { read: true } } })
-    ).data!;
-    const both = (
-      await createRole(api, 'RUN', {
-        name: 'Both',
-        permissions: { ai_agents: { read: true }, work_items: { read: true } },
-      })
-    ).data!;
+    const role = async (name: string, ai_agents: Record<string, boolean>) =>
+      addProjectMember(
+        api,
+        'RUN',
+        (await createRole(api, 'RUN', { name, permissions: { ai_agents } })).data!.id,
+      );
 
-    expect((await trace(await addProjectMember(api, 'RUN', both.id)).get()).status).toBe(200);
-    expect((await trace(await addProjectMember(api, 'RUN', agentsOnly.id)).get()).status).toBe(403);
-    expect((await api['agent-runs']({ runId: 999999 })['internal-trace'].get()).status).toBe(404);
+    const edit = { read: true, create: true, edit: true };
+    expect((await trace(await role('Edit', edit)).get()).status).toBe(200);
+    expect((await trace(await role('Create', { read: true, create: true })).get()).status).toBe(
+      200,
+    );
+    expect((await trace(await role('Read', { read: true })).get()).status).toBe(403);
+    expect((await api['agent-runs']({ runId: 999999 }).trace.get()).status).toBe(404);
   });
 });

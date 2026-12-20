@@ -1,31 +1,41 @@
-import { db, documentAsset, projectDocument, user } from '@repo/db';
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { aiAgent, db, documentAsset, projectDocument, user, workspaceManager } from '@repo/db';
+import { and, asc, eq, inArray, notInArray, or, sql } from 'drizzle-orm';
 import { deleteObjects } from '@repo/storage';
-import { releaseOwnedWorkspaces } from '#modules/teams/service';
-
-const DOCUMENT_TREE_LOCK_NAMESPACE = 1_145_390_931;
+import { stopAnswersOfAccount } from '#modules/agents/chat/answer-traces';
+import { deleteThreadsWhere } from '#modules/agents/core/runtime/memory';
+import { deleteUnusedAvatars } from '#modules/avatars/service';
+import { notifyPendingJoinRequests } from '#modules/join-requests/service';
+import { releaseWorkspaces } from '#modules/teams/service';
+import { lockDocumentTrees } from '#modules/documents/space';
 
 export async function deleteAccount(userId: string): Promise<boolean> {
-  // Before the account goes, so a workspace it owned is not left without an owner.
-  await releaseOwnedWorkspaces(userId);
+  // With the account gone, someone else may answer the requests to join the workspaces it manages.
+  const managed = await db
+    .select({ workspaceId: workspaceManager.workspaceId })
+    .from(workspaceManager)
+    .where(eq(workspaceManager.userId, userId));
+  // Before the account goes, so nothing it owned is left without an owner.
+  await releaseWorkspaces(userId);
+  await stopAnswersOfAccount(userId);
   const result = await db.transaction(async (tx) => {
-    const locked = await tx.execute(sql`select id from "user" where id = ${userId} for update`);
-    if (locked.length === 0) return { deleted: false, assetKeys: [] as string[] };
+    const [account] = await tx
+      .select({ image: user.image })
+      .from(user)
+      .where(eq(user.id, userId))
+      .for('update');
+    if (!account) return { deleted: false, assetKeys: [] as string[], image: null };
 
-    // Document writers take an actor lock before the project tree lock. Keep the
+    // Document writers take an actor lock before the tree lock of the page's space. Keep the
     // same ordering here so account deletion cannot race an autosave or move.
-    const ownedDocuments = await tx
-      .select({ projectId: projectDocument.projectId })
+    const ownedSpaces = await tx
+      .selectDistinct({
+        workspaceId: projectDocument.workspaceId,
+        teamId: projectDocument.teamId,
+        projectId: projectDocument.projectId,
+      })
       .from(projectDocument)
       .where(eq(projectDocument.ownerUserId, userId));
-    const projectIds = [...new Set(ownedDocuments.map((document) => document.projectId))].sort(
-      (left, right) => left - right,
-    );
-    for (const projectId of projectIds) {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(${DOCUMENT_TREE_LOCK_NAMESPACE}, ${projectId})`,
-      );
-    }
+    await lockDocumentTrees(tx, ownedSpaces);
 
     // Lock the pages before reading their asset keys. An upload that started before
     // account deletion either commits first and is included here, or observes the
@@ -52,7 +62,11 @@ export async function deleteAccount(userId: string): Promise<boolean> {
     // optimistic version and immutable checkpoint instead of silently rewriting
     // the latest revision when a private parent or owner disappears.
     const privateDocumentIds = privateDocuments.map((document) => document.id);
-    const affectedPublicDocuments = await tx
+    const ownPublic = and(
+      eq(projectDocument.isPrivate, false),
+      eq(projectDocument.ownerUserId, userId),
+    );
+    const survivingDocuments = await tx
       .select({
         id: projectDocument.id,
         ownerUserId: projectDocument.ownerUserId,
@@ -60,19 +74,19 @@ export async function deleteAccount(userId: string): Promise<boolean> {
       })
       .from(projectDocument)
       .where(
-        and(
-          eq(projectDocument.isPrivate, false),
-          privateDocumentIds.length > 0
-            ? or(
-                eq(projectDocument.ownerUserId, userId),
+        privateDocumentIds.length > 0
+          ? or(
+              ownPublic,
+              and(
                 inArray(projectDocument.parentId, privateDocumentIds),
-              )
-            : eq(projectDocument.ownerUserId, userId),
-        ),
+                notInArray(projectDocument.id, privateDocumentIds),
+              ),
+            )
+          : ownPublic,
       )
       .orderBy(asc(projectDocument.id))
       .for('update');
-    for (const document of affectedPublicDocuments) {
+    for (const document of survivingDocuments) {
       await tx
         .update(projectDocument)
         .set({
@@ -90,10 +104,22 @@ export async function deleteAccount(userId: string): Promise<boolean> {
     await tx
       .delete(projectDocument)
       .where(and(eq(projectDocument.ownerUserId, userId), eq(projectDocument.isPrivate, true)));
+    // The agent of a bot account goes by the cascade on its user; its threads do not.
+    const agents = await tx
+      .select({ id: aiAgent.id })
+      .from(aiAgent)
+      .where(eq(aiAgent.userId, userId));
+    await deleteThreadsWhere(
+      tx,
+      'agentId',
+      agents.map((agent) => agent.id),
+    );
     await tx.delete(user).where(eq(user.id, userId));
-    return { deleted: true, assetKeys: assets.map((asset) => asset.s3Key) };
+    return { deleted: true, assetKeys: assets.map((asset) => asset.s3Key), image: account.image };
   });
 
   await deleteObjects(result.assetKeys);
+  await deleteUnusedAvatars([result.image]);
+  for (const { workspaceId } of managed) await notifyPendingJoinRequests(workspaceId);
   return result.deleted;
 }

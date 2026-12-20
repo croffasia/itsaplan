@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import WidgetSettingsField from './WidgetSettingsField';
 
 const DAYS_OPTIONS = [7, 30, 90];
 
@@ -21,17 +22,19 @@ export default function WidgetDaysSettings({
   const t = useTranslations('dashboards');
   const days = config.days ?? 30;
   return (
-    <Select value={String(days)} onValueChange={(v) => onConfigChange({ days: Number(v) })}>
-      <SelectTrigger size="sm" className="w-[130px]">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {DAYS_OPTIONS.map((n) => (
-          <SelectItem key={n} value={String(n)}>
-            {t('lastDays', { days: n })}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <WidgetSettingsField label={t('settings.period')}>
+      <Select value={String(days)} onValueChange={(v) => onConfigChange({ days: Number(v) })}>
+        <SelectTrigger size="sm" className="w-[130px]" aria-label={t('settings.period')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {DAYS_OPTIONS.map((n) => (
+            <SelectItem key={n} value={String(n)}>
+              {t('lastDays', { days: n })}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </WidgetSettingsField>
   );
 }

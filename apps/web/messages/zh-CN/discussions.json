@@ -1,0 +1,81 @@
+{
+  "title": "讨论",
+  "search": "搜索讨论",
+  "noResults": "没有与搜索匹配的讨论",
+  "groups": {
+    "unread": "未读",
+    "today": "今天",
+    "yesterday": "昨天",
+    "week": "本周",
+    "earlier": "更早"
+  },
+  "empty": {
+    "title": "还没有讨论",
+    "description": "你关注的工作项、Docs 页面和计划的评论会显示在这里。"
+  },
+  "pick": {
+    "title": "选择一个讨论",
+    "description": "它的消息和事件显示在这里。"
+  },
+  "missing": {
+    "title": "无法查看此讨论",
+    "description": "它已被删除，或者你已无权访问。"
+  },
+  "section": "讨论",
+  "messages": "消息",
+  "unread": "未读",
+  "agent": "智能体",
+  "unknown": "某人",
+  "edited": "已编辑",
+  "earlier": "显示更早的消息",
+  "noMessages": "还没有消息。写下第一条吧。",
+  "pinned": "已置顶",
+  "hidePreview": "隐藏预览",
+  "showPreview": "显示预览",
+  "archived": "已归档",
+  "editedAt": "{time}编辑",
+  "openThreads": "{count, plural, other {# 条未解决的评论}}",
+  "quote": "对文本的评论",
+  "back": "返回列表",
+  "participants": "{count, plural, other {# 人关注}}此讨论",
+  "follow": "关注",
+  "leave": "取消关注",
+  "followed": "你已关注此讨论",
+  "left": "你已取消关注此讨论",
+  "open": {
+    "issue": "打开工作项",
+    "document": "打开页面",
+    "initiative": "打开计划"
+  },
+  "actions": {
+    "reply": "回复",
+    "edit": "编辑",
+    "delete": "删除",
+    "deleteTitle": "删除这条消息？",
+    "deleteText": "评论及其回复将对所有人删除。"
+  },
+  "composer": {
+    "placeholder": "评论 {name}。输入 @ 呼叫成员或智能体",
+    "editPlaceholder": "编辑消息",
+    "send": "发送",
+    "attach": "附加文件",
+    "uploading": "正在上传…",
+    "save": "保存",
+    "cancel": "取消",
+    "replyTo": "回复 {name}",
+    "cancelReply": "取消回复",
+    "readOnly": "你可以阅读此讨论，但不能在其中发言。"
+  },
+  "events": {
+    "edited": "编辑了页面",
+    "locked": "锁定了页面",
+    "unlocked": "解锁了页面",
+    "archived": "归档了页面",
+    "restored": "恢复了页面",
+    "private": "将页面设为私有",
+    "shared": "将页面设为公开",
+    "owner": "将页面转交给 {name}",
+    "editedBlocks": "更改了页面上的 {count, plural, other {# 个块}}",
+    "showChanges": "查看更改"
+  }
+}

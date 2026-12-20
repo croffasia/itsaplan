@@ -54,6 +54,15 @@ describe('markdownSegments', () => {
       'chart',
     ]);
   });
+
+  it('keeps every fence as code without agent blocks', () => {
+    const text = `\`\`\`chart\n${spec}\n\`\`\`\n\`\`\`issue-import\n{"importId":"draft-1"}\n\`\`\``;
+    const segments = markdownSegments(text, { agentBlocks: false });
+    assert.deepEqual(
+      segments.map((s) => s.kind),
+      ['markdown'],
+    );
+  });
 });
 
 describe('sanitizeHtml image style', () => {

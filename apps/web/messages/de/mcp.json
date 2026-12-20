@@ -1,0 +1,74 @@
+{
+  "title": "MCP-Server",
+  "description": "Verbinden Sie {app} mit Ihrer KI-App und steuern Sie Ihre Arbeit direkt aus dem Chat, den Sie ohnehin nutzen.",
+  "disabled": "Deaktiviert",
+  "offForTeam": "MCP ist für das Team {team} deaktiviert.",
+  "offForProject": "Das Team {team} hat MCP aktiviert, aber dieses Projekt ist deaktiviert.",
+  "openTeamSettings": "MCP-Einstellungen des Teams öffnen",
+  "askManager": "Bitten Sie einen Team-Inhaber oder -Manager, es zu aktivieren:",
+  "keyHint": "Erstellen Sie einen Schlüssel auf der Seite <link>API-Schlüssel</link>, und ersetzen Sie dann <code>{apiKey}</code> im Ausschnitt.",
+  "endpoint": "Server-URL",
+  "clientTabsAria": "Client",
+  "addToFile": "Zu <code>{file}</code> hinzufügen",
+  "notes": {
+    "claudeCode": "Führen Sie dies in Ihrem Terminal aus.",
+    "vscode": "Benötigt GitHub Copilot.",
+    "claudeDesktop": "Claude Desktop verbindet sich über die mcp-remote-Brücke mit entfernten Servern. Benötigt Node.js.",
+    "other": "Jeder Client, der MCP über Streamable HTTP unterstützt, funktioniert. Verweisen Sie ihn auf den Endpunkt. Senden Sie einen Authorization: Bearer {apiKey}-Header."
+  },
+  "clients": {
+    "other": "Sonstige"
+  },
+  "oauth": {
+    "configuration": "Verbindung herstellen",
+    "methodTabsAria": "Verbindungsmethode",
+    "method": "OAuth",
+    "personalKey": "API-Schlüssel",
+    "description": "Für Claude, ChatGPT und andere Apps mit OAuth-Anmeldung.",
+    "steps": {
+      "claudeOpen": "Öffnen Sie Customize › Connectors und wählen Sie Add custom connector.",
+      "pasteUrl": "Fügen Sie die Server-URL ein.",
+      "claudeOAuth": "Wählen Sie OAuth als Anmeldemethode und klicken Sie auf Add.",
+      "claudeConnect": "Klicken Sie auf Connect und melden Sie sich bei {app} an.",
+      "chatgptOpen": "Öffnen Sie Plugins, tippen Sie auf + und wählen Sie Add custom MCP server.",
+      "chatgptOAuth": "Fügen Sie die Server-URL ein und wählen Sie OAuth.",
+      "chatgptInstall": "Erstellen und installieren Sie das Plugin.",
+      "chatgptSignIn": "Nutzen Sie es in einem Chat und melden Sie sich beim ersten Mal bei {app} an.",
+      "terminalAdd": "Fügen Sie den Server im Terminal hinzu:",
+      "terminalSignIn": "Melden Sie sich bei {app} an. Der Befehl öffnet den Browser:",
+      "addToFile": "Fügen Sie zu <code>{file}</code> hinzu:",
+      "signInWhenAsked": "Melden Sie sich bei {app} an, wenn die App danach fragt.",
+      "vscodeSignIn": "Melden Sie sich bei {app} in dem Browserfenster an, das sich bei der ersten Verbindung öffnet.",
+      "otherAdd": "Fügen Sie in Ihrer App einen benutzerdefinierten Connector oder MCP-Server hinzu.",
+      "otherOAuth": "Wenn die App nach der Anmeldemethode fragt, wählen Sie OAuth.",
+      "otherSignIn": "Melden Sie sich bei {app} an und erlauben Sie den Zugriff."
+    },
+    "notes": {
+      "claude": "In den Tarifen Team und Enterprise fügt ein Owner den Connector unter Organization settings hinzu.",
+      "chatgpt": "Nur in den Tarifen Business, Enterprise und Edu, im Web.",
+      "vscode": "Erfordert GitHub Copilot."
+    },
+    "consent": {
+      "title": "{client} den Zugriff auf Ihr Konto erlauben?",
+      "titleUnnamed": "Einer unbenannten App den Zugriff auf Ihr Konto erlauben?",
+      "actsAs": "Nach der Erlaubnis handelt die App in Ihrem Namen:",
+      "canSee": "Sieht alles, was Sie sehen können, in allen Ihren Teams",
+      "canChange": "Erstellt, ändert und löscht alles, was Sie können",
+      "keepsAccess": "Behält den Zugriff, bis Sie die Verbindung unter Konto › Sicherheit trennen",
+      "account": "Konto",
+      "app": "App",
+      "thisComputer": "Auf diesem Computer",
+      "named": "Die App hat sich selbst „{client}“ genannt. Erlauben Sie den Zugriff nur, wenn Sie diese Verbindung gestartet haben.",
+      "unnamed": "Die App hat keinen Namen gesendet. Erlauben Sie den Zugriff nur, wenn Sie diese Verbindung gestartet haben.",
+      "deny": "Nicht erlauben",
+      "allow": "Erlauben",
+      "allowing": "Wird erlaubt…",
+      "denying": "Wird gesendet…",
+      "expired": "Diese Anfrage ist nach 10 Minuten abgelaufen. Starten Sie die Verbindung in der App erneut.",
+      "failed": "Ihre Antwort wurde nicht übermittelt. Versuchen Sie es erneut.",
+      "incompleteTitle": "Dieser Link ist unvollständig",
+      "incompleteBody": "Starten Sie die Verbindung in der App erneut.",
+      "brandSubtitle": "Verbinden Sie KI-Apps wie Claude und ChatGPT mit Ihrem Konto."
+    }
+  }
+}

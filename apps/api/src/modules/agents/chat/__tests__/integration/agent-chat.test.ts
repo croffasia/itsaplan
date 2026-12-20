@@ -1,27 +1,16 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, afterEach, beforeEach } from 'bun:test';
 import { app, apiKeyApi, authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 import { addProjectMember } from '#tests/helpers/members';
 import { createAgent, teamOf } from '#tests/helpers/agents';
-import { agentChatConfig } from '#modules/agents/chat/service';
+import { setTestJobSettings } from '#tests/helpers/jobs';
+import { setRunRefusal } from '../../../core/run-refusal';
+import { db, agentTrace, agentTraceSpan } from '@repo/db';
+import { eq } from 'drizzle-orm';
 
 // Chatting with an external agent: a member sends a message, the agent's runner claims
-// it, reports what its command produces as AG-UI events, and closes it. The claim waits
-// for work on the server, so the wait is shortened here — otherwise every empty-feed
-// assertion would sit out the full production wait.
-process.env.AGENT_CHAT_CLAIM_WAIT_MS = '50';
-process.env.AGENT_CHAT_CLAIM_POLL_MS = '10';
-
-it('caps configured claim wait below the runner request timeout', () => {
-  const previous = process.env.AGENT_CHAT_CLAIM_WAIT_MS;
-  process.env.AGENT_CHAT_CLAIM_WAIT_MS = '60000';
-  try {
-    expect(agentChatConfig.claimWaitMs()).toBe(30_000);
-  } finally {
-    process.env.AGENT_CHAT_CLAIM_WAIT_MS = previous;
-  }
-});
+// it, reports what its command produces as AG-UI events, and closes it.
 
 async function setup() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -78,7 +67,11 @@ async function readStream(
 describe('external agent chat', () => {
   beforeEach(async () => {
     await resetDb();
+    // The claim waits for work on the server, so the wait is shortened here: otherwise
+    // every empty-feed assertion would sit out the full production wait.
+    await setTestJobSettings({ agentChat: { claimWaitMs: 50, claimPollMs: 10 } });
   });
+  afterEach(() => setRunRefusal());
 
   it('queues an answer the runner claims with the message framed as its task', async () => {
     const { asOwner, asRunner, agent } = await setup();
@@ -139,6 +132,57 @@ describe('external agent chat', () => {
     expect(second.prompt).toContain('Who owns the launch?');
     expect(second.prompt).toContain('Maria does.');
     expect(second.prompt).toContain('And the launch date?');
+  });
+
+  it('keeps an answer and an error that carry a NUL character, which text cannot hold', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    const first = await send(asOwner, agent.id, 'What is in the file?');
+    const answer = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    const events = await asRunner['agent-chats']({ messageId: answer.id }).events.post({
+      events: [{ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Bytes \u0000 and text.' }],
+    });
+    expect(events.status).toBe(200);
+    const result = await asRunner['agent-chats']({ messageId: answer.id }).result.post({
+      status: 'failed',
+      error: 'exit\u00001',
+    });
+    expect(result.status).toBe(204);
+
+    await send(asOwner, agent.id, 'Thanks.', first.data!.threadId);
+    const second = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    expect(second.prompt).toContain('Bytes \uFFFD and text.');
+  });
+
+  it('keeps the start of an answer up to the instance answer limit', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await asOwner.god['agent-settings'].put({ maxAnswerChars: 5 });
+    const first = await send(asOwner, agent.id, 'Who owns the launch?');
+    await answer(asRunner, 'Maria does.');
+
+    await send(asOwner, agent.id, 'And the launch date?', first.data!.threadId);
+    const second = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    expect(second.prompt).toContain('You: Maria\n');
+    expect(second.prompt).not.toContain('Maria does.');
+  });
+
+  it('keeps an answer whole when the answer limit is 0', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await asOwner.god['agent-settings'].put({ maxAnswerChars: 0 });
+    const first = await send(asOwner, agent.id, 'Write the report');
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    // 20 deltas at the 12,000-character event cap: past the 200,000 default limit.
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: Array.from({ length: 20 }, () => ({
+        type: 'TEXT_MESSAGE_CONTENT' as const,
+        messageId: 'm1',
+        delta: 'x'.repeat(12_000),
+      })),
+    });
+    await asRunner['agent-chats']({ messageId: claimed.id }).result.post({ status: 'success' });
+
+    await send(asOwner, agent.id, 'Thanks', first.data!.threadId);
+    const second = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    expect(second.prompt).toContain(`You: ${'x'.repeat(240_000)}\n`);
   });
 
   it('returns nothing when the feed is empty', async () => {
@@ -408,91 +452,69 @@ describe('external agent chat', () => {
   }
 
   it('recovers the oldest expired lease and advances after exhausted attempts', async () => {
-    const previousLease = process.env.AGENT_CHAT_LEASE_SECONDS;
-    const previousAttempts = process.env.AGENT_CHAT_MAX_ATTEMPTS;
-    process.env.AGENT_CHAT_LEASE_SECONDS = '1';
-    process.env.AGENT_CHAT_MAX_ATTEMPTS = '2';
-    try {
-      const { asOwner, asRunner, agent } = await setup();
-      const first = (await send(asOwner, agent.id, 'First')).data!;
-      const next = (await send(asOwner, agent.id, 'Next', first.threadId)).data!;
-      expect((await asRunner['agent-chats'].claim.post()).data!.message).toMatchObject({
-        id: first.messageId,
-        attempts: 1,
-      });
-      await asRunner['agent-chats']({ messageId: first.messageId }).events.post({
-        events: [{ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'abandoned' }],
-      });
-      expect((await asRunner['agent-chats'].claim.post()).data!.message).toBeNull();
-      await Bun.sleep(1100);
-      const claims = await Promise.all([
-        asRunner['agent-chats'].claim.post(),
-        asRunner['agent-chats'].claim.post(),
-      ]);
-      const answers = claims.flatMap((claim) => (claim.data!.message ? [claim.data!.message] : []));
-      expect(answers).toHaveLength(1);
-      expect(answers[0]).toMatchObject({ id: first.messageId, attempts: 2 });
-      const events = await chatOf(asOwner, agent.id)
-        .chat({ messageId: first.messageId })
-        .events.get();
-      expect(events.data!.items).toEqual([]);
-      await Bun.sleep(1100);
-      expect((await asRunner['agent-chats'].claim.post()).data!.message).toMatchObject({
-        id: next.messageId,
-        attempts: 1,
-      });
-      const failed = await chatOf(asOwner, agent.id)
-        .chat({ messageId: first.messageId })
-        .events.get();
-      expect(failed.data!).toMatchObject({
-        status: 'failed',
-        error: 'Runner did not report a result',
-      });
-    } finally {
-      if (previousLease === undefined) delete process.env.AGENT_CHAT_LEASE_SECONDS;
-      else process.env.AGENT_CHAT_LEASE_SECONDS = previousLease;
-      if (previousAttempts === undefined) delete process.env.AGENT_CHAT_MAX_ATTEMPTS;
-      else process.env.AGENT_CHAT_MAX_ATTEMPTS = previousAttempts;
-    }
+    await setTestJobSettings({ agentChat: { leaseSeconds: 1, maxAttempts: 2 } });
+    const { asOwner, asRunner, agent } = await setup();
+    const first = (await send(asOwner, agent.id, 'First')).data!;
+    const next = (await send(asOwner, agent.id, 'Next', first.threadId)).data!;
+    expect((await asRunner['agent-chats'].claim.post()).data!.message).toMatchObject({
+      id: first.messageId,
+      attempts: 1,
+    });
+    await asRunner['agent-chats']({ messageId: first.messageId }).events.post({
+      events: [{ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'abandoned' }],
+    });
+    expect((await asRunner['agent-chats'].claim.post()).data!.message).toBeNull();
+    await Bun.sleep(1100);
+    const claims = await Promise.all([
+      asRunner['agent-chats'].claim.post(),
+      asRunner['agent-chats'].claim.post(),
+    ]);
+    const answers = claims.flatMap((claim) => (claim.data!.message ? [claim.data!.message] : []));
+    expect(answers).toHaveLength(1);
+    expect(answers[0]).toMatchObject({ id: first.messageId, attempts: 2 });
+    const events = await chatOf(asOwner, agent.id)
+      .chat({ messageId: first.messageId })
+      .events.get();
+    expect(events.data!.items).toEqual([]);
+    await Bun.sleep(1100);
+    expect((await asRunner['agent-chats'].claim.post()).data!.message).toMatchObject({
+      id: next.messageId,
+      attempts: 1,
+    });
+    const failed = await chatOf(asOwner, agent.id)
+      .chat({ messageId: first.messageId })
+      .events.get();
+    expect(failed.data!).toMatchObject({
+      status: 'failed',
+      error: 'Runner did not report a result',
+    });
   });
 
   it('claims another thread when an exhausted head expires during a long poll', async () => {
-    const previousLease = process.env.AGENT_CHAT_LEASE_SECONDS;
-    const previousAttempts = process.env.AGENT_CHAT_MAX_ATTEMPTS;
-    const previousWait = process.env.AGENT_CHAT_CLAIM_WAIT_MS;
-    process.env.AGENT_CHAT_LEASE_SECONDS = '1';
-    process.env.AGENT_CHAT_MAX_ATTEMPTS = '1';
-    process.env.AGENT_CHAT_CLAIM_WAIT_MS = '2500';
+    await setTestJobSettings({
+      agentChat: { leaseSeconds: 1, maxAttempts: 1, claimWaitMs: 2500 },
+    });
+    const { asOwner, asRunner, agent } = await setup();
+    const first = (await send(asOwner, agent.id, 'First')).data!;
+    expect((await asRunner['agent-chats'].claim.post()).data!.message).toMatchObject({
+      id: first.messageId,
+      attempts: 1,
+    });
+    const waiting = asRunner['agent-chats'].claim.post();
     try {
-      const { asOwner, asRunner, agent } = await setup();
-      const first = (await send(asOwner, agent.id, 'First')).data!;
-      expect((await asRunner['agent-chats'].claim.post()).data!.message).toMatchObject({
-        id: first.messageId,
+      await Bun.sleep(1100);
+      const expired = await chatOf(asOwner, agent.id)
+        .chat({ messageId: first.messageId })
+        .events.get();
+      expect(expired.data!.status).toBe('streaming');
+      const other = (await send(asOwner, agent.id, 'Other')).data!;
+      expect((await waiting).data!.message).toMatchObject({
+        id: other.messageId,
+        threadId: other.threadId,
         attempts: 1,
       });
-      const waiting = asRunner['agent-chats'].claim.post();
-      try {
-        await Bun.sleep(1100);
-        const expired = await chatOf(asOwner, agent.id)
-          .chat({ messageId: first.messageId })
-          .events.get();
-        expect(expired.data!.status).toBe('streaming');
-        const other = (await send(asOwner, agent.id, 'Other')).data!;
-        expect((await waiting).data!.message).toMatchObject({
-          id: other.messageId,
-          threadId: other.threadId,
-          attempts: 1,
-        });
-      } finally {
-        await waiting;
-      }
     } finally {
-      if (previousLease === undefined) delete process.env.AGENT_CHAT_LEASE_SECONDS;
-      else process.env.AGENT_CHAT_LEASE_SECONDS = previousLease;
-      if (previousAttempts === undefined) delete process.env.AGENT_CHAT_MAX_ATTEMPTS;
-      else process.env.AGENT_CHAT_MAX_ATTEMPTS = previousAttempts;
-      if (previousWait === undefined) delete process.env.AGENT_CHAT_CLAIM_WAIT_MS;
-      else process.env.AGENT_CHAT_CLAIM_WAIT_MS = previousWait;
+      await waiting;
     }
   });
 
@@ -585,6 +607,24 @@ describe('external agent chat', () => {
     expect(stream.frames.at(-1)).toContain('RUN_FINISHED');
   });
 
+  // Nothing is written while the answer waits for a runner, so the dropped connection is
+  // the only sign that nobody reads it any more.
+  it('stops reading an answer once the caller drops its stream', async () => {
+    const { owner, asOwner, agent } = await setup();
+    const sent = await send(asOwner, agent.id, 'Ping');
+    const caller = new AbortController();
+    const res = await app.handle(
+      new Request(
+        `http://localhost/projects/MKT/ai-agents/${agent.id}/chat/${sent.data!.messageId}/stream`,
+        { headers: { cookie: owner.cookie }, signal: caller.signal },
+      ),
+    );
+    const reader = res.body!.getReader();
+
+    caller.abort();
+    expect((await reader.read()).done).toBe(true);
+  });
+
   it('ends a failed answer with the reason it stopped', async () => {
     const { owner, asOwner, asRunner, agent } = await setup();
     await send(asOwner, agent.id, 'Ping');
@@ -664,6 +704,226 @@ describe('external agent chat', () => {
     const stream = await readStream(owner.cookie, agent.id, answer.id);
     expect(stream.frames[0]).toContain('Po');
     expect(stream.frames.at(-1)).toContain('RUN_FINISHED');
+  });
+
+  it('keeps the steps of an answer as a trace only its asker reads', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await send(asOwner, agent.id, 'Summarise the sprint');
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    expect(claimed.usageEvents).toBe(true);
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: [
+        {
+          type: 'CUSTOM',
+          name: 'usage',
+          value: { model: 'gpt-5', inputTokens: 300, outputTokens: 40 },
+        },
+        { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Two ' },
+        { type: 'TOOL_CALL_START', toolCallId: 't1', toolCallName: 'list_issues' },
+        { type: 'TOOL_CALL_RESULT', messageId: 'm1', toolCallId: 't1', content: '2 issues' },
+        { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'are left.' },
+      ],
+    });
+    await asRunner['agent-chats']({ messageId: claimed.id }).result.post({ status: 'success' });
+
+    const agents = asOwner.teams({ teamId: await teamOf(asOwner, 'MKT') })['ai-agents']({
+      agentId: agent.id,
+    });
+    const list = (await agents.traces.get({ query: {} })).data!;
+    expect(list.items).toHaveLength(1);
+    expect(list.items[0]).toMatchObject({ status: 'success', runId: null, projectId: null });
+    const { spans } = (await agents.traces({ traceId: list.items[0]!.traceId }).get()).data!;
+    expect(spans.map(({ type, output }) => ({ type, output }))).toEqual([
+      { type: 'agent_run', output: null },
+      { type: 'model_inference', output: null },
+      { type: 'model_chunk', output: { text: 'Two ' } },
+      { type: 'tool_call', output: '2 issues' },
+      { type: 'model_chunk', output: { text: 'are left.' } },
+    ]);
+    expect(spans[1]!.attributes).toMatchObject({ model: 'gpt-5' });
+
+    const asMember = await addProjectMember(asOwner, 'MKT');
+    const theirs = asMember.teams({ teamId: await teamOf(asOwner, 'MKT') })['ai-agents']({
+      agentId: agent.id,
+    });
+    expect((await theirs.traces({ traceId: list.items[0]!.traceId }).get()).status).toBe(404);
+  });
+
+  it('stores a batch sent again with its offset once', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    const sent = (await send(asOwner, agent.id, 'Hello')).data!;
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    const route = asRunner['agent-chats']({ messageId: claimed.id }).events;
+    const hi = { type: 'TEXT_MESSAGE_CONTENT' as const, messageId: 'm1', delta: 'Hi ' };
+    const there = { type: 'TEXT_MESSAGE_CONTENT' as const, messageId: 'm1', delta: 'there' };
+
+    expect((await route.post({ offset: 0, events: [hi] })).status).toBe(200);
+    expect((await route.post({ offset: 0, events: [hi, there] })).status).toBe(200);
+    expect((await route.post({ offset: 3, events: [hi] })).status).toBe(409);
+
+    const events = await chatOf(asOwner, agent.id).chat({ messageId: claimed.id }).events.get();
+    expect(events.data!.items.map((item) => item.event)).toEqual([hi, there]);
+    await asRunner['agent-chats']({ messageId: claimed.id }).result.post({ status: 'success' });
+    const transcript = await chatOf(asOwner, agent.id)
+      .threads({ threadId: sent.threadId })
+      .messages.get();
+    expect(transcript.data!.items[1]).toMatchObject({
+      parts: [{ type: 'text', text: 'Hi there' }],
+    });
+  });
+
+  it('keeps the model calls of an answer whose thread is deleted while it is written', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await asOwner.god['agent-settings'].put({ countExternalAgents: true });
+    const sent = (await send(asOwner, agent.id, 'Hello')).data!;
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: [
+        {
+          type: 'CUSTOM',
+          name: 'usage',
+          value: { model: 'gpt-5', inputTokens: 300, outputTokens: 40 },
+        },
+      ],
+    });
+
+    const thread = chatOf(asOwner, agent.id).threads({ threadId: sent.threadId });
+    expect((await thread.delete()).status).toBe(204);
+
+    const traces = await db.select().from(agentTrace);
+    expect(traces).toMatchObject([{ counted: true }]);
+    const calls = await db
+      .select()
+      .from(agentTraceSpan)
+      .where(eq(agentTraceSpan.type, 'model_inference'));
+    expect(calls).toMatchObject([{ inputTokens: 300, outputTokens: 40 }]);
+    expect(
+      (await asRunner['agent-chats']({ messageId: claimed.id }).result.post({ status: 'success' }))
+        .status,
+    ).toBe(404);
+  });
+
+  it('keeps the model calls of an answer whose agent is deleted while it is written', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await asOwner.god['agent-settings'].put({ countExternalAgents: true });
+    await send(asOwner, agent.id, 'Hello');
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: [
+        {
+          type: 'CUSTOM',
+          name: 'usage',
+          value: { model: 'gpt-5', inputTokens: 300, outputTokens: 0 },
+        },
+      ],
+    });
+
+    const teamId = await teamOf(asOwner, 'MKT');
+    const agents = asOwner.teams({ teamId })['ai-agents'];
+    expect((await agents({ agentId: agent.id }).delete()).status).toBe(204);
+
+    const calls = await db
+      .select()
+      .from(agentTraceSpan)
+      .where(eq(agentTraceSpan.type, 'model_inference'));
+    expect(calls).toMatchObject([{ inputTokens: 300 }]);
+  });
+
+  it('refuses the reports of an attempt claimed again', async () => {
+    await setTestJobSettings({ agentChat: { leaseSeconds: 1, maxAttempts: 2 } });
+    const { asOwner, asRunner, agent } = await setup();
+    const sent = (await send(asOwner, agent.id, 'Hello')).data!;
+    const first = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    expect(first.attempts).toBe(1);
+    await Bun.sleep(1100);
+    expect((await asRunner['agent-chats'].claim.post()).data!.message!.attempts).toBe(2);
+    const answer = asRunner['agent-chats']({ messageId: first.id });
+    const hi = [{ type: 'TEXT_MESSAGE_CONTENT' as const, messageId: 'm1', delta: 'Hi' }];
+
+    expect((await answer.events.post({ attempt: 1, offset: 0, events: hi })).status).toBe(404);
+    expect((await answer.heartbeat.post({ attempt: 1 })).status).toBe(404);
+    expect((await answer.result.post({ attempt: 1, status: 'success' })).status).toBe(404);
+    expect((await answer.events.post({ attempt: 2, offset: 0, events: hi })).status).toBe(200);
+    expect((await answer.heartbeat.post({ attempt: 2 })).status).toBe(200);
+    expect((await answer.result.post({ attempt: 2, status: 'success' })).status).toBe(204);
+    const transcript = await chatOf(asOwner, agent.id)
+      .threads({ threadId: sent.threadId })
+      .messages.get();
+    expect(transcript.data!.items[1]).toMatchObject({ parts: [{ type: 'text', text: 'Hi' }] });
+  });
+
+  it('keeps the steps of an abandoned attempt as a trace of their own', async () => {
+    await setTestJobSettings({ agentChat: { leaseSeconds: 1, maxAttempts: 2 } });
+    const { asOwner, asRunner, agent } = await setup();
+    await send(asOwner, agent.id, 'Hello');
+    const first = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await asRunner['agent-chats']({ messageId: first.id }).events.post({
+      events: [
+        {
+          type: 'CUSTOM',
+          name: 'usage',
+          value: { model: 'gpt-5', inputTokens: 300, outputTokens: 40 },
+        },
+      ],
+    });
+    await Bun.sleep(1100);
+    expect((await asRunner['agent-chats'].claim.post()).data!.message).toMatchObject({
+      id: first.id,
+      attempts: 2,
+    });
+    await asRunner['agent-chats']({ messageId: first.id }).events.post({
+      events: [{ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Hi' }],
+    });
+    await asRunner['agent-chats']({ messageId: first.id }).result.post({ status: 'success' });
+
+    const agents = asOwner.teams({ teamId: await teamOf(asOwner, 'MKT') })['ai-agents']({
+      agentId: agent.id,
+    });
+    const list = (await agents.traces.get({ query: {} })).data!;
+    expect(list.items.map((item) => item.status).sort()).toEqual(['error', 'success']);
+    const abandoned = list.items.find((item) => item.status === 'error')!;
+    const { spans } = (await agents.traces({ traceId: abandoned.traceId }).get()).data!;
+    expect(spans[0]!.error).toEqual({ message: 'Runner did not report a result' });
+    expect(spans.filter((span) => span.type === 'model_inference')).toHaveLength(1);
+  });
+
+  it('ends the trace of a stopped answer without an error', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    await send(asOwner, agent.id, 'Ping');
+    const claimed = (await asRunner['agent-chats'].claim.post()).data!.message!;
+    await asRunner['agent-chats']({ messageId: claimed.id }).events.post({
+      events: [{ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Po' }],
+    });
+    await chatOf(asOwner, agent.id).chat({ messageId: claimed.id }).cancel.post();
+
+    const agents = asOwner.teams({ teamId: await teamOf(asOwner, 'MKT') })['ai-agents']({
+      agentId: agent.id,
+    });
+    const [trace] = (await agents.traces.get({ query: {} })).data!.items;
+    expect(trace).toMatchObject({ status: 'success' });
+    const { spans } = (await agents.traces({ traceId: trace!.traceId }).get()).data!;
+    expect(spans[0]!.error).toBeNull();
+  });
+
+  it('refuses an answer its budget does not cover, only while external work counts', async () => {
+    const { asOwner, asRunner, agent } = await setup();
+    setRunRefusal(async () => 'The agent budget is spent');
+    await send(asOwner, agent.id, 'First');
+    const allowed = (await asRunner['agent-chats'].claim.post()).data!.message;
+    expect(allowed).not.toBeNull();
+    await asRunner['agent-chats']({ messageId: allowed!.id }).result.post({ status: 'success' });
+
+    await asOwner.god['agent-settings'].put({ countExternalAgents: true });
+    const sent = await send(asOwner, agent.id, 'Second', allowed!.threadId);
+    const other = await send(asOwner, agent.id, 'In another thread');
+    // One claim refuses every answer the budget does not cover, not one per call.
+    expect((await asRunner['agent-chats'].claim.post()).data!.message).toBeNull();
+    for (const refused of [sent, other]) {
+      const events = await chatOf(asOwner, agent.id)
+        .chat({ messageId: refused.data!.messageId })
+        .events.get();
+      expect(events.data).toMatchObject({ status: 'failed', error: 'The agent budget is spent' });
+    }
   });
 
   it("refuses to stop another member's answer", async () => {
@@ -851,6 +1111,35 @@ describe('external agent chat', () => {
     // And a member's session is not a runner.
     expect((await asOwner['agent-chats'].claim.post()).status).toBe(403);
     expect((await send(asOwner, agent.id, 'Hello')).status).toBe(200);
+  });
+
+  it('lets whoever runs the team chat and keep threads without a role in the project', async () => {
+    const { asOwner, agent } = await setup();
+    const teamId = await teamOf(asOwner, 'MKT');
+    const join = async (role: 'manager' | 'member') => {
+      const user = await signUpTestUser({ team: false });
+      const invite = await asOwner.teams({ teamId }).invites.post({ email: user.email, role });
+      const client = authedApi(user.cookie);
+      await client.invites({ token: invite.data!.token }).accept.post();
+      return client;
+    };
+    const asManager = await join('manager');
+
+    const sent = await send(asManager, agent.id, 'Hello');
+    expect(sent.status).toBe(200);
+    const { messageId, threadId } = sent.data!;
+    const chat = chatOf(asManager, agent.id);
+    expect((await chat.chat({ messageId }).events.get({ query: {} })).status).toBe(200);
+    const threads = await chat.threads.get({ query: {} });
+    expect(threads.data!.items.map((thread) => thread.id)).toEqual([threadId]);
+    expect((await chat.threads({ threadId }).messages.get({ query: {} })).status).toBe(200);
+    expect((await chat.threads({ threadId }).favorite.put()).status).toBe(204);
+    expect((await chat.threads({ threadId }).favorite.delete()).status).toBe(204);
+    expect((await chat.threads({ threadId }).patch({ title: 'Launch' })).status).toBe(204);
+    expect((await chat.chat({ messageId }).cancel.post()).status).toBe(204);
+    expect((await chat.threads({ threadId }).delete()).status).toBe(204);
+
+    expect((await send(await join('member'), agent.id, 'Hello')).status).toBe(403);
   });
 
   it("keeps an owner-scoped agent's chat to its owner", async () => {

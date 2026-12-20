@@ -88,6 +88,7 @@ export default function SettingsWebhooks({
           initial={editingWebhook}
           saving={saving}
           onSave={saveWebhook}
+          onRotateSecret={() => editingWebhook && setRotating(editingWebhook)}
           onClose={() => setEditing(null)}
         />
       )}

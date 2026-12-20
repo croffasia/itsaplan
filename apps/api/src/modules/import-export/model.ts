@@ -168,6 +168,9 @@ const CountsResponse = t.Object({
   attachment: entityCount,
   checklist: entityCount,
   custom_field: entityCount,
+  issue_type: entityCount,
+  initiative: entityCount,
+  worklog: entityCount,
 });
 
 const ExportedComment = t.Object({
@@ -211,11 +214,43 @@ export const ImportJobResponse = t.Object({
   id: t.Number(),
   projectId: t.Number(),
   source: t.String(),
+  sourceProject: t.Nullable(
+    t.Object(
+      {
+        name: t.String(),
+        url: t.Nullable(
+          t.String({ description: 'An http(s) address that opens it in the source.' }),
+        ),
+      },
+      {
+        description:
+          'The board, team or project the job reads, as its source names it. Null until the ' +
+          'job starts reading.',
+      },
+    ),
+  ),
   phase: t.UnionEnum(['discover', 'create', 'link', 'rewrite', 'attachments', 'done']),
   status: t.UnionEnum(['pending', 'running', 'paused', 'completed', 'failed']),
   counts: CountsResponse,
+  log: t.Object(
+    { lines: t.Number(), warnings: t.Number(), errors: t.Number() },
+    { description: "How many lines of each level the job's log holds." },
+  ),
   lastError: t.Nullable(t.String()),
   nextAttemptAt: t.String(),
   createdAt: t.String(),
   updatedAt: t.String(),
+});
+
+export const ImportJobLogResponse = t.Object({
+  lines: t.Array(
+    t.Object({
+      id: t.Number(),
+      level: t.UnionEnum(['info', 'warn', 'error']),
+      message: t.String(),
+      count: t.Number({ description: 'How many times the line was written.' }),
+      createdAt: t.String({ description: 'When the line was first written.' }),
+      lastAt: t.String({ description: 'When it was last written.' }),
+    }),
+  ),
 });

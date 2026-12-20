@@ -71,13 +71,14 @@ export interface BurnupParams {
   forecastWeeks: number;
 }
 
-// One agent run in the project-wide feed (agent runs widget).
+// One agent run in the feed of the agent runs widget.
 export interface AgentRunFeedItem {
   id: number;
   status: AgentRunStatus;
   trigger: AgentRunTrigger;
   agentId: number;
   agentName: string;
+  projectId: number;
   issueId: number | null;
   issueSequence: number | null;
   lastError: string | null;
@@ -113,34 +114,42 @@ export interface AgentWorkloadItem {
   runsFailed: number;
 }
 
-// Analytics — read-only project metrics behind the dashboard widgets.
-export const getBreakdown = (projectKey: string, by: BreakdownBy) =>
-  request<BreakdownItem[]>(`/projects/${projectKey}/analytics/breakdown?by=${by}`);
+// What the metrics count: one project by its ref, or several by id, as a Home dashboard does.
+export type AnalyticsSource = { projectKey: string } | { projectIds: number[] };
+
+// Reads one of the metrics behind the dashboard widgets.
+function metric<T>(
+  source: AnalyticsSource,
+  name: string,
+  params: Record<string, string | number | null | undefined> = {},
+) {
+  const q = new URLSearchParams();
+  if ('projectIds' in source) q.set('projectIds', source.projectIds.join(','));
+  for (const [key, value] of Object.entries(params)) if (value != null) q.set(key, String(value));
+  const base = 'projectKey' in source ? `/projects/${source.projectKey}/analytics` : '/analytics';
+  const qs = q.toString();
+  return request<T>(`${base}/${name}${qs ? `?${qs}` : ''}`);
+}
+
+// `cycleId` narrows a single project to one of its cycles.
+export const getBreakdown = (source: AnalyticsSource, by: BreakdownBy, cycleId?: number | null) =>
+  metric<BreakdownItem[]>(source, 'breakdown', { by, cycleId });
 
 export const getPulse = (
-  projectKey: string,
+  source: AnalyticsSource,
   unit: PulseUnit,
   columns: number,
   scope: 'project' | 'me' = 'project',
-) =>
-  request<PulseBucket[]>(
-    `/projects/${projectKey}/analytics/pulse?unit=${unit}&columns=${columns}&scope=${scope}`,
-  );
+) => metric<PulseBucket[]>(source, 'pulse', { unit, columns, scope });
 
-export const getThroughput = (projectKey: string, weeks = 12) =>
-  request<ThroughputWeek[]>(`/projects/${projectKey}/analytics/throughput?weeks=${weeks}`);
+export const getThroughput = (source: AnalyticsSource, weeks = 12) =>
+  metric<ThroughputWeek[]>(source, 'throughput', { weeks });
 
-export const getBurnup = (projectKey: string, params: BurnupParams) => {
-  const q = new URLSearchParams({
-    days: String(params.days),
-    forecastWeeks: String(params.forecastWeeks),
-  });
-  if (params.initiativeId != null) q.set('initiativeId', String(params.initiativeId));
-  return request<Burnup>(`/projects/${projectKey}/analytics/burnup?${q}`);
-};
+export const getBurnup = (source: AnalyticsSource, params: BurnupParams) =>
+  metric<Burnup>(source, 'burnup', { ...params });
 
 export const listActivity = (
-  projectKey: string,
+  source: AnalyticsSource,
   params: {
     cursor?: FeedCursor | null;
     limit?: number;
@@ -148,35 +157,23 @@ export const listActivity = (
     action?: string | null;
     issueIds?: number[] | null;
   } = {},
-) => {
-  const q = new URLSearchParams();
-  if (params.limit) q.set('limit', String(params.limit));
-  if (params.cursor) q.set('cursor', JSON.stringify(params.cursor));
-  if (params.actorUserId != null) q.set('actorUserId', params.actorUserId);
-  if (params.action) q.set('action', params.action);
-  if (params.issueIds) q.set('issueIds', params.issueIds.join(','));
-  const qs = q.toString();
-  return request<ActivityPage>(`/projects/${projectKey}/analytics/activity${qs ? `?${qs}` : ''}`);
-};
+) =>
+  metric<ActivityPage>(source, 'activity', {
+    ...params,
+    cursor: params.cursor && JSON.stringify(params.cursor),
+    issueIds: params.issueIds?.join(','),
+  });
 
 export const getAgentRuns = (
-  projectKey: string,
+  source: AnalyticsSource,
   params: { status?: string | null; limit?: number } = {},
-) => {
-  const q = new URLSearchParams();
-  if (params.status) q.set('status', params.status);
-  if (params.limit) q.set('limit', String(params.limit));
-  const qs = q.toString();
-  return request<AgentRunFeedItem[]>(
-    `/projects/${projectKey}/analytics/agent-runs${qs ? `?${qs}` : ''}`,
-  );
-};
+) => metric<AgentRunFeedItem[]>(source, 'agent-runs', params);
 
-export const getAgentRunStats = (projectKey: string, days = 30) =>
-  request<AgentRunStats>(`/projects/${projectKey}/analytics/agent-run-stats?days=${days}`);
+export const getAgentRunStats = (source: AnalyticsSource, days = 30) =>
+  metric<AgentRunStats>(source, 'agent-run-stats', { days });
 
-export const getWebhookStats = (projectKey: string, days = 30) =>
-  request<WebhookStats>(`/projects/${projectKey}/analytics/webhook-stats?days=${days}`);
+export const getWebhookStats = (source: AnalyticsSource, days = 30) =>
+  metric<WebhookStats>(source, 'webhook-stats', { days });
 
-export const getAgentWorkload = (projectKey: string) =>
-  request<AgentWorkloadItem[]>(`/projects/${projectKey}/analytics/agent-workload`);
+export const getAgentWorkload = (source: AnalyticsSource) =>
+  metric<AgentWorkloadItem[]>(source, 'agent-workload');

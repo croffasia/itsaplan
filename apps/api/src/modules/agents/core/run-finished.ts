@@ -1,8 +1,9 @@
-import { agentRun, aiAgent, db, issue, project, user } from '@repo/db';
+import { agentRun, agentRunTrace, aiAgent, db, issue, project, user } from '@repo/db';
 import { eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { ActivityActor } from '#modules/issues/activity';
 import { emitWebhookEvents } from '#modules/webhooks/emit';
+import { closeAttempts } from '../runner/external-trace';
 
 // 'agent_run.finished', for the webhooks and the api's extensions: one event per project
 // and actor with a payload per run, once the run is success, failed or canceled. A run deleted
@@ -20,11 +21,14 @@ export function emitRunsCanceled(runIds: number[], actor: ActivityActor): Promis
   return emitEnded(runIds, () => actor);
 }
 
+// Every way a run ends comes through here, so this is also where an external agent's
+// attempt is closed: its trace ends as the run did.
 async function emitEnded(
   runIds: number[],
   actorOf: (agentUserId: string) => ActivityActor,
 ): Promise<void> {
   if (runIds.length === 0) return;
+  await closeAttempts(inArray(agentRunTrace.runId, runIds));
   const groups = new Map<string, { projectId: number; actor: ActivityActor; runs: EndedRun[] }>();
   for (const row of await selectRuns(runIds)) {
     const actor = actorOf(row.agentUserId);
@@ -61,6 +65,7 @@ function selectRuns(runIds: number[]) {
       issueId: agentRun.issueId,
       issueNumber: issue.sequenceNumber,
       documentId: agentRun.documentId,
+      initiativeId: agentRun.initiativeId,
       scheduleId: agentRun.scheduleId,
       error: agentRun.lastError,
       attempts: agentRun.attempts,
@@ -95,6 +100,7 @@ function runPayload(row: EndedRun) {
     issueId: row.issueId,
     issueIdentifier: row.issueNumber == null ? null : `${row.issueProjectKey}-${row.issueNumber}`,
     documentId: row.documentId,
+    initiativeId: row.initiativeId,
     scheduleId: row.scheduleId,
     error: row.error,
     attempts: row.attempts,

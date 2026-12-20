@@ -1,13 +1,19 @@
-import { useState } from 'react';
 import type { DevelopmentLink } from '@/lib/api/endpoints/git';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import IssueDevelopmentAddMenu from './IssueDevelopmentAddMenu';
 import IssueDevelopmentCreateDialog from './IssueDevelopmentCreateDialog';
-import IssueDevelopmentLinkCard from './IssueDevelopmentLinkCard';
+import IssueDevelopmentLinkRow from './IssueDevelopmentLinkRow';
 import IssueDevelopmentLinkDialog from './IssueDevelopmentLinkDialog';
+import IssueSection from './IssueSection';
+import IssueSectionAddButton from './IssueSectionAddButton';
 import IssueSectionHeading from './IssueSectionHeading';
 import { useTranslations } from 'next-intl';
 
+export type IssueDevelopmentAdding = 'link' | 'create';
+
+// The pull requests and merge requests linked to the issue. The section stays off the
+// page while nothing is linked; the issue's add bar opens the same two dialogs as the
+// heading's menu.
 export default function IssueDevelopmentPanel({
   issueId,
   identifier,
@@ -15,6 +21,8 @@ export default function IssueDevelopmentPanel({
   links,
   canEdit,
   canManage,
+  adding,
+  onAddingChange,
 }: {
   issueId: number;
   identifier: string;
@@ -22,42 +30,55 @@ export default function IssueDevelopmentPanel({
   links: DevelopmentLink[];
   canEdit: boolean;
   canManage: boolean;
+  // Which dialog is open. Held by the issue detail, whose add bar opens them too.
+  adding: IssueDevelopmentAdding | null;
+  onAddingChange: (adding: IssueDevelopmentAdding | null) => void;
 }) {
   const t = useTranslations('issue.development');
   const { open, toggle } = usePersistedOpen('issue-development-open');
-  const [linkOpen, setLinkOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
-  if (links.length === 0 && !canManage) return null;
+  const dialogOpenChange = (mode: IssueDevelopmentAdding) => (next: boolean) =>
+    onAddingChange(next ? mode : null);
+
+  const dialogs = (
+    <>
+      <IssueDevelopmentLinkDialog
+        issueId={issueId}
+        open={adding === 'link'}
+        onOpenChange={dialogOpenChange('link')}
+      />
+      <IssueDevelopmentCreateDialog
+        issueId={issueId}
+        identifier={identifier}
+        issueTitle={issueTitle}
+        open={adding === 'create'}
+        onOpenChange={dialogOpenChange('create')}
+      />
+    </>
+  );
+
+  if (links.length === 0) return dialogs;
 
   return (
-    <div className={`mt-6 border-t pt-5 ${open ? '' : '-mb-2'}`}>
-      <div className={`flex h-7 items-center justify-between gap-3 ${open ? 'mb-3' : ''}`}>
-        <IssueSectionHeading
-          label={t('title')}
-          tally={String(links.length)}
-          open={open}
-          onToggle={toggle}
-        />
-        {canManage && (
-          <IssueDevelopmentAddMenu
-            onLink={() => setLinkOpen(true)}
-            onCreate={() => setCreateOpen(true)}
-          />
-        )}
-      </div>
+    <IssueSection collapsed={!open}>
+      <IssueSectionHeading
+        label={t('title')}
+        tally={String(links.length)}
+        open={open}
+        onToggle={toggle}
+        actions={
+          canManage && (
+            <IssueDevelopmentAddMenu
+              onLink={() => onAddingChange('link')}
+              onCreate={() => onAddingChange('create')}
+              trigger={<IssueSectionAddButton label={t('add')} />}
+            />
+          )
+        }
+      />
       {open && (
-        <div className="space-y-2">
-          {links.length === 0 && (
-            <button
-              type="button"
-              className="w-full rounded-md border border-dashed px-4 py-5 text-center text-sm text-muted-foreground hover:border-border hover:bg-muted/30 hover:text-foreground"
-              onClick={() => setLinkOpen(true)}
-            >
-              {t('empty')}
-            </button>
-          )}
+        <div className="-mx-2 flex flex-col">
           {links.map((link) => (
-            <IssueDevelopmentLinkCard
+            <IssueDevelopmentLinkRow
               key={link.id}
               issueId={issueId}
               link={link}
@@ -66,14 +87,7 @@ export default function IssueDevelopmentPanel({
           ))}
         </div>
       )}
-      <IssueDevelopmentLinkDialog issueId={issueId} open={linkOpen} onOpenChange={setLinkOpen} />
-      <IssueDevelopmentCreateDialog
-        issueId={issueId}
-        identifier={identifier}
-        issueTitle={issueTitle}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-      />
-    </div>
+      {dialogs}
+    </IssueSection>
   );
 }

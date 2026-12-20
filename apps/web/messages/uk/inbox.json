@@ -16,7 +16,9 @@
     "assigned": "Призначено",
     "mentioned": "Згадано",
     "commented": "Прокоментовано",
-    "state_changed": "Статус змінено"
+    "state_changed": "Статус змінено",
+    "reacted": "Реакція",
+    "join_request": "Запити на вступ"
   },
   "actions": {
     "markRead": "Позначити прочитаним",
@@ -33,6 +35,26 @@
     "mentioned": "{who} згадав(ла) вас",
     "commented": "{who} залишив(ла) коментар",
     "stateChanged": "{who} змінив(ла) статус з {from} на {to}",
-    "stateChangedPlain": "{who} змінив(ла) статус"
+    "stateChangedPlain": "{who} змінив(ла) статус",
+    "reacted": "{who}: реакція {emoji} на ваш коментар",
+    "join_request": "Просить додати до воркспейсу"
+  },
+  "joinRequest": {
+    "label": "Запит на вступ",
+    "title": "{name} просить додати до {workspace}",
+    "confirmed": "Пошту підтверджено",
+    "signedUp": "Зареєстрований(а) {date}",
+    "project": "Проєкт",
+    "role": "Роль",
+    "noProjects": "У цьому воркспейсі ще немає проєктів. Створіть проєкт, щоб додати до нього {name}.",
+    "add": "Додати до проєкту",
+    "decline": "Відхилити",
+    "activity": "Історія",
+    "asked": "<b>{name}</b> попросив(ла) додати до {workspace}",
+    "added": "<b>{who}</b> додав(ла) {name} до {project} з роллю {role}",
+    "declined": "<b>{who}</b> відхилив(ла) запит",
+    "someone": "Хтось",
+    "undo": "Скасувати",
+    "loadFailed": "Не вдалося завантажити запит."
   }
 }

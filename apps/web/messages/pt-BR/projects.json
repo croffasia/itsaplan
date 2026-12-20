@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "Excluir {name}?",
     "confirm": "Excluir permanentemente",
-    "description": "Isto exclui permanentemente <strong>{name}</strong> e tudo dentro dele: issues, comentários, anexos e configurações. Isso não pode ser desfeito.",
+    "description": "<strong>{name}</strong> é excluído com todo o seu conteúdo. Isso não pode ser desfeito.",
     "typeToConfirm": "Digite <code>{key}</code> para confirmar."
   },
   "leaveDialog": {

@@ -7,6 +7,10 @@ import type { StateType } from '@/lib/api/endpoints/columns';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { dayKey } from '@/utils/dates';
+import { BUILTIN_FILTER_FIELDS, OPERATORS_BY_KIND } from '@/utils/filterFields';
+import { uuid } from '@/utils/uuid';
+import { isCustomFieldKey } from '@/utils/viewSettings';
+import { sameName, type SameName } from '@/utils/mergedProjects';
 
 // The built-in fields a condition can target. Custom fields are targeted with
 // the string `cf:<fieldId>` (see customFieldKey / parseCustomFieldKey).
@@ -15,11 +19,14 @@ export type BuiltinFilterField =
   | 'statusType' // the column's state type (backlog/unstarted/…)
   | 'assignee' // assignee id, or null for "no assignee"
   | 'delegate' // delegate agent id, or null for "no delegate"
+  | 'creator' // creator user id, or null for "no creator"
+  | 'source' // where the issue came from, such as 'github', or null for one made here
   | 'priority' // priority string, or null for "no priority"
   | 'type' // issue type id, or null for "no type"
   | 'initiative' // initiative id or `status:<status>`, or null for "no initiative"
   | 'cycle' // cycle id or `status:<status>`, or null for "no cycle"
   | 'labels' // label ids (a issue has any/none of the chosen ones)
+  | 'project' // project id, on a board
   | 'dueDate'
   | 'startDate'
   | 'created'
@@ -43,10 +50,19 @@ export interface FilterCondition {
   op: FilterOperator;
   // The chosen values (OR-ed within the condition). Empty for is_set/is_not_set.
   values: FilterValue[];
+  // The names of the chosen columns, types or labels by id, in a set stored over several
+  // projects (see utils/sameNameFilters).
+  names?: Record<number, string>;
 }
 
 export interface FilterSet {
   conditions: FilterCondition[];
+  // 'any': an issue shows when it meets at least one condition. Left out, it must
+  // meet all of them, which is what every set saved before this key means.
+  match?: 'any';
+  // In memory only, never stored: a set this one is AND-ed with, for a saved view's
+  // conditions under ad-hoc ones when either matches any (see mergeFilters).
+  and?: FilterSet;
 }
 
 export const EMPTY_FILTER_SET: FilterSet = { conditions: [] };
@@ -67,11 +83,34 @@ export function parseCustomFieldKey(field: string): number | null {
   return field.startsWith('cf:') ? Number(field.slice(3)) : null;
 }
 
+// Whether a set ORs its conditions. One left with a single effective condition matches
+// the same issues as one that matches all, and is read as all everywhere.
+export function isAnyMatch(filters: FilterSet | null | undefined): boolean {
+  return filters?.match === 'any' && filters.conditions.filter(isEffectiveCondition).length > 1;
+}
+
+// The set without its "any" once fewer than two conditions are left: the match select
+// is gone then, and the next condition added should narrow the result, not widen it.
+export function withLoneMatchCleared(set: FilterSet): FilterSet {
+  if (set.match !== 'any' || set.conditions.length > 1) return set;
+  const { match: _match, ...all } = set;
+  return all;
+}
+
 // A FilterSet is only "active" (narrows the project) when it has at least one
 // condition. A condition with an empty value set for a value-based operator is
 // ignored, so a half-built condition in the UI does not hide everything.
 export function isActiveFilterSet(filters: FilterSet | null | undefined): boolean {
-  return !!filters && filters.conditions.some(isEffectiveCondition);
+  return (
+    !!filters && (filters.conditions.some(isEffectiveCondition) || isActiveFilterSet(filters.and))
+  );
+}
+
+// The conditions every issue the set lets through meets: all of a set that matches
+// all, none of one that matches any, plus those of the set it is AND-ed with.
+export function requiredConditions(filters: FilterSet): FilterCondition[] {
+  const own = isAnyMatch(filters) ? [] : filters.conditions;
+  return filters.and ? [...own, ...requiredConditions(filters.and)] : own;
 }
 
 // Whether a condition actually constrains the result. Presence operators
@@ -83,6 +122,50 @@ export function isEffectiveCondition(cond: FilterCondition): boolean {
   return Array.isArray(cond.values) && cond.values.length > 0;
 }
 
+const BUILTIN_FIELDS = new Set<unknown>(BUILTIN_FILTER_FIELDS);
+const OPERATORS = new Set<unknown>(Object.values(OPERATORS_BY_KIND).flat());
+
+function isFilterValue(value: unknown): value is FilterValue {
+  return value === null || ['string', 'number', 'boolean'].includes(typeof value);
+}
+
+function isFilterCondition(value: unknown): value is FilterCondition {
+  const c = value as Partial<Record<keyof FilterCondition, unknown>> | null;
+  return (
+    typeof c?.id === 'string' &&
+    typeof c.field === 'string' &&
+    (BUILTIN_FIELDS.has(c.field) || isCustomFieldKey(c.field)) &&
+    OPERATORS.has(c.op) &&
+    Array.isArray(c.values) &&
+    c.values.every(isFilterValue)
+  );
+}
+
+// A filter set read back from browser storage, which an older version or a hand edit
+// may have left in any shape. A condition the filter bar or the matching could not
+// read is dropped; anything that is not a set reads as no filter.
+export function toFilterSet(raw: unknown): FilterSet {
+  const set = raw as { conditions?: unknown; match?: unknown } | null | undefined;
+  if (!Array.isArray(set?.conditions)) return EMPTY_FILTER_SET;
+  const conditions = set.conditions.filter(isFilterCondition);
+  if (set.match === 'any' && conditions.length > 1) return { conditions, match: 'any' };
+  return { conditions };
+}
+
+// The set without its conditions on a custom field missing from `fields`. A stored
+// condition outlives a field deleted since: it would match no issue, and the filter
+// bar has no pill to remove it from. The same set comes back when nothing is dropped.
+export function withExistingFields(set: FilterSet, fields: readonly { id: number }[]): FilterSet {
+  const ids = new Set(fields.map((f) => f.id));
+  const kept = set.conditions.filter((c) => {
+    const id = parseCustomFieldKey(c.field);
+    return id == null || ids.has(id);
+  });
+  return kept.length === set.conditions.length
+    ? set
+    : withLoneMatchCleared({ ...set, conditions: kept });
+}
+
 // Normalizes any date the store returns to a "YYYY-MM-DD" day for comparison:
 // due/start dates are already that; a moment (created/updated, a datetime custom
 // field) is taken by the day it falls on in the user's zone, which is the day the
@@ -92,28 +175,55 @@ function toDay(value: string | null): string | null {
   return value.length <= 10 ? value : dayKey(value);
 }
 
+// What matching reads from the project: the state type of each column and, on a board,
+// the column, type or label that stands for each one of its name.
+interface Lookup {
+  stateType: Map<number, StateType>;
+  same: SameName | null;
+}
+
+function lookupOf(project: ProjectDetail): Lookup {
+  return {
+    stateType: new Map(project.columns.map((c) => [c.id, c.stateType])),
+    same: sameName(project),
+  };
+}
+
+const firstOf = (same: Map<number, number> | undefined, id: number) => same?.get(id) ?? id;
+
+// The values a condition picks, read like the issue's: on a board a stored column, type or
+// label stands for every one of its name.
+function wantedValues(cond: FilterCondition, lookup: Lookup): FilterValue[] {
+  let same: Map<number, number> | undefined;
+  if (cond.field === 'status') same = lookup.same?.columns;
+  else if (cond.field === 'type') same = lookup.same?.types;
+  else if (cond.field === 'labels') same = lookup.same?.labels;
+  if (!same) return cond.values;
+  return cond.values.map((value) => (typeof value === 'number' ? firstOf(same, value) : value));
+}
+
 // The issue's value(s) for a built-in set-membership field, as an array so
 // multi-valued fields (labels) and single-valued ones share one code path. A
 // missing value is represented as [null] so an "is No assignee" condition can
 // match it.
-function builtinSetValues(
-  issue: Issue,
-  field: BuiltinFilterField,
-  columnStateType: Map<number, StateType>,
-): FilterValue[] {
+function builtinSetValues(issue: Issue, field: BuiltinFilterField, lookup: Lookup): FilterValue[] {
   switch (field) {
     case 'status':
-      return [issue.columnId];
+      return [firstOf(lookup.same?.columns, issue.columnId)];
     case 'statusType':
-      return [columnStateType.get(issue.columnId) ?? null];
+      return [lookup.stateType.get(issue.columnId) ?? null];
     case 'assignee':
       return [issue.assigneeUserId];
     case 'delegate':
       return [issue.delegateUserId];
+    case 'creator':
+      return [issue.createdByUserId];
+    case 'source':
+      return [issue.source];
     case 'priority':
       return [issue.priority];
     case 'type':
-      return [issue.typeId];
+      return [issue.typeId == null ? null : firstOf(lookup.same?.types, issue.typeId)];
     case 'initiative':
       return issue.initiative
         ? [issue.initiative.id, statusValue(issue.initiative.status)]
@@ -121,7 +231,11 @@ function builtinSetValues(
     case 'cycle':
       return issue.cycle ? [issue.cycle.id, statusValue(issue.cycle.status)] : [null];
     case 'labels':
-      return issue.labelIds.length ? issue.labelIds : [null];
+      return issue.labelIds.length
+        ? issue.labelIds.map((id) => firstOf(lookup.same?.labels, id))
+        : [null];
+    case 'project':
+      return [issue.projectId];
     default:
       return [];
   }
@@ -152,6 +266,7 @@ function customFieldValues(issue: Issue, fieldId: number): FilterValue[] {
   const entry = issue.fieldValues?.find((v) => v.fieldId === fieldId);
   if (!entry) return [null];
   if (entry.optionIds.length) return entry.optionIds;
+  if (entry.userIds?.length) return entry.userIds;
   return [entry.value];
 }
 
@@ -167,11 +282,7 @@ export function hasValue(values: FilterValue[]): boolean {
 }
 
 // Whether one issue satisfies one condition.
-function matchCondition(
-  issue: Issue,
-  cond: FilterCondition,
-  columnStateType: Map<number, StateType>,
-): boolean {
+function matchCondition(issue: Issue, cond: FilterCondition, lookup: Lookup): boolean {
   const cfId = parseCustomFieldKey(cond.field);
   const isDate = cfId == null && DATE_FIELDS.includes(cond.field as BuiltinFilterField);
 
@@ -192,10 +303,7 @@ function matchCondition(
     let present: boolean;
     if (cfId != null) present = hasValue(customFieldValues(issue, cfId));
     else if (isDate) present = builtinDate(issue, cond.field as BuiltinFilterField) != null;
-    else
-      present = hasValue(
-        builtinSetValues(issue, cond.field as BuiltinFilterField, columnStateType),
-      );
+    else present = hasValue(builtinSetValues(issue, cond.field as BuiltinFilterField, lookup));
     return cond.op === 'is_set' ? present : !present;
   }
 
@@ -212,37 +320,112 @@ function matchCondition(
   const issueValues =
     cfId != null
       ? customFieldValues(issue, cfId)
-      : builtinSetValues(issue, cond.field as BuiltinFilterField, columnStateType);
-  const overlaps = cond.values.some((cv) => issueValues.includes(cv));
+      : builtinSetValues(issue, cond.field as BuiltinFilterField, lookup);
+  const overlaps = wantedValues(cond, lookup).some((cv) => issueValues.includes(cv));
   return cond.op === 'is' ? overlaps : !overlaps;
 }
 
-// Returns the issues that satisfy every effective condition in the set. An
-// empty or all-empty set returns the input unchanged. Generic over the issue
-// shape so a board issue keeps its relations through the filter.
+// Whether an issue meets the set: every effective condition, or at least one when the
+// set matches any, and the set it is AND-ed with.
+function matchesSet(issue: Issue, set: FilterSet, lookup: Lookup): boolean {
+  const active = set.conditions.filter(isEffectiveCondition);
+  const matches = (cond: FilterCondition) => matchCondition(issue, cond, lookup);
+  const own =
+    active.length === 0 || (isAnyMatch(set) ? active.some(matches) : active.every(matches));
+  return own && (!set.and || matchesSet(issue, set.and, lookup));
+}
+
+// Returns the issues that satisfy the set (see matchesSet). An empty or all-empty
+// set returns the input unchanged. Generic over the issue shape so a board issue
+// keeps its relations through the filter.
 export function applyFilters<T extends Issue>(
   issues: T[],
   filters: FilterSet | null | undefined,
   project: ProjectDetail,
 ): T[] {
   if (!isActiveFilterSet(filters)) return issues;
-  const columnStateType = new Map(project.columns.map((c) => [c.id, c.stateType]));
-  const active = filters!.conditions.filter(isEffectiveCondition);
-  return issues.filter((t) => active.every((cond) => matchCondition(t, cond, columnStateType)));
+  const lookup = lookupOf(project);
+  return issues.filter((t) => matchesSet(t, filters!, lookup));
 }
 
-// Whether one issue satisfies every effective condition in the set. An empty or
-// all-empty set matches every issue (used for a manual action that is always
-// available). Half-built conditions (a value-based operator with no values) are
-// ignored, matching applyFilters.
+// How many of the issues hold each value of a set or boolean field, counted the way
+// a condition matches them: an issue in the active cycle counts for that cycle and
+// for "Active cycle", and an issue with no assignee counts for null.
+export function countIssuesByValue(
+  issues: Issue[],
+  field: string,
+  project: ProjectDetail,
+): Map<FilterValue, number> {
+  const lookup = lookupOf(project);
+  const cfId = parseCustomFieldKey(field);
+  const counts = new Map<FilterValue, number>();
+  for (const issue of issues) {
+    const values =
+      cfId != null
+        ? customFieldValues(issue, cfId)
+        : builtinSetValues(issue, field as BuiltinFilterField, lookup);
+    for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return counts;
+}
+
+// The field's first "is" condition, which a value picked for the field joins.
+export function fieldCondition(filters: FilterSet, field: string): FilterCondition | undefined {
+  return filters.conditions.find((c) => c.field === field && c.op === 'is');
+}
+
+// The set with "field is value": the value joins the field's first "is" condition,
+// or a new condition holds it. Also returns that condition's id.
+export function withFieldValue(
+  filters: FilterSet,
+  field: string,
+  value: FilterValue,
+): { filters: FilterSet; id: string } {
+  const existing = fieldCondition(filters, field);
+  if (!existing) {
+    const added: FilterCondition = { id: uuid(), field, op: 'is', values: [value] };
+    return { filters: { ...filters, conditions: [...filters.conditions, added] }, id: added.id };
+  }
+  const values = existing.values.includes(value) ? existing.values : [...existing.values, value];
+  return {
+    filters: {
+      ...filters,
+      conditions: filters.conditions.map((c) => (c.id === existing.id ? { ...c, values } : c)),
+    },
+    id: existing.id,
+  };
+}
+
+// The set with `value` added to the condition `id`, or taken out of it. A condition
+// left with no value is dropped, so no empty condition stays behind.
+export function toggleConditionValue(
+  filters: FilterSet,
+  id: string,
+  value: FilterValue,
+): FilterSet {
+  const conditions: FilterCondition[] = [];
+  for (const c of filters.conditions) {
+    if (c.id !== id) {
+      conditions.push(c);
+      continue;
+    }
+    const values = c.values.includes(value)
+      ? c.values.filter((v) => v !== value)
+      : [...c.values, value];
+    if (values.length > 0) conditions.push({ ...c, values });
+  }
+  return withLoneMatchCleared({ ...filters, conditions });
+}
+
+// Whether one issue satisfies the set (see matchesSet). An empty or all-empty set
+// matches every issue (used for a manual action that is always available).
+// Half-built conditions (a value-based operator with no values) are ignored,
+// matching applyFilters.
 export function matchesFilterSet(
   issue: Issue,
   filters: FilterSet | null | undefined,
   project: ProjectDetail,
 ): boolean {
   if (!isActiveFilterSet(filters)) return true;
-  const columnStateType = new Map(project.columns.map((c) => [c.id, c.stateType]));
-  return filters!.conditions
-    .filter(isEffectiveCondition)
-    .every((cond) => matchCondition(issue, cond, columnStateType));
+  return matchesSet(issue, filters!, lookupOf(project));
 }

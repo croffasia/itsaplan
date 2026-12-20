@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import {
   db,
   type DbExecutor,
+  documentSpaceStoredBytes,
   getStorageSettings,
+  initiativeStoredBytes,
+  lockWorkspaceStorage,
   mimeAllowed,
   MB,
   projectStoredBytes,
@@ -13,11 +16,16 @@ import {
 import { putObject, getObject, deleteObject } from '@repo/storage';
 import { HttpError } from '#shared/lib';
 import { getLimits } from '#shared/limits';
+import { pinnedFetch, ResponseTooLargeError } from '#shared/net';
 
 // Re-exported so this stays the one place every attachment-owning module (issue,
 // chat, document, initiative) imports the key/filename helpers from — the
 // functions themselves live in @repo/storage so the worker can use them too.
-export { safeAttachmentFilename, attachmentObjectKey } from '@repo/storage';
+export {
+  safeAttachmentFilename,
+  attachmentObjectKey,
+  workspaceAttachmentObjectKey,
+} from '@repo/storage';
 // Same reasoning: the worker takes this same advisory lock (by the same
 // namespace constant) before it checks an imported attachment against the
 // project's quota, so the two processes actually contend on one lock rather
@@ -45,9 +53,69 @@ export async function assertAttachmentStorageCapacity(
   // checks the quota of a project its own transaction has not committed yet.
   const teamId = await projectTeamId(projectId, executor);
   if (teamId == null) throw new HttpError(404, 'Project not found');
-  const workspaceId = await teamWorkspaceId(teamId, executor);
+  await assertWorkspaceStorageCapacity(
+    await teamWorkspaceId(teamId, executor),
+    addedBytes,
+    replacedBytes,
+    executor,
+  );
+}
+
+// An initiative's file: the files of a workspace's initiatives share one quota of a
+// project's size, then the workspace's ceiling.
+export async function assertInitiativeStorageCapacity(
+  workspaceId: number,
+  addedBytes: number,
+  executor: DbExecutor = db,
+): Promise<void> {
+  const limits = await getStorageSettings();
+  if (limits.projectQuotaMb > 0) {
+    await lockWorkspaceStorage(executor, workspaceId);
+    const used = await initiativeStoredBytes(workspaceId, executor);
+    if (used + addedBytes > limits.projectQuotaMb * MB) {
+      throw new HttpError(
+        413,
+        `The initiatives of this workspace have used their ${limits.projectQuotaMb} MB storage quota. Delete attachments to free space.`,
+      );
+    }
+  }
+  await assertWorkspaceStorageCapacity(workspaceId, addedBytes, 0, executor);
+}
+
+// A file of a Docs page in a team space or the workspace space: each space's files share one
+// quota of a project's size, then the workspace's ceiling.
+export async function assertDocumentSpaceStorageCapacity(
+  workspaceId: number,
+  teamId: number | null,
+  addedBytes: number,
+  executor: DbExecutor = db,
+): Promise<void> {
+  const limits = await getStorageSettings();
+  if (limits.projectQuotaMb > 0) {
+    await lockWorkspaceStorage(executor, workspaceId);
+    const used = await documentSpaceStoredBytes(workspaceId, teamId, executor);
+    if (used + addedBytes > limits.projectQuotaMb * MB) {
+      throw new HttpError(
+        413,
+        `These Docs have used their ${limits.projectQuotaMb} MB storage quota. Delete files to free space.`,
+      );
+    }
+  }
+  await assertWorkspaceStorageCapacity(workspaceId, addedBytes, 0, executor);
+}
+
+// The workspace's own ceiling alone.
+async function assertWorkspaceStorageCapacity(
+  workspaceId: number,
+  addedBytes: number,
+  replacedBytes = 0,
+  executor: DbExecutor = db,
+): Promise<void> {
   const { maxStorageBytes } = await getLimits(workspaceId);
   if (maxStorageBytes > 0) {
+    // Inside a transaction the lock holds until it commits, so a concurrent upload to another
+    // project or an initiative of the workspace reads the total with this one counted.
+    await lockWorkspaceStorage(executor, workspaceId);
     const used = (await workspaceStoredBytes(workspaceId, executor)) - replacedBytes;
     if (used + addedBytes > maxStorageBytes) {
       throw new HttpError(
@@ -79,6 +147,52 @@ export async function assertAttachmentFileAllowed(
   if (!mimeAllowed(contentType, limits.attachmentMimeTypes)) {
     throw new HttpError(400, `Files of type "${contentType}" are not accepted on this instance`);
   }
+}
+
+// The file of a caller that cannot send a multipart upload. A URL is fetched server-side,
+// so it is SSRF-guarded (https only in prod, no private/local hosts, no redirects) and
+// size-capped like a direct upload.
+export async function readImportedFile(input: {
+  url?: string;
+  contentBase64?: string;
+  contentType?: string;
+}): Promise<{ bytes: Buffer; contentType: string }> {
+  const { url, contentBase64 } = input;
+  if ((url == null) === (contentBase64 == null)) {
+    throw new HttpError(400, 'Provide exactly one of url or contentBase64');
+  }
+
+  let bytes: Buffer;
+  let contentType: string;
+  if (url != null) {
+    const { maxAttachmentMb } = await getStorageSettings();
+    let res: Response;
+    try {
+      res = await pinnedFetch(url, { timeoutMs: 15000, maxBytes: maxAttachmentMb * MB });
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      if (err instanceof ResponseTooLargeError) {
+        throw new HttpError(413, `File exceeds the ${maxAttachmentMb} MB limit`);
+      }
+      throw new HttpError(400, 'Could not fetch the url');
+    }
+    if (res.status >= 300 && res.status < 400) {
+      throw new HttpError(400, 'The url redirects; provide the final url');
+    }
+    if (!res.ok) throw new HttpError(400, `Could not fetch the url (status ${res.status})`);
+    bytes = Buffer.from(await res.arrayBuffer());
+    contentType =
+      input.contentType ||
+      res.headers.get('content-type')?.split(';')[0]?.trim() ||
+      'application/octet-stream';
+  } else {
+    bytes = Buffer.from(contentBase64 as string, 'base64');
+    if (bytes.length === 0) throw new HttpError(400, 'contentBase64 is empty or not valid base64');
+    contentType = input.contentType || 'application/octet-stream';
+  }
+
+  if (bytes.length === 0) throw new HttpError(400, 'The file is empty');
+  return { bytes, contentType };
 }
 
 export async function storeAttachmentObject(
@@ -129,6 +243,10 @@ const MAX_VIEW_MB = 10;
 
 export const VIEWABLE_IMAGES = `PNG, JPEG, GIF and WebP images of up to ${MAX_IMAGE_MB} MB, at most ${MAX_IMAGES} images and ${MAX_VIEW_MB} MB per call`;
 
+export function isViewableImage(contentType: string, sizeBytes: number): boolean {
+  return VIEWABLE_IMAGE.test(contentType) && sizeBytes <= MAX_IMAGE_MB * MB;
+}
+
 // The images go into the assistant's context whole, so a call is bounded; an attachment
 // left out comes back as its DTO, whose url fetches it.
 export async function viewAttachments<
@@ -146,8 +264,7 @@ export async function viewAttachments<
   let bytes = 0;
   for (const row of rows) {
     const fits =
-      VIEWABLE_IMAGE.test(row.contentType) &&
-      row.sizeBytes <= MAX_IMAGE_MB * MB &&
+      isViewableImage(row.contentType, row.sizeBytes) &&
       images.length < MAX_IMAGES &&
       bytes + row.sizeBytes <= MAX_VIEW_MB * MB;
     if (!fits) {

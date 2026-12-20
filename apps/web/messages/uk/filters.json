@@ -4,6 +4,10 @@
   "valuePlaceholder": "значення",
   "noOptions": "Немає варіантів",
   "selected": "Вибрано: {count}",
+  "me": "Я",
+  "isAnyOf": "дорівнює одному з",
+  "menuPlaceholder": "Фільтр…",
+  "fieldPlaceholder": "{field}…",
   "operators": {
     "is": "дорівнює",
     "is_not": "не дорівнює",
@@ -13,6 +17,11 @@
     "is_not_set": "не задано",
     "contains": "містить",
     "not_contains": "не містить"
+  },
+  "match": {
+    "label": "Збіг",
+    "all": "Усі умови",
+    "any": "Будь-яка умова"
   },
   "boolean": {
     "true": "Так",
@@ -32,6 +41,8 @@
     "statusType": "Тип статусу",
     "assignee": "Виконавець",
     "delegate": "Делегат",
+    "creator": "Автор",
+    "source": "Джерело",
     "priority": "Пріоритет",
     "type": "Тип",
     "initiative": "Ініціатива",
@@ -40,11 +51,14 @@
     "dueDate": "Дедлайн",
     "startDate": "Дата початку",
     "created": "Створено",
-    "updated": "Оновлено"
+    "updated": "Оновлено",
+    "project": "Проєкт"
   },
   "unset": {
     "assignee": "Без виконавця",
     "delegate": "Без делегата",
+    "creator": "Без автора",
+    "source": "Без джерела",
     "type": "Без типу",
     "initiative": "Без ініціативи",
     "cycle": "Без циклу",

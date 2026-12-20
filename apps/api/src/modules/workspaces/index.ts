@@ -5,8 +5,16 @@ import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
 import { noContent } from '#shared/http';
 import { HttpError } from '#shared/lib';
-import { errors } from '#shared/responses';
+import { accessErrors, errors } from '#shared/responses';
 import { SCIM_BASE_URL } from '#modules/scim/resource';
+import { AvatarResponse, uploadAvatarBody } from '#modules/avatars/model';
+import { WorkspaceSlackSettingsBody, WorkspaceSlackSettingsResponse } from '#modules/slack/model';
+import { getWorkspaceSlackSettings, setWorkspaceSlackSettings } from '#modules/slack/service';
+import {
+  WorkspaceDiscordSettingsBody,
+  WorkspaceDiscordSettingsResponse,
+} from '#modules/discord/model';
+import { getWorkspaceDiscordSettings, setWorkspaceDiscordSettings } from '#modules/discord/service';
 import {
   MappableProjectListResponse,
   ScimGroupMappingsBody,
@@ -35,12 +43,14 @@ import {
 } from './model';
 import {
   addAdmin,
+  clearWorkspaceAvatar,
   deleteWorkspace,
   getWorkspace,
   listManagerCandidates,
   listManagers,
   listWorkspaces,
   removeAdmin,
+  replaceWorkspaceAvatar,
   updateWorkspace,
 } from './service';
 
@@ -68,7 +78,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
     {
       workspaceManager: true,
       params: workspaceParams,
-      response: { 200: WorkspaceResponse, ...errors(401, 404) },
+      response: { 200: WorkspaceResponse, ...accessErrors },
       detail: { summary: 'Get a workspace', description: 'A workspace you manage.' },
     },
   )
@@ -83,13 +93,47 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       workspaceManager: true,
       params: workspaceParams,
       body: updateWorkspaceBody,
-      response: { 200: WorkspaceResponse, ...errors(400, 401, 403, 404) },
+      response: { 200: WorkspaceResponse, ...errors(400, 401, 403, 404, 409) },
       detail: {
         summary: 'Update a workspace',
         description:
-          'Rename or recolour a workspace you manage. Who creates teams in it and how many of ' +
-          'its agents run at once are set by its owner only.',
+          'Rename or recolour a workspace you manage, or turn sharing on or off. Its slug, who ' +
+          'creates teams in it, who answers its requests to join, how many of its agents run at ' +
+          'once and which teams may share are set by its owner only.',
       },
+    },
+  )
+
+  .post(
+    '/workspaces/:workspaceId/avatar',
+    async ({ standing, body }) => ({
+      image: await replaceWorkspaceAvatar(standing.workspaceId, body.file),
+    }),
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      body: uploadAvatarBody,
+      response: { 200: AvatarResponse, ...errors(400, 401, 403, 404, 413, 502) },
+      detail: {
+        summary: "Upload a workspace's avatar",
+        description:
+          'Set the image a workspace you manage shows in place of its initial: a PNG, JPEG, ' +
+          'GIF, WebP or AVIF file.',
+      },
+    },
+  )
+
+  .delete(
+    '/workspaces/:workspaceId/avatar',
+    async ({ standing }) => {
+      await clearWorkspaceAvatar(standing.workspaceId);
+      return noContent();
+    },
+    {
+      workspaceManager: true,
+      params: workspaceParams,
+      response: { 204: t.Void(), ...accessErrors },
+      detail: { summary: "Remove a workspace's avatar" },
     },
   )
 
@@ -106,8 +150,74 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       detail: {
         summary: 'Delete a workspace',
         description:
-          'Delete a workspace you own, with its teams. One whose teams hold a project or an ' +
-          'AI agent is refused until those are gone.',
+          'Delete a workspace you own, with its teams and its Docs pages, private ones ' +
+          'included. One with an initiative, or whose teams hold a project or an AI agent, is ' +
+          'refused until those are gone.',
+      },
+    },
+  )
+
+  // The Slack app the workspace's notifications go through carries secrets, so only its
+  // owner reads or changes it.
+  .get(
+    '/workspaces/:workspaceId/slack-settings',
+    ({ standing }) => getWorkspaceSlackSettings(standing.workspaceId),
+    {
+      workspaceOwner: true,
+      params: workspaceParams,
+      response: { 200: WorkspaceSlackSettingsResponse, ...errors(401, 403, 404) },
+      detail: {
+        summary: 'Get Slack settings',
+        description:
+          "Whether the workspace's projects send Slack notifications, and through which app (secrets redacted).",
+      },
+    },
+  )
+
+  .put(
+    '/workspaces/:workspaceId/slack-settings',
+    ({ standing, body }) => setWorkspaceSlackSettings(standing.workspaceId, body),
+    {
+      workspaceOwner: true,
+      params: workspaceParams,
+      body: WorkspaceSlackSettingsBody,
+      response: { 200: WorkspaceSlackSettingsResponse, ...errors(400, 401, 403, 404) },
+      detail: {
+        summary: 'Update Slack settings',
+        description:
+          'Turn Slack notifications on or off for the workspace, and send them through the instance app or one of its own. A new bot token is verified with Slack before it is stored.',
+      },
+    },
+  )
+
+  // The Discord application carries secrets too, so only the owner reads or changes it.
+  .get(
+    '/workspaces/:workspaceId/discord-settings',
+    ({ standing }) => getWorkspaceDiscordSettings(standing.workspaceId),
+    {
+      workspaceOwner: true,
+      params: workspaceParams,
+      response: { 200: WorkspaceDiscordSettingsResponse, ...errors(401, 403, 404) },
+      detail: {
+        summary: 'Get Discord settings',
+        description:
+          "Whether the workspace's projects send Discord notifications, and through which application (secrets redacted).",
+      },
+    },
+  )
+
+  .put(
+    '/workspaces/:workspaceId/discord-settings',
+    ({ standing, body }) => setWorkspaceDiscordSettings(standing.workspaceId, body),
+    {
+      workspaceOwner: true,
+      params: workspaceParams,
+      body: WorkspaceDiscordSettingsBody,
+      response: { 200: WorkspaceDiscordSettingsResponse, ...errors(400, 401, 403, 404) },
+      detail: {
+        summary: 'Update Discord settings',
+        description:
+          'Turn Discord notifications on or off for the workspace, and send them through the instance application or one of its own. A new bot token is verified with Discord before it is stored.',
       },
     },
   )
@@ -115,7 +225,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
   .get('/workspaces/:workspaceId/managers', ({ standing }) => listManagers(standing.workspaceId), {
     workspaceManager: true,
     params: workspaceParams,
-    response: { 200: WorkspaceManagerListResponse, ...errors(401, 404) },
+    response: { 200: WorkspaceManagerListResponse, ...accessErrors },
     detail: { summary: 'List workspace managers', description: 'The owner, then the admins.' },
   })
 
@@ -126,7 +236,7 @@ export const workspaceRoutes = new Elysia({ name: 'workspaces', detail: { tags: 
       workspaceManager: true,
       params: workspaceParams,
       query: searchQuery,
-      response: { 200: WorkspaceCandidateListResponse, ...errors(401, 404) },
+      response: { 200: WorkspaceCandidateListResponse, ...accessErrors },
       detail: {
         summary: 'List workspace admin candidates',
         description:

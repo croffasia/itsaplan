@@ -66,6 +66,7 @@ Each API pod applies the database migrations in its `migrate` init container bef
 | PostgreSQL        | StatefulSet + Service + PVC | `postgresql.enabled` (default `true`) |
 | RustFS            | Deployment + Service + PVC  | `minio.enabled` (default `true`)      |
 | RustFS bucket init | Job (Helm hook)            | `minio.enabled`                       |
+| Custom tools runner pod | Deployment + Service + NetworkPolicy | `pro` and `customTools.enabled` |
 
 Ingress, TLS certificates, and a ServiceAccount are available but disabled by default.
 
@@ -144,6 +145,10 @@ externalDatabase:
   url: "postgres://user:password@db.example.com:5432/itsaplan"
 ```
 
+The migrations create the `pg_trgm` extension. On PostgreSQL 13 and later the owner of the
+database may create it. If the user in `externalDatabase.url` may not, a database admin runs
+`CREATE EXTENSION pg_trgm;` in that database before the migrations run.
+
 ## External S3
 
 Disable the built-in RustFS and point to an external S3-compatible store:
@@ -168,10 +173,93 @@ secrets:
 
 `S3_FORCE_PATH_STYLE` is `false` for AWS and Cloudflare R2, `true` for RustFS.
 
+### IAM role instead of access keys
+
+On AWS, the pods can reach the bucket through an IAM role instead of static keys. Leave `secrets.s3AccessKeyId` and
+`secrets.s3SecretAccessKey` empty: the S3 client then uses the AWS SDK default credential chain, which reads the web
+identity token EKS injects for an [IAM role for a service account](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html)
+(IRSA), and also ECS task roles and EC2 instance profiles.
+
+```yaml
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::123456789012:role/itsaplan-attachments"
+
+secrets:
+  s3AccessKeyId: ""
+  s3SecretAccessKey: ""
+```
+
+Set both keys or neither: with only one of them set, uploads fail with an error that says so.
+
+## Custom agent tools
+
+On the Team or Pro plan, the Pro images run agent tools written with
+[`@itsaplan/tools`](https://www.npmjs.com/package/@itsaplan/tools). The api pods run the
+integrations uploaded in god mode themselves:
+
+- While the api runs as root, as by default, the integrations run as the user `bun` and cannot
+  read the api's secrets. With `securityContext.runAsUser` set, they run as the api's user and
+  can read them.
+- They share the api pod's network, memory and processor, and its service account token. With an
+  [IAM role for the service account](#iam-role-instead-of-access-keys), they can read that role's
+  token too, and reach the bucket with it: run them in a pod of their own then.
+
+To run them in a runner pod of their own, add to your values:
+
+```yaml
+customTools:
+  enabled: true
+  volume:
+    persistentVolumeClaim:
+      claimName: itsaplan-tools
+
+secrets:
+  customToolsToken: "<openssl rand -hex 32>"
+```
+
+- `customTools.volume` is any pod volume source that holds the tools folder. The chart mounts it
+  read-only on `/tools`. A ConfigMap holds single-file integrations, one key each.
+- Without `customTools.volume`, the runner runs only the integrations uploaded in god mode.
+- The runner installs the packages of uploaded sources from the npm registry, so its pod needs
+  egress to it.
+- With `existingSecret`, put the token in that Secret as `CUSTOM_TOOLS_TOKEN`.
+- The runner pod gets only the token from the Secret.
+- Its NetworkPolicy admits only the api pods, and lets the runner reach only DNS and public
+  addresses, on clusters whose network plugin enforces NetworkPolicy. List the CIDRs of the
+  internal services the integrations call in `customTools.networkPolicy.allowedCidrs`, and their
+  hosts in `api.env.SSRF_ALLOWED_HOSTS`.
+
+The tools folder, the limits and the troubleshooting are in
+[Custom agent tools](https://itsaplan.dev/deploy/custom-tools).
+
 ## Secrets in production
 
-The chart creates a Kubernetes Secret with plaintext `stringData`. For production, store secrets externally (Sealed
-Secrets, External Secrets Operator, SOPS, etc.) and inject them via a values override or a secret store CSI driver.
+By default the chart creates a Kubernetes Secret from `secrets.*` as plaintext `stringData`, so the values end up in
+a values file or in the GitOps app spec. For production, create the Secret outside the chart (Sealed Secrets, External
+Secrets Operator, `kubectl create secret`, ...) and name it in `existingSecret`:
+
+```yaml
+existingSecret: itsaplan-secrets
+```
+
+The chart then renders no Secret of its own, every pod and init container reads the named one, and `secrets.*` and
+`externalDatabase.url` are ignored. The Secret holds these keys:
+
+| Key                          | When                                                                  |
+|------------------------------|-----------------------------------------------------------------------|
+| `DATABASE_URL`               | always, e.g. `postgres://itsaplan:<password>@<release>-itsaplan-postgresql:5432/itsaplan` with the built-in PostgreSQL |
+| `BETTER_AUTH_SECRET`         | always                                                                |
+| `APP_ENCRYPTION_KEY`         | always                                                                |
+| `POSTGRES_PASSWORD`          | with the built-in PostgreSQL; the same password as in `DATABASE_URL` |
+| `S3_ACCESS_KEY_ID`           | always, except with an [IAM role](#iam-role-instead-of-access-keys); with the built-in RustFS it is also its root user |
+| `S3_SECRET_ACCESS_KEY`       | always, except with an [IAM role](#iam-role-instead-of-access-keys); with the built-in RustFS it is also its root password |
+| `WEB_PUSH_VAPID_PRIVATE_KEY` | to turn on Web Push                                                   |
+
+The chart cannot see the contents of a Secret it does not render, so changing one does not restart the pods. Restart
+them after a rotation (`kubectl rollout restart deployment -l app.kubernetes.io/instance=<release>`), or use a tool
+such as Reloader.
 
 ## Upgrading
 
@@ -180,7 +268,8 @@ helm upgrade itsaplan charts/itsaplan -f values.yaml
 ```
 
 Config and secret changes trigger a rolling restart automatically (the deployments carry a checksum annotation on the
-ConfigMap and Secret).
+ConfigMap and Secret). With `existingSecret`, a change to that Secret does not; see
+[Secrets in production](#secrets-in-production).
 
 ## Disabling the Telegram bot
 

@@ -23,6 +23,7 @@ interface Hook {
 
 function fakeProvider(provider: FakeProvider) {
   const hooks = new Map<number, Hook>();
+  const control = { refuseCreate: false, refuseToken: false };
   let nextId = 1;
   const prefix = API_PREFIX[provider];
   const hooksPath = provider === 'gitlab' ? '/projects/1/hooks' : '/repos/acme/site/hooks';
@@ -39,8 +40,10 @@ function fakeProvider(provider: FakeProvider) {
   const server = Bun.serve({
     port: 0,
     async fetch(req) {
+      if (control.refuseToken)
+        return Response.json({ message: 'Bad credentials' }, { status: 401 });
       const path = new URL(req.url).pathname.slice(prefix.length);
-      if (path === '/user') return Response.json({ login: 'octo', username: 'octo' });
+      if (path === '/user') return Response.json({ id: 1, login: 'octo', username: 'octo' });
       if (path === '/repositories/1' || path === '/projects/1') {
         return Response.json({
           id: 1,
@@ -55,6 +58,20 @@ function fakeProvider(provider: FakeProvider) {
         return Response.json([...hooks.values()].map(show));
       }
       if (path === hooksPath && req.method === 'POST') {
+        if (control.refuseCreate)
+          return Response.json(
+            {
+              message: 'Validation Failed',
+              errors: [
+                {
+                  resource: 'Hook',
+                  code: 'custom',
+                  message: 'Hook already exists on this repository',
+                },
+              ],
+            },
+            { status: 422 },
+          );
         const hook = { id: nextId++, ...read((await req.json()) as Record<string, unknown>) };
         hooks.set(hook.id, hook);
         return Response.json(show(hook), { status: 201 });
@@ -66,10 +83,19 @@ function fakeProvider(provider: FakeProvider) {
         Object.assign(hook, read((await req.json()) as Record<string, unknown>));
         return Response.json(show(hook));
       }
+      if (match && req.method === 'DELETE' && hook) {
+        hooks.delete(hook.id);
+        return new Response(null, { status: 204 });
+      }
       return Response.json({ message: 'Not Found' }, { status: 404 });
     },
   });
-  return { baseUrl: `http://127.0.0.1:${server.port}`, hooks, stop: () => server.stop(true) };
+  return {
+    baseUrl: `http://127.0.0.1:${server.port}`,
+    hooks,
+    control,
+    stop: () => server.stop(true),
+  };
 }
 
 async function setup(provider: FakeProvider, fake: ReturnType<typeof fakeProvider>) {
@@ -83,7 +109,12 @@ async function setup(provider: FakeProvider, fake: ReturnType<typeof fakeProvide
     .settings.git.connections({ connectionId: connection.id })
     .repositories.post({ externalIds: ['1'] });
   expect(connected.status).toBe(200);
-  return { asOwner, teamId };
+  return {
+    asOwner,
+    teamId,
+    connectionId: connection.id,
+    repositoryId: connected.data!.repositories[0]!.id,
+  };
 }
 
 async function saveToken(asOwner: Api, teamId: number, provider: FakeProvider, baseUrl: string) {
@@ -189,5 +220,66 @@ describe('Managed repository webhooks', () => {
     expect(connections.data![0]!.repositories).toMatchObject([
       { fullName: 'acme/site', status: 'connected', lastError: null },
     ]);
+  });
+
+  it('removes the hook when the team connection is disconnected', async () => {
+    fake = fakeProvider('github');
+    const { asOwner, teamId, connectionId } = await setup('github', fake);
+
+    const res = await asOwner.teams({ teamId }).settings.git.connections({ connectionId }).delete();
+
+    expect(res.status).toBe(204);
+    expect(fake.hooks.size).toBe(0);
+  });
+
+  it('disconnects the team connection when the host does not answer', async () => {
+    fake = fakeProvider('github');
+    const { asOwner, teamId, connectionId } = await setup('github', fake);
+    fake.stop();
+
+    const res = await asOwner.teams({ teamId }).settings.git.connections({ connectionId }).delete();
+
+    expect(res.status).toBe(204);
+    const connections = await asOwner.teams({ teamId }).settings.git.connections.get();
+    expect(connections.data).toEqual([]);
+  });
+
+  it('disconnects a repository when the host refuses the token', async () => {
+    fake = fakeProvider('github');
+    const { asOwner, connectionId, repositoryId } = await setup('github', fake);
+    fake.control.refuseToken = true;
+
+    const res = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections({ connectionId })
+      .repositories({ repositoryId })
+      .delete();
+
+    expect(res.status).toBe(204);
+    expect(fake.hooks.size).toBe(1);
+    const connections = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections.get();
+    expect(connections.data![0]!.repositories).toEqual([]);
+  });
+
+  it("shows the provider's reason when it refuses the webhook", async () => {
+    fake = fakeProvider('github');
+    fake.control.refuseCreate = true;
+    const owner = await signUpTestUser({ name: 'Owner' });
+    const asOwner = authedApi(owner.cookie);
+    const created = await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
+    const connection = await saveToken(asOwner, created.data!.teamId, 'github', fake.baseUrl);
+
+    const res = await asOwner
+      .projects({ projectKey: 'MKT' })
+      .settings.git.connections({ connectionId: connection.id })
+      .repositories.post({ externalIds: ['1'] });
+
+    expect(res.status).toBe(400);
+    expect(res.error!.value).toMatchObject({
+      error:
+        'GitHub rejected the request: Validation Failed: Hook already exists on this repository',
+    });
   });
 });

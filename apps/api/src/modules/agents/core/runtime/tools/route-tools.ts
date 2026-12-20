@@ -1,3 +1,4 @@
+import type { AnySpan } from '@mastra/core/observability';
 import { createTool } from '@mastra/core/tools';
 import type { z } from 'zod';
 import type { ProjectRow } from '#modules/projects/service';
@@ -13,23 +14,18 @@ import type { Permission } from '#shared/guards';
 import { dispatchTool } from '#mcp/dispatch';
 import { getMcpApp } from '#mcp/app-ref';
 import { compactProjectActivity } from './activity-result';
-import {
-  AGENT_ACTIONS,
-  ALWAYS_ON_ACTIONS,
-  ALWAYS_ON_KEYS,
-  normalizeToolKeys,
-  toolMeta,
-  type ToolMeta,
-} from './catalog';
+import { allActions, alwaysOnKeys, normalizeToolKeys, toolMeta, type ToolMeta } from './catalog';
 import { collapseNumericSchema } from './numeric-schema';
+import { actFor, type AgentWork } from '../../run-initiator';
 
-// The tools an internal agent uses to work in its project, built from the routes
+// The tools an internal agent uses to work in its projects, built from the routes
 // tagged with mcpTool() — the same table the MCP endpoint serves. A tool call is
 // dispatched as an in-process request against the real route with the agent's API
 // key, so the route's schema, permission guard, and error model apply unchanged.
 // Nothing about an endpoint is restated here: this file only picks which routes an
-// agent gets and binds them to its project: projectKey is filled in, and the guards
-// refuse an object addressed by id that belongs to another project.
+// agent gets and binds them to the run's projects. With one project projectKey is filled
+// in; with several the model names one, and the guards refuse any project, and any
+// object addressed by id, outside them.
 //
 // An agent's rights are therefore the intersection of two things: the actions it was
 // granted (catalog.ts, stored in ai_agent.tools) and what its team role permits.
@@ -67,9 +63,9 @@ function parseBody(text: string): unknown {
 }
 
 // The images of an image tool reach the model as image parts, not as base64 text, the
-// way the MCP endpoint hands them to a client (imageContent in mcp/server.ts). A failed
+// way the MCP endpoint hands them to a client (imageContent in mcp/result.ts). A failed
 // call carries no images and goes to the model unchanged.
-function imageModelOutput(output: unknown) {
+export function imageModelOutput(output: unknown) {
   const { images, others } = output as Partial<ViewedAttachments>;
   if (!Array.isArray(images)) return undefined;
   const named = images.map(({ id, filename, contentType }) => ({ id, filename, contentType }));
@@ -91,54 +87,72 @@ function imageModelOutput(output: unknown) {
 // behind it, or one whose route asks only for project membership, has none.
 export function actionCatalog(): (ToolMeta & { permission?: Permission })[] {
   const byName = new Map(routeTools(getMcpApp()).map((route) => [route.name, route]));
-  return [...AGENT_ACTIONS, ...ALWAYS_ON_ACTIONS].map((action) => ({
+  return allActions().map((action) => ({
     ...action,
     permission: byName.get(action.key)?.permission,
   }));
 }
 
+// The tools a chat on the home page adds: the projects it works in, and the reads across them.
+export const ACROSS_PROJECT_TOOLS = [
+  'list_projects',
+  'list_issues_all_projects',
+  'search_issues_all_projects',
+  'list_cycles_all_projects',
+];
+
 // Builds the route-backed tools for one agent, keyed by tool id. The read-only
 // always-on actions are always included; a mutating action only when its key is in
-// enabledActions (the agent's granted actions, from ai_agent.tools).
+// enabledActions (the agent's granted actions, from ai_agent.tools), with what it needs.
+// A locked action gives nothing.
+// `work` is the run or chat the tools serve, passed on to the runs their calls start.
 export function buildRouteTools(
-  project: ProjectRow,
+  projects: ProjectRow[],
   apiKey: string,
-  enabledActions: string[] = [],
+  enabledActions: string[],
+  work: AgentWork,
 ): Record<string, ReturnType<typeof createTool>> {
-  const granted = new Set([...ALWAYS_ON_KEYS, ...normalizeToolKeys(enabledActions)]);
-  // An update replaces the board's canvas as a whole, so without the read the agent
-  // would send a canvas built from nothing and delete every card already on the board.
-  if (granted.has('update_note_board')) granted.add('get_note_board');
-  return buildNamedRouteTools(project, apiKey, granted);
+  const granted = new Set(alwaysOnKeys());
+  for (const key of normalizeToolKeys(enabledActions)) {
+    const action = toolMeta(key);
+    if (!action || action.locked) continue;
+    granted.add(key);
+    for (const need of action.needs ?? []) granted.add(need);
+  }
+  return buildNamedRouteTools(projects, apiKey, granted, work);
 }
 
 // The tools of the routes with these names, whatever the catalog grants.
 export function buildNamedRouteTools(
-  project: ProjectRow,
+  projects: ProjectRow[],
   apiKey: string,
   names: Iterable<string>,
+  work: AgentWork,
 ): Record<string, ReturnType<typeof createTool>> {
   const wanted = new Set(names);
   const tools: Record<string, ReturnType<typeof createTool>> = {};
   for (const route of routeTools(getMcpApp())) {
     if (!wanted.has(route.name)) continue;
-    tools[route.name] = buildOne(route, project, apiKey);
+    tools[route.name] = buildOne(route, projects, apiKey, work);
   }
   return tools;
 }
 
 function buildOne(
   route: McpRouteTool,
-  project: ProjectRow,
+  projects: ProjectRow[],
   apiKey: string,
+  work: AgentWork,
 ): ReturnType<typeof createTool> {
   const overrides = toolMeta(route.name)?.overrides;
-  const bindsProject = route.pathParams.includes('projectKey');
-  // Arguments the model never gets to set: projectKey, which the runtime fills in
-  // from the agent's own project so a call cannot name another one, plus whatever
-  // the catalog hides.
+  const filledProject =
+    projects.length === 1 && route.pathParams.includes('projectKey') ? projects[0] : null;
+  const bound = projects.map((p) => p.id);
+  // Arguments the model never gets to set: projectKey when the run has one project, which
+  // the runtime fills in so a call cannot name another one, plus whatever the catalog
+  // hides.
   const hidden = [...(overrides?.hide ?? [])];
-  if (bindsProject) hidden.push('projectKey');
+  if (filledProject) hidden.push('projectKey');
   const schema = withoutFields(route.inputSchema, hidden);
 
   return createTool({
@@ -146,17 +160,20 @@ function buildOne(
     description: overrides?.description ?? route.description,
     inputSchema: jsonSchemaInput(schema),
     toModelOutput: route.images ? imageModelOutput : undefined,
-    execute: async (input) => {
+    execute: async (input, context) => {
       const args: Record<string, unknown> = { ...input };
       for (const name of hidden) delete args[name];
-      if (bindsProject) args.projectKey = project.ref;
-      const { text, isError } = await dispatchTool(
-        getMcpApp(),
-        route,
-        args,
-        { kind: 'api-key', apiKey },
-        { viaMcpEndpoint: false, projectId: project.id },
+      if (filledProject) args.projectKey = filledProject.ref;
+      const { text, isError, workedProjectIds } = await actFor(work, () =>
+        dispatchTool(
+          getMcpApp(),
+          route,
+          args,
+          { kind: 'api-key', apiKey },
+          { viaMcpEndpoint: false, projectIds: bound },
+        ),
       );
+      if (projects.length > 1) noteWorked(context?.tracingContext?.currentSpan, workedProjectIds);
       const body = parseBody(text);
       // A route failure is returned to the model as a result rather than thrown, so
       // it can correct the call instead of the run aborting. Custom tools do the same.
@@ -167,4 +184,16 @@ function buildOne(
       return body;
     },
   });
+}
+
+// A chat across several projects names on its trace, as `projectIds`, the projects its tool
+// calls worked in, which its cost is split between (see analytics.ts). The trace's root span
+// is open until the answer ends and holds what the earlier calls noted.
+function noteWorked(span: AnySpan | undefined, projectIds: number[]): void {
+  let root = span;
+  while (root?.parent) root = root.parent;
+  if (!root || projectIds.length === 0) return;
+  const noted: unknown = root.metadata?.projectIds;
+  const before = Array.isArray(noted) ? (noted as number[]) : [];
+  root.update({ metadata: { projectIds: [...new Set([...before, ...projectIds])] } });
 }

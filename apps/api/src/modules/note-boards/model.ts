@@ -1,4 +1,6 @@
 import { t } from 'elysia';
+import { pageQueryFields, pageResponse } from '#shared/pagination';
+import { projectIdsQuery } from '#modules/projects/model';
 
 const visibility = t.Union([t.Literal('public'), t.Literal('private'), t.Literal('restricted')]);
 
@@ -19,10 +21,68 @@ export const NoteBoardResponse = t.Object({
   updatedAt: t.String(),
 });
 
-// What the board switcher lists (NoteBoardSummary from the service).
+// What a project's MCP list returns (NoteBoardSummary from the service).
 export const NoteBoardSummaryListResponse = t.Array(
   t.Omit(NoteBoardResponse, ['canvas', 'memberIds']),
 );
+
+const NoteBoardPerson = t.Object({
+  id: t.String(),
+  name: t.String(),
+  image: t.Nullable(t.String()),
+});
+
+// A row of a Notes list: what its table shows, and what the caller may do with the board.
+export const NoteBoardListPageResponse = pageResponse(
+  t.Object({
+    id: t.Number(),
+    projectId: t.Number(),
+    name: t.String(),
+    visibility,
+    creator: t.Nullable(NoteBoardPerson),
+    updatedAt: t.String(),
+    canEdit: t.Boolean(),
+    canDelete: t.Boolean(),
+  }),
+);
+
+const VISIBILITIES = 'public|private|restricted';
+
+export const noteBoardListQuery = t.Object({
+  ...projectIdsQuery.properties,
+  search: t.Optional(t.String({ description: 'Matches the name.' })),
+  visibility: t.Optional(
+    t.String({
+      pattern: `^(${VISIBILITIES})(,(${VISIBILITIES}))*$`,
+      description: 'Comma-separated: public, private, restricted. Omit for all.',
+    }),
+  ),
+  createdBy: t.Optional(
+    t.String({ description: 'Comma-separated ids of the people who created the boards.' }),
+  ),
+  sort: t.Optional(
+    t.Union(
+      [
+        t.Literal('name'),
+        t.Literal('team'),
+        t.Literal('project'),
+        t.Literal('createdBy'),
+        t.Literal('updated'),
+      ],
+      { description: 'Default updated.' },
+    ),
+  ),
+  dir: t.Optional(
+    t.Union([t.Literal('asc'), t.Literal('desc')], {
+      description: 'Default desc for updated, asc for the others.',
+    }),
+  ),
+  ...pageQueryFields,
+});
+
+export const NoteBoardCreatorOptionsResponse = t.Array(NoteBoardPerson);
+
+export const NoteBoardProjectOptionsResponse = t.Array(t.Number());
 
 export const NoteBoardAccessCandidateListResponse = t.Array(
   t.Object({

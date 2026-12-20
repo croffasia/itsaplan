@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Gruplama yok",
     "status": "Durum",
+    "statusType": "Durum türü",
     "assignee": "Sorumlu",
     "delegate": "Temsilci",
+    "source": "Kaynak",
     "priority": "Öncelik",
     "type": "Tür",
     "initiative": "Girişim",
-    "cycle": "Döngü"
+    "cycle": "Döngü",
+    "project": "Proje"
   },
   "properties": {
+    "source": "Kaynak",
     "id": "Kimlik",
     "status": "Durum",
     "priority": "Öncelik",
@@ -41,11 +45,13 @@
     "labels": "Etiketler",
     "estimatePoints": "Hikâye puanı",
     "estimateTime": "Süre tahmini",
+    "loggedTime": "Kaydedilen süre",
     "startDate": "Başlangıç tarihi",
     "dueDate": "Bitiş tarihi",
     "created": "Oluşturulma",
     "updated": "Güncellenme",
-    "statusAge": "Durumda geçen süre"
+    "statusAge": "Durumda geçen süre",
+    "project": "Proje"
   },
   "stateTypes": {
     "backlog": "İş Havuzu (Backlog)",
@@ -59,7 +65,18 @@
     "month": "Ay",
     "quarter": "Çeyrek"
   },
+  "calendarModes": {
+    "month": "Ay",
+    "byDay": "Güne göre",
+    "byWeek": "Haftaya göre"
+  },
+  "subtaskFilters": {
+    "all": "Tümü",
+    "open": "Yalnızca açık",
+    "parentStatus": "Ana İş ile aynı durum"
+  },
   "weekStart": {
+    "6": "Cumartesi",
     "0": "Pazar",
     "1": "Pazartesi"
   },
@@ -83,8 +100,13 @@
     "nestedInCard": "Üst kartın içinde",
     "nestedInRow": "Üst satırın içinde",
     "subtasksCollapsed": "Daraltılmış başlat",
+    "subtaskFilter": "Göster",
     "groupsCollapsed": "Grupları daraltılmış başlat",
     "placeBy": "Konumlandırma kriteri",
+    "mode": "Görünüm",
+    "daysShown": "Ekrandaki gün sayısı",
+    "weeksShown": "Ekrandaki hafta sayısı",
+    "splitByDay": "Günlere böl",
     "weekStartsOn": "Haftanın başlangıç günü",
     "scale": "Ölçek",
     "dragToReorder": "Sıralamak için sürükleyin",
@@ -97,7 +119,9 @@
     "show": "Göster",
     "subtasks": "Alt işler",
     "cardProperties": "Kart özellikleri",
-    "columns": "Sütunlar"
+    "columns": "Sütunlar",
+    "dates": "Tarihler",
+    "properties": "Özellikler"
   },
   "layoutCommand": "{layout} düzeni"
 }

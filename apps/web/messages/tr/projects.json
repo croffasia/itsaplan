@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "{name} silinsin mi?",
     "confirm": "Kalıcı olarak sil",
-    "description": "Bu işlem <strong>{name}</strong> projesini ve içindeki her şeyi (işler, yorumlar, ekler ve ayarlar) kalıcı olarak siler. Bu işlem geri alınamaz.",
+    "description": "<strong>{name}</strong> projesi tüm içeriğiyle birlikte silinir. Bu işlem geri alınamaz.",
     "typeToConfirm": "Onaylamak için <code>{key}</code> yazın."
   },
   "leaveDialog": {

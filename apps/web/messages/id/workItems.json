@@ -1,5 +1,6 @@
 {
   "newIssue": "Issue baru",
+  "addWorkItem": "Tambah item kerja",
   "pin": "Sematkan",
   "unpin": "Lepas sematan",
   "collapse": "Ciutkan",
@@ -20,6 +21,7 @@
   "subtasksDone": "{done} dari {total} subtugas selesai",
   "wip": {
     "reached": "{column} telah mencapai batas {limit} issue.",
+    "reachedIn": "{column} di {project} telah mencapai batas {limit} issue.",
     "tooltip": "Batas pekerjaan yang sedang berlangsung: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} dari {total} / {max}",
@@ -36,14 +38,22 @@
     "labels": "Label",
     "estimatePoints": "Story points",
     "estimateTime": "Waktu",
+    "loggedTime": "Dicatat",
     "startDate": "Mulai",
     "dueDate": "Tenggat",
     "created": "Dibuat",
-    "updated": "Diperbarui"
+    "updated": "Diperbarui",
+    "project": "Proyek"
   },
   "calendar": {
     "previousMonth": "Bulan sebelumnya",
     "nextMonth": "Bulan berikutnya",
+    "previousWeek": "Minggu sebelumnya",
+    "nextWeek": "Minggu berikutnya",
+    "previousDays": "{count, plural, other {# hari sebelumnya}}",
+    "nextDays": "{count, plural, other {# hari berikutnya}}",
+    "weekNumber": "Minggu {number}",
+    "range": "{from} – {to}",
     "today": "Hari ini",
     "moreIssues": "+{count} lagi",
     "issueCount": "{count, plural, one {# issue} other {# issue}}",
@@ -97,14 +107,14 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, one {Arsipkan issue} other {Arsipkan issue}}",
+      "title": "{count, plural, other {Arsipkan # issue?}}",
       "confirm": "{count, plural, one {Arsipkan # issue} other {Arsipkan # issue}}",
-      "description": "{count, plural, one {Arsipkan # issue yang dipilih? Issue ini akan meninggalkan papan dan dapat dipulihkan nanti.} other {Arsipkan # issue yang dipilih? Semua issue ini akan meninggalkan papan dan dapat dipulihkan nanti.}}"
+      "description": "{count, plural, one {Issue ini akan meninggalkan papan dan dapat dipulihkan nanti.} other {Semua issue ini akan meninggalkan papan dan dapat dipulihkan nanti.}}"
     },
     "delete": {
-      "title": "{count, plural, one {Hapus issue} other {Hapus issue}}",
+      "title": "{count, plural, other {Hapus # issue?}}",
       "confirm": "{count, plural, one {Hapus # issue} other {Hapus # issue}}",
-      "description": "{count, plural, one {Hapus # issue yang dipilih?} other {Hapus # issue yang dipilih?}} Tindakan ini juga akan menghapus komentar, aktivitas, dan lampiran. Tindakan ini tidak dapat dibatalkan."
+      "description": "Komentar, aktivitas, dan lampirannya juga akan dihapus. Tindakan ini tidak dapat dibatalkan."
     }
   },
   "share": {
@@ -119,6 +129,34 @@
     "noType": "Tanpa tipe",
     "noInitiative": "Tanpa inisiatif",
     "noCycle": "Tanpa cycle",
+    "noSource": "Tanpa sumber",
     "noMember": "Tanpa nilai"
+  },
+  "boardDrop": {
+    "otherProject": "Item ini ada di {project} dan tidak bisa dipindah ke {name}.",
+    "noColumn": "{project} tidak punya kolom “{name}”.",
+    "noType": "{project} tidak punya tipe “{name}”.",
+    "noCycle": "Siklus “{name}” tidak ada di {project}.",
+    "noMember": "{name} bukan anggota {project}.",
+    "moved": "Dipindahkan sebagai {identifier}"
+  },
+  "boards": {
+    "title": "Papan",
+    "newBoard": "Papan baru",
+    "emptyTitle": "Belum ada papan",
+    "emptyDescription": "Papan menampilkan item pekerjaan dari beberapa tim dan proyek di satu tempat.",
+    "options": "Opsi papan",
+    "addFavorite": "Tambah ke favorit",
+    "removeFavorite": "Hapus dari favorit",
+    "edit": "Ubah filter dan tampilan",
+    "settings": "Pengaturan papan",
+    "delete": "Hapus papan",
+    "deleteTitle": "Hapus papan?",
+    "deleteText": "“{name}” dihapus untuk semua yang melihatnya. Item tetap ada di proyeknya.",
+    "deleted": "Papan dihapus",
+    "saved": "Papan disimpan",
+    "created": "Papan dibuat",
+    "namePlaceholder": "Rilis seluler",
+    "create": "Buat papan"
   }
 }

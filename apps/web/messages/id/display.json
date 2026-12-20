@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Tanpa pengelompokan",
     "status": "Status",
+    "statusType": "Tipe status",
     "assignee": "Penerima tugas",
     "delegate": "Delegasi",
+    "source": "Sumber",
     "priority": "Prioritas",
     "type": "Tipe",
     "initiative": "Inisiatif",
-    "cycle": "Cycle"
+    "cycle": "Cycle",
+    "project": "Proyek"
   },
   "properties": {
+    "source": "Sumber",
     "id": "ID",
     "status": "Status",
     "priority": "Prioritas",
@@ -41,11 +45,13 @@
     "labels": "Label",
     "estimatePoints": "Story points",
     "estimateTime": "Estimasi waktu",
+    "loggedTime": "Waktu dicatat",
     "startDate": "Tanggal mulai",
     "dueDate": "Tenggat waktu",
     "created": "Dibuat",
     "updated": "Diperbarui",
-    "statusAge": "Waktu dalam status"
+    "statusAge": "Waktu dalam status",
+    "project": "Proyek"
   },
   "stateTypes": {
     "backlog": "Backlog",
@@ -59,7 +65,18 @@
     "month": "Bulan",
     "quarter": "Kuartal"
   },
+  "calendarModes": {
+    "month": "Bulan",
+    "byDay": "Per hari",
+    "byWeek": "Per minggu"
+  },
+  "subtaskFilters": {
+    "all": "Semua",
+    "open": "Hanya yang terbuka",
+    "parentStatus": "Status sama dengan induk"
+  },
   "weekStart": {
+    "6": "Sabtu",
     "0": "Minggu",
     "1": "Senin"
   },
@@ -83,8 +100,13 @@
     "nestedInCard": "Di dalam kartu induk",
     "nestedInRow": "Di dalam baris induk",
     "subtasksCollapsed": "Mulai diciutkan",
+    "subtaskFilter": "Tampilkan",
     "groupsCollapsed": "Grup mulai diciutkan",
     "placeBy": "Tempatkan berdasarkan",
+    "mode": "Mode",
+    "daysShown": "Hari di layar",
+    "weeksShown": "Minggu di layar",
+    "splitByDay": "Pisahkan per hari",
     "weekStartsOn": "Minggu dimulai pada",
     "scale": "Skala",
     "dragToReorder": "Seret untuk mengurutkan",
@@ -97,7 +119,9 @@
     "show": "Tampilkan",
     "subtasks": "Subtugas",
     "cardProperties": "Properti kartu",
-    "columns": "Kolom"
+    "columns": "Kolom",
+    "dates": "Tanggal",
+    "properties": "Properti"
   },
   "layoutCommand": "Tata letak {layout}"
 }

@@ -18,6 +18,10 @@ export interface EstimateSettings {
   logging: boolean;
 }
 
+export interface ChecklistSettings {
+  requireClosedChecklists: boolean;
+}
+
 // Per-project subtask automations, both off by default. completeParent closes a
 // parent once all its subtasks are closed; closeSubtasks closes the remaining
 // subtasks of a closed parent. Only closing is synchronized — an issue moving
@@ -123,6 +127,12 @@ export const updateEstimates = (projectKey: string, input: EstimateSettings) =>
     body: JSON.stringify(input),
   });
 
+export const updateChecklistSettings = (projectKey: string, input: ChecklistSettings) =>
+  request<ChecklistSettings>(`/projects/${projectKey}/settings/checklists`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+
 // The upload limits. The read is open to any signed-in user (the upload UI shows
 // the limit); the write is god mode.
 export const getStorageSettings = () => request<StorageSettings>('/settings/storage');
@@ -134,6 +144,12 @@ export const getHotkeySettings = () => request<HotkeyOverrides>('/settings/hotke
 // Whether a team's invite dialog may look up accounts by name or address. The read is
 // open to any signed-in user; the write is god mode.
 export const getInviteSearch = () => request<{ enabled: boolean }>('/settings/invite-search');
+
+// Whether the caller may read the API docs. God mode picks who may.
+export const getApiDocsVisibility = () => request<{ visible: boolean }>('/settings/api-docs');
+
+// The OpenAPI document of the api, served to whoever may read the API docs.
+export const getApiSpec = () => request<Record<string, unknown>>('/docs/json');
 
 // The instance's own sign-in policy, readable without a session: the sign-up
 // screen needs it before an account exists.

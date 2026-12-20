@@ -5,29 +5,26 @@ import { paginate } from '#shared/pagination';
 import { HttpError } from '#shared/lib';
 import { authContext } from '#shared/auth-context';
 import { guards } from '#shared/guards';
-import { getProjectAccess, getTeamAccess, requireUser } from '#shared/access';
-import { isMcpRequest } from '#shared/mcp-request';
+import { requireUser } from '#shared/access';
+import { boundProjectIds, isMcpRequest } from '#shared/mcp-request';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
-import { listAssigneeCandidates } from '#modules/members/service';
-import { listColumns } from '#modules/columns/service';
-import { listIssueTypes } from '#modules/issue-types/service';
-import { listLabels, listLabelGroups } from '#modules/labels/service';
-import { listCustomFields } from '#modules/custom-fields/service';
-import { listIssueTemplates } from '#modules/issue-templates/service';
 import {
   AutoArchiveResponse,
+  ChecklistSettingsResponse,
   EstimatesResponse,
-  PROJECT_DESCRIPTION_LIMIT,
   ProjectBoardResponse,
   ProjectListResponse,
   ProjectResponse,
   ProjectSearchPageResponse,
   ProjectSettingsResponse,
+  ProjectWorkItemsResponse,
   SubtaskAutomationResponse,
   copyProjectBody,
   listProjectsQuery,
+  projectWorkItemsQuery,
   searchProjectsQuery,
   updateAutoArchiveBody,
+  updateChecklistSettingsBody,
   updateEstimatesBody,
   updateProjectBody,
   updateProjectSettingsBody,
@@ -45,8 +42,11 @@ import {
   getSubtaskAutomationSettings,
   setSubtaskAutomationSettings,
   setEstimateSettings,
+  setChecklistSettings,
 } from './service';
 import { copyProject } from './copy';
+import { projectScaffolds } from './scaffold';
+import { boardProjects, openedProjects, projectWorkItems } from './work-items';
 import { projectPreferences } from './preferences';
 
 export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Projects'] } })
@@ -62,6 +62,8 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
         q: query.q,
         sort: query.sort,
         teamId: query.teamId,
+        // An agent's run lists the projects it works in, not every one the agent reaches.
+        ids: boundProjectIds(request.headers) ?? undefined,
       }),
     {
       query: listProjectsQuery,
@@ -69,9 +71,8 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       detail: {
         summary: 'List projects',
         description:
-          'List the projects you are a member of, with their latest work-item activity timestamp. ' +
-          'Search key, name, and description with q; filter by teamId; sort by key, name, created, ' +
-          'or activity. Pass permissions=true to include your permission matrix on each.',
+          'List the projects you are a member of, with ' +
+          'the time of the last issue activity in each.',
         ...mcpTool('list_projects'),
       },
     },
@@ -121,75 +122,61 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       detail: {
         summary: 'Copy a project',
         description:
-          "Copy a project's configuration into a new project you own in the same team, without " +
-          'its issues. Only an owner or a manager of that team may copy it. ' +
-          'By default the structure (states, issue types, labels, custom fields, issue ' +
-          'templates, views, dashboards, documents, actions) is copied. Pass `include` to choose sections; the API ' +
-          'force-enables dependencies (e.g. a view pulls in the states it references).',
+          "Copy a project's configuration, without its issues, into a new project in the same " +
+          'team. You become its owner. Only a team owner or manager can copy. By default copies ' +
+          'states, issue types, labels, custom fields, issue templates, views, dashboards, ' +
+          'documents and actions. `include` selects sections. The sections they depend on are ' +
+          'always copied, for example the states a view uses.',
         ...mcpTool('copy_project'),
       },
     },
   )
 
-  // Full project view: columns, issue types, labels, issues, and the caller's own
-  // effective access (role + resolved permission matrix) — everything the work
-  // items UI needs in one call. Assignee options come from the project's members
-  // and AI agents, fetched separately. The web app gates its UI off `viewer`; the
-  // API still enforces the same matrix on every request.
+  // The work items of several projects in one call: each project's setup, its board issues and
+  // the cycles it plans into. `ids` are a board's projects, `refs` projects opened by their
+  // address; work-items.ts says what each leaves out or refuses. Web-only.
+  .get(
+    '/projects/work-items',
+    async ({ user, query }) => {
+      const userId = requireUser(user).id;
+      if ((query.ids == null) === (query.refs == null)) {
+        throw new HttpError(400, 'Give either ids or refs');
+      }
+      const held =
+        query.refs != null
+          ? await openedProjects(query.refs.split(','), user)
+          : await boardProjects(query.ids!.split(',').map(Number), userId, query.section);
+      return held.length === 0 ? [] : projectWorkItems(held, userId);
+    },
+    {
+      query: projectWorkItemsQuery,
+      response: { 200: ProjectWorkItemsResponse, ...commonErrors },
+      detail: { summary: 'Get the work items of several projects' },
+    },
+  )
+
+  // The project's setup (columns, issue types, labels, assignees, custom fields,
+  // templates) and the caller's own effective access (role + resolved permission
+  // matrix). The issues come from the board route. The web app gates its UI off
+  // `viewer`; the API still enforces the same matrix on every request.
   //
   // Open to any project member: the payload is the project's own naming (columns,
   // types, labels, fields) plus the caller's own access, not the work items
   // themselves. A role without work item access still needs it to open any page.
   .get(
     '/projects/:projectKey',
-    async ({ project, user }) => {
-      const userId = requireUser(user).id;
-      const [
-        columns,
-        issueTypes,
-        labels,
-        labelGroups,
-        assignees,
-        customFields,
-        issueTemplates,
-        viewer,
-        teamAccess,
-      ] = await Promise.all([
-        listColumns(project.id),
-        listIssueTypes(project.id),
-        listLabels(project.id),
-        listLabelGroups(project.id),
-        listAssigneeCandidates(project.id),
-        listCustomFields(project.id, { allTypes: true }),
-        listIssueTemplates(project.id),
-        getProjectAccess(project.id, userId),
-        getTeamAccess(project.teamId, userId),
-      ]);
-      // The permission guard already asserted access, so it always exists here; guard
-      // against a race (access revoked mid-request).
-      if (!viewer) throw new HttpError(403, 'You do not have access to this project');
-      return {
-        project,
-        columns,
-        issueTypes,
-        labels,
-        labelGroups,
-        assignees,
-        customFields,
-        issueTemplates,
-        viewer: { role: viewer.role, teamRole: teamAccess?.role ?? null, via: viewer.via },
-        permissions: viewer.permissions,
-      };
-    },
+    async ({ project, held }) =>
+      (await projectScaffolds([project]))(project, held.access, held.teamAccess),
     {
       projectMember: true,
       response: { 200: ProjectBoardResponse, ...accessErrors },
       detail: {
         summary: 'Get a project',
         description:
-          'Get a project setup by key: columns, issue types, labels, custom fields, issue ' +
-          'templates, and assignable users and agents. Resolves the ids create_issue and update_issue ' +
-          'take. For issues use list_issues or search_issues.',
+          "Get a project's setup by key: columns, issue types, labels, custom fields, issue " +
+          'templates, and assignable users and agents. Gives the ids for create_issue and ' +
+          'update_issue. To find issues, use list_issues or search_issues. The repositories ' +
+          'connected to the project are listed by list_project_repositories.',
         ...mcpTool('get_project'),
       },
     },
@@ -211,11 +198,10 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       detail: {
         summary: 'Update a project',
         description:
-          "Update a project's name and/or description. The description is given to the " +
-          `agents of the project in their system prompt; up to ${PROJECT_DESCRIPTION_LIMIT} ` +
-          'characters. The key changes only when it does not match the key pattern: a key ' +
-          'created before the pattern existed, for example one that starts with a digit. ' +
-          'A key that another project of the team has is refused with 409.',
+          "Update a project's name, description or key. The project's agents get the " +
+          'description in their system prompt. Only a key that does not match the key pattern ' +
+          'can change, for example one that starts with a digit. A key used by another team ' +
+          'project returns 409.',
         ...mcpTool('update_project'),
       },
     },
@@ -330,6 +316,23 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
     },
   )
 
+  // Whether checklists must be closed before an issue completes. The current state
+  // comes with the project payload, the same as the estimates above.
+  .patch(
+    '/projects/:projectKey/settings/checklists',
+    async ({ project, body }) => {
+      const updated = await setChecklistSettings(project.id, body);
+      if (!updated) throw new HttpError(404, 'Project not found');
+      return updated;
+    },
+    {
+      body: updateChecklistSettingsBody,
+      permission: ['workflow_config', 'edit'],
+      response: { 200: ChecklistSettingsResponse, ...commonErrors },
+      detail: { summary: "Update a project's checklist settings" },
+    },
+  )
+
   // Permanently removes the project and everything scoped to it. Irreversible.
   // Owner-only.
   .delete(
@@ -343,7 +346,7 @@ export const projectRoutes = new Elysia({ name: 'projects', detail: { tags: ['Pr
       response: { 204: t.Void(), ...accessErrors },
       detail: {
         summary: 'Delete a project',
-        description: 'Permanently delete a project and everything in it. Irreversible.',
+        description: 'Permanently delete a project and everything in it.',
         ...mcpTool('delete_project'),
       },
     },

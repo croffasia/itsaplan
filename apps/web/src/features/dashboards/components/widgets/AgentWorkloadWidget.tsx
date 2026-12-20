@@ -1,13 +1,15 @@
 import { useTranslations } from 'next-intl';
+import type { AnalyticsSource } from '@/lib/api/endpoints/analytics';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgentWorkloadQuery } from '../../services/analytics.service';
+import WidgetEmpty from './WidgetEmpty';
 
 // Per-agent workload: how many open issues each agent is currently delegated and its
 // lifetime run outcomes (success over total). Rows are ordered by delegated load. No
-// per-widget config; it always shows every agent in the project.
-export default function AgentWorkloadWidget({ projectKey }: { projectKey: string }) {
+// per-widget config; it always shows every agent of the project, or of the projects.
+export default function AgentWorkloadWidget({ source }: { source: AnalyticsSource }) {
   const t = useTranslations('dashboards.agentWorkload');
-  const { data, isLoading } = useAgentWorkloadQuery(projectKey);
+  const { data, isLoading } = useAgentWorkloadQuery(source);
   // The API types the agent kind as a plain string; one the messages do not carry
   // is shown as it came.
   const kindLabel = (kind: string) =>
@@ -25,7 +27,7 @@ export default function AgentWorkloadWidget({ projectKey }: { projectKey: string
   }
 
   if (items.length === 0) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>;
+    return <WidgetEmpty>{t('projectIds' in source ? 'emptySeveral' : 'empty')}</WidgetEmpty>;
   }
 
   return (

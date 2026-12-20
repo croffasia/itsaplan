@@ -4,27 +4,28 @@ import { MoreHorizontal } from 'lucide-react';
 import type { IssueTemplate } from '@/lib/api/endpoints/issueTemplates';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { CycleRef, Issue, IssueFieldValueInput } from '@/lib/api/endpoints/issues';
-import { type NewIssueDefaults } from '@/utils/project';
+import { assignableMembers, newIssueInput, type NewIssueDefaults } from '@/utils/project';
 import { parseDate } from '@/utils/dates';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/lib/auth-client';
 import { useCreateIssue, useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
-import { fieldDefsForType } from '../../utils/fieldDefs';
+import { fieldDefsForType } from '@/utils/fieldDefs';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { useFilePaste } from '../../hooks/useFilePaste';
 import { useNewIssueAttachments } from '../../hooks/useNewIssueAttachments';
 import {
-  attachmentHtml,
+  insertEmbed,
+  insertUploads,
   removeEmbed,
   replaceEmbed,
   stripEmbed,
   type Embeddable,
 } from '@/components/common/editor/attachmentEmbed';
 import { DESCRIPTION_SECTION, OTHER_SECTION, fieldSectionId } from '../../utils/bodySections';
-import { hasFieldValue } from '../../utils/fieldValues';
-import EstimatePill from '../fields/EstimatePill';
+import { hasFieldValue } from '@/utils/fieldValues';
+import EstimatePill from '@/components/common/fields/EstimatePill';
 import IssueCustomFieldPill from '../fields/IssueCustomFieldPill';
-import NewIssueAttachButton from './NewIssueAttachButton';
+import IssueAttachButton from '../shared/IssueAttachButton';
 import NewIssueAttachmentStrip from './NewIssueAttachmentStrip';
 import NewIssueDropOverlay from './NewIssueDropOverlay';
 import NewIssueTemplatePill from './NewIssueTemplatePill';
@@ -32,7 +33,7 @@ import Modal, { useModalFullscreen } from '@/components/common/overlay/Modal';
 import NewIssueBody from './NewIssueBody';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
 import DatePill from '@/components/common/fields/DatePill';
-import DelegateSelect from '../fields/DelegateSelect';
+import DelegateSelect from '@/components/common/fields/DelegateSelect';
 import LabelsSelect from '@/components/common/fields/LabelsSelect';
 import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import StatusSelect from '@/components/common/fields/StatusSelect';
@@ -48,14 +49,19 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Pill } from '@/components/common/fields/Pill';
-import InitiativeSelect from '../fields/InitiativeSelect';
-import CycleSelect from '../fields/CycleSelect';
+import InitiativeSelect from '@/components/common/fields/InitiativeSelect';
+import type { PickedInitiative } from '@/components/common/fields/IssueInitiativePicker';
+import { useInitiativeQuery } from '@/services/initiatives.service';
+import CycleSelect from '@/components/common/fields/CycleSelect';
+import NewIssueProjectPick from './NewIssueProjectPick';
 import { useTranslations } from 'next-intl';
 
 export default function NewIssueModal({
   project,
   defaults,
   crumb,
+  projectChoices,
+  onProjectChange,
   onClose,
   onCreated,
 }: {
@@ -64,45 +70,43 @@ export default function NewIssueModal({
   // What the issue is being created for, named in the header after the title
   // ("Subtask of ISS-12", "Blocked by ISS-12").
   crumb?: string;
+  // On a board: the projects the issue can be created in. Picking another one opens the
+  // dialog again for that project.
+  projectChoices?: ProjectDetail[];
+  onProjectChange?: (projectId: number) => void;
   onClose: () => void;
   onCreated: (created: Issue) => void;
 }) {
   const t = useTranslations('issue.create');
   const tFields = useTranslations('issue.fields');
-  const [title, setTitle] = useState(defaults.title ?? '');
-  const [description, setDescription] = useState(defaults.description ?? '');
-  const [columnId, setColumnId] = useState(defaults.columnId ?? project.columns[0]?.id ?? 0);
-  const [typeId, setTypeId] = useState<number | null>(
-    defaults.typeId === undefined
-      ? (project.issueTypes.find((t) => t.isDefault)?.id ?? null)
-      : defaults.typeId,
-  );
-  const [initiativeId, setInitiativeId] = useState<number | null>(defaults.initiativeId ?? null);
-  // A default cycle that is not among the planned ones has finished, and nothing new
-  // is planned into it — the issue is created without a cycle instead.
-  const [cycle, setCycle] = useState<CycleRef | null>(
-    () => project.plannedCycles.find((c) => c.id === defaults.cycleId) ?? null,
-  );
   const { data: session } = useSession();
-  // Assignee defaults to the creating user unless the caller set one explicitly
-  // (defaults.assigneeUserId is null for the "No assignee" board group).
-  const [assigneeUserId, setAssigneeUserId] = useState<string | null>(() => {
-    if (defaults.assigneeUserId !== undefined) return defaults.assigneeUserId;
-    const userId = session?.user.id;
-    return userId != null &&
-      project.assignees.some((a) => a.kind === 'member' && a.userId === userId)
-      ? userId
-      : null;
-  });
-  const [delegateUserId, setDelegateUserId] = useState<string | null>(
-    defaults.delegateUserId ?? null,
+  const [initial] = useState(() => newIssueInput(project, defaults, session?.user.id ?? null));
+  const [title, setTitle] = useState(initial.title);
+  const [description, setDescription] = useState(initial.description ?? '');
+  const [columnId, setColumnId] = useState(initial.columnId);
+  const [typeId, setTypeId] = useState<number | null>(initial.typeId ?? null);
+  // Undefined while the initiative is still the one the issue was opened with, named once its
+  // title loads.
+  const [pickedInitiative, setPickedInitiative] = useState<PickedInitiative | null>();
+  const presetId = pickedInitiative === undefined ? (initial.initiativeId ?? null) : null;
+  const preset = useInitiativeQuery(presetId).data;
+  let initiative = pickedInitiative ?? null;
+  if (presetId != null) initiative = { id: presetId, title: preset?.title ?? '…' };
+  const [cycle, setCycle] = useState<CycleRef | null>(
+    () => project.plannedCycles.find((c) => c.id === initial.cycleId) ?? null,
   );
-  const [priority, setPriority] = useState(defaults.priority ?? '');
+  const [assigneeUserId, setAssigneeUserId] = useState<string | null>(
+    initial.assigneeUserId ?? null,
+  );
+  const [delegateUserId, setDelegateUserId] = useState<string | null>(
+    initial.delegateUserId ?? null,
+  );
+  const [priority, setPriority] = useState(initial.priority ?? '');
   const [estimatePoints, setEstimatePoints] = useState<number | null>(null);
   const [estimateMinutes, setEstimateMinutes] = useState<number | null>(null);
-  const [startDate, setStartDate] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [labelIds, setLabelIds] = useState<number[]>(defaults.labelIds ?? []);
+  const [startDate, setStartDate] = useState(initial.startDate ?? '');
+  const [dueDate, setDueDate] = useState(initial.dueDate ?? '');
+  const [labelIds, setLabelIds] = useState<number[]>(initial.labelIds ?? []);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { fullscreen, onToggleFullscreen } = useModalFullscreen();
@@ -153,14 +157,16 @@ export default function NewIssueModal({
   }
 
   function insertIntoBody(a: Embeddable) {
-    activeBodyEditor()?.chain().focus().insertContent(attachmentHtml(a)).run();
+    const editor = activeBodyEditor();
+    if (editor) insertEmbed(editor, editor.state.selection.to, a);
   }
 
   function removeAttachment(id: number) {
     const item = attachments.remove(id);
     if (!item) return;
-    if (descEditor) removeEmbed(descEditor, item.url);
-    for (const editor of fieldEditors.current.values()) removeEmbed(editor, item.url);
+    const matches = (url: string) => url === item.url;
+    if (descEditor) removeEmbed(descEditor, matches);
+    for (const editor of fieldEditors.current.values()) removeEmbed(editor, matches);
   }
 
   // The annotated image replaces the file it was drawn on, so wherever that file
@@ -179,15 +185,7 @@ export default function NewIssueModal({
       attachments.attach(files);
       return;
     }
-    let pos = editor.state.selection.to;
-    void (async () => {
-      for (const file of Array.from(files)) {
-        const a = await attachments.uploadFile(file).catch(() => null);
-        if (!a) continue;
-        editor.chain().insertContentAt(pos, attachmentHtml(a)).focus().run();
-        pos = editor.state.selection.to;
-      }
-    })();
+    void insertUploads(editor, files, editor.state.selection.to, attachments.uploadFile);
   }
 
   const { draggedFiles, dragHandlers } = useFileDragZone(insertFilesIntoBody);
@@ -233,7 +231,12 @@ export default function NewIssueModal({
     if (next.columnId != null) setColumnId(next.columnId);
     if (next.typeId != null) setTypeId(next.typeId);
     if (next.priority != null) setPriority(next.priority);
-    if (next.assigneeUserId != null) setAssigneeUserId(next.assigneeUserId);
+    if (
+      next.assigneeUserId != null &&
+      assignableMembers(project.assignees).some((a) => a.userId === next.assigneeUserId)
+    ) {
+      setAssigneeUserId(next.assigneeUserId);
+    }
     if (next.labelIds.length > 0) setLabelIds(next.labelIds);
   }
 
@@ -249,7 +252,7 @@ export default function NewIssueModal({
           columnId,
           parentId: defaults.parentId ?? null,
           typeId,
-          initiativeId,
+          initiativeId: initiative?.id ?? null,
           cycleId: cycle?.id ?? null,
           assigneeUserId,
           delegateUserId,
@@ -332,7 +335,17 @@ export default function NewIssueModal({
           />
         )
       }
-      scope={project.project.ref}
+      scope={
+        projectChoices && onProjectChange && projectChoices.length > 1 ? (
+          <NewIssueProjectPick
+            project={project}
+            choices={projectChoices}
+            onChange={onProjectChange}
+          />
+        ) : (
+          project.project.ref
+        )
+      }
       onClose={onClose}
       // The template pill comes before the title in the DOM, so the title has to
       // claim the focus itself.
@@ -390,7 +403,7 @@ export default function NewIssueModal({
         >
           <StatusSelect columns={project.columns} value={columnId} onChange={setColumnId} />
 
-          {project.assignees.some((a) => a.kind === 'member') && (
+          {(assignableMembers(project.assignees).length > 0 || assigneeUserId != null) && (
             <AssigneeSelect
               assignees={project.assignees}
               value={assigneeUserId}
@@ -415,11 +428,7 @@ export default function NewIssueModal({
           )}
 
           {project.project.initiativesEnabled && (
-            <InitiativeSelect
-              projectKey={project.project.ref}
-              value={initiativeId}
-              onChange={setInitiativeId}
-            />
+            <InitiativeSelect project={project} value={initiative} onChange={setPickedInitiative} />
           )}
 
           {project.project.cyclesEnabled && (
@@ -506,7 +515,7 @@ export default function NewIssueModal({
         {errorMessage && <p className="mt-3 text-xs text-destructive">{errorMessage}</p>}
 
         <div className="mt-4 flex items-center gap-2 border-t pt-3">
-          <NewIssueAttachButton onPick={attachments.attach} />
+          <IssueAttachButton onPick={attachments.attach} />
           <NewIssueAttachmentStrip
             items={attachments.pending}
             onInsert={bodySection === OTHER_SECTION ? undefined : insertIntoBody}

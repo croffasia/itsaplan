@@ -72,7 +72,7 @@ describe('initiative attachments', () => {
     expect(read.data!.description).toBe('before\n\nafter');
   });
 
-  it("counts initiative files against the team's storage ceiling", async () => {
+  it("counts initiative files against the workspace's storage ceiling", async () => {
     const { asOwner, initiativeId } = await setupInitiative();
     setLimits({ maxStorageBytes: 12 });
 
@@ -81,14 +81,27 @@ describe('initiative attachments', () => {
     expect((await upload(asOwner, initiativeId, 'c.txt', 'fits')).status).toBe(201);
   });
 
+  it("shares the instance's project quota across the initiatives of a workspace", async () => {
+    const { asOwner, initiativeId } = await setupInitiative();
+    await asOwner.god['storage-settings'].put({ projectQuotaMb: 1 });
+    const other = (
+      await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Q4 Launch' })
+    ).data!.id;
+    const kb = (n: number) => 'x'.repeat(n * 1024);
+
+    expect((await upload(asOwner, initiativeId, 'a.txt', kb(700))).status).toBe(201);
+    expect((await upload(asOwner, other, 'b.txt', kb(400))).status).toBe(413);
+    expect((await upload(asOwner, other, 'c.txt', kb(300))).status).toBe(201);
+  });
+
   it('is closed to a non-member', async () => {
     const { asOwner, initiativeId } = await setupInitiative();
     const publicId = (await upload(asOwner, initiativeId, 'a.txt')).data!.id;
     const outsider = authedApi((await signUpTestUser()).cookie);
 
-    expect((await outsider.initiatives({ initiativeId }).attachments.get()).status).toBe(403);
-    expect((await upload(outsider, initiativeId, 'b.txt')).status).toBe(403);
-    expect((await outsider['initiative-attachments']({ publicId }).delete()).status).toBe(403);
+    expect((await outsider.initiatives({ initiativeId }).attachments.get()).status).toBe(404);
+    expect((await upload(outsider, initiativeId, 'b.txt')).status).toBe(404);
+    expect((await outsider['initiative-attachments']({ publicId }).delete()).status).toBe(404);
   });
 
   it('404s an attachment that does not exist', async () => {

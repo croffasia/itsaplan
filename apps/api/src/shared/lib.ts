@@ -7,12 +7,15 @@
 //
 // `code` names the failure for a caller that has to branch on it rather than show
 // the message — an agent moving issues without a human watching. Most failures
-// leave it unset: the status and the message are enough to render.
+// leave it unset: the status and the message are enough to render. `details` adds
+// fields to the body for a client that shows more than the message.
 export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
     public code?: string,
+    public headers?: Record<string, string>,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -24,7 +27,7 @@ export class HttpError extends Error {
 export const iso = (value: Date): string => value.toISOString();
 
 // Whether a share link with this expiry still works: no expiry, or one still ahead.
-// Issues, views and the share module all read a link's state through it.
+// Issues, views, documents and the share module all read a link's state through it.
 export const shareLive = (expiresAt: Date | null): boolean =>
   expiresAt === null || expiresAt.getTime() > Date.now();
 
@@ -35,6 +38,18 @@ export function instantParam(name: string, value: string | undefined): Date | un
   const at = new Date(value);
   if (Number.isNaN(at.getTime())) throw new HttpError(400, `${name} is not a valid ISO timestamp`);
   return at;
+}
+
+// The items grouped by `key`, each group in the order of the items.
+export function groupBy<T, K>(items: T[], key: (item: T) => K): Map<K, T[]> {
+  const out = new Map<K, T[]>();
+  for (const item of items) {
+    const k = key(item);
+    const group = out.get(k);
+    if (group) group.push(item);
+    else out.set(k, [item]);
+  }
+  return out;
 }
 
 // numeric columns come back as strings; coerce to a JS number.
@@ -56,10 +71,38 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-// The ILIKE pattern for the term. The wildcards a member types are escaped, so a query
-// with a % in it looks for that character.
+// The largest value of a Postgres integer column. Postgres refuses a larger parameter
+// for one (22003), and no row holds it.
+export const PG_INT_MAX = 2_147_483_647;
+
+// The term with its LIKE wildcards escaped, so a query with a % in it looks for that
+// character.
+export function escapeLike(term: string): string {
+  return term.replace(/([\\%_])/g, '\\$1');
+}
+
+// The ILIKE pattern for a term anywhere in the text.
 export function likePattern(term: string): string {
-  return `%${term.replace(/([\\%_])/g, '\\$1')}%`;
+  return `%${escapeLike(term)}%`;
+}
+
+// Postgres holds no NUL character, in text (22021) or in jsonb (22P05), and jsonb holds no
+// half of a UTF-16 surrogate pair. A runner forwards what its command printed, and a model
+// or a tool returns what it likes: either would fail the write on every retry of the batch.
+// Each one becomes U+FFFD, in any string or object key at any depth.
+const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+
+export function storable<T>(value: T): T {
+  if (typeof value === 'string') {
+    return value.replaceAll('\u0000', '\uFFFD').replace(LONE_SURROGATE, '\uFFFD') as T;
+  }
+  if (Array.isArray(value)) return value.map(storable) as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [storable(key), storable(item)]),
+    ) as T;
+  }
+  return value;
 }
 
 // The Postgres SQLSTATE of a driver error. Drizzle wraps the driver error in a
@@ -91,10 +134,10 @@ export function rethrowDuplicate(err: unknown, what: string): never {
 export function errorAnswer(
   code: unknown,
   error: unknown,
-): { status: number; body: { error: string; code?: string } } {
+): { status: number; body: { error: string; code?: string } & Record<string, unknown> } {
   if (error instanceof HttpError) {
     const body = error.code ? { error: error.message, code: error.code } : { error: error.message };
-    return { status: error.status, body };
+    return { status: error.status, body: { ...error.details, ...body } };
   }
   if (code === 'VALIDATION') {
     // The validator's first message is enough for the UI; the full report is
@@ -109,13 +152,4 @@ export function errorAnswer(
   // drizzle puts the failed statement and its parameters in the message, and the public
   // routes would hand that to anyone.
   return { status: 500, body: { error: 'Internal server error' } };
-}
-
-// Reads a positive integer from an environment variable, falling back to the default
-// when unset, empty, or not a positive finite number.
-export function intEnv(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (raw == null || raw === '') return fallback;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : fallback;
 }

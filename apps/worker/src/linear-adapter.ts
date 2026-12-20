@@ -1,9 +1,12 @@
 import { pinnedFetch } from '@repo/net';
 import { resolveDownloadRedirects } from './attachment-download';
 import {
+  MAX_SOURCE_RESPONSE_BYTES,
   SourceRateLimitedError,
   type AttachmentDownload,
+  type ImportLog,
   type Page,
+  type SourceProject,
   type SourceReader,
 } from './reader';
 import type {
@@ -27,6 +30,7 @@ import {
   mapLinearLabels,
   mapLinearRelations,
   mapLinearStates,
+  parentOutsideScope,
   type LinearCommentNode,
   type LinearConnection,
   type LinearCycleNode,
@@ -108,6 +112,14 @@ const ISSUES_QUERY = `query Issues($filter: IssueFilter!, $after: String) {
 
 const ISSUE_QUERY = `query Issue($id: String!) {
   issue(id: $id) { ${ISSUE_FIELDS} }
+}`;
+
+const PROJECT_QUERY = `query Project($id: String!) {
+  project(id: $id) { name url }
+}`;
+
+const TEAM_QUERY = `query Team($id: String!) {
+  team(id: $id) { name key organization { urlKey } }
 }`;
 
 const RELATIONS_QUERY = `query Relations($id: String!, $after: String) {
@@ -196,10 +208,30 @@ export class LinearReader implements SourceReader {
     private readonly credential: LinearCredential,
     private readonly scope: LinearScope,
     private readonly fetch: typeof pinnedFetch = pinnedFetch,
+    private readonly log?: ImportLog,
   ) {
     if (scope.projectFilter === 'project' && !scope.projectId) {
       throw new Error('Linear scope needs a projectId when projectFilter is "project"');
     }
+  }
+
+  // The project the job reads, or the team for its issues with no project.
+  async describeSource(): Promise<SourceProject> {
+    if (this.scope.projectFilter === 'project') {
+      const { project } = await this.graphql<{ project: { name: string; url: string } }>(
+        PROJECT_QUERY,
+        { id: this.scope.projectId },
+      );
+      return { name: project.name, url: project.url };
+    }
+    const { team } = await this.graphql<{
+      team: { name: string; key: string; organization: { urlKey: string } };
+    }>(TEAM_QUERY, { id: this.scope.teamId });
+    const workspace = encodeURIComponent(team.organization.urlKey);
+    return {
+      name: team.name,
+      url: `https://linear.app/${workspace}/team/${encodeURIComponent(team.key)}/all`,
+    };
   }
 
   async listStates(): Promise<CanonicalState[]> {
@@ -242,6 +274,14 @@ export class LinearReader implements SourceReader {
     });
     // includeArchived also returns issues in Linear's trash, which are deleted there.
     const kept = data.connection.nodes.filter((node) => !node.trashed);
+    // Discover reads each page once, so a line here counts the issues.
+    for (const node of kept) {
+      if (parentOutsideScope(node, this.scope)) {
+        this.log?.warn(
+          `An issue's parent is not in this import: the issue comes without a parent, and its description names the parent in Linear.`,
+        );
+      }
+    }
     return {
       items: kept.map((node) => mapLinearIssue(assertComplete(node), this.scope)),
       cursor: linearNextCursor(data.connection.pageInfo),
@@ -343,6 +383,7 @@ export class LinearReader implements SourceReader {
       headers: { Authorization: this.credential.apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, variables }),
       timeoutMs: REQUEST_TIMEOUT_MS,
+      maxBytes: MAX_SOURCE_RESPONSE_BYTES,
     });
     const body = (await res.json().catch(() => ({}))) as GraphqlResponse<D>;
     const errors = body.errors ?? [];
@@ -352,8 +393,10 @@ export class LinearReader implements SourceReader {
       headers: res.headers,
     });
     if (backoff !== null) throw new SourceRateLimitedError(backoff, 'Linear rate limit reached');
-    if (errors.length > 0) throw new Error(`Linear request failed: ${errors[0]!.message}`);
-    if (!res.ok || !body.data) throw new Error(`Linear request failed: HTTP ${res.status}`);
+    // Every query here is named ("query Issues(...)"), and the name says what was read.
+    const name = /^query (\w+)/.exec(query)?.[1] ?? 'query';
+    if (errors.length > 0) throw new Error(`Linear request ${name} failed: ${errors[0]!.message}`);
+    if (!res.ok || !body.data) throw new Error(`Linear request ${name} failed: HTTP ${res.status}`);
     return body.data;
   }
 }

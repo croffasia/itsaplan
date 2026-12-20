@@ -92,7 +92,7 @@ export default function TeamMcpSection({ teamId }: { teamId: number }) {
               )}
             </section>
 
-            <McpConnectionGuide />
+            <McpConnectionGuide method="apiKey" />
           </>
         )}
       </div>

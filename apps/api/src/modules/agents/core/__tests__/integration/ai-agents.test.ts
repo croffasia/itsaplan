@@ -367,20 +367,28 @@ describe('ai agents', () => {
         reasoningEffort: 'low',
       });
       const agentId = created.data!.agent.id;
-      const run = () =>
-        asOwner
+      const run = async () => {
+        const queued = await asOwner
           .projects({ projectKey: 'MKT' })
           ['ai-agents']({ agentId })
           .run.post({ prompt: 'hi' });
+        await processAgentRuns();
+        return asOwner['agent-runs']({ runId: queued.data!.runId }).get();
+      };
 
-      expect((await run()).data).toMatchObject({ text: 'ok' });
+      expect((await run()).data).toEqual({
+        runId: expect.any(Number),
+        status: 'success',
+        output: 'ok',
+        error: null,
+      });
       expect(endpoint.bodies.at(-1)).toMatchObject({
         model: 'stub-model',
         reasoning_effort: 'low',
       });
 
       await agents(asOwner, teamId)({ agentId }).patch({ reasoningEffort: null });
-      expect((await run()).data).toMatchObject({ text: 'ok' });
+      expect((await run()).data).toMatchObject({ status: 'success', output: 'ok' });
       expect(endpoint.bodies.at(-1)).not.toHaveProperty('reasoning_effort');
     } finally {
       endpoint.stop();
@@ -461,7 +469,7 @@ describe('ai agents', () => {
     expect(run.status).toBe(403);
     expect(run.error?.value).toMatchObject({ code: 'AGENT_CHAT_DISABLED' });
     const events: AgentRunEvent[] = [];
-    for await (const event of streamAgent(agent.id, agent.projects[0].id, 'hi', {
+    for await (const event of streamAgent(agent.id, [agent.projects[0].id], 'hi', {
       callerUserId: owner.userId,
     })) {
       events.push(event);
@@ -598,8 +606,8 @@ describe('ai agents', () => {
     ).toBeNull();
   });
 
-  it("hands an 'owner'-scoped agent to the member who chose the scope", async () => {
-    const { asOwner, teamId } = await setup();
+  it("keeps the creator as owner when another member chooses the 'owner' scope", async () => {
+    const { asOwner, owner, teamId } = await setup();
     const created = await createAgent(asOwner, 'MKT', {
       name: 'Ext',
       username: 'ext',
@@ -618,7 +626,11 @@ describe('ai agents', () => {
     )({ agentId: created.data!.agent.id }).patch({
       runnerScope: 'owner',
     });
-    expect(res.data).toMatchObject({ runnerScope: 'owner', ownerUserId: second.userId });
+    expect(res.data).toMatchObject({
+      runnerScope: 'owner',
+      ownerUserId: owner.userId,
+      ownerName: 'Owner',
+    });
   });
 
   it('regenerates the key with a new secret', async () => {
@@ -633,6 +645,26 @@ describe('ai agents', () => {
     expect(res.status).toBe(200);
     expect(res.data?.apiKey).toBeTruthy();
     expect(res.data?.apiKey).not.toBe(created.data?.apiKey);
+  });
+
+  it('issues keys for agents whose name is over 32 characters', async () => {
+    const { asOwner, teamId } = await setup();
+    const name = 'Inside Architecture Guardian of the Backlog';
+    const internal = await createAgent(asOwner, 'MKT', {
+      name,
+      username: 'guardian',
+      kind: 'internal',
+    });
+    expect(internal.status).toBe(201);
+    const external = await createAgent(asOwner, 'MKT', {
+      name,
+      username: 'guardian-ext',
+      kind: 'external',
+    });
+    expect(external.status).toBe(201);
+    expect((await apiKeyApi(external.data!.apiKey!).teams({ teamId }).get()).status).toBe(200);
+    const agentId = external.data!.agent.id;
+    expect((await agents(asOwner, teamId)({ agentId })['regenerate-key'].post()).status).toBe(200);
   });
 
   // A personal key expires; an agent replays its key with nothing that would renew
@@ -750,18 +782,11 @@ describe('ai agents', () => {
     expect(list.data).toHaveLength(0);
     const project = await asOwner.projects({ projectKey: 'MKT' }).get();
     expect(project.data?.assignees.some((a) => a.kind === 'agent')).toBe(false);
-    expect(
-      (await asOwner.projects({ projectKey: 'MKT' }).documents({ documentId: shared.id }).get())
-        .data,
-    ).toMatchObject({ ownerUserId: null, isPrivate: false });
-    expect(
-      (
-        await asOwner
-          .projects({ projectKey: 'MKT' })
-          .documents({ documentId: privatePage.id })
-          .get()
-      ).status,
-    ).toBe(404);
+    expect((await asOwner.documents({ documentId: shared.id }).get()).data).toMatchObject({
+      ownerUserId: null,
+      isPrivate: false,
+    });
+    expect((await asOwner.documents({ documentId: privatePage.id }).get()).status).toBe(404);
   });
 
   it('rejects a duplicate username with 409', async () => {
@@ -999,18 +1024,114 @@ describe('ai agents', () => {
     expect(res.status).toBe(404);
   });
 
-  it('rejects running an external agent with 400', async () => {
+  // A task sent through /run is not waited for: it goes through the agent queue like a
+  // schedule's, and the caller reads it with get_agent_run when the answer says to.
+  it('queues a task and answers at once with when to read it', async () => {
+    const { owner, asOwner, teamId } = await setup();
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'B', username: 'b', kind: 'internal' })
+    ).data!.agent;
+
+    const res = await asOwner
+      .projects({ projectKey: 'MKT' })
+      ['ai-agents']({ agentId: agent.id })
+      .run.post({ prompt: 'Summarise the open bugs' });
+
+    expect(res.status).toBe(202);
+    expect(res.data).toEqual({
+      runId: expect.any(Number),
+      status: 'queued',
+      retryAfterSeconds: 10,
+    });
+    const [row] = await db.select().from(agentRun).where(eq(agentRun.id, res.data!.runId));
+    expect(row).toMatchObject({
+      agentId: agent.id,
+      trigger: 'api',
+      prompt: 'Summarise the open bugs',
+      requestedByUserId: owner.userId,
+      issueId: null,
+      scheduleId: null,
+      status: 'pending',
+    });
+    const read = await asOwner['agent-runs']({ runId: res.data!.runId }).get();
+    expect(read.data).toEqual({
+      runId: res.data!.runId,
+      status: 'queued',
+      output: null,
+      error: null,
+      retryAfterSeconds: 10,
+    });
+    const history = await agents(
+      asOwner,
+      teamId,
+    )({ agentId: agent.id }).runs.get({
+      query: {},
+    });
+    expect(history.data!.items).toContainEqual(
+      expect.objectContaining({ id: res.data!.runId, trigger: 'api' }),
+    );
+  });
+
+  it('queues a task of an external agent for its runner, which reports the answer', async () => {
     const { asOwner } = await setup();
     const created = await createAgent(asOwner, 'MKT', {
       name: 'Ext',
       username: 'ext',
       kind: 'external',
     });
-    const res = await asOwner
+    const asRunner = apiKeyApi(created.data!.apiKey!);
+    const queued = await asOwner
       .projects({ projectKey: 'MKT' })
       ['ai-agents']({ agentId: created.data!.agent.id })
-      .run.post({ prompt: 'hi' });
-    expect(res.status).toBe(400);
+      .run.post({ prompt: 'Check the release notes' });
+    expect(queued.status).toBe(202);
+
+    const claimed = (await asRunner['agent-runs'].claim.post()).data!.run!;
+    expect(claimed).toMatchObject({ id: queued.data!.runId, trigger: 'api' });
+    expect(claimed.prompt).toBe('Carry out the following task:\n\nCheck the release notes');
+    expect(claimed.systemPrompt).toContain('sent to you through the API');
+    expect(claimed.systemPrompt).toContain('asked you.');
+    await asRunner['agent-runs']({ runId: claimed.id }).result.post({
+      status: 'success',
+      output: 'All good',
+    });
+
+    const read = await asOwner['agent-runs']({ runId: claimed.id }).get();
+    expect(read.data).toMatchObject({ status: 'success', output: 'All good' });
+    expect(read.data).not.toHaveProperty('retryAfterSeconds');
+  });
+
+  it('refuses a task to an owner-scoped external agent from someone else', async () => {
+    const { asOwner, teamId } = await setup();
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'E', username: 'e', kind: 'external' })
+    ).data!.agent;
+    await agents(asOwner, teamId)({ agentId: agent.id }).patch({ runnerScope: 'owner' });
+    const asMember = await addProjectMember(asOwner, 'MKT');
+    const run = (api: Api) =>
+      api.projects({ projectKey: 'MKT' })['ai-agents']({ agentId: agent.id }).run.post({
+        prompt: 'hi',
+      });
+
+    expect((await run(asMember)).status).toBe(403);
+    expect((await run(asOwner)).status).toBe(202);
+  });
+
+  it('reads a run only for whoever may read the runs of its project', async () => {
+    const { asOwner } = await setup();
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'B', username: 'b', kind: 'internal' })
+    ).data!.agent;
+    const { runId } = (
+      await asOwner
+        .projects({ projectKey: 'MKT' })
+        ['ai-agents']({ agentId: agent.id })
+        .run.post({ prompt: 'hi' })
+    ).data!;
+    const outsider = authedApi((await signUpTestUser({ name: 'Out' })).cookie);
+
+    expect((await outsider['agent-runs']({ runId }).get()).status).toBe(403);
+    expect((await asOwner['agent-runs']({ runId: runId + 1000 }).get()).status).toBe(404);
   });
 
   it('rejects running with an empty prompt (400) before any model call', async () => {
@@ -1047,7 +1168,7 @@ describe('ai agents', () => {
       const role = await createRole(asOwner, 'MKT', {
         name: 'Agent handler',
         permissions: {
-          ai_agents: { read: true, edit: true, delete: true },
+          ai_agents: { read: true, create: true, edit: true, delete: true },
           agent_skills: { read: true },
         },
       });
@@ -1120,27 +1241,46 @@ describe('ai agents', () => {
     expect(detached.data?.projects.map((p) => p.key)).toEqual(['OPS']);
   });
 
-  // An agent is set up and talked to entirely over MCP. What stays out serves the chat
-  // UI: the streamed run and the caller's own thread history, plus this agent's run
-  // history and the traces of those runs — the analytics routes carry the project-wide
-  // run feed MCP reads instead.
+  // An agent is set up and talked to entirely over MCP. What stays out is its avatar, a
+  // file upload, and what serves the chat UI, in a project and on the home page: the
+  // agents to chat with there and the order a new chat offers them in, the streamed run and
+  // the caller's own thread history, plus this agent's run history and the traces of those
+  // runs — the analytics routes carry the project-wide run feed MCP reads instead.
   it('exposes agent management and the run to MCP', () => {
     const untagged = untaggedRoutes((route) => route.includes('/ai-agents'));
     expect(untagged).toEqual([
+      'POST /teams/:teamId/ai-agents/:agentId/avatar',
+      'DELETE /teams/:teamId/ai-agents/:agentId/avatar',
       'GET /teams/:teamId/ai-agents/:agentId/runs',
       'GET /teams/:teamId/ai-agents/:agentId/traces',
       'GET /teams/:teamId/ai-agents/:agentId/traces/:traceId',
+      'GET /projects/:projectKey/ai-agents/options',
       'POST /projects/:projectKey/ai-agents/:agentId/run/stream',
+      'GET /projects/:projectKey/ai-agents/threads',
       'GET /projects/:projectKey/ai-agents/:agentId/threads',
+      'GET /projects/:projectKey/ai-agents/ranking',
       'PUT /projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
       'DELETE /projects/:projectKey/ai-agents/:agentId/threads/:threadId/favorite',
       'GET /projects/:projectKey/ai-agents/:agentId/threads/:threadId/messages',
       'PATCH /projects/:projectKey/ai-agents/:agentId/threads/:threadId',
       'DELETE /projects/:projectKey/ai-agents/:agentId/threads/:threadId',
+      'GET /ai-agents',
+      'GET /ai-agents/access',
+      'POST /ai-agents/:agentId/run/stream',
+      'GET /ai-agents/threads',
+      'GET /ai-agents/ranking',
+      'PUT /ai-agents/:agentId/threads/:threadId/favorite',
+      'DELETE /ai-agents/:agentId/threads/:threadId/favorite',
+      'GET /ai-agents/:agentId/threads/:threadId/messages',
+      'PATCH /ai-agents/:agentId/threads/:threadId',
+      'DELETE /ai-agents/:agentId/threads/:threadId',
       'POST /projects/:projectKey/ai-agents/:agentId/chat',
       'GET /projects/:projectKey/ai-agents/:agentId/chat/:messageId/events',
       'GET /projects/:projectKey/ai-agents/:agentId/chat/:messageId/stream',
       'POST /projects/:projectKey/ai-agents/:agentId/chat/:messageId/cancel',
+      'POST /ai-agents/:agentId/chat',
+      'GET /ai-agents/:agentId/chat/:messageId/stream',
+      'POST /ai-agents/:agentId/chat/:messageId/cancel',
     ]);
   });
 });

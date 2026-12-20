@@ -8,7 +8,9 @@ export type PermissionAction = 'create' | 'edit' | 'read' | 'delete';
 export type PermissionResource =
   | 'work_items'
   | 'initiatives'
+  | 'global_initiatives'
   | 'cycles'
+  | 'team_cycles'
   | 'dashboards'
   | 'documents'
   | 'views'
@@ -18,6 +20,7 @@ export type PermissionResource =
   | 'issue_types'
   | 'labels'
   | 'ai_agents'
+  | 'agent_schedules'
   | 'integrations'
   | 'agent_skills'
   | 'agent_tools'
@@ -65,11 +68,17 @@ export interface RoleUsage {
 
 // The resources and actions the role editor renders. Fetched so the UI matches the
 // API's matrix without hardcoding the list in two places. `actions` is the full
-// column set; a resource lists the subset it supports, and a cell outside that
-// subset is always denied.
+// column set in granting order; a resource lists the subset it supports, and a cell
+// outside that subset is always denied.
 export interface PermissionCatalogResource {
   key: PermissionResource;
   actions: PermissionAction[];
+  // Set on a resource a build adds: where it is listed, and what a role that holds nothing of
+  // it yet holds.
+  after?: PermissionResource;
+  before?: PermissionResource;
+  from?: PermissionResource;
+  grants?: PermissionAction[];
 }
 
 export interface PermissionCatalog {

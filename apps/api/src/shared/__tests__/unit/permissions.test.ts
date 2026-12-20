@@ -1,11 +1,18 @@
-import { describe, it, expect } from 'bun:test';
+import { afterEach, describe, it, expect } from 'bun:test';
 import {
+  PERMISSION_RESOURCES,
   emptyPermissions,
   fullPermissions,
   defaultMemberPermissions,
+  permissionExtension,
   hasPermission,
   normalizePermissions,
+  permissionGaps,
+  resourceActions,
+  setPermissionExtensions,
+  type PermissionResource,
 } from '../../permissions';
+import { mergePermissions, readOnlyPermissions, workspaceRoleGrant } from '../../workspace-roles';
 
 // Unit test: the permission matrix is a set of pure functions with no session,
 // no HTTP, and no database, so they are tested directly (no Eden Treaty). This
@@ -63,5 +70,93 @@ describe('normalizePermissions', () => {
     expect(hasPermission(p, 'work_items', 'create')).toBe(false);
     expect(hasPermission(p, 'work_items', 'edit')).toBe(false);
     expect(hasPermission(p, 'work_items', 'delete')).toBe(false);
+  });
+});
+
+describe('permissionGaps', () => {
+  it('finds none in the matrices the code builds', () => {
+    expect(permissionGaps(emptyPermissions())).toEqual([]);
+    expect(permissionGaps(fullPermissions())).toEqual([]);
+    expect(permissionGaps(defaultMemberPermissions())).toEqual([]);
+    expect(permissionGaps(readOnlyPermissions())).toEqual([]);
+  });
+});
+
+describe('setPermissionExtensions', () => {
+  const first = 'agent_first' as PermissionResource;
+  const second = 'agent_second' as PermissionResource;
+  const third = 'agent_third' as PermissionResource;
+  const extend = () =>
+    setPermissionExtensions([
+      { resource: first, after: 'ai_agents', from: 'ai_agents' },
+      { resource: second, after: 'ai_agents', actions: ['read', 'edit'], grants: ['read'] },
+      { resource: third, before: 'documents' },
+    ]);
+
+  afterEach(() => setPermissionExtensions());
+
+  it('lists each resource right after or before the one it names, in the order given', () => {
+    extend();
+    const at = PERMISSION_RESOURCES.indexOf('ai_agents');
+    expect(PERMISSION_RESOURCES.slice(at, at + 3)).toEqual(['ai_agents', first, second]);
+    const docs = PERMISSION_RESOURCES.indexOf('documents');
+    expect(PERMISSION_RESOURCES[docs - 1]).toBe(third);
+    expect(permissionExtension(first)?.from).toBe('ai_agents');
+    expect(permissionExtension('ai_agents')).toBeUndefined();
+  });
+
+  it('supports every action unless it names its own', () => {
+    extend();
+    expect(resourceActions(first)).toEqual(['read', 'create', 'edit', 'delete']);
+    expect(resourceActions(second)).toEqual(['read', 'edit']);
+    expect(fullPermissions()[second]).toEqual({
+      create: false,
+      edit: true,
+      read: true,
+      delete: false,
+    });
+  });
+
+  it('gives a role that holds nothing of it what `from` or `grants` say, until it is saved', () => {
+    extend();
+    const saved = { ai_agents: { read: true, edit: true } };
+    expect(normalizePermissions(saved)[first]).toMatchObject({ read: true, edit: true });
+    expect(normalizePermissions(saved)[second]).toMatchObject({ read: true, edit: false });
+    expect(normalizePermissions({ documents: { read: true } })[third].read).toBe(false);
+    const own = { ...saved, [first]: { read: false }, [second]: { read: false } };
+    expect(normalizePermissions(own)[first].read).toBe(false);
+    expect(normalizePermissions(own)[second].read).toBe(false);
+  });
+
+  it('gives the default role what the extension says, and nothing without a source', () => {
+    extend();
+    expect(defaultMemberPermissions()[first]).toEqual(defaultMemberPermissions().ai_agents);
+    expect(defaultMemberPermissions()[second].read).toBe(true);
+    expect(defaultMemberPermissions()[third].read).toBe(false);
+  });
+
+  it('reaches a workspace admin, whose matrix is built when it is read', () => {
+    extend();
+    const grant = workspaceRoleGrant('admin');
+    if (grant === 'owner' || grant === null) throw new Error('admin grants a matrix');
+    expect(grant[first].read).toBe(true);
+    expect(grant[third].read).toBe(true);
+    expect(mergePermissions(grant, readOnlyPermissions())[first].edit).toBe(false);
+  });
+
+  it('refuses a place the core matrix lacks and grants out of granting order', () => {
+    const elsewhere = 'agent_other' as PermissionResource;
+    expect(() => setPermissionExtensions([{ resource: first, after: elsewhere }])).toThrow();
+    expect(() =>
+      setPermissionExtensions([{ resource: first, after: 'ai_agents', grants: ['edit'] }]),
+    ).toThrow();
+    expect(PERMISSION_RESOURCES).not.toContain(first);
+  });
+
+  it('puts the core matrix back when called with nothing', () => {
+    extend();
+    setPermissionExtensions();
+    expect(PERMISSION_RESOURCES).not.toContain(first);
+    expect(permissionExtension(first)).toBeUndefined();
   });
 });

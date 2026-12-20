@@ -1,9 +1,11 @@
+import { useCallback } from 'react';
 import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 import {
   removeIssueDevelopmentLink,
@@ -13,8 +15,10 @@ import {
   linkIssueDevelopment,
   createIssuePullRequest,
 } from '@/lib/api/endpoints/git';
+import type { ActionBlocks, ActionInputs } from '@/lib/api/endpoints/actions';
 import {
   type BulkIssuePatch,
+  type CompleteIssuesInput,
   type IssueFieldValueEntry,
   type IssueFieldValueInput,
   type IssuePatch,
@@ -24,22 +28,26 @@ import {
   type SubtaskDisposition,
   getIssue,
   listIssueAgentRuns,
-  getIssueAgentRunTrace,
   listIssueCycles,
   getIssueBySeq,
   searchIssues,
   searchAllIssues,
+  listIssuesByIds,
+  listSubtree,
   updateIssue,
+  applyIssueAction,
   deleteIssue,
   moveIssue,
   archiveIssue,
   restoreIssue,
   setFieldValue,
   bulkUpdateIssues,
+  completeIssues,
   bulkAddLabels,
   bulkArchiveIssues,
   bulkDeleteIssues,
   createIssue,
+  setIssueFavorite,
 } from '@/lib/api/endpoints/issues';
 import { qk } from '@/services/queryKeys';
 
@@ -138,17 +146,41 @@ export function useIssueCyclesQuery(issueId: number) {
 
 // Resolves an issue by its project-scoped number (the identifier-based URL). Seeds
 // the by-id cache from the result so the detail's useIssueQuery(id) is instant and
-// shares one fetch. Enabled only when a number is present.
+// shares one fetch.
+const issueBySeqQuery = (qc: QueryClient, projectKey: string, seq: number) => ({
+  queryKey: qk.issueBySeq(projectKey, seq),
+  queryFn: async () => {
+    const issue = await getIssueBySeq(projectKey, seq);
+    qc.setQueryData(qk.issue(issue.id), issue);
+    return issue;
+  },
+});
+
 export function useIssueBySeqQuery(projectKey: string | null, seq: number | null) {
   const qc = useQueryClient();
   return useQuery({
-    queryKey: qk.issueBySeq(projectKey ?? '', seq ?? -1),
-    queryFn: async () => {
-      const issue = await getIssueBySeq(projectKey!, seq!);
-      qc.setQueryData(qk.issue(issue.id), issue);
-      return issue;
-    },
+    ...issueBySeqQuery(qc, projectKey ?? '', seq ?? -1),
     enabled: projectKey != null && seq != null,
+  });
+}
+
+// The same read once, for a click that needs the issue's id.
+export function useFetchIssueBySeq() {
+  const qc = useQueryClient();
+  return useCallback(
+    (projectKey: string, seq: number) => qc.fetchQuery(issueBySeqQuery(qc, projectKey, seq)),
+    [qc],
+  );
+}
+
+// Everything under the given issues, archived ones included, for a confirmation to
+// show what the action takes along. Read fresh each time a confirmation opens.
+export function useIssueSubtreeQuery(projectKey: string, ids: number[], enabled = true) {
+  return useQuery({
+    queryKey: qk.issueSubtree(projectKey, ids),
+    queryFn: () => listSubtree(projectKey, ids),
+    staleTime: 0,
+    enabled,
   });
 }
 
@@ -159,13 +191,28 @@ export function useIssueBySeqQuery(projectKey: string | null, seq: number | null
 export function useIssueSearchQuery(
   projectKey: string | null,
   q: string,
-  opts: { enabled: boolean },
+  opts: { enabled: boolean; allProjects?: boolean },
 ) {
   const term = q.trim();
+  const allProjects = opts.allProjects ?? false;
   return useQuery({
-    queryKey: qk.issueSearch(projectKey ?? '', term),
-    queryFn: () => searchIssues(projectKey!, { q: term, limit: 50 }),
+    queryKey: qk.issueSearch(projectKey ?? '', term, allProjects),
+    queryFn: () => searchIssues(projectKey!, { q: term, limit: 50, allProjects }),
     enabled: opts.enabled && projectKey != null && term.length > 0,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// The issues the user opened last, in the order given. One the server no longer lists
+// (deleted, archived, moved away) is left out.
+export function useRecentIssuesQuery(projectKey: string | null, ids: number[]) {
+  return useQuery({
+    queryKey: qk.recentIssues(projectKey ?? '', ids),
+    queryFn: async () => {
+      const hits = await listIssuesByIds(projectKey!, ids);
+      return ids.flatMap((id) => hits.find((hit) => hit.id === id) ?? []);
+    },
+    enabled: projectKey !== null && ids.length > 0,
     placeholderData: keepPreviousData,
   });
 }
@@ -198,21 +245,45 @@ export function useOtherProjectIssueSearch(
   });
   return {
     hits: active ? (search.data ?? []) : [],
-    fetching: active && search.isFetching,
+    // Nothing to wait for: the search answered, keeps the hits of the term before, or
+    // is off.
+    answered: !active || search.data !== undefined || search.isError,
   };
 }
+
+// Read by the "Saved" note of the issue detail.
+export const issueUpdateMutationKey = ['issue-update'] as const;
 
 // Updating an issue (drag/drop move, or an inline field edit). When `projectKey` is
 // given the project detail is patched optimistically so the change shows before the
 // request resolves, then reconciled on settle. Issue detail, comments and
-// activity are invalidated too, since an edit produces new activity events.
+// activity are invalidated too, since an edit produces new activity events. A call
+// passes its own `projectKey` where the issues come from several projects (a board).
 export function useUpdateIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: number; patch: IssuePatch }) => updateIssue(id, patch),
-    onMutate: async ({ id, patch }) => {
-      if (!projectKey) return {};
-      const key = qk.boardIssues(projectKey);
+    mutationKey: issueUpdateMutationKey,
+    // `action`: the action applied, whose effect is `patch`.
+    mutationFn: ({
+      id,
+      patch,
+      action,
+    }: {
+      id: number;
+      patch: IssuePatch;
+      action?: { id: number; extensions: ActionBlocks; inputs: ActionInputs };
+      projectKey?: string;
+    }) =>
+      action === undefined
+        ? updateIssue(id, patch)
+        : applyIssueAction(id, action.id, {
+            effect: patch,
+            extensions: action.extensions,
+            inputs: action.inputs,
+          }),
+    onMutate: async ({ id, patch, projectKey: own = projectKey }) => {
+      if (!own) return {};
+      const key = qk.boardIssues(own);
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<BoardIssues>(key);
       if (prev) {
@@ -226,25 +297,35 @@ export function useUpdateIssue(projectKey: string | null) {
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev && ctx.key) qc.setQueryData(ctx.key, ctx.prev);
     },
-    onSettled: (_data, _err, { id }) => {
-      if (projectKey) void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
+    onSettled: (_data, _err, { id, projectKey: own = projectKey }) => {
+      if (own) void qc.invalidateQueries({ queryKey: qk.boardIssues(own) });
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, own);
     },
   });
 }
 
 // An issue write changes its initiative's progress/health and activity, and the
 // initiatives list shows that progress. The same holds for the cycle it is planned
-// into. The mutations do not know either id, so they invalidate by prefix; only
-// active queries refetch.
-function invalidateGroupings(qc: ReturnType<typeof useQueryClient>) {
+// into, for the home page's lists across projects, and for the favorites list.
+// The mutations do not know those ids, so they invalidate by prefix; only active queries
+// refetch. A cycle belongs to the issue's project, so only the cycle lists of the
+// projects written to are refetched: a board keeps those of every project it shows.
+function invalidateGroupings(
+  qc: ReturnType<typeof useQueryClient>,
+  ...projectKeys: (string | null)[]
+) {
+  void qc.invalidateQueries({ queryKey: ['homeIssues'] });
+  void qc.invalidateQueries({ queryKey: ['homeCounts'] });
+  void qc.invalidateQueries({ queryKey: qk.anyFavorites });
   void qc.invalidateQueries({ queryKey: qk.anyInitiative });
   void qc.invalidateQueries({ queryKey: qk.anyInitiativeFeed });
   void qc.invalidateQueries({ queryKey: qk.anyInitiatives });
   void qc.invalidateQueries({ queryKey: qk.anyCycle });
-  void qc.invalidateQueries({ queryKey: qk.anyCycles });
+  const written = projectKeys.filter((key): key is string => !!key);
+  if (written.length === 0) void qc.invalidateQueries({ queryKey: qk.anyCycles });
+  for (const key of written) void qc.invalidateQueries({ queryKey: qk.cycles(key) });
 }
 
 interface IssueMove {
@@ -263,7 +344,7 @@ export function useMoveIssue(projectKey: string) {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(target.ref) });
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey, target.ref);
     },
   });
 }
@@ -290,7 +371,7 @@ export function useDeleteIssue(projectKey: string | null) {
       qc.removeQueries({ queryKey: qk.issue(id) });
       qc.removeQueries({ queryKey: qk.feed(id) });
       qc.removeQueries({ queryKey: qk.attachments(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -313,7 +394,7 @@ export function useArchiveIssue(projectKey: string | null) {
       }
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -331,8 +412,19 @@ export function useRestoreIssue(projectKey: string | null) {
       }
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
+  });
+}
+
+export function useSetIssueFavorite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, favorite }: { id: number; favorite: boolean }) =>
+      setIssueFavorite(id, favorite),
+    // Returned, so the mutation stays pending until the list the star reads is fresh:
+    // a second click before that would repeat the first one.
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.anyFavorites }),
   });
 }
 
@@ -347,6 +439,7 @@ function patchFieldValues(
     value: input.value ?? null,
     valueEnd: input.valueEnd ?? null,
     optionIds: input.optionIds ?? [],
+    ...(input.userIds && { userIds: input.userIds }),
   };
   const rest = entries.filter((e) => e.fieldId !== fieldId);
   return [...rest, entry];
@@ -427,7 +520,24 @@ export function useBulkUpdateIssues(projectKey: string) {
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
+    },
+  });
+}
+
+// The confirm step of the checklist dialog. A refusal reopens the dialog through the
+// global error handler, with the fresh state.
+export function useCompleteIssues(projectKey: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CompleteIssuesInput) => completeIssues(projectKey, input),
+    onSettled: (_data, _err, { ids }) => {
+      void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
+      for (const id of ids) {
+        void qc.invalidateQueries({ queryKey: qk.issue(id) });
+        void qc.invalidateQueries({ queryKey: qk.feed(id) });
+      }
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -457,7 +567,7 @@ export function useBulkAddLabels(projectKey: string) {
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -484,7 +594,7 @@ function useBulkRemoval(
         qc.removeQueries({ queryKey: qk.issue(id) });
         qc.removeQueries({ queryKey: qk.feed(id) });
       }
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -506,7 +616,7 @@ export function useCreateIssue() {
       createIssue(projectKey, input),
     onSuccess: (_data, { projectKey }) => {
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-      invalidateGroupings(qc);
+      invalidateGroupings(qc, projectKey);
     },
   });
 }
@@ -518,12 +628,5 @@ export function useIssueAgentRunsQuery(issueId: number, enabled: boolean) {
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     enabled,
-  });
-}
-
-export function useIssueAgentRunTraceQuery(issueId: number, runId: number, traceId?: string) {
-  return useQuery({
-    queryKey: qk.issueAgentRunTrace(issueId, runId, traceId),
-    queryFn: () => getIssueAgentRunTrace(issueId, runId, traceId),
   });
 }

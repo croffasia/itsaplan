@@ -1,23 +1,16 @@
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Dashboard } from '@/lib/api/endpoints/dashboards';
-import {
-  createWidget,
-  defaultDashboardLayout,
-  type DefaultStatKey,
-  normalizeLayout,
-  type DashboardLayout,
-  type WidgetInstance,
-  type WidgetType,
-} from '@/utils/dashboardWidgets';
+import { normalizeLayout, type DashboardLayout } from '@/utils/dashboardWidgets';
 import {
   useCreateDashboard,
   useDeleteDashboard,
   useReorderDashboards,
   useUpdateDashboard,
 } from '@/services/dashboards.service';
+import { useDefaultLayout } from './useDefaultLayout';
+import { useLayoutEditor } from './useLayoutEditor';
 
-// Drives the dashboards section: which layout is on screen, its unsaved edits,
+// Drives a project's dashboards section: which layout is on screen, its unsaved edits,
 // and the create/rename/delete/reorder writes. The active dashboard comes from
 // the route (activeDashboardId); selecting one is a navigation, not local state.
 // Saving the built-in Overview creates a new dashboard.
@@ -28,7 +21,7 @@ export function useDashboardEditor(
   onSelectDashboard: (id: number | null) => void,
 ) {
   const t = useTranslations('dashboards');
-  const defaultLayout = defaultDashboardLayout((key: DefaultStatKey) => t(`defaultWidgets.${key}`));
+  const defaultLayout = useDefaultLayout();
   const createM = useCreateDashboard(projectKey);
   const updateM = useUpdateDashboard(projectKey);
   const deleteM = useDeleteDashboard(projectKey);
@@ -40,68 +33,19 @@ export function useDashboardEditor(
   if (isVirtual) baseLayout = defaultLayout;
   else if (active) baseLayout = normalizeLayout(active.layout);
 
-  // A draft is scoped to one dashboard (keyed by its id, or 'default' for the
-  // virtual one). Navigating to another dashboard changes the key, so the draft
-  // no longer matches and the base layout shows — unsaved edits are dropped on
-  // navigation, which is the expected "switch tab, lose the scratch edit" behavior.
-  const activeKey = String(activeDashboardId ?? 'default');
-  const [draft, setDraft] = useState<{ key: string; layout: DashboardLayout } | null>(null);
-  const layout = draft && draft.key === activeKey ? draft.layout : baseLayout;
-  const dirty = draft != null && draft.key === activeKey;
-
-  const edit = (next: DashboardLayout) => setDraft({ key: activeKey, layout: next });
-
-  const addWidget = (type: WidgetType) => {
-    // Drop the new widget below everything so it never overlaps existing ones;
-    // react-grid-layout's compaction pulls it up to the first free slot.
-    const bottom = layout.reduce((m, w) => Math.max(m, w.y + w.h), 0);
-    edit([...layout, { ...createWidget(type), x: 0, y: bottom }]);
-  };
-  const removeWidget = (id: string) => edit(layout.filter((w) => w.id !== id));
-  const updateWidget = (id: string, patch: Partial<Omit<WidgetInstance, 'id' | 'type'>>) =>
-    edit(
-      layout.map((w) =>
-        w.id === id
-          ? { ...w, ...patch, config: patch.config ? { ...w.config, ...patch.config } : w.config }
-          : w,
-      ),
-    );
-  // Applies react-grid-layout's positions/sizes back onto the widgets after a
-  // drag or resize. `items` is RGL's layout array ({ i, x, y, w, h }).
-  const applyGrid = (
-    items: readonly { i: string; x: number; y: number; w: number; h: number }[],
-  ) => {
-    const byId = new Map(items.map((it) => [it.i, it]));
-    edit(
-      layout.map((w) => {
-        const it = byId.get(w.id);
-        return it ? { ...w, x: it.x, y: it.y, w: it.w, h: it.h } : w;
-      }),
-    );
-  };
-
-  const discard = () => setDraft(null);
-
-  // Saving Overview creates a new dashboard.
-  const save = async () => {
-    if (isVirtual) {
-      const created = await createM.mutateAsync({ input: { name: t('defaultName'), layout } });
-      setDraft(null);
-      onSelectDashboard(created.id);
-    } else if (active) {
-      await updateM.mutateAsync({ id: active.id, input: { layout } });
-      setDraft(null);
-    }
-  };
-
-  // --- Dashboard-level operations (the tab strip) --------------------------------
-
-  const createDashboard = async (name: string) => {
-    const created = await createM.mutateAsync({
-      input: { name, layout: defaultLayout },
-    });
+  const createDashboard = async (name: string, layout = defaultLayout) => {
+    const created = await createM.mutateAsync({ input: { name, layout } });
     onSelectDashboard(created.id);
   };
+
+  const layoutEditor = useLayoutEditor(
+    String(activeDashboardId ?? 'default'),
+    baseLayout,
+    async (layout) => {
+      if (isVirtual) await createDashboard(t('defaultName'), layout);
+      else if (active) await updateM.mutateAsync({ id: active.id, input: { layout } });
+    },
+  );
 
   const renameDashboard = (d: Dashboard, name: string) =>
     updateM.mutateAsync({ id: d.id, input: { name } });
@@ -117,22 +61,11 @@ export function useDashboardEditor(
   const reorderDashboards = (ids: number[]) => reorderM.mutate(ids);
 
   return {
-    active,
+    ...layoutEditor,
     isVirtual,
-    layout,
-    dirty,
-    saving: createM.isPending || updateM.isPending,
-    addWidget,
-    removeWidget,
-    updateWidget,
-    applyGrid,
-    discard,
-    save,
     createDashboard,
     renameDashboard,
     deleteDashboard,
     reorderDashboards,
   };
 }
-
-export type DashboardEditor = ReturnType<typeof useDashboardEditor>;

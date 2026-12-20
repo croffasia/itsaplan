@@ -1,0 +1,437 @@
+{
+  "noAccess": "Non hai accesso alle dashboard.",
+  "defaultName": "Panoramica",
+  "newDashboard": "Nuova dashboard",
+  "renameDashboard": "Rinomina dashboard",
+  "namePlaceholder": "Nome dashboard",
+  "options": "Opzioni dashboard",
+  "rename": "Rinomina",
+  "editLayout": "Modifica layout",
+  "discard": "Scarta",
+  "saveDashboard": "Salva dashboard",
+  "saveChanges": "Salva modifiche",
+  "noWidgets": "Nessun widget. Aggiungine uno per creare questa dashboard.",
+  "addWidget": "Aggiungi widget",
+  "searchWidgets": "Cerca widget",
+  "clearSearch": "Azzera ricerca",
+  "noWidgetMatches": "Nessun widget corrisponde a “{query}”. Prova un'altra parola o azzera la ricerca.",
+  "addPanel": {
+    "title": "Aggiungi widget",
+    "description": "Fai clic su un widget per aggiungerlo in alto oppure trascinalo nel punto desiderato.",
+    "added": "{count, plural, one {Aggiunto} other {Aggiunti #}}",
+    "status": "{count, plural, =0 {Nessun widget aggiunto} one {# widget aggiunto} other {# widget aggiunti}}",
+    "undo": "Rimuovi l'ultimo aggiunto",
+    "new": "Nuovo"
+  },
+  "dragToMove": "Trascina per spostare",
+  "widgetName": "Nome widget",
+  "widgetSettings": "Impostazioni widget",
+  "widgetOptions": "Opzioni widget",
+  "duplicateWidget": "Duplica",
+  "removeWidget": "Rimuovi widget",
+  "lastDays": "Ultimi {days} giorni",
+  "rows": "Righe",
+  "showRows": "Mostra {count}",
+  "more": "altri {count}",
+  "viewAll": "Mostra tutto",
+  "height": {
+    "label": "Altezza",
+    "fit": "Adatta al contenuto",
+    "fixed": "Altezza fissa"
+  },
+  "settings": {
+    "project": "Progetto",
+    "period": "Periodo",
+    "filter": "Filtro",
+    "issues": "Issue",
+    "groupBy": "Raggruppa per",
+    "forecast": "Previsione",
+    "show": "Mostra",
+    "order": "Ordine",
+    "changes": "Modifiche",
+    "status": "Stato"
+  },
+  "currentCycle": "Ciclo attuale",
+  "noActiveCycle": "Nessun ciclo attivo.",
+  "cycleEmpty": "Ancora nessuna issue in questo ciclo.",
+  "cyclesOff": "I cicli sono disattivati in questo progetto.",
+  "widgetGroups": {
+    "issues": "Issue",
+    "cycles": "Cicli",
+    "initiatives": "Iniziative",
+    "reports": "Report",
+    "agents": "Agenti AI e webhooks",
+    "other": "Altro"
+  },
+  "widgets": {
+    "stat": {
+      "label": "Numero di issue",
+      "description": "Numero di issue che corrispondono a un filtro, ad esempio bug aperti"
+    },
+    "recent_issues": {
+      "label": "Issue recenti",
+      "description": "Issue più recenti o aggiornate di recente che corrispondono a un filtro"
+    },
+    "activity_feed": {
+      "label": "Feed attività",
+      "description": "Ultime modifiche alle issue e chi le ha fatte"
+    },
+    "pulse": {
+      "label": "Pulse",
+      "description": "Mappa di calore dell'attività del progetto per ora, giorno o settimana"
+    },
+    "throughput": {
+      "label": "Throughput",
+      "description": "Issue create e chiuse ogni settimana"
+    },
+    "burnup": {
+      "label": "Burnup",
+      "description": "Issue totali e completate per giorno, con data di fine prevista"
+    },
+    "breakdown": {
+      "label": "Ripartizione",
+      "description": "Issue suddivise per stato, priorità, tipo, assegnatario o delegato"
+    },
+    "agent_runs": {
+      "label": "Esecuzioni degli agenti",
+      "description": "Ultime esecuzioni e il loro stato, ad esempio fallite o in coda"
+    },
+    "agent_health": {
+      "label": "Stato degli agenti",
+      "description": "Tasso di successo ed esecuzioni fallite di tutti gli agenti in un periodo scelto"
+    },
+    "webhook_health": {
+      "label": "Stato dei webhook",
+      "description": "Risultati delle consegne e endpoint disattivati dopo fallimenti consecutivi"
+    },
+    "agent_workload": {
+      "label": "Carico degli agenti",
+      "description": "Per ogni agente: issue delegate aperte ed esecuzioni riuscite"
+    },
+    "velocity": {
+      "label": "Velocità",
+      "description": "Issue pianificate e completate negli ultimi cicli conclusi"
+    },
+    "cycle_people": {
+      "label": "Persone nel ciclo",
+      "description": "Avanzamento del ciclo attuale per persona o etichetta"
+    },
+    "cycle_time": {
+      "label": "Tempo nelle colonne",
+      "description": "Quanto tempo le issue completate del ciclo attuale sono rimaste in ogni colonna"
+    },
+    "people_load": {
+      "label": "Carico delle persone",
+      "description": "Quanto ha ciascuno nei cicli in corso rispetto al solito, o tutte le sue issue aperte"
+    },
+    "active_cycle": {
+      "label": "Ciclo attivo",
+      "description": "I cicli in corso: ambito, completate, ritmo e burnup"
+    },
+    "team_velocity": {
+      "label": "Velocità dei team",
+      "description": "Quanto completa ogni team e progetto per ciclo"
+    },
+    "initiatives": {
+      "label": "Iniziative",
+      "description": "Iniziative aperte per salute, prima quelle che richiedono attenzione"
+    },
+    "initiative": {
+      "label": "Iniziativa",
+      "description": "Un'iniziativa: salute, avanzamento, data obiettivo e burnup"
+    },
+    "text": {
+      "label": "Testo",
+      "description": "Una nota, obiettivi o link, in markdown"
+    },
+    "report_figures": {
+      "label": "Dati chiave",
+      "description": "Issue completate e cycle time rispetto al periodo precedente, e le issue aperte, bloccate e scadute ora, con obiettivi"
+    },
+    "report_compare": {
+      "label": "Progetti a confronto",
+      "description": "Ogni team e progetto fianco a fianco: completate, in corso, scadute, cycle time"
+    },
+    "report_flow": {
+      "label": "Flusso cumulativo",
+      "description": "Issue in ogni colonna per giorno, per vedere dove si accumula il lavoro"
+    },
+    "report_cycle_time": {
+      "label": "Cycle time",
+      "description": "Quanto impiegano le issue dall'inizio al completamento, con la mediana e l'85° percentile"
+    },
+    "report_stuck": {
+      "label": "Issue bloccate",
+      "description": "Issue aperte in corso da molto più tempo del solito"
+    },
+    "report_time": {
+      "label": "Tempo registrato",
+      "description": "Tempo registrato per persona o progetto, settimana per settimana"
+    },
+    "report_table": {
+      "label": "Tabella pivot",
+      "description": "Issue contate per due campi, come assegnatario e stato"
+    },
+    "report_forecast": {
+      "label": "Previsione di consegna",
+      "description": "Quando il lavoro rimanente sarà probabilmente completato, in base al ritmo recente"
+    },
+    "roadmap": {
+      "label": "Roadmap",
+      "description": "Iniziative su una timeline, con oggi evidenziato"
+    }
+  },
+  "breakdown": {
+    "empty": "Nessuna issue.",
+    "wholeProject": "Progetto intero",
+    "by": {
+      "status": "Stato",
+      "priority": "Priorità",
+      "type": "Tipo",
+      "assignee": "Assegnatario",
+      "delegate": "Delegato"
+    },
+    "caption": {
+      "status": "Per stato",
+      "priority": "Per priorità",
+      "type": "Per tipo",
+      "assignee": "Per assegnatario",
+      "delegate": "Per delegato"
+    }
+  },
+  "recentIssues": {
+    "empty": "Nessuna issue corrisponde a questo filtro.",
+    "captionCreated": "Più recenti prima",
+    "captionUpdated": "Aggiornate di recente",
+    "filterCount": "{count, plural, one {# filtro} other {# filtri}}",
+    "sort": {
+      "created": "Più recenti",
+      "updated": "Aggiornate"
+    }
+  },
+  "activityFeed": {
+    "empty": "Nessuna attività corrisponde a questo filtro.",
+    "someone": "Qualcuno",
+    "filterCount": "{count, plural, one {# filtro} other {# filtri}}",
+    "actions": {
+      "all": "Tutta l'attività",
+      "status": "Cambiamenti di stato",
+      "assignee": "Assegnazioni",
+      "priority": "Priorità",
+      "created": "Creazione"
+    },
+    "verbs": {
+      "comment": "ha commentato",
+      "created": "ha creato",
+      "title": "ha rinominato",
+      "description": "ha aggiornato la descrizione di",
+      "status": "ha cambiato lo stato di",
+      "assignee": "ha cambiato l'assegnatario di",
+      "priority": "ha cambiato la priorità di",
+      "type": "ha cambiato il tipo di",
+      "start_date": "ha cambiato la data di inizio di",
+      "due_date": "ha cambiato la data di scadenza di",
+      "label_add": "ha aggiunto un'etichetta a",
+      "label_remove": "ha rimosso un'etichetta da",
+      "field": "ha aggiornato un campo di",
+      "other": "ha aggiornato"
+    }
+  },
+  "pulse": {
+    "caption": {
+      "hour": "Per ora",
+      "day": "Per giorno",
+      "week": "Per settimana"
+    },
+    "unit": {
+      "hour": "Ore",
+      "day": "Giorni",
+      "week": "Settimane"
+    },
+    "events": "{count, plural, one {# evento} other {# eventi}}",
+    "eventNoun": "{count, plural, one {evento} other {eventi}}",
+    "active": "{count} attivi",
+    "less": "Meno",
+    "more": "Di più",
+    "scope": {
+      "project": "Progetto intero",
+      "me": "La mia attività"
+    }
+  },
+  "throughput": {
+    "empty": "Nessuna attività in questo periodo.",
+    "lastWeeks": "Ultime {weeks} settimane",
+    "created": "Create",
+    "closed": "Chiuse"
+  },
+  "burnup": {
+    "empty": "Nessuna issue in questo periodo.",
+    "scope": "Ambito",
+    "started": "Avviato",
+    "completed": "Completato",
+    "projection": "Proiezione",
+    "band": "Intervallo di previsione",
+    "projected": "Previsto {date}",
+    "range": "{from} – {to}",
+    "forecastShape": {
+      "line": "Linea di previsione",
+      "range": "Intervallo di previsione"
+    },
+    "noForecast": "Nessun progresso nelle ultime {weeks, plural, one {# settimana} other {# settimane}}",
+    "allDone": "Tutto fatto",
+    "velocity": "{rate}/giorno",
+    "growth": "+{rate}/giorno nuove",
+    "target": "Obiettivo {date}",
+    "targetLabel": "Obiettivo",
+    "today": "Oggi",
+    "wholeProject": "Progetto intero",
+    "forecastWeeks": "Velocità su {weeks, plural, one {# settimana} other {# settimane}}",
+    "noForecastYet": "Ancora nessuna previsione"
+  },
+  "agentRuns": {
+    "empty": "Nessuna esecuzione degli agenti.",
+    "filters": {
+      "all": "Tutte le esecuzioni",
+      "failed": "Fallite",
+      "pending": "In coda",
+      "success": "Riuscite"
+    },
+    "status": {
+      "pending": "in coda",
+      "success": "riuscita",
+      "failed": "fallita",
+      "canceled": "annullata"
+    },
+    "trigger": {
+      "mention": "avviata da una menzione in",
+      "delegation": "avviata da una delega di",
+      "field": "avviata da un campo di",
+      "manual": "avviata manualmente",
+      "api": "avviata tramite API",
+      "schedule": "avviata su pianificazione",
+      "status": "avviata dal cambio di stato di",
+      "event": "avviata da un evento di"
+    }
+  },
+  "agentHealth": {
+    "empty": "Nessuna esecuzione degli agenti.",
+    "successRate": "tasso di successo",
+    "runs": "{count, plural, one {# esecuzione} other {# esecuzioni}}",
+    "failed": "{count} fallite",
+    "queued": "{count} in coda"
+  },
+  "webhookHealth": {
+    "deliveries": "consegne",
+    "failed": "{count} fallite",
+    "pending": "{count} in attesa",
+    "allDelivered": "tutte consegnate",
+    "disabled": "{count, plural, one {# endpoint disattivato} other {# endpoint disattivati}}"
+  },
+  "agentWorkload": {
+    "empty": "Nessun agente in questo progetto.",
+    "emptySeveral": "Nessun agente in questi progetti.",
+    "agent": "Agente",
+    "delegated": "Delegate",
+    "runs": "Esecuzioni",
+    "failed": "{count} fallite",
+    "kind": {
+      "external": "Esterno",
+      "internal": "Interno"
+    }
+  },
+  "defaultWidgets": {
+    "open": "Aperte",
+    "inProgress": "In corso",
+    "backlog": "Backlog",
+    "unassigned": "Non assegnate"
+  },
+  "allProjects": "Tutti i progetti",
+  "lockedWidget": "Non disponibile in questa edizione",
+  "unknownWidget": "Questo widget non è disponibile qui.",
+  "mocks": {
+    "figures": {
+      "done": "Completate",
+      "cycleTime": "Cycle time",
+      "inProgress": "In corso",
+      "open": "Aperte",
+      "stuck": "Bloccate",
+      "overdue": "Scadute"
+    },
+    "logged": "Registrato",
+    "before": "{value} nel periodo precedente",
+    "change": "{change} rispetto al periodo precedente",
+    "teamAndProject": "Team e progetto",
+    "columns": {
+      "todo": "Da fare",
+      "inProgress": "In corso",
+      "review": "Revisione",
+      "done": "Fatto"
+    },
+    "cycleTimeLine": "Metà delle {done} issue completate ha richiesto {p50} o meno, l’85% {p85} o meno",
+    "p50": "50%: {days}",
+    "p85": "85%: {days}",
+    "stuckHeading": "Più a lungo del solito: {count} su {started} in corso",
+    "usuallyLeaves": "L’85% ha lasciato {column} entro {days}",
+    "total": "Totale",
+    "forecastSummary": "{open, plural, one {# issue aperta} other {# issue aperte}}, {pace} completate a settimana {weeks, plural, one {nell’ultima settimana} other {nelle ultime # settimane}}",
+    "likely": {
+      "p50": "50% di probabilità entro il",
+      "p85": "85% di probabilità entro il",
+      "p95": "95% di probabilità entro il"
+    }
+  },
+  "loadFailed": "Impossibile caricare i dati.",
+  "widgetProject": "Progetto",
+  "initiativesOff": "Le iniziative sono disattivate in questo progetto.",
+  "peopleLoad": {
+    "empty": "Nessuno ha issue assegnate.",
+    "usualTitle": "Di solito completa {usual} per ciclo",
+    "source": "Cosa si conta",
+    "sources": {
+      "cycle": "Cicli in corso",
+      "open": "Tutte le issue aperte"
+    }
+  },
+  "teamVelocity": {
+    "ofPlan": "Del piano",
+    "teamCycles": "Cicli del team"
+  },
+  "measures": {
+    "label": "Conteggio",
+    "issues": "Issue",
+    "points": "Story point",
+    "minutes": "Tempo stimato"
+  },
+  "initiatives": {
+    "empty": "Nessuna iniziativa aperta."
+  },
+  "initiative": {
+    "label": "Iniziativa",
+    "pick": "Scegli un'iniziativa nelle impostazioni del widget.",
+    "pickPlaceholder": "Scegli un'iniziativa",
+    "unavailable": "L'iniziativa è stata eliminata, o non puoi vederla.",
+    "target": "Obiettivo {date}"
+  },
+  "text": {
+    "label": "Testo",
+    "empty": "Nessun testo per ora.",
+    "write": "Fai clic per scrivere. Il Markdown funziona: **grassetto**, elenchi, link.",
+    "edit": "Modifica testo",
+    "placeholder": "Markdown: **bold**, elenchi, link"
+  },
+  "home": {
+    "emptyTitle": "Ancora nessuna dashboard",
+    "emptyDescription": "Una dashboard qui riunisce i numeri di più team e progetti.",
+    "namePlaceholder": "Panoramica aziendale",
+    "settings": "Impostazioni della dashboard",
+    "create": "Crea dashboard",
+    "created": "Dashboard creata",
+    "saved": "Dashboard salvata",
+    "delete": "Elimina dashboard",
+    "deleteTitle": "Eliminare la dashboard?",
+    "deleteText": "«{name}» viene eliminata per tutti quelli che la vedono. I suoi progetti restano invariati.",
+    "deleted": "Dashboard eliminata",
+    "noProjectsTitle": "Nessun progetto da mostrare",
+    "noProjectsDescription": "Non hai accesso alle dashboard in nessuno dei suoi progetti."
+  }
+}

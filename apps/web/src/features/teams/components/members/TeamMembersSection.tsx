@@ -174,7 +174,13 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
                     onOpen={
                       member.agentId != null
                         ? () =>
-                            router.push(teamSectionPath(team?.ref ?? String(teamId), 'ai-agents'))
+                            router.push(
+                              teamSectionPath(
+                                team?.workspaceSlug ?? '',
+                                team?.ref ?? String(teamId),
+                                'ai-agents',
+                              ),
+                            )
                         : undefined
                     }
                   />
@@ -191,6 +197,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
         <TeamInviteDialog
           teamId={teamId}
           teamName={team.name}
+          teamImage={team.image}
           teamRole={team.role}
           onClose={() => setInviting(false)}
         />

@@ -1,10 +1,11 @@
 // Read-only analytics queries behind the dashboard widgets. Each hook wraps an
-// api.ts call and is keyed by qk.analytics(projectKey, kind, params) so widgets
+// API call and is keyed by qk.analytics(source, kind, params) so widgets
 // with different windows/filters cache independently. Feature-local: only the
 // dashboards feature reads these.
 
 import { useQuery } from '@tanstack/react-query';
 import {
+  type AnalyticsSource,
   type BurnupParams,
   type PulseUnit,
   getBreakdown,
@@ -20,78 +21,82 @@ import {
 import type { BreakdownBy } from '@/utils/dashboardWidgets';
 import { qk } from '@/services/queryKeys';
 
-export function useBreakdownQuery(projectKey: string, by: BreakdownBy) {
+export function useBreakdownQuery(
+  source: AnalyticsSource,
+  by: BreakdownBy,
+  cycleId: number | null,
+) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'breakdown', { by }),
-    queryFn: () => getBreakdown(projectKey, by),
+    queryKey: qk.analytics(source, 'breakdown', { by, cycleId }),
+    queryFn: () => getBreakdown(source, by, cycleId),
   });
 }
 
 export function usePulseQuery(
-  projectKey: string,
+  source: AnalyticsSource,
   unit: PulseUnit,
   columns: number,
   scope: 'project' | 'me' = 'project',
   currentUserId?: string | null,
 ) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'pulse', { unit, columns, scope, currentUserId }),
-    queryFn: () => getPulse(projectKey, unit, columns, scope),
-    enabled: scope !== 'me' || Boolean(currentUserId),
+    queryKey: qk.analytics(source, 'pulse', { unit, columns, scope, currentUserId }),
+    queryFn: () => getPulse(source, unit, columns, scope),
+    enabled: columns > 0 && (scope !== 'me' || Boolean(currentUserId)),
   });
 }
 
-export function useThroughputQuery(projectKey: string, weeks: number) {
+export function useThroughputQuery(source: AnalyticsSource, weeks: number) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'throughput', { weeks }),
-    queryFn: () => getThroughput(projectKey, weeks),
+    queryKey: qk.analytics(source, 'throughput', { weeks }),
+    queryFn: () => getThroughput(source, weeks),
   });
 }
 
-export function useBurnupQuery(projectKey: string, params: BurnupParams) {
+export function useBurnupQuery(source: AnalyticsSource, params: BurnupParams) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'burnup', params),
-    queryFn: () => getBurnup(projectKey, params),
+    queryKey: qk.analytics(source, 'burnup', params),
+    queryFn: () => getBurnup(source, params),
   });
 }
 
 export function useAgentRunsQuery(
-  projectKey: string,
+  source: AnalyticsSource,
   params: { status: string | null; limit: number },
 ) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'agent-runs', params),
-    queryFn: () => getAgentRuns(projectKey, params),
+    queryKey: qk.analytics(source, 'agent-runs', params),
+    queryFn: () => getAgentRuns(source, params),
   });
 }
 
-export function useAgentRunStatsQuery(projectKey: string, days: number) {
+export function useAgentRunStatsQuery(source: AnalyticsSource, days: number) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'agent-run-stats', { days }),
-    queryFn: () => getAgentRunStats(projectKey, days),
+    queryKey: qk.analytics(source, 'agent-run-stats', { days }),
+    queryFn: () => getAgentRunStats(source, days),
   });
 }
 
-export function useWebhookStatsQuery(projectKey: string, days: number) {
+export function useWebhookStatsQuery(source: AnalyticsSource, days: number) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'webhook-stats', { days }),
-    queryFn: () => getWebhookStats(projectKey, days),
+    queryKey: qk.analytics(source, 'webhook-stats', { days }),
+    queryFn: () => getWebhookStats(source, days),
   });
 }
 
-export function useAgentWorkloadQuery(projectKey: string) {
+export function useAgentWorkloadQuery(source: AnalyticsSource) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'agent-workload'),
-    queryFn: () => getAgentWorkload(projectKey),
+    queryKey: qk.analytics(source, 'agent-workload'),
+    queryFn: () => getAgentWorkload(source),
   });
 }
 
 export function useActivityFeedQuery(
-  projectKey: string,
+  source: AnalyticsSource,
   params: { action: string | null; issueIds: number[] | null; limit: number },
 ) {
   return useQuery({
-    queryKey: qk.analytics(projectKey, 'activity', params),
-    queryFn: () => listActivity(projectKey, params),
+    queryKey: qk.analytics(source, 'activity', params),
+    queryFn: () => listActivity(source, params),
   });
 }

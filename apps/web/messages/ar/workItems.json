@@ -1,5 +1,6 @@
 {
   "newIssue": "مهمة جديدة",
+  "addWorkItem": "إضافة عنصر عمل",
   "pin": "تثبيت",
   "unpin": "إلغاء التثبيت",
   "collapse": "طيّ",
@@ -29,14 +30,22 @@
     "labels": "الوسوم",
     "estimatePoints": "نقاط القصة",
     "estimateTime": "الوقت",
+    "loggedTime": "المسجّل",
     "startDate": "البدء",
     "dueDate": "الاستحقاق",
     "created": "الإنشاء",
-    "updated": "التحديث"
+    "updated": "التحديث",
+    "project": "المشروع"
   },
   "calendar": {
     "previousMonth": "الشهر السابق",
     "nextMonth": "الشهر التالي",
+    "previousWeek": "الأسبوع السابق",
+    "nextWeek": "الأسبوع التالي",
+    "previousDays": "{count, plural, one {اليوم السابق} two {اليومان السابقان} few {# أيام سابقة} other {# يوم سابق}}",
+    "nextDays": "{count, plural, one {اليوم التالي} two {اليومان التاليان} few {# أيام تالية} other {# يوم تالٍ}}",
+    "weekNumber": "الأسبوع {number}",
+    "range": "{from} – {to}",
     "today": "اليوم",
     "moreIssues": "+{count} أخرى",
     "issueCount": "{count, plural, zero {لا مهام} one {مهمة واحدة} two {مهمتان} few {# مهام} many {# مهمة} other {# مهمة}}",
@@ -90,14 +99,14 @@
   },
   "removal": {
     "archive": {
-      "title": "{count, plural, zero {أرشفة المهام} one {أرشفة المهمة} two {أرشفة المهمتين} few {أرشفة المهام} many {أرشفة المهام} other {أرشفة المهام}}",
+      "title": "{count, plural, zero {أرشفة المهام؟} one {أرشفة مهمة واحدة؟} two {أرشفة مهمتين؟} few {أرشفة # مهام؟} many {أرشفة # مهمة؟} other {أرشفة # مهمة؟}}",
       "confirm": "{count, plural, zero {أرشفة المهام} one {أرشفة مهمة واحدة} two {أرشفة مهمتين} few {أرشفة # مهام} many {أرشفة # مهمة} other {أرشفة # مهمة}}",
-      "description": "{count, plural, zero {تأرشف المهام المحدّدة؟ هتخرج من اللوحة وتقدر ترجّعها بعدين.} one {تأرشف المهمة المحدّدة؟ هتخرج من اللوحة وتقدر ترجّعها بعدين.} two {تأرشف المهمتين المحدّدتين؟ هيخرجوا من اللوحة وتقدر ترجّعهم بعدين.} few {تأرشف # مهام محدّدة؟ هيخرجوا من اللوحة وتقدر ترجّعهم بعدين.} many {تأرشف # مهمة محدّدة؟ هيخرجوا من اللوحة وتقدر ترجّعهم بعدين.} other {تأرشف # مهمة محدّدة؟ هيخرجوا من اللوحة وتقدر ترجّعهم بعدين.}}"
+      "description": "{count, plural, one {ستخرج من اللوحة ويمكن استعادتها لاحقًا.} two {ستخرجان من اللوحة ويمكن استعادتهما لاحقًا.} other {ستخرج من اللوحة ويمكن استعادتها لاحقًا.}}"
     },
     "delete": {
-      "title": "{count, plural, zero {حذف المهام} one {حذف المهمة} two {حذف المهمتين} few {حذف المهام} many {حذف المهام} other {حذف المهام}}",
+      "title": "{count, plural, zero {حذف المهام؟} one {حذف مهمة واحدة؟} two {حذف مهمتين؟} few {حذف # مهام؟} many {حذف # مهمة؟} other {حذف # مهمة؟}}",
       "confirm": "{count, plural, zero {حذف المهام} one {حذف مهمة واحدة} two {حذف مهمتين} few {حذف # مهام} many {حذف # مهمة} other {حذف # مهمة}}",
-      "description": "{count, plural, zero {تحذف المهام المحدّدة؟} one {تحذف المهمة المحدّدة؟} two {تحذف المهمتين المحدّدتين؟} few {تحذف # مهام محدّدة؟} many {تحذف # مهمة محدّدة؟} other {تحذف # مهمة محدّدة؟}} ده كمان هيشيل التعليقات والنشاط والمرفقات. ومش هينفع ترجع فيه."
+      "description": "سيتم حذف التعليقات والنشاط والمرفقات أيضًا. لا يمكن التراجع عن هذا."
     }
   },
   "share": {
@@ -112,13 +121,42 @@
     "noType": "بلا نوع",
     "noInitiative": "بلا مبادرة",
     "noCycle": "بلا دورة",
+    "noSource": "بلا مصدر",
     "noMember": "بدون قيمة"
   },
   "wip": {
     "reached": "{column} وصل لحدّه الأقصى وهو {limit} مهمة.",
+    "reachedIn": "{column} في {project} وصل لحدّه الأقصى وهو {limit} مهمة.",
     "tooltip": "حدّ العمل الجاري: {max}",
     "count": "{count} / {max}",
     "filteredCount": "{shown} من {total} / {max}",
     "filteredTooltip": "{shown} ظاهرة بالفلاتر الحالية. الحدّ {max} بيتحسب على كل المهام اللي في العمود وعددها {total}، مش الظاهر بس."
+  },
+  "boardDrop": {
+    "otherProject": "هذا العنصر في {project} ولا يمكن نقله إلى {name}.",
+    "noColumn": "لا يحتوي {project} على العمود «{name}».",
+    "noType": "لا يحتوي {project} على النوع «{name}».",
+    "noCycle": "الدورة «{name}» ليست في {project}.",
+    "noMember": "{name} ليس عضوًا في {project}.",
+    "moved": "نُقل باسم {identifier}"
+  },
+  "boards": {
+    "title": "اللوحات",
+    "newBoard": "لوحة جديدة",
+    "emptyTitle": "لا توجد لوحات بعد",
+    "emptyDescription": "تعرض اللوحة عناصر العمل من عدة فرق ومشاريع في مكان واحد.",
+    "options": "خيارات اللوحة",
+    "addFavorite": "إضافة إلى المفضلة",
+    "removeFavorite": "إزالة من المفضلة",
+    "edit": "تعديل المرشحات والعرض",
+    "settings": "إعدادات اللوحة",
+    "delete": "حذف اللوحة",
+    "deleteTitle": "حذف اللوحة؟",
+    "deleteText": "تُحذف «{name}» لدى كل من يراها. تبقى العناصر في مشاريعها.",
+    "deleted": "حُذفت اللوحة",
+    "saved": "حُفظت اللوحة",
+    "created": "أُنشئت اللوحة",
+    "namePlaceholder": "إصدار الجوال",
+    "create": "إنشاء اللوحة"
   }
 }

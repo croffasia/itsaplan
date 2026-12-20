@@ -1,12 +1,9 @@
 'use client';
 
-import { Users } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import StartEmpty from '@/components/layout/StartEmpty';
+import JoinStart from '@/features/join/JoinStart';
 
 // The start page of an account with no team and no workspace it owns, which happens while
-// personal workspaces are off: a workspace owner adds people to teams.
+// personal workspaces are off: it accepts its invitations or asks a workspace to add it.
 export default function NoTeamStart() {
-  const t = useTranslations('shell');
-  return <StartEmpty icon={<Users />} title={t('noTeamsTitle')} hint={t('noTeamsMemberHint')} />;
+  return <JoinStart />;
 }

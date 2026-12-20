@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useTranslations } from 'next-intl';
@@ -8,13 +8,12 @@ import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { titlePath, useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { dashboardPath, dashboardsPath } from '@/utils/paths';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useDashboardsQuery } from '@/services/dashboards.service';
 import { useDashboardEditor } from './hooks/useDashboardEditor';
+import DashboardSkeleton from './components/DashboardSkeleton';
 import DashboardTabs from './components/DashboardTabs';
-import WidgetGrid from './components/WidgetGrid';
-import AddWidgetDialog from './components/AddWidgetDialog';
+import DashboardView from './components/DashboardView';
 
 // The dashboards section: a tab strip of named dashboards over a grid of analytics
 // widgets. The active dashboard comes from the route; with none selected the
@@ -22,15 +21,14 @@ import AddWidgetDialog from './components/AddWidgetDialog';
 // Layout edits are local until saved (see useDashboardEditor).
 export default function DashboardsPage() {
   const t = useTranslations('dashboards');
-  const tCommon = useTranslations('common');
   const { project } = useShell();
   const { can } = usePermissions();
   const params = useParams<{ dashboardId?: string }>();
   const router = useRouter();
   const projectKey = useShellRoute().projectKey ?? '';
+  const ws = useWorkspaceSlug();
 
   const { data: dashboards, isLoading, isFetching, isSuccess } = useDashboardsQuery(projectKey);
-  const [editing, setEditing] = useState(false);
 
   const list = dashboards ?? [];
   const parsedRouteId = params.dashboardId ? Number(params.dashboardId) : null;
@@ -51,25 +49,16 @@ export default function DashboardsPage() {
     params.dashboardId != null &&
     (routeId == null || !list.some((dashboard) => dashboard.id === routeId));
 
-  const selectDashboard = (id: number | null) => {
-    setEditing(false);
-    router.push(id != null ? dashboardPath(projectKey, id) : dashboardsPath(projectKey));
-  };
+  const selectDashboard = (id: number | null) =>
+    router.push(id != null ? dashboardPath(ws, projectKey, id) : dashboardsPath(ws, projectKey));
 
   const editor = useDashboardEditor(projectKey, list, activeDashboardId, selectDashboard);
 
   useEffect(() => {
-    if (missingDashboard) router.replace(dashboardsPath(projectKey));
-  }, [missingDashboard, projectKey, router]);
+    if (missingDashboard) router.replace(dashboardsPath(ws, projectKey));
+  }, [missingDashboard, ws, projectKey, router]);
 
-  if (!project || isLoading || missingDashboard) {
-    return (
-      <div className="flex-1 space-y-4 p-6">
-        <Skeleton className="h-8 w-full max-w-md" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    );
-  }
+  if (!project || isLoading || missingDashboard) return <DashboardSkeleton />;
 
   if (!can('dashboards', 'read')) {
     return (
@@ -79,68 +68,27 @@ export default function DashboardsPage() {
     );
   }
 
-  // Saving Overview creates a dashboard; saved layouts require edit permission.
-  const canEditLayout = editor.isVirtual ? can('dashboards', 'create') : can('dashboards', 'edit');
-
-  function saveLabel() {
-    if (editor.saving) return tCommon('saving');
-    return editor.isVirtual ? t('saveDashboard') : t('saveChanges');
-  }
-
-  function layoutActions() {
-    if (!canEditLayout) return undefined;
-    if (!editing) {
-      return (
-        <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-          {t('editLayout')}
-        </Button>
-      );
-    }
-    return (
-      <>
-        <AddWidgetDialog onAdd={(type) => editor.addWidget(type)} />
-        {editor.dirty ? (
-          <>
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={editor.saving}
-              onClick={() => editor.discard()}
-            >
-              {t('discard')}
-            </Button>
-            <Button size="sm" disabled={editor.saving} onClick={() => void editor.save()}>
-              {saveLabel()}
-            </Button>
-          </>
-        ) : (
-          <Button variant="secondary" size="sm" onClick={() => setEditing(false)}>
-            {tCommon('done')}
-          </Button>
-        )}
-      </>
-    );
-  }
-
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <DashboardTabs
-        dashboards={list}
-        activeDashboardId={activeDashboardId}
-        isVirtual={editor.isVirtual}
-        onSelect={selectDashboard}
-        onNewDashboard={(name) => void editor.createDashboard(name)}
-        onRename={(d, name) => void editor.renameDashboard(d, name)}
-        onDelete={(d) => void editor.deleteDashboard(d)}
-        onReorder={editor.reorderDashboards}
-        actions={layoutActions()}
-      />
-
-      <div className="flex-1 overflow-y-auto">
-        <div className="w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-          <WidgetGrid projectKey={projectKey} project={project} editor={editor} editing={editing} />
-        </div>
-      </div>
-    </div>
+    <DashboardView
+      key={activeDashboardId ?? 'default'}
+      project={project}
+      editor={editor}
+      unsaved={editor.isVirtual}
+      // Saving Overview creates a dashboard; saved layouts require edit permission.
+      canEdit={can('dashboards', editor.isVirtual ? 'create' : 'edit')}
+      tabs={(actions) => (
+        <DashboardTabs
+          dashboards={list}
+          activeDashboardId={activeDashboardId}
+          isVirtual={editor.isVirtual}
+          onSelect={selectDashboard}
+          onNewDashboard={(name) => void editor.createDashboard(name)}
+          onRename={(d, name) => void editor.renameDashboard(d, name)}
+          onDelete={(d) => void editor.deleteDashboard(d)}
+          onReorder={editor.reorderDashboards}
+          actions={actions}
+        />
+      )}
+    />
   );
 }

@@ -11,7 +11,6 @@ import {
   type Edge,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useTheme } from 'next-themes';
 import type { NoteBoard } from '@/lib/api/endpoints/noteBoards';
 import { cn } from '@/lib/utils';
 import { useSetNoteBoardVisibility } from '../services/noteBoards.service';
@@ -24,7 +23,8 @@ import { useNoteBoardAccess } from '../hooks/useNoteBoardAccess';
 
 // The board canvas: a React Flow surface of sticky-note nodes. Changes autosave
 // (see useCanvasAutosave). Keyed by board id by the host, so the state resets when
-// the board changes.
+// the board changes. The header names the board; fullscreen covers the header, so
+// the canvas then names it itself.
 export default function NoteCanvas({
   projectKey,
   board,
@@ -49,13 +49,12 @@ export default function NoteCanvas({
   }, [fullscreen]);
 
   const { screenToFlowPosition } = useReactFlow();
-  const { resolvedTheme } = useTheme();
 
   const setVisibility = useSetNoteBoardVisibility(projectKey);
   const { canEdit, canChangeVisibility } = useNoteBoardAccess(board);
 
-  // The canvas autosave and the access changes report through one status line
-  // after the board name, so changing who sees the board shows Saving…/Saved too.
+  // The canvas autosave and the access changes report through one status line, so
+  // changing who sees the board shows Saving…/Saved too.
   const canvasStatus = useCanvasAutosave(projectKey, board.id, nodes, edges, canEdit);
   let saveStatus: SaveStatus = 'saved';
   if (canvasStatus === 'saving' || setVisibility.isPending) saveStatus = 'saving';
@@ -92,7 +91,7 @@ export default function NoteCanvas({
       className={cn('relative flex-1', fullscreen && 'fixed inset-0 z-50 bg-background')}
       onDoubleClick={onDoubleClick}
     >
-      <NoteCanvasTitle board={board} saveStatus={saveStatus} />
+      <NoteCanvasTitle board={board} saveStatus={saveStatus} showName={fullscreen} />
 
       <NoteCanvasControls
         projectKey={projectKey}
@@ -124,9 +123,10 @@ export default function NoteCanvas({
         // Cap the fit zoom at 1:1 so a board with a single small note is not
         // blown up to fill the viewport.
         fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
-        colorMode={resolvedTheme === 'light' ? 'light' : 'dark'}
+        // xyflow's dark mode puts the class `dark` on its root, where the app's `.dark` rule sets
+        // the default palette over the one picked. globals.css sets the canvas colors instead.
+        colorMode="light"
         proOptions={{ hideAttribution: true }}
-        className="bg-background"
       >
         <Background />
         <Controls />

@@ -1,9 +1,9 @@
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 
 // The agent's model as shown in the chat UI: the model key plus its provider's
 // catalog label. `providerLabel` maps a provider key to that label.
 export function agentModelLabel(
-  agent: AiAgent,
+  agent: ChatAgent,
   providerLabel: (key: string) => string,
   // What an agent with no model chosen reads as.
   noModel: string,

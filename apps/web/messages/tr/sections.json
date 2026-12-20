@@ -2,10 +2,11 @@
   "account": {
     "profile": "Profil",
     "preferences": "Tercihler",
+    "notifications": "Bildirimler",
     "accounts": "Hesaplar",
     "security": "Güvenlik",
     "api-keys": "API anahtarları",
-    "invitations": "Invitations"
+    "invitations": "Davetler"
   },
   "godGroups": {
     "management": "Yönetim",
@@ -31,23 +32,39 @@
     },
     "general": {
       "label": "Genel",
-      "description": "Kişisel çalışma alanları, yeni projeler için varsayılanlar, ajan izleme kayıtları ve çalışma süresi."
+      "description": "Bu örneklemdeki tüm çalışma alanları için geçerli ayarlar."
     },
     "authentication": {
       "label": "Kimlik Doğrulama",
-      "description": "Bu örnekleme kimlerin kayıt olabileceği, hesapların nasıl onaylanacağı ve giriş sağlayıcıları."
+      "description": "Kimlerin kaydolabileceği, kişilerin nasıl giriş yaptığı ve istek sınırları."
     },
     "hotkeys": {
-      "label": "Klavye Kısayolları",
-      "description": "Bu örneklemdeki herkes için komutlara atanan kısayollar. Kullanıcılar tercihlerinden kendilerine özel kısayol tanımlayabilir."
+      "label": "Klavye kısayolları",
+      "description": "Herkes için varsayılanlar. Herkes kendininkini Tercihler'den değiştirebilir."
     },
     "storage": {
       "label": "Depolama",
       "description": "Yükleme limitleri: tek dosya boyutu, kabul edilen ek türleri ve projelere tanınan depolama alanı."
     },
+    "jobs": {
+      "label": "Arka plan görevleri",
+      "description": "Arka plan görevlerinin ne sıklıkla çalıştığı ve yeniden denendiği. Değişiklikler yeniden başlatma gerekmeden uygulanır."
+    },
+    "email-templates": {
+      "label": "E-posta şablonları",
+      "description": "Sistem e-postası şablonlarını yönetin."
+    },
     "telegram": {
       "label": "Telegram",
       "description": "Kullanıcıların Telegram hesaplarını bağladığı ve kendi botunu ayarlamayan projeler için bildirim gönderen bot."
+    },
+    "slack": {
+      "label": "Slack",
+      "description": "Bildirimleri Slack doğrudan mesajı olarak gönderir."
+    },
+    "discord": {
+      "label": "Discord",
+      "description": "Bildirimleri Discord doğrudan mesajı olarak gönderir."
     },
     "email": {
       "label": "E-posta Sağlayıcısı",
@@ -103,35 +120,35 @@
       "label": "Zamanlamalar",
       "description": "Ajan görevlerini yinelenen bir zaman çizelgesine göre çalıştırın."
     },
+    "workflows": {
+      "label": "Akışlar",
+      "description": "İşi birbirine devreden ajanlar."
+    },
     "webhooks": {
       "label": "Webhook'lar",
       "description": "Proje olaylarını harici URL'lere gönderin (her webhook özel bir anahtarla imzalanır)."
     },
     "forms": {
-      "label": "Formlar",
-      "description": "Bağlantıya sahip herkes burada iş oluşturur."
+      "label": "Talepler",
+      "description": "Ekip dışındaki kişilerin projeye nasıl talep gönderdiği."
     },
     "git": {
       "label": "Kod Depoları",
-      "description": "GitHub, GitLab, Gitea, Forgejo veya Bitbucket üzerinde pull request birleştiğinde işleri kapatın."
+      "description": "Pull request'leri birleştiğinde işleri kapatın ve depo işlerini panoyla eşitleyin."
     },
     "import-export": {
       "label": "İçe/Dışa Aktarma",
-      "description": "Kendi barındırdığınız bir Plane örnekleminden işleri, yorumları ve etiketleri içe aktarın veya bu projenin verilerini JSON olarak dışa aktarın."
+      "description": "Başka bir takip aracından işleri içe aktarın veya bu projenin verilerini JSON olarak dışa aktarın."
     },
     "ai-agents": {
       "label": "Yapay Zekâ Ajanları",
       "description": "Bu projede çalışan yapay zekâ ajanları."
-    },
-    "queue": {
-      "label": "Ajan çalıştırmaları",
-      "description": "Projenin dahili ve harici ajanlarının çalıştırmaları: süren, bekleyen ve geçmiş."
     }
   },
   "previews": {
-    "available": "Cloud ve kendi sunucunuzda barındırılan Pro sürümünde mevcuttur.",
+    "available": "It's a Plan Pro'da mevcuttur.",
     "dashboard": {
-      "title": "Pano",
+      "title": "Gösterge paneli",
       "description": "Bu çalışma alanının takımları ve projeleri genelindeki etkinlikler.",
       "summary": {
         "teams": "Takımlar",
@@ -198,29 +215,50 @@
       }
     },
     "forms": {
-      "new": "Yeni form",
-      "columns": {
-        "form": "Form",
-        "link": "Bağlantı"
+      "channels": "Kanallar",
+      "channelsHint": "Bir bağlantıda veya sitenizde bir form ya da API.",
+      "queueHint": "Talepleri yanıtlayıp işe dönüştürmek için bir proje sayfası.",
+      "queueTabs": {
+        "queued": "Bekleyen",
+        "snoozed": "Ertelenen",
+        "decided": "Karara bağlanan"
       },
-      "enabled": "Talep alıyor",
-      "tabs": {
-        "form": "Form",
-        "questions": "Sorular",
-        "issue": "İş",
-        "design": "Görünüm"
+      "dock": {
+        "reply": "Yanıtla",
+        "accept": "Kabul et",
+        "merge": "Birleştir",
+        "decline": "Reddet",
+        "snooze": "Ertele"
       },
-      "questionsHint": "Ad ve e-posta her zaman sorulur.",
-      "preview": "Önizleme",
       "name": "Adınız",
       "email": "E-posta"
+    },
+    "workflows": {
+      "steps": "Adımlar",
+      "sendBack": "Geri gönder",
+      "runs": "Çalıştırma geçmişi",
+      "runningNow": "Şu anda çalışanlar",
+      "history": "Geçmiş",
+      "costSoFar": "Şu ana kadar maliyet",
+      "tokensSoFar": "Şu ana kadar token",
+      "agentRuns": "Ajan çalıştırmaları",
+      "tokens": "Token",
+      "cost": "Maliyet",
+      "took": "Süre",
+      "got": "Aldığı",
+      "returned": "Döndürdüğü",
+      "task": "Görev",
+      "notes": "Geri gönderme notları",
+      "done": "Tamamlandı",
+      "round": "Tur",
+      "fullLog": "Tam kayıt"
     },
     "portal": {
       "title": "Portal",
       "description": "İnsanların çalışma alanının projelerine talep gönderdiği ve takip ettiği sayfa.",
       "general": "Genel",
       "forms": "Herkese açık formlar",
-      "formsHint": "Çalışma alanının projeleri, bağlantıya sahip herkesin doldurabileceği formlar yayınlayabilir. Kapatıldığında formları ve portalları açılmaz, projelerin ayarlarındaki Formlar bölümü gizlenir; hiçbir şey silinmez.",
+      "formsHint": "Çalışma alanının projeleri, bağlantıya sahip herkesin doldurabileceği formlar yayınlayabilir. Kapatıldığında formları ve portalları açılmaz, projelerin ayarlarındaki Talepler bölümü gizlenir; hiçbir şey silinmez.",
       "name": "Ad",
       "nameHint": "İnsanların portalda ve e-postalarında çalışma alanının adı yerine gördüğü ad. Boş bırakılırsa çalışma alanının adı görünür.",
       "address": "Adres",
@@ -230,6 +268,28 @@
       "logoHint": "Portalda ve formlarda portalın adı yerine gösterilir. Tek logo iki temada da kullanılır.",
       "light": "Açık tema",
       "dark": "Koyu tema"
+    },
+    "documentTemplates": {
+      "title": "Şablonlar",
+      "description": "Çalışma alanındaki her projenin başlangıç olarak kullanabileceği sayfa şablonları ve bloklar. Bu sayfayı yalnızca çalışma alanının sahibi ve yöneticileri görür.",
+      "pages": "Sayfa şablonları",
+      "pagesPlans": "It's a Plan Pro'da Team ve Pro planlarında, It's a Plan Cloud'da her planda.",
+      "blocks": "Bloklar",
+      "blocksPlans": "It's a Plan Pro'da Pro planında, It's a Plan Cloud'da Business planında.",
+      "columns": {
+        "name": "Ad",
+        "offeredIn": "Sunulduğu yer",
+        "updatedBy": "Değiştiren",
+        "updated": "Son değişiklik"
+      },
+      "samples": {
+        "meeting": "Toplantı notları",
+        "brief": "Proje özeti",
+        "postmortem": "Olay sonrası analiz",
+        "decision": "Karar kaydı",
+        "risks": "Riskler ve önlemler",
+        "checklist": "Sürüm kontrol listesi"
+      }
     }
   }
 }

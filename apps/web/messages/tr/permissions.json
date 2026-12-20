@@ -4,8 +4,10 @@
   "resources": {
     "work_items": "İş maddeleri",
     "initiatives": "Girişimler",
+    "global_initiatives": "Genel girişimler",
     "cycles": "Döngüler",
-    "dashboards": "Panolar",
+    "team_cycles": "Takım döngüleri",
+    "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "views": "İş görünümü",
     "members_invite": "Davetler",
@@ -14,6 +16,7 @@
     "issue_types": "İş türleri",
     "labels": "Etiketler",
     "ai_agents": "Yapay zekâ ajanları",
+    "agent_schedules": "Ajan zamanlamaları",
     "integrations": "Entegrasyonlar",
     "agent_skills": "Ajan yetenekleri",
     "agent_tools": "Ajan araçları",
@@ -24,7 +27,7 @@
     "actions": "Eylemler",
     "webhooks": "Webhook'lar",
     "repositories": "Kod depoları",
-    "note_boards": "Not panoları",
+    "note_boards": "Not tuvalleri",
     "import_export": "İçe/Dışa Aktarma",
     "danger_zone": "Tehlikeli bölge"
   },
@@ -36,7 +39,7 @@
   },
   "groups": {
     "workItems": "İş maddeleri",
-    "dashboards": "Panolar",
+    "dashboards": "Gösterge panelleri",
     "documents": "Belgeler",
     "notes": "Notlar",
     "ai": "Yapay Zekâ",
@@ -60,5 +63,10 @@
     "cellAria": "{resource}: {action}",
     "saveRole": "Rolü kaydet",
     "createRole": "Rol oluştur"
+  },
+  "gaps": {
+    "title": "İzinlerin sırası uygun değil",
+    "description": "Her izin, satırında kendinden önceki tüm izinleri gerektirir. Rolü kaydetmek için işaretli satırları düzeltin.",
+    "hint": "Bazı izinlerin sırası uygun değil. Düzeltmek için rolü düzenleyin."
   }
 }

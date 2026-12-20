@@ -8,7 +8,17 @@ import { request } from '@/lib/api/core/client';
 export type ImportJobPhase = 'discover' | 'create' | 'link' | 'rewrite' | 'attachments' | 'done';
 export type ImportJobStatus = 'pending' | 'running' | 'paused' | 'completed' | 'failed';
 export type ImportEntityType =
-  'issue' | 'comment' | 'label' | 'state' | 'cycle' | 'attachment' | 'checklist' | 'custom_field';
+  | 'issue'
+  | 'comment'
+  | 'label'
+  | 'state'
+  | 'cycle'
+  | 'attachment'
+  | 'checklist'
+  | 'custom_field'
+  | 'issue_type'
+  | 'initiative'
+  | 'worklog';
 
 export interface ImportEntityCount {
   discovered: number;
@@ -19,9 +29,13 @@ export interface ImportJob {
   id: number;
   projectId: number;
   source: string;
+  // The board, team or project the job reads; null until the job starts reading.
+  sourceProject: { name: string; url: string | null } | null;
   phase: ImportJobPhase;
   status: ImportJobStatus;
   counts: Record<ImportEntityType, ImportEntityCount>;
+  // How many lines of each level the job's log holds.
+  log: { lines: number; warnings: number; errors: number };
   lastError: string | null;
   nextAttemptAt: string;
   createdAt: string;
@@ -167,6 +181,19 @@ export const createImportJob = (projectKey: string, input: CreateImportJobInput)
 
 export const listImportJobs = (projectKey: string) =>
   request<ImportJob[]>(`/projects/${projectKey}/import-jobs`);
+
+// A line of the job's log; `count` is how many times it was written.
+export interface ImportJobLogLine {
+  id: number;
+  level: 'info' | 'warn' | 'error';
+  message: string;
+  count: number;
+  createdAt: string;
+  lastAt: string;
+}
+
+export const getImportJobLog = (id: number) =>
+  request<{ lines: ImportJobLogLine[] }>(`/import-jobs/${id}/log`);
 
 export const pauseImportJob = (id: number) =>
   request<ImportJob>(`/import-jobs/${id}/pause`, { method: 'POST' });

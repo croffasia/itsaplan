@@ -17,6 +17,14 @@
 #
 # The project name and the volumes are those of docker-compose.yml, so an instance
 # started from it moves to Pro in place, on the same data.
+#
+# Custom agent tools (Team plan and up), uploaded in god mode, run inside the api, as a user
+# of their own. To run them in the `tools` service instead, apart from the api's network,
+# memory and processor, and with those in ./tools (CUSTOM_TOOLS_PATH names another folder),
+# set in .env
+#   COMPOSE_PROFILES=tools
+#   CUSTOM_TOOLS_TOKEN=<openssl rand -hex 32>
+# How to write one: https://www.npmjs.com/package/@itsaplan/tools
 # ─────────────────────────────────────────────────────────────
 name: itsaplan
 
@@ -132,7 +140,8 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       # Public origin for incoming Git webhooks when API_URL is private; empty uses API_URL.
       GIT_WEBHOOK_BASE_URL: ${GIT_WEBHOOK_BASE_URL:-}
-      S3_ENDPOINT: http://minio:9000
+      # S3_ENDPOINT in .env is the local dev address, so an external store sets S3_EXTERNAL_ENDPOINT.
+      S3_ENDPOINT: ${S3_EXTERNAL_ENDPOINT:-http://minio:9000}
       S3_BUCKET: ${S3_BUCKET:-planner-attachments}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
@@ -141,6 +150,18 @@ services:
       # Hosts trusted even though they resolve privately. Also governs webhook URL
       # validation and attachment import.
       SSRF_ALLOWED_HOSTS: ${SSRF_ALLOWED_HOSTS:-}
+      # Web Push. Push is off while any of the three is empty; `bun run web-push:keys`
+      # prints a key pair. The worker needs the same values.
+      WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
+      WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
+      WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
+      # The `tools` service, once CUSTOM_TOOLS_TOKEN is set; empty runs custom tools inside
+      # the api.
+      CUSTOM_TOOLS_URL: ${CUSTOM_TOOLS_TOKEN:+http://tools:4100}
+      CUSTOM_TOOLS_TOKEN: ${CUSTOM_TOOLS_TOKEN:-}
+    networks: [default, tools]
+    # Reaps the processes a custom tool or its build leaves behind.
+    init: true
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/']
       interval: 15s
@@ -150,8 +171,36 @@ services:
     ports:
       - '${API_PORT:-3000}:3000'
 
-  # Webhook delivery, notification delivery, agent schedules, and agent runs.
-  # Shares the database with the api. No public ports.
+  # Custom agent tools: the api image's tool runner, which loads each integration in the
+  # tools folder, and each uploaded in god mode, in a process of its own and runs the calls
+  # the api sends it. It holds none
+  # of the api's secrets and shares a network with the api only, so it reaches neither the
+  # database nor the object store. Off until COMPOSE_PROFILES=tools (see the top).
+  tools:
+    image: ghcr.io/croffasia/itsaplan-pro-api:${VERSION:-latest}
+    profiles: [tools]
+    restart: unless-stopped
+    command: ['./pro-tools']
+    user: bun
+    init: true
+    environment:
+      CUSTOM_TOOLS_DIR: /tools
+      CUSTOM_TOOLS_TOKEN: ${CUSTOM_TOOLS_TOKEN:-}
+    volumes:
+      - ${CUSTOM_TOOLS_PATH:-./tools}:/tools:ro
+    networks: [tools]
+    mem_limit: ${CUSTOM_TOOLS_MEMORY:-1g}
+    cpus: ${CUSTOM_TOOLS_CPUS:-1}
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4100/health']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Webhook and notification delivery, source imports, and the agent schedules, whose
+  # runs it queues for the api to execute. Shares the database with the api. No public
+  # ports.
   worker:
     image: ghcr.io/croffasia/itsaplan-pro-worker:${VERSION:-latest}
     restart: unless-stopped
@@ -167,6 +216,8 @@ services:
       # provider credentials stored in the database — encrypted with this key, the
       # same value the api uses.
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?set APP_ENCRYPTION_KEY in .env}
+      # The Pro license is checked against the host of this origin, as the api does.
+      APP_URL: ${APP_URL:?public origin of the web app, e.g. https://app.example.com}
       # Anonymous telemetry (TELEMETRY.md). Either variable, set to anything but 0,
       # turns it off.
       TELEMETRY_DISABLED: ${TELEMETRY_DISABLED:-}
@@ -174,15 +225,18 @@ services:
       TELEMETRY_DEBUG: ${TELEMETRY_DEBUG:-}
       # The same list the api reads. This process delivers webhooks to those hosts.
       SSRF_ALLOWED_HOSTS: ${SSRF_ALLOWED_HOSTS:-}
+      # The same values the api reads. This process signs and sends the push messages.
+      WEB_PUSH_VAPID_PUBLIC_KEY: ${WEB_PUSH_VAPID_PUBLIC_KEY:-}
+      WEB_PUSH_VAPID_PRIVATE_KEY: ${WEB_PUSH_VAPID_PRIVATE_KEY:-}
+      WEB_PUSH_SUBJECT: ${WEB_PUSH_SUBJECT:-}
       # A downloaded Plane import attachment is stored here, the same bucket the
       # api's own uploads use.
-      S3_ENDPOINT: http://minio:9000
+      S3_ENDPOINT: ${S3_EXTERNAL_ENDPOINT:-http://minio:9000}
       S3_BUCKET: ${S3_BUCKET:-planner-attachments}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
       S3_REGION: ${S3_REGION:-us-east-1}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
-      # Optional tuning lives in apps/worker/src/config.ts.
 
   # Telegram bot: long polling for the instance bot, completing the account links
   # users start from their profile. The bot token is stored in the database and
@@ -236,3 +290,7 @@ volumes:
   postgres-data:
   minio-data:
   db-backups:
+
+networks:
+  # The api and the custom tools runner only.
+  tools:

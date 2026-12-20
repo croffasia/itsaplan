@@ -8,8 +8,8 @@ import type {
 } from '@/lib/api/endpoints/integrations';
 import { manageTeamsPath } from '@/utils/paths';
 import type { AgentFormValue } from '../../utils/agentForm';
-import { integrationLabel } from '@/utils/integrationLabels';
-import { AgentFormSection } from './AgentFormSection';
+import { integrationOf } from '@/utils/integrationLabels';
+import { TeamFormSection } from '../TeamFormSection';
 import { AgentEmptyNotice } from './AgentEmptyNotice';
 import AgentCredentialField from './AgentCredentialField';
 import AgentModelField from './AgentModelField';
@@ -39,12 +39,12 @@ export default function AgentModelSection({
 }) {
   const t = useTranslations('teams.agents');
   const credentialLabel = (c: IntegrationOption) => {
-    const integration = integrationLabel(catalog, c.integrationKey);
+    const integration = integrationOf(catalog, c.integrationKey).label;
     return c.label ? `${integration} · ${c.label}` : integration;
   };
 
   return (
-    <AgentFormSection
+    <TeamFormSection
       open={open}
       onOpenChange={onOpenChange}
       icon={Cpu}
@@ -89,6 +89,6 @@ export default function AgentModelSection({
           </div>
         </div>
       )}
-    </AgentFormSection>
+    </TeamFormSection>
   );
 }

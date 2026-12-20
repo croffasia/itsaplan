@@ -8,9 +8,9 @@ import LabelsSelect from '@/components/common/fields/LabelsSelect';
 import PrioritySelect from '@/components/common/fields/PrioritySelect';
 import StatusSelect from '@/components/common/fields/StatusSelect';
 import TypeSelect from '@/components/common/fields/TypeSelect';
-import CycleSelect from '@/features/issue/components/fields/CycleSelect';
-import DelegateSelect from '@/features/issue/components/fields/DelegateSelect';
-import InitiativeSelect from '@/features/issue/components/fields/InitiativeSelect';
+import CycleSelect from '@/components/common/fields/CycleSelect';
+import DelegateSelect from '@/components/common/fields/DelegateSelect';
+import InitiativeSelect from '@/components/common/fields/InitiativeSelect';
 import { type TableColumn } from '../../utils/table';
 import { CellButton } from './CellButton';
 import { CellEditor } from './CellEditor';
@@ -110,9 +110,9 @@ function builtinEditor(
     case 'initiative':
       return (
         <InitiativeSelect
-          projectKey={project.project.ref}
-          value={issue.initiative?.id ?? null}
-          onChange={(id) => onPatch({ initiativeId: id })}
+          project={project}
+          value={issue.initiative}
+          onChange={(picked) => onPatch({ initiativeId: picked?.id ?? null })}
           trigger={trigger}
         />
       );

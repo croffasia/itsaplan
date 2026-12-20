@@ -84,7 +84,7 @@ function fakeGithub({
         }
         return Response.json({ message: 'Not Found' }, { status: 404 });
       }
-      if (path === '/user') return Response.json({ login: 'acme' });
+      if (path === '/user') return Response.json({ id: 1001, login: 'acme' });
       if (revoked || authorization !== `Bearer ${token}`) {
         return Response.json({ message: 'Bad credentials' }, { status: 401 });
       }

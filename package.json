@@ -1,6 +1,6 @@
 {
   "name": "itsaplan",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "license": "AGPL-3.0-only",
   "devDependencies": {
     "@clack/prompts": "^1.8.1",
@@ -33,6 +33,7 @@
     "db:migrate:test": "SKIP_PRE_MIGRATION_BACKUP=1 bun --env-file=.env.test packages/db/src/migrate.ts",
     "db:studio": "bun --filter='@repo/db' run db:studio",
     "auth:generate": "bun --filter='@repo/auth' run auth:generate",
+    "web-push:keys": "bun scripts/web-push-keys.ts",
     "prepare": "lefthook install || true"
   },
   "workspaces": [
@@ -42,6 +43,11 @@
   "overrides": {
     "@scalar/types": "0.16.2",
     "@scalar/themes": "0.16.2",
-    "body-parser": "^2.4.0"
+    "body-parser": "^2.4.0",
+    "hono": "^4.13.16",
+    "@hono/node-server": "^2.1.6",
+    "qs": "^6.16.1",
+    "unzipper": "^0.12.4",
+    "uuid": "^11.1.1"
   }
 }

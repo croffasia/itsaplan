@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { tickErrorOutcome, MAX_ATTEMPTS } from '../../import-retry';
-import { SourceRateLimitedError, UnsupportedImportSourceError } from '../../reader';
+import { SourceRateLimitedError } from '../../reader';
 
 describe('tickErrorOutcome', () => {
   it('waits out a rate limit with the exact last_error the Settings page matches', () => {
@@ -37,14 +38,19 @@ describe('tickErrorOutcome', () => {
     });
   });
 
-  it('records a thrown non-Error as its string form', () => {
-    expect(tickErrorOutcome('boom', MAX_ATTEMPTS)).toEqual({ action: 'fail', lastError: 'boom' });
+  it("keeps a failed query's SQL and values out, with Postgres's message", () => {
+    const error = new DrizzleQueryError(
+      'insert into "user" ("email") values ($1)',
+      ['ada@example.test'],
+      new Error('duplicate key value violates unique constraint "user_email_key"'),
+    );
+    expect(tickErrorOutcome(error, 1)).toMatchObject({
+      lastError:
+        'A database query failed: duplicate key value violates unique constraint "user_email_key"',
+    });
   });
 
-  it('fails at once for an unsupported source, on the first attempt', () => {
-    expect(tickErrorOutcome(new UnsupportedImportSourceError(7, 'jira'), 0)).toEqual({
-      action: 'fail',
-      lastError: 'import job 7 has unsupported source "jira"',
-    });
+  it('records a thrown non-Error as its string form', () => {
+    expect(tickErrorOutcome('boom', MAX_ATTEMPTS)).toEqual({ action: 'fail', lastError: 'boom' });
   });
 });

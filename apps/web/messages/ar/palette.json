@@ -2,7 +2,8 @@
   "placeholder": "اكتب أمرًا أو ابحث…",
   "noResults": "لا توجد نتائج.",
   "issues": "المهام",
-  "otherProjectIssues": "المهام في المشاريع الأخرى",
+  "recentIssues": "المهام الأخيرة",
+  "initiatives": "المبادرات",
   "searchScope": "نطاق البحث",
   "scopeCurrent": "هذا المشروع",
   "scopeAll": "كل المشاريع",
@@ -12,7 +13,9 @@
   "newInitiative": "مبادرة جديدة",
   "newProject": "مشروع جديد",
   "toggleChat": "إظهار محادثة الذكاء الاصطناعي أو إخفاؤها",
+  "toggleRuns": "إظهار تشغيلات الوكلاء أو إخفاؤها",
   "board": "اللوحة",
   "commands": "الأوامر",
-  "switchProject": "تبديل المشروع"
+  "switchProject": "تبديل المشروع",
+  "switchWorkspace": "تبديل مساحة العمل"
 }

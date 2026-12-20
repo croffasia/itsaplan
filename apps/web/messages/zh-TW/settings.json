@@ -17,8 +17,7 @@
       "cron": "依排程",
       "status": "工作項目進入某狀態時"
     },
-    "moreTypes": "Cloud 和 Pro 中的更多觸發方式",
-    "moreTypesHint": "新工作項目、指派、標籤和留言",
+    "moreTypes": "在 It's a Plan Pro 中可用",
     "taskOptional": "任務（可選）",
     "issueTaskPlaceholder": "在工作項目描述中寫下驗收標準。",
     "issueTaskHint": "代理會收到該工作項目及其發生的變化。可補充要對它做什麼。",
@@ -40,16 +39,19 @@
     "showPresets": "顯示預設時間",
     "presetEvery15Minutes": "每 15 分鐘",
     "presetEveryHour": "每小時",
-    "presetEveryWeekdayAt9": "每個工作日 9:00",
-    "presetEveryDayAt9": "每天 9:00",
+    "presetEveryWeekdayAt9": "每個工作日 {time}",
+    "presetEveryDayAt9": "每天 {time}",
     "inputPlaceholder": "每個工作日早上 9:00 或 0 9 * * 1-5",
-    "runs": "執行時間：{description} UTC",
+    "runs": "執行時間：{description}",
+    "clockLabel": "時區",
+    "clockUtc": "UTC",
+    "clockLocal": "我的時間",
     "cronLabel": "Cron：",
     "runsSuffix": "{description} UTC",
     "statusActive": "已啟用",
     "statusPaused": "已暫停",
-    "unavailable": "需要 Cloud 或 Pro",
-    "unavailableHint": "使用 Cloud 或 Pro 建立。按原樣保留，但不會在此執行。",
+    "unavailable": "需要 It's a Plan Pro",
+    "unavailableHint": "使用 It's a Plan Pro 建立。按原樣保留，但不會在此執行。",
     "viewTask": "檢視任務",
     "noRunsShort": "暫無執行記錄",
     "pause": "暫停排程",
@@ -84,28 +86,46 @@
     "createAgent": "新建代理",
     "empty": "暫無排程",
     "emptyHint": "選擇代理、任務和執行頻率。",
-    "deleteMessage": "排程 <v>{name}</v> 及其執行記錄將被刪除。此操作無法復原。"
+    "deleteMessage": "排程 <v>{name}</v> 及其執行記錄將被刪除。此操作無法復原。",
+    "search": "依名稱或任務尋找",
+    "noMatch": "找不到排程",
+    "noMatchHint": "請嘗試其他搜尋或變更篩選條件。",
+    "filterType": "觸發方式",
+    "filterStatus": "狀態",
+    "home": {
+      "subtitle": "{workspace} 中你可開啟的所有專案的代理排程。",
+      "emptyHint": "排程會為你某個專案中的代理執行任務。",
+      "team": "團隊",
+      "project": "專案"
+    },
+    "events": {
+      "issue": {
+        "created": "建立工作項目",
+        "assigned": "指派工作項目",
+        "label_added": "新增標籤"
+      },
+      "comment": {
+        "created": "新增留言"
+      },
+      "document_comment": {
+        "created": "頁面新增了留言"
+      },
+      "request": {
+        "received": "收到請求",
+        "accepted": "請求被接受",
+        "merged": "請求被合併",
+        "declined": "請求被拒絕"
+      }
+    },
+    "groups": {
+      "issue": "工作項目",
+      "document": "文件",
+      "request": "請求"
+    }
   },
   "agents": {
     "empty": "還沒有代理",
     "emptyHint": "團隊在其設定中把代理接入專案。"
-  },
-  "notifications": {
-    "title": "通知",
-    "description": "選擇要接收的工作項目事件及通知管道。",
-    "email": "郵件",
-    "telegram": "Telegram",
-    "events": {
-      "assigned": "被指派處理某一工作項目",
-      "mentioned": "在工作項目或文件中被提及",
-      "commented": "關注的工作項目有新留言",
-      "state_changed": "關注的工作項目狀態發生變化"
-    },
-    "eventsTitle": "事件",
-    "telegramAccount": "Telegram 帳號",
-    "telegramAccountHint": "你參與的每個專案都會將 Telegram 通知傳送到已關聯帳號。",
-    "noTelegramAccount": "未關聯 Telegram 帳號",
-    "preferencesSaved": "通知偏好已儲存"
   },
   "transfer": {
     "actions": {
@@ -126,6 +146,7 @@
     "project": "專案",
     "projectHint": "專案代碼是工作項目編號的字首，建立後無法更改。",
     "key": "專案代碼",
+    "ownerOnly": "只有專案所有者可以變更名稱和描述。",
     "features": "功能",
     "featuresHint": "選擇此專案顯示的功能區。關閉功能只會隱藏入口，不會刪除內容。",
     "featureHints": {
@@ -157,6 +178,12 @@
     "timeEstimateHint": "按小時和分鐘填寫，例如 1h 30m。",
     "timeLogging": "工時記錄",
     "timeLoggingHint": "成員記錄他們在工作項目上花費的時間。",
+    "checklists": "檢查清單",
+    "checklistsHint": "工作項目何時可以完成。",
+    "requireClosedChecklists": "檢查清單全部完成後才能完成工作項目",
+    "requireClosedChecklistsHint": "有未勾選項目的工作項目不能移到已完成狀態。",
+    "statusOn": "已開啟",
+    "statusOff": "已關閉",
     "archive": "封存",
     "archiveHint": "封存已關閉的工作項目，使看板保持整潔。",
     "completedIssues": "已完成的工作項目",
@@ -176,12 +203,14 @@
     "deleteTitle": "刪除狀態「{name}」",
     "deleteConfirm": "刪除狀態",
     "moveAndDelete": "移動工作項目並刪除狀態",
+    "deleteWithIssues": "{count, plural, other {刪除狀態和 # 個工作項目}}",
     "deleteNoIssues": "此狀態下沒有工作項目，將刪除該狀態。",
     "deleteHasIssues": "此狀態下有 {count, plural, other {# 個工作項目}}。請選擇如何處理。",
+    "deleteHasArchived": "{count, plural, =1 {此狀態下有 1 個已封存的工作項目。請選擇如何處理。} other {此狀態下有 # 個工作項目，其中 {archived} 個已封存。請選擇如何處理。}}",
     "moveIssues": "將工作項目移至另一個狀態",
     "selectState": "選擇狀態",
-    "stateOption": "{name}（{type}）",
     "deleteIssues": "永久刪除工作項目",
+    "deleteIssuesHint": "{count, plural, =1 {該工作項目將連同其留言和歷程記錄一起刪除。} other {全部 # 個工作項目將連同其留言和歷程記錄一起刪除。}}",
     "menu": "狀態匯入與匯出",
     "copy": "複製狀態",
     "paste": "貼上狀態",
@@ -286,7 +315,8 @@
       "datetime_range": "日期和時間範圍",
       "select": "單選",
       "multi_select": "多選",
-      "member": "成員"
+      "member": "成員",
+      "multi_member": "多個成員"
     },
     "global": "全域（所有類型）",
     "globalShort": "全域",
@@ -343,6 +373,7 @@
       "thenSet": "設定為"
     },
     "when": "適用條件",
+    "whenAny": "符合任一條件時",
     "alwaysAvailable": "始終可用",
     "noChanges": "無更改",
     "edit": "編輯操作",
@@ -353,15 +384,14 @@
     "deleteMessage": "此操作將從所有工作項目中刪除。此操作無法復原。",
     "dialogNew": "新建操作",
     "dialogEdit": "編輯操作",
-    "dialogHint": "選擇圖示和名稱，並設定操作適用的工作項目及要更改的欄位。",
     "namePlaceholder": "操作名稱（例如：批准）",
     "availableWhen": "適用條件",
-    "noConditions": "無條件，始終可用。",
+    "addCondition": "條件",
     "thenSet": "設定為",
+    "preview": "在工作項目上：",
     "create": "新建操作",
     "creating": "正在建立…",
     "save": "儲存操作",
-    "addField": "新增欄位",
     "removeField": "移除欄位",
     "icon": "操作圖示",
     "searchIcons": "搜尋圖示",
@@ -371,13 +401,13 @@
   "webhooks": {
     "new": "新建 Webhook",
     "emptyTitle": "暫無 Webhook",
-    "emptyHint": "設定請求地址並選擇要傳送的事件。",
+    "emptyHint": "設定 URL 並選擇要傳送的事件。",
     "columns": {
-      "endpoint": "端點",
+      "endpoint": "URL",
       "events": "事件"
     },
     "active": "已啟用",
-    "disabled": "已停用",
+    "disabled": "未啟用",
     "hideSecret": "隱藏金鑰",
     "revealSecret": "顯示金鑰",
     "copySecret": "複製金鑰",
@@ -393,8 +423,8 @@
     "deleteMessage": "向 <v>{url}</v> 的投遞將停止。此操作無法復原。",
     "dialogNew": "新建 Webhook",
     "dialogEdit": "編輯 Webhook",
-    "dialogHint": "設定請求地址並選擇要傳送的專案事件。",
-    "payloadUrl": "請求地址",
+    "dialogHint": "每個選取的事件都會以簽署的 POST 請求傳送到該 URL。",
+    "payloadUrl": "URL",
     "events": "事件",
     "create": "新建 Webhook",
     "creating": "正在建立…",
@@ -404,23 +434,96 @@
     "endOfHistory": "已顯示全部記錄",
     "queued": "已排隊",
     "attempts": "· {count} 次嘗試",
-    "sent": "已傳送",
+    "sent": "請求",
     "response": "回應",
     "responseWithStatus": "回應 · HTTP {status}",
-    "noResponse": "（無回應）",
+    "noResponse": "空",
     "statuses": {
       "success": "成功",
       "failed": "失敗",
       "pending": "待處理"
+    },
+    "signingSecret": "簽署密鑰",
+    "showExample": "{event} 範例",
+    "exampleSignature": "每個請求都帶有 <c>X-Itsaplan-Signature: t=…,v1=…</c>。<c>t</c> 是以秒為單位的 Unix 時間。<c>v1</c> 是以簽署密鑰為金鑰，對 <c>t</c>、一個點和原始請求本文計算的十六進位 HMAC-SHA256。",
+    "eventGroups": {
+      "issue": "工作項目",
+      "comment": "留言",
+      "document_comment": "頁面留言",
+      "agent_run": "代理執行"
+    },
+    "eventTypes": {
+      "issue": {
+        "created": {
+          "label": "已建立",
+          "hint": "建立了工作項目。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "工作項目的任一欄位有變動，封存與還原也算在內。"
+        },
+        "deleted": {
+          "label": "已刪除",
+          "hint": "刪除了工作項目。請求本文是該項目最後的樣子。"
+        },
+        "assigned": {
+          "label": "已指派",
+          "hint": "負責人變更。同時也會傳送 issue.updated。"
+        },
+        "state_changed": {
+          "label": "狀態變更",
+          "hint": "工作項目移到另一欄。同時也會傳送 issue.updated。"
+        },
+        "label_changed": {
+          "label": "標籤變更",
+          "hint": "新增或移除了標籤，labelChange 會列出它們。"
+        },
+        "link_changed": {
+          "label": "關聯變更",
+          "hint": "兩個工作項目之間的關聯被新增或移除。每個工作項目各傳送一次。不傳送 issue.updated。"
+        }
+      },
+      "comment": {
+        "created": {
+          "label": "已建立",
+          "hint": "發佈了留言。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "留言內容有變動。"
+        },
+        "deleted": {
+          "label": "已刪除",
+          "hint": "刪除了留言。"
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "已建立",
+          "hint": "頁面上發布了留言。私人頁面不會傳送。"
+        },
+        "updated": {
+          "label": "已更新",
+          "hint": "頁面留言被編輯，或其討論串被解決或重新開啟。"
+        },
+        "deleted": {
+          "label": "已刪除",
+          "hint": "頁面留言連同回覆被刪除。"
+        }
+      },
+      "agent_run": {
+        "finished": {
+          "label": "已結束",
+          "hint": "代理執行結束：success、failed 或 canceled。不包含代理傳回的內容。"
+        }
+      }
     }
   },
   "git": {
     "enable": "啟用存放庫整合",
-    "enableHint": "包含工作項目編號的分支和 Pull Request 會自動關聯。",
+    "enableHint": "開啟後，Pull Request 會關聯到工作項目，存放庫工作項目也會同步。",
     "connection": "連線",
     "connectionHint": "連線 GitHub、GitLab、Gitea、Forgejo 或 Bitbucket 上的存放庫。",
-    "webhookEndpoint": "Webhook 端點",
-    "webhookEndpointHint": "一個端點接收所有已連線存放庫的分支、Pull Request 和 CI 更新。",
     "payloadUrl": "請求地址",
     "webhookSecret": "Webhook 金鑰",
     "howToConnect": "如何連線",
@@ -430,27 +533,28 @@
     "hintGithub": "新增 webhook，並啟用 <b>Pull requests</b>、<b>Check runs</b> 以及分支建立/刪除事件。",
     "hintGitlab": "新增 webhook，並啟用 <b>Merge request</b>、<b>Pipeline</b> 和 <b>Push</b> 事件。",
     "hintGitea": "新增 <b>Gitea</b> 或 <b>Forgejo</b> webhook，並啟用 pull request 和分支建立/刪除事件。",
-    "hintBitbucket": "新增 webhook，並啟用 pull request 以及分支建立和刪除事件。",
+    "hintBitbucket": "新增 webhook，並啟用 Repository Push 以及 Pull Request 的 Created、Updated、Merged 和 Declined 事件。",
     "cliHint": "需要 <link>GitHub CLI</link>。把 <code>{placeholder}</code> 換成你的存放庫，在終端中執行。",
     "gitlabCliHint": "需要 <link>GitLab CLI</link>。請在存放庫目錄中執行此命令。",
     "commandCopied": "命令已複製。替換 owner/repo 後執行。",
     "nativeConnections": "程式碼託管平臺連線",
-    "nativeConnectionsRecommended": "程式碼託管平臺連線 · 推薦",
+    "nativeDescription": "存放庫服務上的帳號。專案從這裡選擇自己的存放庫。",
+    "nativeEmpty": "尚未連線任何服務。專案透過這裡連線的帳號與存放庫同步。",
     "nativeConnectionsHint": "授權 Git 程式碼託管平臺，選擇存放庫，然後由 Plan 自動設定 webhook。",
-    "nativeConnectProvider": "連線 {provider}",
-    "nativeNoConnections": "尚未連線程式碼託管平臺帳號。下方仍可手動設定 webhook。",
     "nativeAskTeamManager": "請聯絡團隊所有者或管理者連線程式碼託管平臺帳號。",
-    "nativeConnectTitle": "連線 {provider}",
+    "nativeConnectHostTitle": "連線存放庫服務",
+    "nativeConnectHostHint": "專案將從這個帳號中選擇存放庫。",
     "nativeTokenHint": {
-      "github": "請使用對目標存放庫具有 Metadata 讀取、Webhooks 寫入和 Pull requests 寫入權限的 fine-grained token。",
-      "gitlab": "請使用具有 API 權限的 personal access token。清單僅顯示你擁有 Maintainer 或 Owner 權限的專案。",
-      "gitea": "請使用能夠管理目標存放庫 webhook 的存取權杖。",
-      "forgejo": "請使用能夠管理目標存放庫 webhook 的存取權杖。",
-      "bitbucket": "請使用可讀取使用者、工作區和存放庫、管理存放庫 webhook 並留言 Pull Request 的 Bitbucket Cloud 存取權杖。"
+      "github": "具有 Metadata 讀取權限，以及 Webhooks、Pull requests 和 Issues 寫入權限的細粒度權杖。",
+      "gitlab": "具有 API 權限的個人存取權杖。會列出你擔任 Maintainer 或 Owner 的專案。",
+      "gitea": "能夠在存放庫中管理 webhook 並寫入工作項目的權杖。",
+      "forgejo": "能夠在存放庫中管理 webhook 並寫入工作項目的權杖。",
+      "bitbucket": "具有 {scopes} 權限範圍的 Atlassian API 權杖。或是具有 Repositories read、Pull requests write 和 Webhooks 權限的存取權杖。"
     },
-    "nativeBaseUrl": "平臺地址",
+    "bitbucketWorkspace": "工作區（選填）",
+    "bitbucketWorkspaceHint": "僅用於存取權杖：bitbucket.org 網址中的工作區 ID。",
     "nativeAccessToken": "存取權杖",
-    "nativeTokenStored": "權杖會加密儲存，API 絕不會將其返回。",
+    "nativeTokenStored": "加密儲存。",
     "nativeGithubApp": "GitHub App",
     "nativeGithubAppHint": "使用以下存放庫權限建立 GitHub App：Metadata 讀取、Contents 讀取、Pull requests 讀取和寫入、Webhooks 讀取和寫入。Actions 讀取為選用，用於顯示 CI 狀態。請將該 App 安裝到要連線的存放庫。之後，Pull requests、留言和 Webhook 將由該 App 建立，而不是由個人建立。",
     "nativeAppId": "App ID 或 Client ID",
@@ -469,8 +573,6 @@
     "nativeConnect": "連線",
     "nativeConnecting": "正在連線…",
     "nativeConnected": "已連線 {provider}",
-    "nativeConnectFailed": "無法連線程式碼託管平臺。",
-    "nativeConnectedStatus": "已連線",
     "nativeChooseRepositories": "選擇存放庫",
     "nativeChooseRepositoriesHint": "帳號 {account} 中允許管理 webhook 的存放庫。",
     "nativeSearchRepositories": "搜尋存放庫…",
@@ -484,84 +586,174 @@
     "nativeRepositoriesConnected": "已連線 {count} 個存放庫",
     "nativeRepositoryConnectFailed": "無法連線所選存放庫。",
     "nativeRepositoryLimit": "每次最多連線 50 個存放庫。",
-    "nativeNoConnectedRepositories": "尚未選擇存放庫。",
     "nativeWebhookActive": "Webhook 已啟用",
     "nativeWebhookError": "需要處理",
-    "nativeDisconnectProvider": "斷開平臺連線",
+    "nativeDisconnectProvider": "斷開 {provider}",
+    "nativeDisconnect": "斷開連線",
+    "nativeDisconnectTitle": "要斷開 {provider} 嗎？",
+    "nativeDisconnectWarning": "專案將停止與其存放庫同步工作項目和拉取請求。Plan 會刪除它在那裡建立的 webhook。",
     "nativeDisconnectRepository": "斷開存放庫連線",
-    "nativeDisconnectConfirm": "要斷開 {provider} 並刪除所有由 Plan 管理的 webhook 嗎？",
     "nativeDisconnected": "已斷開 {provider}",
     "nativeRepositoryDisconnected": "已斷開存放庫連線",
-    "nativeDisconnectFailed": "無法斷開整合。",
     "gitlabCommandCopied": "命令已複製。請在存放庫目錄中執行。",
     "copied": "已複製 {label}",
-    "noDelivery": "尚未收到投遞",
-    "repositories": "存放庫",
-    "repositoriesHint": "最近向此專案傳送事件的存放庫。",
-    "repositoryMeta": "{provider} · {ago}收到",
+    "repositories": "已連線的存放庫",
+    "repositoriesHint": "分支和 Pull Request 會關聯到其中提及的工作項目，例如 KEY-123。",
     "automations": "Pull Request 自動化",
-    "automationsHint": "分支名稱中的工作項目編號會自動建立關聯。Pull Request 關鍵詞控制合併自動化；「Skip KEY-123」也會刪除已有關聯。",
-    "linkbackComments": "發布反向連結留言",
-    "linkbackCommentsHint": "使用已連線的服務供應商帳號在新關聯的 Pull Request 中發表留言。預設開啟。",
-    "onMerge": "關聯的 Pull Request 合併時",
-    "onMergeHint": "僅在合併到預設分支時生效。",
+    "automationsHint": "在 Pull Request 的標題或描述中寫「Fixes KEY-123」，合併時即關閉該工作項目。「Skip KEY-123」會取消關聯。",
+    "linkbackComments": "在關聯的 Pull Request 中留言",
+    "linkbackCommentsHint": "由程式碼託管平臺帳號發布，包含工作項目連結。",
+    "onMerge": "合併時",
+    "onMergeHint": "適用於「Fixes」「Closes」等關閉關鍵詞，僅限合併到預設分支。",
     "onMergeNone": "第一個已完成狀態",
-    "onOpen": "關聯的 Pull Request 開啟時",
-    "onOpenHint": "只移動尚未開始的工作項目，進行中和已關閉的保持不變。",
+    "onOpen": "開啟時",
+    "onOpenHint": "只在看板上向前移動工作項目。",
     "onOpenNone": "不執行操作",
     "changeState": "更改狀態…",
-    "noState": "無狀態。"
+    "noState": "無狀態。",
+    "connectRepository": "連線存放庫",
+    "addProviderAccount": "新增程式碼託管平臺帳號",
+    "noRepositories": "還沒有存放庫。可透過程式碼託管平臺帳號或手動 Webhook 連線。",
+    "managedRepositoryMeta": "{provider} · {account}",
+    "manualRepositoryMeta": "{provider} · 手動 webhook · 上次事件 {ago}",
+    "connectWithAccount": "透過帳號連線",
+    "repositorySettings": "工作項目同步設定",
+    "issueSyncBadge": {
+      "one_way": "工作項目：單向",
+      "two_way": "工作項目：雙向"
+    },
+    "issueSyncHint": "將此存放庫的工作項目帶到看板上。",
+    "issueSync": "工作項目同步",
+    "issueSyncModes": {
+      "off": "關閉",
+      "one_way": "單向",
+      "two_way": "雙向"
+    },
+    "issueSyncModeHints": {
+      "off": "工作項目僅保留在存放庫中。",
+      "one_way": "新工作項目會出現在看板上。在看板上關閉或重新開啟工作項目，存放庫中也會同步。",
+      "two_way": "同單向。存放庫中的編輯、標籤、關閉和重新開啟也會更新看板上的工作項目。"
+    },
+    "issueColumn": "新工作項目所在欄",
+    "issueColumnHint": "匯入的工作項目也會放在這裡。雙向同步時，重新開啟的工作項目也是。",
+    "issueColumnNone": "第一欄",
+    "issueComments": "複製留言",
+    "issueCommentsHint": "儲存庫中的新留言會複製到看板上的事項。",
+    "importIssues": "匯入未關閉的工作項目",
+    "importIssuesHint": "已在看板上的工作項目會被略過。",
+    "importIssuesAction": "匯入",
+    "importingIssues": "正在匯入… 已新增 {created} 個。",
+    "issuesImported": "匯入完成：已新增 {created} 個，{skipped} 個已在看板上。",
+    "labelMapping": "標籤",
+    "labelMappingHint": "將每個存放庫標籤對應為專案標籤或工作項目類型。未對應的標籤會被忽略。",
+    "mapAs": "{name} 對應為",
+    "mapAsLabel": "標籤",
+    "mapAsType": "類型",
+    "notMapped": "未對應",
+    "changeLabel": "更改標籤…",
+    "noLabel": "無標籤。",
+    "createLabelFrom": "建立標籤\"{name}\"",
+    "createTypeFrom": "建立類型\"{name}\"",
+    "changeType": "變更類型…",
+    "noType": "沒有類型。",
+    "noRepositoryLabels": "此存放庫沒有標籤。",
+    "manualSetupHint": "用於任何程式碼託管平臺帳號都無法存取的存放庫。此方式不會同步工作項目。",
+    "issueCommentsPush": "將留言傳送到儲存庫",
+    "issueCommentsPushHint": "在這裡寫的留言會以作者本人的帳號發佈到儲存庫事項。",
+    "issueCommentsPushAs": "你的留言以 {login} 的身分傳送。",
+    "issueCommentsPushNotice": "只有在個人資料中連結了 {provider} 帳號的成員，其留言才會傳送。你的留言只保留在這裡。",
+    "accountConnectAction": "連結 {provider} 帳號",
+    "accountConnectTitle": "連結儲存庫帳號",
+    "accountConnectHint": "以你的名義在同步的工作項目上發布留言。",
+    "accountHost": "服務",
+    "accountAddress": "網址",
+    "accountCreateToken": "建立權杖",
+    "accountNoRepositories": "此權杖無法存取任何存放庫。",
+    "syncedRepositoriesEmpty": "還沒有專案與它的存放庫同步。",
+    "allRepositories": "全部存放庫",
+    "allRepositoriesTeamHint": "權杖可以管理 webhook 的存放庫。",
+    "allRepositoriesAccountHint": "權杖可以讀取的存放庫，包括公開存放庫。",
+    "accountTokenHint": "需要寫入事項留言的權限。加密保存。",
+    "accountCheck": "檢查權杖",
+    "accountSignsInAs": "此權杖以 {login} 登入。",
+    "accountConnectThis": "連結",
+    "accountCheckFailed": "無法檢查權杖。",
+    "accountConnected": "已連結 {provider} 帳號"
   },
   "importExport": {
-    "import": "匯入",
-    "source": "來源",
-    "sourceHint": "選擇匯入來源。",
-    "moreSources": "Cloud 和 Pro 中有更多",
-    "moreSourcesHint": "Cloud 和自架 Pro 支援更多匯入來源。",
-    "connect": "連線 Plane",
-    "connectHint": "輸入自託管的 Plane 執行個體地址以檢查連線並載入其專案。",
+    "jiraPreview": {
+      "title": "從 Jira 匯入",
+      "description": "遷移 Jira Cloud 或 Data Center 專案及其歷史記錄。可在 It's a Plan Pro 中使用。",
+      "items": {
+        "hierarchy": "工作項目類型、子任務和工作項目之間的連結",
+        "initiatives": "可選擇將史詩匯入為計畫",
+        "sprints": "衝刺匯入為週期",
+        "content": "留言、附件和內文中的圖片",
+        "time": "工時記錄和估算",
+        "fields": "自訂欄位、元件和版本",
+        "people": "負責人和關注者，與專案成員對應"
+      }
+    },
+    "asanaPreview": {
+      "title": "從 Asana 匯入",
+      "description": "遷移 Asana 專案及其歷史記錄。可在 It's a Plan Pro 中使用。",
+      "items": {
+        "hierarchy": "子任務、里程碑、核准和相依關係",
+        "sections": "可選擇將區段匯入為標籤或計畫",
+        "columns": "由區段或 Status 等欄位產生的欄",
+        "content": "留言和附件",
+        "time": "所記工時",
+        "fields": "標記匯入為標籤，以及自訂欄位",
+        "people": "負責人和關注者，與專案成員對應"
+      }
+    },
+    "title": "從 {source} 匯入",
+    "stepConnect": "連線 {source}",
+    "stepProject": "選擇專案",
+    "stepReview": "檢查並匯入",
+    "stepChange": "變更",
+    "connectHint": "輸入自架 Plane 的資訊，以載入該工作區的專案。",
     "baseUrl": "Plane 地址",
     "workspaceSlug": "工作區",
+    "workspaceSlugHint": "取自工作區網址：例如 plane.example.com/acme，請輸入 acme。",
     "apiToken": "API 權杖",
-    "apiTokenHint": "擁有該工作區專案、工作項目和成員讀取權限的工作區或個人 API 金鑰。",
-    "testConnection": "測試連線",
-    "testing": "測試中…",
-    "sourceProject": "來源專案",
-    "sourceProjectHint": "選擇要匯入的 Plane 專案。",
+    "apiTokenHint": "可讀取該工作區專案、工作項目和成員的個人或工作區 API 權杖。",
+    "testConnection": "連線",
+    "testing": "連線中…",
     "sourceProjectLabel": "Plane 專案",
     "sourceProjectPlaceholder": "選擇一個專案",
-    "noProjects": "該工作區沒有可匯入的專案。",
+    "noProjects": "此 API 權杖在該工作區中看不到任何專案。",
     "stateMapping": "狀態對映",
-    "unmatchedUserPolicyLabel": "未匹配的經辦人和留言作者",
-    "unmatchedUserPolicyUnassigned": "留空不分配",
-    "unmatchedUserPolicySkip": "跳過該分配或留言",
+    "unmatchedUserPolicyLabel": "非專案成員發表的留言",
+    "unmatchedUserPolicyUnassigned": "匯入",
+    "unmatchedUserPolicySkip": "不匯入",
     "previewFailed": "無法載入該專案的狀態。",
     "tryAgain": "重試",
     "startImport": "開始匯入",
     "starting": "啟動中…",
     "importStarted": "匯入已開始",
     "jobs": "匯入任務",
-    "jobsHint": "每個任務都在後臺執行，進行中可以暫停、繼續或取消。",
+    "jobsHint": "每個匯入都在背景執行，完成前可以暫停、繼續或取消。",
     "emptyTitle": "暫無匯入記錄",
-    "emptyHint": "在上方連線一個來源並開始匯入，以引入其工作項目。",
-    "export": "匯出",
-    "exportHint": "下載該專案狀態、標籤、週期和工作項目的獨立 JSON 快照。",
-    "exportProjectData": "匯出專案資料",
+    "emptyHint": "在上方連線一個來源並開始匯入，進度會顯示在這裡。",
+    "exportJson": "匯出為 JSON",
     "exportFailed": "無法匯出該專案。",
     "pause": "暫停",
     "resume": "繼續",
     "cancel": "取消",
-    "countsLegend": "已建立 / 已發現",
-    "countsNotDiscovered": "尚未發現",
-    "rateLimitedRetrying": "已達到來源的速率限制，將在 {seconds} 秒後重試。",
+    "countsLegend": "已匯入 / 來源中找到",
+    "openInSource": "在 {source} 中開啟",
+    "showDetails": "展開詳細資料",
+    "hideDetails": "收合詳細資料",
+    "countsNotDiscovered": "尚未統計",
+    "rateLimitedRetrying": "來源達到請求上限，將在 {seconds} 秒後重試。",
     "transientErrorRetrying": "{error} — 將在 {seconds} 秒後重試。",
     "linear": {
-      "connect": "連線 Linear",
-      "connectHint": "輸入 Linear 個人 API 金鑰以檢查它，並載入它可以存取的團隊和專案。",
+      "connectHint": "輸入 Linear 個人 API 金鑰，以載入它可以存取的團隊和專案。",
       "apiKey": "API 金鑰",
       "apiKeyHint": "在 Linear 的 Settings → Security & access → Personal API keys 中建立。唯讀權限即可。",
-      "scope": "匯入內容",
-      "scopeHint": "選擇一個團隊，然後選擇它的一個專案，或該團隊中不屬於任何專案的工作項目。已封存的工作項目也會匯入。",
+      "stepScope": "選擇團隊和專案",
+      "scopeHint": "選擇一個團隊，然後選擇它的一個專案，或該團隊中沒有專案的工作項目。已封存的工作項目也會匯入。",
       "team": "團隊",
       "teamPlaceholder": "選擇一個團隊",
       "project": "專案",
@@ -570,14 +762,13 @@
       "noTeams": "此 API 金鑰看不到任何團隊。"
     },
     "trello": {
-      "connect": "連接 Trello",
       "connectHint": "輸入你的 Trello API 金鑰並在 Trello 中授權，以載入你能看到的看板。",
       "apiKey": "API 金鑰",
       "apiKeyHint": "在 <link>Trello Power-Up 管理頁</link> 建立一個 Power-Up，並在它的 API key 分頁產生 API 金鑰。在同一分頁把 <code>{origin}</code> 加入允許的來源（allowed origins）：Trello 只會把權杖傳送到允許的位址。",
       "authorize": "在 Trello 中授權",
       "authorizing": "正在等待 Trello…",
       "popupBlocked": "瀏覽器封鎖了 Trello 視窗。請允許此網站的彈出式視窗後重試。",
-      "scope": "匯入內容",
+      "stepBoard": "選擇看板",
       "scopeHint": "選擇要匯入的看板。它的未封存列表會成為欄。",
       "board": "看板",
       "boardPlaceholder": "選擇一個看板",
@@ -600,11 +791,11 @@
       "failed": "失敗"
     },
     "phases": {
-      "discover": "發現中",
-      "create": "建立中",
-      "link": "關聯中",
-      "rewrite": "改寫中",
-      "attachments": "附件",
+      "discover": "尋找項目中",
+      "create": "匯入工作項目中",
+      "link": "關聯工作項目中",
+      "rewrite": "更新工作項目編號中",
+      "attachments": "複製附件中",
       "done": "完成"
     },
     "entities": {
@@ -615,7 +806,18 @@
       "cycle": "週期",
       "attachment": "附件",
       "checklist": "檢查清單",
-      "custom_field": "自訂欄位"
+      "custom_field": "自訂欄位",
+      "issue_type": "工作項目類型",
+      "initiative": "計畫",
+      "worklog": "工時記錄"
+    },
+    "log": {
+      "title": "紀錄",
+      "lines": "{count, plural, other {# 行}}",
+      "warnings": "{count, plural, other {# 則警告}}",
+      "errors": "{count, plural, other {# 個錯誤}}",
+      "showEarlier": "{count, plural, other {顯示前面 # 行}}",
+      "repeated": "寫入 {count} 次，最後一次 {time}"
     }
   },
   "issueTemplates": {

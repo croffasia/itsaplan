@@ -1,5 +1,5 @@
 import { DEFAULT_COLOR, type IssueGroup } from '@/utils/project';
-import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
+import StateIcon from '@/components/common/StateIcon';
 
 // The leading marker for a group header: a status icon for status groups,
 // otherwise a colored dot. Shared by the board columns/swimlanes and the table
@@ -16,7 +16,7 @@ export function GroupDot({ group }: { group: IssueGroup }) {
   return (
     <span
       className="inline-block h-2.5 w-2.5 rounded-full border"
-      style={{ backgroundColor: group.color ?? 'var(--muted-foreground)' }}
+      style={{ backgroundColor: group.color ?? 'var(--subtle-foreground)' }}
     />
   );
 }

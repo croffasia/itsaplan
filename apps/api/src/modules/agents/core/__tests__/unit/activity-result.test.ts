@@ -4,12 +4,14 @@ import { compactProjectActivity } from '../../runtime/tools/activity-result';
 
 const item: ActivityItem = {
   id: 7,
+  projectId: 1,
   issueId: 3,
   issueSequence: 2,
   issueTitle: 'Prepare launch',
   kind: 'activity',
   actorUserId: 'user-1',
   actorName: 'Owner',
+  actorSource: null,
   body: null,
   action: 'description',
   payload: {},

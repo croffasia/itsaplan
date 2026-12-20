@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useLiveRefresh } from '@/hooks/useLiveRefresh';
@@ -14,6 +15,7 @@ export default function IssueAgentRunsPanel({
   canRead: boolean;
 }) {
   const t = useTranslations('issue.agentRuns');
+  const queryClient = useQueryClient();
   const query = useIssueAgentRunsQuery(issueId, canRead);
   useLiveRefresh({
     scope: revScope.issue(issueId),
@@ -34,7 +36,12 @@ export default function IssueAgentRunsPanel({
           variant="ghost"
           size="sm"
           disabled={query.isFetching}
-          onClick={() => void query.refetch()}
+          onClick={() => {
+            void query.refetch();
+            for (const run of runs) {
+              void queryClient.invalidateQueries({ queryKey: qk.runTrace(run.id) });
+            }
+          }}
         >
           {t('refresh')}
         </Button>
@@ -50,7 +57,7 @@ export default function IssueAgentRunsPanel({
           <p className="text-xs text-muted-foreground">{t('empty')}</p>
         )}
         {runs.map((run) => (
-          <AgentRunItem key={run.id} issueId={issueId} run={run} />
+          <AgentRunItem key={run.id} run={run} />
         ))}
         {!query.isError && query.hasNextPage && (
           <Button

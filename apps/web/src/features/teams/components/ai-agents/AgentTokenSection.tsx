@@ -5,7 +5,7 @@ import { useRegenerateAiAgentKey } from '@/services/aiAgents.service';
 import { Button } from '@/components/ui/button';
 import { useAgentCan, useAgentSection } from '../../context/agentSection';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
-import { AgentFormSection } from './AgentFormSection';
+import { TeamFormSection } from '../TeamFormSection';
 import AgentKeyValue from './AgentKeyValue';
 import { useTranslations } from 'next-intl';
 
@@ -49,7 +49,7 @@ export default function AgentTokenSection({
 
   return (
     <div ref={wrapRef}>
-      <AgentFormSection {...section} icon={KeyRound} title={t('apiKey')} hint={t('apiKeyHint')}>
+      <TeamFormSection {...section} icon={KeyRound} title={t('apiKey')} hint={t('apiKeyHint')}>
         {revealedKey !== null ? (
           <div className="space-y-2.5 rounded-md bg-warning/5 p-3">
             <div className="flex items-start gap-2">
@@ -93,7 +93,7 @@ export default function AgentTokenSection({
             </div>
           </div>
         )}
-      </AgentFormSection>
+      </TeamFormSection>
 
       {confirming && agent && (
         <ConfirmDialog

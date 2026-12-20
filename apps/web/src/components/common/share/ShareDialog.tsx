@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
 import { CalendarClock, Check, ChevronDown, Copy, Globe, Loader2 } from 'lucide-react';
 import type { ShareOptions, ShareState } from '@/lib/api/endpoints/share';
@@ -18,7 +18,8 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
+import { formatDateTime } from '@/utils/dates';
 
 const EXPIRY_PRESETS = [1, 3, 7] as const;
 
@@ -49,25 +50,27 @@ export default function ShareDialog({
   disable,
   pathForToken,
   calendarPathForToken,
+  notice,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   token: string | null;
-  // How much the current link exposes.
+  // Whether the current link shows the issue's or the view's full details.
   extended: boolean;
   // When the current link stops working, or null when it never does.
   expiresAt: string | null;
-  // Creates the link, or changes how much a live one exposes or when it expires;
+  // Creates the link, or changes the setting of a live one or when it expires;
   // returns its token and expiry.
   enable: (options: ShareOptions) => Promise<ShareState>;
   disable: () => Promise<void>;
   pathForToken: (token: string) => string;
   // The calendar feed path, for a shared view. Omitted by an issue share.
   calendarPathForToken?: (token: string) => string;
+  // Shown under the dialog's description, whether or not the entity has a link.
+  notice?: ReactNode;
 }) {
   const t = useTranslations('common.share');
-  const format = useFormatter();
   const [current, setCurrent] = useState<string | null>(token);
   const [expiry, setExpiry] = useState<string | null>(expiresAt);
   const [expiryOpen, setExpiryOpen] = useState(false);
@@ -124,7 +127,7 @@ export default function ShareDialog({
 
   const expiryLabel = expiry
     ? t('expiresOn', {
-        date: format.dateTime(new Date(expiry), { dateStyle: 'medium', timeStyle: 'short' }),
+        date: formatDateTime(expiry),
       })
     : t('neverExpires');
 
@@ -145,6 +148,7 @@ export default function ShareDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t('hint')}</DialogDescription>
         </DialogHeader>
+        {notice}
 
         {current ? (
           <div className="flex flex-col gap-3">
@@ -243,6 +247,7 @@ export default function ShareDialog({
                     <p className="px-3 pt-2 text-xs text-muted-foreground">{t('expiryPickDate')}</p>
                     <Calendar
                       mode="single"
+                      fixedWeeks
                       selected={expiry ? new Date(expiry) : undefined}
                       disabled={{ before: new Date() }}
                       onSelect={(day) => {

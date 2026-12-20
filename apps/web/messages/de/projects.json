@@ -1,0 +1,52 @@
+{
+  "editAction": "Projekt bearbeiten",
+  "copyAction": "Projekt kopieren",
+  "saveTemplateAction": "Als Vorlage speichern",
+  "saveTemplate": {
+    "title": "„{name}“ als Vorlage speichern",
+    "newTitle": "Neue Projektvorlage",
+    "hint": "Die Vorlage speichert eine Kopie der gewählten Einstellungen. Spätere Änderungen an diesem Projekt ändern sie nicht. Dokumente, Agenten, Zeitpläne und Webhooks werden nicht gespeichert.",
+    "teams": "Teams",
+    "allTeams": "Alle Teams des Workspace",
+    "allTeamsHint": "Schalten Sie dies aus, um die Teams auszuwählen, die diese Vorlage beim Erstellen eines Projekts sehen.",
+    "team": "Team",
+    "project": "Projekt",
+    "chooseTeam": "Team wählen",
+    "chooseProject": "Projekt wählen",
+    "previewEmpty": "Wählen Sie ein Projekt, um zu sehen, was die Vorlage enthalten wird.",
+    "importTitle": "Projektvorlage importieren",
+    "importHint": "Fügen Sie eine Vorlage ein, die aus einem anderen Workspace kopiert wurde, oder laden Sie ihre Datei hoch. Darin genannte Personen werden nicht übernommen.",
+    "importLabel": "Vorlage",
+    "importPlaceholder": "Kopierte Vorlage hier einfügen",
+    "importFile": "Datei hochladen",
+    "importEmpty": "Fügen Sie eine Vorlage ein, um ihren Inhalt zu sehen.",
+    "importInvalid": "Dies ist keine Projektvorlage oder sie ist beschädigt.",
+    "save": "Vorlage speichern",
+    "saved": "Vorlage „{name}“ gespeichert"
+  },
+  "deleteAction": "Projekt löschen",
+  "leaveAction": "Projekt verlassen",
+  "archiveAction": "Projekt archivieren",
+  "restoreAction": "Projekt wiederherstellen",
+  "archived": "{name} archiviert",
+  "restored": "{name} wiederhergestellt",
+  "deleteDialog": {
+    "title": "{name} löschen?",
+    "confirm": "Endgültig löschen",
+    "description": "<strong>{name}</strong> wird mit dem gesamten Inhalt gelöscht. Dies kann nicht rückgängig gemacht werden.",
+    "typeToConfirm": "Geben Sie <code>{key}</code> zur Bestätigung ein."
+  },
+  "leaveDialog": {
+    "title": "{name} verlassen?",
+    "confirm": "Projekt verlassen",
+    "description": "Sie verlieren den Zugriff auf <strong>{name}</strong> und seine Arbeitselemente. Um erneut beizutreten, benötigen Sie eine neue Einladung von einem Inhaber."
+  },
+  "editDialog": {
+    "title": "Projekt bearbeiten",
+    "key": "Schlüssel",
+    "keyHint": "Vorgangslinks benötigen einen Schlüssel aus Großbuchstaben und Ziffern, der mit einem Buchstaben beginnt. Nach dem Speichern kann der Schlüssel nicht mehr geändert werden.",
+    "name": "Name",
+    "description": "Beschreibung",
+    "submit": "Speichern"
+  }
+}

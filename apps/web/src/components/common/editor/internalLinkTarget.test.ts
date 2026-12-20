@@ -31,6 +31,29 @@ describe('internal link targets', () => {
       assert.deepEqual(internalLinkTarget(new URL(path, 'https://planner.test')), expected);
   });
 
+  it('recognizes the routes under a workspace', () => {
+    const examples = [
+      ['/acme/ops/SYR', { kind: 'project', projectKey: 'ops.SYR' }],
+      ['/acme/ops/issue/SYR-13', { kind: 'issue', projectKey: 'ops.SYR', id: 13 }],
+      ['/acme/12/issue/SYR-13', { kind: 'issue', projectKey: '12.SYR', id: 13 }],
+      ['/acme/ops/SYR/docs/9', { kind: 'document', projectKey: 'ops.SYR', id: 9 }],
+      ['/acme/-/docs/ops.SYR/9', { kind: 'documentId', id: 9 }],
+      ['/acme/-/docs/team/ops/9', { kind: 'documentId', id: 9 }],
+      ['/acme/-/docs/workspace/9', { kind: 'documentId', id: 9 }],
+    ] as const;
+    for (const [path, expected] of examples)
+      assert.deepEqual(internalLinkTarget(new URL(path, 'https://planner.test')), expected);
+    for (const path of [
+      '/acme/-/boards/3',
+      '/acme/settings/info',
+      '/acme/ops/settings',
+      '/acme/-/docs/team/12',
+      '/acme/-/docs/-/drafts',
+      '/acme/-/docs/workspace/9/extra',
+    ])
+      assert.equal(internalLinkTarget(new URL(path, 'https://planner.test')), null, path);
+  });
+
   it('rejects unsupported, malformed and unsafe numeric routes', () => {
     for (const path of [
       '/account/profile',
@@ -47,6 +70,7 @@ describe('internal link targets', () => {
       '/acme/issue/SYR-0',
       '/acme/issue/42',
       '/acme/SYR/settings/general',
+      '/acme-12',
     ]) {
       assert.equal(internalLinkTarget(new URL(path, 'https://planner.test')), null, path);
     }

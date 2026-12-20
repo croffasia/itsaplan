@@ -8,28 +8,52 @@ import {
   projectMember,
   team,
   teamMember,
+  workspace,
   agentSkillLink,
   agentToolLink,
   agentFieldTrigger,
   customField,
   integrationCredential,
 } from '@repo/db';
-import { and, eq, inArray, ne, notInArray, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  eq,
+  ilike,
+  inArray,
+  ne,
+  not,
+  notInArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { auth } from '@repo/auth';
-import { iso, HttpError, rethrowDuplicate } from '#shared/lib';
+import { iso, HttpError, likePattern, rethrowDuplicate } from '#shared/lib';
 import { getCredentialById } from '../integrations/service';
-import { integrationKind } from '../integrations/catalog';
+import { findIntegration, integrationKind } from '../integrations/catalog';
 import { encryptSecret, decryptSecret } from '@repo/crypto';
-import { normalizeToolKeys, ALWAYS_ON_ACTIONS } from './runtime/tools/catalog';
-import { deleteThreadsWhere } from './runtime/memory';
+import { alwaysOnKeys, normalizeToolKeys, toolMeta } from './runtime/tools/catalog';
 import { listAgentMemberFieldIds } from '#modules/custom-fields/service';
-import { runsTeam, type TeamStanding } from '#modules/teams/service';
-import type { TeamMembership } from '#shared/access';
+import { runsTeam, teamIdsWithPermission, type TeamStanding } from '#modules/teams/service';
+import {
+  getTeamAccess,
+  readableProjectIds,
+  teamAccesses,
+  type TeamMembership,
+} from '#shared/access';
+import { seesWorkspace } from '#modules/workspaces/service';
+import { boundProjectIds, isMcpRequest, noteWorkedProjects } from '#shared/mcp-request';
 import { projectRefSql } from '#modules/teams/ref';
 import { getDefaultRoleId } from '#modules/roles/service';
 import { deleteAccount } from '#shared/account-deletion';
 import { assertPublicHttpUrl } from '#shared/net';
 import { ensureInvocationSecret } from '../invocation/secret';
+import { enqueueAgentRun } from './run-queue';
+import { runOrigin } from './run-initiator';
+import { runRefusal } from './run-refusal';
+import { countsExternalWork } from '../runner/external-trace';
 
 // Data access for AI agents. Each agent is backed by a hidden bot user
 // (ai_agent.user_id -> user.id): that user is what a work item is assigned to,
@@ -87,9 +111,10 @@ export interface AiAgentRow {
   // The projects of the team the agent works in, by key. Membership is what grants
   // its key access to a project, so this is the list an operator edits.
   projects: AgentProject[];
-  // name lives on the bot user; username is the team-scoped handle.
+  // name and image are stored on the bot user; username is the team-scoped handle.
   name: string;
   username: string;
+  image: string | null;
   kind: AgentKind;
   modelCredentialId: number | null;
   model: string | null;
@@ -116,6 +141,7 @@ export interface AiAgentRow {
   // The member who created the agent, and whose runs an 'owner'-scoped runner is
   // limited to. 'team' scope lets the runner take any member's runs.
   ownerUserId: string | null;
+  ownerName: string | null;
   runnerScope: RunnerScope;
   // When a runner last polled for this agent, which is what presence is derived
   // from. Null until a runner connects.
@@ -132,7 +158,7 @@ export interface AiAgentRow {
   modelProvider: string | null;
   // How many actions the agent can take, how many skills and configured tools are
   // enabled. actionCount is the always-on read-only actions plus the granted mutating
-  // ones (`tools`), matching the Actions section of the editor. For the meta display.
+  // ones (`tools`, a locked one left out), matching the Actions section of the editor.
   actionCount: number;
   skillCount: number;
   toolCount: number;
@@ -145,6 +171,7 @@ function mapAgent(row: {
   userId: string;
   name: string;
   username: string;
+  image: string | null;
   kind: string;
   modelCredentialId: number | null;
   model: string | null;
@@ -162,6 +189,7 @@ function mapAgent(row: {
   fieldTriggers: FieldTriggerRead[];
   delegationDelaySec: number;
   ownerUserId: string | null;
+  ownerName: string | null;
   runnerScope: string;
   lastSeenAt: Date | null;
   invocationUrl: string | null;
@@ -179,6 +207,7 @@ function mapAgent(row: {
     userId: row.userId,
     name: row.name,
     username: row.username,
+    image: row.image,
     kind: row.kind as AgentKind,
     modelCredentialId: row.modelCredentialId,
     model: row.model,
@@ -196,13 +225,14 @@ function mapAgent(row: {
     fieldTriggers: row.fieldTriggers,
     delegationDelaySec: row.delegationDelaySec,
     ownerUserId: row.ownerUserId,
+    ownerName: row.ownerName,
     runnerScope: row.runnerScope as RunnerScope,
     lastSeenAt: row.lastSeenAt ? iso(row.lastSeenAt) : null,
     invocationUrl: row.invocationUrl,
     createdAt: iso(row.createdAt),
     apiKeyStart: row.apiKeyStart,
     modelProvider: row.modelProvider,
-    actionCount: tools.length + ALWAYS_ON_ACTIONS.length,
+    actionCount: tools.filter((key) => !toolMeta(key)?.locked).length + alwaysOnKeys().length,
     skillCount: row.skillCount,
     toolCount: row.toolCount,
   };
@@ -219,6 +249,7 @@ const agentColumns = {
   userId: aiAgent.userId,
   name: user.name,
   username: aiAgent.username,
+  image: user.image,
   kind: aiAgent.kind,
   modelCredentialId: aiAgent.modelCredentialId,
   model: aiAgent.model,
@@ -238,6 +269,7 @@ const agentColumns = {
   >`(select coalesce(json_agg(json_build_object('fieldId', ${agentFieldTrigger.fieldId}, 'name', ${customField.name}, 'delaySec', ${agentFieldTrigger.delaySec}) order by ${customField.name}), '[]'::json) from ${agentFieldTrigger} join ${customField} on ${customField.id} = ${agentFieldTrigger.fieldId} where ${agentFieldTrigger.agentId} = ${aiAgent.id})`,
   delegationDelaySec: aiAgent.delegationDelaySec,
   ownerUserId: aiAgent.ownerUserId,
+  ownerName: sql<string | null>`(select o.name from ${user} o where o.id = ${aiAgent.ownerUserId})`,
   runnerScope: aiAgent.runnerScope,
   lastSeenAt: aiAgent.lastSeenAt,
   invocationUrl: aiAgent.invocationUrl,
@@ -272,7 +304,7 @@ function inProject(projectId: number) {
 }
 
 // The agents a caller may reach: an owner or a manager of the team reaches every agent
-// it has, anyone else only the ones working in a project they are a member of. The
+// it has, anyone else their own agents and those sharing a project with them. The
 // reads below take the id it returns, or nothing when the whole team is theirs.
 export function agentScopeOf(membership: {
   role: TeamStanding;
@@ -329,16 +361,143 @@ export async function assertFullAgentAccess(
   }
 }
 
-// Whether the agent works in a project the user is a member of, as a condition on a
-// query over ai_agent. Both sides are project_member rows: the agent's bot user and
-// the user themselves.
-function sharesProjectWith(userId: string) {
-  return sql`exists (select 1 from ${projectMember} pm join ${projectMember} mine on mine.project_id = pm.project_id and mine.user_id = ${userId} where pm.user_id = ${aiAgent.userId})`;
+// The stored owner can see an agent without sharing a project. Other members need
+// a project membership in common with its bot user.
+function visibleToUser(userId: string) {
+  return or(
+    eq(aiAgent.ownerUserId, userId),
+    sql`exists (select 1 from ${projectMember} pm join ${projectMember} mine on mine.project_id = pm.project_id and mine.user_id = ${userId} where pm.user_id = ${aiAgent.userId})`,
+  );
+}
+
+// The agents of these teams the team's agent list shows the person (agentScopeOf): every
+// agent of a team they run, and elsewhere the ones visibleToUser lets through.
+async function seenBy(userId: string, teamIds: number[]) {
+  const access = await Promise.all(teamIds.map((id) => getTeamAccess(id, userId)));
+  return seenIn(
+    userId,
+    teamIds.filter((_, i) => runsTeam(access[i]?.role ?? null)),
+  );
+}
+
+function seenIn(userId: string, runTeamIds: number[]) {
+  return runTeamIds.length > 0
+    ? or(inArray(aiAgent.teamId, runTeamIds), visibleToUser(userId))
+    : visibleToUser(userId);
+}
+
+// An agent a person chats with from the home page, outside any project: the projects
+// listed are those where the person may chat with agents, which are the ones that chat
+// works in. Its team and workspace group the picker.
+export type HomeChatAgentRow = AiAgentRow & {
+  teamName: string;
+  workspaceId: number;
+  workspaceName: string;
+};
+
+// The agents the chat of each project where the person may chat with agents offers them,
+// with chat on or not: the chat offers only those with chat on, and keeps the transcripts
+// of the others. Locked workspaces are left out.
+export async function listHomeChatAgents(userId: string): Promise<HomeChatAgentRow[]> {
+  const readable = await readableProjectIds(userId, [['ai_agents', 'read']]);
+  if (readable.length === 0) return [];
+  const inReadable = db
+    .select({ userId: projectMember.userId })
+    .from(projectMember)
+    .where(inArray(projectMember.projectId, readable));
+  const teamIds = await db
+    .selectDistinct({ id: project.teamId })
+    .from(project)
+    .where(inArray(project.id, readable));
+  const seen = await seenBy(
+    userId,
+    teamIds.map((row) => row.id),
+  );
+  const rows = (
+    await agentQuery()
+      .where(and(inArray(aiAgent.userId, inReadable), seen))
+      .orderBy(user.name)
+  )
+    .map(mapAgent)
+    .map((agent) => ({
+      ...agent,
+      projects: agent.projects.filter((p) => readable.includes(p.id)),
+    }));
+  if (rows.length === 0) return [];
+  const teams = await db
+    .select({
+      id: team.id,
+      name: team.name,
+      workspaceId: workspace.id,
+      workspaceName: workspace.name,
+    })
+    .from(team)
+    .innerJoin(workspace, eq(workspace.id, team.workspaceId))
+    .where(inArray(team.id, [...new Set(rows.map((agent) => agent.teamId))]));
+  const byId = new Map(teams.map((row) => [row.id, row]));
+  return rows.flatMap((agent) => {
+    const agentTeam = byId.get(agent.teamId);
+    if (!agentTeam) return [];
+    return [
+      {
+        ...agent,
+        teamName: agentTeam.name,
+        workspaceId: agentTeam.workspaceId,
+        workspaceName: agentTeam.workspaceName,
+      },
+    ];
+  });
+}
+
+// What the home page offers the person: the chat, where they may chat with agents in a
+// project, and the teams they may create an agent in.
+export async function homeChatAccess(userId: string) {
+  const [readable, createTeamIds] = await Promise.all([
+    readableProjectIds(userId, [['ai_agents', 'read']]),
+    teamIdsWithPermission(userId, 'ai_agents', 'create'),
+  ]);
+  return { chat: readable.length > 0, createTeamIds };
+}
+
+// The agent a home-page chat addresses and the projects that chat works in: those of the
+// agent where the person may chat with agents, when listHomeChatAgents lists it. None
+// reads as a missing agent.
+export async function homeChatScope(
+  agentId: number,
+  userId: string,
+): Promise<{ agent: AiAgentRow; projectIds: number[] }> {
+  const [readable, [owner]] = await Promise.all([
+    readableProjectIds(userId, [['ai_agents', 'read']]),
+    db.select({ teamId: aiAgent.teamId }).from(aiAgent).where(eq(aiAgent.id, agentId)),
+  ]);
+  const rows = owner
+    ? await agentQuery().where(and(eq(aiAgent.id, agentId), await seenBy(userId, [owner.teamId])))
+    : [];
+  const agent = rows[0] ? mapAgent(rows[0]) : null;
+  const projectIds = (agent?.projects ?? []).map((p) => p.id).filter((id) => readable.includes(id));
+  if (!agent || projectIds.length === 0) throw new HttpError(404, 'Agent not found');
+  return { agent, projectIds };
+}
+
+export async function listProjectAgents(projectId: number) {
+  const rows = await db
+    .select({
+      id: aiAgent.id,
+      name: user.name,
+      image: user.image,
+      kind: aiAgent.kind,
+      model: aiAgent.model,
+    })
+    .from(aiAgent)
+    .innerJoin(user, eq(user.id, aiAgent.userId))
+    .where(inProject(projectId))
+    .orderBy(asc(user.name));
+  return rows.map((row) => ({ ...row, kind: row.kind as AgentKind }));
 }
 
 // The agents of the team, or only the ones working in one of its projects when
-// projectId is given. visibleTo narrows the list to the agents working in a project
-// that user belongs to; the callers who run the team pass nothing and see them all.
+// projectId is given. visibleTo narrows the list to agents owned by that user or
+// sharing a project with them; callers who run the team pass nothing and see them all.
 export async function listAgents(
   teamId: number,
   projectId?: number,
@@ -349,15 +508,182 @@ export async function listAgents(
       and(
         eq(aiAgent.teamId, teamId),
         projectId == null ? undefined : inProject(projectId),
-        visibleTo == null ? undefined : sharesProjectWith(visibleTo),
+        visibleTo == null ? undefined : visibleToUser(visibleTo),
       ),
     )
     .orderBy(user.name);
   return rows.map(mapAgent);
 }
 
+export type AgentTriggerKind = 'mention' | 'delegation' | 'field';
+
+// What a list of a workspace's agents is narrowed by: an agent matches any value of a filter
+// and every filter given.
+export interface WorkspaceAgentFilter {
+  search?: string;
+  kinds?: AgentKind[];
+  triggers?: AgentTriggerKind[];
+  providers?: string[];
+  newProjects?: boolean[];
+}
+
+// The agents of `teamIds` and those working in a project of `projectIds`; every agent when both
+// are left out.
+export interface WorkspaceAgentPick {
+  teamIds?: number[];
+  projectIds?: number[];
+}
+
+export interface WorkspaceAgentScope {
+  teams: Map<number, TeamStanding>;
+  pick: WorkspaceAgentPick;
+  // The projects of an internal agent's run: it reads only the agents working in them.
+  bound: number[] | null;
+}
+
+// What a list of the workspace's agents covers: the teams whose agents the person reads, by the
+// rule of a team's agent list, with their standing in each, and the `pick` within them. Over
+// MCP only the teams open to it count. The projects of an internal agent's run count as its
+// work.
+export async function workspaceAgentScope(
+  userId: string,
+  workspaceId: number,
+  pick: WorkspaceAgentPick,
+  headers: Headers,
+): Promise<WorkspaceAgentScope> {
+  if (!(await seesWorkspace(workspaceId, userId))) throw new HttpError(404, 'Workspace not found');
+  const bound = boundProjectIds(headers);
+  const readable = await teamIdsWithPermission(userId, 'ai_agents', 'read');
+  if (readable.length === 0) return { teams: new Map(), pick, bound };
+  const rows = await db
+    .select({ id: team.id })
+    .from(team)
+    .where(
+      and(
+        inArray(team.id, readable),
+        eq(team.workspaceId, workspaceId),
+        isMcpRequest(headers) ? eq(team.mcpEnabled, true) : undefined,
+      ),
+    );
+  const access = await teamAccesses(
+    rows.map((row) => row.id),
+    userId,
+  );
+  noteWorkedProjects(headers, bound ?? []);
+  return { teams: new Map([...access].map(([id, one]) => [id, one.role])), pick, bound };
+}
+
+const TRIGGER_WHERE: Record<AgentTriggerKind, SQL> = {
+  mention: eq(aiAgent.triggerOnMention, true),
+  delegation: eq(aiAgent.triggerOnAssign, true),
+  field: sql`exists (select 1 from ${agentFieldTrigger} where ${agentFieldTrigger.agentId} = ${aiAgent.id})`,
+};
+
+// Whether the team adds the agent to each project created in it.
+const JOINS_NEW_PROJECTS = sql`exists (select 1 from ${team} where ${team.id} = ${aiAgent.teamId} and ${team.defaultAgentIds} @> jsonb_build_array(${aiAgent.id}))`;
+
+function workspaceAgentsWhere(
+  userId: string,
+  { teams, pick, bound }: WorkspaceAgentScope,
+  filter: WorkspaceAgentFilter,
+) {
+  const runTeamIds = [...teams].filter(([, role]) => runsTeam(role)).map(([id]) => id);
+  const term = filter.search?.trim();
+  const { kinds, triggers, providers, newProjects } = filter;
+  return and(
+    inArray(aiAgent.teamId, [...teams.keys()]),
+    seenIn(userId, runTeamIds),
+    term
+      ? or(
+          ilike(user.name, likePattern(term)),
+          ilike(aiAgent.username, likePattern(term)),
+          ilike(aiAgent.model, likePattern(term)),
+        )
+      : undefined,
+    kinds?.length ? inArray(aiAgent.kind, kinds) : undefined,
+    triggers?.length ? or(...triggers.map((one) => TRIGGER_WHERE[one])) : undefined,
+    providers?.length ? inArray(integrationCredential.integrationKey, providers) : undefined,
+    newProjects?.length
+      ? or(...newProjects.map((on) => (on ? JOINS_NEW_PROJECTS : not(JOINS_NEW_PROJECTS))))
+      : undefined,
+    inPick(pick),
+    bound ? workingIn(bound) : undefined,
+  );
+}
+
+function inPick({ teamIds, projectIds }: WorkspaceAgentPick) {
+  if (!teamIds && !projectIds) return undefined;
+  return or(
+    teamIds ? inArray(aiAgent.teamId, teamIds) : undefined,
+    projectIds ? workingIn(projectIds) : undefined,
+  );
+}
+
+// Whether the agent works in one of the projects; an empty list matches none.
+function workingIn(projectIds: number[]) {
+  if (projectIds.length === 0) return sql`false`;
+  return sql`exists (select 1 from ${projectMember} where ${projectMember.userId} = ${aiAgent.userId} and ${inArray(projectMember.projectId, projectIds)})`;
+}
+
+// One page of the agents of the `scope` (workspaceAgentScope) the person sees, as each team's
+// agent list shows them, by name, each with whether they may act on it as a whole.
+export async function listWorkspaceAgents(
+  userId: string,
+  scope: WorkspaceAgentScope,
+  window: { limit: number; offset: number },
+  filter: WorkspaceAgentFilter,
+): Promise<{ items: (AiAgentRow & { canManage: boolean })[]; total: number }> {
+  const { teams } = scope;
+  if (teams.size === 0) return { items: [], total: 0 };
+  const where = workspaceAgentsWhere(userId, scope, filter);
+  const [rows, [counted]] = await Promise.all([
+    agentQuery()
+      .where(where)
+      .orderBy(user.name, aiAgent.id)
+      .limit(window.limit)
+      .offset(window.offset),
+    db
+      .select({ total: count() })
+      .from(aiAgent)
+      .innerJoin(user, eq(user.id, aiAgent.userId))
+      .leftJoin(integrationCredential, eq(integrationCredential.id, aiAgent.modelCredentialId))
+      .where(where),
+  ]);
+  const agents = rows.map(mapAgent);
+  const byTeam = await Promise.all(
+    [...new Set(agents.map((agent) => agent.teamId))].map((teamId) =>
+      withCanManage(
+        { teamId, role: teams.get(teamId)!, userId },
+        agents.filter((agent) => agent.teamId === teamId),
+      ),
+    ),
+  );
+  const managed = new Map(byTeam.flat().map((agent) => [agent.id, agent.canManage]));
+  return {
+    items: agents.map((agent) => ({ ...agent, canManage: managed.get(agent.id) ?? false })),
+    total: counted?.total ?? 0,
+  };
+}
+
+// The model providers of the agents listWorkspaceAgents can show, by label: what its
+// `providers` filter takes.
+export async function workspaceAgentProviders(
+  userId: string,
+  scope: WorkspaceAgentScope,
+): Promise<{ key: string; label: string }[]> {
+  if (scope.teams.size === 0) return [];
+  const rows = await db
+    .selectDistinct({ key: integrationCredential.integrationKey })
+    .from(aiAgent)
+    .innerJoin(integrationCredential, eq(integrationCredential.id, aiAgent.modelCredentialId))
+    .where(workspaceAgentsWhere(userId, scope, {}));
+  return rows
+    .map(({ key }) => ({ key, label: findIntegration(key)?.label ?? key }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
 // Scoped to teamId so an id from another team resolves to null, and to visibleTo the
-// same way the list is: an agent of a project that user is not in reads as missing.
+// same way the list is: ownership or a shared project makes the agent visible.
 export async function getAgentById(
   id: number,
   teamId: number,
@@ -367,7 +693,7 @@ export async function getAgentById(
     and(
       eq(aiAgent.id, id),
       eq(aiAgent.teamId, teamId),
-      visibleTo == null ? undefined : sharesProjectWith(visibleTo),
+      visibleTo == null ? undefined : visibleToUser(visibleTo),
     ),
   );
   return rows[0] ? mapAgent(rows[0]) : null;
@@ -377,7 +703,16 @@ export async function getAgentById(
 // together with the project it is to work in, and membership is what allows it: an
 // agent detached from a project stops running there, whatever was queued for it.
 export async function getAgentInProject(id: number, projectId: number): Promise<AiAgentRow | null> {
-  const rows = await agentQuery().where(and(eq(aiAgent.id, id), inProject(projectId)));
+  return getAgentInProjects(id, [projectId]);
+}
+
+// The same for a run in several projects: the agent works in each of them, or null.
+export async function getAgentInProjects(
+  id: number,
+  projectIds: number[],
+): Promise<AiAgentRow | null> {
+  if (projectIds.length === 0) return null;
+  const rows = await agentQuery().where(and(eq(aiAgent.id, id), ...projectIds.map(inProject)));
   return rows[0] ? mapAgent(rows[0]) : null;
 }
 
@@ -394,8 +729,8 @@ export function isTriggerableBy(
   return agent.ownerUserId === actorUserId;
 }
 
-// Asked for a chat message only: a queued run (a mention, a delegation, a schedule)
-// ignores chatEnabled.
+// Asked for a chat message and an API task only: a queued run (a mention, a delegation,
+// a schedule) ignores chatEnabled.
 export function assertChatEnabled(agent: { chatEnabled: boolean }): void {
   if (!agent.chatEnabled) {
     throw new HttpError(403, 'This agent is not available in chat', 'AGENT_CHAT_DISABLED');
@@ -418,6 +753,42 @@ export async function canTriggerAgent(agentId: number, actorUserId: string): Pro
     .where(eq(aiAgent.id, agentId))
     .limit(1);
   return !rows[0] || isTriggerableBy(rows[0], actorUserId);
+}
+
+// Queues a task sent through POST /run or run_ai_agent the way a schedule queues its
+// own, for an internal or an external agent alike. It is checked as a chat message is,
+// so a task the agent would refuse is refused here rather than failed in the queue.
+export async function queueApiRun(
+  agentId: number,
+  projectId: number,
+  prompt: string,
+  callerUserId: string,
+): Promise<number> {
+  const agent = await getAgentInProject(agentId, projectId);
+  if (!agent) throw new HttpError(404, 'Agent not found');
+  assertChatEnabled(agent);
+  if (!isTriggerableBy(agent, callerUserId)) {
+    throw new HttpError(403, 'This agent only takes tasks from its owner');
+  }
+  const origin = await runOrigin(callerUserId);
+  if (agent.kind === 'internal' || (await countsExternalWork())) {
+    const refused = await runRefusal({
+      agentId,
+      teamId: agent.teamId,
+      projectId,
+      userId: origin.requestedByUserId,
+    });
+    if (refused) throw new HttpError(403, refused, 'run_refused');
+  }
+  return enqueueAgentRun({
+    agentId,
+    projectId,
+    issueId: null,
+    sourceActivityId: null,
+    ...origin,
+    prompt,
+    trigger: 'api',
+  });
 }
 
 // Agents working in the project whose bot user is among the given ids and that react
@@ -528,15 +899,20 @@ export async function isProjectAgent(projectId: number, userId: string): Promise
   return rows.length > 0;
 }
 
-// The team of the agent a bot user belongs to, or null when the user is a person.
-// An agent belongs to exactly one team, so this is the team its API key acts in.
-export async function agentTeam(userId: string): Promise<number | null> {
+// The agent a bot user belongs to, or null when the user is a person.
+export async function agentOfUser(userId: string): Promise<{ id: number; teamId: number } | null> {
   const rows = await db
-    .select({ teamId: aiAgent.teamId })
+    .select({ id: aiAgent.id, teamId: aiAgent.teamId })
     .from(aiAgent)
     .where(eq(aiAgent.userId, userId))
     .limit(1);
-  return rows[0]?.teamId ?? null;
+  return rows[0] ?? null;
+}
+
+// The team of the agent a bot user belongs to, or null when the user is a person.
+// An agent belongs to exactly one team, so this is the team its API key acts in.
+export async function agentTeam(userId: string): Promise<number | null> {
+  return (await agentOfUser(userId))?.teamId ?? null;
 }
 
 // True if the user id is an agent's bot user rather than a person's.
@@ -643,8 +1019,9 @@ async function assertUsernameFree(
 // stored secret with nothing that would renew it, and an external agent's key is
 // rotated by its operator through regenerate-key. The plugin puts its default on
 // every key it creates, so the expiry is cleared on the row afterwards.
-async function issueKey(userId: string, name: string): Promise<string> {
-  const created = await auth.api.createApiKey({ body: { userId, name: `agent:${name}` } });
+// The name is constant: the plugin refuses one over 32 characters, and nothing reads it.
+async function issueKey(userId: string): Promise<string> {
+  const created = await auth.api.createApiKey({ body: { userId, name: 'agent' } });
   await db.update(apikey).set({ expiresAt: null }).where(eq(apikey.id, created.id));
   return created.key;
 }
@@ -673,9 +1050,15 @@ export async function createAgent(
   const roleId = await getDefaultRoleId();
 
   const agentId = await db.transaction(async (tx) => {
-    await tx
-      .insert(user)
-      .values({ id: userId, name: input.name, email, emailVerified: false, role: 'user' });
+    await tx.insert(user).values({
+      id: userId,
+      name: input.name,
+      email,
+      emailVerified: false,
+      role: 'user',
+      // An agent's account is set up by its team: autoJoin never applies to it.
+      readyAt: new Date(),
+    });
     try {
       const [row] = await tx
         .insert(aiAgent)
@@ -725,7 +1108,7 @@ export async function createAgent(
 
   // Issued outside the transaction: better-auth writes the key through its own
   // connection, so it cannot join this one.
-  const apiKey = await issueKey(userId, input.name);
+  const apiKey = await issueKey(userId);
   if (isInternal) await storeAgentKey(agentId, apiKey);
   const agent = (await getAgentById(agentId, teamId))!;
   return { agent, apiKey: isInternal ? null : apiKey };
@@ -834,7 +1217,7 @@ export async function getInternalAgentApiKey(agent: AiAgentRow): Promise<string>
     // Clears any key row left without a stored secret, so the bot user ends with
     // exactly the one issued here.
     await db.delete(apikey).where(eq(apikey.referenceId, agent.userId));
-    const apiKey = await issueKey(agent.userId, agent.name);
+    const apiKey = await issueKey(agent.userId);
     await storeAgentKey(agent.id, apiKey);
     return apiKey;
   });
@@ -869,8 +1252,6 @@ export async function updateAgent(
   id: number,
   teamId: number,
   patch: AgentPatch,
-  // The member making the change: choosing the 'owner' scope means their own runs.
-  actorUserId: string,
 ): Promise<AiAgentRow | null> {
   const agent = await getAgentById(id, teamId);
   if (!agent) return null;
@@ -892,7 +1273,7 @@ export async function updateAgent(
   if (patch.modelCredentialId !== undefined) set.modelCredentialId = patch.modelCredentialId;
   if (patch.model !== undefined) set.model = patch.model;
   if (patch.instructions !== undefined) set.instructions = patch.instructions;
-  if (patch.tools !== undefined) set.tools = normalizeToolKeys(patch.tools);
+  if (patch.tools !== undefined) set.tools = normalizeToolKeys(patch.tools, agent.tools);
   if (patch.temperature !== undefined) set.temperature = patch.temperature;
   if (patch.reasoningEffort !== undefined) set.reasoningEffort = patch.reasoningEffort;
   if (patch.maxSteps !== undefined) set.maxSteps = patch.maxSteps;
@@ -903,12 +1284,7 @@ export async function updateAgent(
   if (patch.triggerOnAssign !== undefined) set.triggerOnAssign = patch.triggerOnAssign;
   if (patch.chatEnabled !== undefined) set.chatEnabled = patch.chatEnabled;
   if (patch.delegationDelaySec !== undefined) set.delegationDelaySec = patch.delegationDelaySec;
-  // The scope and its owner are one setting: 'owner' means the runs of the member who
-  // chose it, so switching to it hands the agent to them.
-  if (patch.runnerScope !== undefined) {
-    set.runnerScope = patch.runnerScope;
-    if (patch.runnerScope === 'owner') set.ownerUserId = actorUserId;
-  }
+  if (patch.runnerScope !== undefined) set.runnerScope = patch.runnerScope;
   if (invocationUrl !== undefined) set.invocationUrl = invocationUrl;
   if (Object.keys(set).length > 0) {
     try {
@@ -943,19 +1319,18 @@ export async function regenerateKey(id: number, teamId: number): Promise<string 
   const agent = await getAgentById(id, teamId);
   if (!agent) return null;
   await db.delete(apikey).where(eq(apikey.referenceId, agent.userId));
-  const apiKey = await issueKey(agent.userId, agent.name);
+  const apiKey = await issueKey(agent.userId);
   if (agent.kind === 'internal') await storeAgentKey(agent.id, apiKey);
   return apiKey;
 }
 
-// Deletes an agent: its conversation threads, its API key row(s), then the bot user.
-// Deleting the user cascades to the ai_agent row (ON DELETE CASCADE on user_id), sets
-// assignee_user_id to NULL on every issue the agent was on, and nulls the actor on its
-// activity.
+// Deletes an agent: its API key row(s), then the bot user. Deleting the user cascades to
+// the ai_agent row (ON DELETE CASCADE on user_id), sets assignee_user_id to NULL on every
+// issue the agent was on, and nulls the actor on its activity; deleteAccount takes the
+// agent's conversation threads in the same transaction.
 export async function deleteAgent(id: number, teamId: number): Promise<boolean> {
   const agent = await getAgentById(id, teamId);
   if (!agent) return false;
-  await deleteThreadsWhere({ agentId: id });
   await db.delete(apikey).where(eq(apikey.referenceId, agent.userId));
   await deleteAccount(agent.userId);
   return true;
@@ -974,7 +1349,7 @@ export async function agentInTeam(
       and(
         eq(aiAgent.id, agentId),
         eq(aiAgent.teamId, teamId),
-        visibleTo == null ? undefined : sharesProjectWith(visibleTo),
+        visibleTo == null ? undefined : visibleToUser(visibleTo),
       ),
     )
     .limit(1);

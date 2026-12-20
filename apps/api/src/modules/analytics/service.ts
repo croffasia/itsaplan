@@ -11,36 +11,61 @@ import {
   webhook,
   webhookDelivery,
   initiative,
+  project,
+  team,
   type ActivityPayload,
 } from '@repo/db';
-import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import type { AgentRunTrigger } from '#modules/agents/model';
+import type { ActorSource } from '#modules/issues/activity';
 
-// Read-only project metrics for the dashboards feature. Every figure is derived
-// from the existing issue / project_column / issue_activity / issue_status tables —
-// there is no analytics storage. This module is the only place in the API that uses
-// GROUP BY and date_trunc; counts are cast to int (Postgres count() returns bigint,
-// which would otherwise arrive as a string).
+// Read-only metrics for the dashboards feature, each counted over a list of projects: one for
+// a project's dashboard, several for one under Home. Every figure is derived from the
+// existing issue / project_column / issue_activity / issue_status tables — there is no
+// analytics storage. This module is the only place in the API that uses GROUP BY and
+// date_trunc; counts are cast to int (Postgres count() returns bigint, which would otherwise
+// arrive as a string).
 
-// One row per closed issue: when it entered the completed state it is still in. A
-// move between two completed columns falls inside that stretch of the history, so it
-// is not a second closing, and an issue that was reopened counts once, at the last
-// entry — the one it never left. An issue that is not in a completed state now has
-// no row here.
-function closings(projectId: number) {
+// One row per issue closed at or after `since`: when it entered the completed state it
+// is still in. A move between two completed columns falls inside that stretch of the
+// history, so it is not a second closing, and an issue that was reopened counts once,
+// at the last entry — the one it never left. An issue that is not in a completed state
+// now has no row here.
+//
+// The closing comes no later than the start of the issue's current status row, so only
+// the issues whose current row is completed and began at or after `since` have their
+// history read.
+function closings(projectIds: number[], since: SQL) {
   return sql`
-    SELECT s.issue_id, min(s.entered_at) AS closed_at
-      FROM issue_status s
-      JOIN issue i ON i.id = s.issue_id
-     WHERE i.project_id = ${projectId}
-       AND s.state_type = 'completed'
+    SELECT cur.issue_id, min(s.entered_at) AS closed_at
+      FROM issue_status cur
+      JOIN issue i ON i.id = cur.issue_id
+      JOIN issue_status s ON s.issue_id = cur.issue_id AND s.state_type = 'completed'
+     WHERE ${inArray(sql`i.project_id`, projectIds)}
+       AND cur.left_at IS NULL
+       AND cur.state_type = 'completed'
+       AND cur.entered_at >= ${since}
        AND NOT EXISTS (
              SELECT 1 FROM issue_status p
               WHERE p.issue_id = s.issue_id
                 AND p.state_type IS DISTINCT FROM 'completed'
                 AND (p.entered_at, p.id) > (s.entered_at, s.id))
-     GROUP BY s.issue_id`;
+     GROUP BY cur.issue_id
+    HAVING min(s.entered_at) >= ${since}`;
+}
+
+// The bounds of a range, read before the query over the rows so that it gets them as
+// values: the planner sizes the range from them, and a filter does not compute
+// date_trunc again for every row it reads.
+async function instants(...at: SQL[]): Promise<string[]> {
+  const [row] = (await db.execute(
+    sql`SELECT ${sql.join(
+      at.map((one, i) => sql`${one} AS ${sql.identifier(`at${i}`)}`),
+      sql`, `,
+    )}`,
+  )) as unknown as Record<string, string>[];
+  return at.map((_, i) => row![`at${i}`]!);
 }
 
 // --- Stats -----------------------------------------------------------------------
@@ -58,48 +83,24 @@ const OPEN_STATES = sql`${projectColumn.stateType} NOT IN ('completed', 'cancele
 
 // Archived issues are off the board, so the current figures leave them out. A closing
 // still counts: archiving does not undo it.
-function onBoard(projectId: number) {
-  return and(eq(issue.projectId, projectId), isNull(issue.archivedAt));
+function onBoard(projectIds: number[]) {
+  return and(inArray(issue.projectId, projectIds), isNull(issue.archivedAt));
 }
 
-export async function getStats(projectId: number): Promise<StatsDto> {
-  // One row per state type with its issue count; the open/backlog/in-progress
-  // figures are derived from it.
-  const stateRows = await db
-    .select({ stateType: projectColumn.stateType, count: sql<number>`count(*)::int` })
+export async function getStats(projectIds: number[]): Promise<StatsDto> {
+  const [row] = await db
+    .select({
+      open: sql<number>`(count(*) FILTER (WHERE ${OPEN_STATES}))::int`,
+      inProgress: sql<number>`(count(*) FILTER (WHERE ${projectColumn.stateType} = 'started'))::int`,
+      backlog: sql<number>`(count(*) FILTER (WHERE ${projectColumn.stateType} = 'backlog'))::int`,
+      overdue: sql<number>`(count(*) FILTER (WHERE ${OPEN_STATES} AND ${issue.dueDate} < CURRENT_DATE))::int`,
+      unassigned: sql<number>`(count(*) FILTER (WHERE ${OPEN_STATES} AND ${issue.assigneeUserId} IS NULL))::int`,
+      closedLast7d: sql<number>`(SELECT count(*) FROM (${closings(projectIds, sql`now() - interval '7 days'`)}) c)::int`,
+    })
     .from(issue)
     .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(onBoard(projectId))
-    .groupBy(projectColumn.stateType);
-
-  let open = 0;
-  let inProgress = 0;
-  let backlog = 0;
-  for (const r of stateRows) {
-    if (r.stateType !== 'completed' && r.stateType !== 'canceled') open += r.count;
-    if (r.stateType === 'started') inProgress = r.count;
-    if (r.stateType === 'backlog') backlog = r.count;
-  }
-
-  const [{ overdue }] = await db
-    .select({ overdue: sql<number>`count(*)::int` })
-    .from(issue)
-    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(onBoard(projectId), sql`${issue.dueDate} < CURRENT_DATE`, OPEN_STATES));
-
-  const [{ unassigned }] = await db
-    .select({ unassigned: sql<number>`count(*)::int` })
-    .from(issue)
-    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(onBoard(projectId), isNull(issue.assigneeUserId), OPEN_STATES));
-
-  const closedRows = (await db.execute(sql`
-    SELECT count(*)::int AS count
-      FROM (${closings(projectId)}) c
-     WHERE c.closed_at >= now() - interval '7 days'`)) as unknown as { count: number }[];
-  const closedLast7d = Number(closedRows[0]!.count);
-
-  return { open, inProgress, backlog, overdue, unassigned, closedLast7d };
+    .where(onBoard(projectIds));
+  return row!;
 }
 
 // --- Breakdown -------------------------------------------------------------------
@@ -121,7 +122,35 @@ const PRIORITY_LABEL: Record<string, string> = {
   none: 'No priority',
 };
 
-export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<BreakdownItem[]> {
+// Columns in workflow order, as a board of several projects lays them out.
+const STATE_ORDER = ['backlog', 'unstarted', 'started', 'completed', 'canceled'];
+
+// Several projects name their columns and types on their own: those of one name (case and
+// spaces ignored) are counted as one, as on a board of these projects. The first stands for
+// them.
+function mergeSameName<T extends BreakdownItem>(
+  items: T[],
+  nameOf: (item: T) => string = (item) => item.label,
+): T[] {
+  const byName = new Map<string, T>();
+  for (const item of items) {
+    const name = nameOf(item).replace(/\s+/g, '').toLowerCase();
+    const seen = byName.get(name);
+    if (seen) seen.count += item.count;
+    else byName.set(name, { ...item });
+  }
+  return [...byName.values()];
+}
+
+export async function getBreakdown(
+  projectIds: number[],
+  by: BreakdownBy,
+  cycleId: number | null,
+): Promise<BreakdownItem[]> {
+  const inCycle = cycleId != null ? eq(issue.cycleId, cycleId) : undefined;
+  const counted = and(onBoard(projectIds), inCycle);
+  const several = projectIds.length > 1;
+
   if (by === 'status') {
     // Every column, including empty ones, in work items order.
     const rows = await db
@@ -129,14 +158,21 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
         key: sql<string>`${projectColumn.id}::text`,
         label: projectColumn.name,
         color: projectColumn.color,
+        stateType: projectColumn.stateType,
         count: sql<number>`count(${issue.id})::int`,
       })
       .from(projectColumn)
-      .leftJoin(issue, and(eq(issue.columnId, projectColumn.id), isNull(issue.archivedAt)))
-      .where(eq(projectColumn.projectId, projectId))
-      .groupBy(projectColumn.id, projectColumn.name, projectColumn.color, projectColumn.position)
-      .orderBy(projectColumn.position);
-    return rows.map((r) => ({ key: r.key, label: r.label, count: r.count, color: r.color }));
+      .leftJoin(issue, and(eq(issue.columnId, projectColumn.id), isNull(issue.archivedAt), inCycle))
+      .where(inArray(projectColumn.projectId, projectIds))
+      .groupBy(projectColumn.id)
+      .orderBy(projectColumn.position, projectColumn.id);
+    const columns = several
+      ? mergeSameName(
+          rows.sort((a, b) => STATE_ORDER.indexOf(a.stateType) - STATE_ORDER.indexOf(b.stateType)),
+          (r) => `${r.stateType}:${r.label}`,
+        )
+      : rows;
+    return columns.map((r) => ({ key: r.key, label: r.label, count: r.count, color: r.color }));
   }
 
   if (by === 'priority') {
@@ -146,7 +182,7 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
         count: sql<number>`count(*)::int`,
       })
       .from(issue)
-      .where(onBoard(projectId))
+      .where(counted)
       .groupBy(issue.priority)
       .orderBy(desc(sql`count(*)`));
     return rows.map((r) => ({
@@ -167,15 +203,16 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
       })
       .from(issue)
       .leftJoin(issueType, eq(issueType.id, issue.typeId))
-      .where(onBoard(projectId))
+      .where(counted)
       .groupBy(issueType.id, issueType.name, issueType.color)
       .orderBy(desc(sql`count(${issue.id})`));
-    return rows.map((r) => ({
+    const types = rows.map((r) => ({
       key: r.key,
       label: r.label,
       count: r.count,
       color: r.color ?? null,
     }));
+    return several ? mergeSameName(types).sort((a, b) => b.count - a.count) : types;
   }
 
   if (by === 'delegate') {
@@ -187,7 +224,7 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
       })
       .from(issue)
       .leftJoin(user, eq(user.id, issue.delegateUserId))
-      .where(onBoard(projectId))
+      .where(counted)
       .groupBy(user.id, user.name)
       .orderBy(desc(sql`count(${issue.id})`));
     return rows.map((r) => ({ key: r.key, label: r.label, count: r.count, color: null }));
@@ -202,7 +239,7 @@ export async function getBreakdown(projectId: number, by: BreakdownBy): Promise<
     })
     .from(issue)
     .leftJoin(user, eq(user.id, issue.assigneeUserId))
-    .where(onBoard(projectId))
+    .where(counted)
     .groupBy(user.id, user.name)
     .orderBy(desc(sql`count(${issue.id})`));
   return rows.map((r) => ({ key: r.key, label: r.label, count: r.count, color: null }));
@@ -269,13 +306,13 @@ export function pulseRows(unit: PulseUnit): number {
 }
 
 // A zero-filled activity series for the heatmap: `columns` columns of `rows` cells
-// each, ending at now (see PULSE_UNIT for the geometry). Postgres generates the
-// full bucket axis with generate_series and left-joins the counts, so the client
-// renders the returned order directly — no client-side date math or timezone
-// reconciliation. projectId and columns are validated numbers and the unit tokens
-// are whitelisted, so the interpolation is injection-safe.
+// each, ending at now (see PULSE_UNIT for the geometry). The entries inside the range
+// are counted per bucket first, then joined to the full bucket axis from
+// generate_series, so the client renders the returned order directly — no client-side
+// date math or timezone reconciliation. columns is a validated number and the unit
+// tokens are whitelisted, so the raw interpolation is injection-safe.
 export async function getPulse(
-  projectId: number,
+  projectIds: number[],
   unit: PulseUnit,
   columns: number,
   actorUserId?: string,
@@ -293,17 +330,25 @@ export async function getPulse(
         start: `date_trunc('${u.trunc}', now()) - make_interval(${u.baseField} => ${columns * u.rows - 1})`,
         end: `date_trunc('${u.trunc}', now())`,
       };
-  const q = sql`${sql.raw(`
-    SELECT to_char(s.bucket, '${u.fmt}') AS label,
-           COALESCE(count(a.id), 0)::int AS count
-    FROM generate_series(${range.start}, ${range.end}, interval '1 ${u.trunc}') AS s(bucket)
-    LEFT JOIN issue_activity a
-      ON date_trunc('${u.trunc}', a.created_at) = s.bucket
-      AND a.issue_id IN (SELECT id FROM issue WHERE project_id = ${projectId})
-  `)}
-    ${actorUserId == null ? sql`` : sql`AND a.actor_user_id = ${actorUserId}`}
-    GROUP BY s.bucket
-    ORDER BY s.bucket
+  const step = `interval '1 ${u.trunc}'`;
+  const [start, end, until] = await instants(
+    sql.raw(range.start),
+    sql.raw(range.end),
+    sql.raw(`${range.end} + ${step}`),
+  );
+  const q = sql`
+    SELECT to_char(s.bucket, ${u.fmt}) AS label, coalesce(c.count, 0)::int AS count
+      FROM generate_series(${start}::timestamptz, ${end}::timestamptz, ${sql.raw(step)}) AS s(bucket)
+      LEFT JOIN (
+        SELECT date_trunc(${u.trunc}, a.created_at) AS bucket, count(*) AS count
+          FROM issue_activity a
+          JOIN issue i ON i.id = a.issue_id
+         WHERE ${inArray(sql`i.project_id`, projectIds)}
+           AND a.created_at >= ${start}::timestamptz
+           AND a.created_at < ${until}::timestamptz
+           ${actorUserId == null ? sql`` : sql`AND a.actor_user_id = ${actorUserId}`}
+         GROUP BY 1) c ON c.bucket = s.bucket
+     ORDER BY s.bucket
   `;
   const rows = (await db.execute(q)) as unknown as { label: string; count: number }[];
   return rows.map((r) => ({ label: r.label, count: Number(r.count) }));
@@ -320,8 +365,14 @@ export interface ThroughputWeek {
 // Creations come from the change log, closings from the status history; the two are
 // counted in one pass over their union so the weeks need no merging afterwards. A
 // week with neither is absent from the result.
-export async function getThroughput(projectId: number, weeks: number): Promise<ThroughputWeek[]> {
-  const since = sql`date_trunc('week', now()) - make_interval(weeks => ${weeks - 1})`;
+export async function getThroughput(
+  projectIds: number[],
+  weeks: number,
+): Promise<ThroughputWeek[]> {
+  const [first] = await instants(
+    sql`date_trunc('week', now()) - make_interval(weeks => ${weeks - 1})`,
+  );
+  const since = sql`${first}::timestamptz`;
   const rows = (await db.execute(sql`
     SELECT to_char(e.week, 'YYYY-MM-DD') AS week,
            (count(*) FILTER (WHERE e.kind = 'created'))::int AS created,
@@ -330,13 +381,12 @@ export async function getThroughput(projectId: number, weeks: number): Promise<T
         SELECT date_trunc('week', a.created_at) AS week, 'created' AS kind
           FROM issue_activity a
           JOIN issue i ON i.id = a.issue_id
-         WHERE i.project_id = ${projectId}
+         WHERE ${inArray(sql`i.project_id`, projectIds)}
            AND a.action = 'created'
            AND a.created_at >= ${since}
         UNION ALL
         SELECT date_trunc('week', c.closed_at), 'closed'
-          FROM (${closings(projectId)}) c
-         WHERE c.closed_at >= ${since}
+          FROM (${closings(projectIds, since)}) c
       ) e
      GROUP BY e.week
      ORDER BY e.week`)) as unknown as ThroughputWeek[];
@@ -376,6 +426,9 @@ export interface BurnupDto {
   targetDate: string | null;
 }
 
+// The longest day series a report draws.
+export const MAX_BURNUP_DAYS = 730;
+
 export interface BurnupParams {
   days: number;
   initiativeId: number | null;
@@ -386,28 +439,52 @@ export interface BurnupParams {
 // burnup asks what state every issue was in at the end of each day: the status row
 // whose stretch covers that midnight. So an issue that was reopened leaves the
 // completed line for the days it was open again, and a canceled issue leaves the
-// scope line — the chart is a history of the project, not of the events.
-export async function getBurnup(projectId: number, params: BurnupParams): Promise<BurnupDto> {
-  const targetDate = await initiativeTargetDate(projectId, params.initiativeId);
+// scope line — the chart is a history of the project, not of the events. An issue
+// archived unfinished leaves the scope from the day it was archived, as a canceled
+// one does; an archived finished one stays completed.
+export async function getBurnup(projectIds: number[], params: BurnupParams): Promise<BurnupDto> {
+  const targetDate = await initiativeTargetDate(projectIds, params.initiativeId);
   const initiativeFilter =
     params.initiativeId == null ? sql`` : sql`AND i.initiative_id = ${params.initiativeId}::int`;
+  // Each stretch adds one on the first day it covers and takes it away on the day it ends,
+  // and a running sum gives each day's count, so every stretch is read once.
   const rows = (await db.execute(sql`
-    WITH d AS (
-      SELECT generate_series(current_date - ${params.days - 1}::int, current_date, '1 day')::date AS day
+    WITH bounds AS (
+      SELECT current_date - ${params.days - 1}::int AS first, current_date AS last
+    ), stretches AS (
+      SELECT s.state_type,
+             greatest(s.entered_at::date, b.first) AS first_day,
+             least(s.left_at::date,
+                   CASE WHEN s.state_type IS DISTINCT FROM 'completed' THEN i.archived_at::date END)
+               AS end_day
+        FROM issue_status s
+        JOIN issue i ON i.id = s.issue_id
+       CROSS JOIN bounds b
+       WHERE ${inArray(sql`i.project_id`, projectIds)} ${initiativeFilter}
+         AND s.state_type IS DISTINCT FROM 'canceled'
+         AND s.entered_at < b.last + 1
+         AND (s.left_at IS NULL OR s.left_at >= b.first + 1)
+    ), changes AS (
+      SELECT day, sum(delta) AS scope,
+             sum(delta) FILTER (WHERE state_type IN ('started', 'completed')) AS started,
+             sum(delta) FILTER (WHERE state_type = 'completed') AS completed
+        FROM (SELECT first_day AS day, state_type, 1 AS delta
+                FROM stretches
+               WHERE end_day IS NULL OR end_day > first_day
+              UNION ALL
+              SELECT s.end_day, s.state_type, -1
+                FROM stretches s, bounds b
+               WHERE s.end_day > s.first_day AND s.end_day <= b.last) e
+       GROUP BY day
     )
     SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
-           (count(s.issue_id) FILTER (WHERE s.state_type IS DISTINCT FROM 'canceled'))::int AS scope,
-           (count(s.issue_id) FILTER (WHERE s.state_type IN ('started', 'completed')))::int AS started,
-           (count(s.issue_id) FILTER (WHERE s.state_type = 'completed'))::int AS completed
-      FROM d
-      LEFT JOIN (
-        SELECT s.issue_id, s.state_type, s.entered_at, s.left_at
-          FROM issue_status s
-          JOIN issue i ON i.id = s.issue_id
-         WHERE i.project_id = ${projectId} ${initiativeFilter}
-      ) s ON s.entered_at < d.day + 1
-         AND (s.left_at IS NULL OR s.left_at >= d.day + 1)
-     GROUP BY d.day
+           (sum(coalesce(c.scope, 0)) OVER w)::int AS scope,
+           (sum(coalesce(c.started, 0)) OVER w)::int AS started,
+           (sum(coalesce(c.completed, 0)) OVER w)::int AS completed
+      FROM bounds b
+     CROSS JOIN LATERAL (SELECT g::date AS day FROM generate_series(b.first, b.last, '1 day') g) d
+      LEFT JOIN changes c ON c.day = d.day
+    WINDOW w AS (ORDER BY d.day)
      ORDER BY d.day`)) as unknown as BurnupDay[];
   const days = rows.map((r) => ({
     date: r.date,
@@ -419,17 +496,22 @@ export async function getBurnup(projectId: number, params: BurnupParams): Promis
 }
 
 // The initiative's target date, so the chart can draw it; null when the whole
-// project is charted. An initiative from another project is a 404, not an empty
-// chart, so a wrong id does not read as an initiative with no issues.
+// project is charted. An initiative of another workspace is a 404, not an empty chart,
+// so a wrong id does not read as an initiative with no issues.
 async function initiativeTargetDate(
-  projectId: number,
+  projectIds: number[],
   initiativeId: number | null,
 ): Promise<string | null> {
   if (initiativeId == null) return null;
+  const workspaces = db
+    .select({ id: team.workspaceId })
+    .from(project)
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(inArray(project.id, projectIds));
   const [row] = await db
     .select({ targetDate: initiative.targetDate })
     .from(initiative)
-    .where(and(eq(initiative.id, initiativeId), eq(initiative.projectId, projectId)))
+    .where(and(eq(initiative.id, initiativeId), inArray(initiative.workspaceId, workspaces)))
     .limit(1);
   if (!row) throw new HttpError(404, 'Initiative not found');
   return row.targetDate;
@@ -523,12 +605,14 @@ export interface ActivityCursor {
 
 export interface ActivityItem {
   id: number;
+  projectId: number;
   issueId: number;
   issueSequence: number;
   issueTitle: string;
   kind: string;
   actorUserId: string | null;
   actorName: string | null;
+  actorSource: ActorSource | null;
   body: string | null;
   action: string | null;
   payload: ActivityPayload;
@@ -540,13 +624,13 @@ export interface ActivityPage {
   nextCursor: ActivityCursor | null;
 }
 
-// One page of the project's activity feed, newest first, keyset-paginated by
+// One page of the projects' activity feed, newest first, keyset-paginated by
 // (created_at, id) exactly like the per-issue feed. Optional filters narrow by
 // action kind, actor, and — for the dashboard widget's issue filter — a set of
 // issue ids the client resolved from a work items filter set. An empty issueIds array
 // means "the filter matched no issues", so the feed is empty.
 export async function listActivity(
-  projectId: number,
+  projectIds: number[],
   opts: {
     before?: ActivityCursor | null;
     limit?: number;
@@ -562,7 +646,7 @@ export async function listActivity(
 
   if (opts.issueIds && opts.issueIds.length === 0) return { items: [], nextCursor: null };
 
-  const conds = [eq(issue.projectId, projectId)];
+  const conds = [inArray(issue.projectId, projectIds)];
   if (opts.issueIds) conds.push(inArray(issueActivity.issueId, opts.issueIds));
   if (opts.actorUserId != null) conds.push(eq(issueActivity.actorUserId, opts.actorUserId));
   if (opts.action) conds.push(eq(issueActivity.action, opts.action));
@@ -576,12 +660,14 @@ export async function listActivity(
   const rows = await db
     .select({
       id: issueActivity.id,
+      projectId: issue.projectId,
       issueId: issueActivity.issueId,
       issueSequence: issue.sequenceNumber,
       issueTitle: issue.title,
       kind: issueActivity.kind,
       actorUserId: issueActivity.actorUserId,
       actorName: issueActivity.actorName,
+      actorSource: issueActivity.actorSource,
       body: issueActivity.body,
       action: issueActivity.action,
       payload: issueActivity.payload,
@@ -600,6 +686,7 @@ export async function listActivity(
   return {
     items: page.map((row) => ({
       id: row.id,
+      projectId: row.projectId,
       // The inner join on issueActivity.issueId excludes initiative rows, so
       // issueId is always present here despite the column being nullable.
       issueId: row.issueId as number,
@@ -608,6 +695,7 @@ export async function listActivity(
       kind: row.kind,
       actorUserId: row.actorUserId,
       actorName: row.actorName,
+      actorSource: row.actorSource as ActorSource | null,
       body: row.body,
       action: row.action,
       payload: row.payload,
@@ -621,6 +709,7 @@ export async function listActivity(
 
 export interface AgentRunFeedItem {
   id: number;
+  projectId: number;
   status: string;
   trigger: AgentRunTrigger;
   agentId: number;
@@ -631,20 +720,21 @@ export interface AgentRunFeedItem {
   createdAt: string;
 }
 
-// The project's agent runs, newest first, optionally narrowed to one status. A run
+// The projects' agent runs, newest first, optionally narrowed to one status. A run
 // carries the project it worked in; ai_agent is joined for the agent name and issue
 // when the run is issue-triggered.
 export async function listAgentRunFeed(
-  projectId: number,
+  projectIds: number[],
   opts: { status?: string | null; limit?: number } = {},
 ): Promise<AgentRunFeedItem[]> {
   const limit = Math.min(Math.max(opts.limit ?? 20, 1), 50);
-  const conds = [eq(agentRun.projectId, projectId)];
+  const conds = [inArray(agentRun.projectId, projectIds)];
   if (opts.status) conds.push(eq(agentRun.status, opts.status));
 
   const rows = await db
     .select({
       id: agentRun.id,
+      projectId: agentRun.projectId,
       status: agentRun.status,
       trigger: agentRun.trigger,
       agentId: agentRun.agentId,
@@ -656,13 +746,15 @@ export async function listAgentRunFeed(
     })
     .from(agentRun)
     .innerJoin(aiAgent, eq(aiAgent.id, agentRun.agentId))
-    .leftJoin(issue, eq(issue.id, agentRun.issueId))
+    // An issue moved since the run has a number of its new project, not of the run's.
+    .leftJoin(issue, and(eq(issue.id, agentRun.issueId), eq(issue.projectId, agentRun.projectId)))
     .where(and(...conds))
     .orderBy(desc(agentRun.id))
     .limit(limit);
 
   return rows.map((r) => ({
     id: r.id,
+    projectId: r.projectId,
     status: r.status,
     trigger: r.trigger as AgentRunFeedItem['trigger'],
     agentId: r.agentId,
@@ -683,15 +775,18 @@ export interface AgentRunStatsDto {
   pending: number;
 }
 
-// Agent run outcome counts over the last `days` days for the project. Backs the
+// Agent run outcome counts over the last `days` days for the projects. Backs the
 // agent health widget's success rate and failure count.
-export async function getAgentRunStats(projectId: number, days: number): Promise<AgentRunStatsDto> {
+export async function getAgentRunStats(
+  projectIds: number[],
+  days: number,
+): Promise<AgentRunStatsDto> {
   const rows = await db
     .select({ status: agentRun.status, count: sql<number>`count(*)::int` })
     .from(agentRun)
     .where(
       and(
-        eq(agentRun.projectId, projectId),
+        inArray(agentRun.projectId, projectIds),
         sql`${agentRun.createdAt} >= now() - make_interval(days => ${days})`,
       ),
     )
@@ -721,24 +816,28 @@ export interface WebhookStatsDto {
 // Webhook delivery outcome counts over the last `days` days plus the current
 // active/disabled subscription split (a dead endpoint is auto-disabled once its
 // consecutive failures cross the worker threshold). Backs the webhook health widget.
-export async function getWebhookStats(projectId: number, days: number): Promise<WebhookStatsDto> {
-  const deliveryRows = await db
-    .select({ status: webhookDelivery.status, count: sql<number>`count(*)::int` })
-    .from(webhookDelivery)
-    .innerJoin(webhook, eq(webhook.id, webhookDelivery.webhookId))
-    .where(
-      and(
-        eq(webhook.projectId, projectId),
-        sql`${webhookDelivery.createdAt} >= now() - make_interval(days => ${days})`,
-      ),
-    )
-    .groupBy(webhookDelivery.status);
-
-  const webhookRows = await db
-    .select({ isActive: webhook.isActive, count: sql<number>`count(*)::int` })
-    .from(webhook)
-    .where(eq(webhook.projectId, projectId))
-    .groupBy(webhook.isActive);
+export async function getWebhookStats(
+  projectIds: number[],
+  days: number,
+): Promise<WebhookStatsDto> {
+  const [deliveryRows, webhookRows] = await Promise.all([
+    db
+      .select({ status: webhookDelivery.status, count: sql<number>`count(*)::int` })
+      .from(webhookDelivery)
+      .innerJoin(webhook, eq(webhook.id, webhookDelivery.webhookId))
+      .where(
+        and(
+          inArray(webhook.projectId, projectIds),
+          sql`${webhookDelivery.createdAt} >= now() - make_interval(days => ${days})`,
+        ),
+      )
+      .groupBy(webhookDelivery.status),
+    db
+      .select({ isActive: webhook.isActive, count: sql<number>`count(*)::int` })
+      .from(webhook)
+      .where(inArray(webhook.projectId, projectIds))
+      .groupBy(webhook.isActive),
+  ]);
 
   const stats: WebhookStatsDto = {
     total: 0,
@@ -773,37 +872,40 @@ export interface AgentWorkloadItem {
   runsFailed: number;
 }
 
-// Per-agent workload for the project: how many open issues each agent is currently
-// delegated, and its lifetime run outcomes. Three cheap grouped reads merged in
-// memory (one per source), keyed by the agent's bot user id and agent id.
-export async function getAgentWorkload(projectId: number): Promise<AgentWorkloadItem[]> {
-  const agents = await db
-    .select({ id: aiAgent.id, userId: aiAgent.userId, name: aiAgent.username, kind: aiAgent.kind })
-    .from(aiAgent)
-    .innerJoin(
-      projectMember,
-      and(eq(projectMember.userId, aiAgent.userId), eq(projectMember.projectId, projectId)),
-    );
-  if (agents.length === 0) return [];
-
-  const delegatedRows = await db
-    .select({ userId: issue.delegateUserId, count: sql<number>`count(*)::int` })
-    .from(issue)
-    .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
-    .where(and(onBoard(projectId), isNotNull(issue.delegateUserId), OPEN_STATES))
-    .groupBy(issue.delegateUserId);
+// Per-agent workload for the projects: how many open issues each agent is currently
+// delegated, and its lifetime run outcomes.
+export async function getAgentWorkload(projectIds: number[]): Promise<AgentWorkloadItem[]> {
+  const [agents, delegatedRows, runRows] = await Promise.all([
+    db
+      .selectDistinct({
+        id: aiAgent.id,
+        userId: aiAgent.userId,
+        name: aiAgent.username,
+        kind: aiAgent.kind,
+      })
+      .from(aiAgent)
+      .innerJoin(
+        projectMember,
+        and(eq(projectMember.userId, aiAgent.userId), inArray(projectMember.projectId, projectIds)),
+      ),
+    db
+      .select({ userId: issue.delegateUserId, count: sql<number>`count(*)::int` })
+      .from(issue)
+      .innerJoin(projectColumn, eq(projectColumn.id, issue.columnId))
+      .where(and(onBoard(projectIds), isNotNull(issue.delegateUserId), OPEN_STATES))
+      .groupBy(issue.delegateUserId),
+    db
+      .select({
+        agentId: agentRun.agentId,
+        total: sql<number>`count(*)::int`,
+        success: sql<number>`(count(*) filter (where ${agentRun.status} = 'success'))::int`,
+        failed: sql<number>`(count(*) filter (where ${agentRun.status} = 'failed'))::int`,
+      })
+      .from(agentRun)
+      .where(inArray(agentRun.projectId, projectIds))
+      .groupBy(agentRun.agentId),
+  ]);
   const delegatedByUser = new Map(delegatedRows.map((r) => [r.userId, r.count]));
-
-  const runRows = await db
-    .select({
-      agentId: agentRun.agentId,
-      total: sql<number>`count(*)::int`,
-      success: sql<number>`(count(*) filter (where ${agentRun.status} = 'success'))::int`,
-      failed: sql<number>`(count(*) filter (where ${agentRun.status} = 'failed'))::int`,
-    })
-    .from(agentRun)
-    .where(eq(agentRun.projectId, projectId))
-    .groupBy(agentRun.agentId);
   const runsByAgent = new Map(runRows.map((r) => [r.agentId, r]));
 
   return agents

@@ -1,12 +1,12 @@
 import Link from 'next/link';
-import type { LucideIcon } from 'lucide-react';
+import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 export const sectionNavItemClass =
   'flex h-8 w-full items-center gap-2 rounded-md px-2 text-start text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60';
 
-export const sectionNavIdleClass = 'text-foreground/85 hover:bg-accent/60 hover:text-foreground';
+export const sectionNavIdleClass = 'text-muted-foreground hover:bg-accent/60 hover:text-foreground';
 
 export interface SectionNavItem {
   id: string;
@@ -17,6 +17,8 @@ export interface SectionNavItem {
   // Set when the section is a route of its own; the entry is then a link rather
   // than a button, and `onJump` is not called for it.
   href?: string;
+  // Set on an entry that opens a rail of sections of its own.
+  chevron?: boolean;
 }
 
 // The entry the path is in: its own page, or one under it, such as a run of a queue. The
@@ -81,6 +83,9 @@ export function SectionNav({
                 <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                   {section.badge}
                 </span>
+              )}
+              {section.chevron && (
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
               )}
             </>
           );

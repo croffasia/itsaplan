@@ -11,7 +11,8 @@ export type CustomFieldType =
   | 'datetime_range'
   | 'select'
   | 'multi_select'
-  | 'member';
+  | 'member'
+  | 'multi_member';
 
 // Who a member field may hold: every candidate, the people only, or the agents only.
 // Null for every other field type.

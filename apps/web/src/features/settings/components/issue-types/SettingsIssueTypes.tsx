@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { IssueType } from '@/lib/api/endpoints/issueTypes';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { DEFAULT_COLOR } from '@/utils/project';
+import ColorField from '@/components/common/fields/ColorField';
 import { colorDot } from '@/components/common/fields/colorDot';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -17,7 +18,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { EmptyState } from '@/components/common/page/EmptyState';
-import SettingsColorField from '../crud/SettingsColorField';
 import SettingsConfirmDeleteDialog from '../crud/SettingsConfirmDeleteDialog';
 import { SettingsInlineForm } from '../crud/SettingsInlineForm';
 import { useSettingsCan } from '../../context/settingsPermission';
@@ -119,7 +119,7 @@ export default function SettingsIssueTypes({
       submitLabel={submitLabel}
       onSubmit={onSubmit}
       onCancel={onCancel}
-      leading={<SettingsColorField value={color} onChange={setColor} />}
+      leading={<ColorField value={color} onChange={setColor} />}
       trailing={defaultToggle(key)}
     />
   );
@@ -197,7 +197,7 @@ export default function SettingsIssueTypes({
                         aria-label={t('delete')}
                         onClick={() => setDeleting(type)}
                       >
-                        <Trash2 className="size-4" />
+                        <Trash className="size-4" />
                       </Button>
                     )}
                   </div>

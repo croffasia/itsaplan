@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import SourceMark from '@/components/common/git/SourceMark';
 
 // The "+N more" control for a day cell: a popover listing every issue on that day
 // when there are more than the cell shows inline.
@@ -24,7 +25,7 @@ export function CalendarDayOverflow({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="px-1.5 text-left text-[10px] text-muted-foreground hover:text-foreground"
+          className="px-1.5 text-start text-[10px] text-subtle-foreground hover:text-foreground"
         >
           {t('moreIssues', { count: hidden })}
         </button>
@@ -44,16 +45,19 @@ export function CalendarDayOverflow({
                     setOpen(false);
                     onOpen(issue.id);
                   }}
-                  className="flex w-full items-center gap-1.5 rounded px-2 py-1 text-left text-xs hover:bg-accent"
+                  className="flex w-full items-center gap-1.5 rounded px-2 py-1 text-start text-xs hover:bg-accent"
                 >
                   <span
                     className="inline-block size-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: dot(issue) }}
                   />
-                  <span className="shrink-0 text-muted-foreground tabular-nums">
+                  {issue.source && <SourceMark source={issue.source} />}
+                  <span className="shrink-0 text-subtle-foreground tabular-nums">
                     {issue.identifier}
                   </span>
-                  <span className="truncate text-foreground">{issue.title}</span>
+                  <span dir="auto" className="truncate text-foreground">
+                    {issue.title}
+                  </span>
                 </button>
               </TooltipTrigger>
               <TooltipContent>{`${issue.identifier} ${issue.title}`}</TooltipContent>

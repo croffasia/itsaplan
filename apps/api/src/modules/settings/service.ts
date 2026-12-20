@@ -3,9 +3,15 @@ import {
   setSetting,
   STORAGE_SETTING_KEY,
   getStorageSettings,
+  JOB_SETTINGS_KEY,
+  getJobSettings,
+  mergeJobSettings,
+  type JobSettings,
+  type JobSettingsPatch,
   type StorageSettings,
 } from '@repo/db';
-import { HttpError, intEnv } from '#shared/lib';
+import { HttpError } from '#shared/lib';
+import { getKeyRequestCap } from '#shared/limits';
 
 // The instance settings kept in app_setting: the upload limits, the keyboard
 // shortcuts and the sites that may frame the public pages.
@@ -70,25 +76,31 @@ export interface AgentSettings {
   // Days the traces of an agent run are kept for; the background sweep deletes older
   // ones (agents/core/runtime/trace-retention.ts). 0 keeps them.
   traceRetentionDays: number;
-  // The longest one run may take. AGENT_RUN_TIMEOUT_MS sets the value used until one is saved.
   maxRunSeconds: number;
   // Runs of internal agents in flight at once across the instance; the rest wait in the
   // queue. 0 sets no limit.
   maxConcurrentRuns: number;
+  // Characters of an agent's answer that are saved: a run's output and an external
+  // agent's chat reply. It does not apply to Mastra's memory tables, which hold an
+  // internal agent's chat. 0 sets no limit.
+  maxAnswerChars: number;
+  // Whether the work of external agents counts in Usage and in budgets. Its steps are
+  // recorded either way; work done while this is off is never counted later.
+  countExternalAgents: boolean;
 }
 
 export const MIN_RUN_SECONDS = 10;
 export const MAX_RUN_SECONDS = 3600;
 export const MAX_CONCURRENT_RUNS = 1000;
+export const MAX_ANSWER_CHARS = 10_000_000;
 
 function defaultAgentSettings(): AgentSettings {
   return {
     traceRetentionDays: 30,
-    maxRunSeconds: Math.min(
-      Math.max(Math.round(intEnv('AGENT_RUN_TIMEOUT_MS', 240_000) / 1000), MIN_RUN_SECONDS),
-      MAX_RUN_SECONDS,
-    ),
+    maxRunSeconds: 240,
     maxConcurrentRuns: 5,
+    maxAnswerChars: 200_000,
+    countExternalAgents: false,
   };
 }
 
@@ -101,6 +113,135 @@ export async function setAgentSettings(patch: Partial<AgentSettings>): Promise<A
   const next = { ...(await getAgentSettings()), ...patch };
   await setSetting(AGENT_SETTINGS_KEY, next);
   return next;
+}
+
+// How many requests one API key may send per minute (app_setting key 'apiKeys'). 0 sets no
+// limit.
+
+const API_KEY_SETTINGS_KEY = 'apiKeys';
+
+export interface ApiKeySettings {
+  requestsPerMinute: number;
+}
+
+export const MAX_KEY_REQUESTS_PER_MINUTE = 100_000;
+
+// shared/key-rate-limit.ts reads the limit on every request made with a key, so each process
+// keeps it for a minute. A change saved here applies at once in this process and within a
+// minute in the others.
+const API_KEY_SETTINGS_TTL_MS = 60_000;
+let keptApiKeys: { settings: ApiKeySettings; readAt: number } | null = null;
+
+async function getApiKeySettings(): Promise<ApiKeySettings> {
+  return (await getSetting<ApiKeySettings>(API_KEY_SETTINGS_KEY)) ?? { requestsPerMinute: 1200 };
+}
+
+export async function keptApiKeySettings(): Promise<ApiKeySettings> {
+  if (keptApiKeys && Date.now() - keptApiKeys.readAt < API_KEY_SETTINGS_TTL_MS) {
+    return keptApiKeys.settings;
+  }
+  const settings = await getApiKeySettings();
+  keptApiKeys = { settings, readAt: Date.now() };
+  return settings;
+}
+
+async function setApiKeySettings(settings: ApiKeySettings): Promise<ApiKeySettings> {
+  await setSetting(API_KEY_SETTINGS_KEY, settings);
+  keptApiKeys = { settings, readAt: Date.now() };
+  return settings;
+}
+
+// The tests empty the database between cases, and a kept value would outlive it.
+export function forgetApiKeySettings(): void {
+  keptApiKeys = null;
+}
+
+// What god mode reads and saves: the instance's limit with the most a build lets it be
+// (setKeyRequestCap), 0 where no build caps it.
+export interface ApiKeySettingsView extends ApiKeySettings {
+  requestsPerMinuteCap: number;
+}
+
+// A limit stored above a cap set since reads as the cap, which is what applies.
+function withCap(settings: ApiKeySettings): ApiKeySettingsView {
+  const cap = getKeyRequestCap();
+  const over = cap > 0 && settings.requestsPerMinute > cap;
+  return { requestsPerMinute: over ? cap : settings.requestsPerMinute, requestsPerMinuteCap: cap };
+}
+
+export async function apiKeySettingsView(): Promise<ApiKeySettingsView> {
+  return withCap(await getApiKeySettings());
+}
+
+export async function saveApiKeySettings(settings: ApiKeySettings): Promise<ApiKeySettingsView> {
+  const cap = getKeyRequestCap();
+  if (cap > 0 && settings.requestsPerMinute > cap) {
+    throw new HttpError(400, `An API key may send at most ${cap} requests a minute here`);
+  }
+  return withCap(await setApiKeySettings(settings));
+}
+
+// The background job settings (app_setting key 'jobs'); the shape and the reader are in
+// @repo/db, because the worker and the bot read them too.
+export async function setJobSettings(patch: JobSettingsPatch): Promise<JobSettings> {
+  const next = mergeJobSettings(await getJobSettings(), patch);
+  // A lease that ends before the request does hands the same work out a second time.
+  if (next.webhooks.leaseSeconds * 1000 <= next.webhooks.timeoutMs) {
+    throw new HttpError(400, 'The webhook lease must be longer than the webhook timeout');
+  }
+  const invocationLeaseMs =
+    Math.min(next.agentRuns.leaseSeconds, next.agentChat.leaseSeconds) * 1000;
+  if (invocationLeaseMs <= next.agentInvocations.timeoutMs) {
+    throw new HttpError(
+      400,
+      'The agent run and chat leases must be longer than the invocation timeout',
+    );
+  }
+  await setSetting(JOB_SETTINGS_KEY, next);
+  return next;
+}
+
+// Whether public links work on this instance (app_setting key 'sharing'). Off closes every
+// link and takes the choice away from the workspaces; on leaves it to each of them.
+
+const SHARING_SETTINGS_KEY = 'sharing';
+
+export interface SharingSettings {
+  enabled: boolean;
+}
+
+export async function getSharingSettings(): Promise<SharingSettings> {
+  return (await getSetting<SharingSettings>(SHARING_SETTINGS_KEY)) ?? { enabled: true };
+}
+
+export async function setSharingSettings(settings: SharingSettings): Promise<SharingSettings> {
+  await setSetting(SHARING_SETTINGS_KEY, settings);
+  return settings;
+}
+
+// Who may read the API docs (app_setting key 'apiDocs'): the entry and the page in the app, and
+// the references the api serves at /docs and /api/auth/reference.
+
+const API_DOCS_SETTINGS_KEY = 'apiDocs';
+
+export const API_DOCS_AUDIENCES = ['nobody', 'god', 'everyone'] as const;
+
+export interface ApiDocsSettings {
+  audience: (typeof API_DOCS_AUDIENCES)[number];
+}
+
+export async function getApiDocsSettings(): Promise<ApiDocsSettings> {
+  return (await getSetting<ApiDocsSettings>(API_DOCS_SETTINGS_KEY)) ?? { audience: 'everyone' };
+}
+
+export async function setApiDocsSettings(settings: ApiDocsSettings): Promise<ApiDocsSettings> {
+  await setSetting(API_DOCS_SETTINGS_KEY, settings);
+  return settings;
+}
+
+export async function apiDocsVisible(account: { role?: string | null }): Promise<boolean> {
+  const { audience } = await getApiDocsSettings();
+  return audience === 'everyone' || (audience === 'god' && account.role === 'god');
 }
 
 // The instance keyboard shortcuts (app_setting key 'hotkeys'): the combination

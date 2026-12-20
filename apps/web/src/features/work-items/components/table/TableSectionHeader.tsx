@@ -1,14 +1,17 @@
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { useIconHover } from '@animateicons/react';
+import { ChevronDownIcon } from '@animateicons/react/lucide/chevron-down-icon';
+import { ChevronRightIcon } from '@animateicons/react/lucide/chevron-right-icon';
+import { PlusIcon } from '@animateicons/react/lucide/plus-icon';
 import { useTranslations } from 'next-intl';
 import { type IssueGroup } from '@/utils/project';
-import { usePermissions } from '@/hooks/usePermissions';
-import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { GroupDot } from '../shared/GroupDot';
+import { HeaderIconButton } from '../shared/HeaderIconButton';
+import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { TableDropZone } from './TableDropZone';
 
 // A primary group header row. A drop onto it appends to the group's bucket
-// (disabled when sub-grouped, where issues live under sub-headers).
+// (disabled when sub-grouped, where issues live under sub-headers). `selectIds`
+// are the group's issues for its select-all toggle, null in a read-only share.
 export function TableSectionHeader({
   group,
   count,
@@ -18,59 +21,45 @@ export function TableSectionHeader({
   onDrop,
   onToggle,
   onAddIssue,
-  readOnly,
+  canAdd,
+  selectIds,
 }: {
   group: IssueGroup;
   count: number;
   collapsed: boolean;
   disabled: boolean;
   dropId: string;
-  onDrop: (issueId: number) => void;
+  onDrop: (issueIds: number[]) => void;
   onToggle: () => void;
   onAddIssue: () => void;
-  // In a read-only share the add affordance is hidden.
-  readOnly?: boolean;
+  canAdd: boolean;
+  selectIds: number[] | null;
 }) {
   const t = useTranslations('workItems');
-  const { can } = usePermissions();
-  const canCreateIssue = can('work_items', 'create') && !readOnly;
+  const { ref, triggerProps } = useIconHover();
+  const Chevron = collapsed ? ChevronRightIcon : ChevronDownIcon;
   return (
     <TableDropZone
       id={dropId}
       disabled={disabled}
       onDrop={onDrop}
-      className="flex items-center justify-between bg-muted/40 px-4 py-1.5"
+      className="group/column flex items-center justify-between bg-group-row px-4 py-1.5"
     >
       <button
         type="button"
+        {...triggerProps}
         onClick={onToggle}
         className="flex items-center gap-2 text-sm font-medium text-foreground"
       >
-        {collapsed ? (
-          <ChevronRight className="size-3.5 text-muted-foreground" />
-        ) : (
-          <ChevronDown className="size-3.5 text-muted-foreground" />
-        )}
+        <Chevron ref={ref} size={14} className="text-subtle-foreground" />
         <GroupDot group={group} />
         {group.name}
-        <span className="text-muted-foreground">{count}</span>
+        <span className="text-xs font-normal text-subtle-foreground">{count}</span>
       </button>
-      {canCreateIssue && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6 text-muted-foreground"
-              onClick={onAddIssue}
-              aria-label={t('newIssue')}
-            >
-              <Plus />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{t('newIssue')}</TooltipContent>
-        </Tooltip>
-      )}
+      <div className="flex items-center gap-1">
+        {selectIds && <SelectAllToggle ids={selectIds} />}
+        {canAdd && <HeaderIconButton icon={PlusIcon} label={t('newIssue')} onClick={onAddIssue} />}
+      </div>
     </TableDropZone>
   );
 }

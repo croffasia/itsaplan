@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
+import type { LinkedRepositoryIssue } from '@/lib/api/endpoints/git';
 import { useSession } from '@/lib/auth-client';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { type ActivityFeedView, type ActivityTab } from '../../hooks/useActivityFeedView';
@@ -28,6 +29,7 @@ export default function IssueActivityFeed({
   view,
   canReadAgentRuns,
   commentId,
+  repositoryIssue,
 }: {
   issueId: number;
   projectKey: string;
@@ -37,6 +39,7 @@ export default function IssueActivityFeed({
   view: ActivityFeedView;
   canReadAgentRuns: boolean;
   commentId: number | null;
+  repositoryIssue: LinkedRepositoryIssue | null;
 }) {
   const tIssue = useTranslations('issue');
   const t = useTranslations('issue.comments');
@@ -47,8 +50,10 @@ export default function IssueActivityFeed({
   const composer: ComposerContext = {
     issueId,
     projectKey,
+    userId: user?.id ?? null,
     authorName: user?.name || user?.email || t('you'),
     authorImage: (user as { image?: string | null } | null)?.image ?? null,
+    repositoryIssue,
   };
   const emptyText = tIssue(EMPTY_TEXT[view.tab]);
 
@@ -79,12 +84,14 @@ export default function IssueActivityFeed({
   }
 
   return (
-    <div className="mt-6 border-t pt-5">
-      <h3 className="mb-4 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+    <div className="mt-8">
+      <h3 className="mb-4 text-xs font-medium tracking-wide text-subtle-foreground uppercase">
         {tIssue('activityHeading')}
       </h3>
 
-      <CommentComposer {...composer} />
+      {/* Keyed, so a post that ends after the panel moved to another issue cannot clear
+          that issue's box. */}
+      <CommentComposer key={issueId} {...composer} />
 
       {view.ready && (
         <Tabs

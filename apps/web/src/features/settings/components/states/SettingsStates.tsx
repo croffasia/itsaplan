@@ -9,10 +9,10 @@ import { useDndSensors } from '@/lib/dnd';
 import { STATE_TYPES } from '@/utils/fieldOptions';
 import { DEFAULT_COLOR } from '@/utils/project';
 import AssigneeSelect from '@/components/common/fields/AssigneeSelect';
+import ColorField from '@/components/common/fields/ColorField';
 import { Button } from '@/components/ui/button';
 import { ItemGroup } from '@/components/ui/item';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import SettingsColorField from '../crud/SettingsColorField';
 import { SettingsEmpty } from '../crud/SettingsEmpty';
 import { SettingsInlineEditForm } from '../crud/SettingsInlineEditForm';
 import SettingsWipLimitField from '../crud/SettingsWipLimitField';
@@ -48,9 +48,6 @@ export default function SettingsStates({ project }: { project: ProjectDetail }) 
   const createColumn = useCreateColumn(project.project.ref);
   const updateColumn = useUpdateColumn(project.project.ref);
   const reorderColumns = useReorderColumns(project.project.ref);
-
-  const issueCount = (columnId: number) =>
-    project.issues.filter((t) => t.columnId === columnId).length;
 
   // Drop resolves to a reorder within the dragged column's own state type;
   // dropping onto a column of another type is ignored.
@@ -164,7 +161,7 @@ export default function SettingsStates({ project }: { project: ProjectDetail }) 
                           submitLabel={tCommon('save')}
                           onSubmit={() => void saveEdit(c)}
                           onCancel={() => setEditingId(null)}
-                          leading={<SettingsColorField value={editColor} onChange={setEditColor} />}
+                          leading={<ColorField value={editColor} onChange={setEditColor} />}
                           trailing={
                             <>
                               <Tooltip>
@@ -210,7 +207,7 @@ export default function SettingsStates({ project }: { project: ProjectDetail }) 
                       submitLabel={tCommon('add')}
                       onSubmit={() => void add(s)}
                       onCancel={() => setAddingType(null)}
-                      leading={<SettingsColorField value={color} onChange={setColor} />}
+                      leading={<ColorField value={color} onChange={setColor} />}
                     />
                   )}
                 </ItemGroup>
@@ -223,7 +220,6 @@ export default function SettingsStates({ project }: { project: ProjectDetail }) 
         <SettingsDeleteStateDialog
           project={project}
           column={deleting}
-          issueCount={issueCount(deleting.id)}
           onClose={() => setDeleting(null)}
         />
       )}

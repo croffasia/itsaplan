@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "Work items",
     "initiatives": "Initiatives",
+    "global_initiatives": "Global initiatives",
     "cycles": "Cycles",
+    "team_cycles": "Team cycles",
     "dashboards": "Dashboards",
     "documents": "Docs",
     "views": "Work item views",
@@ -14,6 +16,7 @@
     "issue_types": "Issue types",
     "labels": "Labels",
     "ai_agents": "AI agents",
+    "agent_schedules": "Agent schedules",
     "integrations": "Integrations",
     "agent_skills": "Agent skills",
     "agent_tools": "Agent tools",
@@ -24,7 +27,7 @@
     "actions": "Actions",
     "webhooks": "Webhooks",
     "repositories": "Repositories",
-    "note_boards": "Note boards",
+    "note_boards": "Note canvases",
     "import_export": "Import/Export",
     "danger_zone": "Danger zone"
   },
@@ -60,5 +63,10 @@
     "cellAria": "{resource}: {action}",
     "saveRole": "Save role",
     "createRole": "Create role"
+  },
+  "gaps": {
+    "title": "Permissions out of order",
+    "description": "Each permission needs all the ones before it in its row. Fix the marked rows to save the role.",
+    "hint": "Some permissions are out of order. Edit the role to fix them."
   }
 }

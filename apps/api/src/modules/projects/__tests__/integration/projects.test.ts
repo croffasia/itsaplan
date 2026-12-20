@@ -305,7 +305,7 @@ describe('projects', () => {
       expect(copied.data).toMatchObject({
         key: 'DST',
         name: 'Destination',
-        teamName: user.username,
+        teamName: user.email.split('@')[0],
       });
 
       // The copy is owned by the caller: it shows up in their project list.
@@ -530,7 +530,9 @@ describe('projects', () => {
       expect(source.data!.isActive).toBe(true);
       const copied = (await api.projects({ projectKey: 'DST' }).webhooks.get()).data![0];
       expect(copied.url).toBe('https://example.com/hook');
-      expect(copied.secret).not.toBe(source.data!.secret);
+      const copiedSecret = await api.webhooks({ webhookId: copied.id }).secret.get();
+      expect(copiedSecret.data?.secret).toMatch(/^whsec_/);
+      expect(copiedSecret.data?.secret).not.toBe(source.data!.secret);
       expect(copied.isActive).toBe(false);
     });
 

@@ -22,14 +22,18 @@
   "groupFields": {
     "none": "Без группировки",
     "status": "Статус",
+    "statusType": "Тип статуса",
     "assignee": "Исполнитель",
     "delegate": "Делегат",
+    "source": "Источник",
     "priority": "Приоритет",
     "type": "Тип",
     "initiative": "Инициатива",
-    "cycle": "Цикл"
+    "cycle": "Цикл",
+    "project": "Проект"
   },
   "properties": {
+    "source": "Источник",
     "id": "ID",
     "status": "Статус",
     "priority": "Приоритет",
@@ -41,11 +45,13 @@
     "labels": "Метки",
     "estimatePoints": "Стори-поинты",
     "estimateTime": "Оценка по времени",
+    "loggedTime": "Затраченное время",
     "startDate": "Дата начала",
     "dueDate": "Дедлайн",
     "created": "Создано",
     "updated": "Обновлено",
-    "statusAge": "Время в статусе"
+    "statusAge": "Время в статусе",
+    "project": "Проект"
   },
   "stateTypes": {
     "backlog": "Бэклог",
@@ -59,7 +65,18 @@
     "month": "Месяц",
     "quarter": "Квартал"
   },
+  "calendarModes": {
+    "month": "Месяц",
+    "byDay": "По дням",
+    "byWeek": "По неделям"
+  },
+  "subtaskFilters": {
+    "all": "Все",
+    "open": "Только открытые",
+    "parentStatus": "В статусе родительской задачи"
+  },
   "weekStart": {
+    "6": "Суббота",
     "0": "Воскресенье",
     "1": "Понедельник"
   },
@@ -83,8 +100,13 @@
     "nestedInCard": "Внутри родительской карточки",
     "nestedInRow": "Внутри родительской строки",
     "subtasksCollapsed": "Начинать свёрнутыми",
+    "subtaskFilter": "Показывать",
     "groupsCollapsed": "Начинать со свёрнутыми группами",
     "placeBy": "Размещать по",
+    "mode": "Вид",
+    "daysShown": "Дней на экране",
+    "weeksShown": "Недель на экране",
+    "splitByDay": "Разбивать по дням",
     "weekStartsOn": "Начало недели",
     "scale": "Масштаб",
     "dragToReorder": "Перетащите, чтобы изменить порядок",
@@ -97,7 +119,9 @@
     "show": "Показывать",
     "subtasks": "Подзадачи",
     "cardProperties": "Свойства карточки",
-    "columns": "Столбцы"
+    "columns": "Столбцы",
+    "dates": "Даты",
+    "properties": "Свойства"
   },
   "layoutCommand": "Раскладка «{layout}»"
 }

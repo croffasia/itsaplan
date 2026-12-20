@@ -1,43 +1,45 @@
-import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { IssueRelations } from '@/lib/api/endpoints/issues';
 import { usePermissions } from '@/hooks/usePermissions';
-import { subtaskProgress } from '@/utils/subtasks';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { canHaveSubtasks, subtaskProgress } from '@/utils/subtasks';
 import IssuePickerDialog from '@/components/common/overlay/IssuePickerDialog';
 import NewIssueModal from '../create/NewIssueModal';
 import { usePersistedOpen } from '@/hooks/usePersistedOpen';
 import { useSubtaskStateFilter } from '../../hooks/useSubtaskStateFilter';
 import { useSetIssueParent } from '../../services/subtasks.service';
 import { useSetRelatedIssueState } from '../../services/relatedIssues.service';
+import IssueSection from './IssueSection';
+import IssueSectionAddButton from './IssueSectionAddButton';
 import IssueSectionHeading from './IssueSectionHeading';
 import IssueRefRow from './IssueRefRow';
 import IssueRefList from './IssueRefList';
+import IssueSubtasksAddMenu from './IssueSubtasksAddMenu';
 import IssueSubtasksFilterChip from './IssueSubtasksFilterChip';
 import IssueSubtasksFilterMenu from './IssueSubtasksFilterMenu';
 import { useTranslations } from 'next-intl';
 
-// The issue's place in the subtask hierarchy: the parent it hangs under, or the
-// subtasks it has with how many of them are done. The two never show together —
-// the hierarchy is one level deep, so a subtask has no subtasks of its own. A new
-// subtask opens the ordinary create modal with the parent's properties prefilled;
-// an existing issue is attached through the search dialog. On a public share the
-// section lists the hierarchy and stays off the page when the issue has none.
+export type IssueSubtaskAdding = 'create' | 'attach';
+
+// The issue's parent, and its subtasks with how many of them are done. An issue on
+// the last level (MAX_SUBTASK_DEPTH) gets no Add menu. A new subtask opens the
+// ordinary create modal with the parent's properties prefilled; an existing issue is
+// attached through the search dialog. The section, and the Subtasks list inside it,
+// stay off the page while there is nothing to list; the issue's add bar starts the
+// first subtask.
 export default function IssueSubtasksPanel({
   project,
   issue,
+  adding = null,
+  onAddingChange,
   readOnly,
   onOpenIssue,
 }: {
   project: ProjectDetail;
   issue: IssueRelations;
+  // Which dialog is open: the create modal or the search for an existing issue. Held
+  // by the issue detail, whose add bar opens them too. A public share adds nothing.
+  adding?: IssueSubtaskAdding | null;
+  onAddingChange?: (adding: IssueSubtaskAdding | null) => void;
   readOnly?: boolean;
   // Where a public share opens the parent or a subtask, which has no page of its
   // own to link to.
@@ -48,15 +50,15 @@ export default function IssueSubtasksPanel({
   const { can } = usePermissions();
   const canEdit = !readOnly && can('work_items', 'edit');
   const canCreate = !readOnly && can('work_items', 'create');
-  const [attaching, setAttaching] = useState(false);
-  const [creating, setCreating] = useState(false);
   const { open, toggle } = usePersistedOpen('issue-subtasks-open');
   const filter = useSubtaskStateFilter(project, issue.subtasks);
   const setParent = useSetIssueParent();
   const setState = useSetRelatedIssueState(project.project.ref, issue.id);
 
   const parent = issue.parent;
-  if (readOnly && !parent && issue.subtasks.length === 0) return null;
+  const canNest = canHaveSubtasks(issue);
+  const showSubtasks = issue.subtasks.length > 0;
+  const close = () => onAddingChange?.(null);
 
   const progress = subtaskProgress(issue.subtasks, new Map(project.columns.map((c) => [c.id, c])));
   const done = progress.total > 0 ? `${progress.done}/${progress.total}` : undefined;
@@ -69,28 +71,7 @@ export default function IssueSubtasksPanel({
       previousParentId: parentId,
     });
 
-  function body() {
-    if (parent)
-      return (
-        <IssueRefList>
-          <IssueRefRow
-            project={project}
-            issue={parent}
-            scrollAnchorKey={`parent:${parent.id}`}
-            removeLabel={t('detachFromParent', { parent: parent.identifier })}
-            readOnly={readOnly}
-            onOpen={onOpenIssue && (() => onOpenIssue(parent.id))}
-            onRemove={canEdit ? () => detach(issue.id, parent.id) : undefined}
-            onChangeState={canEdit ? (columnId) => setState(parent.id, columnId) : undefined}
-          />
-        </IssueRefList>
-      );
-    if (issue.subtasks.length === 0)
-      return (
-        <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
-          {canEdit ? t('emptyHint') : t('empty')}
-        </p>
-      );
+  function subtasksBody() {
     if (filter.shownSubtasks.length === 0)
       return (
         <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">
@@ -116,75 +97,33 @@ export default function IssueSubtasksPanel({
     );
   }
 
-  return (
-    // Collapsed, the heading row is all there is, so the section pulls itself up
-    // against the section below it.
-    <div className={`mt-6 border-t pt-5 ${open ? '' : '-mb-2'}`}>
-      {/* Fixed height: the buttons only render while the section is open, and
-          without it the row would shrink to the height of the heading text. */}
-      <div className={`flex h-7 items-center justify-between gap-3 ${open ? 'mb-3' : ''}`}>
-        <div className="flex min-w-0 items-center gap-2">
-          <IssueSectionHeading
-            label={parent ? t('parent') : t('title')}
-            open={open}
-            onToggle={toggle}
-            tally={done}
-          />
-          {open && !parent && <IssueSubtasksFilterChip filter={filter} />}
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {open && !parent && <IssueSubtasksFilterMenu filter={filter} />}
-          {open && !parent && canEdit && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  title={tCommon('add')}
-                  aria-label={tCommon('add')}
-                >
-                  <Plus className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                {canCreate && (
-                  <DropdownMenuItem onSelect={() => setCreating(true)}>
-                    {t('newSubtask')}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onSelect={() => setAttaching(true)}>
-                  {t('existingIssue')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      </div>
-
-      {open && body()}
-
-      {attaching && (
+  const dialogs = (
+    <>
+      {adding === 'attach' && (
         <IssuePickerDialog
           projectKey={project.project.ref}
           title={t('addExisting')}
           prompt={t('searchPrompt')}
-          // The hierarchy is one level deep, so an issue that already hangs under
-          // a parent has to be detached there first.
-          exclude={(hit) => hit.id === issue.id || hit.parentId !== null}
+          // The API rejects a pick that would nest too deep with a message of its own.
+          exclude={(hit) =>
+            hit.id === issue.id ||
+            hit.parentId === issue.id ||
+            issue.ancestors.some((ancestor) => ancestor.id === hit.id)
+          }
           onPick={(hit) => {
             setParent.mutate({
               projectKey: project.project.ref,
               issueId: hit.id,
               parentId: issue.id,
+              previousParentId: hit.parentId,
             });
-            setAttaching(false);
+            close();
           }}
-          onClose={() => setAttaching(false)}
+          onClose={close}
         />
       )}
 
-      {creating && (
+      {adding === 'create' && (
         <NewIssueModal
           project={project}
           defaults={{
@@ -196,10 +135,68 @@ export default function IssueSubtasksPanel({
             priority: issue.priority,
           }}
           crumb={t('subtaskOf', { issue: issue.identifier })}
-          onClose={() => setCreating(false)}
-          onCreated={() => setCreating(false)}
+          onClose={close}
+          onCreated={close}
         />
       )}
-    </div>
+    </>
+  );
+
+  if (!parent && !showSubtasks) return dialogs;
+
+  return (
+    <IssueSection collapsed={!open}>
+      {parent && (
+        <>
+          <IssueSectionHeading label={t('parent')} open={open} onToggle={toggle} />
+          {open && (
+            <IssueRefList>
+              <IssueRefRow
+                project={project}
+                issue={parent}
+                scrollAnchorKey={`parent:${parent.id}`}
+                removeLabel={t('detachFromParent', { parent: parent.identifier })}
+                readOnly={readOnly}
+                onOpen={onOpenIssue && (() => onOpenIssue(parent.id))}
+                onRemove={canEdit ? () => detach(issue.id, parent.id) : undefined}
+                onChangeState={canEdit ? (columnId) => setState(parent.id, columnId) : undefined}
+              />
+            </IssueRefList>
+          )}
+        </>
+      )}
+
+      {showSubtasks && (
+        <>
+          <IssueSectionHeading
+            label={t('title')}
+            open={open}
+            onToggle={toggle}
+            tally={done}
+            className={parent ? 'mt-4' : undefined}
+            beside={open && <IssueSubtasksFilterChip filter={filter} />}
+            actions={
+              open && (
+                <>
+                  <IssueSubtasksFilterMenu filter={filter} />
+                  {canNest && canEdit && (
+                    <IssueSubtasksAddMenu
+                      canCreate={canCreate}
+                      onCreate={() => onAddingChange?.('create')}
+                      onAttach={() => onAddingChange?.('attach')}
+                      trigger={<IssueSectionAddButton label={tCommon('add')} />}
+                    />
+                  )}
+                </>
+              )
+            }
+          />
+
+          {open && subtasksBody()}
+        </>
+      )}
+
+      {dialogs}
+    </IssueSection>
   );
 }

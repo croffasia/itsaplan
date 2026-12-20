@@ -4,21 +4,19 @@ import { useDeleteCycle } from '@/services/cycles.service';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 
 // Confirm deleting a cycle. The issues it holds are not deleted with it — they stay
-// in the project without a cycle.
+// in their projects without a cycle.
 export default function DeleteCycleDialog({
   cycle,
-  projectKey,
   onClose,
   onDeleted,
 }: {
   cycle: Cycle;
-  projectKey: string;
   onClose: () => void;
   onDeleted: () => void;
 }) {
   const t = useTranslations('cycles.delete');
   const tCommon = useTranslations('common');
-  const del = useDeleteCycle(projectKey);
+  const del = useDeleteCycle();
 
   return (
     <ConfirmDialog

@@ -19,7 +19,6 @@ import {
   teamMember,
   teamRole,
   projectView,
-  workspaceManager,
 } from '@repo/db';
 import {
   and,
@@ -36,7 +35,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
-import { accountsManagedByScim } from '@repo/auth';
+import { accountReady, accountsManagedByScim } from '@repo/auth';
 import { iso } from '#shared/lib';
 import { deleteAccount } from '#shared/account-deletion';
 import {
@@ -93,13 +92,7 @@ export interface InstanceUserProject {
   // The effective matrix: full for an owner, the assigned role's matrix for a
   // member, the default member matrix when no role is assigned.
   permissions: Permissions;
-  // How many owners the project has. 1 on a project this user owns means deleting
-  // the account would leave the project with nobody who can manage it, unless it is in a
-  // workspace of theirs.
   ownerCount: number;
-  // Whether the project's team is in a workspace this user owns. That workspace passes to
-  // the instance owner with the account, and with it what the user owned alone there.
-  inOwnWorkspace: boolean;
   joinedAt: string;
 }
 
@@ -246,14 +239,13 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
   const row = rows[0];
   if (!row) return null;
 
-  const [facts, memberships, ownedWorkspaces] = await Promise.all([
+  const [facts, memberships] = await Promise.all([
     loadUserFacts([row.id]),
     db
       .select({
         projectId: project.id,
         projectKey: project.key,
         projectName: project.name,
-        workspaceId: team.workspaceId,
         role: projectMember.role,
         roleId: projectMember.roleId,
         roleName: teamRole.name,
@@ -266,12 +258,7 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
       .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
       .where(eq(projectMember.userId, userId))
       .orderBy(project.name),
-    db
-      .select({ id: workspaceManager.workspaceId })
-      .from(workspaceManager)
-      .where(and(eq(workspaceManager.userId, userId), eq(workspaceManager.role, 'owner'))),
   ]);
-  const owned = new Set(ownedWorkspaces.map((w) => w.id));
 
   const ownerCounts = await countOwnersByProject(memberships.map((m) => m.projectId));
 
@@ -285,7 +272,6 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
       roleId: m.roleId,
       roleName: m.roleName,
       ownerCount: ownerCounts.get(m.projectId) ?? 0,
-      inOwnWorkspace: owned.has(m.workspaceId),
       permissions: resolvePermissions(role, m.permissions),
       joinedAt: iso(m.joinedAt),
     };
@@ -464,7 +450,7 @@ async function loadProjectFacts(projectIds: number[]): Promise<(id: number) => P
     countByOwner(projectMember, projectMember.projectId, projectIds),
     countByOwner(issue, issue.projectId, projectIds, isNull(issue.archivedAt)),
     countByOwner(issue, issue.projectId, projectIds, isNotNull(issue.archivedAt)),
-    countByOwner(initiative, initiative.projectId, projectIds),
+    countByTeamOfProject(initiative, initiative.teamId, projectIds),
     countByOwner(projectDashboard, projectDashboard.projectId, projectIds),
     countByOwner(projectView, projectView.projectId, projectIds),
     // An agent belongs to a team and works in the projects it is a member of, so the
@@ -842,13 +828,15 @@ export async function listInstanceTeamMembers(
 }
 
 // Marks the account's email address as confirmed and returns the updated user.
-// Returns null for an unknown id.
+// Returns null for an unknown id. An account that waited for the confirmation is set up now, as
+// after the confirmation link.
 export async function verifyInstanceUserEmail(userId: string): Promise<InstanceUserDetail | null> {
-  const updated = await db
+  const [confirmed] = await db
     .update(user)
     .set({ emailVerified: true })
     .where(eq(user.id, userId))
-    .returning({ id: user.id });
-  if (updated.length === 0) return null;
+    .returning({ email: user.email });
+  if (!confirmed) return null;
+  await accountReady({ id: userId, email: confirmed.email });
   return getInstanceUser(userId);
 }

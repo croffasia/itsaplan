@@ -1,46 +1,74 @@
 {
   "title": "Iniciativas",
   "newInitiative": "Nueva iniciativa",
+  "workspaceSubtitle": "Iniciativas que puedes ver en {workspace}",
+  "projectSubtitle": "Iniciativas de {project}",
   "notFound": "No se ha encontrado la iniciativa.",
   "options": "Opciones de la iniciativa",
+  "addFavorite": "Añadir a favoritos",
+  "removeFavorite": "Quitar de favoritos",
   "showDescription": "Mostrar descripción",
   "noDescription": "Sin descripción.",
   "noOwner": "Sin propietario",
+  "noLabels": "Sin etiquetas",
   "startDate": "Fecha de inicio",
   "targetDate": "Fecha objetivo",
-  "progress": "Progreso",
   "activity": "Actividad",
   "noActivity": "Todavía no hay actividad.",
-  "noIssuesLinked": "Todavía no hay tickets enlazados.",
-  "inProgress": "En curso",
   "emptyTitle": "Todavía no hay iniciativas",
   "emptyDescription": "Una iniciativa agrupa tickets relacionados bajo un solo objetivo.",
-  "emptyTabDescription": "Las iniciativas cambian de pestaña según su estado.",
-  "emptyTab": {
-    "active": "No hay iniciativas activas",
-    "planned": "No hay iniciativas planificadas",
-    "proposed": "No hay iniciativas propuestas",
-    "completed": "No hay iniciativas completadas"
+  "emptyFilteredTitle": "Ninguna iniciativa coincide",
+  "emptyFilteredDescription": "Cambia los filtros o quítalos para ver más.",
+  "showMore": "Mostrar más",
+  "global": {
+    "chip": "Global",
+    "tooltipTitle": "Iniciativa global",
+    "tooltipProjects": "Contiene tickets de {projects}.",
+    "tooltipNoProjects": "Aún no contiene tickets."
   },
-  "tabs": {
-    "active": "Activa",
-    "planned": "Planificada",
-    "proposed": "Propuesta",
-    "completed": "Completada",
-    "all": "Todas las iniciativas"
+  "dates": {
+    "from": "Desde el {date}",
+    "target": "Fecha objetivo",
+    "start": "Fecha de inicio",
+    "late": "{days, plural, one {# día de retraso} other {# días de retraso}}"
+  },
+  "team": {
+    "label": "Equipo responsable",
+    "find": "Buscar un equipo",
+    "empty": "No se encontraron equipos.",
+    "globalHint": "Todo el espacio de trabajo",
+    "globalTooltip": "La ve todo el espacio de trabajo. Pueden cambiarla los roles con el permiso «Iniciativas globales».",
+    "hint": "El equipo responsable ve y edita esta iniciativa."
   },
   "detailTabs": {
     "overview": "Resumen",
     "progress": "Progreso",
     "issues": "Tickets"
   },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Seguidores"
+  },
+  "issuesEmpty": {
+    "title": "Todavía no hay tickets",
+    "description": "Añade los tickets que hacen avanzar esta iniciativa.",
+    "add": "Añadir ticket",
+    "pickTitle": "Añadir un ticket a la iniciativa",
+    "prompt": "Buscar tickets para añadir…",
+    "addExisting": "Añadir tarea existente"
+  },
   "columns": {
     "name": "Nombre",
     "priority": "Prioridad",
     "owner": "Propietario",
-    "target": "Objetivo",
     "progress": "Progreso",
-    "health": "Salud"
+    "health": "Salud",
+    "team": "Equipo",
+    "dates": "Fechas",
+    "status": "Estado",
+    "labels": "Etiquetas"
   },
   "status": {
     "proposed": "Propuesta",
@@ -80,67 +108,42 @@
     "trailAtRisk": "10-25% detrás",
     "trailOffTrack": "más de un 25% detrás"
   },
-  "timeline": {
-    "title": "Cronología",
-    "started": "Empezada",
-    "target": "Objetivo",
-    "remaining": "Restante",
-    "overdue": "{days} d de retraso",
-    "dueToday": "Vence hoy",
-    "left": "quedan {days} d",
-    "timeElapsed": "Tiempo transcurrido",
-    "workDone": "Trabajo hecho",
-    "noTargetDate": "Define una fecha objetivo para seguir el ritmo."
-  },
   "form": {
     "titlePlaceholder": "Lanzamiento de T3",
     "descriptionPlaceholder": "¿De qué va esta iniciativa?",
     "create": "Crear iniciativa",
     "creating": "Creando…",
     "editTitle": "Editar iniciativa",
-    "save": "Guardar cambios"
-  },
-  "pagination": {
-    "range": "{from}–{to} de {total}",
-    "previous": "Página anterior",
-    "next": "Página siguiente"
+    "save": "Guardar cambios",
+    "name": "Nombre",
+    "description": "Descripción"
   },
   "select": {
     "label": "Iniciativa",
     "search": "Enlazar a una iniciativa…",
     "empty": "No hay iniciativas.",
     "none": "Sin iniciativa",
-    "create": "Crear iniciativa"
+    "create": "Crear iniciativa",
+    "recent": "Recientes",
+    "noMatches": "No se encontraron iniciativas."
   },
   "feed": {
     "system": "Sistema",
     "createdInitiative": "ha creado la iniciativa",
-    "createdIssue": "ha creado el ticket",
     "renamed": "la ha renombrado a «{title}»",
     "descriptionUpdated": "ha actualizado la descripción",
     "descriptionCleared": "ha vaciado la descripción",
     "statusSet": "ha definido el estado a {status}",
-    "statusMoved": "la ha movido de {from} a {to}",
     "prioritySet": "ha definido la prioridad a {priority}",
     "priorityRemoved": "ha quitado la prioridad",
     "ownerSet": "ha definido el propietario a {name}",
     "ownerRemoved": "ha quitado al propietario {name}",
-    "assigneeSet": "la ha asignado a {name}",
-    "assigneeRemoved": "ha quitado al asignado {name}",
-    "delegateSet": "la ha delegado a {name}",
-    "delegateRemoved": "ha quitado al delegado {name}",
     "targetDateSet": "ha definido la fecha objetivo al {date}",
     "targetDateRemoved": "ha quitado la fecha objetivo",
     "startDateSet": "ha definido la fecha de inicio al {date}",
     "startDateRemoved": "ha quitado la fecha de inicio",
-    "dueDateSet": "ha definido la fecha de vencimiento al {date}",
-    "dueDateRemoved": "ha quitado la fecha de vencimiento",
-    "labelAdded": "ha añadido la etiqueta {label}",
-    "labelRemoved": "ha quitado la etiqueta {label}",
-    "typeSet": "ha definido el tipo a {type}",
-    "typeRemoved": "ha quitado el tipo",
-    "linked": "la ha enlazado a {name}",
-    "unlinked": "la ha desenlazado de la iniciativa"
+    "teamSet": "asignó el equipo responsable {team}",
+    "teamRemoved": "hizo global la iniciativa"
   },
   "attachments": {
     "title": "Adjuntos",
@@ -164,5 +167,29 @@
     "loadFailed": "No se han podido cargar los documentos enlazados. Reintenta.",
     "untitled": "Sin título",
     "remove": "Desenlazar {title}"
-  }
+  },
+  "report": {
+    "byState": "Por estado",
+    "ofScope": "de {scope}",
+    "pace": "Ritmo",
+    "perWeek": "por semana, {days, plural, one {el último día} other {los últimos # días}}",
+    "doneBy": "Fin previsto",
+    "atPace": "al ritmo actual",
+    "afterTarget": "{days, plural, one {# día} other {# días}} después del objetivo",
+    "beforeTarget": "{days, plural, one {# día} other {# días}} antes del objetivo",
+    "onTarget": "en la fecha objetivo",
+    "noForecast": "nada completado {days, plural, one {el último día} other {en los últimos # días}}",
+    "projection": "Al ritmo actual",
+    "band": "Rango probable: del {from} al {to}",
+    "target": "Objetivo",
+    "targetOn": "Objetivo: {date}",
+    "burnupLabel": {
+      "forecast": "Burnup: {done} de {scope} completados, el resto el {date} al ritmo actual",
+      "none": "Burnup: {done} de {scope} completados"
+    },
+    "emptyTitle": "Todavía no hay tickets",
+    "emptyDescription": "Enlaza tickets a esta iniciativa para ver cómo avanza.",
+    "inProgress": "En curso · {count}"
+  },
+  "searchPlaceholder": "Buscar iniciativas…"
 }

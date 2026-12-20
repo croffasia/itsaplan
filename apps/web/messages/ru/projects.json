@@ -33,7 +33,7 @@
   "deleteDialog": {
     "title": "Удалить {name}?",
     "confirm": "Удалить навсегда",
-    "description": "Это навсегда удалит <strong>{name}</strong> и всё, что в нём: задачи, комментарии, вложения и настройки. Действие нельзя отменить.",
+    "description": "<strong>{name}</strong> удаляется со всем содержимым. Действие нельзя отменить.",
     "typeToConfirm": "Введите <code>{key}</code> для подтверждения."
   },
   "leaveDialog": {

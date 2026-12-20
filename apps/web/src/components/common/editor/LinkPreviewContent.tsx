@@ -1,7 +1,7 @@
 import {
   CircleDot,
   FileText,
-  FolderKanban,
+  Box,
   Globe,
   LayoutList,
   LoaderCircle,
@@ -18,7 +18,7 @@ import EditorLinkPreviewDetails from './EditorLinkPreviewDetails';
 import styles from './LinkPreviewDialog.module.css';
 
 const previewIcons = {
-  project: FolderKanban,
+  project: Box,
   issue: CircleDot,
   document: FileText,
   notes: StickyNote,

@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { AgentChatPanel } from '@/components/common/agent-chat/AgentChatPanel';
+import AgentTile from '@/components/common/agent-chat/AgentTile';
 import { useAgentChat } from '@/hooks/useAgentChat';
 import { useAgentSection } from '../../context/agentSection';
 import { AgentSheetForm } from './AgentSheetForm';
@@ -43,6 +44,11 @@ export function TeamAiAgentSheet({
       <SheetContent
         side="right"
         className="w-full gap-0 p-0 duration-0 data-[state=closed]:duration-0 data-[state=open]:duration-0 sm:max-w-none [&>button]:hidden"
+        // Escape in the test chat while it replies stops the reply, not the sheet.
+        onEscapeKeyDown={(event) => {
+          if ((event.target as HTMLElement | null)?.closest('[data-chat-replying]'))
+            event.preventDefault();
+        }}
       >
         {/* Key by agent (or 'new' for create) so switching gives a fresh form and chat
             session; create keeps the 'new' key while it becomes edit, so no remount. */}
@@ -81,9 +87,12 @@ function SheetBody({ initialAgent }: { initialAgent: AiAgent | null }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-border/60 px-5 pt-4 pb-3.5">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground ring-1 ring-border/60">
-          <KindIcon className="size-4.5" />
-        </div>
+        <AgentTile
+          size="lg"
+          icon={KindIcon}
+          image={agent?.image}
+          className="size-9 text-muted-foreground ring-1 ring-border/60 [&>svg]:size-4.5"
+        />
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <div className="min-w-0">
             <SheetTitle className="truncate text-sm">
@@ -95,7 +104,7 @@ function SheetBody({ initialAgent }: { initialAgent: AiAgent | null }) {
           </div>
           {agent && (
             <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-              {agent.kind}
+              {t(`kindLabel.${agent.kind}`)}
             </span>
           )}
         </div>

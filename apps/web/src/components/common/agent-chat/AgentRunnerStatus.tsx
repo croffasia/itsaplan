@@ -1,6 +1,6 @@
 import { Radio, Webhook } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { AiAgent } from '@/lib/api/endpoints/agents';
+import type { ChatAgent } from '@/lib/api/endpoints/agents';
 import { cn } from '@/lib/utils';
 import { formatDurationShort } from '@/utils/dates';
 import { isRunnerOnline } from './runnerOnline';
@@ -18,7 +18,7 @@ export function AgentRunnerStatus({
   compact = false,
 }: {
   // Null while the agent is still being created: nothing can have connected yet.
-  agent: AiAgent | null;
+  agent: ChatAgent | null;
   compact?: boolean;
 }) {
   const t = useTranslations('teams.agents');
@@ -42,13 +42,13 @@ export function AgentRunnerStatus({
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
       <Radio
-        className={cn('size-3 shrink-0', online ? 'text-emerald-500' : 'text-muted-foreground/60')}
+        className={cn('size-3 shrink-0', online ? 'text-emerald-500' : 'text-subtle-foreground')}
       />
       {label}
       {/* How long it has been gone is the useful half of "offline", so it survives
           the compact form — shortened to the bare duration. */}
       {!online && lastSeen && (
-        <span className="text-muted-foreground/70">
+        <span className="text-subtle-foreground">
           {compact
             ? `· ${formatDurationShort(lastSeen)}`
             : `· ${t('runnerSeen', { time: formatDurationShort(lastSeen) })}`}

@@ -4,7 +4,9 @@
   "resources": {
     "work_items": "Item pekerjaan",
     "initiatives": "Inisiatif",
+    "global_initiatives": "Inisiatif global",
     "cycles": "Cycle",
+    "team_cycles": "Cycle tim",
     "dashboards": "Dasbor",
     "documents": "Dokumen",
     "views": "Tampilan item pekerjaan",
@@ -14,6 +16,7 @@
     "issue_types": "Jenis issue",
     "labels": "Label",
     "ai_agents": "Agen AI",
+    "agent_schedules": "Jadwal agen",
     "integrations": "Integrasi",
     "agent_skills": "Keahlian agen",
     "agent_tools": "Alat agen",
@@ -24,7 +27,7 @@
     "actions": "Tindakan",
     "webhooks": "Webhook",
     "repositories": "Repositori",
-    "note_boards": "Papan catatan",
+    "note_boards": "Kanvas catatan",
     "import_export": "Impor/Ekspor",
     "danger_zone": "Zona bahaya"
   },
@@ -60,5 +63,10 @@
     "cellAria": "{resource}: {action}",
     "saveRole": "Simpan peran",
     "createRole": "Buat peran"
+  },
+  "gaps": {
+    "title": "Urutan izin tidak sesuai",
+    "description": "Setiap izin memerlukan semua izin sebelumnya di barisnya. Perbaiki baris yang ditandai untuk menyimpan peran.",
+    "hint": "Urutan sebagian izin tidak sesuai. Ubah peran untuk memperbaikinya."
   }
 }

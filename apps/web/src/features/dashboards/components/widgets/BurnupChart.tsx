@@ -9,7 +9,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
-import type { BurnupPoint } from '../../utils/burnupSeries';
+import type { BurnupPoint } from '@/utils/burnupSeries';
 
 const TODAY_COLOR = '#94a3b8';
 const TARGET_COLOR = '#ef4444';
@@ -70,7 +70,7 @@ export default function BurnupChart({
   // direction, so a mirrored chart would put its axes and series out of step with
   // each other. The labels and the tooltip are still translated.
   return (
-    <ChartContainer dir="ltr" config={config} className="h-full min-h-[180px] w-full">
+    <ChartContainer dir="ltr" data-fill config={config} className="h-full min-h-[180px] w-full">
       <ComposedChart data={points}>
         <CartesianGrid vertical={false} />
         <XAxis
@@ -84,6 +84,7 @@ export default function BurnupChart({
         />
         <YAxis width={30} tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
         <ChartTooltip
+          isAnimationActive={false}
           content={({ active, payload, label }) => (
             <ChartTooltipContent
               active={active}

@@ -1,0 +1,14 @@
+{
+  "description": "Ein selbst gehosteter, quelloffener Vorgangstracker mit integrierten KI-Agenten. Weisen Sie Arbeit an Menschen oder Agenten zu und steuern Sie sie über API, Webhooks und MCP.",
+  "screens": {
+    "signIn": "Anmelden",
+    "signUp": "Registrieren",
+    "forgotPassword": "Passwort vergessen",
+    "resetPassword": "Passwort zurücksetzen",
+    "account": "Konto",
+    "settings": "Einstellungen",
+    "teamSettings": "Teameinstellungen",
+    "invitation": "Einladung",
+    "allowAccess": "Zugriff erlauben"
+  }
+}

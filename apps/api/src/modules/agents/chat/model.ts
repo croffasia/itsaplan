@@ -1,8 +1,8 @@
 import { t } from 'elysia';
 
-import { contextUsageBody, AgUiEvent } from '../model';
+import { contextUsageBody, AgUiEvent, reportedSessionId } from '../model';
 
-export { projectAgentParams } from '../model';
+export { homeAgentParams, projectAgentParams } from '../model';
 
 export { AgUiEvent, type AgUiEventBody } from '../model';
 
@@ -13,6 +13,8 @@ export const chatMessageParams = t.Object({
 });
 
 export const runnerMessageParams = t.Object({ messageId: t.Numeric() });
+
+export const homeChatMessageParams = t.Object({ agentId: t.Numeric(), messageId: t.Numeric() });
 
 export const sendChatBody = t.Object({
   prompt: t.String({ minLength: 1, description: 'Message to send the agent.' }),
@@ -57,6 +59,11 @@ export const ChatEventsResponse = t.Object({
 export const ClaimChatResponse = t.Object({
   message: t.Nullable(
     t.Object({
+      usageEvents: t.Boolean({
+        description:
+          'Always true. The server accepts the CUSTOM `usage` event, one per model call with ' +
+          'its model and tokens; an older one refuses the whole batch that holds one.',
+      }),
       id: t.Number(),
       threadId: t.String(),
       prompt: t.String(),
@@ -73,21 +80,35 @@ export const ClaimChatResponse = t.Object({
   ),
 });
 
+// A runner still on an earlier attempt, after its lease ran out and the answer was claimed
+// again, gets 404. An older runner sends none and is not checked.
+const attemptField = t.Optional(
+  t.Integer({ minimum: 1, description: "The answer's `attempts` from the claim." }),
+);
+
+export const chatHeartbeatBody = t.Optional(t.Object({ attempt: attemptField }));
+
 export const chatEventsBody = t.Object({
-  events: t.Array(AgUiEvent, { minItems: 1, maxItems: 200 }),
-  sessionId: t.Optional(
-    t.String({
-      maxLength: 200,
+  attempt: attemptField,
+  offset: t.Optional(
+    t.Integer({
+      minimum: 0,
       description:
-        'The session the runner started for this thread, reported once so later messages ' +
-        'in it resume that session instead of being sent the conversation again.',
+        "The place of the batch's first event among the answer's events. A batch sent " +
+        'again keeps its offset, and the events already stored are not stored again.',
     }),
+  ),
+  events: t.Array(AgUiEvent, { minItems: 1, maxItems: 200 }),
+  sessionId: reportedSessionId(
+    'The session the runner started for this thread, reported once so later messages ' +
+      'in it resume that session instead of being sent the conversation again.',
   ),
 });
 
 // `usage` is the size of the context this answer left behind. A null one is shown as a
 // dash in the chat.
 export const chatResultBody = t.Object({
+  attempt: attemptField,
   status: t.Union([t.Literal('success'), t.Literal('failed')]),
   error: t.Optional(t.Nullable(t.String())),
   usage: contextUsageBody,

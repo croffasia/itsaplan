@@ -12,70 +12,178 @@
   "saveChanges": "Save changes",
   "noWidgets": "No widgets yet. Add one to build this dashboard.",
   "addWidget": "Add widget",
-  "addWidgetTitle": "Add a widget",
-  "addWidgetDescription": "Pick a widget to add to this dashboard.",
   "searchWidgets": "Search widgets",
   "clearSearch": "Clear search",
-  "noWidgetMatches": "No widget matches “{query}”.",
+  "noWidgetMatches": "No widget matches “{query}”. Try another word or clear the search.",
+  "addPanel": {
+    "title": "Add widgets",
+    "description": "Click a widget to add it at the top, or drag it into place.",
+    "added": "{count, plural, one {Added} other {Added #}}",
+    "status": "{count, plural, =0 {Nothing added yet} one {# widget added} other {# widgets added}}",
+    "undo": "Remove last added",
+    "new": "New"
+  },
   "dragToMove": "Drag to move",
   "widgetName": "Widget name",
   "widgetSettings": "Widget settings",
   "widgetOptions": "Widget options",
+  "duplicateWidget": "Duplicate",
   "removeWidget": "Remove widget",
   "lastDays": "Last {days} days",
+  "rows": "Rows",
   "showRows": "Show {count}",
+  "more": "{count} more",
+  "viewAll": "View all",
+  "height": {
+    "label": "Height",
+    "fit": "Fit to content",
+    "fixed": "Fixed height"
+  },
+  "settings": {
+    "project": "Project",
+    "period": "Period",
+    "filter": "Filter",
+    "issues": "Issues",
+    "groupBy": "Group by",
+    "forecast": "Forecast",
+    "show": "Show",
+    "order": "Order",
+    "changes": "Changes",
+    "status": "Status"
+  },
+  "currentCycle": "Current cycle",
+  "noActiveCycle": "No active cycle.",
+  "cycleEmpty": "No issues in this cycle yet.",
+  "cyclesOff": "Cycles are off in this project.",
   "widgetGroups": {
     "issues": "Issues",
-    "agents": "AI agents & webhooks"
+    "cycles": "Cycles",
+    "initiatives": "Initiatives",
+    "reports": "Reports",
+    "agents": "AI agents & webhooks",
+    "other": "Other"
   },
   "widgets": {
     "stat": {
-      "label": "Number",
-      "description": "Count of issues matching a filter"
+      "label": "Issue count",
+      "description": "Number of issues that match a filter, such as open bugs"
     },
     "recent_issues": {
       "label": "Recent issues",
-      "description": "Latest issues by created or updated time"
+      "description": "Newest or recently updated issues that match a filter"
     },
     "activity_feed": {
       "label": "Activity feed",
-      "description": "Project-wide change log, filterable by actor and action"
+      "description": "Latest changes to issues and who made them"
     },
     "pulse": {
       "label": "Pulse",
-      "description": "GitHub-style heatmap of daily activity"
+      "description": "Heatmap of project activity by hour, day or week"
     },
     "throughput": {
       "label": "Throughput",
-      "description": "Created vs closed issues per week"
+      "description": "Issues created and closed each week"
     },
     "burnup": {
       "label": "Burnup",
-      "description": "Scope, started and completed issues per day with a projected completion date"
+      "description": "Total and completed issues by day, with a projected finish date"
     },
     "breakdown": {
       "label": "Breakdown",
-      "description": "Issue counts by status, priority, type, or assignee"
+      "description": "Issues split by state, priority, type, assignee or delegate"
     },
     "agent_runs": {
       "label": "Agent runs",
-      "description": "Recent AI agent runs with their outcome"
+      "description": "Latest runs and their status, such as failed or queued"
     },
     "agent_health": {
       "label": "Agent health",
-      "description": "Agent run success rate and failures over a window"
+      "description": "Success rate and failed runs of all agents over a chosen period"
     },
     "webhook_health": {
       "label": "Webhook health",
-      "description": "Webhook delivery outcomes and disabled endpoints"
+      "description": "Delivery results and endpoints turned off after failures in a row"
     },
     "agent_workload": {
       "label": "Agent workload",
-      "description": "Delegated issues and run outcomes per agent"
+      "description": "For each agent: open delegated issues and successful runs"
+    },
+    "velocity": {
+      "label": "Velocity",
+      "description": "Issues planned and done in the last finished cycles"
+    },
+    "cycle_people": {
+      "label": "People in the cycle",
+      "description": "Progress in the current cycle by person or label"
+    },
+    "cycle_time": {
+      "label": "Time in columns",
+      "description": "How long the current cycle's done issues spent in each column"
+    },
+    "people_load": {
+      "label": "People load",
+      "description": "What each person holds on the running cycles against their usual, or all their open issues"
+    },
+    "active_cycle": {
+      "label": "Active cycle",
+      "description": "The cycles running now: scope, done, pace and burnup"
+    },
+    "team_velocity": {
+      "label": "Team velocity",
+      "description": "What each team and project completes per cycle"
+    },
+    "initiatives": {
+      "label": "Initiatives",
+      "description": "Open initiatives by health, those that need attention first"
+    },
+    "initiative": {
+      "label": "Initiative",
+      "description": "One initiative: health, progress, target date and burnup"
+    },
+    "text": {
+      "label": "Text",
+      "description": "A note, goals or links, in markdown"
+    },
+    "report_figures": {
+      "label": "Key figures",
+      "description": "Done issues and cycle time against the period before, and the open, stuck and overdue issues now, with targets"
+    },
+    "report_compare": {
+      "label": "Projects compared",
+      "description": "Each team and project side by side: done, in progress, overdue, cycle time"
+    },
+    "report_flow": {
+      "label": "Cumulative flow",
+      "description": "Issues in each column per day, to see where work piles up"
+    },
+    "report_cycle_time": {
+      "label": "Cycle time",
+      "description": "How long issues take from start to done, with the median and the 85th percentile"
+    },
+    "report_stuck": {
+      "label": "Stuck issues",
+      "description": "Open issues in progress much longer than usual"
+    },
+    "report_time": {
+      "label": "Time logged",
+      "description": "Time logged by person or project, week by week"
+    },
+    "report_table": {
+      "label": "Pivot table",
+      "description": "Issues counted by two fields, such as assignee and state"
+    },
+    "report_forecast": {
+      "label": "Delivery forecast",
+      "description": "When the remaining work is likely done, from the recent pace"
+    },
+    "roadmap": {
+      "label": "Roadmap",
+      "description": "Initiatives on a timeline, with today marked"
     }
   },
   "breakdown": {
     "empty": "No issues yet.",
+    "wholeProject": "Whole project",
     "by": {
       "status": "State",
       "priority": "Priority",
@@ -177,7 +285,8 @@
     "targetLabel": "Target",
     "today": "Today",
     "wholeProject": "Whole project",
-    "forecastWeeks": "Rate over {weeks, plural, one {# week} other {# weeks}}"
+    "forecastWeeks": "Rate over {weeks, plural, one {# week} other {# weeks}}",
+    "noForecastYet": "No forecast yet"
   },
   "agentRuns": {
     "empty": "No agent runs yet.",
@@ -198,6 +307,7 @@
       "delegation": "ran on delegation of",
       "field": "ran on a field of",
       "manual": "ran manually",
+      "api": "ran through the API",
       "schedule": "ran on schedule",
       "status": "ran on state change of",
       "event": "ran on an event of"
@@ -219,6 +329,7 @@
   },
   "agentWorkload": {
     "empty": "No agents in this project.",
+    "emptySeveral": "No agents in these projects.",
     "agent": "Agent",
     "delegated": "Delegated",
     "runs": "Runs",
@@ -233,5 +344,94 @@
     "inProgress": "In progress",
     "backlog": "Backlog",
     "unassigned": "Unassigned"
+  },
+  "allProjects": "All projects",
+  "lockedWidget": "Not available in this edition",
+  "unknownWidget": "This widget is not available here.",
+  "mocks": {
+    "figures": {
+      "done": "Done",
+      "cycleTime": "Cycle time",
+      "inProgress": "In progress",
+      "open": "Open",
+      "stuck": "Stuck",
+      "overdue": "Overdue"
+    },
+    "logged": "Logged",
+    "before": "{value} in the period before",
+    "change": "{change} against the period before",
+    "teamAndProject": "Team and project",
+    "columns": {
+      "todo": "To do",
+      "inProgress": "In progress",
+      "review": "Review",
+      "done": "Done"
+    },
+    "cycleTimeLine": "Half the {done} done issues took {p50} or less, 85% took {p85} or less",
+    "p50": "50%: {days}",
+    "p85": "85%: {days}",
+    "stuckHeading": "Longer than usual: {count} of {started} in progress",
+    "usuallyLeaves": "85% left {column} within {days}",
+    "total": "Total",
+    "forecastSummary": "{open, plural, one {# open issue} other {# open issues}}, {pace} done a week over the last {weeks, plural, one {# week} other {# weeks}}",
+    "likely": {
+      "p50": "50% chance by",
+      "p85": "85% chance by",
+      "p95": "95% chance by"
+    }
+  },
+  "loadFailed": "Could not load the data.",
+  "widgetProject": "Project",
+  "initiativesOff": "Initiatives are turned off in this project.",
+  "peopleLoad": {
+    "empty": "Nobody holds any issue.",
+    "usualTitle": "Usually completes {usual} in a cycle",
+    "source": "What is counted",
+    "sources": {
+      "cycle": "Running cycles",
+      "open": "All open issues"
+    }
+  },
+  "teamVelocity": {
+    "ofPlan": "Of plan",
+    "teamCycles": "Team cycles"
+  },
+  "measures": {
+    "label": "Count",
+    "issues": "Issues",
+    "points": "Story points",
+    "minutes": "Estimated time"
+  },
+  "initiatives": {
+    "empty": "No open initiatives."
+  },
+  "initiative": {
+    "label": "Initiative",
+    "pick": "Pick an initiative in the widget settings.",
+    "pickPlaceholder": "Pick an initiative",
+    "unavailable": "The initiative was deleted, or you cannot see it.",
+    "target": "Target {date}"
+  },
+  "text": {
+    "label": "Text",
+    "empty": "No text yet.",
+    "write": "Click to write. Markdown works: **bold**, lists, links.",
+    "edit": "Edit text",
+    "placeholder": "Markdown: **bold**, lists, links"
+  },
+  "home": {
+    "emptyTitle": "No dashboards yet",
+    "emptyDescription": "A dashboard here counts the work of several teams and projects together.",
+    "namePlaceholder": "Company overview",
+    "settings": "Dashboard settings",
+    "create": "Create dashboard",
+    "created": "Dashboard created",
+    "saved": "Dashboard saved",
+    "delete": "Delete dashboard",
+    "deleteTitle": "Delete dashboard?",
+    "deleteText": "“{name}” is deleted for everyone who sees it. Its projects stay as they are.",
+    "deleted": "Dashboard deleted",
+    "noProjectsTitle": "No projects to show",
+    "noProjectsDescription": "You do not have access to dashboards in any of its projects."
   }
 }

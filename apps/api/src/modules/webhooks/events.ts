@@ -107,6 +107,25 @@ const comment = {
   },
 };
 
+const documentComment = {
+  id: '6f1c2a8e-4b7d-4e0a-9d3f-2c5b8a1e7f40',
+  documentId: 312,
+  parentId: null,
+  authorId: 'Jf8mQ2vX0bN7sLk1',
+  authorName: 'Maya Chen',
+  body: 'Should the limit apply per workspace?',
+  quote: 'Each account gets 100 requests a minute.',
+  resolvedAt: null,
+  createdAt: '2026-01-15T10:24:07.512Z',
+  updatedAt: '2026-01-15T10:24:07.512Z',
+  url: 'https://plan.example.com/acme/web/WEB/docs/312?comment=6f1c2a8e-4b7d-4e0a-9d3f-2c5b8a1e7f40',
+  document: {
+    id: 312,
+    title: 'Rate limits',
+    url: 'https://plan.example.com/acme/web/WEB/docs/312',
+  },
+};
+
 const agentRun = {
   id: 5530,
   status: 'success',
@@ -116,6 +135,7 @@ const agentRun = {
   issueId: 4821,
   issueIdentifier: 'WEB-142',
   documentId: null,
+  initiativeId: null,
   scheduleId: null,
   error: null,
   attempts: 1,
@@ -162,6 +182,24 @@ export const CORE_WEBHOOK_EVENTS: Record<
     example: { ...comment, editedAt: '2026-01-15T10:31:40.118Z' },
   },
   'comment.deleted': { group: 'comment', action: 'remove', type: 'Comment', example: comment },
+  'document_comment.created': {
+    group: 'document_comment',
+    action: 'create',
+    type: 'DocumentComment',
+    example: documentComment,
+  },
+  'document_comment.updated': {
+    group: 'document_comment',
+    action: 'update',
+    type: 'DocumentComment',
+    example: { ...documentComment, updatedAt: '2026-01-15T10:31:40.118Z' },
+  },
+  'document_comment.deleted': {
+    group: 'document_comment',
+    action: 'remove',
+    type: 'DocumentComment',
+    example: documentComment,
+  },
   'agent_run.finished': {
     group: 'agent_run',
     action: 'update',

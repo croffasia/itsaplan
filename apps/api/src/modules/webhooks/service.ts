@@ -10,7 +10,8 @@ import { CORE_WEBHOOK_EVENTS, EXAMPLE_ACTOR, EXAMPLE_AT, webhookBody } from './e
 // The delivery side is separate.
 
 // The core's event types a subscription can select. Keep this list in sync with the events
-// emitted through modules/issues/webhook-payload.ts and modules/agents/core/run-finished.ts.
+// emitted through modules/issues/webhook-payload.ts, modules/documents/webhook-payload.ts and
+// modules/agents/core/run-finished.ts.
 // An extension of the api adds its own with setWebhookEvents.
 //
 // issue.updated fires on any field change, archiving and restoring included. The
@@ -33,6 +34,12 @@ export const WEBHOOK_EVENT_TYPES = [
   // again for the replies a delete takes with it.
   'comment.updated',
   'comment.deleted',
+  // A comment on a public page of the project's Docs: created; edited, or its thread resolved
+  // or reopened; deleted. A delete takes the replies with it and sends no event for them. A
+  // private page sends none (modules/documents/webhook-payload.ts).
+  'document_comment.created',
+  'document_comment.updated',
+  'document_comment.deleted',
   // A run of an agent in the project ended: success, failed or canceled. Its payload is
   // the run (modules/agents/core/run-finished.ts).
   'agent_run.finished',

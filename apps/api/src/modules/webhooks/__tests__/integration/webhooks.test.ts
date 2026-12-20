@@ -582,6 +582,9 @@ describe('webhooks', () => {
         ['comment.created', 'comment'],
         ['comment.updated', 'comment'],
         ['comment.deleted', 'comment'],
+        ['document_comment.created', 'document_comment'],
+        ['document_comment.updated', 'document_comment'],
+        ['document_comment.deleted', 'document_comment'],
         ['agent_run.finished', 'agent_run'],
       ]);
     });
@@ -610,6 +613,88 @@ describe('webhooks', () => {
         const payload = sentBy.find((one) => one.eventType === event)!.payload;
         expect(exampleDrift(example, payload)).toEqual([]);
       }
+    });
+
+    it('has the keys of the body a page comment event sends', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, ['document_comment.created']);
+      const page = (await asOwner.projects({ projectKey: 'MKT' }).documents.post({ title: 'Plan' }))
+        .data!;
+      await asOwner.documents({ documentId: page.id }).comments.post({ body: 'Why?' });
+
+      const types = (await asOwner.projects({ projectKey: 'MKT' }).webhooks['event-types'].get())
+        .data!;
+      const [sent] = (await asOwner.webhooks({ webhookId: id }).deliveries.get()).data!.items;
+      const example = types.find((one) => one.event === 'document_comment.created')!.example;
+      expect(exampleDrift(example, sent.payload)).toEqual([]);
+    });
+  });
+
+  describe('page comments', () => {
+    const events: WebhookEventType[] = [
+      'document_comment.created',
+      'document_comment.updated',
+      'document_comment.deleted',
+    ];
+
+    it('sends the comment and its page on create, edit, resolve and delete', async () => {
+      const { asOwner, teamPath } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, events);
+      const page = (await asOwner.projects({ projectKey: 'MKT' }).documents.post({ title: 'Plan' }))
+        .data!;
+      const comments = asOwner.documents({ documentId: page.id }).comments;
+      const thread = (await comments.post({ body: 'Why?' })).data!;
+      await comments({ commentId: thread.id }).patch({ body: 'Why now?' });
+      await comments({ commentId: thread.id }).patch({ resolved: true });
+      await comments({ commentId: thread.id }).delete();
+
+      const sent = (await asOwner.webhooks({ webhookId: id }).deliveries.get())
+        .data!.items.map(
+          (one) => [one.eventType, one.payload as { data: Record<string, unknown> }] as const,
+        )
+        .reverse();
+      expect(sent.map(([event]) => event)).toEqual([
+        'document_comment.created',
+        'document_comment.updated',
+        'document_comment.updated',
+        'document_comment.deleted',
+      ]);
+      const pageUrl = `${process.env.APP_URL}/${teamPath}/MKT/docs/${page.id}`;
+      expect(sent[0][1]).toMatchObject({
+        action: 'create',
+        type: 'DocumentComment',
+        data: {
+          id: thread.id,
+          documentId: page.id,
+          parentId: null,
+          authorName: 'Owner',
+          body: 'Why?',
+          resolvedAt: null,
+          url: `${pageUrl}?comment=${thread.id}`,
+          document: { id: page.id, title: 'Plan', url: pageUrl },
+        },
+      });
+      expect(sent[1][1].data).toMatchObject({ body: 'Why now?', resolvedAt: null });
+      expect(sent[2][1].data.resolvedAt).not.toBeNull();
+      // A delete carries the comment as it last read.
+      expect(sent[3][1]).toMatchObject({ action: 'remove', data: { body: 'Why now?' } });
+    });
+
+    it('sends nothing for a comment on a private page', async () => {
+      const { asOwner } = await setupOwnerProject();
+      const id = await createWebhook(asOwner, events);
+      const page = (
+        await asOwner
+          .projects({ projectKey: 'MKT' })
+          .documents.post({ title: 'Secret', isPrivate: true })
+      ).data!;
+      const comments = asOwner.documents({ documentId: page.id }).comments;
+      const thread = (await comments.post({ body: 'Why?' })).data!;
+      await comments({ commentId: thread.id }).patch({ body: 'Why now?' });
+      await comments({ commentId: thread.id }).delete();
+
+      const res = await asOwner.webhooks({ webhookId: id }).deliveries.get();
+      expect(res.data!.items).toEqual([]);
     });
   });
 

@@ -93,6 +93,7 @@ export class AnswerStream {
   private readonly openToolCalls = new Set<string>();
   private readonly closedToolCalls = new Set<string>();
   private mastraMessageId: string | undefined;
+  private readonly copilotText = new Set<string | undefined>();
   // Only the current assistant message repeats these deltas. A later reply may have none.
   private sawPartialText = false;
   // The same for reasoning, within one model call: Claude Code repeats its thinking deltas
@@ -416,20 +417,29 @@ export class AnswerStream {
   // closing line.
   private readCopilotLine(message: CopilotLine): void {
     const data = message.data;
+    const id = data?.messageId;
     switch (message.type) {
       case 'result':
         if (message.sessionId) this.sessionId ??= message.sessionId;
         return;
       case 'assistant.message_delta':
         if (data?.deltaContent) {
+          this.copilotText.add(id);
           this.sawPartialText = true;
           this.appendText(data.deltaContent);
         }
         return;
-      case 'assistant.message':
-        if (data?.content && !this.sawPartialText) this.appendText(data.content);
+      case 'assistant.message': {
+        // A late or repeated completion belongs to its own message.
+        const seen = id
+          ? this.copilotText.has(id) || this.copilotText.has(undefined)
+          : this.sawPartialText;
+        if (data?.content && !seen) this.appendText(data.content);
+        if (id && data?.content) this.copilotText.add(id);
+        this.copilotText.delete(undefined);
         this.sawPartialText = false;
         return;
+      }
       case 'tool.execution_start':
         if (data?.toolCallId) {
           this.pushToolCall(
@@ -1051,6 +1061,7 @@ interface CopilotLine {
   type?: string;
   sessionId?: string;
   data?: {
+    messageId?: string;
     content?: string;
     deltaContent?: string;
     toolCallId?: string;

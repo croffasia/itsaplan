@@ -141,6 +141,25 @@ describe('answer stream', () => {
     expect(stream.answer()).toBe('Done.');
   });
 
+  it('matches Copilot deltas and repeated completions by message id', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('copilot-json', 'thread', '1', sink.send);
+    const reply = { type: 'assistant.message', data: { messageId: 'm2', content: 'Done.' } };
+    stream.write(
+      lines(
+        { type: 'assistant.message_delta', data: { messageId: 'm1', deltaContent: 'Check.' } },
+        { type: 'tool.execution_start', data: { toolCallId: 'call', toolName: 'view' } },
+        reply,
+        { type: 'assistant.message', data: { messageId: 'm1', content: 'Check.' } },
+        reply,
+      ),
+    );
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Check.Done.');
+    expect(stream.answer()).toBe('Done.');
+  });
+
   it('keeps a repeated prefix in a new opencode text part after a tool', async () => {
     const sink = collect();
     const stream = new AnswerStream('opencode-json', 'thread', '1', sink.send);

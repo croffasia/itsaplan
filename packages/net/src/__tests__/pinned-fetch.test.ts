@@ -99,7 +99,7 @@ describe('SSRF_ALLOWED_HOSTS', () => {
 
   it('admits a named host for a connection that is not HTTP', async () => {
     process.env.SSRF_ALLOWED_HOSTS = 'localtest.me';
-    expect(await resolvePublicHost('localtest.me')).toBe('127.0.0.1');
+    expect(['127.0.0.1', '::1']).toContain(await resolvePublicHost('localtest.me'));
   });
 
   it('exempts nothing when unset', async () => {

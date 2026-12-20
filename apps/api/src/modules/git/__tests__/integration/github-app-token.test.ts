@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { HttpError } from '#shared/lib';
-import {
-  GithubAppRefusedError,
-  getGithubAppInstallation,
-  githubInstallationToken,
-} from '../../github-app';
+import { getGithubAppInstallation, githubInstallationToken } from '../../github-app';
 import type { GithubAppCredentials } from '../../github-app';
 import { appKeyPair, isValidAppJwt } from '../helpers';
 
@@ -25,7 +21,6 @@ interface FakeOptions {
   installationBody?: unknown;
   expiresIn?: number[];
   failMints?: number;
-  mintStatus?: number;
   mintBody?: unknown;
 }
 
@@ -63,7 +58,7 @@ function fakeGithub(options: FakeOptions = {}) {
         mints += 1;
         if (failuresLeft > 0) {
           failuresLeft -= 1;
-          return Response.json({ message: 'Server Error' }, { status: options.mintStatus ?? 500 });
+          return Response.json({ message: 'Server Error' }, { status: 500 });
         }
         const seconds = expiresIn.shift() ?? 3600;
         return Response.json(
@@ -81,9 +76,6 @@ function fakeGithub(options: FakeOptions = {}) {
     seen,
     installationId,
     mints: () => mints,
-    failNextMints: (count: number) => {
-      failuresLeft = count;
-    },
     app: (overrides: Partial<GithubAppCredentials> = {}): GithubAppCredentials => ({
       apiBase: `http://127.0.0.1:${server.port}${PREFIX}`,
       appId: APP_ID,
@@ -152,7 +144,6 @@ describe('GitHub App credentials', () => {
       const error = await rejection(
         getGithubAppInstallation(github.app({ privateKey: otherKeys.privateKey })),
       );
-      expect(error).toBeInstanceOf(GithubAppRefusedError);
       expect(error.status).toBe(400);
       expect(error.message).toBe('GitHub rejected the App ID or private key.');
     });
@@ -160,7 +151,6 @@ describe('GitHub App credentials', () => {
     it('answers 400 when the installation does not exist', async () => {
       const github = serve();
       const error = await rejection(getGithubAppInstallation(github.app({ installationId: '9' })));
-      expect(error).toBeInstanceOf(GithubAppRefusedError);
       expect(error.status).toBe(400);
       expect(error.message).toBe('GitHub could not find this installation of the App.');
     });
@@ -232,7 +222,6 @@ describe('GitHub App credentials', () => {
       const wrongKey = await rejection(
         githubInstallationToken(github.app({ privateKey: otherKeys.privateKey })),
       );
-      expect(wrongKey).toBeInstanceOf(GithubAppRefusedError);
       expect(wrongKey.status).toBe(400);
       expect(wrongKey.message).toBe('GitHub rejected the App ID or private key.');
 
@@ -252,28 +241,6 @@ describe('GitHub App credentials', () => {
       const error = await rejection(githubInstallationToken(github.app()));
       expect(error.status).toBe(502);
       expect(error.message).toBe('GitHub returned an invalid installation token');
-    });
-
-    it('mints a new token on request even when a valid one is cached', async () => {
-      const github = serve();
-      const app = github.app();
-      expect(await githubInstallationToken(app)).toBe('ghs_1');
-      expect(await githubInstallationToken(app, { fresh: true })).toBe('ghs_2');
-      expect(await githubInstallationToken(app)).toBe('ghs_2');
-      expect(github.mints()).toBe(2);
-    });
-
-    it('keeps the cached token when a new one cannot be minted', async () => {
-      const github = serve({ mintStatus: 403 });
-      const app = github.app();
-      expect(await githubInstallationToken(app)).toBe('ghs_1');
-      github.failNextMints(1);
-
-      const error = await rejection(githubInstallationToken(app, { fresh: true }));
-
-      expect(error.status).toBe(400);
-      expect(await githubInstallationToken(app)).toBe('ghs_1');
-      expect(github.mints()).toBe(2);
     });
   });
 });

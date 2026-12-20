@@ -5,14 +5,10 @@ import {
   gitRepositoryLabel,
   project,
 } from '@repo/db';
-import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
+import { decryptSecret, encryptSecret } from '@repo/crypto';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
-import {
-  GithubAppRefusedError,
-  getGithubAppInstallation,
-  githubInstallationToken,
-} from './github-app';
+import { getGithubAppInstallation, githubInstallationToken } from './github-app';
 import {
   apiBase,
   createProviderPullRequest,
@@ -87,6 +83,7 @@ export interface DevelopmentRepositoryDto {
 
 type ConnectionRow = Pick<
   typeof gitProviderConnection.$inferSelect,
+  | 'provider'
   | 'baseUrl'
   | 'workspace'
   | 'authType'
@@ -97,12 +94,12 @@ type ConnectionRow = Pick<
   | 'authTag'
 >;
 
-async function connectionInput<P extends GitProvider>(
-  row: ConnectionRow,
-  provider: P,
-  { fresh = false }: { fresh?: boolean } = {},
-): Promise<ProviderConnectionInput & { provider: P }> {
-  if (row.authType !== 'github_app') {
+async function connectionInput(row: ConnectionRow): Promise<ProviderConnectionInput> {
+  if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(row.provider)) {
+    throw new HttpError(400, 'Unknown Git provider');
+  }
+  const provider = row.provider as GitProvider;
+  if (row.authType === 'token') {
     return {
       provider,
       baseUrl: row.baseUrl,
@@ -111,19 +108,25 @@ async function connectionInput<P extends GitProvider>(
       workspace: row.workspace,
     };
   }
-  if (!row.appId || !row.installationId) {
-    throw new HttpError(500, 'GitHub App connection is incomplete');
-  }
-  const token = await githubInstallationToken(
-    {
+  if (row.authType === 'github_app') {
+    if (!row.appId || !row.installationId) {
+      throw new HttpError(500, 'GitHub App connection is incomplete');
+    }
+    const token = await githubInstallationToken({
       apiBase: apiBase('github', row.baseUrl),
       appId: row.appId,
       installationId: row.installationId,
       privateKey: decryptSecret(row),
-    },
-    { fresh },
-  );
-  return { provider, baseUrl: row.baseUrl, token, authType: 'github_app', workspace: null };
+    });
+    return {
+      provider,
+      baseUrl: row.baseUrl,
+      token,
+      authType: 'github_app',
+      workspace: null,
+    };
+  }
+  throw new HttpError(500, 'Unknown Git connection auth type');
 }
 
 // A repository a token reaches, with the projects that sync with it.
@@ -244,28 +247,15 @@ export const providerCallColumns = {
   webUrl: gitManagedRepository.webUrl,
 };
 
-export function providerCallArgs(
-  row: EncryptedSecret & {
-    provider: string;
-    baseUrl: string;
-    workspace: string | null;
-    authType: string;
+export async function providerCallArgs(
+  row: ConnectionRow & {
     externalId: string;
     fullName: string;
     webUrl: string;
   },
-): { input: ProviderConnectionInput; repository: ProviderRepository } {
-  if (row.authType === 'github_app') {
-    throw new HttpError(500, 'GitHub App connection requires an installation token');
-  }
+): Promise<{ input: ProviderConnectionInput; repository: ProviderRepository }> {
   return {
-    input: {
-      provider: row.provider as GitProvider,
-      baseUrl: row.baseUrl,
-      token: decryptSecret(row),
-      authType: 'token',
-      workspace: row.workspace,
-    },
+    input: await connectionInput(row),
     repository: {
       externalId: row.externalId,
       fullName: row.fullName,
@@ -296,15 +286,8 @@ async function managedDevelopmentRepository(
     .limit(1);
   if (!row) throw new HttpError(404, 'Managed repository not found');
   ensureDevelopmentProvider(row.provider);
-  return {
-    input: await connectionInput(row, row.provider),
-    repository: {
-      externalId: row.externalId,
-      fullName: row.fullName,
-      webUrl: row.webUrl,
-      private: false,
-    },
-  };
+  const { input, repository } = await providerCallArgs(row);
+  return { input: { ...input, provider: row.provider }, repository };
 }
 
 export async function listDevelopmentRepositories(
@@ -469,7 +452,7 @@ async function connectionInputForProject(
   projectId: number,
 ): Promise<ProviderConnectionInput> {
   const row = await teamConnection(id, await projectTeamId(projectId));
-  return connectionInput(row, row.provider);
+  return connectionInput(row);
 }
 
 async function teamConnection(id: number, teamId: number) {
@@ -479,10 +462,7 @@ async function teamConnection(id: number, teamId: number) {
     .where(and(eq(gitProviderConnection.id, id), eq(gitProviderConnection.teamId, teamId)))
     .limit(1);
   if (!row) throw new HttpError(404, 'Provider connection not found');
-  if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(row.provider)) {
-    throw new HttpError(400, 'Unknown Git provider');
-  }
-  return { ...row, provider: row.provider as GitProvider };
+  return row;
 }
 
 export async function connectGitProvider(
@@ -725,7 +705,7 @@ export async function listConnectionRepositories(
 ): Promise<ReachableRepositoryPageDto> {
   const connection = await teamConnection(connectionId, teamId);
   const result = await listProviderRepositories(
-    await connectionInput(connection, connection.provider),
+    await connectionInput(connection),
     page,
     search.trim(),
   );
@@ -812,32 +792,7 @@ export async function disconnectGitProvider(teamId: number, connectionId: number
     .select()
     .from(gitManagedRepository)
     .where(eq(gitManagedRepository.connectionId, connection.id));
-  if (connection.authType === 'github_app') {
-    // A fresh mint shows whether GitHub still accepts the App: only a refusal lets the
-    // connection go without removing its webhooks. Any other failure keeps it for a retry.
-    const input = await connectionInput(connection, 'github', { fresh: true }).catch(
-      (error: unknown) => {
-        if (error instanceof GithubAppRefusedError) return null;
-        throw error;
-      },
-    );
-    if (input) {
-      for (const repository of repositories) {
-        await deleteProviderWebhook(
-          input,
-          {
-            externalId: repository.externalId,
-            fullName: repository.fullName,
-            webUrl: repository.webUrl,
-            private: false,
-          },
-          repository.webhookExternalId,
-        );
-      }
-    }
-  } else {
-    await removeProviderWebhooks(connection, repositories);
-  }
+  await removeProviderWebhooks(connection, repositories);
   await db.delete(gitProviderConnection).where(eq(gitProviderConnection.id, connection.id));
 }
 
@@ -845,13 +800,13 @@ export async function disconnectGitProvider(teamId: number, connectionId: number
 // not keep a connection or a repository from being disconnected. A webhook the host did not
 // remove stays there. The calls run together, so a host that does not answer costs one timeout.
 async function removeProviderWebhooks(
-  connection: Awaited<ReturnType<typeof teamConnection>>,
+  connection: typeof gitProviderConnection.$inferSelect,
   repositories: (typeof gitManagedRepository.$inferSelect)[],
 ): Promise<void> {
   const results = await Promise.allSettled(
     repositories.map(async (repository) =>
       deleteProviderWebhook(
-        await connectionInput(connection, connection.provider),
+        await connectionInput(connection),
         {
           externalId: repository.externalId,
           fullName: repository.fullName,
@@ -925,17 +880,8 @@ export async function postPullRequestLinkback(
     )
     .limit(1);
   if (!row) return false;
-  await createPullRequestComment(
-    await connectionInput(row, provider),
-    {
-      externalId: row.externalId,
-      fullName: row.fullName,
-      webUrl: row.webUrl,
-      private: false,
-    },
-    number,
-    body,
-  );
+  const call = await providerCallArgs(row);
+  await createPullRequestComment(call.input, call.repository, number, body);
   return true;
 }
 

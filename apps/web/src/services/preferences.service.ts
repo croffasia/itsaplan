@@ -30,6 +30,7 @@ export const PREFERENCE_DEFAULTS: AccountPreferences = {
   issueStatsView: 'compact',
   issueActivityView: 'flat',
   documentCommentsSort: 'position',
+  discussionPreviewOpen: true,
   autoWatch: true,
   onboardingSeen: false,
   showcaseSeen: false,

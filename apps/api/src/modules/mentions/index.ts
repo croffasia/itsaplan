@@ -9,8 +9,10 @@ import {
   issueMentionParams,
   mentionCandidatesQuery,
 } from './model';
-import { listMentionCandidates } from './service';
+import { listInitiativeMentionCandidates, listMentionCandidates } from './service';
 import { documentGuards } from '#modules/documents/guards';
+import { getInitiativeOwner, initiativeGuard } from '#modules/initiatives/access';
+import { initiativeParams } from '#modules/initiatives/model';
 
 export const mentionRoutes = new Elysia({ name: 'mentions', detail: { tags: ['Mentions'] } })
   .use(authContext)
@@ -49,6 +51,26 @@ export const mentionRoutes = new Elysia({ name: 'mentions', detail: { tags: ['Me
         summary: 'List who a mention in a document reaches',
         description:
           'The people and agents an @username in a comment on a document or in its text would reach, the caller left out.',
+      },
+    },
+  )
+  .macro({
+    initiative: initiativeGuard('Initiative not found', (p) =>
+      getInitiativeOwner(Number(p.initiativeId)),
+    ),
+  })
+  .get(
+    '/initiatives/:initiativeId/mention-candidates',
+    ({ initiativeOwner, user }) =>
+      listInitiativeMentionCandidates(initiativeOwner, requireUser(user).id),
+    {
+      initiative: 'read',
+      params: initiativeParams,
+      response: { 200: t.Array(MentionCandidateResponse), ...commonErrors },
+      detail: {
+        summary: 'List who a mention on an initiative reaches',
+        description:
+          'The people and agents an @username in a comment on an initiative would reach, the caller left out.',
       },
     },
   );

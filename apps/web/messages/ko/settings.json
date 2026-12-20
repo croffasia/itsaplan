@@ -107,6 +107,9 @@
       "comment": {
         "created": "댓글이 추가될 때"
       },
+      "document_comment": {
+        "created": "페이지에 댓글이 추가될 때"
+      },
       "request": {
         "received": "요청이 들어올 때",
         "accepted": "요청이 수락될 때",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "이슈",
+      "document": "문서",
       "request": "요청"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "작업",
       "comment": "댓글",
+      "document_comment": "페이지 댓글",
       "agent_run": "에이전트 실행"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "삭제됨",
           "hint": "댓글이 삭제됩니다."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "생성됨",
+          "hint": "페이지에 댓글이 게시될 때. 비공개 페이지는 보내지 않습니다."
+        },
+        "updated": {
+          "label": "업데이트됨",
+          "hint": "페이지 댓글이 수정되거나 스레드가 해결 또는 다시 열릴 때."
+        },
+        "deleted": {
+          "label": "삭제됨",
+          "hint": "페이지 댓글이 답글과 함께 삭제될 때."
         }
       },
       "agent_run": {

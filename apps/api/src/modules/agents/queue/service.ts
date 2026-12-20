@@ -306,6 +306,9 @@ export async function listRunnerQueue(
         document: sql<{ id: number; title: string } | null>`(
           SELECT json_build_object('id', d.id, 'title', d.title) FROM project_document d
           WHERE d.id = ${agentRun.documentId})`,
+        initiative: sql<{ id: number; title: string } | null>`(
+          SELECT json_build_object('id', n.id, 'title', n.title) FROM initiative n
+          WHERE n.id = ${agentRun.initiativeId})`,
         ...runOriginColumns,
         canceledBy: actorOf(agentRun.canceledByUserId),
         projectKey: project.key,

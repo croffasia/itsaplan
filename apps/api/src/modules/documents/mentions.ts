@@ -1,9 +1,10 @@
 import { db, user } from '@repo/db';
 import { and, inArray, sql } from 'drizzle-orm';
 import { parseMentionHandles, resolveMentionHandles, type MentionedUsers } from '#shared/mentions';
-import { mentionReach, queueMentionRuns } from '#modules/mentions/service';
-import { notifyDocumentMentions } from '#modules/notifications/service';
+import { mentionReach, queueMentionRuns, type MentionReach } from '#modules/mentions/service';
+import { notifyDocumentComment, notifyDocumentMentions } from '#modules/notifications/service';
 import { spaceReaderIds, type DocumentSpace } from './space';
+import { autoWatchDocument } from './watchers';
 
 // Mentions in a document. Who a mention reaches is decided by mentionReach; here the
 // handles are read from the document and its comments, and the reach is notified or
@@ -77,30 +78,30 @@ export async function fanOutTextMentions(input: {
   });
 }
 
-// Fans out the handles of a comment: all of a new comment's, and only the ones an edit
-// added to an existing one. A reply also reaches the author of the comment it answers,
-// so answering an agent does not have to tag it again.
+// Fans out a comment: the handles of a new comment, and only the ones an edit added to an
+// existing one. A reply also reaches the author of the comment it answers, so answering an
+// agent does not have to tag it again. A new comment also tells the page's watchers; an edit
+// subscribes the members it newly mentions, as notifyDocumentComment does for a new one.
 export async function fanOutCommentMentions(input: {
   space: DocumentSpace;
   documentId: number;
   comment: { id: string; body: string; authorId: string };
   handles: string[];
   answeredUserId?: string | null;
+  created?: boolean;
 }): Promise<void> {
   const { space, documentId, comment } = input;
-  if (input.handles.length === 0 && !input.answeredUserId) return;
-  const mentioned = await resolveSpaceHandles(space, input.handles);
-  const reach = await mentionReach(
-    space.projectId,
-    comment.authorId,
-    { on: 'document', documentId, place: 'comment' },
-    {
-      memberIds: mentioned.memberIds,
-      agentUserIds: input.answeredUserId
-        ? [...mentioned.agentUserIds, input.answeredUserId]
-        : mentioned.agentUserIds,
-    },
-  );
+  let reach: MentionReach = { memberIds: [], agents: [] };
+  if (input.handles.length > 0 || input.answeredUserId) {
+    const mentioned = await resolveSpaceHandles(space, input.handles);
+    if (input.answeredUserId) mentioned.agentUserIds.push(input.answeredUserId);
+    reach = await mentionReach(
+      space.projectId,
+      comment.authorId,
+      { on: 'document', documentId, place: 'comment' },
+      mentioned,
+    );
+  }
   await notifyDocumentMentions({
     space,
     documentId,
@@ -108,6 +109,15 @@ export async function fanOutCommentMentions(input: {
     actorUserId: comment.authorId,
     memberIds: reach.memberIds,
   });
+  if (input.created)
+    await notifyDocumentComment({
+      space,
+      documentId,
+      documentCommentId: comment.id,
+      actorUserId: comment.authorId,
+      mentionedIds: reach.memberIds,
+    });
+  else await autoWatchDocument(documentId, reach.memberIds);
   if (space.projectId === null) return;
   await queueMentionRuns({
     projectId: space.projectId,

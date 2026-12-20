@@ -1,0 +1,81 @@
+{
+  "title": "Diskussionen",
+  "search": "Diskussionen durchsuchen",
+  "noResults": "Keine Diskussion passt zu Ihrer Suche",
+  "groups": {
+    "unread": "Ungelesen",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "week": "Diese Woche",
+    "earlier": "Früher"
+  },
+  "empty": {
+    "title": "Noch keine Diskussionen",
+    "description": "Hier erscheinen Kommentare zu Issues, Docs-Seiten und Initiativen, denen Sie folgen."
+  },
+  "pick": {
+    "title": "Wähle eine Diskussion",
+    "description": "Ihre Nachrichten und Ereignisse erscheinen hier."
+  },
+  "missing": {
+    "title": "Diese Diskussion ist nicht verfügbar",
+    "description": "Sie wurde gelöscht, oder Sie haben keinen Zugriff mehr darauf."
+  },
+  "section": "Diskussion",
+  "messages": "Nachrichten",
+  "unread": "Ungelesen",
+  "agent": "Agent",
+  "unknown": "Jemand",
+  "edited": "bearbeitet",
+  "earlier": "Frühere Nachrichten anzeigen",
+  "noMessages": "Noch keine Nachrichten. Schreiben Sie die erste.",
+  "pinned": "Angeheftet",
+  "hidePreview": "Vorschau ausblenden",
+  "showPreview": "Vorschau anzeigen",
+  "archived": "Archiviert",
+  "editedAt": "Bearbeitet {time}",
+  "openThreads": "{count, plural, one {# offener Kommentar} other {# offene Kommentare}}",
+  "quote": "Kommentar zum Text",
+  "back": "Zurück zur Liste",
+  "participants": "{count, plural, one {# Person folgt} other {# Personen folgen}} dieser Diskussion",
+  "follow": "Folgen",
+  "leave": "Nicht mehr folgen",
+  "followed": "Sie folgen dieser Diskussion",
+  "left": "Sie folgen dieser Diskussion nicht mehr",
+  "open": {
+    "issue": "Issue öffnen",
+    "document": "Seite öffnen",
+    "initiative": "Initiative öffnen"
+  },
+  "actions": {
+    "reply": "Antworten",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleteTitle": "Diese Nachricht löschen?",
+    "deleteText": "Der Kommentar und seine Antworten werden für alle gelöscht."
+  },
+  "composer": {
+    "placeholder": "Kommentar zu {name}. Mit @ rufen Sie eine Person oder einen Agenten",
+    "editPlaceholder": "Nachricht bearbeiten",
+    "send": "Senden",
+    "attach": "Dateien anhängen",
+    "uploading": "Wird hochgeladen…",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "replyTo": "Antwort an {name}",
+    "cancelReply": "Antwort abbrechen",
+    "readOnly": "Sie können diese Diskussion lesen, aber nicht darin schreiben."
+  },
+  "events": {
+    "edited": "hat die Seite bearbeitet",
+    "locked": "hat die Seite gesperrt",
+    "unlocked": "hat die Seite entsperrt",
+    "archived": "hat die Seite archiviert",
+    "restored": "hat die Seite wiederhergestellt",
+    "private": "hat die Seite privat gemacht",
+    "shared": "hat die Seite für alle geöffnet",
+    "owner": "hat die Seite an {name} übergeben",
+    "editedBlocks": "hat {count, plural, one {# Block} other {# Blöcke}} der Seite geändert",
+    "showChanges": "Änderungen anzeigen"
+  }
+}

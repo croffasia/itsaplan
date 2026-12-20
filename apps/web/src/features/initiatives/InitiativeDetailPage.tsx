@@ -88,7 +88,7 @@ export default function InitiativeDetailPage({
                 <TabsTrigger value="issues">{t('detailTabs.issues')}</TabsTrigger>
               </TabsList>
             </div>
-            <TabsContent value="overview" className="mt-0 flex-1 overflow-y-auto">
+            <TabsContent value="overview" className="mt-0 flex min-h-0 flex-1 flex-col">
               <InitiativeOverview initiative={initiative} projectKey={projectRef} />
             </TabsContent>
             <TabsContent value="progress" className="mt-0 flex-1 overflow-y-auto">

@@ -41,6 +41,7 @@
   "fullscreen": "전체 화면",
   "exitFullscreen": "전체 화면 종료",
   "resizePropertiesPanel": "속성 패널 크기 조절",
+  "resizeSidePanel": "사이드 패널 크기 조절",
   "resizeIssuePanel": "이슈 패널 크기 조정",
   "resizeTitleColumn": "제목 열 너비 조절",
   "today": "오늘",

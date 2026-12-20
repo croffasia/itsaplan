@@ -734,6 +734,7 @@
     "apiTask": "مهمة عبر API",
     "scheduledTask": "مهمة مجدولة",
     "documentTask": "تعليق في مستند",
+    "initiativeTask": "تعليق على المبادرة",
     "failed": "فشل",
     "task": "المهمة",
     "error": "خطأ",

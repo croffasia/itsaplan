@@ -45,6 +45,9 @@ import {
   documentParams,
   documentPinBody,
   documentRevisionParams,
+  documentChangesQuery,
+  DocumentChangesResponse,
+  DocumentVisitResponse,
   DocumentExportResponse,
   DocumentAssetListResponse,
   DocumentAssetResponse,
@@ -129,6 +132,7 @@ import {
 import { listDocumentAccessCandidates, listSpaceEditorCandidates } from './access';
 import { listDocumentThreadsForUser } from './comments';
 import { documentGuards } from './guards';
+import { getDocumentChanges, visitDocument } from './changes';
 import {
   documentRightsOf,
   getSpaceEditors,
@@ -1025,6 +1029,51 @@ export const documentRoutes = new Elysia({
         summary: 'List document revisions',
         description: "List a document's past versions, newest first.",
         ...mcpTool('list_document_revisions'),
+      },
+    },
+  )
+  .get(
+    '/documents/:documentId/changes',
+    async ({ docs, params, query, user }) => {
+      const changes = await getDocumentChanges(
+        docs.space,
+        params.documentId,
+        requireUser(user).id,
+        query.from,
+        query.to ?? null,
+      );
+      if (!changes) throw new HttpError(404, 'Document not found');
+      return changes;
+    },
+    {
+      document: 'read',
+      params: documentParams,
+      query: documentChangesQuery,
+      response: { 200: DocumentChangesResponse, ...commonErrors },
+      detail: {
+        summary: 'Compare two document versions',
+        description:
+          'The editor JSON of a document at two versions, the current one when `to` is left ' +
+          'out, and the people who saved the versions between them.',
+      },
+    },
+  )
+  .post(
+    '/documents/:documentId/visit',
+    async ({ docs, params, user }) => {
+      const visit = await visitDocument(docs.space, params.documentId, requireUser(user).id);
+      if (!visit) throw new HttpError(404, 'Document not found');
+      return visit;
+    },
+    {
+      document: 'read',
+      params: documentParams,
+      response: { 200: DocumentVisitResponse, ...accessErrors },
+      detail: {
+        summary: 'Record a document visit',
+        description:
+          'Records that you have the document open at its current version, and answers what ' +
+          'others saved since your last visit.',
       },
     },
   )

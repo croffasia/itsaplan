@@ -45,6 +45,12 @@
     "progress": "Kemajuan",
     "issues": "Issue"
   },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Pemantau"
+  },
   "issuesEmpty": {
     "title": "Belum ada issue",
     "description": "Tambahkan issue yang memajukan inisiatif ini.",

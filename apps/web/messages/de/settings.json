@@ -107,6 +107,9 @@
       "comment": {
         "created": "Ein Kommentar wird hinzugefügt"
       },
+      "document_comment": {
+        "created": "Ein Kommentar wird zu einer Seite hinzugefügt"
+      },
       "request": {
         "received": "Eine Anfrage geht ein",
         "accepted": "Eine Anfrage wird angenommen",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "Vorgang",
+      "document": "Dokumente",
       "request": "Anfrage"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "Vorgänge",
       "comment": "Kommentare",
+      "document_comment": "Seitenkommentare",
       "agent_run": "Agentenläufe"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "Gelöscht",
           "hint": "Ein Kommentar wird gelöscht."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "Erstellt",
+          "hint": "Ein Kommentar wird auf einer Seite veröffentlicht. Private Seiten senden keine."
+        },
+        "updated": {
+          "label": "Aktualisiert",
+          "hint": "Ein Seitenkommentar wird bearbeitet, oder sein Thread wird gelöst oder wieder geöffnet."
+        },
+        "deleted": {
+          "label": "Gelöscht",
+          "hint": "Ein Seitenkommentar wird mit seinen Antworten gelöscht."
         }
       },
       "agent_run": {

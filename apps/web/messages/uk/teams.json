@@ -734,6 +734,7 @@
     "apiTask": "Задача через API",
     "scheduledTask": "Задача за розкладом",
     "documentTask": "Коментар у документі",
+    "initiativeTask": "Коментар до ініціативи",
     "failed": "Збій",
     "task": "Задача",
     "error": "Помилка",

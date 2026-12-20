@@ -45,6 +45,12 @@
     "progress": "Avancement",
     "issues": "Tickets"
   },
+  "side": {
+    "info": "Infos"
+  },
+  "watchers": {
+    "title": "Abonnés"
+  },
   "issuesEmpty": {
     "title": "Aucun ticket pour l'instant",
     "description": "Ajoutez les tickets qui font avancer cette initiative.",

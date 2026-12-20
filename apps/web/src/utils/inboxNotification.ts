@@ -9,16 +9,18 @@ import {
   commentPath,
   documentPath,
   homeTeamDocumentPath,
+  homeInitiativePath,
   homeWorkspaceDocumentPath,
   issuePath,
 } from '@/utils/paths';
 
 type EventMessages = ReturnType<typeof useTranslations<'inbox.event'>>;
 
-// What a notification is about: the person asking to join, the document, or the issue by its
-// identifier and title.
+// What a notification is about: the person asking to join, the initiative, the document, or the
+// issue by its identifier and title.
 export function notificationSubject(n: Notification, untitled: string): string {
   if (n.joinRequestId != null) return n.actorName ?? '';
+  if (n.initiativeId != null) return n.initiativeTitle ?? '';
   return n.documentId != null
     ? [n.documentIcon, n.documentTitle?.trim() || untitled].filter(Boolean).join(' ')
     : `${n.projectKey}-${n.issueSeq} ${n.issueTitle}`;
@@ -50,16 +52,17 @@ export interface NotificationRefs {
 
 type NotificationTarget = Pick<
   Notification,
-  'projectId' | 'documentTeamId' | 'documentId' | 'issueSeq' | 'issueCommentId'
+  'projectId' | 'documentTeamId' | 'documentId' | 'issueSeq' | 'issueCommentId' | 'initiativeId'
 >;
 
-// Where a notification leads in workspace `ws`: its page, its comment, or its issue. Null while a
-// ref it needs is not known.
+// Where a notification leads in workspace `ws`: its initiative, its page, its comment, or its
+// issue. Null while a ref it needs is not known.
 export function notificationPath(
   n: NotificationTarget,
   ws: string,
   refs: NotificationRefs,
 ): string | null {
+  if (n.initiativeId != null) return homeInitiativePath(ws, n.initiativeId);
   if (n.projectId === null) {
     if (n.documentId == null) return null;
     if (n.documentTeamId === null) return homeWorkspaceDocumentPath(ws, n.documentId);

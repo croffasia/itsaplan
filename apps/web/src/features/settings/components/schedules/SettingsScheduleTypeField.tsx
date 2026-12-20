@@ -3,6 +3,7 @@ import {
   CirclePlus,
   ClipboardList,
   Clock,
+  FileText,
   Lock,
   Merge,
   MessageSquare,
@@ -32,13 +33,14 @@ import { useTranslations } from 'next-intl';
 // the page about them: items rather than links, so the keyboard reaches them too.
 const MORE = 'more:';
 
-const LOCKED: Record<'issue' | 'request', { key: string; icon: LucideIcon }[]> = {
+const LOCKED: Record<'issue' | 'document' | 'request', { key: string; icon: LucideIcon }[]> = {
   issue: [
     { key: 'issue.created', icon: CirclePlus },
     { key: 'issue.assigned', icon: UserRound },
     { key: 'issue.label_added', icon: Tag },
     { key: 'comment.created', icon: MessageSquare },
   ],
+  document: [{ key: 'document_comment.created', icon: FileText }],
   request: [
     { key: 'request.received', icon: ClipboardList },
     { key: 'request.accepted', icon: Check },
@@ -86,7 +88,7 @@ export function SettingsScheduleTypeField({
               <UpgradeToProButton feature="schedules" className="h-7 px-2.5 text-xs" />
             </SelectLabel>
           </SelectGroup>
-          {(['issue', 'request'] as const).map((group) => (
+          {(['issue', 'document', 'request'] as const).map((group) => (
             <SelectGroup key={group}>
               <SelectLabel>{t(`groups.${group}`)}</SelectLabel>
               {LOCKED[group].map(({ key, icon: Icon }) => (

@@ -175,6 +175,10 @@ export const homeSectionPath = (ws: string, section: string) =>
 export const apiDocsPath = (ws: string) => homeSectionPath(ws, 'api');
 // The inbox of the workspace's projects.
 export const homeInboxPath = (ws: string) => homeSectionPath(ws, 'inbox');
+export const homeDiscussionsPath = (ws: string) => homeSectionPath(ws, 'discussions');
+// One discussion open in Discussions, named as its `open` search parameter reads it.
+export const homeDiscussionPath = (ws: string, ref: { kind: string; id: number }) =>
+  `${homeDiscussionsPath(ws)}?open=${ref.kind}-${ref.id}`;
 
 // Where the app root sends the user who picked a section as their start page. The section
 // opens in the project they were last in (see app/page.tsx).

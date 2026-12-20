@@ -56,6 +56,9 @@ export const RunnerQueueResponse = t.Object({
       document: t.Nullable(t.Object({ id: t.Number(), title: t.String() }), {
         description: 'The document whose comment started the run.',
       }),
+      initiative: t.Nullable(t.Object({ id: t.Number(), title: t.String() }), {
+        description: 'The initiative whose comment started the run.',
+      }),
       initiator: t.Nullable(t.Object({ id: t.String(), ...person }), {
         description: "The person the run works for; null for the project's own work.",
       }),

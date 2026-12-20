@@ -45,6 +45,12 @@
     "progress": "Fortschritt",
     "issues": "Vorgänge"
   },
+  "side": {
+    "info": "Info"
+  },
+  "watchers": {
+    "title": "Beobachter"
+  },
   "issuesEmpty": {
     "title": "Noch keine Vorgänge",
     "description": "Fügen Sie die Vorgänge hinzu, die diese Initiative voranbringen.",

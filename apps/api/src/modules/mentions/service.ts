@@ -2,12 +2,14 @@ import { db, projectDocument, projectDocumentMember, user } from '@repo/db';
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { documentVisibleTo } from '#modules/documents/access';
 import { spaceReaderIds, type DocumentSpace } from '#modules/documents/space';
+import { projectAccesses } from '#shared/access';
 import { HttpError } from '#shared/lib';
 import { hasPermission } from '#shared/permissions';
 import type { MentionedUsers } from '#shared/mentions';
 import { listAssigneeCandidates, listMemberContexts } from '#modules/members/service';
 import { isAgentUser, listMentionTriggerAgents } from '#modules/agents/core/service';
 import { enqueueAgentRun } from '#modules/agents/core/run-queue';
+import { initiativeProjectIds, type InitiativeOwner } from '#modules/initiatives/access';
 
 // Who a mention reaches, for every text that takes one. The fan-out of a comment or a
 // text and the "@" menu both read mentionReach, so the menu offers exactly the people
@@ -94,6 +96,56 @@ export async function mentionReach(
   return { memberIds, agents };
 }
 
+export interface InitiativeMentionReach {
+  memberIds: string[];
+  // Each agent runs in the first of the initiative's projects it reaches it from.
+  agents: { id: number; userId: string; projectId: number }[];
+}
+
+// Who a comment on an initiative reaches: in one of the initiative's projects
+// (initiativeProjectIds), a member whose role reads initiatives, and an agent whose role
+// edits them, which its answer takes. An agent runs only in a project where the actor's own
+// role edits initiatives, as a mention on an issue or a page starts one only where its author
+// may comment, and through MCP only in a project MCP is on for.
+export async function initiativeMentionReach(
+  owner: InitiativeOwner,
+  actorUserId: string | null,
+  users: MentionedUsers,
+  mcpOnly = false,
+): Promise<InitiativeMentionReach> {
+  if (users.memberIds.length === 0 && users.agentUserIds.length === 0)
+    return { memberIds: [], agents: [] };
+  const memberIds = new Set<string>();
+  const agents = new Map<string, InitiativeMentionReach['agents'][number]>();
+  const projectIds = await initiativeProjectIds(owner);
+  const [contextsOf, reached] = await Promise.all([
+    Promise.all(projectIds.map(listMemberContexts)),
+    actorUserId ? projectAccesses(actorUserId, { projectIds, mcpOnly }) : null,
+  ]);
+  const actorEdits = (projectId: number) => {
+    if (!reached) return true;
+    const access = reached.get(projectId);
+    return (
+      !!access &&
+      (access.role === 'owner' || hasPermission(access.permissions, 'initiatives', 'edit'))
+    );
+  };
+  for (const [index, projectId] of projectIds.entries()) {
+    const contexts = contextsOf[index];
+    const may = (action: 'read' | 'edit') => (userId: string) => {
+      const context = contexts.get(userId);
+      return !!context && hasPermission(context.permissions, 'initiatives', action);
+    };
+    for (const userId of users.memberIds.filter(may('read'))) memberIds.add(userId);
+    const pending = actorEdits(projectId)
+      ? users.agentUserIds.filter((id) => !agents.has(id) && may('edit')(id))
+      : [];
+    for (const agent of await listMentionTriggerAgents(projectId, pending, actorUserId))
+      agents.set(agent.userId, { ...agent, projectId });
+  }
+  return { memberIds: [...memberIds], agents: [...agents.values()] };
+}
+
 export interface MentionCandidate {
   userId: string;
   name: string;
@@ -157,6 +209,38 @@ export async function listMentionCandidates(
     }));
 }
 
+// What the "@" menu offers the viewer in an initiative's comments: everyone a mention written
+// there would reach, the viewer left out.
+export async function listInitiativeMentionCandidates(
+  owner: InitiativeOwner,
+  viewerId: string,
+): Promise<MentionCandidate[]> {
+  const named = new Map<string, Awaited<ReturnType<typeof listAssigneeCandidates>>[number]>();
+  const projectIds = await initiativeProjectIds(owner);
+  for (const candidates of await Promise.all(projectIds.map(listAssigneeCandidates))) {
+    for (const candidate of candidates) {
+      if (candidate.username && candidate.userId !== viewerId && !named.has(candidate.userId))
+        named.set(candidate.userId, candidate);
+    }
+  }
+  const all = [...named.values()];
+  const reach = await initiativeMentionReach(owner, viewerId, {
+    memberIds: all.filter((c) => c.kind === 'member').map((c) => c.userId),
+    agentUserIds: all.filter((c) => c.kind === 'agent').map((c) => c.userId),
+  });
+  const reached = new Set([...reach.memberIds, ...reach.agents.map((agent) => agent.userId)]);
+  return all
+    .filter((candidate) => reached.has(candidate.userId))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ userId, name, username, image, kind }) => ({
+      userId,
+      name,
+      username: username!,
+      image,
+      kind,
+    }));
+}
+
 // Queues a run for each agent a comment reached. A comment an agent wrote starts no
 // run, which stops agents from setting each other, or themselves, off.
 export async function queueMentionRuns(input: {
@@ -166,6 +250,7 @@ export async function queueMentionRuns(input: {
   prompt: string;
   source:
     | { issueId: number; sourceActivityId: number }
+    | { initiativeId: number; sourceActivityId: number }
     | { documentId: number; sourceDocumentCommentId: string };
 }): Promise<void> {
   if (input.agents.length === 0) return;

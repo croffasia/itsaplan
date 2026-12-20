@@ -734,6 +734,7 @@
     "apiTask": "Tarefa via API",
     "scheduledTask": "Tarefa agendada",
     "documentTask": "Comentário em um documento",
+    "initiativeTask": "Comentário na iniciativa",
     "failed": "Com falha",
     "task": "Tarefa",
     "error": "Erro",

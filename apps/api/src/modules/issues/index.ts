@@ -1893,7 +1893,7 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     '/comments/:commentId/reactions',
     async ({ params, body, user, set, projectId }) => {
       set.status = 201;
-      return addReaction(params.commentId, requireUser(user).id, body.emoji, projectId);
+      return addReaction(params.commentId, requireUser(user).id, body.emoji, { projectId });
     },
     {
       body: addReactionBody,

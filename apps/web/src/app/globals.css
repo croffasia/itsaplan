@@ -2199,6 +2199,68 @@ span.issue-ref {
   font-weight: 500;
 }
 
+/* A comparison of two versions of a page (DocumentChangesView). The bar and the tint of a changed
+   block sit in the margin, so its text keeps the line of the text around it. A table is drawn
+   inside a .tableWrapper, which takes the block's place here. */
+.doc-ins {
+  --diff-color: oklch(0.6 0.17 150);
+  background: color-mix(in srgb, var(--diff-color) 20%, transparent);
+  border-radius: 2px;
+  text-decoration: none;
+}
+.doc-del {
+  --diff-color: var(--destructive);
+  background: color-mix(in srgb, var(--diff-color) 16%, transparent);
+  border-radius: 2px;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--diff-color) 70%, transparent);
+}
+.md-content :is([data-diff='added'], .tableWrapper:has(> [data-diff='added'])) {
+  --diff-color: oklch(0.6 0.17 150);
+}
+.md-content :is([data-diff='removed'], .tableWrapper:has(> [data-diff='removed'])) {
+  --diff-color: var(--destructive);
+}
+.md-content [data-diff='removed'] {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.document-prose .md-content > :is([data-diff], .tableWrapper:has(> [data-diff])) {
+  position: relative;
+  margin-inline: -0.875rem;
+  padding-inline: 0.875rem;
+  border-radius: 4px;
+  scroll-margin-block: 6rem 2rem;
+}
+.document-prose .md-content > :is([data-diff], .tableWrapper:has(> [data-diff]))::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--diff-color, color-mix(in srgb, var(--foreground) 30%, transparent));
+}
+.md-content :is(li, tr, td, th)[data-diff='added'],
+.md-content :is(li, tr, td, th)[data-diff='removed'],
+.md-content
+  > :is(
+    [data-diff='added'],
+    [data-diff='removed'],
+    .tableWrapper:has(> :is([data-diff='added'], [data-diff='removed']))
+  ) {
+  background: color-mix(in srgb, var(--diff-color) 8%, transparent);
+}
+.md-content img[data-diff] {
+  outline: 3px solid var(--diff-color);
+  outline-offset: 2px;
+}
+/* The change the arrows of the comparison stopped at. */
+.md-content [data-diff-current] {
+  outline: 2px solid color-mix(in srgb, var(--diff-color, var(--foreground)) 55%, transparent);
+  outline-offset: 3px;
+}
+
 /* The body of a Docs page, in the editor and on the public page: reading type for a
    page rather than the compact one of a description or a comment. Scoped to
    `.document-prose` (DocumentMarkdownEditor), so other editors keep `.md-content` as is. */

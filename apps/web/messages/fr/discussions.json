@@ -1,0 +1,81 @@
+{
+  "title": "Discussions",
+  "search": "Rechercher des discussions",
+  "noResults": "Aucune discussion ne correspond à votre recherche",
+  "groups": {
+    "unread": "Non lus",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
+    "week": "Cette semaine",
+    "earlier": "Plus tôt"
+  },
+  "empty": {
+    "title": "Aucune discussion pour l'instant",
+    "description": "Les commentaires sur les tickets, pages Docs et initiatives que vous suivez apparaissent ici."
+  },
+  "pick": {
+    "title": "Choisissez une discussion",
+    "description": "Ses messages et ses événements s’affichent ici."
+  },
+  "missing": {
+    "title": "Cette discussion n'est pas disponible",
+    "description": "Elle a été supprimée, ou vous n'y avez plus accès."
+  },
+  "section": "Discussion",
+  "messages": "Messages",
+  "unread": "Non lu",
+  "agent": "Agent",
+  "unknown": "Quelqu'un",
+  "edited": "modifié",
+  "earlier": "Afficher les messages précédents",
+  "noMessages": "Aucun message pour l'instant. Écrivez le premier.",
+  "pinned": "Épinglé",
+  "hidePreview": "Masquer l'aperçu",
+  "showPreview": "Afficher l'aperçu",
+  "archived": "Archivé",
+  "editedAt": "Modifié {time}",
+  "openThreads": "{count, plural, one {# commentaire non résolu} other {# commentaires non résolus}}",
+  "quote": "Commentaire sur le texte",
+  "back": "Retour à la liste",
+  "participants": "{count, plural, one {# personne suit} other {# personnes suivent}} cette discussion",
+  "follow": "Suivre",
+  "leave": "Ne plus suivre",
+  "followed": "Vous suivez cette discussion",
+  "left": "Vous ne suivez plus cette discussion",
+  "open": {
+    "issue": "Ouvrir le ticket",
+    "document": "Ouvrir la page",
+    "initiative": "Ouvrir l'initiative"
+  },
+  "actions": {
+    "reply": "Répondre",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer ce message ?",
+    "deleteText": "Le commentaire et ses réponses sont supprimés pour tout le monde."
+  },
+  "composer": {
+    "placeholder": "Commenter {name}. Tapez @ pour appeler une personne ou un agent",
+    "editPlaceholder": "Modifier le message",
+    "send": "Envoyer",
+    "attach": "Joindre des fichiers",
+    "uploading": "Envoi…",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "replyTo": "Réponse à {name}",
+    "cancelReply": "Annuler la réponse",
+    "readOnly": "Vous pouvez lire cette discussion, mais pas y écrire."
+  },
+  "events": {
+    "edited": "a modifié la page",
+    "locked": "a verrouillé la page",
+    "unlocked": "a déverrouillé la page",
+    "archived": "a archivé la page",
+    "restored": "a restauré la page",
+    "private": "a rendu la page privée",
+    "shared": "a rendu la page publique",
+    "owner": "a confié la page à {name}",
+    "editedBlocks": "a modifié {count, plural, one {# bloc} other {# blocs}} de la page",
+    "showChanges": "Voir les modifications"
+  }
+}

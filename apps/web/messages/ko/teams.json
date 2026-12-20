@@ -734,6 +734,7 @@
     "apiTask": "API 작업",
     "scheduledTask": "예약 작업",
     "documentTask": "문서 댓글",
+    "initiativeTask": "이니셔티브 댓글",
     "failed": "실패",
     "task": "작업",
     "error": "오류",

@@ -8,6 +8,7 @@ export type RunFactKey =
   | 'trigger'
   | 'workItem'
   | 'document'
+  | 'initiative'
   | 'schedule'
   | 'project'
   | 'runner'

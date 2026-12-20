@@ -37,6 +37,9 @@ export interface Notification {
   // The team of a page of a team's own Docs; null otherwise.
   documentTeamId: number | null;
   documentTeamName: string | null;
+  // The initiative a comment notification is about; null otherwise.
+  initiativeId: number | null;
+  initiativeTitle: string | null;
   // Only a 'state_changed' notification has them.
   fromState: string | null;
   toState: string | null;

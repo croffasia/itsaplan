@@ -19,6 +19,7 @@ export interface RunnerQueueRun extends IssueAgentRun {
   scheduleName: string | null;
   projectRef: string;
   document: { id: number; title: string } | null;
+  initiative: { id: number; title: string } | null;
   // Where the run comes from: the person it works for, null for the project's own work; who
   // queued it or made the change that started it, null for a timed schedule; the run an agent
   // did that in, and the first run of that chain.

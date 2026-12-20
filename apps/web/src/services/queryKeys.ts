@@ -182,17 +182,20 @@ export const qk = {
     ['documents', spaceKey, 'document', documentId, 'issues'] as const,
   // Who the "@" menu offers where a mention is written. A document's sits under the
   // document, so what refreshes the document refreshes it too.
-  mentionCandidates: (source: MentionSource) =>
-    source.on === 'document'
-      ? ([
-          'documents',
-          source.spaceKey,
-          'document',
-          source.documentId,
-          'mentions',
-          source.place,
-        ] as const)
-      : (['mentionCandidates', source.projectKey, source.place] as const),
+  mentionCandidates: (source: MentionSource) => {
+    if (source.on === 'document')
+      return [
+        'documents',
+        source.spaceKey,
+        'document',
+        source.documentId,
+        'mentions',
+        source.place,
+      ] as const;
+    if (source.on === 'initiative')
+      return ['mentionCandidates', 'initiative', source.initiativeId] as const;
+    return ['mentionCandidates', source.projectKey, source.place] as const;
+  },
   issueDocumentLinks: (projectKey: string, issueId: number) =>
     ['documents', projectKey, 'issue', issueId] as const,
   initiativeDocumentLinks: (projectKey: string, initiativeId: number) =>
@@ -459,6 +462,13 @@ export const qk = {
   notifications: (scope: InboxScope | null, filters?: unknown) =>
     ['notifications', scope, filters ?? {}] as const,
   notificationsUnread: (scope: InboxScope | null) => ['notificationsUnread', scope] as const,
+  // A workspace's list and its unread count share the 'discussions' prefix, so one
+  // invalidation covers both; a discussion's messages sit under its header.
+  discussions: (workspaceId: number, search: string) =>
+    ['discussions', workspaceId, 'list', search] as const,
+  discussionsUnread: (workspaceId: number) => ['discussions', workspaceId, 'unread'] as const,
+  discussion: (kind: string, id: number) => ['discussion', kind, id] as const,
+  discussionMessages: (kind: string, id: number) => ['discussion', kind, id, 'messages'] as const,
   // The unread count across every workspace (the app icon badge).
   notificationsUnreadTotal: ['notificationsUnreadTotal'] as const,
   // The home page's lists over the projects of its scope: null stands for every project.

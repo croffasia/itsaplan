@@ -60,6 +60,9 @@
     "open": "Open inbox",
     "empty": "No unread notifications."
   },
+  "discussions": {
+    "open": "Open discussions"
+  },
   "ask": {
     "agent": "Agent",
     "placeholder": "Ask an agent about any project or team…",

@@ -107,6 +107,9 @@
       "comment": {
         "created": "Se añade un comentario"
       },
+      "document_comment": {
+        "created": "Se añade un comentario a una página"
+      },
       "request": {
         "received": "Llega una solicitud",
         "accepted": "Se acepta una solicitud",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "Ticket",
+      "document": "Documentos",
       "request": "Solicitud"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "Elementos de trabajo",
       "comment": "Comentarios",
+      "document_comment": "Comentarios de páginas",
       "agent_run": "Ejecuciones de agentes"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "Eliminado",
           "hint": "Se elimina un comentario."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "Creado",
+          "hint": "Se publica un comentario en una página. Las páginas privadas no envían ninguno."
+        },
+        "updated": {
+          "label": "Actualizado",
+          "hint": "Se edita un comentario de una página, o su hilo se resuelve o se reabre."
+        },
+        "deleted": {
+          "label": "Eliminado",
+          "hint": "Se elimina un comentario de una página, con sus respuestas."
         }
       },
       "agent_run": {

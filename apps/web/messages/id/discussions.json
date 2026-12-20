@@ -1,0 +1,81 @@
+{
+  "title": "Diskusi",
+  "search": "Cari diskusi",
+  "noResults": "Tidak ada diskusi yang cocok dengan pencarian Anda",
+  "groups": {
+    "unread": "Belum dibaca",
+    "today": "Hari ini",
+    "yesterday": "Kemarin",
+    "week": "Minggu ini",
+    "earlier": "Sebelumnya"
+  },
+  "empty": {
+    "title": "Belum ada diskusi",
+    "description": "Komentar pada issue, halaman Docs, dan inisiatif yang Anda ikuti muncul di sini."
+  },
+  "pick": {
+    "title": "Pilih diskusi",
+    "description": "Pesan dan peristiwanya muncul di sini."
+  },
+  "missing": {
+    "title": "Diskusi ini tidak tersedia",
+    "description": "Diskusi ini dihapus, atau Anda tidak lagi punya akses."
+  },
+  "section": "Diskusi",
+  "messages": "Pesan",
+  "unread": "Belum dibaca",
+  "agent": "Agen",
+  "unknown": "Seseorang",
+  "edited": "diedit",
+  "earlier": "Tampilkan pesan sebelumnya",
+  "noMessages": "Belum ada pesan. Tulis yang pertama.",
+  "pinned": "Disematkan",
+  "hidePreview": "Sembunyikan pratinjau",
+  "showPreview": "Tampilkan pratinjau",
+  "archived": "Diarsipkan",
+  "editedAt": "Diedit {time}",
+  "openThreads": "{count, plural, other {# komentar belum diselesaikan}}",
+  "quote": "Komentar pada teks",
+  "back": "Kembali ke daftar",
+  "participants": "{count, plural, other {# orang mengikuti}} diskusi ini",
+  "follow": "Ikuti",
+  "leave": "Berhenti mengikuti",
+  "followed": "Anda mengikuti diskusi ini",
+  "left": "Anda berhenti mengikuti diskusi ini",
+  "open": {
+    "issue": "Buka issue",
+    "document": "Buka halaman",
+    "initiative": "Buka inisiatif"
+  },
+  "actions": {
+    "reply": "Balas",
+    "edit": "Edit",
+    "delete": "Hapus",
+    "deleteTitle": "Hapus pesan ini?",
+    "deleteText": "Komentar dan balasannya dihapus untuk semua orang."
+  },
+  "composer": {
+    "placeholder": "Komentari {name}. Ketik @ untuk memanggil orang atau agen",
+    "editPlaceholder": "Edit pesan",
+    "send": "Kirim",
+    "attach": "Lampirkan file",
+    "uploading": "Mengunggah…",
+    "save": "Simpan",
+    "cancel": "Batal",
+    "replyTo": "Membalas {name}",
+    "cancelReply": "Batalkan balasan",
+    "readOnly": "Anda bisa membaca diskusi ini, tetapi tidak bisa menulis di sini."
+  },
+  "events": {
+    "edited": "mengedit halaman",
+    "locked": "mengunci halaman",
+    "unlocked": "membuka kunci halaman",
+    "archived": "mengarsipkan halaman",
+    "restored": "memulihkan halaman",
+    "private": "menjadikan halaman privat",
+    "shared": "menjadikan halaman publik",
+    "owner": "memberikan halaman kepada {name}",
+    "editedBlocks": "mengubah {count, plural, other {# blok}} di halaman",
+    "showChanges": "Lihat perubahan"
+  }
+}

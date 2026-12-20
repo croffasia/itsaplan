@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
-import { documentPath, issuePath, splitProjectRef } from '@/utils/paths';
+import { documentPath, homeInitiativePath, issuePath, splitProjectRef } from '@/utils/paths';
 import { runIssueKey } from '../utils/runIssueKey';
 import { waitsForRunner } from '../utils/waitsForRunner';
 import RunnerQueueKindBadge from '../components/RunnerQueueKindBadge';
@@ -67,6 +67,19 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
         className="underline-offset-2 hover:underline"
       >
         {run.document.title.trim() || tDocuments('untitled')}
+      </Link>,
+    ]);
+  } else if (run.initiative) {
+    facts.push([
+      'initiative',
+      <Link
+        key="initiative"
+        href={homeInitiativePath(ws, run.initiative.id)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline-offset-2 hover:underline"
+      >
+        {run.initiative.title}
       </Link>,
     ]);
   } else {

@@ -31,7 +31,7 @@ import { useSelection } from '../../context/useSelection';
 import { useBulkActions } from '../../hooks/useBulkActions';
 import { BarMenu } from './BarMenu';
 import { BulkRemovalDialog } from './BulkRemovalDialog';
-import IssueInitiativePicker from '@/features/issue/components/fields/IssueInitiativePicker';
+import IssueInitiativePicker from '@/components/common/fields/IssueInitiativePicker';
 
 // Floating bar shown while a board layout has a selection. Each control
 // applies one field to every selected issue at once; archive and delete run their

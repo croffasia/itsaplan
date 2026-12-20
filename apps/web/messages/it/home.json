@@ -60,6 +60,9 @@
     "open": "Apri inbox",
     "empty": "Nessuna notifica non letta."
   },
+  "discussions": {
+    "open": "Apri discussioni"
+  },
   "ask": {
     "agent": "Agente",
     "placeholder": "Chiedi a un agente di qualsiasi progetto o team…",

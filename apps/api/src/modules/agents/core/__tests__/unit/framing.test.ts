@@ -60,6 +60,8 @@ const run: RunForPrompt = {
   documentTitle: null,
   documentQuote: null,
   threadRootId: null,
+  initiativeId: null,
+  initiativeTitle: null,
 };
 
 describe('framePrompt', () => {

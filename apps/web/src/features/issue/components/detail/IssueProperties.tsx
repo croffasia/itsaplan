@@ -1,8 +1,8 @@
 import { Fragment } from 'react';
 import { BARE_PILLS } from '@/utils/barePills';
-import type { IssuePropertyRowsInput } from '../../hooks/useIssuePropertyRows';
+import type { IssuePropertyRowsInput } from '@/hooks/useIssuePropertyRows';
 import { useIssueVisibleProperties } from '../../hooks/useIssueVisibleProperties';
-import { isSummaryRow, summaryRows } from '../../utils/propertySummary';
+import { isSummaryRow, summaryRows } from '@/utils/propertySummary';
 import IssueAddFieldMenu from './IssueAddFieldMenu';
 import IssueSectionAddButton from './IssueSectionAddButton';
 import IssueSection from './IssueSection';

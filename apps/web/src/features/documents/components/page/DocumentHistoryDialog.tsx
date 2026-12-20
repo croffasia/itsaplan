@@ -47,6 +47,7 @@ export default function DocumentHistoryDialog({
   const [selectedRevisionId, setSelectedRevisionId] = useState<number | null>(null);
   const [restoringRevisionId, setRestoringRevisionId] = useState<number | null>(null);
   const [restoreFailed, setRestoreFailed] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const mountedRef = useRef(false);
   const openRef = useRef(open);
   const restoreLockRef = useRef(false);
@@ -54,6 +55,9 @@ export default function DocumentHistoryDialog({
   openRef.current = open;
 
   const canInteract = canInteractWithDocumentHistory(restoringRevisionId);
+  const selectedAt = revisions.data?.findIndex((item) => item.id === selectedRevisionId) ?? -1;
+  const previousVersion =
+    selectedAt < 0 ? null : (revisions.data?.[selectedAt + 1]?.version ?? null);
   const selectedRevision = useQuery({
     queryKey: ['documents', spaceKey, 'document', documentId, 'revision', selectedRevisionId],
     queryFn: () => getDocumentRevision(documentId, selectedRevisionId!),
@@ -79,6 +83,7 @@ export default function DocumentHistoryDialog({
       restoreAttemptRef.current += 1;
       setSelectedRevisionId(null);
       setRestoreFailed(false);
+      setComparing(false);
       return;
     }
 
@@ -161,6 +166,9 @@ export default function DocumentHistoryDialog({
             <DocumentHistoryPreview
               revision={selectedRevision}
               version={version}
+              previousVersion={previousVersion}
+              comparing={comparing}
+              onCompare={setComparing}
               authorNames={authorNames}
               canRestore={canRestore}
               restoringRevisionId={restoringRevisionId}

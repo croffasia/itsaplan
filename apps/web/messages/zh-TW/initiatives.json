@@ -45,6 +45,12 @@
     "progress": "進度",
     "issues": "工作項目"
   },
+  "side": {
+    "info": "資訊"
+  },
+  "watchers": {
+    "title": "關注者"
+  },
   "issuesEmpty": {
     "title": "暫無工作項目",
     "description": "新增推動此計畫的工作項目。",

@@ -602,7 +602,7 @@ export async function spacesWithPages(
     .where(and(inSpaces(spaces), documentVisibleTo(userId), isNull(projectDocument.archivedAt)));
 }
 
-async function selectDocument(
+export async function selectDocument(
   executor: Executor,
   space: DocumentSpace,
   documentId: number,

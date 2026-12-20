@@ -734,6 +734,7 @@
     "apiTask": "API task",
     "scheduledTask": "Scheduled task",
     "documentTask": "Document comment",
+    "initiativeTask": "Initiative comment",
     "failed": "Failed",
     "task": "Task",
     "error": "Error",

@@ -370,9 +370,11 @@ export async function enqueueOutbound(
 ): Promise<void> {
   if (notifications.length === 0) return;
   const projectId = notifications[0].projectId;
-  // A page of a team or of the workspace is told in the inbox alone: delivery reads its channels
-  // and preferences through a project.
+  // A page of a team or of the workspace and an initiative are told in the app alone: delivery
+  // reads its channels and preferences through a project.
   if (projectId === null) return;
+  // The channels carry a page's mentions only: its new comments and reactions are read in the app.
+  if (notifications[0].documentId != null && notifications[0].type !== 'mentioned') return;
 
   const [projectRow] = await db
     .select({

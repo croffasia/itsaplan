@@ -284,7 +284,9 @@ export function useDeleteInitiative() {
 export function useInitiativeFeedQuery(id: number | null) {
   return useInfiniteQuery({
     queryKey: qk.initiativeFeed(id ?? 0),
-    queryFn: ({ pageParam }) => listInitiativeFeed(id!, { cursor: pageParam, limit: 25 }),
+    // Comments are read in the Discussion tab.
+    queryFn: ({ pageParam }) =>
+      listInitiativeFeed(id!, { cursor: pageParam, limit: 25, changes: true }),
     initialPageParam: null as FeedCursor | null,
     getNextPageParam: (last) => last.nextCursor,
     enabled: id != null,

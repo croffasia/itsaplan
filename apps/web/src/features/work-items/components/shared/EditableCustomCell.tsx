@@ -10,7 +10,7 @@ import { colorDot } from '@/components/common/fields/colorDot';
 import DatePill from '@/components/common/fields/DatePill';
 import DateTimePill from '@/components/common/fields/DateTimePill';
 import PopoverPick from '@/components/common/fields/PopoverPick';
-import MemberSelect from '@/features/issue/components/fields/MemberSelect';
+import MemberSelect from '@/components/common/fields/MemberSelect';
 import { TableCustomCell } from '../table/TableCustomCell';
 import { CellButton } from './CellButton';
 import { CellEditor } from './CellEditor';

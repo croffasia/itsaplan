@@ -1,6 +1,6 @@
 import { t } from 'elysia';
 import { AttachmentContent, ViewAttachmentsResponse } from '#modules/attachments/model';
-import { IssueSource } from '#modules/issues/model';
+import { CommentReactionResponse, IssueSource, reactionEmoji } from '#modules/issues/model';
 import { ViewerResponse } from '#modules/projects/model';
 import { PermissionMatrixSchema } from '#shared/permissions';
 
@@ -367,6 +367,37 @@ export const DocumentRevisionResponse = t.Composite([
 
 export const DocumentRevisionListResponse = t.Array(DocumentRevisionSummaryResponse);
 
+export const documentChangesQuery = t.Object({
+  from: t.Numeric({ minimum: 1 }),
+  // The current version when left out.
+  to: t.Optional(t.Numeric({ minimum: 1 })),
+});
+
+const DocumentVersionResponse = t.Object({
+  version: t.Number(),
+  title: t.String(),
+  contentJson: t.Record(t.String(), t.Any()),
+  createdAt: t.String(),
+});
+
+const DocumentEditorResponse = t.Object({
+  id: t.String(),
+  name: t.String(),
+  image: t.Nullable(t.String()),
+});
+
+export const DocumentChangesResponse = t.Object({
+  from: DocumentVersionResponse,
+  to: DocumentVersionResponse,
+  editors: t.Array(DocumentEditorResponse),
+});
+
+export const DocumentVisitResponse = t.Object({
+  // What others saved since the viewer last had the page open. Null on a first visit and when
+  // nobody else saved a version since.
+  unseen: t.Nullable(t.Object({ from: t.Number(), editors: t.Array(DocumentEditorResponse) })),
+});
+
 export const DocumentExportResponse = t.Object({
   filename: t.String(),
   mimeType: t.Literal('text/markdown'),
@@ -441,6 +472,11 @@ export const documentCommentParams = t.Object({
   documentId: t.Numeric(),
   commentId: t.String({ format: 'uuid' }),
 });
+export const documentCommentReactionParams = t.Object({
+  documentId: t.Numeric(),
+  commentId: t.String({ format: 'uuid' }),
+  emoji: reactionEmoji,
+});
 export const documentCommentBody = t.Object({
   body: t.String({
     minLength: 1,
@@ -483,6 +519,7 @@ export const documentCommentResponse = t.Object({
   resolvedByName: t.Nullable(t.String({ description: 'Who resolved the thread.' })),
   createdAt: t.String(),
   updatedAt: t.String(),
+  reactions: t.Array(CommentReactionResponse),
 });
 export const documentThreadForYouResponse = t.Object({
   threadId: t.String({ description: "The thread's first comment." }),

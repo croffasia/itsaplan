@@ -258,6 +258,10 @@
     "title": "Komentar",
     "add": "Komentari",
     "edit": "Edit komentar",
+    "delete": "Hapus komentar",
+    "deleteTitle": "Hapus komentar ini?",
+    "deleteText": "Komentar dihapus untuk semua orang.",
+    "deleteThreadText": "Komentar dan balasannya dihapus untuk semua orang.",
     "save": "Simpan",
     "cancel": "Batal",
     "reply": "Balas",
@@ -502,5 +506,22 @@
     "selected": "Orang terpilih",
     "teamAdmins": "Pemilik dan manajer selalu dapat mengedit.",
     "workspaceAdmins": "Pemilik dan pengelola selalu dapat mengedit."
+  },
+  "changes": {
+    "title": "Perubahan",
+    "range": "Versi {from} ke {to}",
+    "editedBy": "diedit oleh {names}",
+    "count": "{count, plural, other {# perubahan}}",
+    "position": "{index} dari {count}",
+    "previous": "Perubahan sebelumnya",
+    "next": "Perubahan berikutnya",
+    "unchanged": "{count, plural, other {# blok tidak berubah}}",
+    "none": "Teks tidak berubah.",
+    "loadFailed": "Tidak dapat memuat perubahan.",
+    "show": "Lihat perubahan",
+    "hide": "Lihat versi",
+    "dismiss": "Tutup",
+    "unseen": "{names} mengubah halaman ini sejak kunjungan terakhir Anda.",
+    "unseenAnyone": "Halaman ini berubah sejak kunjungan terakhir Anda."
   }
 }

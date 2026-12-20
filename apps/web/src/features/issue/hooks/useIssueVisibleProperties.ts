@@ -5,7 +5,7 @@ import {
   useIssuePropertyRows,
   type IssuePropertyRowSpec,
   type IssuePropertyRowsInput,
-} from './useIssuePropertyRows';
+} from '@/hooks/useIssuePropertyRows';
 
 // The row each optional built-in field of a patch belongs to.
 const PATCH_ROWS: Partial<Record<keyof IssuePatch, string>> = {

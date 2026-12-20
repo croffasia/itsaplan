@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { db, notificationDelivery } from '@repo/db';
 import { asc, eq } from 'drizzle-orm';
-import { authedApi, type Api, createProject } from '#tests/helpers/app';
+import { authedApi, type Api, createProject, ownWorkspaceId } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
 
@@ -60,7 +60,6 @@ describe('notifications', () => {
     const before = (await member.api.notifications.get({ query: {} })).data!.items;
     expect(before.map((item) => item.type).sort()).toEqual([
       'assigned',
-      'commented',
       'mentioned',
       'state_changed',
     ]);
@@ -74,17 +73,13 @@ describe('notifications', () => {
     expect(afterRead.filter((item) => item.readAt != null).map((item) => item.type)).toEqual([
       'state_changed',
     ]);
-    expect((await member.api.notifications['read-all'].post()).data!.count).toBe(3);
+    expect((await member.api.notifications['read-all'].post()).data!.count).toBe(2);
     const deleted = await member.api.notifications.delete(undefined, {
       query: { scope: 'read-completed', types: 'state_changed', includeSnoozed: 'false' },
     });
     expect(deleted.data!.count).toBe(1);
     const remaining = (await member.api.notifications.get({ query: {} })).data!.items;
-    expect(remaining.map((item) => item.type).sort()).toEqual([
-      'assigned',
-      'commented',
-      'mentioned',
-    ]);
+    expect(remaining.map((item) => item.type).sort()).toEqual(['assigned', 'mentioned']);
     expect(remaining.every((item) => item.readAt != null)).toBe(true);
   });
 
@@ -96,7 +91,9 @@ describe('notifications', () => {
     const completed = (
       await createIssue(owner.api, doneColumnId, { assigneeUserId: member.userId })
     ).data!;
-    await owner.api.issues({ issueId: completed.id }).comments.post({ body: 'Done' } as never);
+    await owner.api
+      .issues({ issueId: completed.id })
+      .comments.post({ body: `@${member.username} Done` } as never);
 
     const before = (await member.api.notifications.get({ query: {} })).data!.items;
     expect(before).toHaveLength(3);
@@ -105,10 +102,10 @@ describe('notifications', () => {
         .filter((item) => item.issueId === completed.id)
         .map((item) => item.type)
         .sort(),
-    ).toEqual(['assigned', 'commented']);
+    ).toEqual(['assigned', 'mentioned']);
     expect(before.find((item) => item.issueId === active.id)!.type).toBe('assigned');
     expect(before.every((item) => item.readAt == null)).toBe(true);
-    await member.api.notifications['read-all'].post({ types: ['commented'] });
+    await member.api.notifications['read-all'].post({ types: ['mentioned'] });
 
     const assigned = await member.api.notifications.delete(undefined, {
       query: {
@@ -141,8 +138,12 @@ describe('notifications', () => {
     const member = await addMember(owner);
     const other = await addMember(owner);
     const issue = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId })).data!;
-    await other.api.issues({ issueId: issue.id }).comments.post({ body: 'Other actor' } as never);
-    await owner.api.issues({ issueId: issue.id }).comments.post({ body: 'Owner actor' } as never);
+    await other.api
+      .issues({ issueId: issue.id })
+      .comments.post({ body: `@${member.username} Other actor` } as never);
+    await owner.api
+      .issues({ issueId: issue.id })
+      .comments.post({ body: `@${member.username} Owner actor` } as never);
     const items = (await member.api.notifications.get({ query: {} })).data!.items;
     const snoozed = items.find((item) => item.type === 'assigned')!;
     await member.api.notifications({ id: snoozed.id }).snooze.post({
@@ -278,7 +279,7 @@ describe('notifications', () => {
     });
   });
 
-  it('notifies watchers on a comment', async () => {
+  it('tells watchers about a comment in Discussions, not in the Inbox', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);
 
@@ -289,15 +290,15 @@ describe('notifications', () => {
 
     // Member comments -> owner (a watcher) gets a 'commented' notification.
     await owner.api.issues({ issueId }).comments.post({ body: 'looking into it' } as never);
-    const comment = (await member.api.issues({ issueId }).comments.post({ body: 'done' })).data!;
+    await member.api.issues({ issueId }).comments.post({ body: 'done' });
 
-    const ownerInbox = await owner.api.notifications.get({ query: { types: 'commented' } });
-    expect(ownerInbox.data!.items).toHaveLength(1);
-    expect(ownerInbox.data!.items[0]).toMatchObject({
-      type: 'commented',
-      actorUserId: member.userId,
-      issueCommentId: comment.id,
-    });
+    const ownerInbox = await owner.api.notifications.get({ query: {} });
+    expect(ownerInbox.data!.items).toHaveLength(0);
+    expect((await owner.api.notifications.unread.get({ query: {} })).data!.unread).toBe(0);
+    const workspaceId = await ownWorkspaceId(owner.api);
+    expect(
+      (await owner.api.workspaces({ workspaceId }).discussions.unread.get()).data!.unread,
+    ).toBe(1);
   });
 
   it('keeps the notification of a deleted comment, pointing at the issue only', async () => {
@@ -605,7 +606,7 @@ describe('push notifications', () => {
     await owner.api.issues({ issueId: issue.id }).comments.post({ body: 'Started on it' });
 
     const inbox = (await member.api.notifications.get({ query: {} })).data!.items;
-    expect(inbox.map((n) => n.type).sort()).toEqual(['assigned', 'commented']);
+    expect(inbox.map((n) => n.type)).toEqual(['assigned']);
     const assigned = inbox.find((n) => n.type === 'assigned');
     const queued = await queuedPushes();
     expect(queued.map((row) => Number(row.recipient)).sort()).toEqual(browsers.sort());

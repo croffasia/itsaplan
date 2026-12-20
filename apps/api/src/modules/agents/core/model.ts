@@ -223,6 +223,8 @@ export const AgentRunResponse = t.Object({
   issueTitle: t.Nullable(t.String()),
   documentId: t.Nullable(t.Number()),
   documentTitle: t.Nullable(t.String()),
+  initiativeId: t.Nullable(t.Number()),
+  initiativeTitle: t.Nullable(t.String()),
   prompt: t.String(),
   attempts: t.Number(),
   lastError: t.Nullable(t.String()),

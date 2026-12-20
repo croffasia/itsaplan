@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FeedItem } from '@/lib/api/endpoints/activity';
 import { useSetCommentReaction } from '../services/comments.service';
-import { hasReacted, withReaction, type ReactionViewer } from '../utils/reactions';
+import { hasReacted, withReaction, type ReactionViewer } from '@/utils/reactions';
 
 // A comment's reactions and the switch for the viewer's own. A change shows at once,
 // drawn over the feed until the feed read that follows the write carries it; a failed

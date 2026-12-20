@@ -1,0 +1,81 @@
+{
+  "title": "Conversaciones",
+  "search": "Buscar conversaciones",
+  "noResults": "Ninguna conversación coincide con tu búsqueda",
+  "groups": {
+    "unread": "Sin leer",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "week": "Esta semana",
+    "earlier": "Antes"
+  },
+  "empty": {
+    "title": "Aún no hay conversaciones",
+    "description": "Aquí aparecen los comentarios de las incidencias, páginas de Docs e iniciativas que sigues."
+  },
+  "pick": {
+    "title": "Elige una conversación",
+    "description": "Sus mensajes y eventos aparecen aquí."
+  },
+  "missing": {
+    "title": "Esta conversación no está disponible",
+    "description": "Se eliminó o ya no tienes acceso a ella."
+  },
+  "section": "Conversación",
+  "messages": "Mensajes",
+  "unread": "Sin leer",
+  "agent": "Agente",
+  "unknown": "Alguien",
+  "edited": "editado",
+  "earlier": "Mostrar mensajes anteriores",
+  "noMessages": "Aún no hay mensajes. Escribe el primero.",
+  "pinned": "Fijado",
+  "hidePreview": "Ocultar la vista previa",
+  "showPreview": "Mostrar la vista previa",
+  "archived": "Archivado",
+  "editedAt": "Editado {time}",
+  "openThreads": "{count, plural, one {# comentario sin resolver} other {# comentarios sin resolver}}",
+  "quote": "Comentario sobre el texto",
+  "back": "Volver a la lista",
+  "participants": "{count, plural, one {# persona sigue} other {# personas siguen}} esta conversación",
+  "follow": "Seguir",
+  "leave": "Dejar de seguir",
+  "followed": "Sigues esta conversación",
+  "left": "Ya no sigues esta conversación",
+  "open": {
+    "issue": "Abrir incidencia",
+    "document": "Abrir página",
+    "initiative": "Abrir iniciativa"
+  },
+  "actions": {
+    "reply": "Responder",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar este mensaje?",
+    "deleteText": "El comentario y sus respuestas se eliminan para todos."
+  },
+  "composer": {
+    "placeholder": "Comenta en {name}. Escribe @ para llamar a una persona o a un agente",
+    "editPlaceholder": "Edita el mensaje",
+    "send": "Enviar",
+    "attach": "Adjuntar archivos",
+    "uploading": "Subiendo…",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "replyTo": "Respuesta a {name}",
+    "cancelReply": "Cancelar la respuesta",
+    "readOnly": "Puedes leer esta conversación, pero no escribir en ella."
+  },
+  "events": {
+    "edited": "editó la página",
+    "locked": "bloqueó la página",
+    "unlocked": "desbloqueó la página",
+    "archived": "archivó la página",
+    "restored": "restauró la página",
+    "private": "hizo privada la página",
+    "shared": "hizo pública la página",
+    "owner": "pasó la página a {name}",
+    "editedBlocks": "cambió {count, plural, one {# bloque} other {# bloques}} de la página",
+    "showChanges": "Ver cambios"
+  }
+}

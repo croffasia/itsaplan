@@ -59,7 +59,7 @@ import {
   ContextMenuSubTrigger,
 } from '@/components/ui/context-menu';
 import SelectedCheck from './SelectedCheck';
-import IssueInitiativePicker from '../fields/IssueInitiativePicker';
+import IssueInitiativePicker from '@/components/common/fields/IssueInitiativePicker';
 
 // The right-click menu's content and the dialogs it opens.
 export default function IssueMenu({

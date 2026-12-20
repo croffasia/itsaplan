@@ -1,5 +1,6 @@
 import {
   db,
+  initiative,
   notification,
   projectMember,
   user,
@@ -21,30 +22,47 @@ import {
   inArray,
   isNotNull,
   lt,
+  ne,
   notInArray,
   or,
   sql,
   isNull,
+  type SQL,
 } from 'drizzle-orm';
 import { answersJoinRequestsOf } from '#shared/join-request-responders';
 import { addedMentionHandles, resolveMentionHandles, type MentionedUsers } from '#shared/mentions';
 import { autoWatchIssue, isEligibleIssueWatcher, watcherUserIds } from '#modules/issues/watchers';
+import {
+  autoWatchDocument,
+  documentReaders,
+  documentWatcherIds,
+} from '#modules/documents/watchers';
+import { autoWatchInitiative, initiativeWatcherIds } from '#modules/initiatives/watchers';
+import {
+  initiativeReach,
+  seesInitiativeOf,
+  visibleInitiatives,
+  type InitiativeOwner,
+} from '#modules/initiatives/access';
 import { mentionReach } from '#modules/mentions/service';
+import { isAgentUser } from '#modules/agents/core/service';
 import { iso } from '#shared/lib';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import { enqueueOutbound } from './outbound';
 import { documentVisibleTo } from '#modules/documents/access';
 
 // Inbox notifications. A notification is one (recipient, event) row: a user is told
-// about an issue they are involved in, or that a document mentions them. What happens
-// on the issue ('commented', 'state_changed') goes to its watchers (issue_watcher, see
+// about an issue, a document or an initiative they are involved in. What happens on the
+// issue ('commented', 'state_changed') goes to its watchers (issue_watcher, see
 // modules/issues/watchers.ts); what is addressed to one person ('assigned',
 // 'mentioned') goes to them whether they watch the issue or not, and subscribes them
 // to it. A reaction to a comment ('reacted') goes to the comment's author alone. A
-// document has no watchers, so it only sends 'mentioned'. The actor is never
-// notified about their own action, and only project members receive notifications,
-// so agent bot users (assigned via delegate, not members) are excluded. A page of a team
-// or of the workspace has no project: its notifications go to the readers of its space.
+// document and an initiative send 'mentioned', and 'commented' to the watchers of their
+// comments. The actor is never notified about their own action, and only project members
+// receive notifications, so agent bot users (assigned via delegate, not members) are
+// excluded. A page of a team or of the workspace has no project: its notifications go to the
+// readers of its space. An initiative has no project either: its notifications are read in
+// the app alone. 'commented' rows are read in Discussions; the Inbox leaves them out.
 // A request to join a workspace ('join_request') goes to those who answer the workspace's requests.
 
 export const NOTIFICATION_TYPES = [
@@ -59,9 +77,9 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 // The events about an issue or a page: the ones the delivery channels carry.
 export type EventType = Exclude<NotificationType, 'join_request'>;
 
-// Points at an issue, or at a document: then documentId is set and issueId is null. A page of a
-// team or of the workspace has no project and names its workspace; the rest take the workspace
-// of their project.
+// Points at an issue, a document or an initiative: then documentId or initiativeId is set and
+// issueId is null. A page of a team or of the workspace and an initiative have no project and
+// name their workspace; the rest take the workspace of their project.
 export interface NewNotificationRow {
   userId: string;
   projectId: number | null;
@@ -70,6 +88,7 @@ export interface NewNotificationRow {
   sourceActivityId: number | null;
   documentId?: number;
   documentCommentId?: string | null;
+  initiativeId?: number;
   type: EventType;
   actorUserId: string | null;
   // The emoji of a 'reacted' row.
@@ -195,19 +214,8 @@ export async function notifyReaction(
   const author = comment.actorUserId;
   if (author == null || author === reactorUserId) return;
   if (!(await isEligibleIssueWatcher(projectId, author))) return;
-  const [told] = await db
-    .select({ id: notification.id })
-    .from(notification)
-    .where(
-      and(
-        eq(notification.userId, author),
-        eq(notification.type, 'reacted'),
-        eq(notification.sourceActivityId, comment.id),
-        eq(notification.actorUserId, reactorUserId),
-      ),
-    )
-    .limit(1);
-  if (told) return;
+  if (await toldReaction(author, reactorUserId, eq(notification.sourceActivityId, comment.id)))
+    return;
   await insertNotifications(
     [
       {
@@ -222,6 +230,85 @@ export async function notifyReaction(
     ],
     comment.id,
   );
+}
+
+// Tells the author of an initiative's comment that someone reacted to it, by the rules of
+// notifyReaction: the author is a person who still sees the initiative.
+export async function notifyInitiativeReaction(
+  owner: InitiativeOwner,
+  comment: { id: number; actorUserId: string | null },
+  reactorUserId: string,
+  emoji: string,
+): Promise<void> {
+  const author = comment.actorUserId;
+  if (author == null || author === reactorUserId) return;
+  if ((await isAgentUser(author)) || !(await seesInitiativeOf(owner, author))) return;
+  if (await toldReaction(author, reactorUserId, eq(notification.sourceActivityId, comment.id)))
+    return;
+  await insertNotifications(
+    [
+      {
+        userId: author,
+        projectId: null,
+        workspaceId: owner.workspaceId,
+        issueId: null,
+        sourceActivityId: comment.id,
+        initiativeId: owner.id,
+        type: 'reacted',
+        actorUserId: reactorUserId,
+        reactionEmoji: emoji,
+      },
+    ],
+    comment.id,
+  );
+}
+
+// Tells the author of a Docs page's comment that someone reacted to it, by the rules of
+// notifyReaction: the author is a person who still reads the page.
+export async function notifyDocumentReaction(
+  space: { workspaceId: number; projectId: number | null },
+  documentId: number,
+  comment: { id: string; authorId: string | null },
+  reactorUserId: string,
+  emoji: string,
+): Promise<void> {
+  const author = comment.authorId;
+  if (author == null || author === reactorUserId) return;
+  if ((await isAgentUser(author)) || (await documentReaders(documentId, [author])).length === 0)
+    return;
+  if (await toldReaction(author, reactorUserId, eq(notification.documentCommentId, comment.id)))
+    return;
+  await insertNotifications([
+    {
+      userId: author,
+      projectId: space.projectId,
+      workspaceId: space.workspaceId,
+      issueId: null,
+      sourceActivityId: null,
+      documentId,
+      documentCommentId: comment.id,
+      type: 'reacted',
+      actorUserId: reactorUserId,
+      reactionEmoji: emoji,
+    },
+  ]);
+}
+
+// Whether the author already has a 'reacted' notification from this member about `comment`.
+async function toldReaction(author: string, reactorUserId: string, comment: SQL): Promise<boolean> {
+  const [told] = await db
+    .select({ id: notification.id })
+    .from(notification)
+    .where(
+      and(
+        eq(notification.userId, author),
+        eq(notification.type, 'reacted'),
+        comment,
+        eq(notification.actorUserId, reactorUserId),
+      ),
+    )
+    .limit(1);
+  return told !== undefined;
 }
 
 // Fan out the mentions an edit newly added to a comment. The handles the comment
@@ -369,6 +456,82 @@ export async function notifyDocumentMentions(input: {
   );
 }
 
+// Tells the watchers of a page about a new comment on it ('commented'), as notifyComment does on
+// an issue. The author, the members the comment mentions and the page's owner, or its author
+// when it is public, are subscribed first; the author and the mentioned, who
+// notifyDocumentMentions told, hear nothing more.
+export async function notifyDocumentComment(input: {
+  space: { workspaceId: number; projectId: number | null };
+  documentId: number;
+  documentCommentId: string;
+  actorUserId: string;
+  mentionedIds: string[];
+}): Promise<void> {
+  const [page] = await db
+    .select({
+      ownerUserId: projectDocument.ownerUserId,
+      createdByUserId: projectDocument.createdByUserId,
+    })
+    .from(projectDocument)
+    .where(eq(projectDocument.id, input.documentId));
+  await autoWatchDocument(input.documentId, [
+    input.actorUserId,
+    ...input.mentionedIds,
+    page?.ownerUserId ?? page?.createdByUserId,
+  ]);
+  const skip = new Set([input.actorUserId, ...input.mentionedIds]);
+  const watchers = (await documentWatcherIds(input.documentId)).filter((id) => !skip.has(id));
+  await insertNotifications(
+    watchers.map((userId) => ({
+      userId,
+      projectId: input.space.projectId,
+      workspaceId: input.space.workspaceId,
+      issueId: null,
+      sourceActivityId: null,
+      documentId: input.documentId,
+      documentCommentId: input.documentCommentId,
+      type: 'commented' as const,
+      actorUserId: input.actorUserId,
+    })),
+  );
+}
+
+// Fan out a comment on an initiative: 'mentioned' to the members it mentions, and for a new
+// comment 'commented' to the watchers, as notifyComment does on an issue. The author, the
+// mentioned and the initiative's owner are subscribed first.
+export async function notifyInitiativeComment(input: {
+  owner: InitiativeOwner;
+  ownerUserId: string | null;
+  commentId: number;
+  actorUserId: string;
+  mentionedIds: string[];
+  created: boolean;
+}): Promise<void> {
+  const { owner, actorUserId } = input;
+  const mentioned = input.mentionedIds.filter((id) => id !== actorUserId);
+  await autoWatchInitiative(
+    owner,
+    input.created ? [actorUserId, ...mentioned, input.ownerUserId] : mentioned,
+  );
+  const row = (userId: string, type: 'mentioned' | 'commented'): NewNotificationRow => ({
+    userId,
+    projectId: null,
+    workspaceId: owner.workspaceId,
+    issueId: null,
+    sourceActivityId: input.commentId,
+    initiativeId: owner.id,
+    type,
+    actorUserId,
+  });
+  const rows = mentioned.map((userId) => row(userId, 'mentioned'));
+  if (input.created) {
+    const skip = new Set([actorUserId, ...mentioned]);
+    for (const userId of await initiativeWatcherIds(owner))
+      if (!skip.has(userId)) rows.push(row(userId, 'commented'));
+  }
+  await insertNotifications(rows, input.commentId);
+}
+
 // Tells those who answer a workspace's requests that someone asks to join it, except the person
 // who asks, and returns their notifications. No delivery channel carries it, since channels and
 // their preferences belong to a project: the caller writes the email about a new request.
@@ -432,6 +595,9 @@ export interface NotificationRow {
   projectName: string | null;
   documentTeamId: number | null;
   documentTeamName: string | null;
+  // Only an event about a comment on an initiative has them.
+  initiativeId: number | null;
+  initiativeTitle: string | null;
   // Only a 'state_changed' event has them, and only while its activity row lives.
   fromState: string | null;
   toState: string | null;
@@ -517,10 +683,11 @@ async function outsideLockedWorkspaces() {
 // space of its page — a member of the page's team, anyone in a team of the workspace for the
 // workspace's own pages, and the workspace's owner and admins. A request to join a workspace is
 // read by those who answer the workspace's requests. `projectDocument` is the page the query
-// joined.
+// joined, and `initiative` the initiative visibleInitiative joined.
 function stillReads(userId: string) {
   return or(
     isNotNull(projectMember.userId),
+    isNotNull(initiative.id),
     and(
       isNotNull(notification.joinRequestId),
       answersJoinRequestsOf(notification.workspaceId, userId),
@@ -577,8 +744,13 @@ function inProjectsOrTeamDocs(projectIds: number[] = [], teamIds: number[] = [])
   )!;
 }
 
+// A new comment is read in Discussions, so the Inbox leaves 'commented' out.
 function notificationConditions(userId: string, f: NotificationFilters) {
-  const conds = [eq(notification.userId, userId), inOpenProject()];
+  const conds = [
+    eq(notification.userId, userId),
+    ne(notification.type, 'commented'),
+    inOpenProject(),
+  ];
   if (f.types && f.types.length) conds.push(inArray(notification.type, f.types));
   if (f.fromUserId) conds.push(eq(notification.actorUserId, f.fromUserId));
   if (f.projectId != null) conds.push(eq(notification.projectId, f.projectId));
@@ -616,6 +788,8 @@ function mapRow(r: {
   projectName: string | null;
   documentTeamId: number | null;
   documentTeamName: string | null;
+  initiativeId: number | null;
+  initiativeTitle: string | null;
   payload: ActivityPayload | null;
   reactionEmoji: string | null;
   joinRequestId: number | null;
@@ -645,6 +819,8 @@ function mapRow(r: {
     projectName: r.projectName,
     documentTeamId: r.projectId === null ? r.documentTeamId : null,
     documentTeamName: r.projectId === null ? r.documentTeamName : null,
+    initiativeId: r.initiativeId,
+    initiativeTitle: r.initiativeTitle,
     fromState: stateChange ? (r.payload?.from?.value ?? null) : null,
     toState: stateChange ? (r.payload?.to?.value ?? null) : null,
     reactionEmoji: r.reactionEmoji,
@@ -659,10 +835,25 @@ function visibleDocument(userId: string) {
   return and(eq(projectDocument.id, notification.documentId), documentVisibleTo(userId));
 }
 
-// A notification whose issue, document or join request the user can still see.
+// The initiative of a notification, joined only while the user still sees it.
+async function visibleInitiative(userId: string): Promise<SQL> {
+  const workspaces = await db
+    .selectDistinct({ id: notification.workspaceId })
+    .from(notification)
+    .where(and(eq(notification.userId, userId), isNotNull(notification.initiativeId)));
+  const seen = await Promise.all(
+    workspaces.map(async ({ id }) =>
+      visibleInitiatives(id, await initiativeReach(id, userId, 'read')),
+    ),
+  );
+  return and(eq(initiative.id, notification.initiativeId), or(...seen) ?? sql`false`)!;
+}
+
+// A notification whose issue, document, initiative or join request the user can still see.
 const hasTarget = or(
   isNotNull(notification.issueId),
   isNotNull(projectDocument.id),
+  isNotNull(initiative.id),
   isNotNull(notification.joinRequestId),
 );
 
@@ -680,7 +871,10 @@ export async function listNotifications(
   const before = opts.before ?? null;
   const f = opts.filters ?? {};
   const conds = notificationConditions(userId, f);
-  const open = await outsideLockedWorkspaces();
+  const [open, initiativeSeen] = await Promise.all([
+    outsideLockedWorkspaces(),
+    visibleInitiative(userId),
+  ]);
   if (before)
     conds.push(
       sql`(${notification.createdAt}, ${notification.id}) < (${before.ts}::timestamptz, ${before.id}::integer)`,
@@ -713,6 +907,8 @@ export async function listNotifications(
       projectName: project.name,
       documentTeamId: team.id,
       documentTeamName: team.name,
+      initiativeId: initiative.id,
+      initiativeTitle: initiative.title,
       payload: issueActivity.payload,
       reactionEmoji: notification.reactionEmoji,
       joinRequestId: notification.joinRequestId,
@@ -724,6 +920,7 @@ export async function listNotifications(
     .leftJoin(projectColumn, eq(projectColumn.id, issue.columnId))
     .leftJoin(projectDocument, visibleDocument(userId))
     .leftJoin(team, eq(team.id, projectDocument.teamId))
+    .leftJoin(initiative, initiativeSeen)
     .leftJoin(issueActivity, eq(issueActivity.id, notification.sourceActivityId))
     .leftJoin(user, eq(user.id, notification.actorUserId))
     .where(and(...conds, open, hasTarget, stillReads(userId)))
@@ -773,6 +970,7 @@ export async function unreadCount(
 ): Promise<number> {
   const conds = [
     eq(notification.userId, userId),
+    ne(notification.type, 'commented'),
     inOpenProject(),
     isNull(notification.readAt),
     or(isNull(notification.snoozedUntil), lt(notification.snoozedUntil, sql`now()`)),
@@ -781,12 +979,16 @@ export async function unreadCount(
   if (projectIds || teamIds) conds.push(inProjectsOrTeamDocs(projectIds, teamIds));
   if (workspaceId != null) conds.push(eq(notification.workspaceId, workspaceId));
   if (mcpOnly) conds.push(mcpReachable());
-  const open = await outsideLockedWorkspaces();
+  const [open, initiativeSeen] = await Promise.all([
+    outsideLockedWorkspaces(),
+    visibleInitiative(userId),
+  ]);
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(notification)
     .leftJoin(projectMember, memberOfProject(userId))
     .leftJoin(projectDocument, visibleDocument(userId))
+    .leftJoin(initiative, initiativeSeen)
     .where(and(...conds, open, hasTarget, stillReads(userId)));
   return row?.n ?? 0;
 }

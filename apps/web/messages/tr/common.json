@@ -41,6 +41,7 @@
   "fullscreen": "Tam ekran",
   "exitFullscreen": "Tam ekrandan çık",
   "resizePropertiesPanel": "Özellikler panelini yeniden boyutlandır",
+  "resizeSidePanel": "Yan panelin genişliğini değiştir",
   "resizeIssuePanel": "İş paneli boyutunu değiştir",
   "resizeTitleColumn": "Başlık sütununu yeniden boyutlandır",
   "today": "Bugün",

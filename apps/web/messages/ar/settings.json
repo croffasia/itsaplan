@@ -107,6 +107,9 @@
       "comment": {
         "created": "تعليق اتضاف"
       },
+      "document_comment": {
+        "created": "تعليق اتضاف إلى صفحة"
+      },
       "request": {
         "received": "طلب وصل",
         "accepted": "طلب اتقبل",
@@ -116,6 +119,7 @@
     },
     "groups": {
       "issue": "المهمة",
+      "document": "المستندات",
       "request": "الطلب"
     }
   },
@@ -445,6 +449,7 @@
     "eventGroups": {
       "issue": "عناصر العمل",
       "comment": "التعليقات",
+      "document_comment": "تعليقات الصفحات",
       "agent_run": "تشغيلات الوكلاء"
     },
     "eventTypes": {
@@ -490,6 +495,20 @@
         "deleted": {
           "label": "حذف",
           "hint": "حُذف تعليق."
+        }
+      },
+      "document_comment": {
+        "created": {
+          "label": "إنشاء",
+          "hint": "تم نشر تعليق على صفحة. الصفحات الخاصة لا ترسل أي تعليق."
+        },
+        "updated": {
+          "label": "تحديث",
+          "hint": "تم تعديل تعليق على صفحة، أو تم حل سلسلته أو إعادة فتحها."
+        },
+        "deleted": {
+          "label": "حذف",
+          "hint": "تم حذف تعليق على صفحة مع ردوده."
         }
       },
       "agent_run": {

@@ -734,6 +734,7 @@
     "apiTask": "API görevi",
     "scheduledTask": "Zamanlanmış görev",
     "documentTask": "Belge yorumu",
+    "initiativeTask": "Girişim yorumu",
     "failed": "Başarısız",
     "task": "Görev",
     "error": "Hata",

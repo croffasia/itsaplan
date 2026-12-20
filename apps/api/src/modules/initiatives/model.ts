@@ -4,6 +4,7 @@ import { pageQueryFields, pageResponse } from '#shared/pagination';
 import { ActivityPayloadResponse } from '#shared/activity';
 import { BurnupDto } from '#modules/analytics/model';
 import { ColumnTimes, Count } from '#modules/cycles/model';
+import { CommentReactionResponse, ISSUE_TEXT_LIMIT } from '#modules/issues/model';
 
 // The initiative lifecycle enum, validated at the edge so an invalid value is a
 // 400 (not a Postgres CHECK violation → 500). Mirrors the DB check constraint.
@@ -181,6 +182,11 @@ export const InitiativeSearchHitListResponse = t.Array(
 export const initiativeFeedQuery = t.Object({
   limit: t.Optional(t.String({ description: '1-100. Default 25.' })),
   cursor: t.Optional(t.String({ description: 'nextCursor from the previous page.' })),
+  changes: t.Optional(
+    t.Union([t.Literal('true'), t.Literal('false')], {
+      description: "'true' leaves comments out and lists only changes.",
+    }),
+  ),
 });
 
 const InitiativeTeamResponse = t.Object({
@@ -299,6 +305,7 @@ const FeedItemResponse = t.Object({
   issueId: t.Nullable(t.Number()),
   issueIdentifier: t.Nullable(t.String()),
   projectRef: t.Nullable(t.String({ description: "The issue's project." })),
+  reactions: t.Array(CommentReactionResponse),
 });
 
 export const FeedPageResponse = t.Object({
@@ -399,4 +406,28 @@ export const InitiativeReportResponse = t.Object({
     ),
     total: t.Object({ loggedMinutes: t.Integer(), estimateMinutes: t.Integer() }),
   }),
+});
+
+const commentText = t.String({ minLength: 1, maxLength: ISSUE_TEXT_LIMIT });
+
+export const createInitiativeCommentBody = t.Object({
+  body: commentText,
+  replyToId: t.Optional(t.Number({ description: 'Reply to this comment of the same initiative.' })),
+});
+
+export const updateInitiativeCommentBody = t.Object({ body: commentText });
+
+export const initiativeCommentParams = t.Object({ commentId: t.Numeric() });
+
+// InitiativeCommentRow from comments.ts.
+export const InitiativeCommentResponse = t.Object({
+  id: t.Number(),
+  initiativeId: t.Number(),
+  replyToId: t.Nullable(t.Number()),
+  actorUserId: t.Nullable(t.String()),
+  actorName: t.Nullable(t.String()),
+  body: t.String(),
+  createdAt: t.String(),
+  editedAt: t.Nullable(t.String()),
+  reactions: t.Array(CommentReactionResponse),
 });

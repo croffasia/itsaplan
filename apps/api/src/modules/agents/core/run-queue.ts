@@ -5,6 +5,7 @@ import {
   agentRun,
   aiAgent,
   documentComment,
+  initiative,
   issue,
   project,
   projectDocument,
@@ -51,14 +52,15 @@ export function runRetryDelayMs(attempts: number): number {
 }
 
 // The condition a candidate run `q` of a claim meets when it is its turn. The runs of
-// one agent on one issue, or on one document, share the agent's conversation thread and
-// act on the same issue or document, so they go one at a time, oldest first: a run waits
+// one agent on one issue, document or initiative share the agent's conversation thread and
+// act on the same thing, so they go one at a time, oldest first: a run waits
 // while another of them holds a slot (claimed and inside its lease, or waiting out a
 // retry), and while an older one is due, which the same claim takes instead.
 export const runTurn = sql`NOT EXISTS (
   SELECT 1 FROM agent_run o
   WHERE o.agent_id = q.agent_id AND o.id <> q.id
-    AND (o.issue_id = q.issue_id OR o.document_id = q.document_id)
+    AND (o.issue_id = q.issue_id OR o.document_id = q.document_id
+      OR o.initiative_id = q.initiative_id)
     AND o.status = 'pending'
     AND ((o.started_at IS NOT NULL AND o.next_attempt_at > now())
       OR (o.next_attempt_at <= now() AND o.id < q.id))
@@ -165,9 +167,9 @@ export function rootRunOf(parentRunId: number | null | undefined) {
 export async function enqueueAgentRun(
   input: {
     agentId: number;
-    // The project the run works in: the issue's, the document's, or the one an API task
-    // was sent in. An agent works in several projects, so the run carries its own rather
-    // than reading the agent's.
+    // The project the run works in: the issue's, the document's, one of the initiative's, or
+    // the one an API task was sent in. An agent works in several projects, so the run carries
+    // its own rather than reading the agent's.
     projectId: number;
     issueId: number | null;
     sourceActivityId: number | null;
@@ -178,9 +180,12 @@ export async function enqueueAgentRun(
     // A mention in a document comment: the document and the comment, with no issue.
     documentId?: number;
     sourceDocumentCommentId?: string;
+    // A mention in an initiative comment, which sourceActivityId names, with no issue.
+    initiativeId?: number;
     prompt: string;
     trigger?: AgentRunTrigger;
-    // The conversation the run goes on in; by default its issue's, its document's or its own.
+    // The conversation the run goes on in; by default its issue's, its document's, its
+    // initiative's or its own.
     conversation?: Conversation;
     // Seconds the run stays unclaimable after it is queued, so the issue can still be
     // edited before the agent reads it.
@@ -202,6 +207,7 @@ export async function enqueueAgentRun(
       rootRunId: rootRunOf(input.parentRunId),
       documentId: input.documentId,
       sourceDocumentCommentId: input.sourceDocumentCommentId,
+      initiativeId: input.initiativeId,
       prompt: input.prompt,
       threadId:
         input.conversation?.id ??
@@ -209,6 +215,8 @@ export async function enqueueAgentRun(
           agentId: input.agentId,
           issueId: input.issueId,
           documentId: input.documentId,
+          initiativeId: input.initiativeId,
+          projectId: input.projectId,
         }),
       continuesThread: input.conversation?.continues ?? false,
       trigger: input.trigger ?? (input.sourceActivityId == null ? 'delegation' : 'mention'),
@@ -267,6 +275,9 @@ export interface ClaimedRun {
   documentQuote: string | null;
   // The first comment of the thread, which a reply is posted under.
   threadRootId: string | null;
+  // A mention in an initiative comment: the initiative and its title. Null for any other run.
+  initiativeId: number | null;
+  initiativeTitle: string | null;
 }
 
 // Every api replica claims under this lock, so two claims never count the same free slot.
@@ -341,6 +352,8 @@ export async function claimDueRuns(): Promise<ClaimedRun[]> {
         r.source_activity_id AS "sourceActivityId",
         r.document_id AS "documentId",
         r.source_document_comment_id AS "sourceDocumentCommentId",
+        r.initiative_id AS "initiativeId",
+        (SELECT title FROM initiative n WHERE n.id = r.initiative_id) AS "initiativeTitle",
         r.project_id AS "projectId",
         (SELECT user_id FROM ai_agent a WHERE a.id = r.agent_id) AS "agentUserId",
         (SELECT username FROM ai_agent a WHERE a.id = r.agent_id) AS "agentUsername",
@@ -681,6 +694,8 @@ export interface AgentRunRow {
   documentId: number | null;
   // Null for a document that is private now, whose title is its owner's alone.
   documentTitle: string | null;
+  initiativeId: number | null;
+  initiativeTitle: string | null;
   prompt: string;
   attempts: number;
   lastError: string | null;
@@ -733,6 +748,8 @@ export async function listAgentRuns(
       issueId: agentRun.issueId,
       documentId: agentRun.documentId,
       documentTitle: projectDocument.title,
+      initiativeId: agentRun.initiativeId,
+      initiativeTitle: initiative.title,
       prompt: agentRun.prompt,
       attempts: agentRun.attempts,
       lastError: agentRun.lastError,
@@ -750,6 +767,7 @@ export async function listAgentRuns(
     .leftJoin(issue, eq(issue.id, agentRun.issueId))
     .leftJoin(project, eq(project.id, issue.projectId))
     .leftJoin(projectDocument, eq(projectDocument.id, agentRun.documentId))
+    .leftJoin(initiative, eq(initiative.id, agentRun.initiativeId))
     .where(
       and(
         eq(agentRun.agentId, agentId),
@@ -773,6 +791,8 @@ export async function listAgentRuns(
       issueTitle: r.issueTitle ?? null,
       documentId: r.documentId,
       documentTitle: r.documentTitle,
+      initiativeId: r.initiativeId,
+      initiativeTitle: r.initiativeTitle,
       prompt: r.prompt,
       attempts: r.attempts,
       lastError: r.lastError,

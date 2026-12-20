@@ -2,30 +2,42 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useHomeAsideTabs } from '@/cloud';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
+import { useDiscussionsUnread } from '@/hooks/useDiscussionsUnread';
 import { useInboxUnread } from '@/hooks/useInboxUnread';
 import type { HomeAsideTabProps } from '@/utils/homeAsideTabs';
-import { homeInboxPath } from '@/utils/paths';
+import { homeDiscussionsPath, homeInboxPath } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import HomeAsideLink from './HomeAsideLink';
 import HomeTabCount from './HomeTabCount';
+import HomeDiscussions from './HomeDiscussions';
 import HomeInbox from './HomeInbox';
 
-// The column beside the home page's lists: the inbox with the workspace's unread count, and the
-// tabs an edition adds. The tab opened last is kept per user in this browser.
+// The column beside the home page's lists: the inbox and the discussions, each with what is
+// unread in the workspace, and the tabs an edition adds. The tab opened last is kept per user in
+// this browser.
 export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { userId: string }) {
-  const t = useTranslations('home.inbox');
+  const t = useTranslations('home');
+  const tDiscussions = useTranslations('discussions');
   const ws = useWorkspaceSlug();
   const workspaceId = useCurrentWorkspace()?.id;
   const unread = useInboxUnread(workspaceId ? { workspaceId } : null).data;
+  const unreadDiscussions = useDiscussionsUnread(workspaceId ?? null).data;
   const tabs = useHomeAsideTabs(
     [
       {
         id: 'inbox',
-        label: t('title'),
+        label: t('inbox.title'),
         badge: unread,
-        link: { href: homeInboxPath(ws), label: t('open') },
+        link: { href: homeInboxPath(ws), label: t('inbox.open') },
         Component: HomeInbox,
+      },
+      {
+        id: 'discussions',
+        label: tDiscussions('title'),
+        badge: unreadDiscussions,
+        link: { href: homeDiscussionsPath(ws), label: t('discussions.open') },
+        Component: HomeDiscussions,
       },
     ],
     props.projectIds,
@@ -50,25 +62,10 @@ export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { us
     }
   };
 
-  if (tabs.length === 1) {
-    const [{ label, badge, link, Component }] = tabs;
-    return (
-      <aside aria-labelledby="home-aside" className="flex min-w-0 flex-col gap-2">
-        <div className="flex h-8 items-center justify-between gap-2">
-          <h2 id="home-aside" className="flex items-center gap-1.5 ps-3 text-sm font-medium">
-            {label}
-            <HomeTabCount count={badge} />
-          </h2>
-          <HomeAsideLink link={link} />
-        </div>
-        <Component {...props} />
-      </aside>
-    );
-  }
   return (
     <Tabs asChild value={active.id} onValueChange={pick} className="min-w-0 gap-2">
       <aside>
-        <div className="flex items-end justify-between gap-2 border-b">
+        <div className="flex border-b">
           <TabsList
             variant="line"
             className="min-w-0 scrollbar-none! overflow-x-auto overflow-y-hidden border-b-0 ps-3"
@@ -80,10 +77,10 @@ export default function HomeAside({ userId, ...props }: HomeAsideTabProps & { us
               </TabsTrigger>
             ))}
           </TabsList>
-          <HomeAsideLink link={active.link} />
         </div>
-        {tabs.map(({ id, Component }) => (
-          <TabsContent key={id} value={id}>
+        {tabs.map(({ id, link, Component }) => (
+          <TabsContent key={id} value={id} className="flex flex-col gap-1">
+            <HomeAsideLink link={link} className="w-full" />
             <Component {...props} />
           </TabsContent>
         ))}

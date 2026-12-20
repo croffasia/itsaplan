@@ -87,6 +87,9 @@ export interface UserPreferenceDto {
   // The order of the threads in the comments panel of every page: where their text is in
   // the page, or when they were started, oldest first.
   documentCommentsSort: DocumentCommentsSort;
+  // Whether the object pinned above a discussion shows its text. Folding or unfolding it in
+  // any discussion sets it for all of them.
+  discussionPreviewOpen: boolean;
   // Whether the user is subscribed to the issues they create, are assigned, comment
   // on or are mentioned in. Off means they only ever subscribe by hand.
   autoWatch: boolean;
@@ -127,6 +130,7 @@ export function defaults(locale: Locale = DEFAULT_LOCALE): UserPreferenceDto {
     issueStatsView: 'compact',
     issueActivityView: 'flat',
     documentCommentsSort: 'position',
+    discussionPreviewOpen: true,
     autoWatch: true,
     onboardingSeen: false,
     showcaseSeen: false,
@@ -163,6 +167,7 @@ function toDto(row: {
   issueStatsView: string;
   issueActivityView: string;
   documentCommentsSort: string;
+  discussionPreviewOpen: boolean;
   autoWatch: boolean;
   onboardingSeen: boolean;
   showcaseSeen: boolean;
@@ -186,6 +191,7 @@ function toDto(row: {
     issueStatsView: row.issueStatsView as IssueStatsView,
     issueActivityView: row.issueActivityView as IssueActivityView,
     documentCommentsSort: row.documentCommentsSort as DocumentCommentsSort,
+    discussionPreviewOpen: row.discussionPreviewOpen,
     autoWatch: row.autoWatch,
     onboardingSeen: row.onboardingSeen,
     showcaseSeen: row.showcaseSeen,
@@ -217,6 +223,7 @@ export async function getPreferences(
       issueStatsView: userPreference.issueStatsView,
       issueActivityView: userPreference.issueActivityView,
       documentCommentsSort: userPreference.documentCommentsSort,
+      discussionPreviewOpen: userPreference.discussionPreviewOpen,
       autoWatch: userPreference.autoWatch,
       onboardingSeen: userPreference.onboardingSeen,
       showcaseSeen: userPreference.showcaseSeen,

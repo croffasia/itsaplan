@@ -261,6 +261,10 @@
     "title": "Yorumlar",
     "add": "Yorum yap",
     "edit": "Yorumu düzenle",
+    "delete": "Yorumu sil",
+    "deleteTitle": "Bu yorum silinsin mi?",
+    "deleteText": "Yorum herkes için silinir.",
+    "deleteThreadText": "Yorum ve yanıtları herkes için silinir.",
     "save": "Kaydet",
     "cancel": "İptal",
     "reply": "Yanıtla",
@@ -502,5 +506,22 @@
     "selected": "Seçilen kişiler",
     "teamAdmins": "Sahipler ve yöneticiler her zaman düzenleyebilir.",
     "workspaceAdmins": "Sahip ve yöneticiler her zaman düzenleyebilir."
+  },
+  "changes": {
+    "title": "Değişiklikler",
+    "range": "Sürüm {from} → {to}",
+    "editedBy": "düzenleyenler: {names}",
+    "count": "{count, plural, other {# değişiklik}}",
+    "position": "{index}/{count}",
+    "previous": "Önceki değişiklik",
+    "next": "Sonraki değişiklik",
+    "unchanged": "{count, plural, other {# değişmeyen blok}}",
+    "none": "Metin değişmedi.",
+    "loadFailed": "Değişiklikler yüklenemedi.",
+    "show": "Değişiklikleri göster",
+    "hide": "Sürümü göster",
+    "dismiss": "Gizle",
+    "unseen": "Son ziyaretinizden bu yana değiştirenler: {names}.",
+    "unseenAnyone": "Bu sayfa son ziyaretinizden bu yana değişti."
   }
 }

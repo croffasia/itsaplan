@@ -17,6 +17,13 @@ describe('runThreadId', () => {
     expect(runThreadId({ ...base, documentId: 12 })).toBe('document:12:3');
   });
 
+  it('scopes an initiative run to the (initiative, project, agent) triple', () => {
+    expect(runThreadId({ ...base, initiativeId: 5, projectId: 7 })).toBe('initiative:5:7:3');
+    expect(runThreadId({ ...base, initiativeId: 5, projectId: 8 })).not.toBe(
+      runThreadId({ ...base, initiativeId: 5, projectId: 7 }),
+    );
+  });
+
   it('keeps two agents on the same issue apart', () => {
     expect(runThreadId({ ...base, issueId: 42, agentId: 4 })).not.toBe(
       runThreadId({ ...base, issueId: 42 }),

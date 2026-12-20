@@ -734,6 +734,7 @@
     "apiTask": "Tugas lewat API",
     "scheduledTask": "Tugas terjadwal",
     "documentTask": "Komentar di dokumen",
+    "initiativeTask": "Komentar inisiatif",
     "failed": "Gagal",
     "task": "Tugas",
     "error": "Kesalahan",

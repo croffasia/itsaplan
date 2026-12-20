@@ -60,6 +60,9 @@
     "open": "Posteingang öffnen",
     "empty": "Keine ungelesenen Benachrichtigungen."
   },
+  "discussions": {
+    "open": "Diskussionen öffnen"
+  },
   "ask": {
     "agent": "Agent",
     "placeholder": "Einen Agenten zu einem Projekt oder Team fragen…",

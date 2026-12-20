@@ -734,6 +734,7 @@
     "apiTask": "API 任務",
     "scheduledTask": "排程任務",
     "documentTask": "文件留言",
+    "initiativeTask": "計畫留言",
     "failed": "失敗",
     "task": "任務",
     "error": "錯誤",

@@ -43,9 +43,12 @@ independently updating the api, web, worker, or bot can mix release versions.
    Confirm that the generated configuration resolves the intended files and variables
    before starting. Do not paste credentials into a support issue or screenshot.
 
-Keep the Compose project name `itsaplan`, as defined in the file. Changing the project
-name changes the default volume names and can make an existing instance appear empty.
-This guide assumes a single instance on the host.
+For a new single instance, name the stack folder `itsaplan` and verify the project
+name in Compose Manager before starting. The plugin passes the project name with
+[`-p`](https://docs.docker.com/compose/how-tos/project-name/), which takes precedence
+over `name: itsaplan` in the Compose file. For an existing stack, keep its current
+project name and substitute it for `itsaplan` in the commands below. Changing the
+name can create empty volumes and make the existing data appear missing.
 
 ### Persistent storage
 
@@ -66,10 +69,20 @@ Never remove volumes when deleting/recreating a stack you want to retain.
 
 ## First start
 
-Use the stack's pull operation, then Compose Up without building local images
-(`docker compose pull` and `docker compose up -d --no-build` from the project directory
-are the equivalent CLI operations). If the manager offers separate build/update
-actions because the upstream file contains `build:`, select the image-only operation.
+From the project directory, pull all release images and start the stack without
+building local images. Some plugin versions skip services with a `build:` section
+when pulling. The CLI commands below include those services.
+
+```sh
+docker compose -p itsaplan pull
+docker compose -p itsaplan up -d --no-build
+docker compose -p itsaplan ps -a
+docker volume ls --filter label=com.docker.compose.project=itsaplan
+```
+
+Confirm that the listed containers match the stack in Compose Manager. Before a
+backup or upgrade, check the mounted volume names against the list above. Stop and
+verify the project name if the containers or volumes belong to a different instance.
 
 Check that PostgreSQL and RustFS become healthy, `minio-init` and `migrate` exit
 successfully, and the application services stay running. A completed one-shot service

@@ -232,6 +232,39 @@ describe('discussions', () => {
     expect(await unreadOf(member.api, workspaceId)).toBe(0);
   });
 
+  it('drops unread comments and mentions when deleted while older messages remain', async () => {
+    const { owner, member, workspaceId, columnId } = await setup();
+    const project = owner.api.projects({ projectKey: 'MKT' });
+    const issue = await createIssue(owner.api, columnId);
+    const page = (await project.documents.post({ title: 'Brief' })).data!;
+    const initiative = (await project.initiatives.post({ title: 'Launch' })).data!;
+    await owner.api.issues({ issueId: issue.id }).patch({ initiativeId: initiative.id });
+    await owner.api.issues({ issueId: issue.id }).comments.post({ body: 'Start' });
+    await owner.api.documents({ documentId: page.id }).comments.post({ body: 'Draft' });
+    await owner.api.initiatives({ initiativeId: initiative.id }).comments.post({ body: 'Plan' });
+
+    const reply = (await member.api.issues({ issueId: issue.id }).comments.post({ body: 'Hi' }))
+      .data!;
+    const comments = member.api.documents({ documentId: page.id }).comments;
+    const note = (await comments.post({ body: 'Hello' })).data!;
+    const mention = (
+      await member.api.initiatives({ initiativeId: initiative.id }).comments.post({
+        body: `@${owner.username} ready?`,
+      })
+    ).data!;
+    expect(await unreadOf(owner.api, workspaceId)).toBe(3);
+
+    expect((await member.api.comments({ commentId: reply.id }).delete()).status).toBe(204);
+    expect((await comments({ commentId: note.id }).delete()).status).toBe(204);
+    expect(
+      (await member.api['initiative-comments']({ commentId: mention.id }).delete()).status,
+    ).toBe(204);
+
+    const list = await listOf(owner.api, workspaceId);
+    expect(list.items.map((item) => item.unread)).toEqual([0, 0, 0]);
+    expect(await unreadOf(owner.api, workspaceId)).toBe(0);
+  });
+
   it('reads a Docs page: comments notify its watchers, and edits show as events', async () => {
     const { owner, member, workspaceId } = await setup();
     const page = (

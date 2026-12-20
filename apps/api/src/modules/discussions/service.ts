@@ -96,17 +96,13 @@ export async function resolveDiscussion(
   return { kind, id, owner };
 }
 
-// A notification a discussion reads: a new comment, or a mention in a comment. A mention in
-// the text of an issue or a page stays in the Inbox alone.
-const discussionNotification = or(
-  eq(notification.type, 'commented'),
-  and(
-    eq(notification.type, 'mentioned'),
-    or(
-      sql`${notification.documentCommentId} IS NOT NULL`,
-      sql`${notification.initiativeId} IS NOT NULL`,
-      sql`EXISTS (SELECT 1 FROM ${issueActivity} WHERE ${issueActivity.id} = ${notification.sourceActivityId} AND ${issueActivity.kind} = 'comment')`,
-    ),
+// Deleting a comment clears its reference on the notification. A mention in the text of
+// an issue or a page stays in the Inbox alone.
+const discussionNotification = and(
+  inArray(notification.type, ['commented', 'mentioned']),
+  or(
+    sql`${notification.documentCommentId} IS NOT NULL`,
+    sql`EXISTS (SELECT 1 FROM ${issueActivity} WHERE ${issueActivity.id} = ${notification.sourceActivityId} AND ${issueActivity.kind} = 'comment')`,
   ),
 )!;
 

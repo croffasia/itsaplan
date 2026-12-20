@@ -960,7 +960,10 @@ export const BulkDeletedResponse = t.Object({ deleted: t.Number() });
 
 export const MovedSubtasksResponse = t.Object({ moved: t.Number() });
 
-export const BoardResponse = t.Object({ issues: t.Array(BoardIssueResponse) });
+export const BoardResponse = t.Object({
+  issues: t.Array(BoardIssueResponse),
+  boardRev: t.String(),
+});
 
 export const WatchStateResponse = t.Object({ ok: t.Boolean() });
 

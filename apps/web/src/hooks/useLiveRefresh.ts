@@ -10,8 +10,9 @@ export function useLiveRefresh(opts: {
   scope: string | null;
   targets: QueryKey[];
   enabled?: boolean;
+  baseline?: string;
 }) {
-  const { scope, targets, enabled = true } = opts;
+  const { scope, targets, baseline, enabled = true } = opts;
   const subscribe = useSyncSubscribe();
   const watcher = useRef<ScopeWatcher>({ scope: scope ?? '', targets });
 
@@ -19,6 +20,7 @@ export function useLiveRefresh(opts: {
   // so it carries the latest ones.
   useEffect(() => {
     watcher.current.targets = targets;
+    watcher.current.baseline = baseline;
   });
 
   useEffect(() => {

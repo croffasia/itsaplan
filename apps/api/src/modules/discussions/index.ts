@@ -14,18 +14,19 @@ import {
   discussionParams,
   followDiscussionBody,
   listDiscussionsQuery,
+  readDiscussionBody,
   workspaceDiscussionsParams,
 } from './model';
 import {
   countUnreadDiscussions,
   getDiscussion,
+  getDiscussionMessages,
   listDiscussions,
   markDiscussionRead,
   resolveDiscussion,
   setFollowing,
   type DiscussionKind,
 } from './service';
-import { listDiscussionMessages } from './messages';
 
 async function assertSeesWorkspace(workspaceId: number, userId: string): Promise<void> {
   if (!(await seesWorkspace(workspaceId, userId))) throw new HttpError(404, 'Workspace not found');
@@ -108,7 +109,7 @@ export const discussionRoutes = new Elysia({
   .get(
     '/discussions/:kind/:id/messages',
     ({ target, user, request, query }) =>
-      listDiscussionMessages(target, requireUser(user).id, request.headers, query),
+      getDiscussionMessages(target, requireUser(user).id, request.headers, query),
     {
       discussion: true,
       params: discussionParams,
@@ -125,17 +126,19 @@ export const discussionRoutes = new Elysia({
 
   .post(
     '/discussions/:kind/:id/read',
-    async ({ target, user }) => {
-      await markDiscussionRead(target, requireUser(user).id);
+    async ({ target, user, body }) => {
+      await markDiscussionRead(target, requireUser(user).id, body?.through);
       return noContent();
     },
     {
       discussion: true,
       params: discussionParams,
+      body: readDiscussionBody,
       response: { 204: t.Void(), ...commonErrors },
       detail: {
         summary: 'Mark a discussion read',
-        description: 'Mark read your notifications about its comments and mentions in them.',
+        description:
+          'Pass readThrough from the newest message page as through to leave later notifications unread. Omit it to read all comments and mentions in the discussion.',
       },
     },
   )

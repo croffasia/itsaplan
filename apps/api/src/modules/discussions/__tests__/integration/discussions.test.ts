@@ -70,6 +70,30 @@ describe('discussions', () => {
     ]);
   });
 
+  it('leaves a reply unread when it arrives after the messages were fetched', async () => {
+    const { owner, member, workspaceId, columnId } = await setup();
+    const issue = await createIssue(owner.api, columnId);
+    const chat = discussion(owner.api, 'issue', issue.id);
+    const comments = member.api.issues({ issueId: issue.id }).comments;
+    await comments.post({ body: 'First' });
+    const page = (await chat.messages.get({ query: { limit: 1 } })).data!;
+    expect(page.readThrough!).toBeGreaterThan(0);
+    await comments.post({ body: 'Later' });
+
+    const read = (through: number) => chat.read.post({ through } as never);
+    expect((await read(0)).status).toBe(400);
+    expect((await read(page.readThrough!)).status).toBe(204);
+    expect((await read(page.readThrough!)).status).toBe(204);
+    expect((await listOf(owner.api, workspaceId)).items[0].unread).toBe(1);
+    const latest = (await chat.messages.get({ query: { limit: 1 } })).data!;
+    const older = (await chat.messages.get({ query: { cursor: latest.nextCursor! } })).data!;
+    expect(older.readThrough).toBeNull();
+    expect(latest.readThrough!).toBeGreaterThan(page.readThrough!);
+    expect((await read(latest.readThrough!)).status).toBe(204);
+    expect(await unreadOf(owner.api, workspaceId)).toBe(0);
+    expect((await chat.messages.get({ query: {} })).data!.readThrough).toBeNull();
+  });
+
   it('pages the list and finds a discussion by title or key', async () => {
     const { owner, member, workspaceId, columnId } = await setup();
     const first = await createIssue(owner.api, columnId, 'Pricing page');
@@ -230,6 +254,39 @@ describe('discussions', () => {
     expect(await unreadOf(member.api, workspaceId)).toBe(1);
     await owner.api.projects({ projectKey: 'MKT' }).members({ userId: member.userId }).delete();
     expect(await unreadOf(member.api, workspaceId)).toBe(0);
+  });
+
+  it('drops unread comments and mentions when deleted while older messages remain', async () => {
+    const { owner, member, workspaceId, columnId } = await setup();
+    const project = owner.api.projects({ projectKey: 'MKT' });
+    const issue = await createIssue(owner.api, columnId);
+    const page = (await project.documents.post({ title: 'Brief' })).data!;
+    const initiative = (await project.initiatives.post({ title: 'Launch' })).data!;
+    await owner.api.issues({ issueId: issue.id }).patch({ initiativeId: initiative.id });
+    await owner.api.issues({ issueId: issue.id }).comments.post({ body: 'Start' });
+    await owner.api.documents({ documentId: page.id }).comments.post({ body: 'Draft' });
+    await owner.api.initiatives({ initiativeId: initiative.id }).comments.post({ body: 'Plan' });
+
+    const reply = (await member.api.issues({ issueId: issue.id }).comments.post({ body: 'Hi' }))
+      .data!;
+    const comments = member.api.documents({ documentId: page.id }).comments;
+    const note = (await comments.post({ body: 'Hello' })).data!;
+    const mention = (
+      await member.api.initiatives({ initiativeId: initiative.id }).comments.post({
+        body: `@${owner.username} ready?`,
+      })
+    ).data!;
+    expect(await unreadOf(owner.api, workspaceId)).toBe(3);
+
+    expect((await member.api.comments({ commentId: reply.id }).delete()).status).toBe(204);
+    expect((await comments({ commentId: note.id }).delete()).status).toBe(204);
+    expect(
+      (await member.api['initiative-comments']({ commentId: mention.id }).delete()).status,
+    ).toBe(204);
+
+    const list = await listOf(owner.api, workspaceId);
+    expect(list.items.map((item) => item.unread)).toEqual([0, 0, 0]);
+    expect(await unreadOf(owner.api, workspaceId)).toBe(0);
   });
 
   it('reads a Docs page: comments notify its watchers, and edits show as events', async () => {

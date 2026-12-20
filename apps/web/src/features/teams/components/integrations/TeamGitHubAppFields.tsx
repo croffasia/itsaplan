@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react';
 import { useTranslations } from 'next-intl';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,7 +15,7 @@ export default function TeamGitHubAppFields({
   onChange,
 }: {
   value: GithubAppFieldsValue;
-  onChange: (next: GithubAppFieldsValue) => void;
+  onChange: Dispatch<SetStateAction<GithubAppFieldsValue>>;
 }) {
   const t = useTranslations('settings.git');
   return (
@@ -25,7 +26,7 @@ export default function TeamGitHubAppFields({
           id="github-app-id"
           autoComplete="off"
           value={value.appId}
-          onChange={(event) => onChange({ ...value, appId: event.target.value })}
+          onChange={(event) => onChange((current) => ({ ...current, appId: event.target.value }))}
           required
         />
       </div>
@@ -36,7 +37,9 @@ export default function TeamGitHubAppFields({
           inputMode="numeric"
           autoComplete="off"
           value={value.installationId}
-          onChange={(event) => onChange({ ...value, installationId: event.target.value })}
+          onChange={(event) =>
+            onChange((current) => ({ ...current, installationId: event.target.value }))
+          }
           required
         />
         <p className="text-xs text-muted-foreground">{t('nativeInstallationIdHint')}</p>
@@ -44,7 +47,7 @@ export default function TeamGitHubAppFields({
       <TeamGitHubAppKeyField
         id="github-app-key"
         value={value.privateKey}
-        onChange={(privateKey) => onChange({ ...value, privateKey })}
+        onChange={(privateKey) => onChange((current) => ({ ...current, privateKey }))}
       />
     </>
   );

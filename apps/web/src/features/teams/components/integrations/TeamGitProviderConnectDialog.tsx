@@ -49,7 +49,6 @@ export default function TeamGitProviderConnectDialog({
   const pending = connect.isPending || connectApp.isPending;
 
   useEffect(() => {
-    if (!open) return;
     setProvider('github');
     setBaseUrl(GIT_PROVIDER_CONFIG.github.defaultBaseUrl);
     setToken('');
@@ -59,9 +58,17 @@ export default function TeamGitProviderConnectDialog({
   }, [open]);
 
   function pick(next: GitConnectionProvider) {
+    if (next === provider) return;
     setProvider(next);
     setBaseUrl(GIT_PROVIDER_CONFIG[next].defaultBaseUrl);
-    if (next !== 'github') setAuthMethod('token');
+    setAuthMethod('token');
+    setApp(EMPTY_APP);
+  }
+
+  function chooseAuthMethod(method: GitProviderConnection['authType']) {
+    if (method === authMethod) return;
+    setAuthMethod(method);
+    setApp(EMPTY_APP);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -117,7 +124,7 @@ export default function TeamGitProviderConnectDialog({
                   key={method}
                   type="button"
                   aria-pressed={authMethod === method}
-                  onClick={() => setAuthMethod(method)}
+                  onClick={() => chooseAuthMethod(method)}
                   className={cn(
                     'flex h-8 items-center justify-center rounded-md px-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                     authMethod === method

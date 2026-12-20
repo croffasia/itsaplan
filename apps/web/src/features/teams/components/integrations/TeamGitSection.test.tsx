@@ -217,8 +217,9 @@ describe('TeamGitSection', () => {
     ];
     await render();
 
-    assert.ok(text().includes(git.nativeGithubApp));
-    assert.ok(text().includes('GitHub'));
+    const labels = [...document.querySelectorAll('span')].map((element) => element.textContent);
+    assert.ok(labels.includes(git.nativeGithubApp));
+    assert.ok(labels.includes('GitHub'));
     const appDisconnect = git.nativeDisconnectProvider.replace('{provider}', git.nativeGithubApp);
     const tokenDisconnect = git.nativeDisconnectProvider.replace('{provider}', 'GitHub');
     assert.ok(button(appDisconnect));

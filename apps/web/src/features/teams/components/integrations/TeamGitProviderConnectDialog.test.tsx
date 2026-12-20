@@ -438,6 +438,162 @@ describe('TeamGitProviderConnectDialog', () => {
     assert.equal((calls[0].body as { privateKey: string }).privateKey, PRIVATE_KEY);
   });
 
+  it('clears the App fields when the host changes and never submits the earlier key', async () => {
+    await render();
+    await click(git.nativeGithubApp);
+    await fillAppIds();
+    await pickFile(pem(PRIVATE_KEY, 'old.pem'));
+    assert.equal(submitButton().disabled, false);
+
+    await click('GitLab');
+    await click('GitHub');
+    await click(git.nativeGithubApp);
+
+    assert.equal(submitButton().disabled, true);
+    assert.equal((field(git.nativeAppId) as HTMLInputElement).value, '');
+    assert.equal((field(git.nativeInstallationId) as HTMLInputElement).value, '');
+    assert.equal(field(git.nativePrivateKey).tagName, 'BUTTON');
+    assert.ok(!document.body.textContent?.includes(loaded('old.pem')));
+
+    const newKey = '-----BEGIN RSA PRIVATE KEY-----\nfresh\n-----END RSA PRIVATE KEY-----\n';
+    await fillAppIds();
+    await pickFile(pem(newKey, 'new.pem'));
+    await submit();
+
+    assert.deepEqual(calls, [
+      {
+        method: 'POST',
+        path: '/teams/7/settings/git/connections/github-app',
+        body: {
+          baseUrl: 'https://github.com',
+          appId: '123456',
+          installationId: '98765',
+          privateKey: newKey,
+        },
+      },
+    ]);
+  });
+
+  it('clears the App fields when the auth method changes and never submits the earlier key', async () => {
+    await render();
+    await click(git.nativeGithubApp);
+    await fillAppIds();
+    await pickFile(pem(PRIVATE_KEY, 'old.pem'));
+    assert.equal(submitButton().disabled, false);
+
+    await click(git.nativeAccessToken);
+    await click(git.nativeGithubApp);
+
+    assert.equal(submitButton().disabled, true);
+    assert.equal((field(git.nativeAppId) as HTMLInputElement).value, '');
+    assert.equal((field(git.nativeInstallationId) as HTMLInputElement).value, '');
+    assert.ok(!document.body.textContent?.includes(loaded('old.pem')));
+
+    const newKey = '-----BEGIN RSA PRIVATE KEY-----\nfresh\n-----END RSA PRIVATE KEY-----\n';
+    await fillAppIds();
+    await pickFile(pem(newKey, 'new.pem'));
+    await submit();
+
+    assert.deepEqual(calls, [
+      {
+        method: 'POST',
+        path: '/teams/7/settings/git/connections/github-app',
+        body: {
+          baseUrl: 'https://github.com',
+          appId: '123456',
+          installationId: '98765',
+          privateKey: newKey,
+        },
+      },
+    ]);
+  });
+
+  it('clears the token and App fields when the dialog closes', async () => {
+    await render();
+    await type(git.nativeAccessToken, 'secret-token');
+    await click(git.nativeGithubApp);
+    await fillAppIds();
+    await pickFile(pem());
+    assert.equal(submitButton().disabled, false);
+
+    await render(false);
+    await render(true);
+
+    assert.equal((field(git.nativeAccessToken) as HTMLInputElement).value, '');
+    await click(git.nativeGithubApp);
+    assert.equal((field(git.nativeAppId) as HTMLInputElement).value, '');
+    assert.equal((field(git.nativeInstallationId) as HTMLInputElement).value, '');
+    assert.equal(field(git.nativePrivateKey).tagName, 'BUTTON');
+    assert.equal(submitButton().disabled, true);
+  });
+
+  it('drops a file read that finishes after the dialog closes and opens again', async () => {
+    await render();
+    await click(git.nativeGithubApp);
+    await fillAppIds();
+    const slow = slowPem('slow.pem');
+    await pickFile(slow.file);
+
+    await render(false);
+    await render(true);
+    await click(git.nativeGithubApp);
+    await slow.finish(PRIVATE_KEY);
+
+    assert.equal((field(git.nativeAppId) as HTMLInputElement).value, '');
+    assert.equal((field(git.nativeInstallationId) as HTMLInputElement).value, '');
+    assert.equal(field(git.nativePrivateKey).tagName, 'BUTTON');
+    assert.equal(submitButton().disabled, true);
+  });
+
+  it('keeps the IDs typed while a file is still being read', async () => {
+    await render();
+    await click(git.nativeGithubApp);
+    const slow = slowPem('slow.pem');
+    await pickFile(slow.file);
+    await fillAppIds();
+
+    await slow.finish(PRIVATE_KEY);
+
+    assert.equal((field(git.nativeAppId) as HTMLInputElement).value, '123456');
+    assert.equal((field(git.nativeInstallationId) as HTMLInputElement).value, '98765');
+    assert.equal(submitButton().disabled, false);
+  });
+
+  it('keeps Connect disabled while the App submit is pending', async () => {
+    await render();
+    await click(git.nativeGithubApp);
+    await fillAppIds();
+    await pickFile(pem());
+    let resolveFetch: ((response: Response) => void) | undefined;
+    globalThis.fetch = ((input, init) => {
+      calls.push({
+        method: init?.method ?? 'GET',
+        path: new URL(String(input)).pathname,
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      });
+      return new Promise<Response>((resolve) => {
+        resolveFetch = resolve;
+      });
+    }) as typeof fetch;
+
+    await act(async () => {
+      submitButton().click();
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    });
+
+    assert.equal(submitButton().disabled, true);
+    assert.equal(submitButton().textContent, git.nativeConnecting);
+    assert.equal(calls.length, 1);
+    assert.ok(resolveFetch);
+    const resolve = resolveFetch;
+
+    await act(async () => {
+      resolve(Response.json({ id: 1 }, { status: 201 }));
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    });
+    assert.deepEqual(openChanges, [false]);
+  });
+
   it('starts again from the file chooser, without a key, when it is opened again', async () => {
     await render();
     await click(git.nativeGithubApp);

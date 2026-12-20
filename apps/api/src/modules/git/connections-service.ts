@@ -95,11 +95,15 @@ type ConnectionRow = Pick<
 
 async function connectionInput(
   row: ConnectionRow,
-  provider: GitProvider,
+  provider: string,
 ): Promise<ProviderConnectionInput> {
+  if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(provider)) {
+    throw new HttpError(400, 'Unknown Git provider');
+  }
+  const knownProvider = provider as GitProvider;
   if (row.authType === 'token') {
     return {
-      provider,
+      provider: knownProvider,
       baseUrl: row.baseUrl,
       token: decryptSecret(row),
       authType: 'token',
@@ -116,7 +120,13 @@ async function connectionInput(
       installationId: row.installationId,
       privateKey: decryptSecret(row),
     });
-    return { provider, baseUrl: row.baseUrl, token, authType: 'github_app', workspace: null };
+    return {
+      provider: knownProvider,
+      baseUrl: row.baseUrl,
+      token,
+      authType: 'github_app',
+      workspace: null,
+    };
   }
   throw new HttpError(500, 'Unknown Git connection auth type');
 }
@@ -248,7 +258,7 @@ export async function providerCallArgs(
   },
 ): Promise<{ input: ProviderConnectionInput; repository: ProviderRepository }> {
   return {
-    input: await connectionInput(row, row.provider as GitProvider),
+    input: await connectionInput(row, row.provider),
     repository: {
       externalId: row.externalId,
       fullName: row.fullName,
@@ -455,10 +465,7 @@ async function teamConnection(id: number, teamId: number) {
     .where(and(eq(gitProviderConnection.id, id), eq(gitProviderConnection.teamId, teamId)))
     .limit(1);
   if (!row) throw new HttpError(404, 'Provider connection not found');
-  if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(row.provider)) {
-    throw new HttpError(400, 'Unknown Git provider');
-  }
-  return { ...row, provider: row.provider as GitProvider };
+  return row;
 }
 
 export async function connectGitProvider(

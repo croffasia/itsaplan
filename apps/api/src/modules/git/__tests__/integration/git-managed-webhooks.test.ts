@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { encryptSecret } from '@repo/crypto';
+import { db, gitManagedRepository, gitProviderConnection } from '@repo/db';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -238,6 +240,41 @@ describe('Managed repository webhooks', () => {
     fake.stop();
 
     const res = await asOwner.teams({ teamId }).settings.git.connections({ connectionId }).delete();
+
+    expect(res.status).toBe(204);
+    const connections = await asOwner.teams({ teamId }).settings.git.connections.get();
+    expect(connections.data).toEqual([]);
+  });
+
+  it('deletes a connection whose provider is unknown', async () => {
+    const owner = await signUpTestUser({ name: 'Owner' });
+    const asOwner = authedApi(owner.cookie);
+    const created = await createProject(asOwner, { key: 'MKT', name: 'Marketing' });
+    const teamId = created.data!.teamId;
+    const projectId = (await asOwner.projects({ projectKey: 'MKT' }).get()).data!.project.id;
+    const [connection] = await db
+      .insert(gitProviderConnection)
+      .values({
+        teamId,
+        provider: 'unknown',
+        baseUrl: 'https://git.example',
+        accountLogin: 'acme',
+        ...encryptSecret('token-1'),
+      })
+      .returning({ id: gitProviderConnection.id });
+    await db.insert(gitManagedRepository).values({
+      projectId,
+      connectionId: connection!.id,
+      externalId: '1',
+      fullName: 'acme/site',
+      webUrl: 'https://git.example/acme/site',
+      webhookExternalId: '1',
+    });
+
+    const res = await asOwner
+      .teams({ teamId })
+      .settings.git.connections({ connectionId: connection!.id })
+      .delete();
 
     expect(res.status).toBe(204);
     const connections = await asOwner.teams({ teamId }).settings.git.connections.get();

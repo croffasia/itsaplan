@@ -361,11 +361,40 @@ export const deleteInitiative = (id: number) =>
 
 export const listInitiativeFeed = (
   id: number,
-  params: { cursor?: FeedCursor | null; limit?: number } = {},
+  params: { cursor?: FeedCursor | null; limit?: number; changes?: boolean } = {},
 ) => {
   const q = new URLSearchParams();
   if (params.limit) q.set('limit', String(params.limit));
+  if (params.changes) q.set('changes', 'true');
   if (params.cursor) q.set('cursor', JSON.stringify(params.cursor));
   const qs = q.toString();
   return request<InitiativeFeedPage>(`/initiatives/${id}/feed${qs ? `?${qs}` : ''}`);
 };
+
+// A comment of the initiative itself. Its own @-mentions reach the people and agents of the
+// initiative's projects.
+export const addInitiativeComment = (id: number, input: { body: string; replyToId?: number }) =>
+  request<{ id: number }>(`/initiatives/${id}/comments`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+
+export const updateInitiativeComment = (commentId: number, body: string) =>
+  request<{ id: number }>(`/initiative-comments/${commentId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ body }),
+  });
+
+export const deleteInitiativeComment = (commentId: number) =>
+  request<void>(`/initiative-comments/${commentId}`, { method: 'DELETE' });
+
+export const addInitiativeCommentReaction = (commentId: number, emoji: string) =>
+  request<void>(`/initiative-comments/${commentId}/reactions`, {
+    method: 'POST',
+    body: JSON.stringify({ emoji }),
+  });
+
+export const removeInitiativeCommentReaction = (commentId: number, emoji: string) =>
+  request<void>(`/initiative-comments/${commentId}/reactions/${encodeURIComponent(emoji)}`, {
+    method: 'DELETE',
+  });

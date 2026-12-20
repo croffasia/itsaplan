@@ -89,12 +89,31 @@ export function attachmentMarkdown(a: Embeddable): string {
 // Drops the embeds of `url` from markdown text: a markdown image or link, plus
 // the raw <img>/<video> tags a sized image and a video serialize to. Used on a
 // URL that never became an attachment, so no dead link is stored.
-export function stripEmbed(markdown: string, url: string): string {
+function stripEmbed(markdown: string, url: string): string {
   const quoted = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // The editor quotes attributes. A ">" in a filename does not end the tag.
+  const attrs = '(?:[^">]|"[^"]*")*';
   return markdown
-    .replace(new RegExp(`!?\\[[^\\]]*\\]\\(${quoted}\\)`, 'g'), '')
-    .replace(new RegExp(`<img\\b[^>]*src="${quoted}"[^>]*>`, 'g'), '')
-    .replace(new RegExp(`<video[^>]*src="${quoted}"[^>]*>\\s*</video>`, 'g'), '');
+    .replace(
+      new RegExp(String.raw`!?\[(?:\\.|[^[\]\\])*\]\(${quoted}(?: "(?:\\.|[^"\\])*")?\)`, 'g'),
+      '',
+    )
+    .replace(new RegExp(`<img\\b[^>]*src="${quoted}"${attrs}>`, 'g'), '')
+    .replace(new RegExp(`<video[^>]*src="${quoted}"${attrs}>\\s*</video>`, 'g'), '');
+}
+
+// An issue must exist before files can be uploaded. Leave local embeds out of
+// the create request, then restore only successful uploads from the original draft.
+export function resolvePendingEmbeds(
+  markdown: string,
+  localUrls: readonly string[],
+  storedUrls?: ReadonlyMap<string, string>,
+): string {
+  for (const local of localUrls) {
+    const stored = storedUrls?.get(local);
+    markdown = stored ? markdown.replaceAll(local, stored) : stripEmbed(markdown, local);
+  }
+  return markdown;
 }
 
 // Points the embeds of `from` at `to` on a live editor. Used when a pending file

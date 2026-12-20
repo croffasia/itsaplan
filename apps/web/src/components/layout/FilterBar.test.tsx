@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import { JSDOM } from 'jsdom';
+import * as auth from '@/lib/auth-client';
+import { qk } from '@/services/queryKeys';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { FilterSet } from '@/utils/filters';
 import common from '../../../messages/en/common.json';
 import filters from '../../../messages/en/filters.json';
-import FilterBar from './FilterBar';
 
-// Radix turns its layout effects on when it first loads with a document, which depends
-// on the test files run before this one in the same process. The pills' pickers then
-// need these.
+const spyOn = createRequire(import.meta.url)('bun:test').spyOn as (
+  target: object,
+  method: string,
+) => { mockReturnValue(value: unknown): { mockRestore(): void } };
+
 const replacedGlobals = [
   'window',
   'document',
@@ -44,11 +48,13 @@ let dom: JSDOM;
 let root: Root;
 let client: QueryClient;
 let originalGlobalDescriptors: Map<string, PropertyDescriptor | undefined>;
-let originalFetch: typeof fetch;
+let restoreSession: () => void;
 let changes: FilterSet[];
 
 async function render(set: FilterSet) {
-  act(() =>
+  // Radix selects its layout effect when first imported and needs the DOM to be ready.
+  const { default: FilterBar } = await import('./FilterBar');
+  await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider
@@ -67,9 +73,6 @@ async function render(set: FilterSet) {
       </QueryClientProvider>,
     ),
   );
-  // The bar asks for the initiative options once the render's effects ran. Their answer
-  // has to land inside act, or React commits it after the globals are put back.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 }
 
 function clearButton() {
@@ -95,9 +98,15 @@ beforeEach(async () => {
     configurable: true,
     value: true,
   });
-  originalFetch = globalThis.fetch;
-  globalThis.fetch = (async () => Response.json([])) as unknown as typeof fetch;
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // A real session would remove its storage listener after the DOM is gone.
+  const session = spyOn(auth, 'useSession').mockReturnValue({
+    data: null,
+    isPending: false,
+    error: null,
+  });
+  restoreSession = () => session.mockRestore();
+  client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(qk.initiativeOptions(project.project.ref, {}), []);
   changes = [];
 
   const { createRoot } = await import('react-dom/client');
@@ -106,10 +115,10 @@ beforeEach(async () => {
   root = createRoot(rootElement);
 });
 
-afterEach(() => {
-  act(() => root.unmount());
+afterEach(async () => {
+  await act(async () => root.unmount());
   client.clear();
-  globalThis.fetch = originalFetch;
+  restoreSession();
   dom.window.close();
   for (const [name, descriptor] of originalGlobalDescriptors) {
     if (descriptor) Object.defineProperty(globalThis, name, descriptor);

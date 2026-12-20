@@ -108,7 +108,9 @@ export function useDocumentDraft({
   const [editorRevision, setEditorRevision] = useState(0);
   const [restoredStorageKey, setRestoredStorageKey] = useState<string | null>(null);
   // The pending save can change the server copy even if the user has undone the edit.
+  // A recovered pre-collaboration body is local work even if the title matches.
   const dirty =
+    legacyDraft ||
     saveState === 'saving' ||
     title !== saved.title ||
     (!collaborative &&
@@ -170,7 +172,7 @@ export function useDocumentDraft({
       if (collaborative && document.title === saved.title) {
         versionRef.current = document.version;
         setVersion(document.version);
-        setDraftBaseVersion(document.version);
+        if (saveState !== 'conflict') setDraftBaseVersion(document.version);
       } else setSaveState('conflict');
       return;
     }
@@ -190,6 +192,7 @@ export function useDocumentDraft({
   }, [
     collaborative,
     saved.title,
+    saveState,
     dirty,
     document.content,
     document.contentJson,
@@ -329,13 +332,12 @@ export function useDocumentDraft({
 
   const adoptServerDocument = (latest: ProjectDocument) => {
     if (latest.version < versionRef.current) return;
-    if (
+    const competingTitle =
       collaborative &&
       title !== saved.title &&
       latest.title !== saved.title &&
-      latest.title !== title
-    )
-      setSaveState('conflict');
+      latest.title !== title;
+    if (competingTitle) setSaveState('conflict');
     if (collaborative && (title === saved.title || latest.title === title)) {
       setTitleState(latest.title);
       setSaved((previous) => ({ ...previous, title: latest.title }));
@@ -343,6 +345,9 @@ export function useDocumentDraft({
     const previousVersion = versionRef.current;
     versionRef.current = latest.version;
     setVersion(latest.version);
+    // A body save can advance the session without resolving a title conflict.
+    // Keep the draft's old base so reopening cannot autosave over the other title.
+    if (competingTitle || saveState === 'conflict') return;
     setDraftBaseVersion(latest.version);
     rebaseStoredDraft(storageKey, writerIdRef.current, previousVersion, latest.version);
   };

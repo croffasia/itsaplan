@@ -387,6 +387,32 @@ describe('collaborative document titles and legacy drafts', () => {
     act(() => controller!.adoptServerDocument(projectDocument(1, 'Stale body')));
     assert.equal(controller!.version, 3);
   });
+
+  it('does not overwrite a competing title after a body save and a remount', async () => {
+    render(projectDocument(1, 'Initial'), true, true);
+    act(() => controller!.setTitle('My title'));
+    const saved = { ...projectDocument(3, 'My body edit'), title: 'Other title' };
+    act(() => controller!.adoptServerDocument(saved));
+    assert.equal(controller!.saveState, 'conflict');
+
+    act(() => root.unmount());
+    const { createRoot } = await import('react-dom/client');
+    root = createRoot(document.querySelector('#root')!);
+    render(saved, true, true);
+    stubSave(Promise.resolve({ ...saved, version: 4, title: 'My title' }));
+    await act(async () => {
+      assert.equal(await controller!.save(), null);
+    });
+    assert.equal(controller!.title, 'My title');
+    assert.equal(controller!.saveState, 'conflict');
+
+    // Subsequent body updates have the same title as the reloaded server copy.
+    render({ ...saved, version: 4 }, true, true);
+    act(() => controller!.adoptServerDocument({ ...saved, version: 5 }));
+    const key = 'itsaplan:document-draft:user-1:SEKTA:42';
+    assert.equal(JSON.parse(window.localStorage.getItem(key)!).baseVersion, 1);
+  });
+
   it('preserves a body draft made before collaborative editing was enabled', () => {
     window.localStorage.setItem(
       'itsaplan:document-draft:user-1:SEKTA:42',
@@ -395,9 +421,11 @@ describe('collaborative document titles and legacy drafts', () => {
     render(projectDocument(1, 'Initial'), true, true);
     assert.equal(controller!.legacyDraft, true);
     assert.equal(controller!.content, 'Unsaved old editor text');
+    assert.equal(controller!.dirty, true);
     assert.equal(controller!.saveState, 'conflict');
     act(() => controller!.replaceWith(projectDocument(2, 'Current')));
     assert.equal(controller!.legacyDraft, false);
     assert.equal(controller!.content, 'Current');
+    assert.equal(window.localStorage.getItem('itsaplan:document-draft:user-1:SEKTA:42'), null);
   });
 });

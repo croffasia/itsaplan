@@ -6,12 +6,12 @@ access does not end when the person who owns a token leaves the organization.
 Plan uses the App's installation token to create pull requests, the comment that links a pull
 request back to its issue, and the repository webhooks. On GitHub these are made by the App's
 bot account (`<app-name>[bot]`). Issue sync uses the installation token too: it imports issues
-with their labels and comments, pushes issue state and labels, and downloads the files embedded
-in issue and comment text.
+with their labels and comments, pushes issue state, reads the repository's labels for the label
+mapping, and downloads the files embedded in issue and comment text.
 
 A comment a member writes in Plan is pushed to GitHub with that member's own connected Git
-account, and so are its edits and its deletion. If the member has no connected account for
-that host, the comment is not pushed.
+account, and so are the edits and the deletion that member makes. If the member has no
+connected account for that host, the comment is not pushed.
 
 Plan signs a short-lived JWT with the App's private key and exchanges it for an installation
 access token, which GitHub makes valid for one hour. The private key is stored encrypted and is

@@ -1052,23 +1052,22 @@ export async function assertIssueType(
   if (rows.length === 0) throw new HttpError(400, 'Issue type must belong to this project');
 }
 
-// Enforces that a parent link stays inside one project and that no issue is its own
-// parent. The tree rules are in assertTreeLink. Throws 400 otherwise; clearing the
-// parent is always allowed.
-async function assertParent(
+// A move can change either end of the link while a write waits for the tree lock.
+async function lockAndCheckParent(
+  tx: DbExecutor,
   projectId: number,
   issueId: number | null,
-  parentId: number | null | undefined,
+  parentId: number,
 ): Promise<void> {
-  if (parentId == null) return;
-  await assertProjectFeature(projectId, 'subtasks');
   if (parentId === issueId) throw new HttpError(400, 'An issue cannot be its own parent');
-  const rows = await db
-    .select({ projectId: issue.projectId })
+  await lockIssueTree(tx, projectId);
+  const ids = issueId == null ? [parentId] : [parentId, issueId];
+  const rows = await tx
+    .select({ id: issue.id })
     .from(issue)
-    .where(eq(issue.id, parentId));
-  if (rows.length === 0 || rows[0].projectId !== projectId)
-    throw new HttpError(400, 'Parent must belong to this project');
+    .where(and(inArray(issue.id, ids), eq(issue.projectId, projectId)));
+  if (rows.length !== ids.length) throw new HttpError(400, 'Parent must belong to this project');
+  await assertTreeLink(issueId, parentId, tx);
 }
 
 // Rejects a link that puts the issue under one of its own subtasks, or the issue
@@ -1133,7 +1132,7 @@ export async function createIssue(
   await assertColumn(project.id, input.columnId);
   if (!opts?.skipWipLimit) await assertWipLimit(input.columnId);
   await assertIssueType(project.id, input.typeId);
-  await assertParent(project.id, null, input.parentId);
+  if (input.parentId != null) await assertProjectFeature(project.id, 'subtasks');
   assertDateOrder(input.startDate, input.dueDate);
   // Also checked by setIssueLabels below, but here it fails before the issue exists.
   await assertIssueLabels(project.id, input.labelIds);
@@ -1144,8 +1143,7 @@ export async function createIssue(
     (hasImportAssignee ? null : await columnAutoAssignee(project.id, input.columnId));
   const { id: issueId, createdAt } = await db.transaction(async (tx) => {
     if (input.parentId != null) {
-      await lockIssueTree(tx, project.id);
-      await assertTreeLink(null, input.parentId, tx);
+      await lockAndCheckParent(tx, project.id, null, input.parentId);
     }
     const [seqRow] = await tx
       .update(projectTable)
@@ -1405,7 +1403,7 @@ export async function updateIssue(
     if (breach) return getIssue(id);
   }
   await assertIssueType(before.projectId, patch.typeId);
-  await assertParent(before.projectId, id, patch.parentId);
+  if (patch.parentId != null) await assertProjectFeature(before.projectId, 'subtasks');
 
   // Saved actions resolve automatic assignment before checking the confirmed effect.
   const autoAssignee =
@@ -1444,8 +1442,7 @@ export async function updateIssue(
     );
     const updated = await db.transaction(async (tx) => {
       if (patch.parentId != null) {
-        await lockIssueTree(tx, before.projectId);
-        await assertTreeLink(id, patch.parentId, tx);
+        await lockAndCheckParent(tx, before.projectId, id, patch.parentId);
       }
       return tx.update(issue).set(set).where(guard).returning({ id: issue.id });
     });

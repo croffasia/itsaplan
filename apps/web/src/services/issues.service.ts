@@ -49,6 +49,7 @@ import {
   createIssue,
   setIssueFavorite,
 } from '@/lib/api/endpoints/issues';
+import { useInvalidateInbox } from '@/services/notifications.service';
 import { qk } from '@/services/queryKeys';
 
 // Deleting or archiving one issue. `subtasks` says what happens to the subtasks
@@ -338,10 +339,12 @@ interface IssueMove {
 
 // The issue and its subtasks leave one board and join another, so both are refetched.
 export function useMoveIssue(projectKey: string) {
+  const invalidateInbox = useInvalidateInbox();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, target, columnId }: IssueMove) => moveIssue(id, target.id, columnId),
     onSuccess: (_data, { id, target }) => {
+      invalidateInbox();
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
       void qc.invalidateQueries({ queryKey: qk.boardIssues(target.ref) });
       void qc.invalidateQueries({ queryKey: qk.issue(id) });

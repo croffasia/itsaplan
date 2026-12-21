@@ -1807,6 +1807,13 @@
       "when": 1797847091054,
       "tag": "0257_whats_new_hidden",
       "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1797854070340,
+      "tag": "0258_move_issue_notifications",
+      "breakpoints": true
     }
   ]
 }

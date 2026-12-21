@@ -29,7 +29,7 @@ export function useNotificationsQuery(scope: InboxScope | null, filters: Notific
 
 // A notification shows in the inbox of its project, of all projects, on the home page
 // and in the badges, so a change refreshes all of them.
-function useInvalidateInbox() {
+export function useInvalidateInbox() {
   const qc = useQueryClient();
   return () => {
     for (const queryKey of [

@@ -297,10 +297,10 @@ async function composeMessages(
   }
   if (first.issueId == null) return null;
   const [issueRow] = await db
-    .select({ seq: issue.sequenceNumber, title: issue.title })
+    .select({ seq: issue.sequenceNumber, title: issue.title, projectId: issue.projectId })
     .from(issue)
     .where(eq(issue.id, first.issueId));
-  if (!issueRow) return null;
+  if (!issueRow || issueRow.projectId !== first.projectId) return null;
   const issueKey = issueRef(projectRow.key, issueRow.seq);
   const url =
     commentId != null

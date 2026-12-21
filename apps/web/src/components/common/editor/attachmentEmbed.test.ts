@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { resolvePendingEmbeds } from './attachmentEmbed';
+
+test('the create request omits pending embeds but retains text and stored attachments', () => {
+  const draft = `Read [report](blob:file).
+<img src="blob:photo" width="200"><video src="blob:clip" controls></video>
+![stored](/media/1/raw)`;
+  assert.equal(
+    resolvePendingEmbeds(draft, ['blob:photo', 'blob:file', 'blob:clip']),
+    'Read .\n\n![stored](/media/1/raw)',
+  );
+});
+
+test('stripping a failed embed respects escaped brackets and adjacent text', () => {
+  const draft = String.raw`Notes [open ![shot\[1\].png](blob:photo "image")![other](blob:photo).`;
+  assert.equal(resolvePendingEmbeds(draft, ['blob:photo'], new Map()), 'Notes [open .');
+});
+
+test('only successful uploads restore embeds from the original draft', () => {
+  const draft = String.raw`![shot\[1\].png](blob:photo)[report](blob:file)
+![old](blob:removed)<img src="blob:photo" width="200">`;
+  const uploaded = new Map([['blob:photo', '/media/2/raw']]);
+  assert.equal(
+    resolvePendingEmbeds(draft, ['blob:photo', 'blob:file', 'blob:removed'], uploaded),
+    String.raw`![shot\[1\].png](/media/2/raw)
+<img src="/media/2/raw" width="200">`,
+  );
+});
+
+test('removes a sized image even when the file name contains a greater-than sign', () => {
+  const draft = 'A<img src="blob:photo" alt="a>b.png" width="200">B';
+  assert.equal(resolvePendingEmbeds(draft, ['blob:photo']), 'AB');
+});

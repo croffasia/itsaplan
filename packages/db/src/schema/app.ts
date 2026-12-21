@@ -398,6 +398,10 @@ export const userPreference = pgTable(
     // The release whose "what's new" screen this user has closed. Null until they
     // close one, which is what an account created before the screen existed reads as.
     seenVersion: text('seen_version'),
+    // Whether the user turned the "what's new" screen off: it then never opens after an
+    // upgrade. Ignored for the instance owner, whose screen carries the pre-upgrade
+    // backup notice and the migration report.
+    whatsNewHidden: boolean('whats_new_hidden').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -489,8 +493,6 @@ export const projectMember = pgTable(
     // it only ever updates or removes its own rows, so a sync never undoes a
     // membership someone set up by hand.
     source: text('source').notNull().default('invite'),
-    isFavorite: boolean('is_favorite').notNull().default(false),
-    isHidden: boolean('is_hidden').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -499,6 +501,23 @@ export const projectMember = pgTable(
     check('project_member_source_check', sql`${t.source} IN ('invite', 'scim')`),
     index('project_member_user_idx').on(t.userId),
   ],
+);
+
+// Kept apart from project_member, so a person who reaches the project through the team or the
+// workspace can star or hide it too. A row grants nothing and outlives a lost access.
+export const projectPreference = pgTable(
+  'project_preference',
+  {
+    projectId: integer('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    isFavorite: boolean('is_favorite').notNull().default(false),
+    isHidden: boolean('is_hidden').notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.userId] })],
 );
 
 // An invite is a token-addressed grant of membership: always into a team, and, when

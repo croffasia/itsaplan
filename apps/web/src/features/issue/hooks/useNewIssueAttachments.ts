@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStorageSettingsQuery } from '@/services/storage.service';
 import { attachmentError } from '@/utils/uploadLimits';
 import { useUploadAttachment } from '../services/attachments.service';
-import { type Embeddable } from '@/components/common/editor/attachmentEmbed';
+import { resolvePendingEmbeds, type Embeddable } from '@/components/common/editor/attachmentEmbed';
 
 export type PendingAttachment = Embeddable & { id: number; file: File };
 
@@ -18,7 +18,6 @@ export function useNewIssueAttachments() {
   const [error, setError] = useState<string | null>(null);
   const nextId = useRef(0);
   const blobUrls = useRef<string[]>([]);
-  const removedUrls = useRef<string[]>([]);
 
   useEffect(() => {
     const urls = blobUrls.current;
@@ -72,7 +71,6 @@ export function useNewIssueAttachments() {
     setError(null);
     const url = URL.createObjectURL(file);
     blobUrls.current.push(url);
-    removedUrls.current.push(previous.url);
     setPending((prev) =>
       prev.map((p) =>
         p.id === id ? { ...p, file, url, contentType: file.type, filename: file.name } : p,
@@ -85,24 +83,25 @@ export function useNewIssueAttachments() {
   function remove(id: number): PendingAttachment | null {
     const item = pending.find((p) => p.id === id);
     if (!item) return null;
-    removedUrls.current.push(item.url);
     setPending((prev) => prev.filter((p) => p.id !== id));
     return item;
   }
 
-  // Uploads every pending file to the freshly created issue and returns each
-  // blob: URL mapped to its stored URL. A removed file, and one whose upload
-  // failed, maps to an empty string: its embed is stripped instead of rewritten.
+  // Include removed and replaced URLs so undo cannot bring back a stale embed.
+  function resolveEmbeds(markdown: string, storedUrls?: ReadonlyMap<string, string>) {
+    return resolvePendingEmbeds(markdown, blobUrls.current, storedUrls);
+  }
+
   async function uploadAll(issueId: number): Promise<Map<string, string>> {
-    const urls = new Map<string, string>(removedUrls.current.map((url) => [url, '']));
+    const urls = new Map<string, string>();
     for (const item of pending) {
       const uploaded = await uploadAttachment
         .mutateAsync({ issueId, file: item.file })
         .catch(() => null);
-      urls.set(item.url, uploaded ? uploaded.url : '');
+      if (uploaded) urls.set(item.url, uploaded.url);
     }
     return urls;
   }
 
-  return { pending, error, attach, uploadFile, replace, remove, uploadAll };
+  return { pending, error, attach, uploadFile, replace, remove, resolveEmbeds, uploadAll };
 }

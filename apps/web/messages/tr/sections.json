@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "It's a Plan Pro'da mevcuttur.",
+    "availableOn": {
+      "team": "Team, Pro ve Cloud'da mevcuttur.",
+      "pro": "Pro ve Cloud Business'ta mevcuttur."
+    },
+    "seePlans": "Planları gör",
     "dashboard": {
       "title": "Gösterge paneli",
       "description": "Bu çalışma alanının takımları ve projeleri genelindeki etkinlikler.",
@@ -232,6 +236,20 @@
       },
       "name": "Adınız",
       "email": "E-posta"
+    },
+    "requests": {
+      "description": "Ekip dışındaki kişilerin tüm projelere gönderdiği talepler, tek bir kuyrukta.",
+      "inProgress": "Devam eden",
+      "waiting": "Bekliyor · {age}",
+      "sender": "Gönderen",
+      "notify": "Her yanıt ve karar için e-posta alır",
+      "request": "Talep",
+      "received": "Alındı",
+      "cameThrough": "Geldiği yer",
+      "space": "Alan",
+      "workspace": "Çalışma alanı",
+      "team": "Takım",
+      "project": "Proje"
     },
     "workflows": {
       "steps": "Adımlar",

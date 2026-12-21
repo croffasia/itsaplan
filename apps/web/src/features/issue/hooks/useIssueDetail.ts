@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { type Editor } from '@tiptap/react';
+import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
@@ -16,6 +15,7 @@ import {
   useGroupedFeedQuery,
   useTimelineQuery,
 } from '../services/comments.service';
+import { useDescriptionEmbeds } from './useDescriptionEmbeds';
 import { useActivityFeedView } from './useActivityFeedView';
 import { useIssueEdits } from '@/hooks/useIssueEdits';
 import { attachmentMarkdown, isImage } from '@/components/common/editor/attachmentEmbed';
@@ -49,7 +49,10 @@ export function useIssueDetail(
 
   const { patch, setField, toggleLabel } = useIssueEdits(project.project.ref, issueId, issue);
   const uploadAttachment = useUploadAttachment();
-  const [descEditor, setDescEditor] = useState<Editor | null>(null);
+  const { editorKey, descriptionSaved, setDescEditor, appendToDescription } = useDescriptionEmbeds(
+    issue,
+    patch,
+  );
 
   // Live detail: refetch the issue, its feed and its files on any change, so edits and
   // new comments (including an agent's reply to a mention) show without a manual reload.
@@ -72,16 +75,6 @@ export function useIssueDetail(
   useEffect(() => {
     if (issue) onIssueLoaded?.(issue);
   }, [issue, onIssueLoaded]);
-
-  // Appends markdown to the description. Reads the description from the live
-  // editor so unsaved typing is preserved, then saves the combined text.
-  function appendToDescription(snippet: string) {
-    if (!issue) return;
-    const current = (
-      descEditor ? descEditor.storage.markdown.getMarkdown() : issue.description
-    ).trim();
-    patch({ description: current ? `${current}\n\n${snippet}` : snippet });
-  }
 
   function insertAttachment(a: Attachment) {
     appendToDescription(attachmentMarkdown(a));
@@ -115,6 +108,8 @@ export function useIssueDetail(
     attachFiles,
     uploadFile,
     imageAttachments,
+    editorKey,
+    descriptionSaved,
     setDescEditor,
     activityView,
   };

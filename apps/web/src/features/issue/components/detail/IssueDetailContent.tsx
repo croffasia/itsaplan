@@ -11,7 +11,6 @@ import { useIssueDetail } from '../../hooks/useIssueDetail';
 import { usePersistedOpen, usePersistedOpenGroups } from '@/hooks/usePersistedOpen';
 import { useFilePaste } from '../../hooks/useFilePaste';
 import { fieldSaveKey } from '@/utils/fieldValues';
-import { useEditorKey } from '../../hooks/useEditorKey';
 import { useIssueImages } from '../../hooks/useIssueImages';
 import IssueAddBar, { type IssueAddTarget } from './IssueAddBar';
 import IssueDetailSections from './IssueDetailSections';
@@ -82,6 +81,8 @@ export default function IssueDetailContent({
     attachFiles,
     uploadFile,
     imageAttachments,
+    editorKey,
+    descriptionSaved,
     setDescEditor,
     activityView,
   } = useIssueDetail(project, issueId, onIssueLoaded);
@@ -109,7 +110,6 @@ export default function IssueDetailContent({
     PROPERTIES_MIN_W,
     PROPERTIES_MAX_W,
   );
-  const descKey = useEditorKey(issue?.description);
   const textMentions: MentionSource = {
     projectKey: project.project.ref,
     on: 'issue',
@@ -178,7 +178,7 @@ export default function IssueDetailContent({
           className="issue-description mt-4"
           placeholder={tEditor('descriptionPlaceholder')}
           defaultValue={issue.description}
-          key={`desc-${issue.id}-${descKey.key}`}
+          key={editorKey}
           editable={canEdit}
           onReady={setDescEditor}
           uploadFile={uploadFile}
@@ -187,7 +187,7 @@ export default function IssueDetailContent({
           imageActions={images.actions}
           onBlur={(md) => {
             if (md === issue.description) return;
-            descKey.saved(md);
+            descriptionSaved(md);
             patch({ description: md });
           }}
         />

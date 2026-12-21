@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "Available in It's a Plan Pro.",
+    "availableOn": {
+      "team": "Available on Team, Pro and Cloud.",
+      "pro": "Available on Pro and Cloud Business."
+    },
+    "seePlans": "See plans",
     "dashboard": {
       "title": "Dashboard",
       "description": "Activity across the teams and projects of this workspace.",
@@ -232,6 +236,20 @@
       },
       "name": "Your name",
       "email": "Email"
+    },
+    "requests": {
+      "description": "Requests from people outside the team to every project, in one queue.",
+      "inProgress": "In progress",
+      "waiting": "Waiting · {age}",
+      "sender": "Sender",
+      "notify": "Gets an email for each reply and the decision",
+      "request": "Request",
+      "received": "Received",
+      "cameThrough": "Came through",
+      "space": "Space",
+      "workspace": "Workspace",
+      "team": "Team",
+      "project": "Project"
     },
     "workflows": {
       "steps": "Steps",

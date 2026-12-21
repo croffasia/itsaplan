@@ -177,7 +177,7 @@ and `handleTickError` (`import-worker.ts`) reschedules the job via `retryImportJ
 which gives back the claim's `attempts` bump, so a rate limit never counts toward
 `MAX_ATTEMPTS`. `import_job.last_error` is cleared the moment a claim starts a new attempt, as
 well as on success and on completion (`import-store.ts`'s
-`claimDueImportJobs`/`saveImportJobCursor`/`advanceImportJobPhase`/`completeImportJob`), so a
+`claimDueImportJobs`/`saveImportJobCursor`/`completeImportJob`), so a
 non-null `lastError` on a still-`pending` job reliably means "currently waiting out a retry,"
 never "an attempt is in flight" — which is what the Settings page's warning banner reads.
 Clearing it at claim time (not only on success) matters: without it, a poll landing while the

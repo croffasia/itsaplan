@@ -79,7 +79,15 @@ database: each job waits for a worker that reads it.
   mention of the source's own identifier and rewrites it to this project's, purely from
   already-local data — it makes no further requests to the source. An issue's
   mention of itself stays as written (the Linear footer relies on it), and so
-  does an identifier that is a segment of a URL path.
+  does an identifier in an HTTP or HTTPS URL. Each batch of rewrites commits
+  together with its cursor so a retry cannot renumber the same reference twice.
+  If a user edits the text before the write, the worker retries the current
+  chunk with fresh text to preserve their edit. A worker can only advance the
+  phase and cursor it claimed. A late Rewrite batch is discarded if another
+  worker already advanced the job. Both Rewrite and Attachments scan only the
+  comments mapped by the job, leaving local conversations alone.
+  Create reads all pages of discovered states, labels and custom fields before
+  assigning them to the first issue.
 - Rewrite and Attachments go through the issues, then the initiatives.
 - The Attachments phase re-lists each issue's attachments (metadata alone,
   captured during Create, is not reused — a download needs a fresh resolve of

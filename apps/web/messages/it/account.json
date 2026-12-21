@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "Negli appunti non c'è una palette. Copiane una prima, poi incollala.",
     "language": "Lingua",
     "languageDescription": "La lingua dell'interfaccia, delle tue email e del bot Telegram.",
+    "whatsNew": "Novità dopo gli aggiornamenti",
+    "whatsNewDescription": "Mostra le note di rilascio una volta, la prima volta che apri l'app dopo un aggiornamento.",
     "timezone": "Fuso orario",
     "timezoneDescription": "Date e orari in tutta l'app sono mostrati in questo fuso.",
     "timezonePlaceholder": "Seleziona un fuso orario",

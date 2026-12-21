@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "Panoda palet yok. Önce bir palet kopyalayın, sonra yapıştırın.",
     "language": "Dil",
     "languageDescription": "Arayüzün, e-postalarınızın ve Telegram botunun dili.",
+    "whatsNew": "Güncellemelerden sonra yenilikler",
+    "whatsNewDescription": "Bir güncellemeden sonra uygulamayı ilk açtığınızda sürüm notlarını bir kez göster.",
     "timezone": "Saat dilimi",
     "timezoneDescription": "Uygulamadaki tüm tarih ve saatler bu dilimde gösterilir.",
     "timezonePlaceholder": "Saat dilimi seçin",

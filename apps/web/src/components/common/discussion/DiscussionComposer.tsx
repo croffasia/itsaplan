@@ -11,7 +11,7 @@ import { insertUploads, type Embeddable } from '@/components/common/editor/attac
 import { Button } from '@/components/ui/button';
 
 // The message box: markdown with the "@" menu, sent on the button or Cmd/Ctrl+Enter. It also
-// edits a message in place, with `initialBody` and `onCancel`. With `uploadFile` it takes files
+// edits a message in place, with `initialBody` and `onCloseEdit`. With `uploadFile` it takes files
 // from its button, a drop or a paste, and embeds each one where the caret is.
 export default function DiscussionComposer({
   placeholder,
@@ -19,7 +19,7 @@ export default function DiscussionComposer({
   replyTo,
   onCancelReply,
   initialBody = '',
-  onCancel,
+  onCloseEdit,
   uploadFile,
   onSend,
 }: {
@@ -28,7 +28,7 @@ export default function DiscussionComposer({
   replyTo?: DiscussionMessage | null;
   onCancelReply?: () => void;
   initialBody?: string;
-  onCancel?: () => void;
+  onCloseEdit?: () => void;
   uploadFile?: (file: File) => Promise<Embeddable>;
   onSend: (body: string) => Promise<void>;
 }) {
@@ -38,7 +38,7 @@ export default function DiscussionComposer({
   const [sending, setSending] = useState(false);
   const [uploads, setUploads] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
-  const editing = onCancel != null;
+  const editing = onCloseEdit != null;
   const busy = sending || uploads > 0;
   let sendLabel: string | undefined;
   if (!editing) sendLabel = uploads > 0 ? t('uploading') : t('send');
@@ -61,14 +61,16 @@ export default function DiscussionComposer({
 
   async function send() {
     const next = body.trim();
-    if (!next || busy) return;
+    if (!next || busy || !editor) return;
+    const submitted = editor.state.doc;
     setSending(true);
     try {
       await onSend(next);
-      if (!editing) {
-        editor?.commands.clearContent();
-        setBody('');
-      }
+      if (editor.isDestroyed || editor.state.doc !== submitted) return;
+      if (onCloseEdit) return onCloseEdit();
+      editor.commands.clearContent();
+      setBody('');
+      onCancelReply?.();
     } finally {
       setSending(false);
     }
@@ -102,7 +104,7 @@ export default function DiscussionComposer({
           mentions={mentions ?? undefined}
           uploadFile={upload}
           onSubmit={() => void send()}
-          onEscape={onCancel ?? onCancelReply}
+          onEscape={onCloseEdit ?? onCancelReply}
         />
         {upload && (
           <>
@@ -130,7 +132,7 @@ export default function DiscussionComposer({
           </>
         )}
         {editing && (
-          <Button size="sm" variant="ghost" onClick={onCancel}>
+          <Button size="sm" variant="ghost" onClick={onCloseEdit}>
             {t('cancel')}
           </Button>
         )}

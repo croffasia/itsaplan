@@ -45,11 +45,12 @@ export default function DashboardLayoutActions({
         variant={panelOpen ? 'secondary' : 'outline'}
         size="sm"
         aria-expanded={panelOpen}
+        disabled={unsaved && editor.saving}
         onClick={onTogglePanel}
       >
         <Plus className="size-4" /> {t('addWidget')}
       </Button>
-      {editor.dirty ? (
+      {editor.dirty || (unsaved && editor.saving) ? (
         <>
           <Button
             variant="ghost"

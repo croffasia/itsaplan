@@ -171,6 +171,11 @@ describe('linearIssueLinksToIdentifiers', () => {
     expect(linearIssueLinksToIdentifiers(`[${url}](${url})`)).toBe('ATO-589');
   });
 
+  it('keeps escaped brackets in the text of an issue link', () => {
+    const label = 'Fix \\[web\\]';
+    expect(linearIssueLinksToIdentifiers(`[${label}](${url})`)).toBe(`${label} (ATO-589)`);
+  });
+
   it('leaves other links, uploads and plain identifiers alone', () => {
     const text = `ATO-1, https://linear.app/atomlab77/project/the-tool-123 and ![shot](${UPLOAD})`;
     expect(linearIssueLinksToIdentifiers(text)).toBe(text);
@@ -451,7 +456,7 @@ describe('linearNextCursor', () => {
 });
 
 describe('extractLinearUploads', () => {
-  it('finds uploads in images, file links and bare URLs, first mention wins', () => {
+  it('finds uploads in images, file links and bare URLs', () => {
     const uploads = extractLinearUploads(
       'issue-505',
       [
@@ -486,6 +491,45 @@ describe('extractLinearUploads', () => {
         contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         sizeBytes: 0,
       },
+    ]);
+  });
+
+  it('reads the filename and type from an upload label with escaped brackets', () => {
+    const text = `![spec \\[updated\\].png](${UPLOAD})`;
+    expect(extractLinearUploads('issue-505', [text], [])).toMatchObject([
+      { filename: 'spec [updated].png', contentType: 'image/png' },
+    ]);
+  });
+
+  it('uses the first nonempty filename for bare URLs and empty image labels', () => {
+    const uploads = extractLinearUploads(
+      'issue-505',
+      [UPLOAD, `![](${UPLOAD}-2) ![screen.png](${UPLOAD})`],
+      [
+        { title: 'later.jpg', url: UPLOAD },
+        { title: 'notes.pdf', url: `${UPLOAD}-2` },
+      ],
+    );
+    expect(uploads).toMatchObject([
+      { sourceId: `issue-505 ${UPLOAD}`, filename: 'screen.png', contentType: 'image/png' },
+      { sourceId: `issue-505 ${UPLOAD}-2`, filename: 'notes.pdf', contentType: 'application/pdf' },
+    ]);
+  });
+
+  it('keeps filenames on Markdown links with optional titles', () => {
+    const text = `![screen.png](${UPLOAD} "Screen") [notes.pdf](<${UPLOAD}-2> 'Notes')`;
+    expect(extractLinearUploads('issue-505', [text], [])).toMatchObject([
+      { sourceId: `issue-505 ${UPLOAD}`, filename: 'screen.png', contentType: 'image/png' },
+      { sourceId: `issue-505 ${UPLOAD}-2`, filename: 'notes.pdf', contentType: 'application/pdf' },
+    ]);
+  });
+
+  it('keeps uploads distinct after the store strips paths from filenames', () => {
+    const text = `![a/report.png](${UPLOAD}) ![report (2).png](${UPLOAD}-2) ![b/report.png](${UPLOAD}-3)`;
+    expect(extractLinearUploads('issue-505', [text], []).map((u) => u.filename)).toEqual([
+      'report.png',
+      'report (2).png',
+      'report (3).png',
     ]);
   });
 

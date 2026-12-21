@@ -268,15 +268,17 @@ export function useUpdateIssue(projectKey: string | null) {
     mutationFn: ({
       id,
       patch,
+      onlyIfDescription,
       action,
     }: {
       id: number;
       patch: IssuePatch;
+      onlyIfDescription?: string;
       action?: { id: number; extensions: ActionBlocks; inputs: ActionInputs };
       projectKey?: string;
     }) =>
       action === undefined
-        ? updateIssue(id, patch)
+        ? updateIssue(id, patch, onlyIfDescription)
         : applyIssueAction(id, action.id, {
             effect: patch,
             extensions: action.extensions,

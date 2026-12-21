@@ -21,6 +21,8 @@ const text = (events: AgUiEvent[]) =>
     .map((e) => (e as { delta: string }).delta)
     .join('');
 
+const lines = (...values: object[]) => values.map((value) => `${JSON.stringify(value)}\n`).join('');
+
 describe('answer stream', () => {
   it('reports plain output as one message', async () => {
     const sink = collect();
@@ -82,6 +84,137 @@ describe('answer stream', () => {
 
     expect(types(sink.events).at(-1)).toBe('RUN_ERROR');
     expect(text(sink.events)).toBe('Started, then ');
+  });
+
+  it('keeps the final Claude message when only the earlier call streamed text', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('claude-stream-json', 'thread', '1', sink.send);
+    const first = { type: 'text', text: 'Looking.' };
+    stream.write(
+      lines(
+        {
+          type: 'stream_event',
+          event: { type: 'content_block_delta', delta: { type: 'text_delta', text: first.text } },
+        },
+        {
+          type: 'assistant',
+          message: { content: [first, { type: 'tool_use', id: 't1', name: 'Agent' }] },
+        },
+        { type: 'stream_event', event: { type: 'message_stop' } },
+        {
+          type: 'assistant',
+          parent_tool_use_id: 't1',
+          message: { content: [{ type: 'text', text: 'Subagent report.' }] },
+        },
+        {
+          type: 'user',
+          message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] },
+        },
+        { type: 'assistant', message: { content: [{ type: 'text', text: 'Done.' }] } },
+        { type: 'result', result: 'Done.' },
+      ),
+    );
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Looking.Done.');
+    expect(stream.answer()).toBe('Done.');
+  });
+
+  it('keeps a later Copilot answer that has no deltas', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('copilot-json', 'thread', '1', sink.send);
+    stream.write(
+      lines(
+        { type: 'assistant.message_delta', data: { messageId: 'm1', deltaContent: 'Check.' } },
+        { type: 'assistant.message', data: { messageId: 'm1', content: 'Check.' } },
+        { type: 'tool.execution_start', data: { toolCallId: 'call', toolName: 'view' } },
+        {
+          type: 'tool.execution_complete',
+          data: { toolCallId: 'call', success: true, result: { content: 'ok' } },
+        },
+        { type: 'assistant.message', data: { messageId: 'm2', content: 'Done.' } },
+      ),
+    );
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Check.Done.');
+    expect(stream.answer()).toBe('Done.');
+  });
+
+  it('matches Copilot deltas and repeated completions by message id', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('copilot-json', 'thread', '1', sink.send);
+    const reply = { type: 'assistant.message', data: { messageId: 'm2', content: 'Done.' } };
+    stream.write(
+      lines(
+        { type: 'assistant.message_delta', data: { messageId: 'm1', deltaContent: 'Check.' } },
+        { type: 'tool.execution_start', data: { toolCallId: 'call', toolName: 'view' } },
+        reply,
+        { type: 'assistant.message', data: { messageId: 'm1', content: 'Check.' } },
+        reply,
+      ),
+    );
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Check.Done.');
+    expect(stream.answer()).toBe('Done.');
+  });
+
+  it('keeps a repeated prefix in a new opencode text part after a tool', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('opencode-json', 'thread', '1', sink.send);
+    stream.write(
+      lines(
+        { part: { type: 'text', id: 'one', text: 'Status' } },
+        { part: { type: 'tool', callID: 'call', state: { status: 'completed', output: 'ok' } } },
+        { part: { type: 'text', id: 'two', text: 'Status' } },
+        { part: { type: 'text', id: 'two', text: 'Status OK' } },
+      ),
+    );
+    await stream.finish();
+
+    expect(stream.answer()).toBe('Status OK');
+  });
+
+  it('reads the final pi text and context after a streamed tool request', async () => {
+    const sink = collect();
+    const stream = new AnswerStream('pi-json', 'thread', '1', sink.send, { usage: true });
+    const reader = new UsageReader('pi-json');
+    const output = lines(
+      {
+        type: 'message_update',
+        usage: { input: 1, output: 2 },
+        assistantMessageEvent: { type: 'text_delta', delta: 'Looking.' },
+      },
+      {
+        type: 'message_end',
+        message: {
+          role: 'assistant',
+          content: [
+            { type: 'text', text: 'Looking.' },
+            { type: 'toolCall', id: 'call', name: 'read' },
+          ],
+        },
+      },
+      { type: 'tool_execution_end', toolCallId: 'call', result: 'ok' },
+      {
+        type: 'message_end',
+        message: {
+          role: 'assistant',
+          content: [{ type: 'text', text: 'Done.' }],
+          usage: { input: 10, cacheRead: 25, cacheWrite: 5, output: 3 },
+        },
+      },
+    );
+    stream.write(output);
+    reader.write(output);
+    reader.end();
+    await stream.finish();
+
+    expect(text(sink.events)).toBe('Looking.Done.');
+    expect(stream.answer()).toBe('Done.');
+    expect(stream.contextUsage()).toEqual({ inputTokens: 40, outputTokens: 3 });
+    expect(reader.value()).toEqual(stream.contextUsage());
   });
 
   it("reads Claude's stream as text and tool calls", async () => {
@@ -1261,8 +1394,6 @@ describe('usage of a run', () => {
 describe('model calls', () => {
   const calls = (events: AgUiEvent[]) =>
     events.flatMap((event) => (event.type === 'CUSTOM' ? [event.value] : []));
-  const lines = (...values: object[]) =>
-    values.map((value) => `${JSON.stringify(value)}\n`).join('');
 
   it('reports each Claude call once it stops, with its model and the cache it read', async () => {
     const sink = collect();

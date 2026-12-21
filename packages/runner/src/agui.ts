@@ -89,11 +89,12 @@ export class AnswerStream {
   // by Antigravity, hence the sets: one for the call already reported, one for the result
   // it ended with.
   private openTextPart = '';
+  private openTextId: string | undefined;
   private readonly openToolCalls = new Set<string>();
   private readonly closedToolCalls = new Set<string>();
   private mastraMessageId: string | undefined;
-  // Whether the command reported partial text of its own. Its final message repeats
-  // that text, and emitting both would say everything twice.
+  private readonly copilotText = new Set<string | undefined>();
+  // Only the current assistant message repeats these deltas. A later reply may have none.
   private sawPartialText = false;
   // The same for reasoning, within one model call: Claude Code repeats its thinking deltas
   // as a thinking block, often before any text arrives, and pi's thinking_end repeats them.
@@ -395,10 +396,11 @@ export class AnswerStream {
       }
       case 'message_end':
         if (message.message?.role !== 'assistant') return;
-        if (!this.sawAnyText && message.message.content) {
+        if (!this.sawPartialText && message.message.content) {
           const body = textOfResult(message.message.content);
           if (body) this.appendText(body);
         }
+        this.sawPartialText = false;
         // pi runs the tools only after the call that asked for them ends. Opened here, a
         // tool comes before that call's counts, as it does in the other formats.
         for (const call of Array.isArray(message.message.content) ? message.message.content : []) {
@@ -415,19 +417,29 @@ export class AnswerStream {
   // closing line.
   private readCopilotLine(message: CopilotLine): void {
     const data = message.data;
+    const id = data?.messageId;
     switch (message.type) {
       case 'result':
         if (message.sessionId) this.sessionId ??= message.sessionId;
         return;
       case 'assistant.message_delta':
         if (data?.deltaContent) {
+          this.copilotText.add(id);
           this.sawPartialText = true;
           this.appendText(data.deltaContent);
         }
         return;
-      case 'assistant.message':
-        if (data?.content && !this.sawPartialText) this.appendText(data.content);
+      case 'assistant.message': {
+        // A late or repeated completion belongs to its own message.
+        const seen = id
+          ? this.copilotText.has(id) || this.copilotText.has(undefined)
+          : this.sawPartialText;
+        if (data?.content && !seen) this.appendText(data.content);
+        if (id && data?.content) this.copilotText.add(id);
+        this.copilotText.delete(undefined);
+        this.sawPartialText = false;
         return;
+      }
       case 'tool.execution_start':
         if (data?.toolCallId) {
           this.pushToolCall(
@@ -539,6 +551,8 @@ export class AnswerStream {
     const part = message.part;
     if (!part) return;
     if (part.type === 'text' && part.text) {
+      if (part.id !== this.openTextId) this.openTextPart = '';
+      this.openTextId = part.id;
       const grown = part.text.startsWith(this.openTextPart)
         ? part.text.slice(this.openTextPart.length)
         : part.text;
@@ -547,6 +561,7 @@ export class AnswerStream {
       return;
     }
     if (part.type !== 'tool' || !part.callID) return;
+    if (!this.openTextId) this.openTextPart = '';
     if (!this.openToolCalls.has(part.callID)) {
       this.openToolCalls.add(part.callID);
       this.pushToolCall(part.callID, part.tool ?? 'tool', JSON.stringify(part.state?.input ?? {}));
@@ -564,10 +579,10 @@ export class AnswerStream {
     if (message.session_id) this.sessionId ??= message.session_id;
     switch (message.type) {
       case 'stream_event':
-        this.readPartial(message.event);
+        if (!message.parent_tool_use_id) this.readPartial(message.event);
         break;
       case 'assistant':
-        this.readAssistant(message.message?.content ?? []);
+        this.readAssistant(message);
         break;
       case 'user':
         this.readToolResults(message.message?.content ?? []);
@@ -585,6 +600,7 @@ export class AnswerStream {
     // Claude Code repeats a message's blocks before that message stops, so the next model
     // call starts unseen: it may fall back to a reply with no deltas.
     if (event.type === 'message_stop') {
+      this.sawPartialText = false;
       this.sawPartialThinking = false;
       this.closeThinking();
     }
@@ -598,8 +614,10 @@ export class AnswerStream {
     }
   }
 
-  private readAssistant(content: ContentBlock[]): void {
-    for (const block of content) {
+  private readAssistant(message: StreamJsonLine): void {
+    for (const block of message.message?.content ?? []) {
+      // Show nested tool calls, but only the main assistant speaks in the answer.
+      if (message.parent_tool_use_id && block.type !== 'tool_use') continue;
       if (block.type === 'thinking' && block.thinking && !this.sawPartialThinking) {
         this.appendThinking(block.thinking);
       }
@@ -881,19 +899,24 @@ export class UsageReader {
       const usage = ended.usage;
       const cacheReadTokens = usage.cacheRead ?? 0;
       const cacheWriteTokens = usage.cacheWrite ?? 0;
+      this.last = {
+        inputTokens: (usage.input ?? 0) + cacheReadTokens + cacheWriteTokens,
+        outputTokens: usage.output ?? 0,
+      };
       this.onCall?.({
         ...(ended.provider && { provider: ended.provider }),
         ...(ended.model && { model: ended.model }),
-        inputTokens: (usage.input ?? 0) + cacheReadTokens + cacheWriteTokens,
-        outputTokens: usage.output ?? 0,
+        ...this.last,
         cacheReadTokens,
         cacheWriteTokens,
       });
+      return;
     }
     const usage = message.usage;
     if (!usage) return;
     this.last = {
-      inputTokens: (usage.input ?? usage.input_tokens ?? 0) + (usage.cacheRead ?? 0),
+      inputTokens:
+        (usage.input ?? usage.input_tokens ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0),
       outputTokens: usage.output ?? usage.output_tokens ?? 0,
     };
   }
@@ -984,6 +1007,7 @@ interface OpencodeLine {
   type?: string;
   sessionID?: string;
   part?: {
+    id?: string;
     type?: string;
     text?: string;
     callID?: string;
@@ -1037,6 +1061,7 @@ interface CopilotLine {
   type?: string;
   sessionId?: string;
   data?: {
+    messageId?: string;
     content?: string;
     deltaContent?: string;
     toolCallId?: string;
@@ -1057,6 +1082,7 @@ interface PiJsonLine {
     input?: number;
     output?: number;
     cacheRead?: number;
+    cacheWrite?: number;
     input_tokens?: number;
     output_tokens?: number;
   };

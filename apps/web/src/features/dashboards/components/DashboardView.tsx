@@ -63,7 +63,8 @@ export default function DashboardView({
         ),
       )}
 
-      <div className="relative flex min-h-0 flex-1">
+      {/* Saving Overview opens a new page that cannot carry edits made during creation. */}
+      <div inert={unsaved && editor.saving} className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
           <div className="flex w-full grow flex-col px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
             <WidgetGrid

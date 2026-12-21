@@ -1,3 +1,4 @@
+import { useRef, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Dashboard } from '@/lib/api/endpoints/dashboards';
 import { normalizeLayout, type DashboardLayout } from '@/utils/dashboardWidgets';
@@ -22,6 +23,8 @@ export function useDashboardEditor(
 ) {
   const t = useTranslations('dashboards');
   const defaultLayout = useDefaultLayout();
+  const [opening, startOpening] = useTransition();
+  const openAfterCreate = useRef(false);
   const createM = useCreateDashboard(projectKey);
   const updateM = useUpdateDashboard(projectKey);
   const deleteM = useDeleteDashboard(projectKey);
@@ -33,9 +36,22 @@ export function useDashboardEditor(
   if (isVirtual) baseLayout = defaultLayout;
   else if (active) baseLayout = normalizeLayout(active.layout);
 
+  const selectDashboard = (id: number | null) => {
+    if (id !== activeDashboardId) openAfterCreate.current = false;
+    onSelectDashboard(id);
+  };
+
   const createDashboard = async (name: string, layout = defaultLayout) => {
-    const created = await createM.mutateAsync({ input: { name, layout } });
-    onSelectDashboard(created.id);
+    openAfterCreate.current = true;
+    // The per-call callback only runs while this page is still mounted.
+    await createM.mutateAsync(
+      { input: { name, layout } },
+      {
+        onSuccess: (created) => {
+          if (openAfterCreate.current) startOpening(() => onSelectDashboard(created.id));
+        },
+      },
+    );
   };
 
   const layoutEditor = useLayoutEditor(
@@ -54,7 +70,7 @@ export function useDashboardEditor(
     await deleteM.mutateAsync(d.id);
     if (activeDashboardId === d.id) {
       const next = dashboards.find((x) => x.id !== d.id);
-      onSelectDashboard(next ? next.id : null);
+      selectDashboard(next ? next.id : null);
     }
   };
 
@@ -62,7 +78,9 @@ export function useDashboardEditor(
 
   return {
     ...layoutEditor,
+    saving: layoutEditor.saving || (isVirtual && opening),
     isVirtual,
+    selectDashboard,
     createDashboard,
     renameDashboard,
     deleteDashboard,

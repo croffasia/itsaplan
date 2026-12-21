@@ -46,6 +46,7 @@ describe('user preferences', () => {
       onboardingSeen: false,
       showcaseSeen: false,
       unsentCommentNoticeHidden: false,
+      whatsNewHidden: false,
       lastProjectId: null,
       lastWorkspaceId: null,
       hotkeys: {},
@@ -98,6 +99,7 @@ describe('user preferences', () => {
       onboardingSeen: true,
       showcaseSeen: true,
       unsentCommentNoticeHidden: true,
+      whatsNewHidden: true,
       hotkeys: { 'issue.new': 'i' },
     });
 
@@ -123,6 +125,7 @@ describe('user preferences', () => {
       onboardingSeen: true,
       showcaseSeen: true,
       unsentCommentNoticeHidden: true,
+      whatsNewHidden: true,
       lastProjectId: null,
       lastWorkspaceId: null,
       hotkeys: { 'issue.new': 'i' },

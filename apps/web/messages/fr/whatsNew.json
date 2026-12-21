@@ -2,6 +2,7 @@
   "eyebrow": "Mis à jour le",
   "title": "Nouveautés de la version {version}",
   "done": "J'ai compris",
+  "hide": "Ne plus afficher",
   "backup": {
     "title": "Une sauvegarde a été faite avant la mise à jour",
     "body": "La base de données a été exportée avant l'exécution des migrations de cette version : {size}, conservée jusqu'au {expires}, puis supprimée automatiquement. Restaurez-la si vous revenez à la version précédente.",

@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "可在 It's a Plan Pro 中使用。",
+    "availableOn": {
+      "team": "可在 Team、Pro 和 Cloud 中使用。",
+      "pro": "可在 Pro 和 Cloud Business 中使用。"
+    },
+    "seePlans": "查看方案",
     "dashboard": {
       "title": "儀表板",
       "description": "此工作區中各團隊和專案的動態。",
@@ -232,6 +236,20 @@
       },
       "name": "你的姓名",
       "email": "電子郵件"
+    },
+    "requests": {
+      "description": "團隊外的人向所有專案提交的請求，集中在一個佇列中。",
+      "inProgress": "進行中",
+      "waiting": "待處理 · {age}",
+      "sender": "寄件人",
+      "notify": "每次回覆和做出決定時都會收到電子郵件",
+      "request": "請求",
+      "received": "收到時間",
+      "cameThrough": "來源",
+      "space": "空間",
+      "workspace": "工作區",
+      "team": "團隊",
+      "project": "專案"
     },
     "workflows": {
       "steps": "步驟",

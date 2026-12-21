@@ -3,12 +3,12 @@ import { useTranslations } from 'next-intl';
 import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { documentPath, homeInitiativePath, issuePath, splitProjectRef } from '@/utils/paths';
+import AgentRunStateIcon from '@/components/common/agent-runs/AgentRunStateIcon';
 import { runIssueKey } from '../utils/runIssueKey';
 import { waitsForRunner } from '../utils/waitsForRunner';
 import RunnerQueueKindBadge from '../components/RunnerQueueKindBadge';
 import RunnerQueueRunPerson from '../components/RunnerQueueRunPerson';
 import type { RunFact } from '../types/runFact';
-import RunnerQueueStateIcon from '../components/RunnerQueueStateIcon';
 
 // What the run is: its state and who stopped it, its agent, what set it off, what it works on,
 // how it reaches the agent, and its number.
@@ -21,7 +21,7 @@ export function useRunFacts(run: RunnerQueueRun): RunFact[] {
     [
       'status',
       <>
-        <RunnerQueueStateIcon run={run} className="size-3.5" />
+        <AgentRunStateIcon run={run} className="size-3.5" />
         {waitsForRunner(run) ? t('waitingForRunner') : t(run.executionState)}
       </>,
     ],

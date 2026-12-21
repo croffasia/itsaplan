@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryFunctionContext,
+} from '@tanstack/react-query';
 import { removeMember } from '@/lib/api/endpoints/members';
 import {
   createTeamProject,
@@ -50,7 +55,7 @@ export const projectQuery = (projectKey: string) => ({
 
 export const boardIssuesQuery = (projectKey: string) => ({
   queryKey: qk.boardIssues(projectKey),
-  queryFn: () => getBoardIssues(projectKey),
+  queryFn: ({ signal }: QueryFunctionContext) => getBoardIssues(projectKey, signal),
 });
 
 // The board scaffold (columns, types, labels, custom fields, viewer), without the issues.
@@ -65,13 +70,14 @@ export function useProjectsWorkItemsQuery(select: WorkItemsSelect, enabled: bool
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: qk.projectsWorkItems(select),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (('ids' in select ? select.ids : select.refs).length === 0) return [];
-      const loaded = await getProjectsWorkItems(select);
-      for (const { issues, plannedCycles, ...scaffold } of loaded) {
+      const loaded = await getProjectsWorkItems(select, signal);
+      signal.throwIfAborted();
+      for (const { issues, boardRev, plannedCycles, ...scaffold } of loaded) {
         const ref = scaffold.project.ref;
         queryClient.setQueryData(projectQuery(ref).queryKey, scaffold);
-        queryClient.setQueryData(boardIssuesQuery(ref).queryKey, { issues });
+        queryClient.setQueryData(boardIssuesQuery(ref).queryKey, { issues, boardRev });
         if (scaffold.project.cyclesEnabled)
           queryClient.setQueryData(cycleOptionsQuery(ref).queryKey, plannedCycles);
       }

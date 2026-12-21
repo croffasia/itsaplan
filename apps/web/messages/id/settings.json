@@ -753,11 +753,12 @@
       "apiKey": "Kunci API",
       "apiKeyHint": "Buat di Linear melalui Settings → Security & access → Personal API keys. Akses baca saja sudah cukup.",
       "stepScope": "Pilih tim dan proyek",
-      "scopeHint": "Pilih tim, lalu salah satu proyeknya atau issue tim tanpa proyek. Issue yang diarsipkan juga diimpor.",
+      "scopeHint": "Pilih tim, lalu seluruh tim, salah satu proyeknya, atau issue tim tanpa proyek. Issue yang diarsipkan juga diimpor. Impor seluruh tim ke proyek tanpa issue mempertahankan nomor issue Linear.",
       "team": "Tim",
       "teamPlaceholder": "Pilih tim",
       "project": "Proyek",
       "projectPlaceholder": "Pilih proyek",
+      "entireTeam": "Seluruh tim",
       "noProject": "Issue tanpa proyek",
       "noTeams": "Kunci API ini tidak dapat melihat tim mana pun."
     },

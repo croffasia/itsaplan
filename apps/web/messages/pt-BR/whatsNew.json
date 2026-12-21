@@ -2,6 +2,7 @@
   "eyebrow": "Atualizado",
   "title": "Novidades na versão {version}",
   "done": "Entendi",
+  "hide": "Não mostrar novamente",
   "backup": {
     "title": "Um backup foi feito antes da atualização",
     "body": "O banco de dados foi despejado antes das migrações desta versão rodarem: {size}, mantido até {expires}, depois excluído automaticamente. Restaure-o se você voltar para a versão anterior.",

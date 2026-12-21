@@ -1797,8 +1797,29 @@
     {
       "idx": 256,
       "version": "7",
-      "when": 1797730688741,
-      "tag": "0256_github_app_connections",
+      "when": 1797806120684,
+      "tag": "0256_project_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1797847091054,
+      "tag": "0257_whats_new_hidden",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1797854070340,
+      "tag": "0258_move_issue_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1797895246776,
+      "tag": "0259_github_app_connections",
       "breakpoints": true
     }
   ]

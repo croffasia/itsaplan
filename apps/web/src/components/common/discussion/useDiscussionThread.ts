@@ -34,7 +34,7 @@ export function useDiscussionThread(discussion: Discussion, workspaceId: number)
   const resolve = useResolveDiscussionThread(ref);
   const upload = useDiscussionUpload(ref);
   const limits = useStorageSettingsQuery().data;
-  const { mutate: markRead } = useMarkDiscussionRead();
+  const { mutate: markRead } = useMarkDiscussionRead(ref);
 
   useLiveRefresh({
     scope: discussionScope(discussion, workspaceId),
@@ -45,10 +45,17 @@ export function useDiscussionThread(discussion: Discussion, workspaceId: number)
     () => (query.data?.pages.flatMap((page) => page.items) ?? []).reverse(),
     [query.data],
   );
-  const newest = messages.at(-1)?.id;
+  const through = messages.length ? query.data?.pages[0]?.readThrough : null;
   useEffect(() => {
-    if (newest) markRead(ref);
-  }, [newest, ref, markRead]);
+    if (through == null) return;
+    if (!document.hidden) {
+      markRead(through);
+      return;
+    }
+    const onVisible = () => markRead(through);
+    document.addEventListener('visibilitychange', onVisible, { once: true });
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [through, ref, markRead]);
 
   // A file goes with the message it is in: `to` is the message it answers or edits. The api
   // enforces the same limits; checking here avoids sending a file it would refuse.

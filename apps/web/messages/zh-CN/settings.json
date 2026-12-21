@@ -753,11 +753,12 @@
       "apiKey": "API 密钥",
       "apiKeyHint": "在 Linear 的 Settings → Security & access → Personal API keys 中创建。只读权限即可。",
       "stepScope": "选择团队和项目",
-      "scopeHint": "选择一个团队，然后选择它的一个项目，或该团队中没有项目的工作项。已归档的工作项也会导入。",
+      "scopeHint": "选择一个团队，然后选择整个团队、它的一个项目，或该团队中没有项目的工作项。已归档的工作项也会导入。将整个团队导入到没有工作项的项目时，会保留 Linear 的工作项编号。",
       "team": "团队",
       "teamPlaceholder": "选择一个团队",
       "project": "项目",
       "projectPlaceholder": "选择一个项目",
+      "entireTeam": "整个团队",
       "noProject": "无项目的工作项",
       "noTeams": "此 API 密钥看不到任何团队。"
     },

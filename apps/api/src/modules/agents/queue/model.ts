@@ -15,8 +15,9 @@ export const queueQuery = t.Object({
   ...pageQueryFields,
   runId: t.Optional(t.Numeric({ minimum: 1, multipleOf: 1 })),
   state: t.Optional(
-    t.Union([t.Literal('failed'), t.Literal('active')], {
-      description: "'failed' lists the failed runs; 'active' the waiting and running ones.",
+    t.Union([t.Literal('failed'), t.Literal('active'), t.Literal('finished')], {
+      description:
+        "'failed' lists the failed runs; 'active' the waiting and running ones; 'finished' the ones that ended.",
     }),
   ),
   q: t.Optional(

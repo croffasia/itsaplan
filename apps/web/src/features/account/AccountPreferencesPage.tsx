@@ -1,6 +1,7 @@
 'use client';
 
 import { toast } from 'sonner';
+import { useSession } from '@/lib/auth-client';
 import { useTranslations } from 'next-intl';
 import type {
   AccountPreferencesPatch,
@@ -52,6 +53,7 @@ export default function AccountPreferencesPage() {
   const t = useTranslations('account.preferences');
   const { data, isPending } = useAccountPreferencesQuery();
   const update = useUpdateAccountPreferences();
+  const { data: session } = useSession();
   const prefs = data ?? PREFERENCE_DEFAULTS;
   // Only the first load blocks the controls. A save in flight is reported in the
   // header instead of freezing the page, so two changes in a row are possible.
@@ -86,6 +88,17 @@ export default function AccountPreferencesPage() {
             disabled={disabled}
           />
         </AccountPreferenceRow>
+        {/* The instance owner can't turn the screen off: it carries the backup notice. */}
+        {session?.user.role !== 'god' && (
+          <AccountPreferenceRow label={t('whatsNew')} description={t('whatsNewDescription')}>
+            <Switch
+              checked={!prefs.whatsNewHidden}
+              onCheckedChange={(show) => save({ whatsNewHidden: !show })}
+              disabled={disabled}
+              aria-label={t('whatsNew')}
+            />
+          </AccountPreferenceRow>
+        )}
       </AccountPreferencesSection>
 
       <AccountPreferencesSection id="date-and-time" title={t('sections.dateAndTime')}>

@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "It's a Plan Pro에서 사용할 수 있습니다.",
+    "availableOn": {
+      "team": "Team, Pro, Cloud에서 사용할 수 있습니다.",
+      "pro": "Pro와 Cloud Business에서 사용할 수 있습니다."
+    },
+    "seePlans": "플랜 보기",
     "dashboard": {
       "title": "대시보드",
       "description": "이 워크스페이스의 팀과 프로젝트 활동입니다.",
@@ -232,6 +236,20 @@
       },
       "name": "이름",
       "email": "이메일"
+    },
+    "requests": {
+      "description": "팀 외부 사람이 모든 프로젝트에 보낸 요청이 하나의 대기열에 모입니다.",
+      "inProgress": "진행 중",
+      "waiting": "대기 중 · {age}",
+      "sender": "보낸 사람",
+      "notify": "답장과 결정마다 이메일을 받습니다",
+      "request": "요청",
+      "received": "받은 시간",
+      "cameThrough": "경로",
+      "space": "공간",
+      "workspace": "워크스페이스",
+      "team": "팀",
+      "project": "프로젝트"
     },
     "workflows": {
       "steps": "단계",

@@ -2,6 +2,7 @@
   "home": "홈",
   "inbox": "받은 편지함",
   "allInbox": "모든 받은 편지함",
+  "allRequests": "모든 요청",
   "discussions": "토론",
   "dashboards": "대시보드",
   "workItems": "작업",
@@ -33,6 +34,10 @@
   "notes": "노트",
   "documents": "문서",
   "aiTeam": "AI 팀",
+  "firstAgent": {
+    "add": "첫 AI 에이전트 추가",
+    "text": "이슈를 위임하거나, 댓글에서 멘션하거나, 채팅으로 대화하세요."
+  },
   "aiAgents": "AI 에이전트",
   "members": "멤버",
   "public": "공개 링크",
@@ -96,7 +101,8 @@
   },
   "boards": "보드",
   "acrossProjects": "모든 프로젝트",
-  "runningNow": "실행 중",
+  "agentRuns": "에이전트 실행",
+  "allRuns": "모든 실행",
   "agents": "에이전트",
   "findProject": "프로젝트 찾기",
   "resizeSidebar": "드래그하여 사이드바 크기를 조절하고, 두 번 클릭하여 초기화",

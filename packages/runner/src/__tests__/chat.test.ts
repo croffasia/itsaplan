@@ -112,3 +112,42 @@ it('sends nothing more of an answer once the server says it was stopped', async 
     globalThis.fetch = original;
   }
 }, 15_000);
+
+it('retries the session binding with the first failed batch', async () => {
+  const config = {
+    ...toolCallsConfig(0),
+    command: `echo '{"type":"thread.started","thread_id":"session-1"}'`,
+  };
+  const client = new Client(config);
+  const batches: { offset: number; sessionId?: string }[] = [];
+  client.chatEvents = async (_message, offset, _events, sessionId) => {
+    batches.push({ offset, sessionId });
+    if (batches.length === 1) throw new TypeError('Network error');
+    return false;
+  };
+  client.chatResult = async () => {};
+
+  await answer(config, client, message, new AbortController());
+
+  expect(batches.slice(0, 2)).toEqual([
+    { offset: 0, sessionId: 'session-1' },
+    { offset: 0, sessionId: 'session-1' },
+  ]);
+});
+
+it('skips the result if the server cancels the answer on its final flush', async () => {
+  const config = { ...toolCallsConfig(0), command: 'echo done' };
+  const client = new Client(config);
+  let reported = false;
+  client.chatEvents = async (_message, _offset, events) =>
+    events.some((event) => event.type === 'RUN_FINISHED');
+  client.chatResult = async () => {
+    reported = true;
+  };
+  const stop = new AbortController();
+
+  await answer(config, client, message, stop);
+
+  expect(stop.signal.aborted).toBe(true);
+  expect(reported).toBe(false);
+});

@@ -2,6 +2,7 @@
   "home": "Accueil",
   "inbox": "Boîte de réception",
   "allInbox": "Toutes les boîtes de réception",
+  "allRequests": "Toutes les demandes",
   "discussions": "Discussions",
   "dashboards": "Tableaux de bord",
   "workItems": "Tickets",
@@ -33,6 +34,10 @@
   "documents": "Documents",
   "notes": "Notes",
   "aiTeam": "Équipe IA",
+  "firstAgent": {
+    "add": "Ajouter un premier agent",
+    "text": "Déléguez-lui des tickets, mentionnez-le dans les commentaires ou discutez avec lui."
+  },
   "aiAgents": "Agents IA",
   "members": "Membres",
   "public": "Liens publics",
@@ -96,7 +101,8 @@
   },
   "boards": "Tableaux",
   "acrossProjects": "Tous les projets",
-  "runningNow": "En cours",
+  "agentRuns": "Exécutions d'agents",
+  "allRuns": "Toutes les exécutions",
   "agents": "Agents",
   "findProject": "Trouver un projet",
   "resizeSidebar": "Faites glisser pour redimensionner, double-cliquez pour réinitialiser",

@@ -148,22 +148,33 @@ describe('AddWidgetPanel', () => {
     assert.equal(text.includes(dashboards.widgets.team_velocity.label), false);
   });
 
-  it('opens the note on the edition that has a locked widget when it is picked, and adds nothing', () => {
+  it('opens the note on the plans that have a locked widget when it is picked, and adds nothing', () => {
     render([], false, [LOCKED]);
     const row = [...document.querySelectorAll<HTMLElement>('[draggable]')].find((r) =>
       r.textContent?.includes(dashboards.widgets.report_flow.label),
     );
     assert.equal(row?.getAttribute('draggable'), 'false');
     assert.equal(row?.getAttribute('aria-expanded'), 'false');
-    assert.equal(document.body.textContent?.includes(sections.previews.available), false);
+    assert.equal(document.body.textContent?.includes(sections.previews.availableOn.team), false);
 
     act(() => row?.click());
     assert.deepEqual(calls, []);
     assert.equal(row?.getAttribute('aria-expanded'), 'true');
-    assert.ok(document.body.textContent?.includes(sections.previews.available));
+    assert.ok(document.body.textContent?.includes(sections.previews.availableOn.team));
     assert.ok(document.querySelector('a[href*="utm_campaign=dashboard-widgets"]'));
 
     act(() => row?.click());
-    assert.equal(document.body.textContent?.includes(sections.previews.available), false);
+    assert.equal(document.body.textContent?.includes(sections.previews.availableOn.team), false);
+  });
+
+  it('names the plan of a locked widget that is above its feature', () => {
+    render([], false, [{ ...LOCKED, type: 'report_forecast', lockedPlan: 'pro' }]);
+    const row = [...document.querySelectorAll<HTMLElement>('[draggable]')].find((r) =>
+      r.textContent?.includes(dashboards.widgets.report_forecast.label),
+    );
+
+    act(() => row?.click());
+    assert.ok(document.body.textContent?.includes(sections.previews.availableOn.pro));
+    assert.equal(document.body.textContent?.includes(sections.previews.availableOn.team), false);
   });
 });

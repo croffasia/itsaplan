@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
+import { ApiError } from '@/lib/api/core/client';
 import type { ProjectDetail, WorkItemsSelect } from '@/lib/api/endpoints/projects';
 import {
   boardIssuesQuery,
@@ -40,7 +41,12 @@ export function useProjectsWorkItems(select: WorkItemsSelect, enabled: boolean) 
     scaffolds.every((q) => q.data) &&
     issues.every((q) => q.data) &&
     cycles.every((q, i) => !cyclesOn[i] || q.data);
-  // The query results are new arrays on every render; their data is what changes.
+  // A temporary failure leaves the next poll to retry the missed change.
+  const revisions = issues.map(({ data, error }) =>
+    error instanceof ApiError && (error.status === 403 || error.status === 404)
+      ? undefined
+      : data?.boardRev,
+  );
   const dataKey = [...scaffolds, ...issues, ...cycles].map((q) => q.dataUpdatedAt).join();
   const projects = useMemo<ProjectDetail[] | null>(
     () =>
@@ -48,11 +54,12 @@ export function useProjectsWorkItems(select: WorkItemsSelect, enabled: boolean) 
         ? scaffolds.map((s, i) => ({
             ...s.data!,
             issues: issues[i].data?.issues ?? [],
+            boardRev: revisions[i],
             plannedCycles: cycles[i].data ?? [],
           }))
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ready, dataKey, refs.join()],
+    [ready, dataKey, refs.join(), revisions.join()],
   );
 
   return {

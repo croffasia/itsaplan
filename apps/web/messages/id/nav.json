@@ -2,6 +2,7 @@
   "home": "Beranda",
   "inbox": "Kotak masuk",
   "allInbox": "Semua kotak masuk",
+  "allRequests": "Semua permintaan",
   "discussions": "Diskusi",
   "dashboards": "Dasbor",
   "workItems": "Item pekerjaan",
@@ -33,6 +34,10 @@
   "notes": "Catatan",
   "documents": "Dokumen",
   "aiTeam": "Tim AI",
+  "firstAgent": {
+    "add": "Tambah agen pertama",
+    "text": "Delegasikan issue kepadanya, sebut dia di komentar, atau mengobrol dengannya."
+  },
   "aiAgents": "Agen AI",
   "members": "Anggota",
   "public": "Tautan publik",
@@ -96,7 +101,8 @@
   },
   "boards": "Papan",
   "acrossProjects": "Di semua proyek",
-  "runningNow": "Sedang berjalan",
+  "agentRuns": "Eksekusi agen",
+  "allRuns": "Semua eksekusi",
   "agents": "Agen",
   "findProject": "Cari proyek",
   "resizeSidebar": "Seret untuk mengubah lebar, klik dua kali untuk mengatur ulang",

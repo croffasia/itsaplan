@@ -15,6 +15,8 @@ import {
   issueWatcher,
   initiative,
   label,
+  notification,
+  lockIssueTree,
   project as projectTable,
   projectColumn,
   projectDocumentIssue,
@@ -173,6 +175,7 @@ export async function moveIssue(
   const canceledRuns = await db.transaction(async (tx) => {
     // Everything above was read without a lock. A concurrent move of the same issue, or
     // a subtask added since, would otherwise write over that state.
+    await lockIssueTree(tx, root.projectId);
     const [locked] = await tx
       .select({ projectId: issue.projectId })
       .from(issue)
@@ -265,6 +268,11 @@ export async function moveIssue(
       .where(
         and(inArray(issueWatcher.issueId, movedIds), notInArray(issueWatcher.userId, [...members])),
       );
+    // The inbox reads the project from the notification and the number from the issue.
+    await tx
+      .update(notification)
+      .set({ projectId: target.id })
+      .where(inArray(notification.issueId, movedIds));
     return tx
       .update(agentRun)
       .set({ status: 'canceled', executionStartedAt: null, finishedAt: sql`now()` })

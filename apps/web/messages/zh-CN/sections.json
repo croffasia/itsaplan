@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "可在 It's a Plan Pro 中使用。",
+    "availableOn": {
+      "team": "可在 Team、Pro 和 Cloud 中使用。",
+      "pro": "可在 Pro 和 Cloud Business 中使用。"
+    },
+    "seePlans": "查看方案",
     "dashboard": {
       "title": "仪表盘",
       "description": "此工作区中各团队和项目的动态。",
@@ -232,6 +236,20 @@
       },
       "name": "你的姓名",
       "email": "邮箱"
+    },
+    "requests": {
+      "description": "团队外的人向所有项目提交的请求，集中在一个队列中。",
+      "inProgress": "进行中",
+      "waiting": "待处理 · {age}",
+      "sender": "发件人",
+      "notify": "每次回复和做出决定时都会收到邮件",
+      "request": "请求",
+      "received": "收到时间",
+      "cameThrough": "来源",
+      "space": "空间",
+      "workspace": "工作区",
+      "team": "团队",
+      "project": "项目"
     },
     "workflows": {
       "steps": "步骤",

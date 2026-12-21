@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "A área de transferência não tem uma paleta. Copie uma primeiro e depois cole.",
     "language": "Idioma",
     "languageDescription": "O idioma da interface, dos seus e-mails e do bot do Telegram.",
+    "whatsNew": "Novidades após atualizações",
+    "whatsNewDescription": "Mostrar as notas da versão uma vez, na primeira vez que você abrir o app após uma atualização.",
     "timezone": "Fuso horário",
     "timezoneDescription": "Todas as datas e horas do app aparecem neste fuso.",
     "timezonePlaceholder": "Selecione um fuso horário",

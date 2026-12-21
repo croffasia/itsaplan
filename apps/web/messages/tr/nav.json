@@ -2,6 +2,7 @@
   "home": "Ana sayfa",
   "inbox": "Gelen Kutusu",
   "allInbox": "Tüm gelen kutuları",
+  "allRequests": "Tüm talepler",
   "discussions": "Tartışmalar",
   "dashboards": "Gösterge panelleri",
   "workItems": "İş Maddeleri",
@@ -33,6 +34,10 @@
   "notes": "Notlar",
   "documents": "Belgeler",
   "aiTeam": "Yapay Zekâ Takımı",
+  "firstAgent": {
+    "add": "İlk ajanı ekle",
+    "text": "Ona iş devredin, yorumlarda ondan bahsedin veya onunla sohbet edin."
+  },
   "aiAgents": "Yapay Zekâ Ajanları",
   "members": "Üyeler",
   "public": "Herkese açık bağlantılar",
@@ -96,7 +101,8 @@
   },
   "boards": "Panolar",
   "acrossProjects": "Tüm projelerde",
-  "runningNow": "Şu an çalışıyor",
+  "agentRuns": "Ajan çalıştırmaları",
+  "allRuns": "Tüm çalıştırmalar",
   "agents": "Ajanlar",
   "findProject": "Proje bul",
   "resizeSidebar": "Kenar çubuğunu yeniden boyutlandırmak için sürükleyin, sıfırlamak için çift tıklayın",

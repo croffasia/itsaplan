@@ -839,6 +839,13 @@ export const updateIssueBody = t.Object({
   ),
   title: t.Optional(t.String({ minLength: 1 })),
   description: t.Optional(t.String({ maxLength: ISSUE_TEXT_LIMIT })),
+  onlyIfDescription: t.Optional(
+    t.String({
+      maxLength: ISSUE_TEXT_LIMIT,
+      description:
+        'For a description-only update, write only if the stored description matches this text. Otherwise return the current issue unchanged.',
+    }),
+  ),
   priority: t.Optional(t.Nullable(t.String({ description: 'urgent, high, medium or low.' }))),
   estimatePoints: t.Optional(EstimatePointsSchema),
   estimateMinutes: t.Optional(EstimateMinutesSchema),
@@ -960,7 +967,10 @@ export const BulkDeletedResponse = t.Object({ deleted: t.Number() });
 
 export const MovedSubtasksResponse = t.Object({ moved: t.Number() });
 
-export const BoardResponse = t.Object({ issues: t.Array(BoardIssueResponse) });
+export const BoardResponse = t.Object({
+  issues: t.Array(BoardIssueResponse),
+  boardRev: t.String(),
+});
 
 export const WatchStateResponse = t.Object({ ok: t.Boolean() });
 

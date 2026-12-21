@@ -4,6 +4,7 @@ import { act } from 'react';
 import type { Root } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JSDOM } from 'jsdom';
+import { qk } from '@/services/queryKeys';
 import type { ProjectDocument } from '@/lib/api/endpoints/documents';
 
 type UseDocumentDraft = (typeof import('./useDocumentDraft'))['useDocumentDraft'];
@@ -387,6 +388,73 @@ describe('collaborative document titles and legacy drafts', () => {
     act(() => controller!.adoptServerDocument(projectDocument(1, 'Stale body')));
     assert.equal(controller!.version, 3);
   });
+
+  for (const { source, title } of [
+    { source: 'session', title: 'Other title' },
+    { source: 'session', title: 'My title' },
+    { source: 'refetch', title: 'Other title' },
+  ]) {
+    it(`keeps "${title}" from a newer ${source} when a save returns late`, async () => {
+      render(projectDocument(1, 'Initial'), true, true);
+      const { promise, resolve } = Promise.withResolvers<ProjectDocument>();
+      stubSave(promise);
+      act(() => controller!.setTitle('My title'));
+      let pending!: Promise<ProjectDocument | null>;
+      act(() => {
+        pending = controller!.save();
+      });
+
+      const newer = { ...projectDocument(3, 'New body'), title };
+      const key = qk.document('SEKTA', newer.id);
+      queryClient.setQueryData(key, newer);
+      if (source === 'session') act(() => controller!.adoptServerDocument(newer));
+      else render(newer, true, true);
+      await act(async () => {
+        resolve({ ...projectDocument(2, 'Initial'), title: 'My title' });
+        await pending;
+        // Let React Query deliver its queued mutation notifications before jsdom closes.
+        await new Promise((done) => setTimeout(done, 0));
+      });
+
+      assert.equal(controller!.version, source === 'session' ? 3 : 1);
+      assert.deepEqual(queryClient.getQueryData(key), newer);
+      const draft = window.localStorage.getItem('itsaplan:document-draft:user-1:SEKTA:42');
+      if (title === 'Other title') {
+        assert.equal(controller!.saveState, 'conflict');
+        assert.equal(JSON.parse(draft!).baseVersion, 1);
+        assert.equal(JSON.parse(draft!).title, 'My title');
+      } else {
+        assert.equal(controller!.saveState, 'saved');
+        assert.equal(draft, null);
+      }
+    });
+  }
+
+  it('does not overwrite a competing title after a body save and a remount', async () => {
+    render(projectDocument(1, 'Initial'), true, true);
+    act(() => controller!.setTitle('My title'));
+    const saved = { ...projectDocument(3, 'My body edit'), title: 'Other title' };
+    act(() => controller!.adoptServerDocument(saved));
+    assert.equal(controller!.saveState, 'conflict');
+
+    act(() => root.unmount());
+    const { createRoot } = await import('react-dom/client');
+    root = createRoot(document.querySelector('#root')!);
+    render(saved, true, true);
+    stubSave(Promise.resolve({ ...saved, version: 4, title: 'My title' }));
+    await act(async () => {
+      assert.equal(await controller!.save(), null);
+    });
+    assert.equal(controller!.title, 'My title');
+    assert.equal(controller!.saveState, 'conflict');
+
+    // Subsequent body updates have the same title as the reloaded server copy.
+    render({ ...saved, version: 4 }, true, true);
+    act(() => controller!.adoptServerDocument({ ...saved, version: 5 }));
+    const key = 'itsaplan:document-draft:user-1:SEKTA:42';
+    assert.equal(JSON.parse(window.localStorage.getItem(key)!).baseVersion, 1);
+  });
+
   it('preserves a body draft made before collaborative editing was enabled', () => {
     window.localStorage.setItem(
       'itsaplan:document-draft:user-1:SEKTA:42',
@@ -395,9 +463,11 @@ describe('collaborative document titles and legacy drafts', () => {
     render(projectDocument(1, 'Initial'), true, true);
     assert.equal(controller!.legacyDraft, true);
     assert.equal(controller!.content, 'Unsaved old editor text');
+    assert.equal(controller!.dirty, true);
     assert.equal(controller!.saveState, 'conflict');
     act(() => controller!.replaceWith(projectDocument(2, 'Current')));
     assert.equal(controller!.legacyDraft, false);
     assert.equal(controller!.content, 'Current');
+    assert.equal(window.localStorage.getItem('itsaplan:document-draft:user-1:SEKTA:42'), null);
   });
 });

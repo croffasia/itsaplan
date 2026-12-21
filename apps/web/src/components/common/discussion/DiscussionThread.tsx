@@ -72,12 +72,9 @@ export default function DiscussionThread({
               placeholder={t('composer.editPlaceholder')}
               mentions={discussionMentions(discussion, workspaceId, message)}
               initialBody={message.body ?? ''}
-              onCancel={() => setEditingId(null)}
+              onCloseEdit={() => setEditingId((id) => (id === message.id ? null : id))}
               uploadFile={uploadTo(message)}
-              onSend={async (body) => {
-                await edit.mutateAsync({ message, body });
-                setEditingId(null);
-              }}
+              onSend={(body) => edit.mutateAsync({ message, body })}
             />
           ) : null
         }
@@ -119,12 +116,9 @@ export default function DiscussionThread({
               placeholder={t('composer.placeholder', { name })}
               mentions={mentions}
               replyTo={replyTo}
-              onCancelReply={() => setReplyTo(null)}
+              onCancelReply={() => setReplyTo((current) => (current === replyTo ? null : current))}
               uploadFile={uploadTo(replyTo)}
-              onSend={async (body) => {
-                await send.mutateAsync({ body, replyTo });
-                setReplyTo(null);
-              }}
+              onSend={(body) => send.mutateAsync({ body, replyTo })}
             />
           ) : (
             <p className="text-center text-sm text-muted-foreground">{t('composer.readOnly')}</p>

@@ -194,11 +194,12 @@ function diffInline(before: DiffNode[], after: DiffNode[]): DiffNode[] {
   const old = tokensOf(before);
   const now = tokensOf(after);
   const out: DiffNode[] = [];
-  const marked = (tokens: Token[], type: string) => tokens.map(({ node }) => withMark(node, type));
   let i = 0;
   let j = 0;
   for (const [x, y] of [...align(old, now, (a, b) => a.key === b.key), [old.length, now.length]]) {
-    out.push(...marked(old.slice(i, x), 'diffDelete'), ...marked(now.slice(j, y), 'diffInsert'));
+    // A long edit can exceed the browser's argument limit in a single push.
+    for (; i < x; i++) out.push(withMark(old[i]!.node, 'diffDelete'));
+    for (; j < y; j++) out.push(withMark(now[j]!.node, 'diffInsert'));
     if (y < now.length) out.push(now[y]!.node);
     i = x + 1;
     j = y + 1;

@@ -287,6 +287,7 @@ export const ProjectWorkItemsResponse = t.Array(
   t.Object({
     ...ProjectBoardResponse.properties,
     issues: BoardResponse.properties.issues,
+    boardRev: t.Optional(BoardResponse.properties.boardRev),
     plannedCycles: CycleOptionListResponse,
   }),
 );

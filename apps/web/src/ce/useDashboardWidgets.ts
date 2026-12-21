@@ -9,7 +9,7 @@ const locked = (
   group: string,
   w: number,
   h: number,
-  only: Pick<WidgetKind, 'where' | 'needs'> = {},
+  only: Pick<WidgetKind, 'where' | 'needs' | 'lockedPlan'> = {},
 ): WidgetKind => ({
   type,
   group,
@@ -31,8 +31,8 @@ const PREVIEWS: WidgetKind[] = [
   locked('report_stuck', 'reports', 6, 7),
   locked('report_time', 'reports', 6, 7),
   locked('report_table', 'reports', 6, 7),
-  locked('report_forecast', 'reports', 6, 7),
-  locked('roadmap', 'initiatives', 12, 8, { needs: 'initiatives' }),
+  locked('report_forecast', 'reports', 6, 7, { lockedPlan: 'pro' }),
+  locked('roadmap', 'initiatives', 12, 8, { needs: 'initiatives', lockedPlan: 'pro' }),
 ];
 
 // A self-hosted instance offers the core's widgets, and the report widgets of Pro locked. The

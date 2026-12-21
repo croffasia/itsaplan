@@ -2,6 +2,7 @@
   "home": "Startseite",
   "inbox": "Posteingang",
   "allInbox": "Alle Posteingänge",
+  "allRequests": "Alle Anfragen",
   "discussions": "Diskussionen",
   "dashboards": "Übersichten",
   "workItems": "Arbeitselemente",
@@ -33,6 +34,10 @@
   "notes": "Notizen",
   "documents": "Dokumente",
   "aiTeam": "KI-Team",
+  "firstAgent": {
+    "add": "Ersten Agenten hinzufügen",
+    "text": "Delegieren Sie Vorgänge an ihn, erwähnen Sie ihn in Kommentaren oder chatten Sie mit ihm."
+  },
   "aiAgents": "KI-Agenten",
   "members": "Mitglieder",
   "public": "Öffentliche Links",
@@ -96,7 +101,8 @@
   },
   "boards": "Boards",
   "acrossProjects": "Projektübergreifend",
-  "runningNow": "Läuft gerade",
+  "agentRuns": "Agentenläufe",
+  "allRuns": "Alle Läufe",
   "agents": "Agenten",
   "findProject": "Projekt suchen",
   "resizeSidebar": "Ziehen, um die Seitenleiste anzupassen, doppelt klicken zum Zurücksetzen",

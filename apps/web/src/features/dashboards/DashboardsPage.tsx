@@ -81,7 +81,7 @@ export default function DashboardsPage() {
           dashboards={list}
           activeDashboardId={activeDashboardId}
           isVirtual={editor.isVirtual}
-          onSelect={selectDashboard}
+          onSelect={editor.selectDashboard}
           onNewDashboard={(name) => void editor.createDashboard(name)}
           onRename={(d, name) => void editor.renameDashboard(d, name)}
           onDelete={(d) => void editor.deleteDashboard(d)}

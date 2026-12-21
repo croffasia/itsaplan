@@ -187,6 +187,7 @@ export interface BoardIssue extends Issue {
 }
 
 export interface BoardIssues {
+  boardRev?: string;
   issues: BoardIssue[];
 }
 
@@ -366,8 +367,11 @@ export const applyIssueAction = (id: number, actionId: number, applied: AppliedA
     body: JSON.stringify(applied),
   });
 
-export const updateIssue = (id: number, patch: IssuePatch) =>
-  request<Issue>(`/issues/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+export const updateIssue = (id: number, patch: IssuePatch, onlyIfDescription?: string) =>
+  request<Issue>(`/issues/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ ...patch, onlyIfDescription }),
+  });
 
 // Moves the issue, with its subtasks, to another project of the same team. Left
 // without a column, the server picks the one of the same name or state type.

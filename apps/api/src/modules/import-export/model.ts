@@ -36,7 +36,7 @@ const planeImportJobBody = t.Object({
   ...importJobChoices,
 });
 
-// One Linear team, and one of its projects or its issues with no project.
+// One Linear team: all its issues, one of its projects, or its issues with no project.
 const linearImportJobBody = t.Object({
   source: t.Literal('linear'),
   apiToken: t.String({
@@ -50,10 +50,10 @@ const linearImportJobBody = t.Object({
       'The team\'s issue-key prefix (e.g. "ATO"), used to recognize and rewrite ' +
       'cross-references like "ATO-505" in imported text.',
   }),
-  projectFilter: t.UnionEnum(['project', 'none'], {
+  projectFilter: t.UnionEnum(['all', 'project', 'none'], {
     description:
-      "'project' imports one project of the team; 'none' imports the team's issues that " +
-      'belong to no project.',
+      "'all' imports every issue of the team; 'project' imports one project of the team; " +
+      "'none' imports the team's issues that belong to no project.",
   }),
   projectId: t.Optional(
     t.String({

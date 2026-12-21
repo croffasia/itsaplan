@@ -12,6 +12,9 @@ import { useProjectsQuery } from '@/services/projects.service';
 import InboxToolbar from './InboxToolbar';
 import InboxList from './InboxList';
 import InboxDetailPane from './InboxDetailPane';
+import InboxEmpty from './InboxEmpty';
+import InboxPreviewIssue from './InboxPreviewIssue';
+import InboxPreviewList from './InboxPreviewList';
 import { useInboxFilters } from '../hooks/useInboxFilters';
 import { useLinkedNotification } from '../hooks/useLinkedNotification';
 import {
@@ -53,6 +56,14 @@ export default function InboxView({
   const deleteNotifications = useDeleteNotifications(scope);
 
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
+  // What comes to the inbox shows while it holds nothing: not while a filter narrows the list, nor
+  // while a link opened a notification the list leaves out.
+  const empty =
+    !query.isLoading &&
+    items.length === 0 &&
+    selected == null &&
+    !filters.types &&
+    filters.includeRead !== false;
 
   // The unread count refreshes itself through useInboxUnread; this covers the list and an open
   // request to join, which another responder may answer.
@@ -83,7 +94,7 @@ export default function InboxView({
   };
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="relative flex h-full min-h-0">
       <div
         className={cn(
           'flex w-full min-w-0 flex-col md:max-w-sm md:border-r',
@@ -101,26 +112,37 @@ export default function InboxView({
             await deleteNotifications.mutateAsync({ scope: 'completed', filters });
           }}
         />
-        <InboxList
-          items={items}
-          paths={across?.paths ?? null}
-          isLoading={query.isLoading}
-          selectedId={selected?.id ?? null}
-          onSelect={onSelect}
-          onToggleRead={(n, read) => setRead({ id: n.id, read })}
-          onSnooze={(n, until) => snooze.mutate({ id: n.id, until })}
-          onDelete={onDelete}
-          hasNextPage={query.hasNextPage}
-          isFetchingNextPage={query.isFetchingNextPage}
-          onLoadMore={() => query.fetchNextPage()}
-        />
+        {empty ? (
+          <InboxPreviewList />
+        ) : (
+          <InboxList
+            items={items}
+            paths={across?.paths ?? null}
+            isLoading={query.isLoading}
+            selectedId={selected?.id ?? null}
+            onSelect={onSelect}
+            onToggleRead={(n, read) => setRead({ id: n.id, read })}
+            onSnooze={(n, until) => snooze.mutate({ id: n.id, until })}
+            onDelete={onDelete}
+            hasNextPage={query.hasNextPage}
+            isFetchingNextPage={query.isFetchingNextPage}
+            onLoadMore={() => query.fetchNextPage()}
+          />
+        )}
       </div>
 
-      <InboxDetailPane
-        notification={selected}
-        isMobile={isMobile}
-        onClose={() => setSelected(null)}
-      />
+      {empty ? (
+        <>
+          <InboxPreviewIssue />
+          <InboxEmpty workspace={scope != null && 'workspaceId' in scope} />
+        </>
+      ) : (
+        <InboxDetailPane
+          notification={selected}
+          isMobile={isMobile}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }

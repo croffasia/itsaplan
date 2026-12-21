@@ -2,6 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import { ResponseTooLargeError, type PinnedRequestInit } from '@repo/net';
 import {
   downloadAttachment,
+  uniqueFilenames,
   AttachmentRejectedError,
   type AttachmentFetch,
 } from '../../attachment-download';
@@ -90,4 +91,11 @@ describe('downloadAttachment', () => {
       maxBytes: 2048,
     });
   });
+});
+
+it('keeps distinct stored names when numbering a filename at the length limit', () => {
+  const stem = 'a'.repeat(251);
+  const name = `${stem}.png`;
+  const taken = `${stem.slice(4)} (2).png`;
+  expect(uniqueFilenames([name, taken, name])).toEqual([name, taken, `${stem.slice(4)} (3).png`]);
 });

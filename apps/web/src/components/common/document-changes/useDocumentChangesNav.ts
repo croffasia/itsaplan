@@ -13,7 +13,8 @@ export function useDocumentChangesNav(root: RefObject<HTMLElement | null>) {
   const go = (step: 1 | -1) => {
     const blocks = [...(root.current?.querySelectorAll<HTMLElement>(CHANGED) ?? [])];
     if (blocks.length === 0) return;
-    const next = (index + step + blocks.length) % blocks.length;
+    const start = index < 0 && step === -1 ? 0 : index;
+    const next = (start + step + blocks.length) % blocks.length;
     for (const block of blocks) block.removeAttribute('data-diff-current');
     blocks[next]!.setAttribute('data-diff-current', '');
     blocks[next]!.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

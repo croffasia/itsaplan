@@ -1,6 +1,11 @@
 {
   "title": "Inbox",
   "empty": "No notifications",
+  "blank": {
+    "title": "Your inbox is empty",
+    "text": "You get a notification here when someone assigns you an issue, mentions you or reacts to your comment, and when an issue you watch changes status. New comments go to Discussions.",
+    "joinRequests": "Requests to join the workspace also come here, to the people who answer them."
+  },
   "selectNotification": "Select a notification",
   "backToList": "Inbox",
   "filter": "Filter",

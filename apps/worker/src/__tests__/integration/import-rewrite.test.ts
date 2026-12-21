@@ -1,12 +1,24 @@
 import { describe, it, expect } from 'bun:test';
 import { randomUUID } from 'node:crypto';
-import { db, workspace, team, project, projectColumn, issue, importJob, user } from '@repo/db';
+import {
+  db,
+  workspace,
+  team,
+  project,
+  projectColumn,
+  issue,
+  issueActivity,
+  importJob,
+  user,
+} from '@repo/db';
 import { eq } from 'drizzle-orm';
 import {
   AttachmentRejectedError,
   createLocalInitiativeAndRecord,
   createLocalIssueAndRecord,
   getInitiativeDescription,
+  saveImportRewrites,
+  upsertImportRecord,
   type ClaimedImportJob,
 } from '../../import-store';
 import { runAttachments, runRewrite } from '../../import-worker';
@@ -25,7 +37,7 @@ interface LinearJob {
   projectKey: string;
 }
 
-async function makeLinearJob(teamKey: string): Promise<LinearJob> {
+async function makeLinearJob(teamKey: string, phase = 'rewrite'): Promise<LinearJob> {
   const [ws] = await db
     .insert(workspace)
     .values({ name: 'Importers', slug: `importers-${crypto.randomUUID()}` })
@@ -52,7 +64,7 @@ async function makeLinearJob(teamKey: string): Promise<LinearJob> {
       projectId: projectRow!.id,
       createdByUserId: userId,
       source: 'linear',
-      phase: 'rewrite',
+      phase,
       status: 'paused',
       config,
     })
@@ -62,7 +74,7 @@ async function makeLinearJob(teamKey: string): Promise<LinearJob> {
       id: jobRow!.id,
       projectId: projectRow!.id,
       source: 'linear',
-      phase: 'rewrite',
+      phase,
       status: 'paused',
       config,
       cursor: {},
@@ -102,6 +114,86 @@ async function issueRow(id: number) {
 }
 
 describe('runRewrite', () => {
+  it('does not renumber an already rewritten batch when an expired worker returns', async () => {
+    const linear = await makeLinearJob('ATO');
+    linear.job.config.teamKey = linear.projectKey;
+    await importIssue(linear, 'issue-2', 2, '');
+    await importIssue(linear, 'issue-1', 1, '');
+    const id = await importIssue(linear, 'issue-3', 3, `See ${linear.projectKey}-1`);
+
+    await runRewrite(linear.job, log);
+    const expected = `See ${linear.projectKey}-2`;
+    expect((await issueRow(id)).description).toBe(expected);
+    await runRewrite(linear.job, log);
+    expect((await issueRow(id)).description).toBe(expected);
+  });
+
+  it('rewrites only comments mapped by this import', async () => {
+    const linear = await makeLinearJob('ATO');
+    const target = await importIssue(linear, 'issue-12', 12, '');
+    const issueId = await importIssue(linear, 'issue-15', 15, '');
+    const [local, imported] = await db
+      .insert(issueActivity)
+      .values([
+        { issueId, kind: 'comment', body: 'Local ATO-12' },
+        { issueId, kind: 'comment', body: 'Imported ATO-12' },
+      ])
+      .returning({ id: issueActivity.id });
+    await upsertImportRecord(linear.job.id, 'comment', 'c1', 'comment', imported!.id);
+
+    await runRewrite(linear.job, log);
+    const comments = await db
+      .select()
+      .from(issueActivity)
+      .where(eq(issueActivity.issueId, issueId));
+    const key = `${linear.projectKey}-${(await issueRow(target)).sequenceNumber}`;
+    expect(comments.find((c) => c.id === imported!.id)?.body).toBe(`Imported ${key}`);
+    expect(comments.find((c) => c.id === local!.id)?.body).toBe('Local ATO-12');
+  });
+
+  it('rolls back a rewritten reference when the cursor cannot be saved', async () => {
+    const linear = await makeLinearJob('ATO');
+    const id = await importIssue(linear, 'issue-3', 3, 'See ATO-1');
+    const edits = [{ kind: 'description' as const, id, previous: 'See ATO-1', text: 'See ATO-2' }];
+
+    // PostgreSQL rejects a null character in a jsonb value.
+    await expect(saveImportRewrites(linear.job, { owner: '\u0000' }, edits)).rejects.toThrow();
+    expect((await issueRow(id)).description).toBe('See ATO-1');
+
+    const cursor = { lastRecordId: 3 };
+    await saveImportRewrites(linear.job, cursor, edits);
+    expect((await issueRow(id)).description).toBe('See ATO-2');
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, linear.job.id));
+    expect(row!.cursor).toEqual(cursor);
+  });
+
+  it('retries the chunk with fresh text when a user edits a pending rewrite', async () => {
+    const linear = await makeLinearJob('ATO');
+    const target = await importIssue(linear, 'issue-1', 1, '');
+    const first = await importIssue(linear, 'issue-2', 2, 'See ATO-1');
+    const second = await importIssue(linear, 'issue-3', 3, 'See ATO-1');
+    const key = `${linear.projectKey}-${(await issueRow(target)).sequenceNumber}`;
+    const edits = [first, second].map((id) => ({
+      kind: 'description' as const,
+      id,
+      previous: 'See ATO-1',
+      text: `See ${key}`,
+    }));
+    await db.update(issue).set({ description: 'Edited ATO-1' }).where(eq(issue.id, second));
+
+    await expect(saveImportRewrites(linear.job, { lastRecordId: 3 }, edits)).rejects.toThrow(
+      'Text changed during import',
+    );
+    expect((await issueRow(first)).description).toBe('See ATO-1');
+    expect((await issueRow(second)).description).toBe('Edited ATO-1');
+    const [row] = await db.select().from(importJob).where(eq(importJob.id, linear.job.id));
+    expect(row!.cursor).toEqual({});
+
+    await runRewrite(linear.job, log);
+    expect((await issueRow(first)).description).toBe(`See ${key}`);
+    expect((await issueRow(second)).description).toBe(`Edited ${key}`);
+  });
+
   it("rewrites a mention of another imported issue and keeps the issue's own Linear identifier", async () => {
     const linear = await makeLinearJob('ATO');
     const first = await importIssue(
@@ -161,7 +253,7 @@ describe('runRewrite', () => {
 
 describe('runAttachments', () => {
   it('names a file the source refused in the log line', async () => {
-    const linear = await makeLinearJob('ATF');
+    const linear = await makeLinearJob('ATF', 'attachments');
     await importIssue(linear, 'issue-1', 1, '');
     const reader = {
       listIssueAttachments: async () => [
@@ -173,7 +265,7 @@ describe('runAttachments', () => {
     } as unknown as SourceReader;
     const jobLog = new ImportLogBuffer();
 
-    await runAttachments({ ...linear.job, phase: 'attachments' }, reader, jobLog);
+    await runAttachments(linear.job, reader, jobLog);
 
     expect(jobLog.drain()).toEqual([
       {
@@ -186,7 +278,7 @@ describe('runAttachments', () => {
   });
 
   it('drops the file links of an initiative whose source lists no files for it', async () => {
-    const { job } = await makeLinearJob('ATO');
+    const { job } = await makeLinearJob('ATO', 'attachments');
     const initiativeId = await createLocalInitiativeAndRecord(
       job.id,
       {
@@ -206,13 +298,13 @@ describe('runAttachments', () => {
     );
     const reader = { listIssueAttachments: async () => [] } as unknown as SourceReader;
 
-    await runAttachments({ ...job, phase: 'attachments' }, reader, log);
+    await runAttachments(job, reader, log);
     const [row] = await db
       .select({ cursor: importJob.cursor })
       .from(importJob)
       .where(eq(importJob.id, job.id));
     const cursor = row!.cursor as Record<string, unknown>;
-    await runAttachments({ ...job, phase: 'attachments', cursor }, reader, log);
+    await runAttachments({ ...job, cursor }, reader, log);
 
     expect(await getInitiativeDescription(initiativeId)).toBe('See spec.pdf');
     const [last] = await db
@@ -221,7 +313,7 @@ describe('runAttachments', () => {
       .where(eq(importJob.id, job.id));
     const jobLog = new ImportLogBuffer();
     await runAttachments(
-      { ...job, phase: 'attachments', cursor: last!.cursor as Record<string, unknown> },
+      { ...job, cursor: last!.cursor as Record<string, unknown> },
       reader,
       jobLog,
     );

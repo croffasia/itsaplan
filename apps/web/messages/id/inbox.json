@@ -1,6 +1,11 @@
 {
   "title": "Kotak masuk",
   "empty": "Tidak ada notifikasi",
+  "blank": {
+    "title": "Kotak masuk Anda kosong",
+    "text": "Anda mendapat notifikasi di sini saat seseorang menugaskan issue kepada Anda, menyebut Anda, atau memberi reaksi pada komentar Anda, dan saat status issue yang Anda pantau berubah. Komentar baru ada di Diskusi.",
+    "joinRequests": "Permintaan bergabung ke workspace juga masuk ke sini, kepada orang yang menjawabnya."
+  },
   "selectNotification": "Pilih notifikasi",
   "backToList": "Kotak masuk",
   "filter": "Filter",

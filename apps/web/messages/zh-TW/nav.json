@@ -2,6 +2,7 @@
   "home": "首頁",
   "inbox": "收件匣",
   "allInbox": "全部收件匣",
+  "allRequests": "所有請求",
   "discussions": "討論",
   "dashboards": "儀表板",
   "workItems": "工作項目",
@@ -33,6 +34,10 @@
   "notes": "筆記",
   "documents": "文件",
   "aiTeam": "AI 團隊",
+  "firstAgent": {
+    "add": "新增第一個代理",
+    "text": "把工作項目委派給它、在留言中提及它，或與它聊天。"
+  },
   "aiAgents": "AI 代理",
   "members": "成員",
   "public": "公開連結",
@@ -96,7 +101,8 @@
   },
   "boards": "看板",
   "acrossProjects": "跨專案",
-  "runningNow": "正在執行",
+  "agentRuns": "代理執行",
+  "allRuns": "全部執行",
   "agents": "代理",
   "findProject": "尋找專案",
   "resizeSidebar": "拖曳以調整寬度，雙擊恢復預設",

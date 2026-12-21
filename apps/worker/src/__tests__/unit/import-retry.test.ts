@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { DrizzleQueryError } from 'drizzle-orm';
-import { tickErrorOutcome, MAX_ATTEMPTS } from '../../import-retry';
+import { tickErrorOutcome, MAX_ATTEMPTS, SourceNumberTakenError } from '../../import-retry';
 import { SourceRateLimitedError } from '../../reader';
 
 describe('tickErrorOutcome', () => {
@@ -47,6 +47,13 @@ describe('tickErrorOutcome', () => {
     expect(tickErrorOutcome(error, 1)).toMatchObject({
       lastError:
         'A database query failed: duplicate key value violates unique constraint "user_email_key"',
+    });
+  });
+
+  it('fails the job at once when a kept source number is already taken', () => {
+    expect(tickErrorOutcome(new SourceNumberTakenError('number 7 is taken'), 1)).toEqual({
+      action: 'fail',
+      lastError: 'number 7 is taken',
     });
   });
 

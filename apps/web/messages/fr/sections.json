@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "Disponible dans It's a Plan Pro.",
+    "availableOn": {
+      "team": "Disponible dans Team, Pro et Cloud.",
+      "pro": "Disponible dans Pro et Cloud Business."
+    },
+    "seePlans": "Voir les offres",
     "dashboard": {
       "title": "Tableau de bord",
       "description": "L'activité des équipes et des projets de cet espace de travail.",
@@ -232,6 +236,20 @@
       },
       "name": "Votre nom",
       "email": "E-mail"
+    },
+    "requests": {
+      "description": "Les demandes des personnes extérieures à l'équipe pour tous les projets, dans une seule file.",
+      "inProgress": "En cours",
+      "waiting": "En attente · {age}",
+      "sender": "Expéditeur",
+      "notify": "Reçoit un e-mail pour chaque réponse et pour la décision",
+      "request": "Demande",
+      "received": "Reçue",
+      "cameThrough": "Arrivée par",
+      "space": "Espace",
+      "workspace": "Espace de travail",
+      "team": "Équipe",
+      "project": "Projet"
     },
     "workflows": {
       "steps": "Étapes",

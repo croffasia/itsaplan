@@ -167,6 +167,17 @@ describe('diffDocuments', () => {
     opens(changes.doc);
   });
 
+  it('keeps both texts when a long paragraph is rewritten', () => {
+    const before = 'one '.repeat(40_000).trimEnd();
+    const after = 'two '.repeat(40_000).trimEnd();
+    const changes = diffDocuments(doc(p(before, 'a')), doc(p(after, 'a')));
+    expect(changes.doc.content![0]!.content).toEqual([
+      text(before, ['diffDelete']),
+      text(after, ['diffInsert']),
+    ]);
+    opens(changes.doc);
+  });
+
   it('compares a page rewritten from start to end at the node limit in bounded time', () => {
     const page = (word: string) =>
       doc(...Array.from({ length: 5000 }, (_, at) => p(`${word} ${at} of the old plan here`)));

@@ -147,6 +147,7 @@ export default function AddWidgetPanel({
                     <div className="px-2 pt-1 pb-2">
                       <SectionPreviewBanner
                         feature={kind.locked}
+                        plan={kind.lockedPlan}
                         className="border-0 bg-muted/50 px-3 py-2.5"
                       />
                     </div>

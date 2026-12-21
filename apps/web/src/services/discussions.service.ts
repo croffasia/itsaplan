@@ -65,6 +65,7 @@ export function useDiscussionMessagesQuery(ref: DiscussionRef) {
   return useInfiniteQuery({
     queryKey: qk.discussionMessages(ref.kind, ref.id),
     queryFn: ({ pageParam }) => listDiscussionMessages(ref, pageParam),
+    refetchOnMount: 'always',
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -239,10 +240,10 @@ function useInvalidateReads() {
   };
 }
 
-export function useMarkDiscussionRead() {
+export function useMarkDiscussionRead(ref: DiscussionRef) {
   const invalidateReads = useInvalidateReads();
   return useMutation({
-    mutationFn: (ref: DiscussionRef) => markDiscussionRead(ref),
+    mutationFn: (through: number) => markDiscussionRead(ref, through),
     meta: { suppressErrorToast: true },
     onSuccess: invalidateReads,
   });

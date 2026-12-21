@@ -753,11 +753,12 @@
       "apiKey": "Chave de API",
       "apiKeyHint": "Crie uma no Linear em Settings → Security & access → Personal API keys. Acesso somente leitura é suficiente.",
       "stepScope": "Escolha um time e um projeto",
-      "scopeHint": "Escolha um time e depois um dos projetos dele ou as issues do time sem projeto. Issues arquivadas também são importadas.",
+      "scopeHint": "Escolha um time e depois o time inteiro, um dos projetos dele ou as issues do time sem projeto. Issues arquivadas também são importadas. Importar o time inteiro para um projeto sem issues mantém os números do Linear.",
       "team": "Time",
       "teamPlaceholder": "Selecione um time",
       "project": "Projeto",
       "projectPlaceholder": "Selecione um projeto",
+      "entireTeam": "Time inteiro",
       "noProject": "Issues sem projeto",
       "noTeams": "Esta chave de API não vê nenhum time."
     },

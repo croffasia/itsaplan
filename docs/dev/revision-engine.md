@@ -26,6 +26,11 @@ Say someone renames issue 450, which lives in project 12.
 The counter has no meaning beyond "different from last time". Clients compare it for equality
 and never do arithmetic on it, so gaps in the numbers are harmless.
 
+For each project whose issues the caller can read, the board and work items responses include
+`boardRev`. The API reads the counter before the issues. The tab compares the revision on
+the displayed cards with each poll, including the first. An edit during the load can cause
+one extra read.
+
 ## Scopes
 
 | Scope                        | Watched by                    | Moves when                                                        |

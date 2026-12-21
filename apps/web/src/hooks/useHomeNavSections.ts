@@ -17,7 +17,8 @@ import { homePath } from '@/utils/paths';
 import { useRunningRunsQuery } from '@/services/runnerQueue.service';
 import SidebarAgentList from '@/components/layout/SidebarAgentList';
 import SidebarProjectTree from '@/components/layout/SidebarProjectTree';
-import SidebarRunningRuns from '@/components/layout/SidebarRunningRuns';
+import SidebarAgentRuns from '@/components/layout/SidebarAgentRuns';
+import SidebarFirstAgent from '@/components/layout/SidebarFirstAgent';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
 import { useDiscussionsUnread } from './useDiscussionsUnread';
 import { useInboxUnread } from './useInboxUnread';
@@ -51,7 +52,8 @@ export function useHomeNavSections(): HomeSections {
       { key: 'insights', space: HOME_SPACE, label: t('insights') },
       { key: 'project-tree', space: PROJECTS_SPACE, Component: SidebarProjectTree },
       { key: 'ai-team', space: AI_TEAM_SPACE },
-      { key: 'running', space: AI_TEAM_SPACE, Component: SidebarRunningRuns },
+      { key: 'first-agent', space: AI_TEAM_SPACE, Component: SidebarFirstAgent },
+      { key: 'agent-runs', space: AI_TEAM_SPACE, Component: SidebarAgentRuns },
       { key: 'chat-agents', space: AI_TEAM_SPACE, Component: SidebarAgentList },
     ],
     sections: [

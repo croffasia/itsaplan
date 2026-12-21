@@ -9,7 +9,6 @@ import {
   project,
   team,
   teamMember,
-  teamRole,
   projectColumn,
   projectDocument,
   workspaceManager,
@@ -30,6 +29,8 @@ import {
   isNull,
   type SQL,
 } from 'drizzle-orm';
+import { projectAccesses } from '#shared/access';
+import { hasPermission } from '#shared/permissions';
 import { answersJoinRequestsOf } from '#shared/join-request-responders';
 import { addedMentionHandles, resolveMentionHandles, type MentionedUsers } from '#shared/mentions';
 import { autoWatchIssue, isEligibleIssueWatcher, watcherUserIds } from '#modules/issues/watchers';
@@ -675,26 +676,6 @@ function mcpReachable() {
   )!;
 }
 
-// A moved issue can land in a project where the recipient cannot read work items.
-// Keep the notification's read and snooze state in case access returns.
-function readableIssue(userId: string) {
-  const readable = db
-    .select({ id: projectMember.projectId })
-    .from(projectMember)
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
-    .where(
-      and(
-        eq(projectMember.userId, userId),
-        or(
-          eq(projectMember.role, 'owner'),
-          isNull(teamRole.permissions),
-          sql`${teamRole.permissions} -> 'work_items' -> 'read' = 'true'::jsonb`,
-        ),
-      ),
-    );
-  return or(isNull(notification.issueId), inArray(notification.projectId, readable))!;
-}
-
 // A notification of an archived project opens nothing, so the lists and counts leave it out.
 function inOpenProject() {
   return or(
@@ -778,12 +759,23 @@ function inProjectsOrTeamDocs(projectIds: number[] = [], teamIds: number[] = [])
 }
 
 // A new comment is read in Discussions, so the Inbox leaves 'commented' out.
-function notificationConditions(userId: string, f: NotificationFilters) {
+async function notificationConditions(userId: string, f: NotificationFilters) {
+  // Moving an issue keeps its notifications. Only members who can read issues in the
+  // destination see them, including members whose team or workspace grants that right.
+  const accesses = await projectAccesses(userId, {
+    projectIds: f.projectId != null ? [f.projectId] : f.projectIds,
+  });
+  const readable = [...accesses]
+    .filter(
+      ([, access]) =>
+        access.via === 'member' && hasPermission(access.permissions, 'work_items', 'read'),
+    )
+    .map(([id]) => id);
   const conds = [
     eq(notification.userId, userId),
     ne(notification.type, 'commented'),
     inOpenProject(),
-    readableIssue(userId),
+    or(isNull(notification.issueId), inArray(notification.projectId, readable))!,
   ];
   if (f.types && f.types.length) conds.push(inArray(notification.type, f.types));
   if (f.fromUserId) conds.push(eq(notification.actorUserId, f.fromUserId));
@@ -904,7 +896,7 @@ export async function listNotifications(
   const limit = Math.min(Math.max(opts.limit ?? 30, 1), 100);
   const before = opts.before ?? null;
   const f = opts.filters ?? {};
-  const conds = notificationConditions(userId, f);
+  const conds = await notificationConditions(userId, f);
   const [open, initiativeSeen] = await Promise.all([
     outsideLockedWorkspaces(),
     visibleInitiative(userId),
@@ -976,7 +968,7 @@ export async function unreadMentionIssueIds(
   projectIds: number[],
 ): Promise<number[]> {
   if (!projectIds.length) return [];
-  const conds = notificationConditions(userId, {
+  const conds = await notificationConditions(userId, {
     types: ['mentioned'],
     includeRead: false,
     projectIds,
@@ -994,26 +986,12 @@ export async function unreadMentionIssueIds(
 // scoped to one project, a set of them or a workspace. Counts only what listNotifications shows.
 export async function unreadCount(
   userId: string,
-  {
-    projectId,
-    projectIds,
-    teamIds,
-    workspaceId,
-    mcpOnly,
-  }: Pick<NotificationFilters, 'projectId' | 'projectIds' | 'teamIds' | 'workspaceId' | 'mcpOnly'>,
+  filters: Pick<
+    NotificationFilters,
+    'projectId' | 'projectIds' | 'teamIds' | 'workspaceId' | 'mcpOnly'
+  >,
 ): Promise<number> {
-  const conds = [
-    eq(notification.userId, userId),
-    ne(notification.type, 'commented'),
-    inOpenProject(),
-    readableIssue(userId),
-    isNull(notification.readAt),
-    or(isNull(notification.snoozedUntil), lt(notification.snoozedUntil, sql`now()`)),
-  ];
-  if (projectId != null) conds.push(eq(notification.projectId, projectId));
-  if (projectIds || teamIds) conds.push(inProjectsOrTeamDocs(projectIds, teamIds));
-  if (workspaceId != null) conds.push(eq(notification.workspaceId, workspaceId));
-  if (mcpOnly) conds.push(mcpReachable());
+  const conds = await notificationConditions(userId, { ...filters, includeRead: false });
   const [open, initiativeSeen] = await Promise.all([
     outsideLockedWorkspaces(),
     visibleInitiative(userId),
@@ -1057,7 +1035,7 @@ export async function markAllRead(
   projectId?: number,
   filters: NotificationFilters = { includeSnoozed: true },
 ): Promise<number> {
-  const conds = notificationConditions(userId, { ...filters, projectId });
+  const conds = await notificationConditions(userId, { ...filters, projectId });
   conds.push(isNull(notification.readAt));
   const open = await outsideLockedWorkspaces();
   const rows = await db
@@ -1107,7 +1085,7 @@ export async function deleteNotifications(
   // Completed deletes read and unread by design, so the inbox's show-read
   // toggle must not narrow it.
   const bulkFilters = scope === 'completed' ? { ...filters, includeRead: true } : filters;
-  const conds = notificationConditions(userId, { ...bulkFilters, projectId });
+  const conds = await notificationConditions(userId, { ...bulkFilters, projectId });
   if (scope === 'read' || scope === 'read-completed')
     conds.push(sql`${notification.readAt} is not null`);
   if (scope === 'read-completed' || scope === 'completed') {

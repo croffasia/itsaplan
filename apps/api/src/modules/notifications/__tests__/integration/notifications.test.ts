@@ -313,6 +313,41 @@ describe('notifications', () => {
     expect(restored[0]).toMatchObject({ issueId: task.id, projectId: ops.id, readAt: null });
   });
 
+  for (const rank of ['team manager', 'workspace admin']) {
+    it(`keeps moved issue notifications readable through a ${rank} grant`, async () => {
+      const { owner, columnId, project } = await setup();
+      const member = await addMember(owner);
+      const ops = (await createProject(owner.api, { key: 'OPS', name: 'Operations' })).data!;
+      const role = await createRole(owner.api, 'OPS', { name: 'No issues', permissions: {} });
+      const joined = await owner.api.projects({ projectKey: 'OPS' }).members.post({
+        userId: member.userId,
+        role: 'member',
+        roleId: role.data!.id,
+      });
+      expect(joined.status).toBe(204);
+      if (rank === 'team manager') {
+        const team = owner.api.teams({ teamId: project.teamId });
+        expect(
+          (await team.members({ userId: member.userId }).patch({ role: 'manager' })).status,
+        ).toBe(204);
+      } else {
+        const workspace = owner.api.workspaces({ workspaceId: await ownWorkspaceId(owner.api) });
+        expect((await workspace.managers.post({ userId: member.userId })).status).toBe(201);
+      }
+
+      const task = (await createIssue(owner.api, columnId, { assigneeUserId: member.userId }))
+        .data!;
+      const move = await owner.api.issues({ issueId: task.id }).move.post({ projectId: ops.id });
+      expect(move.status).toBe(200);
+      expect((await member.api.issues({ issueId: task.id }).get()).status).toBe(200);
+      const inbox = member.api.notifications;
+      expect((await inbox.get({ query: {} })).data!.items).toMatchObject([
+        { issueId: task.id, projectId: ops.id },
+      ]);
+      expect((await inbox.unread.get({ query: {} })).data!.unread).toBe(1);
+    });
+  }
+
   it('notifies the new assignee, not the actor', async () => {
     const { owner, columnId } = await setup();
     const member = await addMember(owner);

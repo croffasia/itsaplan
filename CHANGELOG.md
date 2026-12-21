@@ -1,5 +1,66 @@
 # Changelog
 
+## [2.1.0](https://github.com/croffasia/itsaplan/compare/v2.0.0...v2.1.0) (2026-12-21)
+
+
+### Features
+
+* dashboard widgets for cycles, people load, initiatives and text, with heights that follow their content and drawings of locked report widgets ([#1217](https://github.com/croffasia/itsaplan/issues/1217)) ([442866f](https://github.com/croffasia/itsaplan/commit/442866f06be267d7c70baa6804a9d9432ed54096))
+* discussions on issues, Docs pages and initiatives, and page version comparison ([#1228](https://github.com/croffasia/itsaplan/issues/1228)) ([13f8bac](https://github.com/croffasia/itsaplan/commit/13f8bacc991e9d3c46d4aefefe925ea28cfe865a))
+* import a whole Linear team, keeping its issue numbers and its projects as initiatives ([#1239](https://github.com/croffasia/itsaplan/issues/1239)) ([e999ce9](https://github.com/croffasia/itsaplan/commit/e999ce95b439820f09e0bb5807c3a5089f60d4dd))
+* let each person turn off the what's new screen ([#1253](https://github.com/croffasia/itsaplan/issues/1253)) ([b2e6478](https://github.com/croffasia/itsaplan/commit/b2e6478c2ae918697eadd40811d5050e846c990e))
+* show external agents' steps and count their model calls in AI usage ([#1219](https://github.com/croffasia/itsaplan/issues/1219)) ([8b7430a](https://github.com/croffasia/itsaplan/commit/8b7430a4c954f7c084bf49e6767600fd147c5e55))
+
+
+### Improvements
+
+* offer the three most chatted-with agents in a new chat ([#1226](https://github.com/croffasia/itsaplan/issues/1226)) ([aad4b26](https://github.com/croffasia/itsaplan/commit/aad4b26bb4070ad797b1d7403d681b103dde370f))
+* pulse the delegate avatar's border while its agent works on the issue ([#1223](https://github.com/croffasia/itsaplan/issues/1223)) ([56cf37d](https://github.com/croffasia/itsaplan/commit/56cf37d94d53c24ab1dad4d477b74b98aabf067b))
+* show recent agent runs in the AI Team panel and let its groups fold ([#1256](https://github.com/croffasia/itsaplan/issues/1256)) ([b1cc6fc](https://github.com/croffasia/itsaplan/commit/b1cc6fc5166da83c0ddc7d8f618be50e4b99d966))
+* **web:** explain what comes to an empty inbox ([#1258](https://github.com/croffasia/itsaplan/issues/1258)) ([4c98312](https://github.com/croffasia/itsaplan/commit/4c9831293cc345e5dbfb1b8e11360b10b38a87bd))
+* **web:** invite to add the first agent in the AI Team panel ([#1261](https://github.com/croffasia/itsaplan/issues/1261)) ([55efd03](https://github.com/croffasia/itsaplan/commit/55efd03e8e02da0201998795f0feedf1e49e05f3))
+* **web:** preview issue files and Docs pages with arrows; borderless dialogs and panels with deeper shadows ([#1225](https://github.com/croffasia/itsaplan/issues/1225)) ([a263a8f](https://github.com/croffasia/itsaplan/commit/a263a8f5f75acc5a6d79409b1d635f6d7e66b051))
+* **web:** preview the requests page on the rail and name the plans in locked previews ([#1254](https://github.com/croffasia/itsaplan/issues/1254)) ([1f838f2](https://github.com/croffasia/itsaplan/commit/1f838f2655375cb450c1ccd53e3fae2baabd223a))
+* **web:** show how to connect each MCP client with OAuth ([#1221](https://github.com/croffasia/itsaplan/issues/1221)) ([9f5d9f0](https://github.com/croffasia/itsaplan/commit/9f5d9f0b3e6ff42764e5654d8113b6124eadcea9))
+
+
+### Bug Fixes
+
+* **editor:** compare long paragraphs without exceeding the browser argument limit ([#1240](https://github.com/croffasia/itsaplan/issues/1240)) ([eba5e86](https://github.com/croffasia/itsaplan/commit/eba5e864f51a81a3bbff693e577fa4b4b161f4c1))
+* keep discussion unread counts accurate after deletions and delayed reads ([#1245](https://github.com/croffasia/itsaplan/issues/1245)) ([8cca074](https://github.com/croffasia/itsaplan/commit/8cca074986a989e5ac450ef8b75598e0347e46a6))
+* keep inbox notifications and subtask links consistent during issue moves ([#1251](https://github.com/croffasia/itsaplan/issues/1251)) ([d89c05e](https://github.com/croffasia/itsaplan/commit/d89c05e5e872951ac5d0c580ccf0a48ff1d4b941))
+* let anyone who can open a project star it ([#1252](https://github.com/croffasia/itsaplan/issues/1252)) ([a025a74](https://github.com/croffasia/itsaplan/commit/a025a74ed056c70681119ca5244116e501397c0e))
+* refresh boards after edits made before the first poll ([#1238](https://github.com/croffasia/itsaplan/issues/1238)) ([17bb237](https://github.com/croffasia/itsaplan/commit/17bb2375ecb5e2b67ab913c342d31fc1ac4a8543))
+* **runner:** keep final answers and chat sessions across tool calls and retries ([#1244](https://github.com/croffasia/itsaplan/issues/1244)) ([783f914](https://github.com/croffasia/itsaplan/commit/783f9143c96bfd102b8a0fbfcb57cf8c244e0b8f))
+* **web:** keep conflicting Docs titles safe across reloads ([#1249](https://github.com/croffasia/itsaplan/issues/1249)) ([a20f92c](https://github.com/croffasia/itsaplan/commit/a20f92c6b56984999c55e3966833f76fd1daba1c))
+* **web:** keep drafts typed while sending discussion and issue comments ([#1243](https://github.com/croffasia/itsaplan/issues/1243)) ([45e63b5](https://github.com/croffasia/itsaplan/commit/45e63b5c334da5abad4eb4241cb5237d42f8bb46))
+* **web:** preserve issue descriptions and valid embeds during file uploads ([#1248](https://github.com/croffasia/itsaplan/issues/1248)) ([a5f00f7](https://github.com/croffasia/itsaplan/commit/a5f00f7ebc3c2792f1f017fc6851917ac233fac7))
+* **web:** preserve stickers when reopening a note board during a save or refresh ([#1250](https://github.com/croffasia/itsaplan/issues/1250)) ([1e601c0](https://github.com/croffasia/itsaplan/commit/1e601c04ec63cc02be76569ae63f3b4b892ee996))
+* **web:** preserve widget edits while saving a dashboard ([#1246](https://github.com/croffasia/itsaplan/issues/1246)) ([c914ef1](https://github.com/croffasia/itsaplan/commit/c914ef11d5eb576988333c6aef97349711f94815))
+* **web:** start previous change navigation at the last edit in Docs ([#1241](https://github.com/croffasia/itsaplan/issues/1241)) ([01b6909](https://github.com/croffasia/itsaplan/commit/01b69090519d929045282d215d5077eedea7ed0e))
+* **worker:** preserve issue metadata and links across import pages and retries ([#1242](https://github.com/croffasia/itsaplan/issues/1242)) ([7931ca6](https://github.com/croffasia/itsaplan/commit/7931ca675c46e92e3b51382b9695cbcadd1cea79))
+
+
+### CI
+
+* run editor and runner tests on pull requests ([#1247](https://github.com/croffasia/itsaplan/issues/1247)) ([101c3fd](https://github.com/croffasia/itsaplan/commit/101c3fd4c7d3b200887a46ecf066581f8bc2a073))
+
+
+### Tests
+
+* **agent-tools:** isolate network mocks across test files ([#1237](https://github.com/croffasia/itsaplan/issues/1237)) ([7ce90e3](https://github.com/croffasia/itsaplan/commit/7ce90e38fc37a0c5d6c59c32d77e39db7b2f38b5))
+* **net:** accept IPv6 loopback in the named host test ([#1229](https://github.com/croffasia/itsaplan/issues/1229)) ([132cca2](https://github.com/croffasia/itsaplan/commit/132cca22cdfae2faa01d0d07d4acd052b98b876e))
+* **web:** cover the queue refresh after stopping an agent run ([#1234](https://github.com/croffasia/itsaplan/issues/1234)) ([a443c66](https://github.com/croffasia/itsaplan/commit/a443c66c1fa56968fcf3568988927f57b7b22c35))
+* **web:** isolate the filter bar session and browser lifecycle ([#1236](https://github.com/croffasia/itsaplan/issues/1236)) ([2c03989](https://github.com/croffasia/itsaplan/commit/2c03989fbcf2023e81dfca1df7911c9234167c76))
+* **web:** load the filter field hook after setting up JSDOM ([#1235](https://github.com/croffasia/itsaplan/issues/1235)) ([da1284c](https://github.com/croffasia/itsaplan/commit/da1284c311081c8a744e18643768c069784592b2))
+
+
+### Chores
+
+* **api:** update model prices ([#1255](https://github.com/croffasia/itsaplan/issues/1255)) ([bb11f89](https://github.com/croffasia/itsaplan/commit/bb11f898242a8be46915fa2dd3c39bf8812a9b42))
+* let a hosted build turn off the check for a newer release ([#1224](https://github.com/croffasia/itsaplan/issues/1224)) ([b6356ca](https://github.com/croffasia/itsaplan/commit/b6356ca498e421dfc2cbf00694c0a6894f796233))
+* **runner:** bump version to 0.12.0 ([#1257](https://github.com/croffasia/itsaplan/issues/1257)) ([175e8de](https://github.com/croffasia/itsaplan/commit/175e8de59dcd96098fb5389661270b61e6843380))
+
 ## [2.0.0](https://github.com/croffasia/itsaplan/compare/v1.15.0...v2.0.0) (2026-12-17)
 
 

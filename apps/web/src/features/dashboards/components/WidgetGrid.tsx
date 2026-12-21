@@ -204,7 +204,11 @@ export default function WidgetGrid({
                       }
                     />
                   ) : (
-                    <WidgetUnavailable type={widget.type} feature={kind?.locked} />
+                    <WidgetUnavailable
+                      type={widget.type}
+                      feature={kind?.locked}
+                      plan={kind?.lockedPlan}
+                    />
                   )}
                 </WidgetFrame>
               </div>

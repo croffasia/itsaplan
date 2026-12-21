@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import { SectionPreviewBanner } from '@/cloud';
 import { SECTION_PREVIEW_CONTENT_CLASS } from '@/components/common/page/SectionPreview';
 import { cn } from '@/lib/utils';
-import type { ProFeature } from '@/utils/app';
+import type { ProFeature, ProPlan } from '@/utils/app';
 import type { LockedWidgetType } from '../utils/widgetPreviews';
 import WidgetMockCompare from './mocks/WidgetMockCompare';
 import WidgetMockCycleTime from './mocks/WidgetMockCycleTime';
@@ -27,9 +27,17 @@ const MOCKS: Record<LockedWidgetType, ComponentType> = {
 };
 
 // A saved widget of a kind another edition has: the widget drawn with sample data, faded, so
-// the dashboard keeps its look, under the note on the edition that has it. A kind with no
+// the dashboard keeps its look, under the note on the plans that have it. A kind with no
 // drawing shows the note alone.
-export default function WidgetLocked({ type, feature }: { type: string; feature: ProFeature }) {
+export default function WidgetLocked({
+  type,
+  feature,
+  plan,
+}: {
+  type: string;
+  feature: ProFeature;
+  plan?: ProPlan;
+}) {
   const Mock = MOCKS[type as LockedWidgetType] as ComponentType | undefined;
   return (
     <div className="relative h-full overflow-hidden">
@@ -45,6 +53,7 @@ export default function WidgetLocked({ type, feature }: { type: string; feature:
       <div className="relative flex h-full items-center justify-center p-4">
         <SectionPreviewBanner
           feature={feature}
+          plan={plan}
           className="flex-col justify-center gap-3 border-0 bg-background/85 px-5 py-4 text-center shadow-lg backdrop-blur-sm"
         />
       </div>

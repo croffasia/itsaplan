@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "Tersedia di It's a Plan Pro.",
+    "availableOn": {
+      "team": "Tersedia di Team, Pro, dan Cloud.",
+      "pro": "Tersedia di Pro dan Cloud Business."
+    },
+    "seePlans": "Lihat paket",
     "dashboard": {
       "title": "Dasbor",
       "description": "Aktivitas tim dan proyek di workspace ini.",
@@ -232,6 +236,20 @@
       },
       "name": "Nama Anda",
       "email": "Email"
+    },
+    "requests": {
+      "description": "Permintaan dari orang di luar tim ke semua proyek, dalam satu antrean.",
+      "inProgress": "Dikerjakan",
+      "waiting": "Menunggu · {age}",
+      "sender": "Pengirim",
+      "notify": "Menerima email untuk setiap balasan dan keputusan",
+      "request": "Permintaan",
+      "received": "Diterima",
+      "cameThrough": "Masuk lewat",
+      "space": "Ruang",
+      "workspace": "Workspace",
+      "team": "Tim",
+      "project": "Proyek"
     },
     "workflows": {
       "steps": "Langkah",

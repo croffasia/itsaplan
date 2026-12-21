@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "Le presse-papiers ne contient pas de palette. Copiez-en une d'abord, puis collez-la.",
     "language": "Langue",
     "languageDescription": "La langue de l'interface, de vos e-mails et du bot Telegram.",
+    "whatsNew": "Nouveautés après les mises à jour",
+    "whatsNewDescription": "Afficher les notes de version une fois, la première fois que vous ouvrez l'application après une mise à jour.",
     "timezone": "Fuseau horaire",
     "timezoneDescription": "Toutes les dates et heures de l'application s'affichent dans ce fuseau.",
     "timezonePlaceholder": "Sélectionnez un fuseau horaire",

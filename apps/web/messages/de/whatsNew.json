@@ -2,6 +2,7 @@
   "eyebrow": "Aktualisiert",
   "title": "Neu in {version}",
   "done": "Verstanden",
+  "hide": "Nicht mehr anzeigen",
   "backup": {
     "title": "Vor dem Update wurde eine Sicherung erstellt",
     "body": "Die Datenbank wurde vor den Migrationen dieses Releases gesichert: {size}, aufbewahrt bis {expires}, dann automatisch gelöscht. Stellen Sie sie wieder her, wenn Sie zur vorherigen Version zurückgehen.",

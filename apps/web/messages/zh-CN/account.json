@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "剪贴板中没有配色。请先复制配色，再粘贴。",
     "language": "语言",
     "languageDescription": "应用界面、邮件和 Telegram 机器人的语言。",
+    "whatsNew": "更新后的新功能",
+    "whatsNewDescription": "更新后首次打开应用时，显示一次版本说明。",
     "timezone": "时区",
     "timezoneDescription": "应用中的所有日期和时间都按此时区显示。",
     "timezonePlaceholder": "选择时区",

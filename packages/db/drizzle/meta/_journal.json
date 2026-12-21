@@ -1800,6 +1800,13 @@
       "when": 1797806120684,
       "tag": "0256_project_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1797847091054,
+      "tag": "0257_whats_new_hidden",
+      "breakpoints": true
     }
   ]
 }

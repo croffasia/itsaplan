@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "El portapapeles no contiene una paleta. Copia una primero y luego pégala.",
     "language": "Idioma",
     "languageDescription": "El idioma de la interfaz, tus correos y el bot de Telegram.",
+    "whatsNew": "Novedades tras las actualizaciones",
+    "whatsNewDescription": "Muestra las notas de la versión una vez, la primera vez que abres la app tras una actualización.",
     "timezone": "Zona horaria",
     "timezoneDescription": "Todas las fechas y horas de la app se muestran en esta zona.",
     "timezonePlaceholder": "Seleccionar una zona horaria",

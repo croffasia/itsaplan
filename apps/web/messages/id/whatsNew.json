@@ -2,6 +2,7 @@
   "eyebrow": "Diperbarui",
   "title": "Yang baru di {version}",
   "done": "Mengerti",
+  "hide": "Jangan tampilkan lagi",
   "backup": {
     "title": "Cadangan dibuat sebelum pembaruan",
     "body": "Basis data dicadangkan sebelum migrasi rilis ini dijalankan: {size}, disimpan hingga {expires}, lalu dihapus secara otomatis. Pulihkan jika Anda kembali ke rilis sebelumnya.",

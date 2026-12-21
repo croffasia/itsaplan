@@ -398,6 +398,10 @@ export const userPreference = pgTable(
     // The release whose "what's new" screen this user has closed. Null until they
     // close one, which is what an account created before the screen existed reads as.
     seenVersion: text('seen_version'),
+    // Whether the user turned the "what's new" screen off: it then never opens after an
+    // upgrade. Ignored for the instance owner, whose screen carries the pre-upgrade
+    // backup notice and the migration report.
+    whatsNewHidden: boolean('whats_new_hidden').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

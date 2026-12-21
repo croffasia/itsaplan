@@ -34,6 +34,10 @@
   "notes": "Notas",
   "documents": "Documentos",
   "aiTeam": "Equipo de IA",
+  "firstAgent": {
+    "add": "Añadir el primer agente",
+    "text": "Delégale tickets, menciónalo en comentarios o chatea con él."
+  },
   "aiAgents": "Agentes de IA",
   "members": "Miembros",
   "public": "Enlaces públicos",

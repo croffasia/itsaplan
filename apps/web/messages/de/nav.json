@@ -34,6 +34,10 @@
   "notes": "Notizen",
   "documents": "Dokumente",
   "aiTeam": "KI-Team",
+  "firstAgent": {
+    "add": "Ersten Agenten hinzufügen",
+    "text": "Delegieren Sie Vorgänge an ihn, erwähnen Sie ihn in Kommentaren oder chatten Sie mit ihm."
+  },
   "aiAgents": "KI-Agenten",
   "members": "Mitglieder",
   "public": "Öffentliche Links",

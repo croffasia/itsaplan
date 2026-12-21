@@ -34,6 +34,10 @@
   "notes": "Notlar",
   "documents": "Belgeler",
   "aiTeam": "Yapay Zekâ Takımı",
+  "firstAgent": {
+    "add": "İlk ajanı ekle",
+    "text": "Ona iş devredin, yorumlarda ondan bahsedin veya onunla sohbet edin."
+  },
   "aiAgents": "Yapay Zekâ Ajanları",
   "members": "Üyeler",
   "public": "Herkese açık bağlantılar",

@@ -34,6 +34,10 @@
   "notes": "노트",
   "documents": "문서",
   "aiTeam": "AI 팀",
+  "firstAgent": {
+    "add": "첫 AI 에이전트 추가",
+    "text": "이슈를 위임하거나, 댓글에서 멘션하거나, 채팅으로 대화하세요."
+  },
   "aiAgents": "AI 에이전트",
   "members": "멤버",
   "public": "공개 링크",

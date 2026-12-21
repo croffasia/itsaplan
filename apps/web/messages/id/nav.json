@@ -34,6 +34,10 @@
   "notes": "Catatan",
   "documents": "Dokumen",
   "aiTeam": "Tim AI",
+  "firstAgent": {
+    "add": "Tambah agen pertama",
+    "text": "Delegasikan issue kepadanya, sebut dia di komentar, atau mengobrol dengannya."
+  },
   "aiAgents": "Agen AI",
   "members": "Anggota",
   "public": "Tautan publik",

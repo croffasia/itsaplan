@@ -67,6 +67,8 @@ export interface AccountPreferences {
   // Whether the user turned off the notice that a comment on a synced issue stays here
   // until they connect their account on the repository host.
   unsentCommentNoticeHidden: boolean;
+  // Whether the user turned off the "what's new" screen shown once after each upgrade.
+  whatsNewHidden: boolean;
   lastProjectId: number | null;
   // The workspace the user was in last; the pages whose path names no workspace open it.
   lastWorkspaceId: number | null;

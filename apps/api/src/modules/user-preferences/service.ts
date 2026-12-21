@@ -100,6 +100,8 @@ export interface UserPreferenceDto {
   // Whether the user turned off the notice that a comment on a synced issue stays here
   // until they connect their account on the repository host.
   unsentCommentNoticeHidden: boolean;
+  // Whether the user turned off the "what's new" screen shown once after each upgrade.
+  whatsNewHidden: boolean;
   // The project the user was in last, or null before they opened one. The app root
   // reopens it; a deleted project clears it through the FK.
   lastProjectId: number | null;
@@ -135,6 +137,7 @@ export function defaults(locale: Locale = DEFAULT_LOCALE): UserPreferenceDto {
     onboardingSeen: false,
     showcaseSeen: false,
     unsentCommentNoticeHidden: false,
+    whatsNewHidden: false,
     lastProjectId: null,
     lastWorkspaceId: null,
     hotkeys: {},
@@ -172,6 +175,7 @@ function toDto(row: {
   onboardingSeen: boolean;
   showcaseSeen: boolean;
   unsentCommentNoticeHidden: boolean;
+  whatsNewHidden: boolean;
   lastProjectId: number | null;
   lastWorkspaceId: number | null;
   hotkeys: Record<string, string> | null;
@@ -196,6 +200,7 @@ function toDto(row: {
     onboardingSeen: row.onboardingSeen,
     showcaseSeen: row.showcaseSeen,
     unsentCommentNoticeHidden: row.unsentCommentNoticeHidden,
+    whatsNewHidden: row.whatsNewHidden,
     lastProjectId: row.lastProjectId,
     lastWorkspaceId: row.lastWorkspaceId,
     hotkeys: row.hotkeys ?? {},
@@ -228,6 +233,7 @@ export async function getPreferences(
       onboardingSeen: userPreference.onboardingSeen,
       showcaseSeen: userPreference.showcaseSeen,
       unsentCommentNoticeHidden: userPreference.unsentCommentNoticeHidden,
+      whatsNewHidden: userPreference.whatsNewHidden,
       lastProjectId: userPreference.lastProjectId,
       lastWorkspaceId: userPreference.lastWorkspaceId,
       hotkeys: userPreference.hotkeys,

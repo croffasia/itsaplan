@@ -35,6 +35,7 @@ export const PREFERENCE_DEFAULTS: AccountPreferences = {
   onboardingSeen: false,
   showcaseSeen: false,
   unsentCommentNoticeHidden: false,
+  whatsNewHidden: false,
   lastProjectId: null,
   lastWorkspaceId: null,
   hotkeys: {},

@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "Die Zwischenablage enthält keine Palette. Kopieren Sie zuerst eine und fügen Sie sie dann ein.",
     "language": "Sprache",
     "languageDescription": "Die Sprache der Oberfläche, Ihrer E-Mails und des Telegram-Bots.",
+    "whatsNew": "Neuigkeiten nach Updates",
+    "whatsNewDescription": "Die Versionshinweise einmal anzeigen, wenn Sie die App nach einem Update zum ersten Mal öffnen.",
     "timezone": "Zeitzone",
     "timezoneDescription": "Datum und Uhrzeit werden in der gesamten App in dieser Zone angezeigt.",
     "timezonePlaceholder": "Zeitzone auswählen",

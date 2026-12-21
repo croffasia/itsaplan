@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "Papan klip tidak berisi palet. Salin palet dulu, lalu tempel.",
     "language": "Bahasa",
     "languageDescription": "Bahasa antarmuka, email Anda, dan bot Telegram.",
+    "whatsNew": "Yang baru setelah pembaruan",
+    "whatsNewDescription": "Tampilkan catatan rilis sekali, saat pertama kali membuka aplikasi setelah pembaruan.",
     "timezone": "Zona waktu",
     "timezoneDescription": "Semua tanggal dan waktu di aplikasi ditampilkan dalam zona ini.",
     "timezonePlaceholder": "Pilih zona waktu",

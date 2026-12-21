@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "The clipboard has no palette. Copy one first, then paste it.",
     "language": "Language",
     "languageDescription": "The language of the interface, your emails, and the Telegram bot.",
+    "whatsNew": "What's new after updates",
+    "whatsNewDescription": "Show the release notes once, the first time you open the app after an update.",
     "timezone": "Timezone",
     "timezoneDescription": "Dates and times across the app show in this zone.",
     "timezonePlaceholder": "Select a timezone",

@@ -137,6 +137,8 @@
     "pastePaletteInvalid": "클립보드에 팔레트가 없습니다. 먼저 팔레트를 복사한 뒤 붙여넣으세요.",
     "language": "언어",
     "languageDescription": "인터페이스, 이메일 및 Telegram 봇에서 사용할 언어입니다.",
+    "whatsNew": "업데이트 후 새로운 기능",
+    "whatsNewDescription": "업데이트 후 앱을 처음 열 때 릴리스 노트를 한 번 보여 줍니다.",
     "timezone": "시간대",
     "timezoneDescription": "앱의 모든 날짜와 시간이 이 시간대로 표시됩니다.",
     "timezonePlaceholder": "시간대 선택",

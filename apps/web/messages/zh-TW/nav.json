@@ -34,6 +34,10 @@
   "notes": "筆記",
   "documents": "文件",
   "aiTeam": "AI 團隊",
+  "firstAgent": {
+    "add": "新增第一個代理",
+    "text": "把工作項目委派給它、在留言中提及它，或與它聊天。"
+  },
   "aiAgents": "AI 代理",
   "members": "成員",
   "public": "公開連結",

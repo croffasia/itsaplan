@@ -34,6 +34,10 @@
   "notes": "便签",
   "documents": "文档",
   "aiTeam": "AI 团队",
+  "firstAgent": {
+    "add": "添加第一个代理",
+    "text": "把工作项委派给它、在评论中提及它，或与它聊天。"
+  },
   "aiAgents": "AI 代理",
   "members": "成员",
   "public": "公开链接",

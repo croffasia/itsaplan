@@ -78,7 +78,7 @@ describe('workspace access', () => {
     ).toBe(200);
   });
 
-  it('lets a workspace admin read every project and change nothing', async () => {
+  it('lets a workspace admin read and star every project and change nothing in it', async () => {
     const { asAdmin, teamId, columnId } = await setup();
 
     const listed = (await asAdmin.projects.get()).data!;
@@ -102,7 +102,10 @@ describe('workspace access', () => {
     expect(
       (await asAdmin.projects({ projectKey: 'MKT' }).preferences.patch({ isFavorite: true }))
         .status,
-    ).toBe(403);
+    ).toBe(200);
+    expect((await asAdmin.projects.get()).data!.find((p) => p.key === 'MKT')).toMatchObject({
+      isFavorite: true,
+    });
   });
 
   it('keeps private views for the members of a project, and hides them from one who left', async () => {

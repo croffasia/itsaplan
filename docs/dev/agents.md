@@ -419,7 +419,8 @@ Agent runs pages.
 
 ### Filters
 
-- State: the active runs, waiting and running, or the failed runs.
+- State: the active runs, waiting and running; the failed runs; or the finished runs, which
+  succeeded, failed or were canceled.
 - Text: the issue's title or key, the schedule's name or the agent's username.
 - Initiators and projects. The choices are the initiators and projects of the list's runs.
 - One run, for the view of that run.

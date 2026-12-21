@@ -15,6 +15,7 @@ import {
   getRunsInFlight,
   getWorkingRuns,
   type RunnerQueueFilter,
+  type RunnerQueueState,
 } from '@/lib/api/endpoints/runnerQueue';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useWorkspaceProjectIds } from '@/hooks/useWorkspaceProjectIds';
@@ -22,7 +23,6 @@ import { qk } from './queryKeys';
 
 // How many runs the history shows at first and adds with each "load older".
 const RUNS_PAGE_SIZE = 15;
-const RUNNING_LIST_SIZE = 5;
 
 // Under the runner queue key, so the queue's live refresh reloads it with the list.
 export function useRunsInFlightQuery(api: string, enabled: boolean) {
@@ -52,21 +52,25 @@ export function useRunningRunsQuery(projectRef: string | null, enabled: boolean)
   });
 }
 
-// The first runs working now, in the project or with no project across the current workspace's
+// The first runs of a state, in the project or with no project across the current workspace's
 // projects, under the running count's key, so the count's live refresh reloads them with it.
-export function useRunningRunListQuery(projectRef: string | null) {
+export function useRunListQuery(
+  projectRef: string | null,
+  state: RunnerQueueState,
+  pageSize: number,
+) {
   const workspaceIds = useWorkspaceProjectIds(useCurrentWorkspace()?.slug ?? '');
   const projectIds = projectRef ? undefined : workspaceIds;
   return useQuery({
-    queryKey: [...qk.runningRuns(projectRef), 'list', projectIds ?? null],
+    queryKey: [...qk.runningRuns(projectRef), 'list', state, pageSize, projectIds ?? null],
     queryFn: () =>
       getRunnerQueue(projectRef ? `/projects/${projectRef}` : '', {
         page: 1,
-        pageSize: RUNNING_LIST_SIZE,
-        state: 'active',
+        pageSize,
+        state,
         projectIds,
       }),
-    select: (page) => page.items.filter((run) => run.executionState === 'running'),
+    select: (page) => page.items,
     enabled: projectRef !== null || (projectIds?.length ?? 0) > 0,
   });
 }

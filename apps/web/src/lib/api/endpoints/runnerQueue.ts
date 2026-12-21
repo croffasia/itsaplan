@@ -55,8 +55,8 @@ export interface RunProjectOption {
   name: string;
   ref: string;
 }
-// 'active' is the waiting and running runs.
-export type RunnerQueueState = 'failed' | 'active';
+// 'active' is the waiting and running runs, 'finished' the ones that ended.
+export type RunnerQueueState = 'failed' | 'active' | 'finished';
 export interface RunnerQueueFilter {
   state?: RunnerQueueState;
   q?: string;

@@ -108,6 +108,7 @@ function runMatches(term: string) {
 const runStates = {
   failed: sql`${executionState} = 'failed'`,
   active: sql`${executionState} IN ('queued', 'running')`,
+  finished: sql`${executionState} IN ('success', 'failed', 'canceled')`,
 };
 
 // Whether the user manages every run in the project, reads the steps of each, what its agent

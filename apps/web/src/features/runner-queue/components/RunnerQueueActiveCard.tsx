@@ -3,11 +3,11 @@ import type { RunnerQueueRun } from '@/lib/api/endpoints/runnerQueue';
 import { cn } from '@/lib/utils';
 import { useRelativeTime } from '@/context/relativeTimeContext';
 import { formatTime } from '@/utils/dates';
+import AgentRunStateIcon from '@/components/common/agent-runs/AgentRunStateIcon';
 import { runPlace } from '../utils/runIssueKey';
 import { runTitle } from '../utils/runTitle';
 import { waitsForRunner } from '../utils/waitsForRunner';
 import RunnerQueueLink from './RunnerQueueLink';
-import RunnerQueueStateIcon from './RunnerQueueStateIcon';
 
 type Translate = ReturnType<typeof useTranslations<'issue.agentRuns'>>;
 
@@ -67,7 +67,7 @@ export default function RunnerQueueActiveCard({
           run.executionState === 'queued' && 'text-warning',
         )}
       >
-        <RunnerQueueStateIcon run={run} className="size-3.5" />
+        <AgentRunStateIcon run={run} className="size-3.5" />
         <span className="truncate">{label}</span>
         {aside && (
           <span className="ms-auto shrink-0 font-normal text-muted-foreground">{aside}</span>

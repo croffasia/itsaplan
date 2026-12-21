@@ -10,7 +10,7 @@ const STATE_ICON = {
   canceled: [Minus, 'text-muted-foreground'],
 } as const;
 
-export default function RunnerQueueStateIcon({
+export default function AgentRunStateIcon({
   run,
   className,
 }: {

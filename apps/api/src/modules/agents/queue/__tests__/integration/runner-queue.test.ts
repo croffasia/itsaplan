@@ -116,6 +116,9 @@ describe('runner queue', () => {
     expect(failed.items.map((run) => run.id)).toEqual([first.id]);
     const active = (await api['agent-runs'].queue.get({ query: { state: 'active' } })).data!;
     expect(active.items.map((run) => run.executionState)).toEqual(['queued']);
+    const finished = (await api['agent-runs'].queue.get({ query: { state: 'finished' } })).data!;
+    expect(finished).toMatchObject({ total: 1, queued: 1, failed: 1 });
+    expect(finished.items.map((run) => run.id)).toEqual([first.id]);
 
     for (const q of ['RUN-1', 'run this', '@runner']) {
       expect((await api['agent-runs'].queue.get({ query: { q } })).data!.total).toBe(2);

@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
-import type { ProFeature } from '@/utils/app';
+import type { ProFeature, ProPlan } from '@/utils/app';
 import { projectFeatures } from '@/utils/projectFeatures';
 import type {
   WidgetConfig,
@@ -41,9 +41,11 @@ export interface WidgetKind extends WidgetDefaults {
   where?: 'project' | 'home';
   // The project section it reads, offered only where that is on.
   needs?: 'cycles' | 'initiatives';
-  // Shown in the add panel with the edition that has it, and taken by no dashboard. A saved
-  // widget of it says so in place of its body.
+  // Shown in the add panel with the plans that have it, and taken by no dashboard. A saved
+  // widget of it says so in place of its body. `lockedPlan` is the plan, when it is above the
+  // feature's.
   locked?: ProFeature;
+  lockedPlan?: ProPlan;
 }
 
 // The order of the add panel's sections. A group not listed comes after them.

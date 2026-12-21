@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "متاح في It's a Plan Pro.",
+    "availableOn": {
+      "team": "متاح في Team وPro وCloud.",
+      "pro": "متاح في Pro وCloud Business."
+    },
+    "seePlans": "عرض الخطط",
     "dashboard": {
       "title": "لوحة المعلومات",
       "description": "النشاط في فرق ومشاريع مساحة العمل هذه.",
@@ -232,6 +236,20 @@
       },
       "name": "اسمك",
       "email": "البريد الإلكتروني"
+    },
+    "requests": {
+      "description": "طلبات الأشخاص من خارج الفريق إلى كل المشاريع، في قائمة انتظار واحدة.",
+      "inProgress": "قيد التنفيذ",
+      "waiting": "بانتظار القرار · {age}",
+      "sender": "المرسِل",
+      "notify": "يصله بريد عند كل رد وعند القرار",
+      "request": "الطلب",
+      "received": "وصل في",
+      "cameThrough": "وصل عبر",
+      "space": "المساحة",
+      "workspace": "مساحة العمل",
+      "team": "الفريق",
+      "project": "المشروع"
     },
     "workflows": {
       "steps": "الخطوات",

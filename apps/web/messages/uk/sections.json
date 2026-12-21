@@ -146,7 +146,11 @@
     }
   },
   "previews": {
-    "available": "Доступно в It's a Plan Pro.",
+    "availableOn": {
+      "team": "Доступно в Team, Pro і Cloud.",
+      "pro": "Доступно в Pro і Cloud Business."
+    },
+    "seePlans": "Переглянути тарифи",
     "dashboard": {
       "title": "Дашборд",
       "description": "Активність у командах і проєктах цього воркспейсу.",
@@ -232,6 +236,20 @@
       },
       "name": "Ваше ім'я",
       "email": "Email"
+    },
+    "requests": {
+      "description": "Заявки людей поза командою до всіх проєктів, в одній черзі.",
+      "inProgress": "У роботі",
+      "waiting": "Чекає · {age}",
+      "sender": "Відправник",
+      "notify": "Отримує лист про кожну відповідь і про рішення",
+      "request": "Заявка",
+      "received": "Отримана",
+      "cameThrough": "Джерело",
+      "space": "Простір",
+      "workspace": "Воркспейс",
+      "team": "Команда",
+      "project": "Проєкт"
     },
     "workflows": {
       "steps": "Кроки",

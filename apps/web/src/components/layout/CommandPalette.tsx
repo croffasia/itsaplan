@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Command, CommandPage, CommandSection } from '@/utils/commands';
-import { substringFilter } from '@/utils/commandFilter';
+import { commandFilter } from '@/utils/commandFilter';
 import CommandPaletteDocuments from './CommandPaletteDocuments';
 import CommandPaletteRecentIssues from './CommandPaletteRecentIssues';
 import CommandPaletteResults from './CommandPaletteResults';
@@ -93,7 +93,7 @@ export default function CommandPalette({
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      filter={substringFilter}
+      filter={commandFilter}
       className="sm:max-w-2xl"
     >
       <CommandInput

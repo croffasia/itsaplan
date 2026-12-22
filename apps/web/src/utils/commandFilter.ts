@@ -1,5 +1,5 @@
 // Server results come filtered and ranked, so their command values carry one of these
-// prefixes and their list index. substringFilter recognises the prefix
+// prefixes and their list index. commandFilter recognises the prefix
 // and keeps them all visible in server order, bypassing the client-side match it
 // applies to the static action items. cmdk trims an item's value, so the prefix
 // cannot rely on surrounding whitespace to keep it apart from a command value; the
@@ -20,27 +20,49 @@ const RESULT_SCORES: [string, number][] = [
   [OTHER_ISSUE_PREFIX, 0.6],
 ];
 
-// Match/rank the static action items. cmdk's default scorer is a fuzzy
-// subsequence match; this requires the typed text to appear as a substring. The
-// score is the number of occurrences of the query in the value, with a fractional
-// tiebreak (< 1) favouring an earlier hit. Server-provided items always show, ordered
-// by their kind and then their list index.
-export function substringFilter(value: string, search: string): number {
+// Ignores case, accents and punctuation, in any script.
+function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[\p{P}\p{Cf}\s]+/gu, ' ')
+    .trim();
+}
+
+// Whether the letters of the term appear in order in the label, each run of them from the
+// start of a word: "gm" and "usr" match "god mode users", "oms" does not. cmdk's default
+// scorer lets a run start inside a word, so ordinary words match unrelated commands.
+function matchesLetters(label: string, term: string): boolean {
+  const matched = new Set([0]);
+  for (const word of label.split(' ')) {
+    for (let count of [...matched]) {
+      if (word[0] !== term[count]) continue;
+      for (const letter of word) if (letter === term[count]) matched.add(++count);
+    }
+  }
+  return matched.has(term.length);
+}
+
+// Match/rank the static action items. The value holds the id, the label and the extra
+// keywords; the first of `keywords` is the label alone, which ranks above the rest.
+// Server-provided items always show, ordered by their kind and then their list index.
+export function commandFilter(value: string, search: string, keywords?: string[]): number {
   const result = RESULT_SCORES.find(([prefix]) => value.startsWith(prefix));
   if (result) {
     const index = Number(value.slice(result[0].length)) || 0;
     return result[1] - index / 1e6;
   }
-  // cmdk calls this at item registration with the current (on open: empty)
-  // search. An empty needle has length 0, which would make the count loop below
-  // never advance — bail early. cmdk ignores the score for an empty search
-  // anyway (all items show).
-  if (!search) return 0;
-  const haystack = value.toLowerCase();
-  const needle = search.toLowerCase();
-  const first = haystack.indexOf(needle);
-  if (first === -1) return 0;
-  let count = 0;
-  for (let i = first; i !== -1; i = haystack.indexOf(needle, i + needle.length)) count++;
-  return count + (1 - first / (haystack.length + 1)) * 0.001;
+  const query = normalize(search);
+  if (!query) return 0;
+  const label = normalize(keywords?.[0] ?? '');
+  if (label === query) return 6;
+  if (label.startsWith(query)) return 5;
+  if (label.includes(query)) return 4;
+  const terms = query.split(' ');
+  if (terms.every((term) => label.includes(term))) return 3;
+  const text = normalize(value);
+  if (terms.every((term) => text.includes(term))) return 2;
+  if (terms.every((term) => text.includes(term) || matchesLetters(label, term))) return 1;
+  return 0;
 }

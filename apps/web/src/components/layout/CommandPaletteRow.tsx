@@ -3,7 +3,8 @@ import type { Command } from '@/utils/commands';
 import { CommandItem, CommandShortcut } from '@/components/ui/command';
 
 // One command row in the palette. The value is what cmdk matches on: the id, the
-// label and the command's extra keywords.
+// label and the command's extra keywords. The label is also passed on its own, so
+// commandFilter can rank a match in it first.
 export default function CommandPaletteRow({
   command,
   onRun,
@@ -14,6 +15,7 @@ export default function CommandPaletteRow({
   return (
     <CommandItem
       value={`${command.id} ${command.label} ${command.keywords ?? ''}`}
+      keywords={[command.label]}
       onSelect={() => onRun(command)}
       className={
         command.destructive ? 'text-destructive data-[selected=true]:text-destructive' : undefined

@@ -12,7 +12,12 @@ import { Button } from '@/components/ui/button';
 import { useFileDragZone } from '@/hooks/useFileDragZone';
 import { useStorageSettingsQuery } from '@/services/storage.service';
 import { formatSize } from '@/utils/fileSize';
-import { attachmentAccept, attachmentError, attachmentLimitHint } from '@/utils/uploadLimits';
+import {
+  attachmentAccept,
+  attachmentError,
+  attachmentLimitHint,
+  isHtmlAttachment,
+} from '@/utils/uploadLimits';
 import {
   useDeleteInitiativeAttachment,
   useInitiativeAttachmentsQuery,
@@ -101,7 +106,8 @@ export default function InitiativeAttachments({
       ) : (
         <ul className="mt-3 space-y-1">
           {items.map((a) => {
-            const viewable = attachmentPreviewKind(a) !== null;
+            const html = isHtmlAttachment(a);
+            const viewable = html || attachmentPreviewKind(a) !== null;
             return (
               <li
                 key={a.id}
@@ -110,7 +116,12 @@ export default function InitiativeAttachments({
                 <button
                   type="button"
                   disabled={!viewable}
-                  onClick={() => setViewing(a)}
+                  onClick={() => {
+                    if (!html) return setViewing(a);
+                    const preview = document.getElementById(`html-${a.id}`);
+                    preview?.focus({ preventScroll: true });
+                    preview?.scrollIntoView({ block: 'start' });
+                  }}
                   aria-label={t('open', { name: a.filename })}
                   className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded bg-muted enabled:cursor-zoom-in [&_svg]:size-5"
                 >

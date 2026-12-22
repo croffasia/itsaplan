@@ -2,7 +2,7 @@ import { Extension, type Editor } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
-type Upload = { id: string; position: number };
+type Upload = { id: string; position: number; filename?: string };
 type UploadAction = { add: Upload } | { remove: { id: string } };
 
 const uploads = new PluginKey<Upload[]>('documentImageUpload');
@@ -61,7 +61,7 @@ export const DocumentImageUpload = Extension.create<{ label: string }>({
             return DecorationSet.create(
               state.doc,
               list.map((upload) =>
-                Decoration.widget(upload.position, () => placeholder(label), {
+                Decoration.widget(upload.position, () => placeholder(upload.filename ?? label), {
                   key: upload.id,
                   side: -1,
                 }),
@@ -76,10 +76,14 @@ export const DocumentImageUpload = Extension.create<{ label: string }>({
 
 // Marks `position` as receiving an upload. The returned function reads where that place
 // is now and removes the mark; it returns null in an editor without the extension.
-export function trackImageUpload(editor: Editor, position: number): () => number | null {
+export function trackImageUpload(
+  editor: Editor,
+  position: number,
+  filename?: string,
+): () => number | null {
   if (!uploads.getState(editor.state)) return () => null;
   const id = `image-upload-${++uploadCount}`;
-  editor.view.dispatch(editor.state.tr.setMeta(uploads, { add: { id, position } }));
+  editor.view.dispatch(editor.state.tr.setMeta(uploads, { add: { id, position, filename } }));
   return () => {
     if (editor.isDestroyed) return null;
     const found = uploads.getState(editor.state)?.find((upload) => upload.id === id);

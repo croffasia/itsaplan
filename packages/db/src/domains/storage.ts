@@ -40,7 +40,7 @@ export interface StorageSettings {
   projectQuotaMb: number;
 }
 
-// Images, video, PDF, office documents and plain text formats. Executables,
+// Images, video, PDF, office documents, HTML and plain text formats. Executables,
 // archives and anything else are refused until an admin adds them.
 export const DEFAULT_ATTACHMENT_MIME_TYPES = [
   'image/*',
@@ -58,6 +58,7 @@ export const DEFAULT_ATTACHMENT_MIME_TYPES = [
   'application/vnd.ms-powerpoint',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/vnd.oasis.opendocument.presentation',
+  'text/html',
 ];
 
 export function defaultStorageSettings(): StorageSettings {

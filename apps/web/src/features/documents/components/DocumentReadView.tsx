@@ -71,6 +71,7 @@ export default function DocumentReadView({
         )}
         <DocumentMarkdownEditor
           key={document.id}
+          documentId={document.id}
           defaultValue={document.content}
           defaultJson={document.contentJson}
           editable={false}

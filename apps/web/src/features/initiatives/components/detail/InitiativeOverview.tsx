@@ -3,6 +3,9 @@
 import { useTranslations } from 'next-intl';
 import type { Initiative } from '@/lib/api/endpoints/initiatives';
 import MarkdownEditor from '@/components/common/editor/MarkdownEditor';
+import { HtmlPreview } from '@/components/common/attachments/HtmlPreview';
+import { isHtmlAttachment } from '@/utils/uploadLimits';
+import { useInitiativeAttachmentsQuery } from '../../services/attachments.service';
 import InitiativeSide from './InitiativeSide';
 
 // The initiative's own text: its title and its description as markdown, with its discussion,
@@ -18,6 +21,8 @@ export default function InitiativeOverview({
 }) {
   const t = useTranslations('initiatives');
   const hasDescription = initiative.description.trim().length > 0;
+  const previews =
+    useInitiativeAttachmentsQuery(initiative.id).data?.filter(isHtmlAttachment) ?? [];
 
   return (
     // A container query, not a viewport one: the sidebar takes width off this
@@ -35,10 +40,15 @@ export default function InitiativeOverview({
                 defaultValue={initiative.description}
                 editable={false}
               />
-            ) : (
+            ) : previews.length === 0 ? (
               <p className="mt-4 text-sm text-subtle-foreground italic">{t('noDescription')}</p>
-            )}
+            ) : null}
           </div>
+          {previews.map((file) => (
+            <div key={file.id} id={`html-${file.id}`} tabIndex={-1} className="mt-4 scroll-mt-4">
+              <HtmlPreview url={file.url} filename={file.filename} />
+            </div>
+          ))}
         </div>
         <InitiativeSide initiative={initiative} projectKey={projectKey} />
       </div>

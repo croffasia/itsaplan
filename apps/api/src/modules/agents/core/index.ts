@@ -56,6 +56,9 @@ import {
   QueuedApiRunResponse,
   agentListQuery,
   apiRunBody,
+  knowledgeAnswerBody,
+  KnowledgeAnswerResponse,
+  KnowledgeAgentsResponse,
   agentParams,
   analyticsQuery,
   workspaceAnalyticsQuery,
@@ -75,6 +78,7 @@ import {
   workspaceAgentOptionsQuery,
   workspaceAgentPageQuery,
 } from './model';
+import { knowledgeAnswerWithDeadline, listKnowledgeAgents } from './knowledge-answer';
 import { streamAgent, type AgentRunEvent, type RunOpts } from './runtime';
 import { QUEUED_POLL_SECONDS } from './run-queue';
 import { peoplePreamble } from './prompt/run-context';
@@ -619,6 +623,36 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
         ...requiresPermission(['ai_agents', 'read']),
         ...mcpTool('list_workspace_ai_agent_providers'),
       },
+    },
+  )
+
+  .get(
+    '/projects/:projectKey/knowledge-agents',
+    ({ project, user }) => listKnowledgeAgents(project, user),
+    {
+      params: t.Object({ projectKey: t.String() }),
+      permission: ['ai_agents', 'read'],
+      feature: 'documents',
+      response: { 200: KnowledgeAgentsResponse, ...commonErrors, ...errors(503) },
+      detail: { summary: 'List eligible project knowledge agents' },
+    },
+  )
+
+  .post(
+    '/projects/:projectKey/ai-agents/:agentId/knowledge-answer',
+    ({ params, project, body, user, request }) =>
+      knowledgeAnswerWithDeadline(project, params.agentId, user, body.question, request.signal),
+    {
+      body: knowledgeAnswerBody,
+      params: projectAgentParams,
+      permission: ['ai_agents', 'read'],
+      feature: 'documents',
+      response: {
+        200: KnowledgeAnswerResponse,
+        ...commonErrors,
+        ...errors(409, 422, 429, 502, 503, 504),
+      },
+      detail: { summary: 'Answer using project knowledge' },
     },
   )
 

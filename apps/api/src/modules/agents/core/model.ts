@@ -206,6 +206,29 @@ export const apiRunBody = t.Object({
   prompt: t.String({ minLength: 1, description: 'The task for the agent.' }),
 });
 
+export const KnowledgeAgentsResponse = t.Object({
+  items: t.Array(t.Object({ id: t.Integer({ minimum: 1 }), name: t.String({ minLength: 1 }) })),
+});
+
+export const knowledgeAnswerBody = t.Object(
+  {
+    question: t.String({ minLength: 1, maxLength: 4000 }),
+  },
+  { additionalProperties: false },
+);
+
+const KnowledgeSource = t.Object({
+  documentId: t.Number(),
+  title: t.String(),
+  excerpt: t.String(),
+  path: t.String(),
+});
+
+export const KnowledgeAnswerResponse = t.Union([
+  t.Object({ status: t.Literal('answer'), answer: t.String(), sources: t.Array(KnowledgeSource) }),
+  t.Object({ status: t.Literal('no_answer'), answer: t.Null(), sources: t.Array(KnowledgeSource) }),
+]);
+
 export const QueuedApiRunResponse = t.Object({
   runId: t.Number({ description: 'Read it with get_agent_run.' }),
   status: t.Literal('queued'),

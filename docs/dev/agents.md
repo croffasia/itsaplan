@@ -44,6 +44,24 @@ or across projects from the home page: see [Chat across projects](#chat-across-p
   key, its invocation, and setting its tools or skills. They also need a team owner or manager, or
   a member of every project the agent works in.
 
+## Restricted project knowledge answers
+
+`GET /projects/:projectKey/knowledge-agents` lists internal project agents with chat
+enabled and a resolvable model. It requires agent and Docs read access. It does not run
+the model or disclose the agent configuration. Eligibility is checked again on each answer.
+
+`POST /projects/:projectKey/ai-agents/:agentId/knowledge-answer` answers from eligible
+project Docs using an internal agent's configured model. The caller needs project agent
+and Docs read access. The route excludes private, restricted and archived Docs, and
+rechecks the cited page before responding. It returns only a verbatim excerpt verified
+against that page. It does not provide tools, skills, agent instructions or memory to the
+model, and it does not send client messages. External agents are not supported.
+
+Retrieval is bounded: too many matching pages, expanded document blocks or excessive
+content returns an unavailable error. A no-answer response means the search found no
+usable evidence; it does not prove no relevant page exists. Each request has a 60-second
+deadline and runs independently of the agent's chat threads.
+
 ## Chat across projects
 
 A person chats with an agent from the home page as well as from a project. A chat from the home

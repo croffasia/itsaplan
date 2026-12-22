@@ -435,7 +435,13 @@ function summariesOf(rows: SummarySource[], favorites: ReadonlySet<number>): Doc
 export async function listDocuments(
   spaces: DocumentSpace[],
   userId: string,
-  options: { q?: string; archived?: boolean } = {},
+  options: {
+    q?: string;
+    archived?: boolean;
+    publicOnly?: boolean;
+    limit?: number;
+    includeFavorites?: boolean;
+  } = {},
 ): Promise<DocumentSummaryRow[]> {
   if (spaces.length === 0) return [];
   const term = withoutNul(options.q?.trim());
@@ -444,6 +450,7 @@ export async function listDocuments(
     documentVisibleTo(userId),
     options.archived ? isNotNull(projectDocument.archivedAt) : isNull(projectDocument.archivedAt),
   ];
+  if (options.publicOnly) conditions.push(eq(projectDocument.isPrivate, false));
   if (term) {
     conditions.push(
       or(
@@ -460,13 +467,16 @@ export async function listDocuments(
       ),
     );
   }
+  const query = db
+    .select(summaryColumns)
+    .from(projectDocument)
+    .where(and(...conditions))
+    .orderBy(asc(projectDocument.position), asc(projectDocument.id));
   const [rows, favorites] = await Promise.all([
-    db
-      .select(summaryColumns)
-      .from(projectDocument)
-      .where(and(...conditions))
-      .orderBy(asc(projectDocument.position), asc(projectDocument.id)),
-    favoriteIdsIn(spaces, userId),
+    options.limit === undefined ? query : query.limit(options.limit),
+    options.includeFavorites === false
+      ? Promise.resolve(new Set<number>())
+      : favoriteIdsIn(spaces, userId),
   ]);
   return summariesOf(rows, favorites);
 }

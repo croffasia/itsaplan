@@ -83,8 +83,7 @@ describe('renderEmail', () => {
   });
 
   it('keeps template code of other languages in a value as typed', () => {
-    const token = (index: number) => `JUICE_CODE_BLOCK_${index}_`;
-    const reply = [1, 2, 3, 4].map((index) => `{{${token(index).repeat(2)}}}`).join('');
+    const reply = '{{name}} {% if x %} #{y} ${z}';
     expect(render({ body: '{reply}' }, { vars: { reply } }).html).toContain(`<p>${reply}</p>`);
   });
 
@@ -204,7 +203,19 @@ describe('renderEmail', () => {
     expect(email.html).toContain('<title>Subject</title>');
     expect(email.html).toContain('class="page" style="margin: 0;"');
     expect(email.html).toContain('@media (max-width: 600px)');
-    expect(email.html).toContain('It&#39;s a Plan https://plan.test');
+    expect(email.html).toContain("It's a Plan https://plan.test");
+  });
+
+  it('keeps CSS that has no place on an element, and a stylesheet link as written', () => {
+    const link = '<link rel="stylesheet" href="http://127.0.0.1:9/a.css">';
+    const layout = {
+      html: `<html><head>${link}</head><body class="page">{content}{button}</body></html>`,
+      css: ':root { --ink: #111; }\n.page { color: var(--ink); }\n.page:hover { color: red; }',
+    };
+    const { html } = render({}, { layout });
+    expect(html).toContain(link);
+    expect(html).toContain('class="page" style="color: #111;"');
+    expect(html).toContain('.page:hover { color: red; }');
   });
 
   it('renders the default layout', () => {

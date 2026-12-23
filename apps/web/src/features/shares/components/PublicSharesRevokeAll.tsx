@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { useRevokeAllShares } from '../services/shares.service';
 
-// The Public page's header action: revokes every link the viewer may revoke, after a
+// The page's header action: revokes every link the viewer may revoke, after a
 // confirmation.
 export default function PublicSharesRevokeAll({ projectKey }: { projectKey: string }) {
   const t = useTranslations('common.share');
@@ -14,7 +14,12 @@ export default function PublicSharesRevokeAll({ projectKey }: { projectKey: stri
 
   return (
     <>
-      <Button variant="destructive" size="sm" onClick={() => setConfirming(true)}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground hover:text-destructive"
+        onClick={() => setConfirming(true)}
+      >
         {t('revokeAll')}
       </Button>
       {confirming && (

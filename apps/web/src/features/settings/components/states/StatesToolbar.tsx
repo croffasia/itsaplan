@@ -5,6 +5,7 @@ import { ClipboardPaste, Copy, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { Column } from '@/lib/api/endpoints/columns';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -101,30 +102,34 @@ export default function StatesToolbar({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground"
-            aria-label={t('menu')}
-          >
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuItem onClick={() => void copyStates()} disabled={columns.length === 0}>
-            <Copy className="size-4" />
-            {t('copy')}
-            <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => void pasteStates()}>
-            <ClipboardPaste className="size-4" />
-            {t('paste')}
-            <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <PageToolbar
+        more={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hover:text-foreground"
+                aria-label={t('menu')}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem onClick={() => void copyStates()} disabled={columns.length === 0}>
+                <Copy className="size-4" />
+                {t('copy')}
+                <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void pasteStates()}>
+                <ClipboardPaste className="size-4" />
+                {t('paste')}
+                <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
 
       {importing && (
         <StatesImportDialog

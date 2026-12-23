@@ -7,7 +7,10 @@ import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import IconActionButton from '@/components/common/IconActionButton';
 import ListPager from '@/components/common/ListPager';
-import ListToolbar from '@/components/common/filters/ListToolbar';
+import FilterChips from '@/components/common/filters/FilterChips';
+import FilterMenu from '@/components/common/filters/FilterMenu';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
@@ -16,8 +19,8 @@ import NotesEmptyArt from './NotesEmptyArt';
 import NotesListTable from './NotesListTable';
 import NotesNewBoardDialog from './NotesNewBoardDialog';
 
-// A Notes list, under Home or in a project: the boards in a table with the search and the
-// filters, and the action that creates one. A board opens on a page of its own.
+// A Notes list, under Home or in a project: the boards in a table, with the search, the filters
+// and the action that creates one in the page's header. A board opens on a page of its own.
 export default function NotesList({
   home,
   description,
@@ -37,23 +40,20 @@ export default function NotesList({
   const tCommon = useTranslations('common');
   const [creating, setCreating] = useState(false);
 
-  const newBoard = initial && (
-    <IconActionButton
-      icon={PlusIcon}
-      size="sm"
-      className="h-8 gap-1.5"
-      onClick={() => setCreating(true)}
-    >
-      {t('newBoard')}
-    </IconActionButton>
-  );
+  const create = initial && (() => setCreating(true));
   const emptyState = (
     <EmptyState art={<NotesEmptyArt />} title={t('emptyTitle')} description={t('emptyDescription')}>
-      {newBoard}
+      {create && (
+        <IconActionButton icon={PlusIcon} size="sm" className="h-8 gap-1.5" onClick={create}>
+          {t('newBoard')}
+        </IconActionButton>
+      )}
     </EmptyState>
   );
   // No board and no filter: the empty state, which carries the action itself.
   const empty = list.total === 0 && !list.filtered && !list.isPlaceholderData;
+  // The toolbar stays while the teams and projects filter narrows the list, to change it.
+  const listed = !list.loading && !list.failed && (!empty || list.narrowed);
 
   function renderRows() {
     if (list.total > 0) {
@@ -92,17 +92,10 @@ export default function NotesList({
     if (list.failed) {
       return <p className="text-sm text-muted-foreground">{tCommon('genericError')}</p>;
     }
-    // The toolbar stays while the teams and projects filter narrows the list, to change it.
-    if (empty && !list.narrowed) return emptyState;
+    if (!listed) return emptyState;
     return (
       <div className="flex flex-1 flex-col gap-3">
-        <ListToolbar
-          search={list.search}
-          onSearch={list.setSearch}
-          placeholder={t('searchBoards')}
-          sections={list.sections}
-          onFilterChange={list.onFilterChange}
-        />
+        <FilterChips sections={list.sections} onChange={list.onFilterChange} />
         {renderRows()}
       </div>
     );
@@ -112,7 +105,20 @@ export default function NotesList({
     <SectionPageView
       title={tNav('notes')}
       description={description}
-      actions={list.loading || empty ? undefined : newBoard}
+      toolbar={
+        listed && (
+          <PageToolbar
+            search={{
+              value: list.search,
+              onChange: list.setSearch,
+              placeholder: t('searchBoards'),
+            }}
+            create={create && !empty && <PageCreateButton label={t('newBoard')} onClick={create} />}
+          >
+            <FilterMenu sections={list.sections} onChange={list.onFilterChange} />
+          </PageToolbar>
+        )
+      }
       wide
     >
       {renderBody()}

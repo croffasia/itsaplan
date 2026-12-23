@@ -9,9 +9,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import SearchInput from '@/components/common/SearchInput';
+import PageToolbar from '@/components/common/page/PageToolbar';
 
-// Search and the kind filter above the directory. Both drive server-side queries,
+// Search and the kind filter in the directory's header. Both drive server-side queries,
 // so a change here refetches a page rather than filtering what is on screen.
 export default function GodUsersToolbar({
   search,
@@ -27,14 +27,9 @@ export default function GodUsersToolbar({
   const t = useTranslations('god.users');
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <SearchInput
-        value={search}
-        onChange={onSearchChange}
-        placeholder={t('searchPlaceholder')}
-        className="min-w-[240px] flex-1"
-      />
-
+    <PageToolbar
+      search={{ value: search, onChange: onSearchChange, placeholder: t('searchPlaceholder') }}
+    >
       <Select value={kind} onValueChange={(v) => onKindChange(v as InstanceUserKind)}>
         <SelectTrigger className="h-9 w-[160px]" aria-label={t('kind')}>
           <SelectValue />
@@ -45,6 +40,6 @@ export default function GodUsersToolbar({
           <SelectItem value="all">{t('kinds.all')}</SelectItem>
         </SelectContent>
       </Select>
-    </div>
+    </PageToolbar>
   );
 }

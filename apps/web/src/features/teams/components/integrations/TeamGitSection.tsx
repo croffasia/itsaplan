@@ -5,6 +5,8 @@ import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useTeamGitProviderConnectionsQuery } from '@/services/gitConnections.service';
 import { useTeamQuery } from '@/services/teams.service';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
@@ -23,17 +25,6 @@ export default function TeamGitSection({ teamId }: { teamId: number }) {
   const connectionsQuery = useTeamGitProviderConnectionsQuery(runsTeam ? teamId : null);
   const connections = connectionsQuery.data;
   const blank = connections?.length === 0;
-  const connect = (
-    <Button
-      size="sm"
-      className="h-8 gap-1.5"
-      aria-label={tGit('nativeConnectHostTitle')}
-      onClick={() => setConnecting(true)}
-    >
-      <Plus className="size-3.5" />
-      {tGit('nativeConnect')}
-    </Button>
-  );
 
   let content: ReactNode = null;
   if (isPending || connectionsQuery.isLoading) {
@@ -43,7 +34,19 @@ export default function TeamGitSection({ teamId }: { teamId: number }) {
   } else if (connectionsQuery.isLoadingError) {
     content = <LoadFailed onRetry={() => void connectionsQuery.refetch()} />;
   } else if (blank) {
-    content = <TeamGitEmpty>{connect}</TeamGitEmpty>;
+    content = (
+      <TeamGitEmpty>
+        <Button
+          size="sm"
+          className="h-8 gap-1.5"
+          aria-label={tGit('nativeConnectHostTitle')}
+          onClick={() => setConnecting(true)}
+        >
+          <Plus className="size-3.5" />
+          {tGit('nativeConnect')}
+        </Button>
+      </TeamGitEmpty>
+    );
   } else if (connections) {
     content = <TeamGitConnections teamId={teamId} connections={connections} />;
   }
@@ -53,7 +56,20 @@ export default function TeamGitSection({ teamId }: { teamId: number }) {
       title="Git"
       description={tGit('nativeDescription')}
       wide={blank}
-      actions={runsTeam && !blank && !connectionsQuery.isLoading && connect}
+      toolbar={
+        <PageToolbar
+          create={
+            runsTeam &&
+            !blank &&
+            !connectionsQuery.isLoading && (
+              <PageCreateButton
+                label={tGit('nativeConnectHostTitle')}
+                onClick={() => setConnecting(true)}
+              />
+            )
+          }
+        />
+      }
     >
       {content}
       {runsTeam && (

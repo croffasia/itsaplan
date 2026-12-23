@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { PermissionResource } from '@/lib/api/endpoints/roles';
 import type { IssueType } from '@/lib/api/endpoints/issueTypes';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -27,7 +28,7 @@ import {
 } from '../../utils/issueTypesTransfer';
 
 // The Issue types page header actions: a copy/paste menu (like States) and the primary
-// "Add type" button (which opens the inline add form in the list via onAdd).
+// "Add type" plus (which opens the inline add form in the list via onAdd).
 export default function IssueTypesToolbar({
   projectKey,
   resource,
@@ -103,36 +104,39 @@ export default function IssueTypesToolbar({
     return () => document.removeEventListener('keydown', onKey);
   }, [resource, can, importing, copyTypes, pasteTypes]);
 
-  return (
-    <div className="flex items-center gap-1.5">
-      {can(resource, 'create') && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 text-muted-foreground hover:text-foreground"
-              aria-label={t('menu')}
-            >
-              <MoreHorizontal className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem onClick={() => void copyTypes()} disabled={types.length === 0}>
-              <Copy className="size-4" />
-              {t('copy')}
-              <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => void pasteTypes()}>
-              <ClipboardPaste className="size-4" />
-              {t('paste')}
-              <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+  if (!can(resource, 'create')) return null;
 
-      <SettingsHeaderAddButton resource={resource} label={t('add')} onClick={onAdd} />
+  return (
+    <>
+      <PageToolbar
+        more={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground hover:text-foreground"
+                aria-label={t('menu')}
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={() => void copyTypes()} disabled={types.length === 0}>
+                <Copy className="size-4" />
+                {t('copy')}
+                <DropdownMenuShortcut>{mod}C</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void pasteTypes()}>
+                <ClipboardPaste className="size-4" />
+                {t('paste')}
+                <DropdownMenuShortcut>{mod}V</DropdownMenuShortcut>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+        create={<SettingsHeaderAddButton resource={resource} label={t('add')} onClick={onAdd} />}
+      />
 
       {importing && (
         <IssueTypesImportDialog
@@ -141,6 +145,6 @@ export default function IssueTypesToolbar({
           onClose={() => setImporting(null)}
         />
       )}
-    </div>
+    </>
   );
 }

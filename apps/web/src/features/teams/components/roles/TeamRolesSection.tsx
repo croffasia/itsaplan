@@ -14,7 +14,6 @@ import { useTeam } from '@/services/teams.service';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import ListPager from '@/components/common/ListPager';
-import SearchInput from '@/components/common/SearchInput';
 import { usePaging } from '@/hooks/usePaging';
 import { useSearchTerm } from '@/hooks/useSearchTerm';
 import RoleEditorPanel from '@/components/common/permissions/RoleEditorPanel';
@@ -61,10 +60,11 @@ export default function TeamRolesSection({ teamId }: { teamId: number }) {
       title={t('sections.roles.title')}
       description={t('sections.roles.description')}
       wide
-      actions={
+      toolbar={
         canManage ? (
           <TeamRolesToolbar
             teamId={teamId}
+            search={{ value: search, onChange: onSearchChange, placeholder: t('roles.search') }}
             roles={allRoles}
             catalog={catalog}
             canCreate={catalog !== null && allRolesQuery.isSuccess}
@@ -79,15 +79,6 @@ export default function TeamRolesSection({ teamId }: { teamId: number }) {
         <p className="text-sm text-muted-foreground">{t('roles.ownerOnly')}</p>
       ) : (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <SearchInput
-              value={search}
-              onChange={onSearchChange}
-              placeholder={t('roles.search')}
-              className="w-60"
-            />
-          </div>
-
           <TeamRolesList
             teamId={teamId}
             roles={roles}

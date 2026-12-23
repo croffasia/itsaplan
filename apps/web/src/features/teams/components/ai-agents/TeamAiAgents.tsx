@@ -1,9 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
 import { useAiAgentsQuery } from '@/services/aiAgents.service';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
+import FilterChips from '@/components/common/filters/FilterChips';
+import FilterMenu from '@/components/common/filters/FilterMenu';
 import LoadFailed from '@/components/common/page/LoadFailed';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
+import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
@@ -11,7 +16,6 @@ import { integrationOf } from '@/utils/integrationLabels';
 import { useAgentCan, useAgentSection } from '../../context/agentSection';
 import { useAgentFilters } from '../../hooks/useAgentFilters';
 import { useAgentNewProjects } from '../../hooks/useAgentNewProjects';
-import TeamListToolbar from '../TeamListToolbar';
 import TeamAgentsEmpty from './TeamAgentsEmpty';
 import { TeamAiAgentDeleteDialog } from './TeamAiAgentDeleteDialog';
 import { TeamAiAgentRow } from './TeamAiAgentRow';
@@ -25,7 +29,11 @@ import { TeamAiAgentTable } from './TeamAiAgentTable';
 // Creating and editing happen in the same full-width sheet, which also owns an
 // external agent's API key: the sheet reveals it once on create and is where it is
 // regenerated.
-export default function TeamAiAgents({ onCreate }: { onCreate: () => void }) {
+export default function TeamAiAgents({
+  header,
+}: {
+  header: Pick<ComponentProps<typeof SectionPageView>, 'title' | 'description' | 'wide'>;
+}) {
   const t = useTranslations('teams.agents');
   const { teamId } = useAgentSection();
   const can = useAgentCan();
@@ -36,8 +44,8 @@ export default function TeamAiAgents({ onCreate }: { onCreate: () => void }) {
   const providerLabel = (key: string) => integrationOf(catalog, key).label;
   const filters = useAgentFilters(agents, providerLabel, newProjects.ids);
 
-  // The agent the sheet edits, by id; null means the sheet is closed. Creating one is
-  // the section's own sheet, above this list.
+  const [creating, setCreating] = useState(false);
+  // The agent the sheet edits, by id; null means the sheet is closed.
   const [editingId, setEditingId] = useState<number | null>(null);
   // The agent whose run history sidebar is open.
   const [runsAgent, setRunsAgent] = useState<AiAgent | null>(null);
@@ -81,17 +89,11 @@ export default function TeamAiAgents({ onCreate }: { onCreate: () => void }) {
   } else if (agentsQuery.isLoadingError) {
     content = <LoadFailed onRetry={() => void agentsQuery.refetch()} />;
   } else if (agents.length === 0) {
-    content = <TeamAgentsEmpty canCreate={can('create')} onCreate={onCreate} />;
+    content = <TeamAgentsEmpty canCreate={can('create')} onCreate={() => setCreating(true)} />;
   } else {
     content = (
       <div className="space-y-6">
-        <TeamListToolbar
-          search={filters.search}
-          onSearchChange={onSearchChange}
-          placeholder={t('search')}
-          sections={filters.sections}
-          onFilterChange={onFilterChange}
-        />
+        <FilterChips sections={filters.sections} onChange={onFilterChange} />
         {filters.filtered.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('noMatches')}</p>
         ) : (
@@ -107,8 +109,26 @@ export default function TeamAiAgents({ onCreate }: { onCreate: () => void }) {
   }
 
   return (
-    <>
+    <SectionPageView
+      {...header}
+      toolbar={
+        agents.length > 0 && (
+          <PageToolbar
+            search={{ value: filters.search, onChange: onSearchChange, placeholder: t('search') }}
+            create={
+              can('create') && (
+                <PageCreateButton label={t('newAgent')} onClick={() => setCreating(true)} />
+              )
+            }
+          >
+            <FilterMenu sections={filters.sections} onChange={onFilterChange} />
+          </PageToolbar>
+        )
+      }
+    >
       {content}
+
+      <TeamAiAgentSheet open={creating} agent={null} onClose={() => setCreating(false)} />
 
       <TeamAiAgentSheet
         open={editingId != null}
@@ -119,6 +139,6 @@ export default function TeamAiAgents({ onCreate }: { onCreate: () => void }) {
       <TeamAiAgentRunsSheet agent={runsAgent} onClose={() => setRunsAgent(null)} />
 
       {deleting && <TeamAiAgentDeleteDialog agent={deleting} onClose={() => setDeleting(null)} />}
-    </>
+    </SectionPageView>
   );
 }

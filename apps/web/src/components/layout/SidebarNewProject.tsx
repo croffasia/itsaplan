@@ -30,7 +30,7 @@ export default function SidebarNewProject() {
         heading={t('newProjectIn')}
         onCreate={setTeamId}
         onCreateTeam={canCreateTeam ? () => setCreatingTeam(true) : undefined}
-        compact
+        variant="sidebar"
       />
       {teamId != null && (
         <SidebarNewProjectDialog teamId={teamId} onClose={() => setTeamId(null)} />

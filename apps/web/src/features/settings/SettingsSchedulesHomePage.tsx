@@ -27,6 +27,7 @@ import { SettingsScheduleNewButton } from './components/schedules/SettingsSchedu
 import { SettingsScheduleRunsSheet } from './components/schedules/SettingsScheduleRunsSheet';
 import SettingsSchedulesEmpty from './components/schedules/SettingsSchedulesEmpty';
 import { SettingsSchedulesList } from './components/schedules/SettingsSchedulesList';
+import SettingsSchedulesToolbar from './components/schedules/SettingsSchedulesToolbar';
 
 type Editing = { project: Project; schedule: AgentSchedule } | 'new';
 
@@ -57,9 +58,7 @@ export default function SettingsSchedulesHomePage() {
 
   const historyProject = history ? places.projectOf(history) : undefined;
   const empty = query.data?.total === 0 && !filters.filtered && !query.isPlaceholderData;
-  const newSchedule = places.creatable.length > 0 && (
-    <SettingsScheduleNewButton onClick={() => setEditing('new')} />
-  );
+  const create = places.creatable.length > 0 ? () => setEditing('new') : undefined;
   // Without a project there is nobody to ask for a schedule.
   const mustAsk = !!listed && !!projects?.length && places.creatable.length === 0;
 
@@ -67,7 +66,11 @@ export default function SettingsSchedulesHomePage() {
     <SectionPageView
       title={tSection('label')}
       description={t('home.subtitle', { workspace: workspace?.name ?? '' })}
-      actions={query.data && !empty ? newSchedule : undefined}
+      toolbar={
+        query.data &&
+        !query.isError &&
+        !empty && <SettingsSchedulesToolbar filters={filters} onCreate={create} />
+      }
       wide
     >
       {!scope.loaded && <ListSkeleton rowClassName="h-12" />}
@@ -82,7 +85,7 @@ export default function SettingsSchedulesHomePage() {
                 <AgentCreateFirst hint={t('needsAgent')} />
               ) : (
                 <>
-                  {newSchedule}
+                  {create && <SettingsScheduleNewButton onClick={create} />}
                   {mustAsk && <p className="text-muted-foreground">{t('emptyAsk')}</p>}
                 </>
               )}

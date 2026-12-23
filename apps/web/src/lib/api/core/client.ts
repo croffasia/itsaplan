@@ -4,6 +4,7 @@
 
 import { signInPath } from '@/utils/signInReturn';
 import { runtimeEnv } from '@/utils/runtimeEnv';
+import { clearStoredChats } from '@/utils/storedChat';
 import { endPushInThisBrowser, waitForPushCleanup } from '@/utils/browserNotifications';
 
 // The API origin, read from the running server rather than from the build (see
@@ -69,6 +70,9 @@ function endSession(): void {
     ),
     waitForPushCleanup(endPushInThisBrowser()),
   ]).then(() => {
+    // The titles of the chats must not show to whoever signs in next. Last, because an open
+    // chat stores itself again when its turn ends.
+    clearStoredChats();
     const { pathname, search } = window.location;
     window.location.replace(signInPath('/login?expired=1', `${pathname}${search}`));
   });

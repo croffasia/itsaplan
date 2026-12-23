@@ -109,7 +109,11 @@ export default function AppSidebar({
     );
   else if (space && space !== PROJECT_SPACE)
     panel = (
-      <SidebarSpacePanel title={title} action={SPACE_ACTIONS[space]}>
+      <SidebarSpacePanel
+        title={title}
+        subtitle={shownSpace?.subtitle}
+        action={SPACE_ACTIONS[space]}
+      >
         {spaceGroups(menu, space).map((group) =>
           group.Component ? (
             <group.Component key={group.key} />
@@ -131,7 +135,10 @@ export default function AppSidebar({
       style={{ '--sidebar-width': `${width}px` } as CSSProperties}
     >
       <Sidebar collapsible="icon" side={side} className="border-divider">
-        <div className="flex min-h-0 flex-1" data-sidebar-panel={railOnly ? 'none' : undefined}>
+        <div
+          className="flex min-h-0 flex-1 overflow-x-clip"
+          data-sidebar-panel={railOnly ? 'none' : undefined}
+        >
           <SidebarSpaceRail
             menu={menu}
             space={shown}

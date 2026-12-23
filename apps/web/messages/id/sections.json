@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "Templat",
-      "description": "Templat halaman dan blok yang bisa menjadi titik awal setiap proyek di workspace. Hanya pemilik dan pengelola workspace yang melihat halaman ini.",
+      "description": "Halaman dan blok siap pakai untuk dokumen Anda",
       "pages": "Templat halaman",
+      "pagesText": "Templat adalah halaman siap pakai untuk memulai, seperti catatan rapat atau ringkasan proyek.",
       "pagesPlans": "Di It's a Plan Pro pada paket Team dan Pro, serta di semua paket It's a Plan Cloud.",
       "blocks": "Blok",
+      "blocksText": "Blok adalah potongan halaman siap pakai, seperti daftar periksa. Sisipkan ke halaman mana pun dengan \"/\".",
       "blocksPlans": "Di It's a Plan Pro pada paket Pro, serta pada paket Business di It's a Plan Cloud.",
       "columns": {
         "name": "Nama",

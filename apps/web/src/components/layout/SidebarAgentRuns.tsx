@@ -2,6 +2,7 @@ import { HistoryIcon } from '@animateicons/react/lucide/history-icon';
 import { useIconHover } from '@animateicons/react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
+import { useHasAgents } from '@/hooks/useHasAgents';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useRunListQuery } from '@/services/runnerQueue.service';
 import { AI_TEAM_SPACE } from '@/utils/homeSections';
@@ -15,7 +16,7 @@ const RECENT_SIZE = 3;
 
 // The Agent runs group of the AI Team panel. A run opens in the agents panel, which on a project
 // page holds that project's runs alone, so there the group lists only them. A caller who may not
-// read the runs gets no group.
+// read the runs gets no group, nor does a workspace with no agent and no run.
 export default function SidebarAgentRuns() {
   const t = useTranslations('nav');
   const { onOpenRuns } = useShell();
@@ -24,7 +25,9 @@ export default function SidebarAgentRuns() {
   const fold = useProjectGroupOpen(`${AI_TEAM_SPACE}-agent-runs`);
   const active = useRunListQuery(projectKey, 'active', RUNNING_SIZE).data;
   const finished = useRunListQuery(projectKey, 'finished', RECENT_SIZE).data;
-  if (!active || !finished) return null;
+  const none = active?.length === 0 && finished?.length === 0;
+  const hasAgents = useHasAgents(none);
+  if (!active || !finished || (none && !hasAgents)) return null;
   // A waiting run has no work to show yet.
   const running = active.filter((run) => run.executionState === 'running');
   // The two lists refetch apart, so a run that just ended can be in both for a moment.

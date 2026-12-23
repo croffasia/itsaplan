@@ -18,7 +18,7 @@
     "health": "Santé"
   },
   "emptyTitle": "Aucun cycle pour l'instant",
-  "emptyDescription": "Un cycle est une période délimitée dans laquelle l'équipe planifie ses tickets.",
+  "emptyDescription": "Un cycle est une période courte, par exemple deux semaines, pour laquelle vous planifiez des tickets. Les tickets non terminés passent au cycle suivant.",
   "options": "Options du cycle",
   "transferIssues": "{count, plural, one {Déplacer # ticket non terminé} other {Déplacer # tickets non terminés}}",
   "finishedEarly": "Terminé en avance, fin prévue le {date}",
@@ -136,7 +136,7 @@
     "donePoints": "SP terminés",
     "averageDone": "Moyenne terminée",
     "emptyTitle": "Aucun cycle terminé pour l’instant",
-    "emptyDescription": "La vélocité montre ce que chaque cycle a prévu et terminé, dès qu’un cycle est fini.",
+    "emptyDescription": "La vélocité montre combien de tickets vous terminez par cycle, pour savoir combien en prévoir. Les premiers chiffres arrivent à la fin d'un cycle.",
     "everyOwner": "Toutes les équipes et tous les projets"
   },
   "hiddenIssues": "{count, plural, one {# ticket dans des projets que vous ne voyez pas} other {# tickets dans des projets que vous ne voyez pas}}",

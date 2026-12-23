@@ -25,6 +25,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lte,
   notExists,
   notInArray,
   or,
@@ -474,9 +475,9 @@ export async function listDocuments(
 const HOME_UPDATED_LIMIT = 8;
 
 // What the Docs of a workspace's Home show before a space's tree is opened: the pinned pages
-// with the pages right under them, the pages the user opened (openedIds), the pages of all the
-// spaces updated last, and every page above them, so each one shows where it sits. One query per
-// level of the tree.
+// with the pages right under them, the pages the user opened (openedIds), the pages of each space
+// updated last, and every page above them, so each one shows where it sits. A space's own home
+// reads the same answer, so its pages count apart from those of the other spaces.
 export async function listHomeDocuments(
   spaces: DocumentSpace[],
   userId: string,
@@ -484,13 +485,18 @@ export async function listHomeDocuments(
 ): Promise<DocumentSummaryRow[]> {
   if (spaces.length === 0) return [];
   const live = and(inSpaces(spaces), documentVisibleTo(userId), isNull(projectDocument.archivedAt));
+  const ranked = db
+    .select({
+      id: projectDocument.id,
+      rank: sql<number>`row_number() over (partition by ${projectDocument.teamId}, ${projectDocument.projectId} order by ${projectDocument.updatedAt} desc, ${projectDocument.id} desc)`.as(
+        'rank',
+      ),
+    })
+    .from(projectDocument)
+    .where(live)
+    .as('ranked');
   const [updated, favorites, pinnedPages] = await Promise.all([
-    db
-      .select({ id: projectDocument.id })
-      .from(projectDocument)
-      .where(live)
-      .orderBy(desc(projectDocument.updatedAt), desc(projectDocument.id))
-      .limit(HOME_UPDATED_LIMIT),
+    db.select({ id: ranked.id }).from(ranked).where(lte(ranked.rank, HOME_UPDATED_LIMIT)),
     favoriteIdsIn(spaces, userId),
     db
       .select({ id: projectDocument.id })

@@ -83,9 +83,10 @@
     "tryAgain": "Reintentar",
     "noAgents": "No hay agentes que programar",
     "noAgentsHint": "Una programación ejecuta una tarea para uno de tus agentes.",
-    "createAgent": "Crear un agente",
     "empty": "Todavía no hay programaciones",
-    "emptyHint": "Elige un agente, una tarea y cada cuánto se ejecuta.",
+    "emptyHint": "Una programación inicia un agente por sí sola: a una hora fija o cuando un ticket entra en un estado concreto. Por ejemplo, cada mañana un agente resume el proyecto.",
+    "emptyAsk": "Pide al propietario o a un administrador del equipo que cree una programación.",
+    "needsAgent": "Primero crea un agente para la programación.",
     "deleteMessage": "La programación <v>{name}</v> y su historial de ejecuciones se quitarán. No se puede deshacer.",
     "search": "Buscar por nombre o tarea",
     "noMatch": "No se encontraron programaciones",
@@ -94,7 +95,6 @@
     "filterStatus": "Estado",
     "home": {
       "subtitle": "Programaciones de agentes de todos los proyectos que puedes abrir en {workspace}.",
-      "emptyHint": "Una programación ejecuta una tarea para un agente de uno de tus proyectos.",
       "team": "Equipo",
       "project": "Proyecto"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "Todavía no hay agentes",
-    "emptyHint": "El equipo los asocia a un proyecto en sus ajustes."
+    "emptyHint": "Si el equipo ya tiene un agente, añádelo al proyecto en los ajustes del equipo."
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "Comando copiado. Sustituye propietario/repositorio, después ejecútalo.",
     "nativeConnections": "Conexiones del proveedor",
     "nativeDescription": "Cuentas en servicios de repositorios. Los proyectos eligen sus repositorios de ellas.",
-    "nativeEmpty": "Aún no hay ningún servicio conectado. Los proyectos se sincronizan con los repositorios a través de las cuentas conectadas aquí.",
+    "nativeEmptyTitle": "Git aún no está conectado",
+    "nativeEmpty": "Conecta una cuenta de un servicio de repositorios. Los proyectos del equipo eligen de ella sus repositorios y sincronizan con ellos elementos de trabajo y pull requests.",
     "nativeConnectionsHint": "Autoriza un proveedor Git, elige repositorios y deja que Plan configure sus webhooks.",
     "nativeAskTeamManager": "Pide a un propietario o a un gestor del equipo que conecte una cuenta de proveedor.",
     "nativeConnectHostTitle": "Conectar un servicio de repositorios",

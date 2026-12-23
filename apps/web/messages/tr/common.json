@@ -404,5 +404,10 @@
     "wholeTeam": "tüm projeler, yenileri de",
     "onlyMe": "Yalnızca ben",
     "workspace": "Çalışma alanı"
+  },
+  "loadFailed": {
+    "title": "Veriler yüklenemedi",
+    "hint": "Bağlantınızı kontrol edip tekrar deneyin.",
+    "retry": "Tekrar dene"
   }
 }

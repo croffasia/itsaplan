@@ -18,7 +18,7 @@
     "health": "Saúde"
   },
   "emptyTitle": "Nenhum ciclo ainda",
-  "emptyDescription": "Um ciclo é um período delimitado no qual o time planeja suas issues.",
+  "emptyDescription": "Um ciclo é um período curto, como duas semanas, para o qual você planeja issues. As não concluídas passam para o ciclo seguinte.",
   "options": "Opções do ciclo",
   "transferIssues": "{count, plural, one {Mover # issue não concluída} other {Mover # issues não concluídas}}",
   "finishedEarly": "Concluído antes do previsto, planejado para terminar em {date}",
@@ -136,7 +136,7 @@
     "donePoints": "SP concluídos",
     "averageDone": "Média concluída",
     "emptyTitle": "Nenhum ciclo concluído ainda",
-    "emptyDescription": "A velocidade mostra quanto cada ciclo planejou e concluiu, assim que um terminar.",
+    "emptyDescription": "A velocidade mostra quantas issues você conclui por ciclo, para saber quanto planejar. Os primeiros números aparecem quando um ciclo termina.",
     "everyOwner": "Todas as equipes e projetos"
   },
   "hiddenIssues": "{count, plural, one {# tarefa em projetos que você não vê} other {# tarefas em projetos que você não vê}}",

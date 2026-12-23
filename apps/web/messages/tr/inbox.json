@@ -3,8 +3,8 @@
   "empty": "Bildirim yok",
   "blank": {
     "title": "Gelen kutunuz boş",
-    "text": "Biri size bir iş atadığında, sizden bahsettiğinde veya yorumunuza tepki verdiğinde ve takip ettiğiniz bir işin durumu değiştiğinde burada bildirim alırsınız. Yeni yorumlar Tartışmalar'da.",
-    "joinRequests": "Çalışma alanına katılma istekleri de buraya, onları yanıtlayan kişilere gelir."
+    "text": "Atamalar, bahsetmeler, tepkiler ve durum değişiklikleri burada görünür. İstediklerinizi uygulama dışında da alabilirsiniz.",
+    "settings": "Bildirim ayarları"
   },
   "selectNotification": "Bir bildirim seçin",
   "backToList": "Gelen Kutusu",

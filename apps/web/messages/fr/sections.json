@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "Modèles",
-      "description": "Les modèles de page et les blocs dont chaque projet de l’espace de travail peut partir. Seuls le propriétaire et les responsables de l’espace de travail voient cette page.",
+      "description": "Des pages et des blocs tout prêts pour vos documents",
       "pages": "Modèles de page",
+      "pagesText": "Les modèles sont des pages toutes prêtes pour bien démarrer, comme un compte rendu de réunion ou une note de cadrage.",
       "pagesPlans": "Dans It's a Plan Pro avec les offres Team et Pro, et avec toutes les offres d'It's a Plan Cloud.",
       "blocks": "Blocs",
+      "blocksText": "Les blocs sont des morceaux de page tout prêts, comme une checklist. Insérez-les dans n’importe quelle page avec \"/\".",
       "blocksPlans": "Dans It's a Plan Pro avec l'offre Pro, et avec l'offre Business d'It's a Plan Cloud.",
       "columns": {
         "name": "Nom",

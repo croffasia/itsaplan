@@ -1,10 +1,14 @@
 'use client';
 
 import { useState, type KeyboardEvent } from 'react';
+import { Users } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Team } from '@/lib/api/endpoints/teams';
+import { useFilePreview } from './hooks/useFilePreview';
 import { useSlugRedirects } from '@/services/slugs.service';
 import { useCreateTeam } from '@/services/teams.service';
+import AvatarPicker from '@/components/common/AvatarPicker';
+import TeamMark from '@/components/common/TeamMark';
 import Modal from '@/components/common/overlay/Modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +16,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import { Label } from '@/components/ui/label';
 import { SLUG_PATTERN, suggestTeamSlug } from '@/utils/teamSlug';
 
-// Creates a team with the current user as its owner. Name and URL slug only: everything
+// Creates a team with the current user as its owner. Avatar, name and URL slug only: everything
 // else a team carries (its members, its projects) is added afterwards. `onCreated` is where
 // the caller takes it from there — the teams page opens the new team.
 export default function NewTeamModal({
@@ -26,7 +30,10 @@ export default function NewTeamModal({
 }) {
   const t = useTranslations('teams.create');
   const tInfo = useTranslations('teams.info');
+  const tAvatar = useTranslations('common.avatar');
   const createTeam = useCreateTeam();
+  const [avatar, setAvatar] = useState<File | null>(null);
+  const avatarUrl = useFilePreview(avatar);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   // The slug follows the name until the user edits it; clearing it resumes that.
@@ -56,7 +63,7 @@ export default function NewTeamModal({
     setSubmitted(true);
     if (createTeam.isPending || name.trim() === '' || !slugValid) return;
     createTeam.mutate(
-      { name: name.trim(), slug, workspaceId },
+      { name: name.trim(), slug, workspaceId, avatar },
       {
         onSuccess: (team) => {
           onClose();
@@ -73,6 +80,30 @@ export default function NewTeamModal({
   return (
     <Modal title={t('title')} onClose={onClose} className="pb-3">
       <div className="flex flex-col gap-4">
+        <div className="space-y-1.5">
+          <Label>{tAvatar('title')}</Label>
+          <AvatarPicker
+            preview={
+              <TeamMark
+                name={name}
+                image={avatarUrl}
+                icon={
+                  name.trim() === '' && (
+                    <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                      <Users className="size-6" />
+                    </span>
+                  )
+                }
+                className="size-16 text-lg"
+              />
+            }
+            hasImage={!!avatar}
+            disabled={createTeam.isPending}
+            onPick={setAvatar}
+            onRemove={() => setAvatar(null)}
+          />
+        </div>
+
         <div className="space-y-1.5">
           <Label htmlFor="new-team-name">{t('name')}</Label>
           <Input

@@ -542,9 +542,14 @@ export async function teamIdsWithPermission(
   userId: string,
   resource: PermissionResource,
   action: PermissionAction,
+  workspaceId?: number,
 ): Promise<number[]> {
   const [rows, locked] = await Promise.all([loadTeamRows(userId), lockedWorkspaceIds()]);
-  const open = rows.filter((row) => !locked.has(row.workspaceId));
+  const open = rows.filter(
+    (row) =>
+      !locked.has(row.workspaceId) &&
+      (workspaceId === undefined || row.workspaceId === workspaceId),
+  );
   const allowed = await Promise.all(
     open.map(async (row) =>
       hasPermission(await callerTeamPermissions(row, userId), resource, action),

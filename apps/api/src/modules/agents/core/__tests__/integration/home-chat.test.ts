@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { createWorkspace, db } from '@repo/db';
+import { setOwnedWorkspaceLimit } from '#shared/limits';
 import { authedApi, type Api, createProject } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
@@ -45,6 +47,7 @@ const stranger = async () => authedApi((await signUpTestUser()).cookie);
 
 describe('home chat', () => {
   beforeEach(resetDb);
+  afterEach(() => setOwnedWorkspaceLimit());
 
   it('lists the agents the caller may chat with, each with only the projects they share', async () => {
     const { asOwner, mkt, agent } = await setup();
@@ -108,6 +111,43 @@ describe('home chat', () => {
     expect((await access(creator)).createTeamIds).toContain(agent.teamId);
   });
 
+  it('narrows the agents, the ranking and the access to one workspace', async () => {
+    setOwnedWorkspaceLimit(0);
+    const { owner, asOwner, agent } = await setup();
+    const workspaceId = await createWorkspace(db, 'Second', owner.userId, 'second');
+    const team = await asOwner.teams.post({ name: 'Labs', slug: 'labs', workspaceId });
+    const teamId = team.data!.id;
+    await asOwner.teams({ teamId }).projects.post({ name: 'Research', key: 'LAB' });
+    const other = await createAgent(asOwner, 'LAB', {
+      name: 'Prober',
+      username: 'prober',
+      kind: 'internal',
+    });
+    const otherId = other.data!.agent.id;
+
+    const read = async (query: { workspaceId?: number }) => ({
+      agents: (await home(asOwner).get({ query })).data!.map((one) => one.id).sort(),
+      ranking: [...(await home(asOwner).ranking.get({ query })).data!].sort(),
+      access: (await home(asOwner).access.get({ query })).data!,
+    });
+    expect(await read({ workspaceId })).toEqual({
+      agents: [otherId],
+      ranking: [otherId],
+      access: { chat: true, createTeamIds: [teamId] },
+    });
+    const first = await read({ workspaceId: owner.workspaceId! });
+    expect(first).toMatchObject({ agents: [agent.id], ranking: [agent.id] });
+    expect(first.access.createTeamIds).not.toContain(teamId);
+    expect((await read({})).agents).toEqual([agent.id, otherId].sort());
+
+    const empty = await createWorkspace(db, 'Empty', owner.userId, 'empty');
+    expect(await read({ workspaceId: empty })).toEqual({
+      agents: [],
+      ranking: [],
+      access: { chat: false, createTeamIds: [] },
+    });
+  });
+
   it('streams an answer for the caller who may chat, and 404s anyone else', async () => {
     const { asOwner, agent } = await setup();
     const blind = await memberOfMkt(asOwner, {});
@@ -141,6 +181,10 @@ describe('home chat', () => {
     const listed = (await home(asOwner).threads.get({ query: {} })).data!.items;
     expect(listed).toMatchObject([{ agentId: agent.id, title: 'what changed?' }]);
     expect(first.value).toEqual({ type: 'thread', threadId: listed[0].id });
+    const threadsOf = async (workspaceId: number) =>
+      (await home(asOwner).threads.get({ query: { workspaceId } })).data!.items;
+    expect(await threadsOf(owner.workspaceId!)).toHaveLength(1);
+    expect(await threadsOf(owner.workspaceId! + 1)).toEqual([]);
 
     const thread = home(asOwner)({ agentId: agent.id }).threads({ threadId: listed[0].id });
     expect((await thread.patch({ title: 'Changes' })).status).toBe(204);

@@ -2,8 +2,8 @@ import { useSession } from '@/lib/auth-client';
 import { useAgentAccessQuery, useHomeChatAgentsQuery } from '@/services/aiAgents.service';
 import { offersChat } from '@/utils/chatAgents';
 
-// The agents the user may chat with from Home, of every workspace: `canChat` while the user may
-// chat with agents at all, `loaded` once the list has come.
+// The agents of the current workspace the user may chat with from its Home: `canChat` while the
+// user may chat with agents there at all, `loaded` once the list has come.
 export function useChatAgents() {
   const canChat = !!useAgentAccessQuery().data?.chat;
   const query = useHomeChatAgentsQuery(canChat);

@@ -83,9 +83,10 @@
     "tryAgain": "Réessayer",
     "noAgents": "Aucun agent à planifier",
     "noAgentsHint": "Une planification exécute une tâche pour l'un de vos agents.",
-    "createAgent": "Créer un agent",
     "empty": "Aucune planification pour l'instant",
-    "emptyHint": "Choisissez un agent, une tâche et la fréquence d'exécution.",
+    "emptyHint": "Une planification lance un agent toute seule : à une heure fixe ou quand un ticket entre dans un état donné. Par exemple, chaque matin, un agent résume le projet.",
+    "emptyAsk": "Demandez au propriétaire ou à un gestionnaire de l'équipe de créer une planification.",
+    "needsAgent": "Créez d'abord un agent pour la planification.",
     "deleteMessage": "La planification <v>{name}</v> et son historique d'exécutions seront supprimés. Cette action est irréversible.",
     "search": "Rechercher par nom ou tâche",
     "noMatch": "Aucune planification trouvée",
@@ -94,7 +95,6 @@
     "filterStatus": "Statut",
     "home": {
       "subtitle": "Planifications d'agents de tous les projets que vous pouvez ouvrir dans {workspace}.",
-      "emptyHint": "Une planification lance une tâche pour un agent de l'un de vos projets.",
       "team": "Équipe",
       "project": "Projet"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "Aucun agent pour l'instant",
-    "emptyHint": "Un agent s'exécute sur le runtime intégré ou via l'API."
+    "emptyHint": "Si l'équipe a déjà un agent, ajoutez-le au projet dans les paramètres de l'équipe."
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "Commande copiée. Remplacez owner/repo, puis lancez-la.",
     "nativeConnections": "Connexions aux fournisseurs",
     "nativeDescription": "Comptes sur les services de dépôts. Les projets y choisissent leurs dépôts.",
-    "nativeEmpty": "Aucun service connecté pour l'instant. Les projets se synchronisent avec les dépôts via les comptes connectés ici.",
+    "nativeEmptyTitle": "Git n'est pas encore connecté",
+    "nativeEmpty": "Connectez un compte d'un service de dépôts. Les projets de l'équipe y choisissent leurs dépôts et synchronisent avec eux les tickets et les pull requests.",
     "nativeConnectionsHint": "Autorisez un fournisseur Git, choisissez des dépôts, et laissez Plan configurer leurs webhooks.",
     "nativeAskTeamManager": "Demandez à un propriétaire ou à un gestionnaire de l'équipe de connecter un compte de fournisseur.",
     "nativeConnectHostTitle": "Connecter un service de dépôts",

@@ -51,10 +51,10 @@
     "changes": "Perubahan",
     "status": "Status"
   },
-  "currentCycle": "Siklus saat ini",
-  "noActiveCycle": "Tidak ada siklus aktif.",
-  "cycleEmpty": "Belum ada isu di siklus ini.",
-  "cyclesOff": "Siklus dinonaktifkan di proyek ini.",
+  "currentCycle": "Cycle saat ini",
+  "noActiveCycle": "Tidak ada cycle aktif.",
+  "cycleEmpty": "Belum ada isu di cycle ini.",
+  "cyclesOff": "Cycle dinonaktifkan di proyek ini.",
   "widgetGroups": {
     "issues": "Issue",
     "cycles": "Cycle",
@@ -110,27 +110,27 @@
     },
     "velocity": {
       "label": "Velocity",
-      "description": "Issue yang direncanakan dan selesai di siklus terakhir yang sudah berakhir"
+      "description": "Issue yang direncanakan dan selesai di cycle terakhir yang sudah berakhir"
     },
     "cycle_people": {
-      "label": "Orang di siklus",
-      "description": "Progres siklus saat ini per orang atau label"
+      "label": "Orang di cycle",
+      "description": "Progres cycle saat ini per orang atau label"
     },
     "cycle_time": {
       "label": "Waktu di kolom",
-      "description": "Berapa lama issue yang selesai di siklus saat ini berada di setiap kolom"
+      "description": "Berapa lama issue yang selesai di cycle saat ini berada di setiap kolom"
     },
     "people_load": {
       "label": "Beban kerja orang",
-      "description": "Yang dipegang tiap orang di siklus yang berjalan dibanding biasanya, atau semua issue terbukanya"
+      "description": "Yang dipegang tiap orang di cycle yang berjalan dibanding biasanya, atau semua issue terbukanya"
     },
     "active_cycle": {
-      "label": "Siklus aktif",
-      "description": "Siklus yang sedang berjalan: cakupan, selesai, laju, dan burnup"
+      "label": "Cycle aktif",
+      "description": "Cycle yang sedang berjalan: cakupan, selesai, laju, dan burnup"
     },
     "team_velocity": {
       "label": "Velocity tim",
-      "description": "Yang diselesaikan tiap tim dan proyek per siklus"
+      "description": "Yang diselesaikan tiap tim dan proyek per cycle"
     },
     "initiatives": {
       "label": "Inisiatif",
@@ -385,16 +385,16 @@
   "initiativesOff": "Inisiatif dinonaktifkan di proyek ini.",
   "peopleLoad": {
     "empty": "Tidak ada yang memegang issue.",
-    "usualTitle": "Biasanya menyelesaikan {usual} per siklus",
+    "usualTitle": "Biasanya menyelesaikan {usual} per cycle",
     "source": "Yang dihitung",
     "sources": {
-      "cycle": "Siklus yang berjalan",
+      "cycle": "Cycle yang berjalan",
       "open": "Semua issue terbuka"
     }
   },
   "teamVelocity": {
     "ofPlan": "Dari rencana",
-    "teamCycles": "Siklus tim"
+    "teamCycles": "Cycle tim"
   },
   "measures": {
     "label": "Hitungan",
@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "Belum ada dasbor",
-    "emptyDescription": "Dasbor di sini menghitung pekerjaan beberapa tim dan proyek sekaligus.",
+    "emptyDescription": "Dasbor menampilkan angka dan grafik utama dalam satu layar. Pilih tim dan proyek, lalu pantau perkembangan pekerjaannya.",
     "namePlaceholder": "Ringkasan perusahaan",
     "settings": "Pengaturan dasbor",
     "create": "Buat dasbor",

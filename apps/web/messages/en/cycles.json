@@ -18,7 +18,7 @@
     "health": "Health"
   },
   "emptyTitle": "No cycles yet",
-  "emptyDescription": "A cycle is a time-boxed period the team plans its issues into.",
+  "emptyDescription": "A cycle is a short period, like two weeks, that you fill with issues. Unfinished ones move to the next cycle.",
   "options": "Cycle options",
   "transferIssues": "{count, plural, one {Move # unfinished issue} other {Move # unfinished issues}}",
   "finishedEarly": "Finished early, planned to end {date}",
@@ -136,7 +136,7 @@
     "donePoints": "Done SP",
     "averageDone": "Average done",
     "emptyTitle": "No finished cycles yet",
-    "emptyDescription": "Velocity shows how much each cycle planned and finished, once one has ended.",
+    "emptyDescription": "Velocity shows how many issues you finish per cycle, so you know how much to plan. The first numbers come when a cycle ends.",
     "everyOwner": "All teams and projects"
   },
   "hiddenIssues": "{count, plural, one {# issue in projects you cannot see} other {# issues in projects you cannot see}}",

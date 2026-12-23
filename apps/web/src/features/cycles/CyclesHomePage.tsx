@@ -17,12 +17,14 @@ import { useCyclePermissionsQuery, type CyclesSource } from '@/services/cycles.s
 import HomeScopeFilter from '@/components/common/home-scope/HomeScopeFilter';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import { Button } from '@/components/ui/button';
+import CyclesEmpty from './components/CyclesEmpty';
 import CyclesList from './components/list/CyclesList';
 import CyclesTimeline from './components/home/CyclesTimeline';
 import CyclesViewTabs from './components/list/CyclesViewTabs';
 import CycleVelocityOverview from './components/home/CycleVelocityOverview';
 import CycleTeamVelocity from './components/home/CycleTeamVelocity';
 import CycleFormDialog from './components/CycleFormDialog';
+import { useCycleGroups } from './hooks/useCycleGroups';
 import { cyclePlaces } from './utils/cyclePlaces';
 
 const TABS: CyclesTab[] = ['cycles', 'timeline', 'velocity'];
@@ -30,7 +32,8 @@ const TABS: CyclesTab[] = ['cycles', 'timeline', 'velocity'];
 // The cycles of the workspace under its Home: the team cycles of the teams that run them and
 // the cycles of the projects whose teams do not, narrowed by the list's teams and projects,
 // on the tabs a project has plus a timeline across them. The Velocity tab lists every team
-// and project, and one team's velocity opens under it (`teamRef`). A cycle created here is a
+// and project, and one team's velocity opens under it (`teamRef`). A workspace with no cycle
+// has only the empty state; a list narrowed to none keeps the filter. A cycle created here is a
 // cycle of a team that runs team cycles or of a project that runs its own.
 export default function CyclesHomePage({ tab, teamRef }: { tab: CyclesTab; teamRef?: string }) {
   const t = useTranslations('cycles');
@@ -52,6 +55,8 @@ export default function CyclesHomePage({ tab, teamRef }: { tab: CyclesTab; teamR
     workspaceId != null && homeScope.loaded
       ? { workspaceId, projectIds: narrowed ? (homeScope.projectIds ?? []) : null }
       : null;
+  const cycles = useCycleGroups(source);
+  const empty = cycles.empty && !narrowed;
   const oneTeam = tab === 'velocity' && teamRef != null;
   useRenamedTeamRedirect(oneTeam ? teamRef : null);
   const places = permissions ? cyclePlaces(workspaceTeams ?? [], projects ?? [], permissions) : [];
@@ -71,7 +76,9 @@ export default function CyclesHomePage({ tab, teamRef }: { tab: CyclesTab; teamR
       title={t('title')}
       description={t('homeSubtitle', { workspace: workspace?.name ?? '' })}
       actions={
-        places.length > 0 && (
+        places.length > 0 &&
+        !cycles.isPending &&
+        !empty && (
           <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreating(true)}>
             <Plus className="size-3.5" />
             {t('newCycle')}
@@ -81,18 +88,25 @@ export default function CyclesHomePage({ tab, teamRef }: { tab: CyclesTab; teamR
       wide
       fill
     >
-      <CyclesViewTabs
-        tabs={TABS}
-        tab={tab}
-        onSelect={(next) => router.push(homeCyclesTabPath(ws, next))}
-        actions={!oneTeam && <HomeScopeFilter state={homeScope} />}
-      />
-      <div className="-mx-(--page-x) flex min-h-0 flex-1 flex-col">
-        {source && tab === 'cycles' && <CyclesList source={source} />}
-        {source && tab === 'timeline' && <CyclesTimeline source={source} place={place} />}
-        {source && tab === 'velocity' && !oneTeam && <CycleVelocityOverview source={source} />}
-        {oneTeam && <CycleTeamVelocity teamRef={teamRef} />}
-      </div>
+      {empty ? (
+        <CyclesEmpty onCreate={places.length > 0 ? () => setCreating(true) : undefined} />
+      ) : (
+        <>
+          <CyclesViewTabs
+            tabs={TABS}
+            tab={tab}
+            onSelect={(next) => router.push(homeCyclesTabPath(ws, next))}
+            actions={!oneTeam && <HomeScopeFilter state={homeScope} />}
+            hidden={cycles.isPending}
+          />
+          <div className="-mx-(--page-x) flex min-h-0 flex-1 flex-col">
+            {source && tab === 'cycles' && <CyclesList source={source} />}
+            {source && tab === 'timeline' && <CyclesTimeline source={source} place={place} />}
+            {source && tab === 'velocity' && !oneTeam && <CycleVelocityOverview source={source} />}
+            {oneTeam && <CycleTeamVelocity teamRef={teamRef} />}
+          </div>
+        </>
+      )}
 
       {creating && initialPlace && source && (
         <CycleFormDialog

@@ -102,10 +102,6 @@
       "title": "Noch keine Personen",
       "description": "Personen erscheinen hier, sobald sie beitreten."
     },
-    "agent": {
-      "title": "Noch keine KI-Agenten",
-      "description": "KI-Agenten erscheinen hier, sobald sie hinzugefügt werden."
-    },
     "search": {
       "title": "Nichts gefunden",
       "all": "Kein Mitglied entspricht dieser Suche.",

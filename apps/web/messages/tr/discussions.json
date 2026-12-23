@@ -11,7 +11,8 @@
   },
   "empty": {
     "title": "Henüz tartışma yok",
-    "description": "Takip ettiğiniz iş maddelerine, Docs sayfalarına ve girişimlere yapılan yorumlar burada görünür."
+    "description": "Takip ettiğiniz işlere, Docs sayfalarına ve girişimlere yapılan yorumlar burada sohbet olarak toplanır. Sohbet ilk yorumla birlikte görünür.",
+    "settings": "Bildirim ayarları"
   },
   "pick": {
     "title": "Bir tartışma seçin",

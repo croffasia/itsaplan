@@ -34,10 +34,6 @@
   "notes": "筆記",
   "documents": "文件",
   "aiTeam": "AI 團隊",
-  "firstAgent": {
-    "add": "新增第一個代理",
-    "text": "把工作項目委派給它、在留言中提及它，或與它聊天。"
-  },
   "aiAgents": "AI 代理",
   "members": "成員",
   "public": "公開連結",
@@ -60,6 +56,16 @@
   "noProjects": "暫無專案",
   "newTeam": "新建團隊",
   "manageTeams": "管理團隊",
+  "teamHint": "團隊匯集成員和他們負責的專案。",
+  "projectHint": "專案匯集同一產品或目標的工作項目、週期、計畫、文件和筆記。",
+  "firstTeam": {
+    "title": "從第一個團隊開始",
+    "memberTitle": "你還沒有加入團隊"
+  },
+  "firstProject": {
+    "title": "新增第一個專案",
+    "memberTitle": "你還沒有加入此團隊的專案"
+  },
   "role": "角色：{role}",
   "search": "搜尋或執行命令…",
   "searchHint": "搜尋或執行命令（{key}）",

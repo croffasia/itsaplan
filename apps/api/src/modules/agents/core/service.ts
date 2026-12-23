@@ -398,9 +398,12 @@ export type HomeChatAgentRow = AiAgentRow & {
 
 // The agents the chat of each project where the person may chat with agents offers them,
 // with chat on or not: the chat offers only those with chat on, and keeps the transcripts
-// of the others. Locked workspaces are left out.
-export async function listHomeChatAgents(userId: string): Promise<HomeChatAgentRow[]> {
-  const readable = await readableProjectIds(userId, [['ai_agents', 'read']]);
+// of the others. Locked workspaces are left out; `workspaceId` narrows it to one workspace.
+export async function listHomeChatAgents(
+  userId: string,
+  workspaceId?: number,
+): Promise<HomeChatAgentRow[]> {
+  const readable = await readableProjectIds(userId, [['ai_agents', 'read']], { workspaceId });
   if (readable.length === 0) return [];
   const inReadable = db
     .select({ userId: projectMember.userId })
@@ -451,11 +454,12 @@ export async function listHomeChatAgents(userId: string): Promise<HomeChatAgentR
 }
 
 // What the home page offers the person: the chat, where they may chat with agents in a
-// project, and the teams they may create an agent in.
-export async function homeChatAccess(userId: string) {
+// project, and the teams they may create an agent in. `workspaceId` narrows both to one
+// workspace.
+export async function homeChatAccess(userId: string, workspaceId?: number) {
   const [readable, createTeamIds] = await Promise.all([
-    readableProjectIds(userId, [['ai_agents', 'read']]),
-    teamIdsWithPermission(userId, 'ai_agents', 'create'),
+    readableProjectIds(userId, [['ai_agents', 'read']], { workspaceId }),
+    teamIdsWithPermission(userId, 'ai_agents', 'create', workspaceId),
   ]);
   return { chat: readable.length > 0, createTeamIds };
 }

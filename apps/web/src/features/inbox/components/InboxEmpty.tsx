@@ -1,19 +1,24 @@
 'use client';
 
+import Link from 'next/link';
+import { Bell } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { accountPath } from '@/utils/accountSections';
+import { EmptyState } from '@/components/common/page/EmptyState';
+import { Button } from '@/components/ui/button';
+import InboxEmptyArt from './InboxEmptyArt';
 
-// What comes to an empty inbox, over its sample. Requests to join reach only the inbox of the
-// whole workspace. The cover lets clicks through to the toolbar.
-export default function InboxEmpty({ workspace }: { workspace: boolean }) {
+// What comes to an empty inbox, and where to have it sent outside the app too.
+export default function InboxEmpty() {
   const t = useTranslations('inbox.blank');
-
   return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-      <section className="pointer-events-auto w-full max-w-md rounded-2xl bg-card p-6 shadow-lg">
-        <h2 className="text-lg font-semibold">{t('title')}</h2>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('text')}</p>
-        {workspace && <p className="mt-3 text-sm text-muted-foreground">{t('joinRequests')}</p>}
-      </section>
-    </div>
+    <EmptyState art={<InboxEmptyArt />} title={t('title')} description={t('text')}>
+      <Button variant="ghost" size="sm" asChild>
+        <Link href={accountPath('notifications')}>
+          <Bell />
+          {t('settings')}
+        </Link>
+      </Button>
+    </EmptyState>
   );
 }

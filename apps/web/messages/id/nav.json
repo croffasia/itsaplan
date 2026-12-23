@@ -34,10 +34,6 @@
   "notes": "Catatan",
   "documents": "Dokumen",
   "aiTeam": "Tim AI",
-  "firstAgent": {
-    "add": "Tambah agen pertama",
-    "text": "Delegasikan issue kepadanya, sebut dia di komentar, atau mengobrol dengannya."
-  },
   "aiAgents": "Agen AI",
   "members": "Anggota",
   "public": "Tautan publik",
@@ -60,6 +56,16 @@
   "noProjects": "Belum ada proyek",
   "newTeam": "Tim baru",
   "manageTeams": "Kelola tim",
+  "teamHint": "Tim mengelompokkan orang dan proyek yang mereka kerjakan.",
+  "projectHint": "Proyek mengelompokkan issue, cycle, inisiatif, dokumen, dan catatan untuk satu produk atau tujuan.",
+  "firstTeam": {
+    "title": "Mulai dengan tim pertama Anda",
+    "memberTitle": "Anda belum masuk tim mana pun"
+  },
+  "firstProject": {
+    "title": "Tambahkan proyek pertama",
+    "memberTitle": "Anda belum masuk proyek mana pun di tim ini"
+  },
   "role": "Peran: {role}",
   "search": "Cari atau jalankan perintah…",
   "searchHint": "Cari atau jalankan perintah ({key})",

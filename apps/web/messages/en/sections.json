@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "Templates",
-      "description": "Page templates and blocks every project of the workspace can start from. Only the workspace's owner and managers see this page.",
+      "description": "Ready-made pages and blocks for your docs",
       "pages": "Page templates",
+      "pagesText": "Templates are ready-made pages to start from, like meeting notes or a project brief.",
       "pagesPlans": "In It's a Plan Pro on the Team and Pro plans, and on every plan of It's a Plan Cloud.",
       "blocks": "Blocks",
+      "blocksText": "Blocks are ready-made pieces of a page, like a checklist. Put them into any page with \"/\".",
       "blocksPlans": "In It's a Plan Pro on the Pro plan, and on the Business plan of It's a Plan Cloud.",
       "columns": {
         "name": "Name",

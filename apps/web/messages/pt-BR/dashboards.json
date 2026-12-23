@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "Ainda não há dashboards",
-    "emptyDescription": "Um dashboard aqui reúne os números de várias equipes e projetos.",
+    "emptyDescription": "Um dashboard mostra os principais números e gráficos em uma só tela. Escolha times e projetos e acompanhe como o trabalho avança.",
     "namePlaceholder": "Visão geral da empresa",
     "settings": "Configurações do dashboard",
     "create": "Criar dashboard",

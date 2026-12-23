@@ -136,7 +136,7 @@
     "otherProject": "این تسک در {project} است و به {name} منتقل نمی‌شود.",
     "noColumn": "{project} ستون «{name}» ندارد.",
     "noType": "{project} نوع «{name}» ندارد.",
-    "noCycle": "چرخه «{name}» در {project} نیست.",
+    "noCycle": "سیکل «{name}» در {project} نیست.",
     "noMember": "{name} عضو {project} نیست.",
     "moved": "با شناسه {identifier} منتقل شد"
   },

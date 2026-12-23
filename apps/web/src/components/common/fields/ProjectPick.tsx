@@ -5,7 +5,8 @@ import ProjectMark from '@/components/common/ProjectMark';
 import PopoverPick from './PopoverPick';
 
 // One of `projects`, picked from their teams, which open and close, or by a search on the
-// project's name, key and team. The host draws the `trigger`.
+// project's name, key and team. The host draws the `trigger`, and leaves `value` out where picking
+// one opens it.
 export default function ProjectPick({
   value,
   projects,
@@ -13,7 +14,7 @@ export default function ProjectPick({
   trigger,
   contentClassName = 'w-80',
 }: {
-  value: Project;
+  value?: Project;
   projects: Project[];
   onChange: (project: Project) => void;
   trigger: ReactNode;
@@ -39,7 +40,7 @@ export default function ProjectPick({
           search: `${project.name} ${project.key} ${project.teamName}`,
           icon: <ProjectMark projectKey={project.key} />,
           label: project.name,
-          selected: project.id === value.id,
+          selected: project.id === value?.id,
           onSelect: () => onChange(project),
         })),
       }))}

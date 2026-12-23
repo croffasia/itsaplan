@@ -134,7 +134,7 @@
     "moveChooseProject": "Pilih proyek",
     "moveColumn": "Status",
     "moveColumnMatching": "Status yang sesuai",
-    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Siklus dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada.",
+    "moveCarriedOver": "Tipe, label, dan bidang kustom dipertahankan jika proyek tujuan memiliki yang bernama sama. Cycle dan tautan ke isu di proyek ini dihapus. Inisiatif tetap ada.",
     "deleteQuestion": "Hapus {issue}?",
     "archiveQuestion": "Arsipkan {issue}?"
   },
@@ -559,7 +559,8 @@
     "queueTitle": "Eksekusi agen",
     "internalInFlight": "Agen internal: {running} dari {limit} berjalan",
     "internalInFlightNoLimit": "Agen internal: {running} berjalan",
-    "queueEmpty": "Belum ada eksekusi. Sebutkan agen di item pekerjaan untuk memulai eksekusi.",
+    "queueEmpty": "Belum ada eksekusi",
+    "queueEmptyHint": "Eksekusi adalah pekerjaan agen: langkah, hasil, dan kesalahannya terlihat di sini. Agen mulai bekerja saat diberi item pekerjaan, saat disebut, atau sesuai jadwal.",
     "activeSection": "Sedang berjalan",
     "waitingForRunner": "Menunggu runner",
     "offlineHint": "Eksekusi yang menunggu dimulai saat runner terhubung.",

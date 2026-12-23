@@ -1,6 +1,5 @@
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
-import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useChatAgents } from '@/hooks/useChatAgents';
 import { AI_TEAM_SPACE } from '@/utils/homeSections';
@@ -15,13 +14,10 @@ import { useProjectGroupOpen } from './hooks/useProjectGroupOpen';
 export default function SidebarAgentList() {
   const t = useTranslations('nav');
   const { onChatWithAgent } = useShell();
-  const workspaceId = useCurrentWorkspace()?.id;
   const { projectKey } = useShellRoute();
   const fold = useProjectGroupOpen(`${AI_TEAM_SPACE}-chat-agents`);
   const agents = useChatAgents().agents.filter(
-    (agent) =>
-      agent.workspaceId === workspaceId &&
-      (!projectKey || agent.projects.some((project) => project.ref === projectKey)),
+    (agent) => !projectKey || agent.projects.some((project) => project.ref === projectKey),
   );
   if (agents.length === 0) return null;
 

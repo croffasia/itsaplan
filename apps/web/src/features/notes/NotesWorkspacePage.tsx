@@ -30,7 +30,6 @@ export default function NotesWorkspacePage() {
     <NotesList
       home
       description={t('workspaceSubtitle', { workspace: currentWorkspace?.name ?? '' })}
-      emptyDescription={t('workspaceEmptyDescription')}
       list={list}
       creatable={creatable}
       initial={creatableInScope.length === 1 ? creatableInScope[0] : creatable[0]}

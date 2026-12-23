@@ -1,12 +1,13 @@
 'use client';
 
-import { useRef, type ReactNode } from 'react';
-import { LoaderCircle, Plus, Upload } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { LoaderCircle, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import PageHeader from '@/components/common/page/PageHeader';
 import DocumentSidebarButton from '../DocumentSidebarButton';
 import DocumentsTeamLabel from '../DocumentsTeamLabel';
+import DocumentsUploadButton from './DocumentsUploadButton';
 
 // The ways to write a page on a project's Docs home, for a viewer who may create pages.
 export interface DocumentsHomeActions {
@@ -26,7 +27,6 @@ export default function DocumentsHomeHeader({
   actions?: DocumentsHomeActions;
 }) {
   const t = useTranslations('documents');
-  const uploadInput = useRef<HTMLInputElement>(null);
 
   return (
     <PageHeader
@@ -49,31 +49,7 @@ export default function DocumentsHomeHeader({
       actions={
         actions && (
           <>
-            <input
-              ref={uploadInput}
-              className="sr-only"
-              type="file"
-              accept=".md,.markdown,text/markdown"
-              aria-label={t('uploadMarkdown')}
-              tabIndex={-1}
-              disabled={actions.creating}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.currentTarget.value = '';
-                if (file) actions.onUpload(file);
-              }}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              disabled={actions.creating}
-              onClick={() => uploadInput.current?.click()}
-            >
-              <Upload />
-              {t('uploadMarkdown')}
-            </Button>
+            <DocumentsUploadButton disabled={actions.creating} onUpload={actions.onUpload} />
             <Button
               type="button"
               size="sm"

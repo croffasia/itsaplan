@@ -1,17 +1,18 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import type { AiAgent } from '@/lib/api/endpoints/agents';
 import { useAiAgentsQuery } from '@/services/aiAgents.service';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
-import { EmptyState } from '@/components/common/page/EmptyState';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
 import { integrationOf } from '@/utils/integrationLabels';
-import { useAgentSection } from '../../context/agentSection';
+import { useAgentCan, useAgentSection } from '../../context/agentSection';
 import { useAgentFilters } from '../../hooks/useAgentFilters';
 import { useAgentNewProjects } from '../../hooks/useAgentNewProjects';
 import TeamListToolbar from '../TeamListToolbar';
+import TeamAgentsEmpty from './TeamAgentsEmpty';
 import { TeamAiAgentDeleteDialog } from './TeamAiAgentDeleteDialog';
 import { TeamAiAgentRow } from './TeamAiAgentRow';
 import { TeamAiAgentSheet } from './TeamAiAgentSheet';
@@ -24,9 +25,10 @@ import { TeamAiAgentTable } from './TeamAiAgentTable';
 // Creating and editing happen in the same full-width sheet, which also owns an
 // external agent's API key: the sheet reveals it once on create and is where it is
 // regenerated.
-export default function TeamAiAgents() {
+export default function TeamAiAgents({ onCreate }: { onCreate: () => void }) {
   const t = useTranslations('teams.agents');
   const { teamId } = useAgentSection();
+  const can = useAgentCan();
   const agentsQuery = useAiAgentsQuery(teamId);
   const agents = agentsQuery.data ?? [];
   const newProjects = useAgentNewProjects(teamId);
@@ -73,33 +75,40 @@ export default function TeamAiAgents() {
     />
   );
 
+  let content: ReactNode;
+  if (agentsQuery.isPending) {
+    content = <ListSkeleton rows={3} rowClassName="h-12" />;
+  } else if (agentsQuery.isLoadingError) {
+    content = <LoadFailed onRetry={() => void agentsQuery.refetch()} />;
+  } else if (agents.length === 0) {
+    content = <TeamAgentsEmpty canCreate={can('create')} onCreate={onCreate} />;
+  } else {
+    content = (
+      <div className="space-y-6">
+        <TeamListToolbar
+          search={filters.search}
+          onSearchChange={onSearchChange}
+          placeholder={t('search')}
+          sections={filters.sections}
+          onFilterChange={onFilterChange}
+        />
+        {filters.filtered.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('noMatches')}</p>
+        ) : (
+          <>
+            <TeamAiAgentTable canEditDefaults={newProjects.canEdit}>
+              {shown.map(row)}
+            </TeamAiAgentTable>
+            <ListPager paging={paging} total={filters.filtered.length} />
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
-      {agentsQuery.isPending ? (
-        <ListSkeleton rows={3} rowClassName="h-12" />
-      ) : agents.length === 0 ? (
-        <EmptyState title={t('empty')} description={t('emptyHint')} />
-      ) : (
-        <div className="space-y-6">
-          <TeamListToolbar
-            search={filters.search}
-            onSearchChange={onSearchChange}
-            placeholder={t('search')}
-            sections={filters.sections}
-            onFilterChange={onFilterChange}
-          />
-          {filters.filtered.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('noMatches')}</p>
-          ) : (
-            <>
-              <TeamAiAgentTable canEditDefaults={newProjects.canEdit}>
-                {shown.map(row)}
-              </TeamAiAgentTable>
-              <ListPager paging={paging} total={filters.filtered.length} />
-            </>
-          )}
-        </div>
-      )}
+      {content}
 
       <TeamAiAgentSheet
         open={editingId != null}

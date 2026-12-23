@@ -51,7 +51,7 @@ export function SettingsSchedulesList({
     );
   }
   if (!page) return <ListSkeleton rowClassName="h-12" />;
-  if (page.total === 0 && !filters.filtered) return empty;
+  if (page.total === 0 && !filters.filtered && !query.isPlaceholderData) return empty;
   return (
     <div className="flex flex-1 flex-col gap-3">
       <ListToolbar

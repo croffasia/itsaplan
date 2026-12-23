@@ -18,7 +18,7 @@
     "health": "Zustand"
   },
   "emptyTitle": "Noch keine Zyklen",
-  "emptyDescription": "Ein Zyklus ist ein zeitlich begrenzter Zeitraum, in den das Team seine Vorgänge plant.",
+  "emptyDescription": "Ein Zyklus ist ein kurzer Zeitraum, etwa zwei Wochen, für den Sie Vorgänge einplanen. Unerledigte wandern in den nächsten Zyklus.",
   "options": "Zyklusoptionen",
   "transferIssues": "{count, plural, one {# unerledigten Vorgang verschieben} other {# unerledigte Vorgänge verschieben}}",
   "finishedEarly": "Früh beendet, geplant bis {date}",
@@ -136,7 +136,7 @@
     "donePoints": "Erledigte SP",
     "averageDone": "Durchschnittlich erledigt",
     "emptyTitle": "Noch keine abgeschlossenen Zyklen",
-    "emptyDescription": "Die Velocity zeigt, wie viel jeder Zyklus geplant und erledigt hat, sobald einer beendet ist.",
+    "emptyDescription": "Die Velocity zeigt, wie viele Vorgänge Sie pro Zyklus erledigen und wie viel Sie einplanen können. Erste Zahlen kommen, wenn ein Zyklus endet.",
     "everyOwner": "Alle Teams und Projekte"
   },
   "hiddenIssues": "{count, plural, one {# Vorgang in Projekten, die Sie nicht sehen können} other {# Vorgänge in Projekten, die Sie nicht sehen können}}",

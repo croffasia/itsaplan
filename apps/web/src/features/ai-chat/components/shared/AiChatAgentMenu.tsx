@@ -43,7 +43,7 @@ export function AiChatAgentMenu({
               dir="auto"
               className="truncate text-xs font-normal text-muted-foreground"
             >
-              {group.team} · {group.workspace}
+              {group.team}
             </DropdownMenuLabel>
           )}
           {group.agents.map((agent) => (

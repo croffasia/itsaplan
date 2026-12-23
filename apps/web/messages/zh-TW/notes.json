@@ -20,10 +20,9 @@
   "deleteBoardDescription": "畫布及其所有筆記將被刪除。此操作無法復原。",
   "deleteBoard": "刪除畫布",
   "emptyTitle": "暫無畫布",
-  "emptyDescription": "畫布是用於放置筆記的自由空間。",
-  "workspaceSubtitle": "你在 {workspace} 中可開啟的所有專案的畫布",
+  "emptyDescription": "畫布是記錄想法的自由空間。擺放筆記，用線連接它們，並轉換為工作項目。",
+  "workspaceSubtitle": "{workspace} 中的專案畫布",
   "projectSubtitle": "{project} 的畫布",
-  "workspaceEmptyDescription": "畫布是用於放置筆記的自由空間。每個畫布都屬於你的某個專案。",
   "noMatchesTitle": "未找到畫布",
   "noMatchesDescription": "換個搜尋詞或調整篩選條件。",
   "columns": {

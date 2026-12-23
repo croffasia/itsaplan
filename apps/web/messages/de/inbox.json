@@ -3,8 +3,8 @@
   "empty": "Keine Benachrichtigungen",
   "blank": {
     "title": "Ihr Posteingang ist leer",
-    "text": "Hier erhalten Sie eine Benachrichtigung, wenn Ihnen jemand einen Vorgang zuweist, Sie erwähnt oder auf Ihren Kommentar reagiert, und wenn sich der Status eines beobachteten Vorgangs ändert. Neue Kommentare finden Sie unter Diskussionen.",
-    "joinRequests": "Auch Beitrittsanfragen zum Workspace kommen hierher, an die Personen, die sie beantworten."
+    "text": "Hier erscheinen Zuweisungen, Erwähnungen, Reaktionen und Statusänderungen. Auf Wunsch erhalten Sie sie auch außerhalb der App.",
+    "settings": "Benachrichtigungseinstellungen"
   },
   "selectNotification": "Benachrichtigung auswählen",
   "backToList": "Posteingang",

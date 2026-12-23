@@ -289,10 +289,12 @@
     },
     "documentTemplates": {
       "title": "Vorlagen",
-      "description": "Seitenvorlagen und Blöcke, mit denen jedes Projekt des Workspace beginnen kann. Nur der Inhaber und die Manager des Workspace sehen diese Seite.",
+      "description": "Fertige Seiten und Blöcke für Ihre Dokumente",
       "pages": "Seitenvorlagen",
+      "pagesText": "Vorlagen sind fertige Seiten als Ausgangspunkt, etwa für Besprechungsnotizen oder ein Projektbriefing.",
       "pagesPlans": "In It's a Plan Pro in den Tarifen Team und Pro sowie in jedem Tarif von It's a Plan Cloud.",
       "blocks": "Blöcke",
+      "blocksText": "Blöcke sind fertige Seitenbausteine, etwa eine Checkliste. Fügen Sie sie mit „/“ in jede Seite ein.",
       "blocksPlans": "In It's a Plan Pro im Tarif Pro sowie im Business-Tarif von It's a Plan Cloud.",
       "columns": {
         "name": "Name",

@@ -11,7 +11,8 @@
   },
   "empty": {
     "title": "Belum ada diskusi",
-    "description": "Komentar pada issue, halaman Docs, dan inisiatif yang Anda ikuti muncul di sini."
+    "description": "Komentar pada issue, halaman Docs, dan inisiatif yang Anda ikuti dikumpulkan di sini sebagai chat. Chat muncul dengan komentar pertama.",
+    "settings": "Pengaturan notifikasi"
   },
   "pick": {
     "title": "Pilih diskusi",

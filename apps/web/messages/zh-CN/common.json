@@ -404,5 +404,10 @@
     "wholeTeam": "所有项目，包括新项目",
     "onlyMe": "仅自己",
     "workspace": "工作区"
+  },
+  "loadFailed": {
+    "title": "无法加载数据",
+    "hint": "请检查连接后重试。",
+    "retry": "重试"
   }
 }

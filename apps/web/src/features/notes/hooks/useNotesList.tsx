@@ -108,6 +108,8 @@ export function useNotesList(scope?: HomeScopeState) {
     ready,
     rows,
     total: page?.total ?? 0,
+    // The page is the one before, kept until the boards asked for arrive.
+    isPlaceholderData: page !== undefined && query.isPlaceholderData,
     loading: !ready || (query.isPending && query.fetchStatus !== 'idle'),
     failed: (scope !== undefined && projectsQuery.isLoadingError) || query.isLoadingError,
     filtered: Boolean(searched || visibility.length || createdBy.length),

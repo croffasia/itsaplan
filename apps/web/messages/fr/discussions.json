@@ -11,7 +11,8 @@
   },
   "empty": {
     "title": "Aucune discussion pour l'instant",
-    "description": "Les commentaires sur les tickets, pages Docs et initiatives que vous suivez apparaissent ici."
+    "description": "Les commentaires des tickets, pages Docs et initiatives que vous suivez sont réunis ici sous forme de chats. Un chat apparaît dès le premier commentaire.",
+    "settings": "Paramètres de notification"
   },
   "pick": {
     "title": "Choisissez une discussion",

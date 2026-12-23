@@ -34,10 +34,6 @@
   "notes": "Note",
   "documents": "Documenti",
   "aiTeam": "Team AI",
-  "firstAgent": {
-    "add": "Aggiungi il primo agente",
-    "text": "Delegagli issue, menzionalo nei commenti o chatta con lui."
-  },
   "aiAgents": "Agenti AI",
   "members": "Membri",
   "public": "Link pubblici",
@@ -60,6 +56,16 @@
   "noProjects": "Nessun progetto ancora",
   "newTeam": "Nuovo team",
   "manageTeams": "Gestisci team",
+  "teamHint": "Un team raggruppa le persone e i progetti a cui lavorano.",
+  "projectHint": "Un progetto raggruppa issue, cicli, iniziative, documenti e note di un prodotto o di un obiettivo.",
+  "firstTeam": {
+    "title": "Inizia dal tuo primo team",
+    "memberTitle": "Non fai ancora parte di un team"
+  },
+  "firstProject": {
+    "title": "Aggiungi il primo progetto",
+    "memberTitle": "Non fai ancora parte di un progetto di questo team"
+  },
   "role": "Ruolo: {role}",
   "search": "Cerca o esegui un comando…",
   "searchHint": "Cerca o esegui un comando ({key})",

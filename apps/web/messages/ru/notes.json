@@ -20,10 +20,9 @@
   "deleteBoardDescription": "Холст и все его заметки будут удалены. Это нельзя отменить.",
   "deleteBoard": "Удалить холст",
   "emptyTitle": "Холстов пока нет",
-  "emptyDescription": "Холст — это свободное пространство для стикеров.",
-  "workspaceSubtitle": "Холсты всех проектов, которые вам доступны в {workspace}",
+  "emptyDescription": "Холст - это свободное поле для идей. Раскладывайте стикеры, соединяйте их линиями и превращайте в задачи.",
+  "workspaceSubtitle": "Холсты проектов в {workspace}",
   "projectSubtitle": "Холсты проекта {project}",
-  "workspaceEmptyDescription": "Холст — это свободное пространство для стикеров. Каждый холст принадлежит одному из ваших проектов.",
   "noMatchesTitle": "Холсты не найдены",
   "noMatchesDescription": "Измените поиск или фильтры.",
   "columns": {

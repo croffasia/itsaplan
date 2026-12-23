@@ -11,10 +11,9 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useProjectsQuery } from '@/services/projects.service';
 import InboxToolbar from './InboxToolbar';
 import InboxList from './InboxList';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import InboxDetailPane from './InboxDetailPane';
 import InboxEmpty from './InboxEmpty';
-import InboxPreviewIssue from './InboxPreviewIssue';
-import InboxPreviewList from './InboxPreviewList';
 import { useInboxFilters } from '../hooks/useInboxFilters';
 import { useLinkedNotification } from '../hooks/useLinkedNotification';
 import {
@@ -56,14 +55,20 @@ export default function InboxView({
   const deleteNotifications = useDeleteNotifications(scope);
 
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
-  // What comes to the inbox shows while it holds nothing: not while a filter narrows the list, nor
-  // while a link opened a notification the list leaves out.
-  const empty =
-    !query.isLoading &&
-    items.length === 0 &&
-    selected == null &&
-    !filters.types &&
-    filters.includeRead !== false;
+  const noItems = query.isSuccess && items.length === 0 && selected == null;
+  const narrowed =
+    filters.types != null ||
+    filters.includeRead === false ||
+    (all && scope != null && !('workspaceId' in scope));
+  // The list and its toolbar go away only when no setting of theirs would bring a notification
+  // back: not while a filter or a picked team narrows the list, nor while it hides snoozed ones.
+  const snoozedQuery = useNotificationsQuery(
+    noItems && !narrowed && !filters.includeSnoozed ? scope : null,
+    { includeSnoozed: true },
+  );
+  const hasSnoozed = (snoozedQuery.data?.pages[0]?.items.length ?? 0) > 0;
+  const isLoading = query.isLoading || snoozedQuery.isLoading;
+  const empty = noItems && !narrowed && !isLoading && !snoozedQuery.isError && !hasSnoozed;
 
   // The unread count refreshes itself through useInboxUnread; this covers the list and an open
   // request to join, which another responder may answer.
@@ -93,8 +98,15 @@ export default function InboxView({
     deleteOne.mutate(n.id);
   };
 
+  if (empty)
+    return (
+      <div className="flex h-full min-h-0">
+        <InboxEmpty />
+      </div>
+    );
+
   return (
-    <div className="relative flex h-full min-h-0">
+    <div className="flex h-full min-h-0">
       <div
         className={cn(
           'flex w-full min-w-0 flex-col md:max-w-sm md:border-r',
@@ -112,13 +124,13 @@ export default function InboxView({
             await deleteNotifications.mutateAsync({ scope: 'completed', filters });
           }}
         />
-        {empty ? (
-          <InboxPreviewList />
+        {query.isLoadingError ? (
+          <LoadFailed onRetry={() => void query.refetch()} />
         ) : (
           <InboxList
             items={items}
             paths={across?.paths ?? null}
-            isLoading={query.isLoading}
+            isLoading={isLoading}
             selectedId={selected?.id ?? null}
             onSelect={onSelect}
             onToggleRead={(n, read) => setRead({ id: n.id, read })}
@@ -131,12 +143,7 @@ export default function InboxView({
         )}
       </div>
 
-      {empty ? (
-        <>
-          <InboxPreviewIssue />
-          <InboxEmpty workspace={scope != null && 'workspaceId' in scope} />
-        </>
-      ) : (
+      {!noItems && (
         <InboxDetailPane
           notification={selected}
           isMobile={isMobile}

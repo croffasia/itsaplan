@@ -404,5 +404,10 @@
     "wholeTeam": "semua proyek, termasuk yang baru",
     "onlyMe": "Hanya saya",
     "workspace": "Workspace"
+  },
+  "loadFailed": {
+    "title": "Tidak dapat memuat data",
+    "hint": "Periksa koneksi Anda dan coba lagi.",
+    "retry": "Coba lagi"
   }
 }

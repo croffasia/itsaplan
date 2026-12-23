@@ -240,7 +240,8 @@ export const initiativeRoutes = new Elysia({
       detail: {
         summary: 'List initiatives',
         description:
-          "List a project's initiatives: those its team leads and those holding its issues.",
+          "List a project's initiatives: those holding its issues, and those its team leads " +
+          "that hold no issue of the team's open projects.",
         ...mcpTool('list_initiatives'),
       },
     },
@@ -278,7 +279,11 @@ export const initiativeRoutes = new Elysia({
   // need the titles, not the initiative pages the `initiatives` resource gates.
   .get(
     '/projects/:projectKey/initiatives/options',
-    async ({ project, query }) => listInitiativeOptions(project.id, query),
+    async ({ project, query }) =>
+      listInitiativeOptions(project.id, {
+        search: query.search,
+        include: ids(query.include) ?? [],
+      }),
     {
       query: initiativeOptionsQuery,
       permission: ['work_items', 'read'],
@@ -287,8 +292,7 @@ export const initiativeRoutes = new Elysia({
       detail: {
         summary: 'List initiative options',
         description:
-          'The open initiatives of a project, those its team leads and those holding its ' +
-          'issues: id, title and status.',
+          'The open initiatives of a project, as its list has them: id, title and status.',
       },
     },
   )

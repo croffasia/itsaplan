@@ -18,10 +18,9 @@ import InitiativesList from './components/list/InitiativesList';
 import { useInitiativesEmpty } from './hooks/useInitiativesEmpty';
 import { rememberInitiativesView } from './utils/initiativesView';
 
-// A project's initiatives and the global ones holding its issues, as a table or on a
-// timeline. Each layout is a route of its own, and the one picked becomes the project's
-// remembered layout; the filter stays in the query string. A project with no initiative has only
-// the empty state.
+// A project's initiatives, as a table or on a timeline. Each layout is a route of its own, and
+// the one picked becomes the project's remembered layout; the filter stays in the query string.
+// A project with no initiative has only the empty state.
 export default function InitiativesPage({ view }: { view: InitiativesView }) {
   const t = useTranslations('initiatives');
   const { project } = useShell();

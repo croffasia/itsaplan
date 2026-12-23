@@ -11,7 +11,7 @@ export function useBurnupInitiatives(
 ): { id: number; title: string }[] {
   const { data } = useInitiativeOptionsQuery(
     project && !project.merged ? project.project.ref : null,
-    { include: picked ?? undefined },
+    { include: picked != null ? [picked] : undefined },
   );
   const merged = useMemo(() => (project?.merged ? issueInitiatives(project) : null), [project]);
   return merged ?? data ?? [];

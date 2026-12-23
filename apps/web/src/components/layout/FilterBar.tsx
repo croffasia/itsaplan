@@ -45,7 +45,7 @@ export default function FilterBar({
 }) {
   const t = useTranslations('filters');
   const tCommon = useTranslations('common');
-  const { fieldSpecs } = useFilterFields(project.project.ref);
+  const { fieldSpecs } = useFilterFields(project.project.ref, filters);
   const [addOpen, setAddOpen] = useState(false);
   // The pills read a catalog that also carries the fields only the current
   // conditions still name, so a condition on a switched-off section stays visible

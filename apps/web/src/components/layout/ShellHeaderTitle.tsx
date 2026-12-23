@@ -41,6 +41,7 @@ export default function ShellHeaderTitle({
     }
     if (section) return known(section) ? sectionText(section).label : t('projectSettings');
     if (sub === 'members') return t('members');
+    if (sub === 'public') return t('public');
     if (sub === 'dashboards') return t('dashboards');
     if (sub === 'initiatives') return t('initiatives');
     if (sub === 'cycles') return t('cycles');

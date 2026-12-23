@@ -8,11 +8,15 @@ import {
 } from '@/components/ui/sidebar';
 import SidebarBrandFooter from '@/components/brand/SidebarBrandFooter';
 
+// The separator is as wide as its parent by default, past the margin at its end.
+const LINE = 'data-[orientation=horizontal]:w-auto';
+
 // The panel beside the rail: the space's name with its action, or a header of its own, what it
-// lists, then below the scroll the space's own foot, a line, and the product. The head is as tall
-// as the rail's top tile with its margin, so the name lines up with the tile. Folded, the panel
-// drops its head and keeps its icons in a column from the top. Unfolding, it is as wide as it will
-// be from the first frame and the sidebar uncovers it, so nothing in it wraps or grows on the way.
+// lists, then below the scroll the space's own foot between two lines, and the product. The head
+// is as tall as the rail's top tile with its margin, so the name lines up with the tile. Folded,
+// the panel drops its head and keeps its icons in a column from the top. Unfolding, it is as wide
+// as it will be from the first frame and the sidebar uncovers it, so nothing in it wraps or grows
+// on the way.
 export default function SidebarSpacePanel({
   title,
   subtitle,
@@ -48,8 +52,9 @@ export default function SidebarSpacePanel({
       <SidebarFooter>
         {foot && (
           <>
+            <SidebarSeparator className={LINE} />
             {foot}
-            <SidebarSeparator />
+            <SidebarSeparator className={LINE} />
           </>
         )}
         <SidebarFooterAction />

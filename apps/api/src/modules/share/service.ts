@@ -876,19 +876,30 @@ export interface ProjectShares {
     sequence: number;
     title: string;
     extended: boolean;
+    token: string;
     expiresAt: string | null;
   }[];
-  views: { id: number; name: string; extended: boolean; expiresAt: string | null }[];
+  views: {
+    id: number;
+    name: string;
+    extended: boolean;
+    token: string;
+    expiresAt: string | null;
+  }[];
   documents: {
     id: number;
     title: string;
     includeChildren: boolean;
     includeIssues: boolean;
+    token: string;
     expiresAt: string | null;
   }[];
 }
 
-const expiryOf = (expiresAt: Date | null) => (expiresAt ? iso(expiresAt) : null);
+const linkOf = (row: { token: string | null; expiresAt: Date | null }) => ({
+  token: row.token!,
+  expiresAt: row.expiresAt ? iso(row.expiresAt) : null,
+});
 
 // The live public links of a project, for the kinds the reader may see.
 export async function listProjectShares(
@@ -903,6 +914,7 @@ export async function listProjectShares(
             sequence: issue.sequenceNumber,
             title: issue.title,
             extended: issue.shareExtended,
+            token: issue.shareToken,
             expiresAt: issue.shareExpiresAt,
           })
           .from(issue)
@@ -921,6 +933,7 @@ export async function listProjectShares(
             id: projectView.id,
             name: projectView.name,
             extended: projectView.shareExtended,
+            token: projectView.shareToken,
             expiresAt: projectView.shareExpiresAt,
           })
           .from(projectView)
@@ -940,6 +953,7 @@ export async function listProjectShares(
             title: projectDocument.title,
             includeChildren: projectDocument.shareIncludeChildren,
             includeIssues: projectDocument.shareIncludeIssues,
+            token: projectDocument.shareToken,
             expiresAt: projectDocument.shareExpiresAt,
           })
           .from(projectDocument)
@@ -955,9 +969,9 @@ export async function listProjectShares(
       : [],
   ]);
   return {
-    issues: issues.map((row) => ({ ...row, expiresAt: expiryOf(row.expiresAt) })),
-    views: views.map((row) => ({ ...row, expiresAt: expiryOf(row.expiresAt) })),
-    documents: documents.map((row) => ({ ...row, expiresAt: expiryOf(row.expiresAt) })),
+    issues: issues.map((row) => ({ ...row, ...linkOf(row) })),
+    views: views.map((row) => ({ ...row, ...linkOf(row) })),
+    documents: documents.map((row) => ({ ...row, ...linkOf(row) })),
   };
 }
 

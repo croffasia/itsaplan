@@ -135,7 +135,7 @@ interface SchemaShape {
   oneOf?: SchemaShape[];
 }
 
-function isSchemaObject(node: unknown): node is Record<string, unknown> {
+export function isSchemaObject(node: unknown): node is Record<string, unknown> {
   return typeof node === 'object' && node !== null && !Array.isArray(node);
 }
 

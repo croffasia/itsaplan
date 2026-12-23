@@ -1,13 +1,8 @@
-// The route schemas the MCP endpoint serves spell a nullable field as
-// { type: 'string', nullable: true } (mcp/generate.ts collapseUnion). `nullable` is OpenAPI
-// 3.0's keyword and JSON Schema has none, so a model reads such a field as a plain string and
-// writes the text "null" to clear it, which the route then refuses (a delegate id, say).
-// The internal agents' tool schemas give the field the JSON Schema spelling, a type list
-// with "null", which the model providers' schema converters read as nullable.
-function isSchemaObject(node: unknown): node is Record<string, unknown> {
-  return typeof node === 'object' && node !== null && !Array.isArray(node);
-}
+import { isSchemaObject } from '#mcp/generate';
 
+// The MCP route schemas write a nullable field as { type: 'string', nullable: true }. `nullable`
+// is not a JSON Schema keyword, so a model reads the field as string-only and sends the text
+// "null" to clear it. Internal agents get the JSON Schema form, { type: ['string', 'null'] }.
 export function restoreNullableTypes(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(restoreNullableTypes);
   if (!isSchemaObject(node)) return node;

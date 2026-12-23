@@ -27,10 +27,13 @@ export interface ProviderRepositoryPage {
   nextPage: number | null;
 }
 
+export type GitAuthType = 'token' | 'github_app';
+
 export interface ProviderConnectionInput {
   provider: GitProvider;
   baseUrl: string;
   token: string;
+  authType?: GitAuthType;
   // The Bitbucket workspace of an access token. Such a token belongs to a workspace,
   // project or repository, not to a user, so Bitbucket refuses it every /user route.
   workspace?: string | null;
@@ -121,7 +124,7 @@ export async function normalizeProviderBaseUrl(
   return url.origin;
 }
 
-function apiBase(provider: GitProvider, baseUrl: string): string {
+export function apiBase(provider: GitProvider, baseUrl: string): string {
   if (provider === 'github') {
     return baseUrl === 'https://github.com' ? 'https://api.github.com' : `${baseUrl}/api/v3`;
   }
@@ -461,6 +464,7 @@ export async function listProviderRepositories(
   const perPage = 30;
   if (input.provider === 'bitbucket')
     return listBitbucketRepositories(input, page, search, perPage);
+  const installation = input.authType === 'github_app';
   const params = new URLSearchParams({ page: String(page) });
   if (input.provider === 'gitlab') {
     params.set('per_page', String(perPage));
@@ -473,21 +477,26 @@ export async function listProviderRepositories(
     if (search) params.set('search', search);
   } else if (input.provider === 'github') {
     params.set('per_page', String(perPage));
-    params.set('affiliation', 'owner,collaborator,organization_member');
-    params.set('sort', 'pushed');
-    params.set('direction', 'desc');
+    if (!installation) {
+      params.set('affiliation', 'owner,collaborator,organization_member');
+      params.set('sort', 'pushed');
+      params.set('direction', 'desc');
+    }
   } else if (input.provider === 'gitea' || input.provider === 'forgejo') {
     params.set('limit', String(perPage));
     if (search) params.set('q', search);
   }
-  const endpoint = input.provider === 'gitlab' ? '/projects' : '/user/repos';
+  let endpoint = '/user/repos';
+  if (input.provider === 'gitlab') endpoint = '/projects';
+  else if (installation) endpoint = '/installation/repositories';
   const response = await providerRequest(input, `${endpoint}?${params}`);
   const responseBody: unknown = await response.json();
-  const body = responseBody;
+  const body = installation ? record(responseBody)?.repositories : responseBody;
   if (!Array.isArray(body))
     throw new HttpError(502, `${input.provider} returned an invalid repository list`);
   let map = gitlabRepository;
-  if (input.provider !== 'gitlab') map = reach === 'admin' ? githubRepository : readableRepository;
+  if (input.provider !== 'gitlab')
+    map = reach === 'admin' && !installation ? githubRepository : readableRepository;
   let repositories = body.map(map).filter((repo): repo is ProviderRepository => repo !== null);
   if (
     (input.provider === 'github' || input.provider === 'gitea' || input.provider === 'forgejo') &&
@@ -513,7 +522,9 @@ export async function getProviderRepository(
   const body = await response.json();
   const repository =
     input.provider === 'github'
-      ? githubRepository(body)
+      ? input.authType === 'github_app'
+        ? readableRepository(body)
+        : githubRepository(body)
       : input.provider === 'gitlab'
         ? gitlabRepository(body)
         : input.provider === 'bitbucket'

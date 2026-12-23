@@ -11,6 +11,7 @@ import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
+import { useGitConnectionLabel } from '@/hooks/useGitConnectionLabel';
 import { useDisconnectGitProvider } from '@/services/gitConnections.service';
 import { GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
 
@@ -27,7 +28,9 @@ export default function TeamGitConnectionRow({
   const disconnect = useDisconnectGitProvider(teamId);
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const { label, defaultBaseUrl } = GIT_PROVIDER_CONFIG[connection.provider];
+  const connectionLabel = useGitConnectionLabel();
+  const { defaultBaseUrl } = GIT_PROVIDER_CONFIG[connection.provider];
+  const label = connectionLabel(connection);
   const host = connection.baseUrl === defaultBaseUrl ? null : new URL(connection.baseUrl).host;
 
   return (

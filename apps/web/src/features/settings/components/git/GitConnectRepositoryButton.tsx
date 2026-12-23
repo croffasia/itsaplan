@@ -2,9 +2,9 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { GitProviderConnection } from '@/lib/api/endpoints/git';
+import { useGitConnectionLabel } from '@/hooks/useGitConnectionLabel';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { teamSectionPath } from '@/utils/paths';
-import { GIT_PROVIDER_CONFIG } from '@/utils/gitProviderConfig';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -29,6 +29,7 @@ export default function GitConnectRepositoryButton({
 }) {
   const t = useTranslations('settings.git');
   const ws = useWorkspaceSlug();
+  const connectionLabel = useGitConnectionLabel();
   const accountsPath = teamSectionPath(ws, teamRef, 'git');
 
   if (connections.length === 0)
@@ -52,7 +53,7 @@ export default function GitConnectRepositoryButton({
       <DropdownMenuContent align="end">
         {connections.map((connection) => (
           <DropdownMenuItem key={connection.id} onClick={() => onPick(connection)}>
-            {GIT_PROVIDER_CONFIG[connection.provider].label} · {connection.accountLogin}
+            {connectionLabel(connection)} · {connection.accountLogin}
           </DropdownMenuItem>
         ))}
         {canManageTeam && (

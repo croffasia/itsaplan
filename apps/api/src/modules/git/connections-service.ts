@@ -5,10 +5,12 @@ import {
   gitRepositoryLabel,
   project,
 } from '@repo/db';
-import { decryptSecret, encryptSecret, type EncryptedSecret } from '@repo/crypto';
+import { decryptSecret, encryptSecret } from '@repo/crypto';
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { getGithubAppInstallation, githubInstallationToken } from './github-app';
 import {
+  apiBase,
   createProviderPullRequest,
   deleteProviderWebhook,
   createPullRequestComment,
@@ -27,6 +29,7 @@ import {
   normalizeProviderBaseUrl,
   type CreateProviderPullRequestInput,
   type DevelopmentProvider,
+  type GitAuthType,
   type GitProvider,
   type ProviderBranchPage,
   type ProviderConnectionInput,
@@ -41,6 +44,7 @@ import { assertIssueLabels, assertIssueType } from '#modules/issues/service';
 export interface GitProviderConnectionDto {
   id: number;
   provider: GitProvider;
+  authType: GitAuthType;
   baseUrl: string;
   accountLogin: string;
   repositories: GitManagedRepositoryDto[];
@@ -75,6 +79,54 @@ export interface DevelopmentRepositoryDto {
   baseUrl: string;
   fullName: string;
   webUrl: string;
+}
+
+type ConnectionRow = Pick<
+  typeof gitProviderConnection.$inferSelect,
+  | 'provider'
+  | 'baseUrl'
+  | 'workspace'
+  | 'authType'
+  | 'appId'
+  | 'installationId'
+  | 'ciphertext'
+  | 'iv'
+  | 'authTag'
+>;
+
+async function connectionInput(row: ConnectionRow): Promise<ProviderConnectionInput> {
+  if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(row.provider)) {
+    throw new HttpError(400, 'Unknown Git provider');
+  }
+  const provider = row.provider as GitProvider;
+  if (row.authType === 'token') {
+    return {
+      provider,
+      baseUrl: row.baseUrl,
+      token: decryptSecret(row),
+      authType: 'token',
+      workspace: row.workspace,
+    };
+  }
+  if (row.authType === 'github_app') {
+    if (!row.appId || !row.installationId) {
+      throw new HttpError(500, 'GitHub App connection is incomplete');
+    }
+    const token = await githubInstallationToken({
+      apiBase: apiBase('github', row.baseUrl),
+      appId: row.appId,
+      installationId: row.installationId,
+      privateKey: decryptSecret(row),
+    });
+    return {
+      provider,
+      baseUrl: row.baseUrl,
+      token,
+      authType: 'github_app',
+      workspace: null,
+    };
+  }
+  throw new HttpError(500, 'Unknown Git connection auth type');
 }
 
 // A repository a token reaches, with the projects that sync with it.
@@ -142,13 +194,6 @@ export function withSyncedProjects(
   };
 }
 
-interface ConnectionSecret {
-  provider: GitProvider;
-  baseUrl: string;
-  token: string;
-  workspace: string | null;
-}
-
 const repositoryColumns = {
   id: gitManagedRepository.id,
   externalId: gitManagedRepository.externalId,
@@ -190,6 +235,10 @@ interface ManagedDevelopmentRepository {
 export const providerCallColumns = {
   provider: gitProviderConnection.provider,
   baseUrl: gitProviderConnection.baseUrl,
+  workspace: gitProviderConnection.workspace,
+  authType: gitProviderConnection.authType,
+  appId: gitProviderConnection.appId,
+  installationId: gitProviderConnection.installationId,
   ciphertext: gitProviderConnection.ciphertext,
   iv: gitProviderConnection.iv,
   authTag: gitProviderConnection.authTag,
@@ -198,21 +247,15 @@ export const providerCallColumns = {
   webUrl: gitManagedRepository.webUrl,
 };
 
-export function providerCallArgs(
-  row: EncryptedSecret & {
-    provider: string;
-    baseUrl: string;
+export async function providerCallArgs(
+  row: ConnectionRow & {
     externalId: string;
     fullName: string;
     webUrl: string;
   },
-): { input: ProviderConnectionInput; repository: ProviderRepository } {
+): Promise<{ input: ProviderConnectionInput; repository: ProviderRepository }> {
   return {
-    input: {
-      provider: row.provider as GitProvider,
-      baseUrl: row.baseUrl,
-      token: decryptSecret(row),
-    },
+    input: await connectionInput(row),
     repository: {
       externalId: row.externalId,
       fullName: row.fullName,
@@ -243,7 +286,7 @@ async function managedDevelopmentRepository(
     .limit(1);
   if (!row) throw new HttpError(404, 'Managed repository not found');
   ensureDevelopmentProvider(row.provider);
-  const { input, repository } = providerCallArgs(row);
+  const { input, repository } = await providerCallArgs(row);
   return { input: { ...input, provider: row.provider }, repository };
 }
 
@@ -379,6 +422,7 @@ export async function listTeamGitProviderConnections(
     .select({
       id: gitProviderConnection.id,
       provider: gitProviderConnection.provider,
+      authType: gitProviderConnection.authType,
       baseUrl: gitProviderConnection.baseUrl,
       accountLogin: gitProviderConnection.accountLogin,
       createdAt: gitProviderConnection.createdAt,
@@ -394,6 +438,7 @@ export async function listTeamGitProviderConnections(
   return rows.map((row) => ({
     id: row.id,
     provider: row.provider as GitProvider,
+    authType: row.authType as GitAuthType,
     baseUrl: row.baseUrl,
     accountLogin: row.accountLogin,
     repositories: repositories.get(row.id) ?? [],
@@ -402,8 +447,12 @@ export async function listTeamGitProviderConnections(
   }));
 }
 
-async function connectionSecret(id: number, projectId: number): Promise<ConnectionSecret> {
-  return teamConnectionSecret(id, await projectTeamId(projectId));
+async function connectionInputForProject(
+  id: number,
+  projectId: number,
+): Promise<ProviderConnectionInput> {
+  const row = await teamConnection(id, await projectTeamId(projectId));
+  return connectionInput(row);
 }
 
 async function teamConnection(id: number, teamId: number) {
@@ -416,31 +465,6 @@ async function teamConnection(id: number, teamId: number) {
   return row;
 }
 
-async function teamConnectionSecret(id: number, teamId: number): Promise<ConnectionSecret> {
-  return secretOf(await teamConnection(id, teamId));
-}
-
-function secretOf(row: typeof gitProviderConnection.$inferSelect): ConnectionSecret {
-  if (!['github', 'gitlab', 'gitea', 'forgejo', 'bitbucket'].includes(row.provider)) {
-    throw new HttpError(400, 'Unknown Git provider');
-  }
-  return {
-    provider: row.provider as GitProvider,
-    baseUrl: row.baseUrl,
-    token: decryptSecret(row),
-    workspace: row.workspace,
-  };
-}
-
-function providerInput(connection: ConnectionSecret): ProviderConnectionInput {
-  return {
-    provider: connection.provider,
-    baseUrl: connection.baseUrl,
-    token: connection.token,
-    workspace: connection.workspace,
-  };
-}
-
 export async function connectGitProvider(
   teamId: number,
   input: { provider: GitProvider; baseUrl?: string; token: string; workspace?: string },
@@ -449,8 +473,14 @@ export async function connectGitProvider(
   if (!token) throw new HttpError(400, 'token is required');
   const baseUrl = await normalizeProviderBaseUrl(input.provider, input.baseUrl);
   const workspace = (input.provider === 'bitbucket' && input.workspace?.trim()) || null;
-  const connectionInput = { provider: input.provider, baseUrl, token, workspace };
-  const { login: accountLogin } = await getProviderProfile(connectionInput);
+  const tokenInput: ProviderConnectionInput = {
+    provider: input.provider,
+    baseUrl,
+    token,
+    authType: 'token',
+    workspace,
+  };
+  const { login: accountLogin } = await getProviderProfile(tokenInput);
   const encrypted = encryptSecret(token);
   // A team can hold several connections of one account: the migration from
   // project-owned connections keeps each project's token. Saving the account
@@ -463,6 +493,7 @@ export async function connectGitProvider(
         eq(gitProviderConnection.teamId, teamId),
         eq(gitProviderConnection.provider, input.provider),
         eq(gitProviderConnection.baseUrl, baseUrl),
+        eq(gitProviderConnection.authType, 'token'),
         eq(gitProviderConnection.accountLogin, accountLogin),
         // A personal workspace has its owner's name, so a workspace's access token and its
         // owner's API token are separate connections.
@@ -478,11 +509,68 @@ export async function connectGitProvider(
       .values({ teamId, provider: input.provider, baseUrl, accountLogin, workspace, ...encrypted })
       .returning({ id: gitProviderConnection.id });
   }
+  return reconcileStoredConnection(teamId, rows, tokenInput);
+}
+
+export async function connectGithubApp(
+  teamId: number,
+  input: { baseUrl?: string; appId: string; installationId: string; privateKey: string },
+): Promise<GitProviderConnectionDto> {
+  const privateKey = input.privateKey.trim();
+  const baseUrl = await normalizeProviderBaseUrl('github', input.baseUrl);
+  const app = {
+    apiBase: apiBase('github', baseUrl),
+    appId: input.appId,
+    installationId: input.installationId,
+    privateKey,
+  };
+  const { accountLogin } = await getGithubAppInstallation(app);
+  const token = await githubInstallationToken(app);
+  const encrypted = encryptSecret(privateKey);
+  let rows = await db
+    .update(gitProviderConnection)
+    .set({ ...encrypted, appId: input.appId, accountLogin, updatedAt: new Date() })
+    .where(
+      and(
+        eq(gitProviderConnection.teamId, teamId),
+        eq(gitProviderConnection.provider, 'github'),
+        eq(gitProviderConnection.baseUrl, baseUrl),
+        eq(gitProviderConnection.authType, 'github_app'),
+        eq(gitProviderConnection.installationId, input.installationId),
+      ),
+    )
+    .returning({ id: gitProviderConnection.id });
+  if (rows.length === 0) {
+    rows = await db
+      .insert(gitProviderConnection)
+      .values({
+        teamId,
+        provider: 'github',
+        baseUrl,
+        accountLogin,
+        authType: 'github_app',
+        appId: input.appId,
+        installationId: input.installationId,
+        ...encrypted,
+      })
+      .returning({ id: gitProviderConnection.id });
+  }
+  return reconcileStoredConnection(teamId, rows, {
+    provider: 'github',
+    baseUrl,
+    token,
+    authType: 'github_app',
+  });
+}
+
+async function reconcileStoredConnection(
+  teamId: number,
+  rows: { id: number }[],
+  input: ProviderConnectionInput,
+): Promise<GitProviderConnectionDto> {
   const connectionId = rows[0]?.id;
   if (!connectionId) throw new HttpError(500, 'Provider connection was not stored');
-  for (const row of rows) {
-    await reconcileConnectionWebhooks(row.id, connectionInput);
-  }
+  for (const row of rows) await reconcileConnectionWebhooks(row.id, input);
   const connections = await listTeamGitProviderConnections(teamId);
   const connection = connections.find((item) => item.id === connectionId);
   if (!connection) throw new HttpError(500, 'Provider connection was not stored');
@@ -532,15 +620,19 @@ async function reconcileRepositoryWebhook(
       .set({ webhookExternalId, status: 'connected', lastError: null, updatedAt: new Date() })
       .where(eq(gitManagedRepository.id, repository.id));
   } catch (error) {
-    await db
-      .update(gitManagedRepository)
-      .set({
-        status: 'error',
-        lastError: error instanceof Error ? error.message : 'Webhook update failed',
-        updatedAt: new Date(),
-      })
-      .where(eq(gitManagedRepository.id, repository.id));
+    await markRepositoryFailed(repository.id, error);
   }
+}
+
+async function markRepositoryFailed(repositoryId: number, error: unknown): Promise<void> {
+  await db
+    .update(gitManagedRepository)
+    .set({
+      status: 'error',
+      lastError: error instanceof Error ? error.message : 'Webhook update failed',
+      updatedAt: new Date(),
+    })
+    .where(eq(gitManagedRepository.id, repositoryId));
 }
 
 export async function listAvailableRepositories(
@@ -549,8 +641,8 @@ export async function listAvailableRepositories(
   page: number,
   search: string,
 ) {
-  const connection = await connectionSecret(connectionId, projectId);
-  const result = await listProviderRepositories(providerInput(connection), page, search.trim());
+  const input = await connectionInputForProject(connectionId, projectId);
+  const result = await listProviderRepositories(input, page, search.trim());
   const managed = await db
     .select({ id: gitManagedRepository.id, externalId: gitManagedRepository.externalId })
     .from(gitManagedRepository)
@@ -611,8 +703,12 @@ export async function listConnectionRepositories(
   page: number,
   search: string,
 ): Promise<ReachableRepositoryPageDto> {
-  const connection = await teamConnectionSecret(connectionId, teamId);
-  const result = await listProviderRepositories(providerInput(connection), page, search.trim());
+  const connection = await teamConnection(connectionId, teamId);
+  const result = await listProviderRepositories(
+    await connectionInput(connection),
+    page,
+    search.trim(),
+  );
   const externalIds = result.repositories.map((repository) => repository.externalId);
   return withSyncedProjects(result, await connectionSyncedRows(connectionId, externalIds));
 }
@@ -625,7 +721,7 @@ export async function connectRepositories(
   const ids = [...new Set(externalIds.map((id) => id.trim()).filter(Boolean))];
   if (ids.length === 0) throw new HttpError(400, 'Select at least one repository');
   if (ids.length > 50) throw new HttpError(400, 'Select at most 50 repositories');
-  const connection = await connectionSecret(connectionId, projectId);
+  const input = await connectionInputForProject(connectionId, projectId);
   const existing = await db
     .select({ externalId: gitManagedRepository.externalId })
     .from(gitManagedRepository)
@@ -640,9 +736,9 @@ export async function connectRepositories(
   const settings = await getOrCreateGitSettings(projectId);
   for (const externalId of ids) {
     if (existingIds.has(externalId)) continue;
-    const repository = await getProviderRepository(providerInput(connection), externalId);
+    const repository = await getProviderRepository(input, externalId);
     const webhookExternalId = await installProviderWebhook(
-      providerInput(connection),
+      input,
       repository,
       settings.payloadUrl,
       settings.secret,
@@ -707,10 +803,12 @@ async function removeProviderWebhooks(
   connection: typeof gitProviderConnection.$inferSelect,
   repositories: (typeof gitManagedRepository.$inferSelect)[],
 ): Promise<void> {
+  if (repositories.length === 0) return;
+  const input = connectionInput(connection);
   const results = await Promise.allSettled(
     repositories.map(async (repository) =>
       deleteProviderWebhook(
-        providerInput(secretOf(connection)),
+        await input,
         {
           externalId: repository.externalId,
           fullName: repository.fullName,
@@ -737,7 +835,6 @@ export async function reconcileManagedWebhooks(
 ): Promise<void> {
   const connections = await listGitProviderConnections(projectId);
   for (const item of connections) {
-    const input = providerInput(await connectionSecret(item.id, projectId));
     const repositories = await db
       .select()
       .from(gitManagedRepository)
@@ -747,6 +844,15 @@ export async function reconcileManagedWebhooks(
           eq(gitManagedRepository.connectionId, item.id),
         ),
       );
+    let input: ProviderConnectionInput;
+    try {
+      input = await connectionInputForProject(item.id, projectId);
+    } catch (error) {
+      // The new secret is already stored: a connection whose credentials are refused
+      // must not leave the webhooks of the connections after it on the old one.
+      for (const repository of repositories) await markRepositoryFailed(repository.id, error);
+      continue;
+    }
     for (const repository of repositories) {
       await reconcileRepositoryWebhook(input, repository, settings);
     }
@@ -776,7 +882,7 @@ export async function postPullRequestLinkback(
     )
     .limit(1);
   if (!row) return false;
-  const call = providerCallArgs(row);
+  const call = await providerCallArgs(row);
   await createPullRequestComment(call.input, call.repository, number, body);
   return true;
 }
@@ -880,12 +986,8 @@ export async function updateManagedRepository(
   }
   // The webhook carries issue events only while the sync is on.
   if (updated && issuesOn(updated.issueSync) !== issuesOn(row.repository.issueSync)) {
-    const connection = await connectionSecret(updated.connectionId, projectId);
-    await reconcileRepositoryWebhook(
-      providerInput(connection),
-      updated,
-      await getOrCreateGitSettings(projectId),
-    );
+    const input = await connectionInputForProject(updated.connectionId, projectId);
+    await reconcileRepositoryWebhook(input, updated, await getOrCreateGitSettings(projectId));
   }
   const [current] = await db
     .select(repositoryColumns)

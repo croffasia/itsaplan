@@ -1814,6 +1814,13 @@
       "when": 1797854070340,
       "tag": "0258_move_issue_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1797895246776,
+      "tag": "0259_github_app_connections",
+      "breakpoints": true
     }
   ]
 }

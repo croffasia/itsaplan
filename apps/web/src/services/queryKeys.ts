@@ -97,8 +97,9 @@ export const qk = {
   // issues read it too.
   favorites: (workspaceId: number) => ['favorites', workspaceId] as const,
   anyFavorites: ['favorites'] as const,
-  // A project's archived issues.
-  archivedIssues: (projectKey: string) => ['archivedIssues', projectKey] as const,
+  // A project's archived issues. Under the boardIssues key, so a write or a live refresh
+  // of the board refetches them too.
+  archivedIssues: (projectKey: string) => ['boardIssues', projectKey, 'archived'] as const,
   // Command-palette issue search: a project, the search term, and whether the other
   // projects' hits are shown beside these.
   issueSearch: (projectKey: string, q: string, allProjects: boolean) =>

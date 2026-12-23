@@ -1,5 +1,5 @@
 import type { CycleOption } from '@/lib/api/endpoints/cycles';
-import type { BoardIssues } from '@/lib/api/endpoints/issues';
+import type { BoardIssue, BoardIssues } from '@/lib/api/endpoints/issues';
 import { request } from '@/lib/api/core/client';
 import type { Column } from '@/lib/api/endpoints/columns';
 import type { CustomField } from '@/lib/api/endpoints/customFields';
@@ -167,6 +167,10 @@ export const getProject = (projectKey: string, signal?: AbortSignal) =>
 // The board's issues and their relations.
 export const getBoardIssues = (projectKey: string, signal?: AbortSignal) =>
   request<BoardIssues>(`/projects/${projectKey}/issues/board`, { signal });
+
+// The project's archived issues, which the board payload leaves out.
+export const getArchivedIssues = (projectKey: string, signal?: AbortSignal) =>
+  request<BoardIssue[]>(`/projects/${projectKey}/issues/archived`, { signal });
 
 // Which projects getProjectsWorkItems loads: a board's by id, or projects opened by their
 // address by ref. By id, a project the caller may not read work items in, or an archived one,

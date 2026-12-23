@@ -7,6 +7,7 @@ import { defaultsFromFilters, type NewIssueDefaults } from '@/utils/project';
 import { useInitiativeOptionsQuery } from '@/services/initiatives.service';
 import { useLocalBoardSettings } from '@/hooks/useLocalBoardSettings';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
+import { useProjectWithArchived } from '@/hooks/useProjectWithArchived';
 import FilterBar from '@/components/layout/FilterBar';
 import DisplayPopover from '@/components/layout/DisplayPopover';
 import { countIssuesByColumn } from '../utils/wipLimit';
@@ -38,15 +39,16 @@ export default function ScopedBoard({
     useInitiativeOptionsQuery(project && !project.merged ? project.project.ref : null).data ?? [];
 
   const { field, id } = scope;
+  const shownProject = useProjectWithArchived(project, board.settings.showArchived);
   const viewProject = useMemo(() => {
-    if (!project) return null;
-    const issues = project.issues.filter((issue) => issue[field]?.id === id);
-    return { ...project, issues: applyFilters(issues, board.filters, project) };
-  }, [project, field, id, board.filters]);
+    if (!shownProject) return null;
+    const issues = shownProject.issues.filter((issue) => issue[field]?.id === id);
+    return { ...shownProject, issues: applyFilters(issues, board.filters, shownProject) };
+  }, [shownProject, field, id, board.filters]);
   // Across the board's projects: a column's limit counts the issues outside this scope too.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
 
-  if (!project || !viewProject) return null;
+  if (!project || !shownProject || !viewProject) return null;
 
   const newIssueDefaults = {
     ...defaultsFromFilters(board.filters, {
@@ -62,7 +64,7 @@ export default function ScopedBoard({
         <FilterBar
           filters={board.filters}
           onChange={board.changeFilters}
-          project={project}
+          project={shownProject}
           customFields={customFields}
         />
         <div className="flex shrink-0 items-center gap-1">
@@ -90,7 +92,7 @@ export default function ScopedBoard({
           newIssueDefaults={newIssueDefaults}
           view={board.view}
           widthScope={widthScope}
-          allIssues={project.issues}
+          allIssues={shownProject.issues}
           scoped
         />
       </div>

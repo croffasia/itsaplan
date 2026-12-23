@@ -44,9 +44,9 @@ export const BoardCard = memo(function BoardCard({
   const { setNodeRef, attributes, listeners, active } = useDraggable({
     id: issue.id,
     data: { issueIds: dragIds },
-    // Drag is disabled on phones, and without work_items edit (moving a card is an
-    // issue edit).
-    disabled: useIsPhone() || !canEdit || !canOnIssue(project, issue, 'edit'),
+    // Drag is disabled on phones, for an archived issue, and without work_items edit
+    // (moving a card is an issue edit).
+    disabled: useIsPhone() || !!issue.archivedAt || !canEdit || !canOnIssue(project, issue, 'edit'),
   });
   // Every card that moves with the drag dims, not just the grabbed one.
   const isDragging = draggedIds(active).includes(issue.id);

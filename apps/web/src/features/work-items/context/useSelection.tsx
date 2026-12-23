@@ -27,6 +27,7 @@ interface SelectionApi {
   selected: Set<number>;
   isSelecting: boolean;
   isSelected: (id: number) => boolean;
+  isSelectable: (id: number) => boolean;
   toggle: (id: number) => void;
   add: (ids: number[]) => void;
   remove: (ids: number[]) => void;
@@ -99,6 +100,8 @@ export function SelectionProvider({
       selected,
       isSelecting: selected.size > 0,
       isSelected: (id) => selected.has(id),
+      // Read from the ref, so a change of the issues does not render every card again.
+      isSelectable: (id) => validIdsRef.current.has(id),
       toggle: (id) =>
         setSelected((prev) => {
           const next = new Set(prev);

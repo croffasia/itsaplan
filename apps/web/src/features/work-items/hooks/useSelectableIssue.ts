@@ -5,14 +5,15 @@ import { useSelection } from '../context/useSelection';
 // A card or row in a layout with multi-select. A plain click opens the issue; with a
 // selection active, or on a Shift/Cmd/Ctrl-click, it toggles the issue's selection
 // instead. Dragging a selected issue carries the whole selection. Where the issue
-// cannot be selected (a read-only share, a dated calendar card) a click always
-// opens it.
+// cannot be selected (a read-only share, a dated calendar card, an archived issue) a
+// click always opens it.
 export function useSelectableIssue(
   issueId: number,
-  selectable: boolean,
+  multiSelect: boolean,
   onOpen: (id: number) => void,
 ) {
   const selection = useSelection();
+  const selectable = multiSelect && selection.isSelectable(issueId);
   const selected = selectable && selection.isSelected(issueId);
 
   // The browser still fires a click after a drag ends, which would open or toggle

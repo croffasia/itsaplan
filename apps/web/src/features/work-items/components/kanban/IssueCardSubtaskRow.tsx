@@ -4,6 +4,7 @@ import { type Maps } from '@/utils/project';
 import { noDragProps } from '@/lib/dnd';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import ArchivedBadge from '@/components/common/ArchivedBadge';
 import SourceMark from '@/components/common/git/SourceMark';
 import StateIcon from '@/components/common/StateIcon';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
@@ -69,6 +70,7 @@ export function IssueCardSubtaskRow({
           >
             {subtask.title}
           </span>
+          {subtask.archivedAt && <ArchivedBadge />}
           <SubtaskProgress issueId={subtask.id} maps={maps} />
         </button>
       </TooltipTrigger>

@@ -5,10 +5,12 @@ import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useProjectFeatures } from '@/hooks/useProjectFeatures';
+import { useProjectWithArchived } from '@/hooks/useProjectWithArchived';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useShellRoute } from '@/hooks/useShellRoute';
 import { useBoardsQuery } from '@/services/boards.service';
 import { useWorkspacesQuery } from '@/services/workspaces.service';
+import { applyFilters } from '@/utils/filters';
 import { canManageSources } from '@/utils/projectSources';
 import { countIssuesByColumn } from './utils/wipLimit';
 import {
@@ -66,11 +68,23 @@ export default function WorkItemsPage() {
     [editor.settings, features],
   );
 
+  const shownProject = useProjectWithArchived(project, settings.showArchived);
+  const viewProject = useMemo(
+    () =>
+      shownProject && shownProject !== project
+        ? {
+            ...shownProject,
+            issues: applyFilters(shownProject.issues, editor.effectiveFilters, shownProject),
+          }
+        : filteredProject,
+    [shownProject, project, filteredProject, editor.effectiveFilters],
+  );
+
   // From the unfiltered project, so a column's WIP limit is measured against every
   // issue in it rather than the ones the active filters leave on screen.
   const columnCounts = useMemo(() => countIssuesByColumn(project?.issues ?? []), [project?.issues]);
 
-  if (!project || !filteredProject) {
+  if (!project || !shownProject || !viewProject) {
     return noProjects && routedBoardId != null ? (
       <BoardEmpty boardId={routedBoardId} onEdit={editor.beginEditView} />
     ) : null;
@@ -89,7 +103,7 @@ export default function WorkItemsPage() {
     editor.changeSettings(restoreHiddenSections(next, editor.settings, features));
 
   const viewProps = {
-    project: filteredProject,
+    project: viewProject,
     filters: editor.effectiveFilters,
     columnCounts,
     customFields,
@@ -113,7 +127,7 @@ export default function WorkItemsPage() {
     <FilterMenuButton
       filters={editor.filters}
       onChange={editor.changeFilters}
-      project={project}
+      project={shownProject}
       customFields={customFields}
     />
   );
@@ -201,7 +215,7 @@ export default function WorkItemsPage() {
             <FilterBar
               filters={editor.filters}
               onChange={editor.changeFilters}
-              project={project}
+              project={shownProject}
               customFields={customFields}
             />
           </div>
@@ -214,7 +228,7 @@ export default function WorkItemsPage() {
           view={editor.view}
           widthScope={editor.activeViewId ? `view:${editor.activeViewId}` : 'all'}
           viewId={editor.activeViewId}
-          allIssues={project.issues}
+          allIssues={shownProject.issues}
         />
       </div>
     </>

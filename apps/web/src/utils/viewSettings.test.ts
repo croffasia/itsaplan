@@ -52,6 +52,11 @@ describe('normalizeSavedDisplay', () => {
     assert.equal(display.showEmptyGroups, false);
   });
 
+  it('leaves archived issues out unless the display asks for them', () => {
+    assert.equal(normalizeSavedDisplay({ layout: 'table' }).showArchived, false);
+    assert.equal(normalizeSavedDisplay({ layout: 'table', showArchived: true }).showArchived, true);
+  });
+
   it('keeps a grouping by source', () => {
     const display = normalizeSavedDisplay({
       layout: 'kanban',

@@ -25,6 +25,7 @@ import {
   LabelBadge,
   PriorityBadge,
 } from '@/components/common/IssueBadges';
+import ArchivedBadge from '@/components/common/ArchivedBadge';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import StateIcon from '@/components/common/StateIcon';
@@ -124,6 +125,7 @@ export const IssueCardBody = memo(function IssueCardBody({
         >
           {issue.title}
         </span>
+        {issue.archivedAt && <ArchivedBadge />}
       </div>
 
       {metaShown && (

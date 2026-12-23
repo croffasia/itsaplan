@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import IssueContextMenu from '@/features/issue/components/actions/IssueContextMenu';
 import { useSelectableIssue } from '../../hooks/useSelectableIssue';
 import { DRAGGABLE_FOCUS, draggedIds } from '../../utils/dnd';
+import ArchivedBadge from '@/components/common/ArchivedBadge';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 
 // Memoized because the unscheduled panel renders again on every scroll step.
@@ -32,14 +33,18 @@ export const CalendarIssueCard = memo(function CalendarIssueCard({
   // Only unscheduled cards take part in the multi-select.
   selectable?: boolean;
 }) {
-  // Drag is disabled on phones, and without work_items edit (scheduling an issue
-  // by dropping it on a day is an issue edit).
+  // Drag is disabled on phones, for an archived issue, and without work_items edit
+  // (scheduling an issue by dropping it on a day is an issue edit).
   const { can } = usePermissions();
   const { selected, dragIds, pressProps } = useSelectableIssue(issue.id, selectable, onOpen);
   const { attributes, listeners, setNodeRef, active } = useDraggable({
     id: issue.id,
     data: { issueIds: dragIds },
-    disabled: useIsPhone() || !can('work_items', 'edit') || !canOnIssue(project, issue, 'edit'),
+    disabled:
+      useIsPhone() ||
+      !!issue.archivedAt ||
+      !can('work_items', 'edit') ||
+      !canOnIssue(project, issue, 'edit'),
   });
   const isDragging = draggedIds(active).includes(issue.id);
   const done = project.columns.some(
@@ -76,6 +81,7 @@ export const CalendarIssueCard = memo(function CalendarIssueCard({
         >
           {issue.title}
         </span>
+        {issue.archivedAt && <ArchivedBadge />}
         {dayLabel && <span className="ms-auto shrink-0 text-subtle-foreground">{dayLabel}</span>}
       </div>
     </IssueContextMenu>

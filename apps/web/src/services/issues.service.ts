@@ -382,8 +382,8 @@ export function useDeleteIssue(projectKey: string | null) {
 }
 
 // Archives an issue. Like delete, it leaves the board immediately (dropped from the
-// project detail), but the row is kept: the archived-issues list and the issue's own
-// caches are invalidated so a reopened detail shows the archived state.
+// project detail), but the row is kept: the issue's own caches are invalidated so
+// a reopened detail shows the archived state.
 export function useArchiveIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -395,7 +395,6 @@ export function useArchiveIssue(projectKey: string | null) {
           prev ? { ...prev, issues: prev.issues.filter((t) => t.id !== id) } : prev,
         );
         void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-        void qc.invalidateQueries({ queryKey: qk.archivedIssues(projectKey) });
       }
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
@@ -404,8 +403,8 @@ export function useArchiveIssue(projectKey: string | null) {
   });
 }
 
-// Restores an archived issue back onto the board. Invalidates the board (it
-// reappears), the archived list (it leaves), and the issue's caches.
+// Restores an archived issue back onto the board. Invalidates the board, whose key also
+// covers the archived issues, and the issue's caches.
 export function useRestoreIssue(projectKey: string | null) {
   const qc = useQueryClient();
   return useMutation({
@@ -413,7 +412,6 @@ export function useRestoreIssue(projectKey: string | null) {
     onSuccess: (_data, id) => {
       if (projectKey) {
         void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-        void qc.invalidateQueries({ queryKey: qk.archivedIssues(projectKey) });
       }
       void qc.invalidateQueries({ queryKey: qk.issue(id) });
       void qc.invalidateQueries({ queryKey: qk.feed(id) });
@@ -594,7 +592,6 @@ function useBulkRemoval(
         prev ? { ...prev, issues: prev.issues.filter((t) => !idSet.has(t.id)) } : prev,
       );
       void qc.invalidateQueries({ queryKey: qk.boardIssues(projectKey) });
-      void qc.invalidateQueries({ queryKey: qk.archivedIssues(projectKey) });
       for (const id of ids) {
         qc.removeQueries({ queryKey: qk.issue(id) });
         qc.removeQueries({ queryKey: qk.feed(id) });

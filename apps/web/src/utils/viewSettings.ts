@@ -168,6 +168,8 @@ export interface ViewSettings {
   // Timeline row. Off by default — the relations are an extra load, and most
   // boards do not use them.
   showLinks: boolean;
+  // Archived issues next to the active ones. Off by default: they are an extra load.
+  showArchived: boolean;
   // The issues' subtasks, rendered the same way under their parent.
   showSubtasks: boolean;
   // Whether a subtask also gets a card or row of its own next to the other issues.
@@ -218,6 +220,7 @@ const DEFAULT_SORT: Sort = { field: 'manual', dir: 'asc' };
 const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 'weekStart'> = {
   showEmptyGroups: true,
   showLinks: false,
+  showArchived: false,
   showSubtasks: true,
   separateSubtasks: false,
   collapseSubtasks: false,
@@ -355,6 +358,7 @@ export function normalizeViewSettings(
     subgroup: rawSubgroup !== 'none' && rawSubgroup !== group ? rawSubgroup : 'none',
     showEmptyGroups: typeof s.showEmptyGroups === 'boolean' ? s.showEmptyGroups : d.showEmptyGroups,
     showLinks: typeof s.showLinks === 'boolean' ? s.showLinks : d.showLinks,
+    showArchived: typeof s.showArchived === 'boolean' ? s.showArchived : d.showArchived,
     showSubtasks: typeof s.showSubtasks === 'boolean' ? s.showSubtasks : d.showSubtasks,
     separateSubtasks:
       typeof s.separateSubtasks === 'boolean' ? s.separateSubtasks : d.separateSubtasks,

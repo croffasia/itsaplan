@@ -34,7 +34,6 @@ import {
   listIssuesInProjects,
   ISSUE_STATE_TYPES,
   type IssueStateType,
-  listArchivedIssues,
   getIssue,
   getIssueBySequence,
   getIssueProjectId,
@@ -92,7 +91,7 @@ import {
 } from './worklogs';
 import { listIssueCycles } from './cycle-history';
 import { moveIssue } from './move';
-import { boardIssues } from './board';
+import { boardIssues, listArchivedIssues } from './board';
 import type { AutomationMove } from './automation';
 import { attachIssueSources } from './sources';
 import {
@@ -195,6 +194,7 @@ import {
   BulkArchivedResponse,
   BulkDeletedResponse,
   MovedSubtasksResponse,
+  BoardIssueResponse,
   BoardResponse,
   SubtreeIssueResponse,
   subtreeQuery,
@@ -681,15 +681,16 @@ export const issueRoutes = new Elysia({ name: 'issues', detail: { tags: ['Issues
     },
   )
 
-  // The project's archived issues, newest archived first, for the archive view
-  // and restore. Same read permission as the board.
+  // The project's archived issues, newest archived first, shaped as on the board: a
+  // work items view adds them to its active issues when its display asks for them.
+  // Same read permission as the board.
   .get(
     '/projects/:projectKey/issues/archived',
     async ({ project }) => listArchivedIssues(project),
     {
       params: projectKeyParams,
       permission: ['work_items', 'read'],
-      response: { 200: t.Array(IssueResponse), ...accessErrors },
+      response: { 200: t.Array(BoardIssueResponse), ...accessErrors },
       detail: { summary: 'List archived issues' },
     },
   )

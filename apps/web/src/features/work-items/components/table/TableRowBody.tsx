@@ -6,6 +6,7 @@ import { projectOfIssue } from '@/utils/mergedProjects';
 import { cn } from '@/lib/utils';
 import IssueProjectProvider from '@/context/IssueProjectProvider';
 import { useSetFieldValue, useUpdateIssue } from '@/services/issues.service';
+import ArchivedBadge from '@/components/common/ArchivedBadge';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { EditableBuiltinCell } from '../shared/EditableBuiltinCell';
 import { EditableCustomCell } from '../shared/EditableCustomCell';
@@ -69,6 +70,7 @@ export const TableRowBody = memo(function TableRowBody({
         >
           {issue.title}
         </span>
+        {issue.archivedAt && <ArchivedBadge />}
         <SubtaskProgress
           issueId={issue.id}
           maps={maps}

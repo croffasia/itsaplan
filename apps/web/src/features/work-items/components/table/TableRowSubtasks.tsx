@@ -1,6 +1,7 @@
 import { CornerDownRight } from 'lucide-react';
 import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
+import ArchivedBadge from '@/components/common/ArchivedBadge';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import StateIcon from '@/components/common/StateIcon';
 import { useListedSubtasks } from '../../context/useSubtasks';
@@ -57,6 +58,7 @@ export function TableRowSubtasks({
             <span dir="auto" className={cn('truncate', done && 'line-through')}>
               {subtask.title}
             </span>
+            {subtask.archivedAt && <ArchivedBadge />}
             <SubtaskProgress issueId={subtask.id} maps={maps} />
           </button>
         );

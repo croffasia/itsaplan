@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { issueColor, type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
+import ArchivedBadge from '@/components/common/ArchivedBadge';
 import ActorSourceIcon from '@/components/common/git/ActorSourceIcon';
 import { TimelineRowShell } from '@/components/common/timeline/TimelineRowShell';
 import type { TimelineTrack } from '@/components/common/timeline/TimelineBoard';
@@ -82,6 +83,7 @@ export function TimelineSubtaskRows({
                   <span dir="auto" className={cn('truncate', done && 'line-through')}>
                     {subtask.title}
                   </span>
+                  {subtask.archivedAt && <ArchivedBadge />}
                   <SubtaskProgress issueId={subtask.id} maps={maps} />
                 </div>
                 {columns.length > 0 && (

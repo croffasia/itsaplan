@@ -1,13 +1,9 @@
-import juice from 'juice';
+import { inline } from '@css-inline/css-inline';
 import { Marked, type Token, type Tokens } from 'marked';
 import { localeDirection, type Locale } from '../locale';
 import { emailLinkHint, eventPhrases } from './catalog';
 import { LAYOUT_PLACEHOLDERS, type EmailLayout } from './layout';
 import type { EmailText, EventPhrase } from './types';
-
-// juice takes text like `{{…}}` for template code, which it sets aside and puts back, and a value
-// that holds such text can come out changed. An email holds no template code.
-for (const name of Object.keys(juice.codeBlocks)) delete juice.codeBlocks[name];
 
 // The instance an email comes from. Without a logo, the layout's image of it is left out.
 export interface EmailSite {
@@ -251,9 +247,12 @@ export function renderEmail(input: {
   return {
     subject,
     text: url ? `${plain}\n\n${url}` : plain,
-    html: juice(withStyles(filled, layout.css), {
-      preserveImportant: true,
-      applyWidthAttributes: false,
+    html: inline(withStyles(filled, layout.css), {
+      // Inlining a link would make the server fetch whatever address the layout names.
+      linkTags: 'keep',
+      keepUninlinedCss: 'used',
+      cssToAttributes: true,
+      resolveCssVariables: true,
     }),
   };
 }

@@ -38,6 +38,7 @@ with the personal API key as `Authorization: <key>` (no `Bearer`; an invalid key
 | `getIssue` | `issue(id)` |
 | `listIssueRelations` | `issue(id).relations` — never `inverseRelations`, so each relation is read once, from the issue that owns it |
 | `listIssueComments` | `issue(id).comments`, archived included, sorted oldest first |
+| `listIssueStatusHistory` | `issue(id).history`, every entry (Linear cannot filter them); the ones that changed the state become the issue's status timeline, so the Stats bar, lead time, cycle time and completed time match Linear. The last stretch is always the issue's current column |
 | `listIssueAttachments` | the issue and its comments (the same two requests, cached for the tick), then the uploads found in their text |
 
 Connections are read 50 at a time and paging stops only when `pageInfo.hasNextPage` is false.

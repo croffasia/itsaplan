@@ -15,7 +15,9 @@ import {
   mapLinearLabels,
   mapLinearProject,
   mapLinearRelations,
+  mapLinearStatusHistory,
   type LinearCommentNode,
+  type LinearHistoryNode,
   type LinearIssueNode,
   type LinearProjectNode,
   type LinearScope,
@@ -625,5 +627,41 @@ describe('fix round 1', () => {
   it('refuses a next page that has no cursor', () => {
     expect(() => linearNextCursor({ hasNextPage: true, endCursor: null })).toThrow('no end cursor');
     expect(linearNextCursor({ hasNextPage: false, endCursor: null })).toBeNull();
+  });
+});
+
+describe('mapLinearStatusHistory', () => {
+  const change = (
+    createdAt: string,
+    from: string | null,
+    to: string | null,
+  ): LinearHistoryNode => ({
+    createdAt,
+    fromState: from ? { id: from } : null,
+    toState: to ? { id: to } : null,
+  });
+
+  it('walks the state changes oldest first, from the state the issue was created in', () => {
+    expect(
+      mapLinearStatusHistory('2025-01-01T10:00:00.000Z', [
+        change('2025-01-10T09:00:00.000Z', 'review', 'done'),
+        change('2025-01-05T00:00:00.000Z', null, null),
+        change('2025-01-03T09:00:00.000Z', 'backlog', 'progress'),
+        change('2025-01-08T09:00:00.000Z', 'progress', 'review'),
+      ]),
+    ).toEqual([
+      { stateSourceId: 'backlog', enteredAt: '2025-01-01T10:00:00.000Z' },
+      { stateSourceId: 'progress', enteredAt: '2025-01-03T09:00:00.000Z' },
+      { stateSourceId: 'review', enteredAt: '2025-01-08T09:00:00.000Z' },
+      { stateSourceId: 'done', enteredAt: '2025-01-10T09:00:00.000Z' },
+    ]);
+  });
+
+  it('has nothing for an issue that never changed state', () => {
+    expect(
+      mapLinearStatusHistory('2025-01-01T10:00:00.000Z', [
+        change('2025-01-05T00:00:00.000Z', null, null),
+      ]),
+    ).toEqual([]);
   });
 });

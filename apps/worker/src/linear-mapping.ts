@@ -9,6 +9,7 @@ import type {
   CanonicalRelation,
   CanonicalState,
   CanonicalStateCategory,
+  CanonicalStatusStretch,
 } from './canonical';
 import { contentTypeForFilename, uniqueFilenames } from './attachment-download';
 
@@ -88,6 +89,13 @@ export interface LinearCommentNode {
   user: { email: string; name: string } | null;
   botActor: { name: string | null } | null;
   externalUser: { name: string } | null;
+}
+
+// One entry of an issue's history. Most entries change something other than the state.
+export interface LinearHistoryNode {
+  createdAt: string;
+  fromState: { id: string } | null;
+  toState: { id: string } | null;
 }
 
 export interface LinearRelationNode {
@@ -343,6 +351,27 @@ export function mapLinearComments(nodes: LinearCommentNode[]): CanonicalComment[
       createdAt: c.createdAt,
       replyToSourceId: c.parent?.id ?? null,
     }));
+}
+
+// The states an issue moved through, from the entries of its history that changed the
+// state. An issue that never changed state has none, and keeps its one state from creation.
+export function mapLinearStatusHistory(
+  issueCreatedAt: string,
+  nodes: LinearHistoryNode[],
+): CanonicalStatusStretch[] {
+  const changes = nodes
+    .filter((node) => node.toState !== null)
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const first = changes[0];
+  if (!first) return [];
+  const stretches: CanonicalStatusStretch[] = [];
+  if (first.fromState) {
+    stretches.push({ stateSourceId: first.fromState.id, enteredAt: issueCreatedAt });
+  }
+  for (const change of changes) {
+    stretches.push({ stateSourceId: change.toState!.id, enteredAt: change.createdAt });
+  }
+  return stretches;
 }
 
 // Issue.relations lists only the relations this issue owns, each once; the same

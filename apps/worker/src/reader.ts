@@ -11,6 +11,7 @@ import type {
   CanonicalRelation,
   CanonicalComment,
   CanonicalAttachment,
+  CanonicalStatusStretch,
 } from './canonical';
 
 // A source's answer is read up to this many bytes, past which the read fails, so a source
@@ -81,8 +82,8 @@ export interface SourceProject {
 // - relations, comments and attachments are not part of the main issue
 //   payload for Plane, and are unpaginated per-issue lists there too, so they
 //   are fetched one issue at a time rather than walked as their own pages.
-// - issue types, initiatives and worklogs are read only from a source that has
-//   them; the others leave the methods out.
+// - issue types, initiatives, worklogs and status history are read only from a source
+//   that has them; the others leave the methods out.
 // - describeSource is read once, as Discover starts.
 export interface SourceReader {
   describeSource(): Promise<SourceProject>;
@@ -99,6 +100,9 @@ export interface SourceReader {
   listIssueAttachments(issueSourceId: string): Promise<CanonicalAttachment[]>;
   listIssueChecklists(issueSourceId: string): Promise<CanonicalChecklist[]>;
   listIssueWorklogs?(issueSourceId: string): Promise<CanonicalWorklog[]>;
+  // The states an issue moved through, for a source that records them. A source without
+  // it, or an issue that never changed state, gets one stretch at the issue's creation.
+  listIssueStatusHistory?(issueSourceId: string): Promise<CanonicalStatusStretch[]>;
   listInitiativeAttachments?(initiativeSourceId: string): Promise<CanonicalAttachment[]>;
   // Resolves how to download one attachment, fresh each call: the source's own
   // resolved URL is a presigned link that expires (Plane's lasts exactly an

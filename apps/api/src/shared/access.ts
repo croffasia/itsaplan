@@ -1,7 +1,8 @@
-import { db, project, projectMember, team, teamMember, teamRole, workspaceManager } from '@repo/db';
+import { db, project, projectMember, team, teamMember, workspaceManager } from '@repo/db';
 import { and, eq, inArray, isNull, notInArray, type SQLWrapper } from 'drizzle-orm';
 import { HttpError } from './lib';
 import { getMcpOAuthToken } from './mcp-request';
+import { memberPermissions } from './member-roles';
 import {
   findProjectById,
   findProjectByRef,
@@ -578,7 +579,7 @@ export async function projectAccesses(
       id: project.id,
       teamId: project.teamId,
       role: projectMember.role,
-      permissions: teamRole.permissions,
+      permissions: memberPermissions(),
     })
     .from(project)
     .innerJoin(team, eq(team.id, project.teamId))
@@ -586,7 +587,6 @@ export async function projectAccesses(
       projectMember,
       and(eq(projectMember.projectId, project.id), eq(projectMember.userId, userId)),
     )
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .where(
       and(
         opts.includeArchived ? undefined : isNull(project.archivedAt),

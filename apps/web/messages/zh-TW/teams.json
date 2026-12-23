@@ -104,8 +104,7 @@
     "created": "建立時間",
     "account": "姓名",
     "role": "角色",
-    "joined": "加入時間",
-    "permissions": "權限"
+    "joined": "加入時間"
   },
   "invite": {
     "action": "邀請加入團隊",
@@ -161,7 +160,6 @@
     "noMatches": "沒有與「{query}」匹配的角色。",
     "default": "預設",
     "system": "系統",
-    "editAction": "編輯角色",
     "deleteAction": "刪除角色",
     "deleteTitle": "刪除角色「{name}」",
     "deleteDescription": "此角色上沒有任何成員。此操作無法復原。",
@@ -802,6 +800,21 @@
     "removeConfirm": "移出團隊",
     "removeDescription": "該成員會離開團隊及其所有專案，原本指派給該成員的工作項目不變。之後可以再邀請回來。",
     "removed": "{name} 已不在團隊中"
+  },
+  "memberProjects": {
+    "title": "專案存取權限",
+    "add": "新增到專案",
+    "role": "角色",
+    "submit": "{count, plural, =0 {新增} other {新增到 # 個專案}}",
+    "added": "{count, plural, other {已新增到 # 個專案}}",
+    "remove": "移出專案",
+    "removeTitle": "將 {name} 移出 {project}？",
+    "removeDescription": "{rank, select, owner {團隊所有者仍可完整存取所有專案。} manager {團隊管理者仍可檢視所有專案。} other {此人將無法存取此專案，之後可以重新新增。}}",
+    "emptyTitle": "還沒有專案",
+    "rank": {
+      "owner": "團隊所有者可完整存取所有專案。",
+      "manager": "團隊管理者可檢視所有專案。"
+    }
   },
   "mcp": {
     "title": "MCP",

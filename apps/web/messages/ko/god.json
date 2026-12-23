@@ -169,10 +169,8 @@
     "default": "기본값",
     "defaultUndeletable": "기본 역할은 삭제할 수 없습니다",
     "columns": {
-      "role": "역할",
-      "permissions": "권한"
+      "role": "역할"
     },
-    "edit": "역할 편집",
     "delete": "역할 삭제",
     "deleteTitle": "\"{name}\" 역할 삭제",
     "deleteDescription": "이 작업은 되돌릴 수 없습니다."

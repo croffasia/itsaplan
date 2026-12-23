@@ -104,8 +104,7 @@
     "created": "创建时间",
     "account": "姓名",
     "role": "角色",
-    "joined": "加入时间",
-    "permissions": "权限"
+    "joined": "加入时间"
   },
   "invite": {
     "action": "邀请加入团队",
@@ -161,7 +160,6 @@
     "noMatches": "没有与“{query}”匹配的角色。",
     "default": "默认",
     "system": "系统",
-    "editAction": "编辑角色",
     "deleteAction": "删除角色",
     "deleteTitle": "删除角色“{name}”",
     "deleteDescription": "此角色上没有任何成员。此操作无法撤销。",
@@ -802,6 +800,21 @@
     "removeConfirm": "移出团队",
     "removeDescription": "该成员将离开团队和它的全部项目。任务仍分配给他。之后可以重新邀请他。",
     "removed": "{name} 已不在团队中"
+  },
+  "memberProjects": {
+    "title": "项目访问权限",
+    "add": "添加到项目",
+    "role": "角色",
+    "submit": "{count, plural, =0 {添加} other {添加到 # 个项目}}",
+    "added": "{count, plural, other {已添加到 # 个项目}}",
+    "remove": "移出项目",
+    "removeTitle": "将 {name} 移出 {project}？",
+    "removeDescription": "{rank, select, owner {团队所有者仍可完全访问所有项目。} manager {团队管理者仍可查看所有项目。} other {此人将无法访问此项目，之后可以重新添加。}}",
+    "emptyTitle": "还没有项目",
+    "rank": {
+      "owner": "团队所有者可完全访问所有项目。",
+      "manager": "团队管理者可查看所有项目。"
+    }
   },
   "mcp": {
     "title": "MCP",

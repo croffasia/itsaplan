@@ -1,21 +1,18 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { ArrowUpRight, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { TeamMember } from '@/lib/api/endpoints/teams';
 import { formatDate } from '@/utils/dates';
 import Avatar from '@/components/common/Avatar';
-import { Button } from '@/components/ui/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import MemberProvisionedBadge from '@/components/common/MemberProvisionedBadge';
+import RowAction from '@/components/common/RowAction';
 import TeamMemberRoleControl from './TeamMemberRoleControl';
 
-// One row of the team member list. An agent is a member like a person, with two
-// differences: it is addressed by its handle rather than an email, and the role column
-// names the team role it acts under, not its standing in the team. `onOpen` is set for
-// an agent the reader may open, which takes them to its settings. `onRemove` is set for
-// a person the reader may drop from the team; a provisioned membership is dropped at the
-// identity provider, so it carries none.
+// `onOpen` leads to an agent's settings, and to a person's projects for a reader who runs the
+// team. `onRemove` is set for a person; a provisioned membership is dropped at the identity
+// provider, so its row does not offer it.
 export default function TeamMemberRow({
   member,
   teamId,
@@ -32,6 +29,7 @@ export default function TeamMemberRow({
   onRemove?: (member: TeamMember) => void;
 }) {
   const t = useTranslations('teams.members');
+  const tCommon = useTranslations('common');
   const displayName = member.name || member.email;
   const isAgent = member.agentId != null;
   const provisioned = member.source === 'scim' && member.role === 'member';
@@ -64,23 +62,18 @@ export default function TeamMemberRow({
       <TableCell className="px-3 py-3 text-sm text-muted-foreground">
         {formatDate(member.joinedAt)}
       </TableCell>
-      <TableCell className="px-3 py-2">
-        {canRemove && (
-          <div className="flex items-center justify-end">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 text-muted-foreground hover:text-destructive"
-              title={t('removeAction')}
-              onClick={(event) => {
-                event.stopPropagation();
-                onRemove(member);
-              }}
-            >
-              <X className="size-4" />
-            </Button>
-          </div>
-        )}
+      <TableCell className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end">
+          {canRemove && (
+            <RowAction
+              icon={X}
+              label={t('removeAction')}
+              destructive
+              onClick={() => onRemove(member)}
+            />
+          )}
+          {onOpen && <RowAction icon={ArrowUpRight} label={tCommon('open')} onClick={onOpen} />}
+        </div>
       </TableCell>
     </TableRow>
   );

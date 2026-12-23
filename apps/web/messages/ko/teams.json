@@ -104,8 +104,7 @@
     "created": "생성일",
     "account": "이름",
     "role": "역할",
-    "joined": "가입일",
-    "permissions": "권한"
+    "joined": "가입일"
   },
   "invite": {
     "action": "팀에 초대",
@@ -161,7 +160,6 @@
     "noMatches": "“{query}”과(와) 일치하는 역할이 없습니다.",
     "default": "기본값",
     "system": "시스템",
-    "editAction": "역할 편집",
     "deleteAction": "역할 삭제",
     "deleteTitle": "\"{name}\" 역할 삭제",
     "deleteDescription": "이 역할을 사용하는 항목이 없습니다. 이 작업은 되돌릴 수 없습니다.",
@@ -802,6 +800,21 @@
     "removeConfirm": "팀에서 제거",
     "removeDescription": "팀과 팀의 모든 프로젝트에서 제거됩니다. 기존에 담당자로 지정된 이슈는 그대로 유지됩니다. 나중에 다시 초대할 수 있습니다.",
     "removed": "{name}을(를) 팀에서 제거했습니다"
+  },
+  "memberProjects": {
+    "title": "프로젝트 접근 권한",
+    "add": "프로젝트에 추가",
+    "role": "역할",
+    "submit": "{count, plural, =0 {추가} other {프로젝트 #개에 추가}}",
+    "added": "{count, plural, other {프로젝트 #개에 추가했습니다}}",
+    "remove": "프로젝트에서 제거",
+    "removeTitle": "{project}에서 {name}을(를) 제거하시겠습니까?",
+    "removeDescription": "{rank, select, owner {팀 소유자는 모든 프로젝트에 대한 전체 접근 권한을 유지합니다.} manager {팀 관리자는 계속 모든 프로젝트를 볼 수 있습니다.} other {이 프로젝트에 더 이상 접근할 수 없습니다. 나중에 다시 추가할 수 있습니다.}}",
+    "emptyTitle": "아직 프로젝트가 없습니다",
+    "rank": {
+      "owner": "팀 소유자는 모든 프로젝트에 대한 전체 접근 권한이 있습니다.",
+      "manager": "팀 관리자는 모든 프로젝트를 볼 수 있습니다."
+    }
   },
   "mcp": {
     "title": "MCP",

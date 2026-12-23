@@ -29,16 +29,15 @@ import {
 } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
 import { DEFAULT_TIMEZONE } from '#modules/user-preferences/service';
+import { memberPermissions } from '#shared/member-roles';
 import {
   defaultMemberPermissions,
-  emptyPermissions,
   fullPermissions,
   hasPermission,
   normalizePermissions,
-  PERMISSION_ACTIONS,
-  PERMISSION_RESOURCES,
   type Permissions,
 } from '#shared/permissions';
+import { mergePermissions } from '#shared/workspace-roles';
 
 // Data access for project membership: which users can reach a project and their
 // role in it ("owner" or "member"). Access checks resolve the owning project of
@@ -91,8 +90,8 @@ export interface MemberCandidate {
 
 // A member's effective access in a project: the owner/member flag plus the
 // resolved permission matrix. Owners get the full matrix; a member resolves it
-// from their assigned role, falling back to the default member matrix when no
-// role is set.
+// from the roles they hold (shared/member-roles), falling back to the default
+// member matrix when no role is set.
 export interface MemberContext {
   role: MemberRole;
   permissions: Permissions;
@@ -159,14 +158,12 @@ export async function assertAssignableMember(
   }
 }
 
-export function toMemberContext(role: MemberRole, rolePermissions: unknown): MemberContext {
+// `held` is what memberPermissions reads: one role's matrix, those of several, or null.
+export function toMemberContext(role: MemberRole, held: unknown): MemberContext {
   if (role === 'owner') return { role, permissions: fullPermissions() };
-  return {
-    role,
-    permissions: rolePermissions
-      ? normalizePermissions(rolePermissions)
-      : defaultMemberPermissions(),
-  };
+  if (!held) return { role, permissions: defaultMemberPermissions() };
+  if (!Array.isArray(held)) return { role, permissions: normalizePermissions(held) };
+  return { role, permissions: mergePermissions(...held.map(normalizePermissions)) };
 }
 
 // The current user's role and resolved permission matrix in a project, or null
@@ -178,10 +175,9 @@ export async function getMemberContext(
   const rows = await db
     .select({
       role: projectMember.role,
-      permissions: teamRole.permissions,
+      permissions: memberPermissions(),
     })
     .from(projectMember)
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .where(and(eq(projectMember.projectId, projectId), eq(projectMember.userId, userId)));
   const r = rows[0];
   return r ? toMemberContext(r.role as MemberRole, r.permissions) : null;
@@ -196,11 +192,10 @@ export async function getProjectPermissions(
     .select({
       projectId: project.id,
       role: projectMember.role,
-      permissions: teamRole.permissions,
+      permissions: memberPermissions(),
     })
     .from(projectMember)
     .innerJoin(project, eq(project.id, projectMember.projectId))
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .where(and(eq(project.teamId, teamId), eq(projectMember.userId, userId)));
   return rows.map((row) => ({
     projectId: row.projectId,
@@ -215,15 +210,8 @@ export async function getProjectPermissions(
 // what lets a project owner manage the resources the team holds for all of them.
 // Someone who is a member of no project of the team gets an empty matrix.
 export async function getTeamPermissions(teamId: number, userId: string): Promise<Permissions> {
-  const merged = emptyPermissions();
-  for (const { permissions } of await getProjectPermissions(teamId, userId)) {
-    for (const resource of PERMISSION_RESOURCES) {
-      for (const action of PERMISSION_ACTIONS) {
-        merged[resource][action] ||= permissions[resource][action];
-      }
-    }
-  }
-  return merged;
+  const projects = await getProjectPermissions(teamId, userId);
+  return mergePermissions(...projects.map(({ permissions }) => permissions));
 }
 
 // Every member's resolved access in the project, keyed by user id — getMemberContext
@@ -234,10 +222,9 @@ export async function listMemberContexts(projectId: number): Promise<Map<string,
     .select({
       userId: projectMember.userId,
       role: projectMember.role,
-      permissions: teamRole.permissions,
+      permissions: memberPermissions(),
     })
     .from(projectMember)
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .where(eq(projectMember.projectId, projectId));
   return new Map(rows.map((r) => [r.userId, toMemberContext(r.role as MemberRole, r.permissions)]));
 }
@@ -280,7 +267,7 @@ export async function listAssigneeCandidates(projectId: number): Promise<Assigne
         image: user.image,
         active: user.active,
         role: projectMember.role,
-        permissions: teamRole.permissions,
+        permissions: memberPermissions(),
         description: projectMember.description,
       })
       .from(projectMember)
@@ -289,7 +276,6 @@ export async function listAssigneeCandidates(projectId: number): Promise<Assigne
       // permissions). It is listed below as kind 'agent', so it is excluded here to
       // keep the member candidates real people only. Same agent test as listMembers.
       .leftJoin(aiAgent, eq(aiAgent.userId, projectMember.userId))
-      .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
       .where(and(eq(projectMember.projectId, projectId), isNull(aiAgent.id))),
     db
       .select({
@@ -330,7 +316,7 @@ export function toAssigneeCandidates(
   memberRows: (CandidateUser & {
     username: string | null;
     role: string;
-    // The member's role matrix as stored; toMemberContext normalizes it.
+    // As memberPermissions reads it; toMemberContext resolves it.
     permissions: unknown;
     description: string | null;
   })[],

@@ -169,10 +169,8 @@
     "default": "Par défaut",
     "defaultUndeletable": "Le rôle par défaut ne peut pas être supprimé",
     "columns": {
-      "role": "Rôle",
-      "permissions": "Autorisations"
+      "role": "Rôle"
     },
-    "edit": "Modifier le rôle",
     "delete": "Supprimer le rôle",
     "deleteTitle": "Supprimer le rôle « {name} »",
     "deleteDescription": "Cette action est irréversible."

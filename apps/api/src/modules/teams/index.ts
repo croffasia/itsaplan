@@ -29,6 +29,7 @@ import {
   TeamMcpResponse,
   TeamProjectDefaultsResponse,
   TeamMemberPageResponse,
+  TeamMemberProjectListResponse,
   TeamProjectDetailResponse,
   TeamProjectMemberPageResponse,
   TeamProjectOptionListResponse,
@@ -52,6 +53,7 @@ import {
   getTeam,
   getTeamProject,
   leaveTeam,
+  listTeamMemberProjects,
   listTeamMembers,
   listTeamProjectMembers,
   listTeamProjectOptions,
@@ -137,6 +139,22 @@ export const teamRoutes = new Elysia({ name: 'teams', detail: { tags: ['Teams'] 
           'One page of the members of a team you belong to, by name. `search` matches the ' +
           'name, the address or the handle, and `kind` narrows the list to the people or to ' +
           'the AI agents.',
+      },
+    },
+  )
+
+  .get(
+    '/teams/:teamId/members/:userId/projects',
+    ({ membership, params }) => listTeamMemberProjects(membership.teamId, params.userId),
+    {
+      teamManager: true,
+      params: teamMemberParams,
+      response: { 200: TeamMemberProjectListResponse, ...accessErrors },
+      detail: {
+        summary: "List a team member's projects",
+        description:
+          'Every project of the team with the role the member holds in it, or null where they ' +
+          'are not in the project. Reach they have by their rank in the team is not listed.',
       },
     },
   )

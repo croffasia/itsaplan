@@ -63,6 +63,7 @@ function useRoleMutation<TInput, TResult>(
     mutationFn,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.anyTeamRoles(teamId) });
+      qc.invalidateQueries({ queryKey: qk.anyTeamProjects(teamId) });
       // The team list carries how many roles the team has.
       qc.invalidateQueries({ queryKey: qk.teams });
       qc.invalidateQueries({ queryKey: qk.anyRoleUsage });

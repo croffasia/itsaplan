@@ -169,10 +169,8 @@
     "default": "افتراضي",
     "defaultUndeletable": "لا يمكن حذف الدور الافتراضي",
     "columns": {
-      "role": "الدور",
-      "permissions": "الصلاحيات"
+      "role": "الدور"
     },
-    "edit": "تعديل الدور",
     "delete": "حذف الدور",
     "deleteTitle": "حذف الدور \"{name}\"",
     "deleteDescription": "لا يمكن التراجع عن هذا الإجراء."

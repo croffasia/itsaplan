@@ -169,10 +169,8 @@
     "default": "پیش‌فرض",
     "defaultUndeletable": "نقش پیش‌فرض قابل حذف نیست",
     "columns": {
-      "role": "نقش",
-      "permissions": "مجوزها"
+      "role": "نقش"
     },
-    "edit": "ویرایش نقش",
     "delete": "حذف نقش",
     "deleteTitle": "حذف نقش «{name}»",
     "deleteDescription": "این کار قابل بازگشت نیست."

@@ -1,6 +1,6 @@
 {
-  "none": "Права не предоставлены",
-  "grantedCount": "Предоставлено {count, plural, one {# право} few {# права} many {# прав} other {# права}}",
+  "canChange": "Может менять",
+  "canView": "Может смотреть",
   "resources": {
     "work_items": "Задачи",
     "initiatives": "Инициативы",
@@ -34,8 +34,13 @@
   "actions": {
     "create": "Создание",
     "edit": "Редактирование",
-    "read": "Чтение",
+    "read": "Просмотр",
     "delete": "Удаление"
+  },
+  "levels": {
+    "none": "Нет доступа",
+    "full": "Полный доступ",
+    "custom": "Выборочно"
   },
   "groups": {
     "workItems": "Задачи",
@@ -45,28 +50,24 @@
     "ai": "AI",
     "configuration": "Настройки",
     "members": "Участники",
-    "project": "Проект",
+    "importExport": "Импорт/Экспорт",
+    "dangerZone": "Опасная зона",
     "other": "Другое"
   },
-  "resourceColumn": "Ресурс",
-  "allowed": "разрешено",
-  "notAllowed": "не разрешено",
   "accessHeading": "Доступ к этому проекту",
   "joined": "присоединился {date}",
   "editor": {
     "titleEdit": "Редактировать роль",
     "titleNew": "Новая роль",
     "namePlaceholder": "напр. Contributor",
-    "toggleActionAll": "Переключить «{action}» для всех ресурсов",
-    "toggleGroupAll": "Переключить все права группы {group}",
-    "toggleActionGroup": "Переключить «{action}» для {group}",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "Взять за основу",
+    "access": "Доступ",
     "saveRole": "Сохранить роль",
     "createRole": "Создать роль"
   },
   "gaps": {
     "title": "Права идут не по порядку",
-    "description": "Каждое право требует всех предыдущих в своей строке. Исправьте выделенные строки, чтобы сохранить роль.",
+    "description": "Выберите уровень для каждого отмеченного пункта, чтобы сохранить роль.",
     "hint": "Часть прав идёт не по порядку. Отредактируйте роль, чтобы исправить."
   }
 }

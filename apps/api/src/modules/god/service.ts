@@ -38,13 +38,9 @@ import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { accountReady, accountsManagedByScim } from '@repo/auth';
 import { iso } from '#shared/lib';
 import { deleteAccount } from '#shared/account-deletion';
-import {
-  defaultMemberPermissions,
-  fullPermissions,
-  normalizePermissions,
-  type Permissions,
-} from '#shared/permissions';
-import { listAllMembers, listMemberContexts } from '#modules/members/service';
+import { memberPermissions } from '#shared/member-roles';
+import type { Permissions } from '#shared/permissions';
+import { listAllMembers, listMemberContexts, toMemberContext } from '#modules/members/service';
 import type { TeamStanding } from '#modules/teams/service';
 
 // Data access for the instance directories (god mode): every account and every
@@ -89,8 +85,7 @@ export interface InstanceUserProject {
   role: 'owner' | 'member';
   roleId: number | null;
   roleName: string | null;
-  // The effective matrix: full for an owner, the assigned role's matrix for a
-  // member, the default member matrix when no role is assigned.
+  // The effective matrix, as toMemberContext resolves it.
   permissions: Permissions;
   ownerCount: number;
   joinedAt: string;
@@ -101,14 +96,6 @@ export interface InstanceUserDetail extends InstanceUserRow {
 }
 
 type UserRow = typeof user.$inferSelect;
-
-// The effective matrix of a membership: full for an owner, the assigned role's
-// matrix for a member, the default member matrix when no role is assigned.
-function resolvePermissions(role: 'owner' | 'member', rolePermissions: unknown): Permissions {
-  if (role === 'owner') return fullPermissions();
-  if (!rolePermissions) return defaultMemberPermissions();
-  return normalizePermissions(rolePermissions);
-}
 
 // The per-user facts that live in other tables. Collected in one grouped query
 // each and joined in memory, so the user query stays a plain select.
@@ -249,7 +236,7 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
         role: projectMember.role,
         roleId: projectMember.roleId,
         roleName: teamRole.name,
-        permissions: teamRole.permissions,
+        permissions: memberPermissions(),
         joinedAt: projectMember.createdAt,
       })
       .from(projectMember)
@@ -272,7 +259,7 @@ export async function getInstanceUser(userId: string): Promise<InstanceUserDetai
       roleId: m.roleId,
       roleName: m.roleName,
       ownerCount: ownerCounts.get(m.projectId) ?? 0,
-      permissions: resolvePermissions(role, m.permissions),
+      permissions: toMemberContext(role, m.permissions).permissions,
       joinedAt: iso(m.joinedAt),
     };
   });

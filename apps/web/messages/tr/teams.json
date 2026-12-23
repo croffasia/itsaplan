@@ -104,8 +104,7 @@
     "created": "Oluşturulma",
     "account": "Ad",
     "role": "Rol",
-    "joined": "Katılma",
-    "permissions": "İzinler"
+    "joined": "Katılma"
   },
   "invite": {
     "action": "Takıma davet et",
@@ -161,7 +160,6 @@
     "noMatches": "“{query}” ile eşleşen rol bulunamadı.",
     "default": "Varsayılan",
     "system": "Sistem",
-    "editAction": "Rolü düzenle",
     "deleteAction": "Rolü sil",
     "deleteTitle": "\"{name}\" rolünü sil",
     "deleteDescription": "Bu role bağlı hiçbir varlık yok. Bu işlem geri alınamaz.",
@@ -802,6 +800,21 @@
     "removeConfirm": "Takımdan çıkar",
     "removeDescription": "Takımdan ve tüm projelerinden ayrılırlar. İşleri kendilerine atanmış olarak kalır. Daha sonra tekrar davet edebilirsiniz.",
     "removed": "{name} takımdan çıkarıldı"
+  },
+  "memberProjects": {
+    "title": "Proje erişimi",
+    "add": "Projelere ekle",
+    "role": "Rol",
+    "submit": "{count, plural, =0 {Ekle} one {# projeye ekle} other {# projeye ekle}}",
+    "added": "{count, plural, one {# projeye eklendi} other {# projeye eklendi}}",
+    "remove": "Projeden çıkar",
+    "removeTitle": "{name}, {project} projesinden çıkarılsın mı?",
+    "removeDescription": "{rank, select, owner {Takım sahipleri tüm projelere tam erişimini korur.} manager {Takım yöneticileri tüm projeleri görüntülemeye devam eder.} other {Bu projeye erişimini kaybeder. Daha sonra yeniden ekleyebilirsiniz.}}",
+    "emptyTitle": "Henüz proje yok",
+    "rank": {
+      "owner": "Takım sahiplerinin tüm projelere tam erişimi vardır.",
+      "manager": "Takım yöneticileri tüm projeleri görüntüleyebilir."
+    }
   },
   "mcp": {
     "title": "MCP",

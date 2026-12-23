@@ -1,6 +1,6 @@
 {
-  "none": "부여된 권한 없음",
-  "grantedCount": "{count, plural, one {권한 #개 부여됨} other {권한 #개 부여됨}}",
+  "canChange": "변경 가능",
+  "canView": "보기 가능",
   "resources": {
     "work_items": "작업",
     "initiatives": "이니셔티브",
@@ -37,6 +37,11 @@
     "read": "보기",
     "delete": "삭제"
   },
+  "levels": {
+    "none": "접근 권한 없음",
+    "full": "전체 접근 권한",
+    "custom": "사용자 지정"
+  },
   "groups": {
     "workItems": "작업",
     "dashboards": "대시보드",
@@ -45,28 +50,24 @@
     "ai": "AI",
     "configuration": "설정",
     "members": "멤버",
-    "project": "프로젝트",
+    "importExport": "가져오기/내보내기",
+    "dangerZone": "위험 영역",
     "other": "기타"
   },
-  "resourceColumn": "리소스",
-  "allowed": "허용",
-  "notAllowed": "허용 안 함",
   "accessHeading": "이 프로젝트의 접근 권한",
   "joined": "{date}에 가입",
   "editor": {
     "titleEdit": "역할 편집",
     "titleNew": "새 역할",
     "namePlaceholder": "예: 기여자",
-    "toggleActionAll": "모든 리소스의 {action} 권한 전환",
-    "toggleGroupAll": "{group}의 모든 권한 전환",
-    "toggleActionGroup": "{group}의 {action} 권한 전환",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "기준 역할",
+    "access": "접근 권한",
     "saveRole": "역할 저장",
     "createRole": "역할 생성"
   },
   "gaps": {
     "title": "권한 순서가 맞지 않음",
-    "description": "각 권한에는 같은 행에서 앞에 있는 모든 권한이 필요합니다. 역할을 저장하려면 표시된 행을 수정하세요.",
+    "description": "역할을 저장하려면 표시된 각 항목의 수준을 선택하세요.",
     "hint": "일부 권한의 순서가 맞지 않습니다. 역할을 편집해 수정하세요."
   }
 }

@@ -104,8 +104,7 @@
     "created": "Criado",
     "account": "Nome",
     "role": "Função",
-    "joined": "Entrou",
-    "permissions": "Permissões"
+    "joined": "Entrou"
   },
   "invite": {
     "action": "Convidar para o time",
@@ -161,7 +160,6 @@
     "noMatches": "Nenhuma função corresponde a “{query}”.",
     "default": "Padrão",
     "system": "Do sistema",
-    "editAction": "Editar função",
     "deleteAction": "Excluir função",
     "deleteTitle": "Excluir função \"{name}\"",
     "deleteDescription": "Nada está nesta função. Isso não pode ser desfeito.",
@@ -802,6 +800,21 @@
     "removeConfirm": "Remover do time",
     "removeDescription": "Eles saem do time e de todos os seus projetos. Suas issues continuam atribuídas a eles. Você pode convidá-los de novo depois.",
     "removed": "{name} removido do time"
+  },
+  "memberProjects": {
+    "title": "Acesso a projetos",
+    "add": "Adicionar a projetos",
+    "role": "Função",
+    "submit": "{count, plural, =0 {Adicionar} one {Adicionar a # projeto} other {Adicionar a # projetos}}",
+    "added": "{count, plural, one {Acesso adicionado em # projeto} other {Acesso adicionado em # projetos}}",
+    "remove": "Remover do projeto",
+    "removeTitle": "Remover {name} de {project}?",
+    "removeDescription": "{rank, select, owner {Donos do time mantêm acesso total a todos os projetos.} manager {Gerentes do time ainda podem ver todos os projetos.} other {Essa pessoa perderá acesso a este projeto. Você pode adicioná-la de novo depois.}}",
+    "emptyTitle": "Nenhum projeto ainda",
+    "rank": {
+      "owner": "Donos do time têm acesso total a todos os projetos.",
+      "manager": "Gerentes do time podem ver todos os projetos."
+    }
   },
   "mcp": {
     "title": "MCP",

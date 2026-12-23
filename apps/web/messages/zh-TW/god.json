@@ -169,10 +169,8 @@
     "default": "預設",
     "defaultUndeletable": "無法刪除預設角色",
     "columns": {
-      "role": "角色",
-      "permissions": "權限"
+      "role": "角色"
     },
-    "edit": "編輯角色",
     "delete": "刪除角色",
     "deleteTitle": "刪除角色「{name}」",
     "deleteDescription": "此操作無法復原。"

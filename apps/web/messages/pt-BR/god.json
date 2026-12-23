@@ -169,10 +169,8 @@
     "default": "Padrão",
     "defaultUndeletable": "A função padrão não pode ser excluída",
     "columns": {
-      "role": "Função",
-      "permissions": "Permissões"
+      "role": "Função"
     },
-    "edit": "Editar função",
     "delete": "Excluir função",
     "deleteTitle": "Excluir a função \"{name}\"",
     "deleteDescription": "Esta ação não pode ser desfeita."

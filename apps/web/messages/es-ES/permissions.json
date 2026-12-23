@@ -1,6 +1,6 @@
 {
-  "none": "Sin permisos concedidos",
-  "grantedCount": "{count, plural, one {# permiso} other {# permisos}} concedidos",
+  "canChange": "Puede cambiar",
+  "canView": "Puede ver",
   "resources": {
     "work_items": "Elementos de trabajo",
     "initiatives": "Iniciativas",
@@ -34,8 +34,13 @@
   "actions": {
     "create": "Crear",
     "edit": "Editar",
-    "read": "Leer",
+    "read": "Ver",
     "delete": "Eliminar"
+  },
+  "levels": {
+    "none": "Sin acceso",
+    "full": "Acceso completo",
+    "custom": "Personalizado"
   },
   "groups": {
     "workItems": "Elementos de trabajo",
@@ -45,28 +50,24 @@
     "ai": "IA",
     "configuration": "Configuración",
     "members": "Miembros",
-    "project": "Proyecto",
+    "importExport": "Importar/Exportar",
+    "dangerZone": "Zona de riesgo",
     "other": "Otros"
   },
-  "resourceColumn": "Recurso",
-  "allowed": "permitido",
-  "notAllowed": "no permitido",
   "accessHeading": "Acceso a este proyecto",
   "joined": "se unió el {date}",
   "editor": {
     "titleEdit": "Editar el rol",
     "titleNew": "Nuevo rol",
     "namePlaceholder": "p. ej. Colaborador",
-    "toggleActionAll": "Alternar {action} para todos los recursos",
-    "toggleGroupAll": "Alternar todos los permisos de {group}",
-    "toggleActionGroup": "Alternar {action} para {group}",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "Partir de",
+    "access": "Acceso",
     "saveRole": "Guardar el rol",
     "createRole": "Crear el rol"
   },
   "gaps": {
     "title": "Permisos fuera de orden",
-    "description": "Cada permiso necesita todos los anteriores de su fila. Corrige las filas marcadas para guardar el rol.",
+    "description": "Elige un nivel para cada elemento marcado para guardar el rol.",
     "hint": "Algunos permisos están fuera de orden. Edita el rol para corregirlos."
   }
 }

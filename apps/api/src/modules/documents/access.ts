@@ -70,7 +70,7 @@ export async function isSpaceMember(
   space: DocumentSpace,
   userId: string,
 ): Promise<boolean> {
-  if (space.projectId === null) return (await spaceReaderIds(space)).includes(userId);
+  if (space.projectId === null) return (await spaceReaderIds(space, executor)).includes(userId);
   const [row] = await executor
     .select({ userId: projectMember.userId })
     .from(projectMember)
@@ -79,17 +79,16 @@ export async function isSpaceMember(
 }
 
 // The list a page's owner asked for, as it is stored: without duplicates and without
-// the owner. Adding someone who may not read the space's Docs is refused. Someone already on
-// the list who has since lost that is dropped, so the owner can still save the list.
-export async function sharedMemberIds(
-  space: DocumentSpace,
+// the owner. Adding someone who is not a candidate of the space is refused. Someone already on
+// the list who is no longer a candidate is dropped, so the owner can still save the list.
+export function sharedMemberIds(
+  candidateIds: string[],
   ownerUserId: string,
   requested: string[],
   current: string[],
-): Promise<string[]> {
+): string[] {
   const ids = [...new Set(requested)].filter((id) => id !== ownerUserId);
-  if (ids.length === 0) return [];
-  const grantable = new Set(await spaceShareCandidateIds(space));
+  const grantable = new Set(candidateIds);
   if (ids.some((id) => !grantable.has(id) && !current.includes(id))) {
     throw new HttpError(400, 'A page can only be shared with people who may read these Docs');
   }

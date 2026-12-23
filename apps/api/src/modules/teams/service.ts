@@ -1049,7 +1049,7 @@ async function actorStandingInTransaction(
   userId: string,
 ): Promise<TeamStanding | null> {
   const standing = await membershipInTransaction(tx, teamId, userId);
-  return teamAccess(standing, await workspaceGrant(teamId, userId))?.role ?? null;
+  return teamAccess(standing, await workspaceGrant(teamId, userId, tx))?.role ?? null;
 }
 
 // The last owner row is kept even against the workspace owner, who acts as an owner

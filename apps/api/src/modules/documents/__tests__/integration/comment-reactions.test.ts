@@ -36,6 +36,17 @@ describe('document comment reactions and deletes', () => {
     expect((await doc.comments.get()).data![0].reactions).toEqual([]);
   });
 
+  it('lists the comments to many readers at once', async () => {
+    const { asOwner, documentId } = await setup();
+    const doc = asOwner.documents({ documentId });
+    await doc.comments.post({ body: 'Looks good' });
+
+    // More than the database pool has connections.
+    const results = await Promise.all(Array.from({ length: 20 }, () => doc.comments.get()));
+
+    expect(results.map((result) => result.data?.length)).toEqual(Array(20).fill(1));
+  });
+
   it('refuses text that is not one emoji', async () => {
     const { asOwner, documentId } = await setup();
     const doc = asOwner.documents({ documentId });

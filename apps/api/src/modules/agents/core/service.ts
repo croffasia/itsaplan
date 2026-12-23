@@ -22,6 +22,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNull,
   ne,
   not,
   notInArray,
@@ -1020,10 +1021,10 @@ async function assertUsernameFree(
 // rotated by its operator through regenerate-key. The plugin puts its default on
 // every key it creates, so the expiry is cleared on the row afterwards.
 // The name is constant: the plugin refuses one over 32 characters, and nothing reads it.
-async function issueKey(userId: string): Promise<string> {
+async function issueKey(userId: string): Promise<{ id: string; key: string }> {
   const created = await auth.api.createApiKey({ body: { userId, name: 'agent' } });
   await db.update(apikey).set({ expiresAt: null }).where(eq(apikey.id, created.id));
-  return created.key;
+  return { id: created.id, key: created.key };
 }
 
 // Creates an agent: a bot user, the ai_agent config row, its team and project
@@ -1108,7 +1109,7 @@ export async function createAgent(
 
   // Issued outside the transaction: better-auth writes the key through its own
   // connection, so it cannot join this one.
-  const apiKey = await issueKey(userId);
+  const { key: apiKey } = await issueKey(userId);
   if (isInternal) await storeAgentKey(agentId, apiKey);
   const agent = (await getAgentById(agentId, teamId))!;
   return { agent, apiKey: isInternal ? null : apiKey };
@@ -1160,17 +1161,15 @@ async function setAgentProjects(agent: AiAgentRow, projectIds: number[]): Promis
 
 // Saves an internal agent's key secret, encrypted at rest, so its runtime can replay
 // it on every tool call.
-async function storeAgentKey(agentId: number, apiKey: string): Promise<void> {
+async function storeAgentKey(agentId: number, apiKey: string, condition?: SQL): Promise<boolean> {
   const enc = encryptSecret(apiKey);
-  await db
+  const stored = await db
     .update(aiAgent)
     .set({ apiKeyCiphertext: enc.ciphertext, apiKeyIv: enc.iv, apiKeyAuthTag: enc.authTag })
-    .where(eq(aiAgent.id, agentId));
+    .where(and(eq(aiAgent.id, agentId), condition))
+    .returning({ id: aiAgent.id });
+  return stored.length > 0;
 }
-
-// Namespace for the provisioning advisory lock, so its keys cannot collide with an
-// advisory lock taken anywhere else. The second key is the agent id.
-const KEY_PROVISION_LOCK_NS = 8241;
 
 // Reads and decrypts an agent's stored key, or null when it has none yet.
 async function readAgentKey(agentId: number): Promise<string | null> {
@@ -1193,34 +1192,31 @@ async function readAgentKey(agentId: number): Promise<string | null> {
 // rather than in a data migration — better-auth issues a key through its API, which
 // a SQL migration cannot call.
 //
-// Provisioning is serialized per agent with an advisory lock. Runs are claimed in
-// batches and across replicas (see run-queue), so two runs of the same unprovisioned
-// agent can start together; without the lock each would issue a key, and the second
-// would revoke the first out from under a run already using it. A second surviving
-// key would be just as wrong: the agent reads join apikey on the bot user, so two
-// rows would list the agent twice.
+// Runs are claimed in batches and across replicas (see run-queue), so two runs of the same
+// unprovisioned agent can start together. Each issues a key and only the first one stored is
+// kept: a second surviving key would list the agent twice, as the agent reads join apikey on
+// the bot user. No transaction holds this together, because better-auth writes the key through
+// a connection of its own, and enough runs at once would each hold one and wait for another.
 export async function getInternalAgentApiKey(agent: AiAgentRow): Promise<string> {
   const existing = await readAgentKey(agent.id);
   if (existing) return existing;
 
-  return db.transaction(async (tx) => {
-    // Held until this transaction ends. A concurrent run blocks here and then finds
-    // the key the winner stored, instead of issuing a second one.
-    await tx.execute(sql`select pg_advisory_xact_lock(${KEY_PROVISION_LOCK_NS}, ${agent.id})`);
-    const won = await readAgentKey(agent.id);
-    if (won) return won;
-
-    await tx
-      .insert(teamMember)
-      .values({ teamId: agent.teamId, userId: agent.userId, role: 'agent' })
-      .onConflictDoNothing();
-    // Clears any key row left without a stored secret, so the bot user ends with
-    // exactly the one issued here.
-    await db.delete(apikey).where(eq(apikey.referenceId, agent.userId));
-    const apiKey = await issueKey(agent.userId);
-    await storeAgentKey(agent.id, apiKey);
-    return apiKey;
-  });
+  await db
+    .insert(teamMember)
+    .values({ teamId: agent.teamId, userId: agent.userId, role: 'agent' })
+    .onConflictDoNothing();
+  const issued = await issueKey(agent.userId);
+  if (await storeAgentKey(agent.id, issued.key, isNull(aiAgent.apiKeyCiphertext))) {
+    // Any other key row of the bot user has no stored secret.
+    await db
+      .delete(apikey)
+      .where(and(eq(apikey.referenceId, agent.userId), ne(apikey.id, issued.id)));
+    return issued.key;
+  }
+  await db.delete(apikey).where(eq(apikey.id, issued.id));
+  const stored = await readAgentKey(agent.id);
+  if (!stored) throw new HttpError(404, 'Agent not found');
+  return stored;
 }
 
 export interface AgentPatch {
@@ -1319,7 +1315,7 @@ export async function regenerateKey(id: number, teamId: number): Promise<string 
   const agent = await getAgentById(id, teamId);
   if (!agent) return null;
   await db.delete(apikey).where(eq(apikey.referenceId, agent.userId));
-  const apiKey = await issueKey(agent.userId);
+  const { key: apiKey } = await issueKey(agent.userId);
   if (agent.kind === 'internal') await storeAgentKey(agent.id, apiKey);
   return apiKey;
 }

@@ -332,8 +332,11 @@ export async function requireSpaceAccess(
 
 // The members of a team space or the workspace space: the people in the team, or in any team of
 // the workspace, agents left out. They are who may be picked to edit it.
-export async function spaceMemberIds(space: DocumentSpace): Promise<string[]> {
-  const rows = await db
+export async function spaceMemberIds(
+  space: DocumentSpace,
+  executor: DbExecutor = db,
+): Promise<string[]> {
+  const rows = await executor
     .select({ userId: teamMember.userId })
     .from(teamMember)
     .innerJoin(team, eq(team.id, teamMember.teamId))
@@ -350,10 +353,13 @@ export async function spaceMemberIds(space: DocumentSpace): Promise<string[]> {
 
 // The people who read a team space or the workspace space: its members and the workspace's
 // owner and admins.
-export async function spaceReaderIds(space: DocumentSpace): Promise<string[]> {
+export async function spaceReaderIds(
+  space: DocumentSpace,
+  executor: DbExecutor = db,
+): Promise<string[]> {
   const [members, managers] = await Promise.all([
-    spaceMemberIds(space),
-    db
+    spaceMemberIds(space, executor),
+    executor
       .select({ userId: workspaceManager.userId })
       .from(workspaceManager)
       .where(eq(workspaceManager.workspaceId, space.workspaceId)),

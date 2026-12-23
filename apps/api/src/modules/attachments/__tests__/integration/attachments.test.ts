@@ -55,6 +55,17 @@ describe('attachments', () => {
     expect((await uploadFile(asOwner, issueId, 'c.txt', 'text/plain', 'fits')).status).toBe(201);
   });
 
+  it('stores every one of many files uploaded at once', async () => {
+    const { asOwner, issueId } = await setupIssue();
+
+    // More than the database pool has connections.
+    const results = await Promise.all(
+      Array.from({ length: 20 }, (_, i) => uploadFile(asOwner, issueId, `${i}.txt`, 'text/plain')),
+    );
+
+    expect(results.map((result) => result.status)).toEqual(Array(20).fill(201));
+  });
+
   it('uploads bytes, serves them on the public raw route, and deletes them', async () => {
     const { asOwner, issueId } = await setupIssue();
 

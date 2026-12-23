@@ -1256,6 +1256,20 @@ describe('teams', () => {
       expect(changed.status).toBe(204);
     });
 
+    it('answers every one of many rank changes at once', async () => {
+      const owner = await signUpClient();
+      const teamId = (await owner.api.teams.get()).data![0]!.id;
+      const { user } = await addTeamMember(owner, teamId);
+      const member = owner.api.teams({ teamId }).members({ userId: user.userId });
+
+      // More than the database pool has connections.
+      const results = await Promise.all(
+        Array.from({ length: 20 }, () => member.patch({ role: 'manager' })),
+      );
+
+      expect(results.map((result) => result.status)).toEqual(Array(20).fill(204));
+    });
+
     it('rejects changing your own rank, and keeps an owner in place', async () => {
       const owner = await signUpClient();
       const teamId = (await owner.api.teams.get()).data![0].id;

@@ -61,6 +61,7 @@ import type {
 } from './canonical';
 import { AttachmentRejectedError } from './attachment-download';
 import { SourceNumberTakenError } from './import-retry';
+import { statusStretches, type ImportedStatusChange } from './status-history';
 import type { SourceProject } from './reader';
 
 export { AttachmentRejectedError };
@@ -917,6 +918,9 @@ export interface NewLocalIssue {
   archivedAt?: string | null;
   // The source's own number, for a job that keeps them (decideKeepSourceNumbers).
   sequenceNumber?: number | null;
+  // The columns the issue moved through, oldest first, when the source records them.
+  // Absent, the issue spent its whole life in columnId.
+  statusHistory?: ImportedStatusChange[];
 }
 
 function sourceTimestamp(value: string | undefined): Date | undefined {
@@ -1036,7 +1040,14 @@ export async function createLocalIssueAndRecord(
         archivedAt: input.archivedAt ? (sourceTimestamp(input.archivedAt) ?? new Date()) : null,
       })
       .returning({ id: issue.id, createdAt: issue.createdAt });
-    await openIssueHistory(tx, row!.id, row!.createdAt, input.columnId, input.cycleId);
+    await openIssueHistory(
+      tx,
+      row!.id,
+      row!.createdAt,
+      input.columnId,
+      input.cycleId,
+      input.statusHistory ?? [],
+    );
     await upsertImportRecordWith(tx, jobId, 'issue', sourceId, 'issue', row!.id, sourceDisplayId);
     return row!.id;
   });
@@ -1060,28 +1071,38 @@ async function sequenceNumberTaken(
   return issues.length > 0 || aliases.length > 0;
 }
 
-// The open issue_status and issue_cycle rows apps/api's createIssue writes, which the
-// cycle reports and the status timeline read. The source does not say when an issue
-// joined its cycle, so it joins at the cycle's start, or at its creation when that is
-// later.
+// The issue_status and issue_cycle rows apps/api's createIssue writes, which the cycle
+// reports and the status timeline read. The issue_status rows follow the source's own
+// history when it gave one; the open one is the issue's column. The source does not say
+// when an issue joined its cycle, so it joins at the cycle's start, or at its creation
+// when that is later.
 async function openIssueHistory(
   tx: ImportDbExecutor,
   issueId: number,
   createdAt: Date,
   columnId: number,
   cycleId: number | null,
+  history: ImportedStatusChange[],
 ): Promise<void> {
-  const [column] = await tx
-    .select({ name: projectColumn.name, stateType: projectColumn.stateType })
+  const stretches = statusStretches(createdAt, columnId, history);
+  const columns = await tx
+    .select({ id: projectColumn.id, name: projectColumn.name, stateType: projectColumn.stateType })
     .from(projectColumn)
-    .where(eq(projectColumn.id, columnId));
-  await tx.insert(issueStatus).values({
-    issueId,
-    columnId,
-    columnName: column!.name,
-    stateType: column!.stateType,
-    enteredAt: createdAt,
-  });
+    .where(inArray(projectColumn.id, [...new Set(stretches.map((s) => s.columnId))]));
+  const byId = new Map(columns.map((c) => [c.id, c]));
+  await tx.insert(issueStatus).values(
+    stretches.map((stretch) => {
+      const column = byId.get(stretch.columnId)!;
+      return {
+        issueId,
+        columnId: stretch.columnId,
+        columnName: column.name,
+        stateType: column.stateType,
+        enteredAt: stretch.enteredAt,
+        leftAt: stretch.leftAt,
+      };
+    }),
+  );
   if (cycleId === null) return;
   const [planned] = await tx
     .select({ startDate: cycle.startDate })

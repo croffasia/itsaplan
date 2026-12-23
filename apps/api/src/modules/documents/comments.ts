@@ -1,4 +1,10 @@
-import { db, documentComment, documentCommentReaction, projectDocument } from '@repo/db';
+import {
+  db,
+  documentComment,
+  documentCommentReaction,
+  projectDocument,
+  type DbExecutor,
+} from '@repo/db';
 import { user } from '@repo/db/schema';
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -115,7 +121,10 @@ export async function listDocumentComments(
       .leftJoin(resolver, eq(documentComment.resolvedByUserId, resolver.id))
       .where(eq(documentComment.documentId, documentId))
       .orderBy(asc(documentComment.createdAt));
-    const reactions = await listDocumentCommentReactions(rows.map((row) => row.comment.id));
+    const reactions = await listDocumentCommentReactions(
+      rows.map((row) => row.comment.id),
+      tx,
+    );
     return rows.map(
       ({ comment: { resolvedByUserId: _resolver, ...comment }, authorName, resolvedByName }) => ({
         ...comment,
@@ -286,9 +295,10 @@ export async function deleteDocumentComment(
 // The reactions of each given comment, keyed by comment id, ordered as on issue comments.
 export async function listDocumentCommentReactions(
   commentIds: string[],
+  executor: DbExecutor = db,
 ): Promise<Map<string, CommentReactionRow[]>> {
   if (commentIds.length === 0) return new Map();
-  const rows = await db
+  const rows = await executor
     .select({
       commentId: documentCommentReaction.commentId,
       emoji: documentCommentReaction.emoji,

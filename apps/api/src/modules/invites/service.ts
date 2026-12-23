@@ -558,6 +558,11 @@ export async function acceptInvite(
   await assertTeamOpen(invite.teamId);
   await assertSeatFree(invite.teamId, userId);
 
+  // A project owner bypasses roles. Read before the transaction: inside it, a pool query can
+  // wait forever for a connection.
+  const roleId =
+    invite.projectRole === 'member' ? (invite.roleId ?? (await getDefaultRoleId())) : null;
+
   return db.transaction(async (tx) => {
     // An invite is refused for an address already in the team, so a conflict here is
     // someone who joined between the invite and this accept. setWhere rewrites only a
@@ -573,10 +578,6 @@ export async function acceptInvite(
       });
 
     if (invite.projectId != null) {
-      // A member joins on the invite's chosen role, falling back to the default role
-      // when none was set; a project owner bypasses roles.
-      const roleId =
-        invite.projectRole === 'member' ? (invite.roleId ?? (await getDefaultRoleId())) : null;
       await tx
         .insert(projectMember)
         .values({

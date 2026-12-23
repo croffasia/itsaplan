@@ -66,7 +66,7 @@ async function storeRunEvents(
       .for('update');
     if (!run) {
       // Nothing of a stopped run's batch is kept.
-      if (await runCanceled(agentId, runId, input.attempt)) {
+      if (await runCanceled(agentId, runId, input.attempt, tx)) {
         return { nextOffset: input.offset, truncated: false, canceled: true };
       }
       throw new HttpError(404, 'Active run attempt not found');

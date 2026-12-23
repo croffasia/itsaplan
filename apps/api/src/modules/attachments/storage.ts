@@ -38,7 +38,7 @@ export async function assertAttachmentStorageCapacity(
   replacedBytes = 0,
   executor: DbExecutor = db,
 ): Promise<void> {
-  const limits = await getStorageSettings();
+  const limits = await getStorageSettings(executor);
   if (limits.projectQuotaMb > 0) {
     const used = (await projectStoredBytes(projectId, executor)) - replacedBytes;
     if (used + addedBytes > limits.projectQuotaMb * MB) {
@@ -68,7 +68,7 @@ export async function assertInitiativeStorageCapacity(
   addedBytes: number,
   executor: DbExecutor = db,
 ): Promise<void> {
-  const limits = await getStorageSettings();
+  const limits = await getStorageSettings(executor);
   if (limits.projectQuotaMb > 0) {
     await lockWorkspaceStorage(executor, workspaceId);
     const used = await initiativeStoredBytes(workspaceId, executor);
@@ -90,7 +90,7 @@ export async function assertDocumentSpaceStorageCapacity(
   addedBytes: number,
   executor: DbExecutor = db,
 ): Promise<void> {
-  const limits = await getStorageSettings();
+  const limits = await getStorageSettings(executor);
   if (limits.projectQuotaMb > 0) {
     await lockWorkspaceStorage(executor, workspaceId);
     const used = await documentSpaceStoredBytes(workspaceId, teamId, executor);
@@ -139,8 +139,9 @@ export async function assertAttachmentUploadAllowed(
 export async function assertAttachmentFileAllowed(
   size: number,
   contentType: string,
+  executor: DbExecutor = db,
 ): Promise<void> {
-  const limits = await getStorageSettings();
+  const limits = await getStorageSettings(executor);
   if (size > limits.maxAttachmentMb * MB) {
     throw new HttpError(413, `File exceeds the ${limits.maxAttachmentMb} MB limit`);
   }

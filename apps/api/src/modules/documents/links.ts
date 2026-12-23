@@ -259,51 +259,48 @@ export async function addDocumentIssueLink(input: {
   userId: string;
   headers: Headers;
 }): Promise<DocumentIssueLinkRow> {
-  const link = await db.transaction(async (tx) => {
-    const document = await visibleDocument(input.space, input.documentId, input.userId, tx);
-    if (!document) throw new HttpError(404, 'Document not found');
-    if (document.archivedAt !== null)
-      throw new HttpError(409, 'Archived documents cannot be linked');
+  const document = await visibleDocument(input.space, input.documentId, input.userId);
+  if (!document) throw new HttpError(404, 'Document not found');
+  if (document.archivedAt !== null) throw new HttpError(409, 'Archived documents cannot be linked');
 
-    const [workItem] = await tx
-      .select(issueColumns)
-      .from(issue)
-      .innerJoin(project, eq(project.id, issue.projectId))
-      .innerJoin(team, eq(team.id, project.teamId))
-      .where(and(eq(issue.id, input.issueId), issueOfSpace(input.space)))
-      .limit(1);
-    if (
-      !workItem ||
-      !(await issueProjects(input.userId, [workItem.projectId], input.headers)).has(
-        workItem.projectId,
-      )
-    ) {
-      throw new HttpError(404, 'Issue not found');
-    }
-    await assertEditsIssues(input.userId, workItem.projectId, input.headers);
+  const [workItem] = await db
+    .select(issueColumns)
+    .from(issue)
+    .innerJoin(project, eq(project.id, issue.projectId))
+    .innerJoin(team, eq(team.id, project.teamId))
+    .where(and(eq(issue.id, input.issueId), issueOfSpace(input.space)))
+    .limit(1);
+  if (
+    !workItem ||
+    !(await issueProjects(input.userId, [workItem.projectId], input.headers)).has(
+      workItem.projectId,
+    )
+  ) {
+    throw new HttpError(404, 'Issue not found');
+  }
+  await assertEditsIssues(input.userId, workItem.projectId, input.headers);
 
-    const [created] = await tx
-      .insert(projectDocumentIssue)
-      .values({
-        documentId: input.documentId,
-        issueId: input.issueId,
-        createdByUserId: input.userId,
-      })
-      .onConflictDoNothing()
-      .returning({ createdAt: projectDocumentIssue.createdAt });
-    if (!created) throw new HttpError(409, 'The document is already linked to this issue');
+  const [created] = await db
+    .insert(projectDocumentIssue)
+    .values({
+      documentId: input.documentId,
+      issueId: input.issueId,
+      createdByUserId: input.userId,
+    })
+    .onConflictDoNothing()
+    .returning({ createdAt: projectDocumentIssue.createdAt });
+  if (!created) throw new HttpError(409, 'The document is already linked to this issue');
 
-    return {
-      issueId: workItem.issueId,
-      projectId: workItem.projectId,
-      sequenceNumber: workItem.sequenceNumber,
-      identifier: `${workItem.projectKey}-${workItem.sequenceNumber}`,
-      title: workItem.title,
-      archived: workItem.archivedAt !== null,
-      createdAt: created.createdAt.toISOString(),
-    };
-  });
-  return { ...link, source: (await issueSources([link.issueId])).get(link.issueId) ?? null };
+  return {
+    issueId: workItem.issueId,
+    projectId: workItem.projectId,
+    sequenceNumber: workItem.sequenceNumber,
+    identifier: `${workItem.projectKey}-${workItem.sequenceNumber}`,
+    title: workItem.title,
+    archived: workItem.archivedAt !== null,
+    createdAt: created.createdAt.toISOString(),
+    source: (await issueSources([workItem.issueId])).get(workItem.issueId) ?? null,
+  };
 }
 
 export async function removeDocumentIssueLink(input: {
@@ -313,26 +310,24 @@ export async function removeDocumentIssueLink(input: {
   userId: string;
   headers: Headers;
 }): Promise<boolean> {
-  return db.transaction(async (tx) => {
-    if (!(await visibleDocument(input.space, input.documentId, input.userId, tx))) {
-      throw new HttpError(404, 'Document not found');
-    }
-    const [linked] = await tx
-      .select({ projectId: issue.projectId })
-      .from(issue)
-      .where(eq(issue.id, input.issueId));
-    if (linked) await assertEditsIssues(input.userId, linked.projectId, input.headers);
-    const removed = await tx
-      .delete(projectDocumentIssue)
-      .where(
-        and(
-          eq(projectDocumentIssue.documentId, input.documentId),
-          eq(projectDocumentIssue.issueId, input.issueId),
-        ),
-      )
-      .returning({ issueId: projectDocumentIssue.issueId });
-    return removed.length > 0;
-  });
+  if (!(await visibleDocument(input.space, input.documentId, input.userId))) {
+    throw new HttpError(404, 'Document not found');
+  }
+  const [linked] = await db
+    .select({ projectId: issue.projectId })
+    .from(issue)
+    .where(eq(issue.id, input.issueId));
+  if (linked) await assertEditsIssues(input.userId, linked.projectId, input.headers);
+  const removed = await db
+    .delete(projectDocumentIssue)
+    .where(
+      and(
+        eq(projectDocumentIssue.documentId, input.documentId),
+        eq(projectDocumentIssue.issueId, input.issueId),
+      ),
+    )
+    .returning({ issueId: projectDocumentIssue.issueId });
+  return removed.length > 0;
 }
 
 // A page links to the initiatives its space reaches for the person: from a project as
@@ -458,36 +453,33 @@ export async function addDocumentInitiativeLink(input: {
   userId: string;
   headers?: Headers;
 }): Promise<IssueDocumentLinkRow> {
-  return db.transaction(async (tx) => {
-    const document = await visibleDocument(input.space, input.documentId, input.userId, tx);
-    if (!document) throw new HttpError(404, 'Document not found');
-    if (document.archivedAt !== null)
-      throw new HttpError(409, 'Archived documents cannot be linked');
+  const document = await visibleDocument(input.space, input.documentId, input.userId);
+  if (!document) throw new HttpError(404, 'Document not found');
+  if (document.archivedAt !== null) throw new HttpError(409, 'Archived documents cannot be linked');
 
-    const [target] = await tx
-      .select({ id: initiative.id })
-      .from(initiative)
-      .where(await linkableInitiative(input.space, input.initiativeId, input.userId, input.headers))
-      .limit(1);
-    if (!target) throw new HttpError(404, 'Initiative not found');
+  const [target] = await db
+    .select({ id: initiative.id })
+    .from(initiative)
+    .where(await linkableInitiative(input.space, input.initiativeId, input.userId, input.headers))
+    .limit(1);
+  if (!target) throw new HttpError(404, 'Initiative not found');
 
-    const [created] = await tx
-      .insert(projectDocumentInitiative)
-      .values({
-        documentId: input.documentId,
-        initiativeId: input.initiativeId,
-        createdByUserId: input.userId,
-      })
-      .onConflictDoNothing()
-      .returning({ createdAt: projectDocumentInitiative.createdAt });
-    if (!created) throw new HttpError(409, 'The document is already linked to this initiative');
+  const [created] = await db
+    .insert(projectDocumentInitiative)
+    .values({
+      documentId: input.documentId,
+      initiativeId: input.initiativeId,
+      createdByUserId: input.userId,
+    })
+    .onConflictDoNothing()
+    .returning({ createdAt: projectDocumentInitiative.createdAt });
+  if (!created) throw new HttpError(409, 'The document is already linked to this initiative');
 
-    return documentLinkRow({
-      ...document,
-      ...input.space,
-      documentId: document.id,
-      createdAt: created.createdAt,
-    });
+  return documentLinkRow({
+    ...document,
+    ...input.space,
+    documentId: document.id,
+    createdAt: created.createdAt,
   });
 }
 

@@ -1709,6 +1709,8 @@ export async function setDocumentAccess(
   // page has none.
   memberIds?: string[],
 ): Promise<DocumentRow | null> {
+  // Read before the transaction: inside it, a pool query can wait forever for a connection.
+  const grantable = isPrivate && memberIds?.length ? await spaceShareCandidateIds(space) : [];
   return db.transaction(async (tx) => {
     // Lock the owner before the page can become private. Account deletion then
     // either sees and removes the committed private row, or finishes first and
@@ -1729,7 +1731,7 @@ export async function setDocumentAccess(
     const shared = await memberIdsOf(tx, documentId);
     let members: string[] | undefined;
     if (!isPrivate) members = [];
-    else if (memberIds) members = await sharedMemberIds(space, userId, memberIds, shared);
+    else if (memberIds) members = sharedMemberIds(grantable, userId, memberIds, shared);
     const sameMembers =
       members === undefined ||
       (members.length === shared.length && members.every((id) => shared.includes(id)));
@@ -1958,6 +1960,8 @@ export async function moveDocumentToSpace(input: {
   if (space.workspaceId !== target.workspaceId) {
     throw new HttpError(400, 'A document can only move within its workspace');
   }
+  // Read before the transaction: inside it, a pool query can wait forever for a connection.
+  const readers = await spaceShareCandidateIds(target);
   return db.transaction(async (tx) => {
     const visible = await selectDocument(tx, space, documentId, userId);
     if (!visible) return null;
@@ -2019,7 +2023,6 @@ export async function moveDocumentToSpace(input: {
           notInArray(projectDocumentIssue.issueId, linkableIssueIds(target)),
         ),
       );
-    const readers = await spaceShareCandidateIds(target);
     await tx
       .delete(projectDocumentMember)
       .where(
@@ -2245,7 +2248,7 @@ export async function duplicateDocument(input: {
         assets.reduce((total, asset) => total + asset.sizeBytes, 0),
       );
       for (const asset of assets) {
-        await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType);
+        await assertAttachmentFileAllowed(asset.sizeBytes, asset.contentType, tx);
       }
       const publicIds = new Map<string, string>();
       for (const asset of assets) {

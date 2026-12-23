@@ -87,8 +87,13 @@ function customFieldKind(field: CustomField): FieldKind {
 
 // The initiatives to offer: the ones an issue can be linked to, so a view can be
 // set up for an initiative that carries no issue yet, then the closed ones only the
-// issues name, ordered by status and title, so the work under them stays filterable.
-function initiativeOptions(project: ProjectDetail, linkable: InitiativeOption[]): FieldOption[] {
+// issues name, ordered by status and title, so the work under them stays filterable, then those
+// only the filter names.
+function initiativeOptions(
+  project: ProjectDetail,
+  linkable: InitiativeOption[],
+  chosen: InitiativeOption[],
+): FieldOption[] {
   const namedByIssues = new Map<number, InitiativeRef>();
   for (const issue of project.issues)
     if (issue.initiative) namedByIssues.set(issue.initiative.id, issue.initiative);
@@ -98,6 +103,7 @@ function initiativeOptions(project: ProjectDetail, linkable: InitiativeOption[])
     ...[...namedByIssues.values()]
       .sort(compareByGroupOrder)
       .map((i) => ({ value: i.id, label: i.title })),
+    ...chosen.filter((i) => !namedByIssues.has(i.id)).map((i) => ({ value: i.id, label: i.title })),
   ];
 }
 
@@ -165,12 +171,22 @@ export function newCondition(spec: FieldSpec): FilterCondition {
 // The filter vocabulary in the reader's language: the field catalog of a project
 // with the icon of each field and value, the operator names, and the short
 // renderings a chip and a saved action show. `projectKey` is what the initiative
-// options are read under — pass it wherever the catalog or a description is built.
-export function useFilterFields(projectKey?: string) {
+// options are read under — pass it wherever the catalog or a description is built, with the
+// `filters` whose initiatives are to be named.
+export function useFilterFields(projectKey?: string, filters?: FilterSet | null) {
   const t = useTranslations('filters');
   const self = useSession().data?.user;
   // A board names no project of its own.
-  const initiatives = useInitiativeOptionsQuery(projectKey || null).data ?? [];
+  const { data: initiatives = [], isSuccess } = useInitiativeOptionsQuery(projectKey || null);
+  const unlisted = (filters?.conditions ?? [])
+    .filter((c) => c.field === 'initiative')
+    .flatMap((c) => c.values.filter((v) => typeof v === 'number'))
+    .filter((id) => !initiatives.some((i) => i.id === id));
+  const { data: found = [] } = useInitiativeOptionsQuery(
+    projectKey && isSuccess && unlisted.length > 0 ? projectKey : null,
+    { include: unlisted },
+  );
+  const chosen = found.filter((i) => unlisted.includes(i.id));
   const operator = byKey(useTranslations('filters.operators'));
   const stateType = byKey(useTranslations('display.stateTypes'));
   const cycleStatus = byKey(useTranslations('filters.cycleStatus'));
@@ -318,7 +334,7 @@ export function useFilterFields(projectKey?: string) {
             label: initiativeStatus(s),
           })),
           { value: null, label: t('unset.initiative'), icon: <CircleDashed /> },
-          ...withDivider(initiativeOptions(project, initiatives)),
+          ...withDivider(initiativeOptions(project, initiatives, chosen)),
         ],
       },
       {

@@ -23,11 +23,10 @@ import InitiativesList from './components/list/InitiativesList';
 import { useInitiativesEmpty } from './hooks/useInitiativesEmpty';
 import { rememberInitiativesView } from './utils/initiativesView';
 
-// The initiatives of the workspace under its Home, narrowed by the list's teams and projects to
-// those their teams lead and those holding their issues. A new initiative is led by the one team
-// of the projects picked, else it is global when the person may create global ones, else it is
-// led by the first team they create initiatives for. A workspace with no initiative has only the
-// empty state.
+// The initiatives of the workspace under its Home, narrowed by the list's teams and projects.
+// A new initiative is led by the one team of the projects picked, else it is global when the
+// person may create global ones, else it is led by the first team they create initiatives for.
+// A workspace with no initiative has only the empty state.
 export default function InitiativesHomePage({ view }: { view: InitiativesView }) {
   const t = useTranslations('initiatives');
   const tNav = useTranslations('nav');

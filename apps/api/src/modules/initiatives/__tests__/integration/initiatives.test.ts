@@ -458,7 +458,7 @@ describe('initiatives', () => {
         .data!;
 
       const res = await initiatives(asOwner).options.get({
-        query: { search: 'nothing matches', include: closed.id },
+        query: { search: 'nothing matches', include: String(closed.id) },
       });
       expect(res.data!.map((o) => o.id)).toEqual([closed.id]);
     });
@@ -469,7 +469,7 @@ describe('initiatives', () => {
       const closed = (await createInitiative(asOwner, { title: 'Old plan', status: 'completed' }))
         .data!;
 
-      const res = await initiatives(asOwner).options.get({ query: { include: closed.id } });
+      const res = await initiatives(asOwner).options.get({ query: { include: String(closed.id) } });
       expect(res.data![0]!.id).toBe(closed.id);
     });
 

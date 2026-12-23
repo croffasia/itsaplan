@@ -7,11 +7,11 @@ import { resetDb } from '#tests/helpers/db';
 import { addProjectMember, joinProject } from '#tests/helpers/members';
 import { createRole } from '#tests/helpers/roles';
 
-// An initiative belongs to its workspace and holds issues of any of its projects. One led
-// by a team is listed in every project of that team and in each project holding its
-// issues; a global one, with no team, is read by everyone who reads initiatives in the
-// workspace. A person sees one through their role in one of its projects, and its
-// progress over the projects whose issues they read.
+// An initiative belongs to its workspace and holds issues of any of its projects. It is
+// listed in each project holding its issues, and one led by a team in every project of that
+// team while none of them holds its issues; a global one, with no team, is read by everyone
+// who reads initiatives in the workspace. A person sees one through their role in one of its
+// projects, and its progress over the projects whose issues they read.
 
 async function setup() {
   const owner = await signUpTestUser({ name: 'Owner' });
@@ -42,6 +42,9 @@ function issueIn(api: Api, projectKey: string, columnId: number, initiativeId: n
 }
 
 const ids = (items: { id: number }[] | null | undefined) => items?.map((item) => item.id);
+
+const projectIdOf = async (api: Api, projectKey: string) =>
+  (await api.projects({ projectKey }).get()).data!.project.id;
 
 describe('workspace initiatives', () => {
   beforeEach(async () => {
@@ -92,6 +95,100 @@ describe('workspace initiatives', () => {
       expect(await listed('DES')).toEqual([]);
     });
 
+    it('leaves the team’s other projects once it holds an issue in one of them', async () => {
+      const { asOwner, workspaceId, core, mkt, ops } = await setup();
+      const created = (
+        await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+      ).data!;
+      // The list, its groups, the options, the search and the picker of one project.
+      const listed = async (key: string) => {
+        const { initiatives } = asOwner.projects({ projectKey: key });
+        const projectId = await projectIdOf(asOwner, key);
+        const groups = (await initiatives.groups.get({ query: {} })).data!;
+        return [
+          ids((await initiatives.get()).data!.items),
+          ids(groups.flatMap((group) => group.items)),
+          ids((await initiatives.options.get({ query: {} })).data),
+          ids((await asOwner.initiatives.search.get({ query: { q: 'launch', projectId } })).data),
+          ids((await workspace(asOwner, workspaceId).linkable.get({ query: { projectId } })).data),
+        ];
+      };
+      const everywhere = Array.from({ length: 5 }, () => [created.id]);
+      const nowhere = Array.from({ length: 5 }, () => []);
+
+      expect((await issueIn(asOwner, 'MKT', mkt, created.id)).status).toBe(201);
+      expect(await listed('MKT')).toEqual(everywhere);
+      expect(await listed('OPS')).toEqual(nowhere);
+
+      expect((await issueIn(asOwner, 'OPS', ops, created.id)).status).toBe(201);
+      expect(await listed('MKT')).toEqual(everywhere);
+      expect(await listed('OPS')).toEqual(everywhere);
+
+      const team = await workspace(asOwner, workspaceId).get({ query: { team: String(core) } });
+      expect(ids(team.data!.items)).toEqual([created.id]);
+    });
+
+    it('keeps the chosen initiatives among the options of the team’s other projects', async () => {
+      const { asOwner, workspaceId, mkt, design } = await setup();
+      const make = async (title: string) =>
+        (await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title })).data!;
+      const [held, other] = [await make('Held'), await make('Other')];
+      await issueIn(asOwner, 'MKT', mkt, held.id);
+      await issueIn(asOwner, 'MKT', mkt, other.id);
+      const foreign = (
+        await workspace(asOwner, workspaceId).post({ title: 'Brand', teamId: design })
+      ).data!;
+      const options = async (...include: number[]) =>
+        ids(
+          (
+            await asOwner
+              .projects({ projectKey: 'OPS' })
+              .initiatives.options.get({ query: { include: include.join(',') } })
+          ).data,
+        )?.sort();
+
+      expect(await options()).toEqual([]);
+      expect(await options(held.id)).toEqual([held.id]);
+      expect(await options(held.id, other.id)).toEqual([held.id, other.id].sort());
+      expect(await options(foreign.id)).toEqual([]);
+    });
+
+    it('returns to them once that project is archived or turns initiatives off', async () => {
+      const { asOwner, workspaceId, core, mkt } = await setup();
+      const created = (
+        await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Launch' })
+      ).data!;
+      await issueIn(asOwner, 'MKT', mkt, created.id);
+      const mktId = await projectIdOf(asOwner, 'MKT');
+      const opsId = await projectIdOf(asOwner, 'OPS');
+      const listed = async () => [
+        ids((await asOwner.projects({ projectKey: 'OPS' }).initiatives.get()).data!.items),
+        ids(
+          (await workspace(asOwner, workspaceId).get({ query: { ids: String(opsId) } })).data!
+            .items,
+        ),
+      ];
+      const switchInitiatives = async (initiatives: boolean) => {
+        const res = await asOwner
+          .projects({ projectKey: 'MKT' })
+          .settings.patch({ features: { initiatives } });
+        expect(res.status).toBe(200);
+      };
+      expect(await listed()).toEqual([[], []]);
+
+      await switchInitiatives(false);
+      expect(await listed()).toEqual([[created.id], [created.id]]);
+      await switchInitiatives(true);
+      expect(await listed()).toEqual([[], []]);
+
+      const archived = await asOwner
+        .teams({ teamId: core })
+        .projects({ projectId: mktId })
+        .archive.post();
+      expect(archived.status).toBeLessThan(300);
+      expect(await listed()).toEqual([[created.id], [created.id]]);
+    });
+
     it('lists an initiative in another team’s project once it holds an issue there', async () => {
       const { asOwner, des } = await setup();
       const created = (
@@ -99,8 +196,10 @@ describe('workspace initiatives', () => {
       ).data!;
       expect((await issueIn(asOwner, 'DES', des, created.id)).status).toBe(201);
 
-      const listed = await asOwner.projects({ projectKey: 'DES' }).initiatives.get();
-      expect(ids(listed.data?.items)).toEqual([created.id]);
+      for (const projectKey of ['DES', 'MKT', 'OPS']) {
+        const listed = await asOwner.projects({ projectKey }).initiatives.get();
+        expect(ids(listed.data?.items)).toEqual([created.id]);
+      }
       const got = (await asOwner.initiatives({ initiativeId: created.id }).get()).data!;
       expect(got.projects.map((p) => p.key)).toEqual(['DES']);
     });
@@ -621,27 +720,42 @@ describe('workspace initiatives', () => {
     });
 
     it('narrows Home to the initiatives of the teams and issues of the projects picked', async () => {
-      const { asOwner, workspaceId, des } = await setup();
+      const { asOwner, workspaceId, mkt, des } = await setup();
       const own = (await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Own' }))
         .data!;
+      const held = (
+        await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Held' })
+      ).data!;
+      await issueIn(asOwner, 'MKT', mkt, held.id);
       const brand = (
         await asOwner.projects({ projectKey: 'DES' }).initiatives.post({ title: 'Brand' })
       ).data!;
       const global = (await workspace(asOwner, workspaceId).post({ title: 'Global' })).data!;
       await issueIn(asOwner, 'DES', des, global.id);
-      const projectId = async (key: string) =>
-        (await asOwner.projects({ projectKey: key }).get()).data!.project.id;
-
-      const picked = async (key: string) =>
-        ids(
-          (
-            await workspace(asOwner, workspaceId).get({
-              query: { ids: String(await projectId(key)) },
-            })
-          ).data!.items,
-        )?.sort();
+      const picked = async (...keys: string[]) => {
+        const picks = await Promise.all(keys.map((key) => projectIdOf(asOwner, key)));
+        const home = await workspace(asOwner, workspaceId).get({ query: { ids: picks.join(',') } });
+        return ids(home.data!.items)?.sort();
+      };
       expect(await picked('OPS')).toEqual([own.id]);
+      expect(await picked('MKT')).toEqual([own.id, held.id].sort());
+      expect(await picked('MKT', 'OPS')).toEqual([own.id, held.id].sort());
       expect(await picked('DES')).toEqual([brand.id, global.id].sort());
+    });
+
+    it('does not tell which project closed to the reader holds an initiative', async () => {
+      const { asOwner, workspaceId, mkt } = await setup();
+      const held = (
+        await asOwner.projects({ projectKey: 'MKT' }).initiatives.post({ title: 'Held' })
+      ).data!;
+      await issueIn(asOwner, 'MKT', mkt, held.id);
+      const closed = await projectIdOf(asOwner, 'MKT');
+      const asMember = await addProjectMember(asOwner, 'OPS');
+      const home = async (query: { ids?: string }) =>
+        ids((await workspace(asMember, workspaceId).get({ query })).data!.items);
+
+      expect(await home({})).toEqual([held.id]);
+      expect(await home({ ids: String(closed) })).toEqual([]);
     });
 
     it('sorts by start date, creation and last change', async () => {

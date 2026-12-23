@@ -104,8 +104,7 @@
     "created": "Dibuat",
     "account": "Nama",
     "role": "Peran",
-    "joined": "Bergabung",
-    "permissions": "Izin"
+    "joined": "Bergabung"
   },
   "invite": {
     "action": "Undang ke tim",
@@ -161,7 +160,6 @@
     "noMatches": "Tidak ada peran yang cocok dengan “{query}”.",
     "default": "Bawaan",
     "system": "Sistem",
-    "editAction": "Ubah peran",
     "deleteAction": "Hapus peran",
     "deleteTitle": "Hapus peran \"{name}\"",
     "deleteDescription": "Tidak ada yang menggunakan peran ini. Tindakan ini tidak dapat dibatalkan.",
@@ -802,6 +800,21 @@
     "removeConfirm": "Hapus dari tim",
     "removeDescription": "Mereka akan meninggalkan tim dan semua proyeknya. Issue mereka tetap ditetapkan kepada mereka. Anda dapat mengundang mereka lagi nanti.",
     "removed": "Berhasil menghapus {name} dari tim"
+  },
+  "memberProjects": {
+    "title": "Akses proyek",
+    "add": "Tambahkan ke proyek",
+    "role": "Peran",
+    "submit": "{count, plural, =0 {Tambah} other {Tambahkan ke # proyek}}",
+    "added": "{count, plural, other {Ditambahkan ke # proyek}}",
+    "remove": "Hapus dari proyek",
+    "removeTitle": "Hapus {name} dari {project}?",
+    "removeDescription": "{rank, select, owner {Pemilik tim tetap memiliki akses penuh ke semua proyek.} manager {Manajer tim tetap dapat melihat semua proyek.} other {Orang ini akan kehilangan akses ke proyek ini. Anda dapat menambahkannya lagi nanti.}}",
+    "emptyTitle": "Belum ada proyek",
+    "rank": {
+      "owner": "Pemilik tim memiliki akses penuh ke semua proyek.",
+      "manager": "Manajer tim dapat melihat semua proyek."
+    }
   },
   "mcp": {
     "title": "MCP",

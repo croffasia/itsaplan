@@ -36,7 +36,7 @@ export default function GodRolesPage() {
         <Button
           size="sm"
           className="h-8 gap-1.5"
-          disabled={!catalog}
+          disabled={!catalog || !rolesQuery.isSuccess}
           onClick={() => setCreating(true)}
         >
           <Plus className="size-3.5" />
@@ -55,6 +55,7 @@ export default function GodRolesPage() {
       {(creating || editing) && catalog && (
         <RoleEditorPanel
           role={editing}
+          roles={roles}
           catalog={catalog}
           saving={createRole.isPending || updateRole.isPending}
           onSave={(input) =>

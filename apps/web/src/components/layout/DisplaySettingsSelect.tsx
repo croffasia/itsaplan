@@ -1,11 +1,6 @@
 import { useState } from 'react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import GhostSelectTrigger from '@/components/common/fields/GhostSelectTrigger';
+import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select';
 
 export default function DisplaySettingsSelect({
   value,
@@ -24,13 +19,13 @@ export default function DisplaySettingsSelect({
   const [used, setUsed] = useState(false);
   return (
     <Select value={value} onValueChange={onChange} onOpenChange={(open) => open && setUsed(true)}>
-      <SelectTrigger
+      <GhostSelectTrigger
         size="sm"
-        className="gap-1 border-0 bg-transparent px-2 font-medium shadow-none hover:bg-accent data-[size=sm]:h-7 dark:bg-transparent dark:hover:bg-accent"
+        className="font-medium data-[size=sm]:h-7"
         onFocus={() => setUsed(true)}
       >
         <SelectValue>{options.find((o) => o.value === value)?.label}</SelectValue>
-      </SelectTrigger>
+      </GhostSelectTrigger>
       {used && (
         <SelectContent>
           {options.map((o) => (

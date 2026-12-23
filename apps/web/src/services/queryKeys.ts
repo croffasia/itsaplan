@@ -62,8 +62,10 @@ export const qk = {
   // Every project of the team, for the pickers and the MCP switches that act on all
   // of them.
   teamProjectOptions: (teamId: number) => ['team', teamId, 'projects', 'options'] as const,
-  // Every page of a team's projects and its options list, for a write that changes
-  // what they show.
+  // The same projects with where one member of the team stands in each.
+  teamMemberProjects: (teamId: number, userId: string) =>
+    ['team', teamId, 'projects', 'member', userId] as const,
+  // Every list of a team's projects, for a write that changes what they show.
   anyTeamProjects: (teamId: number) => ['team', teamId, 'projects'] as const,
   // One project the team owns, loaded when its row is opened, and one page of its
   // members (the search term and the window scope the entry).

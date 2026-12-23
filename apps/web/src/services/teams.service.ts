@@ -25,6 +25,7 @@ import {
   listTeams,
   getTeam,
   listTeamMembers,
+  listTeamMemberProjects,
   listTeamProjects,
   listTeamProjectOptions,
   getTeamProject,
@@ -76,6 +77,13 @@ export function useTeamMembersQuery(teamId: number, params: MemberListParams) {
     queryKey: qk.teamMembers(teamId, params),
     queryFn: () => listTeamMembers(teamId, params),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useTeamMemberProjectsQuery(teamId: number, userId: string) {
+  return useQuery({
+    queryKey: qk.teamMemberProjects(teamId, userId),
+    queryFn: () => listTeamMemberProjects(teamId, userId),
   });
 }
 

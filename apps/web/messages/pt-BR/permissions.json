@@ -1,6 +1,6 @@
 {
-  "none": "Nenhuma permissão concedida",
-  "grantedCount": "{count, plural, one {# permissão} other {# permissões}} concedidas",
+  "canChange": "Pode alterar",
+  "canView": "Pode ver",
   "resources": {
     "work_items": "Itens de trabalho",
     "initiatives": "Iniciativas",
@@ -34,8 +34,13 @@
   "actions": {
     "create": "Criar",
     "edit": "Editar",
-    "read": "Ler",
+    "read": "Ver",
     "delete": "Excluir"
+  },
+  "levels": {
+    "none": "Sem acesso",
+    "full": "Acesso total",
+    "custom": "Personalizado"
   },
   "groups": {
     "workItems": "Itens de trabalho",
@@ -45,28 +50,24 @@
     "ai": "IA",
     "configuration": "Configuração",
     "members": "Membros",
-    "project": "Projeto",
+    "importExport": "Importar/Exportar",
+    "dangerZone": "Zona de perigo",
     "other": "Outro"
   },
-  "resourceColumn": "Recurso",
-  "allowed": "permitido",
-  "notAllowed": "não permitido",
   "accessHeading": "Acesso a este projeto",
   "joined": "entrou em {date}",
   "editor": {
     "titleEdit": "Editar função",
     "titleNew": "Nova função",
     "namePlaceholder": "ex. Colaborador",
-    "toggleActionAll": "Alternar {action} para todos os recursos",
-    "toggleGroupAll": "Alternar todas as permissões de {group}",
-    "toggleActionGroup": "Alternar {action} para {group}",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "Partir de",
+    "access": "Acesso",
     "saveRole": "Salvar função",
     "createRole": "Criar função"
   },
   "gaps": {
     "title": "Permissões fora de ordem",
-    "description": "Cada permissão precisa de todas as anteriores na linha. Corrija as linhas destacadas para salvar a função.",
+    "description": "Escolha um nível para cada item destacado para salvar a função.",
     "hint": "Algumas permissões estão fora de ordem. Edite a função para corrigi-las."
   }
 }

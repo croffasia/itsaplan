@@ -169,10 +169,8 @@
     "default": "Por defecto",
     "defaultUndeletable": "El rol por defecto no se puede eliminar",
     "columns": {
-      "role": "Rol",
-      "permissions": "Permisos"
+      "role": "Rol"
     },
-    "edit": "Editar el rol",
     "delete": "Eliminar el rol",
     "deleteTitle": "Eliminar el rol \"{name}\"",
     "deleteDescription": "Esta acción no se puede deshacer."

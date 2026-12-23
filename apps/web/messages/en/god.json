@@ -169,10 +169,8 @@
     "default": "Default",
     "defaultUndeletable": "The default role cannot be deleted",
     "columns": {
-      "role": "Role",
-      "permissions": "Permissions"
+      "role": "Role"
     },
-    "edit": "Edit role",
     "delete": "Delete role",
     "deleteTitle": "Delete role \"{name}\"",
     "deleteDescription": "This cannot be undone."

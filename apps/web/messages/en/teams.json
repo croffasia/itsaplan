@@ -104,8 +104,7 @@
     "created": "Created",
     "account": "Name",
     "role": "Role",
-    "joined": "Joined",
-    "permissions": "Permissions"
+    "joined": "Joined"
   },
   "invite": {
     "action": "Invite to team",
@@ -161,7 +160,6 @@
     "noMatches": "No role matches “{query}”.",
     "default": "Default",
     "system": "System",
-    "editAction": "Edit role",
     "deleteAction": "Delete role",
     "deleteTitle": "Delete role \"{name}\"",
     "deleteDescription": "Nothing is on this role. This cannot be undone.",
@@ -802,6 +800,21 @@
     "removeConfirm": "Remove from team",
     "removeDescription": "They leave the team and all its projects. Their issues stay assigned to them. You can invite them again later.",
     "removed": "Removed {name} from the team"
+  },
+  "memberProjects": {
+    "title": "Project access",
+    "add": "Add to projects",
+    "role": "Role",
+    "submit": "{count, plural, =0 {Add} one {Add to # project} other {Add to # projects}}",
+    "added": "{count, plural, one {Added to # project} other {Added to # projects}}",
+    "remove": "Remove from project",
+    "removeTitle": "Remove {name} from {project}?",
+    "removeDescription": "{rank, select, owner {Team owners keep full access to every project.} manager {Team managers can still view every project.} other {They lose access to this project. You can add them again later.}}",
+    "emptyTitle": "No projects yet",
+    "rank": {
+      "owner": "Team owners have full access to every project.",
+      "manager": "Team managers can view every project."
+    }
   },
   "mcp": {
     "title": "MCP",

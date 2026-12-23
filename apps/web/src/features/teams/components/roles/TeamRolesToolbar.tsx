@@ -24,11 +24,13 @@ export default function TeamRolesToolbar({
   teamId,
   roles,
   catalog,
+  canCreate,
   onCreate,
 }: {
   teamId: number;
   roles: Role[];
   catalog: PermissionCatalog | null;
+  canCreate: boolean;
   onCreate: () => void;
 }) {
   const t = useTranslations('teams.roles');
@@ -143,7 +145,7 @@ export default function TeamRolesToolbar({
         </Tooltip>
       )}
 
-      <Button size="sm" className="h-8 gap-1.5" disabled={!catalog} onClick={onCreate}>
+      <Button size="sm" className="h-8 gap-1.5" disabled={!canCreate} onClick={onCreate}>
         <Plus className="size-3.5" />
         {t('newRole')}
       </Button>

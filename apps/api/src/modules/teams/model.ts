@@ -171,6 +171,28 @@ export const TeamProjectOptionListResponse = t.Array(
   }),
 );
 
+export const TeamMemberProjectListResponse = t.Array(
+  t.Object({
+    id: t.Number(),
+    key: t.String(),
+    ref: t.String({ description: "'<teamRef>.<key>': how routes name the project." }),
+    name: t.String(),
+    archivedAt: t.Nullable(t.String()),
+    membership: t.Nullable(
+      t.Object({
+        role: t.Union([t.Literal('owner'), t.Literal('member')]),
+        roleId: t.Nullable(t.Number()),
+        roleName: t.Nullable(t.String()),
+        source: t.Union([t.Literal('invite'), t.Literal('scim')]),
+        isLastOwner: t.Boolean({
+          description: "The project's only owner can be neither demoted nor removed.",
+        }),
+      }),
+      { description: 'Null while the member is not in the project.' },
+    ),
+  }),
+);
+
 // One project the team owns: how its issues stand, and where the reader stands in it.
 export const TeamProjectDetailResponse = t.Object({
   lastActivityAt: t.Nullable(t.String()),

@@ -169,10 +169,8 @@
     "default": "Predefinito",
     "defaultUndeletable": "Il ruolo predefinito non può essere eliminato",
     "columns": {
-      "role": "Ruolo",
-      "permissions": "Permessi"
+      "role": "Ruolo"
     },
-    "edit": "Modifica ruolo",
     "delete": "Elimina ruolo",
     "deleteTitle": "Elimino il ruolo \"{name}\"",
     "deleteDescription": "Non è possibile annullare."

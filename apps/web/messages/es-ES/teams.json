@@ -104,8 +104,7 @@
     "created": "Creada",
     "account": "Nombre",
     "role": "Rol",
-    "joined": "Se unió",
-    "permissions": "Permisos"
+    "joined": "Se unió"
   },
   "invite": {
     "action": "Invitar al equipo",
@@ -161,7 +160,6 @@
     "noMatches": "Ningún rol coincide con «{query}».",
     "default": "Por defecto",
     "system": "Del sistema",
-    "editAction": "Editar el rol",
     "deleteAction": "Eliminar el rol",
     "deleteTitle": "Eliminar el rol «{name}»",
     "deleteDescription": "Nada está en este rol. No se puede deshacer.",
@@ -802,6 +800,21 @@
     "removeConfirm": "Quitar del equipo",
     "removeDescription": "Dejan el equipo y todos sus proyectos. Sus tickets siguen asignados a ellos. Puedes volver a invitarlos más tarde.",
     "removed": "{name} se ha quitado del equipo"
+  },
+  "memberProjects": {
+    "title": "Acceso a proyectos",
+    "add": "Añadir a proyectos",
+    "role": "Rol",
+    "submit": "{count, plural, =0 {Añadir} one {Añadir a # proyecto} other {Añadir a # proyectos}}",
+    "added": "{count, plural, one {Se ha añadido a # proyecto} other {Se ha añadido a # proyectos}}",
+    "remove": "Quitar del proyecto",
+    "removeTitle": "¿Quitar a {name} de {project}?",
+    "removeDescription": "{rank, select, owner {Los propietarios del equipo conservan el acceso completo a todos los proyectos.} manager {Los administradores del equipo pueden seguir viendo todos los proyectos.} other {Perderá el acceso a este proyecto. Puedes volver a añadirle más tarde.}}",
+    "emptyTitle": "Aún no hay proyectos",
+    "rank": {
+      "owner": "Los propietarios del equipo tienen acceso completo a todos los proyectos.",
+      "manager": "Los administradores del equipo pueden ver todos los proyectos."
+    }
   },
   "mcp": {
     "title": "MCP",

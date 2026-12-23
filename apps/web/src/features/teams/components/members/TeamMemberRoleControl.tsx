@@ -3,6 +3,7 @@
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import type { TeamMember, TeamRole } from '@/lib/api/endpoints/teams';
+import GhostSelectTrigger from '@/components/common/fields/GhostSelectTrigger';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -22,11 +23,13 @@ export default function TeamMemberRoleControl({
   member,
   viewerRole,
   self,
+  borderless = false,
 }: {
   teamId: number;
   member: TeamMember;
   viewerRole: TeamMember['role'];
   self: boolean;
+  borderless?: boolean;
 }) {
   const t = useTranslations('teams.members');
   const tManage = useTranslations('teams.manage');
@@ -49,6 +52,7 @@ export default function TeamMemberRoleControl({
   const ranks: TeamRole[] =
     viewerRole === 'owner' ? ['owner', 'manager', 'member'] : ['manager', 'member'];
 
+  const Trigger = borderless ? GhostSelectTrigger : SelectTrigger;
   return (
     <Select
       value={member.role}
@@ -65,10 +69,14 @@ export default function TeamMemberRoleControl({
         )
       }
     >
-      <SelectTrigger size="sm" className="h-7 w-32 text-xs">
+      <Trigger
+        size="sm"
+        className={borderless ? '-ms-2' : 'h-7 w-32 text-xs'}
+        onClick={(event) => event.stopPropagation()}
+      >
         <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
+      </Trigger>
+      <SelectContent onClick={(event) => event.stopPropagation()}>
         {ranks.map((rank) => (
           <SelectItem key={rank} value={rank}>
             {tManage(`roles.${rank}`)}

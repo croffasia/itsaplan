@@ -1,6 +1,6 @@
 {
-  "none": "Keine Berechtigungen gewährt",
-  "grantedCount": "{count, plural, one {# Berechtigung} other {# Berechtigungen}} gewährt",
+  "canChange": "Kann ändern",
+  "canView": "Kann ansehen",
   "resources": {
     "work_items": "Arbeitselemente",
     "initiatives": "Initiativen",
@@ -34,8 +34,13 @@
   "actions": {
     "create": "Erstellen",
     "edit": "Bearbeiten",
-    "read": "Lesen",
+    "read": "Ansehen",
     "delete": "Löschen"
+  },
+  "levels": {
+    "none": "Kein Zugriff",
+    "full": "Vollzugriff",
+    "custom": "Individuell"
   },
   "groups": {
     "workItems": "Arbeitselemente",
@@ -45,28 +50,24 @@
     "ai": "KI",
     "configuration": "Konfiguration",
     "members": "Mitglieder",
-    "project": "Projekt",
+    "importExport": "Import/Export",
+    "dangerZone": "Gefahrenbereich",
     "other": "Sonstige"
   },
-  "resourceColumn": "Ressource",
-  "allowed": "erlaubt",
-  "notAllowed": "nicht erlaubt",
   "accessHeading": "Zugriff auf dieses Projekt",
   "joined": "beitgetreten {date}",
   "editor": {
     "titleEdit": "Rolle bearbeiten",
     "titleNew": "Neue Rolle",
     "namePlaceholder": "z. B. Beitragender",
-    "toggleActionAll": "{action} für alle Ressourcen umschalten",
-    "toggleGroupAll": "Alle Berechtigungen der Gruppe {group} umschalten",
-    "toggleActionGroup": "{action} für {group} umschalten",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "Ausgangsrolle",
+    "access": "Zugriff",
     "saveRole": "Rolle speichern",
     "createRole": "Rolle erstellen"
   },
   "gaps": {
     "title": "Berechtigungen in falscher Reihenfolge",
-    "description": "Jede Berechtigung erfordert alle vorherigen in ihrer Zeile. Korrigieren Sie die markierten Zeilen, um die Rolle zu speichern.",
+    "description": "Wählen Sie für jeden markierten Eintrag eine Stufe, um die Rolle zu speichern.",
     "hint": "Einige Berechtigungen stehen in falscher Reihenfolge. Bearbeiten Sie die Rolle, um sie zu korrigieren."
   }
 }

@@ -38,13 +38,14 @@ import { TeamAiAgentSheet } from '../ai-agents/TeamAiAgentSheet';
 import TeamInviteDialog from './TeamInviteDialog';
 import TeamInvitesList from './TeamInvitesList';
 import { mayRenewInvite } from '@/utils/invites';
+import TeamMemberPanel from './TeamMemberPanel';
 import TeamMemberRow from './TeamMemberRow';
 
 // The team's members, a page at a time, with the invites that have not been answered
 // yet listed apart above them. People and agents work on one board, so both are listed
 // and the tabs tell them apart; selecting an agent opens the section that configures it.
-// Owners and managers run the list, so only they invite and see the pending invites; only
-// an owner removes a person from it.
+// Owners and managers run the list, so only they invite, see the pending invites and open a
+// person's projects; only an owner removes a person from it.
 export default function TeamMembersSection({ teamId }: { teamId: number }) {
   const t = useTranslations('teams');
   const tMembers = useTranslations('members');
@@ -55,8 +56,8 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
   const { search, setSearch, term } = useSearchTerm();
   const paging = usePaging();
   const membersQuery = useTeamMembersQuery(teamId, { search: term, kind, ...paging.params });
-  const canInvite = team != null && team.role !== 'member';
-  const invitesQuery = useTeamInvitesQuery(teamId, canInvite);
+  const runsTeam = team != null && team.role !== 'member';
+  const invitesQuery = useTeamInvitesQuery(teamId, runsTeam);
   const deleteInvite = useDeleteTeamInvite(teamId);
   const renewInvite = useRenewTeamInvite(teamId);
   const sendInviteEmail = useSendTeamInviteEmail(teamId);
@@ -66,6 +67,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
   const [inviting, setInviting] = useState(false);
   const [target, setTarget] = useState<InviteRow | null>(null);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
+  const [opened, setOpened] = useState<TeamMember | null>(null);
   const router = useRouter();
   const { data: session } = useSession();
 
@@ -86,6 +88,13 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
   function onSearchChange(next: string) {
     setSearch(next);
     paging.reset();
+  }
+
+  function openMember(member: TeamMember) {
+    if (member.agentId == null) return setOpened(member);
+    router.push(
+      teamSectionPath(team?.workspaceSlug ?? '', team?.ref ?? String(teamId), 'ai-agents'),
+    );
   }
 
   // The placeholder names what the open tab holds, so the search says what it covers.
@@ -150,18 +159,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
                 viewerRole={team?.role ?? 'member'}
                 self={member.userId === session?.user.id}
                 onRemove={member.agentId == null ? setRemoving : undefined}
-                onOpen={
-                  member.agentId != null
-                    ? () =>
-                        router.push(
-                          teamSectionPath(
-                            team?.workspaceSlug ?? '',
-                            team?.ref ?? String(teamId),
-                            'ai-agents',
-                          ),
-                        )
-                    : undefined
-                }
+                onOpen={runsTeam || member.agentId != null ? () => openMember(member) : undefined}
               />
             ))}
           </TableBody>
@@ -176,7 +174,7 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
       description={t('sections.members.description')}
       wide
       actions={
-        canInvite ? (
+        runsTeam ? (
           <Button size="sm" className="h-8 gap-1.5" onClick={() => setInviting(true)}>
             <Plus className="size-3.5" />
             {tInvite('action')}
@@ -237,6 +235,16 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
           teamImage={team.image}
           teamRole={team.role}
           onClose={() => setInviting(false)}
+        />
+      )}
+
+      {opened && (
+        <TeamMemberPanel
+          teamId={teamId}
+          member={members.find(({ userId }) => userId === opened.userId) ?? opened}
+          viewerRole={team?.role ?? 'member'}
+          self={opened.userId === session?.user.id}
+          onClose={() => setOpened(null)}
         />
       )}
 

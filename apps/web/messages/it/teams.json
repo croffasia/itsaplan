@@ -104,8 +104,7 @@
     "created": "Creato",
     "account": "Nome",
     "role": "Ruolo",
-    "joined": "Entrato",
-    "permissions": "Permessi"
+    "joined": "Entrato"
   },
   "invite": {
     "action": "Invita nella squadra",
@@ -161,7 +160,6 @@
     "noMatches": "Nessun ruolo corrisponde a “{query}”.",
     "default": "Predefinito",
     "system": "Sistema",
-    "editAction": "Modifica ruolo",
     "deleteAction": "Elimina ruolo",
     "deleteTitle": "Elimino il ruolo \"{name}\"?",
     "deleteDescription": "Niente è su questo ruolo. Non è possibile annullare.",
@@ -802,6 +800,21 @@
     "removeConfirm": "Rimuovi dalla squadra",
     "removeDescription": "Lascia la squadra e tutti i suoi progetti. Le sue issue restano assegnate a loro. Puoi invitarli di nuovo in seguito.",
     "removed": "Rimosso {name} dalla squadra"
+  },
+  "memberProjects": {
+    "title": "Accesso progetti",
+    "add": "Aggiungi a progetti",
+    "role": "Ruolo",
+    "submit": "{count, plural, =0 {Aggiungi} one {Aggiungi a # progetto} other {Aggiungi a # progetti}}",
+    "added": "{count, plural, one {Aggiunta a # progetto completata} other {Aggiunta a # progetti completata}}",
+    "remove": "Rimuovi dal progetto",
+    "removeTitle": "Rimuovere {name} da {project}?",
+    "removeDescription": "{rank, select, owner {I proprietari della squadra mantengono l'accesso completo a tutti i progetti.} manager {I manager della squadra possono ancora vedere tutti i progetti.} other {Questa persona perderà l'accesso a questo progetto. Potrai aggiungerla di nuovo in seguito.}}",
+    "emptyTitle": "Nessun progetto",
+    "rank": {
+      "owner": "I proprietari della squadra hanno accesso completo a tutti i progetti.",
+      "manager": "I manager della squadra possono vedere tutti i progetti."
+    }
   },
   "mcp": {
     "title": "MCP",

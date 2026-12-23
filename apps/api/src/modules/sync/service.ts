@@ -1,10 +1,11 @@
-import { db, initiative, project, projectMember, teamRole, revision } from '@repo/db';
+import { db, initiative, project, projectMember, revision } from '@repo/db';
 import { and, eq, inArray, isNotNull, isNull, like, or, sql } from 'drizzle-orm';
 import { getSpaceAccess, teamSpaceOf, workspaceSpaceOf } from '#modules/documents/space';
 import { escapeLike } from '#shared/lib';
 import { seesInitiativeOf } from '#modules/initiatives/access';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
 import { reachedProjectIds } from '#shared/access';
+import { memberPermissions } from '#shared/member-roles';
 import { hasPermission, type PermissionResource } from '#shared/permissions';
 import { projectAccess, type ProjectGrant } from '#shared/workspace-roles';
 
@@ -92,7 +93,7 @@ export async function readRevs(
       rev: revision.rev,
       teamId: project.teamId,
       role: projectMember.role,
-      permissions: teamRole.permissions,
+      permissions: memberPermissions(),
     })
     .from(revision)
     .innerJoin(project, eq(project.id, revision.projectId))
@@ -100,7 +101,6 @@ export async function readRevs(
       projectMember,
       and(eq(projectMember.projectId, revision.projectId), eq(projectMember.userId, userId)),
     )
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .where(
       and(
         inArray(

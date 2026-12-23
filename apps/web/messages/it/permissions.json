@@ -1,6 +1,6 @@
 {
-  "none": "Nessun permesso concesso",
-  "grantedCount": "{count, plural, one {# permesso} other {# permessi}} concessi",
+  "canChange": "Può modificare",
+  "canView": "Può vedere",
   "resources": {
     "work_items": "Elementi di lavoro",
     "initiatives": "Iniziative",
@@ -34,8 +34,13 @@
   "actions": {
     "create": "Crea",
     "edit": "Modifica",
-    "read": "Leggi",
+    "read": "Visualizza",
     "delete": "Elimina"
+  },
+  "levels": {
+    "none": "Nessun accesso",
+    "full": "Accesso completo",
+    "custom": "Personalizzato"
   },
   "groups": {
     "workItems": "Elementi di lavoro",
@@ -45,28 +50,24 @@
     "ai": "AI",
     "configuration": "Configurazione",
     "members": "Membri",
-    "project": "Progetto",
+    "importExport": "Importa/Esporta",
+    "dangerZone": "Zona pericolosa",
     "other": "Altro"
   },
-  "resourceColumn": "Risorsa",
-  "allowed": "consentito",
-  "notAllowed": "non consentito",
   "accessHeading": "Accesso a questo progetto",
   "joined": "entrato {date}",
   "editor": {
     "titleEdit": "Modifica ruolo",
     "titleNew": "Nuovo ruolo",
     "namePlaceholder": "es. Collaboratore",
-    "toggleActionAll": "Attiva/disattiva {action} per tutte le risorse",
-    "toggleGroupAll": "Attiva/disattiva tutti i permessi {group}",
-    "toggleActionGroup": "Attiva/disattiva {action} per {group}",
-    "cellAria": "{resource}: {action}",
+    "startFrom": "Parti da",
+    "access": "Accesso",
     "saveRole": "Salva ruolo",
     "createRole": "Crea ruolo"
   },
   "gaps": {
     "title": "Permessi fuori ordine",
-    "description": "Ogni permesso richiede tutti quelli che lo precedono nella riga. Correggi le righe evidenziate per salvare il ruolo.",
+    "description": "Scegli un livello per ogni voce evidenziata per salvare il ruolo.",
     "hint": "Alcuni permessi sono fuori ordine. Modifica il ruolo per correggerli."
   }
 }

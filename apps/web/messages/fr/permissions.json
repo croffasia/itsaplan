@@ -1,6 +1,6 @@
 {
-  "none": "Aucune permission accordée",
-  "grantedCount": "{count, plural, one {# permission accordée} other {# permissions accordées}}",
+  "canChange": "Peut modifier",
+  "canView": "Peut consulter",
   "resources": {
     "work_items": "Tickets",
     "initiatives": "Initiatives",
@@ -34,8 +34,13 @@
   "actions": {
     "create": "Créer",
     "edit": "Modifier",
-    "read": "Lire",
+    "read": "Consulter",
     "delete": "Supprimer"
+  },
+  "levels": {
+    "none": "Aucun accès",
+    "full": "Accès complet",
+    "custom": "Personnalisé"
   },
   "groups": {
     "workItems": "Tickets",
@@ -45,28 +50,24 @@
     "ai": "IA",
     "configuration": "Configuration",
     "members": "Membres",
-    "project": "Projet",
+    "importExport": "Import/Export",
+    "dangerZone": "Zone sensible",
     "other": "Autre"
   },
-  "resourceColumn": "Ressource",
-  "allowed": "autorisé",
-  "notAllowed": "non autorisé",
   "accessHeading": "Accès à ce projet",
   "joined": "arrivé {date}",
   "editor": {
     "titleEdit": "Modifier le rôle",
     "titleNew": "Nouveau rôle",
     "namePlaceholder": "ex. Contributeur",
-    "toggleActionAll": "Basculer {action} pour toutes les ressources",
-    "toggleGroupAll": "Basculer toutes les permissions de {group}",
-    "toggleActionGroup": "Basculer {action} pour {group}",
-    "cellAria": "{resource} : {action}",
+    "startFrom": "Partir de",
+    "access": "Accès",
     "saveRole": "Enregistrer le rôle",
     "createRole": "Créer le rôle"
   },
   "gaps": {
     "title": "Permissions dans le désordre",
-    "description": "Chaque permission nécessite toutes celles qui la précèdent sur sa ligne. Corrigez les lignes signalées pour enregistrer le rôle.",
+    "description": "Choisissez un niveau pour chaque élément signalé pour enregistrer le rôle.",
     "hint": "Certaines permissions sont dans le désordre. Modifiez le rôle pour les corriger."
   }
 }

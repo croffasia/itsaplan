@@ -1,6 +1,7 @@
 import { db, teamRole, projectMember, aiAgent, teamInvite, scimGroupMapping } from '@repo/db';
 import { and, asc, count, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { HttpError, iso } from '#shared/lib';
+import { memberRoles } from '#shared/member-roles';
 import {
   PERMISSION_ACTIONS,
   normalizePermissions,
@@ -183,7 +184,7 @@ export interface RoleUsage {
 }
 
 export async function getRoleUsage(roleId: number): Promise<RoleUsage> {
-  const [members, agents, invites, groups] = await Promise.all([
+  const [members, agents, invites, groups, beside] = await Promise.all([
     db
       .select({ n: count() })
       .from(projectMember)
@@ -201,10 +202,11 @@ export async function getRoleUsage(roleId: number): Promise<RoleUsage> {
       .from(teamInvite)
       .where(and(eq(teamInvite.roleId, roleId), eq(teamInvite.status, 'pending'))),
     db.select({ n: count() }).from(scimGroupMapping).where(eq(scimGroupMapping.roleId, roleId)),
+    memberRoles().holders(roleId),
   ]);
   return {
-    members: members[0].n,
-    agents: agents[0].n,
+    members: members[0].n + beside.members,
+    agents: agents[0].n + beside.agents,
     invites: invites[0].n,
     groups: groups[0].n,
   };
@@ -226,6 +228,7 @@ export async function deleteRole(
   targetRoleId: number | null,
 ): Promise<void> {
   await db.transaction(async (tx) => {
+    await memberRoles().move(tx, roleId, targetRoleId);
     await tx
       .update(projectMember)
       .set({ roleId: targetRoleId })

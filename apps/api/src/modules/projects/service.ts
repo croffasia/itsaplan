@@ -12,7 +12,6 @@ import {
   projectMember,
   projectDocument,
   projectPreference,
-  teamRole,
   projectSetting,
   team,
   teamMember,
@@ -40,6 +39,7 @@ import type { Permissions } from '#shared/permissions';
 import { getProjectSetting, setProjectSetting } from '#shared/project-settings';
 import { PROJECT_FEATURES, featureLabel, type ProjectFeature } from '#shared/features';
 import { getLimits, getTeamLimits } from '#shared/limits';
+import { memberPermissions } from '#shared/member-roles';
 import { lockedWorkspaceIds } from '#shared/workspace-locks';
 import { projectAccess, workspaceRoleGrant, type AccessVia } from '#shared/workspace-roles';
 import { toMemberContext, type MemberRole } from '#modules/members/service';
@@ -266,6 +266,20 @@ async function readProjects(
   const readingTeams = [...grants]
     .filter(([, { grant }]) => grant === 'owner' || grant.work_items.read)
     .map(([teamId]) => teamId);
+  // The jsonpath reads one matrix and an array of them alike.
+  const readingProjects = db
+    .select({ id: projectMember.projectId })
+    .from(projectMember)
+    .where(
+      and(
+        eq(projectMember.userId, userId),
+        or(
+          eq(projectMember.role, 'owner'),
+          isNull(memberPermissions()),
+          sql`jsonb_path_exists(${memberPermissions()}, '$.work_items.read ? (@ == true)')`,
+        ),
+      ),
+    );
   const latestActivity = db
     .selectDistinctOn([issue.projectId], {
       projectId: issue.projectId,
@@ -277,19 +291,11 @@ async function readProjects(
     .innerJoin(team, eq(team.id, project.teamId))
     .leftJoin(projectMember, callerMember)
     .leftJoin(projectPreference, callerPreference)
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .where(
       and(
         where,
         or(
-          and(
-            isNotNull(projectMember.userId),
-            or(
-              eq(projectMember.role, 'owner'),
-              isNull(teamRole.permissions),
-              sql`${teamRole.permissions} -> 'work_items' -> 'read' = 'true'::jsonb`,
-            ),
-          ),
+          inArray(project.id, readingProjects),
           readingTeams.length > 0 ? inArray(project.teamId, readingTeams) : undefined,
         ),
       ),
@@ -305,7 +311,7 @@ async function readProjects(
     .select({
       ...projectWithTeam,
       memberRole: projectMember.role,
-      rolePermissions: teamRole.permissions,
+      rolePermissions: memberPermissions(),
       lastActivityAt: latestActivity.createdAt,
       isFavorite: projectPreference.isFavorite,
       isHidden: projectPreference.isHidden,
@@ -315,7 +321,6 @@ async function readProjects(
     .innerJoin(workspace, eq(workspace.id, team.workspaceId))
     .leftJoin(projectMember, callerMember)
     .leftJoin(projectPreference, callerPreference)
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .leftJoin(latestActivity, eq(latestActivity.projectId, project.id))
     .where(where)
     .orderBy(...order, project.key, project.id)
@@ -385,7 +390,7 @@ function selectWithCaller(userId: string, where: SQL | undefined) {
     .select({
       ...projectWithTeam,
       memberRole: projectMember.role,
-      rolePermissions: teamRole.permissions,
+      rolePermissions: memberPermissions(),
       teamRank: teamMember.role,
       workspaceRole: workspaceManager.role,
     })
@@ -396,7 +401,6 @@ function selectWithCaller(userId: string, where: SQL | undefined) {
       projectMember,
       and(eq(projectMember.projectId, project.id), eq(projectMember.userId, userId)),
     )
-    .leftJoin(teamRole, eq(teamRole.id, projectMember.roleId))
     .leftJoin(teamMember, and(eq(teamMember.teamId, team.id), eq(teamMember.userId, userId)))
     .leftJoin(
       workspaceManager,

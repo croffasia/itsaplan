@@ -104,8 +104,7 @@
     "created": "Créé le",
     "account": "Nom",
     "role": "Rôle",
-    "joined": "Arrivée",
-    "permissions": "Permissions"
+    "joined": "Arrivée"
   },
   "invite": {
     "action": "Inviter dans l'équipe",
@@ -161,7 +160,6 @@
     "noMatches": "Aucun rôle ne correspond à « {query} ».",
     "default": "Par défaut",
     "system": "Système",
-    "editAction": "Modifier le rôle",
     "deleteAction": "Supprimer le rôle",
     "deleteTitle": "Supprimer le rôle « {name} »",
     "deleteDescription": "Rien n'est rattaché à ce rôle. Cette action est irréversible.",
@@ -802,6 +800,21 @@
     "removeConfirm": "Retirer de l'équipe",
     "removeDescription": "Cette personne quitte l'équipe et tous ses projets. Ses tickets lui restent assignés. Vous pourrez la réinviter plus tard.",
     "removed": "{name} retiré de l'équipe"
+  },
+  "memberProjects": {
+    "title": "Accès aux projets",
+    "add": "Ajouter à des projets",
+    "role": "Rôle",
+    "submit": "{count, plural, =0 {Ajouter} one {Ajouter à # projet} other {Ajouter à # projets}}",
+    "added": "{count, plural, one {Ajout à # projet effectué} other {Ajout à # projets effectué}}",
+    "remove": "Retirer du projet",
+    "removeTitle": "Retirer {name} de {project} ?",
+    "removeDescription": "{rank, select, owner {Les propriétaires de l'équipe gardent un accès complet à tous les projets.} manager {Les responsables de l'équipe peuvent toujours consulter tous les projets.} other {Cette personne perdra l'accès à ce projet. Vous pourrez l'ajouter de nouveau plus tard.}}",
+    "emptyTitle": "Pas encore de projets",
+    "rank": {
+      "owner": "Les propriétaires de l'équipe ont un accès complet à tous les projets.",
+      "manager": "Les responsables de l'équipe peuvent consulter tous les projets."
+    }
   },
   "mcp": {
     "title": "MCP",

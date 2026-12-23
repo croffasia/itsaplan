@@ -169,10 +169,8 @@
     "default": "默认",
     "defaultUndeletable": "无法删除默认角色",
     "columns": {
-      "role": "角色",
-      "permissions": "权限"
+      "role": "角色"
     },
-    "edit": "编辑角色",
     "delete": "删除角色",
     "deleteTitle": "删除角色“{name}”",
     "deleteDescription": "此操作无法撤销。"

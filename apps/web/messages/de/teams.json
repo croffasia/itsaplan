@@ -104,8 +104,7 @@
     "created": "Erstellt",
     "account": "Name",
     "role": "Rolle",
-    "joined": "Beigetreten",
-    "permissions": "Berechtigungen"
+    "joined": "Beigetreten"
   },
   "invite": {
     "action": "Ins Team einladen",
@@ -161,7 +160,6 @@
     "noMatches": "Keine Rolle entspricht „{query}“.",
     "default": "Standard",
     "system": "System",
-    "editAction": "Rolle bearbeiten",
     "deleteAction": "Rolle löschen",
     "deleteTitle": "Rolle „{name}“ löschen",
     "deleteDescription": "Diese Rolle wird nicht verwendet. Dies kann nicht rückgängig gemacht werden.",
@@ -802,6 +800,21 @@
     "removeConfirm": "Aus Team entfernen",
     "removeDescription": "Die Person verlässt das Team und alle seine Projekte. Ihre Vorgänge bleiben ihr zugewiesen. Sie können sie später erneut einladen.",
     "removed": "{name} aus dem Team entfernt"
+  },
+  "memberProjects": {
+    "title": "Projektzugriff",
+    "add": "Zu Projekten hinzufügen",
+    "role": "Rolle",
+    "submit": "{count, plural, =0 {Hinzufügen} one {Zu # Projekt hinzufügen} other {Zu # Projekten hinzufügen}}",
+    "added": "{count, plural, one {Zu # Projekt hinzugefügt} other {Zu # Projekten hinzugefügt}}",
+    "remove": "Aus dem Projekt entfernen",
+    "removeTitle": "{name} aus {project} entfernen?",
+    "removeDescription": "{rank, select, owner {Team-Inhaber behalten vollen Zugriff auf alle Projekte.} manager {Team-Manager können weiterhin alle Projekte ansehen.} other {Die Person verliert den Zugriff auf dieses Projekt. Sie können sie später wieder hinzufügen.}}",
+    "emptyTitle": "Noch keine Projekte",
+    "rank": {
+      "owner": "Team-Inhaber haben vollen Zugriff auf alle Projekte.",
+      "manager": "Team-Manager können alle Projekte ansehen."
+    }
   },
   "mcp": {
     "title": "MCP",

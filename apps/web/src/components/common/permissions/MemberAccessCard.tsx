@@ -40,6 +40,7 @@ export default function MemberAccessCard({
   const tCommon = useTranslations('common');
   const isOwner = member.role === 'owner';
   const displayName = member.name || member.email;
+  const roleName = isOwner ? tCommon('owner') : (member.roleName ?? tCommon('member'));
 
   // Under the name: the address for a person, the handle for an agent, whose address
   // is internal to the instance. Nothing when the name line already carries it.
@@ -80,9 +81,10 @@ export default function MemberAccessCard({
           </span>
           <Badge
             variant={isOwner ? 'default' : 'secondary'}
-            className="px-1.5 py-0 text-[10px] font-medium"
+            className="block max-w-1/2 truncate px-1.5 py-0 text-[10px] font-medium"
+            title={roleName}
           >
-            {isOwner ? tCommon('owner') : (member.roleName ?? tCommon('member'))}
+            {roleName}
           </Badge>
         </>
       }

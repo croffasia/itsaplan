@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "Noch keine Übersichten",
-    "emptyDescription": "Eine Übersicht zählt hier die Arbeit mehrerer Teams und Projekte zusammen.",
+    "emptyDescription": "Eine Übersicht zeigt die wichtigsten Zahlen und Diagramme auf einem Bildschirm. Wählen Sie Teams und Projekte und verfolgen Sie, wie die Arbeit läuft.",
     "namePlaceholder": "Unternehmen im Überblick",
     "settings": "Übersichtseinstellungen",
     "create": "Übersicht erstellen",

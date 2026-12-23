@@ -11,7 +11,8 @@
   },
   "empty": {
     "title": "No discussions yet",
-    "description": "Comments on the issues, Docs pages and initiatives you follow show up here."
+    "description": "Comments on the issues, Docs pages and initiatives you follow are gathered here as chats. A chat appears with the first comment.",
+    "settings": "Notification settings"
   },
   "pick": {
     "title": "Pick a discussion",

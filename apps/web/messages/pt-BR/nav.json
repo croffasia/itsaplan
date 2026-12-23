@@ -34,10 +34,6 @@
   "notes": "Notas",
   "documents": "Documentos",
   "aiTeam": "Time de IA",
-  "firstAgent": {
-    "add": "Adicionar o primeiro agente",
-    "text": "Delegue issues a ele, mencione-o nos comentários ou converse com ele no chat."
-  },
   "aiAgents": "Agentes de IA",
   "members": "Membros",
   "public": "Links públicos",
@@ -60,6 +56,16 @@
   "noProjects": "Nenhum projeto ainda",
   "newTeam": "Novo time",
   "manageTeams": "Gerenciar times",
+  "teamHint": "Uma equipe agrupa as pessoas e os projetos em que elas trabalham.",
+  "projectHint": "Um projeto agrupa as issues, os ciclos, as iniciativas, os documentos e as notas de um produto ou objetivo.",
+  "firstTeam": {
+    "title": "Comece pela sua primeira equipe",
+    "memberTitle": "Você ainda não está em uma equipe"
+  },
+  "firstProject": {
+    "title": "Adicione o primeiro projeto",
+    "memberTitle": "Você ainda não está em um projeto desta equipe"
+  },
   "role": "Função: {role}",
   "search": "Buscar ou executar um comando…",
   "searchHint": "Buscar ou executar um comando ({key})",

@@ -34,10 +34,6 @@
   "notes": "노트",
   "documents": "문서",
   "aiTeam": "AI 팀",
-  "firstAgent": {
-    "add": "첫 AI 에이전트 추가",
-    "text": "이슈를 위임하거나, 댓글에서 멘션하거나, 채팅으로 대화하세요."
-  },
   "aiAgents": "AI 에이전트",
   "members": "멤버",
   "public": "공개 링크",
@@ -60,6 +56,16 @@
   "noProjects": "아직 프로젝트가 없습니다",
   "newTeam": "새 팀",
   "manageTeams": "팀 관리",
+  "teamHint": "팀은 사람들과 그들이 작업하는 프로젝트를 묶습니다.",
+  "projectHint": "프로젝트는 하나의 제품이나 목표에 대한 이슈, 사이클, 이니셔티브, 문서, 노트를 묶습니다.",
+  "firstTeam": {
+    "title": "첫 팀부터 시작하세요",
+    "memberTitle": "아직 소속된 팀이 없습니다"
+  },
+  "firstProject": {
+    "title": "첫 프로젝트를 추가하세요",
+    "memberTitle": "아직 이 팀에서 참여 중인 프로젝트가 없습니다"
+  },
   "role": "역할: {role}",
   "search": "검색 또는 명령 실행…",
   "searchHint": "검색 또는 명령 실행 ({key})",

@@ -404,5 +404,10 @@
     "wholeTeam": "alle Projekte, auch neue",
     "onlyMe": "Nur ich",
     "workspace": "Workspace"
+  },
+  "loadFailed": {
+    "title": "Die Daten konnten nicht geladen werden",
+    "hint": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "retry": "Erneut versuchen"
   }
 }

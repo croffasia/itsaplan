@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "Aún no hay paneles",
-    "emptyDescription": "Un panel reúne aquí los datos de varios equipos y proyectos.",
+    "emptyDescription": "Un panel muestra las cifras y los gráficos clave en una sola pantalla. Elige equipos y proyectos y sigue cómo avanza el trabajo.",
     "namePlaceholder": "Resumen de la empresa",
     "settings": "Ajustes del panel",
     "create": "Crear panel",

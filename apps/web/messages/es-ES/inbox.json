@@ -3,8 +3,8 @@
   "empty": "No hay notificaciones",
   "blank": {
     "title": "Tu bandeja de entrada está vacía",
-    "text": "Aquí recibes una notificación cuando alguien te asigna un ticket, te menciona o reacciona a tu comentario, y cuando cambia el estado de un ticket que sigues. Los comentarios nuevos van a Conversaciones.",
-    "joinRequests": "Las solicitudes para unirse al espacio de trabajo también llegan aquí, a quienes las responden."
+    "text": "Aquí aparecen las asignaciones, menciones, reacciones y cambios de estado. También puedes recibirlos fuera de la app.",
+    "settings": "Ajustes de notificaciones"
   },
   "selectNotification": "Selecciona una notificación",
   "backToList": "Bandeja de entrada",

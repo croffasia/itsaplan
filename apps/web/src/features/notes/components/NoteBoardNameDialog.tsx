@@ -16,7 +16,7 @@ export default function NoteBoardNameDialog({
   description,
   initial,
   createIn,
-  project,
+  scope,
   pending = false,
   onClose,
   onSubmit,
@@ -25,8 +25,8 @@ export default function NoteBoardNameDialog({
   description?: string;
   initial: string;
   createIn?: string;
-  // The field of the project the board is created in, when the list spans several projects.
-  project?: ReactNode;
+  // The project the board is created in, named in the title.
+  scope?: ReactNode;
   // Set while the board is saved, so a second submit does not save it again.
   pending?: boolean;
   onClose: () => void;
@@ -39,7 +39,7 @@ export default function NoteBoardNameDialog({
   const isValid = name.trim().length > 0;
 
   return (
-    <Modal title={title} description={description} onClose={onClose}>
+    <Modal title={title} description={description} scope={scope} onClose={onClose}>
       <form
         className="flex flex-col gap-6"
         onSubmit={(e) => {
@@ -58,12 +58,6 @@ export default function NoteBoardNameDialog({
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-          {project && (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="board-project">{t('columns.project')}</Label>
-              {project}
-            </div>
-          )}
           {createIn !== undefined && (
             <NotesAccessChoice value={visibility} projectName={createIn} onChange={setVisibility} />
           )}

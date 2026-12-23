@@ -18,7 +18,7 @@
     "health": "Salud"
   },
   "emptyTitle": "Todavía no hay ciclos",
-  "emptyDescription": "Un ciclo es un periodo con una ventana de tiempo en el que el equipo planifica sus tickets.",
+  "emptyDescription": "Un ciclo es un periodo corto, como dos semanas, para el que planificas tickets. Los no terminados pasan al ciclo siguiente.",
   "options": "Opciones del ciclo",
   "transferIssues": "{count, plural, one {Mover # ticket sin terminar} other {Mover # tickets sin terminar}}",
   "finishedEarly": "Terminado antes de lo previsto, se esperaba que terminara el {date}",
@@ -136,7 +136,7 @@
     "donePoints": "SP completados",
     "averageDone": "Media completada",
     "emptyTitle": "Aún no hay ciclos terminados",
-    "emptyDescription": "La velocidad muestra lo que cada ciclo planificó y completó, en cuanto termine uno.",
+    "emptyDescription": "La velocidad muestra cuántos tickets terminas por ciclo, para saber cuánto planificar. Los primeros datos llegan cuando termina un ciclo.",
     "everyOwner": "Todos los equipos y proyectos"
   },
   "hiddenIssues": "{count, plural, one {# tarea en proyectos que no puedes ver} other {# tareas en proyectos que no puedes ver}}",

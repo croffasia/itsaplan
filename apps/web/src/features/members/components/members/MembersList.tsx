@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { MemberKind, MemberRow as Member } from '@/lib/api/endpoints/members';
+import ProjectAgentsEmpty from '@/components/common/agent-chat/ProjectAgentsEmpty';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import MembersEmptyState from '@/components/common/page/MembersEmptyState';
 import SearchInput from '@/components/common/SearchInput';
@@ -71,6 +73,8 @@ export default function MembersList({
   }[kind];
 
   if (membersQuery.isPending) return <ListSkeleton className="mb-8" rowClassName="h-14" />;
+  if (membersQuery.isLoadingError)
+    return <LoadFailed onRetry={() => void membersQuery.refetch()} />;
 
   const targetIsSelf = target?.userId === currentUserId;
   const targetName = target ? target.name || target.email : '';
@@ -106,7 +110,11 @@ export default function MembersList({
       </Tabs>
 
       {members.length === 0 ? (
-        <MembersEmptyState kind={kind} searching={term !== undefined} />
+        <MembersEmptyState
+          kind={kind}
+          searching={term !== undefined}
+          noAgents={<ProjectAgentsEmpty teamId={teamId} />}
+        />
       ) : (
         <Table className="min-w-[720px] table-fixed">
           <colgroup>

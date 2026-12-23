@@ -83,9 +83,10 @@
     "tryAgain": "Tekrar dene",
     "noAgents": "Zamanlanacak ajan yok",
     "noAgentsHint": "Bir zamanlama, ajanlarınızdan biri için görev çalıştırır.",
-    "createAgent": "Ajan oluştur",
     "empty": "Henüz zamanlama yok",
-    "emptyHint": "Bir ajan, bir görev ve ne sıklıkla çalışacağını seçin.",
+    "emptyHint": "Zamanlama, ajanı kendiliğinden başlatır: belirlenen saatte veya bir iş belirli bir duruma girdiğinde. Örneğin ajan her sabah projeyi özetler.",
+    "emptyAsk": "Bir zamanlama oluşturması için takım sahibine veya yöneticisine danışın.",
+    "needsAgent": "Önce zamanlama için bir ajan oluşturun.",
     "deleteMessage": "<v>{name}</v> zamanlaması ve çalışma geçmişi kaldırılacaktır. Bu işlem geri alınamaz.",
     "search": "Ada veya göreve göre bul",
     "noMatch": "Zamanlama bulunamadı",
@@ -94,7 +95,6 @@
     "filterStatus": "Durum",
     "home": {
       "subtitle": "{workspace} içinde açabildiğiniz tüm projelerin ajan zamanlamaları.",
-      "emptyHint": "Bir zamanlama, projelerinizden birinin ajanı için bir görev çalıştırır.",
       "team": "Ekip",
       "project": "Proje"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "Henüz ajan yok",
-    "emptyHint": "Takım yöneticileri ayarlar üzerinden projeye ajan ekleyebilir."
+    "emptyHint": "Takımın zaten bir ajanı varsa takım ayarlarından projeye ekleyin."
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "Komut kopyalandı. owner/repo kısmını değiştirip çalıştırın.",
     "nativeConnections": "Sağlayıcı bağlantıları",
     "nativeDescription": "Depo servislerindeki hesaplar. Projeler depolarını bunlardan seçer.",
-    "nativeEmpty": "Henüz bağlı bir servis yok. Projeler, burada bağlanan hesaplar üzerinden depolarla senkronize olur.",
+    "nativeEmptyTitle": "Git henüz bağlı değil",
+    "nativeEmpty": "Bir depo servisindeki hesabı bağlayın. Takımın projeleri depolarını buradan seçer, iş maddelerini ve pull request'leri onlarla senkronize eder.",
     "nativeConnectionsHint": "Bir Git sağlayıcısına yetki verin, depoları seçin ve webhook yapılandırmasını Plan'a bırakın.",
     "nativeAskTeamManager": "Sağlayıcı hesabı bağlaması için bir takım sahibine veya yöneticisine danışın.",
     "nativeConnectHostTitle": "Depo servisi bağla",

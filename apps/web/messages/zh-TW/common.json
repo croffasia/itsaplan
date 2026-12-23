@@ -404,5 +404,10 @@
     "wholeTeam": "所有專案，包含新專案",
     "onlyMe": "僅自己",
     "workspace": "工作區"
+  },
+  "loadFailed": {
+    "title": "無法載入資料",
+    "hint": "請檢查連線後重試。",
+    "retry": "再試一次"
   }
 }

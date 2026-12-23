@@ -83,9 +83,10 @@
     "tryAgain": "Try again",
     "noAgents": "No agents to schedule",
     "noAgentsHint": "A schedule runs a task for one of your agents.",
-    "createAgent": "Create an agent",
     "empty": "No schedules yet",
-    "emptyHint": "Pick an agent, a task, and how often it runs.",
+    "emptyHint": "A schedule starts an agent on its own: at a set time or when an issue enters a given state. For example, an agent sums up the project every morning.",
+    "emptyAsk": "Ask a team owner or manager to create a schedule.",
+    "needsAgent": "Create an agent for the schedule first.",
     "deleteMessage": "The schedule <v>{name}</v> and its run history will be removed. This cannot be undone.",
     "search": "Find by name or task",
     "noMatch": "No schedules found",
@@ -94,7 +95,6 @@
     "filterStatus": "Status",
     "home": {
       "subtitle": "Agent schedules of every project you can open in {workspace}.",
-      "emptyHint": "A schedule runs a task for an agent of one of your projects.",
       "team": "Team",
       "project": "Project"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "No agents yet",
-    "emptyHint": "The team attaches them to a project in its settings."
+    "emptyHint": "If the team already has an agent, add it to the project in the team's settings."
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "Command copied. Replace owner/repo, then run it.",
     "nativeConnections": "Provider connections",
     "nativeDescription": "Accounts on repository hosts. Projects pick their repositories from them.",
-    "nativeEmpty": "No hosts connected yet. Projects sync with repositories through the accounts connected here.",
+    "nativeEmptyTitle": "Git is not connected yet",
+    "nativeEmpty": "Connect an account on a repository host. The team's projects pick their repositories from it and sync work items and pull requests with them.",
     "nativeConnectionsHint": "Authorize a Git provider, choose repositories, and let Plan configure their webhooks.",
     "nativeAskTeamManager": "Ask a team owner or manager to connect a provider account.",
     "nativeConnectHostTitle": "Connect a repository host",

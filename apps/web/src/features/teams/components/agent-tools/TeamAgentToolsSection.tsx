@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { useToolSources } from '@/cloud';
 import type { ConfiguredTool } from '@/lib/api/endpoints/agentTools';
@@ -8,6 +8,7 @@ import { useTeamQuery } from '@/services/teams.service';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
 import { useConfiguredToolsPageQuery } from '@/services/customTools.service';
 import SectionPageView from '@/components/common/page/SectionPageView';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
@@ -15,6 +16,7 @@ import { useSearchTerm } from '@/hooks/useSearchTerm';
 import { ToolConfigDialog } from './ToolConfigDialog';
 import ToolAddActions from './ToolAddActions';
 import TeamAgentTools from './TeamAgentTools';
+import TeamAgentToolsEmpty from './TeamAgentToolsEmpty';
 import TeamListToolbar from '../TeamListToolbar';
 
 // The configured tools of a team: external integrations the agents of its projects can
@@ -51,6 +53,14 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
   });
   const total = toolsQuery.data?.total ?? 0;
 
+  const unfiltered = term === undefined && groupFilter.length === 0;
+  const blank = unfiltered && toolsQuery.data?.total === 0 && !toolsQuery.isPlaceholderData;
+  const add = {
+    sources,
+    onCreate: (source: string) => setEditing({ source, tool: null }),
+    onAdd: () => setCreating(true),
+  };
+
   function onSearchChange(next: string) {
     setSearch(next);
     paging.reset();
@@ -61,51 +71,60 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
     paging.reset();
   }
 
+  let content: ReactNode;
+  if (!permissions || toolsQuery.isLoading) {
+    content = <ListSkeleton rows={3} rowClassName="h-12" />;
+  } else if (!permissions.read) {
+    content = <p className="text-sm text-muted-foreground">{t('tools.noAccess')}</p>;
+  } else if (toolsQuery.isLoadingError) {
+    content = <LoadFailed onRetry={() => void toolsQuery.refetch()} />;
+  } else if (blank) {
+    content = (
+      <TeamAgentToolsEmpty>
+        {permissions.create && <ToolAddActions {...add} addFirst />}
+      </TeamAgentToolsEmpty>
+    );
+  } else {
+    content = (
+      <div className="space-y-4">
+        <TeamListToolbar
+          search={search}
+          onSearchChange={onSearchChange}
+          placeholder={t('tools.search')}
+          sections={[
+            { key: 'group', label: t('tools.group'), options: groups, selected: groupFilter },
+          ]}
+          onFilterChange={onGroupFilterChange}
+        />
+
+        {unfiltered && total === 0 ? (
+          <ListSkeleton rows={3} rowClassName="h-12" />
+        ) : (
+          <TeamAgentTools
+            teamId={teamId}
+            catalog={catalog}
+            tools={toolsQuery.data?.items ?? []}
+            canDelete={permissions.delete}
+            searchTerm={term}
+            sources={sources}
+            onOpen={(tool) => tool.source && setEditing({ source: tool.source, tool })}
+          />
+        )}
+        {total > 0 && <ListPager paging={paging} total={total} />}
+      </div>
+    );
+  }
+
   return (
     <SectionPageView
       title={t('sections.agentTools.title')}
       description={t('sections.agentTools.description')}
       wide
       actions={
-        permissions?.create ? (
-          <ToolAddActions
-            sources={sources}
-            onCreate={(source) => setEditing({ source, tool: null })}
-            onAdd={() => setCreating(true)}
-          />
-        ) : undefined
+        permissions?.create && !blank && !toolsQuery.isLoading && <ToolAddActions {...add} />
       }
     >
-      {!permissions ? (
-        <ListSkeleton rows={3} rowClassName="h-12" />
-      ) : !permissions.read ? (
-        <p className="text-sm text-muted-foreground">{t('tools.noAccess')}</p>
-      ) : (
-        <div className="space-y-4">
-          <TeamListToolbar
-            search={search}
-            onSearchChange={onSearchChange}
-            placeholder={t('tools.search')}
-            sections={[
-              { key: 'group', label: t('tools.group'), options: groups, selected: groupFilter },
-            ]}
-            onFilterChange={onGroupFilterChange}
-          />
-
-          <TeamAgentTools
-            teamId={teamId}
-            catalog={catalog}
-            tools={toolsQuery.data?.items ?? []}
-            pending={toolsQuery.isPending}
-            canDelete={permissions.delete}
-            searchTerm={term}
-            filtered={groupFilter.length > 0}
-            sources={sources}
-            onOpen={(tool) => tool.source && setEditing({ source: tool.source, tool })}
-          />
-          {total > 0 && <ListPager paging={paging} total={total} />}
-        </div>
-      )}
+      {content}
 
       {editing && editor?.kind === 'source' && (
         <editor.Editor teamId={teamId} tool={editing.tool} onClose={() => setEditing(null)} />

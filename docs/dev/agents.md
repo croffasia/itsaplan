@@ -51,8 +51,8 @@ page works in several projects at once.
 
 ### Which agents and projects
 
-- The home page lists an agent when the person sees it in one of their projects: see
-  [Who sees and manages an agent](#who-sees-and-manages-an-agent).
+- The home page lists an agent when the person sees it in one of their projects in the open
+  workspace: see [Who sees and manages an agent](#who-sees-and-manages-an-agent).
 - An agent with chat turned off is not listed.
 - An external agent that works only for its owner is listed for its owner only.
 - The chat works in the agent's projects where the person has `ai_agents` `read`. Archived projects

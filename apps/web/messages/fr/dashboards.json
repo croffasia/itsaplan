@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "Aucun tableau de bord pour l’instant",
-    "emptyDescription": "Un tableau de bord réunit ici les chiffres de plusieurs équipes et projets.",
+    "emptyDescription": "Un tableau de bord affiche les chiffres et graphiques clés sur un seul écran. Choisissez des équipes et des projets et suivez l'avancement du travail.",
     "namePlaceholder": "Vue d’ensemble de l’entreprise",
     "settings": "Paramètres du tableau de bord",
     "create": "Créer le tableau de bord",

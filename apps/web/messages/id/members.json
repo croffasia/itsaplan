@@ -102,10 +102,6 @@
       "title": "Belum ada orang",
       "description": "Orang akan muncul di sini setelah bergabung."
     },
-    "agent": {
-      "title": "Belum ada agen AI",
-      "description": "Agen AI akan muncul di sini setelah ditambahkan."
-    },
     "search": {
       "title": "Tidak ada yang ditemukan",
       "all": "Tidak ada anggota yang cocok dengan pencarian ini.",

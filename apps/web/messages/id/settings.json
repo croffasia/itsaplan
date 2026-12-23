@@ -83,9 +83,10 @@
     "tryAgain": "Coba lagi",
     "noAgents": "Tidak ada agen untuk dijadwalkan",
     "noAgentsHint": "Jadwal menjalankan tugas untuk salah satu agen Anda.",
-    "createAgent": "Buat agen",
     "empty": "Belum ada jadwal",
-    "emptyHint": "Pilih agen, tugas, dan seberapa sering tugas dijalankan.",
+    "emptyHint": "Jadwal menjalankan agen dengan sendirinya: pada waktu yang ditentukan atau saat issue masuk ke status tertentu. Misalnya, setiap pagi agen merangkum proyek.",
+    "emptyAsk": "Minta pemilik atau manajer tim untuk membuat jadwal.",
+    "needsAgent": "Buat dulu agen untuk jadwal ini.",
     "deleteMessage": "Jadwal <v>{name}</v> dan riwayat eksekusinya akan dihapus. Tindakan ini tidak dapat dibatalkan.",
     "search": "Cari menurut nama atau tugas",
     "noMatch": "Jadwal tidak ditemukan",
@@ -94,7 +95,6 @@
     "filterStatus": "Status",
     "home": {
       "subtitle": "Jadwal agen dari semua proyek yang dapat Anda buka di {workspace}.",
-      "emptyHint": "Jadwal menjalankan tugas untuk agen di salah satu proyek Anda.",
       "team": "Tim",
       "project": "Proyek"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "Belum ada agen",
-    "emptyHint": "Tim mengaitkan agen dengan proyek melalui pengaturan tim."
+    "emptyHint": "Jika tim sudah punya agen, tambahkan ke proyek di pengaturan tim."
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "Perintah disalin. Ganti owner/repo, lalu jalankan.",
     "nativeConnections": "Koneksi penyedia",
     "nativeDescription": "Akun di layanan repositori. Proyek memilih repositorinya dari akun ini.",
-    "nativeEmpty": "Belum ada layanan yang terhubung. Proyek disinkronkan dengan repositori melalui akun yang terhubung di sini.",
+    "nativeEmptyTitle": "Git belum terhubung",
+    "nativeEmpty": "Hubungkan akun di layanan repositori. Proyek tim memilih repositorinya dari akun itu dan menyinkronkan item pekerjaan serta pull request.",
     "nativeConnectionsHint": "Otorisasi penyedia Git, pilih repositori, dan biarkan Plan mengonfigurasi webhook-nya.",
     "nativeAskTeamManager": "Minta pemilik atau manajer tim untuk menghubungkan akun penyedia.",
     "nativeConnectHostTitle": "Hubungkan layanan repositori",

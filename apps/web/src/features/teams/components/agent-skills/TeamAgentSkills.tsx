@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ResourcePermissions } from '@/lib/api/endpoints/roles';
 import type { AgentSkill } from '@/lib/api/endpoints/agentSkills';
 import { useSkillsPageQuery, useDeleteSkill } from '@/services/agentSkills.service';
-import { EmptyState } from '@/components/common/page/EmptyState';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ListPager from '@/components/common/ListPager';
@@ -13,6 +13,7 @@ import TeamListToolbar from '../TeamListToolbar';
 import { SkillEditDialog } from './SkillEditDialog';
 import { SkillRow } from './SkillRow';
 import { SkillTable } from './SkillTable';
+import TeamAgentSkillsEmpty from './TeamAgentSkillsEmpty';
 
 const SOURCES: AgentSkill['source'][] = ['github', 'upload', 'inline'];
 
@@ -24,10 +25,13 @@ export default function TeamAgentSkills({
   teamId,
   teamName,
   permissions,
+  add,
 }: {
   teamId: number;
   teamName: string;
   permissions: ResourcePermissions;
+  // The button that creates a skill, for whoever may.
+  add: ReactNode;
 }) {
   const t = useTranslations('teams.skills');
   const [editing, setEditing] = useState<AgentSkill | null>(null);
@@ -55,11 +59,14 @@ export default function TeamAgentSkills({
     paging.reset();
   }
 
+  const unfiltered = term === undefined && sourceFilter.length === 0;
   let list: ReactNode;
   if (skillsQuery.isPending) {
     list = <ListSkeleton rows={3} rowClassName="h-12" />;
-  } else if (total === 0 && term === undefined && sourceFilter.length === 0) {
-    list = <EmptyState title={t('empty')} description={t('emptyHint')} />;
+  } else if (skillsQuery.isLoadingError) {
+    list = <LoadFailed onRetry={() => void skillsQuery.refetch()} />;
+  } else if (unfiltered && total === 0 && !skillsQuery.isPlaceholderData) {
+    list = <TeamAgentSkillsEmpty>{add}</TeamAgentSkillsEmpty>;
   } else {
     list = (
       <div className="space-y-4">
@@ -77,11 +84,13 @@ export default function TeamAgentSkills({
           ]}
           onFilterChange={onSourceFilterChange}
         />
-        {total === 0 ? (
+        {total === 0 && unfiltered && <ListSkeleton rows={3} rowClassName="h-12" />}
+        {total === 0 && !unfiltered && (
           <p className="text-sm text-muted-foreground">
             {term !== undefined ? t('noMatches', { query: term }) : t('noSourceMatches')}
           </p>
-        ) : (
+        )}
+        {total > 0 && (
           <>
             <SkillTable>
               {skills.map((skill) => (

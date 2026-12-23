@@ -62,6 +62,8 @@ import {
   workspaceAnalyticsQuery,
   createAgentBody,
   homeAgentParams,
+  homeChatQuery,
+  homeThreadListQuery,
   homeThreadParams,
   projectAgentParams,
   runBody,
@@ -829,26 +831,36 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
   // agent shares with the caller where the caller may chat with agents (homeChatGuard), so
   // its routes name the agent alone. They mirror the project routes above.
   .use(homeChatGuard)
-  .get('/ai-agents', async ({ user }) => listHomeChatAgents(requireUser(user).id), {
-    response: { 200: HomeChatAgentListResponse, ...errors(401) },
-    detail: {
-      ...requiresPermission(['ai_agents', 'read']),
-      summary: 'List the agents you can chat with',
-      description:
-        'The agents working in a project where you may chat with agents, each with those ' +
-        'projects and its team and workspace.',
+  .get(
+    '/ai-agents',
+    async ({ query, user }) => listHomeChatAgents(requireUser(user).id, query.workspaceId),
+    {
+      query: homeChatQuery,
+      response: { 200: HomeChatAgentListResponse, ...errors(400, 401) },
+      detail: {
+        ...requiresPermission(['ai_agents', 'read']),
+        summary: 'List the agents you can chat with',
+        description:
+          'The agents working in a project where you may chat with agents, each with those ' +
+          'projects and its team and workspace.',
+      },
     },
-  })
+  )
 
-  .get('/ai-agents/access', ({ user }) => homeChatAccess(requireUser(user).id), {
-    response: { 200: HomeChatAccessResponse, ...errors(401) },
-    detail: {
-      summary: 'Read what you may do with agents outside a project',
-      description:
-        'Whether you may chat with agents in any project, and the ids of the teams you may ' +
-        'create an agent in.',
+  .get(
+    '/ai-agents/access',
+    ({ query, user }) => homeChatAccess(requireUser(user).id, query.workspaceId),
+    {
+      query: homeChatQuery,
+      response: { 200: HomeChatAccessResponse, ...errors(400, 401) },
+      detail: {
+        summary: 'Read what you may do with agents outside a project',
+        description:
+          'Whether you may chat with agents in any project, and the ids of the teams you may ' +
+          'create an agent in.',
+      },
     },
-  })
+  )
 
   .post(
     '/ai-agents/:agentId/run/stream',
@@ -882,10 +894,10 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
     '/ai-agents/threads',
     async ({ query, user }) => {
       const caller = requireUser(user);
-      return listThreads(caller.id, await listHomeChatAgents(caller.id), query);
+      return listThreads(caller.id, await listHomeChatAgents(caller.id, query.workspaceId), query);
     },
     {
-      query: threadListQuery,
+      query: homeThreadListQuery,
       response: { 200: ChatThreadListResponse, ...errors(400, 401) },
       detail: {
         ...requiresPermission(['ai_agents', 'read']),
@@ -896,12 +908,13 @@ export const aiAgentRoutes = new Elysia({ name: 'ai-agents', detail: { tags: ['A
 
   .get(
     '/ai-agents/ranking',
-    async ({ user }) => {
+    async ({ query, user }) => {
       const caller = requireUser(user);
-      return rankChatAgents(caller.id, await listHomeChatAgents(caller.id));
+      return rankChatAgents(caller.id, await listHomeChatAgents(caller.id, query.workspaceId));
     },
     {
-      response: { 200: ChatAgentRankingResponse, ...errors(401) },
+      query: homeChatQuery,
+      response: { 200: ChatAgentRankingResponse, ...errors(400, 401) },
       detail: {
         ...requiresPermission(['ai_agents', 'read']),
         summary: 'Rank the agents you can chat with for a new chat',

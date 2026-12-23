@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { JSDOM, VirtualConsole } from 'jsdom';
+import { readStoredChat, writeStoredChat } from '@/utils/storedChat';
 import { markSignedIn, request } from './client';
 
 // A 401 means the session behind the cookie is gone. The browser signs out and leaves for
-// the expired screen, and it drops its push subscription on the way, so the ended
-// session's notifications stop reaching it.
+// the expired screen. On the way it drops its push subscription, so the ended session's
+// notifications stop reaching it, and the stored chats, whose titles the next user would see.
 
 const replacedGlobals = ['window', 'document', 'navigator', 'localStorage', 'Event', 'fetch'];
 
@@ -45,7 +46,11 @@ beforeEach(() => {
   setGlobal('fetch', async (input: string) => {
     const path = new URL(input).pathname;
     paths.push(path);
-    if (path === '/api/auth/sign-out') return Response.json({ success: true });
+    if (path === '/api/auth/sign-out') {
+      // The chat still on screen, whose turn has just ended.
+      writeStoredChat('MKT', { agentId: 1, threadId: 't1', title: 'Budget' });
+      return Response.json({ success: true });
+    }
     return Response.json({ error: 'Authentication required' }, { status: 401 });
   });
   dom.window.localStorage.setItem('pushNotifications', 'on');
@@ -62,7 +67,7 @@ afterEach(() => {
 });
 
 describe('an ended session', () => {
-  it('drops the push subscription of this browser and its flag on the way out', async () => {
+  it('drops the push subscription of this browser, its flag and the chats on the way out', async () => {
     await assert.rejects(request('/projects'));
     for (let i = 0; i < 20 && navigations === 0; i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
@@ -71,6 +76,7 @@ describe('an ended session', () => {
     assert.deepEqual(paths, ['/projects', '/api/auth/sign-out']);
     assert.equal(unsubscribed, true);
     assert.equal(dom.window.localStorage.getItem('pushNotifications'), null);
+    assert.equal(readStoredChat('MKT'), null);
     assert.equal(navigations, 1);
   });
 });

@@ -20,10 +20,9 @@
   "deleteBoardDescription": "Полотно та всі його нотатки буде видалено. Це не можна скасувати.",
   "deleteBoard": "Видалити полотно",
   "emptyTitle": "Полотен ще немає",
-  "emptyDescription": "Полотно — це вільний простір для стікерів.",
-  "workspaceSubtitle": "Полотна всіх проєктів, доступних вам у {workspace}",
+  "emptyDescription": "Полотно - це вільний простір для ідей. Розкладайте стікери, з'єднуйте їх лініями й перетворюйте на задачі.",
+  "workspaceSubtitle": "Полотна проєктів у {workspace}",
   "projectSubtitle": "Полотна проєкту {project}",
-  "workspaceEmptyDescription": "Полотно — це вільний простір для стікерів. Кожне полотно належить одному з ваших проєктів.",
   "noMatchesTitle": "Полотен не знайдено",
   "noMatchesDescription": "Змініть пошук або фільтри.",
   "columns": {

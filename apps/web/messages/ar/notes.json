@@ -20,10 +20,9 @@
   "deleteBoardDescription": "سيتم حذف السبورة وكل ملاحظاتها. لا يمكن التراجع عن ذلك.",
   "deleteBoard": "حذف السبورة",
   "emptyTitle": "لا توجد سبورات بعد",
-  "emptyDescription": "السبورة مساحة مفتوحة تحط عليها ملاحظات لاصقة.",
-  "workspaceSubtitle": "سبورات كل مشروع يمكنك فتحه في {workspace}",
+  "emptyDescription": "السبورة مساحة مفتوحة للأفكار. رتّب الملاحظات اللاصقة، واربطها ببعضها، وحوّلها إلى مهام.",
+  "workspaceSubtitle": "سبورات المشاريع في {workspace}",
   "projectSubtitle": "سبورات {project}",
-  "workspaceEmptyDescription": "السبورة مساحة مفتوحة تحط عليها ملاحظات لاصقة. كل سبورة تتبع أحد مشاريعك.",
   "noMatchesTitle": "لا توجد سبورات",
   "noMatchesDescription": "جرّب بحثًا آخر أو غيّر عوامل التصفية.",
   "columns": {

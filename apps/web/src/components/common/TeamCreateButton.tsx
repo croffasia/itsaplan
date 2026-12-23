@@ -1,59 +1,50 @@
 import { useState, type ReactElement } from 'react';
-import { Slot } from '@radix-ui/react-slot';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import PlusButton from './PlusButton';
 import TeamPickMenu, { type TeamChoice } from './TeamPickMenu';
 
-// Creates something in one of `teams`: at once where there is one, else in the team picked from
-// its menu under `heading`. `compact` shows the plus alone, as in a sidebar head; `trigger`
-// replaces the button, such as with a sidebar row.
+// Creates something in one of `teams`: at once where there is one, else in the team picked from its
+// menu under `heading`. `compact` shows the plus alone, as in a sidebar head, with `hint` in its
+// tooltip. With `onCreateTeam` the menu also offers a new team, so it opens for one team too; with
+// no teams the button creates the team at once. It may stand in a form, which it does not submit.
 export default function TeamCreateButton({
   teams,
   label,
+  hint,
   heading,
   onCreate,
+  onCreateTeam,
   align = 'end',
   compact = false,
-  trigger,
 }: {
   teams: TeamChoice[];
   label: string;
+  hint?: string;
   heading: string;
   onCreate: (teamId: number) => void;
-  align?: 'start' | 'center' | 'end';
+  onCreateTeam?: () => void;
+  align?: 'center' | 'end';
   compact?: boolean;
-  trigger?: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
-  const single = teams.length === 1;
-  const create = single ? () => onCreate(teams[0].id) : undefined;
+  let create: (() => void) | undefined;
+  if (teams.length === 0) create = onCreateTeam;
+  else if (teams.length === 1 && !onCreateTeam) create = () => onCreate(teams[0].id);
   let button: ReactElement;
-  if (trigger) {
-    button = <Slot onClick={create}>{trigger}</Slot>;
-  } else if (compact) {
-    button = (
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={label}
-        title={label}
-        className="text-muted-foreground"
-        onClick={create}
-      >
-        <Plus className="size-4" />
-      </Button>
-    );
+  if (compact) {
+    button = <PlusButton label={label} hint={hint} onClick={create} />;
   } else {
     button = (
-      <Button size="sm" onClick={create}>
+      <Button type="button" size="sm" onClick={create}>
         <Plus />
         {label}
       </Button>
     );
   }
 
-  if (single) return button;
+  if (create) return button;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{button}</PopoverTrigger>
@@ -65,6 +56,13 @@ export default function TeamCreateButton({
             setOpen(false);
             onCreate(teamId);
           }}
+          onCreateTeam={
+            onCreateTeam &&
+            (() => {
+              setOpen(false);
+              onCreateTeam();
+            })
+          }
         />
       </PopoverContent>
     </Popover>

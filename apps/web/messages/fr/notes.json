@@ -20,10 +20,9 @@
   "deleteBoardDescription": "Le canevas et toutes ses notes seront supprimés. Cette action est irréversible.",
   "deleteBoard": "Supprimer le canevas",
   "emptyTitle": "Aucun canevas pour l'instant",
-  "emptyDescription": "Un canevas est un espace libre pour des notes autocollantes.",
-  "workspaceSubtitle": "Les canevas de tous les projets que vous pouvez ouvrir dans {workspace}",
+  "emptyDescription": "Un canevas est un espace libre pour vos idées. Disposez des notes autocollantes, reliez-les et convertissez-les en tickets.",
+  "workspaceSubtitle": "Canevas des projets de {workspace}",
   "projectSubtitle": "Les canevas de {project}",
-  "workspaceEmptyDescription": "Un canevas est un espace libre pour des notes autocollantes. Chaque canevas appartient à l’un de vos projets.",
   "noMatchesTitle": "Aucun canevas trouvé",
   "noMatchesDescription": "Essayez une autre recherche ou modifiez les filtres.",
   "columns": {

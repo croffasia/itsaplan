@@ -3,8 +3,8 @@
   "empty": "Aucune notification",
   "blank": {
     "title": "Votre boîte de réception est vide",
-    "text": "Vous recevez ici une notification quand quelqu'un vous assigne un ticket, vous mentionne ou réagit à votre commentaire, et quand le statut d'un ticket que vous suivez change. Les nouveaux commentaires sont dans Discussions.",
-    "joinRequests": "Les demandes pour rejoindre l'espace de travail arrivent aussi ici, chez les personnes qui y répondent."
+    "text": "Les assignations, mentions, réactions et changements de statut apparaissent ici. Vous pouvez aussi les recevoir hors de l'app.",
+    "settings": "Paramètres de notification"
   },
   "selectNotification": "Sélectionnez une notification",
   "backToList": "Boîte de réception",

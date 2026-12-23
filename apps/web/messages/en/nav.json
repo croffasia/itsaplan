@@ -34,10 +34,6 @@
   "notes": "Notes",
   "documents": "Docs",
   "aiTeam": "AI Team",
-  "firstAgent": {
-    "add": "Add your first agent",
-    "text": "Delegate issues to it, mention it in comments or chat with it."
-  },
   "aiAgents": "AI Agents",
   "members": "Members",
   "public": "Public links",
@@ -60,6 +56,16 @@
   "noProjects": "No projects yet",
   "newTeam": "New team",
   "manageTeams": "Manage teams",
+  "teamHint": "A team groups people and the projects they work on.",
+  "projectHint": "A project groups the issues, cycles, initiatives, docs and notes of one product or goal.",
+  "firstTeam": {
+    "title": "Start with your first team",
+    "memberTitle": "You are not in a team yet"
+  },
+  "firstProject": {
+    "title": "Add the first project",
+    "memberTitle": "You are not in a project of this team yet"
+  },
   "role": "Role: {role}",
   "search": "Search or run a command…",
   "searchHint": "Search or run a command ({key})",

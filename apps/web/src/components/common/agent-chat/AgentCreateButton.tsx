@@ -1,7 +1,6 @@
-import type { ReactElement } from 'react';
 import { useTranslations } from 'next-intl';
-import type { AgentCreateTeam } from '@/hooks/useAgentCreateTeams';
 import TeamCreateButton from '@/components/common/TeamCreateButton';
+import type { TeamChoice } from '@/components/common/TeamPickMenu';
 
 // Creates an agent in one of `teams`.
 export default function AgentCreateButton({
@@ -9,13 +8,11 @@ export default function AgentCreateButton({
   onCreate,
   align,
   compact,
-  trigger,
 }: {
-  teams: AgentCreateTeam[];
+  teams: TeamChoice[];
   onCreate: (teamId: number) => void;
-  align?: 'start' | 'center' | 'end';
+  align?: 'center' | 'end';
   compact?: boolean;
-  trigger?: ReactElement;
 }) {
   const t = useTranslations('aiChat');
   return (
@@ -26,7 +23,6 @@ export default function AgentCreateButton({
       onCreate={onCreate}
       align={align}
       compact={compact}
-      trigger={trigger}
     />
   );
 }

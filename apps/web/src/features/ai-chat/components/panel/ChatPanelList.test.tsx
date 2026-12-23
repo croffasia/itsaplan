@@ -64,6 +64,7 @@ let picked: number;
 let originals: Map<string, PropertyDescriptor | undefined>;
 
 async function renderList(sessions: ChatSession[], threads: AiChatThread[]) {
+  client.setQueryData(qk.workspaces, []);
   client.setQueryData(qk.chatThreads('eng.RUN'), {
     pages: [{ items: threads, nextPage: null }],
     pageParams: [0],

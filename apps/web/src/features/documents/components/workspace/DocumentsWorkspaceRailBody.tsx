@@ -24,6 +24,7 @@ export default function DocumentsWorkspaceRailBody({
   results,
   activeKey,
   activeTeam,
+  ownActive,
   homeActive,
   places,
   activeId,
@@ -39,6 +40,7 @@ export default function DocumentsWorkspaceRailBody({
   results: ProjectDocumentSummary[] | undefined;
   activeKey: string | null;
   activeTeam: string | null;
+  ownActive: boolean;
   homeActive: boolean;
   places: ReactNode;
   activeId: number | null;
@@ -92,6 +94,7 @@ export default function DocumentsWorkspaceRailBody({
         folded={folded}
         activeKey={activeKey}
         activeTeam={activeTeam}
+        ownActive={ownActive}
         activeId={activeId}
         expanded={expanded}
         locating={locating}

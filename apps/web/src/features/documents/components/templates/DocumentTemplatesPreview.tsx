@@ -28,12 +28,14 @@ export default function DocumentTemplatesPreview() {
           </div>
           <DocumentTemplatesPreviewGroup
             title={t('pages')}
+            text={t('pagesText')}
             plans={t('pagesPlans')}
             icon={FileText}
             samples={[t('samples.meeting'), t('samples.brief'), t('samples.postmortem')]}
           />
           <DocumentTemplatesPreviewGroup
             title={t('blocks')}
+            text={t('blocksText')}
             plans={t('blocksPlans')}
             icon={SquareDashedText}
             samples={[t('samples.decision'), t('samples.risks'), t('samples.checklist')]}

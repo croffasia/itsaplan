@@ -33,9 +33,10 @@ import { useTranslations } from 'next-intl';
 // Which sections open when an existing agent is opened for editing, so the form reads
 // as a short list of sections instead of a wall of fields. Basics is not in it because
 // it never collapses; the API key section is, because an external agent is unusable
-// until its key is in the operator's hands. A new agent starts with all of them closed:
-// nothing is filled in yet, and the key section opens itself once a key is issued.
+// until its key is in the operator's hands. A new agent starts with its projects open, since
+// it reaches nothing without one, and the key section opens itself once a key is issued.
 const DEFAULT_OPEN: Record<string, boolean> = { access: true, token: true };
+const DEFAULT_OPEN_NEW: Record<string, boolean> = { projects: true };
 
 // Radix Select forbids an empty-string item value, so the provider's default (a null
 // reasoning effort) uses this sentinel.
@@ -109,7 +110,7 @@ export default function TeamAiAgentFields({
   const t = useTranslations('teams.agents');
   const tCommon = useTranslations('common');
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(
-    agent ? DEFAULT_OPEN : {},
+    agent ? DEFAULT_OPEN : DEFAULT_OPEN_NEW,
   );
   const sectionProps = (id: string) => ({
     open: openSections[id] ?? false,

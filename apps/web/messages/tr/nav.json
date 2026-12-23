@@ -34,10 +34,6 @@
   "notes": "Notlar",
   "documents": "Belgeler",
   "aiTeam": "Yapay Zekâ Takımı",
-  "firstAgent": {
-    "add": "İlk ajanı ekle",
-    "text": "Ona iş devredin, yorumlarda ondan bahsedin veya onunla sohbet edin."
-  },
   "aiAgents": "Yapay Zekâ Ajanları",
   "members": "Üyeler",
   "public": "Herkese açık bağlantılar",
@@ -60,6 +56,16 @@
   "noProjects": "Henüz proje yok",
   "newTeam": "Yeni takım",
   "manageTeams": "Takımları yönet",
+  "teamHint": "Takım, kişileri ve üzerinde çalıştıkları projeleri bir araya getirir.",
+  "projectHint": "Proje, tek bir ürünün veya hedefin işlerini, döngülerini, girişimlerini, belgelerini ve notlarını bir araya getirir.",
+  "firstTeam": {
+    "title": "İlk takımınızla başlayın",
+    "memberTitle": "Henüz bir takımda değilsiniz"
+  },
+  "firstProject": {
+    "title": "İlk projeyi ekleyin",
+    "memberTitle": "Henüz bu takımın bir projesinde değilsiniz"
+  },
   "role": "Rol: {role}",
   "search": "Arama yapın veya komut çalıştırın…",
   "searchHint": "Arama yapın veya komut çalıştırın ({key})",

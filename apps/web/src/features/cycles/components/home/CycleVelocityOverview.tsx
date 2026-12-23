@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useWorkspaceCycleVelocityQuery } from '@/services/cycles.service';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
+import CycleVelocityEmpty from '../CycleVelocityEmpty';
 import CycleVelocityOwnerRow from './CycleVelocityOwnerRow';
 
 // How many finished cycles each row reads.
@@ -31,11 +31,7 @@ export default function CycleVelocityOverview({
       <p className="px-(--page-x) py-8 text-sm text-muted-foreground">{t('report.loadFailed')}</p>
     );
   }
-  if (query.data.owners.length === 0) {
-    return (
-      <EmptyState title={t('velocity.emptyTitle')} description={t('velocity.emptyDescription')} />
-    );
-  }
+  if (query.data.owners.length === 0) return <CycleVelocityEmpty />;
   const head = (label: string, end = true) => (
     <TableHead
       className={`px-3 text-xs font-medium text-muted-foreground ${end ? 'text-end' : ''}`}

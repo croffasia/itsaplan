@@ -12,6 +12,7 @@ import SectionPageView from '@/components/common/page/SectionPageView';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import type { useNotesList } from '../../hooks/useNotesList';
+import NotesEmptyArt from './NotesEmptyArt';
 import NotesListTable from './NotesListTable';
 import NotesNewBoardDialog from './NotesNewBoardDialog';
 
@@ -20,14 +21,12 @@ import NotesNewBoardDialog from './NotesNewBoardDialog';
 export default function NotesList({
   home,
   description,
-  emptyDescription,
   list,
   creatable,
   initial,
 }: {
   home: boolean;
   description: string;
-  emptyDescription: string;
   list: ReturnType<typeof useNotesList>;
   creatable: Project[];
   // The project a new board starts in; none when the user may create no board.
@@ -49,12 +48,12 @@ export default function NotesList({
     </IconActionButton>
   );
   const emptyState = (
-    <EmptyState title={t('emptyTitle')} description={emptyDescription}>
+    <EmptyState art={<NotesEmptyArt />} title={t('emptyTitle')} description={t('emptyDescription')}>
       {newBoard}
     </EmptyState>
   );
   // No board and no filter: the empty state, which carries the action itself.
-  const empty = list.total === 0 && !list.filtered;
+  const empty = list.total === 0 && !list.filtered && !list.isPlaceholderData;
 
   function renderRows() {
     if (list.total > 0) {
@@ -72,6 +71,7 @@ export default function NotesList({
       );
     }
     if (empty) return emptyState;
+    if (!list.filtered) return <ListSkeleton rowClassName="h-12" />;
     return (
       <EmptyState title={t('noMatchesTitle')} description={t('noMatchesDescription')}>
         <IconActionButton

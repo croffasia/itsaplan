@@ -3,8 +3,8 @@
   "empty": "No notifications",
   "blank": {
     "title": "Your inbox is empty",
-    "text": "You get a notification here when someone assigns you an issue, mentions you or reacts to your comment, and when an issue you watch changes status. New comments go to Discussions.",
-    "joinRequests": "Requests to join the workspace also come here, to the people who answer them."
+    "text": "Assignments, mentions, reactions and status changes show up here. You can also get any of them outside the app.",
+    "settings": "Notification settings"
   },
   "selectNotification": "Select a notification",
   "backToList": "Inbox",

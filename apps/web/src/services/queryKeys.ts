@@ -304,22 +304,20 @@ export const qk = {
     ['workspaceAiAgents', workspaceId, 'page', read] as const,
   workspaceAgentProviders: (workspaceId: number, pick: unknown) =>
     ['workspaceAiAgents', workspaceId, 'providers', pick] as const,
-  // The agents the caller may chat with from the home page, and what they may do with agents
-  // there.
+  // The agents the caller may chat with from Home of a workspace, and what they may do with
+  // agents there.
   homeChatAgents: ['aiAgents', 'home'] as const,
-  agentAccess: ['aiAgents', 'access'] as const,
-  // The caller's chat threads with the agents of a project, or of the home page's chat
-  // for null (the chat history) and the transcript of one thread (restored when a thread
-  // is opened). A search is a list of its own, so the unsearched list stays cached while
-  // one is typed.
-  chatThreadLists: (projectKey: string | null) => ['aiAgents', projectKey, 'threadList'] as const,
-  chatThreads: (projectKey: string | null, q = '') =>
-    ['aiAgents', projectKey, 'threadList', q] as const,
+  agentAccess: (workspaceId: number) => ['aiAgents', 'access', workspaceId] as const,
+  // The caller's chat threads with the agents of a project, or of a workspace's Home
+  // (useChatKey), which are the chat history, and the transcript of one thread (restored when
+  // a thread is opened). A search is a list of its own, so the unsearched list stays cached
+  // while one is typed.
+  chatThreadLists: (chatKey: string) => ['aiAgents', chatKey, 'threadList'] as const,
+  chatThreads: (chatKey: string, q = '') => ['aiAgents', chatKey, 'threadList', q] as const,
   // The starred ones: the group on top of the history, and what the star of the open chat
   // reads its state from.
-  favoriteChatThreads: (projectKey: string | null) =>
-    ['aiAgents', projectKey, 'favoriteThreads'] as const,
-  chatAgentRanking: (projectKey: string | null) => ['aiAgents', projectKey, 'ranking'] as const,
+  favoriteChatThreads: (chatKey: string) => ['aiAgents', chatKey, 'favoriteThreads'] as const,
+  chatAgentRanking: (chatKey: string) => ['aiAgents', chatKey, 'ranking'] as const,
   agentThreadMessages: (projectKey: string | null, agentId: number, threadId: string) =>
     ['aiAgents', projectKey, agentId, 'threads', threadId] as const,
   // Everything integration-scoped. A credential belongs to the team, so changing one

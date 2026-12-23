@@ -83,9 +83,10 @@
     "tryAgain": "重试",
     "noAgents": "没有可用于定时任务的代理",
     "noAgentsHint": "计划会为你的某个智能体运行一个任务。",
-    "createAgent": "新建代理",
     "empty": "暂无定时任务",
-    "emptyHint": "选择代理、任务和运行频率。",
+    "emptyHint": "定时任务会自动启动代理：在设定的时间，或当工作项进入某个状态时。例如，代理每天早上汇总项目情况。",
+    "emptyAsk": "请团队所有者或管理员创建一个定时任务。",
+    "needsAgent": "请先为定时任务创建一个代理。",
     "deleteMessage": "定时任务 <v>{name}</v> 及其运行记录将被删除。此操作无法撤销。",
     "search": "按名称或任务查找",
     "noMatch": "未找到定时任务",
@@ -94,7 +95,6 @@
     "filterStatus": "状态",
     "home": {
       "subtitle": "{workspace} 中你可打开的所有项目的代理定时任务。",
-      "emptyHint": "定时任务会为你某个项目中的代理运行任务。",
       "team": "团队",
       "project": "项目"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "还没有代理",
-    "emptyHint": "团队在其设置中把代理接入项目。"
+    "emptyHint": "如果团队已有代理，请在团队设置中将其添加到项目。"
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "命令已复制。替换 owner/repo 后运行。",
     "nativeConnections": "代码托管平台连接",
     "nativeDescription": "仓库服务上的账号。项目从这里选择自己的仓库。",
-    "nativeEmpty": "还没有连接任何服务。项目通过这里连接的账号与仓库同步。",
+    "nativeEmptyTitle": "尚未连接 Git",
+    "nativeEmpty": "连接一个仓库服务的账号。团队的项目从中选择仓库，并与其同步工作项和 pull request。",
     "nativeConnectionsHint": "授权 Git 代码托管平台，选择仓库，然后由 Plan 自动配置 webhook。",
     "nativeAskTeamManager": "请联系团队所有者或管理员连接代码托管平台账户。",
     "nativeConnectHostTitle": "连接仓库服务",

@@ -26,7 +26,7 @@ const WIDTH = { initial: 400, min: 320, max: 720 };
 
 // The project's agents in the side panel: the chat with them and their runs, a tab each.
 // The Shell mounts it for every project page, so it survives a move to a different page.
-// On the home page (no project) it holds the agents and the runs of every project.
+// On the home page (no project) it holds the agents and the runs of the workspace.
 export default function AgentsPanel({
   project,
   projectKey,

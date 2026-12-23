@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "No dashboards yet",
-    "emptyDescription": "A dashboard here counts the work of several teams and projects together.",
+    "emptyDescription": "A dashboard shows key numbers and charts on one screen. Pick teams and projects to follow how their work is going.",
     "namePlaceholder": "Company overview",
     "settings": "Dashboard settings",
     "create": "Create dashboard",

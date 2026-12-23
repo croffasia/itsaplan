@@ -6,9 +6,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   documentsArchivePath,
   documentsPath,
-  homeDocumentsPath,
   homeProjectDocumentsPath,
   homeTeamDocumentsPath,
+  homeWorkspaceDocumentsPath,
 } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useDocumentLinks, useHomeDocumentSpaces } from '../../context/documentLinks';
@@ -140,5 +140,5 @@ export default function DocumentBreadcrumbs({
 function homeSpaceHref(ws: string, space: WorkspaceDocumentsSpace): string {
   if (space.kind === 'project') return documentsPath(ws, space.key);
   if (space.teamRef) return homeTeamDocumentsPath(ws, space.teamRef);
-  return homeDocumentsPath(ws);
+  return homeWorkspaceDocumentsPath(ws);
 }

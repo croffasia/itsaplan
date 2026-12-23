@@ -20,10 +20,9 @@
   "deleteBoardDescription": "画布及其所有便签将被删除。此操作无法撤销。",
   "deleteBoard": "删除画布",
   "emptyTitle": "暂无画布",
-  "emptyDescription": "画布是用于放置便签的自由空间。",
-  "workspaceSubtitle": "你在 {workspace} 中可打开的所有项目的画布",
+  "emptyDescription": "画布是记录想法的自由空间。摆放便签，用线连接它们，并转换为工作项。",
+  "workspaceSubtitle": "{workspace} 中的项目画布",
   "projectSubtitle": "{project} 的画布",
-  "workspaceEmptyDescription": "画布是用于放置便签的自由空间。每个画布都属于你的某个项目。",
   "noMatchesTitle": "未找到画布",
   "noMatchesDescription": "换个搜索词或调整筛选条件。",
   "columns": {

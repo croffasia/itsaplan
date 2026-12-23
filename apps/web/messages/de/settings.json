@@ -83,9 +83,10 @@
     "tryAgain": "Erneut versuchen",
     "noAgents": "Keine Agenten zum Planen",
     "noAgentsHint": "Ein Zeitplan führt eine Aufgabe für einen Ihrer Agenten aus.",
-    "createAgent": "Agent erstellen",
     "empty": "Noch keine Zeitpläne",
-    "emptyHint": "Wählen Sie einen Agenten, eine Aufgabe und wie oft sie ausgeführt wird.",
+    "emptyHint": "Ein Zeitplan startet einen Agenten von selbst: zu einer festen Zeit oder wenn ein Vorgang einen bestimmten Status erreicht. Zum Beispiel fasst ein Agent jeden Morgen das Projekt zusammen.",
+    "emptyAsk": "Bitten Sie einen Team-Inhaber oder -Manager, einen Zeitplan zu erstellen.",
+    "needsAgent": "Erstellen Sie zuerst einen Agenten für den Zeitplan.",
     "deleteMessage": "Der Zeitplan <v>{name}</v> und sein Laufverlauf werden entfernt. Dies kann nicht rückgängig gemacht werden.",
     "search": "Nach Name oder Aufgabe suchen",
     "noMatch": "Keine Zeitpläne gefunden",
@@ -94,7 +95,6 @@
     "filterStatus": "Status",
     "home": {
       "subtitle": "Agentenzeitpläne aller Projekte, die Sie in {workspace} öffnen können.",
-      "emptyHint": "Ein Zeitplan führt eine Aufgabe für einen Agenten eines Ihrer Projekte aus.",
       "team": "Team",
       "project": "Projekt"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "Noch keine Agenten",
-    "emptyHint": "Agenten können in den Teameinstellungen einem Projekt zugeordnet werden."
+    "emptyHint": "Wenn das Team bereits einen Agenten hat, fügen Sie ihn in den Teameinstellungen zum Projekt hinzu."
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "Befehl kopiert. Ersetzen Sie owner/repo und führen Sie ihn aus.",
     "nativeConnections": "Anbieterverbindungen",
     "nativeDescription": "Konten bei Repository-Hosts. Projekte wählen ihre Repositories daraus aus.",
-    "nativeEmpty": "Noch keine Hosts verbunden. Projekte synchronisieren sich über die hier verbundenen Konten mit Repositories.",
+    "nativeEmptyTitle": "Git ist noch nicht verbunden",
+    "nativeEmpty": "Verbinden Sie ein Konto bei einem Repository-Host. Die Projekte des Teams wählen daraus ihre Repositories und synchronisieren Arbeitselemente und Pull Requests mit ihnen.",
     "nativeConnectionsHint": "Autorisieren Sie einen Git-Anbieter, wählen Sie Repositories und lassen Sie Plan deren Webhooks konfigurieren.",
     "nativeAskTeamManager": "Bitten Sie einen Team-Inhaber oder -Manager, ein Anbieterkonto zu verbinden.",
     "nativeConnectHostTitle": "Repository-Host verbinden",

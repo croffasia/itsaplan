@@ -3,8 +3,8 @@
   "empty": "Nessuna notifica",
   "blank": {
     "title": "La tua inbox è vuota",
-    "text": "Qui ricevi una notifica quando qualcuno ti assegna una issue, ti menziona o reagisce a un tuo commento, e quando cambia lo stato di una issue che segui. I nuovi commenti sono in Discussioni.",
-    "joinRequests": "Qui arrivano anche le richieste di entrare nel workspace, a chi le gestisce."
+    "text": "Qui compaiono assegnazioni, menzioni, reazioni e cambi di stato. Puoi riceverli anche fuori dall'app.",
+    "settings": "Impostazioni di notifica"
   },
   "selectNotification": "Seleziona una notifica",
   "backToList": "Inbox",

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -15,6 +15,7 @@ import {
   useTeam,
   useTeamInvitesQuery,
   useTeamMembersQuery,
+  useTeamQuery,
 } from '@/services/teams.service';
 import { useRouter } from 'next/navigation';
 import { useSearchTerm } from '@/hooks/useSearchTerm';
@@ -25,11 +26,15 @@ import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
 import SearchInput from '@/components/common/SearchInput';
 import SectionPageView from '@/components/common/page/SectionPageView';
+import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import MembersEmptyState from '@/components/common/page/MembersEmptyState';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AgentSectionProvider } from '../../context/agentSection';
+import TeamAgentsEmpty from '../ai-agents/TeamAgentsEmpty';
+import { TeamAiAgentSheet } from '../ai-agents/TeamAiAgentSheet';
 import TeamInviteDialog from './TeamInviteDialog';
 import TeamInvitesList from './TeamInvitesList';
 import { mayRenewInvite } from '@/utils/invites';
@@ -56,6 +61,8 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
   const renewInvite = useRenewTeamInvite(teamId);
   const sendInviteEmail = useSendTeamInviteEmail(teamId);
   const removeMember = useRemoveTeamMember(teamId);
+  const agentPermissions = useTeamQuery(teamId).data?.permissions.ai_agents;
+  const [creatingAgent, setCreatingAgent] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [target, setTarget] = useState<InviteRow | null>(null);
   const [removing, setRemoving] = useState<TeamMember | null>(null);
@@ -87,6 +94,81 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
     human: tMembers('search.people'),
     agent: tMembers('search.agents'),
   }[kind];
+
+  let content: ReactNode;
+  if (membersQuery.isPending) {
+    content = <ListSkeleton rows={4} rowClassName="h-12" />;
+  } else if (membersQuery.isLoadingError) {
+    content = <LoadFailed onRetry={() => void membersQuery.refetch()} />;
+  } else if (members.length === 0) {
+    content = (
+      <MembersEmptyState
+        kind={kind}
+        searching={term !== undefined}
+        noAgents={
+          agentPermissions && (
+            <TeamAgentsEmpty
+              canCreate={agentPermissions.create}
+              onCreate={() => setCreatingAgent(true)}
+            />
+          )
+        }
+      />
+    );
+  } else {
+    content = (
+      <div className="overflow-x-auto">
+        <Table className="min-w-[720px] table-fixed">
+          <colgroup>
+            <col className="w-[46%]" />
+            <col className="w-[16%]" />
+            <col className="w-[20%]" />
+            <col className="w-[18%]" />
+          </colgroup>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="text-xs font-medium text-muted-foreground">
+                {t('columns.account')}
+              </TableHead>
+              <TableHead className="text-xs font-medium text-muted-foreground">
+                {t('columns.role')}
+              </TableHead>
+              <TableHead className="text-xs font-medium text-muted-foreground">
+                {t('columns.joined')}
+              </TableHead>
+              <TableHead className="text-end text-xs font-medium text-muted-foreground">
+                {tCommon('actions')}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {members.map((member) => (
+              <TeamMemberRow
+                key={member.userId}
+                member={member}
+                teamId={teamId}
+                viewerRole={team?.role ?? 'member'}
+                self={member.userId === session?.user.id}
+                onRemove={member.agentId == null ? setRemoving : undefined}
+                onOpen={
+                  member.agentId != null
+                    ? () =>
+                        router.push(
+                          teamSectionPath(
+                            team?.workspaceSlug ?? '',
+                            team?.ref ?? String(teamId),
+                            'ai-agents',
+                          ),
+                        )
+                    : undefined
+                }
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    );
+  }
 
   return (
     <SectionPageView
@@ -133,65 +215,20 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
           </div>
         </Tabs>
 
-        {membersQuery.isPending ? (
-          <ListSkeleton rows={4} rowClassName="h-12" />
-        ) : members.length === 0 ? (
-          <MembersEmptyState kind={kind} searching={term !== undefined} />
-        ) : (
-          <div className="overflow-x-auto">
-            <Table className="min-w-[720px] table-fixed">
-              <colgroup>
-                <col className="w-[46%]" />
-                <col className="w-[16%]" />
-                <col className="w-[20%]" />
-                <col className="w-[18%]" />
-              </colgroup>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="text-xs font-medium text-muted-foreground">
-                    {t('columns.account')}
-                  </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
-                    {t('columns.role')}
-                  </TableHead>
-                  <TableHead className="text-xs font-medium text-muted-foreground">
-                    {t('columns.joined')}
-                  </TableHead>
-                  <TableHead className="text-end text-xs font-medium text-muted-foreground">
-                    {tCommon('actions')}
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.map((member) => (
-                  <TeamMemberRow
-                    key={member.userId}
-                    member={member}
-                    teamId={teamId}
-                    viewerRole={team?.role ?? 'member'}
-                    self={member.userId === session?.user.id}
-                    onRemove={member.agentId == null ? setRemoving : undefined}
-                    onOpen={
-                      member.agentId != null
-                        ? () =>
-                            router.push(
-                              teamSectionPath(
-                                team?.workspaceSlug ?? '',
-                                team?.ref ?? String(teamId),
-                                'ai-agents',
-                              ),
-                            )
-                        : undefined
-                    }
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+        {content}
 
         {total > 0 && <ListPager paging={paging} total={total} />}
       </div>
+
+      {agentPermissions && (
+        <AgentSectionProvider teamId={teamId} permissions={agentPermissions}>
+          <TeamAiAgentSheet
+            open={creatingAgent}
+            agent={null}
+            onClose={() => setCreatingAgent(false)}
+          />
+        </AgentSectionProvider>
+      )}
 
       {inviting && team && (
         <TeamInviteDialog

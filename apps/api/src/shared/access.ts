@@ -557,7 +557,8 @@ export function reachedProjectIds(userId: string, grantedTeams: number[]): SQLWr
 
 // The access the user holds in every project they reach, as a member or by a grant,
 // outside locked workspaces. mcpOnly keeps the projects open to MCP clients, `projectIds`
-// the ones named. A caller that already read the user's grants passes them.
+// the ones named, `workspaceId` those of one workspace. A caller that already read the user's
+// grants passes them.
 export async function projectAccesses(
   userId: string,
   opts: {
@@ -565,6 +566,7 @@ export async function projectAccesses(
     includeArchived?: boolean;
     grants?: Map<number, ProjectGrant>;
     projectIds?: number[];
+    workspaceId?: number;
   } = {},
 ): Promise<Map<number, ProjectAccess>> {
   const [grants, locked] = await Promise.all([
@@ -590,6 +592,7 @@ export async function projectAccesses(
         opts.includeArchived ? undefined : isNull(project.archivedAt),
         opts.mcpOnly ? and(eq(project.mcpEnabled, true), eq(team.mcpEnabled, true)) : undefined,
         opts.projectIds ? inArray(project.id, opts.projectIds) : undefined,
+        opts.workspaceId ? eq(team.workspaceId, opts.workspaceId) : undefined,
         inArray(project.id, reachedProjectIds(userId, [...grants.keys()])),
         locked.size > 0 ? notInArray(team.workspaceId, [...locked]) : undefined,
       ),

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { InitiativeScope, InitiativeSort } from '@/lib/api/endpoints/initiatives';
 import type { Label } from '@/lib/api/endpoints/labels';
+import { cn } from '@/lib/utils';
 import type { InitiativesView } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
 import SearchInput from '@/components/common/SearchInput';
@@ -25,6 +25,7 @@ import InitiativesTable from './InitiativesTable';
 // server applies the search and the filter, and answers every group in one read. `scope` is
 // null until the page knows what to list. `tools` holds a control of the page's own: the teams
 // and projects a list under Home shows. `labels`, a project's, feed its Filter menu.
+// `toolbarHidden` keeps the toolbar's place while it is unknown whether there is anything to list.
 export default function InitiativesList({
   scope,
   workspaceId,
@@ -34,8 +35,7 @@ export default function InitiativesList({
   onView,
   labels,
   tools,
-  canCreate,
-  onCreate,
+  toolbarHidden,
 }: {
   scope: InitiativeScope | null;
   workspaceId: number | null;
@@ -45,8 +45,7 @@ export default function InitiativesList({
   onView: (view: InitiativesView) => void;
   labels?: Label[];
   tools?: ReactNode;
-  canCreate: boolean;
-  onCreate: () => void;
+  toolbarHidden: boolean;
 }) {
   const t = useTranslations('initiatives');
   const tCommon = useTranslations('common');
@@ -88,16 +87,7 @@ export default function InitiativesList({
       </EmptyState>
     );
   } else if (empty) {
-    content = (
-      <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
-        {canCreate && (
-          <Button size="sm" onClick={onCreate}>
-            <Plus className="size-3.5" />
-            {t('newInitiative')}
-          </Button>
-        )}
-      </EmptyState>
-    );
+    content = <EmptyState title={t('emptyOpenTitle')} description={t('emptyOpenDescription')} />;
   } else if (view === 'table') {
     bleed = true;
     content = (
@@ -132,7 +122,7 @@ export default function InitiativesList({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className={cn('flex items-center justify-between gap-2', toolbarHidden && 'invisible')}>
         <SearchInput
           value={search}
           onChange={setSearch}

@@ -83,9 +83,10 @@
     "tryAgain": "Tentar novamente",
     "noAgents": "Nenhum agente para agendar",
     "noAgentsHint": "Um agendamento executa uma tarefa para um dos seus agentes.",
-    "createAgent": "Criar um agente",
     "empty": "Nenhum agendamento ainda",
-    "emptyHint": "Escolha um agente, uma tarefa e com que frequência ela roda.",
+    "emptyHint": "Um agendamento inicia um agente sozinho: em um horário definido ou quando uma issue entra em um estado específico. Por exemplo, toda manhã um agente resume o projeto.",
+    "emptyAsk": "Peça ao proprietário ou a um gerente da equipe para criar um agendamento.",
+    "needsAgent": "Primeiro, crie um agente para o agendamento.",
     "deleteMessage": "O agendamento <v>{name}</v> e seu histórico de execuções serão removidos. Isso não pode ser desfeito.",
     "search": "Buscar por nome ou tarefa",
     "noMatch": "Nenhum agendamento encontrado",
@@ -94,7 +95,6 @@
     "filterStatus": "Status",
     "home": {
       "subtitle": "Agendamentos de agentes de todos os projetos que você pode abrir em {workspace}.",
-      "emptyHint": "Um agendamento executa uma tarefa para um agente de um dos seus projetos.",
       "team": "Equipe",
       "project": "Projeto"
     },
@@ -124,8 +124,7 @@
     }
   },
   "agents": {
-    "empty": "Nenhum agente ainda",
-    "emptyHint": "O time os anexa a um projeto em suas configurações."
+    "emptyHint": "Se a equipe já tem um agente, adicione-o ao projeto nas configurações da equipe."
   },
   "transfer": {
     "actions": {
@@ -539,7 +538,8 @@
     "commandCopied": "Comando copiado. Substitua owner/repo, depois execute-o.",
     "nativeConnections": "Conexões de provedor",
     "nativeDescription": "Contas em serviços de repositórios. Os projetos escolhem seus repositórios a partir delas.",
-    "nativeEmpty": "Nenhum serviço conectado ainda. Os projetos sincronizam com repositórios pelas contas conectadas aqui.",
+    "nativeEmptyTitle": "O Git ainda não está conectado",
+    "nativeEmpty": "Conecte uma conta de um serviço de repositórios. Os projetos da equipe escolhem os repositórios dela e sincronizam itens de trabalho e pull requests.",
     "nativeConnectionsHint": "Autorize um provedor Git, escolha repositórios e deixe o Plan configurar seus webhooks.",
     "nativeAskTeamManager": "Peça a um proprietário ou gerente da equipe para conectar uma conta de provedor.",
     "nativeConnectHostTitle": "Conectar um serviço de repositórios",

@@ -18,7 +18,7 @@
     "health": "进展状态"
   },
   "emptyTitle": "暂无周期",
-  "emptyDescription": "周期是团队安排工作项的固定时间段。",
+  "emptyDescription": "周期是一段较短的时间，例如两周，用来安排工作项。未完成的工作项会移至下一个周期。",
   "options": "周期选项",
   "transferIssues": "转移 {count} 个未完成的工作项",
   "finishedEarly": "提前结束，原计划至 {date}",
@@ -136,7 +136,7 @@
     "donePoints": "完成点数",
     "averageDone": "平均完成",
     "emptyTitle": "还没有已结束的周期",
-    "emptyDescription": "有周期结束后，这里会显示每个周期计划和完成了多少。",
+    "emptyDescription": "速率显示每个周期完成多少工作项，帮助你判断该计划多少。有周期结束后就会出现首批数据。",
     "everyOwner": "所有团队和项目"
   },
   "hiddenIssues": "{count, plural, other {# 个事项位于你无法查看的项目中}}",

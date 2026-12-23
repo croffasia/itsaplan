@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "還沒有儀表板",
-    "emptyDescription": "這裡的儀表板彙總多個團隊和專案的工作。",
+    "emptyDescription": "儀表板在一個畫面上顯示關鍵數字和圖表。選擇團隊和專案，追蹤工作進展。",
     "namePlaceholder": "公司概覽",
     "settings": "儀表板設定",
     "create": "建立儀表板",

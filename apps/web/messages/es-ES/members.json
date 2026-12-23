@@ -102,10 +102,6 @@
       "title": "Todavía no hay personas",
       "description": "Las personas aparecen aquí cuando se unan."
     },
-    "agent": {
-      "title": "Todavía no hay agentes de IA",
-      "description": "Los agentes de IA aparecen aquí cuando se añadan."
-    },
     "search": {
       "title": "No se ha encontrado nada",
       "all": "Ningún miembro coincide con esta búsqueda.",

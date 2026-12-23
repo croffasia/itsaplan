@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { AgentSchedule } from '@/lib/api/endpoints/agentSchedules';
-import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useSettingsSectionText } from '@/hooks/useSectionLabels';
-import { aiAgentsPath } from '@/utils/paths';
 import { Button } from '@/components/ui/button';
+import AgentCreateFirst from '@/components/common/agent-chat/AgentCreateFirst';
 import { EmptyState } from '@/components/common/page/EmptyState';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import RequirePermission from '@/components/common/permissions/RequirePermission';
@@ -23,6 +21,7 @@ import { useScheduleFilters } from '../../hooks/useScheduleFilters';
 import { SettingsScheduleEditor } from './SettingsScheduleEditor';
 import { SettingsScheduleNewButton } from './SettingsScheduleNewButton';
 import { SettingsScheduleRunsSheet } from './SettingsScheduleRunsSheet';
+import SettingsSchedulesEmpty from './SettingsSchedulesEmpty';
 import { SettingsSchedulesList } from './SettingsSchedulesList';
 
 // A project's schedules, as the notes list lays out its boards: the search and the filters above
@@ -34,7 +33,6 @@ export default function SettingsSchedules({ project }: { project: ProjectDetail 
   const projectKey = project.project.ref;
   const can = useSettingsCan();
   const reads = can('read');
-  const ws = useWorkspaceSlug();
   const paging = usePaging();
   const types = useAgentScheduleTypes().data;
   const scheduleAgents = useAgentScheduleAgents(projectKey, reads).data;
@@ -65,13 +63,9 @@ export default function SettingsSchedules({ project }: { project: ProjectDetail 
     if (agentsQuery.isLoading) return <ListSkeleton rowClassName="h-12" />;
     if (agents.length === 0) {
       return (
-        <EmptyState title={t('noAgents')} description={t('noAgentsHint')}>
-          {can('edit') && (
-            <Button size="sm" asChild>
-              <Link href={aiAgentsPath(ws, projectKey)}>{t('createAgent')}</Link>
-            </Button>
-          )}
-        </EmptyState>
+        <SettingsSchedulesEmpty>
+          <AgentCreateFirst hint={t('needsAgent')} teamId={project.project.teamId} />
+        </SettingsSchedulesEmpty>
       );
     }
     return (
@@ -80,9 +74,9 @@ export default function SettingsSchedules({ project }: { project: ProjectDetail 
         filters={filters}
         paging={paging}
         empty={
-          <EmptyState title={t('empty')} description={t('emptyHint')}>
-            {newSchedule}
-          </EmptyState>
+          <SettingsSchedulesEmpty>
+            {newSchedule || <p className="text-muted-foreground">{t('emptyAsk')}</p>}
+          </SettingsSchedulesEmpty>
         }
         projectKeyOf={() => projectKey}
         can={(_schedule, action) => can(action)}

@@ -18,7 +18,7 @@
     "health": "進展狀態"
   },
   "emptyTitle": "暫無週期",
-  "emptyDescription": "週期是團隊安排工作項目的固定時間段。",
+  "emptyDescription": "週期是一段較短的時間，例如兩週，用來安排工作項目。未完成的工作項目會移至下一個週期。",
   "options": "週期選項",
   "transferIssues": "轉移 {count} 個未完成的工作項目",
   "finishedEarly": "提前結束，原計畫至 {date}",
@@ -136,7 +136,7 @@
     "donePoints": "完成點數",
     "averageDone": "平均完成",
     "emptyTitle": "還沒有已結束的週期",
-    "emptyDescription": "有週期結束後，這裡會顯示每個週期規劃和完成了多少。",
+    "emptyDescription": "速率顯示每個週期完成多少工作項目，幫助你判斷該規劃多少。有週期結束後就會出現首批數據。",
     "everyOwner": "所有團隊和專案"
   },
   "hiddenIssues": "{count, plural, other {# 個事項位於你無法查看的專案中}}",

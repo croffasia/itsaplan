@@ -7,11 +7,13 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useAccountPreferences, useUpdateAccountPreferences } from '@/services/preferences.service';
 import ListColumn from '@/components/common/page/ListColumn';
+import RunnerQueueEmpty from './components/RunnerQueueEmpty';
 import RunnerQueueList from './components/RunnerQueueList';
 import RunnerQueueNoRun from './components/RunnerQueueNoRun';
 import RunnerQueuePanelBeside from './components/panel/RunnerQueuePanelBeside';
 import RunnerQueuePanelRun, { type RunPlacement } from './components/panel/RunnerQueuePanelRun';
 import { RunOpenerCtx } from './context/runOpenerContext';
+import { useRunnerQueueList } from './hooks/useRunnerQueueList';
 import { callerQueueScope, projectQueueScope } from './utils/queueScopes';
 
 const RUN_MAX_W = 660;
@@ -41,6 +43,7 @@ export default function RunnerQueuePanel({
   const t = useTranslations('issue.agentRuns');
   const ws = useWorkspaceSlug();
   const scope = projectRef ? projectQueueScope(ws, projectRef) : callerQueueScope;
+  const list = useRunnerQueueList(scope);
   const { agentRunsView } = useAccountPreferences();
   const updatePreferences = useUpdateAccountPreferences();
   const fits = !useIsMobile() && room >= RUN_MIN_W;
@@ -50,6 +53,13 @@ export default function RunnerQueuePanel({
 
   // In the panel the run it already shows closes it, so its row puts it away again.
   const openRun = (id: number) => onOpenRun(!wide && id === runId ? null : id);
+
+  if (list.blank && runId == null)
+    return (
+      <div className="flex min-h-0 flex-1 bg-rail">
+        <RunnerQueueEmpty />
+      </div>
+    );
 
   const openedRun = runId != null && (
     <RunnerQueuePanelRun
@@ -87,7 +97,7 @@ export default function RunnerQueuePanel({
           fill={!wide}
           className="bg-rail"
         >
-          <RunnerQueueList scope={scope} selectedId={runId} />
+          <RunnerQueueList scope={scope} list={list} selectedId={runId} />
         </ListColumn>
         {wide && (
           <div className="flex min-w-0 flex-1 flex-col">{openedRun || <RunnerQueueNoRun />}</div>

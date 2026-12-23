@@ -20,10 +20,9 @@
   "deleteBoardDescription": "La tela e tutte le sue note verranno eliminate. L'operazione è irreversibile.",
   "deleteBoard": "Elimina tela",
   "emptyTitle": "Nessuna tela ancora",
-  "emptyDescription": "Una tela è uno spazio libero per note adesive.",
-  "workspaceSubtitle": "Le tele di ogni progetto che puoi aprire in {workspace}",
+  "emptyDescription": "Una tela è uno spazio libero per le idee. Disponi note adesive, collegale e convertile in issue.",
+  "workspaceSubtitle": "Tele dei progetti in {workspace}",
   "projectSubtitle": "Le tele di {project}",
-  "workspaceEmptyDescription": "Una tela è uno spazio libero per note adesive. Ogni tela appartiene a uno dei tuoi progetti.",
   "noMatchesTitle": "Nessuna tela trovata",
   "noMatchesDescription": "Prova un’altra ricerca o cambia i filtri.",
   "columns": {

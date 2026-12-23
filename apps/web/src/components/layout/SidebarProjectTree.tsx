@@ -3,12 +3,13 @@ import { useTranslations } from 'next-intl';
 import type { Project } from '@/lib/api/endpoints/projects';
 import { useSession } from '@/lib/auth-client';
 import { useShellRoute } from '@/hooks/useShellRoute';
-import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import { useProjectsQuery } from '@/services/projects.service';
+import { useTeamsQuery } from '@/services/teams.service';
 import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import SearchInput from '@/components/common/SearchInput';
-import SidebarTeamsActions from '@/components/layout/SidebarTeamsActions';
+import SidebarFirstTeam from '@/components/layout/SidebarFirstTeam';
+import SidebarNewTeam from '@/components/layout/SidebarNewTeam';
 import SidebarProjectGroup from '@/components/layout/SidebarProjectGroup';
 import SidebarProjectTreeTeam from '@/components/layout/SidebarProjectTreeTeam';
 import { useRecentProjects } from './hooks/useRecentProjects';
@@ -17,18 +18,22 @@ const RECENT_SHOWN = 5;
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
 // The Projects panel: a search, the starred projects, the ones opened last that are not starred,
-// then every project under its team, the teams folded. A project the user hid stays out, unless
-// it is the one open. A search lists the teams alone, opened to their matches.
+// then every project under its team, the teams folded. The user's own teams are listed with no
+// project too; whoever runs the workspace from outside its teams sees all of them when there is
+// nothing else to list. A project the user hid stays out, unless it is the one open. A search lists
+// the teams alone, opened to their matches. With no project there is nothing to search, and the
+// first team is open to offer one.
 export default function SidebarProjectTree() {
   const t = useTranslations('nav');
   const ws = useWorkspaceSlug();
-  const workspace = useCurrentWorkspace();
   const currentKey = useShellRoute().projectKey;
   const { data: session } = useSession();
   const recentIds = useRecentProjects(session?.user.id).ids;
+  const { data: teamList, isPending: teamsPending } = useTeamsQuery();
+  const { data: projectList, isPending: projectsPending } = useProjectsQuery();
   const [query, setQuery] = useState('');
   const needle = query.trim().toLowerCase();
-  const listed = (useProjectsQuery().data ?? []).filter(
+  const listed = (projectList ?? []).filter(
     (p) => p.workspaceSlug === ws && (!p.isHidden || p.ref === currentKey),
   );
   // Taken before the search, so the names keep their place while it narrows the list.
@@ -45,6 +50,12 @@ export default function SidebarProjectTree() {
     number,
     { id: number; name: string; image: string | null; projects: Project[] }
   >();
+  if (projectList && !needle) {
+    const visible = (teamList ?? []).filter((team) => team.workspaceSlug === ws);
+    const own = visible.filter((team) => team.via === 'member');
+    for (const { id, name, image } of own.length > 0 || listed.length > 0 ? own : visible)
+      teams.set(id, { id, name, image, projects: [] });
+  }
   for (const project of [...projects].sort(byName)) {
     const team = teams.get(project.teamId);
     if (team) team.projects.push(project);
@@ -57,11 +68,16 @@ export default function SidebarProjectTree() {
       });
   }
 
+  // The panel shows up whole, once both lists are here.
+  if (teamsPending || projectsPending) return null;
+  if (!needle && projectList && teamList && teams.size === 0) return <SidebarFirstTeam />;
   return (
     <>
-      <SidebarGroup className="py-0">
-        <SearchInput value={query} onChange={setQuery} placeholder={t('findProject')} compact />
-      </SidebarGroup>
+      {(!projectList || listed.length > 0) && (
+        <SidebarGroup className="py-0">
+          <SearchInput value={query} onChange={setQuery} placeholder={t('findProject')} compact />
+        </SidebarGroup>
+      )}
       {!needle && (
         <>
           <SidebarProjectGroup
@@ -82,19 +98,22 @@ export default function SidebarProjectTree() {
         </>
       )}
       <div className="flex flex-col">
-        {!needle && (teams.size > 0 || workspace?.canCreateTeam) && (
+        {!needle && teams.size > 0 && (
           <SidebarGroup className="pb-0">
             <SidebarGroupLabel>{t('teams')}</SidebarGroupLabel>
-            <SidebarTeamsActions project={listed.find((p) => p.ref === currentKey)} />
+            <SidebarNewTeam />
           </SidebarGroup>
         )}
-        {[...teams.values()].sort(byName).map((team) => (
+        {[...teams.values()].sort(byName).map((team, index) => (
           <SidebarProjectTreeTeam
             key={team.id}
             name={team.name}
             image={team.image}
+            team={teamList?.find((one) => one.id === team.id)}
             projects={team.projects}
+            hasProjects={!!projectList?.some((p) => p.teamId === team.id)}
             currentKey={currentKey}
+            defaultOpen={listed.length === 0 && index === 0}
             forceOpen={!!needle}
             keyChars={keyChars}
           />

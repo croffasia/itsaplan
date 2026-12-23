@@ -421,7 +421,7 @@
   },
   "home": {
     "emptyTitle": "Ancora nessuna dashboard",
-    "emptyDescription": "Una dashboard qui riunisce i numeri di più team e progetti.",
+    "emptyDescription": "Una dashboard mostra i numeri e i grafici principali in un'unica schermata. Scegli squadre e progetti e segui come procede il lavoro.",
     "namePlaceholder": "Panoramica aziendale",
     "settings": "Impostazioni della dashboard",
     "create": "Crea dashboard",

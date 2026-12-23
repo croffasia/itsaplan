@@ -13,8 +13,8 @@ import ProjectAiAgents from './ProjectAiAgents';
 const section = AI_AGENTS_SECTION;
 
 // The AI agents page (/:team/:projectKey/agents), a top-level nav item. It lists
-// the agents working in the project and nothing more: an agent belongs to the team, so
-// it is created, attached to projects and edited in the team section.
+// the agents working in the project: an agent belongs to the team, so it is attached to
+// projects and edited in the team section.
 export default function ProjectAiAgentsSection() {
   const { project } = useShell();
   if (!project) return null;

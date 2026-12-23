@@ -14,7 +14,7 @@ export default function DocumentsWorkspaceTeamPage() {
   const t = useTranslations('documents');
   const ws = useWorkspaceSlug();
   const teamRef = decodeURIComponent(useParams<{ teamRef: string }>().teamRef);
-  const docs = useDocumentsOfWorkspace(teamRef);
+  const docs = useDocumentsOfWorkspace({ teamRef });
   const team = useTeamsQuery().data?.find(
     (one) => one.workspaceSlug === ws && (one.ref === teamRef || String(one.id) === teamRef),
   );
@@ -23,7 +23,7 @@ export default function DocumentsWorkspaceTeamPage() {
 
   return (
     <DocumentsWorkspaceHome
-      teamName={teamName}
+      current={teamName}
       subtitle={t.rich('workspace.teamSubtitle', {
         team: teamName,
         name: (chunks) => (

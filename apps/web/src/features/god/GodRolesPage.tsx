@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { Role } from '@/lib/api/endpoints/roles';
 import { usePermissionCatalogQuery } from '@/services/roles.service';
 import RoleEditorPanel from '@/components/common/permissions/RoleEditorPanel';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
-import { Button } from '@/components/ui/button';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import GodSectionPage from './components/GodSectionPage';
 import GodRolesTable from './components/roles/GodRolesTable';
 import {
@@ -32,16 +32,16 @@ export default function GodRolesPage() {
     <GodSectionPage
       slug="roles"
       widthClassName="max-w-none"
-      actions={
-        <Button
-          size="sm"
-          className="h-8 gap-1.5"
-          disabled={!catalog || !rolesQuery.isSuccess}
-          onClick={() => setCreating(true)}
-        >
-          <Plus className="size-3.5" />
-          {t('newRole')}
-        </Button>
+      toolbar={
+        <PageToolbar
+          create={
+            <PageCreateButton
+              label={t('newRole')}
+              disabled={!catalog || !rolesQuery.isSuccess}
+              onClick={() => setCreating(true)}
+            />
+          }
+        />
       }
     >
       {rolesQuery.isPending ? (

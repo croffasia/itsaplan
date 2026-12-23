@@ -1,17 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useTeam, useTeamProjectsQuery } from '@/services/teams.service';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import ListPager from '@/components/common/ListPager';
-import SearchInput from '@/components/common/SearchInput';
 import { usePaging } from '@/hooks/usePaging';
 import { useSearchTerm } from '@/hooks/useSearchTerm';
-import { Button } from '@/components/ui/button';
 import NewProjectModal from '@/components/layout/NewProjectModal';
 import TeamProjectPanel from './TeamProjectPanel';
 import TeamProjectsEmpty from './TeamProjectsEmpty';
@@ -56,13 +55,22 @@ export default function TeamProjectsSection({ teamId }: { teamId: number }) {
       title={t('sections.projects.title')}
       description={t('sections.projects.description')}
       wide
-      actions={
-        canCreate && (listed || isLoadingError) ? (
-          <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreating(true)}>
-            <Plus className="size-3.5" />
-            {t('panel.newProject')}
-          </Button>
-        ) : undefined
+      toolbar={
+        <PageToolbar
+          search={
+            listed && {
+              value: search,
+              onChange: onSearchChange,
+              placeholder: t('panel.searchProjects'),
+            }
+          }
+          create={
+            canCreate &&
+            (listed || isLoadingError) && (
+              <PageCreateButton label={t('panel.newProject')} onClick={() => setCreating(true)} />
+            )
+          }
+        />
       }
     >
       {blank && team && (
@@ -71,17 +79,6 @@ export default function TeamProjectsSection({ teamId }: { teamId: number }) {
       {isLoadingError && <LoadFailed onRetry={() => void projectsQuery.refetch()} />}
       {!blank && !isLoadingError && (
         <div className="space-y-4">
-          {listed && (
-            <div className="flex justify-end">
-              <SearchInput
-                value={search}
-                onChange={onSearchChange}
-                placeholder={t('panel.searchProjects')}
-                className="w-60"
-              />
-            </div>
-          )}
-
           {content}
           {total > 0 && <ListPager paging={paging} total={total} />}
         </div>

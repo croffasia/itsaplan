@@ -1,14 +1,16 @@
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import PlusButton from './PlusButton';
 import TeamPickMenu, { type TeamChoice } from './TeamPickMenu';
 
 // Creates something in one of `teams`: at once where there is one, else in the team picked from its
-// menu under `heading`. `compact` shows the plus alone, as in a sidebar head, with `hint` in its
-// tooltip. With `onCreateTeam` the menu also offers a new team, so it opens for one team too; with
-// no teams the button creates the team at once. It may stand in a form, which it does not submit.
+// menu under `heading`. The `sidebar` and `page` variants are the plus alone, in a sidebar head,
+// with `hint` in its tooltip, and in a page header. With `onCreateTeam` the menu also offers a new
+// team, so it opens for one team too; with no teams the button creates the team at once. It may
+// stand in a form, which it does not submit.
 export default function TeamCreateButton({
   teams,
   label,
@@ -17,7 +19,7 @@ export default function TeamCreateButton({
   onCreate,
   onCreateTeam,
   align = 'end',
-  compact = false,
+  variant = 'text',
 }: {
   teams: TeamChoice[];
   label: string;
@@ -26,23 +28,22 @@ export default function TeamCreateButton({
   onCreate: (teamId: number) => void;
   onCreateTeam?: () => void;
   align?: 'center' | 'end';
-  compact?: boolean;
+  variant?: 'text' | 'sidebar' | 'page';
 }) {
   const [open, setOpen] = useState(false);
   let create: (() => void) | undefined;
   if (teams.length === 0) create = onCreateTeam;
   else if (teams.length === 1 && !onCreateTeam) create = () => onCreate(teams[0].id);
-  let button: ReactElement;
-  if (compact) {
-    button = <PlusButton label={label} hint={hint} onClick={create} />;
-  } else {
-    button = (
+  const button = {
+    text: (
       <Button type="button" size="sm" onClick={create}>
         <Plus />
         {label}
       </Button>
-    );
-  }
+    ),
+    sidebar: <PlusButton label={label} hint={hint} onClick={create} />,
+    page: <PageCreateButton label={label} onClick={create} />,
+  }[variant];
 
   if (create) return button;
   return (

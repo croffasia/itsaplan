@@ -39,8 +39,10 @@ export default function GodUsersPage() {
   const total = usersQuery.data?.total ?? 0;
 
   return (
-    <GodSectionPage slug="users" widthClassName="max-w-none">
-      <div className="space-y-4">
+    <GodSectionPage
+      slug="users"
+      widthClassName="max-w-none"
+      toolbar={
         <GodUsersToolbar
           search={search}
           onSearchChange={(value) => {
@@ -53,7 +55,9 @@ export default function GodUsersPage() {
             paging.reset();
           }}
         />
-
+      }
+    >
+      <div className="space-y-4">
         {usersQuery.isPending ? (
           <ListSkeleton rows={6} rowClassName="h-12" />
         ) : total === 0 ? (

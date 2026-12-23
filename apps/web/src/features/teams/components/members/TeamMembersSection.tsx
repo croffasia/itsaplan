@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import type { InviteRow } from '@/lib/api/endpoints/invites';
@@ -24,12 +23,12 @@ import { teamSectionPath } from '@/utils/paths';
 import ConfirmDialog from '@/components/common/overlay/ConfirmDialog';
 import ListPager from '@/components/common/ListPager';
 import { usePaging } from '@/hooks/usePaging';
-import SearchInput from '@/components/common/SearchInput';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import MembersEmptyState from '@/components/common/page/MembersEmptyState';
-import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AgentSectionProvider } from '../../context/agentSection';
@@ -173,13 +172,15 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
       title={t('sections.members.title')}
       description={t('sections.members.description')}
       wide
-      actions={
-        runsTeam ? (
-          <Button size="sm" className="h-8 gap-1.5" onClick={() => setInviting(true)}>
-            <Plus className="size-3.5" />
-            {tInvite('action')}
-          </Button>
-        ) : undefined
+      toolbar={
+        <PageToolbar
+          search={{ value: search, onChange: onSearchChange, placeholder: searchPlaceholder }}
+          create={
+            runsTeam && (
+              <PageCreateButton label={tInvite('action')} onClick={() => setInviting(true)} />
+            )
+          }
+        />
       }
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -198,19 +199,11 @@ export default function TeamMembersSection({ teamId }: { teamId: number }) {
         )}
 
         <Tabs value={kind} onValueChange={onKindChange}>
-          <div className="flex items-center justify-between gap-3">
-            <TabsList variant="line" className="w-auto border-b-0">
-              <TabsTrigger value="all">{tMembers('tabs.all')}</TabsTrigger>
-              <TabsTrigger value="human">{tMembers('tabs.people')}</TabsTrigger>
-              <TabsTrigger value="agent">{tMembers('tabs.agents')}</TabsTrigger>
-            </TabsList>
-            <SearchInput
-              value={search}
-              onChange={onSearchChange}
-              placeholder={searchPlaceholder}
-              className="w-60 shrink-0"
-            />
-          </div>
+          <TabsList variant="line" className="w-auto border-b-0">
+            <TabsTrigger value="all">{tMembers('tabs.all')}</TabsTrigger>
+            <TabsTrigger value="human">{tMembers('tabs.people')}</TabsTrigger>
+            <TabsTrigger value="agent">{tMembers('tabs.agents')}</TabsTrigger>
+          </TabsList>
         </Tabs>
 
         {content}

@@ -23,9 +23,10 @@ import { SettingsScheduleNewButton } from './SettingsScheduleNewButton';
 import { SettingsScheduleRunsSheet } from './SettingsScheduleRunsSheet';
 import SettingsSchedulesEmpty from './SettingsSchedulesEmpty';
 import { SettingsSchedulesList } from './SettingsSchedulesList';
+import SettingsSchedulesToolbar from './SettingsSchedulesToolbar';
 
-// A project's schedules, as the notes list lays out its boards: the search and the filters above
-// the rows, a page at a time. While there is none and nothing is filtered, the empty state
+// A project's schedules, as the notes list lays out its boards: the search and the filters in the
+// header, the rows a page at a time. While there is none and nothing is filtered, the empty state
 // carries the action that creates one in place of the header.
 export default function SettingsSchedules({ project }: { project: ProjectDetail }) {
   const t = useTranslations('settings.schedules');
@@ -43,10 +44,10 @@ export default function SettingsSchedules({ project }: { project: ProjectDetail 
   const [editing, setEditing] = useState<AgentSchedule | 'new' | null>(null);
   const [history, setHistory] = useState<AgentSchedule | null>(null);
 
-  const empty = schedulesQuery.data?.total === 0 && !filters.filtered;
-  const newSchedule = can('create') && agents.length > 0 && (
-    <SettingsScheduleNewButton onClick={() => setEditing('new')} />
-  );
+  const empty =
+    schedulesQuery.data?.total === 0 && !filters.filtered && !schedulesQuery.isPlaceholderData;
+  const listed = agents.length > 0 && schedulesQuery.data && !schedulesQuery.isError && !empty;
+  const create = can('create') ? () => setEditing('new') : undefined;
   const columnName = (columnId: number | null) =>
     project.columns.find((column) => column.id === columnId)?.name ?? null;
 
@@ -75,7 +76,11 @@ export default function SettingsSchedules({ project }: { project: ProjectDetail 
         paging={paging}
         empty={
           <SettingsSchedulesEmpty>
-            {newSchedule || <p className="text-muted-foreground">{t('emptyAsk')}</p>}
+            {create ? (
+              <SettingsScheduleNewButton onClick={create} />
+            ) : (
+              <p className="text-muted-foreground">{t('emptyAsk')}</p>
+            )}
           </SettingsSchedulesEmpty>
         }
         projectKeyOf={() => projectKey}
@@ -91,7 +96,7 @@ export default function SettingsSchedules({ project }: { project: ProjectDetail 
     <SectionPageView
       title={text.label}
       description={text.description}
-      actions={schedulesQuery.data && !empty ? newSchedule : undefined}
+      toolbar={listed && <SettingsSchedulesToolbar filters={filters} onCreate={create} />}
       wide
     >
       <RequirePermission resource="agent_schedules" action="read">

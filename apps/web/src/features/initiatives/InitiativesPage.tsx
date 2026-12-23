@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -10,7 +9,6 @@ import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
 import type { InitiativeScope } from '@/lib/api/endpoints/initiatives';
 import { initiativesViewPath, type InitiativesView } from '@/utils/paths';
-import { Button } from '@/components/ui/button';
 import InitiativeDialog from '@/components/common/overlay/InitiativeDialog';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import InitiativesEmpty from './components/InitiativesEmpty';
@@ -44,27 +42,21 @@ export default function InitiativesPage({ view }: { view: InitiativesView }) {
     router.push(`${initiativesViewPath(ws, projectKey, next)}${search ? `?${search}` : ''}`);
   };
 
+  const header = {
+    title: t('title'),
+    description: t('projectSubtitle', { project: project.project.name }),
+  };
+  const create = canCreate ? () => setCreating(true) : undefined;
+
   return (
-    <SectionPageView
-      title={t('title')}
-      description={t('projectSubtitle', { project: project.project.name })}
-      actions={
-        canCreate &&
-        !isPending &&
-        !empty && (
-          <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreating(true)}>
-            <Plus className="size-3.5" />
-            {t('newInitiative')}
-          </Button>
-        )
-      }
-      wide
-      fill
-    >
+    <>
       {empty ? (
-        <InitiativesEmpty onCreate={canCreate ? () => setCreating(true) : undefined} />
+        <SectionPageView {...header} wide fill>
+          <InitiativesEmpty onCreate={create} />
+        </SectionPageView>
       ) : (
         <InitiativesList
+          {...header}
           scope={scope}
           workspaceId={workspace?.id ?? null}
           home={false}
@@ -73,10 +65,11 @@ export default function InitiativesPage({ view }: { view: InitiativesView }) {
           onView={changeView}
           labels={project.labels}
           toolbarHidden={isPending}
+          onCreate={create}
         />
       )}
 
       {creating && <InitiativeDialog projectKey={projectKey} onClose={() => setCreating(false)} />}
-    </SectionPageView>
+    </>
   );
 }

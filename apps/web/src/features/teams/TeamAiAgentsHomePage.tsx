@@ -17,6 +17,8 @@ import { useWorkspaceAgentProviders, useWorkspaceAiAgents } from '@/services/aiA
 import AgentCreateButton from '@/components/common/agent-chat/AgentCreateButton';
 import AgentCreateFirst from '@/components/common/agent-chat/AgentCreateFirst';
 import AgentsEmpty from '@/components/common/agent-chat/AgentsEmpty';
+import FilterMenu from '@/components/common/filters/FilterMenu';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
 import {
@@ -64,15 +66,28 @@ export default function TeamAiAgentsHomePage() {
   const actingAgent =
     acting && (query.data?.items.find((one) => one.id === acting.agent.id) ?? acting.agent);
   const empty = query.data?.total === 0 && !filters.filtered && !query.isPlaceholderData;
-  const newAgent = onCreateAgent && createTeams.length > 0 && (
-    <AgentCreateButton teams={createTeams} onCreate={onCreateAgent} />
-  );
 
   return (
     <SectionPageView
       title={section.label}
       description={t('home.subtitle', { workspace: workspace?.name ?? '' })}
-      actions={query.data && !empty ? newAgent : undefined}
+      toolbar={
+        query.data &&
+        !query.isError &&
+        !empty && (
+          <PageToolbar
+            search={{ value: filters.search, onChange: filters.onSearch, placeholder: t('search') }}
+            create={
+              onCreateAgent &&
+              createTeams.length > 0 && (
+                <AgentCreateButton teams={createTeams} onCreate={onCreateAgent} variant="page" />
+              )
+            }
+          >
+            <FilterMenu sections={filters.sections} onChange={filters.onFilterChange} />
+          </PageToolbar>
+        )
+      }
       wide
     >
       {!scope.loaded && <ListSkeleton rows={3} rowClassName="h-12" />}

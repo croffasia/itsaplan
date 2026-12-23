@@ -9,5 +9,5 @@ export default function SidebarNewAgent() {
   const { onCreateAgent } = useShell();
   const teams = useAgentCreateTeams();
   if (!onCreateAgent || teams.length === 0) return null;
-  return <AgentCreateButton teams={teams} onCreate={onCreateAgent} compact />;
+  return <AgentCreateButton teams={teams} onCreate={onCreateAgent} variant="sidebar" />;
 }

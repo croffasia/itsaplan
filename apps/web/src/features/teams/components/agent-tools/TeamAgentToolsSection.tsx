@@ -7,6 +7,10 @@ import type { ConfiguredTool } from '@/lib/api/endpoints/agentTools';
 import { useTeamQuery } from '@/services/teams.service';
 import { useIntegrationCatalogQuery } from '@/services/integrations.service';
 import { useConfiguredToolsPageQuery } from '@/services/customTools.service';
+import FilterChips from '@/components/common/filters/FilterChips';
+import FilterMenu, { type FilterSection } from '@/components/common/filters/FilterMenu';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import LoadFailed from '@/components/common/page/LoadFailed';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
@@ -17,7 +21,6 @@ import { ToolConfigDialog } from './ToolConfigDialog';
 import ToolAddActions from './ToolAddActions';
 import TeamAgentTools from './TeamAgentTools';
 import TeamAgentToolsEmpty from './TeamAgentToolsEmpty';
-import TeamListToolbar from '../TeamListToolbar';
 
 // The configured tools of a team: external integrations the agents of its projects can
 // call, each bound to one of the team's credentials, and the tools the team defines
@@ -71,6 +74,13 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
     paging.reset();
   }
 
+  const listed =
+    !!permissions?.read && !toolsQuery.isLoading && !toolsQuery.isLoadingError && !blank;
+  const canAdd = permissions?.create && !blank && !toolsQuery.isLoading;
+  const filters: FilterSection[] = [
+    { key: 'group', label: t('tools.group'), options: groups, selected: groupFilter },
+  ];
+
   let content: ReactNode;
   if (!permissions || toolsQuery.isLoading) {
     content = <ListSkeleton rows={3} rowClassName="h-12" />;
@@ -80,22 +90,12 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
     content = <LoadFailed onRetry={() => void toolsQuery.refetch()} />;
   } else if (blank) {
     content = (
-      <TeamAgentToolsEmpty>
-        {permissions.create && <ToolAddActions {...add} addFirst />}
-      </TeamAgentToolsEmpty>
+      <TeamAgentToolsEmpty>{permissions.create && <ToolAddActions {...add} />}</TeamAgentToolsEmpty>
     );
   } else {
     content = (
       <div className="space-y-4">
-        <TeamListToolbar
-          search={search}
-          onSearchChange={onSearchChange}
-          placeholder={t('tools.search')}
-          sections={[
-            { key: 'group', label: t('tools.group'), options: groups, selected: groupFilter },
-          ]}
-          onFilterChange={onGroupFilterChange}
-        />
+        <FilterChips sections={filters} onChange={onGroupFilterChange} />
 
         {unfiltered && total === 0 ? (
           <ListSkeleton rows={3} rowClassName="h-12" />
@@ -120,8 +120,19 @@ export default function TeamAgentToolsSection({ teamId }: { teamId: number }) {
       title={t('sections.agentTools.title')}
       description={t('sections.agentTools.description')}
       wide
-      actions={
-        permissions?.create && !blank && !toolsQuery.isLoading && <ToolAddActions {...add} />
+      toolbar={
+        <PageToolbar
+          search={
+            listed && { value: search, onChange: onSearchChange, placeholder: t('tools.search') }
+          }
+          create={canAdd && <PageCreateButton label={t('tools.add')} onClick={add.onAdd} />}
+        >
+          {listed && <FilterMenu sections={filters} onChange={onGroupFilterChange} />}
+          {canAdd &&
+            sources.map((source) => (
+              <source.CreateButton key={source.key} onCreate={() => add.onCreate(source.key)} />
+            ))}
+        </PageToolbar>
       }
     >
       {content}

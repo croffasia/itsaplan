@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { useCurrentWorkspace } from '@/hooks/useCurrentWorkspace';
 import { useCyclePermissionsQuery } from '@/services/cycles.service';
-import { Button } from '@/components/ui/button';
+import PageCreateButton from '@/components/common/page/PageCreateButton';
+import PageToolbar from '@/components/common/page/PageToolbar';
 import SectionPageView from '@/components/common/page/SectionPageView';
 import { cyclesTabPath, homeCyclesPath, type ProjectCyclesTab } from '@/utils/paths';
 import { useWorkspaceSlug } from '@/hooks/useWorkspaceSlug';
@@ -54,14 +54,13 @@ export default function CyclesPage({ tab }: { tab: ProjectCyclesTab }) {
             })
           : t('projectSubtitle', { project: project.project.name })
       }
-      actions={
+      toolbar={
         canCreate &&
         !isPending &&
         !empty && (
-          <Button size="sm" className="h-8 gap-1.5" onClick={() => setCreating(true)}>
-            <Plus className="size-3.5" />
-            {t('newCycle')}
-          </Button>
+          <PageToolbar
+            create={<PageCreateButton label={t('newCycle')} onClick={() => setCreating(true)} />}
+          />
         )
       }
       wide

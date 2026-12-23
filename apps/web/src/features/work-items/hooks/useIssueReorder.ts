@@ -2,9 +2,7 @@ import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Sort } from '@/utils/viewTypes';
 import { useBoardDnd } from './useBoardDnd';
 import { useMoveIssues } from './useMoveIssues';
-import { preferPrefix } from '../utils/dnd';
-
-const rowCollision = preferPrefix('row:');
+import { rowCollision } from '../utils/dnd';
 
 // Dragging an issue row moves it between sections and reorders it inside one, in
 // the table and on the timeline, with the board's drag wiring and moves

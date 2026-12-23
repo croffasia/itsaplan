@@ -164,6 +164,8 @@ export interface ViewSettings {
   // it back to 'none' if it ever equals `group`.
   subgroup: GroupField;
   showEmptyGroups: boolean;
+  // Whether the sub-groups stand apart as blocks. It has no effect without a sub-group.
+  separateGroups: boolean;
   // The issues' relations: rows under a Kanban card, sub-rows under a Table or
   // Timeline row. Off by default — the relations are an extra load, and most
   // boards do not use them.
@@ -217,6 +219,7 @@ const DEFAULT_SORT: Sort = { field: 'manual', dir: 'asc' };
 // week start per language.
 const COMMON: Omit<ViewSettings, 'group' | 'subgroup' | 'properties' | 'sort' | 'weekStart'> = {
   showEmptyGroups: true,
+  separateGroups: false,
   showLinks: false,
   showSubtasks: true,
   separateSubtasks: false,
@@ -354,6 +357,7 @@ export function normalizeViewSettings(
     group,
     subgroup: rawSubgroup !== 'none' && rawSubgroup !== group ? rawSubgroup : 'none',
     showEmptyGroups: typeof s.showEmptyGroups === 'boolean' ? s.showEmptyGroups : d.showEmptyGroups,
+    separateGroups: typeof s.separateGroups === 'boolean' ? s.separateGroups : d.separateGroups,
     showLinks: typeof s.showLinks === 'boolean' ? s.showLinks : d.showLinks,
     showSubtasks: typeof s.showSubtasks === 'boolean' ? s.showSubtasks : d.showSubtasks,
     separateSubtasks:

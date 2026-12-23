@@ -94,6 +94,7 @@
     "descending": "降序",
     "emptyColumns": "空的狀態欄",
     "emptyGroups": "空分組",
+    "separateGroups": "分開顯示分組",
     "links": "關聯",
     "separateCards": "作為單獨卡片",
     "separateRows": "作為單獨的列",

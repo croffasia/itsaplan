@@ -68,6 +68,14 @@ describe('normalizeSavedDisplay', () => {
     );
   });
 
+  it('keeps the sub-groups together unless the display sets them apart', () => {
+    assert.equal(normalizeSavedDisplay({ layout: 'table' }).separateGroups, false);
+    assert.equal(
+      normalizeSavedDisplay({ layout: 'table', separateGroups: true }).separateGroups,
+      true,
+    );
+  });
+
   it('lists only the open subtasks unless a display keeps All', () => {
     for (const layout of ['kanban', 'table', 'timeline']) {
       assert.equal(normalizeSavedDisplay({ layout }).subtaskFilter, 'open');

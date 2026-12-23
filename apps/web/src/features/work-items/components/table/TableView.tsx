@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { DndContext } from '@dnd-kit/core';
-import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   buildGroups,
   buildMaps,
@@ -9,6 +8,7 @@ import {
   type GroupAssign,
   type WorkItemsViewProps,
 } from '@/utils/project';
+import { VirtualRows } from '@/components/common/virtual-rows/VirtualRows';
 import { usePermissions } from '@/hooks/usePermissions';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useTableColumnWidths } from '../../hooks/useTableColumnWidths';
@@ -18,12 +18,16 @@ import { useGroupLabels } from '@/hooks/useGroupLabels';
 import { usePublishIssueOrder } from '@/hooks/usePublishIssueOrder';
 import {
   buildTableItems,
+  COLUMN_HEADER_H,
   collapsedKey,
   columnWidthsKey,
   resolveColumns,
+  tableItemKey,
+  tablePinnedRow,
   type FlatItem,
 } from '../../utils/table';
 import { wipAllows, wipStateFor } from '../../utils/wipLimit';
+import { isSubgroupFolded, toggleSubgroup } from '../../utils/subgroupFold';
 import { BulkSelection } from '../shared/BulkSelection';
 import { IssueDragOverlay } from '../shared/IssueDragOverlay';
 import { WorkItemsEmpty } from '../shared/WorkItemsEmpty';
@@ -68,6 +72,7 @@ export default function TableView({
 
   const grouped = settings.group !== 'none';
   const subgrouped = grouped && settings.subgroup !== 'none';
+  const separate = subgrouped && settings.separateGroups;
   const sorted = sortIssues(project.issues, settings.sort, project);
   const groups = buildGroups(project, settings.group, groupLabels, filters);
   const subGroups = subgrouped ? buildGroups(project, settings.subgroup, groupLabels, filters) : [];
@@ -90,22 +95,17 @@ export default function TableView({
   usePublishIssueOrder(items.flatMap((it) => (it.kind === 'row' ? [it.issue.id] : [])));
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const virtualizer = useVirtualizer({
-    count: items.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => 40,
-    overscan: 12,
-    // A scroll step renders in a normal React update, not in flushSync inside the
-    // scroll event, which blocks every scroll event on a slow CPU.
-    useFlushSync: false,
-    getItemKey: (index) => {
-      const it = items[index];
-      if (it.kind === 'header') return `h${it.group.key}`;
-      if (it.kind === 'subheader') return `s${it.dropKey}`;
-      if (it.kind === 'add') return `a${it.dropKey}`;
-      return `r${it.issue.id}`;
-    },
-  });
+
+  const columnHeader = (
+    <TableColumnHeader
+      columns={columns}
+      gridTemplate={gridTemplate}
+      minWidth={minWidth}
+      inBlock={separate}
+      onResize={setWidth}
+      onResizeEnd={persistWidths}
+    />
+  );
 
   function renderItem(item: FlatItem) {
     switch (item.kind) {
@@ -128,17 +128,27 @@ export default function TableView({
           />
         );
       }
-      case 'subheader':
+      case 'subheader': {
+        const isCollapsed = isSubgroupFolded(collapsed.values, item.dropKey, item.count);
         return (
-          <TableSubHeader
-            sub={item.sub}
-            count={item.count}
-            collapsed={collapsed.values.has(item.dropKey)}
-            dropId={`sec:${item.dropKey}`}
-            onDrop={(ids) => reorder.moveIssues(ids, item.assign, item.bucket, item.bucket.length)}
-            onToggle={() => collapsed.toggle(item.dropKey)}
-          />
+          <div style={{ paddingTop: item.gap }}>
+            <TableSubHeader
+              sub={item.sub}
+              count={item.count}
+              separate={separate}
+              collapsed={isCollapsed}
+              dropId={`sec:${item.dropKey}`}
+              onDrop={(ids) =>
+                reorder.moveIssues(ids, item.assign, item.bucket, item.bucket.length)
+              }
+              onToggle={() =>
+                collapsed.update((marks) => toggleSubgroup(marks, item.dropKey, item.count))
+              }
+            />
+            {separate && !isCollapsed && item.count > 0 && columnHeader}
+          </div>
         );
+      }
       case 'row':
         return (
           <TableRow
@@ -184,38 +194,17 @@ export default function TableView({
         onDragEnd={reorder.onDragEnd}
       >
         <div ref={scrollRef} className="h-full overflow-y-auto">
-          <TableColumnHeader
-            columns={columns}
-            gridTemplate={gridTemplate}
-            minWidth={minWidth}
-            onResize={setWidth}
-            onResizeEnd={persistWidths}
-          />
-
-          <div
-            style={{
-              height: virtualizer.getTotalSize(),
-              position: 'relative',
-              width: '100%',
-              minWidth,
-            }}
-          >
-            {virtualizer.getVirtualItems().map((vi) => (
-              <div
-                key={vi.key}
-                data-index={vi.index}
-                ref={virtualizer.measureElement}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  transform: `translateY(${vi.start}px)`,
-                }}
-              >
-                {renderItem(items[vi.index])}
-              </div>
-            ))}
+          <div className="relative" style={{ minWidth }}>
+            {!separate && columnHeader}
+            <VirtualRows
+              rows={items}
+              rowKey={tableItemKey}
+              rowHeight={() => 40}
+              pinnedRow={tablePinnedRow}
+              pinnedTop={separate ? 0 : COLUMN_HEADER_H}
+              scrollRef={scrollRef}
+              renderRow={renderItem}
+            />
           </div>
         </div>
 

@@ -4,6 +4,7 @@ import type { FilterSet } from '@/utils/filters';
 import { buildGroups, groupIssues } from '@/utils/project';
 import type { ViewSettings } from '@/utils/viewSettings';
 import { useGroupLabels } from '@/hooks/useGroupLabels';
+import { toggleSubgroup } from '../utils/subgroupFold';
 
 interface CollapseState {
   scope: string;
@@ -42,13 +43,18 @@ export function useTimelineCollapse(
     );
   };
 
-  const toggle = (groupKey: string) =>
+  const update = (change: (groups: Set<string>) => void) =>
     setState((current) => {
       const groups = new Set(current.scope === scope ? current.groups : initial());
-      if (groups.has(groupKey)) groups.delete(groupKey);
-      else groups.add(groupKey);
+      change(groups);
       return { scope, groups };
     });
 
-  return { collapsed: state.scope === scope ? state.groups : initial(), toggle };
+  return {
+    collapsed: state.scope === scope ? state.groups : initial(),
+    toggle: (groupKey: string) =>
+      update((groups) => (groups.has(groupKey) ? groups.delete(groupKey) : groups.add(groupKey))),
+    toggleSubgroup: (key: string, count: number) =>
+      update((groups) => toggleSubgroup(groups, key, count)),
+  };
 }

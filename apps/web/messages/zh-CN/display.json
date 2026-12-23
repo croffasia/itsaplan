@@ -94,6 +94,7 @@
     "descending": "降序",
     "emptyColumns": "空状态列",
     "emptyGroups": "空分组",
+    "separateGroups": "分开显示分组",
     "links": "关联",
     "separateCards": "作为单独卡片",
     "separateRows": "作为单独行",

@@ -2,6 +2,7 @@ import { useIconHover } from '@animateicons/react';
 import { ChevronDownIcon } from '@animateicons/react/lucide/chevron-down-icon';
 import { ChevronRightIcon } from '@animateicons/react/lucide/chevron-right-icon';
 import { type IssueGroup } from '@/utils/project';
+import { cn } from '@/lib/utils';
 import { GroupDot } from '../shared/GroupDot';
 import { TableDropZone } from './TableDropZone';
 
@@ -10,6 +11,7 @@ import { TableDropZone } from './TableDropZone';
 export function TableSubHeader({
   sub,
   count,
+  separate,
   collapsed,
   dropId,
   onDrop,
@@ -17,6 +19,7 @@ export function TableSubHeader({
 }: {
   sub: IssueGroup;
   count: number;
+  separate: boolean;
   collapsed: boolean;
   dropId: string;
   onDrop: (issueIds: number[]) => void;
@@ -30,12 +33,15 @@ export function TableSubHeader({
         type="button"
         {...triggerProps}
         onClick={onToggle}
-        className="flex items-center gap-2 text-xs font-medium text-muted-foreground"
+        className={cn(
+          'flex items-center gap-2 font-medium',
+          separate ? 'text-sm text-foreground' : 'text-xs text-muted-foreground',
+        )}
       >
         <Chevron ref={ref} size={12} className="text-subtle-foreground" />
         <GroupDot group={sub} />
         {sub.name}
-        <span className="font-normal text-subtle-foreground">{count}</span>
+        <span className="text-xs font-normal text-subtle-foreground">{count}</span>
       </button>
     </TableDropZone>
   );

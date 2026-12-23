@@ -57,3 +57,20 @@ export function preferPrefix(...prefixes: string[]): CollisionDetection {
     return hits;
   };
 }
+
+// For a list whose section headers stay pinned over its rows. The header on top at the pointer
+// takes the drop, not the row scrolled under it. A header's measured place is the one it had when
+// the drag started, so a header counts only by what is on top.
+export const rowCollision: CollisionDetection = (args) => {
+  const { pointerCoordinates: point, droppableContainers } = args;
+  const top = point && document.elementsFromPoint(point.x, point.y);
+  const row = top?.map((element) => element.closest('[data-index]')).find(Boolean);
+  if (row?.hasAttribute('data-pinned-row')) {
+    return droppableContainers
+      .filter(({ node }) => row.contains(node.current))
+      .map(({ id }) => ({ id }));
+  }
+  return pointerWithin(args)
+    .filter(({ id }) => String(id).startsWith('row:'))
+    .slice(0, 1);
+};

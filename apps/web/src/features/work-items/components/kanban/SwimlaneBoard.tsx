@@ -12,6 +12,7 @@ import {
   type IssueGroup,
 } from '@/utils/project';
 import { isActiveFilterSet } from '@/utils/filters';
+import { cn } from '@/lib/utils';
 import { usePersistedSet } from '@/hooks/usePersistedSet';
 import { useBoardDnd } from '../../hooks/useBoardDnd';
 import { useMoveIssues } from '../../hooks/useMoveIssues';
@@ -24,7 +25,9 @@ import { WipCount } from './WipCount';
 import { SelectAllToggle } from '../shared/SelectAllToggle';
 import { CardOverlay } from './CardOverlay';
 import { SwimlaneCell } from './SwimlaneCell';
+import { SwimlaneFoldedCell } from './SwimlaneFoldedCell';
 import { SwimlaneHeader } from './SwimlaneHeader';
+import { isSubgroupFolded, toggleSubgroup } from '../../utils/subgroupFold';
 import { boardCollision, COLUMN_WIDTH, collapsedSwimlanesKey } from '../../utils/kanban';
 
 // One flattened swimlane block: its header, then a row of columns.
@@ -96,10 +99,13 @@ export default function SwimlaneBoard({
     });
   }
 
+  const isFolded = (row: SwimlaneRow) =>
+    isSubgroupFolded(collapsed.values, row.swimlane.key, row.count);
+
   // Swimlane by swimlane, each from its first column on.
   usePublishIssueOrder(
     rows
-      .filter((row) => !collapsed.values.has(row.swimlane.key))
+      .filter((row) => !isFolded(row))
       .flatMap((row) => row.cells.flatMap((cell) => cell.issues.map((i) => i.id))),
   );
 
@@ -118,7 +124,7 @@ export default function SwimlaneBoard({
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 260,
+    estimateSize: (index) => (isFolded(rows[index]) ? 32 : 260),
     overscan: 3,
     // A scroll step renders in a normal React update, not in flushSync inside the
     // scroll event, which blocks every scroll event on a slow CPU.
@@ -192,12 +198,13 @@ export default function SwimlaneBoard({
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
             {virtualizer.getVirtualItems().map((vi) => {
               const row = rows[vi.index];
-              const isCollapsed = collapsed.values.has(row.swimlane.key);
+              const isCollapsed = isFolded(row);
               return (
                 <div
                   key={vi.key}
                   data-index={vi.index}
                   ref={virtualizer.measureElement}
+                  className={cn(settings.separateGroups && (vi.index === 0 ? 'pt-2' : 'pt-6'))}
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -206,12 +213,32 @@ export default function SwimlaneBoard({
                     transform: `translateY(${vi.start}px)`,
                   }}
                 >
-                  <SwimlaneHeader
-                    swimlane={row.swimlane}
-                    count={row.count}
-                    collapsed={isCollapsed}
-                    onToggle={() => collapsed.toggle(row.swimlane.key)}
-                  />
+                  <div className="relative">
+                    <SwimlaneHeader
+                      swimlane={row.swimlane}
+                      count={row.count}
+                      separate={settings.separateGroups}
+                      collapsed={isCollapsed}
+                      onToggle={() =>
+                        collapsed.update((marks) =>
+                          toggleSubgroup(marks, row.swimlane.key, row.count),
+                        )
+                      }
+                    />
+                    {isCollapsed && (
+                      <div className="pointer-events-none absolute inset-0 flex gap-3 px-4">
+                        {row.cells.map(({ column, issues }) => (
+                          <SwimlaneFoldedCell
+                            key={column.key}
+                            cellKey={`${row.swimlane.key}|${column.key}`}
+                            onDrop={(issueIds) =>
+                              moveIssue(row.swimlane, column, issues, issueIds, issues.length)
+                            }
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
                   {!isCollapsed && (
                     <div className="flex gap-3 px-4 pt-2 pb-4">

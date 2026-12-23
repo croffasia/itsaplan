@@ -49,25 +49,27 @@ export default function InitiativesDisplayMenu({
           onChange={onView}
           options={LAYOUTS.map(({ value, icon }) => ({ value, icon, label: tLayout(value) }))}
         />
-        {view === 'timeline' && (
-          <DisplayTimelineRows scale={display.scale} onChange={(scale) => onChange({ scale })} />
-        )}
-        <InitiativesDisplayRows display={display} onChange={onChange} />
-        {view === 'table' ? (
-          <InitiativesDisplayProperties
-            title={t('sections.columns')}
-            offered={INITIATIVE_COLUMNS}
-            shown={display.columns}
-            onChange={(columns) => onChange({ columns })}
-          />
-        ) : (
-          <InitiativesDisplayProperties
-            title={t('sections.properties')}
-            offered={INITIATIVE_TIMELINE_FIELDS}
-            shown={display.timelineFields}
-            onChange={(timelineFields) => onChange({ timelineFields })}
-          />
-        )}
+        <div>
+          {view === 'timeline' && (
+            <DisplayTimelineRows scale={display.scale} onChange={(scale) => onChange({ scale })} />
+          )}
+          <InitiativesDisplayRows display={display} onChange={onChange} />
+          {view === 'table' ? (
+            <InitiativesDisplayProperties
+              title={t('sections.columns')}
+              offered={INITIATIVE_COLUMNS}
+              shown={display.columns}
+              onChange={(columns) => onChange({ columns })}
+            />
+          ) : (
+            <InitiativesDisplayProperties
+              title={t('sections.properties')}
+              offered={INITIATIVE_TIMELINE_FIELDS}
+              shown={display.timelineFields}
+              onChange={(timelineFields) => onChange({ timelineFields })}
+            />
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   );

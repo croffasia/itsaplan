@@ -54,12 +54,19 @@ export default function InitiativesDisplayRows({
           onChange={(sort) => onChange({ sort })}
         />
       </DisplaySection>
-      {canBeEmpty && (
+      {display.grouping !== 'none' && (
         <DisplaySection title={tDisplay('sections.show')}>
+          {canBeEmpty && (
+            <DisplayToggleRow
+              label={tDisplay('rows.emptyGroups')}
+              checked={display.emptyGroups}
+              onCheckedChange={(emptyGroups) => onChange({ emptyGroups })}
+            />
+          )}
           <DisplayToggleRow
-            label={tDisplay('rows.emptyGroups')}
-            checked={display.emptyGroups}
-            onCheckedChange={(emptyGroups) => onChange({ emptyGroups })}
+            label={tDisplay('rows.separateGroups')}
+            checked={display.separate}
+            onCheckedChange={(separate) => onChange({ separate })}
           />
         </DisplaySection>
       )}

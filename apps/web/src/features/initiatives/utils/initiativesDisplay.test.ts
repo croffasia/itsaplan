@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import {
   DEFAULT_INITIATIVES_DISPLAY,
+  isGroupCollapsed,
   readInitiativesDisplay,
   rememberInitiativesDisplay,
+  toggleGroup,
 } from './initiativesDisplay';
 
 let store: Map<string, string>;
@@ -65,6 +67,36 @@ describe('initiatives display', () => {
       columns: ['team', 'owner'],
       timelineFields: ['team'],
     });
+  });
+
+  it('remembers the separate blocks and the folded groups of a place', () => {
+    const folded = toggleGroup(DEFAULT_INITIATIVES_DISPLAY, 'planned');
+    rememberInitiativesDisplay('MKT', {
+      ...DEFAULT_INITIATIVES_DISPLAY,
+      separate: true,
+      collapsed: folded,
+    });
+    const display = readInitiativesDisplay('MKT');
+    assert.equal(display.separate, true);
+    assert.equal(isGroupCollapsed(display, 'planned'), true);
+    assert.equal(isGroupCollapsed(display, 'active'), false);
+    assert.equal(isGroupCollapsed(readInitiativesDisplay('OPS'), 'planned'), false);
+    assert.deepEqual(toggleGroup(display, 'planned'), []);
+  });
+
+  it('keeps the folded groups of each grouping apart', () => {
+    const byOwner = { ...DEFAULT_INITIATIVES_DISPLAY, grouping: 'owner' as const };
+    const collapsed = toggleGroup(byOwner, 'none');
+    assert.equal(isGroupCollapsed({ ...byOwner, collapsed }, 'none'), true);
+    assert.equal(isGroupCollapsed({ ...byOwner, grouping: 'priority', collapsed }, 'none'), false);
+  });
+
+  it('keeps a label group folded when another label of its name joins it', () => {
+    const byLabel = { ...DEFAULT_INITIATIVES_DISPLAY, grouping: 'label' as const };
+    const display = { ...byLabel, collapsed: toggleGroup(byLabel, '5') };
+    assert.equal(isGroupCollapsed(display, '5,9'), true);
+    assert.equal(isGroupCollapsed(display, '15'), false);
+    assert.deepEqual(toggleGroup(display, '5,9'), []);
   });
 
   it('reads the default from storage that holds no object', () => {

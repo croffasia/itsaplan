@@ -49,6 +49,7 @@ describe('buildTimeline', () => {
       sort: { field: 'manual', dir: 'asc' },
       groupLabels: {} as GroupLabels,
       showEmptyGroups: true,
+      separateGroups: false,
       collapsedGroups: new Set(),
       canAddTo: () => canAdd,
     }).rows.filter((row) => row.kind === 'add');
@@ -59,5 +60,26 @@ describe('buildTimeline', () => {
       { kind: 'add', key: 'c1', assign: { patch: { columnId: 1 }, fields: [] } },
     ]);
     assert.deepEqual(addRows('none', false), []);
+  });
+
+  it('leaves room above each sub-group only when they stand apart', () => {
+    const gaps = (separateGroups: boolean) =>
+      buildTimeline({
+        project,
+        filters: EMPTY_FILTER_SET,
+        group: 'status',
+        subgroup: 'priority',
+        sort: { field: 'manual', dir: 'asc' },
+        groupLabels: { priority: String } as unknown as GroupLabels,
+        showEmptyGroups: true,
+        separateGroups,
+        collapsedGroups: new Set(),
+        canAddTo: () => false,
+      }).rows.flatMap((row) => (row.kind === 'subgroup' ? [row.gap] : []));
+
+    const [first, ...rest] = gaps(true);
+    assert.ok(first > 0);
+    assert.ok(rest.length > 0 && rest.every((gap) => gap > first));
+    assert.ok(gaps(false).every((gap) => gap === 0));
   });
 });

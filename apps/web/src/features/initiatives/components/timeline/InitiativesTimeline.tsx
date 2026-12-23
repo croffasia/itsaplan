@@ -21,7 +21,7 @@ import InitiativeTimelineMoreRow from './InitiativeTimelineMoreRow';
 import InitiativeTimelineRow from './InitiativeTimelineRow';
 
 type Row =
-  | { kind: 'group'; group: InitiativeGroup }
+  | { kind: 'group'; group: InitiativeGroup; gap: number }
   | { kind: 'initiative'; groupKey: string; initiative: Initiative }
   | { kind: 'more'; groupKey: string; loading: boolean; onMore: () => void };
 
@@ -30,16 +30,24 @@ const rowKey = (row: Row) => {
   if (row.kind === 'more') return `m-${row.groupKey}`;
   return `i-${row.groupKey}-${row.initiative.id}`;
 };
-const rowHeight = (row: Row) => (row.kind === 'group' ? TIMELINE_GROUP_H : TIMELINE_ROW_H);
+const rowHeight = (row: Row) =>
+  row.kind === 'group' ? TIMELINE_GROUP_H + row.gap : TIMELINE_ROW_H;
+const pinnedRow = (row: Row) => (row.kind === 'group' ? { level: 0 as const, gap: row.gap } : null);
+
+// The empty room above each block after the first.
+const BLOCK_GAP = 32;
 
 // The initiatives of a list on a day track, in the same groups as the table: each group's
 // header, its initiatives, and a "Show more" row while the server holds more of them. A list
-// without groups has no header.
+// without groups has no header. `separate` sets the groups apart as blocks.
 export default function InitiativesTimeline({
   scope,
   grouping,
   groups,
   filter,
+  separate,
+  isCollapsed,
+  onToggleGroup,
   home,
   fields,
   scale,
@@ -49,6 +57,9 @@ export default function InitiativesTimeline({
   grouping: InitiativeGrouping;
   groups: InitiativeGroup[];
   filter: InitiativeFilter;
+  separate: boolean;
+  isCollapsed: (groupKey: string) => boolean;
+  onToggleGroup: (groupKey: string) => void;
   home: boolean;
   fields: InitiativeTimelineField[];
   scale: TimelineScale;
@@ -61,8 +72,11 @@ export default function InitiativesTimeline({
 
   const rows: Row[] = groups.flatMap((group, i) => {
     const { items, hasMore, loadingMore, loadMore } = groupRows[i];
+    const gap = separate && i > 0 ? BLOCK_GAP : 0;
+    const header = grouping === 'none' ? [] : [{ kind: 'group' as const, group, gap }];
+    if (isCollapsed(group.key)) return header;
     return [
-      ...(grouping === 'none' ? [] : [{ kind: 'group' as const, group }]),
+      ...header,
       ...items.map((initiative) => ({
         kind: 'initiative' as const,
         groupKey: group.key,
@@ -76,7 +90,17 @@ export default function InitiativesTimeline({
 
   function renderRow(row: Row, track: TimelineTrack) {
     if (row.kind === 'group') {
-      return <InitiativeTimelineGroupRow grouping={grouping} group={row.group} track={track} />;
+      return (
+        <InitiativeTimelineGroupRow
+          grouping={grouping}
+          group={row.group}
+          separate={separate}
+          height={rowHeight(row)}
+          collapsed={isCollapsed(row.group.key)}
+          onToggle={() => onToggleGroup(row.group.key)}
+          track={track}
+        />
+      );
     }
     if (row.kind === 'more') {
       return <InitiativeTimelineMoreRow track={track} loading={row.loading} onMore={row.onMore} />;
@@ -97,6 +121,7 @@ export default function InitiativesTimeline({
       rows={rows}
       rowKey={rowKey}
       rowHeight={rowHeight}
+      pinnedRow={pinnedRow}
       renderRow={renderRow}
       range={initiativeDateRange(groupRows.flatMap((group) => group.items))}
       dayW={dayW}

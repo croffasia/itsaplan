@@ -62,6 +62,7 @@ export default function BoardLayout({
             {...layoutProps}
             collapsedGroups={timeline.collapsed}
             onToggleGroup={timeline.toggle}
+            onToggleSubgroup={timeline.toggleSubgroup}
             viewId={viewId}
           />
         );

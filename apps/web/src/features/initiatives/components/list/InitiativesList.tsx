@@ -15,7 +15,12 @@ import { useInitiativeGroupsQuery } from '@/services/initiatives.service';
 import { useInitiativeFilter } from '../../hooks/useInitiativeFilter';
 import { useInitiativesDisplay } from '../../hooks/useInitiativesDisplay';
 import { filtersInUse, GROUP_PAGE_SIZE } from '../../utils/initiativeFilter';
-import { INITIATIVE_COLUMNS, INITIATIVE_TIMELINE_FIELDS } from '../../utils/initiativesDisplay';
+import {
+  INITIATIVE_COLUMNS,
+  INITIATIVE_TIMELINE_FIELDS,
+  isGroupCollapsed,
+  toggleGroup,
+} from '../../utils/initiativesDisplay';
 import InitiativesTimeline from '../timeline/InitiativesTimeline';
 import InitiativesDisplayMenu from './InitiativesDisplayMenu';
 import InitiativesTable from './InitiativesTable';
@@ -66,6 +71,12 @@ export default function InitiativesList({
       },
     });
 
+  const grouped = {
+    separate: display.separate && grouping !== 'none',
+    isCollapsed: (key: string) => isGroupCollapsed(display, key),
+    onToggleGroup: (key: string) => change({ collapsed: toggleGroup(display, key) }),
+  };
+
   let content: ReactNode;
   // The table and the timeline run to the page's edges.
   let bleed = false;
@@ -98,6 +109,7 @@ export default function InitiativesList({
         filter={listed}
         columns={INITIATIVE_COLUMNS.filter((column) => display.columns.includes(column))}
         sort={display.sort}
+        {...grouped}
         home={home}
         onSort={sortBy}
       />
@@ -110,6 +122,7 @@ export default function InitiativesList({
         grouping={grouping}
         groups={groups}
         filter={listed}
+        {...grouped}
         home={home}
         fields={INITIATIVE_TIMELINE_FIELDS.filter((field) =>
           display.timelineFields.includes(field),

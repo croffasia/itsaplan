@@ -17,7 +17,7 @@
     "priority": "Priorità",
     "assignee": "Assegnatario",
     "delegate": "Delega",
-    "watching": "Watchers",
+    "watching": "Osservatori",
     "type": "Tipo",
     "labels": "Etichette",
     "initiative": "Iniziativa",
@@ -504,13 +504,13 @@
   "watchers": {
     "watch": "Segui",
     "unwatch": "Smetti di seguire",
-    "manage": "Gestisci watcher",
+    "manage": "Gestisci osservatori",
     "search": "Cerca membri del progetto…",
     "empty": "Nessun membro trovato.",
     "you": "{name} (tu)",
-    "add": "Aggiungi {name} come watcher",
-    "remove": "Rimuovi {name} dai watcher",
-    "watchingCount": "{count, plural, =0 {Nessun watcher} one {# watcher} other {# watcher}}"
+    "add": "Aggiungi {name} agli osservatori",
+    "remove": "Rimuovi {name} dagli osservatori",
+    "watchingCount": "{count, plural, =0 {Nessun osservatore} one {# osservatore} other {# osservatori}}"
   },
   "favorite": {
     "add": "Aggiungi ai preferiti",

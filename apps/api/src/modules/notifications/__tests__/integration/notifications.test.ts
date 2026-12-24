@@ -443,17 +443,19 @@ describe('notifications', () => {
   it('links the email about a comment to the comment, and about a description to the issue', async () => {
     const { owner, project, columnId } = await setup();
     const member = await addMember(owner);
-    await owner.api.teams({ teamId: project.teamId })['notification-settings'].put({
-      smtp: {
-        enabled: true,
-        host: 'smtp.example.com',
-        port: 587,
-        encryption: 'none',
-        username: 'mailer@example.com',
-        password: 'secret',
-        timeout: null,
-      },
-    });
+    await owner.api
+      .workspaces({ workspaceId: await ownWorkspaceId(owner.api) })
+      ['notification-settings'].put({
+        smtp: {
+          enabled: true,
+          host: 'smtp.example.com',
+          port: 587,
+          encryption: 'none',
+          username: 'mailer@example.com',
+          password: 'secret',
+          timeout: null,
+        },
+      });
     const events = { assigned: true, mentioned: true, commented: true, state_changed: true };
     await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
       emailEvents: events,
@@ -476,20 +478,53 @@ describe('notifications', () => {
     ]);
   });
 
-  it('sends each recipient the email in their language, with what god changed', async () => {
-    const { owner, project, columnId, doneColumnId } = await setup();
+  it('emails through an SMTP server that needs no sign-in', async () => {
+    const { owner, columnId } = await setup();
     const member = await addMember(owner);
-    await owner.api.teams({ teamId: project.teamId })['notification-settings'].put({
-      smtp: {
-        enabled: true,
-        host: 'smtp.example.com',
-        port: 587,
-        encryption: 'none',
-        username: 'mailer@example.com',
-        password: 'secret',
-        timeout: null,
-      },
+    const saved = await owner.api
+      .workspaces({ workspaceId: await ownWorkspaceId(owner.api) })
+      ['notification-settings'].put({
+        smtp: {
+          enabled: true,
+          host: 'smtp.example.com',
+          port: 25,
+          encryption: 'none',
+          username: '',
+          timeout: null,
+        },
+        from: 'noreply@example.com',
+      });
+    expect(saved.status).toBe(200);
+    const events = { assigned: true, mentioned: true, commented: true, state_changed: true };
+    await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
+      emailEvents: events,
+      telegramEvents: events,
     });
+
+    await createIssue(owner.api, columnId, { assigneeUserId: member.userId });
+
+    const queued = await db
+      .select({ channel: notificationDelivery.channel, recipient: notificationDelivery.recipient })
+      .from(notificationDelivery);
+    expect(queued).toEqual([{ channel: 'email', recipient: member.email }]);
+  });
+
+  it('sends each recipient the email in their language, with what god changed', async () => {
+    const { owner, columnId, doneColumnId } = await setup();
+    const member = await addMember(owner);
+    await owner.api
+      .workspaces({ workspaceId: await ownWorkspaceId(owner.api) })
+      ['notification-settings'].put({
+        smtp: {
+          enabled: true,
+          host: 'smtp.example.com',
+          port: 587,
+          encryption: 'none',
+          username: 'mailer@example.com',
+          password: 'secret',
+          timeout: null,
+        },
+      });
     const events = { assigned: true, mentioned: true, commented: true, state_changed: true };
     await member.api.projects({ projectKey: 'MKT' })['notification-preferences'].put({
       emailEvents: events,

@@ -5,9 +5,10 @@ import { useTranslations } from 'next-intl';
 import type { NotificationSettings } from '@/lib/api/endpoints/notificationSettings';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useUpdateNotificationSettings } from '@/services/teams.service';
 import { useEmailForm } from '../../hooks/useEmailForm';
 import { useTelegramForm } from '../../hooks/useTelegramForm';
-import EmailSettings from './EmailSettings';
+import EmailSettings from '../EmailSettings';
 import TelegramSettings from './TelegramSettings';
 
 type NotificationTab = 'email' | 'telegram';
@@ -24,7 +25,7 @@ export default function TeamNotificationProviders({
   const t = useTranslations('teams.notifications');
   const tCommon = useTranslations('common');
   const [tab, setTab] = useState<NotificationTab>('email');
-  const emailForm = useEmailForm(teamId, settings);
+  const emailForm = useEmailForm(settings, useUpdateNotificationSettings(teamId));
   const telegramForm = useTelegramForm(teamId, settings);
   const active = tab === 'email' ? emailForm : telegramForm;
 

@@ -65,7 +65,9 @@ export function useGodEmailForm(settings: InstanceEmailSettings): GodEmailForm {
   const update = useUpdateInstanceEmailSettings();
   const testEmail = useTestInstanceEmailSettings();
 
-  const initialProvider: EmailProvider = settings.resend.enabled ? 'resend' : 'smtp';
+  // While email is off, the provider that was set up is shown.
+  const resendOnly = settings.resend.hasApiKey && !settings.smtp.host;
+  const initialProvider: EmailProvider = settings.resend.enabled || resendOnly ? 'resend' : 'smtp';
   const initialEnabled = settings.smtp.enabled || settings.resend.enabled;
   const initialPort = settings.smtp.port == null ? '' : String(settings.smtp.port);
   const initialTimeout = settings.smtp.timeout == null ? '' : String(settings.smtp.timeout);

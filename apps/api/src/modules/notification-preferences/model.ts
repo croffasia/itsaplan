@@ -37,6 +37,12 @@ export const AccountNotificationPreferencesResponse = t.Object({
       id: t.Number(),
       name: t.String(),
       team: t.Object({ id: t.Number(), name: t.String() }),
+      telegramBot: t.Nullable(
+        t.String({
+          description:
+            'The bot of /telegram/accounts to link for its messages, null while Telegram is off.',
+        }),
+      ),
       slackTeamId: t.Nullable(
         t.String({
           description: 'The Slack workspace its messages go to, null while Slack is off.',

@@ -46,6 +46,7 @@ import { nextPageParam } from '@/lib/api/core/paging';
 import {
   type NotificationSettingsPatch,
   getNotificationSettings,
+  removeNotificationSettings,
   setNotificationSettings,
 } from '@/lib/api/endpoints/notificationSettings';
 import { DEFAULT_PAGE_SIZE } from '@/hooks/usePaging';
@@ -402,5 +403,21 @@ export function useUpdateNotificationSettings(teamId: number) {
   return useMutation({
     mutationFn: (input: NotificationSettingsPatch) => setNotificationSettings(teamId, input),
     onSuccess: (data) => qc.setQueryData(qk.notificationSettings(teamId), data),
+  });
+}
+
+// The team list says which teams have settings of their own, and the members may now be
+// written to by another bot.
+export function useRemoveNotificationSettings(team: Team) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => removeNotificationSettings(team.id),
+    onSuccess: async () => {
+      void qc.invalidateQueries({ queryKey: qk.workspaceNotifications(team.workspaceId) });
+      void qc.invalidateQueries({ queryKey: qk.telegramAccounts });
+      void qc.invalidateQueries({ queryKey: qk.notificationPreferences });
+      await qc.invalidateQueries({ queryKey: qk.teams });
+      qc.removeQueries({ queryKey: qk.notificationSettings(team.id) });
+    },
   });
 }

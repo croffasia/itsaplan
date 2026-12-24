@@ -1,7 +1,14 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
-import { authedApi, type Api } from '#tests/helpers/app';
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { db, setPublicSmtpOnly, userTelegramAccount } from '@repo/db';
+import { eq } from 'drizzle-orm';
+import { authedApi, createProject, ownWorkspaceId, type Api } from '#tests/helpers/app';
 import { signUpTestUser } from '#tests/helpers/auth';
 import { resetDb } from '#tests/helpers/db';
+import { ownTeamSettings } from '#tests/helpers/notification-settings';
+
+// The workspace holds the email provider and the Telegram bot for all its teams. A team that
+// had settings of its own keeps them until its owner removes them or the workspace takes them
+// over. Telegram is answered by a stub: getMe names the bot of each token.
 
 const smtp = {
   enabled: true,
@@ -9,89 +16,230 @@ const smtp = {
   port: 587,
   encryption: 'none' as const,
   username: '',
+  password: '',
   timeout: null,
 };
+const bots: Record<string, string> = { '111:own': 'acme_bot', '111:new': 'acme_bot' };
+const realFetch = globalThis.fetch;
 
-async function ownedTeam(): Promise<{ api: Api; teamId: number }> {
+beforeEach(async () => {
+  await resetDb();
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const token = /^https:\/\/api\.telegram\.org\/bot(.+)\/getMe$/.exec(String(input))?.[1];
+    if (!token) return realFetch(input, init);
+    return bots[token]
+      ? Response.json({ ok: true, result: { username: bots[token] } })
+      : Response.json({ ok: false }, { status: 401 });
+  }) as typeof fetch;
+});
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  setPublicSmtpOnly(false);
+});
+
+async function setup() {
   const user = await signUpTestUser();
   const api = authedApi(user.cookie);
-  const teams = await api.teams.get();
-  return { api, teamId: teams.data![0].id };
+  const project = (await createProject(api, { key: 'MKT', name: 'Marketing' })).data!;
+  const workspaceId = await ownWorkspaceId(api);
+  return { api, userId: user.userId, workspaceId, teamId: project.teamId };
 }
 
-describe('notification settings', () => {
-  beforeEach(async () => {
-    await resetDb();
-  });
+const ofWorkspace = (api: Api, workspaceId: number) =>
+  api.workspaces({ workspaceId })['notification-settings'];
+const ofTeam = (api: Api, teamId: number) => api.teams({ teamId })['notification-settings'];
 
-  it('rejects SMTP without a host', async () => {
-    const { api, teamId } = await ownedTeam();
+describe('workspace notification settings', () => {
+  it('send through the instance until the owner sets something else', async () => {
+    const { api, workspaceId } = await setup();
 
-    const res = await api
-      .teams({ teamId })
-      ['notification-settings'].put({ smtp: { ...smtp, host: '  ' } });
+    const res = await ofWorkspace(api, workspaceId).get();
 
-    expect(res.status).toBe(400);
-  });
-
-  it('rejects SMTP with a username but no password', async () => {
-    const { api, teamId } = await ownedTeam();
-
-    const res = await api
-      .teams({ teamId })
-      ['notification-settings'].put({ smtp: { ...smtp, username: 'mailer@example.com' } });
-
-    expect(res.status).toBe(400);
-  });
-
-  it('rejects Resend without an API key', async () => {
-    const { api, teamId } = await ownedTeam();
-
-    const res = await api.teams({ teamId })['notification-settings'].put({
-      resend: { enabled: true },
+    expect(res.data).toMatchObject({
+      system: { enabled: true },
+      systemAvailable: false,
+      telegram: { enabled: true, own: false, hasBotToken: false },
+      instanceBotUsername: null,
+      saved: false,
+      teams: [],
     });
-
-    expect(res.status).toBe(400);
   });
 
-  it('keeps the stored password when the field is left blank', async () => {
-    const { api, teamId } = await ownedTeam();
-    const credentials = { ...smtp, username: 'mailer@example.com', password: 'secret' };
+  it('are the owner’s alone', async () => {
+    const { workspaceId } = await setup();
+    const other = authedApi((await signUpTestUser()).cookie);
 
-    const saved = await api.teams({ teamId })['notification-settings'].put({ smtp: credentials });
-    expect(saved.status).toBe(200);
-    expect(saved.data?.smtp.hasPassword).toBe(true);
-
-    const again = await api
-      .teams({ teamId })
-      ['notification-settings'].put({ smtp: { ...credentials, password: '' } });
-
-    expect(again.status).toBe(200);
-    expect(again.data?.smtp.hasPassword).toBe(true);
+    expect((await ofWorkspace(other, workspaceId).get()).status).toBe(404);
+    expect((await ofWorkspace(other, workspaceId).put({ smtp })).status).toBe(404);
   });
 
-  it('stores a provider that can send', async () => {
-    const { api, teamId } = await ownedTeam();
+  it('refuse a provider that cannot send', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+    const from = 'noreply@example.com';
 
-    const res = await api.teams({ teamId })['notification-settings'].put({
-      smtp: { ...smtp, host: ' smtp.example.com ' },
-    });
-
-    expect(res.status).toBe(200);
-    expect(res.data?.smtp).toMatchObject({ enabled: true, host: 'smtp.example.com' });
+    const refused = [
+      { smtp: { ...smtp, host: '  ' }, from },
+      { smtp: { ...smtp, username: 'mailer@example.com' }, from },
+      { smtp },
+      { resend: { enabled: true }, from },
+      { resend: { enabled: true, apiKey: 're_test' } },
+    ];
+    for (const body of refused) expect((await settings.put(body)).status).toBe(400);
+    expect((await settings.get()).data!.saved).toBe(false);
   });
 
-  it('stores the From address and keeps it when a later save leaves it out', async () => {
-    const { api, teamId } = await ownedTeam();
+  it('keep the stored password and From address a later save leaves out', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+    const credentials = { ...smtp, host: ' smtp.example.com ', username: 'mailer@example.com' };
 
-    const saved = await api.teams({ teamId })['notification-settings'].put({
-      smtp,
+    await settings.put({
+      smtp: { ...credentials, password: 'secret' },
       from: ' Parsec <noreply@example.com> ',
     });
-    expect(saved.status).toBe(200);
-    expect(saved.data?.from).toBe('Parsec <noreply@example.com>');
+    const again = await settings.put({ smtp: credentials });
 
-    const again = await api.teams({ teamId })['notification-settings'].put({ smtp });
-    expect(again.data?.from).toBe('Parsec <noreply@example.com>');
+    expect(again.data).toMatchObject({
+      smtp: { host: 'smtp.example.com', hasPassword: true },
+      from: 'Parsec <noreply@example.com>',
+      saved: true,
+    });
+    expect(JSON.stringify(again.data)).not.toContain('secret');
+  });
+
+  it('refuse an SMTP server on the internal network where a build asks for it', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+    const internal = { smtp: { ...smtp, host: '10.0.0.5' }, from: 'noreply@example.com' };
+
+    expect((await settings.put(internal)).status).toBe(200);
+    setPublicSmtpOnly(true);
+    expect((await settings.put(internal)).status).toBe(400);
+  });
+
+  it('take a bot of the workspace once Telegram confirms its token', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+
+    expect((await settings.put({ telegram: { enabled: true, own: true } })).status).toBe(400);
+    for (const botToken of ['9:x', '9:/../bot111:own']) {
+      const wrong = await settings.put({ telegram: { enabled: true, own: true, botToken } });
+      expect(wrong.status).toBe(400);
+    }
+
+    const saved = await settings.put({
+      telegram: { enabled: true, own: true, botToken: '111:own' },
+    });
+    expect(saved.data!.telegram).toEqual({
+      enabled: true,
+      own: true,
+      hasBotToken: true,
+      botUsername: 'acme_bot',
+    });
+    const back = await settings.put({ telegram: { enabled: true, own: false } });
+    expect(back.data!.telegram).toMatchObject({ own: false, hasBotToken: true });
+    const kept = await settings.put({ telegram: { enabled: true } });
+    expect(kept.data!.telegram).toMatchObject({ own: false });
+  });
+});
+
+describe('saving at the same time', () => {
+  it('keeps the section each save changes', async () => {
+    const { api, workspaceId } = await setup();
+    const settings = ofWorkspace(api, workspaceId);
+
+    await Promise.all([
+      settings.put({ telegram: { enabled: true, own: true, botToken: '111:own' } }),
+      settings.put({ smtp, from: 'noreply@example.com' }),
+    ]);
+
+    expect((await settings.get()).data).toMatchObject({
+      smtp: { enabled: true },
+      from: 'noreply@example.com',
+      telegram: { own: true, botUsername: 'acme_bot' },
+    });
+  });
+});
+
+describe('team notification settings', () => {
+  it('are absent for a team that follows its workspace, and cannot be created', async () => {
+    const { api, teamId } = await setup();
+
+    expect((await ofTeam(api, teamId).get()).status).toBe(404);
+    expect((await ofTeam(api, teamId).put({ smtp, from: 'a@example.com' })).status).toBe(404);
+    expect((await api.teams.get()).data![0]!.ownNotificationSettings).toBe(false);
+  });
+
+  it('can be edited and given up by a team that still has them', async () => {
+    const { api, workspaceId, teamId } = await setup();
+    await ownTeamSettings(teamId);
+
+    expect((await api.teams.get()).data![0]!.ownNotificationSettings).toBe(true);
+    expect((await ofWorkspace(api, workspaceId).get()).data!.teams).toMatchObject([{ id: teamId }]);
+    const saved = await ofTeam(api, teamId).put({ smtp, from: 'team@example.com' });
+    expect(saved.data).toMatchObject({ smtp: { enabled: true }, from: 'team@example.com' });
+
+    expect((await ofTeam(api, teamId).delete()).status).toBe(204);
+    expect((await ofTeam(api, teamId).get()).status).toBe(404);
+    expect((await ofWorkspace(api, workspaceId).get()).data!.teams).toEqual([]);
+  });
+
+  it('move to a workspace that saved none, with the people its bot writes to', async () => {
+    const { api, userId, workspaceId, teamId } = await setup();
+    await ownTeamSettings(teamId, {
+      smtp: { ...smtp, username: 'mailer@example.com', password: 'secret' },
+      telegram: { enabled: true, own: true, botToken: '111:own', botUsername: '' },
+    });
+    await db.insert(userTelegramAccount).values({ userId, chatId: '42', linkedAt: new Date() });
+
+    const moved = await ofWorkspace(api, workspaceId).move.post({ teamId });
+
+    expect(moved.data).toMatchObject({
+      smtp: { enabled: true, hasPassword: true },
+      telegram: { own: true, hasBotToken: true, botUsername: 'acme_bot' },
+      saved: true,
+      teams: [],
+    });
+    const links = await db
+      .select({ bot: userTelegramAccount.bot, chatId: userTelegramAccount.chatId })
+      .from(userTelegramAccount)
+      .where(eq(userTelegramAccount.userId, userId))
+      .orderBy(userTelegramAccount.bot);
+    expect(links).toEqual([
+      { bot: '111', chatId: '42' },
+      { bot: 'instance', chatId: '42' },
+    ]);
+  });
+
+  it('keep its people on the bot when they give way to a workspace that has the same one', async () => {
+    const { api, userId, workspaceId, teamId } = await setup();
+    const telegram = { enabled: true, own: true, botToken: '111:own' };
+    await ownTeamSettings(teamId, { telegram: { ...telegram, botUsername: 'acme_bot' } });
+    await db.insert(userTelegramAccount).values({ userId, chatId: '42', linkedAt: new Date() });
+    await ofWorkspace(api, workspaceId).put({ telegram });
+
+    await ofTeam(api, teamId).delete();
+
+    const links = await db
+      .select({ chatId: userTelegramAccount.chatId })
+      .from(userTelegramAccount)
+      .where(eq(userTelegramAccount.bot, '111'));
+    expect(links).toEqual([{ chatId: '42' }]);
+  });
+
+  it('do not replace what the workspace has, nor come from another workspace', async () => {
+    const { api, workspaceId, teamId } = await setup();
+    const other = await setup();
+    await ownTeamSettings(other.teamId);
+    await ownTeamSettings(teamId);
+
+    const foreign = await ofWorkspace(api, workspaceId).move.post({ teamId: other.teamId });
+    expect(foreign.status).toBe(404);
+
+    await ofWorkspace(api, workspaceId).put({ system: { enabled: false } });
+    expect((await ofWorkspace(api, workspaceId).move.post({ teamId })).status).toBe(409);
+    expect((await ofTeam(api, teamId).get()).status).toBe(200);
   });
 });

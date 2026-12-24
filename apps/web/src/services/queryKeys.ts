@@ -32,6 +32,8 @@ export const qk = {
   // invalidating the workspace refreshes all of them.
   workspace: (workspaceId: number) => ['workspace', workspaceId] as const,
   workspaceManagers: (workspaceId: number) => ['workspace', workspaceId, 'managers'] as const,
+  workspaceNotifications: (workspaceId: number) =>
+    ['workspace', workspaceId, 'notifications'] as const,
   workspaceSlack: (workspaceId: number) => ['workspace', workspaceId, 'slack'] as const,
   workspaceDiscord: (workspaceId: number) => ['workspace', workspaceId, 'discord'] as const,
   workspaceManagerCandidates: (workspaceId: number, search: string) =>
@@ -76,7 +78,7 @@ export const qk = {
   // Every team detail and every project of one, for a write that changes what any
   // of them shows (a project gained or lost a member).
   anyTeam: ['team'] as const,
-  // A team's notification provider credentials.
+  // The notification settings of a team that still has its own.
   notificationSettings: (teamId: number) => ['notificationSettings', teamId] as const,
   // The board scaffold (columns/types/labels/fields/viewer) for a project.
   project: (projectKey: string) => ['workItems', projectKey] as const,
@@ -488,9 +490,10 @@ export const qk = {
   linkedAccountInfo: (id: string) => ['linkedAccounts', id] as const,
   gitAccounts: ['gitAccounts'] as const,
   // The signed-in user's notification preferences in every project, and the accounts the
-  // notifications go to: Telegram, one per Slack workspace, and Discord (notifications page).
+  // notifications go to: one per Telegram bot, one per Slack workspace, and Discord
+  // (notifications page).
   notificationPreferences: ['notificationPreferences'] as const,
-  telegramAccount: ['telegramAccount'] as const,
+  telegramAccounts: ['telegramAccounts'] as const,
   slackAccounts: ['slackAccounts'] as const,
   discordAccount: ['discordAccount'] as const,
   // Whether the instance sends Web Push, the browsers the signed-in user turned it on in,

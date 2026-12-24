@@ -109,7 +109,7 @@ describe('bounded pinned fetch', () => {
       async (url) => {
         await expect(
           pinnedFetch(url, { timeoutMs: 500, signal: AbortSignal.timeout(80) }),
-        ).rejects.toThrow('aborted');
+        ).rejects.toThrow('timed out');
       },
     );
   });

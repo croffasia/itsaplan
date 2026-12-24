@@ -309,9 +309,9 @@
     "email": "E-mail",
     "telegram": "Telegram",
     "emailProvider": "Provedor de e-mail",
-    "emailProviderHint": "Envie pelo provedor do sistema ou por um do próprio time. As credenciais são armazenadas criptografadas.",
+    "emailProviderHint": "Envie pelo provedor do sistema ou por um próprio. As credenciais são armazenadas criptografadas.",
     "systemAvailable": "As notificações são enviadas pelo provedor configurado para esta instância. Nenhuma credencial necessária aqui.",
-    "systemUnavailable": "O provedor da instância não está disponível. Peça ao administrador para configurá-lo e compartilhá-lo com os times, ou configure um provedor para este time.",
+    "systemUnavailable": "O provedor da instância não está disponível. Peça ao administrador para configurá-lo e compartilhá-lo com os workspaces, ou use um provedor próprio.",
     "host": "Host",
     "port": "Porta",
     "encryption": "Criptografia",
@@ -332,7 +332,16 @@
     "telegramBotHint": "O bot que entrega notificações para todos os projetos do time. Membros escolhem seu próprio chat em suas configurações de notificação. O token é armazenado criptografado.",
     "botToken": "Token da API do bot (opcional)",
     "emailSaved": "Provedor de e-mail salvo",
-    "telegramSaved": "Provedor do Telegram salvo"
+    "telegramSaved": "Provedor do Telegram salvo",
+    "followsWorkspace": "Este time usa as configurações de e-mail e Telegram do workspace.",
+    "leaving": {
+      "title": "Esta seção será removida",
+      "description": "E-mail e Telegram agora são configurados no workspace. Estas configurações do time funcionam até uma versão futura.",
+      "switch": "Usar as configurações do workspace",
+      "switchTitle": "Usar as configurações do workspace?",
+      "switchWarning": "O provedor de e-mail e o bot do Telegram do time são excluídos. As notificações passam a seguir as configurações do workspace.",
+      "switched": "O time agora usa as configurações do workspace"
+    }
   },
   "integrations": {
     "noAccess": "Você não tem acesso às integrações deste time.",
@@ -1019,6 +1028,25 @@
       "removePrice": "Remover preço",
       "save": "Salvar preço"
     },
+    "email": {
+      "title": "E-mail",
+      "description": "Como os projetos deste workspace enviam notificações por e-mail."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "O bot do Telegram pelo qual os projetos deste workspace enviam notificações.",
+      "saved": "Configurações do Telegram salvas",
+      "notifications": "Notificações do Telegram",
+      "notificationsHint": "Quando ativado, os membros que conectarem a conta do Telegram recebem mensagens sobre os eventos que escolherem.",
+      "bot": "Bot do Telegram",
+      "instanceBot": "Bot da instância",
+      "ownBot": "Bot próprio",
+      "instanceBotHint": "Configurado pelo administrador da instância. As mensagens chegam de {bot}.",
+      "instanceMissing": "O administrador da instância não configurou um bot do Telegram. Escolha \"Bot próprio\" para configurar um aqui.",
+      "botToken": "Token do bot",
+      "botTokenHint": "Crie um bot no @BotFather e cole o token. Nenhum outro app pode ler as mensagens deste bot.",
+      "ownBotHint": "As mensagens chegam de {bot}. Os membros se conectam a ele nas configurações da conta."
+    },
     "slack": {
       "title": "Slack",
       "description": "O app do Slack pelo qual os projetos deste workspace enviam notificações.",
@@ -1051,6 +1079,15 @@
       "description": "O proprietário tem mais workspaces do que esta instância permite. Nada é excluído, e ele abre de novo com o It's a Plan Pro.",
       "badge": "Bloqueado",
       "named": "{name} (bloqueado)"
+    },
+    "ownSettings": {
+      "title": "Times com configurações próprias",
+      "hint": "Estes times não usam as configurações acima. As configurações de time serão removidas em uma versão futura.",
+      "hintUnsaved": "Estes times não usam as configurações acima. As configurações de time serão removidas em uma versão futura: use aqui as de um time ou defina-as acima.",
+      "move": "Usar no workspace",
+      "moveTitle": "Usar as configurações de {team} no workspace?",
+      "moveWarning": "O provedor de e-mail e o bot do Telegram deste time passam a ser os do workspace. Todos os times sem configurações próprias enviam por eles.",
+      "moved": "Configurações do workspace salvas"
     }
   },
   "cycles": {

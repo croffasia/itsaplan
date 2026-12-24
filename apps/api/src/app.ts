@@ -247,7 +247,7 @@ export const app = new Elysia()
               { name: 'Sync', description: 'Change markers a client polls for live refresh' },
               {
                 name: 'Telegram',
-                description: "The session user's linked Telegram account",
+                description: "The session user's linked Telegram accounts",
               },
               { name: 'Slack', description: "The session user's connected Slack accounts" },
               { name: 'Discord', description: "The session user's connected Discord account" },

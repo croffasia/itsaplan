@@ -47,6 +47,11 @@ const none: NotificationPreferences = {
   pushEvents: off,
 };
 const assignedByEmail = { ...none, emailEvents: { ...off, assigned: true } };
+const annInTelegram = {
+  username: 'ann',
+  firstName: null,
+  linkedAt: '2026-11-24T00:00:00.000Z',
+};
 const slackTeam = (link: SlackAccount['link']): SlackAccount => ({
   slackTeamId: 'T1',
   slackTeamName: 'Acme',
@@ -61,7 +66,7 @@ let originals: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
 let restoreSession: () => void;
 let stored: AccountNotificationPreferences;
-let telegram: TelegramAccount;
+let telegram: TelegramAccount[];
 let slack: SlackAccount[];
 let discord: DiscordAccount;
 let devices: number;
@@ -77,7 +82,16 @@ const project = (
   preferences: NotificationPreferences | null,
   slackTeamId: string | null = null,
   discord = false,
-) => ({ id, name, team: { id: 1, name: 'Product' }, slackTeamId, discord, preferences });
+  telegramBot: string | null = null,
+) => ({
+  id,
+  name,
+  team: { id: 1, name: 'Product' },
+  telegramBot,
+  slackTeamId,
+  discord,
+  preferences,
+});
 
 function store(patch: AccountNotificationPreferencesPatch) {
   stored = {
@@ -178,7 +192,7 @@ beforeEach(async () => {
       project(3, 'Website', none),
     ],
   };
-  telegram = { botUsername: null, link: null };
+  telegram = [];
   slack = [];
   discord = { available: false, link: null };
   devices = 0;
@@ -197,7 +211,7 @@ beforeEach(async () => {
       store(patch);
       return new Response(null, { status: 204 });
     }
-    if (pathname === '/telegram/account') return Response.json(telegram);
+    if (pathname === '/telegram/accounts') return Response.json(telegram);
     if (pathname === '/slack/accounts') return Response.json(slack);
     if (pathname === '/discord/account') return Response.json(discord);
     if (pathname === '/push/config')
@@ -254,12 +268,31 @@ describe('AccountNotificationsPage', () => {
   });
 
   it('keeps Telegram for a connected account while the instance has no bot', async () => {
-    telegram.link = { username: 'ann', firstName: null, linkedAt: '2026-11-24T00:00:00.000Z' };
+    telegram = [{ bot: 'instance', botUsername: null, available: false, link: annInTelegram }];
     await render();
     await click(button(labels.defaults));
 
     assert.ok(box(labels.defaults, labels.events.assigned, labels.telegram));
     assert.ok(button(labels.disconnectChannel.replace('{channel}', labels.telegram)));
+  });
+
+  it('has a Telegram column only in a project that sends through a connected bot', async () => {
+    telegram = [
+      { bot: '777', botUsername: 'acme_bot', available: true, link: null },
+      { bot: 'instance', botUsername: 'plan_bot', available: true, link: annInTelegram },
+    ];
+    stored.projects = [
+      project(1, 'Billing', null, null, false, 'instance'),
+      project(2, 'Mobile', null, null, false, '777'),
+    ];
+    await render();
+    await click(button('Billing'));
+    await click(button('Mobile'));
+
+    assert.ok(text().includes('@ann, @plan_bot'));
+    assert.ok(text().includes('Not connected to @acme_bot'));
+    assert.ok(box('Billing', labels.events.assigned, labels.telegram));
+    assert.equal(box('Mobile', labels.events.assigned, labels.telegram), null);
   });
 
   it('has a Push column once push is on in any browser of the user', async () => {

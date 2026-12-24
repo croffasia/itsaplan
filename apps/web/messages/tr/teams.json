@@ -309,9 +309,9 @@
     "email": "E-posta",
     "telegram": "Telegram",
     "emailProvider": "E-posta sağlayıcısı",
-    "emailProviderHint": "Sistem sağlayıcısı veya takımın kendi sağlayıcısı üzerinden gönderin. Kimlik bilgileri şifrelenmiş olarak saklanır.",
+    "emailProviderHint": "Sistem sağlayıcısı veya kendi sağlayıcınız üzerinden gönderin. Kimlik bilgileri şifrelenmiş olarak saklanır.",
     "systemAvailable": "Bildirimler bu örneklem için yapılandırılmış sağlayıcı üzerinden gönderilir. Burada ek bilgi gerekmez.",
-    "systemUnavailable": "Örneklem sağlayıcısı kullanılamıyor. Yöneticiden sağlayıcıyı yapılandırmasını ve takımlarla paylaşmasını isteyin veya bu takım için özel bir sağlayıcı kurun.",
+    "systemUnavailable": "Örnek sağlayıcısı kullanılamıyor. Yöneticiden sağlayıcıyı kurmasını ve çalışma alanlarıyla paylaşmasını isteyin veya kendi sağlayıcınızı kullanın.",
     "host": "Sunucu (Host)",
     "port": "Bağlantı Noktası (Port)",
     "encryption": "Şifreleme",
@@ -332,7 +332,16 @@
     "telegramBotHint": "Takımın her projesi için bildirimleri ileten bot. Üyeler kendi sohbetlerini bildirim ayarlarından seçerler. Jeton şifrelenmiş olarak saklanır.",
     "botToken": "Bot API jetonu (isteğe bağlı)",
     "emailSaved": "E-posta sağlayıcısı kaydedildi",
-    "telegramSaved": "Telegram sağlayıcısı kaydedildi"
+    "telegramSaved": "Telegram sağlayıcısı kaydedildi",
+    "followsWorkspace": "Bu takım, çalışma alanının e-posta ve Telegram ayarlarını kullanıyor.",
+    "leaving": {
+      "title": "Bu bölüm kaldırılacak",
+      "description": "E-posta ve Telegram artık çalışma alanında ayarlanıyor. Bu takım ayarları gelecek bir sürüme kadar çalışır.",
+      "switch": "Çalışma alanı ayarlarını kullan",
+      "switchTitle": "Çalışma alanı ayarları kullanılsın mı?",
+      "switchWarning": "Takımın e-posta sağlayıcısı ve Telegram botu silinir. Bildirimler çalışma alanında ayarlandığı şekilde gönderilir.",
+      "switched": "Takım artık çalışma alanı ayarlarını kullanıyor"
+    }
   },
   "integrations": {
     "noAccess": "Bu takımın entegrasyonlarına erişiminiz yok.",
@@ -1019,6 +1028,25 @@
       "removePrice": "Fiyatı kaldır",
       "save": "Fiyatı kaydet"
     },
+    "email": {
+      "title": "E-posta",
+      "description": "Bu çalışma alanındaki projelerin bildirim e-postalarını nasıl gönderdiği."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Bu çalışma alanındaki projelerin bildirim gönderdiği Telegram botu.",
+      "saved": "Telegram ayarları kaydedildi",
+      "notifications": "Telegram bildirimleri",
+      "notificationsHint": "Açıkken Telegram hesabını bağlayan üyeler, seçtikleri olaylar için mesaj alır.",
+      "bot": "Telegram botu",
+      "instanceBot": "Örnek botu",
+      "ownBot": "Kendi botu",
+      "instanceBotHint": "Örnek yöneticisi tarafından kuruldu. Mesajlar {bot} botundan gelir.",
+      "instanceMissing": "Örnek yöneticisi bir Telegram botu kurmadı. Burada kurmak için \"Kendi botu\" seçeneğini seçin.",
+      "botToken": "Bot jetonu (token)",
+      "botTokenHint": "@BotFather içinde bir bot oluşturun ve jetonunu yapıştırın. Başka hiçbir uygulama bu botun mesajlarını okumamalıdır.",
+      "ownBotHint": "Mesajlar {bot} botundan gelir. Üyeler hesap ayarlarından bu bota bağlanır."
+    },
     "slack": {
       "title": "Slack",
       "description": "Bu çalışma alanındaki projelerin bildirim gönderdiği Slack uygulaması.",
@@ -1051,6 +1079,15 @@
       "description": "Sahibinin bu örneğin izin verdiğinden fazla çalışma alanı var. Hiçbir şey silinmez; It's a Plan Pro ile yeniden açılır.",
       "badge": "Kilitli",
       "named": "{name} (kilitli)"
+    },
+    "ownSettings": {
+      "title": "Kendi ayarları olan takımlar",
+      "hint": "Bu takımlar yukarıdaki ayarları kullanmaz. Takım ayarları gelecek bir sürümde kaldırılacak.",
+      "hintUnsaved": "Bu takımlar yukarıdaki ayarları kullanmaz. Takım ayarları gelecek bir sürümde kaldırılacak. Bir takımın ayarlarını buraya taşıyın veya yukarıda ayarlayın.",
+      "move": "Çalışma alanı için kullan",
+      "moveTitle": "{team} ayarları çalışma alanı için kullanılsın mı?",
+      "moveWarning": "Bu takımın e-posta sağlayıcısı ve Telegram botu çalışma alanının olur. Kendi ayarı olmayan tüm takımlar bunlarla gönderir.",
+      "moved": "Çalışma alanı ayarları kaydedildi"
     }
   },
   "cycles": {

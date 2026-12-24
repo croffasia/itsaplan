@@ -24,7 +24,7 @@ let root: Root;
 let client: QueryClient;
 let originals: Map<string, PropertyDescriptor | undefined>;
 let originalFetch: typeof fetch;
-let telegram: TelegramAccount;
+let telegram: TelegramAccount[];
 let slack: SlackAccount[];
 let repos: GitAccount[];
 let deleted: string[];
@@ -92,7 +92,7 @@ beforeEach(async () => {
   );
   for (const [key, value] of Object.entries(globals))
     Object.defineProperty(globalThis, key, { configurable: true, value });
-  telegram = { botUsername: null, link: null };
+  telegram = [];
   slack = [];
   repos = [];
   deleted = [];
@@ -103,7 +103,7 @@ beforeEach(async () => {
       deleted.push(pathname);
       return new Response(null, { status: 204 });
     }
-    if (pathname === '/telegram/account') return Response.json(telegram);
+    if (pathname === '/telegram/accounts') return Response.json(telegram);
     if (pathname === '/slack/accounts') return Response.json(slack);
     if (pathname === '/account/git-accounts') return Response.json(repos);
     if (pathname === '/account/git-accounts/1/synced-repositories') return Response.json([]);
@@ -200,10 +200,11 @@ describe('AccountAccountsPage', () => {
   });
 
   it('connects Telegram in a dialog', async () => {
-    telegram = { botUsername: 'acme_bot', link: null };
+    telegram = [{ bot: 'instance', botUsername: 'acme_bot', available: true, link: null }];
     await render();
 
     assert.ok(heading(labels.messengers));
+    assert.ok(text().includes(notifications.telegramNotConnected.replace('{bot}', '@acme_bot')));
     await act(async () =>
       button(notifications.connectChannel.replace('{channel}', notifications.telegram))!.click(),
     );

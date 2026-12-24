@@ -309,9 +309,9 @@
     "email": "E-mail",
     "telegram": "Telegram",
     "emailProvider": "Fournisseur d'e-mail",
-    "emailProviderHint": "Envoyer via le fournisseur du système ou via un fournisseur propre à l'équipe. Les identifiants sont stockés chiffrés.",
+    "emailProviderHint": "Envoyer via le fournisseur du système ou le vôtre. Les identifiants sont stockés chiffrés.",
     "systemAvailable": "Les notifications sont envoyées via le fournisseur configuré pour cette instance. Aucun identifiant n'est nécessaire ici.",
-    "systemUnavailable": "Le fournisseur de l'instance n'est pas disponible. Demandez à l'administrateur de le configurer et de le partager avec les équipes, ou configurez un fournisseur pour cette équipe.",
+    "systemUnavailable": "Le fournisseur de l'instance n'est pas disponible. Demandez à l'administrateur de le configurer et de le partager avec les espaces de travail, ou utilisez votre propre fournisseur.",
     "host": "Hôte",
     "port": "Port",
     "encryption": "Chiffrement",
@@ -332,7 +332,16 @@
     "telegramBotHint": "Le bot qui envoie les notifications pour chaque projet de l'équipe. Les membres choisissent leur propre discussion dans leurs paramètres de notification. Le jeton est stocké chiffré.",
     "botToken": "Token d'API du bot (facultatif)",
     "emailSaved": "Fournisseur d'e-mail enregistré",
-    "telegramSaved": "Fournisseur Telegram enregistré"
+    "telegramSaved": "Fournisseur Telegram enregistré",
+    "followsWorkspace": "Cette équipe utilise les paramètres e-mail et Telegram de son espace de travail.",
+    "leaving": {
+      "title": "Cette section sera supprimée",
+      "description": "L'e-mail et Telegram se configurent désormais dans l'espace de travail. Ces paramètres d'équipe fonctionnent jusqu'à une prochaine version.",
+      "switch": "Utiliser les paramètres de l'espace de travail",
+      "switchTitle": "Utiliser les paramètres de l'espace de travail ?",
+      "switchWarning": "Le fournisseur d'e-mail et le bot Telegram de l'équipe sont supprimés. Ses notifications partent selon les paramètres de l'espace de travail.",
+      "switched": "L'équipe utilise les paramètres de l'espace de travail"
+    }
   },
   "integrations": {
     "noAccess": "Vous n'avez pas accès aux intégrations de cette équipe.",
@@ -1019,6 +1028,25 @@
       "removePrice": "Supprimer le prix",
       "save": "Enregistrer le prix"
     },
+    "email": {
+      "title": "E-mail",
+      "description": "Comment les projets de cet espace de travail envoient les notifications par e-mail."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Le bot Telegram par lequel les projets de cet espace de travail envoient leurs notifications.",
+      "saved": "Paramètres Telegram enregistrés",
+      "notifications": "Notifications Telegram",
+      "notificationsHint": "Activé, les membres qui connectent leur compte Telegram reçoivent des messages pour les événements choisis.",
+      "bot": "Bot Telegram",
+      "instanceBot": "Bot de l'instance",
+      "ownBot": "Bot propre",
+      "instanceBotHint": "Configuré par l'administrateur de l'instance. Les messages viennent de {bot}.",
+      "instanceMissing": "L'administrateur de l'instance n'a pas configuré de bot Telegram. Choisissez « Bot propre » pour en configurer un ici.",
+      "botToken": "Token du bot",
+      "botTokenHint": "Créez un bot dans @BotFather et collez son token. Aucune autre app ne doit lire les messages de ce bot.",
+      "ownBotHint": "Les messages viennent de {bot}. Les membres s'y connectent dans les paramètres de leur compte."
+    },
     "slack": {
       "title": "Slack",
       "description": "L'app Slack par laquelle les projets de cet espace de travail envoient leurs notifications.",
@@ -1051,6 +1079,15 @@
       "description": "Son propriétaire a plus d'espaces de travail que cette instance ne le permet. Rien n'est supprimé, et il rouvre avec It's a Plan Pro.",
       "badge": "Verrouillé",
       "named": "{name} (verrouillé)"
+    },
+    "ownSettings": {
+      "title": "Équipes avec leurs propres paramètres",
+      "hint": "Ces équipes n'utilisent pas les paramètres ci-dessus. Les paramètres d'équipe seront supprimés dans une prochaine version.",
+      "hintUnsaved": "Ces équipes n'utilisent pas les paramètres ci-dessus. Les paramètres d'équipe seront supprimés dans une prochaine version : reprenez ici ceux d'une équipe ou définissez-les ci-dessus.",
+      "move": "Utiliser pour l'espace de travail",
+      "moveTitle": "Utiliser les paramètres de {team} pour l'espace de travail ?",
+      "moveWarning": "Le fournisseur d'e-mail et le bot Telegram de cette équipe deviennent ceux de l'espace de travail. Toutes les équipes sans paramètres propres les utilisent.",
+      "moved": "Paramètres de l'espace de travail enregistrés"
     }
   },
   "cycles": {

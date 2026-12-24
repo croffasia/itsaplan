@@ -309,9 +309,9 @@
     "email": "Email",
     "telegram": "Telegram",
     "emailProvider": "Penyedia email",
-    "emailProviderHint": "Kirim melalui penyedia sistem atau penyedia milik tim. Kredensial disimpan secara terenkripsi.",
+    "emailProviderHint": "Kirim melalui penyedia sistem atau penyedia Anda sendiri. Kredensial disimpan secara terenkripsi.",
     "systemAvailable": "Notifikasi dikirim melalui penyedia yang dikonfigurasi untuk instance ini. Tidak diperlukan kredensial di sini.",
-    "systemUnavailable": "Penyedia instance tidak tersedia. Minta administrator untuk mengonfigurasinya dan membagikannya kepada tim, atau siapkan penyedia untuk tim ini.",
+    "systemUnavailable": "Penyedia instance tidak tersedia. Minta administrator untuk menyiapkannya dan membagikannya kepada workspace, atau pakai penyedia Anda sendiri.",
     "host": "Host",
     "port": "Port",
     "encryption": "Enkripsi",
@@ -332,7 +332,16 @@
     "telegramBotHint": "Bot yang mengirimkan notifikasi untuk setiap proyek tim. Anggota memilih obrolan masing-masing di pengaturan notifikasi. Token disimpan secara terenkripsi.",
     "botToken": "Token API bot (opsional)",
     "emailSaved": "Penyedia email disimpan",
-    "telegramSaved": "Penyedia Telegram disimpan"
+    "telegramSaved": "Penyedia Telegram disimpan",
+    "followsWorkspace": "Tim ini memakai pengaturan email dan Telegram workspace-nya.",
+    "leaving": {
+      "title": "Bagian ini akan dihapus",
+      "description": "Email dan Telegram kini diatur di workspace. Pengaturan tim ini berlaku sampai versi mendatang.",
+      "switch": "Pakai pengaturan workspace",
+      "switchTitle": "Pakai pengaturan workspace?",
+      "switchWarning": "Penyedia email dan bot Telegram tim akan dihapus. Notifikasinya dikirim sesuai pengaturan workspace.",
+      "switched": "Tim kini memakai pengaturan workspace"
+    }
   },
   "integrations": {
     "noAccess": "Anda tidak memiliki akses ke integrasi tim ini.",
@@ -1019,6 +1028,25 @@
       "removePrice": "Hapus harga",
       "save": "Simpan harga"
     },
+    "email": {
+      "title": "Email",
+      "description": "Cara proyek workspace ini mengirim notifikasi email."
+    },
+    "telegram": {
+      "title": "Telegram",
+      "description": "Bot Telegram yang dipakai proyek workspace ini untuk mengirim notifikasi.",
+      "saved": "Pengaturan Telegram disimpan",
+      "notifications": "Notifikasi Telegram",
+      "notificationsHint": "Jika aktif, anggota yang menghubungkan akun Telegram mendapat pesan untuk peristiwa yang mereka pilih.",
+      "bot": "Bot Telegram",
+      "instanceBot": "Bot instance",
+      "ownBot": "Bot sendiri",
+      "instanceBotHint": "Disiapkan oleh administrator instance. Pesan datang dari {bot}.",
+      "instanceMissing": "Administrator instance belum menyiapkan bot Telegram. Pilih \"Bot sendiri\" untuk menyiapkannya di sini.",
+      "botToken": "Token bot",
+      "botTokenHint": "Buat bot di @BotFather dan tempelkan tokennya. Aplikasi lain tidak boleh membaca pesan bot ini.",
+      "ownBotHint": "Pesan datang dari {bot}. Anggota menghubungkannya di pengaturan akun mereka."
+    },
     "slack": {
       "title": "Slack",
       "description": "Aplikasi Slack yang dipakai proyek workspace ini untuk mengirim notifikasi.",
@@ -1051,6 +1079,15 @@
       "description": "Pemiliknya punya lebih banyak workspace daripada yang diizinkan instans ini. Tidak ada yang dihapus, dan workspace ini terbuka lagi dengan It's a Plan Pro.",
       "badge": "Terkunci",
       "named": "{name} (terkunci)"
+    },
+    "ownSettings": {
+      "title": "Tim dengan pengaturan sendiri",
+      "hint": "Tim ini tidak memakai pengaturan di atas. Pengaturan tim akan dihapus di versi mendatang.",
+      "hintUnsaved": "Tim ini tidak memakai pengaturan di atas. Pengaturan tim akan dihapus di versi mendatang, jadi pakai pengaturan salah satu tim di sini atau atur di atas.",
+      "move": "Pakai untuk workspace",
+      "moveTitle": "Pakai pengaturan {team} untuk workspace?",
+      "moveWarning": "Penyedia email dan bot Telegram tim ini menjadi milik workspace. Semua tim tanpa pengaturan sendiri akan memakainya.",
+      "moved": "Pengaturan workspace disimpan"
     }
   },
   "cycles": {

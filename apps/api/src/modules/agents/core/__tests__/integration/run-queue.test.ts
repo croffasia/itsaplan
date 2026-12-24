@@ -133,6 +133,30 @@ describe('agent_run queue store', () => {
     expect((await claimDueRuns()).map((r) => r.id)).toEqual([second.id]);
   });
 
+  it('runs the runs of one conversation on no issue one at a time', async () => {
+    const { asOwner } = await setup();
+    const agent = (
+      await createAgent(asOwner, 'MKT', { name: 'Bot', username: 'bot', kind: 'internal' })
+    ).data!.agent;
+    const queue = (conversation?: string) =>
+      enqueueAgentRun({
+        agentId: agent.id,
+        projectId: agent.projects[0].id,
+        issueId: null,
+        sourceActivityId: null,
+        prompt: 'do it',
+        conversation: conversation ? { id: conversation, continues: false } : undefined,
+      });
+    const first = await queue('ticket:1');
+    const second = await queue('ticket:1');
+    const other = await queue('ticket:2');
+    const alone = await queue();
+    expect((await claimDueRuns()).map((r) => r.id).sort()).toEqual([first, other, alone].sort());
+    expect(await claimDueRuns()).toEqual([]);
+    await markRunSuccess(first, 'done', null);
+    expect((await claimDueRuns()).map((r) => r.id)).toEqual([second]);
+  });
+
   it('counts the in-flight runs a run waits behind', async () => {
     const { asOwner, columnId } = await setup();
     const { agent, issue, runId } = await enqueueRun(asOwner, columnId);

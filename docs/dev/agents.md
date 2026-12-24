@@ -365,6 +365,8 @@ the agent did. The steps are the traces of the run's attempts: see [Traces](#tra
   project does not see the old project's prompts. The agent's run history shows those runs to the
   members of the old project and to the team owner or manager.
 - A run from a private document is read only by the people who can open the document.
+- An extension hides the runs it queues on objects of its own from the people who cannot open them
+  (`setRunVisibility`).
 
 ## External run events
 
@@ -433,6 +435,8 @@ Runs of external agents count against neither limit.
 - The instance limit is `maxConcurrentRuns` in the same setting: 5 by default, 0 for no limit.
 - The workspace limit is set by the workspace owner, up to the instance limit. 0 sets none.
 - Among runs that wait for a slot, the older run goes first.
+- The runs of one agent on the same issue, document or initiative, or in one conversation of an
+  extension, go one at a time, the oldest first. This also holds for external agents.
 - A run that waits for its retry keeps its workspace slot, so older runs keep their turn. The
   in-flight count of a project, a team or a workspace includes it, and can thus be higher than the
   running runs of the run list.

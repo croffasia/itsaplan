@@ -7,10 +7,16 @@ const baseEventFields = {
   state_changed: t.Boolean(),
 };
 
-const EventToggles = t.Object({ ...baseEventFields, reacted: t.Boolean() });
+// The events of the kinds an extension adds come as further keys (`setNotificationKinds`).
+const extensionEvents = { additionalProperties: t.Boolean() };
+
+const EventToggles = t.Object({ ...baseEventFields, reacted: t.Boolean() }, extensionEvents);
 
 // `reacted` left out reads as off, so a client that predates it still saves.
-const EventTogglesBody = t.Object({ ...baseEventFields, reacted: t.Optional(t.Boolean()) });
+const EventTogglesBody = t.Object(
+  { ...baseEventFields, reacted: t.Optional(t.Boolean()) },
+  extensionEvents,
+);
 
 export const NotificationPreferences = t.Object({
   emailEvents: EventToggles,

@@ -32,8 +32,10 @@ import { getSlackUserIds } from '#modules/slack/service';
 import { getDiscordUserIds } from '#modules/discord/service';
 import { getPushSubscriptionIds } from '#modules/push/service';
 import { escapeHtml } from '#shared/lib';
-import { commentUrl, documentUrl, issueUrl, webTeamPath } from '#modules/teams/ref';
-import type { EventType, NewNotificationRow } from './service';
+import { commentUrl, documentUrl, issueUrl, projectUrl, webTeamPath } from '#modules/teams/ref';
+import { notificationKindOf } from './extension';
+import type { NewNotificationRow } from './service';
+import type { EventType } from './types';
 
 // Outbound notification delivery: turns the inbox notification rows produced by an
 // issue or document event into notification_delivery outbox rows. Delivery is per
@@ -135,13 +137,17 @@ function telegramPayload(
   return { text, html, url };
 }
 
-// A document only sends 'mentioned'. The title is the link in Telegram, as the issue
-// reference is.
-function documentTelegramPayload(title: string, action: string, url: string): DeliveryPayload {
+// A document and an extension's object have no reference: the title is the link in Telegram.
+function titleTelegramPayload(
+  emoji: string,
+  title: string,
+  action: string,
+  url: string,
+): DeliveryPayload {
   const titleLink = `<a href="${escapeHtml(url)}"><b>${escapeHtml(title)}</b></a>`;
   return {
-    text: `💬 ${title}\n\n${action}`,
-    html: `💬 ${titleLink}\n\n<i>${escapeHtml(action)}</i>`,
+    text: `${emoji} ${title}\n\n${action}`,
+    html: `${emoji} ${titleLink}\n\n<i>${escapeHtml(action)}</i>`,
     url,
   };
 }
@@ -242,13 +248,42 @@ interface Messages {
   push: (type: EventType, locale: Locale, notificationId: number) => DeliveryPayload;
 }
 
-// The copy of one event, about the issue or the document its rows point at. Null when
-// that is gone. A comment's event links to the comment.
+// The copy of an event an extension added. Null when its object is gone.
+async function composeExtension(
+  type: string,
+  id: number,
+  projectPage: string,
+  actorName: string | null,
+  quote: string | null,
+): Promise<Messages | null> {
+  const kind = notificationKindOf(type);
+  const title = (await kind?.titles([id]))?.get(id);
+  if (!kind || title === undefined) return null;
+  const { emoji, emailTemplate, action } = kind.events[type];
+  const url = `${projectPage}${kind.path(id)}`;
+  const actorIn = (locale: Locale) => actorName ?? emailWords(locale).someone;
+  const actionIn = (locale: Locale) => action(locale, actorIn(locale));
+  return {
+    email: async (_type, locale) => ({
+      ...(await composeEmail(emailTemplate, locale, { actor: actorIn(locale), title }, url)),
+      url,
+    }),
+    telegram: (_type, locale) => titleTelegramPayload(emoji, title, actionIn(locale), url),
+    slack: (_type, locale) => slackPayload(emoji, title, '', actionIn(locale), url, quote),
+    discord: (_type, locale) => discordPayload(emoji, title, '', actionIn(locale), url, quote),
+    push: (_type, locale, notificationId) =>
+      pushPayload(title, actionIn(locale), url, notificationId),
+  };
+}
+
+// The copy of one event, about the issue, the document or the extension's object its rows point
+// at. Null when that is gone. A comment's event links to the comment.
 async function composeMessages(
   notifications: InsertedNotification[],
   projectRow: { key: string; teamId: number; teamSlug: string | null; workspaceSlug: string },
   actorName: string | null,
   commentId: number | null,
+  quote: string | null,
 ): Promise<Messages | null> {
   const first = notifications[0];
   const teamPath = webTeamPath({
@@ -256,6 +291,10 @@ async function composeMessages(
     slug: projectRow.teamSlug,
     workspaceSlug: projectRow.workspaceSlug,
   });
+  if (first.extensionId != null) {
+    const projectPage = projectUrl(teamPath, projectRow.key);
+    return composeExtension(first.type, first.extensionId, projectPage, actorName, quote);
+  }
   if (first.documentId != null) {
     const documentId = first.documentId;
     const [documentRow] = await db
@@ -285,7 +324,8 @@ async function composeMessages(
         };
         return { ...(await composeEmail(template, locale, vars, url)), url };
       },
-      telegram: (_type, locale) => documentTelegramPayload(titleIn(locale), actionIn(locale), url),
+      telegram: (_type, locale) =>
+        titleTelegramPayload('💬', titleIn(locale), actionIn(locale), url),
       slack: (_type, locale) =>
         slackPayload('💬', titleIn(locale), '', actionIn(locale), url, comment),
       discord: (_type, locale) =>
@@ -359,13 +399,14 @@ async function composeMessages(
 }
 
 // Enqueues outbound delivery rows for the inbox notifications just created for one
-// event. All rows in `notifications` share the same issue or document and actor (every
-// call site operates on one of them). No-op when no channel is enabled or no member
+// event. All rows in `notifications` share the same issue, document or extension's object and
+// actor (every call site operates on one of them). No-op when no channel is enabled or no member
 // wants any of the event types present.
 export async function enqueueOutbound(
   notifications: InsertedNotification[],
   actorName: string | null,
   commentId: number | null,
+  quote: string | null,
 ): Promise<void> {
   if (notifications.length === 0) return;
   const projectId = notifications[0].projectId;
@@ -401,7 +442,7 @@ export async function enqueueOutbound(
   const vapid = getWebPushConfig();
   if (!emailEnabled && !telegramBot && !slackApp && !discordOn && !vapid) return;
 
-  const messages = await composeMessages(notifications, projectRow, actorName, commentId);
+  const messages = await composeMessages(notifications, projectRow, actorName, commentId, quote);
   if (!messages) return;
 
   const userIds = [...new Set(notifications.map((n) => n.userId))];
@@ -451,16 +492,18 @@ export async function enqueueOutbound(
     const email = emailById.get(n.userId);
     if (!prefs || !email) continue; // not opted in, or deactivated
     const locale = localeByUser.get(n.userId) ?? DEFAULT_LOCALE;
+    // An extension's event has messages of its own, which take no type.
+    const type = n.type as EventType;
 
-    if (emailEnabled && prefs.emailEvents[n.type]) {
+    if (emailEnabled && prefs.emailEvents[type]) {
       out.push({
         projectId,
         channel: 'email',
         recipient: email,
-        payload: await emailFor(n.type, locale),
+        payload: await emailFor(type, locale),
       });
     }
-    if (telegramBot && prefs.telegramEvents[n.type]) {
+    if (telegramBot && prefs.telegramEvents[type]) {
       // No linked Telegram account means nowhere to send; the member sees the prompt
       // to link one in their notification settings.
       const chatId = chatIdByUser.get(n.userId);
@@ -469,11 +512,11 @@ export async function enqueueOutbound(
           projectId,
           channel: 'telegram',
           recipient: chatId,
-          payload: messages.telegram(n.type, locale),
+          payload: messages.telegram(type, locale),
         });
       }
     }
-    if (slackApp && prefs.slackEvents[n.type]) {
+    if (slackApp && prefs.slackEvents[type]) {
       // No connected account in that Slack workspace means nowhere to send; the member
       // sees the prompt to connect one in their notification settings.
       const slackUserId = slackIdByUser.get(n.userId);
@@ -482,11 +525,11 @@ export async function enqueueOutbound(
           projectId,
           channel: 'slack',
           recipient: slackUserId,
-          payload: messages.slack(n.type, locale),
+          payload: messages.slack(type, locale),
         });
       }
     }
-    if (discordOn && prefs.discordEvents[n.type]) {
+    if (discordOn && prefs.discordEvents[type]) {
       // No connected Discord account means nowhere to send.
       const discordUserId = discordIdByUser.get(n.userId);
       if (discordUserId) {
@@ -494,18 +537,18 @@ export async function enqueueOutbound(
           projectId,
           channel: 'discord',
           recipient: discordUserId,
-          payload: messages.discord(n.type, locale),
+          payload: messages.discord(type, locale),
         });
       }
     }
-    if (vapid && prefs.pushEvents[n.type]) {
+    if (vapid && prefs.pushEvents[type]) {
       // One row per browser, so a retry or a failure stays with that browser.
       for (const subscriptionId of pushByUser.get(n.userId) ?? []) {
         out.push({
           projectId,
           channel: 'push',
           recipient: String(subscriptionId),
-          payload: messages.push(n.type, locale, n.id),
+          payload: messages.push(type, locale, n.id),
         });
       }
     }

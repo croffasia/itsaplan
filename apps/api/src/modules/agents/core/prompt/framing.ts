@@ -80,7 +80,8 @@ export function runModePreamble(
 }
 
 export function framePrompt(run: RunForPrompt): string {
-  const onNone = run.trigger === 'event' && run.issueId == null;
+  // What an extension queues on no issue carries its whole task in the prompt.
+  const onNone = (run.trigger === 'event' || run.trigger === 'delegation') && run.issueId == null;
   if (run.trigger === 'schedule' || run.trigger === 'manual' || run.trigger === 'api' || onNone) {
     return `Carry out the following task:\n\n${run.prompt}`;
   }

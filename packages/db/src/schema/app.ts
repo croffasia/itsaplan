@@ -3472,8 +3472,9 @@ export const importJobLog = pgTable(
 // about an issue they are involved in (assigned to them, mentioned, or watching it
 // when it is commented on or moved), about a document that mentions them in its
 // text or in a comment, or about a request to join a workspace whose requests they
-// answer. A row points at one issue, document or join request. The actor's own actions
-// never notify the actor. project_id is denormalized from the issue or the
+// answer. A row points at one issue, document or join request, or at an object an extension of
+// the api keeps (extension_id, with no foreign key) under a type of the extension's own. The
+// actor's own actions never notify the actor. project_id is denormalized from the issue or the
 // document so the inbox can filter and scope by project. source_activity_id points at
 // the issue_activity row that produced the notification, document_comment_id at the
 // document comment (each set null if that entry is later removed). type selects the kind.
@@ -3509,6 +3510,7 @@ export const notification = pgTable(
     joinRequestId: integer('join_request_id').references(() => workspaceJoinRequest.id, {
       onDelete: 'cascade',
     }),
+    extensionId: integer('extension_id'),
     type: text('type').notNull(),
     actorUserId: text('actor_user_id').references(() => user.id, {
       onDelete: 'set null',
@@ -3522,11 +3524,11 @@ export const notification = pgTable(
   (t) => [
     check(
       'notification_type_check',
-      sql`${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted', 'join_request')`,
+      sql`(${t.type} IN ('assigned', 'mentioned', 'commented', 'state_changed', 'reacted', 'join_request')) = (${t.extensionId} IS NULL)`,
     ),
     check(
       'notification_target_check',
-      sql`num_nonnulls(${t.issueId}, ${t.documentId}, ${t.initiativeId}, ${t.joinRequestId}) = 1`,
+      sql`num_nonnulls(${t.issueId}, ${t.documentId}, ${t.initiativeId}, ${t.joinRequestId}, ${t.extensionId}) = 1`,
     ),
     check(
       'notification_project_check',

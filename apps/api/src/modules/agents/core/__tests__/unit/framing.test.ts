@@ -120,11 +120,14 @@ describe('framePrompt', () => {
     expect(text).toContain('carry out the task above');
   });
 
-  it('frames an event run on no issue as a task, with nothing to comment on', () => {
-    const prompt = 'Request 4 came in.\n\nSort it.';
-    const onNone = { ...run, trigger: 'event' as const, prompt, issueId: null };
-    expect(framePrompt(onNone)).toBe(`Carry out the following task:\n\n${prompt}`);
-    expect(runModePreamble(onNone)).toContain('in response to activity on the project');
-    expect(runModePreamble({ ...onNone, issueId: 7 })).toContain('activity on an issue');
-  });
+  it.each(['event', 'delegation'] as const)(
+    'frames a run of %s on no issue as a task',
+    (trigger) => {
+      const prompt = 'Request 4 came in.\n\nSort it.';
+      const onNone = { ...run, trigger, prompt, issueId: null };
+      expect(framePrompt(onNone)).toBe(`Carry out the following task:\n\n${prompt}`);
+      expect(runModePreamble(onNone)).toContain('in response to activity on the project');
+      expect(runModePreamble({ ...onNone, issueId: 7 })).toContain('activity on an issue');
+    },
+  );
 });

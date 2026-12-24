@@ -39,6 +39,7 @@ export { default as useHeldRoles } from './useHeldRoles';
 export { default as useHomeAsideTabs } from './useHomeAsideTabs';
 export { default as useHomeSections } from './useHomeSections';
 export { default as useImportSources } from './useImportSources';
+export { default as useNotificationKinds } from './useNotificationKinds';
 export { default as useProjectSettingsSections } from './useProjectSettingsSections';
 export { default as useToolSources } from './useToolSources';
 export { default as useWorkspaceSections } from './useWorkspaceSections';
